@@ -294,6 +294,7 @@ export function defaultSettings(): Settings {
     passwordTouchIdOnFill: false,
     passwordNeverSaveHosts: [],
     qrCode: false,
+    jsonFormatter: false,
     autoScroll: false,
     scrollSync: false,
     rememberScroll: false,

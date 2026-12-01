@@ -27,6 +27,7 @@ export function webToolsFileItems({ browser, store, acc, page, report, facts, pr
   const { settings } = store.get()
   const items: MenuItemConstructorOptions[] = []
   if (settings.qrCode) items.push({ label: t('menu.code-qr-de-cette-page'), accelerator: acc('qrCode'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'qr', text: page }) })
+  if (settings.jsonFormatter) items.push({ label: t('json-panel.titre'), accelerator: acc('jsonFormatter'), click: () => browser.openOverlay({ panel: 'json' }) })
   // Local page translation: on a web page only. A private window may translate (it writes nothing); the panel says what it cannot do there. A page in another
   // language than the target gets « Traduire en <langue> », done at once without the panel, and a translated one « Afficher l'original » (`facts.translate`);
   // every other page « Traduire cette page… », the panel.

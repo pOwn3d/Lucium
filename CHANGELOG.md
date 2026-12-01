@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Added
+
+- **JSON formatter**: an optional function (off by default) adds File › JSON formatter…: paste a JSON text to validate it, indent it or compact it, and copy the result. It runs on this computer and keeps nothing. Numbers are written back as they were, and a mistake shows its line and column.
+
 ## [1.1.11] - 2026-11-27
 
 This version adds a switch to hide the unread count of a site, fixes the window that stayed on screen when its last tab was dragged out, and updates the development and build tools.

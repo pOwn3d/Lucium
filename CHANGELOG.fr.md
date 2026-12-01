@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Ajouts
+
+- **Formateur JSON** : une fonction en option (coupée par défaut) ajoute Fichier › Formateur JSON… : collez un texte JSON pour le valider, le mettre en forme ou le compacter, puis copiez le résultat. Tout reste sur cet ordinateur. Les nombres sont recopiés tels quels, et une erreur montre sa ligne et sa colonne.
+
 ## [1.1.11] - 2026-11-27
 
 Cette version ajoute un réglage pour masquer le compteur de messages d’un site, corrige la fenêtre qui restait à l’écran quand on en sortait le dernier onglet, et met à jour les outils de développement et de construction.
