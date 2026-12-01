@@ -69,12 +69,10 @@ tests/e2e/*-snapshots/*-local.png
 /~/
 *SafetyCheckpoint*/
 
-# Settings, notes and working folders of coding assistants: personal, never in the repository. A public AGENTS.md at the root is not
-# covered by these lines. The two exceptions are the maintainer's to-do and its archive, which a tool of theirs reads and commits in the
-# private repository; .gitattributes keeps the whole folder out of the public tree (export-ignore).
+# Settings, notes and working folders of coding assistants: personal, never in the repository (the maintainer's to-do and its archive
+# included: they stay out of git, see .git/info/exclude). A public AGENTS.md at the root is not covered by these lines;
+# .gitattributes keeps the whole folder out of the public tree (export-ignore).
 .claude/*
-!.claude/TODOS.md
-!.claude/TODOS-archive.md
 CLAUDE.local.md
 .cursor/
 .codex/
