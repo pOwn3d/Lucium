@@ -35,6 +35,7 @@ const SCC_TILES: Array<{ id: string; title: string; path: string }> = [
 
 /** The actions of the web tools, shown beside the four above only while their function is on (Réglages › Outils web, Traduction): the main process refuses their panels when the function is off, whoever asks. */
 const TRANSLATE_TILE = { id: 'translate', get title() { return t('translate.translate') }, path: 'M3 5h8M7 3v2M5 5c0 3 2 5 5 6M9 5c0 2-2 5-5 6M11 17l3.500-8L18 17M12.200 14.500h4.600' }
+const JSON_TILE = { id: 'json', get title() { return t('json-panel.titre') }, path: 'M7.500 3.500C6 3.500 5.500 4.200 5.500 5.500V8c0 1-.700 1.700-2 2 1.300.300 2 1 2 2v2.500c0 1.300.500 2 2 2M12.500 3.500c1.500 0 2 .700 2 2V8c0 1 .700 1.700 2 2-1.300.300-2 1-2 2v2.500c0 1.300-.500 2-2 2' }
 const QR_TILE = { id: 'qr', get title() { return t('qr-panel.code-qr') }, path: 'M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h2v2h-2zM16 12v5M12 16h2' }
 
 /** Glyphs of the setting rows, drawn in the disc: a hammer, a gear, an eraser, a bell, a moon and a speaker. */
@@ -503,7 +504,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     boostsOn: boosts.filter((b) => b.enabled).length,
     extensions: profileExtensions.length
   }
-  const tiles = [...SCC_TILES, ...(state.settings.translateLocal ? [TRANSLATE_TILE] : []), ...(state.settings.qrCode ? [QR_TILE] : [])]
+  const tiles = [...SCC_TILES, ...(state.settings.translateLocal ? [TRANSLATE_TILE] : []), ...(state.settings.qrCode ? [QR_TILE] : []), ...(state.settings.jsonFormatter ? [JSON_TILE] : [])]
   const run = (id: string) => {
     if (id === 'share') {
       act.closeOverlay()
@@ -513,6 +514,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     else if (id === 'find') act.openOverlay({ panel: 'find' })
     else if (id === 'translate') act.openOverlay({ panel: 'translate' })
     else if (id === 'qr') act.openOverlay({ panel: 'qr', text: tab.url })
+    else if (id === 'json') act.openOverlay({ panel: 'json' })
   }
 
   return (
