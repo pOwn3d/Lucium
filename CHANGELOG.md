@@ -13,7 +13,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 ### Added
 
 - **A better “Share…” picker for screen sharing**: when a site asks to share your screen, Lucium opens its own sheet instead of a menu: a picture of each screen and window, a search, arrow keys and Return, the window of the current meeting placed last, and your last choice lit first. Private windows are never offered.
-- **JSON formatter**: an optional function (off by default) adds File › JSON formatter…: paste a JSON text to validate it, indent it or compact it, and copy the result. It runs on this computer and keeps nothing. Numbers are written back as they were, and a mistake shows its line and column.
+- **JSON formatter**: an optional function (off by default) adds File › JSON formatter…: paste a JSON text to validate it, indent it or compact it, and copy the result. It runs on this computer and keeps nothing. Numbers are written back as they were, and a mistake shows its line and column. A button of the site panel opens it too.
 - **JSON viewer**: an optional function (off by default) shows a JSON page (an API answer, a `.json` file) as a foldable tree, with search and copy of a value or its path. The address does not change; “Raw” gives the text back.
 
 ## [1.1.11] - 2026-11-27

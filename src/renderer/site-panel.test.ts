@@ -100,6 +100,19 @@ describe('the actions of the site panel', () => {
   })
 })
 
+describe('the JSON formatter action of the site panel', () => {
+  it('is there only while the function is on', () => {
+    expect(page({ jsonFormatter: false })).not.toContain('>Formateur JSON<')
+    expect(page({ jsonFormatter: true })).toContain('>Formateur JSON<')
+    expect(page({ jsonFormatter: true, translateLocal: false, qrCode: false }).match(/class="scc-tile"/g)).toHaveLength(5)
+  })
+
+  it('opens the same panel as File › Formateur JSON…', () => {
+    click({ jsonFormatter: true }, (props) => props['className'] === 'scc-tile' && props['aria-label'] === 'Formateur JSON')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'json' } }])
+  })
+})
+
 describe('"Réglages du site…" in the foot of the site panel', () => {
   it('is there, and leaves for the group of Réglages that holds the settings about sites', () => {
     expect(page()).toMatch(/class="scc-site-settings"[^>]*>Réglages du site…<\/button>/)
