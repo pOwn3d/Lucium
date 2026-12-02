@@ -24,6 +24,7 @@ import { recoverMissingProfiles } from './shell/recover-profiles'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
 import { sleep, waiterOf } from './smoke-kit'
+import { NO_MENU_ENTRY, SHORTCUT_CHECK_FEATURES } from './shortcut-check-list'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -212,13 +213,11 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     const MODIFIER_SETS = ['Ctrl+Alt+Shift', 'Ctrl+Alt', 'Ctrl+Shift', 'Alt+Shift', 'Cmd+Ctrl+Alt+Shift', 'Cmd+Ctrl+Alt', 'Cmd+Ctrl+Shift']
     if (COMMANDS.length > MODIFIER_SETS.length * 24) throw new Error(`${COMMANDS.length} commands: add a modifier set to the shortcut test`)
     const unique = COMMANDS.map((command, i) => [command.id, `${MODIFIER_SETS[Math.floor(i / 24)]}+F${(i % 24) + 1}`] as const)
-    // Some entries exist only while their feature is on: they are switched on for the check. Three commands have no menu entry by design:
-    // ⌃Tab and ⇧⌃Tab are taken from the key events (a menu accelerator never sees ⌃ released), "Verrouiller maintenant" exists only with a lock set.
-    const withFeatures = { qrCode: true, pageWatch: true, scrollSync: true, batterySaver: true, pdfWithSource: true, compactMode: true, tabTree: true, translateLocal: true }
+    // Some entries exist only while their feature is on: they are switched on for the check (shortcut-check-list.ts).
+    const withFeatures = SHORTCUT_CHECK_FEATURES
     const featuresBefore = Object.fromEntries(Object.keys(withFeatures).map((key) => [key, (state().settings as unknown as Record<string, boolean>)[key]]))
     browser.dispatch({ type: 'settings/update', patch: { keyBindings: Object.fromEntries(unique), ...withFeatures } })
     const shown = new Set(walk(menu().items).map((i) => String(i.accelerator ?? '')))
-    const NO_MENU_ENTRY = new Set(['recentTab', 'recentTabBack', 'lockNow'])
     const unhosted = unique.filter(([id, accelerator]) => !NO_MENU_ENTRY.has(id) && !shown.has(accelerator)).map(([id]) => id)
     check('every command of the shortcut list is the shortcut of a menu entry (Settings › Shortcuts changes the menu)', unhosted.length === 0, unhosted.join(', '))
     browser.dispatch({ type: 'settings/update', patch: { keyBindings: {}, ...featuresBefore } })

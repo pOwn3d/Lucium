@@ -23,7 +23,7 @@ import type { Settings } from '@shared/model'
 import { showMenu } from './shell/context-menus'
 import { setImageChooserForTest } from './shell/space-images-electron'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, sleep, steadyValue, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -692,11 +692,13 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     await typeKeys(ui, 'ouvrir')
     const offered = await waitFor(async () => (await evaluate<string>(ui, `document.querySelector('.results')?.textContent ?? ''`)).includes('Ouvrir Volet A en volet'), 4000)
     check('panels: the command bar offers "Ouvrir Volet A en volet" for "ouvrir"', offered)
-    const candidate = await rectByText(ui, '.results li', 'Ouvrir Volet A en volet')
+    // The rows move while the history and the suggestions arrive, and a row takes the click where the pointer goes down: wait until it is still.
+    const candidate = await steadyValue(() => rectByText(ui, '.results li', 'Ouvrir Volet A en volet'), 4000, 250)
+    const underPointer = candidate ? await evaluate<string | null>(ui, `document.elementFromPoint(${centre(candidate).x}, ${centre(candidate).y})?.closest('li')?.textContent ?? null`) : null
     if (candidate) await clickRect(ui, candidate)
     await waitFor(() => browser.snapshot().webPanel !== undefined && browser.snapshot().webPanel !== null, 4000)
     const openPanel = browser.snapshot().webPanel
-    check('panels: choosing it opens the panel, and the command bar goes', openPanel?.id === panelA.id && openPanel?.title === 'Volet A' && !win.contentView.children.includes(overlayView), JSON.stringify(openPanel))
+    check('panels: choosing it opens the panel, and the command bar goes', openPanel?.id === panelA.id && openPanel?.title === 'Volet A' && !win.contentView.children.includes(overlayView), JSON.stringify({ openPanel: openPanel ?? null, clicked: candidate, underPointer, barOpen: win.contentView.children.includes(overlayView) }))
     await sleep(900)
 
     // Where it sits: a native view at the right, under the header strip; the page card gave up its room.

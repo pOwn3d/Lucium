@@ -610,8 +610,10 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y window: …and the pixels of the sidebar are really translucent (the material can show through)', alpha < 255, `alpha ${alpha}`)
     patch({ windowVibrancy: 'none' })
     check('a11y window: the material off, the window is opaque again', await waitFor(async () => browser.currentWindowLook() === 'none|opaque' && (await evaluate<boolean>(chrome, `!document.querySelector('.shell').classList.contains('translucent')`)), 4000), browser.currentWindowLook())
-    const opaque = await chrome.capturePage({ x: 20, y: 400, width: 1, height: 1 })
-    check('a11y window: …and the pixel of the sidebar is opaque', ([...opaque.toBitmap()][3] ?? 0) === 255)
+    // The class is gone before the next frame is painted, and a capture taken at once may still hand back the translucent one.
+    let opaqueAlpha = 0
+    const painted = await waitFor(async () => (opaqueAlpha = [...(await chrome.capturePage({ x: 20, y: 400, width: 1, height: 1 })).toBitmap()][3] ?? 0) === 255, 4000)
+    check('a11y window: …and the pixel of the sidebar is opaque', painted, `alpha ${opaqueAlpha}`)
     patch({ sidebarOpacity: 100, cardOutline: true })
     check('a11y window: the hairline around the page is drawn only when asked for', await waitFor(() => evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return s.classList.contains('outlined') && getComputedStyle(document.querySelector('.stage'), '::before').boxShadow.includes('255') })()`), 4000))
     patch({ cardOutline: false })

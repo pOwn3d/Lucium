@@ -14,6 +14,21 @@ export async function pollUntil(condition: () => boolean | Promise<boolean>, tim
   return condition()
 }
 
+/**
+ * What `read` answers once it has answered the same, and not null, twice `stepMs` apart: where a row is once its list has stopped moving.
+ * After `timeoutMs`, the last answer, so that the check still says what it saw.
+ */
+export async function steadyValue<T>(read: () => Promise<T | null>, timeoutMs: number, stepMs: number): Promise<T | null> {
+  let last: T | null = null
+  await pollUntil(async () => {
+    const next = await read()
+    const steady = next !== null && JSON.stringify(next) === JSON.stringify(last)
+    last = next
+    return steady
+  }, timeoutMs, stepMs)
+  return last
+}
+
 /** The `waitFor` of a suite: `pollUntil` with the time it gives a condition by default and how often it looks (each suite keeps its own). */
 export function waiterOf(defaultTimeoutMs: number, stepMs: number): (condition: () => boolean | Promise<boolean>, timeoutMs?: number) => Promise<boolean> {
   return (condition, timeoutMs = defaultTimeoutMs) => pollUntil(condition, timeoutMs, stepMs)

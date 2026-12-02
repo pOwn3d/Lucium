@@ -18,6 +18,7 @@ import {
   readSkips,
   recorderOf,
   reportFact,
+  steadyValue,
   requireProbes,
   runChain,
   runReportOf,
@@ -63,6 +64,20 @@ describe('the waits of the engine checks', () => {
     const result = pollUntil(async () => ready, 1000, 50)
     await vi.advanceTimersByTimeAsync(150)
     expect(await result).toBe(true)
+  })
+
+  it('steadyValue waits for a value that no longer moves, and ignores the time it was not there', async () => {
+    const reads = [null, null, { y: 10 }, { y: 40 }, { y: 40 }, { y: 99 }]
+    const result = steadyValue(async () => reads.shift() ?? null, 1000, 50)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await result).toEqual({ y: 40 })
+  })
+
+  it('steadyValue gives the last value it read when it never settles', async () => {
+    let y = 0
+    const result = steadyValue(async () => ({ y: ++y }), 200, 50)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await result).toEqual({ y: 5 })
   })
 
   it('pollUntil gives the answer of one last look once the time is up', async () => {
