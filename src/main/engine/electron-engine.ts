@@ -55,6 +55,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     })
     const wc = view.webContents
     const contentsId = wc.id
+    // While the JSON viewer is on, the documents of the page are looked at as they load (nothing is bound while it is off).
+    this.jsonViewer.attach(wc)
     // A tab dragged onto another window takes its page there: the window, and the one the extension runtime of Lucium sees the tab in (`tabMeta`).
     const relocate = (windowId: string | undefined): BrowserWindow | undefined => {
       const next = this.getWindow(windowId)

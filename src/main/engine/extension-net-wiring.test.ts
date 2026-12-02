@@ -58,6 +58,7 @@ function profile(options: { blocker?: (request: { url: string }) => unknown; pri
     requestBlocker: options.blocker ?? null,
     privacy: options.privacy ?? null,
     responsePolicy: options.policy ?? null,
+    jsonViewer: { enabled: false },
     pageByContents: new Map(),
     tabMeta: new Map([[7, {}]]),
     profiles: new Map(),

@@ -119,6 +119,9 @@ export class EphemeralScope implements EphemeralEngine {
   /** The media bridge follows the main window's setting for every session (see ElectronEngine.setMediaBridge). */
   setMediaBridge(): void {}
 
+  /** The JSON viewer follows the main window's setting for every session (see ElectronEngine.setJsonViewer). */
+  setJsonViewer(): void {}
+
   /** A private context has no password manager: its sessions never load the bridge. */
   setPasswordBridge(): void {}
 

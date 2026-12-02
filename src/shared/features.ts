@@ -713,6 +713,14 @@ export const FEATURES = [
     cost: ['none']
   },
   {
+    id: 'json-viewer',
+    key: 'jsonViewer',
+    get label() { return t('features.visionneuse-json') },
+    group: 'links',
+    get description() { return t('features.une-page-json-reponse-d-une-api-fichier-json') },
+    cost: ['listeners']
+  },
+  {
     id: 'auto-scroll',
     key: 'autoScroll',
     get label() { return t('features.defilement-automatique-au-clic-du-milieu') },

@@ -157,6 +157,14 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     }
   }
 
+  setJsonViewer(on: boolean): void {
+    if (on === this.jsonViewer.enabled) return
+    this.jsonViewer.set(on, [...this.pages.values()].map((page) => page.webContents))
+    // The hook of the answers of every session is installed again, with the filter that fits the setting.
+    const sessions = [...this.profiles.values()].map((profile) => profile.session).concat([...this.scopes.values()].map((scope) => scope.session))
+    for (const ses of sessions) this.installResponsePolicy(ses, this.headerHooks.get(ses)?.policyOf ?? (() => null))
+  }
+
   setResponsePolicy(policy: ResponsePolicy | null): void {
     this.responsePolicy = policy
     for (const { session: ses } of this.profiles.values()) this.installResponsePolicy(ses, () => this.responsePolicy)
@@ -695,11 +703,15 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const net = this.extensionNets.get(ses)
     const needs = net?.needs()
     const forExtensions = needs !== undefined && (needs.responseHeaders || needs.events.has('onHeadersReceived') || needs.events.has('onAuthRequired'))
+    // The JSON viewer reads the type of the main documents of http as well as https while it is on (the APIs of a developer often answer over http).
+    const viewing = this.jsonViewer.enabled
     // The handshake of a WebSocket carries the cookies and may set some: it is looked at as soon as the cookies are cut.
-    const filter = forExtensions || cookieCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local ? { urls: ['http://*/*', 'https://*/*'] } : policyOf() ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const] } : { urls: ['https://*/*'], types: ['mainFrame' as const] }
+    const filter = forExtensions || cookieCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local ? { urls: ['http://*/*', 'https://*/*'] } : policyOf() || viewing ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const] } : { urls: ['https://*/*'], types: ['mainFrame' as const] }
     ses.webRequest.onHeadersReceived(filter, (details, callback) => {
       if (local && this.keptFromLocalPage(details)) return callback({ cancel: true })
       const sent = (details.responseHeaders ?? {}) as ResponseHeaders
+      // A main document that may be JSON marks its tab for the viewer (json-viewer.ts); any other page costs one look at its type.
+      if (viewing && details.resourceType === 'mainFrame') this.jsonViewer.noteAnswer(details)
       // Read as the server sent it, before the rules of an extension rewrite the headers; never from a host whose certificate was let through.
       noteStrictTransportAnswer(strictTransportHosts, (host) => certificateExceptions.wasLetThrough(ses, host), ses, details)
       // The rules and the listeners of the extensions first, the policy of the application last: an extension cannot take away the policy the blocker adds.

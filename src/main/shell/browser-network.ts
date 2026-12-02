@@ -99,6 +99,12 @@ export abstract class BrowserNetwork extends BrowserPublish {
     if (!this.isPrivate()) this.engine.setMediaBridge(this.store.get().settings.mediaPlayer)
   }
 
+  /** The JSON viewer (Settings › Fonctions en option) is bound to the pages of every session while it is on; the main window's setting holds for every window. */
+  protected configureJsonViewer(): void {
+    if (this.isSecondary() && this.leader !== this) return this.leader.configureJsonViewer()
+    if (!this.isPrivate()) this.engine.setJsonViewer(this.store.get().settings.jsonViewer)
+  }
+
   /**
    * The request filter: the focus mode first (it closes the main frame of a listed site while it is active, shared/focus-mode.ts), then the tracking
    * pings (shared/ping-block.ts: cancelled and counted with the blocker's counter of the page), then the blocker settings. Null while neither the focus
