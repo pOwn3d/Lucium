@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Ajouts
+
+- **Un sélecteur « Partager… » plus complet pour le partage d’écran** : quand un site demande à partager votre écran, Lucium ouvre sa propre feuille au lieu d’un menu : un aperçu de chaque écran et fenêtre, une recherche, les flèches et Entrée, la fenêtre de la réunion placée en dernier, et votre dernier choix en premier. Les fenêtres privées ne sont jamais proposées.
+
 ## [1.1.11] - 2026-11-27
 
 Cette version ajoute un réglage pour masquer le compteur de messages d’un site, corrige la fenêtre qui restait à l’écran quand on en sortait le dernier onglet, et met à jour les outils de développement et de construction.

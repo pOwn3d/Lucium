@@ -20,6 +20,8 @@ import { SearchDiscovery, fetchDescription } from './search-discovery'
 import type { Engine, ExtensionReviewAsk } from '../engine/types'
 import { t } from '@shared/i18n'
 import { leaveRequestOf, type LeaveRequest } from '@shared/leave-sheet'
+import { canShareAudio, initialChoice } from '@shared/display-media'
+import type { ShareAnswer, SharePageAsk } from '../engine/port-page-events'
 import { BrowserBase } from './browser-base'
 import { settingsPath } from '@shared/settings-path'
 
@@ -380,6 +382,52 @@ export abstract class BrowserDialogs extends BrowserBase {
     const current = this.overlayRequest
     if (!fromClose && current?.panel === 'leave' && current.request.id === id) this.closeOverlay()
     pending.resolve(leave)
+  }
+
+  // ---- « Partager avec … »: a page asks to share a screen or a window ----
+
+  /**
+   * A page called getDisplayMedia and the engine listed what can be shared: shows the picker over the window of the page. Resolves with the answer, or null
+   * when the user gave up, the sheet could not open, or the page went away. While another panel is open it is not stacked on it (the user may be typing):
+   * the share is refused and the page can ask again.
+   */
+  askShare(pageId: string, ask: SharePageAsk): Promise<ShareAnswer | null> {
+    const owner = this.ownerOf(pageId)
+    if (owner && owner !== this) return owner.askShare(pageId, ask)
+    if (this.overlayRequest) {
+      console.warn('[share-picker] another panel is open, the share is refused')
+      return Promise.resolve(null)
+    }
+    return new Promise((resolve) => {
+      const request = this.shareQuestions.add(
+        pageId,
+        { site: ask.site, choices: ask.choices, initialId: initialChoice(ask.choices, ask.lastId), lastId: ask.lastId, audioOffered: canShareAudio('screen', ask.audioRequested, ask.platform) },
+        { platform: ask.platform, audioRequested: ask.audioRequested, thumbnails: ask.thumbnails, resolve }
+      )
+      this.openOverlay({ panel: 'share', request })
+      // A panel that was refused (the window is locked, say) has nobody to answer it: the share is refused, and the engine is not left waiting for good.
+      if (this.overlayRequest?.panel !== 'share') this.shareQuestions.cancel(request.id)
+    })
+  }
+
+  /** The sheet's answer (see ShareQuestions.answer): the panel closes once the question is answered. */
+  answerShare(id: unknown, picked: unknown, audio: unknown): void {
+    if (!this.shareQuestions.answer(id, picked, audio)) return
+    const current = this.overlayRequest
+    if (current?.panel === 'share' && current.request.id === id) this.closeOverlay()
+  }
+
+  /** The pictures the sheet asks for, after its list is shown. */
+  shareThumbnails(id: unknown, ids: unknown): Promise<Record<string, string>> {
+    return this.shareQuestions.thumbnails(id, ids)
+  }
+
+  /** A page that is gone (closed, put to sleep) cannot be asked about any more: its picker goes, as a refusal. */
+  protected cancelShareOf(pageId: string): void {
+    for (const id of this.shareQuestions.cancelOf(pageId)) {
+      const current = this.overlayRequest
+      if (current?.panel === 'share' && current.request.id === id) this.closeOverlay()
+    }
   }
 
   /** A page that is gone (closed, put to sleep) cannot be asked about any more: its question goes, as a "Rester". */

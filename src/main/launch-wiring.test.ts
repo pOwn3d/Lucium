@@ -32,6 +32,7 @@ const electron = vi.hoisted(() => {
 vi.mock('electron', () => electron.module as Record<string, unknown>)
 
 const { Browser } = await import('./shell/browser')
+const { ShareQuestions } = await import('./shell/share-picker')
 const { registerIpc, validOverlay } = await import('./shell/ipc')
 const { buildMenu } = await import('./shell/menu')
 type Method = (this: unknown, ...args: unknown[]) => unknown
@@ -144,6 +145,146 @@ describe('"Quitter ce site ?"', () => {
   it('is drawn by the overlay for the request', () => {
     const host = readFileSync(new URL('../renderer/OverlayHost.tsx', import.meta.url), 'utf8')
     expect(host).toMatch(/case 'leave':\s*return <LeaveSheet key=\{version\} request=\{request\.request\} \/>/)
+  })
+})
+
+/** A window that asks « Partager avec … » for the page `p1`: the panel opens when `opens` is true. */
+function sharing(opens: boolean, made: typeof shell = shell) {
+  const self = made({
+    overlayRequest: null as OverlayRequest | null,
+    shareQuestions: new ShareQuestions(),
+    ownerOf: () => undefined,
+    openOverlay: vi.fn((request: OverlayRequest) => {
+      if (opens) self.overlayRequest = request
+    }),
+    closeOverlay: shellMethods['closeOverlay'],
+    answerShare: shellMethods['answerShare'],
+    askShare: shellMethods['askShare'],
+    permissionQueue: [],
+    authQueue: [],
+    dialogQueue: [],
+    reviewQueue: [],
+    passphraseQueue: [],
+    win: nothing,
+    overlay: nothing,
+    parkOffScreenQuestions: nothing,
+    openArcGuideAfterImport: nothing,
+    publishQueue: nothing
+  })
+  return self
+}
+const SHARE_ASK = {
+  site: 'meet.example',
+  choices: [
+    { id: 'screen:1:0', kind: 'screen' as const, label: 'Écran entier' },
+    { id: 'window:5:0', kind: 'window' as const, label: 'Notes' }
+  ],
+  lastId: 'window:5:0',
+  audioRequested: true,
+  platform: 'win32',
+  thumbnails: async () => ({})
+}
+const askShare = (self: ReturnType<typeof sharing>) => shellMethods['askShare']!.call(self, 'p1', SHARE_ASK) as Promise<{ id: string; audio: boolean } | null>
+const shareIdOf = (self: ReturnType<typeof sharing>): string => (self.overlayRequest as Extract<OverlayRequest, { panel: 'share' }>).request.id
+
+describe('« Partager avec … »', () => {
+  it('opens the sheet with the last choice lit and the sound offered, and the page gets the answer of the sheet, once', async () => {
+    const self = sharing(true)
+    const answer = askShare(self)
+    const request = (self.overlayRequest as Extract<OverlayRequest, { panel: 'share' }>).request
+    expect(request).toMatchObject({ site: 'meet.example', initialId: 'window:5:0', lastId: 'window:5:0', audioOffered: true })
+    shellMethods['answerShare']!.call(self, request.id, 'screen:1:0', true)
+    shellMethods['answerShare']!.call(self, request.id, 'window:5:0', false)
+    await expect(answer).resolves.toEqual({ id: 'screen:1:0', audio: true })
+    expect(self.overlayRequest).toBeNull()
+  })
+
+  it('refuses the share, so that the engine never waits for good, when no panel opens or another one is open', async () => {
+    const refused = sharing(false)
+    await expect(askShare(refused)).resolves.toBeNull()
+    expect(refused.shareQuestions.has('share-1')).toBe(false)
+    const busy = sharing(true)
+    busy.overlayRequest = { panel: 'downloads' }
+    await expect(askShare(busy)).resolves.toBeNull()
+    expect(busy.openOverlay).not.toHaveBeenCalled()
+  })
+
+  it('keeps the sheet open for a source that was not offered', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const self = sharing(true)
+    const answer = askShare(self)
+    const id = shareIdOf(self)
+    shellMethods['answerShare']!.call(self, id, 'window:404:0', false)
+    expect(self.overlayRequest?.panel).toBe('share')
+    shellMethods['answerShare']!.call(self, id, 'screen:1:0', false)
+    await expect(answer).resolves.toEqual({ id: 'screen:1:0', audio: false })
+  })
+
+  it('refuses the share when the sheet is dismissed, when the page goes and when the window closes', async () => {
+    const dismissed = sharing(true)
+    const first = askShare(dismissed)
+    shellMethods['closeOverlay']!.call(dismissed)
+    await expect(first).resolves.toBeNull()
+    expect(dismissed.overlayRequest).toBeNull()
+
+    const gone = sharing(true, (own) => ({ ...shell(own), cancelShareOf: shellMethods['cancelShareOf'] }) as never)
+    const second = askShare(gone)
+    shellMethods['cancelShareOf']!.call(gone, 'p2')
+    expect(gone.shareQuestions.has(shareIdOf(gone))).toBe(true)
+    shellMethods['cancelShareOf']!.call(gone, 'p1')
+    await expect(second).resolves.toBeNull()
+    expect(gone.overlayRequest).toBeNull()
+
+    const closed = sharing(true, stoppable)
+    const third = askShare(closed)
+    shellMethods['stop']!.call(closed)
+    await expect(third).resolves.toBeNull()
+  })
+
+  it('refuses the share of a page whose tab is closed while the sheet is open (dropPageState)', async () => {
+    const closing = sharing(true, (own) => stoppable({ ...shell(own), cancelShareOf: shellMethods['cancelShareOf'] }) as never)
+    const pending = askShare(closing)
+    shellMethods['dropPageState']!.call(closing, 'p1')
+    await expect(pending).resolves.toBeNull()
+    expect(closing.overlayRequest).toBeNull()
+  })
+
+  it('has the engine leave out the private windows, through the shared rule (main() wires it)', () => {
+    const wiring = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
+    expect(wiring).toContain('engine.setShareExclusions(() => privateWindowNumbers(windowManager.privateWindows()')
+  })
+
+  it('is refused when another panel takes the place of the sheet', async () => {
+    const self = sharing(true)
+    const answer = askShare(self)
+    // The set-aside of a question that the user has not answered (browser-overlay.ts): the share is refused, the page can ask again.
+    shellMethods['setAsideQuestion']!.call(self, { panel: 'discover' })
+    await expect(answer).resolves.toBeNull()
+  })
+
+  it('hands the answer of the interface and its request for pictures to the window, and only a window of the interface is heard', async () => {
+    // Another sender id than the tests above: a channel is routed to the first window registered for the sender.
+    const answerShare = vi.fn()
+    const shareThumbnails = vi.fn(async () => ({}))
+    const browser = new Proxy({ answerShare, shareThumbnails } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => undefined) })
+    const store = { get: () => ({ spaces: [], settings: {} }), subscribe: () => () => undefined }
+    registerIpc(browser as never, store as never, {} as never, new Set([17]))
+    const from = (id: number) => {
+      const sender = { id, mainFrame: {}, getURL: () => 'lucium://interface/' }
+      return { sender, senderFrame: sender.mainFrame }
+    }
+    electron.handlers.get(Channel.answerShare)!(from(17), 'share-1', 'screen:1:0', true)
+    electron.handlers.get(Channel.answerShare)!(from(18), 'share-1', 'screen:1:0', true)
+    await electron.handlers.get(Channel.shareThumbnails)!(from(17), 'share-1', ['screen:1:0'])
+    await electron.handlers.get(Channel.shareThumbnails)!(from(18), 'share-1', ['screen:1:0'])
+    expect(answerShare.mock.calls).toEqual([['share-1', 'screen:1:0', true]])
+    expect(shareThumbnails.mock.calls).toEqual([['share-1', ['screen:1:0']]])
+  })
+
+  it('may open in a private window, and is drawn by the overlay for the request', () => {
+    expect(canOpenInPrivate('share')).toBe(true)
+    const host = readFileSync(new URL('../renderer/OverlayHost.tsx', import.meta.url), 'utf8')
+    expect(host).toMatch(/case 'share':\s*return <SharePicker key=\{version\} request=\{request\.request\} \/>/)
   })
 })
 

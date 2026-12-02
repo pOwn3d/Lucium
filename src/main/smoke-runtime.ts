@@ -93,6 +93,8 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
       { id: 'screen:1:0', name: 'Entire Screen' },
       { id: 'window:7:0', name: 'Fenêtre factice' }
     ],
+    // The pictures are never drawn here: a check must not capture a window.
+    thumbnails: async () => ({}),
     choose: async (request, choices) => {
       reached.push({ frameUrl: request.frame?.url, userGesture: request.userGesture, audioRequested: request.audioRequested })
       offered.push(choices.map((c) => c.label))

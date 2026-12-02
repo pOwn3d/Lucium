@@ -8,6 +8,23 @@ import type { PromptAnswer, PromptRequest } from '@shared/page-dialog'
 import type { KeyInput } from '@shared/little-bar'
 import type { PageTools, ToolMessage } from '@shared/page-tools'
 import type { Submission } from '@shared/passwords'
+import type { ShareChoice } from '@shared/display-media'
+
+/** What the user answered in the picker of what to share: the source picked, and whether the box for the sound of the computer was left ticked. */
+export interface ShareAnswer {
+  id: string
+  audio: boolean
+}
+
+/** What the engine hands the shell to ask the user what to share (see `PageEvents.askShare`). `site` is the host of the page; the pictures are drawn on request. */
+export interface SharePageAsk {
+  site: string
+  choices: ShareChoice[]
+  lastId: string | null
+  audioRequested: boolean
+  platform: string
+  thumbnails(ids: string[]): Promise<Record<string, string>>
+}
 
 export interface PageUpdate {
   url?: string
@@ -123,6 +140,11 @@ export interface PageEvents {
    * system box asks (engine/unload-guard.ts).
    */
   askLeave?(site: string): Promise<boolean>
+  /**
+   * The page asked to share a screen or a window (getDisplayMedia) and the engine listed the sources: shows the picker of Lucium over the window of the page and
+   * resolves with what the user answered, or null when they gave up. Only wired for the pages of tabs: without it the engine shows its menu (engine/display-media.ts).
+   */
+  askShare?(ask: SharePageAsk): Promise<ShareAnswer | null>
   /**
    * The user submitted a form with a password in the main frame of this page (the page bridge, only loaded while the password manager is on).
    * `frameUrl` is the address the browser holds for the frame: the page does not name its origin. Only wired for the pages of tabs.

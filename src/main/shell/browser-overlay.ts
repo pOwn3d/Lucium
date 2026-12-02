@@ -174,6 +174,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     else if (shown.panel === 'extreview' && this.reviewAnswers.has(shown.request.id)) this.reviewQueue.unshift(shown.request)
     else if (shown.panel === 'passphrase' && this.passphraseAnswers.has(shown.request.id)) this.passphraseQueue.unshift(shown.request)
     else if (shown.panel === 'leave') this.answerLeave(shown.request.id, false, true)
+    else if (shown.panel === 'share') this.shareQuestions.cancel(shown.request.id)
   }
 
   closeOverlay(): void {
@@ -187,6 +188,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (closing.panel === 'dialog') this.answerDialog(closing.request.id, PROMPT_CANCELLED, true)
     // Dismissing "Quitter ce site ?" without answering is staying.
     if (closing.panel === 'leave') this.answerLeave(closing.request.id, false, true)
+    // Dismissing « Partager avec … » without answering is refusing the share.
+    if (closing.panel === 'share') this.shareQuestions.cancel(closing.request.id)
     if (closing.panel === 'extreview') this.answerExtensionReview(closing.request.id, false, true)
     if (closing.panel === 'passphrase') this.answerPassphrase(closing.request.id, null, true)
     // Closing the editor while erasing puts the page back as it was (the picks so far are kept).

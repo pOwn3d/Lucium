@@ -77,6 +77,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'settings-presets.css': {},
   // The launch sheets: the question of a page that holds the navigation, the welcome of the first launch, the news of an update.
   'leave-sheet.css': {},
+  // « Partager avec … »: the picker of what a page may share (a display, a window), with pictures, a search and the keyboard.
+  'share-picker.css': {},
   'welcome-sheet.css': {},
   'whats-new.css': {},
   // « Vous venez d’Arc ? »: the guide that maps the names of another browser to Lucium's.

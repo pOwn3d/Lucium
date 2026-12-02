@@ -1,7 +1,7 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The permissions of the pages and the questions
 // they lead to: the system boxes, the share of a screen, the choice of a device, the web hardware.
 
-import { BrowserWindow, desktopCapturer, dialog, Menu, systemPreferences, type IpcMainEvent, type MenuItemConstructorOptions, type Session, type WebContents, webContents as allWebContents, type WebFrameMain } from 'electron'
+import { BrowserWindow, desktopCapturer, dialog, Menu, screen, systemPreferences, type IpcMainEvent, type MenuItemConstructorOptions, type Session, type WebContents, webContents as allWebContents, type WebFrameMain } from 'electron'
 import { isAuthContents } from './web-auth'
 import { appLinkPermission, externalSchemeOf, fileSystemDetail, mayRemember, permissionSheet, questionPlace, routePermission } from '@shared/permissions'
 import { queriedPermission } from '@shared/permission-state'
@@ -15,6 +15,8 @@ import type { HardwareChoice } from './web-hardware'
 import { pickerMenu, type HardwareGrantRow } from '@shared/web-hardware'
 import type { PermissionPolicy } from './types'
 import { t } from '@shared/i18n'
+import { SHARE_THUMBNAIL_SIZE, shareSiteOf, sharePickerKind } from '@shared/display-media'
+import type { ShareAnswer } from './port-page-events'
 import { ElectronPage } from './electron-page'
 import { ElectronEngineProfile } from './electron-engine-profile'
 
@@ -269,18 +271,39 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
     const handler = createDisplayMediaHandler({
       platform: process.platform,
       screenAccess: () => (process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('screen') : 'granted'),
-      // No thumbnails and no icons: the menu only needs the names, and a picture of every window is what the system asks for the right to take.
-      listSources: async () => (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false })).map(({ id, name }) => ({ id, name })),
-      choose: async (request, choices) => {
-        const picked = await this.chooseShare(request, choices.map((c) => ({ id: c.id, label: c.label })))
+      // No pictures and no icons at first: the list shows at once, and the pictures come after, when the sheet asks (`thumbnails`). `display_id` names a screen.
+      listSources: async () => (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false })).map(({ id, name, display_id }) => ({ id, name, displayId: display_id })),
+      context: (request) => {
+        const page = this.pageOfFrame(request)
+        return {
+          displays: screen.getAllDisplays().map((d) => ({ id: String(d.id), label: d.label, width: d.size.width, height: d.size.height })),
+          excluded: this.shareExclusions(),
+          ownId: page && !page.window.isDestroyed() ? page.window.getMediaSourceId() : null
+        }
+      },
+      thumbnails: async (ids) => {
+        const wanted = new Set(ids)
+        const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: SHARE_THUMBNAIL_SIZE, fetchWindowIcons: false })
+        const pictures: Record<string, string> = {}
+        // A window that is minimized or on another desktop gives an empty picture: it is left out and the sheet says there is no preview.
+        for (const source of sources) if (wanted.has(source.id) && !source.thumbnail.isEmpty()) pictures[source.id] = `data:image/jpeg;base64,${source.thumbnail.toJPEG(70).toString('base64')}`
+        return pictures
+      },
+      choose: async (request, choices, ask) => {
         // The window the page is in, shared by its own page: the page annotation starts on that page (shared/page-annotate.ts).
         const page = this.pageOfFrame(request)
         const own = page && !page.window.isDestroyed() ? page.window.getMediaSourceId() : null
+        // Linux under Wayland keeps the portal of the system and the menu: the sources are one stream there, and no sheet can show them (docs/architecture.md).
+        const sheet = page?.hasSharePicker === true && sharePickerKind(process.platform, process.env['XDG_SESSION_TYPE']) === 'sheet'
+        const answer = sheet
+          ? await page.askShare({ site: shareSiteOf(request.frame?.url ?? ''), choices, lastId: ask.lastId, audioRequested: request.audioRequested, platform: process.platform, thumbnails: ask.thumbnails })
+          : await this.chooseShare(request, choices.map((c) => ({ id: c.id, label: c.label }))).then((id): ShareAnswer | null => (id === null ? null : { id, audio: true }))
+        const picked = answer?.id ?? null
         // A trace of every request, for the annotation of a window. The verdict (which window of Lucium it is, if any) is traced by the browser
         // that owns the window. The name is not traced: a window name is often the title of its page.
         console.info(`[annotate-share] choix: id=${picked ?? 'aucun'} fenetre-demandeuse=${own ?? 'inconnue'} page=${page ? 'oui' : 'non'}`)
         if (picked !== null) page?.ownWindowShared(picked)
-        return picked
+        return answer
       },
       blocked: (request, notice, openSettings) => this.pageOfFrame(request)?.screenShareBlocked(notice, openSettings),
       warn: (message, detail) => (detail === undefined ? console.warn(message) : console.warn(message, detail))
@@ -347,7 +370,7 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
     return contents ? this.pageOfContents(contents) : undefined
   }
 
-  /** The menu of what can be shared, over the window of the page that asked. Resolves with the id picked, or null when the menu closes with none. */
+  /** The menu of what can be shared, over the window of the page that asked: where the system keeps its own box (Linux under Wayland), or for a page with no window of the interface. Resolves with the id picked, or null when the menu closes with none. */
   private chooseShare(request: DisplayMediaRequest, choices: Array<{ id: string; label: string }>): Promise<string | null> {
     const win = this.pageOfFrame(request)?.window
     return new Promise((resolve) => {

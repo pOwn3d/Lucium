@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Added
+
+- **A better “Share…” picker for screen sharing**: when a site asks to share your screen, Lucium opens its own sheet instead of a menu: a picture of each screen and window, a search, arrow keys and Return, the window of the current meeting placed last, and your last choice lit first. Private windows are never offered.
+
 ## [1.1.11] - 2026-11-27
 
 This version adds a switch to hide the unread count of a site, fixes the window that stayed on screen when its last tab was dragged out, and updates the development and build tools.

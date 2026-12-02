@@ -281,6 +281,7 @@ export const PANEL_PLACEMENT: Record<OverlayRequest['panel'], 'centred' | 'place
   auth: 'centred',
   dialog: 'centred',
   leave: 'centred',
+  share: 'centred',
   welcome: 'centred',
   whatsnew: 'centred',
   arcguide: 'centred',

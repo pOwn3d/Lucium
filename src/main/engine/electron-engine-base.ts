@@ -376,6 +376,14 @@ export abstract class ElectronEngineBase {
   protected readonly downloadListeners: Array<(download: DownloadInfo, sourcePageId: string | undefined, profileId: string) => void> = []
 
   /** `getWindow(id)` resolves a window by the opaque id the shell gave it; no id means the main window. */
+  /** The native numbers of the windows the picker of what to share never offers (the private windows of Lucium): read each time a share is asked. */
+  protected shareExclusions: () => ReadonlySet<string> = () => new Set()
+
+  /** Tells the engine which windows are private (shell/index.ts): the picker of what to share leaves them out, whatever the page asks. */
+  setShareExclusions(read: () => ReadonlySet<string>): void {
+    this.shareExclusions = read
+  }
+
   constructor(protected readonly getWindow: (windowId?: string) => BrowserWindow) {
     // Before any page exists: the preloads the package leaves outside app.asar are the ones it was sealed with, or nothing starts (unpacked-integrity.ts).
     refuseAlteredScripts({

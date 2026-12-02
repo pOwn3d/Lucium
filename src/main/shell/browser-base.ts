@@ -2,6 +2,7 @@
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
 
+import { ShareQuestions } from './share-picker'
 import type { LittleOrigin } from '@shared/little'
 import type { BrowserWindow, WebContents, WebContentsView } from 'electron'
 import { InternalPages } from './internal-pages'
@@ -463,6 +464,8 @@ export abstract class BrowserBase {
   /** The questions "Quitter ce site ?" waiting for an answer, by id, with the page that asked (see `askLeave`). */
   protected readonly leaveAnswers = new Map<string, { pageId: string; resolve: (leave: boolean) => void }>()
   protected leaveCounter = 0
+  /** The questions « Partager avec … » waiting for the sheet (see `askShare`, share-picker.ts). */
+  protected readonly shareQuestions = new ShareQuestions()
   protected settingsOpener: ((pane?: SettingsPane, anchor?: SettingsAnchor) => void) | null = null
   /** Extra UI windows (Settings) that receive the same snapshots as the main window. */
   protected readonly surfaces = new Map<number, WebContents>()
