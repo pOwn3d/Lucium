@@ -9,7 +9,7 @@ import { activeProfileId, profileSearch } from '@shared/profiles'
 import { canOpenInPrivate } from '@shared/private-window'
 import { visibleTabIds } from '@shared/window-selection'
 import { canOpenWhileLocked, editsLockedSpace } from '@shared/lock'
-import { planDrop, veilFor, type DropHost, type SplitDropZone, type Veil } from '@shared/split-drop'
+import { planDrop, veilFor, veilRefusal, type DropHost, type SplitDropZone, type Veil } from '@shared/split-drop'
 import { gridPictures } from '@shared/tab-grid'
 import { firstSelection, stepSelection, visibleRecentCards, type CycleKey } from '@shared/tab-cycle'
 import { heldModifiers, physicalKey } from '@shared/keybindings'
@@ -24,7 +24,7 @@ import { arcGuideRequest } from '@shared/arc-guide'
 import { t } from '@shared/i18n'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { panelIsScaled, screenOf } from '@shared/panel-scale'
-import { isFindPanel, SPLIT_DRAG_GRACE_MS, VEIL_JPEG_QUALITY } from './browser-base'
+import { isFindPanel, SPLIT_DRAG_GRACE_MS, VEIL_JPEG_QUALITY, VEIL_PICTURE_WAIT_MS } from './browser-base'
 import { ScreenWatch, SETTLE_DELAY_MS, SHOWN_DELAY_MS } from './screen-notice'
 import { BrowserSite } from './browser-site'
 import { expectLookalikeWarning } from './typo-warn'
@@ -419,8 +419,13 @@ export abstract class BrowserOverlay extends BrowserSite {
   beginSplitDrag(tabId: string): void {
     // A drag that ended a moment ago and is still waiting for its drop gives way to this one.
     if (this.splitDrag) this.closeSplitDrag()
-    const veil = veilFor(this.store.get(), tabId, { overlayOpen: this.overlayRequest !== null, hasPage: this.activePage() !== undefined })
-    if (!veil) return
+    const facts = { overlayOpen: this.overlayRequest !== null, hasPage: this.activePage() !== undefined }
+    const veil = veilFor(this.store.get(), tabId, facts)
+    if (!veil) {
+      // A drag that offers no zone is silent for the person: the log says which rule refused it.
+      console.info(`[split-drag] no veil for tab ${tabId}: ${veilRefusal(this.store.get(), tabId, facts)}${this.overlayRequest ? ` (panel ${this.overlayRequest.panel})` : ''}`)
+      return
+    }
     const token = ++this.splitDragCounter
     this.splitDrag = { tabId, token }
     void this.openSplitVeil(token, tabId, veil)
@@ -428,13 +433,25 @@ export abstract class BrowserOverlay extends BrowserSite {
 
   /** A picture of a page for the veil (a `data:` URL), or null: the veil then draws a plain card, the split view does not depend on the picture. */
   private async veilPicture(take: () => Promise<Buffer | null>, what: string): Promise<string | null> {
+    let late: NodeJS.Timeout | undefined
     try {
-      const png = await take()
+      // The veil does not wait for ever: a picture that is not there in time leaves a plain card, and the zones are offered while the drag still goes on.
+      const png = await Promise.race([
+        take(),
+        new Promise<null>((resolve) => {
+          late = setTimeout(() => {
+            console.warn(`[split-drag] no picture of ${what} within ${VEIL_PICTURE_WAIT_MS} ms: the veil opens with a plain card`)
+            resolve(null)
+          }, VEIL_PICTURE_WAIT_MS)
+        })
+      ])
       const image = png ? nativeImage.createFromBuffer(png) : null
       return image && !image.isEmpty() ? `data:image/jpeg;base64,${image.toJPEG(VEIL_JPEG_QUALITY).toString('base64')}` : null
     } catch (error) {
       console.warn(`[split-drag] no picture of ${what}:`, (error as Error).message)
       return null
+    } finally {
+      clearTimeout(late)
     }
   }
 

@@ -10,6 +10,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Formateur JSON** : une fonction en option (coupée par défaut) ajoute Fichier › Formateur JSON… : collez un JSON pour le valider, le mettre en forme ou le compacter, puis copiez le résultat. Tout reste sur cet ordinateur. Les nombres restent tels quels ; une erreur montre sa ligne et sa colonne. Un bouton du panneau du site l’ouvre aussi.
 - **Visionneuse JSON** : une fonction en option (coupée par défaut) affiche une page JSON (réponse d’une API, fichier `.json`) en arbre repliable, avec recherche et copie d’une valeur ou de son chemin. L’adresse ne change pas ; « Brut » redonne le texte.
 
+### Corrections
+
+- **Glisser-déposer de la vue scindée** : les zones de dépôt s’ouvrent même quand la photo d’une page lourde tarde ; le voile attend 300 ms au plus, puis s’ouvre avec une carte unie, et un refus est journalisé avec sa raison.
+
 ## [1.1.11] - 2026-11-27
 
 Cette version ajoute un réglage pour masquer le compteur de messages d’un site, corrige la fenêtre qui restait à l’écran quand on en sortait le dernier onglet, et met à jour les outils de développement et de construction.

@@ -119,6 +119,11 @@ export const SIDEBAR_SLIDE_STEP_MS = 16
 export const SPLIT_DRAG_GRACE_MS = 150
 /** The picture of the page the veil reduces: a JPEG, so that the message to the overlay stays light. */
 export const VEIL_JPEG_QUALITY = 78
+/**
+ * How long the veil waits for the picture of a page. A page that is busy, or a Mac under load, can take seconds to give one (or never give it): the drag
+ * is over by then, and no drop zone was offered. Past this the veil opens with a plain card, as it does when the picture fails.
+ */
+export const VEIL_PICTURE_WAIT_MS = 300
 
 /** What a tab being dragged from the sidebar is doing to the page (see `beginSplitDrag`). */
 export interface SplitDrag {

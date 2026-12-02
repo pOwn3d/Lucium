@@ -275,16 +275,31 @@ export function planDrop(zone: DropZone, dragged: string, current: string, host?
  */
 export type Veil = { kind: 'page' } | { kind: 'join' | 'full'; split: SplitView }
 
+/** Why a drag of a tab row opens no veil (see `veilRefusal`). */
+export type VeilRefusal = 'setting-off' | 'sidebar-hidden' | 'panel-open' | 'no-page' | 'unknown-tab' | 'nothing-on-screen' | 'other-space' | 'already-in-a-split-view'
+
+/** Why the drag of this tab row opens no veil, or null when it does (the rules of `veilFor`). Written to the log: a missing veil is otherwise silent. */
+export function veilRefusal(state: SidebarState, tabId: string, facts: { overlayOpen: boolean; hasPage: boolean }): VeilRefusal | null {
+  if (!state.settings.dragToSplit) return 'setting-off'
+  if (!state.settings.sidebarVisible) return 'sidebar-hidden'
+  if (facts.overlayOpen) return 'panel-open'
+  if (!facts.hasPage) return 'no-page'
+  const dragged = state.tabs.find((t) => t.id === tabId)
+  if (!dragged) return 'unknown-tab'
+  const current = activeTab(state)
+  if (!current) return 'nothing-on-screen'
+  if (dragged.spaceId !== current.spaceId) return 'other-space'
+  return splitFor(state, dragged.id) ? 'already-in-a-split-view' : null
+}
+
 /**
  * The veil the drag of this tab row opens, or null for none. Not with the setting off, not with the sidebar hidden (the floating sidebar lies over the
  * page's edge, a veil there would take the drag from its rows), not over a panel, not without a page on screen, not for a tab of another space, and not for
  * a tab that already is in a split view (two split views are never merged, and a pane of the one on screen is already there).
  */
 export function veilFor(state: SidebarState, tabId: string, facts: { overlayOpen: boolean; hasPage: boolean }): Veil | null {
-  if (!state.settings.dragToSplit || !state.settings.sidebarVisible || facts.overlayOpen || !facts.hasPage) return null
-  const dragged = state.tabs.find((t) => t.id === tabId)
   const current = activeTab(state)
-  if (!dragged || !current || dragged.spaceId !== current.spaceId || splitFor(state, dragged.id)) return null
+  if (veilRefusal(state, tabId, facts) !== null || !current) return null
   const host = splitFor(state, current.id)
   if (!host) return { kind: 'page' }
   return { kind: host.tabIds.length >= SPLIT_MAX_PANES ? 'full' : 'join', split: host }
