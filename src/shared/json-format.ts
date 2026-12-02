@@ -1,12 +1,15 @@
 // The JSON formatter (panel « Formateur JSON », see JsonPanel.tsx): validates a text, writes it indented or on one line, and says where it is wrong.
 //
-// It is a parser of its own, not `JSON.parse` then `JSON.stringify`, for two reasons: that round trip would round a number of 20 digits (12345678901234567890
-// becomes 12345678901234567000), and the text of the error of `JSON.parse` (and so its position) changes with the version of Chromium. Here every token is
-// copied as it was written (numbers, strings with their escapes and accents), and the line and the column are counted by us.
-// The walk is iterative with a stack of its own, so a text nested a hundred thousand levels deep cannot overflow the call stack: it stops at `JSON_MAX_DEPTH`.
+// The reading is done by the scanner of json-scan.ts, which is not `JSON.parse` then `JSON.stringify`, for two reasons: that round trip would round a number
+// of 20 digits (12345678901234567890 becomes 12345678901234567000), and the text of the error of `JSON.parse` (and so its position) changes with the version
+// of Chromium. Here every token is copied as it was written (numbers, strings with their escapes and accents), and the line and the column are counted by us.
+// The walk is iterative, so a text nested a hundred thousand levels deep cannot overflow the call stack: it stops at `JSON_MAX_DEPTH`.
 // Nothing here touches the network, the disk or the clipboard.
 
 import { CLIPBOARD_TEXT_MAX } from './clipboard-text'
+import { scanJson, type JsonScanFailure, type JsonSyntaxKind } from './json-scan'
+
+export type { JsonSyntaxKind }
 
 /** The longest text that is looked at, in characters (about 2 Mo of text). A longer one is refused before it is read. */
 export const JSON_INPUT_MAX = 2 * 1024 * 1024
@@ -17,213 +20,51 @@ export const JSON_MAX_DEPTH = 256
 /** What an indentation can be: that many spaces, or one tab per level. */
 export type JsonIndent = 2 | 4 | 'tab'
 
-export type JsonSyntaxKind = 'trailing-comma' | 'unexpected-end' | 'unexpected-char' | 'unterminated-string'
-
-export type JsonResult =
-  | { ok: true; text: string }
-  /** Nothing but white space: there is nothing to format, and nothing was read. */
-  | { ok: false; reason: 'empty' }
-  /** Longer than `JSON_INPUT_MAX`: refused before any reading. `size` is the length of the text, `max` the limit. */
-  | { ok: false; reason: 'too-large'; size: number; max: number }
-  | { ok: false; reason: 'too-deep'; depth: number }
-  /** `line` and `column` count from 1 (the column in UTF-16 units, like the textarea's own offsets); `offset` is the index in the text. */
-  | { ok: false; reason: 'syntax'; kind: JsonSyntaxKind; line: number; column: number; offset: number; char?: string; close?: string }
-
-type Failure = Exclude<JsonResult, { ok: true }>
-
-const WHITE_SPACE = new Set([0x20, 0x09, 0x0a, 0x0d])
-const isDigit = (code: number): boolean => code >= 0x30 && code <= 0x39
-const isHex = (code: number): boolean => isDigit(code) || (code >= 0x41 && code <= 0x46) || (code >= 0x61 && code <= 0x66)
-const LITERALS = ['true', 'false', 'null'] as const
-
-/** The line and the column of an offset in a text (both from 1). */
-export function positionAt(text: string, offset: number): { line: number; column: number } {
-  let line = 1
-  let lineStart = 0
-  const end = Math.min(Math.max(offset, 0), text.length)
-  for (let i = text.indexOf('\n'); i !== -1 && i < end; i = text.indexOf('\n', i + 1)) {
-    line++
-    lineStart = i + 1
-  }
-  return { line, column: end - lineStart + 1 }
-}
-
-// What the walk expects next.
-type Expect = 'value' | 'first-value' | 'first-key' | 'key' | 'colon' | 'after-value' | 'end'
+/** The failures are those of the scanner (`empty`, `too-large`, `too-deep`, `syntax`: `line` and `column` count from 1, in UTF-16 units like the textarea's own offsets); this one sets no limit on the values. */
+export type JsonResult = { ok: true; text: string } | Exclude<JsonScanFailure, { reason: 'too-many-values' }>
 
 /** Reads `text` and writes it back with `indent` (a string, one level) or on one line (`null`); the error says where it stopped. */
 function walk(text: string, indent: string | null): JsonResult {
-  if (text.length > JSON_INPUT_MAX) return { ok: false, reason: 'too-large', size: text.length, max: JSON_INPUT_MAX }
-  const length = text.length
   const out: string[] = []
-  const stack: ('{' | '[')[] = []
   const pads: string[] = ['']
   const pad = (depth: number): string => {
     while (pads.length <= depth) pads.push(pads[pads.length - 1]! + (indent ?? ''))
     return pads[depth]!
   }
   const lineBreak = (depth: number): string => (indent === null ? '' : `\n${pad(depth)}`)
-  let i = 0
-  let expect: Expect = 'first-value'
-  // The comma that came last, to say « a comma too many » when a closing bracket follows it.
-  let commaAt = -1
-
-  const syntax = (kind: JsonSyntaxKind, offset: number, extra: { char?: string; close?: string } = {}): Failure => ({
-    ok: false,
-    reason: 'syntax',
-    kind,
-    ...positionAt(text, offset),
-    offset,
-    ...extra
+  let depth = 0
+  // Right after an opening bracket: the first child is on a line of its own, and an empty container stays `{}` or `[]`.
+  let fresh = false
+  const begin = (): void => {
+    if (!fresh) return
+    out.push(lineBreak(depth))
+    fresh = false
+  }
+  const outcome = scanJson(text, { maxLength: JSON_INPUT_MAX, maxDepth: JSON_MAX_DEPTH }, {
+    open: (bracket) => {
+      begin()
+      out.push(bracket)
+      depth++
+      fresh = true
+    },
+    close: (bracket) => {
+      depth--
+      if (fresh) out.push(bracket)
+      else out.push(lineBreak(depth), bracket)
+      fresh = false
+    },
+    key: (start, end) => {
+      begin()
+      out.push(text.slice(start, end))
+    },
+    colon: () => out.push(indent === null ? ':' : ': '),
+    comma: () => out.push(',', lineBreak(depth)),
+    scalar: (_type, start, end) => {
+      begin()
+      out.push(text.slice(start, end))
+    }
   })
-  const unexpected = (offset: number): Failure => (offset >= length ? syntax('unexpected-end', length) : syntax('unexpected-char', offset, { char: String.fromCodePoint(text.codePointAt(offset)!) }))
-
-  /** Reads the string that opens at `start` (a quote); returns the index after it, or the failure. */
-  const readString = (start: number): number | Failure => {
-    let j = start + 1
-    while (j < length) {
-      const code = text.charCodeAt(j)
-      if (code === 0x22) return j + 1
-      if (code < 0x20) return unexpected(j)
-      if (code === 0x5c) {
-        const next = text.charCodeAt(j + 1)
-        if (j + 1 < length && '"\\/bfnrt'.includes(text[j + 1]!)) {
-          j += 2
-          continue
-        }
-        if (next === 0x75) {
-          for (let k = j + 2; k < j + 6; k++) if (k >= length || !isHex(text.charCodeAt(k))) return k >= length ? syntax('unterminated-string', start) : unexpected(k)
-          j += 6
-          continue
-        }
-        return j + 1 >= length ? syntax('unterminated-string', start) : unexpected(j + 1)
-      }
-      j++
-    }
-    return syntax('unterminated-string', start)
-  }
-
-  /** Reads the number that starts at `start`; returns the index after it, or the failure. */
-  const readNumber = (start: number): number | Failure => {
-    let j = start
-    if (text.charCodeAt(j) === 0x2d) j++
-    if (j >= length || !isDigit(text.charCodeAt(j))) return unexpected(j)
-    if (text.charCodeAt(j) === 0x30) j++
-    else while (j < length && isDigit(text.charCodeAt(j))) j++
-    if (text.charCodeAt(j) === 0x2e) {
-      j++
-      if (j >= length || !isDigit(text.charCodeAt(j))) return unexpected(j)
-      while (j < length && isDigit(text.charCodeAt(j))) j++
-    }
-    const e = text.charCodeAt(j)
-    if (e === 0x65 || e === 0x45) {
-      j++
-      const sign = text.charCodeAt(j)
-      if (sign === 0x2b || sign === 0x2d) j++
-      if (j >= length || !isDigit(text.charCodeAt(j))) return unexpected(j)
-      while (j < length && isDigit(text.charCodeAt(j))) j++
-    }
-    return j
-  }
-
-  while (true) {
-    while (i < length && WHITE_SPACE.has(text.charCodeAt(i))) i++
-    if (i >= length) break
-    const c = text[i]!
-    if (expect === 'end') return unexpected(i)
-
-    if (expect === 'colon') {
-      if (c !== ':') return unexpected(i)
-      out.push(indent === null ? ':' : ': ')
-      i++
-      expect = 'value'
-      continue
-    }
-
-    if (expect === 'after-value') {
-      const top = stack[stack.length - 1]!
-      if (c === ',') {
-        out.push(',', lineBreak(stack.length))
-        commaAt = i
-        i++
-        expect = top === '{' ? 'key' : 'value'
-        continue
-      }
-      if (c === (top === '{' ? '}' : ']')) {
-        stack.pop()
-        out.push(lineBreak(stack.length), c)
-        i++
-        expect = stack.length === 0 ? 'end' : 'after-value'
-        continue
-      }
-      return unexpected(i)
-    }
-
-    if (expect === 'first-key' || expect === 'key') {
-      if (c === '}') {
-        if (expect === 'key') return syntax('trailing-comma', commaAt, { close: c })
-        stack.pop()
-        out.push('}')
-        i++
-        expect = stack.length === 0 ? 'end' : 'after-value'
-        continue
-      }
-      if (c !== '"') return unexpected(i)
-      const end = readString(i)
-      if (typeof end !== 'number') return end
-      out.push(text.slice(i, end))
-      i = end
-      expect = 'colon'
-      continue
-    }
-
-    // A value is expected (`first-value`: right after `[` or at the start; `value`: after a comma or a colon).
-    if (c === ']' && expect === 'first-value' && stack[stack.length - 1] === '[') {
-      stack.pop()
-      out.push(']')
-      i++
-      expect = stack.length === 0 ? 'end' : 'after-value'
-      continue
-    }
-    // In an array `value` follows a comma only (an object's value follows a colon, and its `]` is no closing bracket there).
-    if (c === ']' && expect === 'value' && stack[stack.length - 1] === '[') return syntax('trailing-comma', commaAt, { close: c })
-    if (c === '{' || c === '[') {
-      if (stack.length >= JSON_MAX_DEPTH) return { ok: false, reason: 'too-deep', depth: JSON_MAX_DEPTH }
-      stack.push(c)
-      out.push(c)
-      // The first child of a container is on a line of its own; an empty container stays `{}` or `[]` (the closing branches above write no break then).
-      i++
-      expect = c === '{' ? 'first-key' : 'first-value'
-      // Peek: break the line only when something follows before the closing bracket.
-      let k = i
-      while (k < length && WHITE_SPACE.has(text.charCodeAt(k))) k++
-      if (k < length && text[k] !== (c === '{' ? '}' : ']')) out.push(lineBreak(stack.length))
-      continue
-    }
-    if (c === '"') {
-      const end = readString(i)
-      if (typeof end !== 'number') return end
-      out.push(text.slice(i, end))
-      i = end
-    } else if (c === '-' || isDigit(c.charCodeAt(0))) {
-      const end = readNumber(i)
-      if (typeof end !== 'number') return end
-      out.push(text.slice(i, end))
-      i = end
-    } else {
-      const word = LITERALS.find((w) => w[0] === c)
-      if (word === undefined) return unexpected(i)
-      for (let k = 1; k < word.length; k++) if (text[i + k] !== word[k]) return unexpected(i + k)
-      out.push(word)
-      i += word.length
-    }
-    expect = stack.length === 0 ? 'end' : 'after-value'
-  }
-
-  // The text ended: only a finished value is a JSON text.
-  if (out.length === 0) return { ok: false, reason: 'empty' }
-  if (expect !== 'end') return syntax('unexpected-end', length)
-  return { ok: true, text: out.join('') }
+  return outcome.ok ? { ok: true, text: out.join('') } : outcome
 }
 
 const INDENTS: Record<string, string> = { '2': '  ', '4': '    ', tab: '\t' }

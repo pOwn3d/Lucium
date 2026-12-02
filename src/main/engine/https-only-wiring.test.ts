@@ -58,6 +58,7 @@ function idleEngine(): Record<string, unknown> {
     standInWords: new WeakMap(),
     ownRequests: { set: () => undefined },
     profiles: new Map(),
+    jsonViewer: { enabled: false },
     siteIcons: { clear: () => undefined },
     upgrades: new HttpsUpgrades()
   })

@@ -488,6 +488,8 @@ export interface Settings {
   qrCode: boolean
   /** File › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
   jsonFormatter: boolean
+  /** A page that is a JSON document (an answer of an API, a `.json` file) is shown as a tree that can be folded, searched and copied (see json-view-engine.ts), laid in the page itself: the address, the history and the raw text stay. Off by default. */
+  jsonViewer: boolean
   /** A click of the middle button on a page (not on a link or a field) starts autoscroll. */
   autoScroll: boolean
   /** The split view's menu offers to scroll its panes together. */

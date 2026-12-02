@@ -167,6 +167,7 @@ export class Browser extends BrowserLayout {
     this.configureAutoplay()
     this.configureMinimumFontSize()
     this.configureMediaBridge()
+    this.configureJsonViewer()
     // A window saved with a material or a translucent background gets it now; with the default look this does nothing.
     this.applyWindowLookHere()
     // A window that is a second view of the main one has its pages refreshed by the main window's browser.

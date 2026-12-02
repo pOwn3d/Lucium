@@ -64,6 +64,12 @@ export interface EnginePages {
    * otherwise. Off, no session carries it: pages that load a new document afterwards have none.
    */
   setMediaBridge(on: boolean): void
+  /**
+   * The JSON viewer (feature `json-viewer`): a page that is a JSON document is shown as a tree, laid in the page once it has loaded (nothing is navigated, the
+   * address and the history stay). Off (the default), the hook of the answers sees what it saw before, no page is listened to and nothing is run in any page.
+   * One switch for every session: a private context follows the main window's setting.
+   */
+  setJsonViewer(on: boolean): void
   setPermissionPolicy(policy: PermissionPolicy): void
   /** Which pages may open windows without a click (the user's « Toujours autoriser sur ce site »). */
   setPopupPolicy(allowed: (url: string) => boolean): void

@@ -83,6 +83,7 @@ function idleEngine(): Record<string, unknown> {
     installPermissions: () => undefined,
     installDisplayMedia: () => undefined,
     installDownloads: () => undefined,
+    jsonViewer: { enabled: false },
     siteIcons: { clear: () => undefined }
   })
 }

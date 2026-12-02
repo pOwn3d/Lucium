@@ -36,6 +36,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'site-data.css': {},
   'qr.css': {},
   'json.css': {},
+  // The JSON viewer laid in the page of a JSON document (the main process puts tokens.css before it): roles only.
+  'json-view.css': {},
   'auto-reload.css': {},
   'translate.css': {},
   'arc-dialog.css': {},
