@@ -554,6 +554,7 @@
     "passwordNeverSaveHosts": [],
     "qrCode": false,
     "jsonFormatter": false,
+    "jsonViewer": false,
     "autoScroll": false,
     "scrollSync": false,
     "rememberScroll": false,

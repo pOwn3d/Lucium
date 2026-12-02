@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CLIPBOARD_TEXT_MAX } from './clipboard-text'
-import { JSON_INPUT_MAX, JSON_MAX_DEPTH, copyResult, copyVerdict, errorExcerpt, formatJson, lineCount, minifyJson, positionAt, type JsonResult } from './json-format'
+import { JSON_INPUT_MAX, JSON_MAX_DEPTH, copyResult, copyVerdict, errorExcerpt, formatJson, lineCount, minifyJson, type JsonResult } from './json-format'
 
 const text = (result: JsonResult): string => {
   if (!result.ok) throw new Error(`expected a result, got ${JSON.stringify(result)}`)
@@ -205,12 +205,6 @@ describe('the limits', () => {
 })
 
 describe('helpers', () => {
-  it('positionAt counts from 1', () => {
-    expect(positionAt('ab\ncd', 0)).toEqual({ line: 1, column: 1 })
-    expect(positionAt('ab\ncd', 2)).toEqual({ line: 1, column: 3 })
-    expect(positionAt('ab\ncd', 3)).toEqual({ line: 2, column: 1 })
-    expect(positionAt('ab\ncd', 99)).toEqual({ line: 2, column: 3 })
-  })
 
   it('errorExcerpt gives the line and the column of the mark, cut around the fault when the line is long', () => {
     expect(errorExcerpt('{\n  "b": [1, 2,],\n}', 14)).toEqual({ line: '  "b": [1, 2,],', mark: 12 })

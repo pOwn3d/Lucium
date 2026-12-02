@@ -56,6 +56,7 @@ import { refuseAlteredScripts, type PlainFs } from './unpacked-integrity'
 import { t } from '@shared/i18n'
 import type { HardwareChoice } from './web-hardware'
 import type { ClosablePopup } from './action-popup'
+import { JsonViewer } from './json-viewer'
 
 export const SHIM_CALL_CHANNEL = 'lucium-shim'
 
@@ -480,6 +481,8 @@ export abstract class ElectronEngineBase {
   /** The last write to the clipboard that was asked for (see `clipboardSettled`). */
   protected clipboardWrites: Promise<void> = Promise.resolve()
 
+  /** The JSON viewer (json-viewer.ts): it listens to the answers of the sessions and to the pages only while its setting is on. */
+  protected readonly jsonViewer = new JsonViewer()
   /** The media bridge (src/preload/media-bridge.ts) in the sessions: there while the media player is on, in no session while it is off. */
   protected readonly mediaBridge = new SwitchedPreload<Session>({ id: 'lucium-media-bridge', type: 'frame', path: mediaBridgePath, excludeMatches: SIGN_IN_PRELOAD_EXCLUDES }, true)
   /**

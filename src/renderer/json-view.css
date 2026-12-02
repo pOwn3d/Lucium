@@ -1,0 +1,80 @@
+/*
+ * The JSON viewer, laid in the page of a JSON document (src/shared/json-view-engine.ts). The page has no access to tokens.css: the main process
+ * inserts tokens.css and templates/primitives.css first, then this sheet (src/main/engine/json-viewer.ts), so the roles below are the ones of the
+ * interface and follow the light and dark scheme of the page (`color-scheme: light dark`, which « Apparence demandée aux sites » drives).
+ * No colour is written here: only roles. Types are told apart by a sign as well as a colour (quotes, a bare word, italic).
+ */
+
+body.jv-page { margin: 0; background: var(--surface); color: var(--text); font: var(--t-m)/1.45 var(--font); }
+
+.jv { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; background: var(--surface); color: var(--text); }
+.jv [hidden] { display: none !important; }
+.jv svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.jv :focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.jv .tk-btn svg { width: 16px; height: 16px; }
+
+.jv-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.jv-seg { display: inline-flex; gap: var(--sp-1); padding: 2px; border-radius: 999px; background: var(--tile); }
+.jv-grp { display: inline-flex; gap: var(--sp-1); }
+.jv-find { display: flex; flex: 1 1 220px; align-items: center; gap: var(--sp-1); min-width: 0; }
+.jv-find .tk-search { flex: 1 1 120px; min-width: 100px; }
+.jv-find .tk-field { width: 100%; box-sizing: border-box; }
+.jv-count { min-width: 4ch; font-size: var(--t-s); color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jv-copyall { margin-left: auto; }
+.jv-bar [aria-disabled='true'] { opacity: 0.5; cursor: default; }
+.jv-nores { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--warn) 14%, transparent); font-size: var(--t-s); }
+.jv-nores svg { color: var(--warn-ink); }
+
+/* The tree: one line is one row of a fixed height (the rows that are on screen are the only ones that exist), placed by its `top`. */
+.jv-tree { position: relative; flex: 1 1 auto; overflow-x: auto; font: var(--t-m)/var(--target) var(--mono); outline: 0; }
+.r { position: absolute; left: 0; width: max-content; min-width: 100%; box-sizing: border-box; display: flex; align-items: center; height: var(--target); padding: 0 var(--sp-3) 0 calc(var(--sp-2) + var(--tree-depth, 0) * 18px); white-space: nowrap; }
+.r > span:not(.tg):not(.acts), .r > mark { overflow: hidden; text-overflow: ellipsis; }
+.r.end { color: var(--text-2); }
+/* A key, a number, a word or a count is never cut: the tree scrolls sideways instead. Only a text (.s) keeps its ellipsis. */
+.r > .k, .r > .p, .r > .cnt, .r > .b, .r > .z, .r > .n { flex: none; overflow: visible; text-overflow: clip; min-width: max-content; }
+.r > .s { flex: 0 1 auto; min-width: 0; }
+.r:not(.end).hov { background: var(--tile); }
+.r.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.jv-tree:focus-visible .r.foc { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+.tg { display: inline-grid; place-items: center; flex: none; width: 20px; height: var(--target); margin-right: 2px; color: var(--text-2); cursor: pointer; }
+.tg svg { width: 12px; height: 12px; }
+.tg.open svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: no-preference) { .tg svg { transition: transform var(--dur) ease-out; } }
+.k { color: var(--accent-text); }
+.s { color: var(--ok-ink); }
+.n { color: var(--warn-ink); }
+.b { color: var(--info-ink); }
+.z { color: var(--text-2); font-style: italic; }
+.p { color: var(--text-2); }
+.cnt { margin-left: var(--sp-2); font: var(--t-s) var(--font); color: var(--text-2); }
+mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--text); }
+mark.cur { box-shadow: 0 0 0 2px var(--focus); }
+.acts { position: absolute; right: var(--sp-2); top: 0; display: none; align-items: center; gap: 2px; height: var(--target); padding-left: var(--sp-2); background: var(--surface-3); border-radius: var(--r-s); }
+.r.hov .acts, .r.sel .acts { display: inline-flex; }
+.acts .tk-btn { width: 24px; min-height: 24px; height: 24px; }
+.acts .tk-btn svg { width: 14px; height: 14px; }
+.acts .tk-btn:hover:not(:disabled) { background: var(--tile-hover); }
+
+.jv-foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); min-height: var(--target); padding: var(--sp-1) var(--sp-3); border-top: 1px solid var(--line); background: var(--surface-2); font-size: var(--t-s); color: var(--text-2); }
+.jv-fp { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jv-fp code { font: var(--t-s) var(--mono); color: var(--text); }
+.jv-ok { display: inline-flex; align-items: center; gap: var(--sp-1); margin-left: var(--sp-3); font-weight: var(--w-semibold); color: var(--ok-ink); }
+.jv-ok.bad { color: var(--danger-ink); }
+.jv-fr { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* The explanation above a page that stays raw. */
+.jv-band { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); font: var(--t-m)/1.45 var(--font); color: var(--text); }
+.jv-band > div { flex: 1; min-width: 0; }
+.jv-band > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.jv-band .tk-btn { flex: none; margin: -2px -6px 0 0; }
+.jv-band .tk-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; }
+.jv-band.danger { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.jv-band.danger > svg { color: var(--danger-ink); }
+.jv-band.info { background: color-mix(in srgb, var(--info) 12%, transparent); }
+.jv-band.info > svg { color: var(--info-ink); }
+.jv-band b { font-weight: var(--w-semibold); }
+.jv-where { display: block; margin-top: var(--sp-1); font: var(--t-s)/1.5 var(--mono); white-space: pre; overflow-x: auto; }
+
+@media (forced-colors: active) { .jv-band, .jv-nores, .acts, .r.sel { border: 1px solid CanvasText; } mark { outline: 1px solid Highlight; } }
+/* Saving the page and printing keep the raw text of the document, not the tree. */
+@media print { .jv { display: none !important; } body.jv-page > pre { display: block !important; } }

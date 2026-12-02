@@ -295,6 +295,7 @@ export function defaultSettings(): Settings {
     passwordNeverSaveHosts: [],
     qrCode: false,
     jsonFormatter: false,
+    jsonViewer: false,
     autoScroll: false,
     scrollSync: false,
     rememberScroll: false,
