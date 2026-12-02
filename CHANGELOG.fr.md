@@ -4,10 +4,14 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+## [1.1.12] - 2026-12-02
+
+Cette version ajoute un formateur et une visionneuse JSON (en option), un nouveau sélecteur pour le partage d’écran, et corrige les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir sur une page lourde.
+
 ### Ajouts
 
-- **Un sélecteur « Partager… » plus complet pour le partage d’écran** : quand un site demande à partager votre écran, Lucium ouvre sa propre feuille au lieu d’un menu : un aperçu de chaque écran et fenêtre, une recherche, les flèches et Entrée, la fenêtre de la réunion placée en dernier, et votre dernier choix en premier. Les fenêtres privées ne sont jamais proposées.
-- **Formateur JSON** : une fonction en option (coupée par défaut) ajoute Fichier › Formateur JSON… : collez un JSON pour le valider, le mettre en forme ou le compacter, puis copiez le résultat. Tout reste sur cet ordinateur. Les nombres restent tels quels ; une erreur montre sa ligne et sa colonne. Un bouton du panneau du site l’ouvre aussi.
+- **Un sélecteur « Partager… » plus complet pour le partage d’écran** : une feuille remplace le menu (gardé sous Linux Wayland) : aperçus (écrans, premières fenêtres), recherche, flèches et Entrée, fenêtre de la réunion en dernier, dernier choix présélectionné. Fenêtres privées jamais proposées.
+- **Formateur JSON** : une fonction en option (coupée par défaut) ajoute Fichier › Formateur JSON… et un bouton au panneau du site : validez, indentez ou compactez un JSON, puis copiez-le. Tout reste sur cet ordinateur, rien n’est gardé. Les nombres restent tels quels ; une erreur montre sa ligne et sa colonne.
 - **Visionneuse JSON** : une fonction en option (coupée par défaut) affiche une page JSON (réponse d’une API, fichier `.json`) en arbre repliable, avec recherche et copie d’une valeur ou de son chemin. L’adresse ne change pas ; « Brut » redonne le texte.
 
 ### Corrections
