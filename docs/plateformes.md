@@ -312,7 +312,7 @@ Le site les propose (étape « Windows et Linux » des pages Télécharger, donn
 - **Sommes** : celles des journaux des runs Linux (`sha256sum`) ; pour Windows, le journal n'imprime pas la somme de l'installeur, elle est celle de l'archive d'artefact de GitHub (`cd7a05a5…`, qui ne contient que ce fichier, 140 766 679 octets, même taille que sur la Release).
 - **Contenu lu sans rien lancer** : le champ `Version` des deux `.deb` vaut `1.1.10` ; l'en-tête ELF des deux AppImage (x64 et arm64) n'a aucun `DT_NEEDED` (runtime statique, donc ni `libz.so` ni `libfuse2`).
 - **Nom du fichier de sommes** : `SHA256SUMS.txt` (et non `SHA256SUMS` comme en 1.1.4).
-- **Notes de la Release** : laissées telles quelles à la demande du chef de projet ; la section « Windows et Linux : bêta non signée » exigée par `release-process.md` n'y a **pas** été ajoutée (le chef peut la demander).
+- **Notes de la Release** : la section « Windows and Linux: beta, unsigned », exigée par `release-process.md`, y figure (lu le 2 décembre 2026 avec `gh release view v1.1.10`).
 - **Mises à jour** : les builds portent l'adresse de leur flux (lot 3), mais **aucun flux Windows ni Linux n'est publié** et la recherche automatique est éteinte par défaut (§8.5, §8.6). Aucune publication de flux n'a été faite avec cette bêta.
 
 | Fichier (Release `v1.1.10`) | Octets | SHA-256 |

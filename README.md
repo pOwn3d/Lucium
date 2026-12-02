@@ -4,7 +4,7 @@
 
 English · [Français](README.fr.md)
 
-> **Status: stable.** Lucium is used every day, and it does not do everything yet: see [Known limitations](#known-limitations). The current version and what changed in each release are in the [changelog](CHANGELOG.md). Download it at [lucium.app/en/download](https://lucium.app/en/download/): a signed and notarized disk image, for Macs with Apple silicon.
+> **Status: stable.** Lucium is used every day, and it does not do everything yet: see [Known limitations](#known-limitations). The current version and what changed in each release are in the [changelog](CHANGELOG.md). Download it at [lucium.app/en/download](https://lucium.app/en/download/): a signed and notarized disk image, for Macs with Apple silicon. Windows and Linux are available as an [unsigned beta](#windows-and-linux-unsigned-beta).
 
 ![The Lucium window: the sidebar with two spaces, pinned tabs and a page](docs/images/sidebar-two-spaces.png)
 ![The command bar open over a page](docs/images/command-bar.png)
@@ -37,13 +37,25 @@ Lucium does not fork Chromium. It runs on [Electron](https://www.electronjs.org)
 
 ## Download and install
 
-**What you need:** a Mac with Apple silicon (M1 or later) and macOS 13 Ventura or later. There is no build for Intel Macs, Windows or Linux.
+**What you need:** a Mac with Apple silicon (M1 or later) and macOS 13 Ventura or later. There is no build for Intel Macs. For Windows and Linux, see the [unsigned beta](#windows-and-linux-unsigned-beta) below; the rest of this section is about the Mac, except where it says otherwise.
 
 1. Download the disk image from [lucium.app/en/download](https://lucium.app/en/download/): `Lucium-<version>-arm64.dmg`.
 2. Open it and drag Lucium to the Applications folder.
 3. Open Lucium. A guide offers to import the tabs and bookmarks of your current browser.
 
-**lucium.app is the reference channel.** The disk image holds the official build: built by the maintainer, signed with an Apple Developer ID and notarized by Apple, so macOS opens it without a warning. The [Releases page](https://github.com/pOwn3d/Lucium/releases) of this repository carries the notes of each version and the SHA-256 sums of the disk image and of the update archive. It holds no application: lucium.app is the only place that serves it.
+**lucium.app is the reference channel.** The disk image holds the official build: built by the maintainer, signed with an Apple Developer ID and notarized by Apple, so macOS opens it without a warning. The [Releases page](https://github.com/pOwn3d/Lucium/releases) of this repository carries the notes of each version and the SHA-256 sums of the disk image and of the update archive. It holds no Mac application: lucium.app is the only place that serves it. The only applications attached to that page are those of the Windows and Linux beta below.
+
+### Windows and Linux (unsigned beta)
+
+**Beta, unsigned.** The beta published today is Lucium 1.1.10 (26 November 2026); it can be older than the Mac version. Its files are attached to the [v1.1.10 Release](https://github.com/pOwn3d/Lucium/releases/tag/v1.1.10), and the [download page](https://lucium.app/en/download/) links to them:
+
+- Windows, x64: `Lucium-Setup-1.1.10-x64-beta-unsigned.exe`;
+- Linux, x64 and arm64: `Lucium-1.1.10-linux-<arch>-beta-unsigned.deb` or `.AppImage`;
+- the SHA-256 sums: `SHA256SUMS.txt`. Compare them before you run a file.
+
+Nothing is signed: Windows shows a SmartScreen warning at each install (**More info**, then **Run anyway**). **Updates are done by hand**: no update file is published for these systems, so download the newer files and install them over the old version.
+
+The beta is built by GitHub Actions. Earlier versions were tried by hand in virtual machines (Windows 11 ARM64, Ubuntu 24.04 arm64), not the 1.1.10 files themselves, and no real PC has been used. Protected videos are not expected to play (no Widevine module), and some features are for the Mac only; the download page lists them and the install commands ([docs/plateformes.md](docs/plateformes.md), in French).
 
 ### Check the download
 
@@ -84,6 +96,8 @@ If one of these commands answers anything else, do not open the application, and
 ### Updates
 
 On macOS the official build looks for a newer version 20 seconds after launch, then once a day, and tells you at the foot of the sidebar when there is one. Nothing is downloaded or installed before you click "Install". An update is installed only if it is signed by the same developer and is not older than the version you have. *Settings › About and updates › Updates* (“Check for updates automatically”) turns the check off; *Lucium › Check for Updates…* asks on demand. What this check sends is in the [table of connections](#connections-lucium-makes-by-itself).
+
+No update file is published for Windows or Linux yet: the [beta](#windows-and-linux-unsigned-beta) is updated by hand. The two paragraphs below describe what the code does once such a file exists.
 
 **On Windows** the same signed file names the installer of the system (`win32-x64`). By default Lucium never looks by itself there: *Lucium › Check for Updates…* (or the button of the About window) is the only look. *Settings › About and updates › Updates* has a switch of its own for Windows, “Check for updates automatically”, **off by default** (the macOS switch decides nothing there): switched on, Lucium reads the signed file 20 seconds after launch, then once a day, with one request to lucium.app, and says so in a notice at the foot of the sidebar. After your click on “Download and Install” the installer is downloaded to a temporary folder of Lucium and kept only if its size and its SHA-256 are the ones the signed file gives; it is run, silently, only after a second click on “Install and Restart”, once the file and the signed file have been checked again (a version withdrawn meanwhile is not run). The first installation still shows the SmartScreen warning: the installer has no code-signing certificate yet.
 
@@ -226,7 +240,7 @@ Anyone can build Lucium, with no account of any kind. What you build is the **st
 
 **Prerequisites**
 
-- a Mac with Apple silicon, the only platform that is tested;
+- a Mac with Apple silicon, the platform these instructions are written for;
 - the Xcode Command Line Tools (`xcode-select --install`): `pnpm package` compiles three small native helpers with `clang` and `swiftc`;
 - Node.js 26 (see `.nvmrc`);
 - pnpm 12.16.1 (the `packageManager` field of `package.json`).
@@ -299,7 +313,7 @@ The limits, plainly:
 
 ### Is there a version for Windows, Linux or Intel Macs?
 
-No. Lucium is written, measured and run on macOS with Apple silicon only. Packages for Windows, Linux and Intel Macs are configured in the repository, and none is handed out. The Linux ones (AppImage and deb, x64 and arm64) are built and started on GitHub's servers by an automatic test suite, but no person has used Lucium on a Linux desktop yet; Windows and Intel Macs have never been built or run ([docs/plateformes.md](docs/plateformes.md), in French). No date is promised.
+For Windows and Linux, yes, as an [unsigned beta](#windows-and-linux-unsigned-beta). Lucium is written and measured on macOS with Apple silicon; Windows and Linux have been tried in virtual machines and by automatic tests, not on real hardware. For Intel Macs, no: packages are configured in the repository, and none is handed out ([docs/plateformes.md](docs/plateformes.md), in French). No date is promised.
 
 ### How does Lucium update?
 
@@ -316,7 +330,7 @@ No: synchronization would need a server, and Lucium has none. The encrypted expo
 ## Known limitations
 
 - **A first stable version.** Expect rough spots, and changes from one version to the next. The format of your data is versioned, but no compatibility between versions is promised.
-- **macOS on Apple silicon only**, macOS 13 or later.
+- **The stable version is for macOS on Apple silicon only**, macOS 13 or later. Windows and Linux are an [unsigned beta](#windows-and-linux-unsigned-beta).
 - **Extensions are partial**: their network rules apply; what a blocking listener answers (`webRequestBlocking`) does only for a Manifest V2 extension (see the [FAQ](#which-extensions-work-and-what-are-the-limits)).
 - **Protected videos**: only Netflix has been checked.
 - **A few things the web can do are missing or reduced**: notifications pushed while the page is closed (Web Push), Bluetooth, client certificates, sharing a single tab, or sound, on macOS. The list and the reasons are in [`docs/limites-web.md`](docs/limites-web.md) (in French).
