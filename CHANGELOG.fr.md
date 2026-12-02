@@ -7,7 +7,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 ### Ajouts
 
 - **Un sélecteur « Partager… » plus complet pour le partage d’écran** : quand un site demande à partager votre écran, Lucium ouvre sa propre feuille au lieu d’un menu : un aperçu de chaque écran et fenêtre, une recherche, les flèches et Entrée, la fenêtre de la réunion placée en dernier, et votre dernier choix en premier. Les fenêtres privées ne sont jamais proposées.
-- **Formateur JSON** : une fonction en option (coupée par défaut) ajoute Fichier › Formateur JSON… : collez un texte JSON pour le valider, le mettre en forme ou le compacter, puis copiez le résultat. Tout reste sur cet ordinateur. Les nombres sont recopiés tels quels, et une erreur montre sa ligne et sa colonne.
+- **Formateur JSON** : une fonction en option (coupée par défaut) ajoute Fichier › Formateur JSON… : collez un texte JSON pour le valider, le mettre en forme ou le compacter, puis copiez le résultat. Tout reste sur cet ordinateur. Les nombres sont recopiés tels quels, et une erreur montre sa ligne et sa colonne. Un bouton du panneau du site (à côté de Partager, Capturer et Traduire) l’ouvre aussi.
 
 ## [1.1.11] - 2026-11-27
 
