@@ -30,6 +30,7 @@ import { profileRecordsHistory } from '@shared/profiles'
 import { SessionWriter, gateWindowMemory, readSession } from './shell/session'
 import { recoverMissingProfiles } from './shell/recover-profiles'
 import { selectionOfSaved, sessionWindowCount } from '@shared/window-session'
+import { privateWindowNumbers } from '@shared/window-share'
 import { registerIpc } from './shell/ipc'
 import { installAppMenus } from './shell/app-menu-wiring'
 import { createOwnWindows } from './shell/own-windows-wiring'
@@ -322,6 +323,8 @@ async function main(): Promise<void> {
   // Every window that shows a browser: the main one, and the private ones opened from it (File › New Private Window); made in shell/windows-wiring.ts.
   const windowManager = createWindowManager({ engine, sharedStore, views, history, windows, webPreferences, platform, load, floatingSidebar, settings, little })
   windowManager.registerMain(win, browser, store)
+  // The picker of what to share never offers a private window of Lucium (read each time a share is asked, the windows come and go).
+  engine.setShareExclusions(() => privateWindowNumbers(windowManager.privateWindows().map(({ win: privateWin }) => privateWin)))
   // The first exception nothing caught is told in the window the user works in, with the way to its lines (Settings › À propos et mises à jour › Plus de réglages › État de Lucium).
   tellUncaughtException = () => {
     const { browser: front } = windowManager.focused()

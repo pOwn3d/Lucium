@@ -44,6 +44,8 @@ export const Channel = {
   answerAuth: 'lucium:answer-auth',
   answerDialog: 'lucium:answer-dialog',
   answerLeave: 'lucium:answer-leave',
+  answerShare: 'lucium:answer-share',
+  shareThumbnails: 'lucium:share-thumbnails',
   hotEdge: 'lucium:hot-edge',
   peekAction: 'lucium:peek-action',
   setScrollSynced: 'lucium:set-scroll-synced',

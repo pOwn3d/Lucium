@@ -463,6 +463,8 @@ export class Browser extends BrowserLayout {
     // Closing the window never waits for "Quitter ce site ?": nobody is left to answer it.
     for (const { resolve } of this.leaveAnswers.values()) resolve(false)
     this.leaveAnswers.clear()
+    // Nor the picker of what to share: the page is refused.
+    this.shareQuestions.cancelAll()
     this.dialogQueue.length = 0
     for (const answer of this.passphraseAnswers.values()) answer(null)
     this.passphraseAnswers.clear()

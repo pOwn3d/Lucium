@@ -5,6 +5,7 @@ import type { PlusAnchor } from './plus-menu'
 import type { AuthRequest } from './http-auth'
 import type { DialogRequest } from './page-dialog'
 import type { LeaveRequest } from './leave-sheet'
+import type { SharePickerRequest } from './display-media'
 import type { ArcImported } from './arc-guide'
 import type { WhatsNewSheet } from './whats-new'
 import type { NoticeEntry } from './notice-log'
@@ -241,6 +242,8 @@ export type OverlayRequest =
   | { panel: 'dialog'; request: DialogRequest }
   /** "Quitter ce site ?": a page on screen holds the navigation the shell started (`beforeunload`). Main-only; the panel answers with `answerLeave`, and closing it without answering is staying. */
   | { panel: 'leave'; request: LeaveRequest }
+  /** « Partager avec … »: what to share, asked by a page that calls getDisplayMedia (shared/display-media.ts). Main-only; the panel answers with `answerShare`, and closing it without answering refuses the share. */
+  | { panel: 'share'; request: SharePickerRequest }
   /** The sheet of the first launch: import, appearance, default browser. Main-only (the first launch, Aide › Premier lancement…). */
   | { panel: 'welcome' }
   /** The sheet of the first launch guide: three-step flow (data detection, appearance, protection summary). Opened on fresh profile or via Aide › Premier lancement…. */

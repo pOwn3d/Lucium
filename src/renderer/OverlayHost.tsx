@@ -11,6 +11,7 @@ import { FindReplace } from './FindReplace'
 import { ImportSheet } from './ImportSheet'
 import { FirstLaunchSheet } from './FirstLaunchSheet'
 import { LeaveSheet } from './LeaveSheet'
+import { SharePicker } from './SharePicker'
 import { WelcomeSheet } from './WelcomeSheet'
 import { WhatsNewSheet } from './WhatsNewSheet'
 import { ArcGuide } from './ArcGuide'
@@ -59,7 +60,7 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'json', 'windowname', 'translate', 'translatepop', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'notes', 'workview', 'tabgrid'])
+const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'notes', 'workview', 'tabgrid', 'share', 'json'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
 const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host' }
@@ -271,6 +272,8 @@ export function OverlayHost() {
         return <PromptDialog key={version} request={request.request} />
       case 'leave':
         return <LeaveSheet key={version} request={request.request} />
+      case 'share':
+        return <SharePicker key={version} request={request.request} />
       case 'welcome':
         return <WelcomeSheet key={version} />
       case 'whatsnew':

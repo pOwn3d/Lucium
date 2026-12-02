@@ -10,6 +10,7 @@ const shared = vi.hoisted(() => ({ handler: null as null | ((request: unknown, c
 vi.mock('electron', async () =>
   (await import('./engine/electron-page.test-support')).electronStub({
     systemPreferences: { getMediaAccessStatus: () => 'granted' },
+    screen: { getAllDisplays: () => [] },
     // The page that asks is a page of a site: no web contents is the helper page of a capture.
     webContents: { fromFrame: () => undefined },
     // A window whose name is the title of its page: what the trace must not write.
@@ -79,7 +80,7 @@ describe('the traces of the main process', () => {
     const ses = { setDisplayMediaRequestHandler: (handler: typeof shared.handler) => (shared.handler = handler) }
     const ownWindowShared = vi.fn()
     const page = { window: { isDestroyed: () => false, getMediaSourceId: () => 'window:1:0' }, ownWindowShared }
-    const engine = { chooseShare: async () => 'window:42:0', pageOfFrame: () => page, askerOfDisplayRequest: engineMethods['askerOfDisplayRequest'], tabCaptures: { isHelper: () => false } }
+    const engine = { chooseShare: async () => 'window:42:0', shareExclusions: () => new Set<string>(), pageOfFrame: () => page, askerOfDisplayRequest: engineMethods['askerOfDisplayRequest'], tabCaptures: { isHelper: () => false } }
     engineMethods['installDisplayMedia']!.call(engine, ses)
     const answered = new Promise((resolve) => shared.handler!({ frame: { url: 'https://visio.example/salle' }, userGesture: true, videoRequested: true, audioRequested: false }, resolve))
     await vi.runAllTimersAsync()

@@ -158,6 +158,7 @@ export abstract class BrowserPages extends BrowserTools {
       authenticate: (challenge) => this.authenticate(tab.id, challenge),
       promptDialog: (request, signal) => this.askPrompt(tab.id, request, signal),
       askLeave: (site) => this.askLeave(tab.id, site),
+      askShare: (ask) => this.askShare(tab.id, ask),
       // A form with a password was submitted (the page bridge exists only while the password manager is on, and never in a private context).
       passwordSubmitted: (frameUrl, submission) => getPasswordService()?.submitted(this.passwordWindow(), { privateTab: tab.private === true, frameUrl, untrustedCertificate: this.runtime.tabs[tab.id]?.untrustedCertificate === true }, submission),
       externalLinkFailed: (scheme) => this.showToast(t('browser.aucune-application-n-a-pu-ouvrir-ce-lien-scheme', { scheme })),
@@ -295,6 +296,7 @@ export abstract class BrowserPages extends BrowserTools {
     this.cancelAuthOf(id)
     this.cancelDialogsOf(id)
     this.cancelLeaveOf(id)
+    this.cancelShareOf(id)
     this.cancelPermissionsOf(id)
     this.volatileZoom.delete(id)
     this.idleSince.delete(id)

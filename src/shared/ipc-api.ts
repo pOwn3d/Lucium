@@ -114,6 +114,10 @@ export interface LuciumApi {
   answerDialog(id: string, answer: PromptAnswer): void
   /** The answer of "Quitter ce site ?": true leaves the page, false stays. Only the question of the window is answered, once. */
   answerLeave(id: string, leave: boolean): void
+  /** The answer of the picker of what to share: the source picked and whether the box for the sound was ticked. Only the question of the window is answered, once, for a source that was offered. Closing the sheet without answering refuses the share. */
+  answerShare(id: string, picked: string, audio: boolean): void
+  /** The pictures (small `data:` JPEGs, by source id) of the sources the picker asked for, drawn once after its list is shown; `{}` when the system cannot draw them. */
+  shareThumbnails(id: string, ids: string[]): Promise<Record<string, string>>
   /** The pointer entered (true) or left (false) the floating sidebar zone. */
   hotEdge(inside: boolean): void
   /** Mini window controls (the header is its own UI surface). */

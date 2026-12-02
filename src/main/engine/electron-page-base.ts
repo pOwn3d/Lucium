@@ -17,6 +17,7 @@ import { LanguageReads } from './language-reads'
 import { ColorSchemeEmulation } from './color-scheme'
 import { RegexFinder } from './regex-find'
 import type { Bounds, CssSlot, PageEvents } from './types'
+import type { ShareAnswer, SharePageAsk } from './port-page-events'
 import { MEDIA_SCRIPT_TIMEOUT_MS } from './electron-page-scripts'
 
 export abstract class ElectronPageBase {
@@ -162,6 +163,16 @@ export abstract class ElectronPageBase {
     if (!this.events.clientCertificateRefused) return false
     this.events.clientCertificateRefused(site)
     return true
+  }
+
+  /** Whether the shell can show the picker of what to share for this page (a tab): else the engine shows its menu. */
+  get hasSharePicker(): boolean {
+    return this.events.askShare !== undefined
+  }
+
+  /** Asks the user what to share, in the picker of the window of this page; null when they gave up or when nothing is wired to ask. */
+  askShare(ask: SharePageAsk): Promise<ShareAnswer | null> {
+    return this.events.askShare ? this.events.askShare(ask) : Promise.resolve(null)
   }
 
   /** Tells the shell the system will not let the application see the screen (`openSettings`: the notice offers the system pane that changes it). */

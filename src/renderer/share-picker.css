@@ -1,0 +1,48 @@
+/* « Partager avec … » (SharePicker.tsx): the sheet that lists what a page may share, drawn from the mock-up of docs/maquettes/selecteur-partage/. Tokens only. */
+.share-pick {
+  box-sizing: border-box; width: min(640px, calc(100vw - var(--sp-5))); max-height: calc(100vh - var(--sp-5)); display: flex; flex-direction: column; padding: var(--sp-4);
+  border-radius: var(--r-l); background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font: var(--t-m)/1.45 var(--font);
+}
+.share-pick h3 { margin: 0 0 2px; font-size: var(--t-l); font-weight: var(--w-semibold); overflow-wrap: anywhere; }
+.share-pick .sp-help { margin: 0 0 var(--sp-3); color: var(--text-2); font-size: var(--t-s); }
+.sp-search { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: 0 var(--sp-3); border-radius: var(--r-s); background: var(--surface-3); border: 1px solid var(--line); margin-bottom: var(--sp-3); color: var(--text-2); }
+.sp-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; min-height: 32px; }
+.sp-search input::placeholder { color: var(--text-2); }
+.sp-search input:focus-visible { outline: none; }
+.sp-search:focus-within, .sp-item:focus-visible, .sp-btn:focus-visible, .sp-chk input:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sp-scroll { flex: 1; min-height: 0; max-height: 360px; overflow: auto; padding: 4px; margin: -4px; }
+.sp-sec { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--t-s); font-weight: var(--w-semibold); color: var(--text-2); display: flex; gap: var(--sp-2); align-items: baseline; }
+.sp-sec:first-child { margin-top: 0; }
+.sp-sec span { font-weight: var(--w-regular); color: var(--text-muted); }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--sp-2); list-style: none; padding: 0; margin: 0; }
+.sp-item { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); background: var(--tile); border: 1px solid transparent; border-radius: var(--r-m); padding: var(--sp-2); cursor: pointer; }
+.sp-item:hover { background: var(--tile-hover); }
+.sp-item[aria-selected='true'] { background: var(--accent-soft); border-color: var(--accent); }
+.sp-thumb { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border-radius: var(--r-s); background: var(--surface-3); border: 1px solid var(--line); overflow: hidden; box-sizing: border-box; }
+.sp-none { display: grid; place-items: center; color: var(--text-2); font-size: var(--t-xs); text-align: center; padding: var(--sp-2); }
+.sp-load { background: linear-gradient(90deg, var(--surface-3), var(--tile-hover), var(--surface-3)); background-size: 200% 100%; animation: sp-shimmer 1.4s linear infinite; }
+@keyframes sp-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .sp-load { animation: none; } }
+.sp-meta { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); min-width: 0; }
+.sp-ico { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-text); font-size: var(--t-xs); font-weight: var(--w-semibold); }
+.sp-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); }
+.sp-sub { display: block; color: var(--text-muted); font-size: var(--t-xs); }
+.sp-badge { flex: none; font-size: var(--t-xs); padding: 1px 6px; border-radius: 999px; background: var(--info); color: var(--on-accent); }
+.sp-last { background: var(--accent); }
+.sp-here { background: var(--surface-3); color: var(--text); border: 1px solid var(--line-strong); }
+.sp-meeting { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.sp-meeting .sp-sec { margin-top: 0; }
+.sp-empty { text-align: center; padding: var(--sp-5) var(--sp-4); color: var(--text-2); }
+.sp-empty strong { display: block; color: var(--text); font-size: var(--t-l); margin-bottom: var(--sp-2); overflow-wrap: anywhere; }
+.sp-empty .sp-btn { margin-top: var(--sp-3); }
+.sp-keys { margin: var(--sp-3) 0 0; color: var(--text-muted); font-size: var(--t-xs); display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.sp-foot { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-4); flex-wrap: wrap; }
+.sp-spacer { flex: 1; }
+.sp-chk { display: inline-flex; gap: var(--sp-2); align-items: center; color: var(--text); font-size: var(--t-s); min-height: var(--target); }
+.sp-chk input { width: 16px; height: 16px; accent-color: var(--accent); }
+.sp-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: 0 var(--sp-4); border-radius: var(--r-s); font: inherit; border: 1px solid var(--line-strong); background: var(--surface-3); color: var(--text); cursor: pointer; }
+.sp-primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.sp-btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+.share-pick kbd { font: var(--t-xs)/1 var(--font); padding: 2px 5px; border-radius: 4px; background: var(--tile-hover); color: inherit; }
+.sp-primary kbd { background: color-mix(in srgb, var(--on-accent) 22%, transparent); }

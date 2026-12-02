@@ -65,6 +65,7 @@ import { registerKeyExtIpc } from './key-ext-ipc'
 import { registerAboutIpc } from './about'
 import { registerScreensIpc } from './screens-ipc'
 import { problemReportEnv, registerProblemReportIpc } from './problem-report'
+import { registerSharePickerIpc } from './share-picker'
 import { registerExtensionsIpc } from './extensions-ipc'
 import { ExtensionsService } from './extensions-service'
 import { extensionsEnv } from './extensions-env'
@@ -723,6 +724,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerAboutIpc(ipcMain, guard, browser, win, store)
   registerScreensIpc(ipcMain, guard, win)
   registerProblemReportIpc(ipcMain, guard, problemReportEnv(browser, store, win))
+  // « Partager avec … »: the answer of the picker and the request for its pictures.
+  registerSharePickerIpc(ipcMain, guard, browser)
   const releaseResources = registerResourceIpc(ipcMain, guard, browser)
   // The Extensions page: the boxes open over the window that asked (the page's own), which is the sender of the request being answered.
   let asking: WebContents | null = null

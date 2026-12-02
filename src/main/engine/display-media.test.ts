@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ShareChoice, ShareSource, ShareStreams } from '@shared/display-media'
+import type { ShareAsk } from './display-media'
+import type { ShareAnswer } from './port-page-events'
 import { nothingToShareNotice, screenAccessNotice, shareFailedNotice } from '@shared/display-media'
 import { createDisplayMediaHandler, type DisplayMediaDeps, type DisplayMediaRequest } from './display-media'
 
@@ -10,8 +12,8 @@ const SOURCES: ShareSource[] = [
 ]
 
 /** A system that lists `SOURCES`, shows a menu whose pick is `pick`, and records everything it was asked. */
-function setup(patch: Partial<DisplayMediaDeps> = {}, pick: (choices: ShareChoice[]) => string | null = () => 'window:5:0') {
-  const seen = { warnings: [] as string[], blocked: [] as string[], settings: [] as boolean[], listed: 0, offered: [] as ShareChoice[][], answers: [] as Array<ShareStreams | null> }
+function setup(patch: Partial<DisplayMediaDeps> = {}, pick: (choices: ShareChoice[]) => string | null = () => 'window:5:0', audio = false) {
+  const seen = { warnings: [] as string[], blocked: [] as string[], settings: [] as boolean[], listed: 0, offered: [] as ShareChoice[][], answers: [] as Array<ShareStreams | null>, asks: [] as ShareAsk[] }
   const deps: DisplayMediaDeps = {
     platform: 'darwin',
     screenAccess: () => 'granted',
@@ -19,9 +21,12 @@ function setup(patch: Partial<DisplayMediaDeps> = {}, pick: (choices: ShareChoic
       seen.listed++
       return SOURCES
     },
-    choose: async (_request, choices) => {
+    thumbnails: async () => ({}),
+    choose: async (_request, choices, ask) => {
       seen.offered.push(choices)
-      return pick(choices)
+      seen.asks.push(ask)
+      const id = pick(choices)
+      return id === null ? null : ({ id, audio } satisfies ShareAnswer)
     },
     blocked: (_request, notice, openSettings) => {
       seen.blocked.push(notice)
@@ -157,10 +162,46 @@ describe('the answer to getDisplayMedia', () => {
 
   it('offers the sound of the system only for a whole display, to a page that asked for it, on Windows', async () => {
     const asked = { ...REQUEST, audioRequested: true }
-    const windows = setup({ platform: 'win32' }, () => 'screen:1:0')
+    const windows = setup({ platform: 'win32' }, () => 'screen:1:0', true)
     expect(await windows.run(asked)).toEqual({ video: { id: 'screen:1:0', name: 'Écran entier' }, audio: 'loopback' })
-    const mac = setup({ platform: 'darwin' }, () => 'screen:1:0')
+    const mac = setup({ platform: 'darwin' }, () => 'screen:1:0', true)
     expect((await mac.run(asked))?.audio).toBeUndefined()
+  })
+
+  it('leaves the sound out when the user unticked the box, and when the box was not offered', async () => {
+    const asked = { ...REQUEST, audioRequested: true }
+    const unticked = setup({ platform: 'win32' }, () => 'screen:1:0', false)
+    expect((await unticked.run(asked))?.audio).toBeUndefined()
+    expect(unticked.seen.asks[0]!.audioOffered).toBe(true)
+    const notAsked = setup({ platform: 'win32' }, () => 'screen:1:0', true)
+    expect((await notAsked.run(REQUEST))?.audio).toBeUndefined()
+    expect(notAsked.seen.asks[0]!.audioOffered).toBe(false)
+  })
+
+  it('remembers the last choice for the next share of the session, and for nothing longer', async () => {
+    const { seen, run } = setup()
+    await run()
+    await run()
+    expect(seen.asks.map((a) => a.lastId)).toEqual([null, 'window:5:0'])
+    // A share the user gave up on does not change what is remembered.
+    const gaveUp = setup({}, () => null)
+    await gaveUp.run()
+    await gaveUp.run()
+    expect(gaveUp.seen.asks.map((a) => a.lastId)).toEqual([null, null])
+  })
+
+  it('lists the sources with the names of the displays, the private windows left out and the window of the page last', async () => {
+    const { seen, run } = setup({
+      listSources: async () => [
+        { id: 'window:9:0', name: 'Réunion — Meet' },
+        { id: 'screen:1:0', name: 'Entire Screen', displayId: '69' },
+        { id: 'window:5:0', name: 'Notes' },
+        { id: 'window:6:0', name: 'Privée' }
+      ],
+      context: () => ({ displays: [{ id: '69', label: 'Écran intégré', width: 1512, height: 982 }], excluded: new Set(['6']), ownId: 'window:9:0' })
+    })
+    await run()
+    expect(seen.offered[0]!.map((c) => [c.label, c.own === true])).toEqual([['Écran intégré', false], ['Notes', false], ['Réunion — Meet', true]])
   })
 
   it('logs it, with the origin, when Electron refuses the answer (the frame is gone)', async () => {
