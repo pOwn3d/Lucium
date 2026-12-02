@@ -1,4 +1,4 @@
-# Sélecteur de partage d'écran — contraintes de la maquette (LUC-295)
+# Sélecteur de partage d'écran — contraintes de la maquette
 
 Maquette : `index.html` (statique, ouvre-la dans un navigateur ; rien à lancer). Elle charge `src/renderer/tokens.css` ; aucune couleur n'est écrite, seulement des rôles (`--surface`, `--tile`, `--accent`, `--info`, `--warn`, `--line`, `--text-2`, `--focus`…).
 

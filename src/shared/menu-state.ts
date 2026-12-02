@@ -114,7 +114,7 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     ...(state.settings.privateTabs ? {} : { noPrivateTabs: true }),
     ...(state.settings.cookieManager ? {} : { noCookieManager: true }),
     // The web tools that add menu entries: their entries come and go with their switches.
-    tools: [state.settings.qrCode, state.settings.pageWatch, state.settings.scrollSync, state.settings.batterySaver, state.settings.translateLocal],
+    tools: [state.settings.qrCode, state.settings.jsonFormatter, state.settings.pageWatch, state.settings.scrollSync, state.settings.batterySaver, state.settings.translateLocal],
     // File › Mots de passe… and › Remplir…: visible only while the password manager is on. Absent otherwise, so the key of a browser that never uses it is unchanged.
     ...(state.settings.passwordManager ? { passwordManager: true } : {}),
     // The library functions (bookmarks, live folders, sites as applications): their entries come and go with their switches.

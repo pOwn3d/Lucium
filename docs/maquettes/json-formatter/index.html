@@ -1,0 +1,423 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maquette — Formateur JSON ()</title>
+<link rel="stylesheet" href="../../../src/renderer/tokens.css"><link rel="stylesheet" href="../../../src/renderer/templates/primitives.css"><link rel="stylesheet" href="../../../src/renderer/templates/sheet.css">
+<style>
+/* Maquette statique du panneau « Formateur JSON ». Aucune couleur écrite : tout vient des rôles de src/renderer/tokens.css
+   (liés ci-dessus avec primitives.css et sheet.css, les mêmes feuilles que le panneau Code QR). Ce qui suit est le futur json.css. */
+.page { margin: 0; background: var(--surface-2); color: var(--text); font: var(--t-m)/1.45 var(--font); }
+.page-head { max-width: 1640px; margin: 0 auto; padding: var(--sp-5) var(--sp-5) 0; }
+.page-head h1 { margin: 0 0 var(--sp-2); font-size: var(--t-2xl); }
+.page-head p { margin: 0 0 var(--sp-2); max-width: 90ch; color: var(--text-2); }
+.state { max-width: 1640px; margin: 0 auto; padding: var(--sp-5); }
+.state > h2 { margin: 0 0 var(--sp-1); font-size: var(--t-xl); }
+.state > p { margin: 0 0 var(--sp-3); max-width: 90ch; color: var(--text-2); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(760px, 100%), 1fr)); gap: var(--sp-4); }
+.stage { display: grid; place-items: start center; padding: var(--sp-5) var(--sp-4); border-radius: var(--r-l); border: 1px solid var(--line); background: linear-gradient(135deg, var(--space-a), var(--space-b)); color: var(--text); }
+.stage-label { justify-self: start; margin: 0 0 var(--sp-3); font-size: var(--t-s); font-weight: var(--w-semibold); color: var(--text-on-space); }
+.stage .sh { width: min(760px, 100%); max-width: 100%; }
+
+/* ---- json.css (le futur) ---- */
+.json-panel .sh-ctx { max-width: none; }
+.jp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.jp-bar .jp-spacer { flex: 1; }
+.jp-indent { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 0; border: 0; margin: 0; }
+.jp-indent-label { margin-right: var(--sp-2); font-size: var(--t-s); color: var(--text-2); }
+.jp-indent .tk-chip[aria-checked='true']::before { content: ''; width: 5px; height: 9px; margin-right: 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.jp-panes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); min-height: 0; }
+@media (max-width: 640px) { .jp-panes { grid-template-columns: 1fr; } }
+.jp-pane { display: grid; grid-template-rows: auto 1fr; gap: var(--sp-1); min-width: 0; }
+.jp-pane-head { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); font-size: var(--t-s); color: var(--text-2); }
+.jp-pane-head label, .jp-pane-head .jp-name { font-weight: var(--w-semibold); color: var(--text); }
+.jp-meta { font-size: var(--t-s); color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jp-text { height: 260px; min-height: 120px; padding: var(--sp-2) 10px; resize: vertical; font-family: var(--mono); font-size: var(--t-s); line-height: 1.5; white-space: pre; overflow: auto; tab-size: 2; }
+.jp-text[readonly] { background: var(--surface-2); }
+.jp-empty { display: grid; align-content: center; justify-items: center; gap: var(--sp-1); height: 260px; padding: var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-s); background: var(--surface-2); color: var(--text-2); text-align: center; }
+.jp-empty b { color: var(--text); font-weight: var(--w-semibold); }
+.jp-empty p { margin: 0; max-width: 28ch; }
+.jp-empty svg { width: 20px; height: 20px; color: var(--text-2); }
+.jp-note { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); font-size: var(--t-s); line-height: 1.45; color: var(--text); }
+.jp-note > div { min-width: 0; }
+.jp-note svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.jp-note.error { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.jp-note.error svg { color: var(--danger-ink); }
+.jp-note.warn { background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.jp-note.warn svg { color: var(--warn-ink); }
+.jp-note.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.jp-note.ok svg { color: var(--ok-ink); }
+.jp-note.neutral { background: var(--tile); }
+.jp-note.neutral svg { color: var(--text-2); }
+.jp-note b { font-weight: var(--w-semibold); }
+.jp-where { display: block; margin-top: var(--sp-1); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-s); background: var(--surface); border: 1px solid var(--line); font-family: var(--mono); font-size: var(--t-s); white-space: pre; overflow-x: auto; }
+.jp-where .jp-caret { color: var(--danger-ink); font-weight: var(--w-semibold); }
+.jp-copied { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--t-s); font-weight: var(--w-semibold); color: var(--ok-ink); }
+.jp-copied svg { width: 14px; height: 14px; }
+.jp-tools { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
+.tk-btn[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+@media (prefers-reduced-motion: no-preference) { .jp-copied { animation: jp-in var(--dur) ease-out; } @keyframes jp-in { from { opacity: 0; } to { opacity: 1; } } }
+@media (forced-colors: active) { .jp-note, .jp-empty { border: 1px solid CanvasText; } }
+</style></head><body class="page"><main>
+<header class="page-head"><h1>Formateur JSON — maquette du panneau</h1><p>Gabarit <code>Sheet</code> du panneau Code QR (<code>src/renderer/QrPanel.tsx</code>, <code>qr.css</code>), élargi à 760 px pour deux zones côte à côte (une colonne sous 640 px). HTML statique : il lie les vrais <code>tokens.css</code>, <code>primitives.css</code> et <code>sheet.css</code>, donc la teinte est l’accent de l’espace (ici 250). Aucune couleur n’est écrite dans la page. Chaque état est montré en clair puis en sombre. Contraintes, textes et clés : <code>contraintes.md</code>.</p></header>
+<section class="state" aria-labelledby="s1"><h2 id="s1">1. État vide</h2><p>À l&#x27;ouverture : aucune saisie. Le résultat explique quoi faire ; « Copier », « Réduire » et « Effacer » sont inertes (aria-disabled, jamais retirés de l&#x27;ordre de tabulation : un lecteur d&#x27;écran les annonce « grisé »). Choisir « Formater » sur une saisie vide ou faite d&#x27;espaces affiche le même texte « Rien à formater », sans erreur d&#x27;analyse.</p><div class="pair">
+<div class="stage tk-hue tk-light"><p class="stage-label">Clair</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s1l-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s1l-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s1l-ind"><span class="jp-indent-label" id="s1l-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn" aria-disabled="true">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s1l-in-l">
+        <div class="jp-pane-head"><label id="s1l-in-l" for="s1l-in">Saisie</label><span class="jp-meta">0 o</span></div>
+        <textarea class="tk-field jp-text" id="s1l-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici"></textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s1l-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s1l-out-l">Résultat</span><span class="jp-meta"></span>
+          <span class="jp-tools"><span class="jp-copied" role="status" hidden></span><button type="button" class="tk-btn" aria-disabled="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <div class="jp-empty" role="group" aria-label="Résultat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg><b>Rien à formater</b><p>Collez du JSON dans la zone de saisie (⌘V), puis choisissez Formater.</p></div>
+      </section>
+    </div>
+    <div class="jp-note neutral" role="status" id="s1l-note"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 4.9v.1"/></svg><div>Rien à formater. Tout reste sur cet ordinateur : rien n’est envoyé nulle part.</div></div>
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start" aria-disabled="true">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+<div class="stage tk-hue tk-dark"><p class="stage-label">Sombre</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s1d-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s1d-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s1d-ind"><span class="jp-indent-label" id="s1d-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn" aria-disabled="true">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s1d-in-l">
+        <div class="jp-pane-head"><label id="s1d-in-l" for="s1d-in">Saisie</label><span class="jp-meta">0 o</span></div>
+        <textarea class="tk-field jp-text" id="s1d-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici"></textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s1d-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s1d-out-l">Résultat</span><span class="jp-meta"></span>
+          <span class="jp-tools"><span class="jp-copied" role="status" hidden></span><button type="button" class="tk-btn" aria-disabled="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <div class="jp-empty" role="group" aria-label="Résultat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg><b>Rien à formater</b><p>Collez du JSON dans la zone de saisie (⌘V), puis choisissez Formater.</p></div>
+      </section>
+    </div>
+    <div class="jp-note neutral" role="status" id="s1d-note"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 4.9v.1"/></svg><div>Rien à formater. Tout reste sur cet ordinateur : rien n’est envoyé nulle part.</div></div>
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start" aria-disabled="true">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+</div></section>
+<section class="state" aria-labelledby="s2"><h2 id="s2">2. Saisie, avant de formater</h2><p>JSON collé sur une ligne ; rien n&#x27;est analysé tant que l&#x27;on n&#x27;a pas choisi Formater ou Réduire (⌘↵ / Ctrl+↵ comme raccourci du bouton principal). Le focus est dans la saisie à l&#x27;ouverture.</p><div class="pair">
+<div class="stage tk-hue tk-light"><p class="stage-label">Clair</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s2l-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s2l-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s2l-ind"><span class="jp-indent-label" id="s2l-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s2l-in-l">
+        <div class="jp-pane-head"><label id="s2l-in-l" for="s2l-in">Saisie</label><span class="jp-meta">96 o · 1 ligne</span></div>
+        <textarea class="tk-field jp-text" id="s2l-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici">{&quot;nom&quot;:&quot;Lucium&quot;,&quot;version&quot;:&quot;1.1.11&quot;,&quot;nombre&quot;:12345678901234567890,&quot;liste&quot;:[1,2,{&quot;é&quot;:true}],&quot;vide&quot;:null}</textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s2l-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s2l-out-l">Résultat</span><span class="jp-meta"></span>
+          <span class="jp-tools"><span class="jp-copied" role="status" hidden></span><button type="button" class="tk-btn" aria-disabled="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <div class="jp-empty" role="group" aria-label="Résultat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg><b>Pas de résultat</b><p>Formatez une saisie valide pour voir le résultat ici.</p></div>
+      </section>
+    </div>
+    
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+<div class="stage tk-hue tk-dark"><p class="stage-label">Sombre</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s2d-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s2d-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s2d-ind"><span class="jp-indent-label" id="s2d-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s2d-in-l">
+        <div class="jp-pane-head"><label id="s2d-in-l" for="s2d-in">Saisie</label><span class="jp-meta">96 o · 1 ligne</span></div>
+        <textarea class="tk-field jp-text" id="s2d-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici">{&quot;nom&quot;:&quot;Lucium&quot;,&quot;version&quot;:&quot;1.1.11&quot;,&quot;nombre&quot;:12345678901234567890,&quot;liste&quot;:[1,2,{&quot;é&quot;:true}],&quot;vide&quot;:null}</textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s2d-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s2d-out-l">Résultat</span><span class="jp-meta"></span>
+          <span class="jp-tools"><span class="jp-copied" role="status" hidden></span><button type="button" class="tk-btn" aria-disabled="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <div class="jp-empty" role="group" aria-label="Résultat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg><b>Pas de résultat</b><p>Formatez une saisie valide pour voir le résultat ici.</p></div>
+      </section>
+    </div>
+    
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+</div></section>
+<section class="state" aria-labelledby="s3"><h2 id="s3">3. Résultat formaté, copié</h2><p>Le nombre de 20 chiffres et les accents sont recopiés tels quels (analyseur maison, pas de JSON.parse puis stringify). La confirmation « Copié » est un texte avec coche (jamais la couleur seule), dans une zone role=status, et disparaît après 2 s.</p><div class="pair">
+<div class="stage tk-hue tk-light"><p class="stage-label">Clair</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s3l-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s3l-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s3l-ind"><span class="jp-indent-label" id="s3l-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s3l-in-l">
+        <div class="jp-pane-head"><label id="s3l-in-l" for="s3l-in">Saisie</label><span class="jp-meta">96 o · 1 ligne</span></div>
+        <textarea class="tk-field jp-text" id="s3l-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici">{&quot;nom&quot;:&quot;Lucium&quot;,&quot;version&quot;:&quot;1.1.11&quot;,&quot;nombre&quot;:12345678901234567890,&quot;liste&quot;:[1,2,{&quot;é&quot;:true}],&quot;vide&quot;:null}</textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s3l-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s3l-out-l">Résultat</span><span class="jp-meta">214 o · 14 lignes</span>
+          <span class="jp-tools"><span class="jp-copied" role="status"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>Copié</span><button type="button" class="tk-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <textarea class="tk-field jp-text" readonly spellcheck="false" aria-label="Résultat">{
+  &quot;nom&quot;: &quot;Lucium&quot;,
+  &quot;version&quot;: &quot;1.1.11&quot;,
+  &quot;nombre&quot;: 12345678901234567890,
+  &quot;liste&quot;: [
+    1,
+    2,
+    {
+      &quot;é&quot;: true
+    }
+  ],
+  &quot;vide&quot;: null
+}</textarea>
+      </section>
+    </div>
+    <div class="jp-note ok" role="status" id="s3l-note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><div><b>JSON valide.</b> Mis en forme avec 2 espaces.</div></div>
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+<div class="stage tk-hue tk-dark"><p class="stage-label">Sombre</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s3d-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s3d-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s3d-ind"><span class="jp-indent-label" id="s3d-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s3d-in-l">
+        <div class="jp-pane-head"><label id="s3d-in-l" for="s3d-in">Saisie</label><span class="jp-meta">96 o · 1 ligne</span></div>
+        <textarea class="tk-field jp-text" id="s3d-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici">{&quot;nom&quot;:&quot;Lucium&quot;,&quot;version&quot;:&quot;1.1.11&quot;,&quot;nombre&quot;:12345678901234567890,&quot;liste&quot;:[1,2,{&quot;é&quot;:true}],&quot;vide&quot;:null}</textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s3d-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s3d-out-l">Résultat</span><span class="jp-meta">214 o · 14 lignes</span>
+          <span class="jp-tools"><span class="jp-copied" role="status"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>Copié</span><button type="button" class="tk-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <textarea class="tk-field jp-text" readonly spellcheck="false" aria-label="Résultat">{
+  &quot;nom&quot;: &quot;Lucium&quot;,
+  &quot;version&quot;: &quot;1.1.11&quot;,
+  &quot;nombre&quot;: 12345678901234567890,
+  &quot;liste&quot;: [
+    1,
+    2,
+    {
+      &quot;é&quot;: true
+    }
+  ],
+  &quot;vide&quot;: null
+}</textarea>
+      </section>
+    </div>
+    <div class="jp-note ok" role="status" id="s3d-note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><div><b>JSON valide.</b> Mis en forme avec 2 espaces.</div></div>
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+</div></section>
+<section class="state" aria-labelledby="s4"><h2 id="s4">4. Erreur de syntaxe : ligne et colonne</h2><p>Aucun résultat. Le message dit ligne X, colonne Y et la cause, avec l&#x27;extrait de la ligne fautive et un repère ^ (texte, pas seulement la couleur). La saisie porte aria-invalid et aria-describedby vers le message (role=alert). Au clic sur « Formater », le curseur est placé sur le caractère fautif (setSelectionRange), ce qu&#x27;une image fixe ne montre pas.</p><div class="pair">
+<div class="stage tk-hue tk-light"><p class="stage-label">Clair</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s4l-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s4l-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s4l-ind"><span class="jp-indent-label" id="s4l-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn" aria-disabled="true">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s4l-in-l">
+        <div class="jp-pane-head"><label id="s4l-in-l" for="s4l-in">Saisie</label><span class="jp-meta">38 o · 5 lignes</span></div>
+        <textarea class="tk-field jp-text" id="s4l-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici" aria-invalid="true" aria-describedby="s4l-note">{
+  &quot;a&quot;: 1,
+  &quot;b&quot;: [1, 2,],
+  &quot;c&quot;: true
+}</textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s4l-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s4l-out-l">Résultat</span><span class="jp-meta"></span>
+          <span class="jp-tools"><span class="jp-copied" role="status" hidden></span><button type="button" class="tk-btn" aria-disabled="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <div class="jp-empty" role="group" aria-label="Résultat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg><b>Pas de résultat</b><p>Formatez une saisie valide pour voir le résultat ici.</p></div>
+      </section>
+    </div>
+    <div class="jp-note error" role="alert" id="s4l-note"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.8M8 11v.1"/></svg><div><b>Erreur de syntaxe, ligne 3, colonne 17.</b> Virgule en trop avant « ] ».<code class="jp-where">  "b": [1, 2,],
+                <span class="jp-caret">^</span></code></div></div>
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+<div class="stage tk-hue tk-dark"><p class="stage-label">Sombre</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s4d-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s4d-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s4d-ind"><span class="jp-indent-label" id="s4d-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn" aria-disabled="true">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s4d-in-l">
+        <div class="jp-pane-head"><label id="s4d-in-l" for="s4d-in">Saisie</label><span class="jp-meta">38 o · 5 lignes</span></div>
+        <textarea class="tk-field jp-text" id="s4d-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici" aria-invalid="true" aria-describedby="s4d-note">{
+  &quot;a&quot;: 1,
+  &quot;b&quot;: [1, 2,],
+  &quot;c&quot;: true
+}</textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s4d-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s4d-out-l">Résultat</span><span class="jp-meta"></span>
+          <span class="jp-tools"><span class="jp-copied" role="status" hidden></span><button type="button" class="tk-btn" aria-disabled="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <div class="jp-empty" role="group" aria-label="Résultat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg><b>Pas de résultat</b><p>Formatez une saisie valide pour voir le résultat ici.</p></div>
+      </section>
+    </div>
+    <div class="jp-note error" role="alert" id="s4d-note"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.8M8 11v.1"/></svg><div><b>Erreur de syntaxe, ligne 3, colonne 17.</b> Virgule en trop avant « ] ».<code class="jp-where">  "b": [1, 2,],
+                <span class="jp-caret">^</span></code></div></div>
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+</div></section>
+<section class="state" aria-labelledby="s5"><h2 id="s5">5. Entrée trop grande</h2><p>Refusée avant toute analyse (limite 2 Mo). Le texte collé est conservé, on dit pourquoi, sans parler de syntaxe. Zone d&#x27;état en role=alert.</p><div class="pair">
+<div class="stage tk-hue tk-light"><p class="stage-label">Clair</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s5l-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s5l-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s5l-ind"><span class="jp-indent-label" id="s5l-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn" aria-disabled="true">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s5l-in-l">
+        <div class="jp-pane-head"><label id="s5l-in-l" for="s5l-in">Saisie</label><span class="jp-meta">3,4 Mo · 118 204 lignes</span></div>
+        <textarea class="tk-field jp-text" id="s5l-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici" aria-invalid="true" aria-describedby="s5l-note">[
+  { &quot;id&quot;: 1, … },
+  { &quot;id&quot;: 2, … },
+  { &quot;id&quot;: 3, … },
+  { &quot;id&quot;: 4, … },
+  { &quot;id&quot;: 5, … },
+  { &quot;id&quot;: 6, … },
+  { &quot;id&quot;: 7, … },
+  …</textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s5l-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s5l-out-l">Résultat</span><span class="jp-meta"></span>
+          <span class="jp-tools"><span class="jp-copied" role="status" hidden></span><button type="button" class="tk-btn" aria-disabled="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <div class="jp-empty" role="group" aria-label="Résultat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg><b>Pas de résultat</b><p>Formatez une saisie valide pour voir le résultat ici.</p></div>
+      </section>
+    </div>
+    <div class="jp-note error" role="alert" id="s5l-note"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.8M8 11v.1"/></svg><div><b>Texte trop volumineux : 3,4 Mo (maximum 2 Mo).</b> Rien n’a été analysé. Réduisez le texte, ou formatez-le par morceaux.</div></div>
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+<div class="stage tk-hue tk-dark"><p class="stage-label">Sombre</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s5d-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s5d-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s5d-ind"><span class="jp-indent-label" id="s5d-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn" aria-disabled="true">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s5d-in-l">
+        <div class="jp-pane-head"><label id="s5d-in-l" for="s5d-in">Saisie</label><span class="jp-meta">3,4 Mo · 118 204 lignes</span></div>
+        <textarea class="tk-field jp-text" id="s5d-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici" aria-invalid="true" aria-describedby="s5d-note">[
+  { &quot;id&quot;: 1, … },
+  { &quot;id&quot;: 2, … },
+  { &quot;id&quot;: 3, … },
+  { &quot;id&quot;: 4, … },
+  { &quot;id&quot;: 5, … },
+  { &quot;id&quot;: 6, … },
+  { &quot;id&quot;: 7, … },
+  …</textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s5d-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s5d-out-l">Résultat</span><span class="jp-meta"></span>
+          <span class="jp-tools"><span class="jp-copied" role="status" hidden></span><button type="button" class="tk-btn" aria-disabled="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <div class="jp-empty" role="group" aria-label="Résultat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg><b>Pas de résultat</b><p>Formatez une saisie valide pour voir le résultat ici.</p></div>
+      </section>
+    </div>
+    <div class="jp-note error" role="alert" id="s5d-note"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.8M8 11v.1"/></svg><div><b>Texte trop volumineux : 3,4 Mo (maximum 2 Mo).</b> Rien n’a été analysé. Réduisez le texte, ou formatez-le par morceaux.</div></div>
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+</div></section>
+<section class="state" aria-labelledby="s6"><h2 id="s6">6. Résultat trop long pour « Copier »</h2><p>Le bouton reste actif (sinon le message serait inaccessible) ; au clic rien n&#x27;est copié et le message indique le geste natif, sans limite : cliquer dans le résultat, ⌘A puis ⌘C (Ctrl+A, Ctrl+C hors Mac). Le plafond de 64 Ko est celui du canal clipboardWrite existant : aucun canal nouveau.</p><div class="pair">
+<div class="stage tk-hue tk-light"><p class="stage-label">Clair</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s6l-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s6l-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s6l-ind"><span class="jp-indent-label" id="s6l-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s6l-in-l">
+        <div class="jp-pane-head"><label id="s6l-in-l" for="s6l-in">Saisie</label><span class="jp-meta">1,6 Mo · 1 ligne</span></div>
+        <textarea class="tk-field jp-text" id="s6l-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici">{&quot;nom&quot;:&quot;Lucium&quot;,&quot;version&quot;:&quot;1.1.11&quot;,&quot;nombre&quot;:12345678901234567890,&quot;liste&quot;:[1,2,{&quot;é&quot;:true}],&quot;vide&quot;:null}</textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s6l-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s6l-out-l">Résultat</span><span class="jp-meta">1,9 Mo · 87 412 lignes</span>
+          <span class="jp-tools"><span class="jp-copied" role="status" hidden></span><button type="button" class="tk-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <textarea class="tk-field jp-text" readonly spellcheck="false" aria-label="Résultat">{
+  &quot;nom&quot;: &quot;Lucium&quot;,
+  &quot;version&quot;: &quot;1.1.11&quot;,
+  &quot;nombre&quot;: 12345678901234567890,
+  &quot;liste&quot;: [
+    1,
+    2,
+    {
+      &quot;é&quot;: true
+    }
+  ],
+  &quot;vide&quot;: null
+}
+…</textarea>
+      </section>
+    </div>
+    <div class="jp-note warn" role="alert" id="s6l-note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2 14.2 13H1.8L8 2.2ZM8 6.5v3M8 11.4v.1"/></svg><div><b>Trop long pour le bouton Copier (1,9 Mo, maximum 64 Ko).</b> Cliquez dans le résultat, puis ⌘A et ⌘C : la copie native n’a pas de limite.</div></div>
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+<div class="stage tk-hue tk-dark"><p class="stage-label">Sombre</p><form class="sh tk-panel json-panel" role="dialog" aria-modal="true" aria-labelledby="s6d-title" onsubmit="return false" novalidate>
+  <header class="sh-head"><span class="tk-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5C6 3.5 5.5 4.3 5.5 5.5v2c0 1-.6 2.5-2 2.5 1.4 0 2 1.5 2 2.5v2c0 1.2.5 2 2 2M12.5 3.5c1.5 0 2 .8 2 2v2c0 1 .6 2.5 2 2.5-1.4 0-2 1.5-2 2.5v2c0 1.2-.5 2-2 2"/></svg></span><h2 id="s6d-title">Formateur JSON</h2><span class="sh-ctx">Calculé sur cet ordinateur</span></header>
+  <div class="sh-body">
+    <div class="jp-bar">
+      <div class="jp-indent" role="radiogroup" aria-labelledby="s6d-ind"><span class="jp-indent-label" id="s6d-ind">Indentation</span><button type="button" role="radio" class="tk-chip" aria-checked="true" tabindex="0">2 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">4 espaces</button><button type="button" role="radio" class="tk-chip" aria-checked="false" tabindex="-1">Tabulation</button></div>
+      <span class="jp-spacer"></span>
+      <button type="button" class="tk-btn">Réduire</button>
+    </div>
+    <div class="jp-panes">
+      <section class="jp-pane" aria-labelledby="s6d-in-l">
+        <div class="jp-pane-head"><label id="s6d-in-l" for="s6d-in">Saisie</label><span class="jp-meta">1,6 Mo · 1 ligne</span></div>
+        <textarea class="tk-field jp-text" id="s6d-in" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Collez du JSON ici">{&quot;nom&quot;:&quot;Lucium&quot;,&quot;version&quot;:&quot;1.1.11&quot;,&quot;nombre&quot;:12345678901234567890,&quot;liste&quot;:[1,2,{&quot;é&quot;:true}],&quot;vide&quot;:null}</textarea>
+      </section>
+      <section class="jp-pane" aria-labelledby="s6d-out-l">
+        <div class="jp-pane-head"><span class="jp-name" id="s6d-out-l">Résultat</span><span class="jp-meta">1,9 Mo · 87 412 lignes</span>
+          <span class="jp-tools"><span class="jp-copied" role="status" hidden></span><button type="button" class="tk-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>Copier</button></span></div>
+        <textarea class="tk-field jp-text" readonly spellcheck="false" aria-label="Résultat">{
+  &quot;nom&quot;: &quot;Lucium&quot;,
+  &quot;version&quot;: &quot;1.1.11&quot;,
+  &quot;nombre&quot;: 12345678901234567890,
+  &quot;liste&quot;: [
+    1,
+    2,
+    {
+      &quot;é&quot;: true
+    }
+  ],
+  &quot;vide&quot;: null
+}
+…</textarea>
+      </section>
+    </div>
+    <div class="jp-note warn" role="alert" id="s6d-note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2 14.2 13H1.8L8 2.2ZM8 6.5v3M8 11.4v.1"/></svg><div><b>Trop long pour le bouton Copier (1,9 Mo, maximum 64 Ko).</b> Cliquez dans le résultat, puis ⌘A et ⌘C : la copie native n’a pas de limite.</div></div>
+  </div>
+  <footer class="sh-foot"><button type="button" class="tk-btn quiet sh-start">Effacer</button><button type="button" class="tk-btn">Fermer</button><button type="submit" class="tk-btn primary">Formater</button></footer>
+</form></div>
+</div></section>
+</main></body></html>

@@ -266,6 +266,8 @@ export type OverlayRequest =
   | { panel: 'passphrase'; request: PassphraseRequest }
   /** The QR code of an address (File › Code QR de cette page, a link's menu); `text` is what the code holds. */
   | { panel: 'qr'; text: string }
+  /** File › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
+  | { panel: 'json' }
   /** File › Traduire cette page… (only while the function is on): translates the text of the page on screen on this computer. */
   | { panel: 'translate' }
   /**

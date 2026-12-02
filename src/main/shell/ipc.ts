@@ -193,6 +193,9 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
       return store.get().settings.translateLocal && isPlusAnchor(r.anchor)
     case 'qr':
       return typeof r.text === 'string' && r.text.length > 0 && r.text.length <= QR_TEXT_MAX && store.get().settings.qrCode
+    // Off by default; a private window may open it (it keeps nothing, and the text never crosses a channel).
+    case 'json':
+      return store.get().settings.jsonFormatter
     // Off by default; never in a private window (see canOpenInPrivate).
     case 'passwords':
       return store.get().settings.passwordManager

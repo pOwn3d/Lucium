@@ -101,6 +101,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (this.overlayRequest?.panel === 'dialog' && request.panel !== 'dialog') return
     // A web tool that is switched off opens nothing, whoever asks (the menu hides its entries; this is the switch itself).
     if (request.panel === 'qr' && !this.store.get().settings.qrCode) return
+    if (request.panel === 'json' && !this.store.get().settings.jsonFormatter) return
     if (request.panel === 'translate' && !this.store.get().settings.translateLocal) return
     if (request.panel === 'passwords' && !this.store.get().settings.passwordManager) return
     // The "Onglets" mode of the command bar (⌘⇧A) and the sheet of the shortcuts (⌘/) are functions of their own: off, whoever asks, nothing opens.

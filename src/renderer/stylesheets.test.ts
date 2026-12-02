@@ -35,6 +35,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'manage-panels.css': {},
   'site-data.css': {},
   'qr.css': {},
+  'json.css': {},
   'auto-reload.css': {},
   'translate.css': {},
   'arc-dialog.css': {},
