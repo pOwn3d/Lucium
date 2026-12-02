@@ -16,6 +16,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 - **JSON formatter**: an optional function (off by default) adds File › JSON formatter…: paste a JSON text to validate it, indent it or compact it, and copy the result. It runs on this computer and keeps nothing. Numbers are written back as they were, and a mistake shows its line and column. A button of the site panel opens it too.
 - **JSON viewer**: an optional function (off by default) shows a JSON page (an API answer, a `.json` file) as a foldable tree, with search and copy of a value or its path. The address does not change; “Raw” gives the text back.
 
+### Fixed
+
+- **Split view drag**: the drop zones now open even when the picture of a heavy page is slow to arrive; the veil waits at most 300 ms, then shows a plain card, and a refused veil is logged with its reason.
+
 ## [1.1.11] - 2026-11-27
 
 This version adds a switch to hide the unread count of a site, fixes the window that stayed on screen when its last tab was dragged out, and updates the development and build tools.
