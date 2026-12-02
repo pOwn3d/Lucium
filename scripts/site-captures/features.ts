@@ -451,6 +451,12 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     on: true,
     why: 'le panneau du code QR dessine aujourd’hui un code illisible (trait de .tk-panel svg sur le chemin du code) : sa ligne en attendant'
   }),
+  // The panel is a real window of the interface; until a scenario opens it, its row of the optional features stands for it.
+  setting('fn-json-formatter', 'json-formatter', t('Formateur JSON', 'JSON formatter'), 'features', 'jsonFormatter', {
+    patch: { jsonFormatter: true },
+    on: true,
+    why: 'le panneau est une fenêtre de l’interface qu’un scénario de cette page n’ouvre pas encore : sa ligne en attendant'
+  }),
   setting('fn-back-closes-tab', 'back-closes-tab', t('Précédent ferme l’onglet ouvert depuis un lien', 'Back closes a tab opened from a link'), 'tabs', 'backClosesOpenedTab', { fold: true, label: t('Le bouton Précédent ferme l’onglet ouvert depuis un lien', 'The Back button closes the tab opened from a link'), why: behaviour }),
   {
     card: 'fn-search-bangs',

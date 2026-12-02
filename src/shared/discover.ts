@@ -1430,6 +1430,7 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'extension-tab-capture': 'keep',
   'user-scripts': 'read',
   'qr-code': 'keep',
+  'json-formatter': 'read',
   'auto-scroll': 'read',
   'scroll-sync': 'read',
   'remember-scroll': 'read',

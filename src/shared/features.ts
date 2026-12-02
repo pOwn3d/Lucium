@@ -705,6 +705,14 @@ export const FEATURES = [
     cost: ['none']
   },
   {
+    id: 'json-formatter',
+    key: 'jsonFormatter',
+    get label() { return t('features.formateur-json') },
+    group: 'links',
+    get description() { return t('features.collez-du-json-pour-le-valider-le-mettre-en') },
+    cost: ['none']
+  },
+  {
     id: 'auto-scroll',
     key: 'autoScroll',
     get label() { return t('features.defilement-automatique-au-clic-du-milieu') },

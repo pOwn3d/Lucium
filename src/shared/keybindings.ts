@@ -54,6 +54,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'share', get label() { return t('keybindings.partager') }, get group() { return t('menu.fichier') }, accelerator: '' },
   // Web tools (off until switched on in Réglages): no default shortcut, the user can give one.
   { id: 'qrCode', get label() { return t('menu.code-qr-de-cette-page') }, get group() { return t('menu.fichier') }, accelerator: '' },
+  { id: 'jsonFormatter', get label() { return t('json-panel.titre') }, get group() { return t('menu.fichier') }, accelerator: '' },
   { id: 'watchPage', get label() { return t('menu.surveiller-cette-page') }, get group() { return t('menu.fichier') }, accelerator: '' },
   { id: 'translatePage', get label() { return t('translate.title') }, get group() { return t('menu.fichier') }, accelerator: '' },
   // No default shortcut, the user can give one.

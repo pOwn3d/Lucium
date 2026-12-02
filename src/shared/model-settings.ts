@@ -486,6 +486,8 @@ export interface Settings {
   // ---- Web tools (see web-tools.ts): every one is off by default and costs nothing while off ----
   /** File › Code QR de cette page, and "Code QR de ce lien" in the menu of a link. The code is drawn here, never by a service. */
   qrCode: boolean
+  /** File › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
+  jsonFormatter: boolean
   /** A click of the middle button on a page (not on a link or a field) starts autoscroll. */
   autoScroll: boolean
   /** The split view's menu offers to scroll its panes together. */
