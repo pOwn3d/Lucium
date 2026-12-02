@@ -7,17 +7,35 @@ import { t } from './i18n'
 
 export type ShareKind = 'screen' | 'window'
 
-/** A source as `desktopCapturer` names it: `screen:<n>:0` or `window:<n>:<n>`. The name is the window's title, written by another application. */
+/** A source as `desktopCapturer` names it: `screen:<n>:0` or `window:<n>:<n>`. The name is the window's title, written by another application. `displayId` is the display of a screen (`Display.id`, as text), '' when the system gives none. */
 export interface ShareSource {
   id: string
   name: string
+  displayId?: string
 }
 
-/** A line of the picker: what the user reads, and the source it stands for. */
+/** A display of the machine, as `screen.getAllDisplays()` names it: its name and its size in points. */
+export interface ShareDisplay {
+  id: string
+  label: string
+  width: number
+  height: number
+}
+
+/** A line of the picker: what the user reads, and the source it stands for. `detail`: the size of a display. `own`: the window of the page that asks. */
 export interface ShareChoice {
   id: string
   kind: ShareKind
   label: string
+  detail?: string
+  own?: boolean
+}
+
+/** What the picker leaves out or puts apart. `excluded`: the native numbers of the windows that are never offered (the private windows of Lucium). `ownId`: the source id of the window of the page that asks. */
+export interface ShareContext {
+  displays?: readonly ShareDisplay[]
+  excluded?: ReadonlySet<string>
+  ownId?: string | null
 }
 
 /** Only the windows in front are listed: a desktop can hold hundreds, and a menu is not a list one scrolls. */
@@ -28,26 +46,122 @@ export const SHARE_LABEL_MAX = 70
 const SOURCE_ID = /^(screen|window):\d{1,10}:\d{1,10}$/
 const CONTROL = /\p{Cc}/gu
 
+const DISPLAY_LABEL_MAX = 60
+
+/** A title or a name written by another application: control characters become spaces, a long one is cut. */
+function cleanLabel(raw: unknown, max: number): string {
+  const text = String(raw ?? '').replace(CONTROL, ' ').trim()
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text
+}
+
+/** The native number of a window in a source id (`window:<n>:<n>`), null for a screen or a shape the system does not make. */
+function windowNumber(id: string): string | null {
+  return /^window:(\d{1,10}):\d{1,10}$/.exec(id)?.[1] ?? null
+}
+
 /**
- * The lines of the picker: the displays first ("Écran entier" when there is only one), then the windows in the order the system gives
- * them (front first), without the ones that have no title (the system gives none for a window it will not name) and with long titles
- * cut. A source whose id is not one of the two shapes is not offered: what the user picks is what the page gets.
+ * The lines of the picker: the displays first (named as the system names them, "Écran entier" when there is only one and it has no name), then the
+ * windows in the order the system gives them (front first), without the ones that have no title (the system gives none for a window it will not name),
+ * without the private windows of Lucium, and with long titles cut. The window of the page that asks comes last, marked, even when it is not among
+ * the first ones: sharing it is allowed, it is only not what is offered first. A source whose id is not one of the two shapes is not offered:
+ * what the user picks is what the page gets.
  */
-export function shareChoices(sources: readonly ShareSource[]): ShareChoice[] {
+export function shareChoices(sources: readonly ShareSource[], context: ShareContext = {}): ShareChoice[] {
   const kindOf = (id: unknown): ShareKind | null => (typeof id === 'string' ? ((SOURCE_ID.exec(id)?.[1] as ShareKind | undefined) ?? null) : null)
   const screens = sources.filter((s) => kindOf(s.id) === 'screen')
-  const choices: ShareChoice[] = screens.map((s, i) => ({ id: s.id, kind: 'screen', label: screens.length === 1 ? t('display-media.ecran-entier') : t('display-media.ecran-n', { n: i + 1 }) }))
+  const choices: ShareChoice[] = screens.map((s, i) => {
+    const display = s.displayId ? context.displays?.find((d) => d.id === s.displayId) : undefined
+    const named = display ? cleanLabel(display.label, DISPLAY_LABEL_MAX) : ''
+    const label = named !== '' ? named : screens.length === 1 ? t('display-media.ecran-entier') : t('display-media.ecran-n', { n: i + 1 })
+    const choice: ShareChoice = { id: s.id, kind: 'screen', label }
+    if (display && Number.isFinite(display.width) && Number.isFinite(display.height) && display.width > 0 && display.height > 0) choice.detail = `${Math.round(display.width)} × ${Math.round(display.height)}`
+    return choice
+  })
   let windows = 0
+  let own: ShareChoice | null = null
   for (const source of sources) {
     if (kindOf(source.id) !== 'window') continue
-    if (windows >= SHARE_WINDOWS_MAX) break
-    const title = String(source.name ?? '').replace(CONTROL, ' ').trim()
+    const number = windowNumber(source.id)
+    if (number !== null && context.excluded?.has(number)) continue
+    const title = cleanLabel(source.name, SHARE_LABEL_MAX)
+    if (context.ownId && source.id === context.ownId) {
+      own = { id: source.id, kind: 'window', label: title !== '' ? title : t('share-picker.cette-fenetre'), own: true }
+      continue
+    }
+    if (windows >= SHARE_WINDOWS_MAX) continue
     if (title === '') continue
     windows++
-    choices.push({ id: source.id, kind: 'window', label: title.length > SHARE_LABEL_MAX ? `${title.slice(0, SHARE_LABEL_MAX - 1)}…` : title })
+    choices.push({ id: source.id, kind: 'window', label: title })
   }
+  if (own) choices.push(own)
   return choices
 }
+
+/** Letters without accents or case, for a search that finds « Écran » when the user types « ecran ». */
+const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** The choices whose name holds every word of the query (accents and case ignored); all of them for an empty query. */
+export function searchChoices(choices: readonly ShareChoice[], query: string): ShareChoice[] {
+  const words = fold(query).split(/\s+/).filter((w) => w !== '')
+  if (words.length === 0) return [...choices]
+  return choices.filter((choice) => {
+    const name = fold(choice.label)
+    return words.every((w) => name.includes(w))
+  })
+}
+
+/**
+ * What is selected when the picker opens: the choice the user made last in this session if it is still listed, else the first display, else the
+ * first choice; null when there is none. The last choice is remembered by source id and only while the application runs: nothing is written down.
+ */
+export function initialChoice(choices: readonly ShareChoice[], lastId: string | null): string | null {
+  if (lastId !== null && choices.some((c) => c.id === lastId)) return lastId
+  return (choices.find((c) => c.kind === 'screen') ?? choices[0])?.id ?? null
+}
+
+/** Whether the sound of the system can go with a choice: asked by the page, for a whole display, on a system where Electron captures it (Windows). */
+export function canShareAudio(kind: ShareKind, audioRequested: boolean, platform: string): boolean {
+  return audioRequested && platform === 'win32' && kind === 'screen'
+}
+
+/**
+ * What shows the choices: the sheet of Lucium, or the menu. Linux under Wayland keeps the portal of the system (the sources are one stream there and the
+ * list holds a single entry), and the menu is what it has always had; every other system gets the sheet.
+ */
+export function sharePickerKind(platform: string, sessionType: string | undefined): 'sheet' | 'menu' {
+  return platform === 'linux' && sessionType === 'wayland' ? 'menu' : 'sheet'
+}
+
+/** The host of a page for the title of the picker: never a path or a query, bounded (a host name is at most 253 characters). */
+export function shareSiteOf(url: string): string {
+  if (!URL.canParse(url)) return ''
+  const host = new URL(url).host
+  return host.length > 253 ? `${host.slice(0, 252)}…` : host
+}
+
+/** What the picker sheet shows. The thumbnails are not in it: they come after, by `shareThumbnails`, so that the list shows at once. */
+export interface SharePickerRequest {
+  id: string
+  site: string
+  choices: ShareChoice[]
+  /** The choice selected when the sheet opens. */
+  initialId: string | null
+  /** The choice made last in this session, marked on the sheet. */
+  lastId: string | null
+  /** Whether the page asked for sound and the system can give it: the sheet then shows the box (for a display only). */
+  audioOffered: boolean
+}
+
+/** The most windows that get a picture: the displays and the first windows, as the others are far from the front and the capture has a cost. */
+export const SHARE_THUMBNAILS_MAX = 12
+/** The sources the sheet asks pictures for: every display, the first windows (`SHARE_THUMBNAILS_MAX`) and the window of the page that asks. */
+export function thumbnailIds(choices: readonly ShareChoice[]): string[] {
+  let windows = 0
+  return choices.filter((c) => c.kind === 'screen' || c.own === true || windows++ < SHARE_THUMBNAILS_MAX).map((c) => c.id)
+}
+
+/** The size of a picture, in pixels. */
+export const SHARE_THUMBNAIL_SIZE = { width: 320, height: 180 } as const
 
 /** Why a request to share is refused before anything is offered; null when it may go on. */
 export type ShareRefusal = 'not-a-web-page' | 'no-user-gesture' | 'no-video'
@@ -79,11 +193,12 @@ export interface ShareStreams {
 
 /**
  * The answer for a chosen source. The sound of the system is offered only when the page asked for it, for a whole display, and where
- * Electron can capture it (Windows: `loopback`); on macOS and Linux the page gets the picture alone, and it is told nothing of sound.
+ * Electron can capture it (Windows: `loopback`), and the user left the box ticked (`audioWanted`); on macOS and Linux the page gets the picture
+ * alone, and it is told nothing of sound.
  */
-export function shareStreams(choice: ShareChoice, audioRequested: boolean, platform: string): ShareStreams {
+export function shareStreams(choice: ShareChoice, audioRequested: boolean, platform: string, audioWanted = true): ShareStreams {
   const streams: ShareStreams = { video: { id: choice.id, name: choice.label } }
-  if (audioRequested && platform === 'win32' && choice.kind === 'screen') streams.audio = 'loopback'
+  if (audioWanted && canShareAudio(choice.kind, audioRequested, platform)) streams.audio = 'loopback'
   return streams
 }
 

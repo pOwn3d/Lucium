@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { annotateShareEnabled, capturableWindows, listingRefusedForPermission, nativeWindowId, refusalOf, shareNoticeOf, type ShareSource, type WindowExclusions } from './window-share'
+import { annotateShareEnabled, capturableWindows, listingRefusedForPermission, nativeWindowId, privateWindowNumbers, refusalOf, shareNoticeOf, type ShareSource, type WindowExclusions } from './window-share'
 
 describe('listingRefusedForPermission', () => {
   it('lets the listing happen before macOS has asked, since macOS says "denied" then too and the listing is what makes it ask', () => {
@@ -95,5 +95,13 @@ describe('the notice of the source', () => {
   it('says the window is closed when it is no longer listed, even if the other flags are set', () => {
     expect(shareNoticeOf({ missing: true, hidden: false, blank: false })).toBe('closed')
     expect(shareNoticeOf({ missing: true, hidden: true, blank: true })).toBe('closed')
+  })
+})
+
+describe('privateWindowNumbers', () => {
+  const win = (sourceId: string, destroyed = false) => ({ isDestroyed: () => destroyed, getMediaSourceId: () => sourceId })
+  it('gives the native number of each private window, and leaves out a destroyed one and an id of another shape', () => {
+    expect([...privateWindowNumbers([win('window:41:0'), win('window:42:0', true), win('screen:1:0'), win('window:43:0')])]).toEqual(['41', '43'])
+    expect(privateWindowNumbers([]).size).toBe(0)
   })
 })
