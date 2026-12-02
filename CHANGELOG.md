@@ -16,7 +16,7 @@ This version adds a JSON formatter and a JSON viewer (both optional), a new pick
 
 ### Added
 
-- **A better “Share…” picker for screen sharing**: when a site asks to share your screen, Lucium opens its own sheet instead of a menu: a picture of each screen and window, a search, arrow keys and Return, the window of the current meeting placed last, and your last choice lit first. Private windows are never offered.
+- **A better “Share…” picker for screen sharing**: a sheet replaces the menu (kept on Linux Wayland): pictures of screens and first windows, search, arrow keys and Return, the meeting’s window placed last, your last choice preselected. Private windows are never offered.
 - **JSON formatter**: an optional function (off by default) adds File › JSON formatter… and a button in the site panel: validate, indent or compact a JSON text, then copy it. It runs on this computer and keeps nothing. Numbers are written back as they were; a mistake shows its line and column.
 - **JSON viewer**: an optional function (off by default) shows a JSON page (an API answer, a `.json` file) as a foldable tree, with search and copy of a value or its path. The address does not change; “Raw” gives the text back.
 
