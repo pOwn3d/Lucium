@@ -4,7 +4,7 @@
 
 [English](README.md) · Français
 
-> **État : stable.** Lucium sert tous les jours, et il ne fait pas encore tout : voir [Limites connues](#limites-connues). La version courante et ce qui a changé à chaque version sont dans le [journal des changements](CHANGELOG.fr.md). Il se télécharge sur [lucium.app/telecharger](https://lucium.app/telecharger/) : une image disque signée et notarisée, pour les Mac à puce Apple.
+> **État : stable.** Lucium sert tous les jours, et il ne fait pas encore tout : voir [Limites connues](#limites-connues). La version courante et ce qui a changé à chaque version sont dans le [journal des changements](CHANGELOG.fr.md). Il se télécharge sur [lucium.app/telecharger](https://lucium.app/telecharger/) : une image disque signée et notarisée, pour les Mac à puce Apple. Windows et Linux sont disponibles en [bêta non signée](#windows-et-linux-bêta-non-signée).
 
 ![La fenêtre de Lucium : la barre latérale avec deux espaces, des onglets épinglés et une page](docs/images/sidebar-two-spaces-fr.png)
 ![La barre de commandes ouverte sur une page](docs/images/command-bar-fr.png)
@@ -37,13 +37,25 @@ Lucium n'est pas un fork de Chromium. Il tourne sur [Electron](https://www.elect
 
 ## Télécharger et installer
 
-**Ce qu'il faut :** un Mac à puce Apple (M1 ou plus récent) et macOS 13 Ventura ou plus récent. Il n'existe pas de version pour les Mac Intel, Windows ou Linux.
+**Ce qu'il faut :** un Mac à puce Apple (M1 ou plus récent) et macOS 13 Ventura ou plus récent. Il n'existe pas de version pour les Mac Intel. Pour Windows et Linux, voir la [bêta non signée](#windows-et-linux-bêta-non-signée) plus bas ; le reste de cette section concerne le Mac, sauf mention contraire.
 
 1. Téléchargez l'image disque sur [lucium.app/telecharger](https://lucium.app/telecharger/) : `Lucium-<version>-arm64.dmg`.
 2. Ouvrez-la et glissez Lucium dans le dossier Applications.
 3. Ouvrez Lucium. Un guide propose d'importer les onglets et les signets de votre navigateur actuel.
 
-**lucium.app est le canal de référence.** L'image disque contient la version officielle : construite par le mainteneur, signée avec un Developer ID Apple et notarisée par Apple, elle s'ouvre donc sans avertissement de macOS. La [page Releases](https://github.com/pOwn3d/Lucium/releases) de ce dépôt porte les notes de chaque version et les sommes SHA-256 de l'image disque et de l'archive de mise à jour. Elle ne contient aucune application : lucium.app est le seul endroit qui la sert.
+**lucium.app est le canal de référence.** L'image disque contient la version officielle : construite par le mainteneur, signée avec un Developer ID Apple et notarisée par Apple, elle s'ouvre donc sans avertissement de macOS. La [page Releases](https://github.com/pOwn3d/Lucium/releases) de ce dépôt porte les notes de chaque version et les sommes SHA-256 de l'image disque et de l'archive de mise à jour. Elle ne contient aucune application pour Mac : lucium.app est le seul endroit qui la sert. Les seules applications jointes à cette page sont celles de la bêta Windows et Linux ci-dessous.
+
+### Windows et Linux (bêta non signée)
+
+**Bêta, non signée.** La bêta publiée aujourd'hui est Lucium 1.1.10 (26 novembre 2026) ; elle peut être plus ancienne que la version Mac. Ses fichiers sont joints à la [Release v1.1.10](https://github.com/pOwn3d/Lucium/releases/tag/v1.1.10), et la [page de téléchargement](https://lucium.app/telecharger/) y renvoie :
+
+- Windows, x64 : `Lucium-Setup-1.1.10-x64-beta-unsigned.exe` ;
+- Linux, x64 et arm64 : `Lucium-1.1.10-linux-<arch>-beta-unsigned.deb` ou `.AppImage` ;
+- les sommes SHA-256 : `SHA256SUMS.txt`. Comparez-les avant de lancer un fichier.
+
+Rien n'est signé : Windows affiche un avertissement SmartScreen à chaque installation (**Informations complémentaires**, puis **Exécuter quand même**). **Les mises à jour se font à la main** : aucun fichier de mise à jour n'est publié pour ces systèmes ; téléchargez les fichiers plus récents et installez-les par-dessus l'ancienne version.
+
+La bêta est construite par GitHub Actions. Des versions précédentes ont été essayées à la main dans des machines virtuelles (Windows 11 ARM64, Ubuntu 24.04 arm64), pas les fichiers de la 1.1.10 eux-mêmes, et aucun PC réel n'a servi. La lecture des vidéos protégées n'est pas attendue (pas de module Widevine), et certaines fonctions sont réservées au Mac ; la page de téléchargement les liste, avec les commandes d'installation ([docs/plateformes.md](docs/plateformes.md)).
 
 ### Vérifier le téléchargement
 
@@ -84,6 +96,8 @@ Si l'une de ces commandes répond autre chose, n'ouvrez pas l'application et sig
 ### Mises à jour
 
 Sous macOS, la version officielle cherche une version plus récente 20 secondes après le lancement, puis une fois par jour, et vous prévient au pied de la barre latérale quand il y en a une. Rien n'est téléchargé ni installé avant votre clic sur « Installer ». Une mise à jour n'est installée que si elle est signée par le même développeur et n'est pas plus ancienne que la version que vous avez. *Réglages › À propos et mises à jour › Mises à jour* (« Rechercher les mises à jour automatiquement ») coupe cette recherche ; *Lucium › Rechercher les mises à jour…* la lance à la demande. Ce que cette recherche envoie est dans le [tableau des connexions](#connexions-faites-par-lucium).
+
+Aucun fichier de mise à jour n'est encore publié pour Windows ni pour Linux : la [bêta](#windows-et-linux-bêta-non-signée) se met à jour à la main. Les deux paragraphes ci-dessous décrivent ce que fait le code une fois qu'un tel fichier existe.
 
 **Sous Windows**, le même fichier signé nomme l'installeur du système (`win32-x64`). Par défaut, Lucium n'y cherche jamais de lui-même : *Lucium › Rechercher les mises à jour…* (ou le bouton de la fenêtre À propos) est la seule recherche. *Réglages › À propos et mises à jour › Mises à jour* a un interrupteur à part pour Windows, « Rechercher les mises à jour automatiquement », **éteint par défaut** (celui de macOS n'y décide de rien) : allumé, Lucium lit le fichier signé 20 secondes après le lancement, puis une fois par jour, par une requête vers lucium.app, et vous prévient par une notice au pied de la barre latérale. Après votre clic sur « Télécharger et installer », l'installeur est téléchargé dans un dossier temporaire de Lucium et n'est gardé que si sa taille et son SHA-256 sont ceux du fichier signé ; il n'est lancé, en silence, qu'après un second clic sur « Installer et relancer », une fois le fichier et le flux signé contrôlés de nouveau (une version retirée entre-temps n'est pas lancée). La première installation affiche toujours l'avertissement SmartScreen : l'installeur n'a pas encore de certificat de signature.
 
@@ -226,7 +240,7 @@ Tout le monde peut compiler Lucium, sans aucun compte. Ce que vous compilez est 
 
 **Prérequis**
 
-- un Mac à puce Apple, la seule plateforme testée ;
+- un Mac à puce Apple, la plateforme pour laquelle ces instructions sont écrites ;
 - les outils en ligne de commande d'Xcode (`xcode-select --install`) : `pnpm package` compile trois petits auxiliaires natifs avec `clang` et `swiftc` ;
 - Node.js 26 (voir `.nvmrc`) ;
 - pnpm 12.16.1 (le champ `packageManager` de `package.json`).
@@ -303,7 +317,7 @@ Les limites, dites simplement :
 
 ### Y a-t-il une version pour Windows, Linux ou les Mac Intel ?
 
-Non. Lucium n'est écrit, mesuré et lancé que sur macOS avec une puce Apple. Des paquets pour Windows, Linux et les Mac Intel sont configurés dans le dépôt, et aucun n'est distribué. Ceux de Linux (AppImage et deb, x64 et arm64) sont construits et lancés sur les serveurs de GitHub par un jeu de test automatique, mais personne n'a encore utilisé Lucium sur un bureau Linux ; Windows et les Mac Intel n'ont jamais été construits ni lancés ([docs/plateformes.md](docs/plateformes.md)). Aucune date n'est promise.
+Pour Windows et Linux, oui, en [bêta non signée](#windows-et-linux-bêta-non-signée). Lucium est écrit et mesuré sur macOS avec une puce Apple ; Windows et Linux ont été essayés en machines virtuelles et par des tests automatiques, pas sur du matériel réel. Pour les Mac Intel, non : des paquets sont configurés dans le dépôt, et aucun n'est distribué ([docs/plateformes.md](docs/plateformes.md)). Aucune date n'est promise.
 
 ### Comment Lucium se met-il à jour ?
 
@@ -320,7 +334,7 @@ Non : la synchronisation demanderait un serveur, et Lucium n'en a pas. L'export
 ## Limites connues
 
 - **Une première version stable.** Attendez-vous à des aspérités et à des changements d'une version à l'autre. Le format de vos données est versionné, mais aucune compatibilité n'est promise entre les versions.
-- **macOS sur puce Apple seulement**, macOS 13 ou plus récent.
+- **La version stable est réservée à macOS sur puce Apple**, macOS 13 ou plus récent. Windows et Linux sont en [bêta non signée](#windows-et-linux-bêta-non-signée).
 - **Les extensions sont partielles** : leurs règles réseau s'appliquent ; ce que répond un écouteur bloquant (`webRequestBlocking`) ne l'est que pour une extension Manifest V2 (voir la [FAQ](#quelles-extensions)).
 - **Vidéos protégées** : seul Netflix a été vérifié.
 - **Quelques possibilités du web manquent ou sont réduites** : les notifications poussées quand la page est fermée (Web Push), le Bluetooth, les certificats client, le partage d'un onglet seul ou du son sur macOS. La liste et les raisons sont dans [`docs/limites-web.md`](docs/limites-web.md).
