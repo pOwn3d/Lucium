@@ -50,7 +50,9 @@ const calls = Object.fromEntries(await Promise.all([
   attempt('alarms.create/get', async () => { await chrome.alarms.create('probe', { delayInMinutes: 60 }); if (!(await chrome.alarms.get('probe'))) throw new Error('alarm not found') }),
   attempt('tabs.query({})', async () => { const tabs = await chrome.tabs.query({}); if (!Array.isArray(tabs)) throw new Error('not an array') }),
   attempt('tabs.create+remove', async () => { const t = await chrome.tabs.create({ url: 'about:blank', active: false }); await chrome.tabs.remove(t.id) }),
-  attempt('tabs.discard', async () => { const [t] = await chrome.tabs.query({}); await chrome.tabs.discard(t?.id) }),
+  // The active tab: the engine keeps a tab on screen, so the call is made for real and no tab of the run is unloaded under a suite (this worker runs
+  // again whenever it is started anew).
+  attempt('tabs.discard', async () => { const [t] = await chrome.tabs.query({ active: true }); await chrome.tabs.discard(t?.id) }),
   attempt('windows.getCurrent', async () => { await chrome.windows.getCurrent() }),
   attempt('scripting.registerContentScripts', async () => { await chrome.scripting.registerContentScripts([{ id: 'probe', matches: ['https://example.invalid/*'], js: ['background.js'] }]); await chrome.scripting.unregisterContentScripts({ ids: ['probe'] }) }),
   attempt('declarativeNetRequest.updateDynamicRules', async () => { await chrome.declarativeNetRequest.updateDynamicRules({ addRules: [{ id: 1, priority: 1, action: { type: 'block' }, condition: { urlFilter: 'probe-blocked.js', resourceTypes: ['script'] } }] }) }),
