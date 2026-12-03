@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Corrections
+
+- **L’alerte de mot de passe en http fonctionne enfin** : de la 1.1.6 à la 1.1.13, son script manquait dans les versions installées ; un formulaire avec mot de passe pouvait partir vers une adresse `http:` sans question. C’est corrigé, et le contrôle d’une application construite le vérifie.
+
 ## [1.1.13] - 2026-12-03
 
 Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouveau sélecteur de partage d’écran, et corrige les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir. Elle remplace la 1.1.12, restée sur le canal de test.

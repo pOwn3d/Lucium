@@ -107,6 +107,8 @@ asarUnpack:
   - out/preload/chrome-app.js
   - out/preload/page-guard.js
   - out/preload/password-bridge.js
+  # The guard of a password sent to an http: address is a frame preload too (engine/electron-engine-preloads.ts).
+  - out/preload/form-guard.js
   # The runtime of the scripts an extension injects into a tab the user lent it is a frame preload too (engine/electron-engine-preloads.ts, installShims).
   - out/preload/lent-tab.js
   # The script of the Extensions page (a tab at lucium-ui://extensions/) is a frame preload too (engine/internal-pages.ts passes the unpacked path).
