@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// The JSON viewer (json-view-engine.ts) run as a page runs it, over the document Chromium makes for a text (a body with one <pre>), with the real words of the
-// French catalogue. The rows that exist are the ones on screen, so what is asked of the tree is read from the DOM.
+// The JSON viewer (json-view-engine.ts) run as a page runs it, over the documents Chromium makes for a text (read in a real Electron by smoke-json-view.ts),
+// with the real words of the French catalogue. The rows that exist are the ones on screen, so what is asked of the tree is read from the DOM.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFile } from 'node:fs/promises'
@@ -8,14 +8,17 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fr } from './i18n-fr'
 import { createJsonScanner } from './json-scan'
-import { JSON_VIEW_LIMITS, jsonViewEngine, type JsonViewConfig, type JsonViewHandle } from './json-view-engine'
+import { JSON_VIEW_LIMITS, jsonDocumentParts, jsonViewEngine, type JsonViewConfig, type JsonViewHandle } from './json-view-engine'
 import { JSON_VIEW_PROBE, jsonViewScript, readJsonViewState } from './json-view-script'
 
 const messages = Object.fromEntries(Object.entries(fr).filter(([key]) => key.startsWith('json-view.')).map(([key, text]) => [key.slice('json-view.'.length), text]))
 const config = (over: Partial<JsonViewConfig> = {}): JsonViewConfig => ({ messages, lang: 'fr', kind: 'json', ...JSON_VIEW_LIMITS, openLevels: 2, name: 'boutique.json', sliceMs: 8, rowHeight: 28, ...over })
 
-/** The document of a text, as Chromium makes it. */
+const typed = (contentType: string): void => void Object.defineProperty(document, 'contentType', { value: contentType, configurable: true })
+
+/** The document of a `text/plain` answer, as Chromium makes it. */
 function textDocument(text: string): HTMLPreElement {
+  typed('text/plain')
   document.body.replaceChildren()
   document.body.className = ''
   const pre = document.createElement('pre')
@@ -25,10 +28,21 @@ function textDocument(text: string): HTMLPreElement {
   return pre
 }
 
+/** The document of an `application/json` answer in Chromium 156: the text, then the container of the « Pretty-print » box. */
+function jsonDocument(text: string): { pre: HTMLPreElement; box: HTMLDivElement } {
+  const pre = textDocument(text)
+  pre.removeAttribute('style')
+  typed('application/json')
+  const box = document.createElement('div')
+  box.className = 'json-formatter-container'
+  document.body.appendChild(box)
+  return { pre, box }
+}
+
 let handle: JsonViewHandle | undefined
 async function show(text: string, over: Partial<JsonViewConfig> = {}, scanner: typeof createJsonScanner = createJsonScanner): Promise<JsonViewHandle> {
   textDocument(text)
-  handle = await jsonViewEngine(scanner, document, config(over))
+  handle = await jsonViewEngine(scanner, document, config(over), jsonDocumentParts)
   return handle
 }
 
@@ -148,7 +162,7 @@ describe('the tree', () => {
 
   it('shows what it is reading only once it is done: the page keeps its text while a big one is read in slices', async () => {
     textDocument(`[${'1,'.repeat(20_000)}1]`)
-    const pending = jsonViewEngine(createJsonScanner, document, config({ sliceMs: 0 }))
+    const pending = jsonViewEngine(createJsonScanner, document, config({ sliceMs: 0 }), jsonDocumentParts)
     expect(document.querySelector('.jv')).toBeNull()
     expect((document.querySelector('pre') as HTMLElement).style.display).not.toBe('none')
     handle = await pending
@@ -357,6 +371,49 @@ describe('raw and formatted', () => {
   })
 })
 
+describe('the document Chromium makes for a JSON type', () => {
+  const run = async (): Promise<unknown> => (0, eval)(jsonViewScript(config()))
+  afterEach(() => {
+    ;(globalThis as { __luciumJsonView?: JsonViewHandle }).__luciumJsonView?.stop()
+    delete (globalThis as { __luciumJsonView?: JsonViewHandle }).__luciumJsonView
+  })
+
+  it('shows the viewer next to the box of Chromium, hides the box with the text, and gives both back with « Brut »', async () => {
+    const { pre, box } = jsonDocument(SHOP)
+    expect((0, eval)(JSON_VIEW_PROBE)).toBe(true)
+    expect(await run()).toEqual({ ok: true, values: 17 })
+    expect([pre.style.display, box.style.display]).toEqual(['none', 'none'])
+    click(button('Brut'))
+    expect([pre.style.display, box.style.display]).toEqual(['', ''])
+    // The box ticked by the person rewrites the text: the tree stays the one of the answer.
+    pre.textContent = JSON.stringify(JSON.parse(SHOP), null, 2)
+    click(button('Formaté'))
+    expect([pre.style.display, box.style.display]).toEqual(['none', 'none'])
+    expect(rows()).toContain('"reference": 12345678901234567890,')
+    ;(globalThis as { __luciumJsonView?: JsonViewHandle }).__luciumJsonView!.stop()
+    expect([pre.style.display, box.style.display]).toEqual(['', ''])
+  })
+
+  it.each(['application/json', 'text/json', 'application/problem+json', 'text/plain'])('takes a document of the type %s', (type) => {
+    jsonDocument(SHOP)
+    typed(type)
+    expect((0, eval)(JSON_VIEW_PROBE)).toBe(true)
+  })
+
+  it.each([
+    ['an HTML page with one <pre> of JSON', () => (textDocument(SHOP), typed('text/html'))],
+    ['an HTML page that copies the shape of Chromium', () => (jsonDocument(SHOP), typed('text/html'))],
+    ['another element after the text', () => (textDocument(SHOP), document.body.appendChild(document.createElement('div')))],
+    ['a third element', () => (jsonDocument(SHOP), document.body.appendChild(document.createElement('div')))],
+    ['a container that holds elements of the page', () => jsonDocument(SHOP).box.appendChild(document.createElement('p'))]
+  ])('leaves alone %s', async (_what, build) => {
+    build()
+    expect((0, eval)(JSON_VIEW_PROBE)).toBe(false)
+    expect(await run()).toEqual({ ok: false, reason: 'not-a-text-document' })
+    expect(document.querySelector('.jv')).toBeNull()
+  })
+})
+
 describe('what is left raw', () => {
   const band = (): HTMLElement | null => document.querySelector('.jv-band')
 
@@ -429,7 +486,7 @@ describe('what is left raw', () => {
     paragraph.textContent = '{"a":1}'
     document.body.append(heading, paragraph)
     const html = document.documentElement.outerHTML
-    const page = await jsonViewEngine(createJsonScanner, document, config())
+    const page = await jsonViewEngine(createJsonScanner, document, config(), jsonDocumentParts)
     expect(page.state).toEqual({ ok: false, reason: 'not-a-text-document' })
     expect(document.documentElement.outerHTML).toBe(html)
     const plain = await show('just some text')
@@ -502,9 +559,9 @@ describe('the source of the viewer', () => {
   })
 
   it('is self-contained: the text of its function runs where this module does not exist', async () => {
-    const rebuilt = new Function(`return (${jsonViewEngine.toString()})`)() as typeof jsonViewEngine
+    const alone = <T>(fn: T): T => new Function(`return (${String(fn)})`)() as T
     textDocument('{"a":[1,2]}')
-    const view = await rebuilt(createJsonScanner, document, config())
+    const view = await alone(jsonViewEngine)(createJsonScanner, document, config(), alone(jsonDocumentParts))
     expect(view.state).toEqual({ ok: true, values: 4 })
     handle = view
   })
