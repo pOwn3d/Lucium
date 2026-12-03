@@ -1,6 +1,7 @@
 // Engine checks for the JSON viewer, run inside a real Electron over HTTP: the unit tests run the viewer over a document built by hand, so only this
 // suite sees the document Chromium really makes for a JSON answer (its own « Pretty-print » box next to the text, in a user agent shadow root) and the
-// whole way there (type of the answer, mark of the tab, probe, viewer). A local server answers with JSON, with and without a strict policy, with a
+// whole way there (type of the answer, mark of the tab, probe, viewer). A local server answers with JSON, with and without a strict policy, with JSON
+// that is not valid, with a
 // `+json` type, with a plain text named `.json`, and with HTML pages that hold one `<pre>` of JSON, which the viewer must leave alone.
 // Run alone with `LUCIUM_SMOKE_ONLY=json-view`.
 
@@ -24,6 +25,7 @@ const ANSWERS: Record<string, { type: string; body: string; policy?: string }> =
   '/api': { type: 'application/json', body: SOURCE },
   '/strict': { type: 'application/json; charset=utf-8', body: SOURCE, policy: "default-src 'self'" },
   '/problem': { type: 'application/problem+json', body: SOURCE },
+  '/bad': { type: 'application/json', body: '{"a": 1,}' },
   '/data.json': { type: 'text/plain; charset=utf-8', body: SOURCE },
   '/page': { type: 'text/html; charset=utf-8', body: HTML_ONE_PRE },
   '/copy': { type: 'text/html; charset=utf-8', body: HTML_COPY }
@@ -71,8 +73,8 @@ interface DomNode {
   shadowRootType?: string
 }
 
-/** The native checkbox of the page, found through the developer tools protocol (no script of a page sees a user agent shadow root): its center, and the shadow tree it is in. */
-async function nativeBox(wc: WebContents): Promise<{ x: number; y: number; shadow: string } | null> {
+/** The native checkbox of the page, found through the developer tools protocol (no script of a page sees a user agent shadow root): its center and bottom, and the shadow tree it is in. */
+async function nativeBox(wc: WebContents): Promise<{ x: number; y: number; bottom: number; shadow: string } | null> {
   wc.debugger.attach('1.3')
   try {
     const { root } = (await wc.debugger.sendCommand('DOM.getDocument', { depth: -1, pierce: true })) as { root: DomNode }
@@ -90,7 +92,7 @@ async function nativeBox(wc: WebContents): Promise<{ x: number; y: number; shado
     if (!found) return null
     const { model } = (await wc.debugger.sendCommand('DOM.getBoxModel', { nodeId: found.nodeId })) as { model: { content: number[] } }
     const [x1, y1, , , x3, y3] = model.content as [number, number, number, number, number, number]
-    return { x: Math.round((x1 + x3) / 2), y: Math.round((y1 + y3) / 2), shadow }
+    return { x: Math.round((x1 + x3) / 2), y: Math.round((y1 + y3) / 2), bottom: y3, shadow }
   } finally {
     wc.debugger.detach()
   }
@@ -174,6 +176,12 @@ export async function smokeJsonView(ctx: SmokeContext, check: Check): Promise<vo
       const page = await viewed(await openTab(`${base}${path}`))
       check(`json-view: the viewer is shown ${what}`, shows(page), summary(page))
     }
+    const bad = await openTab(`${base}/bad`)
+    const bandTop = () => bad.executeJavaScript(`document.querySelector('.jv-band')?.getBoundingClientRect().top ?? null`) as Promise<number | null>
+    await waitFor(async () => (await bandTop()) !== null, 5000)
+    const [top, badBox] = [await bandTop(), await nativeBox(bad)]
+    check('json-view: the band of a JSON that is not valid starts under Chromium’s box, which stays', top !== null && !!badBox && top >= badBox.bottom, JSON.stringify({ top, box: badBox }))
+
     for (const path of ['/page', '/copy']) {
       const html = await openTab(`${base}${path}`)
       // A JSON page loaded after it and shown: the viewer has had more than the time it takes to look at the HTML one.

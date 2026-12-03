@@ -394,6 +394,14 @@ describe('the document Chromium makes for a JSON type', () => {
     expect([pre.style.display, box.style.display]).toEqual(['', ''])
   })
 
+  it('starts the band of a page left raw under the box of Chromium, which is drawn over the top of the page', async () => {
+    const { box } = jsonDocument('{"a": 1,}')
+    box.getBoundingClientRect = () => ({ height: 34 }) as DOMRect
+    expect(await run()).toEqual({ ok: false, reason: 'syntax' })
+    expect(document.querySelector<HTMLElement>('.jv-band')!.style.marginTop).toBe('34px')
+    expect(box.style.display).toBe('')
+  })
+
   it.each(['application/json', 'text/json', 'application/problem+json', 'text/plain'])('takes a document of the type %s', (type) => {
     jsonDocument(SHOP)
     typed(type)

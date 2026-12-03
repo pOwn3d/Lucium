@@ -147,6 +147,8 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
     close.addEventListener('click', () => root.remove())
     root.appendChild(close)
     body.insertBefore(root, pre)
+    // Chromium draws its « Pretty-print » box over the top of the page and leaves room for it above the `<pre>` only: the band starts under it.
+    if (formatter) root.style.marginTop = `${formatter.getBoundingClientRect().height}px`
     return root
   }
   const failure = (reason: Extract<JsonViewState, { ok: false }>['reason'], detail?: Dom): Promise<JsonViewHandle> => {
