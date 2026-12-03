@@ -84,8 +84,9 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
       // ---- it goes by itself ----
       const left = Math.max(0, enteredAt + FULLSCREEN_NOTICE_MS - Date.now())
       check('fullscreen: the notice is still there before its time is over', left < 300 || browser.fullscreenNoticeForTest() === view, `${left} ms left`)
-      const gone = await waitFor(() => browser.fullscreenNoticeForTest() === null && !win.contentView.children.includes(view), left + 3000)
-      check('fullscreen: the notice goes by itself after its time, its page closed with it', gone && noticePage.isDestroyed())
+      // The page of the notice is closed after its view is taken away, not in the same turn: both are waited for, as for the second notice below.
+      const gone = await waitFor(() => browser.fullscreenNoticeForTest() === null && !win.contentView.children.includes(view) && noticePage.isDestroyed(), left + 3000)
+      check('fullscreen: the notice goes by itself after its time, its page closed with it', gone, JSON.stringify({ shown: browser.fullscreenNoticeForTest() !== null, onWindow: win.contentView.children.includes(view), pageClosed: noticePage.isDestroyed() }))
       check('fullscreen: the page stays in full screen when the notice goes', await pageInFullScreen(wc))
     }
 
