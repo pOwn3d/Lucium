@@ -29,13 +29,27 @@ interface World {
   /** The chain writes its report (true by default). */
   writesReport?: boolean
   missing?: string[]
+  /** What the report of the chain holds; a run with nothing failed by default. */
+  chain?: unknown
+  /** For a suite run again alone: its exit code and its report (`null`: it wrote none). It passes by default. */
+  alone?: Record<string, { code: number | null; report: unknown }>
+  /** What the comparison of the merged report ends with (0 by default). */
+  mergedCompare?: number
 }
+
+const reportOf = (suites: Record<string, boolean>, extra: Record<string, unknown> = {}) => ({
+  engine: { name: 'electron', version: '45.0.0', chromium: '156' },
+  suites: Object.fromEntries(Object.entries(suites).map(([name, ok]) => [name, { code: ok ? 0 : 1, checks: [{ name: `${name}: a check`, ok }] }])),
+  ...extra
+})
 
 function world(change: World = {}) {
   const said: string[] = []
   const written: Record<string, string> = {}
   const removed: string[] = []
   const scripts: string[] = []
+  const alone: Array<Record<string, string>> = []
+  const texts: Record<string, string> = { [REPORT]: JSON.stringify(change.chain ?? reportOf({ main: true })) }
   const files = new Set<string>([ARCHIVE, REPORT].filter((path) => !change.missing?.includes(path)))
   let revParse = 0
   let status = 0
@@ -52,7 +66,23 @@ function world(change: World = {}) {
       if (change.gitFails === 'status') return { status: 128, stdout: '', stderr: 'fatal: index file corrupt\n' }
       return { status: 0, stdout: next(change.statuses, status++, ''), stderr: '' }
     },
-    runScript: (script) => {
+    runScript: (script, options) => {
+      const suite = options?.env?.['LUCIUM_SMOKE_ONLY']
+      if (suite !== undefined) {
+        scripts.push(`${script} ${suite}`)
+        alone.push(options?.env ?? {})
+        const run = change.alone?.[suite] ?? { code: 0, report: reportOf({ [suite]: true }) }
+        const own = options?.env?.['LUCIUM_SMOKE_REPORT'] ?? ''
+        if (run.report !== null) {
+          files.add(own)
+          texts[own] = JSON.stringify(run.report)
+        }
+        return run.code
+      }
+      if (options?.args) {
+        scripts.push(`${script} ${options.args.join(' ')}`)
+        return change.mergedCompare ?? 0
+      }
       scripts.push(script)
       if (script === 'test:engine' && change.writesReport !== false) files.add(REPORT)
       const code = change.codes && script in change.codes ? change.codes[script] : script === 'test:engine' ? 1 : 0
@@ -66,10 +96,13 @@ function world(change: World = {}) {
     weigh: (path) => ({ sha256: path === REPORT ? REPORT_HASH : HASH, size: 140_000_000 }),
     writeText: (path, text) => {
       written[path] = text
+      texts[path] = text
+      files.add(path)
     },
+    readText: (path) => texts[path] ?? '',
     now: () => new Date((clock += 60_000))
   }
-  return { deps, said, written, removed, scripts }
+  return { deps, said, written, removed, scripts, alone }
 }
 
 describe('what Git says of the working tree', () => {
@@ -174,7 +207,7 @@ describe('the engine run of a release', () => {
 
   it('runs the four steps in their order and writes a record the publication accepts for that commit', () => {
     const w = run()
-    expect(w.result).toEqual({ ok: true, file: RECORD })
+    expect(w.result).toEqual({ ok: true, file: RECORD, secondAttempt: [] })
     expect(w.scripts).toEqual(['test:engine', 'compat:compare', 'test:engine:webstore', 'test:engine:extwindows'])
     expect(recordOf(w)).toEqual({ commit: COMMIT, clean: true, startedAt: '2026-11-20T06:01:00.000Z', endedAt: '2026-11-20T06:02:00.000Z', steps: { engine: 1, compare: 0, webstore: 0, extwindows: 0 }, reportSha256: REPORT_HASH })
     expect(gate.engineRunProblems(recordOf(w), COMMIT)).toEqual([])
@@ -212,6 +245,87 @@ describe('the engine run of a release', () => {
     const moved = run({ commits: [COMMIT, OTHER_COMMIT] })
     expect(recordOf(moved)).toMatchObject({ commit: COMMIT, clean: false })
     expect(moved.result.ok).toBe(false)
+  })
+})
+
+describe('the suites that failed in the chain, run again alone', () => {
+  const MERGED = join('/repo', 'out-engine', 'report-merged.json')
+  const AGAIN = join('/repo', 'out-engine', 'again-import2.json')
+  const codes = { 'compat:compare': 1 }
+  const chain = reportOf({ main: true, import2: false, sitedata: false })
+  const run = (change: World) => {
+    const w = world({ codes, chain, ...change })
+    const result = runEngineRelease({ root: '/repo' }, w.deps)
+    const read = gate.readEngineRun(w.written[RECORD] ?? '')
+    if (!('record' in read)) throw new Error(read.problem)
+    return { ...w, result, record: read.record }
+  }
+
+  it('passes when each passes alone and the merged report loses nothing, and names them as second attempt only', () => {
+    const w = run({})
+    expect(w.scripts).toEqual(['test:engine', 'compat:compare', 'test:engine:webstore', 'test:engine:extwindows', 'test:engine import2', 'test:engine sitedata', `compat:compare --report ${MERGED}`])
+    expect(w.alone[0]).toEqual({ LUCIUM_SMOKE_ONLY: 'import2', LUCIUM_SMOKE_REPORT: AGAIN })
+    expect(w.result).toEqual({ ok: true, file: RECORD, secondAttempt: ['import2', 'sitedata'] })
+    // Never erased: the failure of the chain stays in the record, and its report is never rewritten.
+    expect(w.record.steps['compare']).toBe(1)
+    expect(w.record.rerun).toEqual({ suites: [{ name: 'import2', code: 0, passed: true }, { name: 'sitedata', code: 0, passed: true }], compare: 0, mergedReportSha256: HASH })
+    expect(w.written[join('/repo', 'out-engine', 'report.json')]).toBeUndefined()
+    expect(Object.values(JSON.parse(w.written[MERGED] ?? '{}').suites).map((suite) => (suite as { code: number }).code)).toEqual([0, 0, 0])
+    expect(w.said.join('\n')).toContain('SECOND ATTEMPT ONLY: import2')
+    expect(gate.engineRunProblems(w.record, COMMIT)).toEqual([])
+  })
+
+  it('stays a failure for a suite that fails twice, writes no report, or ends without an exit code', () => {
+    for (const second of [{ code: 1, report: reportOf({ import2: false }) }, { code: 0, report: reportOf({ import2: false }) }, { code: 0, report: null }, { code: null, report: reportOf({ import2: true }) }, { code: 0, report: reportOf({ import2: true }, { stopped: 'the Mac slept' }) }]) {
+      const w = run({ alone: { import2: second } })
+      expect(w.result, JSON.stringify(second)).toMatchObject({ ok: false, problems: ['the suite "import2" failed in the chain and failed again when run alone', 'pnpm compat:compare ended with code 1'] })
+      expect(w.said.join('\n')).toContain('FAILED TWICE: import2')
+    }
+  })
+
+  it('stays a failure when the merged report still loses something', () => {
+    const w = run({ mergedCompare: 1 })
+    expect(w.result).toMatchObject({ ok: false, problems: ['the suites passed alone, but the merged report still loses something against the reference', 'pnpm compat:compare ended with code 1'] })
+  })
+
+  it('runs nothing again after an interrupted chain, and fails even if its comparison passed', () => {
+    for (const change of [{ chain: reportOf({ import2: false }, { stopped: 'the Mac slept' }) }, { codes: { 'test:engine': null, 'compat:compare': 1 } }]) {
+      const w = run(change)
+      expect(w.scripts).toHaveLength(4)
+      expect(w.result.ok).toBe(false)
+      expect(w.record.interrupted).toBeDefined()
+    }
+    const compared = run({ chain: reportOf({ main: true }, { stopped: 'the Mac slept' }), codes: { 'compat:compare': 0 } })
+    expect(compared.result).toMatchObject({ ok: false, problems: ['the chain did not run to its end: the Mac slept'] })
+  })
+
+  it('runs nothing again when the comparison did not read the reports, and says when the report of the chain cannot be read', () => {
+    expect(run({ codes: { 'compat:compare': 2 } }).scripts).toHaveLength(4)
+    const broken = run({ chain: 'not a report' })
+    expect(broken.scripts).toHaveLength(4)
+    expect(broken.said.join('\n')).toContain('no suite is run again')
+    expect(broken.result.ok).toBe(false)
+  })
+
+  it('the publication does not take the second attempt on trust', () => {
+    const { record } = run({})
+    const rerun = record.rerun!
+    for (const changed of [
+      { ...record, interrupted: 'stopped' },
+      { ...record, rerun: { ...rerun, suites: [] } },
+      { ...record, rerun: { ...rerun, suites: [{ name: 'import2', code: 1, passed: true }] } },
+      { ...record, rerun: { ...rerun, mergedReportSha256: null } },
+      { ...record, rerun: { ...rerun, compare: null } },
+      { ...record, steps: { ...record.steps, compare: null } }
+    ]) {
+      expect(gate.engineRunProblems(changed, COMMIT), JSON.stringify(changed)).not.toEqual([])
+    }
+    expect(gate.readEngineRun(JSON.stringify({ ...record, rerun: { suites: 'all' } }))).toEqual({ problem: 'the suites run again are not written as they should be' })
+  })
+
+  it('takes the facts of the run alone into the merged report', () => {
+    const merged = gate.mergedReport(JSON.stringify(reportOf({ 'probes-ext': false }, { extensionNetworkRules: { a: 'no' } })), [{ suite: 'probes-ext', text: JSON.stringify(reportOf({ 'probes-ext': true }, { extensionNetworkRules: { a: 'applied' } })) }])
+    expect(JSON.parse(merged).extensionNetworkRules).toEqual({ a: 'applied' })
   })
 })
 

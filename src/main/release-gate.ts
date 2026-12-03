@@ -147,7 +147,84 @@ export interface EngineRunRecord {
   steps: Record<string, number | null>
   /** The SHA-256 of the report the chain wrote (out-engine/report.json), null when it wrote none. */
   reportSha256: string | null
+  /** Why the chain did not run to its end (what its report says, or that it left no exit code). Absent for a chain that did. */
+  interrupted?: string
+  /** The suites that failed in the chain and were run again alone. Absent when none was. What failed the first time stays in `steps` and in the report. */
+  rerun?: EngineRerun
 }
+
+export interface EngineRerun {
+  /** One run of each suite alone. `passed`: it ran to its end, ended with 0 and none of its checks failed. */
+  suites: { name: string; code: number | null; passed: boolean }[]
+  /** The exit code of the comparison of the merged report (the chain's, each suite run again replaced by its run alone) with the reference. */
+  compare: number | null
+  mergedReportSha256: string | null
+}
+
+// ---- the suites that failed in the chain, run again alone
+
+/** A suite name that can go into the name of a file and into LUCIUM_SMOKE_ONLY. */
+const SUITE_NAME = /^[A-Za-z0-9-]+$/
+
+const suiteFailedIn = (suite: unknown): boolean =>
+  !isRecord(suite) || suite['code'] !== 0 || !Array.isArray(suite['checks']) || suite['checks'].some((check) => !isRecord(check) || (check['ok'] !== true && check['skipped'] !== true))
+
+/** What the chain's report says of itself: why it was stopped, and the suites that failed. A text that is not a report is a problem. */
+export function readChainReport(text: string): { stopped: string | null; failed: string[] } | { problem: string } {
+  const data = parseObject(text)
+  if (!data || !isRecord(data['suites'])) return { problem: 'it is not the report of a run' }
+  const failed = Object.entries(data['suites']).filter(([, suite]) => suiteFailedIn(suite)).map(([name]) => name)
+  const odd = failed.find((name) => !SUITE_NAME.test(name))
+  if (odd !== undefined) return { problem: `"${odd}" is not the name of a suite` }
+  return { stopped: typeof data['stopped'] === 'string' ? data['stopped'] : null, failed }
+}
+
+/** Whether the report of a suite run alone shows that it passed: the run was not stopped, and that suite is in it and did not fail. */
+export function passedAlone(text: string, suite: string): boolean {
+  const data = parseObject(text)
+  if (!data || data['stopped'] !== undefined || !isRecord(data['suites'])) return false
+  return !suiteFailedIn(data['suites'][suite])
+}
+
+/** The facts a suite writes beside its checks, which the comparison reads too (src/shared/compat-report.ts). */
+const FACTS = ['apiProbe', 'declarativeNetRequestEnforced', 'extensionNetworkRules'] as const
+
+/**
+ * The chain's report with each suite run again replaced by its run alone (and the facts that run measured). It is written to a file of its own:
+ * the report of the chain is never rewritten. A suite whose run alone has no report keeps its failure.
+ */
+export function mergedReport(chain: string, again: readonly { suite: string; text: string }[]): string {
+  const merged = parseObject(chain) ?? {}
+  const suites: Record<string, unknown> = isRecord(merged['suites']) ? { ...merged['suites'] } : {}
+  for (const { suite, text } of again) {
+    const data = parseObject(text)
+    const own = data && isRecord(data['suites']) ? data['suites'][suite] : undefined
+    if (!data || own === undefined) continue
+    suites[suite] = own
+    for (const fact of FACTS) if (data[fact] !== undefined && data[fact] !== null) merged[fact] = data[fact]
+  }
+  return `${JSON.stringify({ ...merged, suites }, null, 2)}\n`
+}
+
+/**
+ * Whether the runs alone excuse a comparison that lost something: the chain ran to its end, the comparison read both reports and found a loss (1),
+ * EVERY suite that failed passed alone, and the merged report loses nothing. A failure that repeats, or anything lost outside those suites, stays.
+ */
+export function rerunClears(record: EngineRunRecord): boolean {
+  const { rerun } = record
+  return (
+    record.interrupted === undefined &&
+    record.steps['compare'] === 1 &&
+    rerun !== undefined &&
+    rerun.suites.length > 0 &&
+    rerun.suites.every((suite) => suite.passed && suite.code === 0) &&
+    rerun.compare === 0 &&
+    rerun.mergedReportSha256 !== null
+  )
+}
+
+/** The suites that succeeded only at the second attempt, in a run that passes thanks to it. */
+export const secondAttemptSuites = (record: EngineRunRecord): string[] => (rerunClears(record) ? (record.rerun?.suites ?? []).map((suite) => suite.name) : [])
 
 /** Where `pnpm test:engine:release` writes its record, relative to the root of the repository (out-engine/ is not in Git). */
 export const ENGINE_RUN_FILE = 'out-engine/release-run.json'
@@ -166,7 +243,37 @@ export function readEngineRun(text: string): { record: EngineRunRecord } | { pro
   }
   const report = data['reportSha256']
   if (report !== null && (typeof report !== 'string' || !SHA256.test(report))) return { problem: 'the SHA-256 of the report is not one' }
-  return { record: { commit: data['commit'], clean: data['clean'], startedAt: String(data['startedAt']), endedAt: String(data['endedAt']), steps, reportSha256: report } }
+  const interrupted = data['interrupted']
+  if (interrupted !== undefined && typeof interrupted !== 'string') return { problem: 'it does not say why the chain was interrupted' }
+  const rerun = data['rerun'] === undefined ? undefined : rerunOf(data['rerun'])
+  if (rerun === null) return { problem: 'the suites run again are not written as they should be' }
+  return {
+    record: {
+      commit: data['commit'],
+      clean: data['clean'],
+      startedAt: String(data['startedAt']),
+      endedAt: String(data['endedAt']),
+      steps,
+      reportSha256: report,
+      ...(interrupted === undefined ? {} : { interrupted }),
+      ...(rerun === undefined ? {} : { rerun })
+    }
+  }
+}
+
+const isExitCode = (value: unknown): value is number | null => value === null || (typeof value === 'number' && Number.isInteger(value))
+
+function rerunOf(value: unknown): EngineRerun | null {
+  if (!isRecord(value) || !Array.isArray(value['suites'])) return null
+  const suites: EngineRerun['suites'] = []
+  for (const entry of value['suites']) {
+    if (!isRecord(entry) || typeof entry['name'] !== 'string' || !isExitCode(entry['code']) || typeof entry['passed'] !== 'boolean') return null
+    suites.push({ name: entry['name'], code: entry['code'], passed: entry['passed'] })
+  }
+  const compare = value['compare']
+  const merged = value['mergedReportSha256']
+  if (!isExitCode(compare) || (merged !== null && (typeof merged !== 'string' || !SHA256.test(merged)))) return null
+  return { suites, compare, mergedReportSha256: merged }
 }
 
 /** Why this run does not show that the suites passed on `commit`. Empty when it does. */
@@ -175,11 +282,14 @@ export function engineRunProblems(record: EngineRunRecord, commit: string): stri
   if (record.commit !== commit) problems.push(`the suites ran on ${record.commit.slice(0, 12)}, the archive was built from ${commit.slice(0, 12)}`)
   if (!record.clean) problems.push('the working tree was modified while the suites ran (a tracked file changed, or the commit moved): they ran on no commit')
   if (record.reportSha256 === null) problems.push('the chain wrote no report (out-engine/report.json): it did not reach its end')
+  if (record.interrupted !== undefined) problems.push(`the chain did not run to its end: ${record.interrupted}`)
+  for (const suite of record.rerun?.suites ?? []) if (!suite.passed) problems.push(`the suite "${suite.name}" failed in the chain and failed again when run alone`)
+  if (record.rerun && record.rerun.compare !== 0 && record.rerun.suites.every((suite) => suite.passed)) problems.push('the suites passed alone, but the merged report still loses something against the reference')
   for (const step of ENGINE_RUN_STEPS) {
     // A step the record does not have did not run: never read as passed.
     const code = Object.prototype.hasOwnProperty.call(record.steps, step.name) ? record.steps[step.name] : undefined
     if (code === undefined) problems.push(`the step "${step.name}" (pnpm ${step.script}) is not in the record`)
-    else if (step.decides && code !== 0) problems.push(`pnpm ${step.script} ended with ${code === null ? 'no exit code' : `code ${code}`}`)
+    else if (step.decides && code !== 0 && !(step.name === 'compare' && rerunClears(record))) problems.push(`pnpm ${step.script} ended with ${code === null ? 'no exit code' : `code ${code}`}`)
   }
   return problems
 }

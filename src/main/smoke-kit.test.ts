@@ -591,6 +591,9 @@ describe('the end of a run', () => {
       1000,
       () => {}
     )
+    // A run that did not reach its end says so in its report: the engine run of a release then runs nothing again.
+    expect(runReportOf({ name: 'electron', version: '45.2.1', chromium: '156' }, [suite], 'the Mac slept')['stopped']).toBe('the Mac slept')
+    expect(runReportOf({ name: 'electron', version: '45.2.1', chromium: '156' }, [suite])).not.toHaveProperty('stopped')
     expect(runReportOf({ name: 'electron', version: '45.2.1', chromium: '156.0.1.2' }, [suite])).toEqual({
       engine: { name: 'electron', version: '45.2.1', chromium: '156.0.1.2' },
       suites: { main: { code: 1, checks: [{ name: 'the page loads', ok: true }, { name: 'the voice reads', ok: true, skipped: true }, { name: 'the rule is applied', ok: false }] } },
