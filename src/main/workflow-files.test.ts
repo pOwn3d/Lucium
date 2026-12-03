@@ -116,8 +116,8 @@ describe('.github/workflows/smoke-macos.yml', () => {
   const workflow = code(read('.github/workflows/smoke-macos.yml'))
   const ci = code(read('.github/workflows/ci.yml'))
 
-  it('starts by hand, on a tag or once a week, never on a push to a branch or a pull request (macOS minutes cost ten times the Linux ones)', () => {
-    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n {2}push:\n {4}tags: \['v\*'\]\n {2}schedule:\n {4}- cron: '0 6 \* \* 1'\n/m)
+  it('starts by hand, on a tag or every night, never on a push to a branch or a pull request (macOS minutes cost ten times the Linux ones)', () => {
+    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n {2}push:\n {4}tags: \['v\*'\]\n {2}schedule:\n {4}- cron: '17 4 \* \* \*'\n/m)
     expect(workflow).not.toMatch(/^ {2}(pull_request|pull_request_target):/m)
     expect(workflow).not.toMatch(/branches:/)
     expect(workflow.match(/cron:/g)).toHaveLength(1)
@@ -129,9 +129,39 @@ describe('.github/workflows/smoke-macos.yml', () => {
     expect(workflow).toMatch(/pnpm test:engine 2>&1 \| tee out-engine\/engine\.log\n/)
   })
 
+  // The chain is cut over several machines (compat/smoke-shards.json): the matrix has one machine per block, and a verdict that cannot be skipped fails
+  // unless every job passed and every suite ran (src/shared/smoke-shards.ts).
+  it('runs each block of the chain on a machine of its own, no more than five macOS jobs at once, and gates them', () => {
+    const starts = JSON.parse(read('compat/smoke-shards.json')) as string[]
+    const machines = starts.map((_, index) => index + 1)
+    expect(workflow).toContain(`        shard: [${machines.join(', ')}]\n`)
+    expect(workflow).toContain(`(macOS, Apple silicon, \${{ matrix.shard }} of ${starts.length})`)
+    expect(workflow).toContain('      fail-fast: false\n')
+    // GitHub runs 5 macOS jobs at once at most (Free and Pro): the machines of the chain, and the one of the other checks.
+    expect(machines.length + 1).toBeLessThanOrEqual(5)
+    expect(workflow).toContain('          SHARD: ${{ matrix.shard }}\n')
+    expect(workflow).toContain('scripts/smoke-shards.mjs --skip "$SHARD")"\n')
+    const verdict = job(workflow, 'verdict')
+    expect(verdict).toContain('    needs: [engine, checks]\n')
+    expect(verdict).toContain('    if: ${{ !cancelled() }}\n')
+    expect(verdict).toContain('scripts/smoke-shards.mjs --gate shards --commit "$GITHUB_SHA"\n')
+    expect(verdict).toContain('[ "$ENGINE" = success ] && [ "$CHECKS" = success ]\n')
+    expect(verdict).toMatch(/pattern: engine-shard-\*\n {10}path: shards\/\n/)
+    expect(job(workflow, 'engine')).toMatch(/name: engine-shard-\$\{\{ matrix\.shard \}\}\n {10}path: out-engine\/\n/)
+    expect(workflow).not.toContain('continue-on-error')
+    for (const step of ['pnpm test\n', 'pnpm test:engine:webstore\n', 'pnpm test:engine:extwindows\n', 'pnpm package\n']) expect(job(workflow, 'checks')).toContain(`run: ${step}`)
+  })
+
+  // "Re-run failed jobs" keeps the artifacts of the first attempt: an upload that does not replace its own fails, and the run stays red.
+  it('lets each upload replace what a first attempt of the run left', () => {
+    const uploads = workflow.split(/\n(?= {6}- )/).filter((step) => step.includes('actions/upload-artifact@'))
+    expect(uploads).toHaveLength(2)
+    for (const step of uploads) expect(step).toContain('\n          overwrite: true\n')
+  })
+
   it('keeps the log of the chain without hiding its exit code behind the pipe, and writes the code down for the verdict', () => {
     expect(workflow).toMatch(
-      /- name: Engine checks\n {8}id: chain\n {8}if: \$\{\{ !cancelled\(\) \}\}\n {8}shell: bash\n {8}run: \|\n {10}mkdir -p out-engine\n(?: {10}.*\n)*? {10}set \+e\n {10}pnpm test:engine 2>&1 \| tee out-engine\/engine\.log\n {10}echo "code=\$\{PIPESTATUS\[0\]\}" >> "\$GITHUB_OUTPUT"\n/
+      /- name: Engine checks\n {8}id: chain\n {8}if: \$\{\{ !cancelled\(\) \}\}\n {8}shell: bash\n {8}env:\n {10}SHARD: \$\{\{ matrix\.shard \}\}\n {8}run: \|\n {10}mkdir -p out-engine\n(?: {10}.*\n)*? {10}set \+e\n {10}pnpm test:engine 2>&1 \| tee out-engine\/engine\.log\n {10}echo "code=\$\{PIPESTATUS\[0\]\}" >> "\$GITHUB_OUTPUT"\n/
     )
     expect(workflow).toMatch(/uses: actions\/upload-artifact@[0-9a-f]{40} # v[\d.]+\n {8}with:\n {10}name: engine-run\n {10}path: out-engine\/\n/)
   })
@@ -140,7 +170,7 @@ describe('.github/workflows/smoke-macos.yml', () => {
   // on the Mac, which reads no list. Any other suite that fails stops this run, and so does a chain that ended badly with no suite to show for it. The comparison with
   // the reference of a Retina Mac is printed and does not decide on a runner.
   it('leaves the suites of the limits of the runner out of the chain, lets the verdict decide, and only prints the comparison', () => {
-    expect(workflow).toContain("          LUCIUM_SMOKE_SKIP=\"$(node -p \"Object.keys(require('./compat/runner-limits.json')).join(',')\")\"\n          export LUCIUM_SMOKE_SKIP\n          set +e\n")
+    expect(workflow).toContain('          LUCIUM_SMOKE_SKIP="$(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke-shards.mjs --skip "$SHARD")"\n          export LUCIUM_SMOKE_SKIP\n          set +e\n')
     expect(workflow).toContain(
       '      - name: Verdict of the chain\n        if: ${{ !cancelled() }}\n        env:\n          CHAIN_CODE: ${{ steps.chain.outputs.code }}\n        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke-runner-verdict.mjs --chain-code "$CHAIN_CODE" --again out-engine\n'
     )
@@ -173,6 +203,9 @@ describe('.github/workflows/smoke-macos.yml', () => {
         .join('')
     )
     expect(workflow.indexOf('name: Animations on')).toBeLessThan(workflow.indexOf('id: chain'))
+    // The machine of the web store and of the several windows opens windows too: it has the same step.
+    expect(job(workflow, 'checks').indexOf('name: Animations on')).toBeGreaterThan(0)
+    expect(job(workflow, 'checks').indexOf('name: Animations on')).toBeLessThan(job(workflow, 'checks').indexOf('pnpm test:engine:webstore'))
   })
 
   it('is the only workflow that runs the chain: ci.yml has no timer and starts nothing that opens a window', () => {
@@ -188,7 +221,7 @@ describe('.github/workflows/smoke-macos.yml', () => {
 
   it('has the setup of ci.yml, the same in each of its jobs: the local action, which holds the one pinned pnpm/setup', () => {
     const calls = (text: string): number => text.match(/^ {6}- uses: \.\/\.github\/actions\/setup\n/gm)?.length ?? 0
-    expect(calls(workflow)).toBe(1)
+    expect(calls(workflow)).toBe(3)
     // "Changed files" is the one job that installs nothing (it asks Git for a list of file names, before any install): the five others each call it.
     const installing = ci.replace(/^ {2}changes:\n(?: {3,}.*\n|\n)*/m, '')
     expect(installing).not.toBe(ci)

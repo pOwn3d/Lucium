@@ -1,7 +1,7 @@
 name: Smoke (macOS)
 
 # The one macOS workflow of the engine checks, on a GitHub macOS runner on Apple silicon, so that they never have to run on a maintainer's Mac in
-# use: they open real windows and take the focus (CONTRIBUTING.md). It runs, in this order:
+# use: they open real windows and take the focus (CONTRIBUTING.md). It runs:
 #
 #   pnpm test                    the unit tests again, on the commit the chain runs on (ci.yml runs them on every pull request)
 #   pnpm test:engine             the chain of the engine suites in a real Electron, with the probe extensions of compat/
@@ -13,17 +13,27 @@ name: Smoke (macOS)
 # This is the only workflow that runs the chain. ci.yml holds the checks of every push and pull request, which open no window: the type check,
 # the lint, the unit tests on Linux and on macOS, and an unsigned build.
 #
+# THREE JOBS, so that a run does not last the sum of its parts:
+#   engine    the chain of the engine suites, cut into contiguous blocks, one macOS machine each (compat/smoke-shards.json names the first suite of each
+#             block; scripts/smoke-shards.mjs). Each machine runs its block, runs its failed suites again alone, and judges them.
+#   checks    one more macOS machine: the unit tests, the web store suite, the extensions in several windows, `pnpm package`.
+#   verdict   Ubuntu: fails unless every job passed AND every suite of the chain was run, puts the reports back into one (artifact `engine-run`:
+#             report.json, engine.log, again-*, summary.json) and prints the comparison with the reference.
+# Four macOS jobs at once: GitHub runs at most 5 macOS jobs at the same time on the Free and Pro plans (docs.github.com/en/actions/reference/limits),
+# shared with the other workflows of the account, so the fifth stays for build.yml, ci.yml or e2e.yml. A public repository runs standard runners free.
+#
 # It uses the standard Electron of the project, not the DRM build: that one is made, signed and notarized on the maintainer's Mac
 # (docs/community/release-process.md), and Netflix is tried there by hand.
 #
-# MANUAL (Actions tab > Smoke (macOS) > Run workflow, on the branch or the tag to look at), on a pushed tag `vX.Y.Z`, and WEEKLY (Monday 06:00
-# UTC, which catches a Chromium or Electron regression even when nobody pushes). Never on a push to a branch or a pull request: a run takes a macOS
-# runner for a long while, and on a private repository GitHub bills macOS minutes at 10 times the Linux rate. A tag also starts build.yml,
-# which has a macOS leg of its own (release.yml builds nothing): that is two macOS runs per release.
+# MANUAL (Actions tab > Smoke (macOS) > Run workflow, on the branch or the tag to look at), on a pushed tag `vX.Y.Z`, and NIGHTLY (04:17 UTC, away
+# from the top of the hour, where GitHub delays scheduled runs, and after the night of e2e.yml): a release then often finds its commit already
+# checked, and a Chromium or Electron regression is seen the next morning. GitHub turns a schedule off after 60 days without activity in a public
+# repository. Never on a push to a branch or a pull request: a run takes four macOS machines, and on a private repository GitHub bills macOS minutes
+# at 10 times the Linux rate (nightly on a private copy: turn the schedule off there). A tag also starts build.yml, which has a macOS leg of its own.
 # Before a release, run it on the commit to tag. After an Electron bump, run it on the Dependabot branch and read the step of the comparison.
 #
 # What a run leaves to read: each check is written to the log as it is made, each suite has a time limit after which it is counted as failed and
-# named (LUCIUM_SMOKE_SUITE_TIMEOUT_MS changes it), and the chain ends with one line per suite. The log and the report are kept as an artifact.
+# named (LUCIUM_SMOKE_SUITE_TIMEOUT_MS changes it), and each machine ends with one line per suite. The logs and the report are kept as an artifact.
 #
 # THE RUNNER IS NOT THE MAC THE CHECKS WERE WRITTEN ON. It is a virtual machine with one screen of 1024 x 768 points at scale 1 (the checks were written and run on a
 # Retina screen), and its image has "Reduce motion" and "Reduce transparency" on. The animations are put back on by a step below. macOS keeps a window inside the screen,
@@ -47,7 +57,7 @@ on:
   push:
     tags: ['v*']
   schedule:
-    - cron: '0 6 * * 1'
+    - cron: '17 4 * * *'
 
 permissions:
   contents: read
@@ -58,10 +68,95 @@ concurrency:
 
 jobs:
   engine:
-    name: Engine checks (macOS, Apple silicon)
+    name: Engine checks (macOS, Apple silicon, ${{ matrix.shard }} of 3)
     runs-on: macos-latest
     # The chain has a time limit per suite of its own; this one only bounds the whole job.
-    timeout-minutes: 120
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      # A machine that fails does not stop the others: every suite is run, and every failure is seen in one run.
+      fail-fast: false
+      matrix:
+        # One entry per block of compat/smoke-shards.json (src/main/workflow-files.test.ts keeps the two equal).
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Machine
+        run: |
+          uname -m
+          sw_vers
+          defaults read -g AppleLanguages || true
+          # Electron runs natively on Apple silicon only here: refuse an Intel runner (or a Rosetta shell) rather than run on another architecture.
+          [ "$(uname -m)" = "arm64" ]
+      # A safety net when the install script of the electron package did not fetch its binary (allowBuilds in pnpm-workspace.yaml).
+      - run: node node_modules/electron/install.js
+      # The image of the runner turns "Reduce motion" and "Reduce transparency" on (measured: Electron's getAnimationSettings() answers prefersReducedMotion: true),
+      # and the interface answers by not animating, so every check of an animation fails there. A Mac in use has them off; the run puts them off too
+      # (measured: prefersReducedMotion: false once written), and says what Electron sees of the screen and of the animations before and after.
+      - name: Animations on, as on a Mac in use
+        run: |
+          pnpm exec electron scripts/runner-facts.cjs
+          defaults write com.apple.universalaccess reduceMotion -bool false
+          defaults write com.apple.universalaccess reduceTransparency -bool false
+          killall cfprefsd || true
+          pnpm exec electron scripts/runner-facts.cjs
+      # Real Electron: the engine contract, the chrome.* API probes and the suites of the chain (src/main/smoke-suites.ts) of THIS machine, but the ones of
+      # compat/runner-limits.json (LUCIUM_SMOKE_SKIP: those, `main:<part>`, and the suites of the other machines). It builds first (`electron-vite build`). The log is kept: `tee` must not hide
+      # the exit code of the chain, which is written down for the verdict below. The chain fails as soon as a suite does: this step only runs it, and the
+      # verdict says which failures stop the run.
+      - name: Engine checks
+        id: chain
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p out-engine
+          LUCIUM_SMOKE_SKIP="$(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke-shards.mjs --skip "$SHARD")"
+          export LUCIUM_SMOKE_SKIP
+          set +e
+          pnpm test:engine 2>&1 | tee out-engine/engine.log
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      # On a runner the chain is not steady: windows do not have the focus of the system, the virtual machine is slow, and the suites before one leave open what it
+      # is sensitive to (a suite that passes alone failed in the chain, and the set of the failed ones differed from one run to the next). So each suite that failed and is not
+      # named in compat/runner-limits.json is run again, alone, once. A defect fails alone as well; what passes alone is said as flaky and does not stop the run.
+      - name: Failed suites, once more alone
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          LUCIUM_SMOKE_SKIP="$(node -p "Object.keys(require('./compat/runner-limits.json')).join(',')")"
+          export LUCIUM_SMOKE_SKIP
+          set +e
+          for suite in $(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke-runner-verdict.mjs --print-unexpected); do
+            echo "##### $suite, once more alone"
+            LUCIUM_SMOKE_ONLY="$suite" LUCIUM_SMOKE_REPORT="$PWD/out-engine/again-$suite.json" pnpm test:engine 2>&1 | tee "out-engine/again-$suite.log"
+          done
+      # The suites that failed: any that is not named in compat/runner-limits.json and failed alone again stops the run, and so does a chain that ended badly with no suite
+      # to show for it. The named ones were not run: the step lists them with their reason. The Mac reads no such list.
+      - name: Verdict of the chain
+        if: ${{ !cancelled() }}
+        env:
+          CHAIN_CODE: ${{ steps.chain.outputs.code }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke-runner-verdict.mjs --chain-code "$CHAIN_CODE" --again out-engine
+      - name: Keep the log and the report of this machine
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-shard-${{ matrix.shard }}
+          path: out-engine/
+          # A job run again ("Re-run failed jobs") replaces what its first attempt left.
+          overwrite: true
+          if-no-files-found: warn
+          retention-days: 3
+
+  checks:
+    name: Unit tests, web store, windows, package (macOS, Apple silicon)
+    runs-on: macos-latest
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -90,48 +185,6 @@ jobs:
           pnpm exec electron scripts/runner-facts.cjs
       - name: Unit tests (macOS)
         run: pnpm test
-      # Real Electron: the engine contract, the chrome.* API probes and every suite of the chain (src/main/smoke-suites.ts), but the ones of
-      # compat/runner-limits.json (LUCIUM_SMOKE_SKIP: the suites and `main:<part>`). It builds first (`electron-vite build`). The log is kept: `tee` must not hide
-      # the exit code of the chain, which is written down for the verdict below. The chain fails as soon as a suite does: this step only runs it, and the
-      # verdict says which failures stop the run.
-      - name: Engine checks
-        id: chain
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          mkdir -p out-engine
-          LUCIUM_SMOKE_SKIP="$(node -p "Object.keys(require('./compat/runner-limits.json')).join(',')")"
-          export LUCIUM_SMOKE_SKIP
-          set +e
-          pnpm test:engine 2>&1 | tee out-engine/engine.log
-          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
-      # On a runner the chain is not steady: windows do not have the focus of the system, the virtual machine is slow, and the suites before one leave open what it
-      # is sensitive to (a suite that passes alone failed in the chain, and the set of the failed ones differed from one run to the next). So each suite that failed and is not
-      # named in compat/runner-limits.json is run again, alone, once. A defect fails alone as well; what passes alone is said as flaky and does not stop the run.
-      - name: Failed suites, once more alone
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          LUCIUM_SMOKE_SKIP="$(node -p "Object.keys(require('./compat/runner-limits.json')).join(',')")"
-          export LUCIUM_SMOKE_SKIP
-          set +e
-          for suite in $(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke-runner-verdict.mjs --print-unexpected); do
-            echo "##### $suite, once more alone"
-            LUCIUM_SMOKE_ONLY="$suite" LUCIUM_SMOKE_REPORT="$PWD/out-engine/again-$suite.json" pnpm test:engine 2>&1 | tee "out-engine/again-$suite.log"
-          done
-      # The suites that failed: any that is not named in compat/runner-limits.json and failed alone again stops the run, and so does a chain that ended badly with no suite
-      # to show for it. The named ones were not run: the step lists them with their reason. The Mac reads no such list.
-      - name: Verdict of the chain
-        if: ${{ !cancelled() }}
-        env:
-          CHAIN_CODE: ${{ steps.chain.outputs.code }}
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke-runner-verdict.mjs --chain-code "$CHAIN_CODE" --again out-engine
-      # What the run lost against the reference of the engine, the suites of the limits of the runner left out. It is printed, and it does not decide: the reference
-      # was recorded on a Retina Mac (some names carry the scale of the screen, 2 there and 1 here; the voice of the system reads aloud there only). Run even when
-      # a suite failed. After an Electron bump, this is the step to read.
-      - name: Compare with the reference of the engine
-        if: ${{ !cancelled() }}
-        run: pnpm compat:compare --limits compat/runner-limits.json --informational
       # The web store suite on its own, without the probe extensions the chain loads. Run even when the chain failed: both results are wanted.
       - name: Web store checks
         if: ${{ !cancelled() }}
@@ -144,11 +197,50 @@ jobs:
       - name: Package
         if: ${{ !cancelled() }}
         run: pnpm package
+
+  verdict:
+    name: Verdict of every machine
+    needs: [engine, checks]
+    # Also when a job failed: a verdict that is skipped would not make the run fail by itself.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: engine-shard-*
+          path: shards/
+      # One report for the whole chain, and the proof that no suite was lost: it fails when a machine left no report, when one of its suites did not run, or
+      # when a suite failed that is neither excused nor passed alone.
+      - name: Every suite of the chain ran
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke-shards.mjs --gate shards --commit "$GITHUB_SHA"
+      # What the run lost against the reference of the engine, the suites of the limits of the runner left out. It is printed, and it does not decide: the reference
+      # was recorded on a Retina Mac (some names carry the scale of the screen, 2 there and 1 here; the voice of the system reads aloud there only). Run even when
+      # a suite failed. After an Electron bump, this is the step to read.
+      - name: Compare with the reference of the engine
+        if: ${{ !cancelled() }}
+        run: pnpm compat:compare --limits compat/runner-limits.json --informational
+      - name: Every job of the run passed
+        if: ${{ !cancelled() }}
+        env:
+          ENGINE: ${{ needs.engine.result }}
+          CHECKS: ${{ needs.checks.result }}
+        run: |
+          echo "engine: $ENGINE, checks: $CHECKS"
+          [ "$ENGINE" = success ] && [ "$CHECKS" = success ]
       - name: Keep the log and the report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: engine-run
           path: out-engine/
+          # "Re-run failed jobs" runs this job again, and the first attempt already left the artifact.
+          overwrite: true
           if-no-files-found: warn
           retention-days: 7
