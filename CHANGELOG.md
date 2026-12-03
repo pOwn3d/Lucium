@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Fixed
+
+- **JSON viewer on API pages**: the viewer now appears on `application/json` answers, where Chromium’s plain text and its “Pretty-print” box stayed on screen. The box is hidden in the formatted view and comes back with “Raw”.
+
 ## [1.1.12] - 2026-12-02
 
 This version adds a JSON formatter and a JSON viewer (both optional), a new picker for screen sharing, and fixes the split view drop zones that could fail to open on a heavy page.

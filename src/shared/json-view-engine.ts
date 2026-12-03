@@ -1,6 +1,6 @@
 // The JSON viewer (feature `json-viewer`): what a tab shows when it opens a JSON document (an answer of an API, a `.json` file). It runs in an isolated
-// world of the page (`JSON_VIEW_WORLD`): it sees the document, the page cannot see it. The document is the one Chromium makes for a text (a body with one
-// `<pre>`); the viewer lays its own tree beside it and hides the `<pre>` (« Brut » shows it again, untouched: saving the page and printing keep the raw text).
+// world of the page (`JSON_VIEW_WORLD`): it sees the document, the page cannot see it. The document is the one Chromium makes for a text (`jsonDocumentParts`);
+// the viewer lays its own tree beside its `<pre>` and hides it (« Brut » shows it again, untouched: saving the page and printing keep the raw text).
 // Nothing is navigated, nothing is requested, nothing is kept: the address, the history, `view-source:` and the download stay what they were.
 //
 // The JSON is hostile text. It is read by the scanner of json-scan.ts, which builds no object from it (so no `__proto__`, no rounding of a number of
@@ -8,8 +8,8 @@
 // A text is shown only when it is under the limits of the config (length, depth, values); over them, or when it is not JSON, the raw page stays.
 // The tree is virtual: only the rows that are on screen exist, so a million rows cost the arrays and not a million elements.
 //
-// `jsonViewEngine` is sent as TEXT into the page (its `toString()`, see json-view-script.ts), the scanner next to it and handed in as `createJsonScanner`: it
-// must stay self-contained, reading no name of this module at run time (types are erased). The file imports nothing, so the tests run the same source.
+// `jsonViewEngine` is sent as TEXT into the page (its `toString()`, see json-view-script.ts), the scanner and `jsonDocumentParts` next to it and handed in:
+// the three must stay self-contained, reading no name of this module at run time (types are erased). The file imports nothing, so the tests run the same source.
 
 type Dom = any
 
@@ -60,7 +60,20 @@ export interface JsonViewHandle {
   stop(): void
 }
 
-export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonViewConfig): Promise<JsonViewHandle> {
+/**
+ * The parts of the document Chromium makes for a text, or null for any other page. The body holds one `<pre>`; for a JSON type, Chromium adds next to it
+ * the `<div>` of its « Pretty-print » box (the box itself is in a user agent shadow root). The type of the document is checked too: an HTML page that has
+ * this shape is not one.
+ */
+export function jsonDocumentParts(doc: Dom): { pre: Dom; formatter: Dom | null } | null {
+  if (!/^(?:text\/plain|(?:text|application)\/json|[^/]+\/[^/]+\+json)$/.test(doc.contentType)) return null
+  const [pre, formatter, ...others] = doc.body ? doc.body.children : []
+  if (!pre || pre.localName !== 'pre' || others.length > 0) return null
+  if (formatter && !(formatter.localName === 'div' && formatter.className === 'json-formatter-container' && formatter.childElementCount === 0)) return null
+  return { pre, formatter: formatter ?? null }
+}
+
+export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonViewConfig, documentParts: Dom): Promise<JsonViewHandle> {
   const win: Dom = doc.defaultView
   const plural = new Intl.PluralRules(config.lang)
   const numbers = new Intl.NumberFormat(config.lang, { maximumFractionDigits: 1 })
@@ -70,9 +83,10 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
   const refuse = (reason: Extract<JsonViewState, { ok: false }>['reason']): Promise<JsonViewHandle> => Promise.resolve({ state: { ok: false, reason }, stop() {} })
 
   // ---- the document: the one Chromium makes for a text ----
+  const parts: Dom = documentParts(doc)
+  if (!parts) return refuse('not-a-text-document')
   const body: Dom = doc.body
-  const pre: Dom = body && body.children.length === 1 && body.children[0].localName === 'pre' ? body.children[0] : null
-  if (!pre || doc.documentElement.localName !== 'html') return refuse('not-a-text-document')
+  const { pre, formatter } = parts
   const text: string = pre.textContent || ''
   let first = 0
   while (first < text.length && ' \t\r\n'.includes(text[first]!)) first++
@@ -133,6 +147,8 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
     close.addEventListener('click', () => root.remove())
     root.appendChild(close)
     body.insertBefore(root, pre)
+    // Chromium draws its « Pretty-print » box over the top of the page and leaves room for it above the `<pre>` only: the band starts under it.
+    if (formatter) root.style.marginTop = `${formatter.getBoundingClientRect().height}px`
     return root
   }
   const failure = (reason: Extract<JsonViewState, { ok: false }>['reason'], detail?: Dom): Promise<JsonViewHandle> => {
@@ -353,8 +369,12 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
     foot.append(where, done, stats)
     root.append(bar, noResult, tree, foot)
 
+    // The text of Chromium and its « Pretty-print » box are one thing: shown or hidden together. The box rewrites the `<pre>` only; the tree keeps `text`.
+    const showText = (shown: boolean): void => {
+      for (const node of [pre, formatter]) if (node) node.style.display = shown ? '' : 'none'
+    }
     body.classList.add('jv-page')
-    pre.style.display = 'none'
+    showText(false)
     body.appendChild(root)
 
     // The height of a row: the one of the style sheet (`--target`), found by a row that is not shown.
@@ -806,7 +826,7 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
       input.disabled = raw
       tree.hidden = raw
       noResult.hidden = raw || found.length > 0 || query === ''
-      pre.style.display = raw ? '' : 'none'
+      showText(raw)
       if (!raw) paint(true)
       refreshFoot()
     }
@@ -827,7 +847,7 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
       win.clearTimeout(notice)
       root.remove()
       body.classList.remove('jv-page')
-      pre.style.display = ''
+      showText(true)
     }
     return { state: { ok: true, values: count }, stop }
   }

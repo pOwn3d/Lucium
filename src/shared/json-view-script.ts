@@ -4,13 +4,12 @@
 //    in the page, and nothing is built from the page's text but by the engine, which puts it with `textContent`).
 
 import { createJsonScanner } from './json-scan'
-import { JSON_VIEW_STATE, jsonViewEngine, type JsonViewConfig, type JsonViewState } from './json-view-engine'
+import { JSON_VIEW_STATE, jsonDocumentParts, jsonViewEngine, type JsonViewConfig, type JsonViewState } from './json-view-engine'
 
-/** Whether the page is a body with one `<pre>` whose text starts with `{` or `[`: the answer is `true` or `false`, nothing else leaves the page. */
+/** Whether the page is Chromium's document for a text that starts with `{` or `[`: the answer is `true` or `false`, nothing else leaves the page. */
 export const JSON_VIEW_PROBE = `(() => {
-  const body = document.body
-  if (!body || body.children.length !== 1 || body.children[0].localName !== 'pre') return false
-  return /^\\s*[\\[{]/.test(body.children[0].textContent.slice(0, 64))
+  const parts = (${jsonDocumentParts.toString()})(document)
+  return parts !== null && /^\\s*[\\[{]/.test(parts.pre.textContent.slice(0, 64))
 })()`
 
 /** The script that takes a viewer already in the page off first (a document that is read twice), then runs the engine; it answers with the engine's short state. */
@@ -18,7 +17,7 @@ export function jsonViewScript(config: JsonViewConfig): string {
   return `(() => {
   const before = globalThis.${JSON_VIEW_STATE}
   if (before) before.stop()
-  return (${jsonViewEngine.toString()})((${createJsonScanner.toString()}), document, ${JSON.stringify(config)}).then((handle) => {
+  return (${jsonViewEngine.toString()})((${createJsonScanner.toString()}), document, ${JSON.stringify(config)}, (${jsonDocumentParts.toString()})).then((handle) => {
     globalThis.${JSON_VIEW_STATE} = handle
     return handle.state
   })

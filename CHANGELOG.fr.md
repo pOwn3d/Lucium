@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Corrections
+
+- **Visionneuse JSON sur les pages d’API** : elle s’affiche sur les réponses `application/json`, qui restaient en texte brut avec la case « Impression élégante » de Chromium. La case est masquée en vue formatée et revient avec « Brut ».
+
 ## [1.1.12] - 2026-12-02
 
 Cette version ajoute un formateur et une visionneuse JSON (en option), un nouveau sélecteur pour le partage d’écran, et corrige les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir sur une page lourde.

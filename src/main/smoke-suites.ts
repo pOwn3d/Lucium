@@ -117,6 +117,12 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-markdown')).runMarkdownSmoke(context)
   },
   {
+    name: 'json-view',
+    chain: true,
+    what: 'The checks of the JSON viewer over HTTP (the document Chromium makes for JSON, its own pretty-print box, raw mode, strict policy, HTML pages left alone).',
+    run: async (context) => (await import('./smoke-json-view')).runJsonViewSmoke(context)
+  },
+  {
     name: 'annotate',
     chain: true,
     what: 'The checks of the layer of the page annotation in its own world: a page that watches itself reads neither the strokes nor the text; pen, eraser, text and capture.',
