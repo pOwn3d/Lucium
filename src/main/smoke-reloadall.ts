@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Menu, type MenuItem, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, reloadsLanded, sleep, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -110,6 +110,9 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     browser.dispatch({ type: 'space/select', id: createdSpace })
     const b1 = await open('/ra', 'b1')
     const b2 = await open('/ra', 'b2')
+    /** The pages a run reloads, and the wait for all of them: every run is over at the server before the next one is counted. */
+    const awakePages = [['a1', a1], ['b1', b1], ['b2', b2]] as const
+    const landed = (mark: ReadonlyMap<string, number>) => waitFor(() => reloadsLanded(awakePages, (name) => hitsOf(name) - (mark.get(name) ?? 0), reloaded))
     check('reload-all: the pages are set up (two spaces, one tab asleep, one frozen, text typed in one)', slept && froze && createdSpace !== originalSpace && [a1, typing, b1, b2].every((id) => browser.livePageIds().includes(id)) && !browser.livePageIds().includes(asleep) && browser.sleepStateOf(frozen) === 'frozen')
 
     // ---- the menu item ----
@@ -122,7 +125,7 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     const done = await runDone(toastBefore)
     // The witness: the pages the run reloaded have reached the server and finished loading again (a second reload of the same page would have
     // reached the server before that end). The run decided for every tab at once (its notice counts them), so a tab it left alone is not coming later.
-    await waitFor(() => [['a1', a1], ['b1', b1], ['b2', b2]].every(([name, id]) => since(name!) >= 1 && reloaded(id!)))
+    await landed(before)
     const delta = { a1: since('a1'), b1: since('b1'), b2: since('b2'), asleep: since('asleep'), frozen: since('frozen'), typing: since('typing') }
     check('reload-all: the pages of every space are fetched again, once each', done && delta.a1 === 1 && delta.b1 === 1 && delta.b2 === 1, JSON.stringify(delta))
     check('reload-all: a sleeping tab and a frozen tab are not woken', delta.asleep === 0 && delta.frozen === 0 && !browser.livePageIds().includes(asleep) && browser.sleepStateOf(frozen) === 'frozen', JSON.stringify(delta))
@@ -132,9 +135,9 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     // ---- two requests at once make one run ----
     const base2 = new Map(hits)
     const [first, second] = await Promise.all([browser.reloadAllTabs(40), browser.reloadAllTabs(40)])
-    // The witness: the reloads of the first run reaching the server; the second has answered that it reloaded nothing.
-    await waitFor(() => hitsOf('a1') - (base2.get('a1') ?? 0) >= 1 && hitsOf('b1') - (base2.get('b1') ?? 0) >= 1 && reloaded(a1) && reloaded(b1))
-    check('reload-all: a second request while a run is going on does nothing', first.reloaded >= 3 && second.reloaded === 0 && second.kept === 0 && hitsOf('a1') - (base2.get('a1') ?? 0) === 1 && hitsOf('b1') - (base2.get('b1') ?? 0) === 1, JSON.stringify({ first, second }))
+    // The witness: the reloads of the first run reaching the server, all of them; the second has answered that it reloaded nothing.
+    await landed(base2)
+    check('reload-all: a second request while a run is going on does nothing', first.reloaded >= 3 && second.reloaded === 0 && second.kept === 0 && awakePages.every(([name]) => hitsOf(name) - (base2.get(name) ?? 0) === 1), JSON.stringify({ first, second }))
 
     // ---- a page that cannot say whether it is being edited is reloaded, and the log says why ----
     const hung = browser.pageFor(b2) as unknown as { evaluate: (...args: unknown[]) => Promise<unknown> }
@@ -150,8 +153,8 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
       console.warn = realWarn
       hung.evaluate = realEvaluate
     }
-    // The witness: the reload of the page that could not answer reaching the server (the log line was written during the run).
-    await waitFor(() => hitsOf('b2') - (base4.get('b2') ?? 0) >= 1 && reloaded(b2))
+    // The witness: the reloads of the run reaching the server, the page that could not answer among them (the log line was written during the run).
+    await landed(base4)
     check('reload-all: a page that cannot answer is reloaded anyway, and the log names the tab and the cause', hitsOf('b2') - (base4.get('b2') ?? 0) === 1 && warnings.some((w) => w.includes('[reload-all]') && w.includes(b2) && w.includes('page hung')), JSON.stringify({ b2: hitsOf('b2') - (base4.get('b2') ?? 0), warnings: warnings.slice(0, 2) }))
 
     // ---- the route of the command bar: the page of the interface asks through the preload ----
@@ -159,8 +162,8 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     const toast3 = mark()
     await win.webContents.executeJavaScript('window.lucium.reloadAllTabs()')
     const done3 = await runDone(toast3)
-    // The witness: the reload of a page of the run reaching the server; the page typed in was left alone by the same run.
-    await waitFor(() => hitsOf('b2') - (base3.get('b2') ?? 0) >= 1 && reloaded(b2))
+    // The witness: the reloads of the run reaching the server; the page typed in was left alone by the same run.
+    await landed(base3)
     check('reload-all: the interface can start it too (the command bar action)', done3 && hitsOf('b2') - (base3.get('b2') ?? 0) === 1 && hitsOf('typing') === before.get('typing'), JSON.stringify({ done3, b2: hitsOf('b2') - (base3.get('b2') ?? 0) }))
 
     // ---- the button next to the sidebar button: a setting, off by default, and a real click ----
@@ -179,7 +182,7 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     for (const type of ['mouseMove', 'mouseDown', 'mouseUp'] as const) win.webContents.sendInputEvent({ type, x: cx, y: cy, button: 'left', clickCount: 1 })
     const done5 = await runDone(toast5)
     // The witness: the reloads of the run reaching the server; the page typed in was left alone by the same run.
-    await waitFor(() => hitsOf('b1') - (base5.get('b1') ?? 0) >= 1 && hitsOf('a1') - (base5.get('a1') ?? 0) >= 1 && reloaded(b1) && reloaded(a1))
+    await landed(base5)
     check('reload-all: a real click on the sidebar button reloads the pages of every space, not the one with text typed in', done5 && hitsOf('b1') - (base5.get('b1') ?? 0) === 1 && hitsOf('a1') - (base5.get('a1') ?? 0) === 1 && hitsOf('typing') === before.get('typing'), JSON.stringify({ b1: hitsOf('b1') - (base5.get('b1') ?? 0), a1: hitsOf('a1') - (base5.get('a1') ?? 0) }))
 
     // ---- the tabs that sleep: offered in the notice, woken by the offer, or by the run when the setting says so ----

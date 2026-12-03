@@ -29,6 +29,26 @@ export async function steadyValue<T>(read: () => Promise<T | null>, timeoutMs: n
   return last
 }
 
+/**
+ * Presses the key that goes down a list until `highlighted` answers `target`, at most `presses` times: where a line is cannot be counted once and
+ * trusted, since lines may still come in above it. Answers whether the highlight is on it.
+ */
+export async function arrowTo(highlighted: () => Promise<string>, down: () => Promise<void>, target: string, presses: number): Promise<boolean> {
+  for (let i = 0; i < presses; i++) {
+    if ((await highlighted()) === target) return true
+    await down()
+  }
+  return (await highlighted()) === target
+}
+
+/**
+ * Whether the request of every page of `pages` (its name at the server, its tab) has reached the server since a mark and its load is over. A suite waits
+ * for this before it marks the server again: a request of the run before that was still on its way would count for the next one.
+ */
+export function reloadsLanded(pages: ReadonlyArray<readonly [name: string, tabId: string]>, since: (name: string) => number, loaded: (tabId: string) => boolean): boolean {
+  return pages.every(([name, tabId]) => since(name) >= 1 && loaded(tabId))
+}
+
 /** The `waitFor` of a suite: `pollUntil` with the time it gives a condition by default and how often it looks (each suite keeps its own). */
 export function waiterOf(defaultTimeoutMs: number, stepMs: number): (condition: () => boolean | Promise<boolean>, timeoutMs?: number) => Promise<boolean> {
   return (condition, timeoutMs = defaultTimeoutMs) => pollUntil(condition, timeoutMs, stepMs)

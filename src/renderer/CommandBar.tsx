@@ -13,6 +13,7 @@ import { hostOf } from '@shared/url'
 import { api, useSnapshot } from './api'
 import { BarClipboardButtons, barNoticeText } from './BarClipboard'
 import { applyPaste, copyFromBar, noticeClock, pasteToBar, type BarClipNotice } from './bar-clipboard'
+import { useHeldSelection } from './command-bar-held'
 import { ICONS, glyph } from './command-icons'
 import { CommandPreview } from './CommandPreview'
 import { t, tp } from '@shared/i18n'
@@ -280,6 +281,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   useEffect(() => {
     list.current?.querySelector(`#cb-option-${selected}`)?.scrollIntoView({ block: 'nearest' })
   }, [selected, candidates])
+  useHeldSelection(candidates.map((c) => c.id), selected, setSelected, picked, JSON.stringify([barScope, scope?.keyword, query]))
   const tail = completion ? completion.slice(query.length) : ''
   // The completed part of the address stays selected, so the next letter replaces it.
   useLayoutEffect(() => {

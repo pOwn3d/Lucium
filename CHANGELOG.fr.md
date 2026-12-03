@@ -16,6 +16,7 @@ Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouv
 
 ### Corrections
 
+- **Choix dans la barre de commande** : la ligne choisie avec les flèches reste surlignée quand les suggestions de recherche arrivent en retard ; Entrée n’ouvre plus la suggestion venue à sa place.
 - **Glisser-déposer de la vue scindée** : les zones de dépôt s’ouvrent même quand la photo d’une page lourde tarde ; le voile attend 300 ms au plus, puis s’ouvre avec une carte unie, et un refus est journalisé avec sa raison.
 - **Visionneuse JSON sur les pages d’API** : elle s’affiche sur les réponses `application/json`, qui restaient en texte brut avec la case « Impression élégante » de Chromium. La case est masquée en vue formatée et revient avec « Brut ».
 

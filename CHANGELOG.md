@@ -22,6 +22,7 @@ This version adds a JSON formatter and a JSON viewer (both optional) and a new p
 
 ### Fixed
 
+- **Command bar choice**: a line chosen with the arrows stays highlighted when search suggestions arrive late; Return no longer opens the suggestion that took its place.
 - **Split view drag**: the drop zones now open even when the picture of a heavy page is slow to arrive; the veil waits at most 300 ms, then shows a plain card, and a refused veil is logged with its reason.
 - **JSON viewer on API pages**: the viewer now appears on `application/json` answers, where Chromium’s plain text and its “Pretty-print” box stayed on screen. The box is hidden in the formatted view and comes back with “Raw”.
 

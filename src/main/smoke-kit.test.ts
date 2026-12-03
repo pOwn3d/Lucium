@@ -5,6 +5,7 @@ import { resolveLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
 import {
   answerWithin,
+  arrowTo,
   beginLedger,
   checkExtensionFolder,
   chooseSuite,
@@ -16,6 +17,7 @@ import {
   pollUntil,
   quitCallerOf,
   readSkips,
+  reloadsLanded,
   recorderOf,
   reportFact,
   steadyValue,
@@ -729,5 +731,43 @@ describe('LUCIUM_SMOKE_SKIP, the suites and the parts a run leaves out', () => {
   it('refuses a name that is no suite, and a part with no name: a typing mistake must not run what it was meant to leave out', () => {
     expect(readSkips('sitedatta,guard,main:,other:iso-sidebar', names).unknown).toEqual(['sitedatta', 'main:', 'other:iso-sidebar'])
     expect([...readSkips('sitedatta,guard', names).suites]).toEqual(['guard'])
+  })
+})
+
+describe('arrowTo', () => {
+  /** A list whose highlight goes down one place at a press; a line comes in above `target` after the first press. */
+  function list(lines: string[], late: string) {
+    let at = 0
+    let presses = 0
+    return {
+      highlighted: async () => lines[at]!,
+      down: async () => {
+        if (++presses === 1) lines.splice(1, 0, late)
+        at = Math.min(at + 1, lines.length - 1)
+      }
+    }
+  }
+
+  it('goes down until the line is highlighted, though another came in above it', async () => {
+    const { highlighted, down } = list(['open', 'window'], 'suggestion')
+    expect(await arrowTo(highlighted, down, 'window', 5)).toBe(true)
+    expect(await highlighted()).toBe('window')
+  })
+
+  it('answers false for a line that is not there, after its presses', async () => {
+    const { highlighted, down } = list(['open', 'window'], 'suggestion')
+    expect(await arrowTo(highlighted, down, 'absent', 5)).toBe(false)
+  })
+})
+
+describe('reloadsLanded', () => {
+  const pages = [['a1', 'tab-a'], ['b2', 'tab-b']] as const
+
+  it('is true only once the request of every page has reached the server and its load is over', () => {
+    const all = () => 1
+    const loaded = () => true
+    expect(reloadsLanded(pages, all, loaded)).toBe(true)
+    expect(reloadsLanded(pages, (name) => (name === 'b2' ? 0 : 1), loaded)).toBe(false)
+    expect(reloadsLanded(pages, all, (tab) => tab !== 'tab-b')).toBe(false)
   })
 })
