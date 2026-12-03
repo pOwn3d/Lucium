@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Fixed
+
+- **The password warning for http addresses now works**: from 1.1.6 to 1.1.13 its script was missing from installed versions, so a form with a password could be sent to an `http:` address without the question. It is fixed, and the check of a built app looks for it.
+
 ## [1.1.13] - 2026-12-03
 
 This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, and fixes split view drop zones that could fail to open. It replaces 1.1.12, which stayed on the test channel.
