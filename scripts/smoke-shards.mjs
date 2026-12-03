@@ -18,7 +18,7 @@ process.removeAllListeners('warning')
 process.on('warning', (warning) => {
   if (/** @type {NodeJS.ErrnoException} */ (warning).code !== 'MODULE_TYPELESS_PACKAGE_JSON') console.error(`${warning.name}: ${warning.message}`)
 })
-const { gateShards, readShardStarts, skipOfShard } = await import('../src/shared/smoke-shards.ts')
+const { gateShards, readShardPlan, skipOfShard } = await import('../src/shared/smoke-shards.ts')
 const { judgeRun, readRunnerLimits } = await import('../src/shared/runner-limits.ts')
 const { readReport } = await import('../src/shared/compat-report.ts')
 // The table loads a suite by import() only when it runs, so nothing of Electron is loaded here. Named through a variable: the type check of scripts/ would otherwise pull every suite in.
@@ -35,14 +35,14 @@ const stop = (message) => {
 
 let args
 let limits
-let starts
+let plan
 const chain = CHAIN.map((suite) => suite.name)
 try {
   args = parseArgs({ options: { skip: { type: 'string' }, gate: { type: 'string' }, out: { type: 'string' }, commit: { type: 'string' } } }).values
   limits = readRunnerLimits(JSON.parse(readFileSync(join(root, 'compat', 'runner-limits.json'), 'utf8')), 'compat/runner-limits.json')
-  starts = readShardStarts(JSON.parse(readFileSync(join(root, 'compat', 'smoke-shards.json'), 'utf8')), chain, 'compat/smoke-shards.json')
+  plan = readShardPlan(JSON.parse(readFileSync(join(root, 'compat', 'smoke-shards.json'), 'utf8')), chain, 'compat/smoke-shards.json')
   if (args.skip !== undefined) {
-    console.log(skipOfShard(chain, starts, limits, Number(args.skip)).join(','))
+    console.log(skipOfShard(chain, plan, limits, Number(args.skip)).join(','))
     process.exit(0)
   }
 } catch (error) {
@@ -67,7 +67,7 @@ const readJson = (file) => {
 
 const logs = []
 const again = {}
-const reports = starts.map((_, index) => {
+const reports = plan.starts.map((_, index) => {
   const folder = join(from, `engine-shard-${index + 1}`)
   if (!existsSync(folder)) return null
   for (const file of readdirSync(folder)) {
@@ -86,7 +86,7 @@ const reports = starts.map((_, index) => {
   return readJson(join(folder, 'report.json'))
 })
 
-const gate = gateShards({ chain, starts, limits, reports })
+const gate = gateShards({ chain, plan, limits, reports })
 writeFileSync(join(out, 'report.json'), `${JSON.stringify(gate.merged, null, 2)}\n`)
 writeFileSync(join(out, 'engine.log'), logs.join('\n'))
 
@@ -103,10 +103,10 @@ try {
   gate.problems.push(`the merged report cannot be read: ${error.message}`)
 }
 
-const summary = { commit: args.commit, machines: starts.length, suites, checks, problems: gate.problems, unexpected: verdict.unexpected, passedAlone: verdict.flaky, notRun: Object.keys(limits) }
+const summary = { commit: args.commit, machines: plan.starts.length, suites, checks, problems: gate.problems, unexpected: verdict.unexpected, passedAlone: verdict.flaky, notRun: Object.keys(limits) }
 writeFileSync(join(out, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`)
 
-console.log(`smoke-shards: ${starts.length} machines, ${suites} suites of the chain, ${checks} checks`)
+console.log(`smoke-shards: ${plan.starts.length} machines, ${suites} suites of the chain, ${checks} checks`)
 if (verdict.flaky.length > 0) console.log(`passed only when run again alone: ${verdict.flaky.join(', ')}`)
 console.log(`not run on a runner (compat/runner-limits.json): ${Object.keys(limits).join(', ') || 'none'}`)
 for (const problem of gate.problems) console.log(`MISSING: ${problem}`)

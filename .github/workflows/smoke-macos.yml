@@ -14,8 +14,8 @@ name: Smoke (macOS)
 # the lint, the unit tests on Linux and on macOS, and an unsigned build.
 #
 # THREE JOBS, so that a run does not last the sum of its parts:
-#   engine    the chain of the engine suites, cut into contiguous blocks, one macOS machine each (compat/smoke-shards.json names the first suite of each
-#             block; scripts/smoke-shards.mjs). Each machine runs its block, runs its failed suites again alone, and judges them.
+#   engine    the chain of the engine suites, cut into blocks, one macOS machine each (compat/smoke-shards.json names the first suite of each block, and
+#             the suites moved to another machine; scripts/smoke-shards.mjs). Each machine runs its suites, runs the failed ones again alone, and judges them.
 #   checks    one more macOS machine: the unit tests, the web store suite, the extensions in several windows, `pnpm package`.
 #   verdict   Ubuntu: fails unless every job passed AND every suite of the chain was run, puts the reports back into one (artifact `engine-run`:
 #             report.json, engine.log, again-*, summary.json) and prints the comparison with the reference.

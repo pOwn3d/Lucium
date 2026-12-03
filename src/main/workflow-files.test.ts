@@ -132,7 +132,7 @@ describe('.github/workflows/smoke-macos.yml', () => {
   // The chain is cut over several machines (compat/smoke-shards.json): the matrix has one machine per block, and a verdict that cannot be skipped fails
   // unless every job passed and every suite ran (src/shared/smoke-shards.ts).
   it('runs each block of the chain on a machine of its own, no more than five macOS jobs at once, and gates them', () => {
-    const starts = JSON.parse(read('compat/smoke-shards.json')) as string[]
+    const { starts } = JSON.parse(read('compat/smoke-shards.json')) as { starts: string[] }
     const machines = starts.map((_, index) => index + 1)
     expect(workflow).toContain(`        shard: [${machines.join(', ')}]\n`)
     expect(workflow).toContain(`(macOS, Apple silicon, \${{ matrix.shard }} of ${starts.length})`)

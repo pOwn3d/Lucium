@@ -14,7 +14,7 @@ const DMG = `dist-drm/Lucium-${V}-arm64.dmg`
 const ZIP = `dist-drm/Lucium-${V}-arm64.zip`
 const RECORD = `dist-drm/Lucium-${V}-arm64.build.json`
 const SUMS = [`${sha('dmg')}  Lucium-${V}-arm64.dmg`, `${sha('zip')}  Lucium-${V}-arm64.zip`]
-const CONFIG = '/home/m/.config/lucium/release.json'
+const CONFIG = '/home/me/.config/lucium/release.json'
 
 interface World {
   files: Map<string, string>
@@ -55,7 +55,7 @@ function world(change: Partial<World> = {}): World {
     ['package.json', JSON.stringify({ version: V })],
     ['CHANGELOG.md', `## [${V}] - 2026-12-03\n`],
     ['CHANGELOG.fr.md', `## [${V}] - 2026-12-03\n`],
-    ['/home/m/key', '']
+    ['/home/me/key', '']
   ])
   return {
     files,
@@ -107,7 +107,7 @@ function deps(w: World): ReleaseTestDeps {
   const no = { status: 1, stdout: '', stderr: 'no' }
   return {
     gate,
-    home: '/home/m',
+    home: '/home/me',
     env: w.env,
     interactive: w.interactive,
     say: (line) => w.said.push(line),
@@ -181,13 +181,13 @@ describe('release to the test channel', () => {
     expect(w.ran.join('\n')).not.toMatch(/--channel stable|git push (?!origin v)|--force|--security-fix|tag -d|tag -f/)
     const build = w.ran.find((line) => line.startsWith('scripts/build-drm-release.sh')) as string
     expect(build).toContain('--update-feed https://lucium.app/updates/darwin-arm64/feed.json --test-feed https://test.lucium.app/updates/darwin-arm64/feed.json')
-    expect(w.envs[build]).toMatchObject({ LUCIUM_KEYCHAIN_PROFILE: '/home/m/k.provisionprofile', PATH: expect.stringContaining('evs-venv/bin:/bin') })
+    expect(w.envs[build]).toMatchObject({ LUCIUM_KEYCHAIN_PROFILE: '/home/me/k.provisionprofile', PATH: expect.stringContaining('evs-venv/bin:/bin') })
     const publish = w.ran.filter((line) => line.startsWith('node scripts/publish-update.mjs'))
     expect(publish).toHaveLength(2)
     expect(publish[0]).toMatch(/--dry-run$/)
     expect(publish[1]).toContain('--channel test --no-engine-run Smoke (macOS) run 42 green')
     expect(publish[1]).toContain('passed only when run again alone: usage; not run on the runner: sec1-late')
-    expect(w.envs[publish[1] as string]).toEqual({ LUCIUM_PUBLISH_SSH_KEY: '/home/m/key' })
+    expect(w.envs[publish[1] as string]).toEqual({ LUCIUM_PUBLISH_SSH_KEY: '/home/me/key' })
     expect(w.asked).toHaveLength(2)
   })
 
@@ -403,18 +403,18 @@ describe('release to the test channel', () => {
 
   it('refuses before the build and the tag when the SSH key of the publication is not there', async () => {
     const w = world()
-    w.files.delete('/home/m/key')
-    await refused(w, /the SSH key \/home\/m\/key does not exist/)
+    w.files.delete('/home/me/key')
+    await refused(w, /the SSH key \/home\/me\/key does not exist/)
     expect(w.ran.some((line) => /^(scripts\/build|git tag -s|git push)/.test(line))).toBe(false)
     // No key named: the one publish-update.mjs would take.
     const unnamed = world()
     unnamed.files.set(CONFIG, JSON.stringify({ signIdentity: 'x', notaryProfile: 'p', keychainProfile: 'k' }))
     await refused(unnamed, new RegExp(`\\.ssh/${DEFAULT_SSH_KEY} does not exist`))
-    unnamed.files.set(`/home/m/.ssh/${DEFAULT_SSH_KEY}`, '')
+    unnamed.files.set(`/home/me/.ssh/${DEFAULT_SSH_KEY}`, '')
     unnamed.answers = [TAG, 'publish']
     expect(await go(unnamed)).toEqual({ ok: true })
     const publish = unnamed.ran.find((line) => line.startsWith('node scripts/publish-update.mjs')) as string
-    expect(unnamed.envs[publish]).toEqual({ LUCIUM_PUBLISH_SSH_KEY: `/home/m/.ssh/${DEFAULT_SSH_KEY}` })
+    expect(unnamed.envs[publish]).toEqual({ LUCIUM_PUBLISH_SSH_KEY: `/home/me/.ssh/${DEFAULT_SSH_KEY}` })
   })
 
   it('hands the EVS folder of the Mac to the build, which reads LUCIUM_EVS_BIN', async () => {
