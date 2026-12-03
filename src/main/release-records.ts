@@ -39,7 +39,8 @@ export interface RecordDeps {
   /** Runs git in the repository, without a shell. */
   git: (args: string[]) => { status: number | null; stdout: string; stderr: string }
   /** Runs a script of package.json to its end, its output shown as it comes; its exit code, null when it did not end by itself. */
-  runScript: (script: string) => number | null
+  runScript: (script: string, options?: { args?: string[]; env?: Record<string, string> }) => number | null
+  readText: (path: string) => string
   exists: (path: string) => boolean
   remove: (path: string) => void
   /** The SHA-256 and the size of a file. */
@@ -99,11 +100,12 @@ export function writeBuildRecord(input: { version: string; archive: string; star
   return { ok: true, file, clean: record.clean }
 }
 
-export type EngineRunResult = { ok: true; file: string } | { ok: false; file: string | null; problems: string[] }
+export type EngineRunResult = { ok: true; file: string; secondAttempt: string[] } | { ok: false; file: string | null; problems: string[] }
 
 /**
  * Runs the engine suites a release needs, in the order of ENGINE_RUN_STEPS, and writes what happened in out-engine/release-run.json. Every step is
- * run, whatever the one before did: the record says which failed. It opens real windows for a long while: on a Mac that is not in use.
+ * run, whatever the one before did: the record says which failed. Then, when the comparison lost something and the chain ran to its end, each suite
+ * that failed is run once more alone (`runFailedAlone`). It opens real windows for a long while: on a Mac that is not in use.
  * Nothing is started when a tracked file is modified: the run would be of no commit, and no publication could use it.
  */
 export function runEngineRelease(input: { root: string }, deps: RecordDeps): EngineRunResult {
@@ -125,6 +127,12 @@ export function runEngineRelease(input: { root: string }, deps: RecordDeps): Eng
     steps[step.name] = deps.runScript(step.script)
     deps.say(`── pnpm ${step.script}: ${steps[step.name] === null ? 'no exit code' : `exit code ${steps[step.name]}`}`)
   }
+  // Read before the reruns: this is the report of the chain, which nothing below writes again.
+  const reportSha256 = deps.exists(report) ? deps.weigh(report).sha256 : null
+  const chain = reportSha256 === null ? null : deps.gate.readChainReport(deps.readText(report))
+  if (chain && 'problem' in chain) deps.say(`The report of the chain cannot be read (${chain.problem}): no suite is run again`)
+  const interrupted = steps['engine'] === null ? 'pnpm test:engine left no exit code' : chain && !('problem' in chain) ? chain.stopped : null
+  const rerun = interrupted === null && steps['compare'] === 1 && chain && !('problem' in chain) && chain.failed.length > 0 ? runFailedAlone(input.root, chain.failed, deps) : null
   const end = gitState(deps)
   const record: ReleaseGate.EngineRunRecord = {
     commit: start.state.commit,
@@ -132,12 +140,42 @@ export function runEngineRelease(input: { root: string }, deps: RecordDeps): Eng
     startedAt,
     endedAt: deps.now().toISOString(),
     steps,
-    reportSha256: deps.exists(report) ? deps.weigh(report).sha256 : null
+    reportSha256,
+    ...(interrupted === null ? {} : { interrupted }),
+    ...(rerun === null ? {} : { rerun })
   }
   deps.writeText(file, `${JSON.stringify(record, null, 2)}\n`)
   const problems = [...('problem' in end ? [end.problem] : []), ...deps.gate.engineRunProblems(record, record.commit)]
+  if (rerun) {
+    for (const suite of rerun.suites) deps.say(`${suite.passed ? '⚠️  SECOND ATTEMPT ONLY' : '❌ FAILED TWICE'}: ${suite.name} (failed in the chain, ${suite.passed ? 'passed' : 'failed again'} alone)`)
+  }
   deps.say(`\nRecord of the engine run: ${file} (commit ${record.commit})`)
-  return problems.length === 0 ? { ok: true, file } : { ok: false, file, problems }
+  return problems.length === 0 ? { ok: true, file, secondAttempt: deps.gate.secondAttemptSuites(record) } : { ok: false, file, problems }
+}
+
+/**
+ * Runs each suite that failed in the chain once more, alone, with a report of its own (out-engine/again-<suite>.json), then compares the merged
+ * report (out-engine/report-merged.json) with the reference. The report of the chain stays as it was written.
+ */
+function runFailedAlone(root: string, failed: readonly string[], deps: RecordDeps): ReleaseGate.EngineRerun {
+  const folder = join(root, 'out-engine')
+  const again: { suite: string; text: string }[] = []
+  const suites = failed.map((name) => {
+    const own = join(folder, `again-${name}.json`)
+    deps.remove(own)
+    deps.say(`\n── ${name} failed in the chain: once more alone`)
+    const code = deps.runScript('test:engine', { env: { LUCIUM_SMOKE_ONLY: name, LUCIUM_SMOKE_REPORT: own } })
+    deps.say(`── ${name} alone: ${code === null ? 'no exit code' : `exit code ${code}`}`)
+    const text = deps.exists(own) ? deps.readText(own) : null
+    if (text === null) deps.say(`── ${name} alone wrote no report: it does not count as passed`)
+    else again.push({ suite: name, text })
+    return { name, code, passed: code === 0 && text !== null && deps.gate.passedAlone(text, name) }
+  })
+  const merged = join(folder, 'report-merged.json')
+  deps.writeText(merged, deps.gate.mergedReport(deps.readText(join(folder, 'report.json')), again))
+  const compare = deps.runScript('compat:compare', { args: ['--report', merged] })
+  deps.say(`── pnpm compat:compare on the merged report: ${compare === null ? 'no exit code' : `exit code ${compare}`}`)
+  return { suites, compare, mergedReportSha256: deps.exists(merged) ? deps.weigh(merged).sha256 : null }
 }
 
 /** The real effects: git and pnpm in `root`, without a shell. */
@@ -149,7 +187,8 @@ export function realRecordDeps(root: string, say: (line: string) => void, gate: 
       const done = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
       return { status: done.status, stdout: done.stdout ?? '', stderr: `${done.stderr ?? ''}${done.error ? `\n${done.error.message}` : ''}` }
     },
-    runScript: (script) => spawnSync('pnpm', [script], { cwd: root, stdio: 'inherit' }).status,
+    runScript: (script, options) => spawnSync('pnpm', [script, ...(options?.args ?? [])], { cwd: root, stdio: 'inherit', env: { ...process.env, ...options?.env } }).status,
+    readText: (path) => readFileSync(path, 'utf8'),
     exists: existsSync,
     remove: (path) => rmSync(path, { force: true }),
     weigh: (path) => ({ sha256: createHash('sha256').update(readFileSync(path)).digest('hex'), size: statSync(path).size }),

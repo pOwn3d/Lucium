@@ -81,6 +81,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
     }
     if (url === '/secret') return basic('Zone test')
     if (/^\/secret-[b-e]$/.test(url)) return basic(`Zone ${url.slice(-1)}`)
+    if (url === '/secret-d?again') return basic('Zone d')
     if (url === '/digest') {
       const header = req.headers.authorization ?? ''
       const field = (name: string) => new RegExp(`${name}="?([^",]+)"?`).exec(header)?.[1] ?? ''
@@ -94,10 +95,11 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
       return res.end('<title>refus digest</title><body>accès refusé</body>')
     }
     if (url === '/fetches') {
-      // Three requests of the page that each need a login: realm d, realm e, then realm d again.
+      // Three requests of the page that each need a login: realm d, realm e, then realm d again. The third has an address of its own: Chromium holds
+      // a second request for an address already in flight until the first one ends, so with the same address only two ever waited together.
       return res.end(`<title>fetches</title><body>x<script>
         window.__done = []
-        for (const path of ['/secret-d', '/secret-e', '/secret-d']) fetch(path).then((r) => window.__done.push(path + ':' + r.status), () => window.__done.push(path + ':error'))
+        for (const path of ['/secret-d', '/secret-e', '/secret-d?again']) fetch(path).then((r) => window.__done.push(path + ':' + r.status), () => window.__done.push(path + ':error'))
       </script></body>`)
     }
     if (url === '/links') {
@@ -415,7 +417,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   // The witness: the three requests of the page have reached the shell, which holds each one behind the one before it (browser-dialogs.ts, `authenticate`).
   const waitingOfPage = () => (browser as unknown as { authPages: Map<string, { pending: number }> }).authPages.get(pageTab)?.pending ?? 0
   await waitFor(() => waitingOfPage() === 3, 8000)
-  check('sign-in: one panel at a time for a page that has several requests waiting (the first realm is asked first)', first?.realm === 'Zone d' && authRequest()?.id === first.id, JSON.stringify({ first, now: authRequest(), waiting: waitingOfPage() }))
+  check('sign-in: one panel at a time for a page that has several requests waiting (the first realm is asked first)', first?.realm === 'Zone d' && authRequest()?.id === first.id && waitingOfPage() === 3, JSON.stringify({ first, now: authRequest(), waiting: waitingOfPage() }))
   await authBoxOf('Zone d')
   await press(ui, 'Escape')
   check('sign-in: after a refusal the next realm is asked', (await waitFor(() => browser.currentPanel() === 'auth' && authRequest()?.realm === 'Zone e', 8000)) && (await authBoxOf('Zone e')), JSON.stringify(authRequest()))

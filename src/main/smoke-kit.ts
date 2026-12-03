@@ -452,12 +452,13 @@ export function summaryOf(outcomes: readonly SuiteOutcome[], stop?: { reason: st
  * The report of a run, as `pnpm compat:compare` reads it (shared/compat-report.ts): the engine, every suite with its checks (name and result, without
  * the details, which change from run to run), and the facts the suites reported.
  */
-export function runReportOf(engine: { name: string; version: string; chromium: string }, outcomes: readonly SuiteOutcome[]): Record<string, unknown> {
+export function runReportOf(engine: { name: string; version: string; chromium: string }, outcomes: readonly SuiteOutcome[], stopped: string | null = null): Record<string, unknown> {
   const facts: Record<string, unknown> = Object.assign({}, ...outcomes.map((outcome) => outcome.facts))
   const suites = Object.fromEntries(
     outcomes.map((outcome) => [outcome.name, { code: outcome.code, checks: outcome.records.map(({ name, ok, skipped }) => (skipped ? { name, ok, skipped } : { name, ok })) }])
   )
-  return { engine, suites, ...facts }
+  // `stopped`: the run did not reach its end. The engine run of a release runs nothing again then (release-gate.ts `readChainReport`).
+  return { engine, suites, ...facts, ...(stopped === null ? {} : { stopped }) }
 }
 
 /**
