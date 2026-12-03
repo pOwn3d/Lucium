@@ -4,13 +4,9 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
-### Corrections
+## [1.1.13] - 2026-12-03
 
-- **Visionneuse JSON sur les pages d’API** : elle s’affiche sur les réponses `application/json`, qui restaient en texte brut avec la case « Impression élégante » de Chromium. La case est masquée en vue formatée et revient avec « Brut ».
-
-## [1.1.12] - 2026-12-02
-
-Cette version ajoute un formateur et une visionneuse JSON (en option), un nouveau sélecteur pour le partage d’écran, et corrige les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir sur une page lourde.
+Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouveau sélecteur de partage d’écran, et corrige les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir. Elle remplace la 1.1.12, restée sur le canal de test.
 
 ### Ajouts
 
@@ -21,6 +17,11 @@ Cette version ajoute un formateur et une visionneuse JSON (en option), un nouvea
 ### Corrections
 
 - **Glisser-déposer de la vue scindée** : les zones de dépôt s’ouvrent même quand la photo d’une page lourde tarde ; le voile attend 300 ms au plus, puis s’ouvre avec une carte unie, et un refus est journalisé avec sa raison.
+- **Visionneuse JSON sur les pages d’API** : elle s’affiche sur les réponses `application/json`, qui restaient en texte brut avec la case « Impression élégante » de Chromium. La case est masquée en vue formatée et revient avec « Brut ».
+
+## [1.1.12] - 2026-12-02
+
+Publiée sur le canal de test seulement, jamais sur le canal stable. Ses changements arrivent pour tous avec la 1.1.13 et y sont listés, avec le correctif de la visionneuse JSON sur les pages d’API qui lui manquait.
 
 ## [1.1.11] - 2026-11-27
 

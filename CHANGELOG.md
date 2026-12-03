@@ -10,13 +10,9 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
-### Fixed
+## [1.1.13] - 2026-12-03
 
-- **JSON viewer on API pages**: the viewer now appears on `application/json` answers, where Chromium’s plain text and its “Pretty-print” box stayed on screen. The box is hidden in the formatted view and comes back with “Raw”.
-
-## [1.1.12] - 2026-12-02
-
-This version adds a JSON formatter and a JSON viewer (both optional), a new picker for screen sharing, and fixes the split view drop zones that could fail to open on a heavy page.
+This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, and fixes split view drop zones that could fail to open. It replaces 1.1.12, which stayed on the test channel.
 
 ### Added
 
@@ -27,6 +23,11 @@ This version adds a JSON formatter and a JSON viewer (both optional), a new pick
 ### Fixed
 
 - **Split view drag**: the drop zones now open even when the picture of a heavy page is slow to arrive; the veil waits at most 300 ms, then shows a plain card, and a refused veil is logged with its reason.
+- **JSON viewer on API pages**: the viewer now appears on `application/json` answers, where Chromium’s plain text and its “Pretty-print” box stayed on screen. The box is hidden in the formatted view and comes back with “Raw”.
+
+## [1.1.12] - 2026-12-02
+
+Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.13 and are listed there, with the fix of the JSON viewer on API pages that it lacked.
 
 ## [1.1.11] - 2026-11-27
 
