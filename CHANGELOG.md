@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
+
 ## [1.1.15] - 2026-12-04
 
 This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, fixes split view drop zones that could fail to open, and makes the password warning for http addresses read where the form goes. It replaces 1.1.14, which stayed on the test channel.

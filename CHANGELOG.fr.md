@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Corrections
+
+- **Langue des feuilles après une mise à jour** : avec l’interface en anglais, « Nouveautés » (titre, texte et boutons) et d’autres feuilles, comme « Quitter ce site ? », pouvaient s’ouvrir en français tant qu’aucun autre panneau n’avait été ouvert.
+
 ## [1.1.15] - 2026-12-04
 
 Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouveau sélecteur de partage d’écran, corrige les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir, et fait lire à l’alerte de mot de passe en http l’adresse où part le formulaire. Elle remplace la 1.1.14, restée sur le canal de test.

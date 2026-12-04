@@ -121,6 +121,9 @@ export function OverlayHost() {
   const [version, setVersion] = useState(0)
   // The site popover folds back to its button before it goes away (0.15 s); the other panels leave at once.
   const [closing, setClosing] = useState(false)
+  // The layer is a page apart, and the language of its texts is set by the views that draw the state. Many panels draw none (they are given all
+  // they show): the layer draws it itself, so that every panel is in the language of the interface from its first opening.
+  useSnapshot()
 
   // The closing of the site popover that is waiting for its fold to end. It closes whatever panel is shown when it fires, so it is given up as
   // soon as the layer is told anything else (another panel opened meanwhile, or the popover was closed by the main process).
