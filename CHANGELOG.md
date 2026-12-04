@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Fixed
+
+- **The password warning for http addresses reads where the form goes**: a form sent by its button or Return was judged on its page’s address, so from an https page or a local file the password left for `http:` with no question (1.1.14 and earlier).
+
 ## [1.1.14] - 2026-12-04
 
 This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, and fixes the password warning for http addresses and split view drop zones that could fail to open. It replaces 1.1.13, which stayed on the test channel.

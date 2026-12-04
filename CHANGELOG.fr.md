@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Corrections
+
+- **L’alerte de mot de passe en http regarde où part le formulaire** : envoyé par son bouton ou Entrée, il était jugé sur l’adresse de sa page ; depuis une page https ou un fichier local, le mot de passe partait en `http:` sans question (1.1.14 et avant).
+
 ## [1.1.14] - 2026-12-04
 
 Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouveau sélecteur de partage d’écran, et corrige l’alerte de mot de passe en http et les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir. Elle remplace la 1.1.13, restée sur le canal de test.
