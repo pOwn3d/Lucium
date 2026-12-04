@@ -176,6 +176,11 @@ export function revealLabel(platform: PlatformId = 'darwin'): string {
   return platform === 'darwin' ? t('panels.afficher-dans-le-finder') : platform === 'win32' ? t('platform.afficher-dans-l-explorateur-de-fichiers') : t('platform.afficher-dans-le-dossier')
 }
 
+/** The same on the button of the mini window's bubble, one line in a 380 px card: off macOS the name of `revealLabel` is too long for it. */
+export function bubbleRevealLabel(platform: PlatformId = 'darwin'): string {
+  return platform === 'darwin' ? revealLabel(platform) : platform === 'win32' ? t('platform.dans-l-explorateur') : t('platform.dans-le-dossier')
+}
+
 /**
  * The pane Language & Region of macOS, whose button « Langues de traduction… » installs the languages of the system's translation. The pane has no
  * documented anchor for that sheet: the address opens the pane (its extension, com.apple.Localization-Settings.extension, declares

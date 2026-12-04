@@ -13,14 +13,14 @@ import { shareApp } from './page-commands'
 import type { MenuBarKit } from './menu-bar-kit'
 
 /** Lucium: About, Settings, sharing, the default browser, import and export, updates, and the system's entries. */
-export function luciumMenu({ browser, actions, acc, alone, kept }: MenuBarKit): MenuItemConstructorOptions {
+export function luciumMenu({ browser, actions, platform, acc, alone, kept }: MenuBarKit): MenuItemConstructorOptions {
   return {
     label: t('menu.lucium'),
     submenu: [
       { label: t('menu.a-propos-d-lucium'), click: actions.showAbout },
       { type: 'separator' },
       { label: t('menu.reglages'), accelerator: acc('settings'), click: alone(() => browser.openOverlay({ panel: 'settings' })) },
-      { label: t('menu.partager-lucium'), click: () => shareApp(actions.window()) },
+      ...(platform.facts.shareSheet ? [{ label: t('menu.partager-lucium'), click: () => shareApp(actions.window()) }] : []),
       { label: t('menu.definir-comme-navigateur-par-defaut'), enabled: !actions.isDefaultBrowser(), click: actions.setDefaultBrowser },
       { type: 'separator' },
       { label: t('menu.importer-depuis-un-autre-navigateur'), accelerator: acc('importData'), ...kept, click: actions.importDialog },

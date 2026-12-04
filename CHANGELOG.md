@@ -19,6 +19,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 - **Linux `.deb` dependencies**: on a minimal Ubuntu or Debian, `apt` installed the package and Lucium did not start (`libasound.so.2` missing). The package now declares the libraries it needs.
 - **JSON viewer, “Raw”**: the bar stays at the top, above the text; on a long answer you no longer have to scroll to the end to go back to “Formatted”.
 - **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
+- **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder” (a short label in the bubble of the mini window, where “Downloaded” is no longer cut off), and the “Share” entries, which only work on macOS, are no longer offered.
 - **Closing the main window (Windows and Linux)**: it now asks “Quit Lucium?” first when “Warn before quitting” is on, and always when a download is running, instead of quitting at once with every window.
 
 ## [1.1.15] - 2026-12-04

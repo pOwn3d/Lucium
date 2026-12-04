@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { archiveBuckets } from '@shared/archive'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
-import { commandPress, platformOf } from '@shared/platform'
+import { commandPress, platformOf, revealLabel } from '@shared/platform'
 import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent } from '@shared/peek'
 import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
@@ -193,6 +193,7 @@ export function DownloadsPanel() {
   // Extra: the buttons that pause and resume exist only with the setting on.
   const buttons = { pause: snapshot?.state.settings.downloadPause === true, resumeRecorded: snapshot?.state.settings.downloadResume === true }
   const pausable = buttons.pause
+  const reveal = revealLabel(platformOf(snapshot?.platform ?? 'darwin'))
   // The same dark glass as the site control center, over the page behind.
   const tab = snapshot ? activeTab(snapshot.state) : undefined
   const surface = popoverSurface(pageColorBehind(tab ? (snapshot?.runtime.tabs[tab.id]?.color ?? null) : undefined))
@@ -232,7 +233,7 @@ export function DownloadsPanel() {
               <div className="dlpop-actions">
                 {d.state === 'completed' && (
                   <>
-                    <button className="dlpop-button" title={t('panels.afficher-dans-le-finder')} aria-label={t('panels.afficher-dans-le-finder')} onClick={() => act.downloadAction(d.id, 'reveal')}>
+                    <button className="dlpop-button" title={reveal} aria-label={reveal} onClick={() => act.downloadAction(d.id, 'reveal')}>
                       <svg {...ICON_PROPS}>
                         <circle cx="9" cy="9" r="5" />
                         <path d="m13 13 4 4" />

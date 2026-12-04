@@ -1,7 +1,7 @@
 import { isSiteAddress } from '@shared/site-search'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
 import { writeFileSync } from 'node:fs'
-import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, ShareMenu, type WebContents } from 'electron'
+import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, type WebContents } from 'electron'
 import {
   Channel,
   type CommandBarMode,
@@ -66,6 +66,7 @@ import { registerAboutIpc } from './about'
 import { registerScreensIpc } from './screens-ipc'
 import { problemReportEnv, registerProblemReportIpc } from './problem-report'
 import { registerSharePickerIpc } from './share-picker'
+import { hasShareMenu, popupShareMenu } from './share-menu'
 import { registerExtensionsIpc } from './extensions-ipc'
 import { ExtensionsService } from './extensions-service'
 import { extensionsEnv } from './extensions-env'
@@ -620,7 +621,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   on<[]>(Channel.shareSite, () => {
     const tab = browser.snapshot().state.tabs.find((t) => t.id === browser.snapshot().state.activeTabBySpace[browser.snapshot().state.activeSpaceId])
-    if (tab && /^https?:/i.test(tab.url)) new ShareMenu({ urls: [tab.url] }).popup({ window: win })
+    if (tab && /^https?:/i.test(tab.url) && hasShareMenu()) popupShareMenu({ urls: [tab.url] }, { window: win })
   })
   on<[]>(Channel.openDevTools, () => browser.devTools('tools'))
 
