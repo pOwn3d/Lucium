@@ -17,6 +17,8 @@ export interface QuitFacts {
   warnBeforeQuitting: boolean
   /** The downloads in progress (read only when it can change the answer). */
   downloading: () => number
+  /** « Relancer Lucium » asked this quit while private tabs are open (main/shell/software-rendering.ts): one click must not close them unasked. */
+  restartLoses?: () => boolean
 }
 
 /**
@@ -26,7 +28,7 @@ export interface QuitFacts {
 export function quitStep(facts: QuitFacts): 'go' | 'ask' {
   if (facts.system || facts.confirmed) return 'go'
   if (facts.warnBeforeQuitting) return 'ask'
-  return facts.downloading() > 0 ? 'ask' : 'go'
+  return facts.downloading() > 0 || facts.restartLoses?.() === true ? 'ask' : 'go'
 }
 
 /**

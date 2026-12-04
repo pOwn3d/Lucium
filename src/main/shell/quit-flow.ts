@@ -37,6 +37,8 @@ export interface QuitFlowDeps {
   /** Whether the quit goes ahead without the question: main() keeps it, as the last window closed confirms it too. */
   confirmed(): boolean
   confirm(): void
+  /** « Relancer Lucium » (shell/software-rendering.ts): the restart that follows a click, and what it is told of the question below. */
+  restart?: { pending(): boolean; question(step: 'shown' | 'go' | 'cancelled'): void }
 }
 
 /**
@@ -89,13 +91,20 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
   app.on('before-quit', (event) => {
     const downloadsInProgress = (): number => windowManager.list().flatMap((w) => w.browser.snapshot().downloads).filter((d) => d.state === 'progressing').length
     // Downloads in progress are always worth a question; the generic one can be switched off. Once the quit goes ahead, the windows close without the question about closing a window.
-    if (quitStep({ confirmed: deps.confirmed(), system: systemQuit.isActive(), warnBeforeQuitting: store.get().settings.warnBeforeQuitting, downloading: downloadsInProgress }) === 'go') return windowManager.markQuitting()
+    const privateTabsOpen = (): number => windowManager.privateWindows().reduce((sum, w) => sum + windowTabCount(w.store.get(), 'private'), 0)
+    // A restart is one click on a notice: it never closes private tabs without asking, even with the question of ⌘Q switched off.
+    const restartLoses = (): boolean => deps.restart?.pending() === true && privateTabsOpen() > 0
+    const warnBeforeQuitting = store.get().settings.warnBeforeQuitting
+    if (quitStep({ confirmed: deps.confirmed(), system: systemQuit.isActive(), warnBeforeQuitting, downloading: downloadsInProgress, restartLoses }) === 'go') return windowManager.markQuitting()
     event.preventDefault()
     if (asking) return
     asking = true
+    deps.restart?.question('shown')
     // What quitting loses (downloads, private tabs) makes "Annuler" the default button: see quitQuestion.
-    const privateTabs = windowManager.privateWindows().reduce((sum, w) => sum + windowTabCount(w.store.get(), 'private'), 0)
-    const { offersNeverAsk, ...question } = quitQuestion({ downloading: downloadsInProgress(), privateTabs })
+    const asked = quitQuestion({ downloading: downloadsInProgress(), privateTabs: privateTabsOpen() })
+    const { offersNeverAsk: offered, ...question } = asked
+    // « Ne plus me demander » switches the question of ⌘Q off: with it off already, there is nothing to offer.
+    const offersNeverAsk = offered && warnBeforeQuitting
     const options = { ...question, ...(offersNeverAsk ? { checkboxLabel: t('app.quitter-et-ne-plus-demander'), checkboxChecked: false } : {}) }
     // Hung from a window that can be seen: a question hung from a hidden one is never answered, and the quit waits for it for ever.
     const records = windowManager.list()
@@ -104,12 +113,17 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
     const shown = host ? dialog.showMessageBox(host, options) : dialog.showMessageBox(options)
     void shown
       .then(({ response, checkboxChecked }) => {
+        deps.restart?.question(response === 0 ? 'go' : 'cancelled')
         if (response !== 0) return
         if (checkboxChecked) store.dispatch({ type: 'settings/update', patch: { warnBeforeQuitting: false } })
         deps.confirm()
         app.quit()
       })
-      .catch((error: unknown) => console.error('[quit] the confirmation could not be shown:', error))
+      .catch((error: unknown) => {
+        // No answer: the quit stays held, and a restart asked for it is given up.
+        deps.restart?.question('cancelled')
+        console.error('[quit] the confirmation could not be shown:', error)
+      })
       .finally(() => {
         asking = false
       })
