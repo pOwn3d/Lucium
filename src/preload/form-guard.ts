@@ -12,14 +12,18 @@ import { FORM_GUARD } from '../shared/form-guard-wire'
 
 // The page's own world: these are globals here, not imports (the node build has no DOM library).
 declare const document: any
+declare const Element: any
 declare const HTMLFormElement: any
 declare const HTMLInputElement: any
 
 const getterOf = (prototype: any, name: string): ((this: any) => any) | undefined => Object.getOwnPropertyDescriptor(prototype, name)?.get
 
-/** Where the form goes: the address of the button that sent it when it has one of its own (`formaction`), else the form's. Resolved by the DOM. */
+/**
+ * Where the form goes: the address of the button that sent it when it has one of its own (`formaction`), else the form's. Resolved by the DOM.
+ * The attribute decides, never the property: a button without it still answers `formAction`, with the address of the page.
+ */
 function actionOf(form: any, submitter: any): string {
-  const own = submitter ? getterOf(Object.getPrototypeOf(submitter), 'formAction') : undefined
+  const own = submitter && Element.prototype.hasAttribute.call(submitter, 'formaction') ? getterOf(Object.getPrototypeOf(submitter), 'formAction') : undefined
   const read = own ? own.call(submitter) : getterOf(HTMLFormElement.prototype, 'action')?.call(form)
   return typeof read === 'string' ? read : ''
 }
