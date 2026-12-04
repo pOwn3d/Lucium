@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error -- a plain script of Node, without declarations
 import * as script from './export-captures-catalogue.mjs'
@@ -83,6 +83,22 @@ describe('the catalogue of the captures', () => {
     const html = toHtml(catalogue)
     expect(html).toContain(`data:image/webp;base64,${Buffer.from('webp').toString('base64')}`)
     expect(html).not.toMatch(/(src|href)="(?!data:)/)
+  })
+
+  // The row never closes: a pattern that can cut its first cell in several ways tries them all. In a child process,
+  // because nothing else can stop a regular expression that runs away.
+  it('reads the table of docs/images/README.md, in linear time on a row that never closes', () => {
+    const root = folder({
+      'docs/images/a.png': 'png',
+      'docs/images/b.png': 'png',
+      'README.md': '![A](docs/images/a.png)\n![B](docs/images/b.png)',
+      'docs/images/README.md': `| Files | What they show |\n| --- | --- |\n| \`a.png\`, \`b.png\` | both windows |\n|\`_.png\`${'\t`_.png`'.repeat(40)}\n`
+    })
+    const code = `const { collect } = await import(process.argv[1]); console.log(JSON.stringify(collect(process.argv[2]).entries.map((entry) => entry.texts[0].shows)))`
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', code, pathToFileURL(SCRIPT).href, root], { encoding: 'utf8', timeout: 4000 })
+    expect(run.error, 'the table was not read in time').toBeUndefined()
+    expect(run.status, run.stderr).toBe(0)
+    expect(JSON.parse(run.stdout)).toEqual(['both windows', 'both windows'])
   })
 
   it('refuses an image without an alternative text', async () => {

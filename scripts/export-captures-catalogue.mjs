@@ -37,8 +37,12 @@ function altTexts(markdown, prefix) {
 /** The rows « | `a.png`, `b.png` | what they show | » of docs/images/README.md. */
 function shownBy(markdown) {
   const found = new Map()
-  for (const [, files, what] of markdown.matchAll(/^\|((?:\s*`[^`]+\.png`\s*,?)+)\|(.+)\|\s*$/gm)) {
-    for (const [, file] of files.matchAll(/`([^`]+)`/g)) found.set(file, what.trim())
+  // The first cell is taken whole, and its names read afterwards: a pattern that repeats a name with optional spaces
+  // can cut one line in exponentially many ways.
+  for (const [, files, what] of markdown.matchAll(/^\|([^|\n]+)\|(.+)\|\s*$/gm)) {
+    for (const [, file] of files.matchAll(/`([^`]+)`/g)) {
+      if (file.endsWith('.png')) found.set(file, what.trim())
+    }
   }
   return found
 }
