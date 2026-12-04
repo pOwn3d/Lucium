@@ -9,7 +9,7 @@ import { settingsPath } from './settings-path'
 export const SYSTEM_QUIT_DEADLINE_MS = 10_000
 
 export interface QuitFacts {
-  /** The quit is already decided: the question was answered, or the last window closed (that already is a decision to quit). */
+  /** The quit is already decided: the question was answered, an update restarts, or no window is left to ask from. */
   confirmed: boolean
   /** The system asked (SIGTERM, SIGINT, SIGHUP, shutdown, restart, logout). Nobody is there to answer a question: the quit goes ahead. */
   system: boolean

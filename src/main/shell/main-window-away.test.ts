@@ -46,6 +46,9 @@ class FakeBrowser {
   stop(): void {
     this.stopped = true
   }
+  snapshot(): { downloads: unknown[] } {
+    return { downloads: [] }
+  }
   republish(): void {}
 }
 vi.mock('./browser', () => ({ Browser: class extends FakeBrowser {}, NO_HISTORY: {} }))
@@ -130,9 +133,9 @@ class FakeWindow extends EventEmitter {
 
 const { WindowManager, MAIN_WINDOW_ID } = await import('./windows')
 const { StateStore, WindowView, liveCtx } = await import('../store')
-const { prepareQuitForUpdate } = await import('./quit-flow')
+const { installQuitFlow, prepareQuitForUpdate } = await import('./quit-flow')
 
-function setup(platform = 'darwin') {
+function setup(platform = 'darwin', quit: () => void = () => {}) {
   const shared = new StateStore(createInitialState(liveCtx()), null)
   const views = new Set<InstanceType<typeof WindowView>>()
   const mainView = new WindowView(shared, selectionOf(shared.get()), views, true)
@@ -151,7 +154,8 @@ function setup(platform = 'darwin') {
     openSettings: () => {},
     openLittle: () => {},
     systemDark: () => false,
-    platform
+    platform,
+    quit
   })
   const mainWin = new FakeWindow()
   const mainBrowser = new FakeBrowser(mainWin)
@@ -272,12 +276,6 @@ describe('the quit, and the other systems', () => {
     expect(flushed).toEqual(['state', 'history', 'downloads', 'strict hosts'])
   })
 
-  it('closes it on the systems where closing the last window quits', () => {
-    const { manager, mainWin } = setup('linux')
-    expect(mainWin.close()).toBe(true)
-    expect(manager.isMainAway()).toBe(false)
-  })
-
   it('reads no destroyed window afterwards: a window asked for then is placed on the main screen, and nothing comes back', () => {
     const { manager, mainWin, made } = setup()
     manager.markQuitting()
@@ -288,5 +286,91 @@ describe('the quit, and the other systems', () => {
     // An extension's chrome.windows.create, or the session restored, still asks openWindow: no "Object has been destroyed".
     expect(() => manager.openWindow({ commandBar: false })).not.toThrow()
     expect(made.at(-1)!.bounds).toEqual({ x: 120, y: 95, width: 1360, height: 860 })
+  })
+})
+
+/** Linux and Windows: the real WindowManager and the real quit flow (quit-flow.ts) over an application that quits as Electron does. */
+function setupQuit(platform: string, options: { warn?: boolean; answer?: number } = {}) {
+  const events = new EventEmitter()
+  let ended = false
+  let answer!: (response: number) => void
+  const showMessageBox = vi.fn(() => new Promise<{ response: number; checkboxChecked: boolean }>((resolve) => (answer = (response) => resolve({ response, checkboxChecked: false }))))
+  // `app.quit`: every `before-quit` listener, then, unless one held the quit, every window closes.
+  const quit = vi.fn(() => {
+    let prevented = false
+    events.emit('before-quit', { preventDefault: () => void (prevented = true), get defaultPrevented() { return prevented } })
+    if (prevented) return
+    ended = manager.list().reverse().every((record) => (record.win as unknown as FakeWindow).close())
+  })
+  const t = setup(platform, quit)
+  const { manager, mainWin, shared } = t
+  shared.dispatch({ type: 'settings/update', patch: { warnBeforeQuitting: options.warn ?? true } })
+  // What main() does once the main window is gone (index.ts): the other windows go with it.
+  mainWin.on('closed', () => manager.closeOtherWindows())
+  let confirmed = false
+  installQuitFlow({
+    app: { on: (name: string, handler: (...args: unknown[]) => void) => events.on(name, handler), quit, exit: () => {} },
+    dialog: { showMessageBox },
+    proc: { on: () => {}, off: () => {} },
+    power: { on: () => {}, off: () => {} },
+    store: shared,
+    history: { flush: () => {} },
+    engine: { flushDownloadResume: () => {}, flushStrictTransport: () => {} },
+    windowManager: manager,
+    browser: { clearSitesOnQuit: async () => [] },
+    smoke: false,
+    quitClearMarker: '',
+    copyOnExit: () => {},
+    markCleanExit: () => {},
+    confirmed: () => confirmed,
+    confirm: () => void (confirmed = true)
+  } as never)
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+  return { ...t, quit, showMessageBox, ended: () => ended, settle, answer: async (response: number) => (answer(response), settle()) }
+}
+
+describe.each(['linux', 'win32'])('closing the main window on %s, which quits', (platform) => {
+  it('asks « Quitter Lucium ? » while every window is still there, and « Annuler » keeps them all', async () => {
+    const t = setupQuit(platform)
+    const other = t.manager.openWindow({ commandBar: false })
+    expect(t.mainWin.close()).toBe(false)
+    await t.settle()
+    expect(t.showMessageBox).toHaveBeenCalledTimes(1)
+    await t.answer(1)
+    expect(t.mainWin.isDestroyed()).toBe(false)
+    expect(other.win.isDestroyed()).toBe(false)
+    expect(t.manager.isQuitting()).toBe(false)
+    expect(t.manager.isMainAway()).toBe(false)
+  })
+
+  it('quits on « Quitter », closing every window', async () => {
+    const t = setupQuit(platform)
+    const other = t.manager.openWindow({ commandBar: false })
+    t.mainWin.close()
+    await t.settle()
+    await t.answer(0)
+    expect(t.ended()).toBe(true)
+    expect(t.mainWin.isDestroyed()).toBe(true)
+    expect(other.win.isDestroyed()).toBe(true)
+  })
+
+  it('asks too when it is the only window left, after another one was closed without any question', async () => {
+    const t = setupQuit(platform)
+    const other = t.manager.openWindow({ commandBar: false })
+    expect((other.win as unknown as FakeWindow).close()).toBe(true)
+    await t.settle()
+    expect(t.quit).not.toHaveBeenCalled()
+    expect(t.showMessageBox).not.toHaveBeenCalled()
+    expect(t.mainWin.close()).toBe(false)
+    await t.settle()
+    expect(t.showMessageBox).toHaveBeenCalledTimes(1)
+  })
+
+  it('quits at once, without a question, with « Avertir avant de quitter » off', async () => {
+    const t = setupQuit(platform, { warn: false })
+    t.mainWin.close()
+    await t.settle()
+    expect(t.showMessageBox).not.toHaveBeenCalled()
+    expect(t.ended()).toBe(true)
   })
 })
