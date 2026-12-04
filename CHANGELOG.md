@@ -10,13 +10,9 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
-### Fixed
+## [1.1.15] - 2026-12-04
 
-- **The password warning for http addresses reads where the form goes**: a form sent by its button or Return was judged on its page’s address, so from an https page or a local file the password left for `http:` with no question (1.1.14 and earlier).
-
-## [1.1.14] - 2026-12-04
-
-This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, and fixes the password warning for http addresses and split view drop zones that could fail to open. It replaces 1.1.13, which stayed on the test channel.
+This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, fixes split view drop zones that could fail to open, and makes the password warning for http addresses read where the form goes. It replaces 1.1.14, which stayed on the test channel.
 
 ### Added
 
@@ -26,18 +22,22 @@ This version adds a JSON formatter and a JSON viewer (both optional) and a new p
 
 ### Fixed
 
-- **The password warning for http addresses now works**: from 1.1.6 to 1.1.13 its script was missing from installed versions, so a form with a password could be sent to an `http:` address without the question. It is fixed, and the check of a built app looks for it.
+- **Password warning for http addresses**: installed 1.1.6 to 1.1.13 lacked its script; 1.1.14 judged a form sent by its button or Return on its page’s address, so from an https page or a local file it asked nothing. The script now ships and reads where the form goes.
 - **Command bar choice**: a line chosen with the arrows stays highlighted when search suggestions arrive late; Return no longer opens the suggestion that took its place.
 - **Split view drag**: the drop zones now open even when the picture of a heavy page is slow to arrive; the veil waits at most 300 ms, then shows a plain card, and a refused veil is logged with its reason.
 - **JSON viewer on API pages**: the viewer now appears on `application/json` answers, where Chromium’s plain text and its “Pretty-print” box stayed on screen. The box is hidden in the formatted view and comes back with “Raw”.
 
+## [1.1.14] - 2026-12-04
+
+Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.15 and are listed there, with the fix of the password warning for http addresses, which in 1.1.14 judged a form sent by its button or Return on its page’s address.
+
 ## [1.1.13] - 2026-12-03
 
-Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.14 and are listed there, with the fix of the password warning for http addresses that it lacked.
+Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.15 and are listed there, with the fixes of the password warning for http addresses that it lacked.
 
 ## [1.1.12] - 2026-12-02
 
-Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.14 and are listed there, with the fix of the JSON viewer on API pages that it lacked.
+Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.15 and are listed there, with the fix of the JSON viewer on API pages that it lacked.
 
 ## [1.1.11] - 2026-11-27
 
