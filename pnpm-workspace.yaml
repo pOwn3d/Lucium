@@ -20,9 +20,12 @@ patchedDependencies:
 #
 # tar stays at 7.5.24 on purpose, although most of its advisories are fixed only in 8.x (checked 2026-12-04). tar 8 is a new API without
 # Node.js streams, and node-gyp (asked for by @electron/rebuild, under app-builder-lib) still pipes the download of the Node headers into
-# tar.extract(): forced to 8 it fails there. Neither parent has a release that takes ^8 (app-builder-lib 26 and the 27 alpha, node-gyp 13 all
-# ask for ^7.5.7). The fixes are on their way: electron-userland/electron-builder#10687 (merged, not released) and nodejs/node-gyp#3396 (open).
-# Development only: tar is not shipped. Bump the parents once both have released; do not add an override for tar before that.
+# tar.extract(): forced to 8 it fails there. No release in that chain takes ^8 yet. Wait for three releases, in this order of dependency:
+# 1. a node-gyp on tar 8 (nodejs/node-gyp#3396, open, targets main, which is 13.x; there is no 12.x branch);
+# 2. an @electron/rebuild that takes that node-gyp (4.2.1 and its main ask for node-gyp ^12.2.0);
+# 3. an app-builder-lib we can use that asks for tar ^8 and takes that @electron/rebuild: a stable 27, or a backport to 26.
+#    electron-userland/electron-builder#10687 is merged on master (27, alpha) and not released; release/v26 (26.18.1) still asks for tar ^7.5.7.
+# Development only: tar is not shipped. Bump once all three are out; do not add an override for tar before that.
 overrides:
   adm-zip: 0.6.1
   minimatch@^10.2.5: 11.0.8
