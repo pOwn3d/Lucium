@@ -63,7 +63,8 @@ describe('BaseStore', () => {
     expect(() => store.remove('iphone-1')).not.toThrow()
   })
 
-  it.each(['../x', 'a/b', 'a b', '', 'x'.repeat(65), '..'])('refuses the device identifier %j: it is not a file name', (id) => {
+  // `%` is refused too: the identifier is written into the first argument of a `console.error`, which reads it as a format string.
+  it.each(['../x', 'a/b', 'a b', '', 'x'.repeat(65), '..', '%s', 'iphone-1%o', 'iphone-1\n%s'])('refuses the device identifier %j: it is not a file name', (id) => {
     const store = new BaseStore(tempDir('lucium-sync-base-'))
     expect(() => store.save(id, snapshot(), NOW)).toThrow(/not a file name/)
     expect(() => store.get(id, NOW)).toThrow(/not a file name/)
