@@ -62,6 +62,11 @@ mark.cur { box-shadow: 0 0 0 2px var(--focus); }
 .jv-ok.bad { color: var(--danger-ink); }
 .jv-fr { margin-left: auto; font-variant-numeric: tabular-nums; }
 
+/* « Brut »: the text of Chromium follows the bar. Without a box of its own, the viewer lets the bar stick over the whole text; the foot stays in sight. */
+.jv.jv-raw { display: contents; }
+.jv-raw .jv-foot { position: fixed; right: 0; bottom: 0; left: 0; }
+.jv-raw ~ pre { margin-bottom: calc(var(--target) * 2); }
+
 /* The explanation above a page that stays raw. */
 .jv-band { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); font: var(--t-m)/1.45 var(--font); color: var(--text); }
 .jv-band > div { flex: 1; min-width: 0; }

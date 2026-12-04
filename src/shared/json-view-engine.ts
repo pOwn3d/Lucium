@@ -375,7 +375,8 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
     }
     body.classList.add('jv-page')
     showText(false)
-    body.appendChild(root)
+    // Before the text, not after it: in « Brut » the bar must be reached without going down a long answer.
+    body.insertBefore(root, pre)
 
     // The height of a row: the one of the style sheet (`--target`), found by a row that is not shown.
     const measured = (): number => {
@@ -827,6 +828,11 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
       tree.hidden = raw
       noResult.hidden = raw || found.length > 0 || query === ''
       showText(raw)
+      root.classList.toggle('jv-raw', raw)
+      // Chromium's box is fixed at the top of the window: in « Brut » the bar starts and sticks under it.
+      const under = raw && formatter ? `${formatter.getBoundingClientRect().height}px` : ''
+      bar.style.top = under
+      bar.style.marginTop = under
       if (!raw) paint(true)
       refreshFoot()
     }
