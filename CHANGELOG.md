@@ -12,6 +12,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
+- **Cancel on the http password warning**: on a page that sends its fields from its own script when the form is submitted, “Cancel” showed but the password still left. A refused submission now reaches neither the page’s script nor the offer to save the password. Sends the page makes without submitting the form are still not seen.
 - **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
 
 ## [1.1.15] - 2026-12-04

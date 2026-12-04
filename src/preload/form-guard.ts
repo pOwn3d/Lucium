@@ -2,16 +2,21 @@
 // electron-engine-preloads.ts; Electron loads a preload into the main frame only, so a form in a frame is not covered).
 // It does one thing: when a form that holds a password someone typed is about to go to an `http:` address, it asks the main process (which puts a box
 // of the browser over the tab) and stops the submission unless the answer is yes. The message is synchronous (`ipcRenderer.sendSync`), as the dialog
-// bridge's: the page's own handlers run, and the submission itself waits for the answer. It sends the address and nothing of the form: no value, no name.
+// bridge's: the submission waits for the answer. It sends the address and nothing of the form: no value, no name.
 //
-// What it cannot see: a page that sends its fields with `fetch` or `XMLHttpRequest` from its own script, and `form.submit()` (which fires no event).
+// A no also ends the event: no later `submit` listener hears it, neither the page's (which could send the fields by script) nor the password bridge
+// (nothing was sent, so nothing is offered for saving). The guard therefore listens on `window` in the capture phase: the first stop of the event,
+// taken before any script of the page and whatever the order in which the session registered the preloads.
+//
+// What it cannot see: fields a page sends outside a `submit` event (on a click, a key, a timer), `form.submit()` (which fires no event) and a form
+// inside a shadow root (its `submit` does not leave it).
 // The DOM is read through the prototypes of the isolated world of this script: a page that names a field `action` or `elements` changes nothing here.
 
 import { ipcRenderer } from 'electron'
 import { FORM_GUARD } from '../shared/form-guard-wire'
 
 // The page's own world: these are globals here, not imports (the node build has no DOM library).
-declare const document: any
+declare const window: any
 declare const Element: any
 declare const HTMLFormElement: any
 declare const HTMLInputElement: any
@@ -44,11 +49,14 @@ function onSubmit(event: any): void {
     const action = actionOf(form, event.submitter)
     // Only an `http:` address is a question: the main process judges it again (a host of the local network is none).
     if (!/^http:/i.test(action) || !holdsPassword(form)) return
-    if (ipcRenderer.sendSync(FORM_GUARD.ask, { action }) !== true) event.preventDefault()
+    if (ipcRenderer.sendSync(FORM_GUARD.ask, { action }) === true) return
+    event.preventDefault()
+    // `preventDefault` alone leaves a page that sends the fields from its own `submit` handler free to send the password just refused.
+    event.stopImmediatePropagation()
   } catch (error) {
     // A form this cannot read is a form that gets no question; the page is not told, and nothing of its values is written to the console.
     console.warn('[lucium] a form with a password could not be checked:', error instanceof Error ? error.name : typeof error)
   }
 }
 
-document.addEventListener('submit', onSubmit, { capture: true })
+window.addEventListener('submit', onSubmit, { capture: true })
