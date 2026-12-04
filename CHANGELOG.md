@@ -14,6 +14,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 - **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
 
+### Security
+
+- **Chromium engine updated**: Electron 45.5.0 (Chromium 156.0.8078.109) fixes CVE-2026-125350, a flaw already exploited on the web, along with other Chromium security fixes. Fixes published upstream after this version are not included yet.
+
 ## [1.1.15] - 2026-12-04
 
 This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, fixes split view drop zones that could fail to open, and makes the password warning for http addresses read where the form goes. It replaces 1.1.14, which stayed on the test channel.
