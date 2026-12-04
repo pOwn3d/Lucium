@@ -10,11 +10,16 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Added
+
+- **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
+
 ### Fixed
 
 - **JSON viewer, “Raw”**: the bar stays at the top, above the text; on a long answer you no longer have to scroll to the end to go back to “Formatted”.
 - **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
 - **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder” (a short label in the bubble of the mini window, where “Downloaded” is no longer cut off), and the “Share” entries, which only work on macOS, are no longer offered.
+- **Closing the main window (Windows and Linux)**: it now asks “Quit Lucium?” first when “Warn before quitting” is on, and always when a download is running, instead of quitting at once with every window.
 
 ## [1.1.15] - 2026-12-04
 

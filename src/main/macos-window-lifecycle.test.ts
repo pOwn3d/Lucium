@@ -19,9 +19,12 @@ describe('closing the main window', () => {
     expect(mainCloseStep('darwin', false)).toBe('put-away')
   })
 
-  it('closes it for real once the quit is decided, and on the other systems', () => {
-    expect(mainCloseStep('darwin', true)).toBe('close')
-    for (const platform of ['win32', 'linux']) expect(mainCloseStep(platform, false), platform).toBe('close')
+  it('closes it for real once the quit is decided', () => {
+    for (const platform of ['darwin', 'win32', 'linux']) expect(mainCloseStep(platform, true), platform).toBe('close')
+  })
+
+  it('is a quit on the other systems: the close is held for the application to quit, question included', () => {
+    for (const platform of ['win32', 'linux']) expect(mainCloseStep(platform, false), platform).toBe('quit')
   })
 })
 

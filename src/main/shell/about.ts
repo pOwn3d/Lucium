@@ -14,6 +14,7 @@ import { errorLog } from '../error-log'
 import { componentsOf } from '../engine/widevine'
 import { currentLinuxInstall } from '../platform/linux-install'
 import { collectEngineHost } from './engine-status'
+import { graphicsState } from './rendering-watch'
 
 let applied: AboutPanelOptions | null = null
 
@@ -54,7 +55,7 @@ export function registerAboutIpc(ipcMain: ScopedIpc, guard: (sender: WebContents
 
   // The versions, the memory and the error log for Settings › Général › État de Lucium: read-only, and read only when the pane asks.
   ipcMain.handle(Channel.engineStatus, (e) =>
-    guard(e.sender, Channel.engineStatus) ? collectEngineHost({ versions: process.versions, arch: process.arch, osRelease: release(), components: componentsOf(electron), metrics: app.getAppMetrics(), log: errorLog.lines() }) : null
+    guard(e.sender, Channel.engineStatus) ? collectEngineHost({ versions: process.versions, arch: process.arch, osRelease: release(), components: componentsOf(electron), metrics: app.getAppMetrics(), log: errorLog.lines(), graphics: graphicsState() }) : null
   )
 
   ipcMain.on(Channel.openAbout, (e, raw: unknown) => {

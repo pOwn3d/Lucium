@@ -9,7 +9,7 @@ import { settingsPath } from './settings-path'
 export const SYSTEM_QUIT_DEADLINE_MS = 10_000
 
 export interface QuitFacts {
-  /** The quit is already decided: the question was answered, or the last window closed (that already is a decision to quit). */
+  /** The quit is already decided: the question was answered, an update restarts, or no window is left to ask from. */
   confirmed: boolean
   /** The system asked (SIGTERM, SIGINT, SIGHUP, shutdown, restart, logout). Nobody is there to answer a question: the quit goes ahead. */
   system: boolean
@@ -17,6 +17,8 @@ export interface QuitFacts {
   warnBeforeQuitting: boolean
   /** The downloads in progress (read only when it can change the answer). */
   downloading: () => number
+  /** « Relancer Lucium » asked this quit while private tabs are open (main/shell/software-rendering.ts): one click must not close them unasked. */
+  restartLoses?: () => boolean
 }
 
 /**
@@ -26,7 +28,7 @@ export interface QuitFacts {
 export function quitStep(facts: QuitFacts): 'go' | 'ask' {
   if (facts.system || facts.confirmed) return 'go'
   if (facts.warnBeforeQuitting) return 'ask'
-  return facts.downloading() > 0 ? 'ask' : 'go'
+  return facts.downloading() > 0 || facts.restartLoses?.() === true ? 'ask' : 'go'
 }
 
 /**

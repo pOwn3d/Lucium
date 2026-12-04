@@ -4,8 +4,9 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import type { SettingsAnchor, UiSnapshot } from '@shared/ipc'
-import { buildReport, formatWhen, listsText, number, platformName, summarizeLists, variantName, widevineText, type EngineHost } from '@shared/engine-status'
+import { buildReport, formatWhen, graphicsText, listsText, number, platformName, summarizeLists, variantName, widevineText, type EngineHost } from '@shared/engine-status'
 import { defaultSettings } from '@shared/model'
+import type { GraphicsState } from '@shared/rendering'
 import { isModified, type SettingKey } from '@shared/settings-catalog'
 import { api } from './api'
 import { Group, Row } from './settings-parts'
@@ -28,6 +29,24 @@ export function NamedText({ className, name, text }: { className: string; name: 
     <pre className={className} role="group" aria-label={name}>
       {text}
     </pre>
+  )
+}
+
+/** Whether the engine draws with the graphics card, and the way back from « Ne plus me le dire » (main/shell/software-rendering.ts). */
+export function GraphicsRow({ graphics, muted }: { graphics: GraphicsState; muted: boolean }) {
+  const unmute = () =>
+    void api()
+      .dispatch({ type: 'settings/update', patch: { softwareNoticeMuted: false } })
+      .catch((error: unknown) => console.warn('[status] the notice could not be switched back on:', error))
+  return (
+    <Row label={t('engine-status.acceleration-graphique')}>
+      <span className={`insight-chip ${graphics === 'software' ? 'warn' : ''}`}>{graphicsText(graphics)}</span>
+      {muted && (
+        <button className="button" onClick={unmute}>
+          {t('engine-status.me-prevenir-a-nouveau')}
+        </button>
+      )}
+    </Row>
   )
 }
 
@@ -99,6 +118,7 @@ export function EngineStatus({ snapshot }: { snapshot: UiSnapshot }) {
         <Row label={t('engine-status.systeme')}>
           <span className="insight-text">{`${platformName(snapshot.platform)} ${host.osRelease} · ${host.arch}`}</span>
         </Row>
+        {host.graphics && <GraphicsRow graphics={host.graphics} muted={settings.softwareNoticeMuted} />}
         <Row label={t('engine-status.listes-du-bloqueur')}>
           <span className={`insight-chip ${lists.installed === 0 ? 'warn' : ''}`}>{listsText(lists)}</span>
         </Row>

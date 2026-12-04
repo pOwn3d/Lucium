@@ -16,7 +16,7 @@ vi.mock('electron', () => ({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, she
 
 type Handler = (event: { preventDefault(): void; defaultPrevented: boolean }) => void
 
-function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]> } = {}) {
+function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean } = {}) {
   const calls: string[] = []
   const handlers: Record<string, Handler[]> = { 'before-quit': [], 'will-quit': [] }
   const app = {
@@ -39,11 +39,17 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
   const win = { isDestroyed: () => false, isVisible: () => true, isMinimized: () => false }
   const windowManager = {
     list: () => [{ id: 'main', win, browser: { snapshot: () => ({ downloads: [] }) } }],
-    privateWindows: () => [],
+    privateWindows: () => (options.privateTabs ? [{ store: { get: () => ({ tabs: Array.from({ length: options.privateTabs! }, (_, i) => ({ id: `p${i}`, kind: 'private' })) }) } }] : []),
     focused: () => ({ id: 'main' }),
     markQuitting: () => calls.push('markQuitting')
   }
-  const dialog = { showMessageBox: vi.fn(async () => options.answer ?? { response: 1, checkboxChecked: false }) }
+  const dialog = {
+    showMessageBox: vi.fn(async (..._args: unknown[]) => {
+      if (options.noAnswer) throw new Error('no box')
+      return options.answer ?? { response: 1, checkboxChecked: false }
+    })
+  }
+  const restart = { pending: () => options.restart === true, question: vi.fn() }
   let confirmed = false
   const marker = join(mkdtempSync(join(tmpdir(), 'quit-flow-')), 'clear-on-quit.pending')
   const clear = vi.fn(options.clear ?? (async () => []))
@@ -58,6 +64,7 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
     windowManager,
     browser: { clearSitesOnQuit: clear },
     smoke: options.smoke ?? false,
+    ...(options.restart !== undefined ? { restart } : {}),
     quitClearMarker: marker,
     copyOnExit: () => calls.push('copyOnExit'),
     markCleanExit: () => calls.push('markCleanExit'),
@@ -68,7 +75,7 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
     }
   } as unknown as QuitFlowDeps
   const systemQuit = installQuitFlow(deps)
-  return { calls, handlers, emit, signals, power, store, dialog, marker, clear, systemQuit, deps, isConfirmed: () => confirmed }
+  return { calls, handlers, emit, signals, power, store, dialog, restart, marker, clear, systemQuit, deps, isConfirmed: () => confirmed }
 }
 
 afterEach(() => {
@@ -252,5 +259,45 @@ describe('the quit of « Installer et relancer » (autoUpdater.quitAndInstall)',
     await vi.advanceTimersByTimeAsync(1)
     expect(t.clear).toHaveBeenCalledOnce()
     expect(t.calls).toContain('app.quit')
+  })
+})
+
+describe('the restart asked from the notice of software rendering', () => {
+  const warned = (t: ReturnType<typeof setup>) => t.dialog.showMessageBox.mock.calls[0]!.at(-1) as { detail: string; checkboxLabel?: string }
+
+  it('asks before closing private tabs even with the question of ⌘Q switched off, with no « do not ask » box, and gives the restart up on « Annuler »', async () => {
+    const t = setup({ warn: false, privateTabs: 2, restart: true })
+    expect(t.emit('before-quit')).toBe(true)
+    await vi.waitFor(() => expect(t.restart.question.mock.calls).toEqual([['shown'], ['cancelled']]))
+    expect(warned(t).detail).toContain('privé')
+    expect(warned(t).checkboxLabel).toBeUndefined()
+    expect(t.calls).not.toContain('app.quit')
+  })
+
+  it('without a restart, the setting switched off still asks nothing about private tabs (⌘Q is unchanged)', () => {
+    const t = setup({ warn: false, privateTabs: 2, restart: false })
+    expect(t.emit('before-quit')).toBe(false)
+    expect(t.dialog.showMessageBox).not.toHaveBeenCalled()
+  })
+
+  it('a restart with no private tab follows the setting', () => {
+    const t = setup({ warn: false, restart: true })
+    expect(t.emit('before-quit')).toBe(false)
+    expect(t.restart.question).not.toHaveBeenCalled()
+  })
+
+  it('says « go » when the question is answered with « Quitter », before the quit goes on', async () => {
+    const t = setup({ restart: true, answer: { response: 0 } })
+    t.emit('before-quit')
+    await vi.waitFor(() => expect(t.calls).toContain('app.quit'))
+    expect(t.restart.question.mock.calls).toEqual([['shown'], ['go']])
+  })
+
+  it('gives the restart up when the question could not be shown, and writes why', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const t = setup({ restart: true, noAnswer: true })
+    t.emit('before-quit')
+    await vi.waitFor(() => expect(t.restart.question.mock.calls).toEqual([['shown'], ['cancelled']]))
+    expect(error).toHaveBeenCalledWith('[quit] the confirmation could not be shown:', expect.any(Error))
   })
 })
