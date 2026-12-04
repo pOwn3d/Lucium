@@ -4,13 +4,9 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
-### Corrections
+## [1.1.15] - 2026-12-04
 
-- **L’alerte de mot de passe en http regarde où part le formulaire** : envoyé par son bouton ou Entrée, il était jugé sur l’adresse de sa page ; depuis une page https ou un fichier local, le mot de passe partait en `http:` sans question (1.1.14 et avant).
-
-## [1.1.14] - 2026-12-04
-
-Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouveau sélecteur de partage d’écran, et corrige l’alerte de mot de passe en http et les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir. Elle remplace la 1.1.13, restée sur le canal de test.
+Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouveau sélecteur de partage d’écran, corrige les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir, et fait lire à l’alerte de mot de passe en http l’adresse où part le formulaire. Elle remplace la 1.1.14, restée sur le canal de test.
 
 ### Ajouts
 
@@ -20,18 +16,22 @@ Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouv
 
 ### Corrections
 
-- **L’alerte de mot de passe en http fonctionne enfin** : de la 1.1.6 à la 1.1.13, son script manquait dans les versions installées ; un formulaire avec mot de passe pouvait partir vers une adresse `http:` sans question. C’est corrigé, et le contrôle d’une application construite le vérifie.
+- **Alerte de mot de passe en http** : son script manquait de la 1.1.6 à la 1.1.13 ; la 1.1.14 jugeait un formulaire envoyé par son bouton ou Entrée sur l’adresse de sa page : depuis une page https ou un fichier local, aucune question. Le script est livré et lit où part le formulaire.
 - **Choix dans la barre de commande** : la ligne choisie avec les flèches reste surlignée quand les suggestions de recherche arrivent en retard ; Entrée n’ouvre plus la suggestion venue à sa place.
 - **Glisser-déposer de la vue scindée** : les zones de dépôt s’ouvrent même quand la photo d’une page lourde tarde ; le voile attend 300 ms au plus, puis s’ouvre avec une carte unie, et un refus est journalisé avec sa raison.
 - **Visionneuse JSON sur les pages d’API** : elle s’affiche sur les réponses `application/json`, qui restaient en texte brut avec la case « Impression élégante » de Chromium. La case est masquée en vue formatée et revient avec « Brut ».
 
+## [1.1.14] - 2026-12-04
+
+Publiée sur le canal de test seulement, jamais sur le canal stable. Ses changements arrivent pour tous avec la 1.1.15 et y sont listés, avec le correctif de l’alerte de mot de passe en http, que la 1.1.14 jugeait sur l’adresse de la page pour un formulaire envoyé par son bouton ou Entrée.
+
 ## [1.1.13] - 2026-12-03
 
-Publiée sur le canal de test seulement, jamais sur le canal stable. Ses changements arrivent pour tous avec la 1.1.14 et y sont listés, avec le correctif de l’alerte de mot de passe en http qui lui manquait.
+Publiée sur le canal de test seulement, jamais sur le canal stable. Ses changements arrivent pour tous avec la 1.1.15 et y sont listés, avec les correctifs de l’alerte de mot de passe en http qui lui manquaient.
 
 ## [1.1.12] - 2026-12-02
 
-Publiée sur le canal de test seulement, jamais sur le canal stable. Ses changements arrivent pour tous avec la 1.1.14 et y sont listés, avec le correctif de la visionneuse JSON sur les pages d’API qui lui manquait.
+Publiée sur le canal de test seulement, jamais sur le canal stable. Ses changements arrivent pour tous avec la 1.1.15 et y sont listés, avec le correctif de la visionneuse JSON sur les pages d’API qui lui manquait.
 
 ## [1.1.11] - 2026-11-27
 
