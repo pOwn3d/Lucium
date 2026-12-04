@@ -1,7 +1,7 @@
 # Fonctionnalités manquantes à Lucium, filtrées sur le projet (novembre 2026)
 
 Liste établie le 21 novembre 2026 à partir de `docs/fonctionnalites-manquantes-2026-11.md` (carte 744). Rien n'est codé : c'est une liste, non une décision de développement.
-Filtre appliqué : (1) les principes de `GOVERNANCE.md` et `AGENTS.md` §5 (ni télémétrie, ni compte, ni synchronisation par serveur, ni IA en ligne, ni offre payante, rien qui sorte de la machine sans choix) ; (2) l'identité du produit (navigateur macOS à colonne latérale, sobre, mises à jour sans casse, extensions personnelles) ; (3) les décisions du chef (pas d'export CSV des mots de passe, pas de barre d'onglets horizontale, pas d'IA sauf le résumé local) ; (4) retrait de ce qui existe déjà, y compris les cinq fonctions codées en pull requests non fusionnées (#186 à #190).
+Filtre appliqué : (1) les principes de `GOVERNANCE.md` et `AGENTS.md` §5 (ni télémétrie, ni compte, ni synchronisation par serveur, ni IA en ligne, ni offre payante, rien qui sorte de la machine sans choix) ; (2) l'identité du produit (navigateur macOS à colonne latérale, sobre, mises à jour sans casse, extensions personnelles) ; (3) les décisions du chef (pas d'export CSV des mots de passe, pas de barre d'onglets horizontale, pas d'IA sauf le résumé local) ; (4) retrait de ce qui existe déjà, y compris les cinq fonctions codées dans les pull requests #186 à #190, intégrées depuis à `main` par la #207 (22 novembre 2026).
 Les sources, les mentions « *(à confirmer)* » et les symboles ✓ / ○ viennent du fichier d'origine (✓ page lue, ○ adresse connue, page non relue) ; aucune ligne n'a été ajoutée. Une ligne « à confirmer » demande un essai sur l'application, à lancer par la personne (`AGENTS.md` §1).
 
 ## Sommaire
@@ -317,5 +317,5 @@ Classement fait sur l'adéquation au projet (vie privée locale, identité Arc, 
 | Historique par jour | `src/shared/history-days.ts`. |
 | Mode focus, plein écran | Mode compact (`src/shared/compact.ts`) et plein écran. |
 | Capture de la page entière, source de la page, menu du Dock, export des signets, gestionnaire de tâches, correcteur orthographique, panneau de signets, résumé local, icônes d'espace, sélecteur d'émojis | Voir « Ce qui a été écarté » du fichier d'origine (§19). |
-| Rappel d'onglet, mode concentration, recherche plein texte, position de défilement, export/import d'un espace | Codées depuis, en pull requests ouvertes non fusionnées : #188, #190, #189, #187, #186. |
+| Rappel d'onglet, mode concentration, recherche plein texte, position de défilement, export/import d'un espace | Codées depuis, dans les pull requests #188, #190, #189, #187 et #186, intégrées à `main` par la #207 (22 novembre 2026). |
 | Passer un espace à un autre Mac sans serveur ; notes d'une page ou d'un espace | Export d'un espace (#186) ; `src/shared/notes.ts:32`. |
