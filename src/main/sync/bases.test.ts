@@ -63,7 +63,7 @@ describe('BaseStore', () => {
     expect(() => store.remove('iphone-1')).not.toThrow()
   })
 
-  // `%` is refused too: the identifier is written into the first argument of a `console.error`, which reads it as a format string.
+  // `%` is refused too: a second guard against the identifier being read as a format string by a log call.
   it.each(['../x', 'a/b', 'a b', '', 'x'.repeat(65), '..', '%s', 'iphone-1%o', 'iphone-1\n%s'])('refuses the device identifier %j: it is not a file name', (id) => {
     const store = new BaseStore(tempDir('lucium-sync-base-'))
     expect(() => store.save(id, snapshot(), NOW)).toThrow(/not a file name/)
@@ -83,7 +83,8 @@ describe('BaseStore', () => {
     const dir = tempDir('lucium-sync-base-')
     writeFileSync(join(dir, 'sync-base-iphone-1.json'), text)
     expect(new BaseStore(dir).get('iphone-1', NOW)).toBeNull()
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('the next merge starts from an empty one'), expect.anything())
+    // The identifier travels as an argument: the format string is a literal that holds none of it.
+    expect(log).toHaveBeenCalledWith('[sync] the base of %s cannot be used, the next merge starts from an empty one:', 'iphone-1', expect.any(Error))
     log.mockRestore()
   })
 

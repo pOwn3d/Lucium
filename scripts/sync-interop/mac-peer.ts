@@ -288,7 +288,8 @@ export class ControlServer {
       }
     } catch (error) {
       console.error('[mac-peer] a request failed:', error)
-      reply(500, { error: error instanceof Error ? error.message : String(error) })
+      // The reason stays in this log: the reply carries nothing of the error.
+      reply(500, { error: 'the request failed, see the log of the Mac of the check' })
     }
   }
 
