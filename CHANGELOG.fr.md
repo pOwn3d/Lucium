@@ -17,6 +17,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Windows et Linux, téléchargements et partage** : le bouton qui montre un fichier téléchargé ne parle plus du « Finder » (libellé court dans la bulle de la mini-fenêtre, où « Téléchargé » n’est plus tronqué), et les entrées « Partager », qui ne fonctionnent que sur macOS, ne sont plus proposées.
 - **Fermer la fenêtre principale (Windows et Linux)** : « Quitter Lucium ? » est maintenant demandé si « Avertir avant de quitter » est actif, et toujours pendant un téléchargement, au lieu de quitter aussitôt avec toutes les fenêtres.
 
+### Sécurité
+
+- **Moteur Chromium mis à jour** : Electron 45.5.0 (Chromium 156.0.8078.109) corrige CVE-2026-125350, une faille déjà exploitée sur le web, avec d’autres correctifs de sécurité de Chromium. Les correctifs parus en amont après cette version n’y sont pas encore.
+
 ## [1.1.15] - 2026-12-04
 
 Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouveau sélecteur de partage d’écran, corrige les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir, et fait lire à l’alerte de mot de passe en http l’adresse où part le formulaire. Elle remplace la 1.1.14, restée sur le canal de test.

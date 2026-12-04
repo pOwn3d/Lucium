@@ -23,6 +23,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 - **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder” (a short label in the bubble of the mini window, where “Downloaded” is no longer cut off), and the “Share” entries, which only work on macOS, are no longer offered.
 - **Closing the main window (Windows and Linux)**: it now asks “Quit Lucium?” first when “Warn before quitting” is on, and always when a download is running, instead of quitting at once with every window.
 
+### Security
+
+- **Chromium engine updated**: Electron 45.5.0 (Chromium 156.0.8078.109) fixes CVE-2026-125350, a flaw already exploited on the web, along with other Chromium security fixes. Fixes published upstream after this version are not included yet.
+
 ## [1.1.15] - 2026-12-04
 
 This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, fixes split view drop zones that could fail to open, and makes the password warning for http addresses read where the form goes. It replaces 1.1.14, which stayed on the test channel.
