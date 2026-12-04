@@ -20,7 +20,7 @@ Les sources, les mentions « *(à confirmer)* » et les symboles ✓ / ○ vienn
 12. [Accessibilité et langues](#12-accessibilité-et-langues)
 13. [Intégrations macOS](#13-intégrations-macos)
 14. [Plate-forme web et performances](#14-plate-forme-web-et-performances)
-15. [Idées du chef de projet, vérifiées (LUC-188)](#15-idées-du-chef-de-projet-vérifiées-luc-188)
+15. [Idées du chef de projet, vérifiées](#15-idées-du-chef-de-projet-vérifiées)
 16. [Top 10 final](#16-top-10-final)
 17. [Écartées](#17-écartées)
 
@@ -198,7 +198,7 @@ Les extensions personnelles sont un objectif du projet (`extensions-strategy`) :
 | Limiteurs de CPU et de RAM | Rejoint le budget RAM/CPU du projet ; Lucium a la jauge des ressources. | Opera GX | ✓ https://www.opera.com/gx/features/gx-control |
 | Accélération matérielle réglable, choix du GPU, rendu ANGLE (Metal) | Réglage local, utile sur batterie. | Chrome, Edge, Firefox | ○ https://support.google.com/chrome/answer/95759 |
 
-## 15. Idées du chef de projet, vérifiées (LUC-188)
+## 15. Idées du chef de projet, vérifiées
 
 | Fonction | Pourquoi elle correspond au projet | Navigateur(s) qui l'ont | Source |
 |---|---|---|---|
@@ -317,5 +317,5 @@ Classement fait sur l'adéquation au projet (vie privée locale, identité Arc, 
 | Historique par jour | `src/shared/history-days.ts`. |
 | Mode focus, plein écran | Mode compact (`src/shared/compact.ts`) et plein écran. |
 | Capture de la page entière, source de la page, menu du Dock, export des signets, gestionnaire de tâches, correcteur orthographique, panneau de signets, résumé local, icônes d'espace, sélecteur d'émojis | Voir « Ce qui a été écarté » du fichier d'origine (§19). |
-| Rappel d'onglet, mode concentration, recherche plein texte, position de défilement, export/import d'un espace | Codées par LUC-189 à LUC-193, en pull requests ouvertes non fusionnées : #188, #190, #189, #187, #186. |
+| Rappel d'onglet, mode concentration, recherche plein texte, position de défilement, export/import d'un espace | Codées depuis, en pull requests ouvertes non fusionnées : #188, #190, #189, #187, #186. |
 | Passer un espace à un autre Mac sans serveur ; notes d'une page ou d'un espace | Export d'un espace (#186) ; `src/shared/notes.ts:32`. |

@@ -1,6 +1,6 @@
 # Mises à jour automatiques sur Windows et Linux : étude de conception (23 novembre 2026)
 
-Carte 819. **Étude seule** : aucun code, aucune fenêtre ouverte, aucune dépendance ajoutée, rien lancé sur une machine (`AGENTS.md` §1). Base : `main` de `/Users/pown3d/Dev/Perso/Labs/Lucium` le 23 novembre 2026.
+Carte 819. **Étude seule** : aucun code, aucune fenêtre ouverte, aucune dépendance ajoutée, rien lancé sur une machine (`AGENTS.md` §1). Base : `main` le 23 novembre 2026.
 
 **Règle de lecture.** Chaque affirmation donne sa source (`fichier:ligne`). Les faits venus d'ailleurs que du dépôt (documentation d'`electron-builder`, d'Electron) sont marqués **[externe]** : ils viennent d'une recherche web du 23 novembre, pas du code installé (`electron-updater` n'est pas une dépendance : `package.json` ne contient que `electron` 45.2.1), donc **à confirmer dans la source de la version retenue avant d'écrire du code**. Ce qui est supposé est marqué **supposé**.
 

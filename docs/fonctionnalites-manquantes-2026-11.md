@@ -1,6 +1,6 @@
 # Fonctionnalités qui manquent à Lucium face aux autres navigateurs (novembre 2026)
 
-Ce document est une liste, rien d'autre : aucune de ces fonctions n'est codée, et aucune n'est recommandée ni écartée. Il a été établi le 21 novembre 2026 en comparant `docs/fonctions.md` et `src/shared/features.ts` (point de départ) avec Arc, Zen, Vivaldi, Opera, Edge, Chrome, Firefox, Safari, Brave, Orion, SigmaOS, DuckDuckGo, Mullvad, Tor, Floorp (carte 737, LUC-187).
+Ce document est une liste, rien d'autre : aucune de ces fonctions n'est codée, et aucune n'est recommandée ni écartée. Il a été établi le 21 novembre 2026 en comparant `docs/fonctions.md` et `src/shared/features.ts` (point de départ) avec Arc, Zen, Vivaldi, Opera, Edge, Chrome, Firefox, Safari, Brave, Orion, SigmaOS, DuckDuckGo, Mullvad, Tor, Floorp (carte 737).
 Chaque ligne cite au moins une source (page officielle, documentation, notes de version ou presse). Les lignes déjà présentes dans Lucium ont été retirées après recherche dans `src/` et dans `docs/fonctions.md` (voir « Ce qui a été écarté »).
 Une mention « **heurte un principe : …** » signale une idée qui touche un principe de `AGENTS.md` et `GOVERNANCE.md` (pas de télémétrie, de compte, de synchronisation par serveur, de service d'IA en ligne, d'offre payante, rien qui sorte de la machine sans choix explicite). La fonction reste listée, sans jugement.
 
@@ -444,7 +444,7 @@ Choix fait à partir du tableau §21 (nombre de navigateurs majeurs qui l'ont), 
 
 Sources : celles des lignes correspondantes des sections §1 à §14.
 
-## 23. Ma propre liste, vérifiée (LUC-188, 21 nov. 2026)
+## 23. Ma propre liste, vérifiée (21 nov. 2026)
 
 Huit idées de l'orchestrateur, vérifiées par lecture de `src/` et par recherche web. « Non trouvé ailleurs » veut dire : pas de fonction native trouvée par recherche, pas démontré (surtout des extensions). Détails et URL : `~/Downloads/Lucium/c737/verif-23-a.md` et `verif-23-b.md`.
 
