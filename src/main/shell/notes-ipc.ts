@@ -8,7 +8,7 @@
 import { mkdtemp, open, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, shell, ShareMenu, type WebContents } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, shell, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
 import { externalLinkOf } from '@shared/external-links'
 import { noteHtml } from '@shared/note-doc'
@@ -17,6 +17,7 @@ import { cleanNoteText, defaultNoteLink, NEW_NOTE_REQUEST, notePageAddress, note
 import { activeTab } from '@shared/sidebar'
 import { hostOf } from '@shared/url'
 import { t } from '@shared/i18n'
+import { popupShareMenu } from './share-menu'
 import type { StateStore } from '../store'
 import { getLockService } from '../lock-service'
 import { notesFile, type NotesFile } from '../notes-store'
@@ -256,7 +257,7 @@ async function shareNote(win: BrowserWindow, text: string, name: string): Promis
   sharedDir = dir
   const path = join(dir, name)
   await writeFile(path, noteFileText(text), { encoding: 'utf8', mode: 0o600 })
-  new ShareMenu({ texts: [text], filePaths: [path] }).popup({ window: win })
+  popupShareMenu({ texts: [text], filePaths: [path] }, { window: win })
 }
 
 /** At most `max` bytes of a file, without reading the rest. */

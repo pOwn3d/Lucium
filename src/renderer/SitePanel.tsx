@@ -488,6 +488,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     setSections(next)
     writeSections(pageStorage(), next)
   }
+  const platform = platformOf(snapshot.platform ?? 'darwin')
   // What the titles say of the sections, so that the state reads without opening them.
   const blocking = blockingFacts(tab.url, tab.private === true, state.settings)
   const decisions = [...permissions.map(([, decision]) => decision), ...(mediaAnswer ? [mediaAnswer] : [])]
@@ -504,7 +505,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     boostsOn: boosts.filter((b) => b.enabled).length,
     extensions: profileExtensions.length
   }
-  const tiles = [...SCC_TILES, ...(state.settings.translateLocal ? [TRANSLATE_TILE] : []), ...(state.settings.qrCode ? [QR_TILE] : []), ...(state.settings.jsonFormatter ? [JSON_TILE] : [])]
+  const tiles = [...SCC_TILES.filter((tile) => tile.id !== 'share' || PLATFORM_FACTS[platform].shareSheet), ...(state.settings.translateLocal ? [TRANSLATE_TILE] : []), ...(state.settings.qrCode ? [QR_TILE] : []), ...(state.settings.jsonFormatter ? [JSON_TILE] : [])]
   const run = (id: string) => {
     if (id === 'share') {
       act.closeOverlay()
@@ -835,4 +836,4 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
 
 import { t } from '@shared/i18n'
 import { shortcutSuffix } from '@shared/keybindings'
-import { platformOf } from '@shared/platform'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'

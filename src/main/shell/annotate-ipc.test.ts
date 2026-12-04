@@ -17,6 +17,8 @@ const electron = vi.hoisted(() => {
   }
 })
 vi.mock('electron', () => electron)
+// The menus and the share menu of macOS on every runner.
+vi.mock('../platform', async (original) => (await import('../platform/platform.test-support')).playedPlatform(await original()))
 
 const finishAnnotation = vi.hoisted(() => vi.fn())
 vi.mock('./capture', () => ({ finishAnnotation }))

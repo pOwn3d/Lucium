@@ -31,6 +31,8 @@ vi.mock('electron', () => {
 })
 
 import { menuItems, moveTabsToSpace, type MenuContext } from './context-menus'
+// The menus and the share menu of macOS on every runner.
+vi.mock('../platform', async (original) => (await import('../platform/platform.test-support')).playedPlatform(await original()))
 import { frenchSpaces } from '@shared/french-typography'
 import { setLockService } from '../lock-service'
 

@@ -13,6 +13,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 ### Fixed
 
 - **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
+- **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder”, and the “Share” entries, which only work on macOS, are no longer offered.
 
 ## [1.1.15] - 2026-12-04
 

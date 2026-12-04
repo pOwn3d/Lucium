@@ -17,7 +17,7 @@ import { captureActivePage, captureActivePagePortrait } from './capture'
 import { sharePage } from './page-commands'
 import type { MenuBarKit } from './menu-bar-kit'
 
-export function fileMenu({ browser, store, actions, options, state, acc, alone, kept, onTab, page, tabNow, report, dispatch, withTab, archiveTab, toggleOverlay, toolsMenu }: MenuBarKit): MenuItemConstructorOptions {
+export function fileMenu({ browser, store, actions, options, state, platform, acc, alone, kept, onTab, page, tabNow, report, dispatch, withTab, archiveTab, toggleOverlay, toolsMenu }: MenuBarKit): MenuItemConstructorOptions {
   const passwordsOn = options.private !== true && state().settings.passwordManager
   // The functions of the library are optional: their entries are hidden (and their shortcuts dead) while the function is off, and in a private window, which keeps nothing.
   const bookmarksOn = options.private !== true && state().settings.bookmarkManager
@@ -77,7 +77,7 @@ export function fileMenu({ browser, store, actions, options, state, acc, alone, 
       { label: t('menu.nommer-la-fenetre'), accelerator: acc('nameWindow'), visible: state().settings.nameWindows, enabled: state().settings.nameWindows, click: () => browser.openOverlay({ panel: 'windowname' }) },
       { label: t('menu.archiver-l-onglet'), accelerator: acc('closeTab'), ...onTab, click: archiveTab },
       { type: 'separator' },
-      { label: t('menu.partager'), accelerator: acc('share'), enabled: page !== null, click: () => sharePage(store, actions.window()) },
+      ...(platform.facts.shareSheet ? [{ label: t('menu.partager'), accelerator: acc('share'), enabled: page !== null, click: () => sharePage(store, actions.window()) }] : []),
       ...webToolsFileItems(toolsMenu),
       { label: t('menu.capturer'), accelerator: acc('captureRegion'), ...onTab, click: () => browser.openOverlay({ panel: 'capture' }) },
       // The summary exists in the menu only once the model is ready (Ollama switched on, at an accepted address).
