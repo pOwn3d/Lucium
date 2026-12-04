@@ -1,7 +1,7 @@
 // What the Mac of the interoperability check promises its driver (scripts/sync-interop/README.md), without a phone: the address it chooses, what it reports of its state, and what
 // its control server does. The check itself (the phone on the other end) is run by scripts/sync-interop/run.sh and is not part of `pnpm test`.
 import type { NetworkInterfaceInfo } from 'node:os'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { chooseHost, ControlServer, MacPeer, summaryOf } from './mac-peer'
 
 const info = (address: string, internal = false, family: 'IPv4' | 'IPv6' = 'IPv4'): NetworkInterfaceInfo =>
@@ -75,6 +75,18 @@ describe('the control server of the Mac of the check', () => {
     expect(server.peer).not.toBe(before)
     expect(server.peer.dir).not.toBe(before.dir)
     expect(server.peer.state.tabs.filter((tab) => tab.id.startsWith('x'))).toHaveLength(0)
+  })
+
+  it('answers a request that fails with a fixed message, and keeps the error and its stack for its own log', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const server = new ControlServer(() => new MacPeer({ host: { name: 'test', address: '192.168.1.2' } }))
+    servers.push(server)
+    const port = await server.serve()
+    const response = await fetch(`http://127.0.0.1:${port}/dispatch`, { method: 'POST', body: 'not JSON' })
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({ error: 'the request failed, see the log of the Mac of the check' })
+    expect(log).toHaveBeenCalledWith('[mac-peer] a request failed:', expect.any(SyntaxError))
+    log.mockRestore()
   })
 
   it('does not listen before the phone has asked for a pairing: no door is open on a Mac that was only started', async () => {

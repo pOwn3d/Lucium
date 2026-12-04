@@ -20,7 +20,8 @@ import { spaceGlyph } from '@shared/space-icon'
 import { hostOf } from '@shared/url'
 import { getKeyPlatform, t } from '@shared/i18n'
 import { api, useSnapshot } from './api'
-import { commandPress } from '@shared/platform'
+import { useDrawnPlatform } from './use-platform'
+import { commandPress, PLATFORM_FACTS } from '@shared/platform'
 import { NoteTextEditor } from './NoteTextEditor'
 import { useActionNotice } from './notice-hold'
 import { TAKES_FILES_ATTRIBUTE } from './surface'
@@ -77,13 +78,13 @@ export interface NoteMenuItem {
 }
 
 /** The entries of « ⋯ », in their order and groups. */
-export function noteMenuItems(text: string, raw: boolean): NoteMenuItem[] {
+export function noteMenuItems(text: string, raw: boolean, shareSheet = true): NoteMenuItem[] {
   const empty = text.trim() === ''
   return [
     { id: 'download', label: t('notes.telecharger-en-md'), disabled: empty },
     { id: 'copy-markdown', label: t('notes.copier-en-markdown'), disabled: empty },
     { id: 'copy-rich', label: t('notes.copier-le-texte-mis-en-forme'), disabled: empty },
-    { id: 'share', label: t('notes.partager-menu'), disabled: empty, group: true },
+    ...(shareSheet ? [{ id: 'share' as const, label: t('notes.partager-menu'), disabled: empty, group: true as const }] : []),
     { id: 'import', label: t('notes.importer-un-fichier-md'), disabled: false, group: true },
     { id: 'raw', label: t('notes.voir-le-markdown'), disabled: false, checked: raw }
   ]
@@ -235,6 +236,7 @@ function NoteEditor({ draft, own, context, spaces, busy, onChange, onCancel, onS
   const platform = getKeyPlatform()
   // The raw Markdown (« M↓ », « Voir le Markdown »), for this note only.
   const [raw, setRaw] = useState(false)
+  const shareSheet = PLATFORM_FACTS[useDrawnPlatform()].shareSheet
   const labelId = useId()
   const hintId = useId()
   const countId = useId()
@@ -290,11 +292,13 @@ function NoteEditor({ draft, own, context, spaces, busy, onChange, onCancel, onS
       <div className="notes-editor-foot">
         {files && (
           <>
-            <button type="button" className="tk-btn quiet" title={t('notes.partager-la-note')} disabled={draft.text.trim() === ''} onClick={() => files.share(draft.text)}>
-              <ShareGlyph /> {t('notes.partager')}
-            </button>
+            {shareSheet && (
+              <button type="button" className="tk-btn quiet" title={t('notes.partager-la-note')} disabled={draft.text.trim() === ''} onClick={() => files.share(draft.text)}>
+                <ShareGlyph /> {t('notes.partager')}
+              </button>
+            )}
             <NoteMoreMenu
-              items={noteMenuItems(draft.text, raw)}
+              items={noteMenuItems(draft.text, raw, shareSheet)}
               onPick={(id) => {
                 if (id === 'download') files.download(draft.text)
                 else if (id === 'copy-markdown') files.copy(draft.text, 'markdown')

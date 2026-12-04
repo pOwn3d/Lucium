@@ -20,6 +20,8 @@ import { api } from './api'
 import { toolbarKeys } from './radio-keys'
 import './annotate.css'
 import { t } from '@shared/i18n'
+import { PLATFORM_FACTS } from '@shared/platform'
+import { useDrawnPlatform } from './use-platform'
 
 /** A small canvas for the mosaic to be drawn on before it is scaled up (see shared/annotate-draw.ts). */
 function makeScratch(w: number, h: number): Scratch {
@@ -47,6 +49,7 @@ interface TextEdit {
  * was opened with, draws on a canvas of its size, and hands the PNG back with the user's choice. Nothing is written before that choice.
  */
 export function AnnotateSheet({ id, width, height }: { id: string; width: number; height: number }) {
+  const platform = useDrawnPlatform()
   const [state, dispatch] = useReducer(annotateReduce, { width, height }, initialAnnotate)
   const latest = useRef<AnnotateState>(state)
   latest.current = state
@@ -340,9 +343,11 @@ export function AnnotateSheet({ id, width, height }: { id: string; width: number
           <button className="button" disabled={!image || busy !== null} onClick={() => void finish('copy')}>
             {t('cmd.copier')}
           </button>
-          <button className="button" disabled={!image || busy !== null} onClick={() => void finish('share')} title={t('annotate-sheet.enregistre-la-capture-dans-images-lucium')}>
-            {t('menu.partager')}
-          </button>
+          {PLATFORM_FACTS[platform].shareSheet && (
+            <button className="button" disabled={!image || busy !== null} onClick={() => void finish('share')} title={t('annotate-sheet.enregistre-la-capture-dans-images-lucium')}>
+              {t('menu.partager')}
+            </button>
+          )}
           <button className="button" disabled={!image || busy !== null} onClick={() => void finish('open')} title={t('annotate-sheet.ouvre-la-capture-avec-apercu')}>
             {t('annotate-sheet.ouvrir-avec-apercu')}
           </button>

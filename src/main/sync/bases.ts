@@ -44,7 +44,7 @@ export class BaseStore {
       if (now - raw.savedAt > TOMBSTONE_DAYS * DAY_MS) return null
       return { snapshot: parsed.snapshot, savedAt: raw.savedAt, hash: hashOfSnapshot(parsed.snapshot) }
     } catch (error) {
-      console.error(`[sync] the base of ${peerId} cannot be used, the next merge starts from an empty one:`, error)
+      console.error('[sync] the base of %s cannot be used, the next merge starts from an empty one:', peerId, error)
       return null
     }
   }
