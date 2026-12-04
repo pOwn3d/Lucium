@@ -170,6 +170,18 @@ jobs:
           path: dist/*-UNSIGNED-check-build.*
           if-no-files-found: error
           retention-days: 7
+      # The runner already has the libraries of Chromium, so the install below cannot see a dependency the package forgets: here the .deb is installed by
+      # apt on bare images of the systems it is meant for, and every library its binaries ask for must be there (scripts/linux-deb-libs.sh).
+      - name: The .deb, on bare systems
+        run: |
+          set -euo pipefail
+          deb="$(ls "$PWD"/dist/*-UNSIGNED-check-build.deb)"
+          dpkg-deb --field "$deb" Depends
+          for image in ubuntu:22.04 ubuntu:24.04 debian:12 debian:13; do
+            echo "::group::$image"
+            docker run --rm -v "$deb:/tmp/lucium.deb:ro" -v "$PWD/scripts/linux-deb-libs.sh:/tmp/linux-deb-libs.sh:ro" "$image" bash /tmp/linux-deb-libs.sh /tmp/lucium.deb
+            echo "::endgroup::"
+          done
       # Installed the way a user installs it: apt resolves the libraries the package depends on, and the post-install script loads the AppArmor
       # profile (Ubuntu 24.04). The application is then started from /usr/bin, with no switch, as a user who is not root.
       - name: The .deb, installed and started
