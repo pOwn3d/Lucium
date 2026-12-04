@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Added
+
+- **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
+
 ### Fixed
 
 - **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.

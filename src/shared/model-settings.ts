@@ -368,6 +368,8 @@ export interface Settings {
   updateNotices: { version: string; shown: number; dropped?: string }
   /** HTTPS first: a main-frame `http://` navigation is tried over `https://` first, and falls back with a notice (see privacy.ts). On for a new profile; a saved file keeps its own value. */
   httpsUpgrade: boolean
+  /** « Ne plus me le dire » on the notice that Lucium draws without the graphics card (main/shell/software-rendering.ts). */
+  softwareNoticeMuted: boolean
   /** Send `Sec-GPC: 1` with every request (Global Privacy Control). */
   sendGpc: boolean
   /** Remove the known tracking parameters (`utm_*`, `fbclid`, `gclid`…) from the addresses a navigation goes to. */

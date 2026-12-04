@@ -73,6 +73,8 @@ import { restoreRefusal } from '@shared/lock'
 import { createBlockHandlerFollower } from './block-handlers'
 import { lastWindowClosedStep } from './window-lifecycle'
 import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
+import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
+import { installSoftwareRendering } from './shell/software-rendering'
 import { createUpdateInstaller, installerAtQuit, setDebAdviser, setUpdateInstaller, updateInstaller } from './shell/app-update'
 import { createWindowsUpdateInstaller, sweepInstallerLeftoverAtLaunch } from './shell/windows-update-real'
 import { createAppImageUpdateInstaller } from './shell/appimage-update'
@@ -213,6 +215,9 @@ async function main(): Promise<void> {
   installErrorLog()
   // The keys named inside the sentences (menus, dialogs) are those of the system this process runs on (shared/key-words.ts).
   setKeyPlatform(platformOf(process.platform))
+  // macOS only: where the engine can give the graphics card up and say nothing (shell/rendering-watch.ts). Listening before `ready`, so that no news is missed.
+  const renderingWatch = process.platform === 'darwin' ? new RenderingWatch({ app, log: (line) => console.error(line) }).start() : null
+  setRenderingWatch(renderingWatch)
   await app.whenReady()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
   // such module and nothing happens. A test run contacts nobody.
@@ -398,6 +403,19 @@ async function main(): Promise<void> {
   }
   // Settings › Fonctions › "Ouvrir un site comme application": the gate of the manager of the application windows (shell/web-apps-wiring.ts).
   const webApps = installWebApps({ gates, engine, store, browser, windows, trusted, focusMain, webPreferences, load })
+  // The window a notice nobody asked for may show in: the focused normal one; none while locked or sharing.
+  const frontNoticeWindow = () => {
+    // The window that has the focus now, read from the system: `browser-window-focus` comes before WindowManager has noted the new window.
+    // None (Lucium in the background), or one that is no browser window (Réglages, À propos, a mini window): the notice waits.
+    const focused = BrowserWindow.getFocusedWindow()
+    const front = focused ? windowManager.recordOf(focused) : undefined
+    const allowed = noticeWindowAllowed({
+      locked: lock.isAppLocked(),
+      sharing: annotateShare?.isSharing() === true || pageAnnotate?.isPresenting() === true,
+      front: front ? { kind: front.kind, alive: !front.win.isDestroyed(), focused: true } : null
+    })
+    return allowed && front ? { win: front.win, browser: front.browser } : null
+  }
   // Settings › General › "Rechercher les mises à jour automatiquement": a background look for a newer version at the address built into the build,
   // said in a notice of the sidebar. The notice shows only in the normal window the user works in, while it has the focus: never in a private
   // window, during a share of a window, or behind the lock (it waits for the next focus).
@@ -408,18 +426,7 @@ async function main(): Promise<void> {
         settings: () => store.get().settings,
         // Straight to the state: the main window may be closed while another one stays open.
         update: (patch) => store.dispatch({ type: 'settings/update', patch }),
-        noticeWindow: () => {
-          // The window that has the focus now, read from the system: `browser-window-focus` comes before WindowManager has noted the new window.
-          // None (Lucium in the background), or one that is no browser window (Réglages, À propos, a mini window): the notice waits.
-          const focused = BrowserWindow.getFocusedWindow()
-          const front = focused ? windowManager.recordOf(focused) : undefined
-          const allowed = noticeWindowAllowed({
-            locked: lock.isAppLocked(),
-            sharing: annotateShare?.isSharing() === true || pageAnnotate?.isPresenting() === true,
-            front: front ? { kind: front.kind, alive: !front.win.isDestroyed(), focused: true } : null
-          })
-          return allowed && front ? { win: front.win, browser: front.browser } : null
-        }
+        noticeWindow: frontNoticeWindow
       })
     )
   // Settings › Links › "Mini window shortcut in all apps" (⌥⌘N): the command's shortcut is a system-wide one while the setting is on.
@@ -485,6 +492,22 @@ async function main(): Promise<void> {
   // The quit: the watch of a quit the system asks for, the last writes of will-quit, the question before quitting and the erasure of the sites
   // "à la fermeture de Lucium" (shell/quit-flow.ts). Installed here, after every other will-quit handler of main(): its last write runs after them.
   const quitClearMarker = join(app.getPath('userData'), QUIT_CLEAR_MARKER)
+  // A run found drawing in software says it once, with « Relancer Lucium » (shell/software-rendering.ts). Not in the engine test nor the end-to-end tests,
+  // whose machines may have no graphics card. The restart is armed at `will-quit`, only for a quit that followed the click.
+  const softwareRestart =
+    renderingWatch && !smoke && process.env['LUCIUM_E2E'] !== '1'
+      ? installSoftwareRendering({
+          app,
+          argv: process.argv,
+          watch: renderingWatch,
+          settings: () => store.get().settings,
+          mute: () => store.dispatch({ type: 'settings/update', patch: { softwareNoticeMuted: true } }),
+          noticeWindow: () => frontNoticeWindow()?.browser ?? null,
+          system: () => systemQuit.isActive(),
+          updateWaiting: () => installerAtQuit()?.isReady() === true || installerAtQuit()?.isInstalling() === true,
+          log: (line) => console.error(line)
+        })
+      : undefined
   const systemQuit = installQuitFlow({
     app,
     dialog,
@@ -497,6 +520,7 @@ async function main(): Promise<void> {
     browser,
     smoke,
     quitClearMarker,
+    ...(softwareRestart ? { restart: softwareRestart } : {}),
     copyOnExit: () => void backups.backUp('quit'),
     markCleanExit: () => noteCleanExit(app.getPath('userData')),
     confirmed: () => quitConfirmed,

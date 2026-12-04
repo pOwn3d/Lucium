@@ -483,6 +483,7 @@
       "version": "",
       "shown": 0
     },
+    "softwareNoticeMuted": false,
     "httpsUpgrade": true,
     "sendGpc": true,
     "stripTrackingParams": true,
