@@ -114,6 +114,7 @@ function setup() {
     }),
     openSettings: () => {},
     openLittle: () => {},
+    quit: () => {},
     systemDark: () => false,
     platform: 'darwin'
   })

@@ -47,6 +47,7 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/index.ts', code: 'if (!smoke || measuring) {\n    gateBackups(gates, backups)', doc: 'copies de la session (et la copie à la fermeture)' },
   { file: 'src/main/index.ts', code: 'if (!smoke || measuring)\n    gateAutoUpdate(', doc: 'mise à jour automatique' },
   { file: 'src/main/index.ts', code: 'if (!smoke) {\n    const littleShortcut = new LittleShortcut(', doc: 'le raccourci global de la mini-fenêtre' },
+  { file: 'src/main/index.ts', code: "renderingWatch && !smoke && process.env['LUCIUM_E2E'] !== '1'", doc: "l'avis de rendu sans carte graphique" },
   { file: 'src/main/index.ts', code: '    smoke,\n    quitClearMarker,', plumbing: 'hands the switch to quit-flow.ts, listed below' },
   { file: 'src/main/index.ts', code: "if (smoke && ['favicons', 'favicons-measure'].includes(", plumbing: 'the window of two suites that read no mouse nor key is made transparent: what they check is the same' },
   { file: 'src/main/index.ts', code: 'if (!smoke) announcePersistenceNotices(', doc: 'les notices de persistance' },

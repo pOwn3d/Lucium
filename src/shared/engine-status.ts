@@ -7,6 +7,7 @@
 import { getLanguage, t, tp } from './i18n'
 import type { EngineInfo, ExtensionInfo } from './ipc'
 import type { FilterListState } from './filter-lists'
+import type { GraphicsState } from './rendering'
 
 /** What only the main process knows (`Channel.engineStatus`); the rest of the pane comes from the snapshot it already has. */
 export interface EngineHost {
@@ -22,6 +23,8 @@ export interface EngineHost {
   widevine: string | null
   processes: number
   memoryMb: number
+  /** Whether the engine draws with the graphics card (shared/rendering.ts); null where it is not watched (away from macOS). */
+  graphics: GraphicsState | null
   /** The last lines the main process wrote to its error log (src/main/error-log.ts), oldest first. They can name sites: shown apart, never in the report. */
   log: string[]
 }
@@ -70,6 +73,10 @@ export const variantName = (variant: EngineHost['variant']): string => (variant 
 /** Widevine in words: the version when it is installed. */
 export const widevineText = (widevine: string | null): string => (widevine !== null ? t('engine-status.widevine-installe-version', { version: widevine }) : t('engine-status.widevine-absent'))
 
+/** The graphics acceleration in words. */
+export const graphicsText = (graphics: GraphicsState): string =>
+  graphics === 'accelerated' ? t('engine-status.acceleration-active') : graphics === 'software' ? t('engine-status.acceleration-inactive') : t('engine-status.acceleration-inconnue')
+
 /** The lists of the blocker in words: how many, how many rules, and since when; or that there is none. */
 export function listsText(lists: ListsSummary): string {
   if (lists.installed === 0 || lists.updatedAt === null) return t('engine-status.aucune-liste-installee')
@@ -85,6 +92,7 @@ export function buildReport(input: StatusInput): string {
     t('engine-status.versions-line', { app: input.appVersion || '?', electron: input.engine.version, chromium: input.engine.chromium, variant: variantName(host.variant) }),
     `${platformName(input.platform)} ${host.osRelease} · ${host.arch}`,
     t('engine-status.widevine-line', { state: widevineText(host.widevine) }),
+    ...(host.graphics ? [t('engine-status.acceleration-line', { state: graphicsText(host.graphics) })] : []),
     t('engine-status.bloqueur-line', { lists: listsText(input.lists) }),
     t('engine-status.extensions-line', { extensions: input.extensions.length, profiles, boosts: input.boosts, tabs: input.tabs }),
     t('engine-status.memoire-line', { memory: number(host.memoryMb), processes: host.processes }),
