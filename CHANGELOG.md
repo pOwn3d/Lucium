@@ -13,6 +13,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 ### Fixed
 
 - **Linux `.deb` dependencies**: on a minimal Ubuntu or Debian, `apt` installed the package and Lucium did not start (`libasound.so.2` missing). The package now declares the libraries it needs.
+- **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
 
 ## [1.1.15] - 2026-12-04
 
