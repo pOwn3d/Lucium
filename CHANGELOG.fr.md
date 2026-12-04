@@ -7,6 +7,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 ### Corrections
 
 - **Langue des feuilles après une mise à jour** : avec l’interface en anglais, « Nouveautés » (titre, texte et boutons) et d’autres feuilles, comme « Quitter ce site ? », pouvaient s’ouvrir en français tant qu’aucun autre panneau n’avait été ouvert.
+- **Fermer la fenêtre principale (Windows et Linux)** : « Quitter Lucium ? » est maintenant demandé si « Avertir avant de quitter » est actif, et toujours pendant un téléchargement, au lieu de quitter aussitôt avec toutes les fenêtres.
 
 ## [1.1.15] - 2026-12-04
 

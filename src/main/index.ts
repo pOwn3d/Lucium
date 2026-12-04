@@ -217,7 +217,7 @@ async function main(): Promise<void> {
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
   // such module and nothing happens. A test run contacts nobody.
   if (!smoke) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
-  // Quitting is confirmed once (setting "Warn before quitting"); closing the last window already is a decision to quit.
+  // Quitting is confirmed once (setting "Warn before quitting"). Closing the main window outside macOS is a quit like any other (window-lifecycle.ts).
   let quitConfirmed = smoke
 
   // The engine test must never write into the real Downloads folder.
@@ -605,6 +605,7 @@ async function main(): Promise<void> {
   app.on('window-all-closed', () => {
     // macOS keeps the application running with no window (as its other applications do): ⌘Q quits it, and a click on the Dock reopens a window.
     if (lastWindowClosedStep(process.platform) === 'keep-running') return
+    // No window is left to hang the question from, or to come back to on "Cancel": closing the main window asked it before (window-lifecycle.ts).
     quitConfirmed = true
     app.quit()
   })

@@ -70,6 +70,8 @@ export interface WindowManagerDeps {
   lastUserInputAt?: () => number
   /** The system the application runs on (`process.platform`): on macOS the main window is put away instead of closed (window-lifecycle.ts). */
   platform?: string
+  /** Asks the application to quit (`app.quit`): outside macOS, closing the main window is that (window-lifecycle.ts). */
+  quit: () => void
 }
 
 // Held in a module of its own (window-manager-holder.ts), still importable from here.
@@ -136,9 +138,13 @@ export class WindowManager {
     this.hookMoves(record)
     // After the question of the close guard (it is put before this listener, close-guard.ts): a close it holds is no close yet.
     win.on('close', (event) => {
-      if (event.defaultPrevented || mainCloseStep(this.deps.platform ?? process.platform, this.quitting) !== 'put-away') return
+      if (event.defaultPrevented) return
+      const step = mainCloseStep(this.deps.platform ?? process.platform, this.quitting)
+      if (step === 'close') return
       event.preventDefault()
-      this.putAwayMain(record)
+      if (step === 'put-away') this.putAwayMain(record)
+      // After this handler returns: the quit closes the windows, this one included, which must not happen inside its own `close`.
+      else setImmediate(() => this.deps.quit())
     })
     browser.joinGroup(this.group, browser)
     // The menu greys entries out by what the page can do (Back, Stop, Find Next): it follows the page of the focused window.

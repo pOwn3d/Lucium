@@ -10,14 +10,17 @@ export function lastWindowClosedStep(platform: string): 'keep-running' | 'quit' 
 }
 
 /**
- * What closing the main window (the red button, ⇧⌘W, an extension) does. The main window holds what the whole session runs on (the hooks of the
- * engine, the downloads, the menus, the way back of the mini windows): on macOS, where the application outlives its windows, it is put away
- * (hidden, its pages dropped, the other windows closed with it as before) and comes back from the Dock, ⌘N, a link of another application or a
- * menu entry. Destroying it left a record the menus and the Dock kept using ("Object has been destroyed" at each click). Once the quit is decided,
- * and on the other systems (where closing the last window quits), it closes for real.
+ * What closing the main window (the close button, ⇧⌘W / Ctrl+Shift+W, an extension) does. The main window holds what the whole session runs on (the
+ * hooks of the engine, the downloads, the menus, the way back of the mini windows): on macOS, where the application outlives its windows, it is put
+ * away (hidden, its pages dropped, the other windows closed with it as before) and comes back from the Dock, ⌘N, a link of another application or a
+ * menu entry. Destroying it left a record the menus and the Dock kept using ("Object has been destroyed" at each click). On the other systems closing
+ * it takes the other windows and the application with it, so it is a quit: `quit` holds the close and asks the application to quit, which puts the
+ * question of "Avertir avant de quitter" (and the one about downloads) while the windows are still there to come back to. Asked once they are gone,
+ * "Cancel" would leave a process with no window. Once the quit is decided, it closes for real everywhere.
  */
-export function mainCloseStep(platform: string, quitting: boolean): 'put-away' | 'close' {
-  return !quitting && lastWindowClosedStep(platform) === 'keep-running' ? 'put-away' : 'close'
+export function mainCloseStep(platform: string, quitting: boolean): 'put-away' | 'quit' | 'close' {
+  if (quitting) return 'close'
+  return lastWindowClosedStep(platform) === 'keep-running' ? 'put-away' : 'quit'
 }
 
 /** What the application knows of one of its windows. */
