@@ -479,7 +479,7 @@
 		const rng = (state) => {
 			let a = state | 0;
 			return () => {
-				a = a + 1831565813 | 0;
+				a = a + 0x6d2b79f5 | 0;
 				let t = Math.imul(a ^ a >>> 15, 1 | a);
 				t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
 				return ((t ^ t >>> 14) >>> 0) / 4294967296;
@@ -495,7 +495,7 @@
 			let visible = 0;
 			for (let p = 3; p < data.length; p += 4) if (data[p] !== 0) visible++;
 			if (visible === 0) return;
-			const random = rng(seed ^ salt ^ Math.imul(pixels, 2654435761));
+			const random = rng(seed ^ salt ^ Math.imul(pixels, 0x9e3779b1));
 			const wanted = Math.min(visible, Math.max(4, Math.floor(pixels / cfg.pixelsPerAlteration)));
 			const ranks = [];
 			for (let k = 0; k < wanted; k++) ranks.push(Math.floor(random() * visible));
@@ -516,7 +516,7 @@
 		const noiseFloats = (data, salt) => {
 			const length = data.length;
 			if (!(length > 0) || length > cfg.audioMaxSamples) return;
-			const random = rng(seed ^ salt ^ Math.imul(length, 2654435761));
+			const random = rng(seed ^ salt ^ Math.imul(length, 0x9e3779b1));
 			for (let i = 0; i < length; i++) data[i] = data[i] * (1 + (random() - .5) * 2e-7);
 		};
 		// ---- canvas ----
