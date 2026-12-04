@@ -10,28 +10,44 @@ vi.mock('electron', () => ({ ipcRenderer }))
 
 const PAGE = 'https://shop.example.com/sign-in'
 let listening: unknown[][] = []
-/** Whether the last form was stopped by the guard, as the page sees it once every capture listener ran. */
-let stopped: boolean | undefined
+/** The last submit event, taken before the guard hears it, and what it was when it reached the end of its path. */
+let sent: Event | undefined
+let arrived: boolean | undefined
+const first = (event: Event): void => {
+  sent = event
+  arrived = undefined
+}
 const watch = (event: Event): void => {
-  stopped = event.defaultPrevented
+  arrived = event.defaultPrevented
   // The test document goes nowhere.
   event.preventDefault()
 }
+/** Whether the last form was stopped. A form the guard refused never reaches `watch`: the event itself says so. */
+const stopped = (): boolean | undefined => arrived ?? sent?.defaultPrevented
+const forget = (): void => {
+  sent = undefined
+  arrived = undefined
+}
 
 beforeAll(async () => {
-  const add = vi.spyOn(document, 'addEventListener')
+  // Before the guard: this one only takes note of the event, so it must hear it even when the guard stops it there.
+  window.addEventListener('submit', first, { capture: true })
+  const add = vi.spyOn(window, 'addEventListener')
   await import('./form-guard')
   listening = add.mock.calls.map(([name, , options]) => [name, options])
   add.mockRestore()
   window.addEventListener('submit', watch)
 })
 
-afterAll(() => window.removeEventListener('submit', watch))
+afterAll(() => {
+  window.removeEventListener('submit', first, { capture: true })
+  window.removeEventListener('submit', watch)
+})
 
 beforeEach(() => {
   ipcRenderer.sendSync.mockReset()
   ipcRenderer.sendSync.mockReturnValue(false)
-  stopped = undefined
+  forget()
   ;setPage(PAGE)
 })
 
@@ -52,7 +68,7 @@ const setPage = (url: string): void => (window as unknown as { happyDOM: { setUR
 const asked = (): unknown[] => ipcRenderer.sendSync.mock.calls.map(([channel, message]) => (expect(channel).toBe(FORM_GUARD.ask), message))
 
 describe('the form guard of the page', () => {
-  it('listens in the capture phase of the document, once', () => {
+  it('listens in the capture phase of the window, once: before every listener of the page', () => {
     expect(listening).toEqual([['submit', { capture: true }]])
   })
 
@@ -62,14 +78,14 @@ describe('the form guard of the page', () => {
       login('http://shop.example.com/in', { button })
       click()
       expect(asked(), button).toEqual([{ action: 'http://shop.example.com/in' }])
-      expect(stopped, button).toBe(true)
+      expect(stopped(), button).toBe(true)
     }
   })
 
   it('asks for a form sent with no button, where the browser gives no submitter', () => {
     sendWithoutButton(login('http://shop.example.com/in'))
     expect(asked()).toEqual([{ action: 'http://shop.example.com/in' }])
-    expect(stopped).toBe(true)
+    expect(stopped()).toBe(true)
   })
 
   it('sends the address alone, and lets the form go on a yes', () => {
@@ -78,26 +94,52 @@ describe('the form guard of the page', () => {
     click()
     expect(asked()).toEqual([{ action: 'http://shop.example.com/in' }])
     expect(JSON.stringify(ipcRenderer.sendSync.mock.calls)).not.toContain('hunter2')
-    expect(stopped).toBe(false)
+    expect(stopped()).toBe(false)
   })
 
   it('stops the form on any answer that is not a yes', () => {
     for (const answer of [false, undefined, null, 'true', 1]) {
       ipcRenderer.sendSync.mockReturnValue(answer)
-      stopped = undefined
+      forget()
       login('http://shop.example.com/in')
       click()
-      expect(stopped, String(answer)).toBe(true)
+      expect(stopped(), String(answer)).toBe(true)
+    }
+  })
+
+  it('keeps a refused form from the handlers of the page, which could send the password by script', () => {
+    const heard: string[] = []
+    const listen = (name: string) => () => void heard.push(name)
+    const form = login('http://shop.example.com/in')
+    // Where a page listens: on the form, on a container (delegated, as React does), on the document and on the window, both in capture.
+    const places: [EventTarget, string, boolean][] = [[form, 'form', false], [document.body, 'container', false], [document, 'document', true], [window, 'window', true]]
+    const added = places.map(([target, name, capture]) => {
+      const listener = listen(name)
+      target.addEventListener('submit', listener, { capture })
+      return () => target.removeEventListener('submit', listener, { capture })
+    })
+    try {
+      click()
+      expect(asked()).toHaveLength(1)
+      expect(heard).toEqual([])
+      expect(stopped()).toBe(true)
+      // On a yes the page hears its own form as before.
+      ipcRenderer.sendSync.mockReturnValue(true)
+      forget()
+      click()
+      expect([...heard].sort()).toEqual(['container', 'document', 'form', 'window'])
+    } finally {
+      for (const remove of added) remove()
     }
   })
 
   it('does not ask for https, for a form with no password, or for a password field that is empty', () => {
     for (const [action, fields] of [['https://shop.example.com/in', {}], ['http://shop.example.com/in', { password: null }], ['http://shop.example.com/in', { password: '' }]] as const) {
-      stopped = undefined
+      forget()
       login(action, fields)
       click()
       // The form was sent: the click reached the document.
-      expect(stopped, action).toBe(false)
+      expect(stopped(), action).toBe(false)
     }
     expect(ipcRenderer.sendSync).not.toHaveBeenCalled()
   })
@@ -107,10 +149,10 @@ describe('the form guard of the page', () => {
     click()
     expect(asked()).toEqual([{ action: 'http://other.example.net/in' }])
     ipcRenderer.sendSync.mockClear()
-    stopped = undefined
+    forget()
     login('http://shop.example.com/in', { button: '<button formaction="https://safe.example.net/in">Go</button>' })
     click()
-    expect(stopped).toBe(false)
+    expect(stopped()).toBe(false)
     expect(ipcRenderer.sendSync).not.toHaveBeenCalled()
   })
 
@@ -126,7 +168,7 @@ describe('the form guard of the page', () => {
   it('judges the scheme of the address, not an http: written further in it', () => {
     login('https://shop.example.com/in?next=http://shop.example.com/')
     click()
-    expect(stopped).toBe(false)
+    expect(stopped()).toBe(false)
     expect(ipcRenderer.sendSync).not.toHaveBeenCalled()
   })
 
@@ -136,7 +178,7 @@ describe('the form guard of the page', () => {
     for (const name of ['action', 'elements']) Object.defineProperty(form, name, { configurable: true, value: form.querySelector('input') })
     click()
     expect(asked()).toEqual([{ action: 'http://shop.example.com/in' }])
-    expect(stopped).toBe(true)
+    expect(stopped()).toBe(true)
   })
 
   it('reads the type of inputs only: a browser refuses the getter on any other field', () => {
@@ -154,7 +196,7 @@ describe('the form guard of the page', () => {
       document.querySelector('form')!.prepend(document.createElement('select'))
       click()
       expect(asked()).toEqual([{ action: 'http://shop.example.com/in' }])
-      expect(stopped).toBe(true)
+      expect(stopped()).toBe(true)
     } finally {
       Object.defineProperty(HTMLInputElement.prototype, 'type', own)
     }
@@ -171,7 +213,7 @@ describe('the form guard of the page', () => {
     setPage('http://shop.example.com/sign-in')
     login('https://shop.example.com/in')
     click()
-    expect(stopped).toBe(false)
+    expect(stopped()).toBe(false)
     expect(ipcRenderer.sendSync).not.toHaveBeenCalled()
     // To another http host, the question is about that host, not the page's.
     login('http://other.example.net/in')
@@ -185,7 +227,7 @@ describe('the form guard of the page', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     document.body.innerHTML = '<div><input type="password" value="hunter2"></div>'
     sendWithoutButton(document.querySelector('div')!)
-    expect(stopped).toBe(false)
+    expect(stopped()).toBe(false)
     expect(ipcRenderer.sendSync).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()
     warn.mockRestore()
@@ -200,7 +242,7 @@ describe('the form guard of the page', () => {
     click()
     expect(warn).toHaveBeenCalledTimes(1)
     expect(String(warn.mock.calls[0])).not.toContain('hunter2')
-    expect(stopped).toBe(false)
+    expect(stopped()).toBe(false)
     warn.mockRestore()
   })
 })
