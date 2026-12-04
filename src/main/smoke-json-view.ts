@@ -163,6 +163,17 @@ export async function smokeJsonView(ctx: SmokeContext, check: Check): Promise<vo
     const raw = await describe(wc)
     check('json-view: « Brut » shows the text as it came, and Chromium’s box again', raw.preShown === true && raw.boxShown === true && raw.text === SOURCE, summary(raw))
     const rawBox = await nativeBox(wc)
+    // A window of text far shorter than its content: the bar must stay in sight, under Chromium's box, wherever the page is scrolled to.
+    const barTop = (await wc.executeJavaScript(`(() => {
+      const pre = document.querySelector('body > pre')
+      pre.style.minHeight = '300vh'
+      window.scrollTo(0, document.documentElement.scrollHeight)
+      const top = document.querySelector('.jv-bar').getBoundingClientRect().top
+      window.scrollTo(0, 0)
+      pre.style.minHeight = ''
+      return top
+    })()`)) as number
+    check('json-view: in « Brut », at the end of a long text, the bar is still at the top, under Chromium’s box', !!rawBox && barTop >= rawBox.bottom && barTop < 80, JSON.stringify({ barTop, box: rawBox }))
     if (rawBox) await click(wc, rawBox.x, rawBox.y)
     await waitFor(async () => (await describe(wc)).text !== SOURCE, 3000)
     const pretty = await describe(wc)
