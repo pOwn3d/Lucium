@@ -3187,6 +3187,8 @@ export const en: Record<MessageKey, string> = {
   'platform.afficher-dans-l-explorateur-de-fichiers': 'Show in File Explorer',
   'platform.afficher-dans-le-dossier': 'Show in Folder',
   'platform.entree': 'Enter',
+  'platform.dans-l-explorateur': 'In Explorer',
+  'platform.dans-le-dossier': 'In Folder',
   'platform.espace': 'Space',
   'platform.maj': 'Shift',
   'platform.page-prec': 'Page Up',

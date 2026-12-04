@@ -3191,6 +3191,8 @@ export const fr = {
   'platform.afficher-dans-l-explorateur-de-fichiers': 'Afficher dans l’Explorateur de fichiers',
   'platform.afficher-dans-le-dossier': 'Afficher dans le dossier',
   'platform.entree': 'Entrée',
+  'platform.dans-l-explorateur': 'Dans l’Explorateur',
+  'platform.dans-le-dossier': 'Dans le dossier',
   'platform.espace': 'Espace',
   'platform.maj': 'Maj',
   'platform.page-prec': 'Page préc.',

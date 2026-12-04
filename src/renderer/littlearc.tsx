@@ -18,7 +18,7 @@ import { setKeyPlatform, t } from '@shared/i18n'
 import { followLanguage } from './document-language'
 import { InLanguage } from './InLanguage'
 import { labelWithShortcut } from '@shared/keybindings'
-import { commandPress, platformOf, revealLabel } from '@shared/platform'
+import { bubbleRevealLabel, commandPress, platformOf, revealLabel } from '@shared/platform'
 import { useDrawnPlatform } from './use-platform'
 import { useSystemDark } from './system-dark'
 import { markPlatform, useControlsOverlay } from './window-controls'
@@ -373,8 +373,8 @@ function DownloadsTray() {
           <button className="lt-bubble-btn primary" onClick={() => afterBubble('open')}>
             {t('download-ui.ouvrir')}
           </button>
-          <button className="lt-bubble-btn" onClick={() => afterBubble('reveal')}>
-            {revealLabel(platform)}
+          <button className="lt-bubble-btn" title={revealLabel(platform)} onClick={() => afterBubble('reveal')}>
+            {bubbleRevealLabel(platform)}
           </button>
           <button className="lt-btn" title={t('translate.close')} aria-label={t('littlearc.fermer-la-bulle')} onClick={() => act.littleAction(id, 'bubble-close')}>
             <svg viewBox="0 0 20 20" width="16" height="16" {...TRAY_GLYPH}>

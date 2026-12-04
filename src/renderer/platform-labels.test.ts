@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import type { DownloadInfo } from '@shared/model'
-import { revealLabel, type PlatformId } from '@shared/platform'
+import { bubbleRevealLabel, revealLabel, type PlatformId } from '@shared/platform'
 import { createInitialState, reduce } from '@shared/sidebar'
 import { bubbleView } from '@shared/download-status'
 
@@ -49,6 +49,26 @@ describe.each(['darwin', 'win32', 'linux'] as const)('the interface on %s', (pla
     const mac = platform === 'darwin'
     expect(shareTile()).toBe(mac)
     expect(noteMenuItems('x', false, mac).some((item) => item.id === 'share')).toBe(mac)
+  })
+})
+
+describe('the action bubble of a mini window, a 380 px card on one line', () => {
+  // Measured in a headless browser with the real sheets: the full Windows label pushed the close cross out of the card.
+  it.each([
+    ['fr', 'darwin', 'Afficher dans le Finder'],
+    ['en', 'darwin', 'Show in Finder'],
+    ['fr', 'win32', 'Dans l’Explorateur'],
+    ['en', 'win32', 'In Explorer'],
+    ['fr', 'linux', 'Dans le dossier'],
+    ['en', 'linux', 'In Folder']
+  ] as const)('writes a label that fits (%s, %s)', (language, platform, label) => {
+    setLanguage(language)
+    expect(bubbleRevealLabel(platform)).toBe(label)
+  })
+
+  it('draws that label on its button, with the full one as its tooltip', () => {
+    const source = readFileSync(new URL('littlearc.tsx', import.meta.url), 'utf8')
+    expect(source).toMatch(/<button className="lt-bubble-btn" title=\{revealLabel\(platform\)\}[^\n]*\n\s*\{bubbleRevealLabel\(platform\)\}/)
   })
 })
 
