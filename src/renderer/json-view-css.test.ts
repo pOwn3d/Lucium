@@ -43,3 +43,16 @@ describe('json-view.css, a value wider than the page', () => {
     expect(declarations('.r > .s')).toMatch(/min-width:\s*0/)
   })
 })
+
+describe('json-view.css, « Brut » with a long text', () => {
+  it('takes the box of the viewer out of the layout, so the sticky bar holds over the whole text', () => {
+    expect(declarations('.jv.jv-raw')).toMatch(/display:\s*contents/)
+    expect(declarations('.jv-bar')).toMatch(/position:\s*sticky/)
+  })
+
+  it('keeps the foot at the bottom of the window, with room under the text', () => {
+    expect(declarations('.jv-raw .jv-foot')).toMatch(/position:\s*fixed/)
+    expect(declarations('.jv-raw .jv-foot')).toMatch(/bottom:\s*0/)
+    expect(declarations('.jv-raw ~ pre')).toMatch(/margin-bottom:/)
+  })
+})
