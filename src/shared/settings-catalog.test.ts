@@ -313,6 +313,32 @@ describe('« Rétablir » and the local model of the summary', () => {
   })
 })
 
+describe('« Rétablir » and the notice about the size of the panels', () => {
+  const screen = { key: 'built-in', label: 'Built-in', internal: true, width: 1024, height: 768, scaleFactor: 1 }
+  const other = { ...screen, key: 'other', label: 'Other', internal: false }
+
+  // The application writes "the notice was shown" by itself, a moment after the window: nothing the user changed.
+  it('does not count a screen the notice was shown for as a changed setting', () => {
+    const settings = reduce(createInitialState(ctx), { type: 'panel-size/noticed', screen }, ctx).settings
+    expect(Object.values(settings.panelSizes).map((entry) => entry.noticed)).toEqual([true])
+    expect(isModified(settings, 'panelSizes')).toBe(false)
+    expect(allModifiedKeys(settings)).toEqual([])
+    expect(categoryResetPlan('appearance', settings)).toBeNull()
+  })
+
+  it('puts a chosen size back to « Automatique » without forgetting that the notice was shown', () => {
+    let state = reduce(createInitialState(ctx), { type: 'panel-size/noticed', screen }, ctx)
+    state = reduce(state, { type: 'panel-size/set', screen, percent: 120 }, ctx)
+    state = reduce(state, { type: 'panel-size/set', screen: other, percent: 90 }, ctx)
+    const plan = categoryResetPlan('appearance', state.settings)!
+    expect(plan.keys).toEqual(['panelSizes'])
+    const reset = reduce(state, { type: 'settings/update', patch: plan.patch }, ctx).settings
+    expect(Object.values(reset.panelSizes).map(({ internal, percent, noticed }) => ({ internal, percent, noticed }))).toEqual([{ internal: true, percent: null, noticed: true }])
+    expect(allModifiedKeys(reset)).toEqual([])
+    expect(plan.undo.panelSizes).toEqual(state.settings.panelSizes)
+  })
+})
+
 describe('the protection a profile began with', () => {
   const PROTECTION = ['blockCookieBanners', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks'] as const
   // A profile made before « Renforcée » (its file names no baseline: sidebar-state.ts), and one made since, each at the protection it began with.

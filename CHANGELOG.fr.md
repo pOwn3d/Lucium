@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Corrections
+
+- **Réglages modifiés sur un profil neuf** : l’avis sur la taille des panneaux ne compte plus comme un réglage que vous avez changé, et « Rétablir les valeurs par défaut » ne le fait plus revenir.
+
 ## [1.1.15] - 2026-12-04
 
 Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouveau sélecteur de partage d’écran, corrige les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir, et fait lire à l’alerte de mot de passe en http l’adresse où part le formulaire. Elle remplace la 1.1.14, restée sur le canal de test.

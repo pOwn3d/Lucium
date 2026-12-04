@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Fixed
+
+- **Changed settings on a new profile**: the note about the size of the panels no longer counts as a setting you changed, and “Restore Defaults” no longer brings it back.
+
 ## [1.1.15] - 2026-12-04
 
 This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, fixes split view drop zones that could fail to open, and makes the password warning for http addresses read where the form goes. It replaces 1.1.14, which stayed on the test channel.

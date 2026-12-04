@@ -337,9 +337,12 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 /**
  * What a reset writes for a key: its default. The local model of the summary is one setting that holds a switch, two sliders, and an address and a
  * model name that were typed: the switch and the sliders go back, what was typed stays, as for every other address typed (`KEPT_ON_RESET`).
+ * The sizes of the panels also hold what the application writes by itself, the screens whose notice was shown: a reset keeps that (the notice must not
+ * come back), so a screen that was only noticed counts as no change.
  */
 function resetValue(settings: Settings, defaults: Settings, key: SettingKey): unknown {
   if (key === 'ollamaConfig') return { ...defaults.ollamaConfig, url: settings.ollamaConfig.url, model: settings.ollamaConfig.model }
+  if (key === 'panelSizes') return Object.fromEntries(Object.entries(settings.panelSizes).flatMap(([screen, entry]) => (entry.noticed ? [[screen, { ...entry, percent: null }]] : [])))
   return defaults[key]
 }
 
