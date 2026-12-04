@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, matchesGlob } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,7 +47,7 @@ const jobsOf = (text: string): { id: string; text: string }[] => {
 
 describe('every workflow of .github/workflows', () => {
   it('is read, and its jobs are found (one `runs-on` per job)', () => {
-    for (const expected of ['audit.yml', 'build.yml', 'ci.yml', 'codeql.yml', 'dependency-review.yml', 'e2e.yml', 'ios.yml', 'pr-conventions.yml', 'release.yml', 'sbom.yml', 'scorecard.yml', 'secret-scanning.yml', 'smoke-macos.yml']) {
+    for (const expected of ['audit.yml', 'build.yml', 'ci.yml', 'codeql.yml', 'dependency-review.yml', 'e2e.yml', 'ios.yml', 'pr-conventions.yml', 'release.yml', 'sbom.yml', 'scorecard.yml', 'secret-scanning.yml', 'smoke-macos.yml', 'zizmor.yml']) {
       expect(FILES).toContain(expected)
     }
     for (const { file, text } of workflows) {
@@ -631,6 +631,57 @@ describe('the scheduled watch on the dependencies', () => {
     expect(workflow).toMatch(/\n {10}publish_results: true\n/)
     expect(workflow).not.toMatch(/^\s*(- )?run:/m)
     expect(workflow).not.toMatch(/^(env|defaults):/m)
+  })
+})
+
+describe('.github/workflows/zizmor.yml', () => {
+  // The two things Dependabot or a maintainer moves (the commit of an action, the release of zizmor) are the only ones left free.
+  const workflow = code(read('.github/workflows/zizmor.yml'))
+    .replace(/@[0-9a-f]{40} # v\d+(\.\d+)*$/gm, '@<sha>')
+    .replace(/^( {10}version:) \d+\.\d+\.\d+$/m, '$1 <release>')
+
+  it('runs on every pull request to main and every week, one exact release of zizmor, and fails on a finding', () => {
+    expect(block(workflow, 'on')).toMatch(/^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n {4}branches: \[main\]\n {2}schedule:\n/)
+    // The whole job, compared exactly: an `if:`, one more input (`config`, `inputs`, `collect`, `min-severity`) or one more step changes
+    // what is audited, or whether a finding fails the run.
+    expect(jobsOf(workflow).map((job) => job.id)).toEqual(['zizmor'])
+    expect(jobsOf(workflow)[0]?.text.split('\n').filter((line) => line.trim() !== '')).toEqual([
+      '    name: zizmor',
+      '    runs-on: ubuntu-latest',
+      '    timeout-minutes: 10',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      '      - uses: actions/checkout@<sha>',
+      '        with:',
+      '          persist-credentials: false',
+      '      - uses: zizmorcore/zizmor-action@<sha>',
+      '        with:',
+      '          version: <release>',
+      '          online-audits: true',
+      '          advanced-security: false',
+      '          annotations: true',
+      '          strict-collection: true'
+    ])
+  })
+
+  it('gives no right at the top of the file and sets nothing there for the job', () => {
+    expect(block(workflow, 'permissions')).toBe('permissions: {}')
+    expect(workflow).not.toMatch(/^(env|defaults):/m)
+  })
+
+  it('switches off one rule only', () => {
+    // A rule switched off hides its findings: another one needs its reason in .github/zizmor.yml and here.
+    expect(code(read('.github/zizmor.yml')).trim()).toBe('rules:\n  self-repository:\n    disable: true')
+    // zizmor would also read its configuration from these places.
+    for (const other of ['.github/zizmor.yaml', 'zizmor.yml', 'zizmor.yaml']) expect(existsSync(here(other)), other).toBe(false)
+  })
+
+  it('lets no line switch a rule off by a comment', () => {
+    const audited = globSync('.github/**/*.{yml,yaml}', { cwd: here('.') }).map((file) => posix(file))
+    expect(audited).toEqual(expect.arrayContaining(['.github/dependabot.yml', '.github/workflows/zizmor.yml', ...ACTION_FILES]))
+    // The raw text: such a switch is a comment, which `code()` would drop when it stands on its own line.
+    for (const file of audited) expect(read(file), file).not.toMatch(/zizmor\s*:\s*ignore/i)
   })
 })
 
