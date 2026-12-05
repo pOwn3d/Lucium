@@ -10,11 +10,32 @@ import { tempDir } from './temp-dir'
 
 const SAVE_DELAY_MS = 2000
 
-/** Lets the real file system finish (the timers are faked, the disk is not). */
-const settle = (ms = 300): Promise<void> =>
-  new Promise((resolve) => {
+/** How long the disk of this test holds a file it has just written before the write answers: 0 outside the test of a slow disk. */
+const disk = vi.hoisted(() => ({ holdMs: 0 }))
+vi.mock('./durable-write', async (original) => {
+  const real = await original<typeof import('./durable-write')>()
+  const { setTimeout: wait } = await import('node:timers/promises')
+  return {
+    ...real,
+    writeDurableFileAsync: async (path: string, data: string | Uint8Array): Promise<void> => {
+      await real.writeDurableFileAsync(path, data)
+      if (disk.holdMs > 0) await wait(disk.holdMs)
+    }
+  }
+})
+
+/**
+ * Waits for the write in flight to end (the timers are faked, the disk is not). It waits for the store to say so rather than for a time: a slow
+ * Windows runner took longer than the 300 ms once given to the disk, and the temporary file was still there when the test looked (see store-async-writes).
+ */
+const settle = (history: HistoryStore): Promise<void> =>
+  new Promise((resolve, reject) => {
     const start = Date.now()
-    const tick = (): void => (Date.now() - start >= ms ? resolve() : void setImmediate(tick))
+    const tick = (): void => {
+      if (!(history as unknown as { writing: boolean }).writing) resolve()
+      else if (Date.now() - start > 4000) reject(new Error('the write in flight did not end'))
+      else void setImmediate(tick)
+    }
     tick()
   })
 
@@ -22,6 +43,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 })
 afterEach(() => {
+  disk.holdMs = 0
   vi.useRealTimers()
   takePersistenceNotices()
 })
@@ -38,7 +60,7 @@ describe('the timed write of the history', () => {
     vi.advanceTimersByTime(SAVE_DELAY_MS)
     // The timer's callback has run and nothing has been written yet: the write is in the file system's hands.
     expect(existsSync(path)).toBe(false)
-    await settle()
+    await settle(history)
     expect(readFileSync(path, 'utf8')).toContain('https://a.fr/')
     expect(history.isDirty()).toBe(false)
     expect(existsSync(`${path}.tmp-async`)).toBe(false)
@@ -49,10 +71,10 @@ describe('the timed write of the history', () => {
     history.record('https://a.fr/', 'A', 1)
     vi.advanceTimersByTime(SAVE_DELAY_MS)
     history.record('https://b.fr/', 'B', 2)
-    await settle()
+    await settle(history)
     expect(history.isDirty()).toBe(true)
     vi.advanceTimersByTime(SAVE_DELAY_MS)
-    await settle()
+    await settle(history)
     const text = readFileSync(path, 'utf8')
     expect(text).toContain('https://a.fr/')
     expect(text).toContain('https://b.fr/')
@@ -65,10 +87,20 @@ describe('the timed write of the history', () => {
     vi.advanceTimersByTime(SAVE_DELAY_MS)
     history.record('https://b.fr/', 'B', 2)
     expect(history.flush()).toBe(true)
-    await settle()
+    await settle(history)
     const text = readFileSync(path, 'utf8')
     expect(text).toContain('https://a.fr/')
     expect(text).toContain('https://b.fr/')
+    expect(existsSync(`${path}.tmp-async`)).toBe(false)
+  })
+
+  it('is waited for to its end on a slow disk: nothing of it is left behind when the test looks', async () => {
+    const { history, path } = store()
+    disk.holdMs = 600
+    history.record('https://a.fr/', 'A', 1)
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    expect(history.flush()).toBe(true)
+    await settle(history)
     expect(existsSync(`${path}.tmp-async`)).toBe(false)
   })
 
@@ -79,7 +111,7 @@ describe('the timed write of the history', () => {
     history.record('https://b.fr/', 'B', 2)
     vi.advanceTimersByTime(SAVE_DELAY_MS)
     expect(history.erase()).toBe(true)
-    await settle()
+    await settle(history)
     expect(existsSync(path)).toBe(false)
     expect(existsSync(`${path}.tmp-async`)).toBe(false)
     expect(history.size()).toBe(0)
