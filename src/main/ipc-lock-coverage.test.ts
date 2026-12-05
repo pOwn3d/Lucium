@@ -37,6 +37,7 @@ const PAGE_CHANNELS: Readonly<Record<string, string>> = {
   'PAGE_GUARD.plan': 'the plan of the page guard, asked before the first script of a page (preload/page-guard.ts)',
   'FORM_GUARD.ask': 'a form with a password about to go to a public http address, asked by the form guard from the main frame of a page (preload/form-guard.ts); only the main frame is heard, the address is judged again against the frame, and the answer is the user\'s (a box of the browser), never the page\'s',
   'PASSWORD_BRIDGE.submitted': 'a form with a password submitted in the main frame of a tab (preload/password-bridge.ts)',
+  NOTIFICATION_CLICK: 'a notification of a page was clicked (preload/notification-click.ts): no payload, the main frame of a tab only, and a locked tab is refused (shared/notification-click.ts)',
   'MEDIA_BRIDGE.hello': 'the volume of a tab, asked by its media bridge (preload/media-bridge.ts)',
   'MEDIA_BRIDGE.actions': 'the track actions a page registers (preload/media-bridge.ts)',
   'MEDIA_BRIDGE.pip': 'a video of a page entered the system\'s Picture in Picture by the site\'s own button (preload/media-bridge.ts); only a real event of the main frame is heard, and with the application locked there is no page left to take the video from'

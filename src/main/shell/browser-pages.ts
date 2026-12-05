@@ -8,6 +8,7 @@ import { failedAfter } from '@shared/tab-state'
 import { sameData } from '@shared/row-equality'
 import type { UnreadReading } from '@shared/tab-messages'
 import { isUnreadOff } from '@shared/unread-sites'
+import { notificationClickTab } from '@shared/notification-click'
 import { LEAVE_FULLSCREEN, fullscreenReported, type FullscreenStep } from '@shared/html-fullscreen'
 import { parseCssColor } from '@shared/theme'
 import { profileOfSpace, profileRecordsHistory } from '@shared/profiles'
@@ -255,6 +256,7 @@ export abstract class BrowserPages extends BrowserTools {
       ...(tab.private === true ? {} : { createShortcut: () => this.openOverlay({ panel: 'shortcut', url: this.tabNow(tab).url, title: this.tabNow(tab).title }) }),
       canOpenUnsaved: () => this.store.get().settings.openUnsaved,
       toolMessage: (message) => this.onToolMessage(tab.id, message),
+      notificationClicked: () => this.showNotificationTab(tab.id),
       sitePictureInPicture: () => void this.takeSitePictureInPicture(tab.id).catch((error: unknown) => console.error('[pip] the site\'s Picture in Picture could not be taken into Lucium\'s window:', error instanceof Error ? error.message : String(error))),
       pageTools: () => this.toolsFor(tab.id),
       menuOptions: () => this.menuOptionsFor(tab.id),
@@ -433,6 +435,16 @@ export abstract class BrowserPages extends BrowserTools {
         (error: unknown) => console.warn(`[page-index] the text of a page of ${hostOf(url)} could not be read:`, error)
       )
     }, PAGE_INDEX_SETTLE_MS).unref()
+  }
+
+  /** A click on a notification of a tab's page: this window comes to the front and shows the tab, in its space. Nothing for a private or locked tab. */
+  protected showNotificationTab(tabId: string): void {
+    const target = notificationClickTab(this.store.get(), tabId, { privateWindow: this.isPrivate(), isLocked: (tab) => this.isTabLocked(tab) })
+    if (target === null || this.win.isDestroyed()) return
+    if (this.win.isMinimized()) this.win.restore()
+    this.win.show()
+    this.win.focus()
+    this.dispatch({ type: 'tab/select', id: target })
   }
 
   /** What the row of a tab may show of its unread messages: nothing for a site whose count is turned off (the memory of its titles is dropped, so that turning it back on starts from the next title). */

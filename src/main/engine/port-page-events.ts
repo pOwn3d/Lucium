@@ -164,6 +164,8 @@ export interface PageEvents {
   toolMessage?(message: ToolMessage): void
   /** The site's own Picture in Picture button put a video of the page in the system's window (not a request of Lucium's): the shell may take it into Lucium's floating window instead. */
   sitePictureInPicture?(): void
+  /** The user clicked a notification the page showed. Absent (a page that is no tab): nothing comes to the front. */
+  notificationClicked?(): void
   /** Which web tools the page carries, asked when a new document is ready (the site of the page may be one the gestures are left out of). */
   pageTools?(): PageTools
   /** Which entries the page's menu adds (see `PageMenuOptions`); absent: none. */

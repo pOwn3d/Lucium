@@ -171,7 +171,7 @@ describe('the catalogue of the features to add', () => {
    */
   const LISTED = [
     'tab-tree', 'tab-reminders', 'tab-search', 'tab-grid', 'tab-groups-ext', 'reload-all-button', 'tab-memory', 'work-views',
-    'web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip',
+    'web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip', 'dock-badge',
     'containers', 'private-tabs', 'guest-profile',
     'bookmarks', 'live-folders', 'notes',
     'user-scripts', 'qr-code', 'json-formatter', 'json-viewer', 'read-aloud', 'page-watch', 'focus-mode', 'annotate-capture',
@@ -179,11 +179,11 @@ describe('the catalogue of the features to add', () => {
     'find-regex', 'cookie-manager', 'shortcut-help', 'applescript'
   ]
 
-  it('lists the 34 features to add, each once, theme by theme, each theme named in both languages', async () => {
+  it('lists the 35 features to add, each once, theme by theme, each theme named in both languages', async () => {
     const { en } = await import('./i18n-en')
     const { fr } = await import('./i18n-fr')
     expect([...CATALOGUE_FEATURES]).toEqual(LISTED)
-    expect(new Set(CATALOGUE_FEATURES).size).toBe(34)
+    expect(new Set(CATALOGUE_FEATURES).size).toBe(35)
     expect(FEATURE_THEMES.map((theme) => theme.id)).toEqual(['tabs', 'windows', 'separate', 'bookmarks', 'pages', 'files', 'search', 'privacy', 'keyboard', 'automation'])
     for (const theme of FEATURE_THEMES) {
       expect((fr as Record<string, string>)[theme.title], theme.title).toBeTruthy()
@@ -191,15 +191,15 @@ describe('the catalogue of the features to add', () => {
     }
   })
 
-  it('takes the 53 settings there (the 34 switches, their options and their lists), and leaves the 94 other features in their category', () => {
+  it('takes the 54 settings there (the 35 switches, their options and their lists), and leaves the 94 other features in their category', () => {
     // The rows of annexes/correspondance.csv whose new place is « Fonctions en option »: 33 lines of the catalogue and 3 lists; then the switch of document
-    // Picture-in-Picture, the one of the work views and the second button of the notes.
+    // Picture-in-Picture, the one of the work views, the second button of the notes and the Dock badge.
     const moved = [
       'webPanels', 'tabTree', 'tabSearch', 'tabGrid', 'tabGroupFolders', 'showReloadAllButton', 'reloadAllWakes', 'showTabMemory', 'nameWindows', 'independentWindows', 'tabContainers',
       'containers', 'containerRules', 'findRegex', 'webAppWindows', 'urlAutomation', 'shortcutHelp', 'cookieManager', 'privateTabs', 'guestProfile', 'downloadPause',
       'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground', 'bookmarkManager', 'liveFolders', 'notes', 'notesListButton', 'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'pageWatches',
       'focusMode', 'focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes',
-      'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'ollamaConfig', 'aiSummary', 'documentPictureInPicture', 'workViewsEnabled', 'tabReminders'
+      'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'ollamaConfig', 'aiSummary', 'documentPictureInPicture', 'workViewsEnabled', 'tabReminders', 'dockUnreadBadge'
     ]
     expect([...SETTINGS_KEYS.features].sort()).toEqual([...moved].sort())
     for (const key of moved) expect(categoryOfKey(key), key).toBe('features')

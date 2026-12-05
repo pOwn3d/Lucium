@@ -150,6 +150,9 @@ mac:
   # Unsigned build: signing and notarization need an Apple developer identity (see docs/architecture.md).
   identity: null
   extendInfo:
+    # Continuity Camera: without this key macOS lists an iPhone used as a webcam as an ordinary external camera, and warns about it. No entitlement is
+    # needed beyond the camera one (build/entitlements*.mac.plist); it is part of Info.plist, so it takes effect in a newly packaged build only.
+    NSCameraUseContinuityCameraDeviceType: true
     # The permission "Réseau local" of macOS (System Settings › Privacy & Security): without this key the application is never offered it, and the pages of
     # the devices of the home (a box, a NAS, Home Assistant at homeassistant.local) fail with ERR_ADDRESS_UNREACHABLE while another browser opens them.
     NSLocalNetworkUsageDescription: Lucium ouvre les pages des appareils de votre réseau local (domotique, NAS, imprimante, serveur de la maison).

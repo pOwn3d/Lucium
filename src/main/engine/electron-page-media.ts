@@ -36,6 +36,10 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
   }
 
   /** A video of the page entered the system's Picture in Picture (heard by the media bridge): unless Lucium asked for it, it is the site's own button. */
+  notificationClicked(): void {
+    this.events.notificationClicked?.()
+  }
+
   sitePictureInPicture(): void {
     if (this.gone || this.ownPip > 0) return
     this.events.sitePictureInPicture?.()

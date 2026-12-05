@@ -9,6 +9,7 @@ import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import type { ExtensionInfo } from '@shared/ipc'
 import type { DownloadInfo } from '@shared/model'
 import { PAGE_DIALOG, type PageDialogKind } from '@shared/page-dialog'
+import { NOTIFICATION_CLICK } from '@shared/notification-click'
 import { PERMISSION_STATE } from '@shared/permission-state'
 import { TabAnswers } from './tab-answers'
 import { normalizeTabUrl } from '@shared/chrome-compat'
@@ -406,6 +407,7 @@ export abstract class ElectronEngineBase {
     ipcMain.on(PAGE_DIALOG.alert, (event: IpcMainEvent, raw: unknown) => this.pageDialog('alert', event, raw))
     ipcMain.on(PAGE_DIALOG.confirm, (event: IpcMainEvent, raw: unknown) => this.pageDialog('confirm', event, raw))
     ipcMain.on(PAGE_DIALOG.prompt, (event: IpcMainEvent, raw: unknown) => this.pageDialog('prompt', event, raw))
+    ipcMain.on(NOTIFICATION_CLICK, (event: IpcMainEvent) => this.notificationClick(event))
     // What a page reads of a permission nobody answered (src/preload/permission-state.ts): the page is waiting here too, and every message is answered.
     ipcMain.on(PERMISSION_STATE.undecided, (event: IpcMainEvent, raw: unknown) => this.permissionUndecided(event, raw))
     // Calls from extension *pages* (service workers are handled per worker, see installShims).
@@ -539,6 +541,8 @@ export abstract class ElectronEngineBase {
   protected abstract loadInto(profileId: string, ses: Session, path: string): Promise<ExtensionInfo>
   protected abstract menuAction(action: ExtensionMenuAction, profileId: string, extensionId: string): void
   protected abstract notice(message: string): void
+  /** A notification of a page was clicked (electron-engine-preloads.ts). */
+  protected abstract notificationClick(event: IpcMainEvent): void
   protected abstract pageDialog(kind: PageDialogKind, event: IpcMainEvent, raw: unknown): void
   protected abstract pageIdOf(webContents: WebContents): string | undefined
   protected abstract pageOfContents(contents: WebContents): ElectronPage | undefined
