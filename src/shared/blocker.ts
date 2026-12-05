@@ -321,7 +321,11 @@ export function consentWallCss(): string {
   return `${BANNER_SELECTORS.join(',\n')} { display: none !important; }\n${unlock.join(',\n')} { overflow: auto !important; position: static !important; }`
 }
 
-/** The stand-in until the cookie lists are compiled: the consent containers, and the scrolling given back to every page. */
+/**
+ * The stand-in until the cookie lists are compiled: the consent containers, and the scrolling given back to every page. Given back on <html>, whose
+ * overflow is the one of the window; <body> is left with none of its own, since `auto` on both makes it a second scroll box that never scrolls (no
+ * sticky bar holds any more, and a page in quirks mode has no scrolling element left).
+ */
 export function cookieBannerCss(): string {
-  return `${consentWallCss()}\nhtml, body { overflow: auto !important; }`
+  return `${consentWallCss()}\nhtml { overflow: auto !important; }\nbody { overflow: visible !important; }`
 }

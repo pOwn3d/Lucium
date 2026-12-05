@@ -61,6 +61,15 @@ describe('cookieBannerCss', () => {
     expect(css).toContain('display: none !important')
     expect(css).toContain('overflow: auto !important')
   })
+
+  // `overflow: auto` on both made <body> a scroll box of its own that never scrolls: no sticky bar of any page held, and a page in quirks mode was left
+  // with no scrolling element, so a script (the keys of the keyboard navigation) scrolled nothing.
+  it('gives the scrolling back on <html> only, and leaves <body> without a scroll box of its own', () => {
+    const css = cookieBannerCss()
+    expect(css).toMatch(/(^|\n)html \{ overflow: auto !important; \}/)
+    expect(css).toMatch(/(^|\n)body \{ overflow: visible !important; \}/)
+    expect(css).not.toMatch(/(^|\n)html, body \{/)
+  })
 })
 
 describe('consentWallCss', () => {
@@ -76,7 +85,8 @@ describe('consentWallCss', () => {
   it('does not give the scrolling back to every page: only to the pages that carry a wall class', () => {
     // A blanket "html, body { overflow: auto }" would break pages that hide their own overflow on purpose.
     expect(consentWallCss()).not.toMatch(/(^|\n)html, body \{/)
-    expect(cookieBannerCss()).toMatch(/(^|\n)html, body \{ overflow: auto !important; \}/)
+    expect(consentWallCss()).not.toMatch(/(^|\n)(html|body) \{/)
+    expect(cookieBannerCss()).toMatch(/(^|\n)html \{ overflow: auto !important; \}/)
   })
 })
 
