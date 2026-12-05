@@ -2,6 +2,7 @@
 // the files they open, the PDF with its source, picture in picture.
 
 import { app, dialog, shell } from 'electron'
+import type { OverlayRequest } from '@shared/ipc'
 import type { DownloadInfo } from '@shared/model'
 import { activeProfileId, profileDownloadDir } from '@shared/profiles'
 import { activeTab } from '@shared/sidebar'
@@ -201,7 +202,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const tab = activeTab(this.store.get())
     const page = this.activePage()
     if (!tab || !page) return
-    const options = pdfPrintOptions(tab.url, new Date())
+    const options = pdfPrintOptions(tab.url, new Date(), this.store.get().settings)
     if (options === null) return this.showToast(t('browser.seules-les-pages-web-peuvent-etre-enregistrees'))
     const folder = profileDownloadDir(this.store.get().settings, activeProfileId(this.store.get())) ?? app.getPath('downloads')
     const chosen = await downloadUi().chooseSave(this.win, { filename: pdfFileName(tab.title, { platform: currentPlatform().id, folder }), folder, url: tab.url })
@@ -214,6 +215,22 @@ export abstract class BrowserDownloads extends BrowserPanels {
       return
     }
     this.showToast(t('browser.enregistre-name', { name: basename(chosen) }), { label: t('browser.afficher'), run: () => shell.showItemInFolder(chosen) })
+  }
+
+  /**
+   * « Traduire la sélection » (the page's menu): a bubble at the place of the click says the translation is under way, then shows it or why there is none.
+   * A bubble closed or replaced meanwhile is not opened again.
+   */
+  async translateSelection(tabId: string, text: string, at: { x: number; y: number }): Promise<void> {
+    const translator = this.translatorAccess?.get() ?? null
+    const page = this.translatePageOf(tabId)
+    if (!translator || !page) return
+    const anchor = this.toCss({ x: Math.round(at.x), y: Math.round(at.y), width: 1, height: 1 })
+    const working: OverlayRequest = { panel: 'translateselection', anchor }
+    this.openOverlay(working)
+    const result = await translator.translateSelection(page, text)
+    if (this.currentOverlay() !== working) return
+    this.openOverlay(result.ok ? { panel: 'translateselection', anchor, text: result.text } : { panel: 'translateselection', anchor, error: result.message })
   }
 
   /** Tab ids that currently own a live web view, in any window. */

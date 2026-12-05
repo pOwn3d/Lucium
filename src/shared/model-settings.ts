@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { PdfMargins } from './pdf-source'
 import type { AutoplayMode } from './autoplay'
 import type { ReadableDefault, ReadableMode } from './readable-mode'
 import type { SpellCheckChoice } from './spell-check'
@@ -555,6 +556,9 @@ export interface Settings {
   openUnsaved: boolean
   /** File › "Enregistrer en PDF avec l’adresse…": a PDF of the page with its address and the date in the footer of every page. */
   pdfWithSource: boolean
+  /** The margins and the page backgrounds of that PDF (shared/pdf-source.ts). */
+  pdfMargins: PdfMargins
+  pdfBackground: boolean
   /** The read-later list can be arranged in named folders. Off: the list is flat as before (pages keep their folder, which is just not shown). */
   useReadLaterFolders: boolean
   /** The readable mode of every site that has no choice of its own: Original (nothing happens, the default), Dark, Light, or Auto (Dark while the interface is dark, Original otherwise). See readable-mode.ts. */
