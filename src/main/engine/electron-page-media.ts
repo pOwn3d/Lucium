@@ -60,6 +60,13 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
 
   // ---- in-page tools (autoscroll, mouse gestures, synchronized scrolling) and reading aloud ----
 
+  setCaretBrowsing(on: boolean): void {
+    const wc = this.liveContents()
+    if (!wc || on === this.caretBrowsing) return
+    wc.setCaretBrowsingEnabled(on)
+    this.caretBrowsing = on
+  }
+
   setPageTools(next: PageTools): void {
     if (this.gone || samePageTools(next, this.tools)) return
     this.tools = { ...next }
@@ -77,8 +84,11 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
     if (wc.getURL() === '') return
     for (const name of TOOL_NAMES) {
       const wanted = this.tools[name]
-      if (wanted === this.installedTools.has(name)) continue
-      const code = wanted ? TOOL_SCRIPTS[name].install(this.toolNonce) : TOOL_SCRIPTS[name].uninstall
+      // The gesture script is run again when only its stroke length changed: it takes the new one.
+      const restep = name === 'mouseGestures' && wanted && this.installedGestureStep !== this.tools.gestureStep
+      if (wanted === this.installedTools.has(name) && !restep) continue
+      if (name === 'mouseGestures') this.installedGestureStep = this.tools.gestureStep
+      const code = wanted ? TOOL_SCRIPTS[name].install(this.toolNonce, this.tools.gestureStep) : TOOL_SCRIPTS[name].uninstall
       if (wanted) this.installedTools.add(name)
       else this.installedTools.delete(name)
       wc.executeJavaScriptInIsolatedWorld(TOOLS_WORLD, [{ code }]).catch((error: unknown) => {

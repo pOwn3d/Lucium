@@ -97,6 +97,17 @@ export function backgroundFeed(facts: UpdateSourceFacts, switches: UpdateSwitche
   return https(feed) ? feed : null
 }
 
+/**
+ * Whether a 404 at `feed` means that nothing was published for this installation: the address is the one built into a Windows or Linux build, whose
+ * stable feeds are not all published (docs/plateformes.md §8). Anywhere else a 404 is a failure to report as it is: macOS has its feed, and an
+ * address written by hand may simply be wrong.
+ */
+export function unpublishedWhenMissing(facts: UpdateSourceFacts, feed: string): boolean {
+  if (!facts.builtApp || facts.platform === 'darwin') return false
+  const builtIn = facts.platform === 'linux' ? linuxFeedAddress(channelFeed(facts), facts.packaging) : channelFeed(facts)
+  return https(builtIn) && feed === builtIn
+}
+
 /** The two switches of the look in the background: the system reads one of them (`autoUpdateOn`). */
 export type UpdateSwitches = Pick<Settings, 'autoUpdate' | 'windowsAutoUpdate'>
 
@@ -132,6 +143,11 @@ const currentFacts = (settings: UpdateSourceSettings): UpdateSourceFacts => ({
 /** The two addresses of this run. */
 export function currentUpdateSources(settings: UpdateSourceSettings): UpdateSources {
   return updateSources(currentFacts(settings))
+}
+
+/** `unpublishedWhenMissing` for this run. */
+export function currentUnpublishedWhenMissing(settings: UpdateSourceSettings, feed: string): boolean {
+  return unpublishedWhenMissing(currentFacts(settings), feed)
 }
 
 /** The feed the background look of this run reads for these settings, or null. */

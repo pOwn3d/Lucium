@@ -3,12 +3,13 @@
 // settings of them are made of when they are read back, and the one place that says whether a tool is on.
 
 import { defaultSettings, type Settings } from './model'
+import { cleanGestureActions, cleanGestureStep } from './gestures'
 import { cleanPageWatches } from './page-watch'
 import { cleanSleepHosts } from './sleep'
 
 export type WebToolsSettings = Pick<
   Settings,
-  'qrCode' | 'autoScroll' | 'scrollSync' | 'mouseGestures' | 'mouseGestureExcludedHosts' | 'pageWatch' | 'pageWatches' | 'readAloud' | 'batterySaver'
+  'qrCode' | 'autoScroll' | 'scrollSync' | 'mouseGestures' | 'mouseGestureExcludedHosts' | 'mouseGestureStep' | 'mouseGestureActions' | 'pageWatch' | 'pageWatches' | 'readAloud' | 'batterySaver'
 >
 
 /** The keys of the on/off switches, in the order the settings list them. */
@@ -21,6 +22,8 @@ export function cleanWebToolsSettings(settings: Settings): WebToolsSettings {
   return {
     ...flags,
     mouseGestureExcludedHosts: cleanSleepHosts(settings.mouseGestureExcludedHosts),
+    mouseGestureStep: cleanGestureStep(settings.mouseGestureStep),
+    mouseGestureActions: cleanGestureActions(settings.mouseGestureActions),
     pageWatches: cleanPageWatches(settings.pageWatches)
   }
 }

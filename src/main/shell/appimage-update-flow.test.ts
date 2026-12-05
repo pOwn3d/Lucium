@@ -145,6 +145,21 @@ const box = (at: number) => electron.showMessageBox.mock.calls[at]!.at(-1) as { 
 const later = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 const untilBoxes = (count: number) => vi.waitFor(() => expect(electron.showMessageBox.mock.calls.length).toBeGreaterThanOrEqual(count))
 
+describe('a Linux feed that is not published', () => {
+  it.each([
+    ['an AppImage', RUNNING_AS, FEED],
+    ['a .deb', undefined, 'https://lucium.app/updates/linux-x64/deb/feed.json']
+  ])('tells %s that no update is published when its feed answers 404', async (_copy, appimageVariable, feed) => {
+    vi.stubEnv('APPIMAGE', appimageVariable)
+    if (!appimageVariable) Object.defineProperty(process, 'execPath', { value: '/opt/Lucium/lucium', configurable: true })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    electron.fetch.mockImplementation(async (url: string) => ({ ok: false, status: 404, url, arrayBuffer: async () => new ArrayBuffer(0) }))
+    await checkForUpdates({ win: {} } as Parameters<typeof checkForUpdates>[0], settings, { searching: false })
+    expect(electron.fetch.mock.calls.map(([url]) => url)).toEqual([feed])
+    expect(electron.showMessageBox.mock.calls[0]!.at(-1)).toMatchObject({ message: t('menu-actions.aucune-mise-a-jour-publiee') })
+  })
+})
+
 describe('the update of an AppImage from the menu', () => {
   it('reads the feed of AppImages (its folder, not the .deb’s), downloads after the first click beside the running file, and swaps nothing until the second', async () => {
     const installer = wire()

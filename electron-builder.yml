@@ -81,12 +81,8 @@ extraResources:
   # The two lists of safe browsing (main/safe-lists.ts reads them from here): packed hashes of public lists, renewed with each version, sources in SOURCES.json.
   - from: resources/safe-browsing
     to: safe-browsing
-  # The videos Lucium offers for the background of a space (shared/builtin-backgrounds.ts, read by main/media-storage.ts), with their posters.
-  - from: resources/backgrounds
-    to: backgrounds
-    filter:
-      - "lucium-*.mp4"
-      - "lucium-*.jpg"
+  # Not here: the videos of resources/backgrounds are under `mac` and `linux` only. electron-builder ADDS the list of a platform to this one and a platform
+  # cannot take an entry of it away, and the Windows package must not carry them.
   - from: docs
     to: docs
     filter:
@@ -141,6 +137,13 @@ mac:
   extraResources:
     - from: out-native/vault-xpc.node
       to: vault-xpc.node
+    # The videos Lucium offers for the background of a space (shared/builtin-backgrounds.ts, read by main/media-storage.ts), with their posters. Under no
+    # free licence (NOTICE-MEDIA.md): macOS and Linux carry them, Windows does not (shipsBuiltinBackgrounds, same file; its test reads these lists).
+    - from: resources/backgrounds
+      to: backgrounds
+      filter:
+        - "lucium-*.mp4"
+        - "lucium-*.jpg"
   # Each build.sh signs its helper itself: the keychain one with its own entitlements and its provisioning profile (LUCIUM_SIGN_IDENTITY,
   # LUCIUM_KEYCHAIN_PROFILE), the translation one with the hardened runtime and no entitlement at all. The signature of the application must not
   # sign them again with the app's entitlements, over their own (Touch ID would be refused; the translation helper would get rights it has no use for).
@@ -211,6 +214,13 @@ toolsets:
   appimage: '1.0.3'
 
 linux:
+  # The videos of the background of a space, as under `mac`.
+  extraResources:
+    - from: resources/backgrounds
+      to: backgrounds
+      filter:
+        - "lucium-*.mp4"
+        - "lucium-*.jpg"
   # No build/icons/NxN.png yet: electron-builder converts the macOS icon (Linux falls back to it by itself, written down here to say so).
   icon: build/icon.icns
   target:
