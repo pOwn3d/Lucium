@@ -25,7 +25,8 @@ import { frenchSpaces } from '@shared/french-typography'
 vi.mock('electron', () => {
   const inert = (prop: string | symbol): boolean => typeof prop === 'symbol' || prop === 'then' || prop === '__esModule'
   const stub: unknown = new Proxy(function () {}, { get: (_t, prop) => (inert(prop) ? undefined : stub), apply: () => stub })
-  const target: Record<string, unknown> = { Menu: { buildFromTemplate: (template: unknown) => template, setApplicationMenu: () => {} } }
+  const shot = { isEmpty: () => false, getSize: () => ({ width: 100 }), toPNG: () => Buffer.from('89504e470d0a1a0a0000000d494844520000006400000064', 'hex') }
+  const target: Record<string, unknown> = { BrowserWindow: { fromWebContents: () => null }, nativeImage: { createFromBuffer: () => shot }, Menu: { buildFromTemplate: (template: unknown) => template, setApplicationMenu: () => {} } }
   return new Proxy(target, { get: (t, prop: string) => (prop in t ? t[prop] : inert(prop) ? undefined : stub) })
 })
 // The menu of macOS on any machine, and of another system when a test asks (⌥⌘E exists on macOS only: shared/platform.ts, NON_MAC_DEFAULTS).
@@ -230,6 +231,22 @@ describe('the registration of the notes IPC', () => {
     return { handlers, listeners, subscribe, opened, toasts, call }
   }
 
+  it('pictures the page of the window, and keeps the capture under the space of the tab on screen', async () => {
+    const dir = tempDir('lucium-notes-wired-')
+    configureNotes(join(dir, 'notes.json'))
+    new NotesFile(join(dir, 'notes.json'), () => 1, () => 'n1').create('x', null)
+    const handlers = new Map<string, Handler>()
+    const capture = vi.fn(async () => Buffer.from('page'))
+    const browser = { isPrivate: () => false, capture, showToast: () => undefined } as unknown as Browser
+    const state = { ...createInitialState({ now: 0, newId: () => 's1' }), tabs: [{ id: 't1', spaceId: 's1', url: 'https://example.org/', title: 'A', pinned: false, lastActiveAt: 1 }], activeSpaceId: 's1', activeTabBySpace: { s1: 't1' } }
+    registerNotesIpc({ on: () => undefined, handle: (channel, listener) => void handlers.set(channel, listener as Handler) }, () => true, browser, { get: () => state } as unknown as StateStore)
+    const reply = (await handlers.get(Channel.noteFiles)!({ sender: {} }, { kind: 'capture', id: 'n1' })) as { ok: boolean }
+    expect(reply.ok).toBe(true)
+    expect(capture).toHaveBeenCalledWith(false)
+    const [note] = new NotesFile(join(dir, 'notes.json')).read()
+    expect(Object.values(note!.captureSpaces ?? {})).toEqual(['s1'])
+  })
+
   it('adds two handlers (the notes, their files) and nothing that listens: no subscription to the state, no other channel', () => {
     const r = register()
     expect([...r.handlers.keys()]).toEqual([Channel.notes, Channel.noteFiles])
@@ -350,13 +367,15 @@ const leaves = (items: MenuItem[]): MenuItem[] => items.flatMap((item) => (item.
 
 // ---------- a note out of the panel and into it ----------
 
-function fileSetup(over: Parameters<typeof setup>[0] & { save?: string | null; picked?: string | null; read?: Uint8Array | Error; more?: boolean; copyFails?: boolean; shareFails?: boolean; writeFails?: boolean; shot?: Buffer | null | Error } = {}) {
+function fileSetup(over: Parameters<typeof setup>[0] & { save?: string | null; picked?: string | null; read?: Uint8Array | Error; more?: boolean; copyFails?: boolean; shareFails?: boolean; writeFails?: boolean; shot?: Buffer | null | Error; during?: () => void; space?: () => string | null } = {}) {
   const notes = setup(over)
   const shots = { taken: 0 }
   const done = { saved: [] as Array<[string, string]>, copied: [] as Array<[string, string | undefined]>, shared: [] as Array<[string, string]>, mailed: [] as string[], dialogs: 0, read: [] as Array<[string, number]> }
   const deps: NoteFileDeps = {
     notes: notes.deps,
+    pageSpace: () => over.space?.() ?? 's1',
     pageShot: async () => {
+      over.during?.()
       shots.taken++
       if (over.shot instanceof Error) throw over.shot
       return over.shot === undefined ? png(800) : over.shot
@@ -566,6 +585,57 @@ describe('a capture of the page in a note', () => {
     t.file.create('Secrète', { kind: 'space', spaceId: 's1' })
     expect(await t.ask({ kind: 'capture', id: 'n1' })).toMatchObject({ ok: false })
     expect(t.shots.taken).toBe(0)
+  })
+
+  it('hides the image of a capture once the space it was taken in is locked again, though its note is not of that space', async () => {
+    const locked: string[] = []
+    const t = withNote({ locked, space: () => 's2' })
+    expect((await t.ask({ kind: 'capture', id: 'n1' })).ok).toBe(true)
+    locked.push('s2')
+    expect((t.call({ kind: 'list' }).notes[0]!).captures).toBeUndefined()
+    expect(await t.ask({ kind: 'capture-read', id: 'n1', captureId: 'n2' })).toEqual({ ok: false, message: 'Capture introuvable' })
+    expect((await t.ask({ kind: 'capture-remove', id: 'n1', captureId: 'n2' })).ok).toBe(false)
+    expect(folder(t.dir)).toEqual(['n2.png'])
+    locked.length = 0
+    expect((await t.ask({ kind: 'capture-read', id: 'n1', captureId: 'n2' })).ok).toBe(true)
+  })
+
+  it('reads and removes a capture through the note that holds it only', async () => {
+    const t = withNote()
+    t.file.create('Autre', null)
+    await t.ask({ kind: 'capture', id: 'n2' })
+    // `n3` is a real image, of the other note.
+    expect(folder(t.dir)).toEqual(['n3.png'])
+    expect(await t.ask({ kind: 'capture-read', id: 'n1', captureId: 'n3' })).toEqual({ ok: false, message: 'Capture introuvable' })
+    expect(await t.ask({ kind: 'capture-remove', id: 'n1', captureId: 'n3' })).toEqual({ ok: false, message: 'Capture introuvable' })
+    expect(folder(t.dir)).toEqual(['n3.png'])
+  })
+
+  it('writes nothing when something changed while the page was being pictured', async () => {
+    const here = { pageUrl: 'https://example.org/a' as string | null, spaceId: 's1' }
+    let space = 's1'
+    const locked: string[] = []
+    const options: NonNullable<Parameters<typeof fileSetup>[0]> = {}
+    const changes: Array<[string, () => void]> = [
+      ['private', () => void (options.private = true)],
+      ['switched off', () => void (options.on = false)],
+      ['space locked', () => void locked.push('s1')],
+      ['another page', () => void (here.pageUrl = 'https://example.org/b')],
+      ['another space', () => void (space = 's2')]
+    ]
+    for (const [name, change] of changes) {
+      Object.assign(options, { private: false, on: true, locked, here, space: () => space, during: undefined })
+      here.pageUrl = 'https://example.org/a'
+      space = 's1'
+      locked.length = 0
+      ids = 0
+      const t = fileSetup(options)
+      t.file.create('Une note', null)
+      options.during = change
+      // The doubles read `options` when asked, not when made.
+      expect(await t.ask({ kind: 'capture', id: 'n1' }), name).toEqual({ ok: false, message: frenchSpaces('La page a changé pendant la capture : rien n’a été ajouté.') })
+      expect(folder(t.dir), name).toEqual([])
+    }
   })
 
   it('refuses a request with a field of its own or an id that is a path', async () => {

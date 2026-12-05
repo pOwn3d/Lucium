@@ -20,8 +20,10 @@ export async function exportText(state: SidebarState, passphrase: string | null,
   const exported = exportableState(state)
   const carried = notes && notes.length > 0 ? { notes, ...(Object.keys(captures).length > 0 ? { noteCaptures: captures } : {}) } : {}
   const json = `${JSON.stringify({ ...exported, ...carried }, null, 2)}\n`
-  if (passphrase === null) return { text: json, encrypted: false }
-  return { text: await encryptExport(json, passphrase, options), encrypted: true }
+  const text = passphrase === null ? json : await encryptExport(json, passphrase, options)
+  // A restore reads no larger file (`openExportFile`): rather than write one nobody could bring back, say so.
+  if (Buffer.byteLength(text, 'utf8') > EXPORT_FILE_MAX) throw new Error(t('export-file.exportation-trop-volumineuse', { max: EXPORT_FILE_MAX / (1024 * 1024) }))
+  return { text, encrypted: passphrase !== null }
 }
 
 /** What the interface may send with an export request: nothing, or `{ passphrase }` (a text; an empty one means "no encryption"). */
@@ -72,7 +74,7 @@ export interface RestoreSteps {
   /** The copy of state.json beside it (persist.ts `backUpBeforeRestore`): null when made, or the reason it could not be. */
   backUpState: () => string | null
   /** The file of the notes (notes-store.ts), or null when it is not configured. */
-  notes: { restore(notes: readonly Note[], captures: ReadonlyMap<string, Uint8Array>): string | null; missingCaptures(notes: readonly Note[]): number } | null
+  notes: { restore(notes: readonly Note[], captures: ReadonlyMap<string, Uint8Array>): string | null; missingCaptures(): number } | null
   /** Replaces the state (`state/restore`). */
   applyState: () => void
 }
@@ -102,7 +104,7 @@ export function finishRestore(steps: RestoreSteps, notes: readonly Note[] | null
   }
   steps.applyState()
   // A capture the file did not carry, and that is not on this machine either, is never passed over in silence.
-  const missing = notes !== null && steps.notes ? steps.notes.missingCaptures(notes) : 0
+  const missing = notes !== null && steps.notes ? steps.notes.missingCaptures() : 0
   if (missing > 0) {
     console.warn(`[restore] ${missing} capture(s) of the notes are missing`)
     return { ok: true, warning: tp('notes.captures-non-restaurees', missing) }

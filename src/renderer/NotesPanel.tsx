@@ -12,7 +12,7 @@
 
 import { useEffect, useId, useRef, useState, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import type { Space } from '@shared/model'
-import { isMarkdownName, NOTE_FILE_MAX_BYTES, type NoteFileRequest } from '@shared/note-files'
+import { isMarkdownName, NOTE_FILE_MAX_BYTES, type NoteFileReply, type NoteFileRequest } from '@shared/note-files'
 import { NOTE_CAPTURES_PER_NOTE, NOTE_TEXT_MAX, defaultNoteLink, editorLinkChoices, defaultNotesScope, givingUpClosesPanel, givingUpLosesText, noteLinkKey, notePreview, notesContext, notesInScope, notesScopes, notesSections, noteTitle, openingNotesScope, usableNotesScope, type Note, type NoteLink, type NotesContext, type NotesReply, type NotesRequest, type NotesScope } from '@shared/notes'
 import { relativeAgo } from '@shared/relative-time'
 import { activeTab } from '@shared/sidebar'
@@ -755,7 +755,7 @@ export function NotesPanel({ compose = false, scope: requestedScope }: { compose
     else void act.dispatch({ type: 'tab/open', url, background: true })
   }
 
-  const fileRequest = (request: NoteFileRequest): Promise<void> =>
+  const fileRequest = (request: NoteFileRequest): Promise<NoteFileReply | null> =>
     act.noteFiles(request).then(
       (reply) => {
         if (reply.notes) setNotes(reply.notes)
@@ -765,10 +765,12 @@ export function NotesPanel({ compose = false, scope: requestedScope }: { compose
           const made = reply.notes.find((note) => note.id === reply.id)
           if (made) changeDraft({ id: made.id, text: made.text, link: made.link ?? null })
         }
+        return reply
       },
       (error: unknown) => {
         console.error('[notes] the request of a file failed:', error instanceof Error ? error.message : typeof error)
         setMessage(t('notes.la-demande-a-echoue'))
+        return null
       }
     )
   const files: NoteFileActions = {
@@ -796,13 +798,19 @@ export function NotesPanel({ compose = false, scope: requestedScope }: { compose
     setTaking(true)
     try {
       let id = shown.id
+      const madeHere = id === null
       if (id === null) {
         const made = await ask({ kind: 'create', text: shown.text, link: shown.link })
         if (!made?.ok || !made.id) return
         id = made.id
         changeDraft({ ...shown, id })
       }
-      await fileRequest({ kind: 'capture', id })
+      const taken = await fileRequest({ kind: 'capture', id })
+      // The note was saved for this capture only: without it, it is a new note again, still being written.
+      if (madeHere && !taken?.ok && (await ask({ kind: 'remove', id }))?.ok) {
+        setDraft((now) => (now?.id === id ? { ...now, id: null } : now))
+        setMessage(taken?.message ?? t('notes.la-demande-a-echoue'))
+      }
     } finally {
       setTaking(false)
     }

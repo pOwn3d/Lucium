@@ -54,6 +54,15 @@ export interface Note {
   link?: NoteLink
   /** The ids of the captures of the note, oldest first; the images are files of their own (main/notes-store.ts). Absent: none. */
   captures?: string[]
+  /** The space each capture was taken in, by capture id: while that space is locked, the image is hidden, wherever the note is. */
+  captureSpaces?: Record<string, string>
+}
+
+/** The note without the captures taken in a locked space: what a window may see of it. */
+export function withoutLockedCaptures(note: Note, lockedSpaces: ReadonlySet<string>): Note {
+  const { captures, captureSpaces, ...rest } = note
+  const seen = (captures ?? []).filter((id) => !lockedSpaces.has(captureSpaces?.[id] ?? ''))
+  return seen.length > 0 ? { ...rest, captures: seen } : rest
 }
 
 export const isNoteId = (value: unknown): value is string => typeof value === 'string' && ID.test(value)
@@ -199,15 +208,24 @@ export function cleanStoredNotes(entries: readonly unknown[]): { notes: Note[]; 
 }
 
 function cleanStoredNote(entry: unknown): Note | null {
-  if (!isRecord(entry) || !exactKeys(entry, ['id', 'text', 'createdAt', 'updatedAt', 'link', 'captures'])) return null
+  if (!isRecord(entry) || !exactKeys(entry, ['id', 'text', 'createdAt', 'updatedAt', 'link', 'captures', 'captureSpaces'])) return null
   const { id, text, createdAt, updatedAt } = entry
   if (!isNoteId(id) || typeof text !== 'string' || noteTextProblem(text) !== null || !isTime(createdAt) || !isTime(updatedAt)) return null
   const link = entry['link'] === undefined ? undefined : cleanNoteLink(entry['link'])
   if (link === null) return null
   const captures = entry['captures'] === undefined ? [] : cleanCaptureIds(entry['captures'])
   if (captures === null) return null
+  const spaces = entry['captureSpaces'] === undefined ? [] : cleanCaptureSpaces(entry['captureSpaces'], captures)
+  if (spaces === null) return null
   // A note is never modified before it was made: a clock that went back counts as the moment it was made.
-  return { id, text: cleanNoteText(text), createdAt, updatedAt: Math.max(createdAt, updatedAt), ...(link ? { link } : {}), ...(captures.length > 0 ? { captures } : {}) }
+  return { id, text: cleanNoteText(text), createdAt, updatedAt: Math.max(createdAt, updatedAt), ...(link ? { link } : {}), ...(captures.length > 0 ? { captures } : {}), ...(spaces.length > 0 ? { captureSpaces: Object.fromEntries(spaces) } : {}) }
+}
+
+/** The spaces of the captures: only of captures the note holds, each a space id. A note that says otherwise is not one (it could unhide an image). */
+function cleanCaptureSpaces(raw: unknown, captures: readonly string[]): Array<[string, string]> | null {
+  if (!isRecord(raw)) return null
+  const entries = Object.entries(raw)
+  return entries.every(([id, space]) => captures.includes(id) && isSpaceId(space)) ? (entries as Array<[string, string]>) : null
 }
 
 /** The captures of a stored note: ids (a file name is made of each), no two the same, no more than a note holds. */
