@@ -255,3 +255,68 @@ describe('a permission given back', () => {
     expect(t.grants.facts('default', EXT)).toEqual({ permissions: [{ id: 'cookies', label: 'Lire et modifier vos cookies sur les sites autorisés', level: 'sensitive' }], origins: ['https://pay.shop.example/*'] })
   })
 })
+
+describe('`<all_urls>` for an extension that already holds every web site', () => {
+  const base = { name: 'Tout', version: '1.0' }
+  const v3 = { ...base, manifest_version: 3, host_permissions: ['*://*/*'], optional_permissions: ['cookies'], optional_host_permissions: ['<all_urls>'] }
+  const v2 = { ...base, manifest_version: 2, permissions: ['*://*/*'], optional_permissions: ['cookies', '<all_urls>'] }
+
+  it.each([['V3', v3], ['V2', v2]])('is asked for on the sheet of every site, and then held (Manifest %s)', async (_version, manifest) => {
+    const t = setup({ manifest })
+    expect(t.grants.contains('default', EXT, { origins: ['<all_urls>'] })).toBe(false)
+    expect(await t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)).toBe(true)
+    expect(t.asked).toHaveLength(1)
+    expect(t.asked[0]!.review.sites).toMatchObject({ scope: 'all', patterns: ['<all_urls>'], count: 1 })
+    expect(t.asked[0]!.review.permissions).toEqual([])
+    expect(t.grants.contains('default', EXT, { origins: ['<all_urls>'] })).toBe(true)
+    expect(shimAllowed(t.grants.effective('default', EXT, manifest), 'tabs', 'captureVisibleTab')).toBe(true)
+  })
+
+  it('is said on the sheet beside a permission asked for with it', async () => {
+    const t = setup({ manifest: v3 })
+    await t.grants.request('default', EXT, { permissions: ['cookies'], origins: ['<all_urls>'] }, null)
+    expect(t.asked[0]!.review.sites).toMatchObject({ scope: 'all', patterns: ['<all_urls>'] })
+    expect(t.asked[0]!.review.permissions.map((p) => [p.id, p.level])).toEqual([['cookies', 'broad']])
+  })
+
+  it('is not said again for a later request once held', async () => {
+    const t = setup({ manifest: v3 })
+    await t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)
+    await t.grants.request('default', EXT, { permissions: ['cookies'] }, null)
+    expect(t.asked[1]!.review.sites.scope).toBe('none')
+  })
+
+  it('is not held on a no', async () => {
+    const t = setup({ manifest: v3, answer: false })
+    expect(await t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)).toBe(false)
+    expect(t.grants.contains('default', EXT, { origins: ['<all_urls>'] })).toBe(false)
+  })
+
+  // As the platform does: `remove` takes away what is contained in the pattern asked for, and `<all_urls>` is not contained in a pattern over every web site.
+  it('is kept when only the web sites are given back', async () => {
+    const t = setup({ manifest: { ...base, manifest_version: 3, optional_host_permissions: ['<all_urls>'] } })
+    await t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)
+    await t.grants.request('default', EXT, { origins: ['https://a.example/*'] }, null)
+    expect(t.grants.remove('default', EXT, { origins: ['*://*/*'] })).toBe(true)
+    expect(t.grants.granted('default', EXT).origins).toEqual(['<all_urls>'])
+    expect(t.grants.remove('default', EXT, { origins: ['<all_urls>'] })).toBe(true)
+    expect(t.grants.granted('default', EXT).origins).toEqual([])
+  })
+
+  it('kept by an earlier version under `*://*/*` alone, is no longer held, and the journal says so once', () => {
+    const t = setup({ manifest: { ...base, manifest_version: 3, optional_host_permissions: ['*://*/*'] } })
+    t.kept.set(`default:${EXT}`, '{"permissions":[],"origins":["<all_urls>"]}')
+    expect(t.grants.granted('default', EXT)).toEqual({ permissions: [], origins: [] })
+    expect(t.grants.contains('default', EXT, { origins: ['<all_urls>'] })).toBe(false)
+    expect(t.notes).toEqual([expect.stringContaining('<all_urls>')])
+  })
+
+  it('writes no such line for a grant still held, nor for an extension that is not known', async () => {
+    const t = setup({ manifest: v3 })
+    await t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)
+    t.grants.granted('default', EXT)
+    t.manifests.clear()
+    t.grants.granted('default', EXT)
+    expect(t.notes).toEqual([])
+  })
+})

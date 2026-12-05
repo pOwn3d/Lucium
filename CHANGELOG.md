@@ -32,7 +32,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 ### Fixed
 
 - **Extensions stuck on their first screen**: an extension that asked for sites it already had (some VPN extensions) was refused, and its window closed. As in the extension platform, the path written in a site permission no longer counts.
-- **Extensions and tab screenshots**: as in the extension platform, an extension can capture a tab only with `<all_urls>` or after a click (`activeTab`); access to every site written another way (`https://*/*`, `*://*/*`) is no longer enough.
+- **Extensions and tab screenshots**: as in the extension platform, an extension can capture a tab only with `<all_urls>` or after a click (`activeTab`); access to every site written another way (`https://*/*`, `*://*/*`) is no longer enough. An extension that already has every site and asks for `<all_urls>` now brings up the question.
 - **Windows opened by an extension**: a link or `window.open` in the popup of an extension’s icon (or in the background page of an older extension) opened a bare window with no address bar. A web link, or a page of that extension, now opens in a tab after a click; anything else is refused.
 - **Links opened through an empty window**: on some shops, clicking a product opened an empty tab that closed at once and nothing else happened. The page now gets the window it opened, and the tab stays until the page sends it to its address.
 - **Windows and Linux, “Check for Updates…” with nothing published**: instead of “The check failed: Response 404”, Lucium now says that no update is published for this installation and offers the Download page.

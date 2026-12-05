@@ -1755,6 +1755,7 @@ export const en: Record<MessageKey, string> = {
   'extpage.reglages-des-extensions-points': 'Extension settings…',
   'extpage.autorisation-demandee-hors-manifeste': 'This extension asked for a permission its manifest doesn’t list as optional ({names}): the request was refused.',
   'extpage.autorisation-demandee-sans-geste': 'This extension asked for an optional permission ({names}) when you hadn’t just clicked or pressed a key: the request was refused without asking you.',
+  'extpage.autorisation-plus-tenue': 'A permission granted earlier ({names}) is no longer held: this extension’s manifest doesn’t list it as optional.',
   'extpage.regle-reseau-hors-etapes': 'Network rule {id} of this extension was not applied to a request: comparing its filter with the address took more steps than Lucium gives a rule. The request went through without this rule.',
   'extpage.regle-reseau-adresse-longue': 'Network rule {id} of this extension was not applied to a request: its regular expression is only tried on an address of {limit} characters at most, and this one was longer. The request went through without this rule.',
   'extpage.blocage-par-ecouteur-non-applique': 'This extension asks to block or change requests from its code (“webRequestBlocking”), which only a Manifest V2 extension may do. Lucium tells it about the requests but does not apply what it answers: that filtering has no effect on the pages. Its declarative rules, if it has any, do apply.',

@@ -55,6 +55,11 @@ describe('a request or a stored grant, read as hostile input', () => {
     expect(readPermissionSet({ permissions: ['his‮tory'] })).toBeNull()
     expect(readPermissionSet({ permissions: ['x'.repeat(61)] })).toBeNull()
     expect(readPermissionSet({ origins: [`https://a.example/${'x'.repeat(300)}`] })).toBeNull()
+    // The bound is on what is kept: `/` becomes `/*`, one character more, and a grant too long to be read back would lose every other one.
+    const site = (length: number): string => `https://${'a'.repeat(length - 'https:///'.length)}/`
+    expect(readPermissionSet({ origins: [site(300)] })).toBeNull()
+    const kept = readPermissionSet({ origins: [site(299)] })!
+    expect(readStoredGrant(storeGrant(kept))).toEqual(kept)
     expect(readPermissionSet({ permissions: Array.from({ length: PERMISSION_SET_MAX + 1 }, (_v, i) => `p${i}`) })).toBeNull()
   })
 })

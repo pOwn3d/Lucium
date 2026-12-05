@@ -42,7 +42,8 @@ export function readPermissionSet(raw: unknown): PermissionSet | null {
     return entries
   }
   const permissions = list(raw['permissions'], NAME_LENGTH_MAX, (name) => !isHostEntry(name))
-  const origins = list(raw['origins'], ORIGIN_LENGTH_MAX, (origin) => parseMatchPattern(origin) !== null, anyPath)
+  // The bound is on what is kept (`anyPath` may add a character): a grant that cannot be read back would be forgotten whole.
+  const origins = list(raw['origins'], ORIGIN_LENGTH_MAX, (origin) => parseMatchPattern(origin) !== null && anyPath(origin).length <= ORIGIN_LENGTH_MAX, anyPath)
   return permissions === null || origins === null ? null : { permissions, origins }
 }
 
@@ -136,7 +137,14 @@ export function reviewOfRequest(manifest: unknown, granted: PermissionSet, asked
   if (!isRecord(manifest)) return null
   // Without the content scripts: the pages they are injected into are not sites the extension holds, and a site asked for is new even when a script already runs there.
   const { content_scripts: _scripts, ...own } = manifest
-  const added = addedAccess(withGranted(own, granted), withGranted(own, unionOf(granted, asked)), undefined, isSuffix)
+  const before = withGranted(own, granted)
+  const after = withGranted(own, unionOf(granted, asked))
+  // `<all_urls>` opens the capture of a tab, which no pattern over every site does: the platform asks for it, so the sheet says every site even
+  // to an extension that holds them all. An update is not judged this way (`addedAccess`).
+  const newAllUrls = accessOf(after).hosts.includes('<all_urls>') && !accessOf(before).hosts.includes('<all_urls>')
+  const added = newAllUrls
+    ? addedAccess({ permissions: [...accessOf(before).permissions] }, { ...own, manifest_version: 3, permissions: [...accessOf(after).permissions], host_permissions: ['<all_urls>'] }, undefined, isSuffix)
+    : addedAccess(before, after, undefined, isSuffix)
   if (added === null) return null
   const warning = added.sites.scope === 'all' ? t('extension-review.cette-extension-peut-lire-et-modifier-vos') : added.broad ? t('extension-review.cette-extension-demande-des-acces-etendus-a') : ''
   return { ...added, name: cleanText(name, NAME_MAX) || added.name, description: '', warning }
