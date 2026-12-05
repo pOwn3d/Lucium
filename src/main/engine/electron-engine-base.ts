@@ -321,7 +321,7 @@ export abstract class ElectronEngineBase {
   /** The smallest text size the pages made from now on are drawn at; 0 is off (Electron's own default; shared/min-font-size.ts). */
   protected minimumFontSize = 0
   /** The popup windows pages opened: real windows, in the session of the page that opened them (see popup-windows.ts). */
-  protected readonly popups = new PopupWindows(this.upgrades, () => this.defaultAutoplay, (pageId) => this.blockExceptionHandlers.get(pageId))
+  protected readonly popups = new PopupWindows(this.upgrades, () => this.defaultAutoplay, (pageId) => this.blockExceptionHandlers.get(pageId), () => this.minimumFontSize)
   /** The windows of document Picture-in-Picture (the floating window of a call), off until the shell switches the feature on. */
   protected readonly documentPip = new DocumentPipWindows()
   protected downloadNamer: ((filename: string, url: string) => string) | null = null

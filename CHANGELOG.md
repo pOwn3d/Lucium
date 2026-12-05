@@ -22,10 +22,12 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Changed
 
+- **Logo and icons**: the drawing of the logo and the icons made from it are now under the GPL-3.0-or-later; the name and the logo stay reserved as marks for the official builds (`TRADEMARKS.md`).
 - **Windows, background videos**: the Windows version no longer includes the videos of Lucium for a space’s background (they are under no free licence). A space set to one of them shows its colour; your own pictures and videos work as before. macOS and Linux do not change.
 
 ### Fixed
 
+- **Links opened through an empty window**: on some shops, clicking a product opened an empty tab that closed at once and nothing else happened. The page now gets the window it opened, and the tab stays until the page sends it to its address.
 - **Permission asked from an extension’s window**: the sheet opened under that window, which hid “Allow”. The window now steps aside while you answer and comes back with the answer, and “Allow” does not count in the first half second.
 - **Windows and Linux, “Check for Updates…” with nothing published**: instead of “The check failed: Response 404”, Lucium now says that no update is published for this installation and offers the Download page.
 - **Windows, data that could not be saved**: when another program (an antivirus, for instance) held one of Lucium’s files open for a moment, the save failed and was announced; it now waits for the file.

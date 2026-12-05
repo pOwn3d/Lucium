@@ -14,6 +14,8 @@
 //  - Text the user or a page wrote (tab titles, names of spaces) is never looked up: only the words of the interface itself.
 //  - A shortcut inside a sentence is spelled the way macOS does (« ⇧⌘T », « ⌘-clic »). A process that does not run on macOS says so (`setKeyPlatform`), and the
 //    text is read with the keys of its system (« Ctrl+Maj+T », « Ctrl-clic »; key-words.ts) before the variables are put in. Not told, a text is read as typed.
+//  - A sentence that names a thing of macOS (the Mac, the Dock, the Finder, System Settings…) has a second key, `key.hors-mac`, in both catalogues: a
+//    process that runs on Linux or Windows reads that one in place of `key` (the code asks for `key` only). off-mac-texts.test.ts holds the list.
 
 import { fr } from './i18n-fr'
 import { en } from './i18n-en'
@@ -93,7 +95,10 @@ export type PluralBase = OneFormBase<MessageKey>
 
 const reportToConsole: Report = (message) => console.warn(message)
 
-// ---------- the system whose keys the sentences name ----------
+// ---------- the system the sentences are read on ----------
+
+/** The ending of the key that holds the sentence read away from macOS. */
+export const OFF_MAC_SUFFIX = '.hors-mac'
 
 /** The system this process runs on, for the keys written inside a sentence; undefined until a process says it, and then the text is read as typed. */
 let keyPlatform: PlatformId | undefined
@@ -140,7 +145,14 @@ export function createTranslator(language: Language, catalogues: Catalogues = CA
     return done
   }
   const words = keyWordsOf(catalogues[language], catalogues[SOURCE_LANGUAGE])
-  const lookup = (key: string): string => {
+  // Asked at each lookup: the system may be said after the translator was made.
+  const keyHere = (key: string): string => {
+    if (keyPlatform === undefined || keyPlatform === 'darwin') return key
+    const other = `${key}${OFF_MAC_SUFFIX}`
+    return source[other] === undefined ? key : other
+  }
+  const lookup = (asked: string): string => {
+    const key = keyHere(asked)
     const found = own[key]
     if (found !== undefined) return withKeys(language === 'fr' ? french(key, found) : found, words)
     if (language !== SOURCE_LANGUAGE && !reported.has(key)) {

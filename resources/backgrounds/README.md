@@ -1,6 +1,6 @@
 # Fonds vidéo de Lucium
 
-Les vidéos proposées dans le panneau Fond d'un espace (« Vidéos de Lucium »). Elles sont livrées dans les ressources de l'application (`electron-builder.yml`, `extraResources`), lues comme un média de l'utilisateur et jamais écrites ni supprimées (`src/shared/builtin-backgrounds.ts`, `src/main/media-storage.ts`).
+Les vidéos proposées dans le panneau Fond d'un espace (« Vidéos de Lucium »). Elles sont livrées dans les ressources de l'application pour macOS et Linux, pas dans le paquet Windows (`electron-builder.yml`, `extraResources` de `mac` et de `linux`), lues comme un média de l'utilisateur et jamais écrites ni supprimées (`src/shared/builtin-backgrounds.ts`, `src/main/media-storage.ts`).
 
 Générées pour Lucium le 6 novembre 2026 avec Higgsfield (abonnement payant du mainteneur) : une image fixe (GPT Image 2.6), animée en boucle avec la même image au début et à la fin, puis fondue sur une seconde au raccord (ffmpeg `xfade`), sans son.
 
@@ -33,6 +33,6 @@ Ce que le dépôt établit :
 
 ## Licence : aucune
 
-**Ces dix-huit fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
+**Ces dix-huit fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium (pour macOS et Linux seulement) en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
 
 **Ne pas réencoder ces fichiers.** Ces conditions interdisent de retirer les signaux de provenance d'un fichier généré : les fichiers restent tels qu'ils sont entrés dans le dépôt. Si une vidéo doit changer, la refaire depuis le fichier rendu par le service, et l'écrire ici.

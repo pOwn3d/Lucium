@@ -16,10 +16,12 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Changements
 
+- **Logo et icônes** : le dessin du logo et les icônes qui en sont tirées sont désormais sous GPL-3.0-or-later ; le nom et le logo restent réservés, comme marques, aux builds officielles (`TRADEMARKS.fr.md`).
 - **Windows, vidéos de fond** : la version Windows ne contient plus les vidéos de Lucium pour le fond d’un espace (elles ne sont sous aucune licence libre). Un espace réglé sur l’une d’elles montre sa couleur ; vos images et vidéos marchent comme avant. macOS et Linux ne changent pas.
 
 ### Corrections
 
+- **Liens ouverts par une fenêtre vide** : sur certaines boutiques, un clic sur un produit ouvrait un onglet vide aussitôt refermé, et rien d’autre. La page reçoit désormais la fenêtre qu’elle ouvre, et l’onglet reste jusqu’à ce que la page l’envoie à son adresse.
 - **Autorisation demandée depuis la fenêtre d’une extension** : la feuille s’ouvrait sous cette fenêtre, qui cachait « Autoriser ». La fenêtre s’efface désormais le temps de répondre puis revient avec la réponse, et « Autoriser » ne compte pas pendant la première demi-seconde.
 - **Windows et Linux, « Rechercher les mises à jour… » sans rien de publié** : au lieu de « La vérification a échoué : Réponse 404 », Lucium dit qu’aucune mise à jour n’est publiée pour cette installation et propose la page Télécharger.
 - **Windows, données qui ne s’enregistraient pas** : quand un autre programme (un antivirus, par exemple) tenait un instant ouvert un fichier de Lucium, l’enregistrement échouait et c’était annoncé ; il attend désormais que le fichier soit libéré.
