@@ -42,7 +42,8 @@ const SAYS_MACOS_ONLY = new Set([
   'appearance-settings.un-effet-de-verre-depoli-de-macos-derriere', 'lock-settings.utiliser-touch-id-quand-il-est-disponible',
   'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide',
   'pwd-touch.indisponible', 'pwd-touch.indisponible-court', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on', 'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes',
-  'settings.icone-gardee-a-la-fermeture', 'settings.l-icone-reste-dans-le-dock-une-fois-lucium', 'discover.icone-resume',
+  'features.sur-macos-l-icone-de-lucium-dans-le-dock-compte', 'features.le-nombre-de-pages-non-lues-sur-l-icone-du-dock',
+  'settings.icone-gardee-a-la-fermeture','settings.l-icone-reste-dans-le-dock-une-fois-lucium', 'discover.icone-resume',
   'translate.settings-system-switch', 'translate.settings-system-hint', 'guide.traduction-macos'
 ])
 
