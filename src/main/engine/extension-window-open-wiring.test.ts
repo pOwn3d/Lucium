@@ -236,6 +236,100 @@ describe('the gesture behind a window.open of an extension', () => {
     expect(createTab.mock.calls[0]![0]).toBe('https://example.com/a')
   })
 
+  describe('between the popup and the background page', () => {
+    /** Both windows of one profile, on a clock the test moves: two clicks are never of the same millisecond. */
+    async function both() {
+      const made = await backgroundPage()
+      const { contents: popup } = showPopup(made.profile.extensions)
+      vi.useFakeTimers({ now: 1_000_000 })
+      const later = () => vi.advanceTimersByTime(10)
+      const opened = () => made.createTab.mock.calls.map((call) => call[0])
+      return { popup, background: made.contents, elsewhere: made.elsewhere, later, opened }
+    }
+
+    it('gives the popup nothing for a click the background page used, even after a click elsewhere', async () => {
+      const { popup, background, elsewhere, later, opened } = await both()
+      popup.click()
+      background.open('https://example.com/bg')
+      later()
+      elsewhere.click()
+      popup.open('https://example.com/p2')
+      expect(opened()).toEqual(['https://example.com/bg'])
+    })
+
+    it('gives the popup nothing for a click older than the one the background page used', async () => {
+      const { popup, background, elsewhere, later, opened } = await both()
+      popup.click()
+      later()
+      elsewhere.click()
+      background.open('https://example.com/bg')
+      popup.open('https://example.com/p2')
+      expect(opened()).toEqual(['https://example.com/bg'])
+    })
+
+    it('opens no second tab of the popup for a click made elsewhere', async () => {
+      const { popup, elsewhere, later, opened } = await both()
+      popup.click()
+      popup.open('https://example.com/p1')
+      later()
+      elsewhere.click()
+      popup.open('https://example.com/p2')
+      expect(opened()).toEqual(['https://example.com/p1'])
+    })
+
+    it('spends, with the click of the popup, the one made elsewhere since', async () => {
+      const { popup, background, elsewhere, later, opened } = await both()
+      popup.click()
+      later()
+      elsewhere.click()
+      popup.open('https://example.com/p1')
+      background.open('https://example.com/bg')
+      expect(opened()).toEqual(['https://example.com/p1'])
+    })
+
+    it('takes a click made elsewhere alone for none of the popup', async () => {
+      const { popup, elsewhere, opened } = await both()
+      elsewhere.click()
+      popup.open('https://example.com/p')
+      expect(opened()).toEqual([])
+    })
+
+    it('judges the age of the click of the popup, not of the last one made', async () => {
+      const { popup, elsewhere, opened } = await both()
+      popup.click()
+      vi.advanceTimersByTime(5001)
+      elsewhere.click()
+      popup.open('https://example.com/p')
+      expect(opened()).toEqual([])
+    })
+
+    it('opens again for a new click in the popup', async () => {
+      const { popup, background, later, opened } = await both()
+      popup.click()
+      background.open('https://example.com/bg')
+      later()
+      popup.click()
+      popup.open('https://example.com/p')
+      expect(opened()).toEqual(['https://example.com/bg', 'https://example.com/p'])
+    })
+
+    it('dates the click once for both, on a clock that moves between two readings', async () => {
+      const { popup, background, opened } = await both()
+      let now = 2_000_000
+      const clock = vi.spyOn(Date, 'now').mockImplementation(() => ++now)
+      popup.click()
+      background.open('https://example.com/bg')
+      popup.open('https://example.com/p')
+      clock.mockRestore()
+      expect(opened()).toEqual(['https://example.com/bg'])
+    })
+  })
+
+  it('leaves a popup that has no window alone', async () => {
+    const engine = await constructEngine()
+    expect(() => engineMethods['guardPopupWindows']!.call(engine, { extensionId: ID }, 'p')).not.toThrow()
+  })
+
   it('opens in the window of the icon even once the popup has forgotten it', async () => {
     const { contents, popup, createTab } = await popupOfProfile()
     contents.click()

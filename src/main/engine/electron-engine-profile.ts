@@ -10,7 +10,7 @@ import { ExtensionPreloads, LIBRARY_PRELOAD_IDS } from './extension-runtime'
 import { keepPopupInWindow } from './action-popup'
 import { guardExtensionWindows } from './extension-window-open'
 import { watchUserInput } from './user-input'
-import { GestureLedger, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
+import { isFreshGesture, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
 import { chromeUserAgent } from '@shared/user-agent'
 import { googleSignInIdentity } from '@shared/google-sign-in'
 import { SignInAgents } from './google-sign-in-agent'
@@ -281,14 +281,19 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     if (!contents) return
     // Read now: the popup forgets its window as it closes, and a page may open its link and close itself in the same breath.
     const windowId = popup.parent?.id
-    const clicks = new GestureLedger()
-    watchUserInput(contents, () => clicks.note(Date.now()))
+    // The last click made in this popup, dated by the engine's own reading of it (`lastUserInput`, whose listener was set first): a second reading
+    // of the clock could be a millisecond later, and the click the background page used would look like a newer one.
+    let ownClick = 0
+    watchUserInput(contents, () => {
+      ownClick = this.lastUserInput
+    })
     guardExtensionWindows(contents, {
       from: 'the popup of an extension',
       extensionId: () => popup.extensionId,
-      // The same click is the one a background page would answer to (`lastUserInput`): taken by either, it is spent for both.
+      // The same click is the one a background page would answer to (`lastUserInput`): taken by either, it is spent for both. A click of the popup
+      // no newer than one already spent is gone, and the opening spends every click made until now.
       gesture: () => {
-        if (this.lastUserInput === this.spentInput || !clicks.take(Date.now(), OPEN_GESTURE_WINDOW_MS)) return false
+        if (ownClick <= this.spentInput || !isFreshGesture(ownClick, Date.now(), OPEN_GESTURE_WINDOW_MS)) return false
         this.spentInput = this.lastUserInput
         return true
       },

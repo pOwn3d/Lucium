@@ -36,6 +36,10 @@ describe('window.open from a window of an extension', () => {
     expect(plan(url)).toEqual({ kind: 'deny', why: `a window.open to ${scheme}` })
   })
 
+  it.each(['file:', 'ftp:', 'crx:', 'lucium:'])('takes no %s address for a page of the extension, whatever its host', (scheme) => {
+    expect(plan(`${scheme}//${ID}/x`)).toEqual({ kind: 'deny', why: `a window.open to ${scheme}` })
+  })
+
   it.each([
     ['a web page shown in the window', ['https://evil.example']],
     ['a web frame in a page of the extension', [OWN, 'https://evil.example']],
@@ -56,7 +60,7 @@ describe('window.open from a window of an extension', () => {
     expect(planExtensionOpen({ url: 'chrome-extension:///popup.html', extensionId: '', origins: () => ['chrome-extension://'] }, clicked).kind).toBe('deny')
   })
 
-  it.each(['', 'not an address', 'https://', undefined, 42])('refuse une adresse invalide : %s', (url) => {
+  it.each(['', 'not an address', 'https://', undefined, 42, { toString: () => 'https://example.com/' }])('refuse une adresse invalide : %s', (url) => {
     expect(plan(url)).toEqual({ kind: 'deny', why: 'a window.open to no valid address' })
   })
 
