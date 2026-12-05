@@ -1,5 +1,6 @@
 // The windows of extensions that are not tabs answer `window.open` themselves: the popup of an icon (on a profile made over the real library) and the
-// background page of a Manifest V2 extension (on the engine constructed). What is left, a real popup in a real window, is not checked here.
+// background page of a Manifest V2 extension (on the engine constructed). The popup and the hidden relay page also keep their main frame on the pages of
+// their extension. What is left, a real popup in a real window, is not checked here.
 
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,7 +8,17 @@ import { t } from '@shared/i18n'
 import { constructEngine, emitApp } from './engine-constructed.test-support'
 import { inertEngine, LibraryWindow, madeSessions } from '../profile-made.test-support'
 
-vi.mock('electron', async () => (await import('./engine-constructed.test-support')).engineElectron())
+/** The views the engine makes for its relay pages, with the contents a test drives. */
+const views = vi.hoisted(() => ({ make: (): unknown => ({}), made: [] as unknown[] }))
+vi.mock('electron', async () => ({
+  ...(await (await import('./engine-constructed.test-support')).engineElectron()),
+  WebContentsView: class {
+    readonly webContents = views.make()
+    constructor() {
+      views.made.push(this)
+    }
+  }
+}))
 vi.mock('electron-chrome-extensions', async () => ({ ElectronChromeExtensions: (await import('../profile-made.test-support')).realLibrary() }))
 vi.mock('electron-chrome-web-store', () => ({}))
 
@@ -16,6 +27,8 @@ const engineMethods = ElectronEngine.prototype as unknown as Record<string, (thi
 
 const ID = 'abcdefghijklmnopabcdefghijklmnop'
 type Handler = (details: { url: string; disposition: string }) => { action: string }
+const NAVIGATIONS = ['will-navigate', 'will-redirect', 'will-frame-navigate'] as const
+type NavigationName = (typeof NAVIGATIONS)[number]
 
 class ExtensionContents extends EventEmitter {
   handler: Handler | null = null
@@ -44,6 +57,18 @@ class ExtensionContents extends EventEmitter {
   click(): void {
     this.emit('input-event', {}, { type: 'mouseDown' })
   }
+  /** A navigation as Electron tells of it; whether it was stopped. */
+  navigate(name: NavigationName, url: string, isMainFrame = true): boolean {
+    const preventDefault = vi.fn()
+    this.emit(name, { url, isMainFrame, preventDefault })
+    return preventDefault.mock.calls.length > 0
+  }
+  loadURL(): Promise<void> {
+    return Promise.resolve()
+  }
+  isDestroyed(): boolean {
+    return false
+  }
   open(url: string, disposition = 'foreground-tab'): { action: string } {
     if (!this.handler) throw new Error('no window open handler: Electron would make a window')
     return this.handler({ url, disposition })
@@ -64,7 +89,7 @@ async function engineWithProfile(createTab: ReturnType<typeof vi.fn>) {
   const notice = vi.fn()
   Object.assign(engine, inertEngine({ notice, closePopupOnPageClick: () => undefined }))
   const profile = engineMethods['ensureProfile']!.call(engine, 'p') as { session: unknown; extensions: EventEmitter }
-  return { profile, notice }
+  return { engine, profile, notice }
 }
 
 /** The popup of an icon, shown by the library over window 5: Electron tells of its web contents first, the library of the popup after. */
@@ -358,5 +383,122 @@ describe('the gesture behind a window.open of an extension', () => {
     expect(createTab).not.toHaveBeenCalled()
     expect(notice).toHaveBeenCalledExactlyOnceWith(t('engine.impossible-d-ouvrir-un-onglet-dans-cette-fenetre-pour'))
     expect(warn).toHaveBeenCalledWith('[extensions] cannot open the tab asked by the background page of an extension:', 'no profile holds this background page')
+  })
+})
+
+describe('navigation of the popup of an extension icon', () => {
+  const WEB = 'https://example.com/login?token=secret'
+  // The engine made without a Chromium version says so as it starts: what is read here is what the navigation logs.
+  const popupOfEngine = async (createTab?: ReturnType<typeof vi.fn>) => {
+    const made = await popupOfProfile(createTab as never)
+    warn.mockClear()
+    return made
+  }
+
+  it.each(NAVIGATIONS)('refuses %s to the web, and logs the scheme alone', async (name) => {
+    const { contents, createTab } = await popupOfEngine()
+    expect(contents.navigate(name, WEB)).toBe(true)
+    expect(createTab).not.toHaveBeenCalled()
+    expect(warn.mock.calls).toEqual([['[extensions] kept the popup of an extension from going to https:']])
+  })
+
+  it.each(NAVIGATIONS)('opens the web address of a %s in a tab after a click', async (name) => {
+    const { contents, createTab } = await popupOfEngine()
+    contents.click()
+    expect(contents.navigate(name, WEB)).toBe(true)
+    expect(createTab).toHaveBeenCalledExactlyOnceWith(WEB, true, 5, 'p')
+  })
+
+  it('opens one tab when two events tell of one navigation', async () => {
+    const { contents, createTab } = await popupOfEngine()
+    contents.click()
+    contents.navigate('will-frame-navigate', WEB)
+    contents.navigate('will-navigate', WEB)
+    expect(createTab).toHaveBeenCalledOnce()
+  })
+
+  it('tells the user when that tab cannot be opened', async () => {
+    const { contents, notice } = await popupOfProfile(
+      vi.fn(async () => {
+        throw new Error('the space is locked')
+      })
+    )
+    contents.click()
+    contents.navigate('will-navigate', WEB)
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(notice).toHaveBeenCalledExactlyOnceWith(t('engine.impossible-d-ouvrir-un-onglet-dans-cette-fenetre-pour'))
+  })
+
+  it.each([`chrome-extension://${ID}/options.html#a`, `blob:chrome-extension://${ID}/0b6e1c1a`])('lets the popup go to %s', async (url) => {
+    const { contents, createTab } = await popupOfEngine()
+    contents.click()
+    for (const name of NAVIGATIONS) expect(contents.navigate(name, url)).toBe(false)
+    expect(createTab).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    'file:///Users/someone/secret',
+    'data:text/html,hello',
+    'about:blank',
+    'chrome-extension://ponmlkjihgfedcbaponmlkjihgfedcba/page.html',
+    `ftp://${ID}/`,
+    'blob:https://example.com/0b6e1c1a',
+    'not an address'
+  ])('refuses %s and opens no tab, even after a click', async (url) => {
+    const { contents, createTab } = await popupOfEngine()
+    contents.click()
+    expect(contents.navigate('will-navigate', url)).toBe(true)
+    expect(createTab).not.toHaveBeenCalled()
+  })
+
+  // Sign-in, captcha and payment frames of a popup go from web page to web page.
+  it.each(['will-redirect', 'will-frame-navigate'] as const)('leaves the %s of a frame alone', async (name) => {
+    const { contents, createTab } = await popupOfEngine()
+    contents.click()
+    expect(contents.navigate(name, WEB, false)).toBe(false)
+    expect(createTab).not.toHaveBeenCalled()
+  })
+
+  it.each(['mailto:someone@example.com', 'tel:+33100000000', 'zoommtg://join'])('leaves %s, which replaces no document, as it was', async (url) => {
+    const { contents } = await popupOfEngine()
+    expect(contents.navigate('will-navigate', url)).toBe(false)
+  })
+})
+
+describe('the hidden relay page of an extension', () => {
+  async function relayPage() {
+    views.made.length = 0
+    views.make = () => new ExtensionContents('window', {}, `chrome-extension://${ID}/manifest.json`)
+    const createTab = vi.fn(async (..._args: unknown[]) => 'tab-1')
+    const { engine } = await engineWithProfile(createTab)
+    engine.relayNativeEvent(ID, 'p', 'storage.onChanged')
+    const contents = (views.made[0] as { webContents: ExtensionContents }).webContents
+    warn.mockClear()
+    return { contents, createTab }
+  }
+
+  it.each(NAVIGATIONS)('refuses %s to the web, opens no tab and logs the scheme alone', async (name) => {
+    const { contents, createTab } = await relayPage()
+    expect(contents.navigate(name, 'https://example.com/?token=secret')).toBe(true)
+    expect(createTab).not.toHaveBeenCalled()
+    expect(warn.mock.calls).toEqual([['[extensions] kept the relay page of an extension from going to https:']])
+  })
+
+  it('goes to the pages of its extension', async () => {
+    const { contents } = await relayPage()
+    for (const name of NAVIGATIONS) expect(contents.navigate(name, `chrome-extension://${ID}/manifest.json`)).toBe(false)
+  })
+
+  it('hands no link to another application', async () => {
+    const { contents } = await relayPage()
+    expect(contents.navigate('will-navigate', 'mailto:someone@example.com')).toBe(true)
+  })
+
+  it('opens no window', async () => {
+    const { contents, createTab } = await relayPage()
+    expect(contents.open('https://example.com/?token=secret')).toEqual({ action: 'deny' })
+    expect(createTab).not.toHaveBeenCalled()
+    expect(warn.mock.calls).toEqual([['[extensions] refused a window.open to https:, from the relay page of an extension']])
   })
 })
