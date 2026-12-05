@@ -104,6 +104,17 @@ export function planOpen(details: { disposition: unknown; features: unknown }): 
   return { kind: 'tab', mode: details.disposition === 'background-tab' ? 'background' : 'foreground' }
 }
 
+/**
+ * `window.open()` / `window.open('about:blank', '_blank')`: the page opens an empty window to write into it, usually the address it asks its
+ * server for after the click. It needs the window itself: told `null`, it has nowhere to put that address. Such a window becomes the tab (a
+ * feature list is a popup, a Shift+click a Glance, `noopener` asks for no handle: none of those is this).
+ */
+export function opensScriptWindow(details: { url: unknown; disposition: unknown; features: unknown }): boolean {
+  if (details.url !== 'about:blank') return false
+  if (details.disposition !== 'foreground-tab' && details.disposition !== 'background-tab') return false
+  return !parseFeatures(details.features).noOpener
+}
+
 /** The content size of a popup: what the page asked for (or the default), kept between the minimum and what fits the screen. */
 export function popupSize(asked: Partial<Size>, workArea: Size): Size {
   const width = asked.width !== undefined && asked.width > 0 ? asked.width : POPUP_DEFAULT_SIZE.width

@@ -170,16 +170,18 @@ export abstract class BrowserTools extends BrowserMedia {
   }
 
   /** A link of a page opens in a tab of the page's space. What the page asked for (front or behind) gives way to the user's settings; a choice made in a menu is kept as it is. */
-  protected openTabFromPage(from: TabItem, url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage: boolean): void {
+  protected openTabFromPage(from: TabItem, url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage: boolean, held = false): void {
     // The space and the container the opener is in now: the caller may hold the tab as it was when its page was created.
     const tab = this.tabNow(from)
     const mode = openTabMode(disposition, byPage, this.store.get().settings)
     // The new tab remembers where it came from, for Back (only while the setting asks for it: otherwise nothing is kept). What a private tab opens is private too.
     const openerId = this.store.get().settings.backClosesOpenedTab ? tab.id : undefined
     // An empty tab a page opened (about:blank) is an empty tab that remembers this tab, and goes if it stays empty and unused (shell/blank-tab-watch.ts).
-    this.blankTabs.applyFromTab(tab.id, url, byPage, () =>
+    const open = (): void =>
       this.openedBy(byPage ? 'page' : 'shell', () => this.dispatch({ type: 'tab/open', url, spaceId: tab.spaceId, background: mode === 'background', ...(tab.private === true ? { private: true } : this.inheritedContainer(tab, url)), ...(openerId !== undefined ? { openerId } : {}), ...this.treeParent(tab.id) }))
-    )
+    // An empty window the page holds (`held`) is not an abandoned empty tab: the page is about to send it somewhere, and closes it itself.
+    if (held) open()
+    else this.blankTabs.applyFromTab(tab.id, url, byPage, open)
   }
 
   /** A Vim-style key (shared/vim-keys.ts) asked for what only the application can do. Only the page the user is on obeys: a pane or a tab behind it does nothing. */

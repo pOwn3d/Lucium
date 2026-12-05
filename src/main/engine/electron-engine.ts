@@ -13,8 +13,9 @@ import { sessionDecisions } from './error-pages'
 import { containerIdOfDir, containerPartition, containerScopeKey, isContainerId } from '@shared/container-id'
 import { containerFolderLastWrite, removeContainerFolders, wipeFailure, wipeSession } from './container-store'
 import type { PrivacyOptions } from '@shared/privacy'
-import { type EphemeralEngine, type Engine, type ExtensionTabHooks, type Page, type PageEvents, type InnerGuardProvider, type PageGuardProvider, type RequestBlocker, type ResponsePolicy, NO_DOWNLOAD_POLICY } from './types'
+import { type EphemeralEngine, type Engine, type ExtensionTabHooks, type OpenedWindow, type Page, type PageEvents, type InnerGuardProvider, type PageGuardProvider, type RequestBlocker, type ResponsePolicy, NO_DOWNLOAD_POLICY } from './types'
 import { ElectronPage } from './electron-page'
+import { ElectronOpenedWindow } from './popup-windows'
 import { installInternalPages } from './internal-pages'
 import type { DocumentPipWindows } from './document-pip-windows'
 import { ColorSchemePages, type PageColorScheme } from './color-scheme'
@@ -34,7 +35,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     this.colorSchemes.set(scheme)
   }
 
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode }, events: PageEvents): Page {
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow }, events: PageEvents): Page {
     // A private context has no profile and no extensions: its pages are not tabs for the extension runtime.
     const scope = this.scopes.get(opts.profileId)
     const profile = scope ? undefined : this.ensureProfile(opts.profileId)
@@ -49,7 +50,10 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
       // A session made after the manager was switched on gets the bridge with its first page. A private context never does.
       if (!scope) this.syncPasswordBridge(sessionOfPage)
     }
-    const view = new WebContentsView({
+    // A window a page opened and holds (openScriptWindow) is the page of its tab, when it lives in the session the tab asks for.
+    const opened = opts.adopt instanceof ElectronOpenedWindow ? opts.adopt.take(sessionOfPage) : undefined
+    // A window a page holds was made with its preferences already (PopupWindows.tabPreferences): they cannot be given again.
+    const view = opened ? new WebContentsView({ webContents: opened }) : new WebContentsView({
       // The policy is fixed when the page is made (Electron has no way to change it afterwards): see shared/autoplay.ts.
       webPreferences: { session: sessionOfPage, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, ...pageDialogPreferences(), autoplayPolicy: webAutoplayPolicy(opts.autoplay ?? this.defaultAutoplay), minimumFontSize: this.minimumFontSize }
     })
