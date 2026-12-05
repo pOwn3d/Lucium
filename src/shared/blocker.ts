@@ -289,6 +289,19 @@ export function blockModeFor(settings: Pick<Settings, 'blockMode'> & Partial<Pic
   return siteBlockModeOf(settings.blockModeSites, pageUrl) ?? settings.blockMode
 }
 
+// Google's and YouTube's consent pages: `consent.google.<country>` and `consent.youtube.com`, nothing that merely starts like them.
+const CONSENT_PAGE_HOST = /^consent\.(?:youtube\.com|google\.(?:(?:com|co)\.)?[a-z]{2}|google\.com)$/
+
+/**
+ * Whether an address is a page that is nothing but a consent form, shown before the site asked for. No banner hiding there: the lists hide
+ * the form and count on a script to answer it, which Lucium does not run, so the page stays blank and the site is never reached.
+ */
+export function isConsentPage(pageUrl: string): boolean {
+  if (!URL.canParse(pageUrl)) return false
+  const { protocol, hostname } = new URL(pageUrl)
+  return (protocol === 'https:' || protocol === 'http:') && CONSENT_PAGE_HOST.test(hostname.replace(/\.$/, ''))
+}
+
 const BANNER_SELECTORS = [
   '#onetrust-consent-sdk', '#onetrust-banner-sdk', '#CybotCookiebotDialog', '#CybotCookiebotDialogBodyUnderlay', '.qc-cmp2-container',
   '#didomi-host', '#usercentrics-root', '.cc-window', '.cc-banner', '#cookie-law-info-bar', '#cookieChoiceInfo', '.osano-cm-window',
