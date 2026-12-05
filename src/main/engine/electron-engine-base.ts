@@ -44,6 +44,8 @@ import { OwnRequestSigning } from './own-requests'
 import { ICON_SCHEME } from '@shared/site-icon'
 import type { SiteIconCopies } from './site-icons'
 import { watchUserInput } from './user-input'
+import { guardExtensionWindows } from './extension-window-open'
+import { isFreshGesture, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
 import type { OptionalGrants } from './optional-grants'
 import type { ProxyPlan } from '@shared/proxy'
 import { HttpsUpgrades } from './https-upgrade'
@@ -368,6 +370,31 @@ export abstract class ElectronEngineBase {
   lastUserInputAt(): number {
     return this.lastUserInput
   }
+  /** The click a background page last opened a tab with: one click, one opening. */
+  private spentInput = 0
+
+  /**
+   * The background page of a Manifest V2 extension has no input of its own: what explains its `window.open` is a click made elsewhere (on the icon of
+   * the extension, in a page). It gets a tab in its profile, never a window. See extension-window-open.ts.
+   */
+  private guardBackgroundPage(wc: WebContents): void {
+    guardExtensionWindows(wc, {
+      from: 'the background page of an extension',
+      extensionId: () => extensionOfUrl(wc.getURL()) ?? '',
+      gesture: () => {
+        const at = this.lastUserInput
+        if (at === this.spentInput || !isFreshGesture(at, Date.now(), OPEN_GESTURE_WINDOW_MS)) return false
+        this.spentInput = at
+        return true
+      },
+      openTab: async (url, active) => {
+        const profileId = this.profileOfSession(wc.session)
+        if (profileId === undefined) throw new Error('no profile holds this background page')
+        return this.requireHooks().createTab(url, active, undefined, profileId)
+      },
+      failed: () => this.notice(t('engine.impossible-d-ouvrir-un-onglet-dans-cette-fenetre-pour'))
+    })
+  }
   protected readonly contextGoneListeners: Array<(gone: { context?: string; extensionId?: string; profileId?: string }) => void> = []
   protected readonly watchedFrames = new WeakSet<WebContents>()
   protected heldWorkers = 0
@@ -441,6 +468,8 @@ export abstract class ElectronEngineBase {
     app.on('web-contents-created', (_event, wc) => {
       noteInput(wc)
       this.signIn?.watch(wc)
+      // Optional call: the stand-ins of web contents that other tests emit here have no type.
+      if (wc.getType?.() === 'backgroundPage') this.guardBackgroundPage(wc)
     })
     app.on('browser-window-focus', (_event, win) => this.followFocusedWindow(win.id))
   }

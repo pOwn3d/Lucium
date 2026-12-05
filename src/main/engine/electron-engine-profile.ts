@@ -8,6 +8,9 @@ import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, extendActionMenu, install
 import { workerStarter } from './worker-start'
 import { ExtensionPreloads, LIBRARY_PRELOAD_IDS } from './extension-runtime'
 import { keepPopupInWindow } from './action-popup'
+import { guardExtensionWindows } from './extension-window-open'
+import { watchUserInput } from './user-input'
+import { GestureLedger, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
 import { chromeUserAgent } from '@shared/user-agent'
 import { googleSignInIdentity } from '@shared/google-sign-in'
 import { SignInAgents } from './google-sign-in-agent'
@@ -164,6 +167,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       popup.on('moved', () => keepPopupInWindow(popup))
       scalePopupAnchor(popup)
       this.closePopupOnPageClick(popup)
+      this.guardPopupWindows(popup, profileId)
     })
     const router = routerOf(extensions)
     // One tab on show per window: the library's cache says one for the whole profile (see keepActiveTabPerWindow).
@@ -266,6 +270,26 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       })
     }
     return profile
+  }
+
+  /**
+   * The popup of an icon is a window of the library, not a tab: a link or a `window.open` in it opens a tab of the window the icon is in, in the
+   * profile of the extension, after a click in the popup (the rule of a page: one click, one opening). See extension-window-open.ts.
+   */
+  protected guardPopupWindows(popup: { browserWindow?: BrowserWindow; parent?: { id: number }; extensionId: string }, profileId: string): void {
+    const contents = popup.browserWindow?.webContents
+    if (!contents) return
+    // Read now: the popup forgets its window as it closes, and a page may open its link and close itself in the same breath.
+    const windowId = popup.parent?.id
+    const clicks = new GestureLedger()
+    watchUserInput(contents, () => clicks.note(Date.now()))
+    guardExtensionWindows(contents, {
+      from: 'the popup of an extension',
+      extensionId: () => popup.extensionId,
+      gesture: () => clicks.take(Date.now(), OPEN_GESTURE_WINDOW_MS),
+      openTab: (url, active) => this.requireHooks().createTab(url, active, windowId, profileId),
+      failed: () => this.notice(t('engine.impossible-d-ouvrir-un-onglet-dans-cette-fenetre-pour'))
+    })
   }
 
   /**
