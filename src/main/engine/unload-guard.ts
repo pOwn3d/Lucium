@@ -15,6 +15,11 @@
 // better: it leaves the handler alone, which keeps the page where it is, asks with a sheet of Lucium that blocks nothing, and on "Quitter"
 // grants the next refusal of the page and starts the same navigation again. A navigation the page starts itself (a link) is not known to the shell
 // before the page has asked, so it keeps the system box.
+//
+// The navigation starts again only once the page is done with the one it refused. Electron says `will-prevent-unload` while the renderer is still inside
+// its `beforeunload`, and Chromium ends the refused navigation only when the renderer answers: one started before that sends no second `beforeunload`,
+// and the late "no" cancels it (Navigator::BeforeUnloadCompleted), so the page stayed after "Quitter". A script run in each frame answers after that
+// "no" (same channel, in order): `refusalAnswered`.
 
 import { dialog, type BrowserWindow } from 'electron'
 import { t } from '@shared/i18n'
@@ -48,6 +53,20 @@ export function setLeaveAsker(replacement: LeaveAsker | null): void {
 export const INTENT_WINDOW_MS = 2000
 /** After "Quitter", the next refusal of the page is let through for this long (the navigation started again meets the same handler). */
 export const GRANT_WINDOW_MS = 3000
+/** How long "Quitter" waits for the page to be done with the refused navigation: past it the page is left anyway, it never holds the user. */
+export const SETTLE_TIMEOUT_MS = 2000
+
+/** A frame of a page, as far as `refusalAnswered` needs it (`WebFrameMain`: sends at once, without waiting for the page to stop loading). */
+export interface ScriptFrame {
+  executeJavaScript(code: string): Promise<unknown>
+}
+
+/** Resolves once every frame has run a script. A frame that cannot (it went away) does not count; rejects when none can. */
+export async function refusalAnswered(frames: readonly ScriptFrame[]): Promise<void> {
+  const results = await Promise.allSettled(frames.map((frame) => frame.executeJavaScript('0')))
+  const failed = results.find((result) => result.status === 'rejected')
+  if (failed && results.every((result) => result.status === 'rejected')) throw failed.reason
+}
 
 export interface LeaveGateHost {
   /** The window the page is on screen in, null when the page is not shown. */
@@ -56,6 +75,10 @@ export interface LeaveGateHost {
   site(): string
   /** The sheet of the shell: true when the user chose to leave. Absent where the page has no sheet to show (the system box then asks). */
   ask?(site: string): Promise<boolean>
+  /** Resolves once the page has answered the `beforeunload` it refused (see `refusalAnswered`). Absent: nothing to wait for. */
+  settled?(): Promise<void>
+  /** The page was closed: there is nothing left to navigate. */
+  gone?(): boolean
   now?(): number
 }
 
@@ -71,6 +94,8 @@ export class LeaveGate {
   private intent: { redo: () => void; at: number } | null = null
   private grantedAt: number | null = null
   private asking = false
+  /** How many navigations the shell has started: one more while "Quitter" waits takes the place of the one to start again. */
+  private intents = 0
   /** The last answer of the user was "Rester" (the sheet or the system box), and the user has not clicked or typed in the page since. */
   private stayedUntouched = false
   /** The refusals let through without a box since the last answer: the log says it once per series. */
@@ -95,6 +120,25 @@ export class LeaveGate {
   /** The shell starts a navigation of this page (address, reload, back, forward): `redo` starts the same one again if the user agrees to leave. */
   intend(redo: () => void): void {
     this.intent = { redo, at: this.now() }
+    this.intents++
+  }
+
+  /** Waits for the page to be done with the navigation it refused; never longer than SETTLE_TIMEOUT_MS, and never fails. */
+  private refusalOver(): Promise<void> {
+    const settled = this.host.settled?.()
+    if (!settled) return Promise.resolve()
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        console.warn(`[unload] the page did not answer within ${SETTLE_TIMEOUT_MS} ms of "Quitter"; it leaves anyway`)
+        resolve()
+      }, SETTLE_TIMEOUT_MS)
+      void settled
+        .catch((error: unknown) => console.warn('[unload] the page could not be asked whether it is done; it leaves anyway:', error instanceof Error ? error.message : String(error)))
+        .then(() => {
+          clearTimeout(timer)
+          resolve()
+        })
+    })
   }
 
   /**
@@ -141,13 +185,17 @@ export class LeaveGate {
         console.error('[unload] cannot ask whether to leave the page; it leaves:', error instanceof Error ? error.message : String(error))
         return true
       })
-      .then((leave) => {
+      .then(async (leave) => {
         this.asking = false
         this.answered(leave)
         if (!leave) return
+        const intents = this.intents
+        await this.refusalOver()
+        if (this.intents !== intents || this.host.gone?.()) return
         this.grantedAt = this.now()
         intent.redo()
       })
+      .catch((error: unknown) => console.error('[unload] cannot start the navigation again after "Quitter":', error instanceof Error ? error.message : String(error)))
   }
 }
 
