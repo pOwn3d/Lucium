@@ -19,7 +19,7 @@
 // The navigation starts again only once the page is done with the one it refused. Electron says `will-prevent-unload` while the renderer is still inside
 // its `beforeunload`, and Chromium ends the refused navigation only when the renderer answers: one started before that sends no second `beforeunload`,
 // and the late "no" cancels it (Navigator::BeforeUnloadCompleted), so the page stayed after "Quitter". A script run in each frame answers after that
-// "no" (same channel, in order): `refusalAnswered`.
+// "no" (same channel, in order): `refusalAnswered`. An answer the user gives while this waits (the page asked again) replaces the "Quitter".
 
 import { dialog, type BrowserWindow } from 'electron'
 import { t } from '@shared/i18n'
@@ -53,7 +53,8 @@ export function setLeaveAsker(replacement: LeaveAsker | null): void {
 export const INTENT_WINDOW_MS = 2000
 /** After "Quitter", the next refusal of the page is let through for this long (the navigation started again meets the same handler). */
 export const GRANT_WINDOW_MS = 3000
-/** How long "Quitter" waits for the page to be done with the refused navigation: past it the page is left anyway, it never holds the user. */
+/** How long "Quitter" waits for the page to be done with the refused navigation. Past it the navigation is started again anyway, so that nothing hangs;
+ *  a refusal that ends later still can cancel it, and the page then stays until the user asks again. */
 export const SETTLE_TIMEOUT_MS = 2000
 
 /** A frame of a page, as far as `refusalAnswered` needs it (`WebFrameMain`: sends at once, without waiting for the page to stop loading). */
@@ -64,8 +65,11 @@ export interface ScriptFrame {
 /** Resolves once every frame has run a script. A frame that cannot (it went away) does not count; rejects when none can. */
 export async function refusalAnswered(frames: readonly ScriptFrame[]): Promise<void> {
   const results = await Promise.allSettled(frames.map((frame) => frame.executeJavaScript('0')))
-  const failed = results.find((result) => result.status === 'rejected')
-  if (failed && results.every((result) => result.status === 'rejected')) throw failed.reason
+  const failed = results.filter((result) => result.status === 'rejected')
+  if (failed.length === 0) return
+  if (failed.length === results.length) throw failed[0]!.reason
+  const reason: unknown = failed[0]!.reason
+  console.warn(`[unload] ${failed.length} of ${results.length} frames could not be asked whether they are done:`, reason instanceof Error ? reason.message : String(reason))
 }
 
 export interface LeaveGateHost {
@@ -96,6 +100,8 @@ export class LeaveGate {
   private asking = false
   /** How many navigations the shell has started: one more while "Quitter" waits takes the place of the one to start again. */
   private intents = 0
+  /** How many answers the user has given: one more while "Quitter" waits is the one that counts. */
+  private answers = 0
   /** The last answer of the user was "Rester" (the sheet or the system box), and the user has not clicked or typed in the page since. */
   private stayedUntouched = false
   /** The refusals let through without a box since the last answer: the log says it once per series. */
@@ -113,6 +119,7 @@ export class LeaveGate {
   }
 
   private answered(leave: boolean): void {
+    this.answers++
     this.stayedUntouched = !leave
     this.quietRefusals = 0
   }
@@ -129,11 +136,11 @@ export class LeaveGate {
     if (!settled) return Promise.resolve()
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
-        console.warn(`[unload] the page did not answer within ${SETTLE_TIMEOUT_MS} ms of "Quitter"; it leaves anyway`)
+        console.warn(`[unload] the page did not answer within ${SETTLE_TIMEOUT_MS} ms of "Quitter"; the navigation is started again anyway`)
         resolve()
       }, SETTLE_TIMEOUT_MS)
       void settled
-        .catch((error: unknown) => console.warn('[unload] the page could not be asked whether it is done; it leaves anyway:', error instanceof Error ? error.message : String(error)))
+        .catch((error: unknown) => console.warn('[unload] the page could not be asked whether it is done; the navigation is started again anyway:', error instanceof Error ? error.message : String(error)))
         .then(() => {
           clearTimeout(timer)
           resolve()
@@ -190,8 +197,9 @@ export class LeaveGate {
         this.answered(leave)
         if (!leave) return
         const intents = this.intents
+        const answers = this.answers
         await this.refusalOver()
-        if (this.intents !== intents || this.host.gone?.()) return
+        if (this.intents !== intents || this.answers !== answers || this.host.gone?.()) return
         this.grantedAt = this.now()
         intent.redo()
       })

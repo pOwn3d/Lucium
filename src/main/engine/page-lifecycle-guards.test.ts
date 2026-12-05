@@ -194,6 +194,20 @@ describe('a tab is not held by its page, nor sent off the web by a redirect', ()
     expect(wc.loadURL).toHaveBeenLastCalledWith('https://site.example/suite')
   })
 
+  it('does not start the navigation again on a page closed while "Quitter" waits for its frames', async () => {
+    const { page, wc } = await makePage({ events: { askLeave: async () => true } })
+    let release!: () => void
+    Object.assign(wc.mainFrame, { framesInSubtree: [{ executeJavaScript: () => new Promise<void>((resolve) => (release = resolve)) }] })
+    page.show({ x: 0, y: 0, width: 800, height: 600 })
+    page.loadURL('https://site.example/suite')
+    wc.emit('will-prevent-unload', { preventDefault: vi.fn() })
+    await settle()
+    page.destroy()
+    release()
+    await settle()
+    expect(wc.loadURL).toHaveBeenCalledTimes(1)
+  })
+
   it('asks with the system box, not the sheet, a page that reloads itself once the document the address bar asked for has committed', async () => {
     const { setLeaveAsker } = await import('./unload-guard')
     const boxes: string[] = []

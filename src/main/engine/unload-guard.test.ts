@@ -304,7 +304,7 @@ describe('"Quitter" answered before the page is done with the refusal', () => {
     expect(page.sheet).toHaveLength(1)
   })
 
-  it('leaves anyway when the page never answers, or cannot be asked: a page never holds the user', async () => {
+  it('starts the navigation again anyway when the page never answers, or cannot be asked', async () => {
     vi.useFakeTimers()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     try {
@@ -344,6 +344,76 @@ describe('"Quitter" answered before the page is done with the refusal', () => {
     }
   })
 
+  // The page can navigate by itself while "Quitter" waits, and the system box then asks again: the last answer counts.
+  it('does not start it again once the user has answered "Rester" meanwhile', async () => {
+    let done!: () => void
+    const page = chromium({ settled: () => new Promise<void>((resolve) => (done = resolve)) })
+    const redo = vi.fn()
+    const boxes: string[] = []
+    setLeaveAsker((_win, site) => (boxes.push(site), false))
+    try {
+      page.gate.intend(redo)
+      page.gate.onPrevent(event())
+      page.sheet[0]!(true)
+      await flush()
+      const second = event()
+      page.gate.onPrevent(second)
+      expect(boxes).toHaveLength(1)
+      expect(second.prevented).toBe(false)
+      done()
+      await flush()
+      expect(redo).not.toHaveBeenCalled()
+      // No pass was left behind: the next refusal of the page is still refused.
+      const third = event()
+      page.gate.onPrevent(third)
+      expect(third.prevented).toBe(false)
+    } finally {
+      setLeaveAsker(null)
+    }
+  })
+
+  it('counts the pass from the moment the navigation starts again, not from the answer: the wait does not use it up', async () => {
+    let time = 0
+    let done!: () => void
+    const answers: Array<(leave: boolean) => void> = []
+    const gate = new LeaveGate({
+      win: () => window(),
+      site: () => 'example.com',
+      ask: () => new Promise<boolean>((resolve) => answers.push(resolve)),
+      settled: () => new Promise<void>((resolve) => (done = resolve)),
+      now: () => time
+    })
+    const redo = vi.fn()
+    gate.intend(redo)
+    gate.onPrevent(event())
+    answers[0]!(true)
+    await flush()
+    time = SETTLE_TIMEOUT_MS - 1
+    done()
+    await flush()
+    expect(redo).toHaveBeenCalledOnce()
+    time += GRANT_WINDOW_MS - 1
+    const again = event()
+    gate.onPrevent(again)
+    expect(again.prevented).toBe(true)
+  })
+
+  it('says so when the navigation cannot be started again', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const page = chromium({ settled: () => Promise.resolve() })
+      page.gate.intend(() => {
+        throw new Error('no web contents')
+      })
+      page.gate.onPrevent(event())
+      page.sheet[0]!(true)
+      await flush()
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('cannot start the navigation again'), 'no web contents')
+    } finally {
+      error.mockRestore()
+    }
+  })
+
   it('has answered once every frame of the page has run a script, and says so when none of them can', async () => {
     const order: string[] = []
     let release!: () => void
@@ -357,7 +427,14 @@ describe('"Quitter" answered before the page is done with the refusal', () => {
     expect(order).toEqual(['main', 'over'])
     // A frame that went away does not cut the wait for the others short.
     const lost = { executeJavaScript: () => Promise.reject(new Error('disposed')) }
-    await expect(refusalAnswered([lost, main])).resolves.toBeUndefined()
-    await expect(refusalAnswered([lost])).rejects.toThrow('disposed')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      await expect(refusalAnswered([lost, main])).resolves.toBeUndefined()
+      expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('1 of 2 frames'), 'disposed')
+      await expect(refusalAnswered([lost])).rejects.toThrow('disposed')
+      expect(warn).toHaveBeenCalledOnce()
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
