@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { OFF_MAC_SUFFIX } from './i18n'
 import { en } from './i18n-en'
 import { fr } from './i18n-fr'
 import { mergeSnapshots, type SyncConflict } from './sync-merge'
@@ -464,7 +465,8 @@ describe('sync conflicts: the catalogues say every sentence the screens can tell
       expect(key in fr, `${key} in French`).toBe(true)
       expect(key in en, `${key} in English`).toBe(true)
     }
-    const present = Object.keys(fr).filter((key) => key.startsWith('sync-conflict.'))
+    // A `.hors-mac` twin is never asked for by name: i18n.ts reads it in place of its key.
+    const present = Object.keys(fr).filter((key) => key.startsWith('sync-conflict.') && !key.endsWith(OFF_MAC_SUFFIX))
     expect(present.filter((key) => !asked.has(key))).toEqual([])
     expect(asked.size).toBeGreaterThan(70)
   })

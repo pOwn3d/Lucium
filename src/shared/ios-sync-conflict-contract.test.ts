@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { OFF_MAC_SUFFIX } from './i18n'
 import { en } from './i18n-en'
 import { fr } from './i18n-fr'
 
@@ -16,7 +17,8 @@ const catalogue = JSON.parse(readFileSync(join(root, 'ios/Lucium/Localizable.xcs
 const vectors = JSON.parse(readFileSync(join(root, 'ios/Contracts/sync-conflict-vectors.json'), 'utf8')) as { settle: { views: unknown[] }[] }
 
 const table = new Map([...swift.matchAll(/^\s+"(sync-conflict\.[a-z0-9.-]+)": "(conflict\.[a-z0-9.-]+)",$/gm)].map((m) => [m[1]!, m[2]!] as const))
-const mac = (catalogue: Record<string, string>): Map<string, string> => new Map(Object.entries(catalogue).filter(([key]) => key.startsWith('sync-conflict.')))
+// The `.hors-mac` twins are for Linux and Windows (i18n.ts): the iPhone speaks of the other device as the Mac's catalogue does.
+const mac = (catalogue: Record<string, string>): Map<string, string> => new Map(Object.entries(catalogue).filter(([key]) => key.startsWith('sync-conflict.') && !key.endsWith(OFF_MAC_SUFFIX)))
 const macFr = mac(fr)
 const macEn = mac(en)
 /** The Mac names its words `{p1}`, `{p2}`; the iPhone reads them `%1$@`, `%2$@`. */
