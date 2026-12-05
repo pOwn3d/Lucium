@@ -20,6 +20,13 @@
 /* Its tooltip holds figures and, under pressure, a sentence: it spans the foot instead of hanging from a 32 px button. */
 .sidebar .footer .rg-gauge.footer-side[data-tip]::after { left: var(--sp-2); right: var(--sp-2); transform: none; white-space: normal; text-align: left; }
 
+/* The quick access beside the ring (« Libérer maintenant » at Medium): narrower than a footer button, the row of spaces keeps its room. */
+.sidebar .footer .rg-quick { display: grid; place-items: center; flex: none; width: 24px; height: 32px; border-radius: 8px; color: var(--sb-glyph); }
+.sidebar .footer .rg-quick:hover { background: var(--tile-hover); color: var(--text-on-space); }
+.sidebar .footer .rg-quick:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+.sidebar .footer .rg-quick[data-tip] { position: static; }
+.sidebar .footer .rg-quick[data-tip]::after { left: var(--sp-2); right: var(--sp-2); transform: none; white-space: normal; text-align: left; }
+
 /* ---- the panel ---- */
 .sidebar .rp-panel {
   position: absolute; left: var(--sp-2); right: var(--sp-2); bottom: calc(100% + 2px); z-index: 30; box-sizing: border-box;
