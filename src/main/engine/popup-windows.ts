@@ -8,7 +8,7 @@
 // request filter, privacy options. What a tab has on the web contents itself (certificate errors, error pages, HTTPS first, the key
 // shortcuts) is given to it again here, since the page that opened it holds those for its own contents only.
 
-import { BrowserWindow, screen, type HandlerDetails, type WebContents, type WindowOpenHandlerResponse } from 'electron'
+import { BrowserWindow, screen, type HandlerDetails, type Session, type WebContents, type WebPreferences, type WindowOpenHandlerResponse } from 'electron'
 import { parseErrorAction } from '@shared/error-pages'
 import { externalLinkOf, GestureLedger, isPageOpenUrl, OPEN_GESTURE_WINDOW_MS, schemeOf } from '@shared/external-links'
 import { pageDialogPreferences } from '@shared/page-dialog'
@@ -18,8 +18,33 @@ import type { AutoplayMode } from '@shared/autoplay'
 import { webAutoplayPolicy } from './autoplay'
 import { PageErrors } from './error-pages'
 import type { HttpsUpgrades } from './https-upgrade'
-import type { PageEvents } from './types'
+import type { OpenedWindow, PageEvents } from './types'
 import { currentPlatform } from '../platform'
+
+/** A window a page opened and holds a handle to, waiting to become the page of a tab (PageEvents.openScriptWindow). */
+export class ElectronOpenedWindow implements OpenedWindow {
+  private used = false
+
+  constructor(private readonly contents: WebContents) {}
+
+  get taken(): boolean {
+    return this.used
+  }
+
+  /**
+   * The contents, once, for a page of `session`; undefined otherwise. A tab of another session (a container, a private context) must never be
+   * made of them: its cookies would not be those the tab says it has.
+   */
+  take(session: Session | undefined): WebContents | undefined {
+    if (this.used || this.contents.isDestroyed()) return undefined
+    if (this.contents.session !== session) {
+      console.warn('[engine] the window a page opened is not in the session of the tab made for it: not adopted')
+      return undefined
+    }
+    this.used = true
+    return this.contents
+  }
+}
 
 /** The page (a tab, a Glance, a popup) that opens popups, and what they need of it. */
 export interface PopupOwner {
@@ -87,9 +112,14 @@ export class PopupWindows {
         title: popupTitle(details.url, ''),
         autoHideMenuBar: true,
         fullscreenable: false,
-        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, ...pageDialogPreferences(), autoplayPolicy: webAutoplayPolicy(this.autoplay()) }
+        webPreferences: this.childPreferences()
       }
     }
+  }
+
+  /** What a window opened by a page is made with, a popup or a tab: a web page and nothing more. */
+  childPreferences(): WebPreferences {
+    return { sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, ...pageDialogPreferences(), autoplayPolicy: webAutoplayPolicy(this.autoplay()) }
   }
 
   /** Whether this web contents is a popup, and the tab that opened it: what a prompt or a download of a popup is shown under. */
