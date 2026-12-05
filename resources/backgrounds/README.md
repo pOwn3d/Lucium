@@ -2,7 +2,7 @@
 
 Les vidéos proposées dans le panneau Fond d'un espace (« Vidéos de Lucium »). Elles sont livrées dans les ressources de l'application (`electron-builder.yml`, `extraResources`), lues comme un média de l'utilisateur et jamais écrites ni supprimées (`src/shared/builtin-backgrounds.ts`, `src/main/media-storage.ts`).
 
-Générées pour Lucium le 6 novembre 2026 avec Higgsfield (abonnement payant du mainteneur) : une image fixe (GPT Image 2.6), animée en boucle avec la même image au début et à la fin, puis fondue sur une seconde au raccord (ffmpeg `xfade`), sans son.
+Générées pour Lucium avec Higgsfield (abonnement payant du mainteneur), neuf le 6 novembre 2026 et cinq les 4 et 5 décembre 2026 : une image fixe (GPT Image 2.6), animée en boucle avec la même image au début et à la fin, sans son. Les neuf de novembre sont en plus fondues sur une seconde au raccord (ffmpeg `xfade`) ; les cinq de décembre ne sont pas montées.
 
 | Fichier | Scène | Modèle vidéo |
 | --- | --- | --- |
@@ -15,24 +15,35 @@ Générées pour Lucium le 6 novembre 2026 avec Higgsfield (abonnement payant du
 | `lucium-ville-cyberpunk.mp4` | Ville néon sous la pluie | Wan 3.0 (720×1280) |
 | `lucium-fonds-marins.mp4` | Méduses dans les fonds marins | Wan 3.0 (720×1280) |
 | `lucium-hublot-spatial.mp4` | Planète vue d'un hublot | Wan 3.0 (720×1280) |
+| `lucium-taverne.mp4` | Taverne de jeu de rôle en pixel art | Kling 3.0 (720×1276), 4 décembre |
+| `lucium-ile-flottante.mp4` | Île flottante au crépuscule | Kling 3.0 (720×1276), 5 décembre |
+| `lucium-route-synthwave.mp4` | Route synthwave vers un soleil néon | Kling 3.0 (720×1276), 5 décembre |
+| `lucium-chambre-pluie.mp4` | Chambre de joueur sous la pluie | Kling 3.0 (720×1276), 5 décembre |
+| `lucium-bateau-pirate.mp4` | Voilier et île au trésor au couchant | Kling 3.0 (720×1276), 5 décembre |
 
-Encodage : H.264 `crf 26`, `+faststart`. Les vignettes `lucium-*.jpg` (180×320) sont prises à 2 s de chaque vidéo.
+Encodage des neuf de novembre : H.264 `crf 26`, `+faststart`. Les vignettes `lucium-*.jpg` (180×320) sont prises à 2 s de chaque vidéo (pour les cinq de décembre, recadrées de quelques points pour tomber en 9:16). Poids des quatorze vidéos le 5 décembre 2026 : 18,5 Mio (11,5 pour les neuf, 7,0 pour les cinq) ; le test borne chacune à 3 Mio et le total à 20 Mio.
 
 L'intensité du voile proposée avec chaque vidéo se déduit de sa vignette (luminosité moyenne des 60 % de gauche) : si une vidéo change, refaire la mesure décrite dans `src/shared/builtin-backgrounds.ts`.
 
 Aucune vidéo de banque d'images (Mixkit) ici : leur licence permet de s'en servir dans un projet, pas de les redistribuer telles quelles.
 
+## Les cinq de décembre 2026
+
+Image fixe : GPT Image 2.6 « Sunburst » (qualité High, 2K). Animation : Kling 3.0, 720p, 5 s, son coupé, la même image en début et en fin (H.264, 720×1276, 24 i/s, 121 images, 0,9 à 2,1 Mio). Les fichiers sont ceux que le service a rendus : ni réencodés, ni coupés, ni fondus. La première et la dernière image sont proches sans être identiques.
+
 ## Origine
 
 Ce que le dépôt établit :
 
-- **Outil** : le service en ligne Higgsfield, avec l'abonnement payant du mainteneur. L'image fixe de départ vient du modèle GPT Image 2.6, l'animation du modèle indiqué dans le tableau (MiniMax H3 ou Wan 3.0).
-- **Date** : le 6 novembre 2026 ; les fichiers sont entrés dans le dépôt le même jour.
-- **Ce qui a été fait ensuite, dans ce projet** : la réduction en 1080×1920 pour trois d'entre elles, le fondu d'une seconde au raccord de la boucle, l'encodage et les vignettes, avec ffmpeg.
-- **Ce que le dépôt ne contient pas** : les textes donnés au service pour générer les images et les animations, et les fichiers d'origine avant le montage.
+- **Outil** : le service en ligne Higgsfield, avec l'abonnement payant du mainteneur. L'image fixe de départ vient du modèle GPT Image 2.6, l'animation du modèle indiqué dans le tableau (MiniMax H3, Wan 3.0 ou Kling 3.0).
+- **Date** : le 6 novembre 2026 pour neuf, les 4 et 5 décembre 2026 pour cinq.
+- **Ce qui a été fait ensuite, dans ce projet** : pour les neuf de novembre, la réduction en 1080×1920 de trois d'entre elles, le fondu d'une seconde au raccord, l'encodage et les vignettes ; pour les cinq de décembre, les vignettes seules. Avec ffmpeg.
+- **Ce que le dépôt ne contient pas** : les textes donnés au service pour générer les images et les animations (ceux de décembre sont gardés par le mainteneur, hors du dépôt), et les fichiers d'origine des neuf de novembre avant le montage.
 
 ## Licence : aucune
 
-**Ces dix-huit fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
+**Ces vingt-huit fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 (avant les cinq vidéos de décembre ; rien ici n'établit qu'elles ont été relues depuis) ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
 
-**Ne pas réencoder ces fichiers.** Ces conditions interdisent de retirer les signaux de provenance d'un fichier généré : les fichiers restent tels qu'ils sont entrés dans le dépôt. Si une vidéo doit changer, la refaire depuis le fichier rendu par le service, et l'écrire ici.
+**Provenance des cinq de décembre.** Chaque fichier porte deux manifestes C2PA : le premier, dont l'action de création nomme Kling AI (source `trainedAlgorithmicMedia`), et le manifeste actif, de Higgsfield AI, qui déclare aussi un filigrane (`c2pa.watermarked.unbound`, ni cherché ni lu dans l'image) ; un test fige son empreinte SHA-256 pour qu'il reste tel quel.
+
+**Ne pas réencoder ces fichiers.** Ces conditions interdisent de retirer les signaux de provenance d'un fichier généré : les fichiers du dépôt ne sont pas encodés une nouvelle fois. Si une vidéo doit changer, la refaire depuis le fichier rendu par le service, et l'écrire ici.

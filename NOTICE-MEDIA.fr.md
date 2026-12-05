@@ -8,24 +8,25 @@ Certains médias distribués avec Lucium n'ont été ni dessinés, ni filmés, n
 
 | Média | Où | Distribué |
 |---|---|---|
-| Neuf vidéos de fond et leurs neuf vignettes | `resources/backgrounds/lucium-*.mp4` et `lucium-*.jpg` | Dans ce dépôt et dans l'application (les « Vidéos de Lucium » du fond d'un espace) |
+| Quatorze vidéos de fond et leurs quatorze vignettes | `resources/backgrounds/lucium-*.mp4` et `lucium-*.jpg` | Dans ce dépôt et dans l'application (les « Vidéos de Lucium » du fond d'un espace) |
 | La musique du film de présentation | Ni dans ce dépôt, ni dans l'application | Avec le film, sur [lucium.app](https://lucium.app) |
 
 ## D'où ils viennent
 
-- **Les vidéos** ont été générées le 6 novembre 2026 avec le service en ligne Higgsfield, par l'abonnement payant du mainteneur : une image fixe (modèle GPT Image 2.6), puis son animation (modèle MiniMax H3 ou Wan 3.0, selon la vidéo). Le projet a ensuite réduit trois d'entre elles, fondu la boucle sur une seconde, encodé les fichiers et pris les vignettes, avec ffmpeg. Le tableau des modèles et des réglages est dans [`resources/backgrounds/README.md`](resources/backgrounds/README.md).
+- **Les vidéos** ont été générées avec le service en ligne Higgsfield (neuf le 6 novembre 2026, cinq les 4 et 5 décembre 2026), par l'abonnement payant du mainteneur : une image fixe (modèle GPT Image 2.6), puis son animation (modèle MiniMax H3, Wan 3.0 ou Kling 3.0, selon la vidéo). Pour les neuf de novembre, le projet a ensuite réduit trois d'entre elles, fondu la boucle sur une seconde, encodé les fichiers et pris les vignettes, avec ffmpeg. Pour les cinq de décembre, il a seulement pris les vignettes : les vidéos sont les fichiers tels que le service les a rendus. Le tableau des modèles et des réglages est dans [`resources/backgrounds/README.md`](resources/backgrounds/README.md).
 - **La musique du film** a été générée avec Higgsfield elle aussi. C'est le mainteneur qui le dit ; le dépôt ne contient ni le fichier, ni la trace de la date et du modèle.
-- Les textes donnés au service et les fichiers tels que le service les a rendus ne sont pas dans le dépôt.
+- Les textes donnés au service ne sont pas dans le dépôt, ni les fichiers d'origine des neuf vidéos de novembre.
+- Les cinq de décembre ont été animées par Kling 3.0 (720p, 5 secondes, son coupé) : une le 4 décembre, quatre le 5.
 
 ## Leur licence : aucune
 
 - Ces médias ne sont **pas sous la GPL-3.0-or-later** du code, **pas sous une licence Creative Commons**, ni sous aucune autre licence libre.
-- Le mainteneur les distribue avec Lucium en s'appuyant sur les conditions du service, lues dans leur version du 23 octobre 2026. Les conditions de chaque modèle utilisé par le service n'ont pas été lues.
+- Le mainteneur les distribue avec Lucium en s'appuyant sur les conditions du service, lues dans leur version du 23 octobre 2026, avant les cinq vidéos de décembre ; rien dans le dépôt n'établit qu'elles ont été relues depuis. Les conditions de chaque modèle utilisé par le service n'ont pas été lues.
 - **Ce projet ne donne aucune licence sur ces médias et ne promet aucun droit de les réutiliser.** Savoir si vous pouvez les copier, les modifier ou les distribuer, en dehors de la transmission de Lucium tel quel, dépend des conditions du service et de ses modèles, et de la loi de votre pays. Cette page ne le tranche pas.
 - Deux choses que ces conditions interdisent, telles que le mainteneur les a lues : entraîner un modèle avec ces médias, et retirer les signaux de provenance d'un fichier généré.
 
-Si vous distribuez une version modifiée de Lucium sans vouloir dépendre de cela, retirez les dix-huit fichiers de `resources/backgrounds/` et leurs entrées de `src/shared/builtin-backgrounds.ts`, la liste que lit l'application.
+Si vous distribuez une version modifiée de Lucium sans vouloir dépendre de cela, retirez les vingt-huit fichiers de `resources/backgrounds/` et leurs entrées de `src/shared/builtin-backgrounds.ts`, la liste que lit l'application.
 
 ## Marques de provenance
 
-Les fichiers de `resources/backgrounds/` sont gardés tels qu'ils sont entrés dans le dépôt le 6 novembre 2026. Ils ne sont pas réencodés, pour que toute marque de provenance qu'ils portent y reste. Ce qui y a été lu le 11 novembre 2026 : aucun relevé de provenance dans le conteneur (pas de manifeste C2PA), et l'étiquette de l'encodeur, ffmpeg. Une marque cachée dans l'image elle-même ne peut pas être lue d'ici. Ne nettoyez pas et ne réencodez pas ces fichiers pour retirer une telle marque.
+Les neuf vidéos du 6 novembre 2026 sont gardées telles qu'elles ont été montées : elles ne sont pas réencodées, pour que toute marque de provenance qu'elles portent y reste. Ce qui a été lu dans ces neuf fichiers le 11 novembre 2026 : aucun relevé de provenance dans le conteneur (pas de manifeste C2PA), et l'étiquette de l'encodeur, ffmpeg. Les cinq vidéos de décembre 2026 sont les fichiers rendus par le service, octet pour octet : chacune porte deux manifestes C2PA. Dans le premier, l'action de création nomme Kling AI et dit que le média vient d'un algorithme entraîné (`trainedAlgorithmicMedia`). Le manifeste actif, de Higgsfield AI, prend le fichier du premier pour parent et déclare aussi un filigrane (`c2pa.watermarked.unbound`). Ce qui a été lu le 5 décembre 2026 : l'empreinte du manifeste actif concorde avec le fichier ; sa signature et sa chaîne de certificats n'ont pas été vérifiées. Une marque cachée dans l'image elle-même, comme ce filigrane déclaré, ne peut pas être lue d'ici. Ne nettoyez pas et ne réencodez pas ces fichiers pour retirer une telle marque.

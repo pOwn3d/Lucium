@@ -7,7 +7,7 @@
 //   - it is raised to the least that keeps the palest text of the list, the title of a sleeping tab, at 4.5:1 (WCAG AA) over the bright end of the
 //     picture (its 95th percentile of relative luminance), where the text side of the veil is at its weakest under the text (60 % of the width);
 //   - when a light veil with dark text needs less than the dark veil with white text (the 5th percentile then, the dark end), the light one is taken.
-// The figures of the nine videos, measured with ffmpeg (the commands are by the calibration in auto-veil.test.ts), give back the strengths of
+// The figures of the videos Lucium comes with, measured with ffmpeg (the commands are by the calibration in auto-veil.test.ts), give back the strengths of
 // builtin-backgrounds.ts within one step of the slider, and exactly from the figures that file was made from.
 
 import { isBuiltinBackgroundFile, veilStrength } from './builtin-backgrounds'
