@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe('the background media of a space', () => {
   it('checks the space before the file is written', async () => {
-    const env = { state: () => ({ spaces: [{ id: 'known' }] }) as never, userDataPath: userData }
+    const env = { state: () => ({ spaces: [{ id: 'known' }] }) as never, userDataPath: userData, platform: 'darwin' }
     expect(await runSpaceBackgroundMediaRequest(env, upload('unknown'))).toEqual({ ok: false, message: t('space-media.espace-introuvable') })
     // Not even the folder of the media is made: a refused request leaves nothing behind.
     expect(existsSync(join(userData, 'media'))).toBe(false)
@@ -41,7 +41,7 @@ describe('the background media of a space', () => {
 
   describe('« Supprimer » of a background', () => {
     const space = (id: string, value: string) => ({ id, background: { type: 'image', value } })
-    const env = (spaces: unknown[]) => ({ state: () => ({ spaces }) as never, userDataPath: userData })
+    const env = (spaces: unknown[]) => ({ state: () => ({ spaces }) as never, userDataPath: userData, platform: 'darwin' })
     const media = () => readdirSync(join(userData, 'media'))
     // The name the storage gave the picture of the space « s ».
     let name = ''
