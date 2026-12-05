@@ -118,11 +118,13 @@ export function filesNamingFormer(paths: readonly string[], read: (path: string)
 // lets the export go on. No refusal prints a secret or a personal address: a scanner's finding is its rule and its place, an address is its host.
 
 /**
- * The most the exported files may weigh together, in bytes. The tree weighed 36.8 MB on 10 November 2026 (2,061 files) and 50.06 MB on 17 November
- * (v1.1.2, 2,654 files): the ceiling leaves about a fifth of room above the last measure. A tree past it has taken in a build, a capture folder
- * or a video that was not meant to be there.
+ * The most the exported files may weigh together, in bytes. Measured on 5 December 2026: 67.8 MB (3,611 files), of which 12.1 MB of video
+ * backgrounds, 3.1 MB of phishing list and the rest sources, tests with their snapshots, documents and the iOS application, all meant to be there
+ * (50.06 MB on 17 November, v1.1.2). Four more backgrounds that are planned weigh 3.7 MB, which leaves about a quarter of room above 71.5 MB;
+ * their four source renders (27.7 MB) do not belong in the tree, and with them it is still refused. A tree past the ceiling has taken in a build,
+ * a capture folder or a video that was not meant to be there.
  */
-export const MAX_EXPORT_BYTES = 60_000_000
+export const MAX_EXPORT_BYTES = 90_000_000
 
 /** The addresses GitHub gives an account to keep its own out of the commits: `<id>+<login>@users.noreply.github.com`, or the older form without the id. */
 export const NOREPLY_ADDRESS = /^(?:\d+\+)?[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?@users\.noreply\.github\.com$/
