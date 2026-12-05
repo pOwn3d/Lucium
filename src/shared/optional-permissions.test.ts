@@ -37,6 +37,10 @@ describe('a request or a stored grant, read as hostile input', () => {
     expect(readPermissionSet({})).toEqual({ permissions: [], origins: [] })
   })
 
+  it('ignores the path of a site, but not that of a file', () => {
+    expect(readPermissionSet({ origins: ['https://a.example/one', 'https://a.example/*', 'file:///tmp/x'] })?.origins).toEqual(['https://a.example/*', 'file:///tmp/x'])
+  })
+
   it('refuses the whole of anything else: nothing is taken from a request that is half readable', () => {
     expect(readPermissionSet(undefined)).toBeNull()
     expect(readPermissionSet('history')).toBeNull()
@@ -70,6 +74,9 @@ describe('what a manifest lists as facultative', () => {
     expect(originCovered(['https://*.shop.example/*'], 'https://*/*')).toBe(false)
     expect(originCovered(['https://one.example/a/*'], 'https://one.example/*')).toBe(false)
     expect(originCovered(['https://*.shop.example/*'], '<all_urls>')).toBe(false)
+    // Not even by a pattern over every site: `<all_urls>` is only itself.
+    expect(originCovered(['*://*/*', 'http://*/*', 'https://*/*'], '<all_urls>')).toBe(false)
+    expect(originCovered(['<all_urls>'], '<all_urls>')).toBe(true)
   })
 
   it('never lets a request go past it', () => {

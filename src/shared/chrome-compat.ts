@@ -307,8 +307,6 @@ export function lifecycleEvents(previous: string | undefined, current: string): 
 
 // ---- permissions of the APIs Lucium provides itself ----
 
-const ALL_HOSTS = new Set(['<all_urls>', '*://*/*', 'http://*/*', 'https://*/*'])
-
 /**
  * How many entries a list of a manifest may hold (`permissions`, `host_permissions`, `content_scripts`, and the `matches` of all the content
  * scripts together). It is the one bound of everything that reads those lists: the sheet that shows what an extension asks for, and the rules
@@ -336,9 +334,10 @@ export const isHostEntry = (entry: string): boolean => entry === '<all_urls>' ||
 
 /**
  * A host permission with the path the extension platform gives it: it does not use the one written, and forces `/*`. Real extensions write
- * `https://*\/` and later ask for `https://*\/*`. Not for the `matches` of a content script, whose path counts.
+ * `https://*\/` and later ask for `https://*\/*`. Not for the `matches` of a content script, whose path counts, nor for `file:`: Chrome keeps
+ * files behind a switch of its own, so a manifest that names one file is not read as naming them all.
  */
-export const anyPath = (pattern: string): string => pattern.replace(/^([^/]+:\/\/[^/]*)\/.*$/, '$1/*')
+export const anyPath = (pattern: string): string => pattern.replace(/^((?:\*|https?|wss?|ftp):\/\/[^/]*)\/.*$/, '$1/*')
 
 /**
  * The host patterns a manifest grants. Manifest V2 lists them among its `permissions`; in Manifest V3 the extension platform ignores a pattern written
@@ -421,7 +420,8 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     case 'tabs':
       if (method === 'group' || method === 'ungroup') return permissions.has('tabGroups')
       // Only a first filter: whether it may capture this tab, which needs the user to have handed it over with activeTab, is `canCaptureTab`.
-      if (method === 'captureVisibleTab') return permissions.has('activeTab') || hostPatternsOf(manifest).some((host) => ALL_HOSTS.has(host))
+      // As in Chrome, `<all_urls>` written as such: a pattern over every site (`https://*\/*`, `*://*\/*`) is not enough.
+      if (method === 'captureVisibleTab') return permissions.has('activeTab') || hostPatternsOf(manifest).includes('<all_urls>')
       return method === 'discard'
     default:
       return false

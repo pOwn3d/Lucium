@@ -27,21 +27,22 @@ export const isEmptySet = (set: PermissionSet): boolean => set.permissions.lengt
 /**
  * A request as an extension sent it, or a grant as it was stored: hostile input both. Null for anything that is not a list of short names
  * and a list of match patterns, a few of them: the caller refuses it whole, nothing is taken from a request that is half readable.
+ * The path of a site is ignored, as `chrome.permissions` does (`anyPath`): what is shown, kept and taken back is the site that is held.
  */
 export function readPermissionSet(raw: unknown): PermissionSet | null {
   if (!isRecord(raw)) return null
-  const list = (value: unknown, max: number, valid: (entry: string) => boolean): string[] | null => {
+  const list = (value: unknown, max: number, valid: (entry: string) => boolean, read: (entry: string) => string = (entry) => entry): string[] | null => {
     if (value === undefined) return []
     if (!Array.isArray(value) || value.length > PERMISSION_SET_MAX) return null
     const entries: string[] = []
     for (const entry of value) {
       if (typeof entry !== 'string' || entry === '' || entry.length > max || INVISIBLE.test(entry) || !valid(entry)) return null
-      if (!entries.includes(entry)) entries.push(entry)
+      if (!entries.includes(read(entry))) entries.push(read(entry))
     }
     return entries
   }
   const permissions = list(raw['permissions'], NAME_LENGTH_MAX, (name) => !isHostEntry(name))
-  const origins = list(raw['origins'], ORIGIN_LENGTH_MAX, (origin) => parseMatchPattern(origin) !== null)
+  const origins = list(raw['origins'], ORIGIN_LENGTH_MAX, (origin) => parseMatchPattern(origin) !== null, anyPath)
   return permissions === null || origins === null ? null : { permissions, origins }
 }
 
@@ -57,11 +58,14 @@ export function optionalOf(manifest: unknown): PermissionSet {
   }
 }
 
-/** Whether every address `origin` matches is matched by one of `patterns` (written the same, or wider). */
+/**
+ * Whether every address `origin` matches is matched by one of `patterns` (written the same, or wider). `<all_urls>` is only covered by itself, as in
+ * Chrome: it opens the capture of a tab, which no pattern over every site does.
+ */
 export function originCovered(patterns: readonly string[], origin: string): boolean {
   if (patterns.includes(origin)) return true
   const wanted = parseMatchPattern(origin)
-  if (wanted === null) return false
+  if (wanted === null || wanted.all) return false
   return patterns.some((pattern) => {
     const held = parseMatchPattern(pattern)
     return held !== null && covers(held, wanted)

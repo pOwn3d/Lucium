@@ -159,6 +159,15 @@ describe('a request for sites the manifest already gives with another path', () 
     expect(t.asked).toEqual([])
   })
 
+  it('opens no capture of a tab, and never gives `<all_urls>` for patterns over every site', async () => {
+    const manifest = { ...VPN, host_permissions: ['*://*/'], optional_host_permissions: ['*://*/'] }
+    const t = setup({ manifest })
+    expect(shimAllowed(manifest, 'tabs', 'captureVisibleTab')).toBe(false)
+    expect(t.grants.contains('default', EXT, { origins: ['<all_urls>'] })).toBe(false)
+    await expect(t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)).rejects.toThrow(PERMISSION_ERRORS.notOptional)
+    expect(t.asked).toEqual([])
+  })
+
   it('still refuses a site no pattern of the manifest gives', async () => {
     const t = setup({ manifest: { ...VPN, host_permissions: ['https://own.example/'] } })
     await expect(t.grants.request('default', EXT, { origins: ['https://bank.example/*'] }, null)).rejects.toThrow(PERMISSION_ERRORS.notOptional)
