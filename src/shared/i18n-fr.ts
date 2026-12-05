@@ -2692,6 +2692,7 @@ export const fr = {
   'media-player.piste-suivante': 'Piste suivante',
   'media-player.regler-le-volume-de-l-onglet': 'Régler le volume de l’onglet',
   'media-player.retour-a-l-onglet': 'Retour à l’onglet',
+  'media-player.vitesse-de-lecture': 'Vitesse de lecture : {rate}. Passer à {next}',
   'media-player.volume-de-l-onglet': 'Volume de l’onglet',
   'menu.nouveautes': 'Nouveautés',
   'menu-actions.aucun-fichier-de-mise-a-jour-pour-cette-installation': 'Vous utilisez Lucium {current}. Le serveur n’a aucun fichier de mise à jour pour cette installation (réponse 404). Les nouvelles versions se téléchargent depuis la page Télécharger.',

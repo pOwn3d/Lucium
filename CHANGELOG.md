@@ -12,6 +12,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Added
 
+- **Playback speed**: the media player of the sidebar sets the speed of a tab, from 0.5× to 2×.
 - **More mouse gestures**: each of the six shapes can be given another action, including closing the other Today tabs, pinning the tab and finding in the page; the shortest stroke can be set from 12 to 64 pixels.
 - **Caret browsing**: a cursor in the text of pages, moved with the keyboard; off by default, turned on with F7 or in Settings, without restarting.
 - **Selection menu**: “Copy Link to Selection” copies a link that opens the page at the selected text; “Translate Selection” translates it on this computer in a bubble, without changing the page.
