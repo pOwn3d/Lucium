@@ -762,6 +762,14 @@ export const FEATURES = [
     cost: ['listeners']
   },
   {
+    id: 'caret-browsing',
+    key: 'caretBrowsing',
+    get label() { return t('menu.navigation-au-curseur') },
+    group: 'tabs',
+    get description() { return t('features.un-curseur-dans-le-texte-des-pages') },
+    cost: ['none']
+  },
+  {
     id: 'space-swipe',
     key: 'spaceSwipe',
     get label() { return t('settings.balayer-pour-changer-d-espace') },

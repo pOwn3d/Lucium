@@ -6,6 +6,8 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Ajouts
 
+- **Gestes de souris en plus** : chacune des six formes peut recevoir une autre action, dont fermer les autres onglets du jour, épingler l’onglet et rechercher dans la page ; la longueur minimale d’un trait se règle de 12 à 64 pixels.
+- **Navigation au curseur** : un curseur dans le texte des pages, déplacé au clavier ; éteinte par défaut, activée par F7 ou dans les Réglages, sans redémarrage.
 - **Rendu sans la carte graphique** : sous macOS, Lucium dit quand le moteur a abandonné l’accélération graphique (il peut alors être lent), une fois par lancement, avec « Relancer Lucium » — jamais de lui-même. « État de Lucium » et son rapport montrent l’état.
 
 ### Corrections

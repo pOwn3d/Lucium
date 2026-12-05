@@ -17,15 +17,19 @@ export interface PageTools {
   vimKeys: boolean
   /** The page reports where it stopped scrolling, and goes back to a position it is given (see scroll-memory.ts). */
   scrollMemory: boolean
+  /** The shortest stroke of a gesture in pixels, when it is not the default (see gestures.ts). */
+  gestureStep?: number
 }
+
+export type PageToolName = Exclude<keyof PageTools, 'gestureStep'>
 
 export const NO_PAGE_TOOLS: Readonly<PageTools> = Object.freeze({ autoScroll: false, mouseGestures: false, scrollSync: false, vimKeys: false, scrollMemory: false })
 
-export const TOOL_NAMES = ['autoScroll', 'mouseGestures', 'scrollSync', 'vimKeys', 'scrollMemory'] as const satisfies readonly (keyof PageTools)[]
+export const TOOL_NAMES = ['autoScroll', 'mouseGestures', 'scrollSync', 'vimKeys', 'scrollMemory'] as const satisfies readonly PageToolName[]
 
 export const anyPageTool = (tools: PageTools): boolean => TOOL_NAMES.some((name) => tools[name])
 
-export const samePageTools = (a: PageTools, b: PageTools): boolean => TOOL_NAMES.every((name) => a[name] === b[name])
+export const samePageTools = (a: PageTools, b: PageTools): boolean => TOOL_NAMES.every((name) => a[name] === b[name]) && a.gestureStep === b.gestureStep
 
 /** An isolated world of its own: not the page's, and none of the ones the engine uses for the reader, the sleep probe or the Markdown picker. */
 export const TOOLS_WORLD = 4_200_031
@@ -116,7 +120,7 @@ export function parseToolMessage(text: unknown, nonce: string): ToolMessage | 'i
 
 /** The script that installs a tool in a document, or takes it out; each guards itself against a second run. */
 export interface ToolScripts {
-  install(nonce: string): string
+  install(nonce: string, gestureStep?: number): string
   uninstall: string
 }
 
