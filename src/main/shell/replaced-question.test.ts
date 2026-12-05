@@ -214,6 +214,51 @@ describe('the sheet of a permission an extension asks for', () => {
     expect(await installed).toBe(true)
   })
 
+  it('takes no early yes on a second request either: each sheet has its own delay', async () => {
+    vi.useFakeTimers({ now: 1_000_000 })
+    const w = windowWithQuestions()
+    const first = ask(w, 'optional')
+    vi.setSystemTime(1_000_000 + PERMISSION_ARM_MS)
+    w.call('answerExtensionReviewFromPanel', idOf(w.shown()), true)
+    expect(await first).toBe(true)
+    vi.setSystemTime(1_010_000)
+    let answered: boolean | null = null
+    void ask(w, 'optional').then((allow) => (answered = allow))
+    vi.setSystemTime(1_010_000 + PERMISSION_ARM_MS - 1)
+    w.call('answerExtensionReviewFromPanel', idOf(w.shown()), true)
+    await Promise.resolve()
+    expect(answered).toBeNull()
+    expect(w.shown()?.panel).toBe('extreview')
+  })
+
+  it('starts the delay again when the sheet comes back after another panel', async () => {
+    vi.useFakeTimers({ now: 1_000_000 })
+    const w = windowWithQuestions()
+    let answered: boolean | null = null
+    void ask(w, 'optional').then((allow) => (answered = allow))
+    const id = idOf(w.shown())
+    vi.setSystemTime(1_010_000)
+    w.call('openOverlay', { panel: 'commandbar' })
+    w.call('closeOverlay')
+    w.call('answerExtensionReviewFromPanel', id, true)
+    await Promise.resolve()
+    expect(answered).toBeNull()
+    expect(idOf(w.shown())).toBe(id)
+  })
+
+  it('asked through another window, it is put in the window of the page, which still says when it is on screen', async () => {
+    const main = windowWithQuestions()
+    const owner = windowWithQuestions()
+    main.fake.self['ownerOf'] = () => owner.fake.self
+    const shown = vi.fn()
+    const answer = main.call<Promise<boolean>>('askExtensionReview', { profileId: 'default', mode: 'optional', extensionId: 'a'.repeat(32), review: {}, pageId: 'page-1', shown })
+    expect(main.shown()).toBeNull()
+    expect(owner.shown()?.panel).toBe('extreview')
+    expect(shown).toHaveBeenCalledTimes(1)
+    owner.call('answerExtensionReview', idOf(owner.shown()), false)
+    expect(await answer).toBe(false)
+  })
+
   it('is what the answer of the interface goes through', () => {
     const source = readFileSync(fileURLToPath(new URL('./ipc.ts', import.meta.url)), 'utf8')
     const handler = source.slice(source.indexOf('(Channel.answerExtensionReview,'))
