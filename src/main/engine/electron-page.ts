@@ -14,7 +14,7 @@ import { extensionMenuItems } from './ece-router'
 import { ERROR_SCHEME, displaySite, parseErrorAction } from '@shared/error-pages'
 import { GESTURE_WINDOW_MS, OPEN_GESTURE_WINDOW_MS, APP_SCHEME_MAX, appLinkOf, clickedFrameOpens, externalLinkOf, frameLinkClick, linkAsker, originOfFrame, isPageOpenUrl, isSavableImageUrl, schemeOf, type FocusedFrame, type LinkAsker } from '@shared/external-links'
 import { PageErrors } from './error-pages'
-import { LeaveGate } from './unload-guard'
+import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
 import { PopupWindows, type PopupOwner } from './popup-windows'
 import { planOpen } from '@shared/popup'
@@ -346,7 +346,14 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // A page that asks to confirm leaving it cannot hold the tab, and cannot lose what the user typed without a word: Electron has no box for the
     // question, so the shell asks (a sheet of Lucium, or the system box; "Quitter" or "Rester"). Ignoring the handler is what lets the page go; a page
     // that is not on screen has nobody to ask and goes (see unload-guard.ts).
-    this.leave = new LeaveGate({ win: () => (this.attached ? this.win : null), site: () => displaySite(wc.getURL()), ...(events.askLeave ? { ask: (site: string) => events.askLeave!(site) } : {}) })
+    this.leave = new LeaveGate({
+      win: () => (this.attached ? this.win : null),
+      site: () => displaySite(wc.getURL()),
+      ...(events.askLeave ? { ask: (site: string) => events.askLeave!(site) } : {}),
+      // Every frame: one of another site answers its `beforeunload` from its own process.
+      settled: async () => refusalAnswered(wc.mainFrame.framesInSubtree),
+      gone: () => this.gone
+    })
     wc.on('will-prevent-unload', (event) => {
       // A close for a sleep that the page refuses: the refusal is kept (the close does not happen) and the page stays awake, as it is.
       if (this.releasing) return this.releasing.settle(false)
