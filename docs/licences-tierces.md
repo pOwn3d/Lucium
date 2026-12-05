@@ -9,7 +9,7 @@ Aucun code, image, police ni donnée propriétaire d'un autre navigateur n'est r
 | Fichier | Contenu | Dans l'application construite |
 |---|---|---|
 | `LICENSE` | Le texte de la GPL version 3 | `Contents/Resources/LICENSE` |
-| `NOTICE` | Le titulaire du droit d'auteur, ce qui n'est pas sous GPL (composants tiers, médias générés, logo), les faits sur la variante DRM et le texte de la permission additionnelle | `Contents/Resources/NOTICE` |
+| `NOTICE` | Le titulaire du droit d'auteur, ce qui n'est pas sous GPL (composants tiers, médias générés), la licence du logo et la réserve du nom et du logo comme marques, les faits sur la variante DRM et le texte de la permission additionnelle | `Contents/Resources/NOTICE` |
 | `ADDITIONAL-PERMISSION.txt` | La permission additionnelle (GPL version 3, article 7) pour le module Widevine et le moteur qui le charge | `Contents/Resources/ADDITIONAL-PERMISSION.txt` ; son texte est aussi repris en entier dans `NOTICE` |
 | `ADDITIONAL-PERMISSION-APP-STORE.txt` | La permission additionnelle (GPL version 3, article 7) pour distribuer l'application iPhone et iPad par l'App Store d'Apple et TestFlight (17 novembre 2026) ; elle ne couvre que le code du projet, pas les listes de filtres ni les autres composants tiers | non livré dans l'application du Mac (elle ne contient pas de code d'`ios/`) ; son texte est repris en entier dans `NOTICE` ; l'application iOS la montrera dans son écran des licences (`docs/ios.md`, §6.5) |
 | `NOTICE-MEDIA.md`, `NOTICE-MEDIA.fr.md` | Les médias générés par IA (vidéos de fond, musique du film) : origine, et absence de licence libre | non livré (dépôt) ; `NOTICE` en porte le résumé |
@@ -17,7 +17,7 @@ Aucun code, image, police ni donnée propriétaire d'un autre navigateur n'est r
 | `LICENSE.electron.txt` | La licence d'Electron (MIT) | `Contents/Resources/`, copié depuis la distribution d'Electron sur laquelle la build est faite |
 | `LICENSES.chromium.html` | Les avis de Chromium et de tout ce qu'il embarque (FFmpeg, etc.) | idem |
 | `resources/fonts/LICENSES.md` | Les dix polices : droits d'auteur, version, empreinte, texte de l'OFL 1.1 | `Contents/Resources/fonts/LICENSES.md` |
-| `TRADEMARKS.md` | Le nom et le logo de Lucium : ce qui est réservé, les fichiers du logo qui ne sont pas sous GPL, ce qu'un fork doit changer | non livré (dépôt) ; `NOTICE` en porte le résumé |
+| `TRADEMARKS.md` | Le nom et le logo de Lucium : ce qui est réservé comme marque, les fichiers du logo (sous GPL), ce qu'un fork doit changer | non livré (dépôt) ; `NOTICE` en porte le résumé |
 | ce document | Tout ce qui ne vient pas de npm, et l'origine des médias | `Contents/Resources/docs/licences-tierces.md` |
 
 Sur les autres systèmes, les deux fichiers du moteur sont à côté de l'exécutable et les textes du projet dans son dossier `resources`. `scripts/after-pack.cjs` copie les deux fichiers du moteur et **arrête la build** si l'un des cinq premiers manque ou est vide (`scripts/notices/shipped-notices.cjs`) ; `scripts/package-drm.mjs` refait le contrôle sur le dossier qui sera signé, avant toute signature.
@@ -197,7 +197,7 @@ Ce paragraphe décrit ce que fait le logiciel ; ce n'est pas une analyse juridiq
 - **Dans une build réelle** : la présence des six textes dans `Contents/Resources` (la permission additionnelle en est un depuis le 11 novembre 2026). Le script qui les copie et les contrôle est testé sur des dossiers de test (`scripts/notices/shipped-notices.test.ts`), sans construire. Les archives castLabs 44.9.3 et 45.0.0-alpha.14 contiennent bien `LICENSE` et `LICENSES.chromium.html` ; celles de la 45.2.1+wvcus et de la 45.5.0+wvcus n'ont pas été ouvertes. La preuve se fera à la prochaine build : `package-drm.mjs` écrit la ligne « licence texts in Contents/Resources » ou s'arrête.
 - Dans un `.app` empaqueté : le chargement du script de page d'`electron-chrome-web-store` depuis `app.asar.unpacked`, et la présence des fichiers de licence des paquets dans `app.asar` (par exemple `node_modules/@ghostery/adblocker/LICENSE`). Leur texte est de toute façon dans `THIRD-PARTY-NOTICES.txt`.
 - Les conditions de chaque modèle utilisé par le service de génération des vidéos (MiniMax H3, Wan 3.0, GPT Image 2.6) : non lues. Celles du service l'ont été (version du 23 octobre 2026), hors de ce dépôt.
-- Un avis juridique : ce document est un relevé technique des textes de licence, pas une consultation. Trois points l'attendent en particulier : le texte de la permission additionnelle (ci-dessus), le nom et le logo (`TRADEMARKS.md`, dont la sortie d'un fichier de code hors de la GPL), et les médias générés (`NOTICE-MEDIA.fr.md`).
+- Un avis juridique : ce document est un relevé technique des textes de licence, pas une consultation. Trois points l'attendent en particulier : le texte de la permission additionnelle (ci-dessus), le nom et le logo (`TRADEMARKS.md` : une marque non déposée, réservée alors que les fichiers sont sous GPL), et les médias générés (`NOTICE-MEDIA.fr.md`).
 
 ## Traduction de page locale : Bergamot et ses modèles
 
@@ -216,19 +216,19 @@ Ce que le dépôt permet d'établir, média par média. Ce qui ne l'est pas est 
 
 | Média | Fichiers | Origine | Licence |
 |---|---|---|---|
-| Logo « les espaces en éventail » | `scripts/logo/fan-logo.ts` (le dessin, un SVG écrit dans le code) | Dessiné pour Lucium dans ce dépôt (9 novembre 2026). Aucune image incrustée, aucun fichier d'un tiers | **Hors GPL** : Copyright © 2026 ConsilioWeb, tous droits réservés. Le logo est réservé aux builds officielles ; ce qui reste permis est dans `TRADEMARKS.md` |
-| Icône de l'application et ses huit versions | `build/icon.icns`, `resources/app-icons/*.png` | Rendues depuis le dessin ci-dessus par `scripts/logo/make-icons.mjs` (`pnpm icons:logo`). Jamais retouchées à la main ; `scripts/logo/fan-logo.test.ts` compare les images au dessin | Comme le logo |
+| Logo « les espaces en éventail » | `scripts/logo/fan-logo.ts` (le dessin, un SVG écrit dans le code) | Dessiné pour Lucium dans ce dépôt (9 novembre 2026). Aucune image incrustée, aucun fichier d'un tiers | **GPL-3.0-or-later**, Copyright © 2026 ConsilioWeb. Le nom et le logo comme marques (non déposées) restent réservés aux builds officielles : `TRADEMARKS.md` |
+| Icône de l'application et ses huit versions | `build/icon.icns`, `build/icon.ico`, `resources/app-icons/*.png`, l'icône d'iOS | Rendues depuis le dessin ci-dessus par `scripts/logo/make-icons.mjs` (`pnpm icons:logo`), sauf `build/icon.ico`, assemblé à partir de `build/icon.icns` (`docs/plateformes.md`). Jamais retouchées à la main ; `scripts/logo/fan-logo.test.ts` compare les images au dessin | Comme le logo |
 | Icônes des menus et de l'interface | `scripts/make-menu-icons.mjs` (écrit `src/main/shell/menu-icons-data.ts`), tracés SVG de `src/renderer/` | Tracés écrits dans le code ; le dépôt ne cite aucune banque d'icônes. Un commentaire de `src/renderer/Toolbar.tsx` dit que ces icônes ont la graisse et la taille des SF Symbols d'Apple, et que celle de la barre latérale en reprend la forme (`sidebar.left`) | GPL-3.0-or-later pour le code. **À faire relire** : la ressemblance voulue avec une icône d'Apple |
 | Icône de l'extension de sonde | `compat/surface-probe/icon.png` (128 px) | Dessinée point par point par `scripts/probe-icon/probe-icon.ts` (`pnpm icons:probe`) : une tuile grise, un anneau et un point. Aucune image d'un tiers ; `scripts/probe-icon/probe-icon.test.ts` compare le fichier au dessin | GPL-3.0-or-later, comme le code |
 | Polices | `resources/fonts/*.woff2` | Voir « Polices des Retouches » | SIL Open Font License 1.1 |
-| Vidéos de fond et leurs vignettes | `resources/backgrounds/lucium-*.mp4`, `lucium-*.jpg` (9 + 9) | Générées le 6 novembre 2026 avec le service Higgsfield (abonnement payant du mainteneur) ; modèles et réglages dans `resources/backgrounds/README.md` | **Aucune licence libre** (ni GPL, ni Creative Commons). Voir ci-dessous |
+| Vidéos de fond et leurs vignettes | `resources/backgrounds/lucium-*.mp4`, `lucium-*.jpg` (9 + 9) | Générées le 6 novembre 2026 avec le service Higgsfield (abonnement payant du mainteneur) ; modèles et réglages dans `resources/backgrounds/README.md` | **Aucune licence libre** (ni GPL, ni Creative Commons). Absentes du paquet Windows. Voir ci-dessous |
 | Film de présentation du site | hors dépôt (`out-film/`, non suivi ; publié sur le site) | Fabriqué par `scripts/site-film/` à partir de captures de l'application | Le film n'est pas dans le dépôt. Sa musique : voir « Musique du film » ci-dessous |
 
 ### Vidéos de fond : générées par IA, sans licence libre
 
 Les neuf vidéos et leurs vignettes sont des sorties d'un service de génération par IA (Higgsfield, abonnement payant du mainteneur). Décision du mainteneur, le 11 novembre 2026 :
 
-- elles restent dans le dépôt et dans l'application ;
+- elles restent dans le dépôt et dans l'application pour macOS et Linux ; **le paquet Windows n'en contient aucune** (décision du 23 novembre 2026, `electron-builder.yml`) ;
 - elles ne sont **ni sous GPL-3.0-or-later, ni sous une licence Creative Commons**, ni sous aucune autre licence libre, et le projet ne promet à personne le droit de les réutiliser ;
 - la notice est à part, dans les deux langues : `NOTICE-MEDIA.fr.md` et `NOTICE-MEDIA.md` ; `NOTICE`, livré avec l'application, en porte le résumé ;
 - les fichiers ne sont pas réencodés : les conditions du service interdisent de retirer les signaux de provenance d'un fichier généré.

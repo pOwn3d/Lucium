@@ -115,7 +115,8 @@ const ENGINE_NAME = /\bChromium\b/
 const ENGINE_IN_CATALOGUE: Readonly<Record<string, readonly Exception[]>> = {
   'engine-status.versions-line': [{ phrase: 'Chromium', why: 'the versions line of the engine status and of a bug report: "Electron 45 · Chromium 156", what whoever reads the report needs' }],
   'import-sources.navigateur-chromium': [{ phrase: 'Chromium', why: 'the neutral name of a browser one imports from: the family of its files, as « Navigateur basé sur Gecko » says another' }],
-  'import-sources.autre-navigateur-blurb': [{ phrase: 'Chromium', why: 'says which file of a browser missing from the list belongs to which family of browsers (« Bookmarks » is the Chromium one)' }]
+  'import-sources.autre-navigateur-blurb': [{ phrase: 'Chromium', why: 'says which file of a browser missing from the list belongs to which family of browsers (« Bookmarks » is the Chromium one)' }],
+  'import-sources.autre-navigateur-blurb.hors-mac': [{ phrase: 'Chromium', why: 'the same sentence as read on Linux and Windows' }]
 }
 
 /** A line of code (not of a comment) that may name the engine: the file, the line, and why. */

@@ -398,7 +398,7 @@ Voir la `[question]` en fin de compte rendu (même texte). Résumé : le logo, l
 
 « Rendre libre ou retirer : le chef choisit une licence libre pour le logo et les icônes (le nom reste protégé par TRADEMARKS) et on retire les vidéos du paquet Windows (ou on les libère) ; puis candidature. »
 
-Suite, **rien n'est encore appliqué** :
+Suite, **rien n'était appliqué au 23 novembre** (état et textes à jour : [signature-windows-candidature.md](signature-windows-candidature.md)) :
 
 | Étape | Contenu | Bloqué par |
 |---|---|---|

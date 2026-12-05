@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { setLanguage } from './i18n'
+import { setKeyPlatform, setLanguage } from './i18n'
 import { defaultSettings, type Settings } from './model'
 import { CHECK_AREAS, SENSITIVE_PERMISSIONS, checksToReview, securityCheck, securityCheckSummary, sitesAllowedSensitive, type SecurityFacts } from './security-check'
 
-afterEach(() => setLanguage('fr'))
+afterEach(() => {
+  setLanguage('fr')
+  setKeyPlatform(undefined)
+})
 
 const facts = (over: Partial<Settings> = {}, rest: Partial<SecurityFacts> = {}): SecurityFacts => ({ settings: { ...defaultSettings(), ...over }, sitePermissions: {}, extensions: [], ...rest })
 const row = (rows: ReturnType<typeof securityCheck>, id: string) => rows.find((r) => r.id === id)
@@ -107,6 +110,18 @@ describe('the lines of the security check', () => {
     const bare = securityCheck(facts({ passwordManager: true, lockEnabled: false, passwordTouchIdOnFill: false }))
     expect(row(bare, 'vault-lock')?.status).toBe('check')
     expect(row(bare, 'vault-touch')?.status).toBe('info')
+  })
+
+  it('asks for a look away from macOS when the fingerprint is asked at every fill: there is none, so nothing is filled', () => {
+    for (const platform of ['linux', 'win32'] as const) {
+      setKeyPlatform(platform)
+      const on = row(securityCheck(facts({ passwordManager: true, passwordTouchIdOnFill: true }, { platform })), 'vault-touch')
+      expect(on?.status, platform).toBe('check')
+      expect(on?.text, platform).toContain('rien n’est rempli')
+      expect(row(securityCheck(facts({ passwordManager: true, passwordTouchIdOnFill: false }, { platform })), 'vault-touch')?.status, platform).toBe('info')
+    }
+    setKeyPlatform('darwin')
+    expect(row(securityCheck(facts({ passwordManager: true, passwordTouchIdOnFill: true }, { platform: 'darwin' })), 'vault-touch')?.status).toBe('good')
   })
 
   it('says in both languages how many lines are worth a look', () => {
