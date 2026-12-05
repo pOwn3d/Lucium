@@ -5,7 +5,7 @@
 import { TEXT_COLORS, VEIL_COLORS, type SpaceBackground } from './space-media'
 
 /** The videos, in the order the panel shows them. */
-export const BUILTIN_BACKGROUND_IDS = ['aurores-boreales', 'temple-brume', 'serre-lucioles', 'village', 'foret', 'montagnes', 'ville-cyberpunk', 'fonds-marins', 'hublot-spatial'] as const
+export const BUILTIN_BACKGROUND_IDS = ['aurores-boreales', 'temple-brume', 'serre-lucioles', 'village', 'foret', 'montagnes', 'ville-cyberpunk', 'fonds-marins', 'hublot-spatial', 'taverne', 'ile-flottante', 'route-synthwave', 'chambre-pluie', 'bateau-pirate'] as const
 
 export type BuiltinBackgroundId = (typeof BUILTIN_BACKGROUND_IDS)[number]
 
@@ -55,6 +55,8 @@ export function drawnBackground(background: SpaceBackground | undefined, platfor
 //   aurores-boreales 58.6 → 65   temple-brume 49.8 → 60 (the value the maintainer validated)   village 52.1 → 60
 //   foret 42.7 → 55   montagnes 41.2 → 55   ville-cyberpunk 46.8 → 55
 //   fonds-marins 28.6 → 45   serre-lucioles 21.5 → 40   hublot-spatial 13.8 → 35
+// Measured on 2026-12-05:
+//   taverne 41.1 → 55   ile-flottante 131.9 → 65   route-synthwave 18.3 → 40   chambre-pluie 40.0 → 55   bateau-pirate 103.2 → 65
 const LEFT_LUMA: Record<BuiltinBackgroundId, number> = {
   'aurores-boreales': 58.6,
   'temple-brume': 49.8,
@@ -64,7 +66,12 @@ const LEFT_LUMA: Record<BuiltinBackgroundId, number> = {
   montagnes: 41.2,
   'ville-cyberpunk': 46.8,
   'fonds-marins': 28.6,
-  'hublot-spatial': 13.8
+  'hublot-spatial': 13.8,
+  taverne: 41.1,
+  'ile-flottante': 131.9,
+  'route-synthwave': 18.3,
+  'chambre-pluie': 40,
+  'bateau-pirate': 103.2
 }
 
 const VEIL_MIN = 35

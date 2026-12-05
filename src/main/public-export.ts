@@ -120,8 +120,8 @@ export function filesNamingFormer(paths: readonly string[], read: (path: string)
 /**
  * The most the exported files may weigh together, in bytes. Measured on 5 December 2026: 67.8 MB (3,611 files), of which 12.1 MB of video
  * backgrounds, 3.1 MB of phishing list and the rest sources, tests with their snapshots, documents and the iOS application, all meant to be there
- * (50.06 MB on 17 November, v1.1.2). Four more backgrounds that are planned weigh 3.7 MB, which leaves about a quarter of room above 71.5 MB;
- * their four source renders (27.7 MB) do not belong in the tree, and with them it is still refused. A tree past the ceiling has taken in a build,
+ * (50.06 MB on 17 November, v1.1.2). The five backgrounds of December 2026, added the same day as the service returned them (7.3 MB), bring the
+ * tree to 75.2 MB (3,621 files, 19.4 MB of video backgrounds), which leaves about 15 MB of room. A tree past the ceiling has taken in a build,
  * a capture folder or a video that was not meant to be there.
  */
 export const MAX_EXPORT_BYTES = 90_000_000

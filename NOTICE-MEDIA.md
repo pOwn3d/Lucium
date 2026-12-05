@@ -8,24 +8,25 @@ Some media handed out with Lucium or published with it were not drawn, filmed or
 
 | Media | Where | Handed out |
 |---|---|---|
-| Nine background videos and their nine posters | `resources/backgrounds/lucium-*.mp4` and `lucium-*.jpg` | In this repository and in the application for macOS and Linux (the "Videos of Lucium" of a space's background). **Not in the Windows package.** |
+| Fourteen background videos and their fourteen posters | `resources/backgrounds/lucium-*.mp4` and `lucium-*.jpg` | In this repository and in the application for macOS and Linux (the "Videos of Lucium" of a space's background). **Not in the Windows package.** |
 | The music of the presentation film | Not in this repository, not in the application | With the film, on [lucium.app](https://lucium.app) |
 
 ## Where they come from
 
-- **The videos** were generated on 6 November 2026 with the online service Higgsfield, under the maintainer's paid subscription: a still picture (the model GPT Image 2.6), then its animation (the model MiniMax H3 or Wan 3.0, video by video). The project then resized three of them, blended the loop over one second, encoded them and took the posters, with ffmpeg. The table of the models and the settings is in [`resources/backgrounds/README.md`](resources/backgrounds/README.md) (in French).
+- **The videos** were generated with the online service Higgsfield (nine on 6 November 2026, five on 4 and 5 December 2026), under the maintainer's paid subscription: a still picture (the model GPT Image 2.6), then its animation (the model MiniMax H3, Wan 3.0 or Kling 3.0, video by video). For the nine of November, the project then resized three of them, blended the loop over one second, encoded them and took the posters, with ffmpeg. For the five of December, it only took the posters: the videos are the files as the service returned them. The table of the models and the settings is in [`resources/backgrounds/README.md`](resources/backgrounds/README.md) (in French).
 - **The music of the film** was generated with Higgsfield too. The maintainer says so; the repository holds neither the file nor a record of the date and the model.
-- The prompts given to the service and the files as the service returned them are not in the repository.
+- The prompts given to the service are not in the repository, nor are the original files of the nine videos of November.
+- The five of December were animated by Kling 3.0 (720p, 5 seconds, sound off): one on 4 December, four on 5 December.
 
 ## Their license: none
 
 - These media are **not under the GPL-3.0-or-later** of the code, **not under a Creative Commons license**, and not under any other free license.
-- The maintainer hands them out with Lucium (the videos: for macOS and Linux only) on the strength of the terms of the service, read in their version dated 23 October 2026. The terms of each model behind the service were not read.
+- The maintainer hands them out with Lucium (the videos: for macOS and Linux only) on the strength of the terms of the service, read in their version dated 23 October 2026, before the five videos of December; nothing in the repository shows they were read again since. The terms of each model behind the service were not read.
 - **This project grants no license on these media and promises no right to reuse them.** Whether you may copy, change or hand them out, apart from passing on Lucium as it is, depends on the terms of the service and of its models and on the law of your country. This page does not settle it.
 - Two things those terms forbid, as the maintainer read them: using these media to train a model, and removing the provenance signals of a generated file.
 
-If you hand out a modified version of Lucium and do not want to depend on this, remove the eighteen files from `resources/backgrounds/` and their entries from `src/shared/builtin-backgrounds.ts`, the list the application reads.
+If you hand out a modified version of Lucium and do not want to depend on this, remove the twenty-eight files from `resources/backgrounds/` and their entries from `src/shared/builtin-backgrounds.ts`, the list the application reads.
 
 ## Provenance marks
 
-The files of `resources/backgrounds/` are kept as they entered the repository on 6 November 2026. They are not encoded again, so that whatever mark of provenance they carry stays in them. What was read in them on 11 November 2026: no provenance record in the container (no C2PA manifest), and the tag of the encoder, ffmpeg. A mark hidden in the picture itself cannot be read from here. Do not strip or re-encode these files to remove such a mark.
+The nine videos of 6 November 2026 are kept as they were assembled: they are not encoded again, so that whatever mark of provenance they carry stays in them. What was read in those nine files on 11 November 2026: no provenance record in the container (no C2PA manifest), and the tag of the encoder, ffmpeg. The five videos of December 2026 are the files the service returned, byte for byte: each carries two C2PA manifests. In the first, the creation action names Kling AI and says the media comes from a trained algorithm (`trainedAlgorithmicMedia`). The active manifest, from Higgsfield AI, takes the first one's file as its parent and also declares a watermark (`c2pa.watermarked.unbound`). What was read on 5 December 2026: the hash of the active manifest matches the file; its signature and certificate chain were not checked. A mark hidden in the picture itself, such as that declared watermark, cannot be read from here. Do not strip or re-encode these files to remove such a mark.
