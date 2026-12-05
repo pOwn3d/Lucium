@@ -6,6 +6,9 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Ajouts
 
+- **Notifications des pages** : un clic sur la notification d’une page amène maintenant son onglet devant (jamais pour un onglet privé ou verrouillé).
+- **Pastille du Dock** : sur macOS, éteinte par défaut, le nombre de pages non lues sur l’icône de Lucium.
+- **iPhone comme webcam** : sur macOS, Lucium déclare maintenant la caméra de continuité.
 - **Vitesse de lecture** : le lecteur multimédia de la barre latérale règle la vitesse d’un onglet, de 0,5× à 2×.
 - **Gestes de souris en plus** : chacune des six formes peut recevoir une autre action, dont fermer les autres onglets du jour, épingler l’onglet et rechercher dans la page ; la longueur minimale d’un trait se règle de 12 à 64 pixels.
 - **Navigation au curseur** : un curseur dans le texte des pages, déplacé au clavier ; éteinte par défaut, activée par F7 ou dans les Réglages, sans redémarrage.
