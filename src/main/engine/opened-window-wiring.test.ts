@@ -46,6 +46,13 @@ describe('an empty window a page opens and writes into', () => {
     expect(contents.close).not.toHaveBeenCalled()
   })
 
+  it('is made with the smallest text size of the settings, as any tab: it cannot be set once the window exists', async () => {
+    const { wc } = await makePage({ events: { openScriptWindow: vi.fn() }, minimumFontSize: 18 })
+    wc.url = 'https://boutique.example/'
+    wc.click()
+    expect((wc.open('about:blank') as Answer).overrideBrowserWindowOptions?.webPreferences).toMatchObject({ minimumFontSize: 18 })
+  })
+
   it('closes contents that no tab took, and says so', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const contents = contentsOf()

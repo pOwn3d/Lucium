@@ -52,7 +52,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     }
     // A window a page opened and holds (openScriptWindow) is the page of its tab, when it lives in the session the tab asks for.
     const opened = opts.adopt instanceof ElectronOpenedWindow ? opts.adopt.take(sessionOfPage) : undefined
-    const view = new WebContentsView(opened ? { webContents: opened } : {
+    // A window a page holds was made with its preferences already (PopupWindows.tabPreferences): they cannot be given again.
+    const view = opened ? new WebContentsView({ webContents: opened }) : new WebContentsView({
       // The policy is fixed when the page is made (Electron has no way to change it afterwards): see shared/autoplay.ts.
       webPreferences: { session: sessionOfPage, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, ...pageDialogPreferences(), autoplayPolicy: webAutoplayPolicy(opts.autoplay ?? this.defaultAutoplay), minimumFontSize: this.minimumFontSize }
     })

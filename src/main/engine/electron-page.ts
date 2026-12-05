@@ -510,7 +510,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       action: 'allow',
       // A tab stays when the tab that opened it is closed.
       outlivesOpener: true,
-      overrideBrowserWindowOptions: { webPreferences: popups.childPreferences() },
+      overrideBrowserWindowOptions: { webPreferences: popups.tabPreferences() },
       createWindow: (options) => {
         const contents = (options as { webContents?: WebContents }).webContents
         // Electron gives the contents it connected to the opener, and refuses any other: without them there is nothing to adopt.

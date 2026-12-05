@@ -78,7 +78,9 @@ export class PopupWindows {
     /** The user's general autoplay choice: a popup is made when the page asks, with no site of its own to look up. */
     private readonly autoplay: () => AutoplayMode,
     /** Get the toggleBlockException handler for a page/tab. */
-    private readonly getToggleBlockHandler: (pageId: string) => ((url: string) => void) | undefined = () => undefined
+    private readonly getToggleBlockHandler: (pageId: string) => ((url: string) => void) | undefined = () => undefined,
+    /** The smallest text size the settings ask for (0: Chromium's own), as the engine gives it to the pages it makes. */
+    private readonly minimumFontSize: () => number = () => 0
   ) {}
 
   /** Starts listening for the windows `owner` opens (a window made without `request` saying yes never gets here: the handler denies the rest). */
@@ -120,6 +122,11 @@ export class PopupWindows {
   /** What a window opened by a page is made with, a popup or a tab: a web page and nothing more. */
   childPreferences(): WebPreferences {
     return { sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, ...pageDialogPreferences(), autoplayPolicy: webAutoplayPolicy(this.autoplay()) }
+  }
+
+  /** What a window that becomes a tab is made with: that of any window of a page, and what every tab is given that cannot be set afterwards. */
+  tabPreferences(): WebPreferences {
+    return { ...this.childPreferences(), minimumFontSize: this.minimumFontSize() }
   }
 
   /** Whether this web contents is a popup, and the tab that opened it: what a prompt or a download of a popup is shown under. */
