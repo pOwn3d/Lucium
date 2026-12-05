@@ -143,7 +143,8 @@ describe('.github/workflows/smoke-macos.yml', () => {
     expect(workflow).toContain('scripts/smoke-shards.mjs --skip "$SHARD")"\n')
     const verdict = job(workflow, 'verdict')
     expect(verdict).toContain('    needs: [engine, checks]\n')
-    expect(verdict).toContain('    if: ${{ !cancelled() }}\n')
+    // The `if` of the job itself, four spaces in: those of its steps hold the same words, and without it a failed machine skips the verdict.
+    expect(verdict).toMatch(/^ {4}if: \$\{\{ !cancelled\(\) \}\}$/m)
     expect(verdict).toContain('scripts/smoke-shards.mjs --gate shards --commit "$GITHUB_SHA"\n')
     expect(verdict).toContain('[ "$ENGINE" = success ] && [ "$CHECKS" = success ]\n')
     expect(verdict).toMatch(/pattern: engine-shard-\*\n {10}path: shards\/\n/)

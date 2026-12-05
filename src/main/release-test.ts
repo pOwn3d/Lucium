@@ -384,6 +384,8 @@ async function steps(options: ReleaseTestOptions, deps: ReleaseTestDeps): Promis
   act('node', publish, publishEnv)
   deps.say(
     `\n${options.dryRun ? '[dry run] nothing was built, tagged or sent.' : `${v} is on the test channel.`} Left to you (steps 15 to 20 of docs/community/release-process.md): try the update on the test channel a day at least,` +
-      '\nfill in the attestation, publish on stable, check the site, the download page, the cask, then publish the draft Release.'
+      '\nfill in the attestation, publish on stable, check the site, the download page, the cask, then publish the draft Release.' +
+      '\nThis command wrote no out-engine/release-run.json for this commit, which the publication on stable (step 16) reads: run pnpm test:engine:release on it' +
+      '\nfirst, or pass --no-engine-run "<reason>".'
   )
 }

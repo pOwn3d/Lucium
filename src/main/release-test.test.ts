@@ -488,6 +488,15 @@ describe('release to the test channel', () => {
     for (const argv of [['--run'], ['--run', 'x'], ['--channel', 'stable'], ['--yes']]) expect(parseReleaseTestArgs(argv).ok).toBe(false)
   })
 
+  it('says at the end that stable needs the engine record this command did not write', async () => {
+    const w = world({ interactive: false, answers: [] })
+    expect(await go(w, { dryRun: true })).toEqual({ ok: true })
+    const last = w.said.at(-1) ?? ''
+    expect(last).toContain('wrote no out-engine/release-run.json')
+    expect(last).toContain('pnpm test:engine:release')
+    expect(last).toContain('--no-engine-run "<reason>"')
+  })
+
   it('writes a reason the publication accepts', () => {
     const reason = engineReason({ id: '1', url: 'u', suites: 1, checks: 1, passedAlone: [], notRun: [] }, COMMIT)
     expect(reason.length).toBeGreaterThan(gate.MIN_REASON)
