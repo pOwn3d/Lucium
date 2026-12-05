@@ -300,6 +300,7 @@ export function defaultSettings(): Settings {
     autoScroll: false,
     scrollSync: false,
     rememberScroll: false,
+    videoPopoutBadge: false,
     // On: nothing exists, and nothing runs, until a view is saved.
     workViewsEnabled: true,
     focusMode: false,

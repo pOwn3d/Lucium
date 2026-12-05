@@ -162,6 +162,7 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
           checked={settings.autoPictureInPicture}
           onChange={(autoPictureInPicture) => update({ autoPictureInPicture })}
         />
+        <Check settingKey="videoPopoutBadge" icon={<RowIcon color="purple">{ROW_ICONS.pip}</RowIcon>} label={t('features.pastille-pour-detacher-une-video')} info={t('features.au-survol-d-une-video-une-pastille')} checked={settings.videoPopoutBadge} onChange={(videoPopoutBadge) => update({ videoPopoutBadge })} />
         <Check
           settingKey="sitePictureInPictureInLucium"
           icon={<RowIcon color="purple">{ROW_ICONS.pip}</RowIcon>}

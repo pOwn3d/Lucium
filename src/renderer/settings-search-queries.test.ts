@@ -109,7 +109,8 @@ const NOTHING_TO_FIND = ['page d’accueil', 'nouvel onglet']
 /** The 25 control queries, in French, written after the synonyms of the study and not used to write those of the search. */
 const CONTROL_QUERIES: readonly QueryCase[] = [
   { query: 'son', first: ['autoplayPolicy', 'sleepSkipAudible', 'mediaPlayer'] },
-  { query: 'vidéo flottante', first: ['autoPictureInPicture'] },
+  // The detach pill of a video (December 2026) floats a video too: its row is an answer, not noise.
+  { query: 'vidéo flottante', first: ['autoPictureInPicture', 'videoPopoutBadge'] },
   { query: 'onglets épinglés', first: ['sleepSkipPinned', 'tidyPinnedTitles'] },
   { query: 'adresse complète', first: ['fullUrlInToolbar'] },
   { query: 'économiser', first: ['batterySaver', 'sleepAfterMinutes'] },
