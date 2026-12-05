@@ -14,7 +14,7 @@ import { UPDATE_NOTICE_MS, droppedUpdateText } from '@shared/auto-update'
 import { unreachableFeedReason } from '@shared/update-install'
 import { feedSignatureCheck } from './update-signature'
 import { withFeedFreshness } from './update-fresh'
-import { currentUpdateSources } from './update-source'
+import { currentUnpublishedWhenMissing, currentUpdateSources } from './update-source'
 import { currentFeedTarget } from './update-target'
 import { currentLinuxInstall } from '../platform/linux-install'
 import { debAdviser, offerDebUpdate, offerInstall, offerWithdrawn, updateInstaller } from './app-update'
@@ -80,6 +80,20 @@ async function offerManualUpdates(win: BrowserWindow, current: string): Promise<
   if (response === 0) await shell.openExternal(downloadPageUrl(getLanguage()))
 }
 
+/** The feed built into this Windows or Linux build answers 404 (`unpublishedWhenMissing`): said in plain words, with the download page, not as a failure. */
+async function offerUnpublishedUpdates(win: BrowserWindow, current: string, feed: string): Promise<void> {
+  console.warn('[update] no release file at the built-in address (404):', feed)
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'info',
+    message: t('menu-actions.aucune-mise-a-jour-publiee'),
+    detail: t('menu-actions.aucun-fichier-de-mise-a-jour-pour-cette-installation', { current }),
+    buttons: [t('menu-actions.ouvrir-la-page-telecharger'), t('app-update.fermer')],
+    defaultId: 0,
+    cancelId: 1
+  })
+  if (response === 0) await shell.openExternal(downloadPageUrl(getLanguage()))
+}
+
 /**
  * Lucium → Check for Updates… (and the About window's button): reads the feed, if one is configured, and says what it found. A newer version
  * this run can install (update-source.ts: a built application with a built-in feed) is offered with "Télécharger et installer" (app-update.ts);
@@ -100,6 +114,7 @@ export async function checkForUpdates({ win, browser }: FocusedWindow, settings:
     const dropped = await updateInstaller()?.dropWithdrawn(withdrawnVersions(answer.json))
     if (dropped && dropped.kind !== 'kept') browser?.showToast(droppedUpdateText({ version: dropped.version, failed: dropped.kind === 'failed' }), undefined, UPDATE_NOTICE_MS)
   }
+  if (answer && !answer.ok && answer.status === 404 && currentUnpublishedWhenMissing(settings, feed)) return offerUnpublishedUpdates(win, current, feed)
   const outcome = updateOutcome(current, feed, answer, currentFeedTarget())
   switch (outcome.kind) {
     case 'not-configured':
