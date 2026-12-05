@@ -130,7 +130,7 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
   }
 
   /**
-   * The level of a tab for a new document, and the track actions of a site. Only a page of ours is answered or heard (a preload runs in the
+   * The level and the speed of a tab for a new document, and the track actions of a site. Only a page of ours is answered or heard (a preload runs in the
    * main frame of a page only: Electron does not load it into frames).
    */
   protected listenToMediaBridge(on: boolean): void {
@@ -142,7 +142,7 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
     }
     // The main frame only, as for the other bridges: the day a preload runs in the frames too, a frame of another site must not speak for the page.
     const actions = (event: IpcMainEvent, raw: unknown): void => (isMainFrameSender(event) ? this.pageOfContents(event.sender) : undefined)?.reportTrackActions(raw)
-    ipcMain.handle(MEDIA_BRIDGE.hello, (event) => (isMainFrameSender(event) ? this.pageOfContents(event.sender) : undefined)?.tabVolume() ?? 1)
+    ipcMain.handle(MEDIA_BRIDGE.hello, (event) => (isMainFrameSender(event) ? this.pageOfContents(event.sender) : undefined)?.tabMedia() ?? { volume: 1, rate: 1 })
     ipcMain.on(MEDIA_BRIDGE.actions, actions)
     const pip = (event: IpcMainEvent): void => (isMainFrameSender(event) ? this.pageOfContents(event.sender) : undefined)?.sitePictureInPicture?.()
     ipcMain.on(MEDIA_BRIDGE.pip, pip)
@@ -185,6 +185,16 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
       console.error(`[dialog] cannot handle a call of ${kind}():`, error instanceof Error ? error.message : String(error))
       reply(withoutBoxReplyOf(kind))
     }
+  }
+
+  /**
+   * A notification of a page was clicked (src/preload/notification-click.ts). The message carries nothing: the page is the sender's, its main frame
+   * only, and the window then judges whether its tab may be shown (shared/notification-click.ts).
+   */
+  protected notificationClick(event: IpcMainEvent): void {
+    const page = isMainFrameSender(event) ? this.pageOfContents(event.sender) : undefined
+    if (!page) return void console.warn('[notification] ignored a click that does not come from the main frame of a tab')
+    page.notificationClicked()
   }
 
   protected pageOfContents(contents: WebContents): ElectronPage | undefined {

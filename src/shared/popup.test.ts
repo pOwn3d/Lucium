@@ -7,6 +7,7 @@ import {
   parseFeatures,
   parseWholeNumber,
   planOpen,
+  opensScriptWindow,
   POPUP_DEFAULT_SIZE,
   POPUP_FRAME_HEIGHT,
   POPUP_MIN_SIZE,
@@ -379,5 +380,23 @@ describe('hostile feature lists', () => {
       expect(shown.length).toBeLessThanOrEqual('example.com — '.length + POPUP_TITLE_MAX_CHARS)
       expect(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/.test(shown)).toBe(false)
     }
+  })
+})
+
+describe('an empty window the page opens to write into it', () => {
+  const asked = { url: 'about:blank', disposition: 'foreground-tab', features: '' }
+
+  it('is a blank window the page gets a handle to, in front or behind', () => {
+    expect(opensScriptWindow(asked)).toBe(true)
+    expect(opensScriptWindow({ ...asked, disposition: 'background-tab' })).toBe(true)
+  })
+
+  it('is not an address, a popup, a Shift+click, nor a window asked without a handle', () => {
+    expect(opensScriptWindow({ ...asked, url: 'https://boutique.example/produit' })).toBe(false)
+    expect(opensScriptWindow({ ...asked, disposition: 'new-window' })).toBe(false)
+    expect(opensScriptWindow({ ...asked, disposition: 'new-window', features: 'width=500' })).toBe(false)
+    expect(opensScriptWindow({ ...asked, disposition: 'other' })).toBe(false)
+    expect(opensScriptWindow({ ...asked, features: 'noopener' })).toBe(false)
+    expect(opensScriptWindow({ ...asked, features: 'noreferrer' })).toBe(false)
   })
 })

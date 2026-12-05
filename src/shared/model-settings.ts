@@ -121,6 +121,8 @@ export interface Settings {
   allowScreenShare: boolean
   /** The card of a tab also gives the memory and processor its page uses (off by default). */
   showTabMemory: boolean
+  /** macOS: the Dock icon shows how many pages say they have something unread (off by default; shared/dock-badge.ts). */
+  dockUnreadBadge: boolean
   /** A tab row says what its page is doing: a ring while it loads, "zz" asleep, a snowflake frozen, a speaker button, a red dot on a failed load. Off, the rows keep their plain look. */
   tabStateBadges: boolean
   /** The foot of the sidebar shows a downloading file: a ring with the count, a bubble at the end, "Reprendre / Ignorer" on a failure. Off, the footer holds the plain count. */
@@ -527,6 +529,12 @@ export interface Settings {
   mouseGestures: boolean
   /** Sites (host and subdomains) where the gestures are off. */
   mouseGestureExcludedHosts: string[]
+  /** A movable cursor in the text of the pages, steered with the keyboard (F7). Chromium's caret browsing; applies at once. */
+  caretBrowsing: boolean
+  /** The shortest stroke of a gesture, in pixels (see `cleanGestureStep`). */
+  mouseGestureStep: number
+  /** The shapes bound to something else than their action of origin (see gestures.ts). */
+  mouseGestureActions: Record<string, import('./gestures').GestureChoice>
   /** Full-text search in the pages visited: the text of each page read is kept in a local index, per profile (see page-index.ts). Off by default; off, the index is erased. */
   pageContentIndex: boolean
   /** File › Surveiller cette page: the pages are fetched again now and then, and a system notice tells of a change (see page-watch.ts). */

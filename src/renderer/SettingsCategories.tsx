@@ -175,6 +175,9 @@ function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
       <MouseGesturesSettings snapshot={snapshot} update={update}>
         <Check settingKey="autoScroll" label={t('web-tools-settings.defilement-automatique-avec-le-clic-du-milieu')} hint={t('web-tools-settings.un-clic-du-milieu-sur-la-page-la-fait')} more={t('web-tools-settings.un-clic-du-milieu-sur-la-page-hors-lien-et')} checked={settings.autoScroll} onChange={(autoScroll) => update({ autoScroll })} />
       </MouseGesturesSettings>
+      <Group title={t('settings.clavier-dans-les-pages')}>
+        <Check settingKey="caretBrowsing" label={t('menu.navigation-au-curseur')} hint={t('settings.un-curseur-dans-le-texte-que-les-fleches')} checked={settings.caretBrowsing} onChange={(caretBrowsing) => update({ caretBrowsing })} />
+      </Group>
       <Group title={t('settings.pave-tactile')}>
         <Check settingKey="spaceSwipe" label={t('settings.balayer-pour-changer-d-espace')} hint={t('settings.deux-doigts-en-travers-de-la-liste-des')} more={t('settings.balayer-pour-changer-d-espace-aide')} checked={settings.spaceSwipe} onChange={(spaceSwipe) => update({ spaceSwipe })} />
       </Group>

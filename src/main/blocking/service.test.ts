@@ -385,6 +385,34 @@ describe('hiding elements', () => {
   })
 })
 
+describe('a page that is nothing but a consent form', () => {
+  // What uBlock's cookie list ships for these pages: hide the form, and let a script (that Lucium does not run) answer it.
+  const WALL = '[data-p*="/consent.google."]:has(button[jsname="tWT92d"])'
+  const RULES = [`consent.google.*##${WALL}`, `consent.youtube.com##${WALL}`, `news.test##${WALL}`, '##.generic-ad']
+  const both = settings({ blockCookieBanners: true })
+  const dom = { classes: ['generic-ad'], ids: [], hrefs: [] }
+
+  it('keeps the form of Google and YouTube on screen: hidden, the page is blank and the site behind it unreachable', async () => {
+    server.routes.set('/cookies.txt', () => ({ body: listText('Cookies', RULES, 5, 'cmp') }))
+    const service = make()
+    await start(service, config({ cookieBanners: true }))
+    for (const url of ['https://consent.google.com/ml?continue=https://chromewebstore.google.com/', 'https://consent.google.fr/ml', 'https://consent.youtube.com/m']) {
+      const css = service.cosmeticCss(url, both, dom)
+      expect(css, url).not.toContain('data-p')
+      expect(css, url).not.toContain('#onetrust-banner-sdk')
+      // The ads switch has nothing to do with it.
+      expect(css, url).toContain('.generic-ad')
+    }
+    expect(service.cosmeticCss('https://news.test/', both)).toContain('data-p')
+  })
+
+  it('keeps it on screen while the cookie lists are not there yet', async () => {
+    const service = make({ fetch: () => Promise.reject(new Error('offline')) })
+    await start(service, config({ ads: false, cookieBanners: true }))
+    expect(service.cosmeticCss('https://consent.google.com/ml', settings({ blockAds: false, blockCookieBanners: true }))).toBe('')
+  })
+})
+
 describe('the counter of a page', () => {
   it('counts what is blocked on a page, and starts again when the page navigates', async () => {
     const service = make()

@@ -19,6 +19,7 @@ import type {
   DownloadPolicy,
   EphemeralEngine,
   Page,
+  OpenedWindow,
   PageEvents,
   InnerGuardProvider,
   PageGuardProvider,
@@ -105,11 +106,11 @@ export class EphemeralScope implements EphemeralEngine {
     return this.host.info()
   }
 
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode }, events: PageEvents): Page {
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow }, events: PageEvents): Page {
     if (this.disposed) throw new Error('This private window is closed')
     // Whatever profile the shell asks for, the page goes to this window's own session.
     // The window of the page when the shell names one (private tabs of several normal windows share one context), else the context's own.
-    return this.host.createPage({ id: this.scope.prefix + opts.id, profileId: this.scope.key, windowId: opts.windowId ?? this.scope.windowId, ...(opts.autoplay ? { autoplay: opts.autoplay } : {}) }, this.withInlineFavicons(events))
+    return this.host.createPage({ id: this.scope.prefix + opts.id, profileId: this.scope.key, windowId: opts.windowId ?? this.scope.windowId, ...(opts.autoplay ? { autoplay: opts.autoplay } : {}), ...(opts.adopt ? { adopt: opts.adopt } : {}) }, this.withInlineFavicons(events))
   }
 
   /** The popups of a private window take the general choice, which the main window sets. */

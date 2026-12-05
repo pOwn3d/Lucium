@@ -1471,6 +1471,7 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'remember-scroll': 'read',
   'work-views': 'organise',
   'mouse-gestures': 'fast',
+  'caret-browsing': 'read',
   'space-swipe': 'fast',
   'page-content-index': 'fast',
   'history-purge': 'protect',
@@ -1519,7 +1520,8 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'live-folders': 'organise',
   'whats-new': 'read',
   pwa: 'read',
-  'document-pip': 'read'
+  'document-pip': 'read',
+  'dock-badge': 'read'
 }
 
 /** The functions of the registry that a chosen card or a function without a switch already speaks of: they get no card from the registry alone. */

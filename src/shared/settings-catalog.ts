@@ -124,7 +124,7 @@ export const SETTINGS_KEYS = {
   ],
   // Raccourcis dans toutes les applications (⌥⌘N, ⌥⌘M) · Gestes de souris · Défilement · Pavé tactile · Touches Vim · Raccourcis clavier
   keyboard: [
-    'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'autoScroll', 'spaceSwipe', 'vimKeys', 'vimKeysExcludedHosts',
+    'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'mouseGestureStep', 'mouseGestureActions', 'autoScroll', 'spaceSwipe', 'caretBrowsing', 'vimKeys', 'vimKeysExcludedHosts',
     'keyBindings', 'tabCycleRecent'
   ],
   // Vos profils · Le profil choisi (its own values of the settings of `PER_PROFILE_KEYS`, its history, its proxy, its data)
@@ -133,7 +133,7 @@ export const SETTINGS_KEYS = {
   // the settings of the page annotation and of the summary by a local model, which are no feature of the registry).
   features: [
     'tabTree', 'tabReminders', 'tabSearch', 'tabGrid', 'tabGroupFolders', 'showReloadAllButton', 'reloadAllWakes', 'showTabMemory', 'workViewsEnabled',
-    'webPanels', 'nameWindows', 'independentWindows', 'webAppWindows', 'documentPictureInPicture',
+    'webPanels', 'nameWindows', 'independentWindows', 'webAppWindows', 'documentPictureInPicture', 'dockUnreadBadge',
     'tabContainers', 'privateTabs', 'guestProfile', 'containers', 'containerRules',
     'bookmarkManager', 'liveFolders', 'notes', 'notesListButton',
     'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'pageWatches', 'focusMode', 'focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'ollamaConfig', 'aiSummary',
@@ -185,7 +185,7 @@ export interface FeatureTheme {
 
 export const FEATURE_THEMES: readonly FeatureTheme[] = [
   { id: 'tabs', title: 'settings.fonctions-theme-onglets', features: ['tab-tree', 'tab-reminders', 'tab-search', 'tab-grid', 'tab-groups-ext', 'reload-all-button', 'tab-memory', 'work-views'] },
-  { id: 'windows', title: 'settings.fonctions-theme-fenetres', features: ['web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip'] },
+  { id: 'windows', title: 'settings.fonctions-theme-fenetres', features: ['web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip', 'dock-badge'] },
   { id: 'separate', title: 'settings.fonctions-theme-separer', features: ['containers', 'private-tabs', 'guest-profile'] },
   { id: 'bookmarks', title: 'settings.fonctions-theme-signets', features: ['bookmarks', 'live-folders', 'notes'] },
   { id: 'pages', title: 'settings.fonctions-theme-pages-web', features: ['user-scripts', 'qr-code', 'json-formatter', 'json-viewer', 'read-aloud', 'page-watch', 'focus-mode', 'annotate-capture'] },

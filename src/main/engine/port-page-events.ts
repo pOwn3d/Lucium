@@ -71,6 +71,12 @@ export interface PageMenuOptions {
 
 export const NO_MENU_OPTIONS: Readonly<PageMenuOptions> = Object.freeze({ qrCode: false, readAloud: false })
 
+/** A window a page opened that waits for its tab: the engine's own, the shell only hands it back to `Engine.createPage`. */
+export interface OpenedWindow {
+  /** Whether a page was made of it. */
+  readonly taken: boolean
+}
+
 export interface PageEvents {
   update(patch: PageUpdate): void
   /** The page asked for the screen and the user chose a window (`picked`, its media source id). The window may be another window of Lucium than the one of the page. Only wired by the page annotation. */
@@ -83,6 +89,12 @@ export interface PageEvents {
    * (`details.features`): a sign-in window that asks for a size stays out of the mini window a plain `target="_blank"` link opens.
    */
   openWindow(url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage?: boolean, chromium?: string, features?: string): void
+  /**
+   * The page opened an empty window it holds a handle to (`opensScriptWindow`, shared/popup.ts): the tab made for it must be that very window,
+   * `Engine.createPage` taking it as `adopt` before this returns, or the engine closes it. A shell that cannot (a mini window, a web app, a
+   * panel) leaves this out, and the request is an `openWindow` as any other.
+   */
+  openScriptWindow?(window: OpenedWindow, disposition: 'foreground' | 'background'): void
   /**
    * The user pressed the mouse or a key inside this page, or in a cover of ours laid over it (the reader, the page of a crash): it becomes the focused pane of a
    * split view. A click in a frame of another site is not told (its process draws it); a key is, whichever frame has the keyboard (see `Page.hasFocus`).
@@ -164,6 +176,8 @@ export interface PageEvents {
   toolMessage?(message: ToolMessage): void
   /** The site's own Picture in Picture button put a video of the page in the system's window (not a request of Lucium's): the shell may take it into Lucium's floating window instead. */
   sitePictureInPicture?(): void
+  /** The user clicked a notification the page showed. Absent (a page that is no tab): nothing comes to the front. */
+  notificationClicked?(): void
   /** Which web tools the page carries, asked when a new document is ready (the site of the page may be one the gestures are left out of). */
   pageTools?(): PageTools
   /** Which entries the page's menu adds (see `PageMenuOptions`); absent: none. */

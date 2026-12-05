@@ -7,7 +7,7 @@ import type { EngineInfo } from '@shared/ipc'
 import type { AutoplayMode } from '@shared/autoplay'
 import type { HardwareGrantRow } from '@shared/web-hardware'
 import type { Page } from './port-page'
-import type { PageEvents } from './port-page-events'
+import type { OpenedWindow, PageEvents } from './port-page-events'
 import type { EngineExtensionRuntime } from './port-extensions'
 import type { EngineExtensionTools } from './port-extension-tools'
 import type { EngineNetwork } from './port-network'
@@ -42,7 +42,7 @@ export interface EnginePages {
    * `extensionPanel` hosts an extension page (side panel): it is not a tab, so extensions must not see it in chrome.tabs. `autoplay` is the
    * mode the page is made with and keeps for its life (Electron cannot change it later); absent, the general choice of `setDefaultAutoplay`.
    */
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode }, events: PageEvents): Page
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow }, events: PageEvents): Page
   /**
    * The password manager's page bridge: loads the script that reports submitted sign-in forms into the main frame of the pages of every profile,
    * or takes it away (a page keeps what it has until it is loaded again). Off, nothing is registered and no message is heard. A private context

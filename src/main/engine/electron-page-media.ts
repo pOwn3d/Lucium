@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto'
 import type { WebContents } from 'electron'
 import { MEDIA_BRIDGE, mergeProbes, parseSessionActions, type MediaProbe } from '@shared/media-player'
-import { MEDIA_PAUSE, MEDIA_PLAY, MEDIA_PROBE, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, frameVolumeScript, type PictureInPictureResult } from './media-scripts'
+import { MEDIA_PAUSE, MEDIA_PLAY, MEDIA_PROBE, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, frameRateScript, frameVolumeScript, type PictureInPictureResult } from './media-scripts'
 import type { FloatingStage, PictureInPictureAsker, PictureInPictureOutcome } from './types'
 import { FLOATING_WORLD, FLOAT_FACTS, FLOAT_FIND, FLOAT_STAGE, FLOAT_UNSTAGE, floatCommandScript } from './floating-video-scripts'
 import { parseFacts, type FloatingVideoFacts, type VideoCommand } from '@shared/floating-video'
@@ -36,6 +36,10 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
   }
 
   /** A video of the page entered the system's Picture in Picture (heard by the media bridge): unless Lucium asked for it, it is the site's own button. */
+  notificationClicked(): void {
+    this.events.notificationClicked?.()
+  }
+
   sitePictureInPicture(): void {
     if (this.gone || this.ownPip > 0) return
     this.events.sitePictureInPicture?.()
@@ -56,6 +60,13 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
 
   // ---- in-page tools (autoscroll, mouse gestures, synchronized scrolling) and reading aloud ----
 
+  setCaretBrowsing(on: boolean): void {
+    const wc = this.liveContents()
+    if (!wc || on === this.caretBrowsing) return
+    wc.setCaretBrowsingEnabled(on)
+    this.caretBrowsing = on
+  }
+
   setPageTools(next: PageTools): void {
     if (this.gone || samePageTools(next, this.tools)) return
     this.tools = { ...next }
@@ -73,8 +84,11 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
     if (wc.getURL() === '') return
     for (const name of TOOL_NAMES) {
       const wanted = this.tools[name]
-      if (wanted === this.installedTools.has(name)) continue
-      const code = wanted ? TOOL_SCRIPTS[name].install(this.toolNonce) : TOOL_SCRIPTS[name].uninstall
+      // The gesture script is run again when only its stroke length changed: it takes the new one.
+      const restep = name === 'mouseGestures' && wanted && this.installedGestureStep !== this.tools.gestureStep
+      if (wanted === this.installedTools.has(name) && !restep) continue
+      if (name === 'mouseGestures') this.installedGestureStep = this.tools.gestureStep
+      const code = wanted ? TOOL_SCRIPTS[name].install(this.toolNonce, this.tools.gestureStep) : TOOL_SCRIPTS[name].uninstall
       if (wanted) this.installedTools.add(name)
       else this.installedTools.delete(name)
       wc.executeJavaScriptInIsolatedWorld(TOOLS_WORLD, [{ code }]).catch((error: unknown) => {
@@ -204,9 +218,21 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
       }
     }
   }
-  /** The level a document of this tab starts at (the bridge asks when it loads). */
-  tabVolume(): number {
-    return this.volume
+  setPlaybackRate(rate: number): void {
+    this.rate = rate
+    for (const frame of this.liveFrames()) {
+      try {
+        // As for the volume: the bridge in the main frame keeps the speed for the media that start later, a frame is told once.
+        if (frame.parent === null) frame.send(MEDIA_BRIDGE.command, { kind: 'rate', value: rate })
+        else void frame.executeJavaScript(frameRateScript(rate)).catch((error: unknown) => console.debug(`[media] a frame of page ${this.id} did not take the speed:`, error instanceof Error ? error.message : String(error)))
+      } catch (error) {
+        console.debug(`[media] a frame of page ${this.id} did not take the speed:`, (error as Error).message)
+      }
+    }
+  }
+  /** The level and the speed a document of this tab starts at (the bridge asks when it loads). */
+  tabMedia(): { volume: number; rate: number } {
+    return { volume: this.volume, rate: this.rate }
   }
   /** The main frame of the page told which MediaSession handlers the site registered. Anything but a list of names is ignored. */
   reportTrackActions(raw: unknown): void {
