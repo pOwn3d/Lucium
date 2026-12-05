@@ -4967,6 +4967,7 @@ export const en: Record<MessageKey, string> = {
   'resources.veille-impossible': 'The tab could not be put to sleep.',
   'resources.fermeture-impossible': 'The tab could not be closed.',
   'resources.liberer-titre': 'Free up now',
+  'resources.acces-rapide': 'Free up now at the Medium level (recommended)',
   'resources.niveau-faible': 'Light',
   'resources.niveau-moyen': 'Medium',
   'resources.niveau-fort': 'Strong',

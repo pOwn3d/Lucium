@@ -13,6 +13,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 ### Added
 
 - **Selection menu**: “Copy Link to Selection” copies a link that opens the page at the selected text; “Translate Selection” translates it on this computer in a bubble, without changing the page.
+- **Free up now in one click**: a button beside the memory ring of the sidebar puts the hidden tabs to sleep at the Medium level and opens the panel with the result and “Undo”.
 - **Saving pages**: “Save Page As…” can write a single MHTML file; “Save as PDF with Address” has settings for margins and page backgrounds.
 - **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
 
