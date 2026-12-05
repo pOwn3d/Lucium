@@ -294,6 +294,18 @@ describe('the gesture behind a window.open of an extension', () => {
       expect(opened()).toEqual([])
     })
 
+    it.each([
+      ['a move of the mouse', 'mouseMove', false],
+      ['a click a debugger sends', 'mouseDown', true]
+    ])('takes %s in the popup for no click of it', async (_what, type, debugged) => {
+      const { popup, elsewhere, opened } = await both()
+      elsewhere.click()
+      popup.debugger.isAttached = () => debugged
+      popup.emit('input-event', {}, { type })
+      popup.open('https://example.com/p')
+      expect(opened()).toEqual([])
+    })
+
     it('judges the age of the click of the popup, not of the last one made', async () => {
       const { popup, elsewhere, opened } = await both()
       popup.click()
