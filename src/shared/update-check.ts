@@ -156,7 +156,7 @@ export function feedFetchInit(signal: AbortSignal): { cache: 'no-store'; credent
 }
 
 /** What the feed answered, as `updateOutcome` reads it. */
-export type FeedAnswer = { ok: true; json: unknown } | { ok: false; reason: string }
+export type FeedAnswer = { ok: true; json: unknown } | { ok: false; reason: string; /** The HTTP status of a server that answered with a refusal. */ status?: number }
 
 /** The part of a fetch `Response` the check reads. */
 export interface FeedResponse {
@@ -213,7 +213,7 @@ export async function feedAnswer(requested: string, response: FeedResponse, sign
   if (/^https:\/\//i.test(requested.trim()) && response.url && !/^https:\/\//i.test(response.url)) {
     return { ok: false, reason: t('update-check.le-flux-de-mises-a-jour-a-redirige-vers-une') }
   }
-  if (!response.ok) return { ok: false, reason: t('update-check.reponse-status', { status: response.status }) }
+  if (!response.ok) return { ok: false, reason: t('update-check.reponse-status', { status: response.status }), status: response.status }
   const bytes = await boundedBytes(response)
   if (bytes === TOO_LARGE) return { ok: false, reason: t('update-check.le-flux-de-mises-a-jour-est-trop-gros', { size: String(FEED_MAX_BYTES / 1024) }) }
   const signed = signedBy(bytes)

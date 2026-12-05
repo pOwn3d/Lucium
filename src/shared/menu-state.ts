@@ -63,6 +63,8 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     // View › Appearance: the appearance of Lucium and the one asked of the sites, two groups of radio items.
     appearance: [state.settings.interfaceAppearance, state.settings.websiteAppearance],
     toolbar: state.settings.showToolbar,
+    // Edit › Caret Browsing is checked from its setting, which Settings changes too.
+    caretBrowsing: state.settings.caretBrowsing,
     // Extensions › Ouvrir le Chrome Web Store is greyed out while installing from it is switched off.
     webStore: state.settings.webStoreInstall,
     // File › Enregistrer en PDF avec l’adresse… exists only with its setting on.

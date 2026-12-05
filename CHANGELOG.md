@@ -13,6 +13,8 @@ The “Nouveautés” sheet of the application shows the section of its version,
 ### Added
 
 - **Notes for a whole site, with captures**: a note can be tied to a site, with a notice when one of its pages opens (can be switched off), and can hold up to five page captures. All stays on this computer, never in a private window. An earlier Lucium sets the new notes file aside.
+- **More mouse gestures**: each of the six shapes can be given another action, including closing the other Today tabs, pinning the tab and finding in the page; the shortest stroke can be set from 12 to 64 pixels.
+- **Caret browsing**: a cursor in the text of pages, moved with the keyboard; off by default, turned on with F7 or in Settings, without restarting.
 - **Selection menu**: “Copy Link to Selection” copies a link that opens the page at the selected text; “Translate Selection” translates it on this computer in a bubble, without changing the page.
 - **Free up now in one click**: a button beside the memory ring of the sidebar puts the hidden tabs to sleep at the Medium level and opens the panel with the result and “Undo”.
 - **Saving pages**: “Save Page As…” can write a single MHTML file; “Save as PDF with Address” has settings for margins and page backgrounds.
@@ -24,9 +26,11 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
+- **Windows and Linux, “Check for Updates…” with nothing published**: instead of “The check failed: Response 404”, Lucium now says that no update is published for this installation and offers the Download page.
 - **Windows, data that could not be saved**: when another program (an antivirus, for instance) held one of Lucium’s files open for a moment, the save failed and was announced; it now waits for the file.
 - **Changed settings on a new profile**: the note about the size of the panels no longer counts as a setting you changed, and “Restore Defaults” no longer brings it back.
 - **Cancel on the http password warning**: on a page that sends its fields from its own script when the form is submitted, “Cancel” showed but the password still left. A refused submission now reaches neither the page’s script nor the offer to save the password. Sends the page makes without submitting the form are still not seen.
+- **Blank page before the Chrome Web Store or YouTube**: with “Block cookie banners” on, the consent page shown first was hidden, so the site behind it could not be reached. The form now shows and you answer it yourself; on Windows, Linux and macOS.
 - **Linux `.deb` dependencies**: on a minimal Ubuntu or Debian, `apt` installed the package and Lucium did not start (`libasound.so.2` missing). The package now declares the libraries it needs.
 - **JSON viewer, selecting in “Raw”**: “Select All” takes only the JSON text, no longer the words of the bar and of the foot, and the empty band under the bar is gone.
 - **JSON viewer, “Raw”**: the bar stays at the top, above the text; on a long answer you no longer have to scroll to the end to go back to “Formatted”.

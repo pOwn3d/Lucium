@@ -10,6 +10,10 @@ L'interface doit être utilisable au clavier et au lecteur d'écran : étiquette
 - **Ce qui reste** : les gris par défaut (mesurés) sont sous 4,5 : 1 de contraste, de 3,0 à 3,7 : 1 pour le texte secondaire de la barre latérale. Les valeurs par défaut ne changent pas ; une variante « Augmenter le contraste » suit le réglage du système et passe 4,5 : 1 sur tous les thèmes.
 - **Vérifications** : les tests unitaires (`pnpm test`) et le lanceur moteur `LUCIUM_SMOKE_ONLY=a11y` (204 vérifications au dernier relevé, qui donne les chiffres ci-dessous). **Quelques corrections sont postérieures à ce relevé** (liste en fin de document).
 
+## Navigation au curseur
+
+Réglages › Clavier et souris, menu Édition ou F7 (sur un clavier de Mac, souvent avec la touche fn). Éteinte par défaut. Elle repose sur `webContents.setCaretBrowsingEnabled` d'Electron 45 : appliquée aux pages ouvertes, sans redémarrage. Une fenêtre privée ou invité a son propre choix (une fenêtre privée part de celui de la fenêtre principale) : F7 n'y change rien à celui des autres fenêtres. Les aperçus, mini fenêtres et fenêtres surgissantes ne la reçoivent pas. **Non essayée dans une vraie fenêtre** : le curseur à l'écran et l'annonce par VoiceOver restent à vérifier à la main.
+
 ## Méthode
 
 | Moyen | Ce qu'il lit | Fichier |

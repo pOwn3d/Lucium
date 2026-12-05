@@ -527,6 +527,12 @@ export interface Settings {
   mouseGestures: boolean
   /** Sites (host and subdomains) where the gestures are off. */
   mouseGestureExcludedHosts: string[]
+  /** A movable cursor in the text of the pages, steered with the keyboard (F7). Chromium's caret browsing; applies at once. */
+  caretBrowsing: boolean
+  /** The shortest stroke of a gesture, in pixels (see `cleanGestureStep`). */
+  mouseGestureStep: number
+  /** The shapes bound to something else than their action of origin (see gestures.ts). */
+  mouseGestureActions: Record<string, import('./gestures').GestureChoice>
   /** Full-text search in the pages visited: the text of each page read is kept in a local index, per profile (see page-index.ts). Off by default; off, the index is erased. */
   pageContentIndex: boolean
   /** File › Surveiller cette page: the pages are fetched again now and then, and a system notice tells of a change (see page-watch.ts). */
