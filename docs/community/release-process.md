@@ -44,6 +44,8 @@ The workflow runs on a tag and nowhere else: started by hand on a branch, it sto
 
 ## Steps for a release
 
+These are the steps of the Mac. What Windows and Linux add, and when, is in [One version on the three systems](#one-version-on-the-three-systems).
+
 1. **Check the state.** The required checks of `main` are green. Run the **Smoke (macOS)** workflow manually on the commit the version starts from, and read the result: it is the one macOS workflow of the engine checks ([smoke-macos.yml](../../.github/workflows/smoke-macos.yml): unit tests on macOS, `pnpm test:engine`, `pnpm compat:compare` against `compat/baseline-*.json`, `pnpm test:engine:webstore`, `pnpm test:engine:extwindows`, `pnpm package`, on a macOS runner on Apple silicon, with the standard Electron). The runner has a screen of 1024 × 768 at scale 1, so the suites that still cannot pass there, named in `compat/runner-limits.json`, are not run by that workflow (the step *Verdict of the chain* lists them with their reason): they are judged at step 6, on the Mac. It starts by hand (Actions tab > *Smoke (macOS)* > *Run workflow*), every week and on every pushed tag `v*`, so the tag of the version gets a second run of it. Read the last night of the end-to-end tests too (workflow **E2E**), or start it by hand if the commit is newer than the night. Both open windows and never have to run on the maintainer's Mac.
 2. **Decide the version.** Breaking change of the state file, settings or shortcuts: raise the minor (below 1.0.0). Otherwise the patch.
 3. **Prepare the changelog.** In [CHANGELOG.md](../../CHANGELOG.md) and [CHANGELOG.fr.md](../../CHANGELOG.fr.md), the topmost section becomes `## [X.Y.Z] - YYYY-MM-DD`: replace `Unreleased` by the date in the heading of the version being prepared (`## [1.0.0] - Unreleased`), or rename `## [Unreleased]` when the changes were gathered there. Update the links at the bottom, and the table of supported versions in [SECURITY.md](../../SECURITY.md) (the new version is the one supported; the previous one is not). The release workflow **fails if the section for the version is missing or empty**; the notes of the update feed are the first paragraph of the French section.
@@ -76,6 +78,88 @@ The workflow runs on a tag and nowhere else: started by hand on a branch, it sto
 20. **After:** open a new `## [Unreleased]` section at the top of both changelogs for the next changes; announce in the Discussions.
 
 Hot fix: same steps with a patch version, from `main`. There is no maintenance branch: only the latest release is supported ([SECURITY.md](../../SECURITY.md)). A security fix that cannot wait a day on the test channel goes to stable with `--security-fix "<reason>"`: it is still published on the test channel first and attested, and the reason is kept in the journal ([The lock between the channels](#the-lock-between-the-channels)).
+
+## One version on the three systems
+
+From 1.1.16 on, macOS, Windows and Linux go out **at the same version** (the maintainer's decision of 5 December 2026). One version is one tag: the three builds come from `vX.Y.Z`, and none of the three is offered to people before the two others are ready. Windows and Linux stay the [unsigned beta](#the-one-exception-the-unsigned-beta-of-windows-and-linux), with all its conditions. Everything below that publishes, uploads or deploys is the maintainer's, by hand; the steps with a number are those of [Steps for a release](#steps-for-a-release).
+
+### Order
+
+| When | macOS | Windows and Linux |
+|---|---|---|
+| Release pull request (steps 3 to 5) | changelogs, version | `windows.yml` and `linux.yml` run on the pull request: **their installer and package jobs are green before the merge**. A red E2E job is read and decided, not ignored |
+| Before the tag (steps 6 to 10) | engine suites, build, checks, trial | nothing |
+| Tag (steps 11 to 13) | signed tag, draft Release | **start both workflows on the tag, the same day** (below), then copy the files and check their sums |
+| Test channel (steps 14 and 15) | `publish-update.mjs` | `publish-update.mjs --platform …`, once per system; try each on a machine |
+| Release day (steps 16 to 19) | only when every system is ready: stable channel, site, cask | the same sitting: stable feeds, publish the draft Release, attach the files, then **one** deployment of the download pages for the three systems |
+
+A defect found on one system after the tag holds all three: fix it and release a higher patch version (a published tag is never moved). A [security fix that cannot wait](#the-lock-between-the-channels) may go out for one system first; say so in the notes and bring the others to the same number.
+
+### Build Windows and Linux on the tag
+
+```sh
+gh workflow run windows.yml --ref vX.Y.Z
+gh workflow run linux.yml --ref vX.Y.Z
+gh run list --branch vX.Y.Z                       # the two run ids; check that their commit is the tag's
+mkdir beta-X.Y.Z && cd beta-X.Y.Z                 # a new folder, outside the repository
+gh run download <linux run> -n lucium-linux-x64-UNSIGNED-check-build -n lucium-linux-arm64-UNSIGNED-check-build
+```
+
+The artifacts are **kept 7 days**: copy them at once. `build.yml`, which the tag starts by itself, is not their source.
+
+- **Linux sums**: the step *What the packages carry* of each package job prints them (`sha256sum`). Compare each of the four files with its line.
+- **Windows sum**: the log of `windows.yml` prints **no sum of the installer** ([what is missing](#what-stays-manual-and-what-is-missing)). Until it does, tie the file to the run through GitHub's digest of the artifact archive, then take the sum of the installer from the checked archive:
+
+  ```sh
+  gh api repos/pOwn3d/Lucium/actions/runs/<windows run>/artifacts --jq '.artifacts[] | "\(.id) \(.name) \(.digest)"'
+  gh api repos/pOwn3d/Lucium/actions/artifacts/<id of lucium-win-UNSIGNED-check-build>/zip > win.zip
+  shasum -a 256 win.zip                           # must be the digest above
+  unzip win.zip && shasum -a 256 Lucium-Setup-*.exe
+  ```
+
+Then rename every `…-UNSIGNED-check-build.<ext>` to `…-beta-unsigned.<ext>` (renamed, never rebuilt), and write `SHA256SUMS.txt` with `shasum -a 256 *-beta-unsigned.* > SHA256SUMS.txt`, run in that folder. There are five files: the Windows installer, and a `.deb` and an AppImage for x64 and for arm64.
+
+### Checks before anything is offered
+
+- Both runs are on the commit of the tag. In `windows.yml` the installer job (silent install, registry, uninstall) is green; in `linux.yml` both package jobs are (the `.deb` installed and started, the AppImage started). The E2E jobs are read.
+- Five files, each with the version in its name, each with a checked sum.
+- On a machine or a virtual machine, for each file: install over the previous version, check the About window, tabs and settings kept ([docs/plateformes.md](../plateformes.md), section 8.5, in French). Write what was **not** tried.
+
+### Update feeds
+
+From a checkout of the tag, with the engine record of that commit, one command per file ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux)): the five systems are `win32-x64`, `linux-x64-deb`, `linux-x64-appimage`, `linux-arm64-deb`, `linux-arm64-appimage`.
+
+```sh
+node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum> --dry-run
+node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum>
+# a day later at least, with the attestation of that system filled in:
+node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum> --channel stable
+```
+
+The attestation says that the file installs on a real machine and that the update from the previous version works. **Never attest what was not tried**: a system without its trial gets no stable feed, its people update by hand from the download page, and the notes say so. No Windows or Linux feed has been published on the stable channel yet: the first one is a decision to take, not a step to slip in.
+
+### GitHub Release and download pages
+
+1. Publish the draft (step 19), after the stable feeds and after the site serves the disk image.
+2. Right after: `gh release upload vX.Y.Z <the five files> SHA256SUMS.txt`.
+3. Edit the notes: add the section "Windows and Linux: beta, unsigned" required by [the conditions](#the-one-exception-the-unsigned-beta-of-windows-and-linux), and correct the sentence written by the workflow that says the Release holds no application. Compare the digest GitHub shows for each upload with `SHA256SUMS.txt`.
+4. In the repository of the site, in one change: `/telecharger/` and `/en/download/`, the disk image with its size and sum, and the five beta files (`data/site.json`, key `betaPlatforms`) with theirs, the SmartScreen warning and how each system is updated. Try it on the test site, then deploy.
+5. Check every link of both pages, and the feeds: `curl -s https://lucium.app/updates/<folder>/feed.json` names `X.Y.Z` (folders: `darwin-arm64`, `win32-x64`, `linux-x64/appimage`, `linux-x64/deb`, `linux-arm64/appimage`, `linux-arm64/deb`; only those published).
+
+### What stays manual, and what is missing
+
+**Manual on purpose** (no workflow signs, publishes or holds a secret): the Mac build, signature and notarization; starting the two workflows on the tag; copying, checking and renaming the files; every feed publication and attestation; the Release upload and notes; the site; the cask.
+
+**Missing**, as read on 5 December 2026. None of it is done by this document:
+
+- `windows.yml` prints no SHA-256 of the installer, although `publish-update.mjs --sha256` expects the sum the run logged.
+- The two workflows do not start on a tag by themselves, keep their artifacts 7 days only, and name the files `UNSIGNED-check-build`: the renaming and `SHA256SUMS.txt` are made by hand.
+- No script gathers and checks the five files, and none checks that the three systems, the feeds, the Release and the download pages name the same version.
+- The sums of Windows and Linux are not in the signed annotation of the tag: the files are built after it. `release.yml` reads the Mac's sums only, and its notes say the Release holds no application.
+- Each system takes its own command, trial and attestation. No real x64 Linux machine and no real Windows PC has been used for a trial.
+- Stable feeds of Windows and Linux: none (404). Test feeds: Windows and the AppImage answer, the `.deb` ones do not. The web server of lucium.app has not been shown to serve `.exe`, `.AppImage` and `.deb`.
+- No Windows signing certificate (SmartScreen warns at each install and update); nothing of the Linux files is signed.
+- The conditions of the beta were written for updates by hand: reread them before the first stable feed of Windows or Linux.
 
 ## Extensions to try by hand before each release
 
