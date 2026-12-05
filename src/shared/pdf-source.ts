@@ -42,11 +42,33 @@ export function pdfFooterTemplate(url: unknown, date: Date): string | null {
   )
 }
 
-/** What `webContents.printToPDF` is given: the foot, room for it in the margin, the page's backgrounds as they are on screen. Null when there is no foot to print. */
-export function pdfPrintOptions(url: unknown, date: Date): { displayHeaderFooter: true; headerTemplate: string; footerTemplate: string; printBackground: true; margins: { top: number; bottom: number; left: number; right: number } } | null {
+export type PdfMargins = 'normal' | 'narrow' | 'wide'
+
+export interface PdfLayout {
+  pdfMargins: PdfMargins
+  pdfBackground: boolean
+}
+
+type Margins = { top: number; bottom: number; left: number; right: number }
+
+/** In inches. The bottom always has room for the foot; `normal` is what was printed before the setting existed. */
+export const PDF_MARGINS: Readonly<Record<PdfMargins, Readonly<Margins>>> = {
+  normal: { top: 0.4, bottom: 0.7, left: 0.4, right: 0.4 },
+  narrow: { top: 0.2, bottom: 0.6, left: 0.2, right: 0.2 },
+  wide: { top: 1, bottom: 1.2, left: 1, right: 1 }
+}
+
+/** The two settings read back from the file: an unknown margin is the normal one, the background is left out only for `false`. */
+export const cleanPdfLayout = (settings: { pdfMargins?: unknown; pdfBackground?: unknown }): PdfLayout => ({
+  pdfMargins: typeof settings.pdfMargins === 'string' && Object.hasOwn(PDF_MARGINS, settings.pdfMargins) ? (settings.pdfMargins as PdfMargins) : 'normal',
+  pdfBackground: settings.pdfBackground !== false
+})
+
+/** What `webContents.printToPDF` is given: the foot, the margins and the backgrounds of the settings. Null when there is no foot to print. */
+export function pdfPrintOptions(url: unknown, date: Date, layout: PdfLayout = cleanPdfLayout({})): { displayHeaderFooter: true; headerTemplate: string; footerTemplate: string; printBackground: boolean; margins: Margins } | null {
   const footerTemplate = pdfFooterTemplate(url, date)
   if (footerTemplate === null) return null
-  return { displayHeaderFooter: true, headerTemplate: PDF_HEADER_TEMPLATE, footerTemplate, printBackground: true, margins: { top: 0.4, bottom: 0.7, left: 0.4, right: 0.4 } }
+  return { displayHeaderFooter: true, headerTemplate: PDF_HEADER_TEMPLATE, footerTemplate, printBackground: layout.pdfBackground, margins: { ...PDF_MARGINS[layout.pdfMargins] } }
 }
 
 /** The name proposed for the file: the title of the page, cleaned, with ".pdf" (the title is the page's, so it is cleaned like a download's name, with the rules of `options.platform`). */

@@ -1,6 +1,6 @@
 # Fonds vidéo de Lucium
 
-Les vidéos proposées dans le panneau Fond d'un espace (« Vidéos de Lucium »). Elles sont livrées dans les ressources de l'application (`electron-builder.yml`, `extraResources`), lues comme un média de l'utilisateur et jamais écrites ni supprimées (`src/shared/builtin-backgrounds.ts`, `src/main/media-storage.ts`).
+Les vidéos proposées dans le panneau Fond d'un espace (« Vidéos de Lucium »). Elles sont livrées dans les ressources de l'application pour macOS et Linux, pas dans le paquet Windows (`electron-builder.yml`, `extraResources` de `mac` et de `linux`), lues comme un média de l'utilisateur et jamais écrites ni supprimées (`src/shared/builtin-backgrounds.ts`, `src/main/media-storage.ts`).
 
 Générées pour Lucium avec Higgsfield (abonnement payant du mainteneur), neuf le 6 novembre 2026 et cinq les 4 et 5 décembre 2026 : une image fixe (GPT Image 2.6), animée en boucle avec la même image au début et à la fin, sans son. Les neuf de novembre sont en plus fondues sur une seconde au raccord (ffmpeg `xfade`) ; les cinq de décembre ne sont pas montées.
 
@@ -42,7 +42,7 @@ Ce que le dépôt établit :
 
 ## Licence : aucune
 
-**Ces vingt-huit fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 (avant les cinq vidéos de décembre ; rien ici n'établit qu'elles ont été relues depuis) ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
+**Ces vingt-huit fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium (pour macOS et Linux seulement) en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 (avant les cinq vidéos de décembre ; rien ici n'établit qu'elles ont été relues depuis) ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
 
 **Provenance des cinq de décembre.** Chaque fichier porte deux manifestes C2PA : le premier, dont l'action de création nomme Kling AI (source `trainedAlgorithmicMedia`), et le manifeste actif, de Higgsfield AI, qui déclare aussi un filigrane (`c2pa.watermarked.unbound`, ni cherché ni lu dans l'image) ; un test fige son empreinte SHA-256 pour qu'il reste tel quel.
 

@@ -5,14 +5,17 @@
 //    the page's `setActionHandler` is wrapped to remember them, and the shell can run them;
 //  - a volume for the whole tab: Chromium has no per-tab level (only mute), so the `volume` of every media element is scaled by a factor.
 //    The page keeps seeing the volume it asked for: the wrapped property answers with its own value and applies value x factor.
+//  - a playback speed for the whole tab: held on every media element while it is not 1. A speed the page writes meanwhile is remembered and
+//    not applied (so a site that insists does not fight in a loop), and one the engine resets on its own (a new source) is put back.
 // Nothing is added to the page that a script could find, apart from the wrapped functions themselves.
 
 import { contextBridge, ipcRenderer } from 'electron'
-import { MEDIA_BRIDGE, SESSION_ACTIONS, parseVolume } from '../shared/media-player'
+import { MEDIA_BRIDGE, SESSION_ACTIONS, parsePlaybackRate, parseVolume } from '../shared/media-player'
 import { canReachMainWorld } from './main-world'
 
 interface MainWorldMedia {
   setFactor(factor: number): void
+  setRate(rate: number): void
   run(name: string): boolean
 }
 
@@ -94,9 +97,61 @@ function mainWorldMedia(report: (names: string[]) => void): MainWorldMedia | nul
     )
   }
 
-  const walk = (root: ParentNode) => {
-    for (const element of root.querySelectorAll('video, audio')) if (!asked.has(element)) apply(element as HTMLMediaElement)
-    for (const host of root.querySelectorAll('*')) if (host.shadowRoot) walk(host.shadowRoot)
+  // The speed held on the media, or null while the page's own applies.
+  let held: number | null = null
+  const rateDescriptor = media ? Object.getOwnPropertyDescriptor(media.prototype, 'playbackRate') : undefined
+  const getRate = rateDescriptor?.get
+  const setNativeRate = rateDescriptor?.set
+  /** What the page wrote while the speed was held: what it reads back, so a site that checks its write does not write again. */
+  const wanted = new WeakMap<object, number>()
+  const watched = new WeakSet<object>()
+  const rated = new Set<WeakRef<HTMLMediaElement>>()
+  const reapply = (element: HTMLMediaElement) => {
+    if (held !== null && getRate!.call(element) !== held) setNativeRate!.call(element, held)
+  }
+  const hold = (element: HTMLMediaElement) => {
+    if (held === null) return
+    if (!watched.has(element)) {
+      watched.add(element)
+      rated.add(new WeakRef(element))
+      // On the element itself: `ratechange` of an element in a shadow tree, or in none, never reaches the document.
+      element.addEventListener('ratechange', () => reapply(element))
+    }
+    reapply(element)
+  }
+
+  if (media && getRate && setNativeRate) {
+    Object.defineProperty(media.prototype, 'playbackRate', {
+      configurable: true,
+      enumerable: rateDescriptor!.enumerable,
+      get(this: HTMLMediaElement) {
+        return held !== null && wanted.has(this) ? wanted.get(this) : getRate.call(this)
+      },
+      set(this: HTMLMediaElement, value: number) {
+        const rate = Number(value)
+        // Out of what Chromium plays (or not a number): its own setter throws, as the page expects.
+        if (held === null || !(rate === 0 || (rate >= 0.0625 && rate <= 16))) return setNativeRate.call(this, value)
+        wanted.set(this, rate)
+        hold(this)
+      }
+    })
+    const play = media.prototype.play
+    media.prototype.play = function (this: HTMLMediaElement, ...args: []) {
+      hold(this)
+      return play.apply(this, args)
+    }
+    document.addEventListener(
+      'loadstart',
+      (event) => {
+        if (event.target instanceof media) hold(event.target)
+      },
+      true
+    )
+  }
+
+  const walk = (root: ParentNode, visit: (element: HTMLMediaElement) => void) => {
+    for (const element of root.querySelectorAll('video, audio')) visit(element as HTMLMediaElement)
+    for (const host of root.querySelectorAll('*')) if (host.shadowRoot) walk(host.shadowRoot, visit)
   }
 
   return {
@@ -111,8 +166,26 @@ function mainWorldMedia(report: (names: string[]) => void): MainWorldMedia | nul
       // The elements nothing has touched yet; the whole document is only walked now and then (the slider sends many values).
       if (Date.now() - lastWalk > 1000) {
         lastWalk = Date.now()
-        walk(document)
+        walk(document, (element) => {
+          if (!asked.has(element)) apply(element)
+        })
       }
+    },
+    setRate(next: number) {
+      if (!media || !getRate || !setNativeRate) return
+      held = next === 1 ? null : next
+      const visit = (element: HTMLMediaElement) => {
+        wanted.delete(element)
+        if (held !== null) hold(element)
+        else if (getRate.call(element) !== 1) setNativeRate.call(element, 1)
+      }
+      // Back to 1: the elements that were held, wherever they are now (a detached one is in no walk).
+      for (const ref of rated) {
+        const element = ref.deref()
+        if (element) visit(element)
+        else rated.delete(ref)
+      }
+      walk(document, visit)
     },
     run(name: string) {
       const handler = handlers.get(name)
@@ -158,6 +231,9 @@ if (api) {
       if (c?.kind === 'volume') {
         const volume = parseVolume(c.value)
         if (volume !== null) world.setFactor(volume)
+      } else if (c?.kind === 'rate') {
+        const rate = parsePlaybackRate(c.value)
+        if (rate !== null) world.setRate(rate)
       } else if (c?.kind === 'action' && (SESSION_ACTIONS as readonly unknown[]).includes(c.name)) {
         world.run(c.name as string)
       }
@@ -175,12 +251,15 @@ if (api) {
     },
     true
   )
-  // A page that has just loaded starts at the level its tab has (a new document of a tab the user turned down stays down).
+  // A page that has just loaded starts at the level and the speed its tab has (a new document of a tab the user turned down stays down).
   ipcRenderer
     .invoke(MEDIA_BRIDGE.hello)
-    .then((volume: unknown) => {
-      const level = parseVolume(volume)
+    .then((answer: unknown) => {
+      const tab = answer as { volume?: unknown; rate?: unknown } | null
+      const level = parseVolume(tab?.volume)
       if (level !== null && level !== 1) world.setFactor(level)
+      const rate = parsePlaybackRate(tab?.rate)
+      if (rate !== null && rate !== 1) world.setRate(rate)
     })
     .catch((error: unknown) => console.warn('[lucium] the level of this tab could not be read:', error instanceof Error ? error.message : String(error)))
 }

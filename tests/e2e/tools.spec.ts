@@ -2,6 +2,7 @@
 // a page. The keys and the mouse are sent to the page of the tab the way Playwright sends them to any page; the panels are read in the layer
 // of the panels (overlay.html); the commands that have no shortcut are given one first (Settings › Raccourcis does the same).
 
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { launchLucium, type Running } from './launch'
 import {
@@ -453,4 +454,14 @@ test('annotate-timer: the timer of the annotation bar cycles the automatic clear
     await bar.emulateMedia({ colorScheme: scheme })
     await nav.screenshot({ path: test.info().outputPath(`annotate-bar-column-${scheme}.png`), animations: 'disabled' })
   }
+})
+
+test('save page: a .mhtml name chosen in the box writes one MHTML file', async () => {
+  await openTab(running, url('/a'), 'Page A')
+  const path = test.info().outputPath('page.mhtml')
+  await running.app.evaluate(({ dialog }, filePath) => {
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath })
+  }, path)
+  await chooseMenuEntry(running.app, 'CmdOrCtrl+Shift+S')
+  await expect.poll(() => (existsSync(path) ? readFileSync(path, 'utf8') : '')).toContain('multipart/related')
 })

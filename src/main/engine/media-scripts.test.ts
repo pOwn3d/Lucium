@@ -2,7 +2,7 @@
 // (Netflix does: the user asked for the picture, and gets it).
 
 import { describe, expect, it, vi } from 'vitest'
-import { MEDIA_PROBE, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, VIDEO_CAN_FLOAT } from './media-scripts'
+import { FRAME_RATE_FIGHT_MAX, frameRateScript, MEDIA_PROBE, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, VIDEO_CAN_FLOAT } from './media-scripts'
 
 /** A video as the browser has it: the attribute and the property are one thing, and its methods are those of its prototype. */
 class FakeVideoElement {
@@ -339,5 +339,45 @@ describe('the picture that floats by itself when the tab is left', () => {
     expect(run(PIP_AUTO_CAN_ENTER, [video()], {}).result).toBe(false)
     expect(run(PIP_AUTO_ENTER, [video()], {}).result).toEqual({ entered: false, reason: 'already' })
     await expect(run(PIP_AUTO_ENTER, [video({ refuses: 'no window' })]).result).resolves.toMatchObject({ entered: false, reason: 'refused', detail: 'no window' })
+  })
+})
+
+describe('the speed of an embedded player', () => {
+  function player() {
+    const listeners: (() => void)[] = []
+    return { playbackRate: 1, addEventListener: (_type: string, listener: () => void) => listeners.push(listener), listeners, changed: () => listeners.forEach((listener) => listener()) }
+  }
+  const apply = (rate: number, media: ReturnType<typeof player>) =>
+    new Function('document', `return ${frameRateScript(rate)}`)({ querySelectorAll: (selector: string) => (selector === 'video, audio' ? [media] : []) }) as number
+
+  it('applies the speed and puts it back when the frame changes it', () => {
+    const media = player()
+    expect(apply(1.5, media)).toBe(1)
+    expect(media.playbackRate).toBe(1.5)
+    media.playbackRate = 1
+    media.changed()
+    expect(media.playbackRate).toBe(1.5)
+  })
+
+  it('listens once whatever the number of presses, and no longer holds the speed at 1', () => {
+    const media = player()
+    apply(1.5, media)
+    apply(2, media)
+    expect(media.listeners).toHaveLength(1)
+    apply(1, media)
+    expect(media.playbackRate).toBe(1)
+    media.playbackRate = 1.75
+    media.changed()
+    expect(media.playbackRate).toBe(1.75)
+  })
+
+  it('stops putting it back on a frame that fights', () => {
+    const media = player()
+    apply(2, media)
+    for (let i = 0; i <= FRAME_RATE_FIGHT_MAX; i++) {
+      media.playbackRate = 1
+      media.changed()
+    }
+    expect(media.playbackRate).toBe(1)
   })
 })

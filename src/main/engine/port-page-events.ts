@@ -118,6 +118,8 @@ export interface PageEvents {
   fakeFill?(x: number, y: number): void
   /** « Traduire en <langue> » (or « Afficher l'original » on a translated page) on the page itself: done at once, without the panel. */
   translatePage?(): void
+  /** « Traduire la sélection »: the text selected and the window point (DIP) the menu was asked at. */
+  translateSelection?(text: string, at: { x: number; y: number }): void
   /** The language the page's own language is compared to (the target of the translation): only a page in another one publishes its language. */
   translateTarget?(): string
   /** "Créer un raccourci pour ce site": opens the sheet that makes a direct shortcut for the page's site. */

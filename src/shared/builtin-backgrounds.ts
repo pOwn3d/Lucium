@@ -1,6 +1,6 @@
 // The videos Lucium comes with for the background of a space (« Vidéos de Lucium » in the Fond panel). They are made for Lucium
 // (resources/backgrounds/README.md) and shipped in the application's resources. A space names one in its background as it names a user's file
-// (`value`), and main/media-storage.ts reads it from the resources, never writes it and never deletes it.
+// (`value`), and main/media-storage.ts reads it from the resources, never writes it and never deletes it. The Windows package carries none of them.
 
 import { TEXT_COLORS, VEIL_COLORS, type SpaceBackground } from './space-media'
 
@@ -24,6 +24,23 @@ const BUILTIN_FILES: ReadonlySet<string> = new Set(BUILTIN_BACKGROUND_IDS.flatMa
 /** Whether a name is one of the files Lucium comes with (a video or its picture): only those exact names, so no other file of the resources can be reached. */
 export function isBuiltinBackgroundFile(name: string): boolean {
   return BUILTIN_FILES.has(name)
+}
+
+/**
+ * Whether a system has the videos Lucium comes with. Windows does not: they are under no free licence (NOTICE-MEDIA.md), so its package leaves the whole
+ * folder out (electron-builder.yml). The caller hands the platform in (`process.platform`, or the one of the snapshot).
+ */
+export function shipsBuiltinBackgrounds(platform: string): boolean {
+  return platform !== 'win32'
+}
+
+/**
+ * The background a space is drawn with: none when it names a video this system does not have, so the space shows its own colour, with the text of its
+ * theme, rather than the veil and the white text made for the video. The state keeps the choice, for the systems that have the video.
+ */
+export function drawnBackground(background: SpaceBackground | undefined, platform: string): SpaceBackground | undefined {
+  if (background && background.type !== 'color' && !shipsBuiltinBackgrounds(platform) && isBuiltinBackgroundFile(background.value)) return undefined
+  return background
 }
 
 // The look each video comes with, so that choosing one gives a sidebar that reads at once, not only a picture: the darkest veil on the text side, white

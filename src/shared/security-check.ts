@@ -107,7 +107,9 @@ export function securityCheck(facts: SecurityFacts): CheckRow[] {
   if (!settings.passwordManager) rows.push({ id: 'vault-off', area: 'vault', status: 'info', text: t('pwd.le-gestionnaire-de-mots-de-passe-est-desactive'), where: 'passwords' })
   else {
     rows.push(switched('vault', settings.lockEnabled, 'vault-lock', 'security-check.vault-lock-on', 'security-check.vault-lock-off', 'lock'))
-    rows.push({ id: 'vault-touch', area: 'vault', status: settings.passwordTouchIdOnFill ? 'good' : 'info', text: t(settings.passwordTouchIdOnFill ? 'security-check.vault-touch-on' : 'security-check.vault-touch-off'), where: 'passwords' })
+    // Away from macOS there is no Touch ID: with the setting on nothing is filled, which is worth a look.
+    const noTouchId = facts.platform !== undefined && facts.platform !== 'darwin'
+    rows.push({ id: 'vault-touch', area: 'vault', status: !settings.passwordTouchIdOnFill ? 'info' : noTouchId ? 'check' : 'good', text: t(settings.passwordTouchIdOnFill ? 'security-check.vault-touch-on' : 'security-check.vault-touch-off'), where: 'passwords' })
   }
   return rows
 }

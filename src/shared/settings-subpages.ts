@@ -46,6 +46,7 @@ export const SUBPAGES: readonly SettingsSubpageDef[] = [
   { id: 'extensionfolders', pane: 'tools', title: 'settings.sub-extensionfolders', intro: 'settings.sub-extensionfolders-intro', keys: ['extensionPaths'], at: 'page' },
   { id: 'translatelists', pane: 'tools', title: 'settings.sub-translatelists', intro: 'settings.sub-translatelists-intro', keys: ['translateAlways', 'translateNeverSites'], at: 'page' },
   { id: 'shortcuts', pane: 'keyboard', title: 'settings.section-raccourcis-clavier', intro: 'settings.sub-shortcuts-intro', keys: ['keyBindings'], at: 'page' },
+  { id: 'gestureshapes', pane: 'keyboard', title: 'settings.sub-gestureshapes', intro: 'settings.sub-gestureshapes-intro', keys: ['mouseGestureActions'], at: 'page' },
   { id: 'siteexclusions', pane: 'keyboard', title: 'settings.sub-siteexclusions', intro: 'settings.sub-siteexclusions-intro', keys: ['mouseGestureExcludedHosts', 'vimKeysExcludedHosts'], at: 'page' },
   { id: 'containers', pane: 'features', title: 'settings.sub-containers-title', intro: 'settings.sub-containers-intro', keys: ['containers', 'containerRules'], at: 'page' },
   { id: 'userscripts', pane: 'features', title: 'settings.sub-userscripts', intro: 'settings.sub-userscripts-intro', keys: [], at: 'page' },
@@ -144,6 +145,10 @@ export function subpageSummary(id: SettingsSubpage, facts: SubpageFacts): string
       return settings.pageWatches.length === 0 ? t('settings.sub-no-page') : tp('settings.sub-pages', settings.pageWatches.length)
     case 'shortcuts': {
       const changed = Object.keys(settings.keyBindings).length
+      return changed === 0 ? t('settings.sub-shortcuts-default') : tp('settings.sub-shortcuts-changed', changed)
+    }
+    case 'gestureshapes': {
+      const changed = Object.keys(settings.mouseGestureActions).length
       return changed === 0 ? t('settings.sub-shortcuts-default') : tp('settings.sub-shortcuts-changed', changed)
     }
     case 'siteexclusions':

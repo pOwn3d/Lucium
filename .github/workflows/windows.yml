@@ -59,7 +59,14 @@ jobs:
           uname -a
           node --version
           pnpm --version
-      - run: pnpm test
+      # The temporary folder of the runner is on C:, slow and stalling: 200 flushed writes and renames of 8 KB took 0.9 to 5 s there (a single one up to
+      # 547 ms) and 0.06 to 0.12 s on D:, over eight runners (2026-12-05). Tests that write files then ran 10 to 100 times longer, past their time limits.
+      - run: |
+          node -p "'temporary folder: ' + require('node:os').tmpdir()"
+          pnpm test
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
 
   installer:
     name: Installer (Windows, unsigned)
@@ -96,6 +103,10 @@ jobs:
           ls -l dist
           test -f dist/win-unpacked/Lucium.exe
           ls dist/Lucium-Setup-*-x64.exe
+          # The videos of a space's background are under no free licence: the Windows package carries none (electron-builder.yml).
+          test -d dist/win-unpacked/resources
+          carried="$(find dist/win-unpacked/resources -name 'lucium-*.mp4' -o -name 'lucium-*.jpg')"
+          if [ -n "$carried" ]; then echo "The Windows package carries videos of Lucium:"; echo "$carried"; exit 1; fi
       # What build/installer.nsh does, read on the machine that runs it: silent install for the current user into a folder of the runner, then the keys.
       - name: Install silently and read the registry
         shell: pwsh
@@ -173,8 +184,12 @@ jobs:
         run: pnpm build
       # `pnpm test:e2e` is `electron-vite build && playwright test`: the build is the step above. A missing reference picture fails the visual test of the
       # Settings, which compares only on the system that drew it (macOS): it is skipped elsewhere, with its reason, in the test itself.
+      # The data folder of each application under test is a temporary one: on D:, as in the unit job (the reason is written there).
       - name: Playwright
         run: pnpm exec playwright test
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

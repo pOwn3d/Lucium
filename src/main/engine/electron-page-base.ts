@@ -11,7 +11,7 @@ import { GestureLedger, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
 import { PageErrors } from './error-pages'
 import { LeaveGate } from './unload-guard'
 import { ReaderMode } from './reader-mode'
-import { NO_PAGE_TOOLS, type PageTools } from '@shared/page-tools'
+import { NO_PAGE_TOOLS, type PageToolName, type PageTools } from '@shared/page-tools'
 import { MarkdownPicker } from './markdown-picker'
 import { LanguageReads } from './language-reads'
 import { ColorSchemeEmulation } from './color-scheme'
@@ -64,6 +64,8 @@ export abstract class ElectronPageBase {
   protected regexFinder: RegexFinder | null = null
   /** The level of the tab for the media player (see `setVolume`); a new document asks for it when it starts. */
   protected volume = 1
+  /** The playback speed of the tab (see `setPlaybackRate`); asked for with the level. */
+  protected rate = 1
   /** The previous / next track handlers the site registered with MediaSession, as its main frame reported them. */
   protected trackActions = { previous: false, next: false }
   /** The `prompt()` boxes this document has opened: what lets the user stop a page that keeps asking. A new document starts again. */
@@ -72,7 +74,11 @@ export abstract class ElectronPageBase {
   protected leave!: LeaveGate
   /** The in-page tools this page is to carry, and the ones installed in the document on screen (a new document has none). */
   protected tools: PageTools = NO_PAGE_TOOLS
-  protected readonly installedTools = new Set<keyof PageTools>()
+  protected readonly installedTools = new Set<PageToolName>()
+  /** The stroke length the gesture script of this document was given (absent: the default). */
+  protected installedGestureStep: number | undefined
+  /** Whether the page was given caret browsing (off is what a new page has). */
+  protected caretBrowsing = false
   /** The secret the tools of this page sign their console lines with, drawn the first time one is needed. */
   protected toolNonce: string | null = null
   protected listeningForTools = false

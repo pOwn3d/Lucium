@@ -116,6 +116,7 @@ export const SUBPAGE_LABELS: Readonly<Record<SettingsSubpageKey, Localized<strin
   pagewatches: { fr: 'Pages surveillées', en: 'Watched pages' },
   focus: { fr: 'Mode concentration', en: 'Focus mode' },
   shortcuts: { fr: 'Raccourcis clavier', en: 'Keyboard shortcuts' },
+  gestureshapes: { fr: 'Action de chaque geste', en: 'Action of each gesture' },
   siteexclusions: { fr: 'Sites sans gestes ni touches Vim', en: 'Sites without gestures or Vim keys' },
   sync: { fr: 'Synchronisation', en: 'Synchronization' },
   securitycheck: { fr: 'Vérification de sécurité', en: 'Security check' }
@@ -323,6 +324,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-scroll-sync', 'scroll-sync', t('Défilement synchronisé des volets', 'Synchronized Scrolling of Panes'), 'tabs', 'scrollSync', { fold: true, label: t('Défilement synchronisé des volets d’une vue scindée', 'Synchronized scrolling of split view panes'), patch: { scrollSync: true }, on: true, why: behaviour, place: 'bottom' }),
   setting('fn-remember-scroll', 'remember-scroll', t('Retrouver la position de défilement des onglets', 'Restore the scroll position of tabs'), 'tabs', 'rememberScroll', { fold: true, patch: { rememberScroll: true }, on: true, why: behaviour }),
   setting('fn-mouse-gestures', 'mouse-gestures', t('Gestes de souris', 'Mouse gestures'), 'keyboard', 'mouseGestures', { patch: { mouseGestures: true }, on: true, why: behaviour }),
+  setting('fn-caret-browsing', 'caret-browsing', t('Navigation au curseur', 'Caret Browsing'), 'keyboard', 'caretBrowsing', { fold: true, why: 'un curseur de saisie qui clignote dans le texte, qu’une image fixe ne montre pas' }),
   setting('fn-space-swipe', 'space-swipe', t('Balayer à deux doigts pour changer d’espace', 'Swipe with two fingers to switch Spaces'), 'keyboard', 'spaceSwipe', { why: needsHardware }),
   setting('fn-page-content-index', 'page-content-index', t('Rechercher dans le contenu des pages visitées', 'Search the content of visited pages'), 'protection', 'pageContentIndex', { fold: true, why: background }),
   setting('fn-history-purge', 'history-purge', t('Garder l’historique seulement un temps', 'Keep history only for a while'), 'protection', 'historyKeepDays', { fold: true, label: t('Garder l’historique', 'Keep history'), why: background }),

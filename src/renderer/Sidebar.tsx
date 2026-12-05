@@ -38,6 +38,7 @@ import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice
 import { useSystemReducedMotion } from './reduced-motion'
 import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { videoHeldStill } from '@shared/video-load-pause'
+import { drawnBackground } from '@shared/builtin-backgrounds'
 import { DRAG_FAVORITE_TYPE, DRAG_FOLDER_TYPE, DRAG_TYPE, locateInFavorites, locateInFolders, locateInList, setDragGhost } from './sidebar-dnd'
 import { ArchiveBoxGlyph, ChevronDownGlyph, PlusGlyph, ReadLaterGlyph, TidyGlyph } from './sidebar-icons'
 import { FooterDownloads } from './DownloadStatus'
@@ -666,7 +667,9 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const spaceIndex = Math.max(0, state.spaces.findIndex((s) => s.id === space.id))
 
   // The text of the tabs over a media background: set on the sidebar itself, so that no stylesheet rule can keep the theme's colours.
-  const bg = space.background
+  // A video this system does not have is not there at all: no layer, no look made for it, no button to play it.
+  const bg = drawnBackground(space.background, platform)
+  const shownSpace = bg === space.background ? space : { ...space, background: bg }
   const textTone = bg && bg.type !== 'color' ? (bg.textColor ? undefined : bg.tone && bg.tone !== 'auto' ? bg.tone : bg.veilColor ? (veilIsDark(bg.veilColor) ? 'light' : 'dark') : undefined) : undefined
   // The rows read --sb-text and friends, which the shell (an ancestor) has already resolved: they are set here, on the sidebar itself.
   const ink = bg?.textColor ? [bg.textColor, bg.textColor] : textTone === 'light' ? ['var(--tone-on-dark)', 'var(--tone-on-dark-2)'] : textTone === 'dark' ? ['var(--tone-on-light)', 'var(--tone-on-light-2)'] : null
@@ -677,7 +680,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   return (
     <SidebarUiContext.Provider value={rowsUi}>
       <aside
-        className={`sidebar ${FLOATING ? 'floating' : ''} ${space.background?.textHalo ? 'text-halo' : ''} ${ink ? 'custom-text' : ''}`}
+        className={`sidebar ${FLOATING ? 'floating' : ''} ${bg?.textHalo ? 'text-halo' : ''} ${ink ? 'custom-text' : ''}`}
         style={style}
         // The floating copy keeps itself open while the pointer is in its view, not only on its panel (App.tsx, `FloatingShell`): the panel is inset from the
         // window's edge and slides in under a pointer resting there, which would have left it and hidden the copy over and over.
@@ -689,7 +692,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           act.showMenu({ kind: 'space', id: space.id, sidebar: true })
         }}
       >
-        <SpaceBackgroundLayer space={space} className="sidebar-background" forceReduceMotion={state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} />
+        <SpaceBackgroundLayer space={shownSpace} className="sidebar-background" forceReduceMotion={state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} />
         <div className="toolbar">
           {/* Windows, with the toolbar of the pages hidden: the button ☰ is not in a toolbar, so it starts this row (the menu bar is not there either). */}
           {controls && !showToolbar && <AppMenuButton className="icon sidebar-menu" />}
@@ -938,7 +941,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         <MediaPlayers state={state} runtime={runtime} />
 
         {/* A video behind the space: Pause / Lire, and whether it goes on behind another window (or stands still for the battery saver). */}
-        <BackgroundVideoControls space={space} reduceMotion={systemReduceMotion || state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />
+        <BackgroundVideoControls space={shownSpace} reduceMotion={systemReduceMotion || state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />
 
         {/* The region is always there: a screen reader announces a change inside a live region, not one that arrives with its text. */}
         <div className="toast-region" role="status" aria-live="polite" aria-atomic="true">

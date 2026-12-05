@@ -29,6 +29,7 @@ vi.mock('../update-feed-keys', () => ({ UPDATE_FEED_PUBLIC_KEYS: [keys.ours.publ
 
 const { signFeedText } = await import('../update-feed-signature')
 const { checkForUpdates } = await import('./menu-actions')
+const { downloadPageUrl } = await import('@shared/update-check')
 const { WindowsUpdateInstaller } = await import('./windows-update')
 const { UpdateInstaller, installerAtQuit, setUpdateInstaller, updateInstaller } = await import('./app-update')
 const { createAutoUpdater } = await import('./auto-update')
@@ -270,6 +271,32 @@ describe('the update from the menu, on Windows', () => {
     expect(electron.fetch).toHaveBeenCalledOnce()
     expect(electron.fetch.mock.calls[0]![0]).toBe(WIN_FEED)
     expect(electron.fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'omit', cache: 'no-store' })
+  })
+})
+
+const missing = (status: number) => async (url: string) => ({ ok: false, status, url, arrayBuffer: async () => new ArrayBuffer(0) })
+
+describe('a Windows feed that is not published', () => {
+  it.each(['fr', 'en'] as const)('says in %s that no update is published, not that the look failed, and opens the download page on the click', async (language) => {
+    setLanguage(language)
+    wire()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    electron.fetch.mockImplementation(missing(404))
+    electron.showMessageBox.mockResolvedValue({ response: 0 })
+    await menu()
+    expect(box(0).message).toBe(t('menu-actions.aucune-mise-a-jour-publiee'))
+    expect(box(0).detail).toBe(t('menu-actions.aucun-fichier-de-mise-a-jour-pour-cette-installation', { current: '1.1.5' }))
+    expect(electron.openExternal).toHaveBeenCalledWith(downloadPageUrl(language))
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('404'), WIN_FEED)
+    expect(record.downloads).toEqual([])
+  })
+
+  it('still reports a failure for any other refusal of the server', async () => {
+    wire()
+    electron.fetch.mockImplementation(missing(500))
+    await menu()
+    expect(box(0).message).toBe(t('menu-actions.la-verification-des-mises-a-jour-a-echoue'))
+    expect(box(0).detail).toBe(t('update-check.reponse-status', { status: 500 }))
   })
 })
 

@@ -117,6 +117,33 @@ const markName = (): string => JSON.stringify(randomBytes(12).toString('base64ur
 const PAUSED_MARK = markName()
 const OWN_VOLUME_MARK = markName()
 const PUT_VOLUME_MARK = markName()
+const HELD_RATE_MARK = markName()
+const RATE_WATCH_MARK = markName()
+
+/** A frame that rewrites the speed more often than this in a second is left alone: putting it back would only make the two fight. */
+export const FRAME_RATE_FIGHT_MAX = 20
+
+/**
+ * The media of a frame (an embedded player) held at `rate`, and put back when the frame changes it (`ratechange`). At 1 the speed is
+ * set once and no longer held. Media the frame adds later are not reached, as for the volume.
+ */
+export function frameRateScript(rate: number): string {
+  return `(() => { ${MEDIA_WALK}
+    const held = Symbol.for(${HELD_RATE_MARK}), watch = Symbol.for(${RATE_WATCH_MARK})
+    for (const m of all) {
+      m[held] = ${rate === 1 ? 'undefined' : rate}
+      m.playbackRate = ${rate}
+      if (m[watch] || m[held] === undefined) continue
+      m[watch] = true
+      let since = 0, times = 0
+      m.addEventListener('ratechange', () => {
+        if (m[held] === undefined || m.playbackRate === m[held]) return
+        if (Date.now() - since > 1000) { since = Date.now(); times = 0 }
+        if (++times <= ${FRAME_RATE_FIGHT_MAX}) m.playbackRate = m[held]
+      })
+    }
+    return all.length })()`
+}
 
 // What a pause leaves a mark on, so that a play resumes those and not whatever else the page holds.
 export const MEDIA_PAUSE = `(() => { ${MEDIA_WALK}
