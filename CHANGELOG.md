@@ -14,6 +14,8 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 - **Playback speed**: the media player of the sidebar sets the speed of a tab, from 0.5× to 2×.
 - **Detach a video**: an optional pill (off by default, Settings › Tabs and windows) appears on the video under the pointer and moves it to the floating window.
+- **Selection menu**: “Copy Link to Selection” copies a link that opens the page at the selected text; “Translate Selection” translates it on this computer in a bubble, without changing the page.
+- **Saving pages**: “Save Page As…” can write a single MHTML file; “Save as PDF with Address” has settings for margins and page backgrounds.
 - **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
 
 ### Fixed

@@ -53,6 +53,7 @@ import { cleanReadableSettings, readableFromForcedDark, type ForcedDarkSettings 
 import { cleanLanguageSetting } from './i18n'
 import { cleanTranslateSettings } from './translate-local'
 import { cleanQuickTranslateSettings } from './translate-quick'
+import { cleanPdfLayout } from './pdf-source'
 import { cleanVersion } from './whats-new'
 import { cleanUpdateNotices } from './auto-update'
 import { cleanWindowLook } from './window-look'
@@ -431,6 +432,7 @@ export function clampSettings(input: Settings): Settings {
     language: cleanLanguageSetting(settings.language),
     ...cleanTranslateSettings(settings),
     ...cleanQuickTranslateSettings(settings),
+    ...cleanPdfLayout(settings),
     lastSeenVersion: cleanVersion(settings.lastSeenVersion),
     ...cleanExtensionBarSettings(settings),
     ...cleanWebToolsSettings(settings),

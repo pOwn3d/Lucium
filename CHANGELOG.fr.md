@@ -8,6 +8,8 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 - **Vitesse de lecture** : le lecteur multimédia de la barre latérale règle la vitesse d’un onglet, de 0,5× à 2×.
 - **Détacher une vidéo** : une pastille en option (coupée par défaut, Réglages › Onglets et fenêtres) apparaît sur la vidéo survolée et la place dans la fenêtre flottante.
+- **Menu d’une sélection** : « Copier le lien vers la sélection » copie un lien qui ouvre la page sur le texte choisi ; « Traduire la sélection » le traduit sur cet ordinateur, dans une bulle, sans toucher à la page.
+- **Enregistrer une page** : « Enregistrer la page sous… » peut écrire un seul fichier MHTML ; « Enregistrer en PDF avec l’adresse » a des réglages de marges et de fond.
 - **Rendu sans la carte graphique** : sous macOS, Lucium dit quand le moteur a abandonné l’accélération graphique (il peut alors être lent), une fois par lancement, avec « Relancer Lucium » — jamais de lui-même. « État de Lucium » et son rapport montrent l’état.
 
 ### Corrections

@@ -656,6 +656,39 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
  * (main/shell/discover-wiring.test.ts).
  */
 export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
+  {
+    id: 'copy-selection-link',
+    task: 'fast',
+    level: 'advanced',
+    name: 'engine.copier-le-lien-vers-la-selection',
+    summary: 'discover.lien-selection-resume',
+    where: 'discover.selection-ou',
+    keywords: 'copier lien selection texte surligner partager copy link selection text highlight share',
+    try: { kind: 'hint' }
+  },
+  {
+    id: 'save-mhtml',
+    task: 'keep',
+    level: 'advanced',
+    name: 'app.page-web-mhtml',
+    summary: 'discover.mhtml-resume',
+    where: 'discover.menu-ou',
+    menus: { menu: ['menu.fichier', 'menu.enregistrer-la-page-sous'] },
+    keywords: 'enregistrer page mhtml un seul fichier archive hors ligne save page single file offline',
+    shortcut: 'savePage',
+    try: { kind: 'hint' }
+  },
+  {
+    id: 'translate-selection',
+    task: 'read',
+    level: 'advanced',
+    name: 'engine.traduire-la-selection',
+    summary: 'discover.traduire-selection-resume',
+    where: 'discover.selection-ou',
+    keywords: 'traduire traduction selection texte bulle translate translation selection text bubble',
+    needs: 'translateLocal',
+    try: { kind: 'hint' }
+  },
   // ---- Protéger ma vie privée ----
   {
     id: 'history-range',

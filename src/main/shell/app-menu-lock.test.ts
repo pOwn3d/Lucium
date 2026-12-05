@@ -18,10 +18,13 @@ interface Item {
 
 /** What Electron was last given: the application menu and the menu of the Dock, as their templates. */
 const installed = vi.hoisted(() => ({ menu: null as Item[] | null, dock: null as Item[] | null }))
+/** The options of each save box asked for; the person gives up. */
+const saveBoxes = vi.hoisted(() => [] as unknown[])
 
 vi.mock('electron', async () => {
   const base = (await import('./ipc-fake.test-support')).fakeElectron() as Record<string, unknown>
   const own: Record<string, unknown> = {
+    dialog: { showSaveDialog: async (_win: unknown, options: unknown) => (saveBoxes.push(options), { canceled: true }) },
     Menu: { buildFromTemplate: (template: Item[]) => template, setApplicationMenu: (menu: Item[]) => void (installed.menu = menu) },
     app: {
       dock: { setMenu: (menu: Item[]) => void (installed.dock = menu) },
@@ -50,7 +53,7 @@ function application(startsLocked = false) {
   const opened: string[] = []
   const stateListeners: Array<() => void> = []
   const store = { get: () => state, subscribe: (listener: () => void) => (stateListeners.push(listener), () => {}) }
-  const browser = new Proxy({ menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
+  const browser = new Proxy({ activePageTitle: () => 'Une page', menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
   const target = { id: 'main', kind: 'main', win: { isDestroyed: () => false, isAlwaysOnTop: () => false }, store, browser }
   const windowManager = {
     focused: () => target,
@@ -221,5 +224,14 @@ describe('the menu bar', () => {
     app.state.archive.length = 0
     app.refreshMenu()
     expect(installed.menu).not.toBeNull()
+  })
+})
+
+describe('File › « Enregistrer la page sous… »', () => {
+  it('offers the complete HTML page first, then MHTML, in its save box', () => {
+    application()
+    const entry = (installed.menu ?? []).flatMap((item) => item.submenu ?? []).find((item) => item.label === t('menu.enregistrer-la-page-sous'))!
+    entry.click!()
+    expect(saveBoxes).toEqual([expect.objectContaining({ defaultPath: 'Une page.html', filters: [expect.objectContaining({ extensions: ['html', 'htm'] }), expect.objectContaining({ extensions: ['mhtml', 'mht'] })] })])
   })
 })
