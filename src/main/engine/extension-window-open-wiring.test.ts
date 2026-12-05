@@ -2,7 +2,7 @@
 // background page of a Manifest V2 extension (on the engine constructed). What is left, a real popup in a real window, is not checked here.
 
 import { EventEmitter } from 'node:events'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { t } from '@shared/i18n'
 import { constructEngine, emitApp } from './engine-constructed.test-support'
 import { inertEngine, LibraryWindow, madeSessions } from '../profile-made.test-support'
@@ -26,6 +26,11 @@ class ExtensionContents extends EventEmitter {
     private readonly url = `chrome-extension://${ID}/popup.html`
   ) {
     super()
+  }
+  /** The frames of the window: its own document alone, unless a test puts others. */
+  frames: Array<{ origin: string }> = [{ origin: `chrome-extension://${ID}` }]
+  get mainFrame(): { framesInSubtree: Array<{ origin: string }> } {
+    return { framesInSubtree: this.frames }
   }
   getType(): string {
     return this.type
@@ -52,27 +57,53 @@ beforeEach(() => {
   madeSessions.clear()
 })
 
-/** The popup of an icon, shown by the library of profile `p` over window 5. */
-function popupOfProfile(createTab = vi.fn(async (..._args: unknown[]) => 'tab-1')) {
+/** The engine as `main()` makes it, with profile `p` made for real over the library. */
+async function engineWithProfile(createTab: ReturnType<typeof vi.fn>) {
+  const engine = await constructEngine()
+  engine.setExtensionTabHooks({ createTab } as never)
   const notice = vi.fn()
-  const engine = Object.assign(Object.create(ElectronEngine.prototype) as object, inertEngine({ requireHooks: () => ({ createTab }), notice, popupCount: 0, closePopupOnPageClick: () => undefined }))
-  const profile = engineMethods['ensureProfile']!.call(engine, 'p') as { extensions: EventEmitter }
+  Object.assign(engine, inertEngine({ notice, closePopupOnPageClick: () => undefined }))
+  const profile = engineMethods['ensureProfile']!.call(engine, 'p') as { session: unknown; extensions: EventEmitter }
+  return { profile, notice }
+}
+
+/** The popup of an icon, shown by the library over window 5: Electron tells of its web contents first, the library of the popup after. */
+function showPopup(extensions: EventEmitter) {
   const contents = new ExtensionContents()
+  emitApp('web-contents-created', contents)
   const browserWindow = Object.assign(new EventEmitter(), { webContents: contents, isDestroyed: () => false })
-  profile.extensions.emit('browser-action-popup-created', Object.assign(new EventEmitter(), { browserWindow, parent: new LibraryWindow(5), extensionId: ID }))
-  return { contents, createTab, notice }
+  const popup = Object.assign(new EventEmitter(), { browserWindow, parent: new LibraryWindow(5) as LibraryWindow | undefined, extensionId: ID })
+  extensions.emit('browser-action-popup-created', popup)
+  return { contents, popup }
+}
+
+async function popupOfProfile(createTab = vi.fn(async (..._args: unknown[]) => 'tab-1')) {
+  const { profile, notice } = await engineWithProfile(createTab)
+  return { ...showPopup(profile.extensions), createTab, notice }
+}
+
+/** The background page of a profile (of none when `held` is false), and another web contents where the user can click. */
+async function backgroundPage(held = true) {
+  const createTab = vi.fn(async (..._args: unknown[]) => 'tab-1')
+  const { profile, notice } = await engineWithProfile(createTab)
+  const contents = new ExtensionContents('backgroundPage', held ? profile.session : {}, `chrome-extension://${ID}/_generated_background_page.html`)
+  emitApp('web-contents-created', contents)
+  /** A click anywhere else in the application (the icon of the extension): a background page has no input of its own. */
+  const elsewhere = new ExtensionContents()
+  emitApp('web-contents-created', elsewhere)
+  return { contents, elsewhere, createTab, notice, profile }
 }
 
 describe('window.open in the popup of an extension icon', () => {
-  it('ouvre un onglet pour un lien web, in the window and the profile of the icon, and no window', () => {
-    const { contents, createTab } = popupOfProfile()
+  it('ouvre un onglet pour un lien web, in the window and the profile of the icon, and no window', async () => {
+    const { contents, createTab } = await popupOfProfile()
     contents.click()
     expect(contents.open('https://example.com/login')).toEqual({ action: 'deny' })
     expect(createTab).toHaveBeenCalledExactlyOnceWith('https://example.com/login', true, 5, 'p')
   })
 
-  it('opens one tab for one click', () => {
-    const { contents, createTab } = popupOfProfile()
+  it('opens one tab for one click', async () => {
+    const { contents, createTab } = await popupOfProfile()
     contents.click()
     contents.open('https://example.com/a')
     contents.open('https://example.com/b')
@@ -80,21 +111,21 @@ describe('window.open in the popup of an extension icon', () => {
     expect(warn).toHaveBeenCalledWith('[extensions] refused a window.open that no click explains, from the popup of an extension')
   })
 
-  it('opens a page of its own extension, as `window.open(chrome.runtime.getURL(…))` asks', () => {
-    const { contents, createTab } = popupOfProfile()
+  it('opens a page of its own extension, as `window.open(chrome.runtime.getURL(…))` asks', async () => {
+    const { contents, createTab } = await popupOfProfile()
     contents.click()
     contents.open(`chrome-extension://${ID}/options.html`)
     expect(createTab).toHaveBeenCalledExactlyOnceWith(`chrome-extension://${ID}/options.html`, true, 5, 'p')
   })
 
-  it('refuse sans geste', () => {
-    const { contents, createTab } = popupOfProfile()
+  it('refuse sans geste', async () => {
+    const { contents, createTab } = await popupOfProfile()
     expect(contents.open('https://example.com/')).toEqual({ action: 'deny' })
     expect(createTab).not.toHaveBeenCalled()
   })
 
-  it('refuse un schéma non web, and names the scheme alone', () => {
-    const { contents, createTab } = popupOfProfile()
+  it('refuse un schéma non web, and names the scheme alone', async () => {
+    const { contents, createTab } = await popupOfProfile()
     contents.click()
     expect(contents.open('file:///Users/someone/secret')).toEqual({ action: 'deny' })
     expect(createTab).not.toHaveBeenCalled()
@@ -102,7 +133,7 @@ describe('window.open in the popup of an extension icon', () => {
   })
 
   it('tells the user when the tab cannot be opened', async () => {
-    const { contents, notice } = popupOfProfile(
+    const { contents, notice } = await popupOfProfile(
       vi.fn(async () => {
         throw new Error('the space is locked')
       })
@@ -116,20 +147,6 @@ describe('window.open in the popup of an extension icon', () => {
 })
 
 describe('window.open in the background page of a Manifest V2 extension', () => {
-  async function backgroundPage() {
-    const engine = await constructEngine()
-    const session = {}
-    const createTab = vi.fn(async (..._args: unknown[]) => 'tab-1')
-    engine.setExtensionTabHooks({ createTab } as never)
-    Object.assign(engine, { profiles: new Map([['p', { session }]]) })
-    const contents = new ExtensionContents('backgroundPage', session, `chrome-extension://${ID}/_generated_background_page.html`)
-    emitApp('web-contents-created', contents)
-    /** A click anywhere else in the application (the icon of the extension): a background page has no input of its own. */
-    const elsewhere = new ExtensionContents()
-    emitApp('web-contents-created', elsewhere)
-    return { contents, elsewhere, createTab }
-  }
-
   it('opens a tab of its profile for a click made elsewhere, once', async () => {
     const { contents, elsewhere, createTab } = await backgroundPage()
     elsewhere.click()
@@ -154,5 +171,86 @@ describe('window.open in the background page of a Manifest V2 extension', () => 
   it('leaves every other web contents as it is', async () => {
     const { elsewhere } = await backgroundPage()
     expect(elsewhere.handler).toBeNull()
+  })
+})
+
+describe('the gesture behind a window.open of an extension', () => {
+  afterEach(() => void vi.useRealTimers())
+
+  const routes = {
+    'the popup': async () => {
+      const made = await popupOfProfile()
+      return { ...made, click: () => made.contents.click() }
+    },
+    'the background page': async () => {
+      const made = await backgroundPage()
+      return { ...made, click: () => made.elsewhere.click() }
+    }
+  }
+
+  describe.each(Object.entries(routes))('in %s', (_name, route) => {
+    it.each([
+      [5000, 1],
+      [5001, 0]
+    ])('a click %i ms old opens %i tab', async (age, tabs) => {
+      const { contents, click, createTab } = await route()
+      vi.useFakeTimers({ now: 1_000_000 })
+      click()
+      vi.advanceTimersByTime(age)
+      contents.open('https://example.com/')
+      expect(createTab).toHaveBeenCalledTimes(tabs)
+    })
+
+    it('opens no page of the extension while a web frame is in the window, and keeps the click', async () => {
+      const { contents, click, createTab } = await route()
+      contents.frames.push({ origin: 'https://evil.example' })
+      click()
+      contents.open(`chrome-extension://${ID}/options.html?x=1`)
+      expect(createTab).not.toHaveBeenCalled()
+      contents.open('https://example.com/')
+      expect(createTab).toHaveBeenCalledOnce()
+    })
+
+    it('opens no page of the extension when the frames cannot be read, and says so', async () => {
+      const { contents, click, createTab } = await route()
+      Object.defineProperty(contents, 'mainFrame', {
+        get: () => {
+          throw new Error('frame was disposed')
+        }
+      })
+      click()
+      contents.open(`chrome-extension://${ID}/options.html`)
+      expect(createTab).not.toHaveBeenCalled()
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('cannot read the frames of'), 'frame was disposed')
+    })
+  })
+
+  it.each(['popup', 'background page'])('is spent for both once the %s has used it', async (first) => {
+    const { contents: background, createTab, profile } = await backgroundPage()
+    const { contents: popup } = showPopup(profile.extensions)
+    popup.click()
+    const [one, other] = first === 'popup' ? [popup, background] : [background, popup]
+    one.open('https://example.com/a')
+    other.open('https://example.com/b')
+    expect(createTab).toHaveBeenCalledOnce()
+    expect(createTab.mock.calls[0]![0]).toBe('https://example.com/a')
+  })
+
+  it('opens in the window of the icon even once the popup has forgotten it', async () => {
+    const { contents, popup, createTab } = await popupOfProfile()
+    contents.click()
+    popup.parent = undefined
+    contents.open('https://example.com/')
+    expect(createTab).toHaveBeenCalledExactlyOnceWith('https://example.com/', true, 5, 'p')
+  })
+
+  it('opens nothing for a background page no profile holds, and tells the user', async () => {
+    const { contents, elsewhere, createTab, notice } = await backgroundPage(false)
+    elsewhere.click()
+    contents.open('https://example.com/')
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(createTab).not.toHaveBeenCalled()
+    expect(notice).toHaveBeenCalledExactlyOnceWith(t('engine.impossible-d-ouvrir-un-onglet-dans-cette-fenetre-pour'))
+    expect(warn).toHaveBeenCalledWith('[extensions] cannot open the tab asked by the background page of an extension:', 'no profile holds this background page')
   })
 })

@@ -286,7 +286,12 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     guardExtensionWindows(contents, {
       from: 'the popup of an extension',
       extensionId: () => popup.extensionId,
-      gesture: () => clicks.take(Date.now(), OPEN_GESTURE_WINDOW_MS),
+      // The same click is the one a background page would answer to (`lastUserInput`): taken by either, it is spent for both.
+      gesture: () => {
+        if (this.lastUserInput === this.spentInput || !clicks.take(Date.now(), OPEN_GESTURE_WINDOW_MS)) return false
+        this.spentInput = this.lastUserInput
+        return true
+      },
       openTab: (url, active) => this.requireHooks().createTab(url, active, windowId, profileId),
       failed: () => this.notice(t('engine.impossible-d-ouvrir-un-onglet-dans-cette-fenetre-pour'))
     })

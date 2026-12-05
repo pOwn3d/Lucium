@@ -17,13 +17,24 @@ export interface ExtensionOpener {
 }
 
 export interface OpeningContents {
+  readonly mainFrame: { readonly framesInSubtree: ReadonlyArray<{ readonly origin: string }> }
   setWindowOpenHandler(handler: (details: { url: string; disposition: string }) => { action: 'deny' }): void
+}
+
+/** The origin of every document in the window; none when a frame cannot be read, which refuses what depends on it. */
+function originsOf(contents: OpeningContents, from: string): string[] {
+  try {
+    return contents.mainFrame.framesInSubtree.map((frame) => frame.origin)
+  } catch (error) {
+    console.warn(`[extensions] cannot read the frames of ${from}:`, error instanceof Error ? error.message : String(error))
+    return []
+  }
 }
 
 /** Set it before the page can run: it is the only answer these web contents have. */
 export function guardExtensionWindows(contents: OpeningContents, opener: ExtensionOpener): void {
   contents.setWindowOpenHandler(({ url, disposition }) => {
-    const plan = planExtensionOpen({ url, disposition, extensionId: opener.extensionId() }, opener.gesture)
+    const plan = planExtensionOpen({ url, disposition, extensionId: opener.extensionId(), origins: () => originsOf(contents, opener.from) }, opener.gesture)
     // Never the address in the log: it may carry a token.
     if (plan.kind === 'deny') console.warn(`[extensions] refused ${plan.why}, from ${opener.from}`)
     else {

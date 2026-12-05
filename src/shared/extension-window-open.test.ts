@@ -4,7 +4,8 @@ import { planExtensionOpen } from './extension-window-open'
 const ID = 'abcdefghijklmnopabcdefghijklmnop'
 const OTHER = 'ponmlkjihgfedcbaponmlkjihgfedcba'
 const clicked = (): boolean => true
-const plan = (url: unknown, disposition: unknown = 'foreground-tab', gesture: () => boolean = clicked) => planExtensionOpen({ url, disposition, extensionId: ID }, gesture)
+const OWN = `chrome-extension://${ID}`
+const plan = (url: unknown, disposition: unknown = 'foreground-tab', gesture: () => boolean = clicked, origins: string[] = [OWN]) => planExtensionOpen({ url, disposition, extensionId: ID, origins: () => origins }, gesture)
 
 describe('window.open from a window of an extension', () => {
   it('ouvre un onglet pour un lien web', () => {
@@ -35,8 +36,24 @@ describe('window.open from a window of an extension', () => {
     expect(plan(url)).toEqual({ kind: 'deny', why: `a window.open to ${scheme}` })
   })
 
+  it.each([
+    ['a web page shown in the window', ['https://evil.example']],
+    ['a web frame in a page of the extension', [OWN, 'https://evil.example']],
+    ['a sandboxed frame', [OWN, 'null']],
+    ['another extension framed', [OWN, `chrome-extension://${OTHER}`]],
+    ['frames that cannot be read', []]
+  ])('refuses a page of the extension asked with %s, without using the click up', (_case, origins) => {
+    const gesture = vi.fn(clicked)
+    expect(plan(`${OWN}/options.html?x=1`, 'foreground-tab', gesture, origins)).toEqual({ kind: 'deny', why: 'a window.open to a page of the extension while another origin is in the window' })
+    expect(gesture).not.toHaveBeenCalled()
+  })
+
+  it('still opens a web link from a web page shown in the window', () => {
+    expect(plan('https://example.com/', 'foreground-tab', clicked, ['https://evil.example']).kind).toBe('tab')
+  })
+
   it('takes no page for its own when the extension is not known', () => {
-    expect(planExtensionOpen({ url: 'chrome-extension:///popup.html', extensionId: '' }, clicked).kind).toBe('deny')
+    expect(planExtensionOpen({ url: 'chrome-extension:///popup.html', extensionId: '', origins: () => ['chrome-extension://'] }, clicked).kind).toBe('deny')
   })
 
   it.each(['', 'not an address', 'https://', undefined, 42])('refuse une adresse invalide : %s', (url) => {

@@ -370,8 +370,8 @@ export abstract class ElectronEngineBase {
   lastUserInputAt(): number {
     return this.lastUserInput
   }
-  /** The click a background page last opened a tab with: one click, one opening. */
-  private spentInput = 0
+  /** The click an extension window last opened a tab with, the popup of an icon or a background page: one click, one opening for both. */
+  protected spentInput = 0
 
   /**
    * The background page of a Manifest V2 extension has no input of its own: what explains its `window.open` is a click made elsewhere (on the icon of
