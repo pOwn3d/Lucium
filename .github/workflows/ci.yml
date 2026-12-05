@@ -15,7 +15,7 @@ name: CI
 # The public site and its tests live in their own repository.
 #
 # What opens a window is not here: the engine checks in a real Electron (`pnpm test:engine` and the suites run apart) are the workflow
-# "Smoke (macOS)" (smoke-macos.yml: manual, on a tag and weekly), and the Playwright suite (tests/e2e, `pnpm test:e2e`) is e2e.yml (manual
+# "Smoke (macOS)" (smoke-macos.yml: manual, on a tag and nightly), and the Playwright suite (tests/e2e, `pnpm test:e2e`) is e2e.yml (manual
 # or nightly). Neither is a required check.
 #
 # The two macOS jobs are skipped while the repository is private, unless the run is started by hand: GitHub bills the macOS minutes of a

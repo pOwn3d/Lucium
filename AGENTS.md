@@ -19,7 +19,7 @@ The person you work for is using the machine. These commands start a real applic
 
 Never run one of them on your own initiative. Ask first, say what will open and for how long, and wait for the answer. Never quit, restart or reinstall the Lucium that is installed on the machine.
 
-What you may run freely opens nothing: `pnpm typecheck`, `pnpm lint`, `pnpm test` (Vitest, pure logic). If a change can only be shown by a real application, write the check (`src/main/smoke-*.ts`, `tests/e2e/`), say that you did not run it, and leave the run to the person or to the scheduled workflows (the end-to-end tests every night, the engine chain every week).
+What you may run freely opens nothing: `pnpm typecheck`, `pnpm lint`, `pnpm test` (Vitest, pure logic). If a change can only be shown by a real application, write the check (`src/main/smoke-*.ts`, `tests/e2e/`), say that you did not run it, and leave the run to the person or to the scheduled workflows (the end-to-end tests every night, the engine chain every night).
 
 ## 2. Prove every fix: a test, then a mutation
 
@@ -79,4 +79,4 @@ More generally, nothing leaves the machine without the user's explicit choice. A
 - Commit, push or open a pull request only when the person asks. Commit messages and pull request titles follow Conventional Commits, in English ([CONTRIBUTING.md](CONTRIBUTING.md#commits-and-pull-requests)).
 - Every change reaches `main` through a pull request. Never push to `main`, force-push, or rewrite a published history.
 - **The `Signed-off-by` line is the person's statement, not yours.** It certifies the [Developer Certificate of Origin](https://developercertificate.org): only the person who submits the work can make it. Do not add it for them unless they ask, and add no line that credits a tool as an author.
-- **Never build, sign, notarize or publish a version.** That is the maintainer's alone, on their Mac ([docs/community/release-process.md](docs/community/release-process.md)): do not run `scripts/build-drm-release.sh`, `scripts/make-dmg.mjs`, `scripts/publish-update.mjs` or `scripts/electron-upgrade.mjs`, and do not add a secret or a signing step to a workflow.
+- **Never build, sign, notarize or publish a version.** That is the maintainer's alone, on their Mac ([docs/community/release-process.md](docs/community/release-process.md)): do not run `scripts/release-test-channel.mjs` (not even with `--dry-run`), `scripts/build-drm-release.sh`, `scripts/make-dmg.mjs`, `scripts/publish-update.mjs` or `scripts/electron-upgrade.mjs`, and do not add a secret or a signing step to a workflow.
