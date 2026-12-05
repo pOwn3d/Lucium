@@ -32,6 +32,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
+- **Extension permission sheet, “Allow”**: when an installed extension asks for one more permission, the button is now greyed during the half second in which a yes is not taken, instead of looking ready.
 - **Extension popup leaving its extension**: when the popup of an extension’s icon sent itself to a web address, the page was shown in that bare window, with no address bar. The popup now stays on the pages of its extension; after a click, the web address opens in a tab. The hidden page Lucium keeps for an extension cannot leave it either.
 - **Extensions stuck on their first screen**: an extension that asked for sites it already had (some VPN extensions) was refused, and its window closed. As in the extension platform, the path written in a site permission no longer counts.
 - **Extensions and tab screenshots**: as in the extension platform, an extension can capture a tab only with `<all_urls>` or after a click (`activeTab`); access to every site written another way (`https://*/*`, `*://*/*`) is no longer enough. An extension that already has every site and asks for `<all_urls>` now brings up the question.

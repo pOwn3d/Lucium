@@ -211,18 +211,19 @@ describe('the sheet of a permission an extension asks for', () => {
     void ask(w, 'optional').then((allow) => (answered = allow))
     const id = idOf(w.shown())
     const onScreen = (): boolean => w.shown()?.panel === 'extreview'
-    // As the real button: there while the sheet is, and its click goes to the shell as the answer of the panel.
+    // The channel of the sheet, which the early yes and the click of the button both end in: its answer goes to the shell as the panel's.
     const yes = async (): Promise<boolean> => {
       if (!onScreen()) return false
       w.call('answerExtensionReviewFromPanel', id, true)
       return true
     }
-    const given = await yesOnSheet({ yes, onScreen }, (ms) => vi.advanceTimersByTimeAsync(ms))
+    const given = await yesOnSheet({ early: yes, yes, onScreen }, (ms) => vi.advanceTimersByTimeAsync(ms))
     expect(given).toEqual({ earlyIgnored: true, clicked: true })
     expect(answered).toBe(true)
-    // The engine suite gives its yes this way: a bare click as the sheet appears is never answered.
+    // The engine suite gives its yes this way: the early one past the greyed button, so that the shell's own guard is what ignores it.
     const suite = readFileSync(fileURLToPath(new URL('../smoke-probes-ext.ts', import.meta.url)), 'utf8')
-    expect(suite).toContain("yesOnSheet({ yes: () => clickSheet('Autoriser')")
+    expect(suite).toContain('yesOnSheet({ early: earlyYes, yes: armedYes,')
+    expect(suite).toContain('window.lucium.answerExtensionReview(${JSON.stringify(id)}, true)')
     expect(suite).not.toContain("await clickSheet('Autoriser')")
   })
 
