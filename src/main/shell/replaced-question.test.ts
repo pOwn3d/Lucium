@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
 import type { OverlayRequest } from '@shared/ipc'
 import { methodsOf, overlayHost, showedPanel, type FakeBrowser } from './browser-fake.test-support'
+import { yesOnSheet } from '../smoke-probe-kit'
 
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
 const { Browser } = await import('./browser')
@@ -201,6 +202,28 @@ describe('the sheet of a permission an extension asks for', () => {
     w.call('answerExtensionReviewFromPanel', id, true)
     await Promise.resolve()
     expect(answered).toBe(true)
+  })
+
+  it('lets the yes of the engine check through: given at once it is ignored, given again after the delay it is taken', async () => {
+    vi.useFakeTimers({ now: 1_000_000 })
+    const w = windowWithQuestions()
+    let answered: boolean | null = null
+    void ask(w, 'optional').then((allow) => (answered = allow))
+    const id = idOf(w.shown())
+    const onScreen = (): boolean => w.shown()?.panel === 'extreview'
+    // As the real button: there while the sheet is, and its click goes to the shell as the answer of the panel.
+    const yes = async (): Promise<boolean> => {
+      if (!onScreen()) return false
+      w.call('answerExtensionReviewFromPanel', id, true)
+      return true
+    }
+    const given = await yesOnSheet({ yes, onScreen }, (ms) => vi.advanceTimersByTimeAsync(ms))
+    expect(given).toEqual({ earlyIgnored: true, clicked: true })
+    expect(answered).toBe(true)
+    // The engine suite gives its yes this way: a bare click as the sheet appears is never answered.
+    const suite = readFileSync(fileURLToPath(new URL('../smoke-probes-ext.ts', import.meta.url)), 'utf8')
+    expect(suite).toContain("yesOnSheet({ yes: () => clickSheet('Autoriser')")
+    expect(suite).not.toContain("await clickSheet('Autoriser')")
   })
 
   it('takes a refusal at once, and leaves the sheet of an installation as it was', async () => {
