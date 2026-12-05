@@ -383,9 +383,21 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await typeText(ui, LOGIN.password)
   await click(ui, ...(await (async () => { const r = (await rectOf(ui, '.adlg-confirm'))!; return [r.x + r.width / 2, r.y + r.height / 2] as const })()))
   check('sign-in: the button "Se connecter" answers a Digest challenge too', await waitFor(() => titleOf(digestTab) === 'digest ok', 8000), `title=${titleOf(digestTab)}`)
+  /**
+   * The overlay draws the box of `realm` and has run what follows its drawing. The state of the main process names the next request a moment before
+   * the box can answer it: its listener of Escape is set in an effect, after the render, for the id of its request. An Escape sent in between
+   * reaches the listener of the box before (whose answer is ignored, it was given), and the request shown is never answered.
+   */
+  const authBoxOf = async (realm: string): Promise<boolean> => {
+    const shown = await waitFor(async () => (await evaluate<boolean>(ui, `(document.querySelector('.adlg-auth')?.innerText ?? '').includes(${JSON.stringify(realm)})`)), 8000)
+    // The effects of the render are run in a task of their own: one more task of the page, and they are done.
+    await evaluate(ui, 'new Promise((done) => setTimeout(done, 0))')
+    return shown
+  }
   // Cancel: Escape, or the panel put away without an answer, both give the request a refusal (the server's own 401 page shows).
   const escapeTab = await openSecret('/secret-b')
   await waitFor(() => browser.currentPanel() === 'auth', 8000)
+  await authBoxOf('Zone b')
   await press(ui, 'Escape')
   check('sign-in: Escape cancels: the page shows the server\'s refusal and the panel is gone', (await waitFor(() => titleOf(escapeTab) === 'refus 401', 8000)) && browser.currentPanel() === null, `title=${titleOf(escapeTab)} panel=${browser.currentPanel()}`)
   const closedTab = await openSecret('/secret-c')
@@ -399,17 +411,6 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   const cancelButton = (await rectOf(ui, '.adlg-cancel'))!
   await click(ui, cancelButton.x + cancelButton.width / 2, cancelButton.y + cancelButton.height / 2)
   check('sign-in: the "Annuler" button cancels too', (await waitFor(() => titleOf(cancelTab) === 'refus 401', 8000)) && browser.currentPanel() === null)
-  /**
-   * The overlay draws the box of `realm` and has run what follows its drawing. The state of the main process names the next request a moment before
-   * the box can answer it: its listener of Escape is set in an effect, after the render, for the id of its request. An Escape sent in between
-   * reaches the listener of the box before (whose answer is ignored, it was given), and the request shown is never answered.
-   */
-  const authBoxOf = async (realm: string): Promise<boolean> => {
-    const shown = await waitFor(async () => (await evaluate<boolean>(ui, `(document.querySelector('.adlg-auth')?.innerText ?? '').includes(${JSON.stringify(realm)})`)), 8000)
-    // The effects of the render are run in a task of their own: one more task of the page, and they are done.
-    await evaluate(ui, 'new Promise((done) => setTimeout(done, 0))')
-    return shown
-  }
   // One question at a time per page: three requests of one page, for the realms d, e and d again.
   const pageTab = await openSecret('/fetches')
   await waitFor(() => browser.currentPanel() === 'auth', 8000)

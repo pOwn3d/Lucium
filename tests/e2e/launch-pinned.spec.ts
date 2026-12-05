@@ -276,7 +276,9 @@ test('a profile of four spaces and a hundred pinned tabs in folders, with two wi
 
 test('« Actualiser tous les onglets » with « Réveiller aussi les onglets en veille » loads every sleeping tab afresh, a few at a time, and puts them back to sleep', async () => {
   test.setTimeout(240_000)
-  const asked0 = await launchLongUsedProfile({ reloadAllWakes: true })
+  // No cap of tabs awake: the run leaves 24 awake and the sweep of sleep, which comes round every minute, keeps 12 by default. On a slow Windows
+  // runner the run lasted past that minute (60 s instead of 37 to 44 s) and the sweep put to sleep the tabs this test expects awake.
+  const asked0 = await launchLongUsedProfile({ reloadAllWakes: true, sleepAwakeMax: 0 })
   await expect.poll(() => tabsAsked(asked0), { message: 'the pages of the launch', timeout: 30_000 }).toEqual(EXPECTED)
   await expect.poll(() => liveTabs(running!.app), { timeout: 30_000 }).toEqual(EXPECTED)
 

@@ -210,9 +210,12 @@ export async function runEngineSmoke(
 
   // Sleeping: a tab left for longer than the delay loses its view, the visible one keeps it.
   browser.dispatch({ type: 'settings/update', patch: { sleepAfterMinutes: 0.001 } })
+  // The sweep never takes a page that is still loading, and a title comes before the end of the load.
+  await waitFor(() => browser.snapshot().runtime.tabs[first.id]?.loading !== true)
   await sleep(300)
   await browser.sleepSweep()
-  check('idle tabs are put to sleep, the visible tab stays awake', !browser.livePageIds().includes(first.id) && browser.livePageIds().includes(second.id))
+  const firstAsleep = !browser.livePageIds().includes(first.id)
+  check('idle tabs are put to sleep, the visible tab stays awake', firstAsleep && browser.livePageIds().includes(second.id), firstAsleep ? '' : `left awake: ${await browser.sleepBlockerOf(first.id)}`)
   browser.dispatch({ type: 'settings/update', patch: { sleepAfterMinutes: 0 } })
   browser.dispatch({ type: 'tab/select', id: first.id })
   check('selecting a sleeping tab wakes it', browser.livePageIds().includes(first.id))
