@@ -44,6 +44,6 @@ Ce que le dépôt établit :
 
 **Ces vingt-huit fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 (avant les cinq vidéos de décembre ; rien ici n'établit qu'elles ont été relues depuis) ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
 
-**Provenance des cinq de décembre.** Chaque fichier porte un manifeste C2PA qui nomme Higgsfield (source `trainedAlgorithmicMedia`) ; un test fige son empreinte SHA-256 pour qu'il reste tel quel.
+**Provenance des cinq de décembre.** Chaque fichier porte deux manifestes C2PA : le premier, dont l'action de création nomme Kling AI (source `trainedAlgorithmicMedia`), et le manifeste actif, de Higgsfield AI, qui déclare aussi un filigrane (`c2pa.watermarked.unbound`, ni cherché ni lu dans l'image) ; un test fige son empreinte SHA-256 pour qu'il reste tel quel.
 
 **Ne pas réencoder ces fichiers.** Ces conditions interdisent de retirer les signaux de provenance d'un fichier généré : les fichiers du dépôt ne sont pas encodés une nouvelle fois. Si une vidéo doit changer, la refaire depuis le fichier rendu par le service, et l'écrire ici.

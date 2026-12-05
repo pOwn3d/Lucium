@@ -28,7 +28,7 @@ describe('the videos Lucium comes with', () => {
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(20 * MiB)
   })
 
-  // The five of December 2026 are the files the generation service returned, with its C2PA provenance manifest: any re-encoding or cleaning would lose it.
+  // The five of December 2026 are the files the generation service returned, with their C2PA provenance manifests: any re-encoding or cleaning would lose it.
   it('keep the five of December 2026 byte for byte as the service returned them', () => {
     const returned = {
       taverne: 'f14d4bc6c5da14ac4eb4d9b63182edb5adbeb22ef76809561bd786e25c4dac41',
