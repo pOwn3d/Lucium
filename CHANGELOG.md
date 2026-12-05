@@ -19,6 +19,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Changed
 
+- **Logo and icons**: the drawing of the logo and the icons made from it are now under the GPL-3.0-or-later; the name and the logo stay reserved as marks for the official builds (`TRADEMARKS.md`).
 - **Windows, background videos**: the Windows version no longer includes the videos of Lucium for a space’s background (they are under no free licence). A space set to one of them shows its colour; your own pictures and videos work as before. macOS and Linux do not change.
 
 ### Fixed
