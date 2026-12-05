@@ -8,10 +8,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t as translated } from '@shared/i18n'
 import { defaultSettings, type Settings, type TabTranslation } from '@shared/model'
 import { el, fakePage, text as textNode, type FakePage } from '@shared/translate-test-support'
-import { TranslateController, type TranslateDeps, type TranslatePage } from './controller'
+import { SELECTION_MAX_CHARS, TranslateController, type TranslateDeps, type TranslatePage } from './controller'
 import { EngineRegistry, glossaryEngine, type TranslationEngine } from './engines'
 import { TranslationMemory } from './memory'
 import { createMacTranslation, type SystemHelperRequest } from './system'
@@ -525,5 +525,56 @@ describe('the turn of the translations', () => {
     expect(read.mock.calls.map(([code]) => code)).not.toContain(extractScript())
     expect(t.pages.get('en-1')!.texts()).toEqual(ENGLISH)
     expect(t.controller.translationOf('en-1')).toBeNull()
+  })
+})
+
+describe('« Traduire la sélection » (the bubble of the page menu)', () => {
+  const page = (t: Setup, id = 'en-1'): TranslatePage => ({ id, url: TABS[id]!.url, run: (code) => t.pages.get(id)!.run(code) })
+
+  it('translates the selection alone with the local engine, keeps its lines, leaves the page and the network alone', async () => {
+    const t = setup()
+    const result = await t.controller.translateSelection(page(t), `${ENGLISH[0]}\n\n${ENGLISH[1]}`)
+    expect(result).toEqual({ ok: true, from: 'en', to: 'fr', text: `${ENGLISH[0]!.toUpperCase()}\n\n${ENGLISH[1]!.toUpperCase()}` })
+    expect(t.pages.get('en-1')!.texts()).toEqual(ENGLISH)
+    expect(t.changes).toEqual([])
+    expect(t.fetched).toEqual([])
+  })
+
+  it('takes the language of the page for a selection too short to tell its own', async () => {
+    const t = setup()
+    expect(await t.controller.translateSelection(page(t), 'cat')).toEqual({ ok: true, from: 'en', to: 'fr', text: 'CAT' })
+  })
+
+  it('says there is no model when none is installed', async () => {
+    const t = setup({ system: false })
+    const result = await t.controller.translateSelection(page(t), ENGLISH[0]!)
+    expect(result).toEqual({ ok: false, message: frenchSpaces(translated('translate.msg-no-route', { pairs: 'en → fr' })) })
+    expect(t.fetched).toEqual([])
+  })
+
+  it('says the selection failed when the engine does, and logs it', async () => {
+    const broken: TranslationEngine = {
+      ...glossaryEngine,
+      load: async () => ({
+        translate: async () => {
+          throw new Error('boom')
+        },
+        dispose: () => undefined
+      })
+    }
+    const t = setup({ system: false, engines: [broken] })
+    glossaryPack(t.root, 'en', 'fr')
+    const result = await t.controller.translateSelection(page(t), ENGLISH[0]!)
+    expect(result).toEqual({ ok: false, message: translated('translate.selection-failed') })
+    expect(console.warn).toHaveBeenCalledWith('[translate] the selection was not translated:', 'boom')
+  })
+
+  it('refuses a selection that is too long, and anything while the translation is off', async () => {
+    const t = setup()
+    expect(await t.controller.translateSelection(page(t), 'a'.repeat(SELECTION_MAX_CHARS + 1))).toMatchObject({ ok: false })
+    expect(t.translated()).toEqual([])
+    t.settings.translateLocal = false
+    expect(await t.controller.translateSelection(page(t), ENGLISH[0]!)).toMatchObject({ ok: false })
+    expect(t.translated()).toEqual([])
   })
 })

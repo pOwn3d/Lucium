@@ -191,13 +191,13 @@ describe('the catalogue of the features to add', () => {
     }
   })
 
-  it('takes the 51 settings there (the 34 switches, their options and their lists), and leaves the 94 other features in their category', () => {
+  it('takes the 53 settings there (the 34 switches, their options and their lists), and leaves the 94 other features in their category', () => {
     // The rows of annexes/correspondance.csv whose new place is « Fonctions en option »: 33 lines of the catalogue and 3 lists; then the switch of document
     // Picture-in-Picture, the one of the work views and the second button of the notes.
     const moved = [
       'webPanels', 'tabTree', 'tabSearch', 'tabGrid', 'tabGroupFolders', 'showReloadAllButton', 'reloadAllWakes', 'showTabMemory', 'nameWindows', 'independentWindows', 'tabContainers',
       'containers', 'containerRules', 'findRegex', 'webAppWindows', 'urlAutomation', 'shortcutHelp', 'cookieManager', 'privateTabs', 'guestProfile', 'downloadPause',
-      'openUnsaved', 'pdfWithSource', 'bookmarkManager', 'liveFolders', 'notes', 'notesListButton', 'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'pageWatches',
+      'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground', 'bookmarkManager', 'liveFolders', 'notes', 'notesListButton', 'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'pageWatches',
       'focusMode', 'focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes',
       'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'ollamaConfig', 'aiSummary', 'documentPictureInPicture', 'workViewsEnabled', 'tabReminders'
     ]

@@ -137,7 +137,7 @@ export const SETTINGS_KEYS = {
     'tabContainers', 'privateTabs', 'guestProfile', 'containers', 'containerRules',
     'bookmarkManager', 'liveFolders', 'notes', 'notesListButton',
     'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'pageWatches', 'focusMode', 'focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'ollamaConfig', 'aiSummary',
-    'downloadPause', 'openUnsaved', 'pdfWithSource',
+    'downloadPause', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
     'findRegex',
     'cookieManager',
     'shortcutHelp',

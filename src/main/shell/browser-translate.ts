@@ -26,7 +26,7 @@ export interface TranslatorAccess {
 
 export abstract class BrowserTranslate extends BrowserResources {
   /** The translation of this window, handed by translate-ipc.ts; made at its first use only. */
-  private translatorAccess: TranslatorAccess | null = null
+  protected translatorAccess: TranslatorAccess | null = null
 
   /** Runs an action that may open a tab, and traces the empty tab it opened: `origin` is the path that asked for it (see [blank-tab] created). */
   protected openedBy(origin: string, open: () => void): void {

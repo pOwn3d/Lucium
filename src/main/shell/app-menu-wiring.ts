@@ -4,6 +4,7 @@
 
 import { join } from 'node:path'
 import { app, BrowserWindow, clipboard, dialog, Menu, shell, type MenuItemConstructorOptions } from 'electron'
+import { savePageFilters } from '@shared/save-page'
 import type { SidebarState } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import { applyLanguage, t, tp } from '@shared/i18n'
@@ -179,7 +180,7 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
           const title = current.activePageTitle()
           if (title === null) return
           void dialog
-            .showSaveDialog(owner, { title: t('app.enregistrer-la-page-sous'), defaultPath: `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'page'}.html` })
+            .showSaveDialog(owner, { title: t('app.enregistrer-la-page-sous'), defaultPath: `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'page'}.html`, filters: savePageFilters() })
             .then(({ canceled, filePath }) => (canceled || !filePath ? undefined : current.savePage(filePath)))
             .catch((error: unknown) => dialog.showErrorBox(t('app.enregistrement-impossible'), String((error as Error).message ?? error)))
         },
