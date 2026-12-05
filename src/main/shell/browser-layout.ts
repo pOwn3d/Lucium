@@ -184,6 +184,7 @@ export abstract class BrowserLayout extends BrowserPages {
     this.pruneMediaPlayers()
     this.autoReloader?.refresh()
     this.refreshPageTools()
+    this.refreshCaretBrowsing()
     // The saver's setting is the main window's; every window reacts to the mode through the subscription made at `start`.
     if (!this.isPrivate() && !this.isSecondary()) batterySaver().configure(state.settings.batterySaver)
     this.pageWatcher?.refresh()

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { t, tp } from '@shared/i18n'
 import { TEXT_COLORS, VEIL_COLORS, withVeilShape, type SpaceBackground } from '@shared/space-media'
-import { builtinBackground } from '@shared/builtin-backgrounds'
+import { builtinBackground, drawnBackground } from '@shared/builtin-backgrounds'
 import { byHand, isUserFile, userFileBackground, withAutoVeil } from '@shared/auto-veil'
 import type { SpaceEditorFocus } from '@shared/ipc'
 import type { Action } from '@shared/sidebar'
@@ -17,6 +17,7 @@ import { choiceOf, choicePatch, spaceIconKind, type SpaceIconChoice } from '@sha
 import { themeHue, withColorAt, type Appearance } from '@shared/theme'
 import { radioGroupKeys } from './radio-keys'
 import { NAMED_COLORS } from '@shared/theme-colors'
+import { platformOf } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { IconPicker } from './IconPicker'
 import { SpaceMediaPanel } from './SpaceMediaPanel'
@@ -84,6 +85,8 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
 
   if (!snapshot || !space || !original.current) return null
   const state = snapshot.state
+  // The controls of the veil and of the text speak of what is on screen: not of a video this system does not have.
+  const veiled = drawnBackground(space.background, platformOf(snapshot.platform)) !== undefined
   const update = (patch: Parameters<typeof updateAction>[1]) => void act.dispatch(updateAction(space.id, patch))
   const profiles = knownProfiles(state)
   const tabCount = state.tabs.filter((tab) => tab.spaceId === space.id).length
@@ -284,9 +287,10 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
             onPositionChange={(x, y) => void act.dispatch({ type: 'space/background-position', id: space.id, x, y })}
             forceReduceMotion={state.settings.forceReduceMotion}
             disabled={busy}
+            platform={platformOf(snapshot.platform)}
           />
           {/* The veil over the picture first (its colour, how strong, what shape), then the text that reads over it. */}
-          {space?.background && space.background.type !== 'color' && (
+          {veiled && space?.background && space.background.type !== 'color' && (
             <div className="space-tone" role="radiogroup" onKeyDown={radioGroupKeys} aria-label={t('space-media.voile')}>
               <span>{t('space-media.voile')}</span>
               <div className="space-veil-swatches">
@@ -299,7 +303,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
               </div>
             </div>
           )}
-          {space?.background && space.background.type !== 'color' && space.background.veilColor !== undefined && (
+          {veiled && space?.background && space.background.type !== 'color' && space.background.veilColor !== undefined && (
             <label className="space-tone">
               <span>{t('space-media.veil-label', { percent: space.background.veil ?? 70 })}</span>
               <input type="range" min={0} max={100} step={5} value={space.background.veil ?? 70} aria-label={t('space-media.veil-label', { percent: space.background.veil ?? 70 })} onChange={(e) => lookByHand({ ...space.background!, veil: Number(e.target.value) })} />
@@ -316,7 +320,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
             </div>
           )}
           {/* Even, or darkest under the text and almost bare at the right edge: the picture stays in view where no text is (sidebar.css `.veil-text`). Shown without a veil colour too: the text side then brings the darkest veil (`withVeilShape`). */}
-          {space?.background && space.background.type !== 'color' && (
+          {veiled && space?.background && space.background.type !== 'color' && (
             <div className="space-tone" role="radiogroup" onKeyDown={radioGroupKeys} aria-label={t('space-media.forme-du-voile')}>
               <span>{t('space-media.forme-du-voile')}</span>
               <div className="space-veil-swatches">
@@ -331,7 +335,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
               </div>
             </div>
           )}
-          {space?.background && space.background.type !== 'color' && (
+          {veiled && space?.background && space.background.type !== 'color' && (
             <div className="space-tone" role="radiogroup" onKeyDown={radioGroupKeys} aria-label={t('space-media.text-color')}>
               <span>{t('space-media.text-color')}</span>
               <div className="space-veil-swatches">
@@ -343,7 +347,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
               </div>
             </div>
           )}
-          {space?.background && space.background.type !== 'color' && (
+          {veiled && space?.background && space.background.type !== 'color' && (
             <div className="space-tone" role="radiogroup" onKeyDown={radioGroupKeys} aria-label={t('space-media.text-palette')}>
               <span>{t('space-media.text-palette')}</span>
               <div className="space-veil-swatches">

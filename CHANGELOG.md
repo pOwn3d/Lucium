@@ -12,16 +12,25 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Added
 
+- **More mouse gestures**: each of the six shapes can be given another action, including closing the other Today tabs, pinning the tab and finding in the page; the shortest stroke can be set from 12 to 64 pixels.
+- **Caret browsing**: a cursor in the text of pages, moved with the keyboard; off by default, turned on with F7 or in Settings, without restarting.
 - **Selection menu**: “Copy Link to Selection” copies a link that opens the page at the selected text; “Translate Selection” translates it on this computer in a bubble, without changing the page.
+- **Free up now in one click**: a button beside the memory ring of the sidebar puts the hidden tabs to sleep at the Medium level and opens the panel with the result and “Undo”.
 - **Saving pages**: “Save Page As…” can write a single MHTML file; “Save as PDF with Address” has settings for margins and page backgrounds.
 - **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
 
+### Changed
+
+- **Windows, background videos**: the Windows version no longer includes the videos of Lucium for a space’s background (they are under no free licence). A space set to one of them shows its colour; your own pictures and videos work as before. macOS and Linux do not change.
+
 ### Fixed
 
+- **Windows and Linux, “Check for Updates…” with nothing published**: instead of “The check failed: Response 404”, Lucium now says that no update is published for this installation and offers the Download page.
 - **Windows, data that could not be saved**: when another program (an antivirus, for instance) held one of Lucium’s files open for a moment, the save failed and was announced; it now waits for the file.
 - **Changed settings on a new profile**: the note about the size of the panels no longer counts as a setting you changed, and “Restore Defaults” no longer brings it back.
 - **Cancel on the http password warning**: on a page that sends its fields from its own script when the form is submitted, “Cancel” showed but the password still left. A refused submission now reaches neither the page’s script nor the offer to save the password. Sends the page makes without submitting the form are still not seen.
 - **Linux `.deb` dependencies**: on a minimal Ubuntu or Debian, `apt` installed the package and Lucium did not start (`libasound.so.2` missing). The package now declares the libraries it needs.
+- **JSON viewer, selecting in “Raw”**: “Select All” takes only the JSON text, no longer the words of the bar and of the foot, and the empty band under the bar is gone.
 - **JSON viewer, “Raw”**: the bar stays at the top, above the text; on a long answer you no longer have to scroll to the end to go back to “Formatted”.
 - **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
 - **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder” (a short label in the bubble of the mini window, where “Downloaded” is no longer cut off), and the “Share” entries, which only work on macOS, are no longer offered.

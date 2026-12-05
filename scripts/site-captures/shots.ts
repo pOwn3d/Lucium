@@ -43,7 +43,7 @@ export type SettingsPaneKey = 'home' | 'appearance' | 'tabs' | 'navigation' | 'p
  */
 export type SettingsSubpageKey =
   | 'contrast' | 'awake' | 'containers' | 'sitesearches' | 'linkroutes' | 'exceptions' | 'clearonclose' | 'permissions' | 'lockoptions' | 'filterlists'
-  | 'network' | 'extensionfolders' | 'translatelists' | 'userscripts' | 'pagewatches' | 'focus' | 'shortcuts' | 'siteexclusions' | 'sync' | 'securitycheck'
+  | 'network' | 'extensionfolders' | 'translatelists' | 'userscripts' | 'pagewatches' | 'focus' | 'shortcuts' | 'gestureshapes' | 'siteexclusions' | 'sync' | 'securitycheck'
 
 export type Localized<T> = Readonly<Record<Lang, T>>
 

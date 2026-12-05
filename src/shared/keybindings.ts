@@ -81,6 +81,8 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'findNext', get label() { return t('menu.occurrence-suivante') }, get group() { return t('menu.edition') }, accelerator: 'CmdOrCtrl+G' },
   { id: 'findPrevious', get label() { return t('menu.occurrence-precedente') }, get group() { return t('menu.edition') }, accelerator: 'CmdOrCtrl+Shift+G' },
   { id: 'findReplace', get label() { return t('menu.trouver-et-remplacer') }, get group() { return t('menu.edition') }, accelerator: 'CmdOrCtrl+Alt+F' },
+  // F7, as in other browsers: the same switch as the one of Settings.
+  { id: 'caretBrowsing', get label() { return t('menu.navigation-au-curseur') }, get group() { return t('menu.edition') }, accelerator: 'F7' },
   { id: 'useSelectionToFind', get label() { return t('menu.utiliser-la-selection-pour-rechercher') }, get group() { return t('menu.edition') }, accelerator: '' },
   { id: 'jumpToSelection', get label() { return t('menu.aller-a-la-selection') }, get group() { return t('menu.edition') }, accelerator: 'CmdOrCtrl+J' },
   // Affichage

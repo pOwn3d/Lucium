@@ -64,6 +64,16 @@ describe('createPrivateState', () => {
   })
 })
 
+describe('caret browsing of a private window', () => {
+  it('starts as in the main window, is switched in the window itself, and a later change of the main window does not take it back', () => {
+    const main = createInitialState(ctx)
+    const on = createPrivateState({ ...main, settings: { ...main.settings, caretBrowsing: true } }, ctx)
+    expect(on.settings.caretBrowsing).toBe(true)
+    expect(privateAction({ type: 'settings/update', patch: { caretBrowsing: false } })).toEqual({ type: 'settings/update', patch: { caretBrowsing: false } })
+    expect(inheritedSettings(main.settings)).not.toHaveProperty('caretBrowsing')
+  })
+})
+
 describe('inheritedSettings', () => {
   it('leaves out what describes one window, and the extensions', () => {
     const inherited = inheritedSettings(createInitialState(ctx).settings)
