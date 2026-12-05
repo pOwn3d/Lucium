@@ -1470,6 +1470,7 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'remember-scroll': 'read',
   'work-views': 'organise',
   'mouse-gestures': 'fast',
+  'caret-browsing': 'read',
   'space-swipe': 'fast',
   'page-content-index': 'fast',
   'history-purge': 'protect',

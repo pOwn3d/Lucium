@@ -209,7 +209,7 @@ export abstract class BrowserTools extends BrowserMedia {
   protected onToolMessage(tabId: string, message: ToolMessage): void {
     if (message.tool === 'vim') return this.runVimKey(tabId, message)
     if (message.tool === 'gesture') {
-      const action = gestureAction(message.path)
+      const action = gestureAction(message.path, this.store.get().settings.mouseGestureActions)
       if (action) this.runGesture(tabId, action)
       return
     }
@@ -257,6 +257,14 @@ export abstract class BrowserTools extends BrowserMedia {
         return this.dispatch(tab.pinned ? { type: 'tab/close', id: tabId } : { type: 'tab/archive', id: tabId })
       case 'reopen-tab':
         if (state.archive.length > 0) this.dispatch({ type: 'archive/restore-last' })
+        return
+      case 'close-others':
+        return this.dispatch({ type: 'tab/close-others', id: tabId })
+      case 'pin':
+        // The reducer leaves a pinned or a private tab as it is.
+        return this.dispatch({ type: 'tab/pin', id: tabId })
+      case 'find':
+        return this.openOverlay({ panel: 'find' })
     }
   }
 
@@ -291,6 +299,19 @@ export abstract class BrowserTools extends BrowserMedia {
     const excluded = isSiteExcluded(url!, settings.mouseGestureExcludedHosts)
     this.dispatch({ type: 'settings/update', patch: { mouseGestureExcludedHosts: setSiteExcluded(settings.mouseGestureExcludedHosts, host, !excluded) } })
     this.showToast(excluded ? t('browser.gestes-de-souris-actives-sur-host', { host }) : t('browser.gestes-de-souris-desactives-sur-host', { host }))
+  }
+
+  /** Gives every live page the caret browsing the settings ask for; a page that already has it is left alone. */
+  protected refreshCaretBrowsing(): void {
+    const on = this.store.get().settings.caretBrowsing
+    for (const page of this.pages.values()) page.setCaretBrowsing?.(on)
+  }
+
+  /** Edit › Caret Browsing and F7: on or off, and a notice says which (F7 is easily pressed by mistake). */
+  toggleCaretBrowsing(): void {
+    const on = !this.store.get().settings.caretBrowsing
+    this.dispatch({ type: 'settings/update', patch: { caretBrowsing: on } })
+    this.showToast(t(on ? 'browser.navigation-au-curseur-activee' : 'browser.navigation-au-curseur-desactivee'))
   }
 
   /** Whether the panes of a split view scroll together. */
