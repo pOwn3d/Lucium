@@ -16,6 +16,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 - **Saving pages**: “Save Page As…” can write a single MHTML file; “Save as PDF with Address” has settings for margins and page backgrounds.
 - **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
 
+### Changed
+
+- **Windows, background videos**: the Windows version no longer includes the videos of Lucium for a space’s background (they are under no free licence). A space set to one of them shows its colour; your own pictures and videos work as before. macOS and Linux do not change.
+
 ### Fixed
 
 - **Windows, data that could not be saved**: when another program (an antivirus, for instance) held one of Lucium’s files open for a moment, the save failed and was announced; it now waits for the file.

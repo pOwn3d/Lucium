@@ -24,6 +24,7 @@ import { PAGE_TOGGLE_SHORTCUT } from './page-annotate'
 import type { OverlayRequest, SettingsPage } from './ipc'
 import type { Settings } from './model'
 import type { PlatformId } from './platform'
+import { shipsBuiltinBackgrounds } from './builtin-backgrounds'
 
 /** The panel, as Aide › Découvrir Lucium, the command bar and the links of the welcome sheets ask for it. The interface may ask for it. */
 export const DISCOVER_REQUEST: OverlayRequest = { panel: 'discover' }
@@ -1619,6 +1620,11 @@ export const settingsPageOf = (key: string): SettingsPage => categoryOfKey(key) 
 export function discoverSettingsRequest(entry: DiscoverEntry): SettingsRequest {
   if (entry.setting !== undefined) return entry.setting
   return { panel: 'settings', pane: entry.feature !== undefined ? settingsPageOf(featureById(entry.feature).key) : 'features' }
+}
+
+/** The cards of a system: the one of the videos Lucium comes with is left out where there is none (Windows). */
+export function discoverEntriesFor(platform: string, entries: readonly DiscoverEntry[] = ALL_DISCOVER_ENTRIES): readonly DiscoverEntry[] {
+  return shipsBuiltinBackgrounds(platform) ? entries : entries.filter((entry) => entry.id !== 'space-videos')
 }
 
 // ---------- the search ----------

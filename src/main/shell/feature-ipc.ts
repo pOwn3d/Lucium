@@ -217,6 +217,7 @@ export function registerFeatureIpc(ipcMain: ScopedIpc, guard: (sender: WebConten
       state: () => store.get(),
       userDataPath: app.getPath('userData'),
       builtinDir: builtinBackgroundsDir(),
+      platform: process.platform,
       lockedSpaces: () => getLockService()?.lockedSpaces() ?? []
     }, request)
   })
