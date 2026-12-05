@@ -139,6 +139,7 @@ export function defaultSettings(): Settings {
     hoverCards: true,
     allowScreenShare: true,
     showTabMemory: false,
+    dockUnreadBadge: false,
     tabStateBadges: true,
     downloadStatusChip: true,
     favoriteNames: false,

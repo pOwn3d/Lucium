@@ -489,6 +489,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   }, overlayCrop('.palette', 820)),
   setting('fn-independent-windows', 'independent-windows', t('Fenêtres aux onglets indépendants', 'Windows with independent tabs'), 'features', 'independentWindows', { why: 'demande de redémarrer l’application' }),
   setting('fn-pwa', 'pwa', t('Ouvrir un site comme application', 'Open a site as an app'), 'features', 'webAppWindows', { patch: { webAppWindows: true }, on: true, why: 'une application de site s’ouvre dans une fenêtre et une icône du Dock à elle' }),
+  setting('fn-dock-badge', 'dock-badge', t('Pastille des pages non lues sur le Dock', 'Unread pages badge on the Dock'), 'features', 'dockUnreadBadge', { why: 'la pastille est sur l’icône du Dock, hors de la fenêtre que les captures montrent' }),
   setting('fn-document-pip', 'document-pip', t('Image dans l’image des appels vidéo', 'Picture in Picture for video calls'), 'features', 'documentPictureInPicture', { why: 'la fenêtre ne s’ouvre que pendant un appel vidéo, que la démonstration n’a pas' }),
 
   // ---- Données et sauvegardes ----

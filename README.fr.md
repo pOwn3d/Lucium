@@ -354,7 +354,7 @@ Lucium est un logiciel libre sous [licence publique générale GNU, version 3 ou
 
 **Le nom et le logo.** La licence couvre le code. Le nom « Lucium » et son logo sont réservés aux versions officielles, celles que le mainteneur construit et publie sur [lucium.app](https://lucium.app). Le dessin du logo et les icônes qui en sont tirées (`scripts/logo/fan-logo.ts`, `build/icon.icns`, `build/icon.ico`, `resources/app-icons/`, l'icône d'iOS) sont sous GPL comme le code ; la réserve porte sur le nom et le logo en tant que marques. Une version modifiée que vous distribuez prend un autre nom et une autre icône : [TRADEMARKS.fr.md](TRADEMARKS.fr.md).
 
-**Médias générés par IA.** Les neuf vidéos de fond, leurs vignettes et la musique du film de présentation ont été générées avec Higgsfield. Le paquet Windows ne contient aucune des vidéos ni des vignettes. Ces médias ne sont ni sous GPL ni sous une licence Creative Commons, et le projet ne promet aucun droit de les réutiliser : [NOTICE-MEDIA.fr.md](NOTICE-MEDIA.fr.md).
+**Médias générés par IA.** Les quatorze vidéos de fond, leurs vignettes et la musique du film de présentation ont été générées avec Higgsfield. Le paquet Windows ne contient aucune des vidéos ni des vignettes. Ces médias ne sont ni sous GPL ni sous une licence Creative Commons, et le projet ne promet aucun droit de les réutiliser : [NOTICE-MEDIA.fr.md](NOTICE-MEDIA.fr.md).
 
 **Les autres noms.** Lucium est un projet indépendant : il n'est ni affilié à l'éditeur d'un autre navigateur ni aux auteurs d'un produit cité ici, et n'est ni approuvé ni parrainé par eux. macOS, Chromium, Electron et les autres noms de produits et de services sont des marques ou des noms de produits de leurs détenteurs.
 
