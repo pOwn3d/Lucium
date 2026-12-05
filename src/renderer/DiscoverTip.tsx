@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react'
-import { DISCOVER_ENTRIES, DISCOVER_EXTRAS, discoverKeys, discoverName, discoverOff, discoverSummary, discoverWhere, type DiscoverEntry } from '@shared/discover'
+import { DISCOVER_ENTRIES, DISCOVER_EXTRAS, discoverEntriesFor, discoverKeys, discoverName, discoverOff, discoverSummary, discoverWhere, type DiscoverEntry } from '@shared/discover'
 import { discoverTipEntry, dayKey, putTipAwayPatch, showTipToday, tipSettingPatch } from '@shared/discover-tips'
 import { t } from '@shared/i18n'
 import type { Settings } from '@shared/model'
@@ -23,7 +23,7 @@ export function DiscoverTip({ settings, platform, run, now }: { settings: Settin
   const [note, setNote] = useState('')
   // The day is read once when the panel opens: a panel left open across midnight keeps the tip it showed.
   const today = useMemo(() => dayKey(now ?? new Date()), [now])
-  const entry = discoverTipEntry(TIP_POOL, today, (e) => discoverOff(e, settings))
+  const entry = discoverTipEntry(discoverEntriesFor(platform, TIP_POOL), today, (e) => discoverOff(e, settings))
   const shown = entry !== null && showTipToday(settings, today)
   const save = (patch: Partial<Settings>): void => void act.dispatch({ type: 'settings/update', patch })
 

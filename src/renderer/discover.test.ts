@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ALL_DISCOVER_ENTRIES, DISCOVER_ENTRIES, REGISTRY_ENTRIES, discoverSettingsRequest, filterDiscover } from '@shared/discover'
 import { FEATURES, featureById } from '@shared/features'
 import { frenchSpaces } from '@shared/french-typography'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { defaultSettings, type Settings, type SidebarState } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 
@@ -94,6 +94,14 @@ describe('the panel', () => {
       expect(card.getAttribute('aria-labelledby')).toBe(heading.id)
       for (const b of card.querySelectorAll('button')) expect(b.getAttribute('aria-describedby'), heading.textContent ?? '').toBe(heading.id)
     }
+  })
+
+  it('has no card of the videos of Lucium on Windows, whose package has none, and counts what it shows', () => {
+    show({}, 'win32')
+    expect(cards()).toHaveLength(ALL_DISCOVER_ENTRIES.length - 1)
+    expect(cardNamed(t('discover.videos-lucium-nom'))).toBeUndefined()
+    expect(status()).toBe(`${ALL_DISCOVER_ENTRIES.length - 1} fonctions affichées.`)
+    expect(host.querySelector('.tk-chip[aria-pressed="true"]')!.textContent).toContain(String(ALL_DISCOVER_ENTRIES.length - 1))
   })
 
   it('names each button by its action and its function, so that a list of buttons tells them apart (« Essayer, Captures »)', () => {
