@@ -334,6 +334,7 @@ function rich(): SidebarState {
     documentPictureInPicture: true,
     notes: false,
     notesListButton: false,
+    notesSiteReminder: false,
     updateFeedUrl: 'https://updates.example.org/latest',
     updateChannel: 'test',
     updateNotices: { version: '0.2.2', shown: 2 },
@@ -828,6 +829,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   documentPictureInPicture: bool,
   notes: bool,
   notesListButton: bool,
+  notesSiteReminder: bool,
   ollamaConfig: (v) =>
     isRecord(v) &&
     keysOf(v).sort().join() === 'enabled,maxTokens,model,temperature,url' &&

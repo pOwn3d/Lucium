@@ -6,6 +6,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Ajouts
 
+- **Notes liées à un site, avec des captures** : une note peut être liée à un site, avec un avis à l’ouverture de ses pages (désactivable), et tenir jusqu’à cinq captures. Tout reste sur l’ordinateur, jamais en privé. Une version antérieure de Lucium met de côté le nouveau fichier des notes.
 - **Libérer maintenant en un clic** : un bouton à côté de l’anneau mémoire de la barre latérale met en veille les onglets cachés au niveau Moyen et ouvre le panneau avec le résultat et « Annuler ».
 - **Menu d’une sélection** : « Copier le lien vers la sélection » copie un lien qui ouvre la page sur le texte choisi ; « Traduire la sélection » le traduit sur cet ordinateur, dans une bulle, sans toucher à la page.
 - **Enregistrer une page** : « Enregistrer la page sous… » peut écrire un seul fichier MHTML ; « Enregistrer en PDF avec l’adresse » a des réglages de marges et de fond.

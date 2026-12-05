@@ -735,6 +735,8 @@ export interface Settings {
   notes: boolean
   /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, File › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (File › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
   notesListButton: boolean
+  /** A notice when a page of a site that has notes opens (notes tied to the site, never in a private window). An option of `notes`. On by default. */
+  notesSiteReminder: boolean
   /** The local model of the page summary: Ollama, at an address of this Mac only (shared/ollama.ts). */
   ollamaConfig: OllamaConfig
   /**

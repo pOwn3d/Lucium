@@ -197,7 +197,7 @@ describe('the catalogue of the features to add', () => {
     const moved = [
       'webPanels', 'tabTree', 'tabSearch', 'tabGrid', 'tabGroupFolders', 'showReloadAllButton', 'reloadAllWakes', 'showTabMemory', 'nameWindows', 'independentWindows', 'tabContainers',
       'containers', 'containerRules', 'findRegex', 'webAppWindows', 'urlAutomation', 'shortcutHelp', 'cookieManager', 'privateTabs', 'guestProfile', 'downloadPause',
-      'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground', 'bookmarkManager', 'liveFolders', 'notes', 'notesListButton', 'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'pageWatches',
+      'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground', 'bookmarkManager', 'liveFolders', 'notes', 'notesListButton', 'notesSiteReminder', 'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'pageWatches',
       'focusMode', 'focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes',
       'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'ollamaConfig', 'aiSummary', 'documentPictureInPicture', 'workViewsEnabled', 'tabReminders'
     ]
