@@ -2676,6 +2676,8 @@ export const en: Record<MessageKey, string> = {
   'media-player.retour-a-l-onglet': 'Back to the tab',
   'media-player.volume-de-l-onglet': 'Tab volume',
   'menu.nouveautes': 'What’s New',
+  'menu-actions.aucun-fichier-de-mise-a-jour-pour-cette-installation': 'You are using Lucium {current}. The server has no update file for this installation (response 404). New versions are downloaded from the Download page.',
+  'menu-actions.aucune-mise-a-jour-publiee': 'No update is published for this installation',
   'menu-actions.a-votre-demande-seulement-le-chrome-web-store': 'Only when you ask: the download of a Lucium update (“Install”, or “Check for Updates…”), the Chrome Web Store, Mozilla’s translation models, a site’s search engine, watched pages, live folders, resuming a download, the images of a Markdown export, the proxy test, and the encrypted DNS server you choose.',
   'menu-actions.annuler': 'Cancel',
   'menu-actions.lucium-current-est-la-version-la-plus-recente': 'Lucium {current} is the latest version.',

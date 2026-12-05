@@ -18,6 +18,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
+- **Windows and Linux, “Check for Updates…” with nothing published**: instead of “The check failed: Response 404”, Lucium now says that no update is published for this installation and offers the Download page.
 - **Windows, data that could not be saved**: when another program (an antivirus, for instance) held one of Lucium’s files open for a moment, the save failed and was announced; it now waits for the file.
 - **Changed settings on a new profile**: the note about the size of the panels no longer counts as a setting you changed, and “Restore Defaults” no longer brings it back.
 - **Cancel on the http password warning**: on a page that sends its fields from its own script when the form is submitted, “Cancel” showed but the password still left. A refused submission now reaches neither the page’s script nor the offer to save the password. Sends the page makes without submitting the form are still not seen.
