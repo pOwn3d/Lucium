@@ -20,6 +20,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
+- **Autorisation demandée depuis la fenêtre d’une extension** : la feuille s’ouvrait sous cette fenêtre, qui cachait « Autoriser ». La fenêtre s’efface désormais le temps de répondre puis revient avec la réponse, et « Autoriser » ne compte pas pendant la première demi-seconde.
 - **Windows et Linux, « Rechercher les mises à jour… » sans rien de publié** : au lieu de « La vérification a échoué : Réponse 404 », Lucium dit qu’aucune mise à jour n’est publiée pour cette installation et propose la page Télécharger.
 - **Windows, données qui ne s’enregistraient pas** : quand un autre programme (un antivirus, par exemple) tenait un instant ouvert un fichier de Lucium, l’enregistrement échouait et c’était annoncé ; il attend désormais que le fichier soit libéré.
 - **Réglages modifiés sur un profil neuf** : l’avis sur la taille des panneaux ne compte plus comme un réglage que vous avez changé, et « Rétablir les valeurs par défaut » ne le fait plus revenir.

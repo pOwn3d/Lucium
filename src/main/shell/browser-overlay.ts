@@ -141,6 +141,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (request.panel === 'arcguide' && !this.store.get().settings.arcGuideSeen) this.dispatch({ type: 'settings/update', patch: { arcGuideSeen: true } })
     this.overlayRequest = request
     if (request.panel === 'permission') this.permissionShown = { id: request.request.id, at: Date.now() }
+    if (request.panel === 'extreview' && request.request.mode === 'optional') this.reviewArmed = { id: request.request.id, at: Date.now() }
     // Chromium keeps one zoom for a page address, and the layer of every window is the same page: another window that showed a panel of its own factor
     // since this one did has changed it under this one. The zoom is read again, whatever this window last gave it.
     this.layerZoom = null
@@ -148,6 +149,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     // A view put back in the window after it was taken out is shown again without waiting for the focus (the veil and the panel of ⌃Tab are
     // drawn before anything has focused the layer, and a layer that stays hidden does not draw).
     this.overlay.setVisible(true)
+    // An extension's own window, above this one, gets out of the way before the layer takes the keyboard.
+    if (request.panel === 'extreview') this.reviewShown.get(request.request.id)?.()
     // A permission prompt must not steal the focus from the page the user is working in. The panel of ⌃Tab takes it: the page would never hear
     // ⌃ go up (see `cycleKeyFromPanel`). The veil of a drag takes it too: in the engine test a layer put back in the window without being
     // focused did not draw (the first draw after it was taken out), and the drag itself belongs to the operating system, not to the focus.

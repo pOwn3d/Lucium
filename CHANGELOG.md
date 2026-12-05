@@ -26,6 +26,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
+- **Permission asked from an extension’s window**: the sheet opened under that window, which hid “Allow”. The window now steps aside while you answer and comes back with the answer, and “Allow” does not count in the first half second.
 - **Windows and Linux, “Check for Updates…” with nothing published**: instead of “The check failed: Response 404”, Lucium now says that no update is published for this installation and offers the Download page.
 - **Windows, data that could not be saved**: when another program (an antivirus, for instance) held one of Lucium’s files open for a moment, the save failed and was announced; it now waits for the file.
 - **Changed settings on a new profile**: the note about the size of the panels no longer counts as a setting you changed, and “Restore Defaults” no longer brings it back.

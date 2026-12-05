@@ -13,7 +13,7 @@ vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
 
-const REAL = ['openOverlay', 'closeOverlay', 'setAsideQuestion', 'askPermission', 'putPermission', 'answerPermission', 'answerPermissionFromPanel', 'askAuth', 'putAuth', 'answerAuth', 'askExtensionReview', 'answerExtensionReview', 'askPassphrase', 'answerPassphrase', 'askLeave', 'answerLeave', 'whenOnScreen', 'waitsOffScreen', 'parkOffScreenQuestions'] as const
+const REAL = ['openOverlay', 'closeOverlay', 'setAsideQuestion', 'askPermission', 'putPermission', 'answerPermission', 'answerPermissionFromPanel', 'askAuth', 'putAuth', 'answerAuth', 'askExtensionReview', 'answerExtensionReview', 'answerExtensionReviewFromPanel', 'askPassphrase', 'answerPassphrase', 'askLeave', 'answerLeave', 'whenOnScreen', 'waitsOffScreen', 'parkOffScreenQuestions'] as const
 
 function windowWithQuestions(): { fake: FakeBrowser; call: <T>(name: string, ...args: unknown[]) => T; shown: () => OverlayRequest | null } {
   const fake = overlayHost(
@@ -34,6 +34,8 @@ function windowWithQuestions(): { fake: FakeBrowser; call: <T>(name: string, ...
       reviewQueue: [],
       reviewAnswers: new Map(),
       reviewCounter: 0,
+      reviewShown: new Map(),
+      reviewArmed: null,
       passphraseQueue: [],
       passphraseAnswers: new Map(),
       passphraseCounter: 0,
@@ -162,5 +164,59 @@ describe('« Autoriser » clicked as the bubble appears', () => {
     const source = readFileSync(fileURLToPath(new URL('./ipc.ts', import.meta.url)), 'utf8')
     const handler = source.slice(source.indexOf('(Channel.answerPermission,'))
     expect(handler.slice(0, 200)).toContain('browser.answerPermissionFromPanel(id, allow === true, remember === true)')
+  })
+})
+
+describe('the sheet of a permission an extension asks for', () => {
+  afterEach(() => vi.useRealTimers())
+
+  const ask = (w: ReturnType<typeof windowWithQuestions>, mode: 'optional' | 'install', shown?: () => void) => w.call<Promise<boolean>>('askExtensionReview', { profileId: 'default', mode, extensionId: 'a'.repeat(32), review: {}, ...(shown ? { shown } : {}) })
+
+  it('says when it is put on screen, each time, and not while it waits behind another panel', () => {
+    const w = windowWithQuestions()
+    w.call('openOverlay', { panel: 'commandbar' })
+    const shown = vi.fn()
+    void ask(w, 'optional', shown)
+    expect(shown).not.toHaveBeenCalled()
+    w.call('closeOverlay')
+    expect(w.shown()?.panel).toBe('extreview')
+    expect(shown).toHaveBeenCalledTimes(1)
+    w.call('openOverlay', { panel: 'commandbar' })
+    w.call('closeOverlay')
+    expect(shown).toHaveBeenCalledTimes(2)
+  })
+
+  it('takes no yes as it appears, and takes it once it has been there long enough to be seen', async () => {
+    vi.useFakeTimers({ now: 1_000_000 })
+    const w = windowWithQuestions()
+    let answered: boolean | null = null
+    void ask(w, 'optional').then((allow) => (answered = allow))
+    const id = idOf(w.shown())
+    vi.setSystemTime(1_000_000 + PERMISSION_ARM_MS - 1)
+    w.call('answerExtensionReviewFromPanel', id, true)
+    await Promise.resolve()
+    expect(answered).toBeNull()
+    expect(w.shown()?.panel).toBe('extreview')
+    vi.setSystemTime(1_000_000 + PERMISSION_ARM_MS)
+    w.call('answerExtensionReviewFromPanel', id, true)
+    await Promise.resolve()
+    expect(answered).toBe(true)
+  })
+
+  it('takes a refusal at once, and leaves the sheet of an installation as it was', async () => {
+    vi.useFakeTimers({ now: 1_000_000 })
+    const w = windowWithQuestions()
+    const refused = ask(w, 'optional')
+    w.call('answerExtensionReviewFromPanel', idOf(w.shown()), false)
+    expect(await refused).toBe(false)
+    const installed = ask(w, 'install')
+    w.call('answerExtensionReviewFromPanel', idOf(w.shown()), true)
+    expect(await installed).toBe(true)
+  })
+
+  it('is what the answer of the interface goes through', () => {
+    const source = readFileSync(fileURLToPath(new URL('./ipc.ts', import.meta.url)), 'utf8')
+    const handler = source.slice(source.indexOf('(Channel.answerExtensionReview,'))
+    expect(handler.slice(0, 200)).toContain('browser.answerExtensionReviewFromPanel(id, allow)')
   })
 })

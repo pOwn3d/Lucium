@@ -418,6 +418,10 @@ export abstract class BrowserBase {
   /** Extension sheets (before an install or an update from the Web Store): shown one at a time, after what is on screen. */
   protected readonly reviewQueue: ExtensionReviewRequest[] = []
   protected readonly reviewAnswers = new Map<string, (allow: boolean) => void>()
+  /** What to call when the sheet of a review is put on screen (ExtensionReviewAsk.shown), by request id. */
+  protected readonly reviewShown = new Map<string, () => void>()
+  /** The optional-permission sheet on screen and since when: « Autoriser » answers it after PERMISSION_ARM_MS only. */
+  protected reviewArmed: { id: string; at: number } | null = null
   protected reviewCounter = 0
   protected extensionsKey = ''
   /** The folders of Settings › Extensions followed by the engine (extension-folders.ts): made by the main window's browser on its first look at the settings. */

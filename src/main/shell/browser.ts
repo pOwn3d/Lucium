@@ -459,6 +459,7 @@ export class Browser extends BrowserLayout {
     this.authAnswers.clear()
     for (const answer of this.reviewAnswers.values()) answer(false)
     this.reviewAnswers.clear()
+    this.reviewShown.clear()
     for (const { resolve } of this.dialogAnswers.values()) resolve(PROMPT_CANCELLED)
     this.dialogAnswers.clear()
     // Closing the window never waits for "Quitter ce site ?": nobody is left to answer it.
