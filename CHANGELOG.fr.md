@@ -11,6 +11,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Enregistrer une page** : « Enregistrer la page sous… » peut écrire un seul fichier MHTML ; « Enregistrer en PDF avec l’adresse » a des réglages de marges et de fond.
 - **Rendu sans la carte graphique** : sous macOS, Lucium dit quand le moteur a abandonné l’accélération graphique (il peut alors être lent), une fois par lancement, avec « Relancer Lucium » — jamais de lui-même. « État de Lucium » et son rapport montrent l’état.
 
+### Changements
+
+- **Windows, vidéos de fond** : la version Windows ne contient plus les vidéos de Lucium pour le fond d’un espace (elles ne sont sous aucune licence libre). Un espace réglé sur l’une d’elles montre sa couleur ; vos images et vidéos marchent comme avant. macOS et Linux ne changent pas.
+
 ### Corrections
 
 - **Windows, données qui ne s’enregistraient pas** : quand un autre programme (un antivirus, par exemple) tenait un instant ouvert un fichier de Lucium, l’enregistrement échouait et c’était annoncé ; il attend désormais que le fichier soit libéré.
