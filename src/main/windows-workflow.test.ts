@@ -71,6 +71,13 @@ describe('.github/workflows/windows.yml', () => {
     expect(installer.match(/throw /g)?.length).toBeGreaterThanOrEqual(8)
   })
 
+  it('writes the temporary files of both test jobs in the folder of the runner (D:), not on the slow drive of the system', () => {
+    // TEMP and TMP are what `os.tmpdir()` reads on Windows: the data folders of the tests and of the application under test are made there.
+    for (const id of ['unit', 'e2e']) expect(job(id), id).toMatch(/ {8}env:\n {10}TEMP: \$\{\{ runner\.temp \}\}\n {10}TMP: \$\{\{ runner\.temp \}\}\n/)
+    expect(job('unit')).toMatch(/pnpm test\n {8}env:/)
+    expect(job('e2e')).toMatch(/run: pnpm exec playwright test\n {8}env:/)
+  })
+
   it('runs the whole Playwright suite, with no list of tests left out here', () => {
     const e2e = job('e2e')
     expect(e2e).toMatch(/run: pnpm exec playwright test$/m)
