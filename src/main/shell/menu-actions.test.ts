@@ -14,6 +14,8 @@ vi.mock('electron', () => ({ app: { getPath: () => userData.dir, getAppPath: () 
 import { encryptExport } from '../export-crypto'
 import { exportBookmarksFromMenu, gettingStartedFile, isRecordingTrace, openDocumentation, recordTrace, restoreData } from './menu-actions'
 import { configureNotes } from '../notes-store'
+import { png } from '../note-capture.test-support'
+import { frenchSpaces } from '@shared/french-typography'
 import { tempDir } from '../temp-dir'
 
 const exported = () => JSON.stringify(createInitialState({ now: 1, newId: () => 'exported' }))
@@ -161,6 +163,24 @@ describe('Help › Restore Data, with the quick notes of the export', () => {
     expect(readFileSync(join(userData.dir, notesBackups()[0]!), 'utf8')).toBe(notesFileText([mine]))
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'state/restore' }))
     expect(dialogs.showErrorBox).not.toHaveBeenCalled()
+  })
+
+  it('puts back the captures of the notes with their images', async () => {
+    const image = png(40)
+    exportWith({ notes: [{ id: 'a', text: 'x', createdAt: 1, updatedAt: 1, captures: ['c1'] }], noteCaptures: { c1: image.toString('base64') } })
+    const { window } = setup(() => true)
+    await restoreData(window)
+    const [restored] = (JSON.parse(readFileSync(notesPath(), 'utf8')) as { notes: Array<{ captures: string[] }> }).notes
+    expect(readFileSync(join(userData.dir, 'notes-captures', `${restored!.captures[0]}.png`)).equals(image)).toBe(true)
+    expect(dialogs.showErrorBox).not.toHaveBeenCalled()
+  })
+
+  it('says so after a restore whose file lacks an image', async () => {
+    exportWith({ notes: [{ id: 'a', text: 'x', createdAt: 1, updatedAt: 1, captures: ['c1'] }] })
+    const { dispatch, window } = setup(() => true)
+    await restoreData(window)
+    expect(dispatch).toHaveBeenCalled()
+    expect(dialogs.showErrorBox).toHaveBeenCalledWith('Restauration terminée, avec des captures manquantes', frenchSpaces('1 capture de note manque : sa note le signale.'))
   })
 
   it('leaves the notes alone when the file carries none (an export made without notes, a copy of state.json)', async () => {

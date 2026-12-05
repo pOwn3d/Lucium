@@ -660,6 +660,15 @@ describe('an extension that two profiles hold in two versions', () => {
 })
 
 describe('chrome.permissions of a profile', () => {
+  it('knows the popup a button of the profile opened, to move it out of the way of the sheet', () => {
+    const world = profileMade()
+    const kept = new Map<string, unknown>()
+    Object.assign(world.engine, { popupCount: 0, actionPopups: kept })
+    const popup = Object.assign(new EventEmitter(), { destroyed: false })
+    ;(world.engine['profiles'] as Map<string, { extensions: EventEmitter }>).get('p')!.extensions.emit('browser-action-popup-created', popup)
+    expect(kept.get('p')).toBe(popup)
+  })
+
   it('is answered by what the person granted in that profile: the four calls of the library go to the grants of the profile', async () => {
     const optional = { request: vi.fn(async () => true), contains: vi.fn(() => true), getAll: vi.fn(() => ({ permissions: [], origins: [] })), remove: vi.fn(() => true) }
     const engine = { optionalGrants: optional, profileOfTab: () => undefined, loaded: new Map(), manifests: new Map(), activeTabs: new ActiveTabGrants() }
@@ -733,6 +742,32 @@ describe('chrome.permissions of a profile', () => {
       expect(seen).toHaveLength(1)
       expect(seen[0] ?? []).not.toContain('tabCapture')
     })
+  })
+
+  it('sends the sheet to the window of the popup that covers it, has the popup step aside while it is up, and brings it back', async () => {
+    const { engine } = await engineWithOptional()
+    const asks: Array<{ pageId?: string; shown?: () => void }> = []
+    let answer: (allow: boolean) => void = () => undefined
+    ;(engine as unknown as { onExtensionReview(handler: (ask: { pageId?: string; shown?: () => void }) => Promise<boolean>): void }).onExtensionReview((ask) => {
+      asks.push(ask)
+      return new Promise((resolve) => (answer = resolve))
+    })
+    let visible = true
+    const window = Object.assign(new EventEmitter(), { isDestroyed: () => false, isVisible: () => visible, getBounds: () => ({ x: 0, y: 0, width: 300, height: 400 }), setBounds: () => undefined, hide: () => void (visible = false), show: () => void (visible = true) })
+    // The window the popup hangs from holds the page of a tab, in front of the interface.
+    const parent = { isDestroyed: () => false, focus: () => undefined, contentView: { children: [{ webContents: { id: 1, isDestroyed: () => false } }, { webContents: { id: 41, isDestroyed: () => false } }] } }
+    ;(engine['pageByContents'] as Map<number, string>).set(41, 'page-of-the-popup-window')
+    ;(engine['actionPopups'] as Map<string, unknown>).set('p', { destroyed: false, maybeClose: () => undefined, browserWindow: window, parent })
+    click()
+    const asked = engine.optionalGrants.request('p', EXT, { permissions: ['bookmarks'] }, undefined)
+    expect(asks.map((ask) => ask.pageId)).toEqual(['page-of-the-popup-window'])
+    // Not before the sheet is on screen: it may wait behind another panel.
+    expect(visible).toBe(true)
+    asks[0]!.shown!()
+    expect(visible).toBe(false)
+    answer(false)
+    expect(await asked).toBe(false)
+    expect(visible).toBe(true)
   })
 
   it('asks only after a click or a key, and forgets the grants of an extension that is uninstalled', async () => {

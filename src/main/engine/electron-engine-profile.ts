@@ -7,8 +7,8 @@ import { normalizeWindowUrl, windowBounds, windowUpdate } from '@shared/chrome-c
 import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
 import { workerStarter } from './worker-start'
 import { ExtensionPreloads, LIBRARY_PRELOAD_IDS } from './extension-runtime'
-import { keepPopupInWindow } from './action-popup'
-import { guardExtensionWindows } from './extension-window-open'
+import { keepPopupInWindow, type AsidePopup } from './action-popup'
+import { guardExtensionWindows, keepPopupOnExtension, type ExtensionOpener } from './extension-window-open'
 import { watchUserInput } from './user-input'
 import { isFreshGesture, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
 import { chromeUserAgent } from '@shared/user-agent'
@@ -167,6 +167,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       popup.on('moved', () => keepPopupInWindow(popup))
       scalePopupAnchor(popup)
       this.closePopupOnPageClick(popup)
+      this.actionPopups.set(profileId, popup as unknown as AsidePopup & { parent?: BrowserWindow })
       this.guardPopupWindows(popup, profileId)
     })
     const router = routerOf(extensions)
@@ -274,7 +275,8 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
 
   /**
    * The popup of an icon is a window of the library, not a tab: a link or a `window.open` in it opens a tab of the window the icon is in, in the
-   * profile of the extension, after a click in the popup (the rule of a page: one click, one opening). See extension-window-open.ts.
+   * profile of the extension, after a click in the popup (the rule of a page: one click, one opening). So does a web address the popup would
+   * itself go to: it has no address bar, and stays on the pages of its extension. See extension-window-open.ts.
    */
   protected guardPopupWindows(popup: { browserWindow?: BrowserWindow; parent?: { id: number }; extensionId: string }, profileId: string): void {
     const contents = popup.browserWindow?.webContents
@@ -287,7 +289,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     watchUserInput(contents, () => {
       ownClick = this.lastUserInput
     })
-    guardExtensionWindows(contents, {
+    const opener: ExtensionOpener = {
       from: 'the popup of an extension',
       extensionId: () => popup.extensionId,
       // The same click is the one a background page would answer to (`lastUserInput`): taken by either, it is spent for both. A click of the popup
@@ -299,7 +301,9 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       },
       openTab: (url, active) => this.requireHooks().createTab(url, active, windowId, profileId),
       failed: () => this.notice(t('engine.impossible-d-ouvrir-un-onglet-dans-cette-fenetre-pour'))
-    })
+    }
+    guardExtensionWindows(contents, opener)
+    keepPopupOnExtension(contents, opener)
   }
 
   /**

@@ -37,6 +37,7 @@ import { ReservedPaths } from './download-paths'
 import { DownloadStaging, UnsavedRequests } from './download-staging'
 import { RequestedDownloads } from './requested-downloads'
 import { ExtensionRelays } from './extension-relays'
+import { guardRelayPage } from './extension-window-open'
 import type { ExtensionNet } from './extension-net'
 import { DownloadResume, describeError } from './download-resume'
 import { WebHardware, type HardwareContents } from './web-hardware'
@@ -58,7 +59,7 @@ import { EphemeralScope } from './ephemeral-scope'
 import { refuseAlteredScripts, type PlainFs } from './unpacked-integrity'
 import { t } from '@shared/i18n'
 import type { HardwareChoice } from './web-hardware'
-import type { ClosablePopup } from './action-popup'
+import type { AsidePopup, ClosablePopup } from './action-popup'
 import { JsonViewer } from './json-viewer'
 
 export const SHIM_CALL_CHANNEL = 'lucium-shim'
@@ -340,6 +341,8 @@ export abstract class ElectronEngineBase {
   /** The paths promised to downloads that are still running: two downloads of one name must not pick the same file. */
   protected readonly reservedPaths = new ReservedPaths()
   protected popupCount = 0
+  /** The last popup an extension's button opened, by profile id (the library keeps one at a time for each). */
+  protected readonly actionPopups = new Map<string, AsidePopup & { parent?: BrowserWindow }>()
   protected shimHandler: ShimHandler | null = null
   protected actionMenu: ((profileId: string, extensionId: string) => ActionMenuEntry[]) | null = null
   protected readonly extensionWorkers = new Set<ServiceWorkerMain>()
@@ -351,9 +354,12 @@ export abstract class ElectronEngineBase {
   protected tabFacts: ((tabNumber: number) => TabFacts) | null = null
   /** Hidden pages of extensions that report the events Electron does not deliver to their worker. */
   protected readonly relays = new ExtensionRelays<WebContentsView>({
-    create: (profileId) => {
+    create: (profileId, extensionId) => {
       const profile = this.profiles.get(profileId)
-      return profile ? new WebContentsView({ webPreferences: { session: profile.session, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false } }) : null
+      if (!profile) return null
+      const view = new WebContentsView({ webPreferences: { session: profile.session, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false } })
+      guardRelayPage(view.webContents, extensionId)
+      return view
     },
     // Any file of the extension is a document with the extension's APIs; its manifest is one that always exists.
     load: (view, extensionId) => void view.webContents.loadURL(`chrome-extension://${extensionId}/manifest.json`).catch((error: unknown) => console.warn(`[engine] the relay page of ${extensionId} did not load:`, error)),
