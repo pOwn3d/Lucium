@@ -1,0 +1,86 @@
+// The sentences read away from macOS: Linux and Windows users were told of « ce Mac », the Dock, the Finder and System Settings.
+// A key that names one of them has a `.hors-mac` twin (i18n.ts), or is listed here as never drawn away from macOS.
+
+import { afterEach, describe, expect, it } from 'vitest'
+import { CATALOGUES, OFF_MAC_SUFFIX, createTranslator, placeholdersOf, setKeyPlatform, type MessageKey } from './i18n'
+import type { PlatformId } from './platform'
+
+afterEach(() => setKeyPlatform(undefined))
+
+const MAC_WORDS = /\bMacs?\b|macOS|\bFinder\b|\b(le|au|du|the) Dock\b|\bDock icon\b|Launchpad|Touch ID|\bApple|Réglages Système|System Settings|Mission Control|application Raccourcis|Shortcuts app|feux tricolores|traffic lights|boutons de la fenêtre restent|window buttons stay|sous les boutons de la fenêtre|under the window buttons/
+
+// Drawn on macOS only (the code asks the system first), so never read on Linux or Windows.
+const NEVER_OFF_MAC = new Set([
+  // Screen recording and accessibility permissions of macOS.
+  'display-media.autorisez-lucium-a-enregistrer-l-ecran', 'window-share.passage-autorisation', 'window-share.permission',
+  // The browser of macOS and the full disk access it needs: that source is not offered elsewhere.
+  'import-sources.navigateur-de-macos', 'import-sources.nous-pouvons-importer-vos-signets-et-votre-2', 'import-sources.disk-access',
+  'import-sheet.ouvrir-reglages-systeme', 'import.liste-de-proprietes-illisible',
+  // The Finder's own name: shared/platform.ts `revealLabel` picks another key elsewhere.
+  'panels.afficher-dans-le-finder',
+  // Notes of shortcuts that are only made on macOS (shared/shortcut-view.ts).
+  'settings-shortcuts.note-macos', 'settings-shortcuts.note-mission-control',
+  // The picture of an icon missing from the Dock: no Dock elsewhere (main/shell/app-icon.ts).
+  'settings.icone-image-introuvable-dock',
+  // Touch ID once it can be turned on or was asked: never offered elsewhere (main/platform/index.ts NO_TOUCH_ID).
+  'lock-service.touch-id-n-a-pas-abouti-saisissez-la-phrase', 'lock-service.touch-id-n-est-pas-disponible-saisissez-la-phrase',
+  'lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue'
+])
+const NEVER_OFF_MAC_FAMILIES = [
+  // Touch ID of the vault: all but the two « indisponible » sentences need a sensor that answered.
+  /^pwd-touch\./,
+  // The translation of macOS, in the panel that has found it.
+  /^translate\.(engine-name-system-macos|system-|msg-system-|models-other-engine|traduit-sur-ce-mac|settings-system-hint)/
+]
+
+// Variants whose very purpose is to say that the thing exists on macOS only.
+const SAYS_MACOS_ONLY = new Set([
+  'appearance-settings.un-effet-de-verre-depoli-de-macos-derriere', 'lock-settings.utiliser-touch-id-quand-il-est-disponible',
+  'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide',
+  'pwd-touch.indisponible', 'pwd-touch.indisponible-court', 'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes',
+  'settings.icone-gardee-a-la-fermeture', 'settings.l-icone-reste-dans-le-dock-une-fois-lucium', 'discover.icone-resume',
+  'translate.settings-system-switch', 'translate.settings-system-hint', 'guide.traduction-macos'
+])
+
+// The button of the iPhone application is called « Ajouter un Mac »: it is quoted as it is written there.
+const IPHONE_BUTTON = /«\sAjouter un Mac\s»|“Add a Mac”/g
+
+const hasVariant = (key: string): boolean => CATALOGUES['fr']![`${key}${OFF_MAC_SUFFIX}`] !== undefined
+const neverDrawn = (key: string): boolean => NEVER_OFF_MAC.has(key) || NEVER_OFF_MAC_FAMILIES.some((family) => family.test(key))
+
+describe('the sentences read away from macOS', () => {
+  it.each(['linux', 'win32'] as const)('name nothing of macOS on %s, in French and in English', (platform: PlatformId) => {
+    setKeyPlatform(platform)
+    for (const language of ['fr', 'en'] as const) {
+      const read = createTranslator(language)
+      const named = Object.keys(CATALOGUES['fr']!)
+        .filter((key) => !key.endsWith(OFF_MAC_SUFFIX) && !SAYS_MACOS_ONLY.has(key) && (hasVariant(key) || !neverDrawn(key)))
+        .filter((key) => MAC_WORDS.test(read(key as MessageKey).replace(IPHONE_BUTTON, '')))
+      expect(named, language).toEqual([])
+    }
+  })
+
+  it('are those of the variant on Linux and Windows, and the catalogue’s own on macOS or when no system was told', () => {
+    const read = createTranslator('en')
+    for (const platform of ['linux', 'win32'] as const) {
+      setKeyPlatform(platform)
+      expect(read('welcome.suit-le-mac')).toBe('Follows the system')
+    }
+    for (const platform of ['darwin', undefined] as const) {
+      setKeyPlatform(platform)
+      expect(read('welcome.suit-le-mac')).toBe('Follows the Mac')
+    }
+  })
+
+  it('belong to a sentence that exists, and keep its variables', () => {
+    for (const language of ['fr', 'en'] as const) {
+      const catalogue = CATALOGUES[language]!
+      for (const key of Object.keys(catalogue).filter((name) => name.endsWith(OFF_MAC_SUFFIX))) {
+        const base = catalogue[key.slice(0, -OFF_MAC_SUFFIX.length)]
+        expect(base, key).toBeDefined()
+        // A variable may be dropped with the part of the sentence that is a Mac's, never added: the caller would not give it.
+        expect(placeholdersOf(catalogue[key]!).filter((name) => !placeholdersOf(base!).includes(name)), key).toEqual([])
+      }
+    }
+  })
+})
