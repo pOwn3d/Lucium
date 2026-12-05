@@ -6,6 +6,8 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Ajouts
 
+- **Gestes de souris en plus** : chacune des six formes peut recevoir une autre action, dont fermer les autres onglets du jour, épingler l’onglet et rechercher dans la page ; la longueur minimale d’un trait se règle de 12 à 64 pixels.
+- **Navigation au curseur** : un curseur dans le texte des pages, déplacé au clavier ; éteinte par défaut, activée par F7 ou dans les Réglages, sans redémarrage.
 - **Libérer maintenant en un clic** : un bouton à côté de l’anneau mémoire de la barre latérale met en veille les onglets cachés au niveau Moyen et ouvre le panneau avec le résultat et « Annuler ».
 - **Menu d’une sélection** : « Copier le lien vers la sélection » copie un lien qui ouvre la page sur le texte choisi ; « Traduire la sélection » le traduit sur cet ordinateur, dans une bulle, sans toucher à la page.
 - **Enregistrer une page** : « Enregistrer la page sous… » peut écrire un seul fichier MHTML ; « Enregistrer en PDF avec l’adresse » a des réglages de marges et de fond.
@@ -22,6 +24,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Windows, données qui ne s’enregistraient pas** : quand un autre programme (un antivirus, par exemple) tenait un instant ouvert un fichier de Lucium, l’enregistrement échouait et c’était annoncé ; il attend désormais que le fichier soit libéré.
 - **Réglages modifiés sur un profil neuf** : l’avis sur la taille des panneaux ne compte plus comme un réglage que vous avez changé, et « Rétablir les valeurs par défaut » ne le fait plus revenir.
 - **« Annuler » sur l’alerte de mot de passe en http** : sur une page qui envoie ses champs par son script à la validation du formulaire, le mot de passe partait malgré « Annuler ». Un envoi refusé n’atteint plus ni le script de la page ni la proposition d’enregistrer le mot de passe. Les envois que la page fait sans valider le formulaire ne sont toujours pas vus.
+- **Page blanche avant le Chrome Web Store ou YouTube** : avec « Bloquer les bannières de cookies », la page de consentement affichée d’abord était masquée et le site demandé restait inaccessible. Le formulaire s’affiche désormais et vous y répondez vous-même ; sous Windows, Linux et macOS.
 - **Dépendances du `.deb` Linux** : sur un Ubuntu ou un Debian minimal, `apt` installait le paquet et Lucium ne démarrait pas (`libasound.so.2` absente). Le paquet déclare désormais les bibliothèques dont il a besoin.
 - **Visionneuse JSON, sélection en « Brut »** : « Tout sélectionner » ne prend plus que le texte JSON, sans les libellés de la barre ni du pied, et le vide sous la barre a disparu.
 - **Visionneuse JSON, « Brut »** : la barre reste en haut, au-dessus du texte ; sur une longue réponse, il n’est plus nécessaire de descendre jusqu’en bas pour revenir à « Formaté ».

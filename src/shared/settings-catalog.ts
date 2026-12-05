@@ -124,7 +124,7 @@ export const SETTINGS_KEYS = {
   ],
   // Raccourcis dans toutes les applications (⌥⌘N, ⌥⌘M) · Gestes de souris · Défilement · Pavé tactile · Touches Vim · Raccourcis clavier
   keyboard: [
-    'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'autoScroll', 'spaceSwipe', 'vimKeys', 'vimKeysExcludedHosts',
+    'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'mouseGestureStep', 'mouseGestureActions', 'autoScroll', 'spaceSwipe', 'caretBrowsing', 'vimKeys', 'vimKeysExcludedHosts',
     'keyBindings', 'tabCycleRecent'
   ],
   // Vos profils · Le profil choisi (its own values of the settings of `PER_PROFILE_KEYS`, its history, its proxy, its data)
