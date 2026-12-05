@@ -313,6 +313,59 @@ describe('electron-builder.yml', () => {
   })
 })
 
+// The .deb of 1.1.15 installed on a bare Ubuntu and did not start (libasound.so.2): `deb.depends` was not set, and electron-builder's own list does not
+// name it. What apt resolves can only be seen on the .deb of the CI (scripts/linux-deb-libs.sh); here the list and that step are held as text.
+describe('the dependencies of the .deb', () => {
+  const block = /^deb:\n {2}depends:\n((?: {4}.*\n)+)/m.exec(read('electron-builder.yml'))?.[1] ?? ''
+  const depends = [...block.matchAll(/^ {4}- (.+)$/gm)].map((match) => match[1] ?? '')
+  const alternatives = depends.map((entry) => entry.split(' | '))
+  const named = new Set(alternatives.flat())
+
+  it('keeps every dependency electron-builder would have given, since the list replaces its own', () => {
+    const { default: FpmTarget } = createRequire(createRequire(import.meta.url).resolve('electron-builder/package.json'))('app-builder-lib/out/targets/FpmTarget.js') as {
+      default: { prototype: { getDefaultDepends: (target: string) => string[] } }
+    }
+    const defaults = FpmTarget.prototype.getDefaultDepends('deb')
+    expect(defaults.length).toBeGreaterThan(0)
+    for (const name of defaults) expect(named, name).toContain(name)
+  })
+
+  // The package of each library in DT_NEEDED of the binaries of the 1.1.15 .deb (the C library and libgcc, there on every system, left out), and libdrm2.
+  it('names the package of every library the binaries link against', () => {
+    const linked = [
+      'libasound2', 'libatk-bridge2.0-0', 'libatk1.0-0', 'libatspi2.0-0', 'libcairo2', 'libcups2', 'libdbus-1-3', 'libdrm2', 'libexpat1', 'libgbm1', 'libglib2.0-0', 'libgtk-3-0', 'libnspr4',
+      'libnss3', 'libpango-1.0-0', 'libstdc++6', 'libudev1', 'libx11-6', 'libxcb1', 'libxcomposite1', 'libxdamage1', 'libxext6', 'libxfixes3', 'libxkbcommon0', 'libxrandr2'
+    ]
+    for (const name of linked) expect(named, name).toContain(name)
+  })
+
+  // Loaded with dlopen: not in DT_NEEDED, so neither ldd nor the CI step on bare systems sees it. This test is its only guard. Without it, and without
+  // the recommended packages, Lucium crashed at start on Ubuntu 22.04 and Debian 12.
+  it('names the libraries loaded at run time', () => {
+    expect(named).toContain('libgl1')
+  })
+
+  // libasound2 is a virtual package on Ubuntu 24.04: for the dependency of a .deb, apt takes another provider (liboss4-salsa-asound2), so the real
+  // name has to come first.
+  it('offers the t64 name first and the old name second for every library Ubuntu 24.04 and Debian 13 renamed', () => {
+    for (const name of ['libasound2', 'libatk-bridge2.0-0', 'libatk1.0-0', 'libatspi2.0-0', 'libcups2', 'libglib2.0-0', 'libgtk-3-0']) {
+      expect(alternatives, name).toContainEqual([`${name}t64`, name])
+    }
+  })
+
+  it('is tried by the CI on bare Ubuntu 22.04 and 24.04 and Debian 12 and 13, before the runner installs it', () => {
+    const workflow = code(read('.github/workflows/linux.yml'))
+    expect(workflow).toMatch(/for image in ubuntu:22\.04 ubuntu:24\.04 debian:12 debian:13; do/)
+    expect(workflow).toMatch(/docker run --rm .*"\$image" bash \/tmp\/linux-deb-libs\.sh \/tmp\/lucium\.deb/)
+    expect(workflow.indexOf('linux-deb-libs.sh')).toBeLessThan(workflow.indexOf('apt-get install -y ./dist/'))
+    const script = code(read('scripts/linux-deb-libs.sh'))
+    expect(script).toMatch(/^set -euo pipefail$/m)
+    expect(script).toMatch(/--no-install-recommends "\$deb"/)
+    expect(script).toMatch(/grep -q 'not found'/)
+    expect(script).toMatch(/exit 1/)
+  })
+})
+
 describe('build/installer.nsh', () => {
   const raw = read('build/installer.nsh')
   const script = raw.split('\n').filter((line) => !line.trimStart().startsWith(';')).join('\n')

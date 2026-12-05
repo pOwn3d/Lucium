@@ -167,7 +167,7 @@ describe("Lucium's own export", () => {
   })
 
   it('carries the key of the one-time codes of an entry that has one, and only that key', () => {
-    const key = { secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algorithm: 'SHA256', digits: 8, period: 60 } as const
+    const key = { secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algorithm: 'SHA256', digits: 8, period: 60 } as const // gitleaks:allow (the public test seed of RFC 6238, appendix B)
     const text = exportText([{ ...entries[0]!, totp: key }, { ...entries[0]!, username: 'bob' }])
     expect(JSON.parse(text).entries).toEqual([{ origin: 'https://example.com', username: 'ana', password: 'pw1', totp: key }, { origin: 'https://example.com', username: 'bob', password: 'pw1' }])
     const back = parseExportText(text)
@@ -176,7 +176,7 @@ describe("Lucium's own export", () => {
 
   it('refuses the entry whose key is not what this version writes, rather than adding the login without its second factor', () => {
     const entry = (totp: unknown) => ({ origin: 'https://ok.test', username: 'a', password: 'p', totp })
-    const good = { secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algorithm: 'SHA1', digits: 6, period: 30 }
+    const good = { secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algorithm: 'SHA1', digits: 6, period: 30 } // gitleaks:allow (the public test seed of RFC 6238, appendix B)
     const bad = [{ ...good, secret: 'nope!' }, { ...good, algorithm: 'MD5' }, { ...good, digits: 5 }, { ...good, extra: 1 }, 'text', null, 5]
     const result = parseExportText(JSON.stringify({ kind: 'lucium-passwords', version: 1, entries: [entry(good), ...bad.map(entry)] }))
     expect(result.ok && result.parsed.logins).toEqual([{ origin: 'https://ok.test', username: 'a', password: 'p', totp: good }])

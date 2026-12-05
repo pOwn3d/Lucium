@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { PdfMargins } from './pdf-source'
 import type { AutoplayMode } from './autoplay'
 import type { ReadableDefault, ReadableMode } from './readable-mode'
 import type { SpellCheckChoice } from './spell-check'
@@ -120,6 +121,8 @@ export interface Settings {
   allowScreenShare: boolean
   /** The card of a tab also gives the memory and processor its page uses (off by default). */
   showTabMemory: boolean
+  /** macOS: the Dock icon shows how many pages say they have something unread (off by default; shared/dock-badge.ts). */
+  dockUnreadBadge: boolean
   /** A tab row says what its page is doing: a ring while it loads, "zz" asleep, a snowflake frozen, a speaker button, a red dot on a failed load. Off, the rows keep their plain look. */
   tabStateBadges: boolean
   /** The foot of the sidebar shows a downloading file: a ring with the count, a bubble at the end, "Reprendre / Ignorer" on a failure. Off, the footer holds the plain count. */
@@ -368,6 +371,8 @@ export interface Settings {
   updateNotices: { version: string; shown: number; dropped?: string }
   /** HTTPS first: a main-frame `http://` navigation is tried over `https://` first, and falls back with a notice (see privacy.ts). On for a new profile; a saved file keeps its own value. */
   httpsUpgrade: boolean
+  /** « Ne plus me le dire » on the notice that Lucium draws without the graphics card (main/shell/software-rendering.ts). */
+  softwareNoticeMuted: boolean
   /** Send `Sec-GPC: 1` with every request (Global Privacy Control). */
   sendGpc: boolean
   /** Remove the known tracking parameters (`utm_*`, `fbclid`, `gclid`…) from the addresses a navigation goes to. */
@@ -524,6 +529,12 @@ export interface Settings {
   mouseGestures: boolean
   /** Sites (host and subdomains) where the gestures are off. */
   mouseGestureExcludedHosts: string[]
+  /** A movable cursor in the text of the pages, steered with the keyboard (F7). Chromium's caret browsing; applies at once. */
+  caretBrowsing: boolean
+  /** The shortest stroke of a gesture, in pixels (see `cleanGestureStep`). */
+  mouseGestureStep: number
+  /** The shapes bound to something else than their action of origin (see gestures.ts). */
+  mouseGestureActions: Record<string, import('./gestures').GestureChoice>
   /** Full-text search in the pages visited: the text of each page read is kept in a local index, per profile (see page-index.ts). Off by default; off, the index is erased. */
   pageContentIndex: boolean
   /** File › Surveiller cette page: the pages are fetched again now and then, and a system notice tells of a change (see page-watch.ts). */
@@ -553,6 +564,9 @@ export interface Settings {
   openUnsaved: boolean
   /** File › "Enregistrer en PDF avec l’adresse…": a PDF of the page with its address and the date in the footer of every page. */
   pdfWithSource: boolean
+  /** The margins and the page backgrounds of that PDF (shared/pdf-source.ts). */
+  pdfMargins: PdfMargins
+  pdfBackground: boolean
   /** The read-later list can be arranged in named folders. Off: the list is flat as before (pages keep their folder, which is just not shown). */
   useReadLaterFolders: boolean
   /** The readable mode of every site that has no choice of its own: Original (nothing happens, the default), Dark, Light, or Auto (Dark while the interface is dark, Original otherwise). See readable-mode.ts. */
@@ -729,6 +743,8 @@ export interface Settings {
   notes: boolean
   /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, File › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (File › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
   notesListButton: boolean
+  /** A notice when a page of a site that has notes opens (notes tied to the site, never in a private window). An option of `notes`. On by default. */
+  notesSiteReminder: boolean
   /** The local model of the page summary: Ollama, at an address of this Mac only (shared/ollama.ts). */
   ollamaConfig: OllamaConfig
   /**

@@ -1,11 +1,11 @@
 // The videos Lucium comes with for the background of a space (« Vidéos de Lucium » in the Fond panel). They are made for Lucium
 // (resources/backgrounds/README.md) and shipped in the application's resources. A space names one in its background as it names a user's file
-// (`value`), and main/media-storage.ts reads it from the resources, never writes it and never deletes it.
+// (`value`), and main/media-storage.ts reads it from the resources, never writes it and never deletes it. The Windows package carries none of them.
 
 import { TEXT_COLORS, VEIL_COLORS, type SpaceBackground } from './space-media'
 
 /** The videos, in the order the panel shows them. */
-export const BUILTIN_BACKGROUND_IDS = ['aurores-boreales', 'temple-brume', 'serre-lucioles', 'village', 'foret', 'montagnes', 'ville-cyberpunk', 'fonds-marins', 'hublot-spatial'] as const
+export const BUILTIN_BACKGROUND_IDS = ['aurores-boreales', 'temple-brume', 'serre-lucioles', 'village', 'foret', 'montagnes', 'ville-cyberpunk', 'fonds-marins', 'hublot-spatial', 'taverne', 'ile-flottante', 'route-synthwave', 'chambre-pluie', 'bateau-pirate'] as const
 
 export type BuiltinBackgroundId = (typeof BUILTIN_BACKGROUND_IDS)[number]
 
@@ -26,6 +26,23 @@ export function isBuiltinBackgroundFile(name: string): boolean {
   return BUILTIN_FILES.has(name)
 }
 
+/**
+ * Whether a system has the videos Lucium comes with. Windows does not: they are under no free licence (NOTICE-MEDIA.md), so its package leaves the whole
+ * folder out (electron-builder.yml). The caller hands the platform in (`process.platform`, or the one of the snapshot).
+ */
+export function shipsBuiltinBackgrounds(platform: string): boolean {
+  return platform !== 'win32'
+}
+
+/**
+ * The background a space is drawn with: none when it names a video this system does not have, so the space shows its own colour, with the text of its
+ * theme, rather than the veil and the white text made for the video. The state keeps the choice, for the systems that have the video.
+ */
+export function drawnBackground(background: SpaceBackground | undefined, platform: string): SpaceBackground | undefined {
+  if (background && background.type !== 'color' && !shipsBuiltinBackgrounds(platform) && isBuiltinBackgroundFile(background.value)) return undefined
+  return background
+}
+
 // The look each video comes with, so that choosing one gives a sidebar that reads at once, not only a picture: the darkest veil on the text side, white
 // text with its shadow, and a veil whose strength follows how bright the left of the picture is, where the tabs are drawn.
 //
@@ -38,6 +55,8 @@ export function isBuiltinBackgroundFile(name: string): boolean {
 //   aurores-boreales 58.6 → 65   temple-brume 49.8 → 60 (the value the maintainer validated)   village 52.1 → 60
 //   foret 42.7 → 55   montagnes 41.2 → 55   ville-cyberpunk 46.8 → 55
 //   fonds-marins 28.6 → 45   serre-lucioles 21.5 → 40   hublot-spatial 13.8 → 35
+// Measured on 2026-12-05:
+//   taverne 41.1 → 55   ile-flottante 131.9 → 65   route-synthwave 18.3 → 40   chambre-pluie 40.0 → 55   bateau-pirate 103.2 → 65
 const LEFT_LUMA: Record<BuiltinBackgroundId, number> = {
   'aurores-boreales': 58.6,
   'temple-brume': 49.8,
@@ -47,7 +66,12 @@ const LEFT_LUMA: Record<BuiltinBackgroundId, number> = {
   montagnes: 41.2,
   'ville-cyberpunk': 46.8,
   'fonds-marins': 28.6,
-  'hublot-spatial': 13.8
+  'hublot-spatial': 13.8,
+  taverne: 41.1,
+  'ile-flottante': 131.9,
+  'route-synthwave': 18.3,
+  'chambre-pluie': 40,
+  'bateau-pirate': 103.2
 }
 
 const VEIL_MIN = 35

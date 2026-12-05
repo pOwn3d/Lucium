@@ -10,9 +10,54 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
-## [1.1.13] - 2026-12-03
+### Added
 
-This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, and fixes split view drop zones that could fail to open. It replaces 1.1.12, which stayed on the test channel.
+- **Notes for a whole site, with captures**: a note can be tied to a site, with a notice when one of its pages opens (can be switched off), and can hold up to five page captures. All stays on this computer, never in a private window. An earlier Lucium sets the new notes file aside.
+- **Page notifications**: clicking a page’s notification now brings its tab to the front (not for private or locked tabs).
+- **Dock badge** (macOS, off by default): the number of pages with something unread on Lucium’s Dock icon.
+- **iPhone as a webcam** (macOS): Lucium now declares Continuity Camera.
+- **Playback speed**: the media player of the sidebar sets the speed of a tab, from 0.5× to 2×.
+- **More mouse gestures**: each of the six shapes can be given another action, including closing the other Today tabs, pinning the tab and finding in the page; the shortest stroke can be set from 12 to 64 pixels.
+- **Caret browsing**: a cursor in the text of pages, moved with the keyboard; off by default, turned on with F7 or in Settings, without restarting.
+- **Selection menu**: “Copy Link to Selection” copies a link that opens the page at the selected text; “Translate Selection” translates it on this computer in a bubble, without changing the page.
+- **Free up now in one click**: a button beside the memory ring of the sidebar puts the hidden tabs to sleep at the Medium level and opens the panel with the result and “Undo”.
+- **Saving pages**: “Save Page As…” can write a single MHTML file; “Save as PDF with Address” has settings for margins and page backgrounds.
+- **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
+- **Five new Lucium videos**: pixel art tavern, floating island, synthwave road, rainy bedroom and sailing ship at sunset join a space's Background panel.
+
+### Changed
+
+- **Logo and icons**: the drawing of the logo and the icons made from it are now under the GPL-3.0-or-later; the name and the logo stay reserved as marks for the official builds (`TRADEMARKS.md`).
+- **Windows, background videos**: the Windows version no longer includes the videos of Lucium for a space’s background (they are under no free licence). A space set to one of them shows its colour; your own pictures and videos work as before. macOS and Linux do not change.
+
+### Fixed
+
+- **Extension popup leaving its extension**: when the popup of an extension’s icon sent itself to a web address, the page was shown in that bare window, with no address bar. The popup now stays on the pages of its extension; after a click, the web address opens in a tab. The hidden page Lucium keeps for an extension cannot leave it either.
+- **Extensions stuck on their first screen**: an extension that asked for sites it already had (some VPN extensions) was refused, and its window closed. As in the extension platform, the path written in a site permission no longer counts.
+- **Extensions and tab screenshots**: as in the extension platform, an extension can capture a tab only with `<all_urls>` or after a click (`activeTab`); access to every site written another way (`https://*/*`, `*://*/*`) is no longer enough. An extension that already has every site and asks for `<all_urls>` now brings up the question.
+- **Windows opened by an extension**: a link or `window.open` in the popup of an extension’s icon (or in the background page of an older extension) opened a bare window with no address bar. A web link, or a page of that extension, now opens in a tab after a click; anything else is refused.
+- **“Leave” that did not leave**: on a page that asks before being left, an answer given before the page had finished refusing could leave you on it; the navigation you asked for now starts once the page is done.
+- **Links opened through an empty window**: on some shops, clicking a product opened an empty tab that closed at once and nothing else happened. The page now gets the window it opened, and the tab stays until the page sends it to its address.
+- **Permission asked from an extension’s window**: the sheet opened under that window, which hid “Allow”. The window now steps aside while you answer and comes back with the answer, and “Allow” does not count in the first half second.
+- **Windows and Linux, “Check for Updates…” with nothing published**: instead of “The check failed: Response 404”, Lucium now says that no update is published for this installation and offers the Download page.
+- **Windows, data that could not be saved**: when another program (an antivirus, for instance) held one of Lucium’s files open for a moment, the save failed and was announced; it now waits for the file.
+- **Changed settings on a new profile**: the note about the size of the panels no longer counts as a setting you changed, and “Restore Defaults” no longer brings it back.
+- **Cancel on the http password warning**: on a page that sends its fields from its own script when the form is submitted, “Cancel” showed but the password still left. A refused submission now reaches neither the page’s script nor the offer to save the password. Sends the page makes without submitting the form are still not seen.
+- **Blank page before the Chrome Web Store or YouTube**: with “Block cookie banners” on, the consent page shown first was hidden, so the site behind it could not be reached. The form now shows and you answer it yourself; on Windows, Linux and macOS.
+- **Linux `.deb` dependencies**: on a minimal Ubuntu or Debian, `apt` installed the package and Lucium did not start (`libasound.so.2` missing). The package now declares the libraries it needs.
+- **JSON viewer, selecting in “Raw”**: “Select All” takes only the JSON text, no longer the words of the bar and of the foot, and the empty band under the bar is gone.
+- **JSON viewer, “Raw”**: the bar stays at the top, above the text; on a long answer you no longer have to scroll to the end to go back to “Formatted”.
+- **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
+- **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder” (a short label in the bubble of the mini window, where “Downloaded” is no longer cut off), and the “Share” entries, which only work on macOS, are no longer offered.
+- **Closing the main window (Windows and Linux)**: it now asks “Quit Lucium?” first when “Warn before quitting” is on, and always when a download is running, instead of quitting at once with every window.
+
+### Security
+
+- **Chromium engine updated**: Electron 45.5.0 (Chromium 156.0.8078.109) fixes CVE-2026-125350, a flaw already exploited on the web, along with other Chromium security fixes. Fixes published upstream after this version are not included yet.
+
+## [1.1.15] - 2026-12-04
+
+This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, fixes split view drop zones that could fail to open, and makes the password warning for http addresses read where the form goes. It replaces 1.1.14, which stayed on the test channel.
 
 ### Added
 
@@ -22,13 +67,22 @@ This version adds a JSON formatter and a JSON viewer (both optional) and a new p
 
 ### Fixed
 
+- **Password warning for http addresses**: installed 1.1.6 to 1.1.13 lacked its script; 1.1.14 judged a form sent by its button or Return on its page’s address, so from an https page or a local file it asked nothing. The script now ships and reads where the form goes.
 - **Command bar choice**: a line chosen with the arrows stays highlighted when search suggestions arrive late; Return no longer opens the suggestion that took its place.
 - **Split view drag**: the drop zones now open even when the picture of a heavy page is slow to arrive; the veil waits at most 300 ms, then shows a plain card, and a refused veil is logged with its reason.
 - **JSON viewer on API pages**: the viewer now appears on `application/json` answers, where Chromium’s plain text and its “Pretty-print” box stayed on screen. The box is hidden in the formatted view and comes back with “Raw”.
 
+## [1.1.14] - 2026-12-04
+
+Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.15 and are listed there, with the fix of the password warning for http addresses, which in 1.1.14 judged a form sent by its button or Return on its page’s address.
+
+## [1.1.13] - 2026-12-03
+
+Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.15 and are listed there, with the fixes of the password warning for http addresses that it lacked.
+
 ## [1.1.12] - 2026-12-02
 
-Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.13 and are listed there, with the fix of the JSON viewer on API pages that it lacked.
+Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.15 and are listed there, with the fix of the JSON viewer on API pages that it lacked.
 
 ## [1.1.11] - 2026-11-27
 

@@ -26,6 +26,12 @@ describe('quitStep', () => {
     expect(quitStep(facts({ warnBeforeQuitting: false, downloading: 2 }))).toBe('ask')
   })
 
+  it('asks, with the setting off, when « Relancer Lucium » would close private tabs', () => {
+    expect(quitStep({ ...facts({ warnBeforeQuitting: false }), restartLoses: () => true })).toBe('ask')
+    expect(quitStep({ ...facts({ warnBeforeQuitting: false }), restartLoses: () => false })).toBe('go')
+    expect(quitStep({ ...facts({ system: true }), restartLoses: () => true })).toBe('go')
+  })
+
   it('goes ahead once the question was answered or the last window closed', () => {
     expect(quitStep(facts({ confirmed: true }))).toBe('go')
     expect(quitStep(facts({ confirmed: true, downloading: 3 }))).toBe('go')

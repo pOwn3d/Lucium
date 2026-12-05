@@ -124,7 +124,7 @@ export const SETTINGS_KEYS = {
   ],
   // Raccourcis dans toutes les applications (⌥⌘N, ⌥⌘M) · Gestes de souris · Défilement · Pavé tactile · Touches Vim · Raccourcis clavier
   keyboard: [
-    'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'autoScroll', 'spaceSwipe', 'vimKeys', 'vimKeysExcludedHosts',
+    'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'mouseGestureStep', 'mouseGestureActions', 'autoScroll', 'spaceSwipe', 'caretBrowsing', 'vimKeys', 'vimKeysExcludedHosts',
     'keyBindings', 'tabCycleRecent'
   ],
   // Vos profils · Le profil choisi (its own values of the settings of `PER_PROFILE_KEYS`, its history, its proxy, its data)
@@ -133,11 +133,11 @@ export const SETTINGS_KEYS = {
   // the settings of the page annotation and of the summary by a local model, which are no feature of the registry).
   features: [
     'tabTree', 'tabReminders', 'tabSearch', 'tabGrid', 'tabGroupFolders', 'showReloadAllButton', 'reloadAllWakes', 'showTabMemory', 'workViewsEnabled',
-    'webPanels', 'nameWindows', 'independentWindows', 'webAppWindows', 'documentPictureInPicture',
+    'webPanels', 'nameWindows', 'independentWindows', 'webAppWindows', 'documentPictureInPicture', 'dockUnreadBadge',
     'tabContainers', 'privateTabs', 'guestProfile', 'containers', 'containerRules',
-    'bookmarkManager', 'liveFolders', 'notes', 'notesListButton',
+    'bookmarkManager', 'liveFolders', 'notes', 'notesListButton', 'notesSiteReminder',
     'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'pageWatches', 'focusMode', 'focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'ollamaConfig', 'aiSummary',
-    'downloadPause', 'openUnsaved', 'pdfWithSource',
+    'downloadPause', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
     'findRegex',
     'cookieManager',
     'shortcutHelp',
@@ -185,7 +185,7 @@ export interface FeatureTheme {
 
 export const FEATURE_THEMES: readonly FeatureTheme[] = [
   { id: 'tabs', title: 'settings.fonctions-theme-onglets', features: ['tab-tree', 'tab-reminders', 'tab-search', 'tab-grid', 'tab-groups-ext', 'reload-all-button', 'tab-memory', 'work-views'] },
-  { id: 'windows', title: 'settings.fonctions-theme-fenetres', features: ['web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip'] },
+  { id: 'windows', title: 'settings.fonctions-theme-fenetres', features: ['web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip', 'dock-badge'] },
   { id: 'separate', title: 'settings.fonctions-theme-separer', features: ['containers', 'private-tabs', 'guest-profile'] },
   { id: 'bookmarks', title: 'settings.fonctions-theme-signets', features: ['bookmarks', 'live-folders', 'notes'] },
   { id: 'pages', title: 'settings.fonctions-theme-pages-web', features: ['user-scripts', 'qr-code', 'json-formatter', 'json-viewer', 'read-aloud', 'page-watch', 'focus-mode', 'annotate-capture'] },
@@ -240,7 +240,7 @@ export const NO_CONTROL_KEYS = {
   welcomeDone: 'a memory: the old welcome sheet was shown once, so a fresh profile is not mistaken for a new one',
   firstLaunchDone: 'flag: the first-launch guide was shown (Help › First Launch opens it again)',
   arcGuideSeen: 'flag: the guide for people coming from Arc was shown (Help › Coming from Arc? opens it again)',
-  translateSystemNoticeSeen: 'a memory: the one-time notice of macOS\'s translation (Apple may count its use) was given, the first time macOS translated a page in one click',
+  translateSystemNoticeSeen: 'a memory: the one-time notice of macOS\'s translation (Apple may count its use) was given, the first time macOS translated a page in one click, or a selection',
   lastSeenVersion: 'a memory: the version the last launch ran, to tell an update (the sheet of the news is a feature, `whatsNewSheet`)',
   searchDiscoverySeen: 'a memory: the sites already offered their search',
   focusUntil: 'a memory: when the timer of the focus mode ends, written by its Start and Stop buttons and by the block page',
@@ -261,6 +261,7 @@ export const NO_CONTROL_KEYS = {
   unpinnedExtensions: 'the extension icons taken out of the toolbar, by its own menu',
   updateFeedUrl: 'no control by design: the address of a feed written by hand, read (by `autoUpdate` and the menu) only by a build that carries no address of its own; the address built into a build is not this setting, and installing follows that one only (main/shell/update-source.ts)',
   updateNotices: 'a memory: the last version the notice of an update offered and how many times, so that a version passed over three times is no longer offered by itself, and a downloaded update dropped at the quit, told at the next launch (shared/auto-update.ts)',
+  softwareNoticeMuted: 'a memory: « Ne plus me le dire » on the notice of software rendering; taken back in Settings › État de Lucium, on the row of the graphics acceleration',
   protectionBaseline: 'a memory: the protection the profile began with (Standard for a profile made before « Renforcée » was the default), which « modified » and « Rétablir » compare the protection with; written once, when the profile is made or its file first read',
   blockTrackers: 'the alias of `blockAds`, which the blocker reads with it: the switch « Bloquer les publicités et les traqueurs » shows and writes both (decision of 2026-11-03: no second switch with the same label)'
 } as const satisfies Partial<Record<SettingKey, string>>
@@ -337,9 +338,12 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 /**
  * What a reset writes for a key: its default. The local model of the summary is one setting that holds a switch, two sliders, and an address and a
  * model name that were typed: the switch and the sliders go back, what was typed stays, as for every other address typed (`KEPT_ON_RESET`).
+ * The sizes of the panels also hold what the application writes by itself, the screens whose notice was shown: a reset keeps that (the notice must not
+ * come back), so a screen that was only noticed counts as no change.
  */
 function resetValue(settings: Settings, defaults: Settings, key: SettingKey): unknown {
   if (key === 'ollamaConfig') return { ...defaults.ollamaConfig, url: settings.ollamaConfig.url, model: settings.ollamaConfig.model }
+  if (key === 'panelSizes') return Object.fromEntries(Object.entries(settings.panelSizes).flatMap(([screen, entry]) => (entry.noticed ? [[screen, { ...entry, percent: null }]] : [])))
   return defaults[key]
 }
 

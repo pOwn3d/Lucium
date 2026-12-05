@@ -257,7 +257,7 @@ export function fakePageEvents(extra: Record<string, unknown> = {}) {
  * A real ElectronPage over fakes, made after the test file has put its mocks in place (the modules are loaded here, not at the top).
  * `networkSettled` is what the page waits for before it navigates (the engine gives it `beforeNavigation`).
  */
-export async function makePage(options: { events?: Record<string, unknown>; networkSettled?: () => Promise<void> | undefined; popupPolicy?: (url: string) => boolean; lendHost?: (windowId: string) => unknown; relocate?: (windowId: string | undefined) => unknown; askAppLink?: (scheme: string, clicked: boolean, asker?: unknown) => Promise<boolean>; documentPip?: unknown } = {}) {
+export async function makePage(options: { events?: Record<string, unknown>; networkSettled?: () => Promise<void> | undefined; popupPolicy?: (url: string) => boolean; lendHost?: (windowId: string) => unknown; relocate?: (windowId: string | undefined) => unknown; askAppLink?: (scheme: string, clicked: boolean, asker?: unknown) => Promise<boolean>; documentPip?: unknown; minimumFontSize?: number } = {}) {
   const { ElectronPage } = await import('./electron-page')
   const { HttpsUpgrades } = await import('./https-upgrade')
   const { PopupWindows } = await import('./popup-windows')
@@ -265,7 +265,7 @@ export async function makePage(options: { events?: Record<string, unknown>; netw
   const wc = new FakePageContents()
   const win = new FakeWindow()
   const events = fakePageEvents(options.events)
-  const view = { webContents: wc, setBorderRadius: vi.fn(), setBounds: vi.fn() }
+  const view = { webContents: wc, setBorderRadius: vi.fn(), setBounds: vi.fn(), getBounds: () => ({ x: 200, y: 50, width: 900, height: 700 }) }
   const upgrades = new HttpsUpgrades()
   const page = new ElectronPage(
     'tab-1',
@@ -273,7 +273,7 @@ export async function makePage(options: { events?: Record<string, unknown>; netw
     win as never,
     events as never,
     upgrades,
-    new PopupWindows(upgrades, () => 'allow'),
+    new PopupWindows(upgrades, () => 'allow', undefined, () => options.minimumFontSize ?? 0),
     null,
     new UnsavedRequests(),
     options.relocate as never,

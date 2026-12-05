@@ -112,10 +112,10 @@ body.little-tray { background: transparent; }
 .lt-btn:focus-visible { outline: 2px solid var(--fixed-ffffff-60); outline-offset: -2px; }
 
 /* The action bubble above the rows of the tray (Settings › Navigation › Plus de réglages): the navy of the window's "Open in" pill, the blue of its command bar. 44 px + 6 px of gap, as in shared/little-bubble.ts. */
-.lt-bubble { display: flex; align-items: center; gap: 8px; height: 44px; margin-bottom: 6px; box-sizing: border-box; padding: 0 6px 0 12px; border-radius: 8px; background: var(--fixed-060627); color: var(--fixed-e8f2e4); }
+.lt-bubble { display: flex; align-items: center; gap: 6px; height: 44px; margin-bottom: 6px; box-sizing: border-box; padding: 0 6px 0 12px; border-radius: 8px; background: var(--fixed-060627); color: var(--fixed-e8f2e4); }
 .lt-bubble-done { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--fixed-4049d7); color: var(--fixed-ffffff); }
 .lt-bubble-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.lt-bubble-btn { flex: none; height: 28px; padding: 0 10px; border-radius: 6px; background: var(--fixed-1d1d3b); color: var(--fixed-e8f2e4); font: 600 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+.lt-bubble-btn { flex: none; height: 28px; padding: 0 8px; border-radius: 6px; background: var(--fixed-1d1d3b); color: var(--fixed-e8f2e4); font: 600 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
 .lt-bubble-btn:hover { background: var(--fixed-2a2a52); }
 .lt-bubble-btn.primary { background: var(--fixed-4049d7); color: var(--fixed-ffffff); }
 .lt-bubble-btn.primary:hover { background: var(--fixed-4d57e6); }

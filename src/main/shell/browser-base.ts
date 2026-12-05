@@ -20,6 +20,7 @@ import { AutoPipMemory } from '@shared/auto-pip'
 import { NoticeLog } from '@shared/notice-log'
 import { BlankTabWatch } from './blank-tab-watch'
 import { UnreadWatch } from './unread-watch'
+import type { DockBadge } from './dock-badge'
 import type { NamedWindow } from '@shared/window-names'
 import { NO_WINDOW_SIDEBAR, sidebarPlacement, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
 import { SidebarTrace, sidebarFacts, type SidebarFacts } from './sidebar-trace'
@@ -418,6 +419,10 @@ export abstract class BrowserBase {
   /** Extension sheets (before an install or an update from the Web Store): shown one at a time, after what is on screen. */
   protected readonly reviewQueue: ExtensionReviewRequest[] = []
   protected readonly reviewAnswers = new Map<string, (allow: boolean) => void>()
+  /** What to call when the sheet of a review is put on screen (ExtensionReviewAsk.shown), by request id. */
+  protected readonly reviewShown = new Map<string, () => void>()
+  /** The optional-permission sheet on screen and since when: « Autoriser » answers it after PERMISSION_ARM_MS only. */
+  protected reviewArmed: { id: string; at: number } | null = null
   protected reviewCounter = 0
   protected extensionsKey = ''
   /** The folders of Settings › Extensions followed by the engine (extension-folders.ts): made by the main window's browser on its first look at the settings. */
@@ -575,6 +580,8 @@ export abstract class BrowserBase {
   protected liveFolderService: LiveFolderService | null = null
   /** The figures of the resource gauge at the foot of the sidebar, for the whole group: made while 'resource-gauge' is on, by the main window only (see the gate in `start`). */
   protected resourceWatch: ResourceWatch | null = null
+  /** The number of unread pages on the Dock icon (`dockUnreadBadge`): the main window's only, null while the setting is off. */
+  protected dockBadge: DockBadge | null = null
   /** Why the video behind the spaces is held still by itself, for the whole group (shell/video-load-guard.ts): set on the main window, read through `leader`. */
   protected videoPause: VideoPauseReason | null = null
   protected liveGapMs = LIVE_GAP_MS

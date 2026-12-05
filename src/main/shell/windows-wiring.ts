@@ -45,6 +45,7 @@ export function createWindowManager({ engine, sharedStore, views, history, windo
     views,
     history,
     windows,
+    quit: () => app.quit(),
     createChrome: (_id, bounds, privateWindow, guest = false) => {
       const extra = new BrowserWindow({
         ...bounds,

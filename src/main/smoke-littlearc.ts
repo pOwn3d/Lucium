@@ -136,7 +136,8 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
       const at = await centerOf(wc, selector)
       await clickAt(wc, at.x, at.y, held)
     }
-    const tabCount = () => state().tabs.length
+    // The tabs of this suite's pages only: an extension probe opens an empty tab of its own and closes it a moment later, whenever it comes to it.
+    const tabCount = () => state().tabs.filter((tab) => tab.url.startsWith(base)).length
     const closeNewTabs = () => {
       for (const tab of state().tabs) if (!originalTabs.has(tab.id) && tab.id !== linksTab) browser.dispatch({ type: 'tab/close', id: tab.id })
     }

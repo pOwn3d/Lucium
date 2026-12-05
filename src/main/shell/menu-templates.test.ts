@@ -33,6 +33,7 @@ vi.mock('../platform', async (original) => (await import('../platform/platform.t
 import { buildMenu, type MenuActions, type MenuOptions } from './menu'
 import { menuItems, type MenuContext } from './context-menus'
 import { setLockService } from '../lock-service'
+import { played, resetPlayedPlatform } from '../platform/platform.test-support'
 
 afterEach(() => setLockService(null))
 
@@ -341,5 +342,18 @@ describe('the context menus of the sidebar, as built', () => {
     expect(contextMenu({ kind: 'folder', id: f.folder }, f.state)).toMatchSnapshot()
     expect(contextMenu({ kind: 'folder', id: f.live }, f.state)).toMatchSnapshot()
     expect(contextMenu({ kind: 'folder', id: f.live }, f.state, undefined, { isPrivate: () => true })).toMatchSnapshot()
+  })
+})
+
+describe('the menus where the system has no share menu', () => {
+  afterEach(() => resetPlayedPlatform())
+
+  it.each(['win32', 'linux'] as const)('offer no sharing at all on %s', (id) => {
+    played.id = id
+    const f = fixture()
+    const shares = /Partager( Lucium)?"|shareMenu/
+    expect(menuBar(f.state, true)).not.toMatch(shares)
+    expect(contextMenu({ kind: 'tab', id: f.a }, f.state)).not.toMatch(shares)
+    expect(contextMenu({ kind: 'favorite', id: f.favorite }, f.state)).not.toMatch(shares)
   })
 })

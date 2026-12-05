@@ -161,6 +161,7 @@ describe('the sentences that speak of « ce Mac »', () => {
     'translate.system-usage-note',
     'translate.models-other-engine',
     'translate.system-notice',
+    'translate.system-notice-selection',
     'guide.traduction-macos-effet'
   ])
 

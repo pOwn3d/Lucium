@@ -244,7 +244,7 @@ export abstract class BrowserDialogs extends BrowserBase {
   /** The sheet that lists what an extension asks for. It belongs to the window of the store page that asked; closing it without answering refuses. */
   protected askExtensionReview(ask: ExtensionReviewAsk): Promise<boolean> {
     const owner = ask.pageId ? this.ownerOf(ask.pageId) : undefined
-    if (owner && owner !== this) return owner.askExtensionReview({ profileId: ask.profileId, mode: ask.mode, extensionId: ask.extensionId, review: ask.review, ...(ask.icon ? { icon: ask.icon } : {}) })
+    if (owner && owner !== this) return owner.askExtensionReview({ profileId: ask.profileId, mode: ask.mode, extensionId: ask.extensionId, review: ask.review, ...(ask.icon ? { icon: ask.icon } : {}), ...(ask.shown ? { shown: ask.shown } : {}) })
     const request: ExtensionReviewRequest = {
       id: `extrev-${++this.reviewCounter}`,
       mode: ask.mode,
@@ -255,10 +255,21 @@ export abstract class BrowserDialogs extends BrowserBase {
     }
     return new Promise((resolve) => {
       this.reviewAnswers.set(request.id, resolve)
+      if (ask.shown) this.reviewShown.set(request.id, ask.shown)
       // Never replace a panel the user is typing in; show the sheet when it closes.
       if (this.overlayRequest) this.reviewQueue.push(request)
       else this.openOverlay({ panel: 'extreview', request })
     })
+  }
+
+  /**
+   * The answer the sheet sends. A permission an extension asks for comes right after a click or a key of the person, often where « Autoriser »
+   * is about to be drawn: a yes that lands as the sheet appears is not an answer, as for a permission of a site. A refusal is taken at once.
+   */
+  answerExtensionReviewFromPanel(id: string, allow: boolean): void {
+    const shown = this.reviewArmed
+    if (allow && shown?.id === id && Date.now() - shown.at < PERMISSION_ARM_MS) return
+    this.answerExtensionReview(id, allow)
   }
 
   /** The sheet's answer. The interface is not trusted: only a sheet this window is waiting for is answered, once. */
@@ -266,6 +277,7 @@ export abstract class BrowserDialogs extends BrowserBase {
     const resolve = this.reviewAnswers.get(id)
     if (!resolve) return
     this.reviewAnswers.delete(id)
+    this.reviewShown.delete(id)
     const queued = this.reviewQueue.findIndex((r) => r.id === id)
     if (queued >= 0) this.reviewQueue.splice(queued, 1)
     const current = this.overlayRequest

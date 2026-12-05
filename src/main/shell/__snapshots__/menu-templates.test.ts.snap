@@ -807,6 +807,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - label="Coller et adapter le style" role="pasteAndMatchStyle"
   - label="Supprimer" role="delete"
   - label="Tout sélectionner" role="selectAll"
+  - accelerator="F7" checked=false label="Navigation au curseur" type="checkbox" click
   - type="separator"
   - label="Rechercher"
     - accelerator="CmdOrCtrl+F" enabled=false label="Rechercher…" click
@@ -1108,6 +1109,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - label="Coller et adapter le style" role="pasteAndMatchStyle"
   - label="Supprimer" role="delete"
   - label="Tout sélectionner" role="selectAll"
+  - accelerator="F7" checked=false label="Navigation au curseur" type="checkbox" click(brings back)
   - type="separator"
   - label="Rechercher"
     - accelerator="CmdOrCtrl+F" enabled=false label="Rechercher…" click(brings back)
@@ -1437,6 +1439,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - label="Coller et adapter le style" role="pasteAndMatchStyle"
   - label="Supprimer" role="delete"
   - label="Tout sélectionner" role="selectAll"
+  - accelerator="F7" checked=false label="Navigation au curseur" type="checkbox" click
   - type="separator"
   - label="Rechercher"
     - accelerator="CmdOrCtrl+F" enabled=true label="Rechercher…" click
@@ -1759,6 +1762,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - label="Coller et adapter le style" role="pasteAndMatchStyle"
   - label="Supprimer" role="delete"
   - label="Tout sélectionner" role="selectAll"
+  - accelerator="F7" checked=false label="Navigation au curseur" type="checkbox" click
   - type="separator"
   - label="Rechercher"
     - accelerator="CmdOrCtrl+F" enabled=true label="Rechercher…" click
@@ -2091,6 +2095,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - label="Coller et adapter le style" role="pasteAndMatchStyle"
   - label="Supprimer" role="delete"
   - label="Tout sélectionner" role="selectAll"
+  - accelerator="F7" checked=false label="Navigation au curseur" type="checkbox" click
   - type="separator"
   - label="Rechercher"
     - accelerator="CmdOrCtrl+F" enabled=true label="Rechercher…" click
@@ -2416,6 +2421,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - label="Coller et adapter le style" role="pasteAndMatchStyle"
   - label="Supprimer" role="delete"
   - label="Tout sélectionner" role="selectAll"
+  - accelerator="F7" checked=false label="Navigation au curseur" type="checkbox" click
   - type="separator"
   - label="Rechercher"
     - accelerator="CmdOrCtrl+F" enabled=true label="Rechercher…" click

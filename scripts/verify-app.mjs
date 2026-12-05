@@ -13,7 +13,7 @@
 //     (src/main/drm-engine-guard.ts), and the fuses of castLabs' set, read in the binary;
 //   - app.asar: the hash of its header is the one Info.plist seals, every unpacked file is there, and no file of the tests is in the package;
 //     the scripts left outside it (the preloads of the pages) are the ones its header keeps the SHA-256 of, none is there that it does not list,
-//     and no preload weighs more than 64 kB; the public keys of the update feed (src/main/update-feed-keys.ts) are in it. While that file
+//     every preload the application reads from app.asar.unpacked is left outside, and no preload weighs more than 64 kB; the public keys of the update feed (src/main/update-feed-keys.ts) are in it. While that file
 //     holds no key, or a list a build may not carry, this check fails and says what to run: no app is a build to hand out then;
 //   - the licence texts in Contents/Resources;
 //   - the entitlements of the app and of each helper, the exact set of its plist (src/main/mac-sign-order.ts); the helper of the system's

@@ -365,6 +365,19 @@ describe('raw and formatted', () => {
     expect(rows().length).toBe(14)
   })
 
+  it('puts the bar above the text in both modes, so « Formaté » is reached without going down a long answer', async () => {
+    await show(SHOP)
+    const bar = document.querySelector('.jv-bar')!
+    const barIsAboveText = (): boolean => !!(bar.compareDocumentPosition(document.querySelector('body > pre')!) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(barIsAboveText()).toBe(true)
+    click(button('Brut'))
+    expect(barIsAboveText()).toBe(true)
+    // The sheet takes the box of the viewer out of the layout then: the bar sticks over the whole text.
+    expect(document.querySelector('.jv')!.classList.contains('jv-raw')).toBe(true)
+    click(button('Formaté'))
+    expect(document.querySelector('.jv')!.classList.contains('jv-raw')).toBe(false)
+  })
+
   it('says the size and the number of lines in the foot', async () => {
     await show(SHOP)
     expect(text('.jv-fr')).toBe('14 lignes · 207 o')
@@ -392,6 +405,18 @@ describe('the document Chromium makes for a JSON type', () => {
     expect(rows()).toContain('"reference": 12345678901234567890,')
     ;(globalThis as { __luciumJsonView?: JsonViewHandle }).__luciumJsonView!.stop()
     expect([pre.style.display, box.style.display]).toEqual(['', ''])
+  })
+
+  it('keeps the bar under the box of Chromium in « Brut », and at the top again in « Formaté »', async () => {
+    const { box } = jsonDocument(SHOP)
+    box.getBoundingClientRect = () => ({ height: 34 }) as DOMRect
+    await run()
+    const bar = document.querySelector<HTMLElement>('.jv-bar')!
+    expect([bar.style.top, bar.style.marginTop]).toEqual(['', ''])
+    click(button('Brut'))
+    expect([bar.style.top, bar.style.marginTop]).toEqual(['34px', '34px'])
+    click(button('Formaté'))
+    expect([bar.style.top, bar.style.marginTop]).toEqual(['', ''])
   })
 
   it('starts the band of a page left raw under the box of Chromium, which is drawn over the top of the page', async () => {

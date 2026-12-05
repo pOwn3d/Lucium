@@ -32,6 +32,7 @@ import { containerMenuItems } from './container-menu'
 import { block, entry, moveTabsToSpace, shareItem, template, writeClipboard, type Item, type MenuContext } from './context-menu-kit'
 import { saveAsWorkView } from './context-menu-split'
 import { stopLabel } from '@shared/tab-capture'
+import { hasShareMenu } from './share-menu'
 
 /** « Arrêter la capture du son » for a tab an extension captures the sound of; nothing for any other. */
 export function captureMenuItems(capturedBy: string | undefined, stop: () => void): Item[] {
@@ -229,7 +230,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
           registerAccelerator: false,
           click: () => writeClipboard(browser, browser.copyable(tab.url), () => undefined)
         }),
-        entry('share', shareItem(tab.url))
+        ...(hasShareMenu() ? [entry('share', shareItem(tab.url))] : [])
       ]),
       block(t('ctx.bloc-personnaliser'), [
         entry('icon', { label: t('ctx.changer-l-icone'), click: edit('icon') }),

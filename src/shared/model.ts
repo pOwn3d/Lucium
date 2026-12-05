@@ -543,6 +543,8 @@ export interface TabRuntime {
   playing?: boolean
   /** The level the user gave the tab with the player's slider, 0 to 1; absent is the page's own level. */
   volume?: number
+  /** The playback speed the media player holds the tab at; absent at 1, the page's own. */
+  rate?: number
   /** The site registered a handler for the previous / next track (MediaSession), so those buttons can act. */
   previous?: boolean
   next?: boolean

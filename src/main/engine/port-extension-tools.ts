@@ -32,6 +32,8 @@ export interface ExtensionReviewAsk {
   review: ExtensionReview
   /** A small `data:image/png` URL of the extension's own icon. */
   icon?: string
+  /** Called each time the sheet is put on screen: whatever the engine has above the window gets out of its way. */
+  shown?(): void
 }
 
 /** What the user chose in the menu of an extension's toolbar icon. */

@@ -762,6 +762,14 @@ export const FEATURES = [
     cost: ['listeners']
   },
   {
+    id: 'caret-browsing',
+    key: 'caretBrowsing',
+    get label() { return t('menu.navigation-au-curseur') },
+    group: 'tabs',
+    get description() { return t('features.un-curseur-dans-le-texte-des-pages') },
+    cost: ['none']
+  },
+  {
     id: 'space-swipe',
     key: 'spaceSwipe',
     get label() { return t('settings.balayer-pour-changer-d-espace') },
@@ -1176,6 +1184,15 @@ export const FEATURES = [
     // A check when a page asks for the window. Once a tab has had one, its page keeps our listener in the place of Electron's internal one, which
     // forwards everything else; an open window listens to its page (engine/document-pip-windows.ts). Off, nothing is installed and nothing is checked.
     cost: ['listeners']
+  },
+  {
+    id: 'dock-badge',
+    key: 'dockUnreadBadge',
+    get label() { return t('features.pastille-des-pages-non-lues') },
+    group: 'links',
+    get description() { return t('features.sur-macos-l-icone-de-lucium-dans-le-dock-compte') },
+    // A count of the tabs each time the windows are told of a change (shell/dock-badge.ts): no timer and no listener of its own.
+    cost: ['none']
   }
 ] as const satisfies readonly Feature[]
 
@@ -1191,8 +1208,10 @@ export type FeatureId = RegisteredFeature['id']
 // the plain booleans do not hold it.
 export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTrackers', string>> = {
   sitePictureInPictureInLucium: 'option de l’image dans l’image (`media-player`, `auto-pip`) : le bouton du site ouvre la fenêtre flottante de Lucium plutôt que celle du système ; un test quand le pont multimédia entend le bouton, rien ne tourne de plus ni de moins, et sans le pont (fonction `media-player` coupée) le bouton garde la fenêtre du système',
+  pdfBackground: 'option de « Enregistrer en PDF avec l’adresse » (`pdf-with-source`) : imprime ou non le fond des pages, sans rien coûter de plus ; sans effet quand la fonction est coupée',
   translateSystemEngine: 'option de la traduction locale (`translate-local`) : choisit si macOS traduit d’abord les paires installées, sans rien coûter de plus ; coupée, la fonction passe par Bergamot ou un glossaire',
-  translateSystemNoticeSeen: 'mémoire de l’avis de la traduction de macOS déjà donné (Apple peut compter son usage), pas une fonction : il ne paraît qu’une fois, la première fois que macOS traduit une page en un clic',
+  softwareNoticeMuted: 'mémoire du « Ne plus me le dire » de l’avis de rendu sans carte graphique (macOS) : la détection n’écoute que le moteur, sans minuterie répétée, et la ligne de « État de Lucium » reste ; on le reprend sur cette ligne',
+  translateSystemNoticeSeen: 'mémoire de l’avis de la traduction de macOS déjà donné (Apple peut compter son usage), pas une fonction : il ne paraît qu’une fois, la première fois que macOS traduit une page en un clic ou une sélection',
   aiSummary: 'sous-réglage du résumé de page (Réglages › IA) : l’entrée de menu et le résumé s’éteignent avec lui, sans fonction propre',
   annotateGlobalShortcut: 'option de l’annotation de la page : ⌥⌘M tenu pour tout le système au lieu du seul menu Fichier ; coupée par défaut, rien n’est tenu hors de Lucium',
   annotateAutoClear: 'option de l’annotation de la page : les traits d’une page s’effacent seuls après quelques secondes sans activité ; coupée par défaut, aucun minuteur ne tourne, et allumée, un minuteur par page annotée tant qu’elle a des traits',
@@ -1200,6 +1219,7 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   spaceImages: "deprecated: the picture of a space is now chosen in « Personnaliser l'espace » (Émoji / Lettre / Image); the key stays so that an older state file loads",
   reloadAllWakes: 'option de la commande « Actualiser tous les onglets » (menu Affichage, raccourci, barre de commande) : les boutons de la barre latérale réveillent toujours les onglets en veille ; sans effet seule',
   notesListButton: 'option des notes rapides (`notes`) : le bouton « Toutes les notes » de la barre d’outils, qui ouvre le panneau sur « Toutes » même quand la page affichée a des notes (Fichier › Notes, ⇧⌘E, l’ouvre sur celles de la page quand elle en a) ; sans effet quand les notes sont coupées, absent d’une fenêtre privée',
+  notesSiteReminder: 'option des notes rapides (`notes`) : un avis quand une page d’un site qui a des notes s’ouvre ; allumée par défaut, le fichier des notes est alors lu à la fin du chargement de la page affichée tant que le site n’a pas été rappelé ; coupée, ou les notes coupées, rien n’est lu',
   readableToolbarButton: 'option du contraste de la page (réglages `readableMode`, `siteReadableMode`) : le bouton « Contraste de la page » de la barre d’outils, qui montre le mode du site affiché et ouvre le menu qui le change ; absent d’une page qui n’est pas web, d’un PDF, d’un onglet privé et d’une fenêtre privée',
   autoplayPerSite: 'deprecated: « Un réglage pour chaque site » of the autoplay is gone, the choice of a site always applies and the site panel always offers it; nothing reads the key, which stays so that an older state file loads',
   siteDataClearOnQuit: 'option de « Effacer les données d’un site à la fermeture » (clear-on-close)',
@@ -1364,6 +1384,7 @@ const SUMMARIES: Readonly<Partial<Record<FeatureId, MessageKey>>> = {
   'independent-windows': 'features.chaque-nouvelle-fenetre-a-ses-propres',
   pwa: 'features.ouvre-un-site-dans-sa-propre-fenetre-avec',
   'document-pip': 'features.une-petite-fenetre-d-appel-video-qui-reste',
+  'dock-badge': 'features.le-nombre-de-pages-non-lues-sur-l-icone-du-dock',
   containers: 'features.un-onglet-peut-vivre-a-part-avec-ses-propres',
   'private-tabs': 'features.un-onglet-dont-rien-n-est-garde-ni',
   'guest-profile': 'features.une-fenetre-sans-historique-ni-cookies',

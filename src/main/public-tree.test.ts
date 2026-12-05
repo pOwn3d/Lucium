@@ -53,7 +53,7 @@ describe('the tree exported to the public repository', () => {
 
   it('carries, for each file that is not under the GPL, the notice that says its licence, and NOTICE names it', () => {
     const files = exported.map((path) => ({ path, size: 0, link: false }))
-    // The logo and the generated videos are in the tree: the rule is not passing on an empty list.
+    // The generated videos are in the tree: the rule is not passing on an empty list.
     for (const group of OUTSIDE_GPL) expect(exported.some((path) => group.files.test(path)), group.notice).toBe(true)
     expect(noticeProblems(files, readFileSync(join(ROOT, 'NOTICE'), 'utf8'))).toEqual([])
   })

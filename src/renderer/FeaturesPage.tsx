@@ -14,6 +14,7 @@ import { CATALOGUE_FEATURES, FEATURE_THEMES, isModified, type FeatureTheme } fro
 import { AUTO_CLEAR_SECONDS } from '@shared/annotate-auto-clear'
 import { shortcutSuffix } from '@shared/keybindings'
 import { platformOf } from '@shared/platform'
+import type { PdfMargins } from '@shared/pdf-source'
 import { t, tp, type MessageKey } from '@shared/i18n'
 import { ContainersSettings } from './ContainersSettings'
 import { CatalogueFeature } from './FeaturesSettings'
@@ -65,7 +66,7 @@ function After({ id, snapshot, update }: PageProps & { id: FeatureId }) {
       )
     case 'notes':
       return (
-        <FeatureOptions on={settings.notes} keys={['notesListButton']}>
+        <FeatureOptions on={settings.notes} keys={['notesListButton', 'notesSiteReminder']}>
           {/* Greyed while the notes are off: the button is not drawn then, whatever it says. */}
           <Check
             settingKey="notesListButton"
@@ -76,6 +77,27 @@ function After({ id, snapshot, update }: PageProps & { id: FeatureId }) {
             disabled={!settings.notes}
             onChange={(notesListButton) => update({ notesListButton })}
           />
+          <Check
+            settingKey="notesSiteReminder"
+            label={t('notes.rappel-des-notes-du-site')}
+            hint={t('notes.rappel-des-notes-du-site-ligne')}
+            checked={settings.notesSiteReminder}
+            disabled={!settings.notes}
+            onChange={(notesSiteReminder) => update({ notesSiteReminder })}
+          />
+        </FeatureOptions>
+      )
+    case 'pdf-with-source':
+      return (
+        <FeatureOptions on={settings.pdfWithSource} keys={['pdfMargins', 'pdfBackground']}>
+          <Row settingKey="pdfMargins" label={t('download-settings.pdf-marges')}>
+            <select className="field pop" aria-label={t('download-settings.pdf-marges')} disabled={!settings.pdfWithSource} value={settings.pdfMargins} onChange={(e) => update({ pdfMargins: e.target.value as PdfMargins })}>
+              <option value="normal">{t('download-settings.pdf-marges-normales')}</option>
+              <option value="narrow">{t('download-settings.pdf-marges-etroites')}</option>
+              <option value="wide">{t('download-settings.pdf-marges-larges')}</option>
+            </select>
+          </Row>
+          <Check settingKey="pdfBackground" label={t('download-settings.pdf-fond')} hint={t('download-settings.pdf-fond-aide')} disabled={!settings.pdfWithSource} checked={settings.pdfBackground} onChange={(pdfBackground) => update({ pdfBackground })} />
         </FeatureOptions>
       )
     case 'annotate-capture':

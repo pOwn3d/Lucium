@@ -208,7 +208,7 @@ describe('feedAnswer', () => {
   })
 
   it('says the status of an answer that is not ok', async () => {
-    expect(await feedAnswer('https://api.example.com/latest', response({ ok: false, status: 404 }), asIs)).toEqual({ ok: false, reason: 'Réponse 404' })
+    expect(await feedAnswer('https://api.example.com/latest', response({ ok: false, status: 404 }), asIs)).toEqual({ ok: false, reason: 'Réponse 404', status: 404 })
   })
 
   it('lets a body that cannot be read reach the caller, which reports the failure', async () => {

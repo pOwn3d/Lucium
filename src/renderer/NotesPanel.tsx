@@ -1,7 +1,7 @@
 // File › Notes… (setting `notes`; the command bar's "Ouvrir les notes", ⇧⌘E by default): the quick notes, on the template of the panels of a list. Under
 // the header, what the list shows: « Cette page », « Cet espace » or « Toutes » (the notes of the page on screen first, then those of the space, then
 // all the others); it opens on the page when the page has notes, else on all of them. A search over the text and address of the notes shown; a note is
-// written in the editor at the top (⌘↩ saves it, Escape gives it up), opened by its row (the tab stays where it is), and deleted with eight seconds to
+// written in the editor at the top (⌘↩ saves it, Escape gives it up), with captures of the page on screen when wanted, opened by its row (the tab stays where it is), and deleted with eight seconds to
 // take it back (⌘Z), as in the other lists.
 // With no note yet, the focus is on the button that writes one rather than in the search. File › Nouvelle note (⌥⌘E by default, the command bar's
 // "Nouvelle note", the toolbar's button) opens the panel on a new note tied to the page on screen, the cursor in it; Escape on it while it is empty
@@ -12,15 +12,16 @@
 
 import { useEffect, useId, useRef, useState, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import type { Space } from '@shared/model'
-import { isMarkdownName, NOTE_FILE_MAX_BYTES, type NoteFileRequest } from '@shared/note-files'
-import { NOTE_TEXT_MAX, defaultNoteLink, defaultNotesScope, givingUpClosesPanel, givingUpLosesText, noteLinkChoices, noteLinkKey, notePreview, notesContext, notesInScope, notesScopes, notesSections, noteTitle, openingNotesScope, usableNotesScope, type Note, type NoteLink, type NotesContext, type NotesReply, type NotesRequest, type NotesScope } from '@shared/notes'
+import { isMarkdownName, NOTE_FILE_MAX_BYTES, type NoteFileReply, type NoteFileRequest } from '@shared/note-files'
+import { NOTE_CAPTURES_PER_NOTE, NOTE_TEXT_MAX, defaultNoteLink, editorLinkChoices, defaultNotesScope, givingUpClosesPanel, givingUpLosesText, noteLinkKey, notePreview, notesContext, notesInScope, notesScopes, notesSections, noteTitle, openingNotesScope, usableNotesScope, type Note, type NoteLink, type NotesContext, type NotesReply, type NotesRequest, type NotesScope } from '@shared/notes'
 import { relativeAgo } from '@shared/relative-time'
 import { activeTab } from '@shared/sidebar'
 import { spaceGlyph } from '@shared/space-icon'
 import { hostOf } from '@shared/url'
 import { getKeyPlatform, t } from '@shared/i18n'
 import { api, useSnapshot } from './api'
-import { commandPress } from '@shared/platform'
+import { useDrawnPlatform } from './use-platform'
+import { commandPress, PLATFORM_FACTS } from '@shared/platform'
 import { NoteTextEditor } from './NoteTextEditor'
 import { useActionNotice } from './notice-hold'
 import { TAKES_FILES_ATTRIBUTE } from './surface'
@@ -48,6 +49,7 @@ type SpaceNames = ReadonlyArray<Pick<Space, 'id' | 'name' | 'emoji' | 'iconKind'
 export function noteLinkLabel(link: NoteLink | null | undefined, spaces: SpaceNames): string {
   if (!link) return t('notes.sans-lien')
   if (link.kind === 'page') return t('notes.page-host', { host: hostOf(link.url) || link.url })
+  if (link.kind === 'site') return t('notes.site-host', { host: link.host })
   const space = spaces.find((each) => each.id === link.spaceId)
   return space ? t('notes.espace-name', { name: space.name }) : t('notes.espace-supprime')
 }
@@ -77,13 +79,13 @@ export interface NoteMenuItem {
 }
 
 /** The entries of « ⋯ », in their order and groups. */
-export function noteMenuItems(text: string, raw: boolean): NoteMenuItem[] {
+export function noteMenuItems(text: string, raw: boolean, shareSheet = true): NoteMenuItem[] {
   const empty = text.trim() === ''
   return [
     { id: 'download', label: t('notes.telecharger-en-md'), disabled: empty },
     { id: 'copy-markdown', label: t('notes.copier-en-markdown'), disabled: empty },
     { id: 'copy-rich', label: t('notes.copier-le-texte-mis-en-forme'), disabled: empty },
-    { id: 'share', label: t('notes.partager-menu'), disabled: empty, group: true },
+    ...(shareSheet ? [{ id: 'share' as const, label: t('notes.partager-menu'), disabled: empty, group: true as const }] : []),
     { id: 'import', label: t('notes.importer-un-fichier-md'), disabled: false, group: true },
     { id: 'raw', label: t('notes.voir-le-markdown'), disabled: false, checked: raw }
   ]
@@ -228,18 +230,89 @@ interface EditorProps {
   /** A link of the note opened with ⌘-click. */
   onOpenLink: (url: string) => void
   files?: NoteFileActions
+  /** The captures of the note being written; without it, the editor offers none. */
+  captures?: NoteCaptureActions
+  /** The ids of the captures the note holds. */
+  held: readonly string[]
 }
 
-function NoteEditor({ draft, own, context, spaces, busy, onChange, onCancel, onSave, onOpenLink, files }: EditorProps) {
+/** What the editor does with the captures of a note. */
+export interface NoteCaptureActions {
+  /** A capture of the page on screen is being taken. */
+  taking: boolean
+  take: () => void
+  remove: (captureId: string) => void
+  /** The `data:` address of the image, or null when it cannot be had. */
+  read: (captureId: string) => Promise<string | null>
+}
+
+/** One capture: its picture (a placeholder while it is read, words when it is missing) and its removal, confirmed by a second press. */
+function NoteCapture({ id, n, actions }: { id: string; n: number; actions: NoteCaptureActions }) {
+  // undefined while it is read, null when there is no image.
+  const [image, setImage] = useState<string | null | undefined>(undefined)
+  const [asked, setAsked] = useState(false)
+  useEffect(() => {
+    let gone = false
+    void actions.read(id).then((read) => {
+      if (!gone) setImage(read)
+    })
+    return () => {
+      gone = true
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- one capture never changes: read once
+  }, [id])
+  return (
+    <li className="notes-capture">
+      {image ? (
+        <img src={image} alt={t('notes.capture-n', { n })} />
+      ) : (
+        <span className="notes-capture-none" aria-busy={image === undefined ? true : undefined}>
+          {image === null ? t('notes.capture-introuvable') : t('notes.capture-n', { n })}
+        </span>
+      )}
+      <button type="button" className="tk-btn quiet small danger" aria-label={asked ? undefined : t('notes.retirer-la-capture-n', { n })} onBlur={() => setAsked(false)} onClick={() => (asked ? actions.remove(id) : setAsked(true))}>
+        {asked ? t('notes.confirmer-le-retrait') : t('notes.retirer')}
+      </button>
+    </li>
+  )
+}
+
+/** The captures of the note in the editor: their pictures, and the button that takes one of the page on screen, with why it cannot when it cannot. */
+function NoteCaptures({ held, canCapture, empty, actions }: { held: readonly string[]; canCapture: boolean; empty: boolean; actions: NoteCaptureActions }) {
+  const why = !canCapture ? t('notes.capture-page-non-permise') : held.length >= NOTE_CAPTURES_PER_NOTE ? t('notes.capture-limite', { max: NOTE_CAPTURES_PER_NOTE }) : null
+  const whyId = useId()
+  return (
+    <div className="notes-captures" role="group" aria-label={t('notes.captures')}>
+      {held.length > 0 && (
+        <ul>
+          {held.map((id, at) => (
+            <NoteCapture key={id} id={id} n={at + 1} actions={actions} />
+          ))}
+        </ul>
+      )}
+      <button type="button" className="tk-btn quiet" disabled={why !== null || empty || actions.taking} aria-busy={actions.taking ? true : undefined} aria-describedby={why ? whyId : undefined} onClick={actions.take}>
+        {actions.taking ? t('notes.capture-en-cours') : t('notes.capturer-la-page')}
+      </button>
+      {why && (
+        <p className="notes-hint" id={whyId}>
+          {why}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function NoteEditor({ draft, own, context, spaces, busy, onChange, onCancel, onSave, onOpenLink, files, captures, held }: EditorProps) {
   // The key of « Enregistrer » is drawn for the system the window runs on (told to the texts with the snapshot); not told, no key is drawn.
   const platform = getKeyPlatform()
   // The raw Markdown (« M↓ », « Voir le Markdown »), for this note only.
   const [raw, setRaw] = useState(false)
+  const shareSheet = PLATFORM_FACTS[useDrawnPlatform()].shareSheet
   const labelId = useId()
   const hintId = useId()
   const countId = useId()
   const radio = useId()
-  const choices = noteLinkChoices(own, context)
+  const choices = editorLinkChoices(own, context)
   const onKeyDown = (event: ReactKeyboardEvent<HTMLFormElement>) => {
     // Escape anywhere in the editor gives the note up and leaves the panel open: neither the panel nor the layer under it closes.
     if (event.key === 'Escape') {
@@ -287,14 +360,17 @@ function NoteEditor({ draft, own, context, spaces, busy, onChange, onCancel, onS
           </label>
         ))}
       </fieldset>
+      {captures && <NoteCaptures held={held} canCapture={context.pageUrl !== null} empty={draft.text.trim() === ''} actions={captures} />}
       <div className="notes-editor-foot">
         {files && (
           <>
-            <button type="button" className="tk-btn quiet" title={t('notes.partager-la-note')} disabled={draft.text.trim() === ''} onClick={() => files.share(draft.text)}>
-              <ShareGlyph /> {t('notes.partager')}
-            </button>
+            {shareSheet && (
+              <button type="button" className="tk-btn quiet" title={t('notes.partager-la-note')} disabled={draft.text.trim() === ''} onClick={() => files.share(draft.text)}>
+                <ShareGlyph /> {t('notes.partager')}
+              </button>
+            )}
             <NoteMoreMenu
-              items={noteMenuItems(draft.text, raw)}
+              items={noteMenuItems(draft.text, raw, shareSheet)}
               onPick={(id) => {
                 if (id === 'download') files.download(draft.text)
                 else if (id === 'copy-markdown') files.copy(draft.text, 'markdown')
@@ -351,6 +427,7 @@ export interface NotesViewProps {
   onOpenLink?: (url: string) => void
   /** Sharing, downloading, copying and importing notes; without it, the panel offers none of them. */
   files?: NoteFileActions
+  captures?: NoteCaptureActions
   message: string
   busy: boolean
   undo: { message: string; onUndo: () => void; onHold?: (held: boolean) => void } | null
@@ -377,14 +454,15 @@ export function NotesView(props: NotesViewProps) {
       {t('notes.voir-toutes-les-notes')}
     </button>
   )
-  const own = draft?.id ? notes?.find((note) => note.id === draft.id)?.link : undefined
+  const edited = draft?.id ? notes?.find((note) => note.id === draft.id) : undefined
+  const own = edited?.link
   const startNew = (text = '') => props.onDraft({ id: null, text, link: defaultNoteLink(context) })
   const edit = (note: Note) => props.onDraft({ id: note.id, text: note.text, link: note.link ?? null })
 
   const row = (note: Note): ReactNode => {
     const title = noteTitle(note.text) || t('notes.note-sans-titre')
     const link = note.link
-    const icon = link?.kind === 'page' ? (hostOf(link.url)[0] ?? '·').toUpperCase() : link?.kind === 'space' ? spaceGlyphOf(spaces, link.spaceId) : <NoteGlyph />
+    const icon = link?.kind === 'page' ? (hostOf(link.url)[0] ?? '·').toUpperCase() : link?.kind === 'site' ? (link.host[0] ?? '·').toUpperCase() : link?.kind === 'space' ? spaceGlyphOf(spaces, link.spaceId) : <NoteGlyph />
     return (
       <ListRow
         key={note.id}
@@ -508,6 +586,8 @@ export function NotesView(props: NotesViewProps) {
             onSave={props.onSave}
             onOpenLink={props.onOpenLink ?? props.onOpenPage}
             files={props.files}
+            captures={props.captures}
+            held={edited?.captures ?? []}
           />
         )}
         {notes !== null && left === 0 && !draft && (
@@ -583,6 +663,8 @@ export function NotesPanel({ compose = false, scope: requestedScope }: { compose
   // The note given up with words in it that were not saved: kept as long as a deleted note is, so that an Escape typed by reflex can be taken back.
   const [givenUp, setGivenUp] = useState<NoteDraft | null>(null)
   const givenUpNotice = useActionNotice(givenUp, () => setGivenUp(null))
+  // A capture of the page is being taken for the note in the editor.
+  const [taking, setTaking] = useState(false)
   const act = api()
   // The editor that closes and the row that is deleted take the focus with them: it goes back to the search, so that the keys still reach the panel.
   const refocus = useRef(false)
@@ -673,7 +755,7 @@ export function NotesPanel({ compose = false, scope: requestedScope }: { compose
     else void act.dispatch({ type: 'tab/open', url, background: true })
   }
 
-  const fileRequest = (request: NoteFileRequest): Promise<void> =>
+  const fileRequest = (request: NoteFileRequest): Promise<NoteFileReply | null> =>
     act.noteFiles(request).then(
       (reply) => {
         if (reply.notes) setNotes(reply.notes)
@@ -683,10 +765,12 @@ export function NotesPanel({ compose = false, scope: requestedScope }: { compose
           const made = reply.notes.find((note) => note.id === reply.id)
           if (made) changeDraft({ id: made.id, text: made.text, link: made.link ?? null })
         }
+        return reply
       },
       (error: unknown) => {
         console.error('[notes] the request of a file failed:', error instanceof Error ? error.message : typeof error)
         setMessage(t('notes.la-demande-a-echoue'))
+        return null
       }
     )
   const files: NoteFileActions = {
@@ -708,6 +792,45 @@ export function NotesPanel({ compose = false, scope: requestedScope }: { compose
     }
   }
 
+  // A new note is saved first, then pictured: it stays in the editor, now the note it became.
+  const takeCapture = async (): Promise<void> => {
+    if (!shown || taking) return
+    setTaking(true)
+    try {
+      let id = shown.id
+      const madeHere = id === null
+      if (id === null) {
+        const made = await ask({ kind: 'create', text: shown.text, link: shown.link })
+        if (!made?.ok || !made.id) return
+        id = made.id
+        changeDraft({ ...shown, id })
+      }
+      const taken = await fileRequest({ kind: 'capture', id })
+      // The note was saved for this capture only: without it, it is a new note again, still being written.
+      if (madeHere && !taken?.ok && (await ask({ kind: 'remove', id }))?.ok) {
+        setDraft((now) => (now?.id === id ? { ...now, id: null } : now))
+        setMessage(taken?.message ?? t('notes.la-demande-a-echoue'))
+      }
+    } finally {
+      setTaking(false)
+    }
+  }
+  const captures: NoteCaptureActions = {
+    taking,
+    take: () => void takeCapture(),
+    remove: (captureId) => {
+      if (shown?.id) void fileRequest({ kind: 'capture-remove', id: shown.id, captureId })
+    },
+    read: (captureId) =>
+      act.noteFiles({ kind: 'capture-read', id: shown?.id ?? '', captureId }).then(
+        (reply) => reply.image ?? null,
+        (error: unknown) => {
+          console.error('[notes] cannot read a capture:', error instanceof Error ? error.message : typeof error)
+          return null
+        }
+      )
+  }
+
   return (
     <NotesView
       notes={notes}
@@ -726,6 +849,7 @@ export function NotesPanel({ compose = false, scope: requestedScope }: { compose
       onOpenPage={openPage}
       onOpenLink={openLink}
       files={files}
+      captures={captures}
       message={message}
       busy={busy}
       undo={givenUp ? { message: t('notes.note-abandonnee-title', { title: noteTitle(givenUp.text) || t('notes.note-sans-titre') }), onUndo: takeBack, onHold: givenUpNotice.hold } : undo.panel}

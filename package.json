@@ -1,7 +1,7 @@
 {
   "name": "lucium",
   "productName": "Lucium",
-  "version": "1.1.13",
+  "version": "1.1.15",
   "packageManager": "pnpm@12.16.1",
   "description": "Navigateur à sidebar verticale et espaces, bâti sur Chromium (Electron)",
   "private": true,
@@ -60,24 +60,24 @@
     "koffi": "3.3.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tldts": "7.5.5"
+    "tldts": "7.6.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@types/node": "^26.6.5",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "@vitest/coverage-v8": "5.1.1",
-    "electron": "45.2.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "electron": "45.5.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "happy-dom": "21.0.4",
-    "oxlint": "1.94.0",
-    "oxlint-tsgolint": "7.0.2008",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   },
   "license": "GPL-3.0-or-later"
 }

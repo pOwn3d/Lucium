@@ -5,18 +5,19 @@
 import { isNormalPage } from '@shared/fake-fill'
 import { pageLanguageOf } from '@shared/page-language'
 import { translateEntryLabel } from '@shared/translate-quick'
+import { urlWithHighlight } from '@shared/copy-url'
 import { getLanguage } from '@shared/i18n'
-import { BrowserWindow, Menu, MenuItem, shell, WebContentsView, type HandlerDetails, type MenuItemConstructorOptions, type WindowOpenHandlerResponse } from 'electron'
+import { BrowserWindow, Menu, MenuItem, shell, WebContentsView, type HandlerDetails, type MenuItemConstructorOptions, type WebContents, type WindowOpenHandlerResponse } from 'electron'
 import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { PAGE_RADIUS } from '@shared/split'
 import { extensionMenuItems } from './ece-router'
 import { ERROR_SCHEME, displaySite, parseErrorAction } from '@shared/error-pages'
 import { GESTURE_WINDOW_MS, OPEN_GESTURE_WINDOW_MS, APP_SCHEME_MAX, appLinkOf, clickedFrameOpens, externalLinkOf, frameLinkClick, linkAsker, originOfFrame, isPageOpenUrl, isSavableImageUrl, schemeOf, type FocusedFrame, type LinkAsker } from '@shared/external-links'
 import { PageErrors } from './error-pages'
-import { LeaveGate } from './unload-guard'
+import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
-import { PopupWindows, type PopupOwner } from './popup-windows'
-import { planOpen } from '@shared/popup'
+import { ElectronOpenedWindow, PopupWindows, type PopupOwner } from './popup-windows'
+import { opensScriptWindow, planOpen } from '@shared/popup'
 import { documentPipVerdict, isDocumentPipRequest, type DocumentPipRefusal } from '@shared/document-pip'
 import type { DocumentPipWindows } from './document-pip-windows'
 import { UnsavedRequests } from './download-staging'
@@ -345,7 +346,14 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // A page that asks to confirm leaving it cannot hold the tab, and cannot lose what the user typed without a word: Electron has no box for the
     // question, so the shell asks (a sheet of Lucium, or the system box; "Quitter" or "Rester"). Ignoring the handler is what lets the page go; a page
     // that is not on screen has nobody to ask and goes (see unload-guard.ts).
-    this.leave = new LeaveGate({ win: () => (this.attached ? this.win : null), site: () => displaySite(wc.getURL()), ...(events.askLeave ? { ask: (site: string) => events.askLeave!(site) } : {}) })
+    this.leave = new LeaveGate({
+      win: () => (this.attached ? this.win : null),
+      site: () => displaySite(wc.getURL()),
+      ...(events.askLeave ? { ask: (site: string) => events.askLeave!(site) } : {}),
+      // Every frame: one of another site answers its `beforeunload` from its own process.
+      settled: async () => refusalAnswered(wc.mainFrame.framesInSubtree),
+      gone: () => this.gone
+    })
     wc.on('will-prevent-unload', (event) => {
       // A close for a sleep that the page refuses: the refusal is kept (the close does not happen) and the page stays awake, as it is.
       if (this.releasing) return this.releasing.settle(false)
@@ -458,6 +466,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         }
       } else {
         const plan = planOpen(details)
+        // An empty window the page will write into (the address it asks for after the click): it gets the window, which is the tab.
+        if (plan.kind === 'tab' && plan.mode !== 'peek' && events.openScriptWindow && isPageOpenUrl(wc.getURL()) && opensScriptWindow(details)) return this.scriptWindowAnswer(popups, plan.mode)
         if (plan.kind === 'tab') events.openWindow(url, plan.mode, true, details.disposition, details.features)
         // Only a web page opens popups: the page of an extension (a side panel) keeps getting its links in a tab.
         else if (!isPageOpenUrl(wc.getURL())) events.openWindow(url, 'peek', true)
@@ -496,6 +506,43 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     }
     this.internalRetried = true
     this.loadURL(url)
+  }
+
+  /**
+   * The answer to the empty window a page opens and keeps a handle to: Electron makes the contents, connected to the page that asked, and the
+   * shell makes the tab of it. Contents no tab took are closed, said in the log.
+   */
+  private scriptWindowAnswer(popups: PopupWindows, mode: 'foreground' | 'background'): WindowOpenHandlerResponse {
+    return {
+      action: 'allow',
+      // A tab stays when the tab that opened it is closed.
+      outlivesOpener: true,
+      overrideBrowserWindowOptions: { webPreferences: popups.tabPreferences() },
+      createWindow: (options) => {
+        const contents = (options as { webContents?: WebContents }).webContents
+        // Electron gives the contents it connected to the opener, and refuses any other: without them there is nothing to adopt.
+        if (!contents) {
+          console.warn(`[engine] page ${this.id} opened a window that came without its contents: opened as a link`)
+          const spare = new WebContentsView().webContents
+          setImmediate(() => spare.close())
+          this.events.openWindow('about:blank', mode, true)
+          return spare
+        }
+        const opened = new ElectronOpenedWindow(contents)
+        try {
+          this.events.openScriptWindow?.(opened, mode)
+        } catch (error) {
+          console.error(`[engine] cannot make a tab of the window page ${this.id} opened:`, error instanceof Error ? error.message : String(error))
+        }
+        if (!opened.taken) {
+          console.warn(`[engine] no tab took the window page ${this.id} opened: closed`)
+          setImmediate(() => {
+            if (!contents.isDestroyed()) contents.close()
+          })
+        }
+        return contents
+      }
+    }
   }
 
   private documentPipAnswer(details: HandlerDetails): WindowOpenHandlerResponse {
@@ -758,6 +805,20 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       const preview = text.length > SELECTION_PREVIEW_CHARS ? `${text.slice(0, SELECTION_PREVIEW_CHARS)}…` : text
       items.push({ role: 'copy', label: t('menu.copier') })
       if (events.copyAsMarkdown) items.push({ label: t('engine.copier-en-markdown'), click: () => events.copyAsMarkdown?.() })
+      // The main frame of a web page only: a text fragment is looked for in the document of the address, never in a frame of it.
+      if (params.frame === wc.mainFrame && isPageOpenUrl(wc.getURL())) {
+        items.push({ label: t('engine.copier-le-lien-vers-la-selection'), click: () => copyText(urlWithHighlight(events.copyLink?.(wc.getURL()) ?? wc.getURL(), text)) })
+      }
+      if (options.translate && events.translateSelection) {
+        items.push({
+          label: t('engine.traduire-la-selection'),
+          click: () => {
+            // Window coordinates of the right click: the bubble hangs from the place the selection was clicked at.
+            const bounds = this.view.getBounds()
+            events.translateSelection?.(text, { x: bounds.x + params.x, y: bounds.y + params.y })
+          }
+        })
+      }
       items.push({ label: t('engine.rechercher-selection', { preview }), click: () => events.searchSelection(text) })
       if (options.readAloud) {
         items.push({ label: t('engine.lire-la-selection-a-voix-haute'), click: () => this.speak(text, null) })

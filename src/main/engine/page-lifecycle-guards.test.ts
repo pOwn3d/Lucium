@@ -174,6 +174,40 @@ describe('a tab is not held by its page, nor sent off the web by a redirect', ()
     expect(event.preventDefault).toHaveBeenCalled()
   })
 
+  // The wiring of `LeaveGate.settled`: the navigation starts again only once every frame of the page has run a script, so after the refused one is over.
+  it('starts the navigation again on "Quitter" only once the frames of the page have answered', async () => {
+    const { page, wc } = await makePage({ events: { askLeave: async () => true } })
+    const releases: Array<() => void> = []
+    const frame = () => ({ executeJavaScript: vi.fn(() => new Promise<void>((resolve) => releases.push(resolve))) })
+    Object.assign(wc.mainFrame, { framesInSubtree: [frame(), frame()] })
+    page.show({ x: 0, y: 0, width: 800, height: 600 })
+    page.loadURL('https://site.example/suite')
+    wc.emit('will-prevent-unload', { preventDefault: vi.fn() })
+    await settle()
+    expect(releases).toHaveLength(2)
+    releases[0]!()
+    await settle()
+    expect(wc.loadURL).toHaveBeenCalledTimes(1)
+    releases[1]!()
+    await settle()
+    expect(wc.loadURL).toHaveBeenCalledTimes(2)
+    expect(wc.loadURL).toHaveBeenLastCalledWith('https://site.example/suite')
+  })
+
+  it('does not start the navigation again on a page closed while "Quitter" waits for its frames', async () => {
+    const { page, wc } = await makePage({ events: { askLeave: async () => true } })
+    let release!: () => void
+    Object.assign(wc.mainFrame, { framesInSubtree: [{ executeJavaScript: () => new Promise<void>((resolve) => (release = resolve)) }] })
+    page.show({ x: 0, y: 0, width: 800, height: 600 })
+    page.loadURL('https://site.example/suite')
+    wc.emit('will-prevent-unload', { preventDefault: vi.fn() })
+    await settle()
+    page.destroy()
+    release()
+    await settle()
+    expect(wc.loadURL).toHaveBeenCalledTimes(1)
+  })
+
   it('asks with the system box, not the sheet, a page that reloads itself once the document the address bar asked for has committed', async () => {
     const { setLeaveAsker } = await import('./unload-guard')
     const boxes: string[] = []

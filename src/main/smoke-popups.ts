@@ -557,6 +557,33 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
         if (again) browser.answerLeave(again.id, true)
         check('"Quitter" lets the address bar take it elsewhere: a page does not hold its tab', askedAgain && (await waitFor(() => trapUrl() === `${A}/plain`, 6000)), `${JSON.stringify(again)} ${trapUrl()}`)
         check('...and both questions are the sheet of Lucium, never the box of the system that freezes the application', boxes.length === 0, JSON.stringify(boxes))
+        // The fastest answer there can be: given inside the event of the refusal, before the page is done with it (this listener is heard after the engine's,
+        // so the sheet is open). A navigation started again at once is cancelled by Chromium with the refused one (unload-guard.ts, `refusalAnswered`).
+        browser.submitUrl(`${A}/trap`, 'current')
+        const back = await waitFor(async () => trapUrl() === `${A}/trap` && !trap.wc.isLoading() && (await evaluate<boolean>(trap.wc, `document.querySelector('#arm') !== null && window.__armed !== true`)) === true, 6000)
+        await clickOn(trap.wc, '#arm')
+        let atOnce: string | null = null
+        trap.wc.once('will-prevent-unload', () => {
+          const shown = leaveSheet()
+          if (!shown) return
+          atOnce = shown.id
+          browser.answerLeave(shown.id, true)
+        })
+        // The gate says in the log when the page did not answer it (it then leaves on a time limit): that would hide a wait that never works.
+        const unanswered: string[] = []
+        const warn = console.warn
+        console.warn = (...args: unknown[]) => {
+          if (String(args[0]).startsWith('[unload]')) unanswered.push(String(args[0]))
+          warn(...args)
+        }
+        let left = false
+        try {
+          browser.submitUrl(`${A}/plain`, 'current')
+          left = await waitFor(() => trapUrl() === `${A}/plain`, 6000)
+        } finally {
+          console.warn = warn
+        }
+        check('"Quitter" answered before the page is done refusing still takes it where the user asked', back && atOnce !== null && left && boxes.length === 0 && unanswered.length === 0, JSON.stringify({ back, atOnce, url: trapUrl(), boxes, unanswered }))
       } finally {
         setLeaveAsker(null)
         if (leaveSheet()) browser.closeOverlay()

@@ -8,9 +8,9 @@ Cinq onglets arrondis s'ouvrent depuis un point de lumière : chaque onglet est 
 | `make-icons.mjs` | Rend les images avec Google Chrome sans fenêtre (Playwright du dépôt), chaque taille depuis le SVG, fond transparent hors de la tuile ; construit le `.icns` avec `iconutil`. |
 | `fan-logo.test.ts` | Garde le dessin, l'accord des thèmes avec le registre de Réglages › Icône (`src/shared/icons.ts`), et lit les images produites (couleurs, transparence, taille). |
 
-## Licence : hors GPL
+## Licence : GPL, marque réservée
 
-Le dessin (`fan-logo.ts`) et les icônes rendues (`build/icon.icns`, `resources/app-icons/*.png`, l'icône d'iOS) ne sont pas sous la GPL du reste du dépôt : Copyright © 2026 ConsilioWeb, tous droits réservés. Le logo est réservé aux builds officielles ; `TRADEMARKS.fr.md` dit ce qui reste permis et ce qu'une version modifiée doit remplacer. `make-icons.mjs` et `fan-logo.test.ts` sont du code sous GPL.
+Le dessin (`fan-logo.ts`) et les icônes qui en sont tirées (`build/icon.icns`, `build/icon.ico`, `resources/app-icons/*.png`, l'icône d'iOS) sont sous **GPL-3.0-or-later**, comme le reste du dépôt : Copyright © 2026 ConsilioWeb. Le nom et le logo en tant que marques restent réservés aux builds officielles ; `TRADEMARKS.fr.md` dit ce qui reste permis et ce qu'une version modifiée doit remplacer.
 
 ## Refaire les icônes
 
@@ -50,7 +50,7 @@ Il faut un Mac (`iconutil`) et Google Chrome. Aucune fenêtre ne s'ouvre. Ne pas
 
 Le logo a été dessiné pour Lucium, dans ce dépôt (9 novembre 2026). Le dessin est un SVG écrit dans `fan-logo.ts` : aucune image incrustée, aucun fichier ni tracé repris d'un tiers. Toutes les images (`build/icon.icns`, `resources/app-icons/`, les icônes et favicons du site) sont rendues depuis ce fichier, jamais retouchées à la main.
 
-- **Le dessin** (`fan-logo.ts`) et les images qu'il produit sont hors de la GPL (voir « Licence : hors GPL », plus haut) ; **les outils** (`make-icons.mjs`, `fan-logo.test.ts`) sont sous la licence du dépôt, GPL-3.0-or-later, « Copyright © 2026 ConsilioWeb and contributors ».
-- **Le logo comme signe du projet** est réservé aux builds officielles : la GPL ne donne aucun droit sur lui à ce titre. Une version modifiée de Lucium que l'on distribue doit changer de nom et de logo. Voir [`TRADEMARKS.md`](../../TRADEMARKS.md).
+- **Le dessin** (`fan-logo.ts`), les images qui en sont tirées et **les outils** (`make-icons.mjs`, `fan-logo.test.ts`) sont sous la licence du dépôt, GPL-3.0-or-later (voir « Licence », plus haut).
+- **Le logo comme signe du projet** est réservé aux builds officielles : la GPL, qui porte sur le droit d'auteur, ne donne aucun droit sur lui à ce titre. Une version modifiée de Lucium que l'on distribue doit changer de nom et de logo. Voir [`TRADEMARKS.md`](../../TRADEMARKS.md).
 
 Ajouter une version : un thème dans `FAN_THEMES`, une entrée dans `APP_ICONS` (`src/shared/icons.ts`) avec ses textes `icons.<id>` (français et anglais), puis `pnpm icons:logo`. Le test refuse un thème sans choix, un choix sans thème et une image qui n'est pas celle de son thème.

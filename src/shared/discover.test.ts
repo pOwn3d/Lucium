@@ -1,6 +1,8 @@
 // The catalogue behind « Découvrir Lucium » (shared/discover.ts): every function of the registry has a task, every card leads somewhere that exists, the
 // shortcut a card shows is the one in force, and the search understands the words of everyday, in French and in English, accents aside.
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   ALL_DISCOVER_ENTRIES,
@@ -284,8 +286,8 @@ describe('a card for every function', () => {
 
 describe('the functions without a switch', () => {
   it('number a score and more, each with words in both languages, a name, a line and a place', () => {
-    expect(DISCOVER_EXTRAS.length).toBe(56)
-    expect(ALL_DISCOVER_ENTRIES.length).toBe(198)
+    expect(DISCOVER_EXTRAS.length).toBe(59)
+    expect(ALL_DISCOVER_ENTRIES.length).toBe(203)
     for (const language of ['fr', 'en'] as const) {
       setLanguage(language)
       for (const entry of DISCOVER_EXTRAS) {
@@ -296,6 +298,14 @@ describe('the functions without a switch', () => {
       }
     }
     for (const entry of DISCOVER_EXTRAS) expect(entry.keywords.trim().split(/\s+/).length, entry.id).toBeGreaterThanOrEqual(4)
+  })
+
+  it('give docs/fonctions.md the counts the code has, so that a function added to a list moves the page too', () => {
+    const doc = readFileSync(join(__dirname, '..', '..', 'docs', 'fonctions.md'), 'utf8')
+    const counted = (pattern: RegExp): number => Number(pattern.exec(doc)?.[1])
+    expect(counted(/`DISCOVER_ENTRIES`, (\d+),/), 'chosen cards').toBe(DISCOVER_ENTRIES.length)
+    expect(counted(/`DISCOVER_EXTRAS`, (\d+),/), 'functions without a switch').toBe(DISCOVER_EXTRAS.length)
+    expect(counted(/chacune des (\d+) \(/), 'tasks of the registry').toBe(Object.keys(FEATURE_TASKS).length)
   })
 
   it('name what docs/fonctions.md lists as without a switch, and what the menus hold', () => {

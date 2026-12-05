@@ -4,7 +4,8 @@ import { t } from '@shared/i18n'
 import type { Space } from '@shared/model'
 import type { MediaBytes, SpaceBackgroundMediaReply } from '@shared/space-background-media'
 import { toggledVideoPause, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
-import { BUILTIN_BACKGROUND_IDS, builtinPosterFile, builtinVideoFile, type BuiltinBackgroundId } from '@shared/builtin-backgrounds'
+import { BUILTIN_BACKGROUND_IDS, builtinPosterFile, builtinVideoFile, drawnBackground, shipsBuiltinBackgrounds, type BuiltinBackgroundId } from '@shared/builtin-backgrounds'
+import type { PlatformId } from '@shared/platform'
 import { keepsHandLook, type AutoVeilLook } from '@shared/auto-veil'
 import { measureBackground, type MeasuredLook } from './background-probe'
 import { useSystemReducedMotion } from './reduced-motion'
@@ -22,6 +23,8 @@ interface SpaceMediaPanelProps {
   /** Lucium's « Réduire les animations » (`forceReduceMotion`): with the system's, a video background is still until the user plays it. */
   forceReduceMotion?: boolean
   disabled?: boolean
+  /** The system of the window, from the snapshot: without the videos Lucium comes with (Windows), their group is not drawn. Absent: macOS. */
+  platform?: PlatformId
   /** How a file the user adds is measured (background-probe.ts); a test gives its own. */
   measure?: (bytes: MediaBytes, mimeType: string) => Promise<MeasuredLook>
 }
@@ -46,7 +49,12 @@ const BUILTIN_LABELS: Record<BuiltinBackgroundId, () => string> = {
   montagnes: () => t('space-media.montagnes-dans-la-brume'),
   'ville-cyberpunk': () => t('space-media.ville-neon-sous-la-pluie'),
   'fonds-marins': () => t('space-media.meduses'),
-  'hublot-spatial': () => t('space-media.hublot-spatial')
+  'hublot-spatial': () => t('space-media.hublot-spatial'),
+  taverne: () => t('space-media.taverne'),
+  'ile-flottante': () => t('space-media.ile-flottante'),
+  'route-synthwave': () => t('space-media.route-synthwave'),
+  'chambre-pluie': () => t('space-media.chambre-sous-la-pluie'),
+  'bateau-pirate': () => t('space-media.voilier-au-couchant')
 }
 
 /** The small pictures of the videos Lucium comes with, as blob URLs (read once the panel is open, released when it goes). Missing ones stay out. */
@@ -103,7 +111,7 @@ export function BuiltinBackgroundChoices({ current, disabled, onChoose }: { curr
   )
 }
 
-export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPositionChange, forceReduceMotion = false, disabled = false, measure = measureBackground }: SpaceMediaPanelProps) {
+export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPositionChange, forceReduceMotion = false, disabled = false, measure = measureBackground, platform = 'darwin' }: SpaceMediaPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const titleId = useId()
   const [uploading, setUploading] = useState(false)
@@ -113,7 +121,8 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
   const [veilNote, setVeilNote] = useState('')
   const [loadingPreview, setLoadingPreview] = useState(false)
   const reduceMotion = useSystemReducedMotion() || forceReduceMotion
-  const background = space.background
+  // A video this system does not have is not read, previewed nor played; the button that removes it stays.
+  const background = drawnBackground(space.background, platform)
   // What the sidebar shows now: the space's own choice, else still under reduced motion (space-media.ts `videoBackgroundPaused`).
   const videoPaused = background?.type === 'video' && videoBackgroundPaused(background, reduceMotion)
 
@@ -124,7 +133,6 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
 
   // Load preview when space.background changes
   useEffect(() => {
-    const background = space.background
     if (!background?.value) {
       setPreview(null)
       setError('')
@@ -162,8 +170,7 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
     return () => {
       live = false
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the preview is read again when the file changes, not when another field of the background does
-  }, [space.background?.value])
+  }, [background?.value])
 
   // Supported media types
   const SUPPORTED_TYPES = [
@@ -281,15 +288,17 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
       </div>
 
       {/* The videos Lucium comes with: chosen like a file of the user's, without a copy (main/media-storage.ts reads them from the resources). */}
-      <BuiltinBackgroundChoices
-        current={background?.value}
-        disabled={uploading || disabled || loadingPreview}
-        onChoose={(filename) => {
-          setError('')
-          setVeilNote('')
-          onMediaChange({ filename, mimeType: 'video/mp4' })
-        }}
-      />
+      {shipsBuiltinBackgrounds(platform) && (
+        <BuiltinBackgroundChoices
+          current={background?.value}
+          disabled={uploading || disabled || loadingPreview}
+          onChoose={(filename) => {
+            setError('')
+            setVeilNote('')
+            onMediaChange({ filename, mimeType: 'video/mp4' })
+          }}
+        />
+      )}
 
       {preview && (
         <div className="media-preview">

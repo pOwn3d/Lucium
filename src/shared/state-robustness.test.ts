@@ -217,6 +217,7 @@ function rich(): SidebarState {
     hoverCards: false,
     allowScreenShare: false,
     showTabMemory: true,
+    dockUnreadBadge: true,
     tabStateBadges: false,
     downloadStatusChip: false,
     favoriteNames: true,
@@ -334,9 +335,11 @@ function rich(): SidebarState {
     documentPictureInPicture: true,
     notes: false,
     notesListButton: false,
+    notesSiteReminder: false,
     updateFeedUrl: 'https://updates.example.org/latest',
     updateChannel: 'test',
     updateNotices: { version: '0.2.2', shown: 2 },
+    softwareNoticeMuted: true,
     httpsUpgrade: true,
     sendGpc: true,
     stripTrackingParams: true,
@@ -410,6 +413,9 @@ function rich(): SidebarState {
     rememberScroll: true,
     mouseGestures: true,
     mouseGestureExcludedHosts: ['maps.example.org'],
+    mouseGestureStep: 40,
+    mouseGestureActions: { UD: 'pin', L: 'none' },
+    caretBrowsing: true,
     pageContentIndex: true,
     pageWatch: true,
     pageWatches: [{ id: 'w-1', url: 'https://example.org/prix', title: 'Prix', profileId: 'work', selector: '#price', minutes: 30, hash: '0123456789abcdef', checkedAt: 5, changedAt: 4, failure: 'La page n’a pas répondu.' }],
@@ -423,6 +429,8 @@ function rich(): SidebarState {
     openWithApps: { pdf: '/Applications/Preview.app' },
     openUnsaved: true,
     pdfWithSource: true,
+    pdfMargins: 'wide',
+    pdfBackground: false,
     useReadLaterFolders: true,
     readableMode: 'auto',
     siteReadableMode: { 'banque.example': 'original', 'nuit.example': 'light' },
@@ -544,6 +552,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   hoverCards: bool,
   allowScreenShare: bool,
   showTabMemory: bool,
+  dockUnreadBadge: bool,
   tabStateBadges: bool,
   downloadStatusChip: bool,
   favoriteNames: bool,
@@ -656,6 +665,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
     return typeof version === 'string' && (version === '' || /^\d+(?:\.\d+){0,3}$/.test(version)) && Number.isSafeInteger(shown) && (shown as number) >= 0 && (shown as number) <= 99
   },
   httpsUpgrade: bool,
+  softwareNoticeMuted: bool,
   sendGpc: bool,
   stripTrackingParams: bool,
   stripCopiedLinks: bool,
@@ -729,6 +739,9 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   workViewsEnabled: bool,
   mouseGestures: bool,
   mouseGestureExcludedHosts: hostList(200),
+  mouseGestureStep: (v) => Number.isInteger(v) && (v as number) >= 12 && (v as number) <= 64,
+  mouseGestureActions: (v) => isRecord(v) && Object.entries(v).every(([shape, action]) => ['L', 'R', 'D', 'UD', 'DR', 'DL'].includes(shape) && ['back', 'forward', 'new-tab', 'reload', 'close-tab', 'reopen-tab', 'close-others', 'pin', 'find', 'none'].includes(action as string)),
+  caretBrowsing: bool,
   pageContentIndex: bool,
   pageWatch: bool,
   pageWatches: (v) =>
@@ -748,6 +761,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   openWithApps: (v) => isRecord(v) && Object.getPrototypeOf(v) === Object.prototype && Object.keys(v).length <= OPEN_WITH_MAX && Object.entries(v).every(([type, app]) => isRememberableType(type) && isApplicationPath(app)),
   openUnsaved: bool,
   pdfWithSource: bool,
+  pdfMargins: (v) => v === 'normal' || v === 'narrow' || v === 'wide',
+  pdfBackground: bool,
   useReadLaterFolders: bool,
   readableMode: (v) => v === 'original' || v === 'dark' || v === 'light' || v === 'auto',
   siteReadableMode: (v) => isRecord(v) && Object.getPrototypeOf(v) === Object.prototype && keysOf(v).length <= SITE_READABLE_MAX && Object.entries(v).every(([host, mode]) => normalizeBlockHost(host) === host && (mode === 'original' || mode === 'dark' || mode === 'light')),
@@ -822,6 +837,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   documentPictureInPicture: bool,
   notes: bool,
   notesListButton: bool,
+  notesSiteReminder: bool,
   ollamaConfig: (v) =>
     isRecord(v) &&
     keysOf(v).sort().join() === 'enabled,maxTokens,model,temperature,url' &&
@@ -1247,7 +1263,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))

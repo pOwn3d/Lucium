@@ -2,6 +2,7 @@
 // printing, reader mode, the Markdown export, the PDF viewer, the developer tools, focus, zoom, find). Cut out of electron-page.ts as it was.
 
 import { foreignLanguageOf } from '@shared/translate-quick'
+import { savePageFormat } from '@shared/save-page'
 import { isPdfViewerUrl } from '@shared/pdf-viewer'
 import { isInternalPageUrl, isInternalScheme } from '@shared/internal-page'
 import { getLanguage } from '@shared/i18n'
@@ -183,7 +184,7 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
     })
   }
   savePage(path: string): Promise<void> {
-    return this.webContents.savePage(path, 'HTMLComplete')
+    return this.webContents.savePage(path, savePageFormat(path))
   }
   printToPdf(options: Parameters<Page['printToPdf']>[0]): Promise<Uint8Array> {
     return this.webContents.printToPDF({ ...options, pageSize: 'A4', preferCSSPageSize: false })

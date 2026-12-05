@@ -60,6 +60,8 @@ const names = (set: PermissionSet): string => [...set.permissions, ...set.origin
 export class OptionalGrants {
   /** The extensions whose question is on screen, by `profile:id`: one question at a time for each. */
   private readonly asking = new Set<string>()
+  /** The extensions told, by `profile:id`, that the `<all_urls>` kept for them is no longer held: once is enough. */
+  private readonly toldDropped = new Set<string>()
 
   constructor(private readonly host: OptionalGrantsHost) {}
 
@@ -68,7 +70,11 @@ export class OptionalGrants {
     const text = this.host.read(profileId, extensionId)
     if (text === undefined) return EMPTY
     try {
-      return withinOptional(this.host.manifestOf(profileId, extensionId), readStoredGrant(text))
+      const manifest = this.host.manifestOf(profileId, extensionId)
+      const stored = readStoredGrant(text)
+      const kept = withinOptional(manifest, stored)
+      if (manifest !== undefined && stored.origins.includes('<all_urls>') && !kept.origins.includes('<all_urls>')) this.tellDropped(profileId, extensionId)
+      return kept
     } catch (error) {
       // Kept text that is not a grant grants nothing. The line says for which extension, so that what was agreed to is not lost in silence, and the
       // text is dropped so that the line is written once: the extension asks again.
@@ -76,6 +82,14 @@ export class OptionalGrants {
       this.host.write(profileId, extensionId, undefined)
       return EMPTY
     }
+  }
+
+  // Without a line, an extension would lose every site (a grant an earlier version made under `*://*/*`) and nothing would say why.
+  private tellDropped(profileId: string, extensionId: string): void {
+    const key = `${profileId}:${extensionId}`
+    if (this.toldDropped.has(key)) return
+    this.toldDropped.add(key)
+    this.host.note(profileId, extensionId, t('extpage.autorisation-plus-tenue', { names: '<all_urls>' }))
   }
 
   /** The manifest the access rules read for the extension in the profile: `manifest` with what was granted. */

@@ -12,6 +12,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { PAGE_DIALOG, bridgedDialogsOf, dialogPayloadOf, isDialogNative, isPageDialogKind, isPromptStopped, pageResultOf, type PageDialogKind } from '../shared/page-dialog'
 import { canReachMainWorld } from './main-world'
+import { installNotificationClick } from './notification-click'
 
 type Ask = (kind: PageDialogKind, message: string, defaultValue: string) => unknown
 
@@ -95,4 +96,5 @@ if (canReachMainWorld()) {
     // A document without a main world to patch (a sandboxed frame, a page being replaced): it keeps the functions it has.
     console.warn('[lucium] the dialog bridge could not be installed in this frame:', error instanceof Error ? error.message : String(error))
   }
+  installNotificationClick()
 }

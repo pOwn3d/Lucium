@@ -622,7 +622,8 @@ struct SyncExchangeTests {
             failure = caught
         }
         #expect(failure?.code == .timeout, "the session ends on `timeout`")
-        #expect(ContinuousClock.now - started < .seconds(5), "cut by the bound of the session, not by the silence of the peer")
+        // The silence of the peer would cut at 30 s: anything well under that is the bound of the session. A loaded simulator took 7.7 s for the 300 ms bound.
+        #expect(ContinuousClock.now - started < .seconds(20), "cut by the bound of the session, not by the silence of the peer")
     }
 
     // MARK: When the two do not agree

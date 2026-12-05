@@ -12,6 +12,7 @@ import { screen, type WebContents } from 'electron'
 import { AUTO_PIP_MIN_PLAYED_SECONDS } from '@shared/auto-pip'
 import { MEDIA_TEXT } from '@shared/media-player'
 import { PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER } from './engine/media-scripts'
+import { silentWav } from './smoke-engine-facts-kit'
 import type { SmokeContext } from './smoke'
 import { noteCheck, sleep, waiterOf } from './smoke-kit'
 
@@ -230,6 +231,22 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   const pip = await button(musicTab, 'mp-pip')
   const close = await button(musicTab, 'mp-close')
   check('media: the picture-in-picture and close buttons are visible inside the bar, side by side', inside(pip, open) && inside(close, open) && pip!.x + pip!.w <= close!.x + 0.5, `${fmt(pip)} ${fmt(close)}`)
+
+  // ======== the playback speed: a press goes one step up, held against the page, given back at 1 ========
+  const speed = await button(musicTab, 'mp-rate')
+  check('media: the speed button sits inside the bar, before the picture in picture', inside(speed, open) && speed!.x + speed!.w <= pip!.x + 0.5, `${fmt(speed)} ${fmt(pip)}`)
+  // The speed is read on a file added for it: Chromium ignores `playbackRate` on a MediaStream, which is what the tone of this page is.
+  await inPage(musicTab, `new Promise((resolve, reject) => { const x = new Audio(${JSON.stringify(silentWav())}); x.id = 'speed-file'; x.onloadedmetadata = () => resolve(true); x.onerror = () => reject(new Error('the silent file could not be read')); document.body.appendChild(x) })`)
+  /** The speed the file really has, read from an isolated world: in the page's own, the bridge answers the page with what the page wrote. */
+  const heardRate = () => contentsOf(musicTab).executeJavaScriptInIsolatedWorld(4_200_099, [{ code: `document.getElementById('speed-file').playbackRate` }]) as Promise<number>
+  await clickOn(speed!, 300)
+  check('media: one press plays the tab at 1.25', await waitFor(async () => runtime().tabs[musicTab]?.rate === 1.25 && (await heardRate()) === 1.25), `${runtime().tabs[musicTab]?.rate} / ${await heardRate()}`)
+  await inPage(musicTab, 'document.getElementById("speed-file").playbackRate = 1')
+  check('media: a page that writes its own speed does not take it back', (await heardRate()) === 1.25, String(await heardRate()))
+  for (let press = 0; press < 5; press++) await clickOn((await button(musicTab, 'mp-rate'))!, 150)
+  check('media: five more presses go round to the page\'s own speed', await waitFor(async () => runtime().tabs[musicTab]?.rate === undefined && (await heardRate()) === 1), `${runtime().tabs[musicTab]?.rate} / ${await heardRate()}`)
+  await inPage(musicTab, 'document.getElementById("speed-file").remove()')
+  await hoverOn((await button(musicTab, 'mp-toggle'))!)
 
   // ======== bubbles: after about 1.5 s ========
   await park()

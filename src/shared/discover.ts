@@ -24,6 +24,7 @@ import { PAGE_TOGGLE_SHORTCUT } from './page-annotate'
 import type { OverlayRequest, SettingsPage } from './ipc'
 import type { Settings } from './model'
 import type { PlatformId } from './platform'
+import { shipsBuiltinBackgrounds } from './builtin-backgrounds'
 
 /** The panel, as Aide › Découvrir Lucium, the command bar and the links of the welcome sheets ask for it. The interface may ask for it. */
 export const DISCOVER_REQUEST: OverlayRequest = { panel: 'discover' }
@@ -644,6 +645,39 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
  * (main/shell/discover-wiring.test.ts).
  */
 export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
+  {
+    id: 'copy-selection-link',
+    task: 'fast',
+    level: 'advanced',
+    name: 'engine.copier-le-lien-vers-la-selection',
+    summary: 'discover.lien-selection-resume',
+    where: 'discover.selection-ou',
+    keywords: 'copier lien selection texte surligner partager copy link selection text highlight share',
+    try: { kind: 'hint' }
+  },
+  {
+    id: 'save-mhtml',
+    task: 'keep',
+    level: 'advanced',
+    name: 'app.page-web-mhtml',
+    summary: 'discover.mhtml-resume',
+    where: 'discover.menu-ou',
+    menus: { menu: ['menu.fichier', 'menu.enregistrer-la-page-sous'] },
+    keywords: 'enregistrer page mhtml un seul fichier archive hors ligne save page single file offline',
+    shortcut: 'savePage',
+    try: { kind: 'hint' }
+  },
+  {
+    id: 'translate-selection',
+    task: 'read',
+    level: 'advanced',
+    name: 'engine.traduire-la-selection',
+    summary: 'discover.traduire-selection-resume',
+    where: 'discover.selection-ou',
+    keywords: 'traduire traduction selection texte bulle translate translation selection text bubble',
+    needs: 'translateLocal',
+    try: { kind: 'hint' }
+  },
   // ---- Protéger ma vie privée ----
   {
     id: 'history-range',
@@ -1437,6 +1471,7 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'remember-scroll': 'read',
   'work-views': 'organise',
   'mouse-gestures': 'fast',
+  'caret-browsing': 'read',
   'space-swipe': 'fast',
   'page-content-index': 'fast',
   'history-purge': 'protect',
@@ -1485,7 +1520,8 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'live-folders': 'organise',
   'whats-new': 'read',
   pwa: 'read',
-  'document-pip': 'read'
+  'document-pip': 'read',
+  'dock-badge': 'read'
 }
 
 /** The functions of the registry that a chosen card or a function without a switch already speaks of: they get no card from the registry alone. */
@@ -1586,6 +1622,11 @@ export const settingsPageOf = (key: string): SettingsPage => categoryOfKey(key) 
 export function discoverSettingsRequest(entry: DiscoverEntry): SettingsRequest {
   if (entry.setting !== undefined) return entry.setting
   return { panel: 'settings', pane: entry.feature !== undefined ? settingsPageOf(featureById(entry.feature).key) : 'features' }
+}
+
+/** The cards of a system: the one of the videos Lucium comes with is left out where there is none (Windows). */
+export function discoverEntriesFor(platform: string, entries: readonly DiscoverEntry[] = ALL_DISCOVER_ENTRIES): readonly DiscoverEntry[] {
+  return shipsBuiltinBackgrounds(platform) ? entries : entries.filter((entry) => entry.id !== 'space-videos')
 }
 
 // ---------- the search ----------

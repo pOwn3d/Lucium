@@ -358,6 +358,34 @@ export function isPreload(path: string): boolean {
   return /^out\/preload\/[^/]+\.js$/.test(path) || /\.preload\.js$/.test(path)
 }
 
+/**
+ * The preloads the application reads from app.asar.unpacked (the `*Path()` of src/main/engine/, and the one of the extension library,
+ * rewritten by `readablePreloadPath`): each must be in `asarUnpack` of electron-builder.yml. unpacked-preloads.test.ts holds this list to the code.
+ */
+export const UNPACKED_PRELOADS: readonly string[] = [
+  'out/preload/chrome-app.js',
+  'out/preload/dialog-bridge.js',
+  'out/preload/extension-shims.js',
+  'out/preload/form-guard.js',
+  'out/preload/internal-extensions.js',
+  'out/preload/lent-tab.js',
+  'out/preload/media-bridge.js',
+  'out/preload/page-guard.js',
+  'out/preload/password-bridge.js',
+  'node_modules/electron-chrome-extensions/dist/chrome-extension-api.preload.js',
+  'node_modules/electron-chrome-web-store/dist/chrome-web-store.preload.js'
+]
+
+/** The preloads of `UNPACKED_PRELOADS` the package does not leave outside app.asar: registering their path does nothing, and says nothing. */
+export function packedPreloadProblems(entries: readonly AsarEntry[]): string[] {
+  const listed = new Map(entries.map((entry) => [entry.path, entry]))
+  return UNPACKED_PRELOADS.flatMap((path) => {
+    const entry = listed.get(path)
+    if (!entry) return [`${path} is not in the package, and the application reads it from app.asar.unpacked`]
+    return entry.unpacked ? [] : [`${path} is inside app.asar only, and the application reads it from app.asar.unpacked (asarUnpack of electron-builder.yml)`]
+  })
+}
+
 /** The preloads that weigh more than `PRELOAD_MAX_BYTES`. `sizeOf` answers what a preload weighs in the package, null when it cannot be weighed. */
 export function preloadSizeProblems(preloads: readonly string[], sizeOf: (path: string) => number | null): string[] {
   return preloads.flatMap((path) => {
@@ -560,6 +588,7 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
     const outside = (path: string): string => join(resources, 'app.asar.unpacked', ...path.split('/'))
     const compared = unpacked.filter((entry) => !isSignedAfterPacking(entry.path)).length
     add(verdict('unpacked scripts', unpackedScriptProblems(asar.entries, loose.filter((path) => !isTestFile(path)), (path) => (existsSync(outside(path)) && statSync(outside(path)).size > 0 ? readFileSync(outside(path)) : null)), `the ${compared} scripts left outside app.asar are the ones its header keeps the SHA-256 of, and it lists every one that is there`))
+    add(verdict('preloads outside app.asar', packedPreloadProblems(asar.entries), `the ${UNPACKED_PRELOADS.length} preloads the application reads from app.asar.unpacked are left outside app.asar`))
     const preloads = asar.entries.filter((entry) => isPreload(entry.path))
     const weights = new Map(preloads.map((entry) => [entry.path, entry.unpacked ? (existsSync(outside(entry.path)) ? statSync(outside(entry.path)).size : null) : entry.size]))
     const heaviest = Math.max(0, ...[...weights.values()].map((size) => size ?? 0))

@@ -10,6 +10,7 @@ import {
   discoverSettingsRequest,
   discoverSummary,
   discoverWhere,
+  discoverEntriesFor,
   filterDiscover,
   taskCounts,
   type DiscoverCall,
@@ -53,9 +54,9 @@ export function Discover() {
   const settings = snapshot?.state.settings
   const platform = platformOf(snapshot?.platform)
 
-  const cards = useMemo(() => filterDiscover(filter), [filter])
+  const cards = useMemo(() => filterDiscover(filter, discoverEntriesFor(platform)), [filter, platform])
   // The chips count what the words and the level would show, whatever task is chosen.
-  const counts = useMemo(() => taskCounts(filterDiscover({ ...filter, task: 'all' })), [filter])
+  const counts = useMemo(() => taskCounts(filterDiscover({ ...filter, task: 'all' }, discoverEntriesFor(platform))), [filter, platform])
   if (!snapshot || !settings) return null
   const { className: hueClass, style } = hueProps(activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId))
 

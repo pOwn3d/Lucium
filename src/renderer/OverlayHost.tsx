@@ -45,6 +45,7 @@ import { QrPanel } from './QrPanel'
 import { JsonPanel } from './JsonPanel'
 import { AnnotateSheet } from './AnnotateSheet'
 import { TranslatePanel } from './TranslatePanel'
+import { TranslateSelection } from './TranslateSelection'
 import { TranslatePopover } from './TranslatePopover'
 import { PasswordsPanel } from './PasswordsPanel'
 import { NotesPanel } from './NotesPanel'
@@ -60,13 +61,13 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'notes', 'workview', 'tabgrid', 'share', 'json'])
+const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'notes', 'workview', 'tabgrid', 'share', 'json'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
 const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host' }
 
 /** Small editors that hang from the element that opened them when the request carries it: their layer is not dimmed, and a click on it closes them. */
-const BUBBLE_PANELS = new Set<OverlayRequest['panel']>(['tab', 'favorite', 'autoreload', 'windowname', 'translatepop', 'workview'])
+const BUBBLE_PANELS = new Set<OverlayRequest['panel']>(['tab', 'favorite', 'autoreload', 'windowname', 'translatepop', 'translateselection', 'workview'])
 
 /**
  * The backdrop of a popover that hangs from the toolbar (the site control centre) or from the downloads button of the sidebar's footer. With
@@ -121,6 +122,9 @@ export function OverlayHost() {
   const [version, setVersion] = useState(0)
   // The site popover folds back to its button before it goes away (0.15 s); the other panels leave at once.
   const [closing, setClosing] = useState(false)
+  // The layer is a page apart, and the language of its texts is set by the views that draw the state. Many panels draw none (they are given all
+  // they show): the layer draws it itself, so that every panel is in the language of the interface from its first opening.
+  useSnapshot()
 
   // The closing of the site popover that is waiting for its fold to end. It closes whatever panel is shown when it fires, so it is given up as
   // soon as the layer is told anything else (another panel opened meanwhile, or the popover was closed by the main process).
@@ -300,6 +304,8 @@ export function OverlayHost() {
         return <TranslatePanel key={version} />
       case 'translatepop':
         return <TranslatePopover key={version} anchor={request.anchor} />
+      case 'translateselection':
+        return <TranslateSelection key={version} anchor={request.anchor} text={request.text} error={request.error} />
       case 'passwords':
         return <PasswordsPanel key={version} />
       case 'notes':

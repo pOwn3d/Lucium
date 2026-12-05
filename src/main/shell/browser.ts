@@ -3,7 +3,7 @@
 // docs/architecture.md).
 
 import { totalmem } from 'node:os'
-import { Notification, dialog, session } from 'electron'
+import { Notification, app, dialog, session } from 'electron'
 import type { UiSnapshot } from '@shared/ipc'
 import type { DownloadInfo, PeekState, SidebarState } from '@shared/model'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
@@ -42,6 +42,8 @@ import { siteIconOwner } from '@shared/site-icon'
 import { LiveFolderService } from './live-folders'
 import { ResourceWatch } from './resource-watch'
 import { gateVideoLoad } from './video-load-guard'
+import { DockBadge } from './dock-badge'
+import { unreadPageCount } from '@shared/dock-badge'
 import { memoryPressure } from './sleep-pressure'
 import { processMeter } from './process-meter'
 import { lookAt } from './live-fetch'
@@ -304,6 +306,8 @@ export class Browser extends BrowserLayout {
     if (!this.isPrivate() && !this.isSecondary()) this.gates.gate('resource-gauge', { start: () => this.startResourceWatch() })
     // The video behind a space stops by itself during a call or under a heavy load (docs/fonctions.md, `video-load-pause`), for the whole group: the main window's only.
     if (!this.isPrivate() && !this.isSecondary()) this.startVideoLoadGate()
+    // The number of unread pages on the Dock icon (macOS), for the whole group: the main window's only, and nothing of a private window.
+    if (process.platform === 'darwin' && !this.isPrivate() && !this.isSecondary()) this.gates.gate('dock-badge', { start: () => this.startDockBadge() })
     // A private window has no archive to sweep into; the main window sweeps the shared one. No timer and no pass while archiving is off everywhere.
     if (!this.isPrivate() && !this.isSecondary()) gateAutoArchive(this.gates, () => this.dispatch({ type: 'archive/sweep' }))
     // The purge of the old pages of the history (« Garder l'historique : N jours »): the main window only, every profile at once; nothing runs while the delay is 0.
@@ -450,6 +454,8 @@ export class Browser extends BrowserLayout {
     this.pageContainer.clear()
     this.forgetTabDrag()
     this.group.delete(this)
+    // Closing a window publishes nothing by itself: its pages leave the number on the Dock icon here (the main window has already dropped its badge).
+    this.leader.dockBadge?.refresh()
     this.releasePrivateContext(true)
     // A prompt nobody can answer any more is a refusal; the page waiting for it must not hang.
     for (const answer of this.permissionAnswers.values()) answer(false)
@@ -459,6 +465,7 @@ export class Browser extends BrowserLayout {
     this.authAnswers.clear()
     for (const answer of this.reviewAnswers.values()) answer(false)
     this.reviewAnswers.clear()
+    this.reviewShown.clear()
     for (const { resolve } of this.dialogAnswers.values()) resolve(PROMPT_CANCELLED)
     this.dialogAnswers.clear()
     // Closing the window never waits for "Quitter ce site ?": nobody is left to answer it.
@@ -558,6 +565,22 @@ export class Browser extends BrowserLayout {
    * the screen, at the processors and at the memory pressure, and the snapshot carries why the video is held still (the sidebars hold it, as for the
    * battery saver). A notice says it once for each pause, and the video plays again by itself.
    */
+  private startDockBadge(): () => void {
+    const badge = new DockBadge({
+      count: () =>
+        unreadPageCount(
+          [...this.group].map((browser) => ({ tabs: browser.store.get().tabs, runtime: browser.runtime.tabs, privateWindow: browser.isPrivate(), isLocked: (tab) => browser.isTabLocked(tab) }))
+        ),
+      write: (count) => app.setBadgeCount(count)
+    })
+    this.dockBadge = badge
+    badge.refresh()
+    return () => {
+      badge.stop()
+      this.dockBadge = null
+    }
+  }
+
   private startVideoLoadGate(): void {
     gateVideoLoad(this.gates, {
       measure: processMeter(),

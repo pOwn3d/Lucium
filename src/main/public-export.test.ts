@@ -220,7 +220,7 @@ describe('what the exported files must not be or say', () => {
     const weight = Object.values(files).reduce((sum, content) => sum + content.length, 0)
     expect(problems(files, weight)).toEqual([])
     expect(problems(files, weight - 1)).toEqual([expect.stringMatching(/weighs 0\.0 MB, more than the ceiling.*resources\/film\.mp4 .*resources\/small\.mp4/)])
-    expect(MAX_EXPORT_BYTES).toBe(60_000_000)
+    expect(MAX_EXPORT_BYTES).toBe(90_000_000)
   })
 })
 
@@ -307,6 +307,29 @@ describeGit('the complete secret scan', () => {
     // In parts: this file is scanned too.
     const planted = tree({ ...SOURCES, 'src/config.ts': ['const TOKEN = ', "'tok_9f8e", "7d6c5b4a'", '\n'].join('') })
     expect(secretProblems(planted, bin, env).filter((problem) => problem.startsWith('gitleaks'))).toEqual([expect.stringMatching(/src\/config\.ts:1 \(generic-api-key\)/)])
+  })
+
+  // The exception of .gitleaks.toml, with the real file and the real configuration. Every planted value is built from parts: this file is scanned too.
+  it.skipIf(installed === null)('.gitleaks.toml allows the pairing vectors, and a key added anywhere else, or under another name in that file, is still found', { timeout: 120_000 }, () => {
+    const bin = dirname(installed ?? '')
+    const found = (files: Record<string, string>): string[] => secretProblems(tree(files), bin, env).filter((problem) => problem.startsWith('gitleaks'))
+    const repo = (path: string): string => readFileSync(join(__dirname, '../..', path), 'utf8')
+    const config = { '.gitleaks.toml': repo('.gitleaks.toml') }
+    const path = 'ios/Contracts/sync-pairing-vectors.json'
+    const vectors = repo(path)
+    const hex = ['9c1f4ab07e2d5836', 'c4a91b0f6d38e275'].join('')
+    const field = (name: string, value: string): string => `{\n  "${name}": "${value}"\n}\n`
+    const at = (file: string): unknown[] => [expect.stringMatching(new RegExp(`found 1 possible secret.*${file.replaceAll('.', '\\.')}:\\d+ \\(generic-api-key\\)`))]
+
+    expect(found({ ...config, [path]: vectors })).toEqual([])
+    // Without the exception the vectors are findings again: it is what lets them pass.
+    expect(found({ [path]: vectors })).toEqual([expect.stringContaining(path)])
+    // The same field elsewhere, a file of the same name elsewhere, a source file.
+    for (const other of ['ios/Contracts/other.json', `copy/${path}`]) expect(found({ ...config, [other]: field('secretHex', hex) })).toEqual(at(other))
+    expect(found({ ...config, 'src/config.ts': ['const TOKEN = ', "'tok_9f8e", "7d6c5b4a'", '\n'].join('') })).toEqual(at('src/config.ts'))
+    // In the file of the vectors: another field, or a value that has not the shape of a vector.
+    expect(found({ ...config, [path]: field('apiKey', hex) })).toEqual(at(path))
+    expect(found({ ...config, [path]: field('secret', ['tok_9f8e', '7d6c5b4a'].join('')) })).toEqual(at(path))
   })
 })
 
@@ -447,28 +470,26 @@ describe('the files no rule reads', () => {
 
 describe('the files that are not under the GPL', () => {
   const sized = (paths: readonly string[]) => paths.map((path) => ({ path, size: 10, link: false }))
-  const LOGO = ['scripts/logo/fan-logo.ts', 'build/icon.icns', 'resources/app-icons/clair.png']
+  const LOGO = ['scripts/logo/fan-logo.ts', 'build/icon.icns', 'build/icon.ico', 'resources/app-icons/clair.png', 'ios/Lucium/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png']
   const MEDIA = ['resources/backgrounds/lucium-foret.mp4', 'resources/backgrounds/lucium-foret.jpg']
-  const NOTICE = 'The logo: see TRADEMARKS.md. The videos: see NOTICE-MEDIA.md.\n'
+  const NOTICE = 'The videos: see NOTICE-MEDIA.md.\n'
 
-  it('are the logo, the icons made from it and the generated media, and nothing else', () => {
-    for (const path of [...LOGO, ...MEDIA]) expect(outsideGpl(path), path).toBeDefined()
-    expect(outsideGpl(LOGO[0]!)?.notice).toBe('TRADEMARKS.md')
-    expect(outsideGpl(MEDIA[0]!)?.notice).toBe('NOTICE-MEDIA.md')
-    for (const path of ['scripts/logo/make-icons.mjs', 'resources/backgrounds/README.md', 'resources/fonts/inter.woff2', 'src/main/index.ts', 'compat/probe/icon.png']) expect(outsideGpl(path), path).toBeUndefined()
+  it('are the generated media, and nothing else: the logo and its icons are under the GPL', () => {
+    for (const path of MEDIA) expect(outsideGpl(path)?.notice, path).toBe('NOTICE-MEDIA.md')
+    for (const path of [...LOGO, 'scripts/logo/make-icons.mjs', 'resources/backgrounds/README.md', 'resources/fonts/inter.woff2', 'src/main/index.ts', 'compat/probe/icon.png']) expect(outsideGpl(path), path).toBeUndefined()
   })
 
   it('leave with the notice that says their licence, named by NOTICE', () => {
-    expect(noticeProblems(sized([...LOGO, ...MEDIA, 'NOTICE', 'TRADEMARKS.md', 'NOTICE-MEDIA.md']), NOTICE)).toEqual([])
+    expect(noticeProblems(sized([...MEDIA, 'NOTICE', 'NOTICE-MEDIA.md']), NOTICE)).toEqual([])
     expect(noticeProblems(sized(['README.md', 'src/main/index.ts']), null)).toEqual([])
   })
 
   it('are refused without their notice, without NOTICE, and when NOTICE does not name the notice', () => {
-    expect(noticeProblems(sized([...LOGO, ...MEDIA, 'NOTICE', 'TRADEMARKS.md']), NOTICE)).toEqual([
+    expect(noticeProblems(sized([...MEDIA, 'NOTICE']), NOTICE)).toEqual([
       '2 file(s) outside the GPL (generated by artificial intelligence, under no free licence; the first: resources/backgrounds/lucium-foret.mp4) are exported without NOTICE-MEDIA.md, which says their licence.'
     ])
-    expect(noticeProblems(sized([...LOGO, 'TRADEMARKS.md']), null)).toEqual([expect.stringMatching(/^3 file\(s\) outside the GPL \(the logo, reserved for the official builds; the first: scripts\/logo\/fan-logo\.ts\) are exported without the NOTICE file, which must name TRADEMARKS\.md\.$/)])
-    expect(noticeProblems(sized([...MEDIA, 'NOTICE', 'NOTICE-MEDIA.md']), 'The logo: see TRADEMARKS.md.\n')).toEqual([expect.stringMatching(/are exported, and NOTICE does not name NOTICE-MEDIA\.md\.$/)])
+    expect(noticeProblems(sized([...MEDIA, 'NOTICE-MEDIA.md']), null)).toEqual([expect.stringMatching(/^2 file\(s\) outside the GPL \(generated by artificial intelligence, under no free licence; the first: resources\/backgrounds\/lucium-foret\.mp4\) are exported without the NOTICE file, which must name NOTICE-MEDIA\.md\.$/)])
+    expect(noticeProblems(sized([...MEDIA, 'NOTICE', 'NOTICE-MEDIA.md']), 'Lucium\n')).toEqual([expect.stringMatching(/are exported, and NOTICE does not name NOTICE-MEDIA\.md\.$/)])
   })
 
   it('are refused by the controls of the tree, which read NOTICE in the export', () => {
@@ -481,7 +502,7 @@ describe('the files that are not under the GPL', () => {
 
   it('are marked in the list of the files no rule reads', () => {
     expect(unreadReport(unreadFiles(sized(['resources/app-icons/clair.png', 'resources/backgrounds/lucium-foret.mp4', 'resources/fonts/inter.woff2']))).slice(1)).toEqual([
-      '                    resources/app-icons/clair.png (10 bytes; not under the GPL: TRADEMARKS.md)',
+      '                    resources/app-icons/clair.png (10 bytes)',
       '                    resources/backgrounds/lucium-foret.mp4 (10 bytes; not under the GPL: NOTICE-MEDIA.md)',
       '                    resources/fonts/inter.woff2 (10 bytes)'
     ])

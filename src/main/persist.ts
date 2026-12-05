@@ -6,7 +6,7 @@
 
 import { copyFileSync, existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
-import { writeDurableFile, writeDurableFileAsync } from './durable-write'
+import { renameOver, renameOverAsync, writeDurableFile, writeDurableFileAsync } from './durable-write'
 import { reportPersistenceNotice } from './persistence-notices'
 import { t } from '@shared/i18n'
 import { compareVersions, isDottedVersion } from '@shared/versions'
@@ -248,7 +248,7 @@ export function writeFileAtomic(path: string, text: string): void {
   const tmp = `${path}.tmp`
   try {
     writeDurableFile(tmp, text)
-    renameSync(tmp, path)
+    renameOver(tmp, path)
   } catch (error) {
     dropTemporary(tmp)
     throw error
@@ -265,12 +265,9 @@ export async function writeFileAtomicAsync(path: string, text: string, stillWant
   const tmp = `${path}.tmp-async`
   try {
     await writeDurableFileAsync(tmp, text)
-    if (!stillWanted()) {
-      rmSync(tmp, { force: true })
-      return false
-    }
-    renameSync(tmp, path)
-    return true
+    if (await renameOverAsync(tmp, path, stillWanted)) return true
+    rmSync(tmp, { force: true })
+    return false
   } catch (error) {
     dropTemporary(tmp)
     throw error

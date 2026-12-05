@@ -264,17 +264,15 @@ export function windowFilterOf(query: { currentWindow?: unknown; lastFocusedWind
   return (tab) => wanted.every((inside) => (tab['windowId'] === lastFocused) === inside)
 }
 
-const ALL_SITES = ['<all_urls>', '*://*/*', 'http://*/*', 'https://*/*']
-
 /**
- * Whether the extension may capture this tab (`<all_urls>` declared, or activeTab for a tab the user handed to it). A host
- * permission for one site is not enough, and activeTab alone is not either: it needs the hand-over. Declaring every site covers any
- * page that is not the browser's own, a local file or another extension's page (a blank tab included).
+ * Whether the extension may capture this tab (`<all_urls>` declared, or activeTab for a tab the user handed to it). As in Chrome, a host
+ * permission is not enough, even one over every site (`https://*\/*`, `*://*\/*`), and activeTab alone is not either: it needs the hand-over.
+ * `<all_urls>` covers any page that is not the browser's own, a local file or another extension's page (a blank tab included).
  */
 export function canCaptureTab(ctx: AccessContext, tab: { id: number; url: string }): boolean {
   const own = tab.url.startsWith(`chrome-extension://${ctx.extensionId}/`)
   const restricted = /^(file|chrome|chrome-extension|chrome-error|devtools|view-source|lucium-ui):/i.test(tab.url) && !own
-  if (!restricted && ctx.access.hosts.some((host) => ALL_SITES.includes(host))) return true
+  if (!restricted && ctx.access.hosts.includes('<all_urls>')) return true
   return ctx.access.permissions.has('activeTab') && ctx.grants.has(ctx.extensionId, tab.id, tab.url)
 }
 
