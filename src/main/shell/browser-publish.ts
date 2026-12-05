@@ -18,6 +18,8 @@ export abstract class BrowserPublish extends BrowserAnnotation {
    * event of a page that is not on screen is handled (`onPageUpdate`), the windows are told a moment later, with what follows it (publish-queue.ts).
    */
   protected publish(): void {
+    // The number on the Dock icon follows what the windows are told (only the main window has one, while its setting is on).
+    this.leader.dockBadge?.refresh()
     const soon = this.leader.backgroundEvents > 0
     for (const browser of this.group) {
       if (soon) browser.publishQueue.soon()

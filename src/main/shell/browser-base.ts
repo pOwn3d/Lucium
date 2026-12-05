@@ -20,6 +20,7 @@ import { AutoPipMemory } from '@shared/auto-pip'
 import { NoticeLog } from '@shared/notice-log'
 import { BlankTabWatch } from './blank-tab-watch'
 import { UnreadWatch } from './unread-watch'
+import type { DockBadge } from './dock-badge'
 import type { NamedWindow } from '@shared/window-names'
 import { NO_WINDOW_SIDEBAR, sidebarPlacement, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
 import { SidebarTrace, sidebarFacts, type SidebarFacts } from './sidebar-trace'
@@ -579,6 +580,8 @@ export abstract class BrowserBase {
   protected liveFolderService: LiveFolderService | null = null
   /** The figures of the resource gauge at the foot of the sidebar, for the whole group: made while 'resource-gauge' is on, by the main window only (see the gate in `start`). */
   protected resourceWatch: ResourceWatch | null = null
+  /** The number of unread pages on the Dock icon (`dockUnreadBadge`): the main window's only, null while the setting is off. */
+  protected dockBadge: DockBadge | null = null
   /** Why the video behind the spaces is held still by itself, for the whole group (shell/video-load-guard.ts): set on the main window, read through `leader`. */
   protected videoPause: VideoPauseReason | null = null
   protected liveGapMs = LIVE_GAP_MS

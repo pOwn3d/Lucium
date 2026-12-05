@@ -12,6 +12,9 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Added
 
+- **Page notifications**: clicking a page’s notification now brings its tab to the front (not for private or locked tabs).
+- **Dock badge** (macOS, off by default): the number of pages with something unread on Lucium’s Dock icon.
+- **iPhone as a webcam** (macOS): Lucium now declares Continuity Camera.
 - **Playback speed**: the media player of the sidebar sets the speed of a tab, from 0.5× to 2×.
 - **More mouse gestures**: each of the six shapes can be given another action, including closing the other Today tabs, pinning the tab and finding in the page; the shortest stroke can be set from 12 to 64 pixels.
 - **Caret browsing**: a cursor in the text of pages, moved with the keyboard; off by default, turned on with F7 or in Settings, without restarting.
@@ -19,6 +22,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 - **Free up now in one click**: a button beside the memory ring of the sidebar puts the hidden tabs to sleep at the Medium level and opens the panel with the result and “Undo”.
 - **Saving pages**: “Save Page As…” can write a single MHTML file; “Save as PDF with Address” has settings for margins and page backgrounds.
 - **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
+- **Five new Lucium videos**: pixel art tavern, floating island, synthwave road, rainy bedroom and sailing ship at sunset join a space's Background panel.
 
 ### Changed
 
@@ -27,6 +31,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
+- **Windows opened by an extension**: a link or `window.open` in the popup of an extension’s icon (or in the background page of an older extension) opened a bare window with no address bar. A web link, or a page of that extension, now opens in a tab after a click; anything else is refused.
 - **Links opened through an empty window**: on some shops, clicking a product opened an empty tab that closed at once and nothing else happened. The page now gets the window it opened, and the tab stays until the page sends it to its address.
 - **Permission asked from an extension’s window**: the sheet opened under that window, which hid “Allow”. The window now steps aside while you answer and comes back with the answer, and “Allow” does not count in the first half second.
 - **Windows and Linux, “Check for Updates…” with nothing published**: instead of “The check failed: Response 404”, Lucium now says that no update is published for this installation and offers the Download page.

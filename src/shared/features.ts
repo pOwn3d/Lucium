@@ -1184,6 +1184,15 @@ export const FEATURES = [
     // A check when a page asks for the window. Once a tab has had one, its page keeps our listener in the place of Electron's internal one, which
     // forwards everything else; an open window listens to its page (engine/document-pip-windows.ts). Off, nothing is installed and nothing is checked.
     cost: ['listeners']
+  },
+  {
+    id: 'dock-badge',
+    key: 'dockUnreadBadge',
+    get label() { return t('features.pastille-des-pages-non-lues') },
+    group: 'links',
+    get description() { return t('features.sur-macos-l-icone-de-lucium-dans-le-dock-compte') },
+    // A count of the tabs each time the windows are told of a change (shell/dock-badge.ts): no timer and no listener of its own.
+    cost: ['none']
   }
 ] as const satisfies readonly Feature[]
 
@@ -1374,6 +1383,7 @@ const SUMMARIES: Readonly<Partial<Record<FeatureId, MessageKey>>> = {
   'independent-windows': 'features.chaque-nouvelle-fenetre-a-ses-propres',
   pwa: 'features.ouvre-un-site-dans-sa-propre-fenetre-avec',
   'document-pip': 'features.une-petite-fenetre-d-appel-video-qui-reste',
+  'dock-badge': 'features.le-nombre-de-pages-non-lues-sur-l-icone-du-dock',
   containers: 'features.un-onglet-peut-vivre-a-part-avec-ses-propres',
   'private-tabs': 'features.un-onglet-dont-rien-n-est-garde-ni',
   'guest-profile': 'features.une-fenetre-sans-historique-ni-cookies',
