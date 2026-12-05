@@ -394,6 +394,7 @@ export function defaultSettings(): Settings {
     documentPictureInPicture: false,
     notes: true,
     notesListButton: true,
+    notesSiteReminder: true,
     ollamaConfig: DEFAULT_OLLAMA_CONFIG,
     aiSummary: false
   }

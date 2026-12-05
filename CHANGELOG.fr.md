@@ -6,6 +6,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Ajouts
 
+- **Notes liées à un site, avec des captures** : une note peut être liée à un site, avec un avis à l’ouverture de ses pages (désactivable), et tenir jusqu’à cinq captures. Tout reste sur l’ordinateur, jamais en privé. Une version antérieure de Lucium met de côté le nouveau fichier des notes.
 - **Notifications des pages** : un clic sur la notification d’une page amène maintenant son onglet devant (jamais pour un onglet privé ou verrouillé).
 - **Pastille du Dock** : sur macOS, éteinte par défaut, le nombre de pages non lues sur l’icône de Lucium.
 - **iPhone comme webcam** : sur macOS, Lucium déclare maintenant la caméra de continuité.
@@ -25,11 +26,13 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
+- **Fenêtre d’une extension partie sur le web** : quand la fenêtre de l’icône d’une extension se rendait elle-même à une adresse web, la page s’y affichait, sans barre d’adresse. La fenêtre reste désormais sur les pages de son extension ; après un clic, l’adresse web s’ouvre en onglet. La page cachée que Lucium garde pour une extension ne peut pas la quitter non plus.
 - **Extensions bloquées au premier écran** : une extension qui redemandait des sites déjà accordés (certaines extensions VPN) essuyait un refus et sa fenêtre se fermait. Comme sur la plateforme des extensions, le chemin écrit dans une permission de site ne compte plus.
 - **Extensions et capture d’onglet** : comme sur la plateforme des extensions, une extension ne peut capturer un onglet qu’avec `<all_urls>` ou après un clic (`activeTab`) ; un accès à tous les sites écrit autrement (`https://*/*`, `*://*/*`) ne suffit plus. Une extension qui a déjà tous les sites et demande `<all_urls>` fait maintenant apparaître la question.
 - **Fenêtres ouvertes par une extension** : un lien ou un `window.open` dans la fenêtre de l’icône d’une extension (ou dans la page d’arrière-plan d’une extension ancienne) ouvrait une fenêtre nue, sans barre d’adresse. Un lien web, ou une page de cette extension, s’ouvre désormais en onglet après un clic ; le reste est refusé.
 - **« Quitter » qui ne quittait pas** : sur une page qui demande confirmation, une réponse donnée avant que la page ait fini de refuser pouvait vous y laisser ; la navigation demandée part désormais une fois la page prête.
 - **Liens ouverts par une fenêtre vide** : sur certaines boutiques, un clic sur un produit ouvrait un onglet vide aussitôt refermé, et rien d’autre. La page reçoit désormais la fenêtre qu’elle ouvre, et l’onglet reste jusqu’à ce que la page l’envoie à son adresse.
+- **Autorisation demandée depuis la fenêtre d’une extension** : la feuille s’ouvrait sous cette fenêtre, qui cachait « Autoriser ». La fenêtre s’efface désormais le temps de répondre puis revient avec la réponse, et « Autoriser » ne compte pas pendant la première demi-seconde.
 - **Windows et Linux, « Rechercher les mises à jour… » sans rien de publié** : au lieu de « La vérification a échoué : Réponse 404 », Lucium dit qu’aucune mise à jour n’est publiée pour cette installation et propose la page Télécharger.
 - **Windows, données qui ne s’enregistraient pas** : quand un autre programme (un antivirus, par exemple) tenait un instant ouvert un fichier de Lucium, l’enregistrement échouait et c’était annoncé ; il attend désormais que le fichier soit libéré.
 - **Réglages modifiés sur un profil neuf** : l’avis sur la taille des panneaux ne compte plus comme un réglage que vous avez changé, et « Rétablir les valeurs par défaut » ne le fait plus revenir.

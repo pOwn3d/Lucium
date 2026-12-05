@@ -12,6 +12,13 @@
 .notes-choice { display: inline-flex; align-items: center; gap: 6px; min-height: var(--target); max-width: 100%; font-size: var(--t-s); color: var(--text); cursor: pointer; }
 .notes-choice input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .notes-choice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The captures of the note: their pictures side by side, wrapping, each with its removal. */
+.notes-captures { display: grid; justify-items: start; gap: var(--sp-2); min-width: 0; }
+.notes-captures ul { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.notes-capture { display: grid; justify-items: center; gap: var(--sp-1); }
+.notes-capture img, .notes-capture-none { width: 132px; height: 84px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); }
+.notes-capture img { object-fit: cover; object-position: top; }
+.notes-capture-none { display: grid; place-items: center; padding: var(--sp-1); font-size: var(--t-xs); color: var(--text-2); text-align: center; box-sizing: border-box; }
 .notes-editor-foot { display: flex; align-items: center; gap: var(--sp-2); }
 .notes-foot-space { flex: 1; }
 .notes-message { padding-bottom: var(--sp-1); }

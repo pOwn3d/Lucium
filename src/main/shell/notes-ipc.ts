@@ -8,12 +8,12 @@
 import { mkdtemp, open, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, shell, type WebContents } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, nativeImage, shell, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
 import { externalLinkOf } from '@shared/external-links'
 import { noteHtml } from '@shared/note-doc'
 import { isMarkdownName, NOTE_FILE_EXTENSIONS, NOTE_FILE_MAX_BYTES, noteFileName, noteFileText, noteFromFile, noteFromText, notePlainCopy, parseNoteFileRequest, type NoteFileReply, type NoteImportProblem } from '@shared/note-files'
-import { cleanNoteText, defaultNoteLink, NEW_NOTE_REQUEST, notePageAddress, notesContext, noteTextProblem, NOTE_TEXT_MAX, parseNotesRequest, sameNoteLink, type Note, type NoteLink, type NotesContext, type NotesReply } from '@shared/notes'
+import { cleanNoteText, defaultNoteLink, withoutLockedCaptures, NEW_NOTE_REQUEST, NOTE_CAPTURE_MAX_WIDTH, notePageAddress, notesContext, noteTextProblem, NOTE_TEXT_MAX, parseNotesRequest, sameNoteLink, type Note, type NoteLink, type NotesContext, type NotesReply } from '@shared/notes'
 import { activeTab } from '@shared/sidebar'
 import { hostOf } from '@shared/url'
 import { t } from '@shared/i18n'
@@ -50,13 +50,15 @@ const refused = (message: string): NotesReply => ({ ok: false, message, notes: [
 /** What the notice says of a note the command bar made: where it was put. */
 function jotNotice(link: NoteLink | null, deps: Pick<NotesDeps, 'spaceName'>): string {
   if (link?.kind === 'page') return t('notes.note-ajoutee-a-la-page', { host: hostOf(link.url) || link.url })
+  if (link?.kind === 'site') return t('notes.note-ajoutee-au-site', { host: link.host })
   const name = link?.kind === 'space' ? deps.spaceName(link.spaceId) : undefined
   return name !== undefined ? t('notes.note-ajoutee-a-l-espace', { name }) : t('notes.note-enregistree')
 }
 
 /** The checked link of a request, or the sentence of why it cannot be kept. `own` is the note's current link: keeping it as it is needs no check. */
 function checkedLink(link: NoteLink | null, own: NoteLink | undefined, deps: NotesDeps): { ok: true; link: NoteLink | null } | { ok: false; message: string } {
-  if (link === null) return { ok: true, link: null }
+  // A site link was checked with the request (shared/notes.ts `cleanNoteLink`): its host is all it says.
+  if (link === null || link.kind === 'site') return { ok: true, link }
   if (link.kind === 'page') {
     const url = notePageAddress(link.url)
     return url === null ? { ok: false, message: t('notes.cette-adresse-ne-peut-pas-recevoir-de-note') } : { ok: true, link: { kind: 'page', url } }
@@ -89,7 +91,7 @@ export function handleNotesRequest(raw: unknown, deps: NotesDeps): NotesReply {
   if (!file) return refused(t('notes.les-notes-ne-sont-pas-disponibles'))
   const locked = new Set(deps.lockedSpaces())
   const hiddenByLock = (note: Note): boolean => note.link?.kind === 'space' && locked.has(note.link.spaceId)
-  const visible = (notes: readonly Note[]): Note[] => notes.filter((note) => !hiddenByLock(note))
+  const visible = (notes: readonly Note[]): Note[] => notes.filter((note) => !hiddenByLock(note)).map((note) => withoutLockedCaptures(note, locked))
   const reply = (outcome: { ok: boolean; notes: Note[]; message?: string; id?: string }): NotesReply => ({
     ok: outcome.ok,
     ...(outcome.message ? { message: outcome.message } : {}),
@@ -143,6 +145,10 @@ export interface NoteFileDeps {
   share: (text: string, name: string) => Promise<void>
   /** A mail link, to the mail application. */
   openMail: (url: string) => void
+  /** A PNG of what the page on screen shows, no wider than a capture is kept; null when there is no page to picture. */
+  pageShot: () => Promise<Buffer | null>
+  /** The space of the tab on screen: the one a capture is kept under, and hidden with when it is locked. */
+  pageSpace: () => string | null
 }
 
 const fileRefused = (message: string): NoteFileReply => ({ ok: false, message })
@@ -165,6 +171,54 @@ function importMessage(problem: NoteImportProblem, length?: number): string {
 
 const detail = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
+/** What `boundedShot` needs of Electron's NativeImage. */
+export interface ShotImage {
+  isEmpty(): boolean
+  getSize(): { width: number }
+  resize(options: { width: number; quality: 'good' }): ShotImage
+  toPNG(): Buffer
+}
+
+/** A picture of the page as a capture keeps it: scaled down to NOTE_CAPTURE_MAX_WIDTH when wider; null when the page drew nothing. */
+export function boundedShot(image: ShotImage): Buffer | null {
+  if (image.isEmpty()) return null
+  return (image.getSize().width > NOTE_CAPTURE_MAX_WIDTH ? image.resize({ width: NOTE_CAPTURE_MAX_WIDTH, quality: 'good' }) : image).toPNG()
+}
+
+/** The captures of a note: added from the page on screen, read, removed. A note the lock hides is a note that does not exist. */
+async function handleCapture(request: { kind: 'capture'; id: string } | { kind: 'capture-read' | 'capture-remove'; id: string; captureId: string }, deps: NoteFileDeps): Promise<NoteFileReply> {
+  const file = deps.notes.file()
+  if (!file) return fileRefused(t('notes.les-notes-ne-sont-pas-disponibles'))
+  // As the window may see it: a note, or a capture, of a locked space is not there.
+  const visibleNote = (): Note | undefined => handleNotesRequest({ kind: 'list' }, deps.notes).notes.find((each) => each.id === request.id)
+  const note = visibleNote()
+  if (!note) return fileRefused(t('notes.cette-note-n-existe-plus'))
+  const answer = (outcome: { ok: boolean; message?: string }): NoteFileReply => ({ ok: outcome.ok, ...(outcome.message ? { message: outcome.message } : {}), notes: handleNotesRequest({ kind: 'list' }, deps.notes).notes })
+  if (request.kind !== 'capture' && !note.captures?.includes(request.captureId)) return fileRefused(t('notes.capture-introuvable'))
+  if (request.kind === 'capture-remove') return answer(file.removeCapture(request.id, request.captureId))
+  if (request.kind === 'capture-read') {
+    const png = file.readCapture(request.captureId)
+    return png ? { ok: true, image: `data:image/png;base64,${png.toString('base64')}` } : fileRefused(t('notes.capture-introuvable'))
+  }
+  // The page on screen as the main process sees it: no address for a private tab, nor for what is not a web page.
+  const page = deps.notes.context().pageUrl
+  if (page === null) return fileRefused(t('notes.capture-page-non-permise'))
+  const space = deps.pageSpace()
+  let png: Buffer | null
+  try {
+    png = await deps.pageShot()
+  } catch (error) {
+    console.error('[notes] cannot capture the page:', detail(error))
+    return fileRefused(t('notes.capture-impossible'))
+  }
+  if (!png) return fileRefused(t('notes.capture-impossible'))
+  // The picture took a moment: the notes switched off, a lock or another page meanwhile, and nothing is written.
+  // (A private window or the notes switched off show no note.)
+  if (!visibleNote()) return fileRefused(t('notes.capture-page-changee'))
+  if (deps.notes.context().pageUrl !== page || deps.pageSpace() !== space || (space !== null && deps.notes.lockedSpaces().includes(space))) return fileRefused(t('notes.capture-page-changee'))
+  return answer(file.addCapture(request.id, png, space))
+}
+
 /**
  * The answer to one request of the files of a note. As the notes themselves: refused in a private window and while the function is off, before any
  * dialog, the clipboard or the disk; an imported note is made by the same request as one written in the panel (`create`), with the same checks.
@@ -174,6 +228,7 @@ export async function handleNoteFileRequest(raw: unknown, deps: NoteFileDeps): P
   if (!deps.notes.enabled()) return fileRefused(t('notes.les-notes-sont-desactivees', { settingsPath: settingsPath('notes') }))
   const request = parseNoteFileRequest(raw)
   if (!request) return fileRefused(t('feature.demande-invalide'))
+  if (request.kind === 'capture' || request.kind === 'capture-read' || request.kind === 'capture-remove') return handleCapture(request, deps)
   if (request.kind === 'mail') {
     const url = externalLinkOf(request.url)
     if (url === null || !url.startsWith('mailto:')) return fileRefused(t('notes.adresse-mail-invalide'))
@@ -310,6 +365,11 @@ export function registerNotesIpc(ipcMain: ScopedIpc, guard: (sender: WebContents
         if (!owner) throw new Error('no window')
         await shareNote(owner, text, name)
       },
+      pageShot: async () => {
+        const png = await browser.capture(false)
+        return png ? boundedShot(nativeImage.createFromBuffer(png)) : null
+      },
+      pageSpace: () => activeTab(store.get())?.spaceId ?? null,
       openMail: (url) => void shell.openExternal(url).catch((error: unknown) => console.error('[notes] cannot open the mail link:', detail(error)))
     })
   })

@@ -411,7 +411,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   // The sheet of an extension (install or update from the Web Store): the answer of the window that shows it; any other id does nothing.
   on<[unknown, unknown]>(Channel.answerExtensionReview, (id, allow) => {
-    if (typeof id === 'string' && typeof allow === 'boolean') browser.answerExtensionReview(id, allow)
+    if (typeof id === 'string' && typeof allow === 'boolean') browser.answerExtensionReviewFromPanel(id, allow)
   })
 
   // Files dropped on a window open in tabs of the main window. The interface sends paths and is not trusted: they are read again here, a type a tab

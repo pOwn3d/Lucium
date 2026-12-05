@@ -661,6 +661,7 @@
     "documentPictureInPicture": false,
     "notes": true,
     "notesListButton": true,
+    "notesSiteReminder": true,
     "ollamaConfig": {
       "enabled": false,
       "url": "http://localhost:11434",

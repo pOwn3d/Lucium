@@ -247,12 +247,7 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
   protected closePopupOnPageClick(popup: ClosablePopup & { parent?: BrowserWindow }): void {
     const parent = popup.parent
     if (!parent || parent.isDestroyed()) return
-    const pages: WebContents[] = []
-    for (const child of parent.contentView.children) {
-      const wc = (child as unknown as { webContents?: WebContents }).webContents
-      if (wc && !wc.isDestroyed() && this.pageByContents.has(wc.id)) pages.push(wc)
-    }
-    closeOnPageClick(popup, pages)
+    closeOnPageClick(popup, this.pagesIn(parent))
   }
 
   /** A tab page, with a click or a key in it just now (not a popup, a panel or a page of an extension): the only asker of `display-capture`.

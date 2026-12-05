@@ -10,6 +10,7 @@ import { recentGesture } from '@shared/web-auth'
 import { runWebAuthFlow } from './web-auth'
 import { ExtensionLedger } from './extension-ledger'
 import { OptionalGrants } from './optional-grants'
+import { popupAside } from './action-popup'
 import { loadChecked } from './extension-load'
 import { isPublicSuffix } from '@shared/party'
 import { permissionsKey } from '@shared/tab-capture'
@@ -34,10 +35,17 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     hadGesture: () => recentGesture(this.lastUserInput, Date.now()),
     ask: (profileId, extensionId, review, sender) => {
       if (!this.reviewHandler) return Promise.resolve(false)
-      // The sheet belongs to the window of the tab that asked; a worker or a popup has none, and the tab the person last used in the profile stands in.
+      // The popup of a button is a window above the one it hangs from: the sheet goes to that window, and the popup steps aside while it is up.
+      const popup = this.actionPopups.get(profileId)
+      const open = popup && !popup.destroyed ? popup : undefined
+      const aside = open ? popupAside(open) : undefined
+      // The sheet belongs to the window of the tab that asked; a worker or a popup has none: the window of the popup, else the tab the person last used.
       const last = this.lastActivated.get(profileId)
-      const pageId = this.pageIdOf(sender as WebContents) ?? (last === undefined ? undefined : this.pageIdOfTabNumber(last))
-      return this.reviewHandler({ profileId, mode: 'optional', extensionId, review, ...(pageId !== undefined ? { pageId } : {}) })
+      const pageId =
+        this.pageIdOf(sender as WebContents) ??
+        (open?.parent && !open.parent.isDestroyed() ? this.pagesIn(open.parent).map((wc) => this.pageByContents.get(wc.id))[0] : undefined) ??
+        (last === undefined ? undefined : this.pageIdOfTabNumber(last))
+      return this.reviewHandler({ profileId, mode: 'optional', extensionId, review, ...(pageId !== undefined ? { pageId } : {}), ...(aside ? { shown: aside.hide } : {}) }).finally(() => aside?.restore())
     },
     changed: (profileId, extensionId) => {
       const key = `${profileId}:${extensionId}`
@@ -52,6 +60,16 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     note: (profileId, extensionId, message) => this.extensionTools.note(profileId, extensionId, message),
     isSuffix: isPublicSuffix
   })
+
+  /** The pages of tabs a window holds (the interface and its layers are left out). */
+  protected pagesIn(window: BrowserWindow): WebContents[] {
+    const pages: WebContents[] = []
+    for (const child of window.contentView.children) {
+      const wc = (child as unknown as { webContents?: WebContents }).webContents
+      if (wc && !wc.isDestroyed() && this.pageByContents.has(wc.id)) pages.push(wc)
+    }
+    return pages
+  }
 
   async loadExtension(profileId: string, path: string): Promise<ExtensionInfo> {
     const profile = this.ensureProfile(profileId)
