@@ -4,7 +4,7 @@
 // What is granted is added to the manifest the access rules read (`withGranted`), so every rule that reads `permissions` and
 // `host_permissions` (extension-access.ts, `shimAllowed`) counts it without knowing where it came from.
 
-import { MANIFEST_LIST_MAX, isHostEntry } from './chrome-compat'
+import { MANIFEST_LIST_MAX, anyPath, isHostEntry } from './chrome-compat'
 import { accessOf, parseMatchPattern } from './extension-access'
 import { addedAccess, cleanText, covers, describeAccess, NAME_MAX, type ExtensionReview, type ReviewedPermission, type SuffixTest } from './extension-review'
 import { t } from './i18n'
@@ -53,7 +53,7 @@ export function optionalOf(manifest: unknown): PermissionSet {
   const listed = strings(record['optional_permissions'])
   return {
     permissions: listed.filter((entry) => !isHostEntry(entry)),
-    origins: [...strings(record['optional_host_permissions']), ...(record['manifest_version'] === 2 ? listed.filter(isHostEntry) : [])]
+    origins: [...strings(record['optional_host_permissions']), ...(record['manifest_version'] === 2 ? listed.filter(isHostEntry) : [])].map(anyPath)
   }
 }
 

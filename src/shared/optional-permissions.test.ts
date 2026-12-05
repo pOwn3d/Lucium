@@ -57,7 +57,7 @@ describe('a request or a stored grant, read as hostile input', () => {
 
 describe('what a manifest lists as facultative', () => {
   it('is its facultative names and its facultative sites; a site written among the names of a Manifest V3 counts for nothing', () => {
-    expect(optionalOf(MANIFEST)).toEqual({ permissions: ['history', 'cookies'], origins: ['https://*.shop.example/*', 'https://one.example/a/*'] })
+    expect(optionalOf(MANIFEST)).toEqual({ permissions: ['history', 'cookies'], origins: ['https://*.shop.example/*', 'https://one.example/*'] })
     expect(optionalOf({ manifest_version: 2, optional_permissions: ['history', 'https://old.example/*'] })).toEqual({ permissions: ['history'], origins: ['https://old.example/*'] })
     expect(optionalOf(null)).toEqual({ permissions: [], origins: [] })
   })

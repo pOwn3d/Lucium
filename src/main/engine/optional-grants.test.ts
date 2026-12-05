@@ -146,6 +146,31 @@ describe('a request for a facultative permission', () => {
   })
 })
 
+// The shape of a real VPN extension: its hosts are written `https://*/`, nothing is optional, and it asks for the same sites written `https://*/*`
+// before its first screen lets the person go on.
+describe('a request for sites the manifest already gives with another path', () => {
+  const VPN = { manifest_version: 3, name: 'Tunnel', version: '1.0', permissions: ['proxy'], host_permissions: ['https://*/', 'http://*/', 'ws://*/'] }
+  const ASKED = { permissions: ['proxy'], origins: ['http://*/*', 'https://*/*', 'ws://*/*', 'https://account.vpn.example/*'] }
+
+  it('is already held: true at once, with no sheet, since the platform ignores the path of a host permission', async () => {
+    const t = setup({ manifest: VPN, gesture: false })
+    expect(t.grants.contains('default', EXT, ASKED)).toBe(true)
+    expect(await t.grants.request('default', EXT, ASKED, null)).toBe(true)
+    expect(t.asked).toEqual([])
+  })
+
+  it('still refuses a site no pattern of the manifest gives', async () => {
+    const t = setup({ manifest: { ...VPN, host_permissions: ['https://own.example/'] } })
+    await expect(t.grants.request('default', EXT, { origins: ['https://bank.example/*'] }, null)).rejects.toThrow(PERMISSION_ERRORS.notOptional)
+  })
+
+  it('reads an optional site the same way', async () => {
+    const t = setup({ manifest: { manifest_version: 3, name: 'Tunnel', version: '1.0', optional_host_permissions: ['https://pay.example/'] } })
+    expect(await t.grants.request('default', EXT, { origins: ['https://pay.example/*'] }, null)).toBe(true)
+    expect(t.asked).toHaveLength(1)
+  })
+})
+
 describe('what an extension is told it holds', () => {
   it('is what its manifest gives and what was granted, and nothing else', async () => {
     const t = setup()

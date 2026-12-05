@@ -298,6 +298,8 @@ describe('shimAllowed', () => {
     expect(hostPatternsOf({ manifest_version: 3, permissions: ['<all_urls>', 'tabs'], host_permissions: ['https://a.example/*', 4] })).toEqual(['https://a.example/*'])
     expect(hostPatternsOf({ manifest_version: 2, permissions: ['<all_urls>', 'tabs'], host_permissions: ['https://a.example/*'] })).toEqual(['https://a.example/*', '<all_urls>'])
     expect(hostPatternsOf(undefined)).toEqual([])
+    // The path of a host permission is not used by the platform: it stands for every path of the site.
+    expect(hostPatternsOf({ manifest_version: 3, host_permissions: ['https://*/', 'https://a.example/inside/*', '<all_urls>', 'not a pattern/'] })).toEqual(['https://*/*', 'https://a.example/*', '<all_urls>', 'not a pattern/'])
   })
 
   it('answers which contexts exist to anyone, and refuses a call it does not know', () => {

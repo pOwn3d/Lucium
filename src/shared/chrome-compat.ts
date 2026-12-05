@@ -335,13 +335,19 @@ export function manifestListsTooLong(manifest: unknown): boolean {
 export const isHostEntry = (entry: string): boolean => entry === '<all_urls>' || entry.includes('://')
 
 /**
+ * A host permission with the path the extension platform gives it: it does not use the one written, and forces `/*`. Real extensions write
+ * `https://*\/` and later ask for `https://*\/*`. Not for the `matches` of a content script, whose path counts.
+ */
+export const anyPath = (pattern: string): string => pattern.replace(/^([^/]+:\/\/[^/]*)\/.*$/, '$1/*')
+
+/**
  * The host patterns a manifest grants. Manifest V2 lists them among its `permissions`; in Manifest V3 the extension platform ignores a pattern written
  * there and grants nothing for it, so neither do the rules built on this (`accessOf`, the review sheet, `shimAllowed`): what the sheet
- * says and what is granted stay one thing.
+ * says and what is granted stay one thing. Each comes with any path (`anyPath`).
  */
 export function hostPatternsOf(manifest: { manifest_version?: unknown; permissions?: unknown; host_permissions?: unknown } | undefined, limit = MANIFEST_LIST_MAX): string[] {
   const strings = (value: unknown): string[] => (Array.isArray(value) ? value.slice(0, limit).filter((v): v is string => typeof v === 'string') : [])
-  return [...strings(manifest?.host_permissions), ...(manifest?.manifest_version === 2 ? strings(manifest.permissions).filter(isHostEntry) : [])]
+  return [...strings(manifest?.host_permissions), ...(manifest?.manifest_version === 2 ? strings(manifest.permissions).filter(isHostEntry) : [])].map(anyPath)
 }
 
 /** What the shims ask the main process about the request rules of an extension. */
