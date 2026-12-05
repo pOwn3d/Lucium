@@ -13,9 +13,6 @@ import { MEDIA_SETTLE_MS } from './browser-base'
 import { BrowserActions } from './browser-actions'
 
 export abstract class BrowserMedia extends BrowserActions {
-  // Defined by BrowserTools (browser-tools.ts).
-  protected abstract refreshPageTools(): void
-
   toggleMute(tabId: string): void {
     const owner = this.ownerOf(tabId)
     if (owner && owner !== this) return owner.toggleMute(tabId)
@@ -215,8 +212,6 @@ export abstract class BrowserMedia extends BrowserActions {
       const { floating: _was, ...rest } = current
       this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: floating ? { ...rest, floating: true } : rest } }
     }
-    // A floating page carries no detach pill; it gets it back with its place.
-    this.refreshPageTools()
     this.layout()
     this.publish()
   }

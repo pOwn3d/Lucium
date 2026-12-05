@@ -155,7 +155,7 @@ export abstract class BrowserTools extends BrowserMedia {
     const tab = state.tabs.find((t) => t.id === tabId)
     if (!tab) return NO_PAGE_TOOLS
     // Where a private tab or a private window scrolled is never kept: the tool is not even put in the page.
-    return pageToolsFor(state.settings, tab.url, carriesScrollSync(state.settings.scrollSync, this.syncedSplits, splitFor(state, tabId)?.id), tab.private !== true && !this.isPrivate(), this.runtime.tabs[tabId]?.floating === true)
+    return pageToolsFor(state.settings, tab.url, carriesScrollSync(state.settings.scrollSync, this.syncedSplits, splitFor(state, tabId)?.id), tab.private !== true && !this.isPrivate())
   }
 
   /** Tells every live page which tools it carries now (a setting changed, a split view was told to scroll together). Nothing at all while the tools are off and were off. */
@@ -214,17 +214,10 @@ export abstract class BrowserTools extends BrowserMedia {
       return
     }
     if (message.tool === 'scrollpos') return this.keepScrollPosition(tabId, message.y)
-    if (message.tool === 'popout') return this.popOutVideo(tabId)
     if (message.tool !== 'scroll') return
     const split = splitFor(this.store.get(), tabId)
     if (!split || !this.syncedSplits.has(split.id)) return
     for (const id of syncTargets(split.tabIds, tabId, true)) this.pages.get(id)?.toolCommand({ tool: 'scrollSync', x: message.x, y: message.y })
-  }
-
-  /** The detach pill of a video: the same path as the media player's button. Only the page on screen is heard. */
-  private popOutVideo(tabId: string): void {
-    if (!this.store.get().settings.videoPopoutBadge || !this.visible.has(tabId)) return
-    void this.floatTabVideo(tabId).catch((error: unknown) => console.error('[pip] the video of the pill did not float:', error instanceof Error ? error.message : String(error)))
   }
 
   /** The page of a tab stopped scrolling: its position is kept for the next time the tab's page is made (shared/scroll-memory.ts). */

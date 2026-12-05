@@ -746,15 +746,6 @@ export const FEATURES = [
     cost: ['listeners', 'timer', 'disk']
   },
   {
-    id: 'video-popout',
-    key: 'videoPopoutBadge',
-    get label() { return t('features.pastille-pour-detacher-une-video') },
-    group: 'tabs',
-    get description() { return t('features.au-survol-d-une-video-une-pastille') },
-    // A script in each web page: a pointer and a scroll listener.
-    cost: ['listeners']
-  },
-  {
     id: 'work-views',
     key: 'workViewsEnabled',
     get label() { return t('features.vues-de-travail') },

@@ -80,7 +80,6 @@ export const SETTINGS_PLACES = {
   workViews: { key: 'workViewsEnabled' },
   glance: { key: 'peekWithShift' },
   rememberScroll: { key: 'rememberScroll' },
-  videoPopout: { key: 'videoPopoutBadge' },
   compactMode: { key: 'compactMode' },
   siteSearches: { key: 'siteSearches' },
   commandBarSize: { key: 'commandBarSize' }

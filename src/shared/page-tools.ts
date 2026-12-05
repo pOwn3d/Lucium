@@ -1,4 +1,4 @@
-// The tools that run inside the pages (autoscroll, mouse gestures, synchronized scrolling, Vim-style keys, the detach pill of a video, reading aloud): which ones a page carries,
+// The tools that run inside the pages (autoscroll, mouse gestures, synchronized scrolling, Vim-style keys, reading aloud): which ones a page carries,
 // and how a page tells the application what happened.
 //
 // A tool is a script run in an isolated world of the page, in the main frame only: the page cannot read it, call it or change it. The
@@ -17,13 +17,11 @@ export interface PageTools {
   vimKeys: boolean
   /** The page reports where it stopped scrolling, and goes back to a position it is given (see scroll-memory.ts). */
   scrollMemory: boolean
-  /** The pointer on a video shows a pill that detaches it into the floating window (engine/video-popout-script.ts). */
-  videoPopout: boolean
 }
 
-export const NO_PAGE_TOOLS: Readonly<PageTools> = Object.freeze({ autoScroll: false, mouseGestures: false, scrollSync: false, vimKeys: false, scrollMemory: false, videoPopout: false })
+export const NO_PAGE_TOOLS: Readonly<PageTools> = Object.freeze({ autoScroll: false, mouseGestures: false, scrollSync: false, vimKeys: false, scrollMemory: false })
 
-export const TOOL_NAMES = ['autoScroll', 'mouseGestures', 'scrollSync', 'vimKeys', 'scrollMemory', 'videoPopout'] as const satisfies readonly (keyof PageTools)[]
+export const TOOL_NAMES = ['autoScroll', 'mouseGestures', 'scrollSync', 'vimKeys', 'scrollMemory'] as const satisfies readonly (keyof PageTools)[]
 
 export const anyPageTool = (tools: PageTools): boolean => TOOL_NAMES.some((name) => tools[name])
 
@@ -56,8 +54,6 @@ export type ToolMessage =
   | { tool: 'scroll'; x: number; y: number }
   /** The scrolling stopped: how far the page is scrolled, in whole pixels from its top (the scroll memory). */
   | { tool: 'scrollpos'; y: number }
-  /** The detach pill of a video was clicked. */
-  | { tool: 'popout' }
   /** The page's own voice stopped, at the end of the text or because it failed. */
   | { tool: 'speech'; state: 'end' | 'error' }
   /** A Vim-style key asked for something only the application can do (go back, change tab, open a link in a tab...). */
@@ -106,8 +102,6 @@ export function parseToolMessage(text: unknown, nonce: string): ToolMessage | 'i
       return unit(message['x']) && unit(message['y']) ? { tool: 'scroll', x: message['x'], y: message['y'] } : 'invalid'
     case 'scrollpos':
       return isScrollPx(message['y']) ? { tool: 'scrollpos', y: message['y'] } : 'invalid'
-    case 'popout':
-      return { tool: 'popout' }
     case 'speech':
       return message['state'] === 'end' || message['state'] === 'error' ? { tool: 'speech', state: message['state'] } : 'invalid'
     case 'vim': {

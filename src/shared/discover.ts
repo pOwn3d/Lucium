@@ -334,18 +334,6 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     isNew: true
   },
 
-  {
-    id: 'video-popout',
-    task: 'read',
-    level: 'advanced',
-    feature: 'video-popout',
-    where: 'discover.reglage-ou',
-    whereVars: () => ({ path: settingsPath('videoPopout') }),
-    keywords: 'video detacher pastille flottante image dans image pop out detach pill floating picture in picture',
-    try: { kind: 'setting' },
-    isNew: true
-  },
-
   // ---- Garder et capturer ----
   {
     id: 'capture',
@@ -1480,7 +1468,6 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'auto-scroll': 'read',
   'scroll-sync': 'read',
   'remember-scroll': 'read',
-  'video-popout': 'read',
   'work-views': 'organise',
   'mouse-gestures': 'fast',
   'space-swipe': 'fast',

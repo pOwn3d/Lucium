@@ -1,5 +1,4 @@
-// The speed button of the media player and the detach pill of a video, as a window of the browser runs them (browser-media.ts, browser-tools.ts),
-// on a stand-in of the class Browser (browser-fake.test-support.ts).
+// The speed button of the media player, as a window of the browser runs it (browser-media.ts), on a stand-in of the class Browser (browser-fake.test-support.ts).
 
 import { describe, expect, it, vi } from 'vitest'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
@@ -54,28 +53,5 @@ describe('the speed asked from the media player', () => {
     release()
     expect(page.setPlaybackRate).toHaveBeenLastCalledWith(1)
     expect(rate()).toBeUndefined()
-  })
-})
-
-describe('a click on the detach pill', () => {
-  function window(options: { setting?: boolean; visible?: boolean } = {}) {
-    const floatTabVideo = vi.fn(async () => true)
-    const fake = fakeBrowser({
-      store: { get: () => ({ settings: { videoPopoutBadge: options.setting !== false } }) },
-      visible: new Set(options.visible === false ? [] : ['tab']),
-      floatTabVideo,
-      popOutVideo: shell['popOutVideo']
-    })
-    shell['onToolMessage']!.call(fake.self, 'tab', { tool: 'popout' })
-    return floatTabVideo
-  }
-
-  it('takes the video of the page on screen to the floating window', () => {
-    expect(window()).toHaveBeenCalledWith('tab')
-  })
-
-  it('does nothing for a page behind, nor with the setting off', () => {
-    expect(window({ visible: false })).not.toHaveBeenCalled()
-    expect(window({ setting: false })).not.toHaveBeenCalled()
   })
 })
