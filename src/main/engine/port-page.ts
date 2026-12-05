@@ -151,6 +151,8 @@ export interface PageScripts {
    * document after it, taken out when switched off. The same tools twice change nothing.
    */
   setPageTools(tools: PageTools): void
+  /** Caret browsing: a cursor in the text of the page, moved with the keyboard. It stays across navigations; where the engine has none, absent. */
+  setCaretBrowsing?(on: boolean): void
   /**
    * Writes a login into the sign-in form of the page: in the main frame only, in an isolated world, and only while the page is still on the
    * origin the plan names (checked here and again in the page). Resolves with the page's own answer, to be read with `parseFillOutcome`.

@@ -36,6 +36,13 @@ describe('menuKey', () => {
     expect(key(run(base, { type: 'settings/update', patch: { tabReminders: false } }))).not.toBe(key())
   })
 
+  // Edit › Caret Browsing is a checkbox: left as it was built, it stays unchecked after the setting was ticked, and a click on it switches the function off.
+  it('changes when caret browsing is switched on or off, since the Edit menu checks it', () => {
+    const on = run(base, { type: 'settings/update', patch: { caretBrowsing: true } })
+    expect(key(on)).not.toBe(key())
+    expect(key(run(on, { type: 'settings/update', patch: { caretBrowsing: false } }))).toBe(key())
+  })
+
   it('changes when the profil invité is switched on or off (File › Nouvelle fenêtre invité comes and goes), and is the same as before while it is off', () => {
     const on = run(base, { type: 'settings/update', patch: { guestProfile: true } })
     expect(key(on)).not.toBe(key())
