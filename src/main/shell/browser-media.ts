@@ -270,6 +270,7 @@ export abstract class BrowserMedia extends BrowserActions {
     clearTimeout(owner.mediaDue.get(tabId))
     owner.mediaDue.delete(tabId)
     if (owner.runtime.tabs[tabId]?.volume !== undefined) owner.setTabVolume(tabId, 1)
+    if (owner.runtime.tabs[tabId]?.rate !== undefined) owner.setTabRate(tabId, 1)
   }
 
   /** The buttons of a media player. Only a tab that has a player is driven from here. */
@@ -309,6 +310,9 @@ export abstract class BrowserMedia extends BrowserActions {
       case 'volume':
         owner.setTabVolume(tabId, request.volume)
         break
+      case 'rate':
+        owner.setTabRate(tabId, request.rate)
+        break
     }
   }
 
@@ -321,6 +325,18 @@ export abstract class BrowserMedia extends BrowserActions {
     page.setVolume(volume)
     const { volume: _before, ...rest } = current
     owner.runtime = { ...owner.runtime, tabs: { ...owner.runtime.tabs, [tabId]: volume === 1 ? rest : { ...rest, volume } } }
+    owner.publish()
+  }
+
+  /** The playback speed of a whole tab (1 gives it back to the page), kept while its media player is there, as the volume is. */
+  setTabRate(tabId: string, rate: number): void {
+    const owner = this.ownerOf(tabId) ?? this
+    const page = owner.pages.get(tabId)
+    const current = owner.runtime.tabs[tabId]
+    if (!page || !current) return
+    page.setPlaybackRate(rate)
+    const { rate: _before, ...rest } = current
+    owner.runtime = { ...owner.runtime, tabs: { ...owner.runtime.tabs, [tabId]: rate === 1 ? rest : { ...rest, rate } } }
     owner.publish()
   }
 

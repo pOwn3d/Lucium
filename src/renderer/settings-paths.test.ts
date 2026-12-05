@@ -258,7 +258,7 @@ describe('the paths to the Settings', () => {
   })
 
   it('are given to every call of a text that says {settingsPath}', () => {
-    const keys = [...new Set(Object.entries(fr).filter(([, text]) => text.includes('{settingsPath}')).map(([key]) => key.replace(/\.(?:one|other)$/, '')))]
+    const keys = [...new Set(Object.entries(fr).filter(([, text]) => text.includes('{settingsPath}')).map(([key]) => key.replace(/\.hors-mac$/, '').replace(/\.(?:one|other)$/, '')))]
     expect(keys.length).toBeGreaterThan(30)
     expect(callsWithoutPath([['a.ts', "t('k.a', { settingsPath: settingsPath('lock') }); tp('k.b', 2, { n: f(1), settingsPath: settingsPath('notes') }); t(one ? 'k.c' : 'k.d', { settingsPath: settingsPath('profiles') })"]], ['k.a', 'k.b', 'k.c', 'k.d'])).toEqual([])
     expect(callsWithoutPath([['a.ts', "t('k.a'); t('k.b', { n: f(1) })"]], ['k.a', 'k.b', 'k.c'])).toEqual(['k.a in undefined', 'k.b in undefined', 'k.c: never called'])

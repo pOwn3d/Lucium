@@ -7,6 +7,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 ### Ajouts
 
 - **Notes liées à un site, avec des captures** : une note peut être liée à un site, avec un avis à l’ouverture de ses pages (désactivable), et tenir jusqu’à cinq captures. Tout reste sur l’ordinateur, jamais en privé. Une version antérieure de Lucium met de côté le nouveau fichier des notes.
+- **Vitesse de lecture** : le lecteur multimédia de la barre latérale règle la vitesse d’un onglet, de 0,5× à 2×.
 - **Gestes de souris en plus** : chacune des six formes peut recevoir une autre action, dont fermer les autres onglets du jour, épingler l’onglet et rechercher dans la page ; la longueur minimale d’un trait se règle de 12 à 64 pixels.
 - **Navigation au curseur** : un curseur dans le texte des pages, déplacé au clavier ; éteinte par défaut, activée par F7 ou dans les Réglages, sans redémarrage.
 - **Libérer maintenant en un clic** : un bouton à côté de l’anneau mémoire de la barre latérale met en veille les onglets cachés au niveau Moyen et ouvre le panneau avec le résultat et « Annuler ».
@@ -16,10 +17,12 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Changements
 
+- **Logo et icônes** : le dessin du logo et les icônes qui en sont tirées sont désormais sous GPL-3.0-or-later ; le nom et le logo restent réservés, comme marques, aux builds officielles (`TRADEMARKS.fr.md`).
 - **Windows, vidéos de fond** : la version Windows ne contient plus les vidéos de Lucium pour le fond d’un espace (elles ne sont sous aucune licence libre). Un espace réglé sur l’une d’elles montre sa couleur ; vos images et vidéos marchent comme avant. macOS et Linux ne changent pas.
 
 ### Corrections
 
+- **Liens ouverts par une fenêtre vide** : sur certaines boutiques, un clic sur un produit ouvrait un onglet vide aussitôt refermé, et rien d’autre. La page reçoit désormais la fenêtre qu’elle ouvre, et l’onglet reste jusqu’à ce que la page l’envoie à son adresse.
 - **Windows et Linux, « Rechercher les mises à jour… » sans rien de publié** : au lieu de « La vérification a échoué : Réponse 404 », Lucium dit qu’aucune mise à jour n’est publiée pour cette installation et propose la page Télécharger.
 - **Windows, données qui ne s’enregistraient pas** : quand un autre programme (un antivirus, par exemple) tenait un instant ouvert un fichier de Lucium, l’enregistrement échouait et c’était annoncé ; il attend désormais que le fichier soit libéré.
 - **Réglages modifiés sur un profil neuf** : l’avis sur la taille des panneaux ne compte plus comme un réglage que vous avez changé, et « Rétablir les valeurs par défaut » ne le fait plus revenir.

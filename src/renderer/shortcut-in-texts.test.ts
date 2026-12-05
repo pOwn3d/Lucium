@@ -132,7 +132,8 @@ describe('the texts of the interface', () => {
 
   it('write a key out only where the list says why', () => {
     for (const catalogue of [fr, en]) {
-      const written = Object.entries(catalogue).filter(([, text]) => symbols.test(String(text))).map(([key]) => key)
+      // A `.hors-mac` twin may write a key only where its own key may.
+      const written = Object.entries(catalogue).filter(([, text]) => symbols.test(String(text))).map(([key]) => key.replace(/\.hors-mac$/, ''))
       expect(written.filter((key) => !WRITTEN_KEYS.has(key))).toEqual([])
     }
   })
