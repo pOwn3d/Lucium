@@ -24,7 +24,7 @@ import { isInternalPageUrl } from '@shared/internal-page'
 import { SAVER_CSS } from '@shared/battery-saver'
 import { CERTIFICATE_NOTICE_MS, clientCertificateNotice } from './certificates'
 import { isDeveloperUrl } from '@shared/developer-mode'
-import type { Page, PageEvents, PageUpdate } from '../engine/types'
+import type { Page, OpenedWindow, PageEvents, PageUpdate } from '../engine/types'
 import { autoplayModeFor, mustRebuildForAutoplay } from '@shared/autoplay'
 import { batterySaver } from './battery-saver'
 import { relayEvents } from './tab-transfer'
@@ -40,6 +40,22 @@ import { getPageIndex } from '../page-index'
 import { PAGE_INDEX_SCRIPT, PAGE_INDEX_SETTLE_MS, indexableUrl } from '@shared/page-index'
 
 export abstract class BrowserPages extends BrowserTools {
+  /** The window a page opened, while the tab for it is being made; `before` are the tabs that were there, none of which is that one. */
+  private opening: { window: OpenedWindow; before: ReadonlySet<string> } | null = null
+
+  /** The tab of an empty window a page opened and holds: its page is made of that window at once, even behind (see PageEvents.openScriptWindow). */
+  private openScriptWindow(from: TabItem, window: OpenedWindow, disposition: 'foreground' | 'background'): void {
+    const before = new Set(this.store.get().tabs.map((item) => item.id))
+    this.opening = { window, before }
+    try {
+      this.openTabFromPage(from, 'about:blank', disposition, true, true)
+      const made = this.store.get().tabs.find((item) => !before.has(item.id))
+      if (made) this.ensurePage(made)
+    } finally {
+      this.opening = null
+    }
+  }
+
   protected ensurePage(tab: TabItem): Page {
     const existing = this.pages.get(tab.id)
     if (existing) return existing
@@ -48,6 +64,8 @@ export abstract class BrowserPages extends BrowserTools {
     const isolated = tab.private === true && !this.isPrivate()
     // A tab in a container has its page in the container's session, whatever space it sits in (the space's profile is left alone, as for a private tab).
     const container = this.containerKeyOf(tab)
+    const adopt = this.opening && !this.opening.before.has(tab.id) ? this.opening.window : undefined
+    if (adopt) this.opening = null
     this.creating.add(tab.id)
     let page: Page
     let made: Page | undefined
@@ -58,7 +76,7 @@ export abstract class BrowserPages extends BrowserTools {
       const current = (): boolean => made === undefined || this.pages.get(tab.id) === made
       // Relayed: the page may go to another window as it is, and its events with it (see `adoptPage`).
       const relay = relayEvents(this.pageEvents(tab, current))
-      page = engine.createPage({ id: tab.id, profileId: space?.profileId ?? 'default', windowId: this.options.windowId, autoplay }, relay.events)
+      page = engine.createPage({ id: tab.id, profileId: space?.profileId ?? 'default', windowId: this.options.windowId, autoplay, ...(adopt ? { adopt } : {}) }, relay.events)
       made = page
       pageRelays.set(page, relay.retarget)
       this.pages.set(tab.id, page)
@@ -76,7 +94,7 @@ export abstract class BrowserPages extends BrowserTools {
     this.idleSince.set(tab.id, Date.now())
     this.runtime = {
       ...this.runtime,
-      tabs: { ...this.runtime.tabs, [tab.id]: { loading: true, audible: false, muted: false, awake: true } }
+      tabs: { ...this.runtime.tabs, [tab.id]: { loading: adopt?.taken !== true, audible: false, muted: false, awake: true } }
     }
     const carried = this.carriedHistory.get(tab.id)
     this.carriedHistory.delete(tab.id)
@@ -85,7 +103,9 @@ export abstract class BrowserPages extends BrowserTools {
     const slept = this.leader.slept.take(tab, this.sessionKeyOf(tab))
     // A page rebuilt for the autoplay rule goes back to where it was; a reopened tab goes back through the pages it had, and so does a tab that
     // wakes from a sleep that freed its page; otherwise the address.
-    if (carried && page.restoreHistory(carried)) {
+    if (adopt?.taken) {
+      // The page already holds the window its opener writes into: loading anything here would take it from under the opener.
+    } else if (carried && page.restoreHistory(carried)) {
       // the rebuilt page keeps its own pages
     } else if (history ?? slept) this.restoreHistory(tab, page, (history ?? slept)!)
     else page.loadURL(tab.url)
@@ -200,6 +220,9 @@ export abstract class BrowserPages extends BrowserTools {
         if (where === 'little') this.littleOpener?.(url, { spaceId: (current ?? tab).spaceId, from: this.windowBounds() })
         else if (where === 'peek') this.openPeek(url, tab.id)
         else this.openTabFromPage(tab, url, disposition, byPage)
+      },
+      openScriptWindow: (window, disposition) => {
+        if (current()) this.openScriptWindow(this.tabNow(tab), window, disposition)
       },
       // "Copier l'adresse du lien" in the page's menu: the same cleaning as the other ways to copy an address.
       copyLink: (url) => this.copyable(url),
