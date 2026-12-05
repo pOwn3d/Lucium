@@ -32,6 +32,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
+- **Extension popup leaving its extension**: when the popup of an extension’s icon sent itself to a web address, the page was shown in that bare window, with no address bar. The popup now stays on the pages of its extension; after a click, the web address opens in a tab. The hidden page Lucium keeps for an extension cannot leave it either.
 - **Windows opened by an extension**: a link or `window.open` in the popup of an extension’s icon (or in the background page of an older extension) opened a bare window with no address bar. A web link, or a page of that extension, now opens in a tab after a click; anything else is refused.
 - **Links opened through an empty window**: on some shops, clicking a product opened an empty tab that closed at once and nothing else happened. The page now gets the window it opened, and the tab stays until the page sends it to its address.
 - **Permission asked from an extension’s window**: the sheet opened under that window, which hid “Allow”. The window now steps aside while you answer and comes back with the answer, and “Allow” does not count in the first half second.

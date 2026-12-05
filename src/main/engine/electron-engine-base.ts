@@ -37,6 +37,7 @@ import { ReservedPaths } from './download-paths'
 import { DownloadStaging, UnsavedRequests } from './download-staging'
 import { RequestedDownloads } from './requested-downloads'
 import { ExtensionRelays } from './extension-relays'
+import { guardRelayPage } from './extension-window-open'
 import type { ExtensionNet } from './extension-net'
 import { DownloadResume, describeError } from './download-resume'
 import { WebHardware, type HardwareContents } from './web-hardware'
@@ -353,9 +354,12 @@ export abstract class ElectronEngineBase {
   protected tabFacts: ((tabNumber: number) => TabFacts) | null = null
   /** Hidden pages of extensions that report the events Electron does not deliver to their worker. */
   protected readonly relays = new ExtensionRelays<WebContentsView>({
-    create: (profileId) => {
+    create: (profileId, extensionId) => {
       const profile = this.profiles.get(profileId)
-      return profile ? new WebContentsView({ webPreferences: { session: profile.session, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false } }) : null
+      if (!profile) return null
+      const view = new WebContentsView({ webPreferences: { session: profile.session, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false } })
+      guardRelayPage(view.webContents, extensionId)
+      return view
     },
     // Any file of the extension is a document with the extension's APIs; its manifest is one that always exists.
     load: (view, extensionId) => void view.webContents.loadURL(`chrome-extension://${extensionId}/manifest.json`).catch((error: unknown) => console.warn(`[engine] the relay page of ${extensionId} did not load:`, error)),
