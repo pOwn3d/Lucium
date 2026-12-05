@@ -187,6 +187,16 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
     }
   }
 
+  /**
+   * A notification of a page was clicked (src/preload/notification-click.ts). The message carries nothing: the page is the sender's, its main frame
+   * only, and the window then judges whether its tab may be shown (shared/notification-click.ts).
+   */
+  protected notificationClick(event: IpcMainEvent): void {
+    const page = isMainFrameSender(event) ? this.pageOfContents(event.sender) : undefined
+    if (!page) return void console.warn('[notification] ignored a click that does not come from the main frame of a tab')
+    page.notificationClicked()
+  }
+
   protected pageOfContents(contents: WebContents): ElectronPage | undefined {
     const id = this.pageByContents.get(contents.id)
     return id === undefined ? undefined : this.pages.get(id)

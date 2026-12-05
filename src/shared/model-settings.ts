@@ -121,6 +121,8 @@ export interface Settings {
   allowScreenShare: boolean
   /** The card of a tab also gives the memory and processor its page uses (off by default). */
   showTabMemory: boolean
+  /** macOS: the Dock icon shows how many pages say they have something unread (off by default; shared/dock-badge.ts). */
+  dockUnreadBadge: boolean
   /** A tab row says what its page is doing: a ring while it loads, "zz" asleep, a snowflake frozen, a speaker button, a red dot on a failed load. Off, the rows keep their plain look. */
   tabStateBadges: boolean
   /** The foot of the sidebar shows a downloading file: a ring with the count, a bubble at the end, "Reprendre / Ignorer" on a failure. Off, the footer holds the plain count. */
