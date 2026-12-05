@@ -22,13 +22,17 @@ const NEVER_OFF_MAC = new Set([
   'settings-shortcuts.note-macos', 'settings-shortcuts.note-mission-control',
   // The picture of an icon missing from the Dock: no Dock elsewhere (main/shell/app-icon.ts).
   'settings.icone-image-introuvable-dock',
+  // Touch ID of the vault once a sensor answered or it was turned on: never the case elsewhere. Listed one by one, so a new key is looked at.
+  'pwd-touch.pas-active', 'pwd-touch.n-a-pas-abouti', 'pwd-touch.empreintes-changees', 'pwd-touch.cle-introuvable', 'pwd-touch.cle-perimee',
+  'pwd-touch.deja-en-cours', 'pwd-touch.active', 'pwd-touch.activation-phrase-incorrecte', 'pwd-touch.activation-impossible',
+  'pwd-touch.desactive', 'pwd-touch.desactivation-impossible', 'pwd-touch.phrase-changee-touch-id-desactive', 'pwd-touch.bouton',
+  'pwd-touch.bouton-aria', 'pwd-touch.titre', 'pwd-touch.explication-active', 'pwd-touch.explication-inactive',
+  'pwd-touch.phrase-pour-activer', 'pwd-touch.activer', 'pwd-touch.desactiver', 'pwd-touch.pas-maintenant', 'pwd-touch.pas-maintenant-court',
   // Touch ID once it can be turned on or was asked: never offered elsewhere (main/platform/index.ts NO_TOUCH_ID).
   'lock-service.touch-id-n-a-pas-abouti-saisissez-la-phrase', 'lock-service.touch-id-n-est-pas-disponible-saisissez-la-phrase',
   'lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue'
 ])
 const NEVER_OFF_MAC_FAMILIES = [
-  // Touch ID of the vault: all but the two « indisponible » sentences need a sensor that answered.
-  /^pwd-touch\./,
   // The translation of macOS, in the panel that has found it.
   /^translate\.(engine-name-system-macos|system-|msg-system-|models-other-engine|traduit-sur-ce-mac|settings-system-hint)/
 ]
@@ -37,7 +41,7 @@ const NEVER_OFF_MAC_FAMILIES = [
 const SAYS_MACOS_ONLY = new Set([
   'appearance-settings.un-effet-de-verre-depoli-de-macos-derriere', 'lock-settings.utiliser-touch-id-quand-il-est-disponible',
   'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide',
-  'pwd-touch.indisponible', 'pwd-touch.indisponible-court', 'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes',
+  'pwd-touch.indisponible', 'pwd-touch.indisponible-court', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on', 'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes',
   'settings.icone-gardee-a-la-fermeture', 'settings.l-icone-reste-dans-le-dock-une-fois-lucium', 'discover.icone-resume',
   'translate.settings-system-switch', 'translate.settings-system-hint', 'guide.traduction-macos'
 ])
@@ -58,6 +62,21 @@ describe('the sentences read away from macOS', () => {
         .filter((key) => MAC_WORDS.test(read(key as MessageKey).replace(IPHONE_BUTTON, '')))
       expect(named, language).toEqual([])
     }
+  })
+
+  // « Dock the sidebar » has no default shortcut away from macOS, and ⌃⌘S read there is Ctrl+S, which hides the sidebar (platform.ts).
+  it.each(['linux', 'win32'] as const)('give no shortcut for docking the sidebar on %s', (platform: PlatformId) => {
+    setKeyPlatform(platform)
+    for (const language of ['fr', 'en'] as const) {
+      expect(createTranslator(language)('spaces-settings.la-fenetre-est-inversee-barre-laterale'), language).not.toMatch(/Ctrl|[⌃⌘]/)
+    }
+  })
+
+  // The Passwords panel offers no activation there: the refusal of a fill can only ask to turn the setting off.
+  it.each(['linux', 'win32'] as const)('ask to turn « Touch ID before every fill » off on %s, never to turn Touch ID on', (platform: PlatformId) => {
+    setKeyPlatform(platform)
+    expect(createTranslator('fr')('pwd-touch.remplissage-sans-touch-id')).toMatch(/n’existe pas sur ce système\. Coupez ce réglage/)
+    expect(createTranslator('en')('pwd-touch.remplissage-sans-touch-id')).toMatch(/does not exist on this system\. Turn that setting off/)
   })
 
   it('are those of the variant on Linux and Windows, and the catalogue’s own on macOS or when no system was told', () => {
