@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ExtensionReviewRequest, PermissionLevel } from '@shared/extension-review'
 import type { KeyEventLike } from '@shared/confirm-box'
+import { PERMISSION_ARM_MS } from '@shared/permissions'
 import { api } from './api'
 import { focusNextIn } from './templates/useFocusScope'
 import './arc-dialog.css'
@@ -44,7 +45,18 @@ export function listenReviewKeys(target: KeyTarget, sheet: { box(): HTMLElement 
 export function ExtensionReview({ request }: { request: ExtensionReviewRequest }) {
   const { review, mode } = request
   const act = api()
-  const answer = (allow: boolean) => act.answerExtensionReview(request.id, allow)
+  // The main process ignores a yes to an optional permission for PERMISSION_ARM_MS (browser-dialogs.ts): the button says so meanwhile. It is
+  // `aria-disabled`, not `disabled`, so that it keeps the focus the sheet gives it. The wait is counted for each question.
+  const [armedFor, setArmedFor] = useState<string | null>(null)
+  const armed = mode !== 'optional' || armedFor === request.id
+  useEffect(() => {
+    const timer = setTimeout(() => setArmedFor(request.id), PERMISSION_ARM_MS)
+    return () => clearTimeout(timer)
+  }, [request.id])
+  const answer = (allow: boolean) => {
+    if (allow && !armed) return
+    act.answerExtensionReview(request.id, allow)
+  }
   const cancel = useRef<HTMLButtonElement>(null)
   const confirm = useRef<HTMLButtonElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -119,7 +131,7 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
             {t('confirm-box.annuler')}
             <kbd>ESC</kbd>
           </button>
-          <button ref={confirm} type="button" className="adlg-btn adlg-confirm" onClick={() => answer(true)}>
+          <button ref={confirm} type="button" className="adlg-btn adlg-confirm" aria-disabled={!armed} onClick={() => answer(true)}>
             {mode === 'update' ? t('passwords-panel.mettre-a-jour') : mode === 'optional' ? t('permissions.autoriser') : t('settings.ajouter')}
           </button>
         </div>

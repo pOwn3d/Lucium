@@ -211,7 +211,7 @@ Ce qui change vraiment : (1) `electron-builder --mac` sans `--dir` produit maint
 
 ## 7. Homebrew : cask
 
-Le cask décrit l'image disque que publie le mainteneur (variante DRM, puce Apple, signée Developer ID et notarisée), pas les archives non signées de la build standard. Il est produit par `scripts/make-cask.mjs` à partir de l'image publiée sur le canal stable, de sa somme et des fiches de la publication, et vivra dans un tap du projet, `pOwn3d/homebrew-lucium`, à créer après la publication stable de la 1.0.0 : [homebrew.md](homebrew.md). Rien n'est publié.
+Le cask décrit l'image disque que publie le mainteneur (variante DRM, puce Apple, signée Developer ID et notarisée), pas les archives non signées de la build standard. Il est produit par `scripts/make-cask.mjs` à partir de l'image publiée sur le canal stable, de sa somme et des fiches de la publication, et vit dans un tap du projet, `pOwn3d/homebrew-lucium`, publié : [homebrew.md](homebrew.md).
 
 Le dépôt officiel `homebrew/cask` attendra : seuils de notoriété (90 forks, 90 observateurs ou 225 étoiles quand l'auteur propose son propre projet) et ancienneté du dépôt (30 jours) ; détail dans [homebrew.md](homebrew.md#un-tap-à-nous-pas-homebrewcask-pour-linstant). Le cask ne retire jamais la marque de quarantaine : l'image est notarisée, Gatekeeper l'accepte telle quelle. Une archive x64 (§6) demanderait une `url` par processeur.
 
@@ -459,7 +459,7 @@ Décision du chef de projet, le 23 novembre 2026 (option A de l'étude de la car
 4. **Dictionnaires du correcteur** hors macOS : désactivés par défaut ; faut-il mémoriser le choix de les activer dans un réglage ?
 5. **`extraMetadata`** dans `electron-builder.yml` : acceptable sur tous les systèmes ? (§5)
 6. **Mac Intel** : essai sous Rosetta ; une archive x64 dans `release.yml`.
-7. **Homebrew** : un tap du projet (`pOwn3d/homebrew-lucium`) plutôt que `homebrew/cask`, choix à confirmer par le mainteneur ([homebrew.md](homebrew.md)).
+7. **Homebrew** : un tap du projet (`pOwn3d/homebrew-lucium`) plutôt que `homebrew/cask` : **fait**, le tap est publié ([homebrew.md](homebrew.md)).
 8. **Signature Windows** : aucun certificat, pas de budget (décision du 17 novembre 2026, projet open source) ; carte à part, à ouvrir quand le titulaire (une société ou une personne) et la voie sont choisis (certificat acheté, Azure Trusted Signing, SignPath pour l'open source : non comparés ici). Sans elle, SmartScreen avertit à chaque installation.
 9. **Messagerie native sous Windows** : ~~lire une clé de registre en plus du dossier de données ?~~ **faite**, pour les clés de Chrome seulement et sous le réglage `chromeNativeHosts` (le dossier de Lucium reste lu en premier, sans réglage). Reste à décider : gérer un `path` relatif dans le manifeste (Chrome le résout depuis le dossier du manifeste sous Windows ; Lucium exige un chemin absolu, partout) et une valeur `REG_EXPAND_SZ`.
 

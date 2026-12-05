@@ -28,6 +28,7 @@
 .adlg-confirm { background: var(--accent); color: var(--on-accent); }
 .adlg-danger kbd, .adlg-confirm kbd { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-accent) 60%, transparent); }
 .adlg-btn:hover { filter: brightness(1.08); }
+.adlg-btn[aria-disabled='true'] { opacity: 0.5; cursor: default; filter: none; }
 .adlg-btn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 /* A box that lists what it will erase (the profiles "Nettoyer" cleans): the list comes under the message and scrolls from the sixth row. */
 .adlg-items { flex: none; margin: 6px 0 0; padding: 0; list-style: none; max-height: 100px; overflow-y: auto; font-size: 14px; line-height: 20px; color: var(--text); }

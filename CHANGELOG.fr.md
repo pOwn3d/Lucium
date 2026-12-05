@@ -26,6 +26,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
+- **Feuille d’autorisation d’une extension, « Autoriser »** : quand une extension installée demande une autorisation de plus, le bouton est maintenant grisé pendant la demi-seconde où un oui n’est pas pris, au lieu de paraître actif.
 - **Fenêtre d’une extension partie sur le web** : quand la fenêtre de l’icône d’une extension se rendait elle-même à une adresse web, la page s’y affichait, sans barre d’adresse. La fenêtre reste désormais sur les pages de son extension ; après un clic, l’adresse web s’ouvre en onglet. La page cachée que Lucium garde pour une extension ne peut pas la quitter non plus.
 - **Extensions bloquées au premier écran** : une extension qui redemandait des sites déjà accordés (certaines extensions VPN) essuyait un refus et sa fenêtre se fermait. Comme sur la plateforme des extensions, le chemin écrit dans une permission de site ne compte plus.
 - **Extensions et capture d’onglet** : comme sur la plateforme des extensions, une extension ne peut capturer un onglet qu’avec `<all_urls>` ou après un clic (`activeTab`) ; un accès à tous les sites écrit autrement (`https://*/*`, `*://*/*`) ne suffit plus. Une extension qui a déjà tous les sites et demande `<all_urls>` fait maintenant apparaître la question.

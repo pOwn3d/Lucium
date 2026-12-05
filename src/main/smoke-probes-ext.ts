@@ -494,11 +494,19 @@ async function driveProbes(ctx: SmokeContext, check: CheckFn, net: { id: string 
         const afterNo = await stateNow()
         check('optional permissions: "Annuler" grants nothing', refused.ok === true && refused.value === false && afterNo.containsPermission?.value === false && afterNo.tabUrl === 'hidden' && grantedNow() === '0', JSON.stringify({ refused, afterNo }))
 
-        // Then a yes.
+        // Then a yes: one on the channel as the sheet appears, then the button, once it is no longer greyed.
+        const earlyYes = (): Promise<boolean> => {
+          const id = (browser.currentOverlay() as { request?: { id?: string } }).request?.id
+          return overlayView.webContents.executeJavaScript(`(() => { window.lucium.answerExtensionReview(${JSON.stringify(id)}, true); return true })()`) as Promise<boolean>
+        }
+        const armedYes = async (): Promise<boolean> => {
+          await waitFor(() => overlayView.webContents.executeJavaScript(`!!document.querySelector('.adlg-ext .adlg-confirm[aria-disabled="false"]')`) as Promise<boolean>, 8000)
+          return clickSheet('Autoriser')
+        }
         gesture()
         const granting = request(wanted)
         const shownTwice = await sheetShown(8000)
-        const yes = shownTwice ? await yesOnSheet({ yes: () => clickSheet('Autoriser'), onScreen: () => browser.currentPanel() === 'extreview' }) : undefined
+        const yes = shownTwice ? await yesOnSheet({ early: earlyYes, yes: armedYes, onScreen: () => browser.currentPanel() === 'extreview' }) : undefined
         const granted = await granting
         // The event that tells the extension travels to its worker after the answer: it is waited for, not guessed at.
         let held = await stateNow()
