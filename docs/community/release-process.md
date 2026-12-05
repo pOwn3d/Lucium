@@ -105,6 +105,12 @@ mkdir beta-X.Y.Z && cd beta-X.Y.Z                 # a new folder, outside the re
 gh run download <linux run> -n lucium-linux-x64-UNSIGNED-check-build -n lucium-linux-arm64-UNSIGNED-check-build
 ```
 
+With two artifacts named, `gh run download` puts each in a folder of its own, named after the artifact: take the four files out of them before anything else, so that they sit beside the Windows installer:
+
+```sh
+mv lucium-linux-*-UNSIGNED-check-build/* .
+```
+
 The artifacts are **kept 7 days**: copy them at once. `build.yml`, which the tag starts by itself, is not their source.
 
 - **Linux sums**: the step *What the packages carry* of each package job prints them (`sha256sum`). Compare each of the four files with its line.
@@ -117,7 +123,20 @@ The artifacts are **kept 7 days**: copy them at once. `build.yml`, which the tag
   unzip win.zip && shasum -a 256 Lucium-Setup-*.exe
   ```
 
-Then rename every `…-UNSIGNED-check-build.<ext>` to `…-beta-unsigned.<ext>` (renamed, never rebuilt), and write `SHA256SUMS.txt` with `shasum -a 256 *-beta-unsigned.* > SHA256SUMS.txt`, run in that folder. There are five files: the Windows installer, and a `.deb` and an AppImage for x64 and for arm64.
+Then, in `beta-X.Y.Z`, rename the files (renamed, never rebuilt) and write the sums file. Two things change in the names: the suffix `UNSIGNED-check-build` becomes `beta-unsigned`, and the x64 words of Linux, `x86_64` (the AppImage) and `amd64` (the `.deb`), become `x64`, as in the Release of 1.1.10. `publish-update.mjs` refuses a name with `x86_64`.
+
+```sh
+for file in *-UNSIGNED-check-build.*; do
+  name=${file/UNSIGNED-check-build/beta-unsigned}
+  name=${name/-linux-x86_64-/-linux-x64-}
+  name=${name/-linux-amd64-/-linux-x64-}
+  mv -n "$file" "$name"
+done
+shasum -a 256 *-beta-unsigned.* > SHA256SUMS.txt
+wc -l SHA256SUMS.txt                              # 5
+```
+
+There are five files: the Windows installer, and a `.deb` and an AppImage for x64 and for arm64.
 
 ### Checks before anything is offered
 
@@ -142,7 +161,7 @@ The attestation says that the file installs on a real machine and that the updat
 
 1. Publish the draft (step 19), after the stable feeds and after the site serves the disk image.
 2. Right after: `gh release upload vX.Y.Z <the five files> SHA256SUMS.txt`.
-3. Edit the notes: add the section "Windows and Linux: beta, unsigned" required by [the conditions](#the-one-exception-the-unsigned-beta-of-windows-and-linux), and correct the sentence written by the workflow that says the Release holds no application. Compare the digest GitHub shows for each upload with `SHA256SUMS.txt`.
+3. Edit the notes: add the section "Windows and Linux: beta, unsigned" required by [the conditions](#the-one-exception-the-unsigned-beta-of-windows-and-linux), without removing anything the workflow wrote. Its sentence "This Release holds no application" stays: the new section says that the attached files are an exception to it, and that it is about the Mac download. Compare the digest GitHub shows for each upload with `SHA256SUMS.txt`.
 4. In the repository of the site, in one change: `/telecharger/` and `/en/download/`, the disk image with its size and sum, and the five beta files (`data/site.json`, key `betaPlatforms`) with theirs, the SmartScreen warning and how each system is updated. Try it on the test site, then deploy.
 5. Check every link of both pages, and the feeds: `curl -s https://lucium.app/updates/<folder>/feed.json` names `X.Y.Z` (folders: `darwin-arm64`, `win32-x64`, `linux-x64/appimage`, `linux-x64/deb`, `linux-arm64/appimage`, `linux-arm64/deb`; only those published).
 
