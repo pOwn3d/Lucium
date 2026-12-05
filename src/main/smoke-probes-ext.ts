@@ -74,7 +74,8 @@ import {
   type Observation,
   type OwnerHeard,
   type RuleKey,
-  type WrittenProbe
+  type WrittenProbe,
+  yesOnSheet
 } from './smoke-probe-kit'
 
 
@@ -497,12 +498,13 @@ async function driveProbes(ctx: SmokeContext, check: CheckFn, net: { id: string 
         gesture()
         const granting = request(wanted)
         const shownTwice = await sheetShown(8000)
-        if (shownTwice) await clickSheet('Autoriser')
+        const yes = shownTwice ? await yesOnSheet({ yes: () => clickSheet('Autoriser'), onScreen: () => browser.currentPanel() === 'extreview' }) : undefined
         const granted = await granting
         // The event that tells the extension travels to its worker after the answer: it is waited for, not guessed at.
         let held = await stateNow()
         await waitFor(async () => (held = await stateNow()).events?.length === 1, 3000)
-        check('optional permissions: "Autoriser" answers the request with a yes', shownTwice && granted.ok === true && granted.value === true, JSON.stringify(granted))
+        check('optional permissions: a yes given as the sheet appears is ignored, and the sheet stays', yes?.earlyIgnored === true, JSON.stringify(yes ?? browser.currentPanel()))
+        check('optional permissions: "Autoriser" answers the request with a yes', yes?.clicked === true && granted.ok === true && granted.value === true, JSON.stringify({ yes, granted }))
         check(
           'optional permissions: chrome.permissions.contains and getAll say what was granted, and onAdded told the extension',
           held.containsPermission?.value === true && held.containsOrigin?.value === true && JSON.stringify(held.all?.value) === JSON.stringify(wanted) && JSON.stringify(held.events) === JSON.stringify([{ event: 'added', ...wanted }]),
