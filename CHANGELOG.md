@@ -13,6 +13,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 ### Added
 
 - **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
+- **Five new Lucium videos**: pixel art tavern, floating island, synthwave road, rainy bedroom and sailing ship at sunset join a space's Background panel.
 
 ### Fixed
 

@@ -221,19 +221,21 @@ Ce que le dépôt permet d'établir, média par média. Ce qui ne l'est pas est 
 | Icônes des menus et de l'interface | `scripts/make-menu-icons.mjs` (écrit `src/main/shell/menu-icons-data.ts`), tracés SVG de `src/renderer/` | Tracés écrits dans le code ; le dépôt ne cite aucune banque d'icônes. Un commentaire de `src/renderer/Toolbar.tsx` dit que ces icônes ont la graisse et la taille des SF Symbols d'Apple, et que celle de la barre latérale en reprend la forme (`sidebar.left`) | GPL-3.0-or-later pour le code. **À faire relire** : la ressemblance voulue avec une icône d'Apple |
 | Icône de l'extension de sonde | `compat/surface-probe/icon.png` (128 px) | Dessinée point par point par `scripts/probe-icon/probe-icon.ts` (`pnpm icons:probe`) : une tuile grise, un anneau et un point. Aucune image d'un tiers ; `scripts/probe-icon/probe-icon.test.ts` compare le fichier au dessin | GPL-3.0-or-later, comme le code |
 | Polices | `resources/fonts/*.woff2` | Voir « Polices des Retouches » | SIL Open Font License 1.1 |
-| Vidéos de fond et leurs vignettes | `resources/backgrounds/lucium-*.mp4`, `lucium-*.jpg` (9 + 9) | Générées le 6 novembre 2026 avec le service Higgsfield (abonnement payant du mainteneur) ; modèles et réglages dans `resources/backgrounds/README.md` | **Aucune licence libre** (ni GPL, ni Creative Commons). Voir ci-dessous |
+| Vidéos de fond et leurs vignettes | `resources/backgrounds/lucium-*.mp4`, `lucium-*.jpg` (14 + 14) | Neuf générées le 6 novembre 2026, cinq les 4 et 5 décembre 2026, avec le service Higgsfield (abonnement payant du mainteneur) ; modèles et réglages dans `resources/backgrounds/README.md` | **Aucune licence libre** (ni GPL, ni Creative Commons). Voir ci-dessous |
 | Film de présentation du site | hors dépôt (`out-film/`, non suivi ; publié sur le site) | Fabriqué par `scripts/site-film/` à partir de captures de l'application | Le film n'est pas dans le dépôt. Sa musique : voir « Musique du film » ci-dessous |
 
 ### Vidéos de fond : générées par IA, sans licence libre
 
-Les neuf vidéos et leurs vignettes sont des sorties d'un service de génération par IA (Higgsfield, abonnement payant du mainteneur). Décision du mainteneur, le 11 novembre 2026 :
+Les quatorze vidéos et leurs vignettes sont des sorties d'un service de génération par IA (Higgsfield, abonnement payant du mainteneur). Décision du mainteneur, le 11 novembre 2026, prise pour les neuf vidéos qui existaient alors (pour les cinq de décembre, voir plus bas) :
 
 - elles restent dans le dépôt et dans l'application ;
 - elles ne sont **ni sous GPL-3.0-or-later, ni sous une licence Creative Commons**, ni sous aucune autre licence libre, et le projet ne promet à personne le droit de les réutiliser ;
 - la notice est à part, dans les deux langues : `NOTICE-MEDIA.fr.md` et `NOTICE-MEDIA.md` ; `NOTICE`, livré avec l'application, en porte le résumé ;
 - les fichiers ne sont pas réencodés : les conditions du service interdisent de retirer les signaux de provenance d'un fichier généré.
 
-Le mainteneur s'appuie sur les conditions du service dans leur version du 23 octobre 2026 ; leur copie est à garder par lui, hors du dépôt. Ce qui n'est pas établi : les conditions de chaque modèle (MiniMax H3, Wan 3.0, GPT Image 2.6) n'ont pas été lues. Ce qui a été lu dans les fichiers le 11 novembre 2026 : aucun relevé de provenance dans le conteneur (pas de manifeste C2PA), seulement l'étiquette de l'encodeur ffmpeg, puisque le montage du 6 novembre les a encodés ; les fichiers rendus par le service ne sont pas dans le dépôt.
+Le mainteneur s'appuie sur les conditions du service dans leur version du 23 octobre 2026 ; leur copie est à garder par lui, hors du dépôt. Ce qui n'est pas établi : les conditions de chaque modèle (MiniMax H3, Wan 3.0, GPT Image 2.6) n'ont pas été lues. Cette lecture est antérieure aux cinq vidéos de décembre 2026 : rien dans le dépôt n'établit que les conditions ont été relues pour elles. Ce qui a été lu dans les fichiers des neuf le 11 novembre 2026 : aucun relevé de provenance dans le conteneur (pas de manifeste C2PA), seulement l'étiquette de l'encodeur ffmpeg, puisque le montage du 6 novembre les a encodés ; leurs fichiers d'origine ne sont pas dans le dépôt.
+
+Les cinq vidéos de décembre 2026 (image GPT Image 2.6, animation Kling 3.0, 720×1276, 5 s, sans piste audio) : le mainteneur a décidé le 4 décembre de les refaire sans audio plutôt que de livrer ou de monter une première série plus lourde, et d'en ajouter une cinquième. Elles entrent telles que le service les a rendues, sans réencodage, avec leur manifeste C2PA (« Higgsfield »), qu'un test fige par l'empreinte SHA-256 de chaque fichier (`builtin-backgrounds.test.ts`). Elles s'ajoutent aux neuf, aux mêmes conditions : aucune licence libre.
 
 ### Musique du film : générée par IA
 

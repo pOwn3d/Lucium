@@ -46,7 +46,12 @@ const BUILTIN_LABELS: Record<BuiltinBackgroundId, () => string> = {
   montagnes: () => t('space-media.montagnes-dans-la-brume'),
   'ville-cyberpunk': () => t('space-media.ville-neon-sous-la-pluie'),
   'fonds-marins': () => t('space-media.meduses'),
-  'hublot-spatial': () => t('space-media.hublot-spatial')
+  'hublot-spatial': () => t('space-media.hublot-spatial'),
+  taverne: () => t('space-media.taverne'),
+  'ile-flottante': () => t('space-media.ile-flottante'),
+  'route-synthwave': () => t('space-media.route-synthwave'),
+  'chambre-pluie': () => t('space-media.chambre-sous-la-pluie'),
+  'bateau-pirate': () => t('space-media.voilier-au-couchant')
 }
 
 /** The small pictures of the videos Lucium comes with, as blob URLs (read once the panel is open, released when it goes). Missing ones stay out. */

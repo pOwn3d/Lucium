@@ -7,6 +7,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 ### Ajouts
 
 - **Rendu sans la carte graphique** : sous macOS, Lucium dit quand le moteur a abandonné l’accélération graphique (il peut alors être lent), une fois par lancement, avec « Relancer Lucium » — jamais de lui-même. « État de Lucium » et son rapport montrent l’état.
+- **Cinq nouvelles vidéos de Lucium** : taverne en pixel art, île flottante, route synthwave, chambre sous la pluie et voilier au couchant rejoignent le panneau Fond d’un espace.
 
 ### Corrections
 
