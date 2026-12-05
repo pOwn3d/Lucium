@@ -18,6 +18,8 @@ import { SCREEN_RECORDING_SETTINGS_URL, screenSettingsLabel } from '@shared/disp
 import { READ_THEME_COLORS_SCRIPT, pickThemeColor, type ThemeColorMeta } from '@shared/toolbar'
 import { markUsed } from '@shared/profile-recovery'
 import { activeTab, splitFor } from '@shared/sidebar'
+import { notesFile } from '../notes-store'
+import { remindSiteNotes } from './site-note-reminder'
 import { paneTakesFocus } from '@shared/split'
 import { hostOf, isNavigableUrl, resolveInput } from '@shared/url'
 import { isInternalPageUrl } from '@shared/internal-page'
@@ -491,6 +493,21 @@ export abstract class BrowserPages extends BrowserTools {
     if (origin !== null) this.store.dispatch({ type: 'permission/visit', origin, day: dayOf(Date.now()) })
   }
 
+  /** The sites this window has already reminded of their notes. */
+  private readonly remindedNoteSites = new Set<string>()
+
+  private remindNotesOfSite(tab: TabItem): void {
+    remindSiteNotes(tab, {
+      settings: this.store.get().settings,
+      privateWindow: this.isPrivate(),
+      read: () => notesFile()?.read() ?? [],
+      busy: this.toast !== null,
+      reminded: this.remindedNoteSites,
+      show: (message, action) => this.showToast(message, action),
+      openNotes: () => this.openOverlay({ panel: 'notes' })
+    })
+  }
+
   private handlePageUpdate(id: string, patch: PageUpdate): void {
     const { title, faviconUrl, loading, audible, canGoBack, canGoForward, trackActions } = patch
     // What the interface is shown of this tab before the event: an event that changes none of it publishes nothing (see the end).
@@ -521,6 +538,7 @@ export abstract class BrowserPages extends BrowserTools {
         // A site that holds an answer was visited today (the reducer writes it once a day at most, and only while the feature is on).
         if (log !== null && this.store.get().settings.forgetUnusedPermissionsDays > 0) this.noteSiteVisit(tab.url)
         if (log !== null && this.indexingOn(tab.spaceId)) this.scheduleIndexing(id, tab)
+        if (id === this.shownTabId) this.remindNotesOfSite(tab)
       }
       // The colour is read by a script in the page, which only the bar above a page on screen shows: a page that loaded off screen has it
       // read when it comes on screen (sync), not at each load of a tab in the background.

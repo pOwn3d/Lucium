@@ -6,6 +6,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Ajouts
 
+- **Notes liées à un site, avec des captures** : une note peut être liée à un site entier (son hôte exact) ; à l’ouverture d’une page de ce site, un avis propose de la montrer, une fois par site (désactivable). Une note peut tenir jusqu’à cinq captures de la page, gardées sur cet ordinateur et emportées par « Exporter les données ». Jamais dans une fenêtre privée. Le fichier des notes change de format : une version antérieure de Lucium le met de côté (`notes.json.future-…`) et repart sans note.
 - **Menu d’une sélection** : « Copier le lien vers la sélection » copie un lien qui ouvre la page sur le texte choisi ; « Traduire la sélection » le traduit sur cet ordinateur, dans une bulle, sans toucher à la page.
 - **Enregistrer une page** : « Enregistrer la page sous… » peut écrire un seul fichier MHTML ; « Enregistrer en PDF avec l’adresse » a des réglages de marges et de fond.
 - **Rendu sans la carte graphique** : sous macOS, Lucium dit quand le moteur a abandonné l’accélération graphique (il peut alors être lent), une fois par lancement, avec « Relancer Lucium » — jamais de lui-même. « État de Lucium » et son rapport montrent l’état.

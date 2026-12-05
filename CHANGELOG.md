@@ -12,6 +12,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Added
 
+- **Notes for a whole site, with captures**: a note can be tied to a site (its exact host); when a page of that site opens, a notice offers to show it, once per site (can be switched off). A note can hold up to five captures of the page, kept on this computer and carried by “Export Data”. Never in a private window. The notes file changes format: if you go back to an earlier version of Lucium, it sets the file aside (`notes.json.future-…`) and starts with no note.
 - **Selection menu**: “Copy Link to Selection” copies a link that opens the page at the selected text; “Translate Selection” translates it on this computer in a bubble, without changing the page.
 - **Saving pages**: “Save Page As…” can write a single MHTML file; “Save as PDF with Address” has settings for margins and page backgrounds.
 - **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.

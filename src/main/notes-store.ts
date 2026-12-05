@@ -4,15 +4,27 @@
 // be read is set aside (`.corrupt-<time>`, or `.future-<time>` for a newer version) and the notes start again from none; notes it held that this
 // version does not accept are left out after a copy of the file (`.dropped-<time>`). Restaurer les données puts back the notes of an export after a
 // copy of the file (`.avant-restauration-<time>`, `restore`). The notes belong to the person, not to a profile.
+// The captures of the notes are PNG files of their own in `notes-captures/` beside it, named by the ids the notes hold, owner-only too. They are
+// removed with their note; a restore removes none, since the copy of the notes it replaces still names them.
 
 import { randomUUID } from 'node:crypto'
-import { copyFileSync, existsSync, readFileSync } from 'node:fs'
-import { basename } from 'node:path'
-import { NOTES_FILE_MAX_BYTES, NOTES_MAX, NewerNotesFileError, notesFileText, parseNotesFile, sameNoteLink, type Note, type NoteLink } from '@shared/notes'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
+import { isNoteId, noteCaptureProblem, NOTE_CAPTURE_MAX_BYTES, NOTE_CAPTURES_PER_NOTE, NOTE_CAPTURES_TOTAL_MAX, NOTES_FILE_MAX_BYTES, NOTES_MAX, NewerNotesFileError, notesFileText, parseNotesFile, sameNoteLink, type Note, type NoteCaptureProblem, type NoteLink } from '@shared/notes'
 import { copyBeforeRestore, isHeld, pruneSideFiles, readTextBounded, setAsideOrHold, sideFiles, writeFileAtomic } from './persist'
 import { t } from '@shared/i18n'
 
 export type NotesOutcome = { ok: true; notes: Note[]; id?: string } | { ok: false; message: string; notes: Note[] }
+
+const MEGABYTE = 1024 * 1024
+
+/** The sentence of a capture that is refused. */
+export function captureProblemMessage(problem: NoteCaptureProblem): string {
+  if (problem === 'too-many') return t('notes.capture-limite', { max: NOTE_CAPTURES_PER_NOTE })
+  if (problem === 'too-big') return t('notes.capture-trop-lourde', { max: NOTE_CAPTURE_MAX_BYTES / MEGABYTE })
+  if (problem === 'storage-full') return t('notes.capture-plus-de-place', { max: NOTE_CAPTURES_TOTAL_MAX / MEGABYTE })
+  return t('notes.capture-impossible')
+}
 
 /** Whether two files hold the same bytes; false when either cannot be read. */
 function sameContent(a: string, b: string): boolean {
@@ -108,12 +120,19 @@ export class NotesFile {
    * (`notes.json.avant-restauration-<time>`, like state.json): when the copy cannot be made, nothing is written, since the notes about to be replaced would
    * exist nowhere else. `notes` are already clean (`exportedNotes`). Answers the sentence of the failure, or null.
    */
-  restore(notes: readonly Note[]): string | null {
+  restore(notes: readonly Note[], captures: ReadonlyMap<string, Uint8Array> = new Map()): string | null {
     try {
       if (existsSync(this.path)) copyBeforeRestore(this.path, new Date(this.now()))
     } catch (error) {
       console.error(`[notes] no copy of ${basename(this.path)} before the restore; nothing written:`, error)
       return t('notes.copie-avant-restauration-impossible', { detail: (error as Error).message ?? String(error) })
+    }
+    // The images first: notes that name captures are never written before them.
+    try {
+      for (const [id, png] of captures) this.writeCapture(id, png)
+    } catch (error) {
+      console.error('[notes] cannot write the captures of the restore; notes left as they were:', error)
+      return t('notes.capture-non-enregistree', { detail: (error as Error).message ?? String(error) })
     }
     return this.save(notes.slice(0, NOTES_MAX))
   }
@@ -123,7 +142,116 @@ export class NotesFile {
     if (!notes.some((note) => note.id === id)) return { ok: false, message: t('notes.cette-note-n-existe-plus'), notes }
     const next = notes.filter((note) => note.id !== id)
     const failure = this.save(next)
-    return failure === null ? { ok: true, notes: next } : { ok: false, message: failure, notes }
+    if (failure !== null) return { ok: false, message: failure, notes }
+    this.dropCaptures(notes.find((note) => note.id === id)?.captures ?? [], next)
+    return { ok: true, notes: next }
+  }
+
+  // ---- the captures ----
+
+  /** The file of a capture. The id is checked here too: nothing else may name a path. */
+  private capturePath(captureId: string): string {
+    if (!isNoteId(captureId)) throw new Error('not a capture id')
+    return join(dirname(this.path), 'notes-captures', `${captureId}.png`)
+  }
+
+  private captureSize(captureId: string): number {
+    try {
+      return statSync(this.capturePath(captureId)).size
+    } catch {
+      return 0
+    }
+  }
+
+  /** The image of a capture, or null when it is not there (or is not one any more). */
+  readCapture(captureId: string): Buffer | null {
+    try {
+      if (this.captureSize(captureId) > NOTE_CAPTURE_MAX_BYTES) return null
+      return readFileSync(this.capturePath(captureId))
+    } catch (error) {
+      console.error(`[notes] cannot read a capture:`, error instanceof Error ? error.message : error)
+      return null
+    }
+  }
+
+  private writeCapture(captureId: string, png: Uint8Array): void {
+    const path = this.capturePath(captureId)
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
+    const tmp = `${path}.tmp`
+    try {
+      writeFileSync(tmp, png, { mode: 0o600, flush: true })
+      renameSync(tmp, path)
+    } catch (error) {
+      rmSync(tmp, { force: true })
+      throw error
+    }
+  }
+
+  /** Removes the files of captures no note holds any more. A file that cannot be removed is said, and stays. */
+  private dropCaptures(captureIds: readonly string[], kept: readonly Note[]): void {
+    const held = new Set(kept.flatMap((note) => note.captures ?? []))
+    for (const id of captureIds) {
+      if (held.has(id)) continue
+      try {
+        rmSync(this.capturePath(id), { force: true })
+      } catch (error) {
+        console.error('[notes] cannot remove a capture:', error instanceof Error ? error.message : error)
+      }
+    }
+  }
+
+  /** Adds a capture to a note, within the bounds of shared/notes.ts: the image first, then the note that names it. */
+  addCapture(noteId: string, png: Uint8Array): NotesOutcome {
+    const notes = this.read()
+    const before = notes.find((note) => note.id === noteId)
+    if (!before) return { ok: false, message: t('notes.cette-note-n-existe-plus'), notes }
+    const total = notes.flatMap((note) => note.captures ?? []).reduce((sum, id) => sum + this.captureSize(id), 0)
+    const problem = noteCaptureProblem(png, before.captures?.length ?? 0, total)
+    if (problem !== null) return { ok: false, message: captureProblemMessage(problem), notes }
+    const taken = new Set(notes.flatMap((note) => note.captures ?? []))
+    let id = this.newId()
+    while (taken.has(id)) id = this.newId()
+    try {
+      this.writeCapture(id, png)
+    } catch (error) {
+      console.error('[notes] cannot write a capture:', error)
+      return { ok: false, message: t('notes.capture-non-enregistree', { detail: (error as Error).message ?? String(error) }), notes }
+    }
+    const changed: Note = { ...before, captures: [...(before.captures ?? []), id], updatedAt: Math.max(before.createdAt, this.now()) }
+    const next = notes.map((note) => (note.id === noteId ? changed : note))
+    const failure = this.save(next)
+    if (failure === null) return { ok: true, notes: next, id: noteId }
+    this.dropCaptures([id], notes)
+    return { ok: false, message: failure, notes }
+  }
+
+  removeCapture(noteId: string, captureId: string): NotesOutcome {
+    const notes = this.read()
+    const before = notes.find((note) => note.id === noteId)
+    if (!before?.captures?.includes(captureId)) return { ok: false, message: t('notes.cette-note-n-existe-plus'), notes }
+    const { captures, ...rest } = before
+    const left = captures!.filter((id) => id !== captureId)
+    const changed: Note = { ...rest, updatedAt: Math.max(before.createdAt, this.now()), ...(left.length > 0 ? { captures: left } : {}) }
+    const next = notes.map((note) => (note.id === noteId ? changed : note))
+    const failure = this.save(next)
+    if (failure !== null) return { ok: false, message: failure, notes }
+    this.dropCaptures([captureId], next)
+    return { ok: true, notes: next }
+  }
+
+  /** The images of these notes, as base64 under their id, for the export. A missing one is left out and said: the restore counts it. */
+  capturesOf(notes: readonly Note[]): Record<string, string> {
+    const images: Record<string, string> = {}
+    for (const id of notes.flatMap((note) => note.captures ?? [])) {
+      const png = this.readCapture(id)
+      if (png) images[id] = png.toString('base64')
+    }
+    return images
+  }
+
+  /** How many captures of these notes have no image on this machine. */
+  missingCaptures(notes: readonly Note[]): number {
+    return notes.flatMap((note) => note.captures ?? []).filter((id) => this.captureSize(id) === 0).length
   }
 }
 
@@ -148,4 +276,9 @@ export function notesFile(): NotesFile | null {
 export function notesForExport(enabled: boolean): Note[] | null {
   if (!enabled) return null
   return notesFile()?.read() ?? null
+}
+
+/** The images the export adds under `noteCaptures` for these notes. */
+export function capturesForExport(notes: readonly Note[] | null): Record<string, string> {
+  return notes ? (notesFile()?.capturesOf(notes) ?? {}) : {}
 }

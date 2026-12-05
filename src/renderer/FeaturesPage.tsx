@@ -66,7 +66,7 @@ function After({ id, snapshot, update }: PageProps & { id: FeatureId }) {
       )
     case 'notes':
       return (
-        <FeatureOptions on={settings.notes} keys={['notesListButton']}>
+        <FeatureOptions on={settings.notes} keys={['notesListButton', 'notesSiteReminder']}>
           {/* Greyed while the notes are off: the button is not drawn then, whatever it says. */}
           <Check
             settingKey="notesListButton"
@@ -76,6 +76,14 @@ function After({ id, snapshot, update }: PageProps & { id: FeatureId }) {
             checked={settings.notesListButton}
             disabled={!settings.notes}
             onChange={(notesListButton) => update({ notesListButton })}
+          />
+          <Check
+            settingKey="notesSiteReminder"
+            label={t('notes.rappel-des-notes-du-site')}
+            hint={t('notes.rappel-des-notes-du-site-ligne')}
+            checked={settings.notesSiteReminder}
+            disabled={!settings.notes}
+            onChange={(notesSiteReminder) => update({ notesSiteReminder })}
           />
         </FeatureOptions>
       )
