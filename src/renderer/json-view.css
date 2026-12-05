@@ -65,7 +65,10 @@ mark.cur { box-shadow: 0 0 0 2px var(--focus); }
 /* « Brut »: the text of Chromium follows the bar. Without a box of its own, the viewer lets the bar stick over the whole text; the foot stays in sight. */
 .jv.jv-raw { display: contents; }
 .jv-raw .jv-foot { position: fixed; right: 0; bottom: 0; left: 0; }
-.jv-raw ~ pre { margin-bottom: calc(var(--target) * 2); }
+/* « Select all » is for the text of the document: the words of the viewer are left out of it. */
+.jv-raw .jv-bar, .jv-raw .jv-foot { user-select: none; }
+/* The bar already starts under Chromium's « Pretty-print » box, so the room the `<pre>` keeps above itself for that box would be an empty band. */
+.jv-raw ~ pre { margin-top: 0; margin-bottom: calc(var(--target) * 2); padding-top: 0; }
 
 /* The explanation above a page that stays raw. */
 .jv-band { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); font: var(--t-m)/1.45 var(--font); color: var(--text); }
