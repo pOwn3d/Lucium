@@ -6,7 +6,7 @@
 // once both are off. The only network traffic is a GET of each active list from its own host.
 
 import { BLOCKED_HOSTS_PER_PAGE_MAX, type BlockedHost } from '@shared/blocked-hosts'
-import { adsBlockingOn, blockModeFor, blockedByHosts, consentWallCss, cookieBannerCss, isBlockingExempt, shouldBlock, toRequestKind, type RequestVerdict } from '@shared/blocker'
+import { adsBlockingOn, blockModeFor, blockedByHosts, consentWallCss, cookieBannerCss, isBlockingExempt, isConsentPage, shouldBlock, toRequestKind, type RequestVerdict } from '@shared/blocker'
 import { cleanReviewSummary, isCustomListId, reviewCustomList, type CustomListVerdict, type CustomFilterList, type ReviewSummary } from '@shared/custom-filter-lists'
 import { activeLists, FILTER_LISTS, type BlockingConfig, type BlockingStatus, type FilterListCategory, type FilterListSpec } from '@shared/filter-lists'
 import { cleanCspPolicy } from '@shared/extended-rules'
@@ -488,12 +488,12 @@ export class BlockingService {
 
   /**
    * The stylesheet that hides ads and banners on a page. `dom` (the classes, ids and links found in the page) adds the
-   * generic rules that need them. Empty on a site with an exception and when nothing is on.
+   * generic rules that need them. Empty on a site with an exception and when nothing is on; no banner hiding on a consent page.
    */
   cosmeticCss(pageUrl: string, settings: BlockingSettings, dom?: DomHints): string {
     if (isBlockingExempt(pageUrl, settings.blockExceptions)) return ''
     const parts: string[] = []
-    if (settings.blockCookieBanners) {
+    if (settings.blockCookieBanners && !isConsentPage(pageUrl)) {
       const engine = this.engines.get('cookies')
       // The lists answer many consent walls with scriptlets, which are not run here: the known containers stay hidden on top of them.
       parts.push(engine ? [engine.engine.cosmeticCss(pageUrl, dom), consentWallCss()].filter((part) => part !== '').join('\n\n') : cookieBannerCss())

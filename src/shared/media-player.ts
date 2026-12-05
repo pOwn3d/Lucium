@@ -3,7 +3,7 @@
 // layout, the texts, the volume slider, and the messages the shell and the pages exchange. Electron and React only draw and carry them.
 
 import type { TabRuntime } from './model'
-import { t } from './i18n'
+import { getLanguage, t } from './i18n'
 
 /** The measures of the media player. Lengths in px, durations in ms. */
 export const MEDIA_PLAYER = {
@@ -151,20 +151,49 @@ export function thumbLeft(volume: number, trackWidth: number, thumbWidth: number
   return Math.min(1, Math.max(0, volume)) * Math.max(0, trackWidth - thumbWidth)
 }
 
+// ---- the playback speed ----
+
+/** The speeds the button of the bar goes through; 1 is the page's own, where Lucium stops holding the speed. */
+export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
+
+/** A speed is one of `PLAYBACK_RATES`; anything else is refused (null). */
+export function parsePlaybackRate(raw: unknown): number | null {
+  return (PLAYBACK_RATES as readonly unknown[]).includes(raw) ? (raw as number) : null
+}
+
+/** The speed one press of the button goes to: the next one up, and the slowest after the fastest. */
+export function nextPlaybackRate(rate: number): number {
+  return PLAYBACK_RATES.find((step) => step > rate) ?? PLAYBACK_RATES[0]
+}
+
+/** The speed of the tab, 1 until the user picks another one in the bar. */
+export function tabRate(info: Pick<TabRuntime, 'rate'> | undefined): number {
+  return info?.rate ?? 1
+}
+
+/** A speed as the interface writes it: "1,25×" in French, "1.25×" in English. */
+export function rateText(rate: number): string {
+  return `${rate.toLocaleString(getLanguage())}×`
+}
+
 // ---- what the UI asks of the shell ----
 
 export const MEDIA_COMMANDS = ['toggle', 'previous', 'next', 'pip', 'close', 'back'] as const
 export type MediaCommand = (typeof MEDIA_COMMANDS)[number]
 
-export type MediaRequest = { tabId: string; command: MediaCommand } | { tabId: string; command: 'volume'; volume: number }
+export type MediaRequest = { tabId: string; command: MediaCommand } | { tabId: string; command: 'volume'; volume: number } | { tabId: string; command: 'rate'; rate: number }
 
-/** Reads a request from the sidebar; the shell does not trust it, so anything but a known command on a tab id (or a volume from 0 to 1) is refused. */
+/** Reads a request from the sidebar; the shell does not trust it, so anything but a known command on a tab id (or a volume from 0 to 1, or a listed speed) is refused. */
 export function parseMediaRequest(raw: unknown): MediaRequest | null {
-  const r = raw as { tabId?: unknown; command?: unknown; volume?: unknown } | null
+  const r = raw as { tabId?: unknown; command?: unknown; volume?: unknown; rate?: unknown } | null
   if (!r || typeof r.tabId !== 'string' || r.tabId.length === 0 || r.tabId.length > 200) return null
   if (r.command === 'volume') {
     const volume = parseVolume(r.volume)
     return volume === null ? null : { tabId: r.tabId, command: 'volume', volume }
+  }
+  if (r.command === 'rate') {
+    const rate = parsePlaybackRate(r.rate)
+    return rate === null ? null : { tabId: r.tabId, command: 'rate', rate }
   }
   return (MEDIA_COMMANDS as readonly unknown[]).includes(r.command) ? { tabId: r.tabId, command: r.command as MediaCommand } : null
 }
@@ -172,11 +201,11 @@ export function parseMediaRequest(raw: unknown): MediaRequest | null {
 // ---- what the shell and the pages exchange (the bridge loaded into every page: src/preload/media-bridge.ts) ----
 
 export const MEDIA_BRIDGE = {
-  /** A page that has just started asks for the volume of its tab (invoke). */
+  /** A page that has just started asks for the volume and the speed of its tab (invoke). */
   hello: 'lucium-media-hello',
   /** The main frame tells which MediaSession actions the site registered (send). */
   actions: 'lucium-media-actions',
-  /** The shell asks the frames of a page to set the volume or to run a MediaSession action (send). */
+  /** The shell asks the main frame of a page to set the volume or the speed, or to run a MediaSession action (send). */
   command: 'lucium-media-command',
   /** A video of the main frame entered the system's Picture in Picture, by the page's own button or script (send, no payload). */
   pip: 'lucium-media-pip'

@@ -231,6 +231,18 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   const close = await button(musicTab, 'mp-close')
   check('media: the picture-in-picture and close buttons are visible inside the bar, side by side', inside(pip, open) && inside(close, open) && pip!.x + pip!.w <= close!.x + 0.5, `${fmt(pip)} ${fmt(close)}`)
 
+  // ======== the playback speed: a press goes one step up, held against the page, given back at 1 ========
+  const speed = await button(musicTab, 'mp-rate')
+  check('media: the speed button sits inside the bar, before the picture in picture', inside(speed, open) && speed!.x + speed!.w <= pip!.x + 0.5, `${fmt(speed)} ${fmt(pip)}`)
+  const rates = () => inPage<number[]>(musicTab, `Array.from(document.querySelectorAll('audio'), (m) => Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'playbackRate').get.call(m))`)
+  await clickOn(speed!, 300)
+  check('media: one press plays the tab at 1.25', await waitFor(async () => runtime().tabs[musicTab]?.rate === 1.25 && (await rates()).every((r) => r === 1.25)), JSON.stringify(await rates()))
+  await inPage(musicTab, 'document.querySelector("audio").playbackRate = 1')
+  check('media: a page that writes its own speed does not take it back', (await rates())[0] === 1.25, JSON.stringify(await rates()))
+  for (let press = 0; press < 5; press++) await clickOn((await button(musicTab, 'mp-rate'))!, 150)
+  check('media: five more presses go round to the page\'s own speed', await waitFor(async () => runtime().tabs[musicTab]?.rate === undefined && (await rates()).every((r) => r === 1)), JSON.stringify(await rates()))
+  await hoverOn((await button(musicTab, 'mp-toggle'))!)
+
   // ======== bubbles: after about 1.5 s ========
   await park()
   browser.showTooltip(null)

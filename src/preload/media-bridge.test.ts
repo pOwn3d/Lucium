@@ -29,6 +29,21 @@ class FakeMedia {
     if (typeof value !== 'number' || !(value >= 0 && value <= 1)) throw new RangeError('The volume provided is outside the range [0, 1].')
     heard.set(this, value)
   }
+  /** The speed the element really plays at, and who listens to its changes. */
+  speed = 1
+  ratechange: (() => void)[] = []
+  get playbackRate(): number {
+    return this.speed
+  }
+  set playbackRate(value: number) {
+    if (!(value === 0 || (value >= 0.0625 && value <= 16))) throw new RangeError('The playback rate provided is not supported.')
+    if (value === this.speed) return
+    this.speed = value
+    this.ratechange.forEach((listener) => listener())
+  }
+  addEventListener(type: string, listener: () => void): void {
+    if (type === 'ratechange') this.ratechange.push(listener)
+  }
   play(): Promise<void> {
     played.push(this)
     return Promise.resolve()
@@ -67,10 +82,10 @@ const before = { isolated: proc.contextIsolated }
  * Loads the preload the way a page does: the function it hands to the main world runs here, and what it returns is what the preload keeps.
  * `isolated` is what Electron tells the preload (`process.contextIsolated`); a document without isolation is refused by `contextBridge`, in these words.
  */
-async function install(options: { level?: unknown; helloFails?: boolean; noMainWorld?: boolean; isolated?: boolean } = {}): Promise<void> {
+async function install(options: { level?: unknown; rate?: unknown; helloFails?: boolean; noMainWorld?: boolean; isolated?: boolean } = {}): Promise<void> {
   vi.resetModules()
   proc.contextIsolated = options.isolated
-  hello = options.helloFails ? Promise.reject(new Error('no shell')) : Promise.resolve(options.level ?? 1)
+  hello = options.helloFails ? Promise.reject(new Error('no shell')) : Promise.resolve({ volume: options.level ?? 1, rate: options.rate ?? 1 })
   ipcRenderer.invoke.mockReturnValue(hello)
   contextBridge.executeInMainWorld.mockImplementation((call: { func: (...args: unknown[]) => World | null; args: unknown[] }) => {
     if (options.isolated === false) throw new Error('contextBridge API can only be used when contextIsolation is enabled')
@@ -100,14 +115,18 @@ beforeEach(() => {
   world = null
   // A fresh prototype each time: the bridge replaces `volume`, `play` and `setActionHandler` on it.
   class Media extends FakeMedia {}
-  for (const key of ['volume', 'play'] as const) Object.defineProperty(Media.prototype, key, Object.getOwnPropertyDescriptor(FakeMedia.prototype, key)!)
+  for (const key of ['volume', 'playbackRate', 'play'] as const) Object.defineProperty(Media.prototype, key, Object.getOwnPropertyDescriptor(FakeMedia.prototype, key)!)
   class Session extends FakeSession {}
   Object.defineProperty(Session.prototype, 'setActionHandler', Object.getOwnPropertyDescriptor(FakeSession.prototype, 'setActionHandler')!)
   session = new Session()
   vi.stubGlobal('HTMLMediaElement', Media)
   vi.stubGlobal('MediaSession', Session)
   vi.stubGlobal('navigator', { mediaSession: session })
-  vi.stubGlobal('document', { ...queryable(page), querySelectorAll: (selector: string) => queryable(page).querySelectorAll(selector), addEventListener: (type: string, listener: (event: { target?: unknown; isTrusted?: boolean }) => void) => (listeners[type] = listener) })
+  vi.stubGlobal('document', { ...queryable(page), querySelectorAll: (selector: string) => queryable(page).querySelectorAll(selector), addEventListener: (type: string, listener: (event: { target?: unknown; isTrusted?: boolean }) => void) => {
+    // As a real document: a second listener of a type is added to the first, not in its place.
+    const before = listeners[type]
+    listeners[type] = (event) => (before?.(event), listener(event))
+  } })
   vi.spyOn(console, 'warn').mockImplementation(() => {})
 })
 
@@ -119,6 +138,74 @@ afterEach(() => {
 })
 
 const element = (level = 1): FakeMedia => new (globalThis as unknown as { HTMLMediaElement: new (level?: number) => FakeMedia }).HTMLMediaElement(level)
+
+describe('the playback speed of a tab', () => {
+  const media = () => element() as FakeMedia
+
+  it('holds the speed on the media of the page and of its shadow trees, and puts it back when the engine resets it', async () => {
+    await install()
+    const video = media()
+    const hidden = media()
+    page.media.push(video)
+    page.hosts.push({ shadowRoot: tree([hidden]) })
+    command({ kind: 'rate', value: 1.5 })
+    expect([video.speed, hidden.speed]).toEqual([1.5, 1.5])
+
+    // A new source: the engine itself goes back to 1 and says `ratechange`, without the page's property.
+    video.speed = 1
+    video.ratechange.forEach((listener) => listener())
+    expect(video.speed).toBe(1.5)
+  })
+
+  it('does not apply what the page writes while it holds the speed, and answers the page with its own write', async () => {
+    await install()
+    const video = media()
+    page.media.push(video)
+    command({ kind: 'rate', value: 2 })
+    video.playbackRate = 1.25
+    expect(video.speed).toBe(2)
+    expect(video.playbackRate).toBe(1.25)
+    expect(() => (video.playbackRate = 40)).toThrow(RangeError)
+  })
+
+  it('gives the speed back at 1: the media play at 1 and the page drives them again', async () => {
+    await install()
+    const video = media()
+    page.media.push(video)
+    command({ kind: 'rate', value: 0.5 })
+    page.media.length = 0
+    command({ kind: 'rate', value: 1 })
+    expect(video.speed).toBe(1)
+    video.playbackRate = 1.75
+    expect(video.speed).toBe(1.75)
+  })
+
+  it('reaches a media the page starts later, before its first sound', async () => {
+    await install()
+    command({ kind: 'rate', value: 1.25 })
+    const later = media()
+    void (later as FakeMedia).play()
+    expect(later.speed).toBe(1.25)
+  })
+
+  it('starts a new document at the speed of its tab, and takes no speed outside the list', async () => {
+    await install({ rate: 0.75 })
+    const video = media()
+    void video.play()
+    expect(video.speed).toBe(0.75)
+    for (const value of [3, 0, '2', null]) command({ kind: 'rate', value })
+    expect(video.speed).toBe(0.75)
+  })
+
+  it('leaves the speed of a page alone until one is chosen', async () => {
+    await install()
+    const video = media()
+    void video.play()
+    video.playbackRate = 1.75
+    expect(video.speed).toBe(1.75)
+    expect(video.ratechange).toEqual([])
+  })
+})
 
 describe('the volume of a tab', () => {
   it('scales what the page plays and leaves the page reading the level it asked for', async () => {

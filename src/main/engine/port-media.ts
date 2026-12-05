@@ -52,6 +52,8 @@ export interface PageMedia {
    * once, now. Sound that does not come from a media element (the Web Audio API) is not reached.
    */
   setVolume(volume: number): void
+  /** The playback speed of the whole tab, one of `PLAYBACK_RATES` (1 gives the speed back to the page). */
+  setPlaybackRate(rate: number): void
   /**
    * Plays or pauses the media of the page, or runs the previous / next track action its site registered. Resolves true when the page
    * had something to act on, false when nothing answered (no media, no handler).

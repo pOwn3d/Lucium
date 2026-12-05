@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSettings } from './model'
 import { redirectResourceNames, redirectTargetOf } from './redirect-resources'
-import { BLOCK_EXCEPTIONS_MAX, REDIRECT_MAX_CHARS, adsBlockingOn, adsBlockingPatch, blockerIsOn, SITE_BLOCK_MODES_MAX, blockModeFor, siteBlockModeOf, withSiteBlockMode, cleanSiteBlockModes, blockedByHosts, checkBlockException, cleanBlockExceptions, cleanBlockingSettings, cleanBlockMode, consentWallCss, cookieBannerCss, hostIn, isBlockingExempt, normalizeBlockHost, safeRedirectTarget, setBlockingExempt, shouldBlock, toRequestKind, withContentSecurityPolicy } from './blocker'
+import { BLOCK_EXCEPTIONS_MAX, REDIRECT_MAX_CHARS, adsBlockingOn, adsBlockingPatch, blockerIsOn, SITE_BLOCK_MODES_MAX, blockModeFor, siteBlockModeOf, withSiteBlockMode, cleanSiteBlockModes, blockedByHosts, checkBlockException, cleanBlockExceptions, cleanBlockingSettings, cleanBlockMode, consentWallCss, cookieBannerCss, hostIn, isBlockingExempt, normalizeBlockHost, safeRedirectTarget, setBlockingExempt, shouldBlock, toRequestKind, withContentSecurityPolicy, isConsentPage } from './blocker'
 import { frenchSpaces } from './french-typography'
 
 const ads = { ads: true, cookieBanners: false }
@@ -335,5 +335,32 @@ describe('the gate of the blocker: which switch filters what', () => {
     expect(adsBlockingPatch(false)).toEqual({ blockAds: false, blockTrackers: false })
     expect(adsBlockingPatch(true)).toEqual({ blockAds: true, blockTrackers: true })
     expect(blockerIsOn({ ...defaultSettings(), ...adsBlockingPatch(false), blockCookieBanners: false })).toBe(false)
+  })
+})
+
+describe('the pages that are nothing but a consent form', () => {
+  it('knows those of Google, in any of its country domains, and of YouTube', () => {
+    for (const url of [
+      'https://consent.google.com/ml?continue=https://chromewebstore.google.com/',
+      'https://consent.google.fr/ml',
+      'https://consent.google.co.uk/d',
+      'https://consent.google.com.br/ml',
+      'https://consent.google.de./ml',
+      'https://consent.youtube.com/m'
+    ]) expect(isConsentPage(url), url).toBe(true)
+  })
+
+  it('is not fooled by a host that only looks like one, nor by an address that names one', () => {
+    for (const url of [
+      'https://consent.google.evil.example/',
+      'https://consent.google.com.evil.example/',
+      'https://evilconsent.google.com/',
+      'https://consent.youtube.com.evil.example/',
+      'https://evil.example/?continue=https://consent.google.com/',
+      'https://www.google.com/',
+      'https://chromewebstore.google.com/',
+      'ftp://consent.google.com/',
+      'not an address'
+    ]) expect(isConsentPage(url), url).toBe(false)
   })
 })
