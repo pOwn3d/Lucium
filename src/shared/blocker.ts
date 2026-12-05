@@ -322,10 +322,13 @@ export function consentWallCss(): string {
 }
 
 /**
- * The stand-in until the cookie lists are compiled: the consent containers, and the scrolling given back to every page. Given back on <html>, whose
- * overflow is the one of the window; <body> is left with none of its own, since `auto` on both makes it a second scroll box that never scrolls (no
- * sticky bar holds any more, and a page in quirks mode has no scrolling element left).
+ * The stand-in until the cookie lists are compiled: the consent containers, and the scrolling given back to every page.
+ * Given back on <html>, whose overflow is the one of the window. <body> gets no scroll box of its own: `auto` on both made it a box that never scrolls
+ * (no sticky bar held any more, and a page in quirks mode had no scrolling element left). Containment is undone, as it would keep the content in <body>.
+ * A compromise, because no style sheet can tell a locked <body> from one a site scrolls on purpose: a page whose <body> is position:fixed and is its
+ * scroll box does not scroll while this sheet is on. `position: static` would free it, but empties an application laid out inside a fixed <body>.
+ * blocker.scroll.test.ts holds the exact list of what is lost.
  */
 export function cookieBannerCss(): string {
-  return `${consentWallCss()}\nhtml { overflow: auto !important; }\nbody { overflow: visible !important; }`
+  return `${consentWallCss()}\nhtml { overflow: auto !important; }\nbody { overflow: visible !important; }\nhtml, body { contain: none !important; }`
 }

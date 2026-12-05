@@ -68,7 +68,7 @@ describe('cookieBannerCss', () => {
     const css = cookieBannerCss()
     expect(css).toMatch(/(^|\n)html \{ overflow: auto !important; \}/)
     expect(css).toMatch(/(^|\n)body \{ overflow: visible !important; \}/)
-    expect(css).not.toMatch(/(^|\n)html, body \{/)
+    expect(css).not.toMatch(/(^|\n)html, body \{[^}]*overflow/)
   })
 })
 
