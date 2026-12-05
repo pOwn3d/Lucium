@@ -164,24 +164,16 @@ export async function smokeJsonView(ctx: SmokeContext, check: Check): Promise<vo
     check('json-view: « Brut » shows the text as it came, and Chromium’s box again', raw.preShown === true && raw.boxShown === true && raw.text === SOURCE, summary(raw))
     const rawBox = await nativeBox(wc)
     // A window of text far shorter than its content: the bar must stay in sight, under Chromium's box, wherever the page is scrolled to.
-    // The numbers are read twice, at once and two frames later, and both go to the log with what the page was: a failure says where it comes from.
-    const placed = (await wc.executeJavaScript(`(async () => {
+    const barTop = (await wc.executeJavaScript(`(() => {
       const pre = document.querySelector('body > pre')
-      const bar = document.querySelector('.jv-bar')
-      const read = () => ({ top: bar.getBoundingClientRect().top, y: scrollY })
       pre.style.minHeight = '300vh'
       window.scrollTo(0, document.documentElement.scrollHeight)
-      const atOnce = read()
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
-      const painted = read()
-      const style = getComputedStyle(bar)
-      const page = { inner: [innerWidth, innerHeight], screen: [screen.availWidth, screen.availHeight], scroll: document.documentElement.scrollHeight, body: document.body.getBoundingClientRect().height, jv: getComputedStyle(document.querySelector('.jv')).display, bar: [style.position, style.top, style.marginTop, bar.offsetHeight], visibility: document.visibilityState }
+      const top = document.querySelector('.jv-bar').getBoundingClientRect().top
       window.scrollTo(0, 0)
       pre.style.minHeight = ''
-      return { atOnce, painted, page }
-    })()`)) as { atOnce: { top: number; y: number }; painted: { top: number; y: number }; page: unknown }
-    const barTop = placed.atOnce.top
-    check('json-view: in « Brut », at the end of a long text, the bar is still at the top, under Chromium’s box', !!rawBox && barTop >= rawBox.bottom && barTop < 80, JSON.stringify({ ...placed, box: rawBox }))
+      return top
+    })()`)) as number
+    check('json-view: in « Brut », at the end of a long text, the bar is still at the top, under Chromium’s box', !!rawBox && barTop >= rawBox.bottom && barTop < 80, JSON.stringify({ barTop, box: rawBox }))
     if (rawBox) await click(wc, rawBox.x, rawBox.y)
     await waitFor(async () => (await describe(wc)).text !== SOURCE, 3000)
     const pretty = await describe(wc)
