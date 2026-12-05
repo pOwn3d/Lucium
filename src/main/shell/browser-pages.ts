@@ -248,6 +248,7 @@ export abstract class BrowserPages extends BrowserTools {
       summarize: (length) => this.openSummaryTab(length),
       // « Traduire en <langue> » / « Afficher l'original »: done at once, without the panel.
       translatePage: () => this.translateTabNow(tab.id),
+      translateSelection: (text, at) => void this.translateSelection(tab.id, text, at).catch((error: unknown) => console.error('[translate] the bubble of the selection failed:', error)),
       translateTarget: () => targetLanguage(this.store.get().settings, getLanguage()),
       fakeFill: (x, y) => void this.fillFakeForm(tab.id, x, y).catch((error: unknown) => console.warn('[fake-fill] the form could not be filled:', error)),
       // The shortcut is for the site the tab shows now, not the one its page was created on.

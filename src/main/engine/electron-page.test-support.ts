@@ -265,7 +265,7 @@ export async function makePage(options: { events?: Record<string, unknown>; netw
   const wc = new FakePageContents()
   const win = new FakeWindow()
   const events = fakePageEvents(options.events)
-  const view = { webContents: wc, setBorderRadius: vi.fn(), setBounds: vi.fn() }
+  const view = { webContents: wc, setBorderRadius: vi.fn(), setBounds: vi.fn(), getBounds: () => ({ x: 200, y: 50, width: 900, height: 700 }) }
   const upgrades = new HttpsUpgrades()
   const page = new ElectronPage(
     'tab-1',

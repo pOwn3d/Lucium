@@ -35,14 +35,14 @@ afterEach(() => {
 })
 
 /** The window's side of the registration: what it hands the browser to reach its translation. */
-function registered(): Access {
+function registered(translationNotice: (selection: boolean) => void = () => undefined): Access {
   let access: Access | undefined
   const browser = {
     isPrivate: () => false,
     translatePage: () => null,
     translatePageOf: () => null,
     showTabTranslation: () => undefined,
-    translationNotice: () => undefined,
+    translationNotice,
     dispatch: () => undefined,
     useTranslator: (given: Access) => void (access = given)
   }
@@ -50,6 +50,16 @@ function registered(): Access {
   registerTranslateIpc({ handle: () => undefined } as never, () => true, browser as never, store as never, {} as never)
   return access!
 }
+
+describe('the notice of macOS’s translation', () => {
+  it('tells the window whether it was a selection that was translated', () => {
+    const notices: boolean[] = []
+    const deps = (registered((selection) => void notices.push(selection)).get()! as unknown as { deps: { systemNotice(selection: boolean): void } }).deps
+    deps.systemNotice(true)
+    deps.systemNotice(false)
+    expect(notices).toEqual([true, false])
+  })
+})
 
 describe('the folders of the translation', () => {
   it('are those the engine test names, though the controller was made before it did', async () => {

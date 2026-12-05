@@ -329,6 +329,8 @@ export function defaultSettings(): Settings {
     openWithApps: {},
     openUnsaved: false,
     pdfWithSource: false,
+    pdfMargins: 'normal',
+    pdfBackground: true,
     useReadLaterFolders: false,
     readableMode: 'original',
     siteReadableMode: {},

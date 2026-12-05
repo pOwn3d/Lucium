@@ -84,7 +84,7 @@ export interface PageDocument {
   print(): void
   /** The page as a PDF, laid out for paper with the options given (header and footer templates, margins in inches). */
   printToPdf(options: { displayHeaderFooter: boolean; headerTemplate: string; footerTemplate: string; printBackground: boolean; margins: { top: number; bottom: number; left: number; right: number } }): Promise<Uint8Array>
-  /** Saves the page with its resources to `path` (a complete HTML page and a folder of files). */
+  /** Saves the page with its resources to `path`: one MHTML file for a `.mhtml` name, else a complete HTML page and a folder of files. */
   savePage(path: string): Promise<void>
   /**
    * Reader mode: shows the article of the page on its own, laid over the page, or takes it away again. 'unavailable' when the page
