@@ -16,7 +16,7 @@ const PARAMS = { N: 2 ** 14, r: 8, p: 1 }
 const SITE = 'https://example.com'
 // The key of the examples of RFC 6238 (the ASCII "12345678901234567890"), typed the way a site shows it: lower case, in groups.
 const TYPED = 'gezd gnbv gy3t qojq gezd gnbv gy3t qojq'
-const KEY = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
+const KEY = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' // gitleaks:allow (the public test seed of RFC 6238, appendix B)
 const URI = `otpauth://totp/Example:ana?secret=${KEY}&issuer=Example&digits=8`
 
 class FakeWindow implements PasswordWindow {

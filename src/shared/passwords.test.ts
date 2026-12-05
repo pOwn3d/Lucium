@@ -189,7 +189,7 @@ describe('what the interface is told', () => {
   })
 
   it('says that an entry has a key for one-time codes, and never what the key is', () => {
-    const key = { secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algorithm: 'SHA1', digits: 6, period: 30 } as const
+    const key = { secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algorithm: 'SHA1', digits: 6, period: 30 } as const // gitleaks:allow (the public test seed of RFC 6238, appendix B)
     expect(rowOf(entry()).totp).toBe(false)
     const row = rowOf(entry({ totp: key }))
     expect(row.totp).toBe(true)
@@ -261,7 +261,7 @@ describe('what the panel may ask', () => {
   })
 
   it('knows the requests about one-time codes, each with exactly its fields', () => {
-    expect(parsePasswordRequest({ kind: 'totp-set', id, secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' })).toEqual({ kind: 'totp-set', id, secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' })
+    expect(parsePasswordRequest({ kind: 'totp-set', id, secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' })).toEqual({ kind: 'totp-set', id, secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' }) // gitleaks:allow (the public test seed of RFC 6238, appendix B)
     for (const kind of ['totp-remove', 'totp-code', 'totp-copy']) expect(parsePasswordRequest({ kind, id })).toEqual({ kind, id })
     expect(parsePasswordRequest({ kind: 'totp-code', id, auto: true })).toEqual({ kind: 'totp-code', id, auto: true })
     for (const auto of [false, 'yes', 1, null]) expect(parsePasswordRequest({ kind: 'totp-code', id, auto }), String(auto)).toBeNull()

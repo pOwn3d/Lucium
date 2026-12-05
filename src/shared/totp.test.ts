@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TOTP_LIMITS, decodeBase32, encodeBase32, parseTotpInput, storedTotp } from './totp'
 
-const KEY = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' // "12345678901234567890"
+const KEY = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' // "12345678901234567890" // gitleaks:allow (the public test seed of RFC 6238, appendix B)
 const ok = (input: unknown) => {
   const parsed = parseTotpInput(input)
   if (!parsed.ok) throw new Error(`refused: ${parsed.problem}`)

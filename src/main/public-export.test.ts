@@ -308,6 +308,29 @@ describeGit('the complete secret scan', () => {
     const planted = tree({ ...SOURCES, 'src/config.ts': ['const TOKEN = ', "'tok_9f8e", "7d6c5b4a'", '\n'].join('') })
     expect(secretProblems(planted, bin, env).filter((problem) => problem.startsWith('gitleaks'))).toEqual([expect.stringMatching(/src\/config\.ts:1 \(generic-api-key\)/)])
   })
+
+  // The exception of .gitleaks.toml, with the real file and the real configuration. Every planted value is built from parts: this file is scanned too.
+  it.skipIf(installed === null)('.gitleaks.toml allows the pairing vectors, and a key added anywhere else, or under another name in that file, is still found', { timeout: 120_000 }, () => {
+    const bin = dirname(installed ?? '')
+    const found = (files: Record<string, string>): string[] => secretProblems(tree(files), bin, env).filter((problem) => problem.startsWith('gitleaks'))
+    const repo = (path: string): string => readFileSync(join(__dirname, '../..', path), 'utf8')
+    const config = { '.gitleaks.toml': repo('.gitleaks.toml') }
+    const path = 'ios/Contracts/sync-pairing-vectors.json'
+    const vectors = repo(path)
+    const hex = ['9c1f4ab07e2d5836', 'c4a91b0f6d38e275'].join('')
+    const field = (name: string, value: string): string => `{\n  "${name}": "${value}"\n}\n`
+    const at = (file: string): unknown[] => [expect.stringMatching(new RegExp(`found 1 possible secret.*${file.replaceAll('.', '\\.')}:\\d+ \\(generic-api-key\\)`))]
+
+    expect(found({ ...config, [path]: vectors })).toEqual([])
+    // Without the exception the vectors are findings again: it is what lets them pass.
+    expect(found({ [path]: vectors })).toEqual([expect.stringContaining(path)])
+    // The same field elsewhere, a file of the same name elsewhere, a source file.
+    for (const other of ['ios/Contracts/other.json', `copy/${path}`]) expect(found({ ...config, [other]: field('secretHex', hex) })).toEqual(at(other))
+    expect(found({ ...config, 'src/config.ts': ['const TOKEN = ', "'tok_9f8e", "7d6c5b4a'", '\n'].join('') })).toEqual(at('src/config.ts'))
+    // In the file of the vectors: another field, or a value that has not the shape of a vector.
+    expect(found({ ...config, [path]: field('apiKey', hex) })).toEqual(at(path))
+    expect(found({ ...config, [path]: field('secret', ['tok_9f8e', '7d6c5b4a'].join('')) })).toEqual(at(path))
+  })
 })
 
 describeGit('the identity of the commit', { timeout: 60_000 }, () => {
