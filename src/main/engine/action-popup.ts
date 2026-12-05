@@ -1,5 +1,6 @@
 // The popup of an extension's toolbar button. The library places it from the button alone (its right edge or its left edge on
 // the button's), so a button near an edge of the window sends a wide popup out of the window; this keeps it inside.
+// And being a window above its parent, it hides whatever the parent draws: it steps aside for a sheet of the interface.
 
 export interface Box {
   x: number
@@ -66,4 +67,60 @@ export function closeOnPageClick(popup: ClosablePopup, pages: Iterable<Clickable
     listening.push({ page, onMouse })
   }
   win.once('closed', stop)
+}
+
+/** The popup, as far as stepping aside goes. `maybeClose` is the library's own listener for the loss of the focus (private in its types). */
+export interface AsidePopup {
+  readonly destroyed: boolean
+  maybeClose?: unknown
+  browserWindow?: {
+    isDestroyed(): boolean
+    isVisible(): boolean
+    getBounds(): Box
+    setBounds(bounds: Box): void
+    hide(): void
+    show(): void
+    on(event: 'blur', listener: () => void): unknown
+    off(event: 'blur', listener: () => void): unknown
+  }
+  parent?: { isDestroyed(): boolean; focus(): void }
+}
+
+/**
+ * The popup is a window of its own above the one it hangs from: a sheet drawn in that window is under it, its buttons out of reach.
+ * `hide` takes the popup off the screen while the sheet is there, `restore` brings it back where it was. The popup is hidden, not closed:
+ * its page lives on and receives the answer of the call it made. Calling either twice, or `restore` without `hide`, does nothing.
+ */
+export function popupAside(popup: AsidePopup, warn: (message: string) => void = console.warn): { hide(): void; restore(): void } {
+  let back: (() => void) | null = null
+  return {
+    hide() {
+      const win = popup.browserWindow
+      const parent = popup.parent
+      if (back || popup.destroyed || !win || !parent || win.isDestroyed() || parent.isDestroyed() || !win.isVisible()) return
+      const close = popup.maybeClose
+      if (typeof close !== 'function') {
+        // Hidden with that listener on, the popup would be destroyed as it loses the focus, and the call it made left without a page.
+        warn('[extensions] the popup of the library no longer has maybeClose: it stays on screen, above the sheet')
+        return
+      }
+      const onBlur = close as () => void
+      const bounds = win.getBounds()
+      win.off('blur', onBlur)
+      win.hide()
+      parent.focus()
+      back = () => {
+        if (popup.destroyed || win.isDestroyed()) return
+        win.show()
+        // A window manager may place a window that is shown again where it likes.
+        win.setBounds(bounds)
+        win.on('blur', onBlur)
+      }
+    },
+    restore() {
+      const run = back
+      back = null
+      run?.()
+    }
+  }
 }

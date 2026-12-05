@@ -1,6 +1,8 @@
 import { EventEmitter } from 'node:events'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
-import { closeOnPageClick, keepInside, keepPopupInWindow, type Box, type ClickablePage, type PopupParts } from './action-popup'
+import { closeOnPageClick, keepInside, keepPopupInWindow, popupAside, type AsidePopup, type Box, type ClickablePage, type PopupParts } from './action-popup'
 
 const frame: Box = { x: 100, y: 50, width: 1000, height: 700 }
 
@@ -119,5 +121,93 @@ describe('closeOnPageClick', () => {
     closed.destroy()
     closeOnPageClick(closed, [page])
     expect(page.listening()).toBe(0)
+  })
+})
+
+describe('popupAside', () => {
+  /** The library's popup: a window over its parent that closes when it loses the focus, as hiding it makes it do. */
+  function libraryPopup() {
+    const window = Object.assign(new EventEmitter(), {
+      visible: true,
+      bounds: { x: 40, y: 60, width: 320, height: 480 } as Box,
+      isDestroyed: () => false,
+      isVisible: () => window.visible,
+      getBounds: () => window.bounds,
+      setBounds: (bounds: Box) => void (window.bounds = bounds),
+      hide: () => {
+        window.visible = false
+        window.emit('blur')
+      },
+      show: () => {
+        window.visible = true
+        // As a window manager that places it where it likes.
+        window.bounds = { ...window.bounds, x: 0, y: 0 }
+      }
+    })
+    const state = { destroyed: false, parentFocused: 0 }
+    const maybeClose = () => void (state.destroyed = true)
+    window.on('blur', maybeClose)
+    const popup: AsidePopup = {
+      get destroyed() {
+        return state.destroyed
+      },
+      maybeClose,
+      browserWindow: window,
+      parent: { isDestroyed: () => false, focus: () => void state.parentFocused++ }
+    }
+    return { popup, window, state }
+  }
+
+  it('takes the popup off the screen without closing it, and gives the keyboard to the window of the sheet', () => {
+    const { popup, window, state } = libraryPopup()
+    popupAside(popup).hide()
+    expect(window.visible).toBe(false)
+    expect(state.destroyed).toBe(false)
+    expect(state.parentFocused).toBe(1)
+  })
+
+  it('brings it back where it was, closing again on the loss of the focus as before', () => {
+    const { popup, window, state } = libraryPopup()
+    const aside = popupAside(popup)
+    aside.hide()
+    // The sheet put on screen a second time, after another panel: nothing more to do.
+    aside.hide()
+    aside.restore()
+    aside.restore()
+    expect(window.visible).toBe(true)
+    expect(window.bounds).toEqual({ x: 40, y: 60, width: 320, height: 480 })
+    expect(window.listenerCount('blur')).toBe(1)
+    window.emit('blur')
+    expect(state.destroyed).toBe(true)
+  })
+
+  it('does not show a popup it never hid, nor one that was closed while it was away', () => {
+    const never = libraryPopup()
+    never.window.visible = false
+    const aside = popupAside(never.popup)
+    aside.hide()
+    aside.restore()
+    expect(never.window.visible).toBe(false)
+
+    const closed = libraryPopup()
+    const gone = popupAside(closed.popup)
+    gone.hide()
+    closed.state.destroyed = true
+    gone.restore()
+    expect(closed.window.visible).toBe(false)
+  })
+
+  it('leaves the popup on screen, and says so, when the library no longer has the listener to take away', () => {
+    const { popup, window, state } = libraryPopup()
+    const said: string[] = []
+    popupAside(Object.assign(Object.create(popup) as AsidePopup, { maybeClose: undefined }), (message) => said.push(message)).hide()
+    expect(window.visible).toBe(true)
+    expect(state.destroyed).toBe(false)
+    expect(said).toEqual([expect.stringContaining('maybeClose')])
+  })
+
+  it('takes away the very listener the installed library puts on the loss of the focus', () => {
+    const library = readFileSync(createRequire(import.meta.url).resolve('electron-chrome-extensions'), 'utf8')
+    expect(library).toContain('this.browserWindow.on("blur", this.maybeClose)')
   })
 })

@@ -7,7 +7,7 @@ import { normalizeWindowUrl, windowBounds, windowUpdate } from '@shared/chrome-c
 import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
 import { workerStarter } from './worker-start'
 import { ExtensionPreloads, LIBRARY_PRELOAD_IDS } from './extension-runtime'
-import { keepPopupInWindow } from './action-popup'
+import { keepPopupInWindow, type AsidePopup } from './action-popup'
 import { guardExtensionWindows } from './extension-window-open'
 import { watchUserInput } from './user-input'
 import { isFreshGesture, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
@@ -167,6 +167,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       popup.on('moved', () => keepPopupInWindow(popup))
       scalePopupAnchor(popup)
       this.closePopupOnPageClick(popup)
+      this.actionPopups.set(profileId, popup as unknown as AsidePopup & { parent?: BrowserWindow })
       this.guardPopupWindows(popup, profileId)
     })
     const router = routerOf(extensions)
