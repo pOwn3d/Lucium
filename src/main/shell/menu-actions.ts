@@ -23,7 +23,7 @@ import type { Browser } from './browser'
 import { backUpBeforeRestore } from '../persist'
 import type { StateStore } from '../store'
 import { isBuiltApp } from '../runtime'
-import { exportedNotes, finishRestore, openExportFile } from '../export-file'
+import { exportedCaptures, exportedNotes, finishRestore, openExportFile } from '../export-file'
 import { notesFile } from '../notes-store'
 import { getLockService } from '../lock-service'
 import { restoreRefusal } from '@shared/lock'
@@ -273,9 +273,11 @@ export async function restoreData({ win, browser, store }: FocusedWindow): Promi
       notes: notesFile(),
       applyState: () => browser.dispatch({ type: 'state/restore', state })
     },
-    notes
+    notes,
+    exportedCaptures(saved, notes ?? [])
   )
   if (!done.ok) dialog.showErrorBox(t('menu-actions.restauration-impossible'), done.message)
+  else if (done.warning !== undefined) dialog.showErrorBox(t('notes.restauration-incomplete'), done.warning)
 }
 
 let recording = false

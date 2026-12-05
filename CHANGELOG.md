@@ -12,6 +12,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Added
 
+- **Notes for a whole site, with captures**: a note can be tied to a site, with a notice when one of its pages opens (can be switched off), and can hold up to five page captures. All stays on this computer, never in a private window. An earlier Lucium sets the new notes file aside.
 - **Page notifications**: clicking a page’s notification now brings its tab to the front (not for private or locked tabs).
 - **Dock badge** (macOS, off by default): the number of pages with something unread on Lucium’s Dock icon.
 - **iPhone as a webcam** (macOS): Lucium now declares Continuity Camera.

@@ -135,7 +135,7 @@ export const SETTINGS_KEYS = {
     'tabTree', 'tabReminders', 'tabSearch', 'tabGrid', 'tabGroupFolders', 'showReloadAllButton', 'reloadAllWakes', 'showTabMemory', 'workViewsEnabled',
     'webPanels', 'nameWindows', 'independentWindows', 'webAppWindows', 'documentPictureInPicture', 'dockUnreadBadge',
     'tabContainers', 'privateTabs', 'guestProfile', 'containers', 'containerRules',
-    'bookmarkManager', 'liveFolders', 'notes', 'notesListButton',
+    'bookmarkManager', 'liveFolders', 'notes', 'notesListButton', 'notesSiteReminder',
     'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'pageWatches', 'focusMode', 'focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'ollamaConfig', 'aiSummary',
     'downloadPause', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
     'findRegex',

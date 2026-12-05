@@ -36,7 +36,7 @@ describe('writing notes', () => {
     expect(existsSync(file.path)).toBe(false)
     const made = file.create('Penser au **pain**', { kind: 'page', url: 'https://example.org/' })
     expect(made).toEqual({ ok: true, id: 'n1', notes: [{ id: 'n1', text: 'Penser au **pain**', createdAt: 1000, updatedAt: 1000, link: { kind: 'page', url: 'https://example.org/' } }] })
-    expect(onDisk(file)).toEqual({ version: 1, notes: made.notes })
+    expect(onDisk(file)).toEqual({ version: 2, notes: made.notes })
     expect(file.read()).toEqual(made.notes)
   })
 
@@ -129,7 +129,7 @@ describe('a file that cannot be read', () => {
 
   it('is kept untouched when a more recent version wrote it, and is never mistaken for a damaged one', () => {
     const file = make()
-    const newer = JSON.stringify({ version: 2, notes: [{ id: 'x', text: 'de demain' }] })
+    const newer = JSON.stringify({ version: 3, notes: [{ id: 'x', text: 'de demain' }] })
     writeFileSync(file.path, newer)
     expect(file.read()).toEqual([])
     expect(named(file, 'corrupt')).toEqual([])
