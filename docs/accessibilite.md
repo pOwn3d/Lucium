@@ -12,7 +12,7 @@ L'interface doit être utilisable au clavier et au lecteur d'écran : étiquette
 
 ## Navigation au curseur
 
-Réglages › Clavier et souris, menu Édition ou F7 (sur un clavier de Mac, souvent avec la touche fn). Éteinte par défaut. Elle repose sur `webContents.setCaretBrowsingEnabled` d'Electron 45 : appliquée aux pages ouvertes, sans redémarrage. Les aperçus, mini fenêtres et fenêtres surgissantes ne la reçoivent pas. **Non essayée dans une vraie fenêtre** : le curseur à l'écran et l'annonce par VoiceOver restent à vérifier à la main.
+Réglages › Clavier et souris, menu Édition ou F7 (sur un clavier de Mac, souvent avec la touche fn). Éteinte par défaut. Elle repose sur `webContents.setCaretBrowsingEnabled` d'Electron 45 : appliquée aux pages ouvertes, sans redémarrage. Une fenêtre privée ou invité a son propre choix (une fenêtre privée part de celui de la fenêtre principale) : F7 n'y change rien à celui des autres fenêtres. Les aperçus, mini fenêtres et fenêtres surgissantes ne la reçoivent pas. **Non essayée dans une vraie fenêtre** : le curseur à l'écran et l'annonce par VoiceOver restent à vérifier à la main.
 
 ## Méthode
 

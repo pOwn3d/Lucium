@@ -34,8 +34,11 @@ export function privateTheme(): SpaceTheme {
   }
 }
 
-/** Settings that describe one window (its layout): the private window keeps its own. Everything else follows the main window. */
-export const WINDOW_LOCAL_SETTINGS = ['sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'showToolbar', 'fullUrlInToolbar', 'suggestionsNoticeSeen', 'siteZoom'] as const satisfies readonly (keyof Settings)[]
+/**
+ * Settings that belong to one window (its layout, and caret browsing, switched by F7 where the person is): a private or guest window keeps its own.
+ * Everything else follows the main window.
+ */
+export const WINDOW_LOCAL_SETTINGS = ['sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'showToolbar', 'fullUrlInToolbar', 'suggestionsNoticeSeen', 'siteZoom', 'caretBrowsing'] as const satisfies readonly (keyof Settings)[]
 
 const LOCAL = new Set<string>(WINDOW_LOCAL_SETTINGS)
 /** Never inherited: extensions do not run in a private window, and it has no containers (a container is a persistent identity: nothing of it is written from here). */

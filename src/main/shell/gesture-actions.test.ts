@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from 'vitest'
 import type { GestureChoice } from '@shared/gestures'
 import type { SidebarState } from '@shared/model'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
+import { createGuestState } from '@shared/guest-window'
+import { createPrivateState, privateAction } from '@shared/private-window'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
+import { syncHost } from './sync-host.test-support'
 
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
 const { Browser } = await import('./browser')
@@ -77,5 +80,44 @@ describe('caret browsing in a window', () => {
     shell['refreshCaretBrowsing']!.call(fake.self)
     expect(given).toEqual([true, false])
     expect(toasts).toEqual(['Navigation au curseur activée (F7 pour la désactiver)', 'Navigation au curseur désactivée'])
+  })
+})
+
+// A private or guest window refuses every setting but its own: the command must still do what its notice says.
+describe.each([
+  ['private', createPrivateState],
+  ['guest', createGuestState]
+])('caret browsing in a %s window', (_kind, create) => {
+  it('is switched for that window, as the notice says', () => {
+    let n = 0
+    const ctx = { now: 1, newId: () => `id${++n}` }
+    let state: SidebarState = create(createInitialState(ctx), ctx)
+    const toasts: string[] = []
+    const fake = fakeBrowser({
+      store: { get: () => state },
+      dispatch: (a: Action) => {
+        const allowed = privateAction(a)
+        if (allowed) state = reduce(state, allowed, ctx)
+      },
+      showToast: (message: string) => void toasts.push(message)
+    })
+    shell['toggleCaretBrowsing']!.call(fake.self)
+    expect(state.settings.caretBrowsing).toBe(true)
+    shell['toggleCaretBrowsing']!.call(fake.self)
+    expect(state.settings.caretBrowsing).toBe(false)
+    expect(toasts).toEqual(['Navigation au curseur activée (F7 pour la désactiver)', 'Navigation au curseur désactivée'])
+  })
+})
+
+describe('caret browsing and the pages of a window', () => {
+  it('reaches the pages when the window is reconciled with its state, the one made just then included', () => {
+    const given: boolean[] = []
+    const host = syncHost(['https://a.example/'], (tab, pages) => void pages.set(tab.id, { setCaretBrowsing: (on: boolean) => void given.push(on), focus: () => undefined }), {
+      refreshCaretBrowsing: shell['refreshCaretBrowsing']
+    })
+    const state = host.state()
+    host.fake.self['store'] = { get: () => ({ ...state, settings: { ...state.settings, caretBrowsing: true } }) }
+    shell['sync']!.call(host.fake.self)
+    expect(given).toEqual([true])
   })
 })
