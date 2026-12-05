@@ -220,7 +220,7 @@ describe('what the exported files must not be or say', () => {
     const weight = Object.values(files).reduce((sum, content) => sum + content.length, 0)
     expect(problems(files, weight)).toEqual([])
     expect(problems(files, weight - 1)).toEqual([expect.stringMatching(/weighs 0\.0 MB, more than the ceiling.*resources\/film\.mp4 .*resources\/small\.mp4/)])
-    expect(MAX_EXPORT_BYTES).toBe(60_000_000)
+    expect(MAX_EXPORT_BYTES).toBe(90_000_000)
   })
 })
 
