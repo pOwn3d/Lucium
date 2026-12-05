@@ -96,9 +96,26 @@ describe('an empty window a page opens and writes into', () => {
     expect(openScriptWindow).not.toHaveBeenCalled()
     warn.mockRestore()
   })
+
+  it('is not given to a page that is not a web page (the page of an extension in a tab): it keeps getting a link', async () => {
+    const openScriptWindow = vi.fn()
+    // The user's setting lets this page open windows: the refusal is not the one of a click that is missing.
+    const { wc, events } = await makePage({ events: { openScriptWindow }, popupPolicy: () => true })
+    wc.url = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/page.html'
+    expect(wc.open('about:blank')).toEqual({ action: 'deny' })
+    expect(openScriptWindow).not.toHaveBeenCalled()
+    expect(events.openWindow).toHaveBeenCalledWith('about:blank', 'foreground', true, 'foreground-tab', '')
+  })
 })
 
 describe('the contents of a window a page opened', () => {
+  it('are not taken once they are destroyed', () => {
+    const contents = { ...contentsOf(), isDestroyed: () => true }
+    const window = new ElectronOpenedWindow(contents as never)
+    expect(window.take(contents.session as never)).toBeUndefined()
+    expect(window.taken).toBe(false)
+  })
+
   it('are taken once, and never by a tab of another session', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const contents = contentsOf()
@@ -121,5 +138,42 @@ describe('the contents of a window a page opened', () => {
     createPage.call(engine, { id: 'tab-2', profileId: 'private', adopt: window }, { update: vi.fn(), focused: vi.fn(), domReady: vi.fn(), searchSelection: vi.fn(), found: vi.fn(), openWindow: vi.fn() })
     expect((madeViews.at(-1)!.options as { webContents?: unknown }).webContents).toBe(contents)
     expect(window.taken).toBe(true)
+  })
+
+  /** The real `createPage` of the engine, run on the stand-in. */
+  async function realCreatePage(engine: unknown) {
+    const { ElectronEngine } = await import('./electron-engine')
+    const createPage = (ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>)['createPage']!
+    return (...args: unknown[]) => createPage.call(engine, ...args)
+  }
+
+  const pageEvents = () => ({ update: vi.fn(), focused: vi.fn(), domReady: vi.fn(), searchSelection: vi.fn(), found: vi.fn(), openWindow: vi.fn() })
+
+  it('become the contents of the page a private window asks its own scope for', async () => {
+    const { engine } = await engineForPages()
+    const session = (engine.scopes as Map<string, { session: object }>).get('private')!.session
+    const contents = Object.assign(new FakePageContents(), { session })
+    const { EphemeralScope } = await import('./ephemeral-scope')
+    const host = { createPage: await realCreatePage(engine) }
+    const privateWindow = new EphemeralScope(host as never, { key: 'private', prefix: 'private/', windowId: 'main', session } as never)
+    const window = new ElectronOpenedWindow(contents as never)
+    privateWindow.createPage({ id: 'tab-2', profileId: 'default', adopt: window }, pageEvents() as never)
+    expect((madeViews.at(-1)!.options as { webContents?: unknown }).webContents).toBe(contents)
+    expect(window.taken).toBe(true)
+  })
+
+  it('are closed when the page of the tab cannot be made of them, and the failure is passed on', async () => {
+    const { engine } = await engineForPages()
+    const session = (engine.scopes as Map<string, { session: object }>).get('private')!.session
+    const contents = Object.assign(new FakePageContents(), { session })
+    // Something of the wiring of the page fails, after the window was taken.
+    vi.spyOn(engine.popups as unknown as { watch: () => void }, 'watch').mockImplementation(() => {
+      throw new Error('no page')
+    })
+    const create = await realCreatePage(engine)
+    const window = new ElectronOpenedWindow(contents as never)
+    expect(() => create({ id: 'tab-2', profileId: 'private', adopt: window }, pageEvents())).toThrow('no page')
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(contents.close).toHaveBeenCalledOnce()
   })
 })

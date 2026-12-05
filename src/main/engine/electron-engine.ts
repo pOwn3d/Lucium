@@ -85,7 +85,18 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     // context or a container: their icon is handed over as data by their own session (ephemeral-scope.ts), and nothing of it is asked outside it.
     const noted: PageEvents = scope ? events : withDeclaredIcon(events, (iconUrl) => this.siteIcons.declare(iconUrl, { profileId: opts.profileId, pageUrl: pageUrl() }))
     const judged = withJudgedIcon(noted, shellId, pageUrl, () => (scope ? scope.blocker : this.requestBlocker) ?? null)
-    const page = new ElectronPage(opts.id, view, win, judged, this.upgrades, this.popups, scope?.key ?? null, this.unsaved, relocate, () => this.beforeNavigation(sessionOfPage, profile), (pageId) => this.blockExceptionHandlers.get(pageId), () => this.miniOpener, () => this.popupPolicy, lendHost, (scheme, clicked, asker) => (asker ? this.askAppLink(wc, scheme, clicked, asker) : this.askAppLink(wc, scheme, clicked)), this.documentPip)
+    let page: ElectronPage
+    try {
+      page = new ElectronPage(opts.id, view, win, judged, this.upgrades, this.popups, scope?.key ?? null, this.unsaved, relocate, () => this.beforeNavigation(sessionOfPage, profile), (pageId) => this.blockExceptionHandlers.get(pageId), () => this.miniOpener, () => this.popupPolicy, lendHost, (scheme, clicked, asker) => (asker ? this.askAppLink(wc, scheme, clicked, asker) : this.askAppLink(wc, scheme, clicked)), this.documentPip)
+    } catch (error) {
+      // The window of a page was taken for this tab: with no page to hold it, nothing else would ever close it.
+      if (opened) {
+        setImmediate(() => {
+          if (!opened.isDestroyed()) opened.close()
+        })
+      }
+      throw error
+    }
     this.pages.set(opts.id, page)
     // The pages made while the setting is not Automatique read it from their first document (the session is attached at once, the page loads right after).
     if (!opts.extensionPanel) this.colorSchemes.add(page)
