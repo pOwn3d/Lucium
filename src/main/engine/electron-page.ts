@@ -5,6 +5,7 @@
 import { isNormalPage } from '@shared/fake-fill'
 import { pageLanguageOf } from '@shared/page-language'
 import { translateEntryLabel } from '@shared/translate-quick'
+import { urlWithHighlight } from '@shared/copy-url'
 import { getLanguage } from '@shared/i18n'
 import { BrowserWindow, Menu, MenuItem, shell, WebContentsView, type HandlerDetails, type MenuItemConstructorOptions, type WindowOpenHandlerResponse } from 'electron'
 import { ElectronChromeExtensions } from 'electron-chrome-extensions'
@@ -765,6 +766,20 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       const preview = text.length > SELECTION_PREVIEW_CHARS ? `${text.slice(0, SELECTION_PREVIEW_CHARS)}…` : text
       items.push({ role: 'copy', label: t('menu.copier') })
       if (events.copyAsMarkdown) items.push({ label: t('engine.copier-en-markdown'), click: () => events.copyAsMarkdown?.() })
+      // The main frame of a web page only: a text fragment is looked for in the document of the address, never in a frame of it.
+      if (params.frame === wc.mainFrame && isPageOpenUrl(wc.getURL())) {
+        items.push({ label: t('engine.copier-le-lien-vers-la-selection'), click: () => copyText(urlWithHighlight(events.copyLink?.(wc.getURL()) ?? wc.getURL(), text)) })
+      }
+      if (options.translate && events.translateSelection) {
+        items.push({
+          label: t('engine.traduire-la-selection'),
+          click: () => {
+            // Window coordinates of the right click: the bubble hangs from the place the selection was clicked at.
+            const bounds = this.view.getBounds()
+            events.translateSelection?.(text, { x: bounds.x + params.x, y: bounds.y + params.y })
+          }
+        })
+      }
       items.push({ label: t('engine.rechercher-selection', { preview }), click: () => events.searchSelection(text) })
       if (options.readAloud) {
         items.push({ label: t('engine.lire-la-selection-a-voix-haute'), click: () => this.speak(text, null) })

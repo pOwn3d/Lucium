@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { setLanguage } from './i18n'
-import { PDF_ADDRESS_MAX, PDF_HEADER_TEMPLATE, escapeHtml, pdfFileName, pdfFooterTemplate, pdfPrintOptions, pdfSourceAddress } from './pdf-source'
+import { PDF_ADDRESS_MAX, PDF_HEADER_TEMPLATE, escapeHtml, pdfFileName, pdfFooterTemplate, cleanPdfLayout, pdfPrintOptions, pdfSourceAddress } from './pdf-source'
 
 const date = new Date(2026, 9, 24, 12)
 
@@ -104,5 +104,25 @@ describe('pdfFileName', () => {
   it('has a name for a blank or odd title', () => {
     for (const title of ['', '   ', '..', undefined, 3]) expect(pdfFileName(title)).toMatch(/\.pdf$/)
     expect(pdfFileName('')).toBe('page.pdf')
+  })
+})
+
+describe('the margins and the background of the PDF', () => {
+  const date = new Date(2026, 9, 24)
+  const options = (settings: Record<string, unknown>) => pdfPrintOptions('https://a.example/', date, cleanPdfLayout(settings))
+
+  it('prints as before without a setting: normal margins, the backgrounds', () => {
+    expect(options({})).toMatchObject({ margins: { top: 0.4, bottom: 0.7, left: 0.4, right: 0.4 }, printBackground: true })
+    expect(pdfPrintOptions('https://a.example/', date)).toEqual(options({}))
+  })
+
+  it('hands the margins and the background of the settings to the printer', () => {
+    expect(options({ pdfMargins: 'narrow', pdfBackground: false })).toMatchObject({ margins: { top: 0.2, bottom: 0.6, left: 0.2, right: 0.2 }, printBackground: false })
+    expect(options({ pdfMargins: 'wide' })).toMatchObject({ margins: { top: 1, bottom: 1.2, left: 1, right: 1 }, printBackground: true })
+  })
+
+  it('reads a value it does not know as the default', () => {
+    for (const pdfMargins of ['none', 'toString', 3, null]) expect(cleanPdfLayout({ pdfMargins }).pdfMargins).toBe('normal')
+    expect(cleanPdfLayout({ pdfBackground: 'no' }).pdfBackground).toBe(true)
   })
 })

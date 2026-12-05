@@ -112,6 +112,17 @@ describe('the door of a window: what the interface may dispatch', () => {
   })
 })
 
+describe('the door of a window: the bubble of « Traduire la sélection »', () => {
+  // The main process opens it with the text it translated: an interface that could open it would show a text of its own as a translation.
+  it('is not opened on the word of the interface', async () => {
+    await message(UI, Channel.openOverlay, { panel: 'translateselection', anchor: { x: 1, y: 1, width: 1, height: 1 }, text: 'x' })
+    expect(browser.names()).not.toContain('openOverlay')
+    // The channel does open a panel the interface may ask for: the refusal above is not empty.
+    await message(UI, Channel.openOverlay, { panel: 'commandbar', mode: 'new', initial: '' })
+    expect(browser.names()).toContain('openOverlay')
+  })
+})
+
 describe('the door of a window: who may speak', () => {
   it('registers the channels of the interface (the list below is not empty by accident)', () => {
     expect(channels().length).toBeGreaterThan(100)
