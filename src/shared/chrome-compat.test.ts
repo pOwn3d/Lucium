@@ -282,22 +282,28 @@ describe('shimAllowed', () => {
     }
   })
 
-  it('lets a screenshot of the visible tab through with activeTab or with access to every site, not otherwise', () => {
+  it('lets a screenshot of the visible tab through with activeTab or with <all_urls>, not otherwise', () => {
     expect(shimAllowed(manifest(['activeTab']), 'tabs', 'captureVisibleTab')).toBe(true)
     expect(shimAllowed(manifest([], ['<all_urls>']), 'tabs', 'captureVisibleTab')).toBe(true)
-    expect(shimAllowed(manifest([], ['https://*/*']), 'tabs', 'captureVisibleTab')).toBe(true)
+    // As in Chrome, a pattern over every site is not `<all_urls>`, however it is written.
+    for (const host of ['*://*/*', 'http://*/*', 'https://*/*', '*://*/', 'http://*/', 'https://*/', 'http://*/anything']) {
+      expect(shimAllowed({ ...manifest([], [host]), manifest_version: 3 }, 'tabs', 'captureVisibleTab'), host).toBe(false)
+      expect(shimAllowed({ ...manifest([host]), manifest_version: 2 }, 'tabs', 'captureVisibleTab'), `${host} in MV2`).toBe(false)
+    }
     expect(shimAllowed(manifest(['tabs'], ['https://example.com/*']), 'tabs', 'captureVisibleTab')).toBe(false)
   })
 
-  it('does not take a host pattern among the permissions of a Manifest V3 extension for access to every site (the extension platform ignores it there), but does in Manifest V2', () => {
-    for (const pattern of ['<all_urls>', '*://*/*', 'https://*/*']) {
-      expect(shimAllowed({ ...manifest([pattern]), manifest_version: 3 }, 'tabs', 'captureVisibleTab'), `${pattern} in MV3`).toBe(false)
-      expect(shimAllowed(manifest([pattern]), 'tabs', 'captureVisibleTab'), `${pattern} without a version`).toBe(false)
-      expect(shimAllowed({ ...manifest([pattern]), manifest_version: 2 }, 'tabs', 'captureVisibleTab'), `${pattern} in MV2`).toBe(true)
-    }
+  it('does not take a host pattern among the permissions of a Manifest V3 extension for <all_urls> (the extension platform ignores it there), but does in Manifest V2', () => {
+    expect(shimAllowed({ ...manifest(['<all_urls>']), manifest_version: 3 }, 'tabs', 'captureVisibleTab'), 'in MV3').toBe(false)
+    expect(shimAllowed(manifest(['<all_urls>']), 'tabs', 'captureVisibleTab'), 'without a version').toBe(false)
+    expect(shimAllowed({ ...manifest(['<all_urls>']), manifest_version: 2 }, 'tabs', 'captureVisibleTab'), 'in MV2').toBe(true)
     expect(hostPatternsOf({ manifest_version: 3, permissions: ['<all_urls>', 'tabs'], host_permissions: ['https://a.example/*', 4] })).toEqual(['https://a.example/*'])
     expect(hostPatternsOf({ manifest_version: 2, permissions: ['<all_urls>', 'tabs'], host_permissions: ['https://a.example/*'] })).toEqual(['https://a.example/*', '<all_urls>'])
     expect(hostPatternsOf(undefined)).toEqual([])
+    // The path of a host permission is not used by the platform: it stands for every path of the site.
+    expect(hostPatternsOf({ manifest_version: 3, host_permissions: ['https://*/', 'https://a.example/inside/*', '<all_urls>', 'not a pattern/'] })).toEqual(['https://*/*', 'https://a.example/*', '<all_urls>', 'not a pattern/'])
+    // Not for a file: one file named is not every file.
+    expect(hostPatternsOf({ manifest_version: 3, host_permissions: ['file:///tmp/x', 'ws://a.example/', '*://a.example/b'] })).toEqual(['file:///tmp/x', 'ws://a.example/*', '*://a.example/*'])
   })
 
   it('answers which contexts exist to anyone, and refuses a call it does not know', () => {

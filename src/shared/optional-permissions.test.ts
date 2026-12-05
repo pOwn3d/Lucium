@@ -37,6 +37,10 @@ describe('a request or a stored grant, read as hostile input', () => {
     expect(readPermissionSet({})).toEqual({ permissions: [], origins: [] })
   })
 
+  it('ignores the path of a site, but not that of a file', () => {
+    expect(readPermissionSet({ origins: ['https://a.example/one', 'https://a.example/*', 'file:///tmp/x'] })?.origins).toEqual(['https://a.example/*', 'file:///tmp/x'])
+  })
+
   it('refuses the whole of anything else: nothing is taken from a request that is half readable', () => {
     expect(readPermissionSet(undefined)).toBeNull()
     expect(readPermissionSet('history')).toBeNull()
@@ -51,13 +55,18 @@ describe('a request or a stored grant, read as hostile input', () => {
     expect(readPermissionSet({ permissions: ['his‮tory'] })).toBeNull()
     expect(readPermissionSet({ permissions: ['x'.repeat(61)] })).toBeNull()
     expect(readPermissionSet({ origins: [`https://a.example/${'x'.repeat(300)}`] })).toBeNull()
+    // The bound is on what is kept: `/` becomes `/*`, one character more, and a grant too long to be read back would lose every other one.
+    const site = (length: number): string => `https://${'a'.repeat(length - 'https:///'.length)}/`
+    expect(readPermissionSet({ origins: [site(300)] })).toBeNull()
+    const kept = readPermissionSet({ origins: [site(299)] })!
+    expect(readStoredGrant(storeGrant(kept))).toEqual(kept)
     expect(readPermissionSet({ permissions: Array.from({ length: PERMISSION_SET_MAX + 1 }, (_v, i) => `p${i}`) })).toBeNull()
   })
 })
 
 describe('what a manifest lists as facultative', () => {
   it('is its facultative names and its facultative sites; a site written among the names of a Manifest V3 counts for nothing', () => {
-    expect(optionalOf(MANIFEST)).toEqual({ permissions: ['history', 'cookies'], origins: ['https://*.shop.example/*', 'https://one.example/a/*'] })
+    expect(optionalOf(MANIFEST)).toEqual({ permissions: ['history', 'cookies'], origins: ['https://*.shop.example/*', 'https://one.example/*'] })
     expect(optionalOf({ manifest_version: 2, optional_permissions: ['history', 'https://old.example/*'] })).toEqual({ permissions: ['history'], origins: ['https://old.example/*'] })
     expect(optionalOf(null)).toEqual({ permissions: [], origins: [] })
   })
@@ -70,6 +79,9 @@ describe('what a manifest lists as facultative', () => {
     expect(originCovered(['https://*.shop.example/*'], 'https://*/*')).toBe(false)
     expect(originCovered(['https://one.example/a/*'], 'https://one.example/*')).toBe(false)
     expect(originCovered(['https://*.shop.example/*'], '<all_urls>')).toBe(false)
+    // Not even by a pattern over every site: `<all_urls>` is only itself.
+    expect(originCovered(['*://*/*', 'http://*/*', 'https://*/*'], '<all_urls>')).toBe(false)
+    expect(originCovered(['<all_urls>'], '<all_urls>')).toBe(true)
   })
 
   it('never lets a request go past it', () => {

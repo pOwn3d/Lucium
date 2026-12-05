@@ -116,8 +116,8 @@ export interface EngineExtensionRuntime {
    */
   onContextGone(listener: (gone: { context?: string; extensionId?: string; profileId?: string }) => void): void
   /**
-   * Whether the extension may capture this tab (chrome.tabs.captureVisibleTab): it has a host permission for the page, or it declared
-   * "activeTab" and the user handed it this tab (a click on its icon, its keyboard shortcut) and it has not left that origin since.
+   * Whether the extension may capture this tab (chrome.tabs.captureVisibleTab): it declared `<all_urls>` (a host permission is not enough), or
+   * it declared "activeTab" and the user handed it this tab (a click on its icon, its keyboard shortcut) and it has not left that origin since.
    */
   mayCaptureTab(extensionId: string, tabNumber: number): boolean
   /** Whether the extension may be told the address and the title of this tab ("tabs", a host permission for it, or a hand-over): what `chrome.tabs` shows of it. */

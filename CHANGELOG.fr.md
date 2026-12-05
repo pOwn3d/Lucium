@@ -25,6 +25,9 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
+- **Extensions bloquées au premier écran** : une extension qui redemandait des sites déjà accordés (certaines extensions VPN) essuyait un refus et sa fenêtre se fermait. Comme sur la plateforme des extensions, le chemin écrit dans une permission de site ne compte plus.
+- **Extensions et capture d’onglet** : comme sur la plateforme des extensions, une extension ne peut capturer un onglet qu’avec `<all_urls>` ou après un clic (`activeTab`) ; un accès à tous les sites écrit autrement (`https://*/*`, `*://*/*`) ne suffit plus. Une extension qui a déjà tous les sites et demande `<all_urls>` fait maintenant apparaître la question.
+- **Fenêtres ouvertes par une extension** : un lien ou un `window.open` dans la fenêtre de l’icône d’une extension (ou dans la page d’arrière-plan d’une extension ancienne) ouvrait une fenêtre nue, sans barre d’adresse. Un lien web, ou une page de cette extension, s’ouvre désormais en onglet après un clic ; le reste est refusé.
 - **« Quitter » qui ne quittait pas** : sur une page qui demande confirmation, une réponse donnée avant que la page ait fini de refuser pouvait vous y laisser ; la navigation demandée part désormais une fois la page prête.
 - **Liens ouverts par une fenêtre vide** : sur certaines boutiques, un clic sur un produit ouvrait un onglet vide aussitôt refermé, et rien d’autre. La page reçoit désormais la fenêtre qu’elle ouvre, et l’onglet reste jusqu’à ce que la page l’envoie à son adresse.
 - **Windows et Linux, « Rechercher les mises à jour… » sans rien de publié** : au lieu de « La vérification a échoué : Réponse 404 », Lucium dit qu’aucune mise à jour n’est publiée pour cette installation et propose la page Télécharger.

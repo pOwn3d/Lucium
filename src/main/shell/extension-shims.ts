@@ -468,7 +468,7 @@ export class ExtensionShims {
     const options = asObject(typeof args[0] === 'object' ? args[0] : args[1])
     const target = windowId === undefined || windowId === -2 ? this.browser.browserOfWindow(this.currentWindowId()) : this.browser.browserOfWindow(windowId)
     if (!target) throw new Error(`No window with id: ${String(windowId)}.`)
-    // "activeTab" alone is not an access: the user has to have handed this tab to the extension (a host permission for it needs no hand-over).
+    // "activeTab" alone is not an access: the user has to have handed this tab to the extension (`<all_urls>` needs no hand-over).
     const visible = target.activeTabFor(profileId)
     const tabNumber = visible ? this.engine.tabNumberOf(visible.id) : undefined
     if (visible && (tabNumber === undefined || !this.engine.mayCaptureTab(extensionId, tabNumber))) throw new Error("Either the '<all_urls>' or 'activeTab' permission is required.")

@@ -13,7 +13,7 @@ import { VAULT_FORMAT, newSealKeys, seal } from './vault-crypto'
 const PHRASE = 'une phrase maître assez longue'
 const PARAMS = { N: 2 ** 14, r: 8, p: 1 }
 const LOGIN = { origin: 'https://example.com', username: 'ana@example.com', password: 'S3CRET-p4ss-VALUE' }
-const KEY: TotpConfig = { secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algorithm: 'SHA1', digits: 6, period: 30 }
+const KEY: TotpConfig = { secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algorithm: 'SHA1', digits: 6, period: 30 } // gitleaks:allow (the public test seed of RFC 6238, appendix B)
 const OTHER: TotpConfig = { secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', algorithm: 'SHA256', digits: 8, period: 60 }
 
 let dir: string

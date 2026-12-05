@@ -34,7 +34,7 @@ const CONDITIONAL: Readonly<Record<string, { count: number; waitsFor: string }>>
   'src/main/password-vault-attempts.test.ts': { count: 1, waitsFor: 'Windows: a link needs a privilege there, and a link to itself is not sure to come back as ELOOP' },
   'src/main/perf-script.test.ts': { count: 3, waitsFor: 'a system with ps, then macOS for the real process tree, and not Windows (the script refuses to measure there)' },
   'src/main/prune-app-backups.test.ts': { count: 1, waitsFor: 'Windows excluded: a bash script of the maintainer\'s release tooling, on the maintainer\'s Mac' },
-  'src/main/public-export.test.ts': { count: 2, waitsFor: 'gitleaks installed on the machine, and Windows excluded (the export of the public tree is the maintainer\'s release tooling, run on the maintainer\'s Mac)' },
+  'src/main/public-export.test.ts': { count: 3, waitsFor: 'gitleaks installed on the machine, and Windows excluded (the export of the public tree is the maintainer\'s release tooling, run on the maintainer\'s Mac)' },
   'src/main/publish-update-reads.test.ts': { count: 1, waitsFor: 'a user other than root, for whom a folder in mode 000 is really closed, and not Windows' },
   'src/main/sync/identity.test.ts': { count: 2, waitsFor: 'Windows excluded for the owner-only mode of the identity file (Windows keeps no POSIX mode), and a user who is not root and not Windows for the folder that refuses a file (chmod 500 refuses nothing there, and root writes anywhere)' },
   'src/main/sync/sync-store.test.ts': { count: 1, waitsFor: 'Windows excluded: the owner-only mode of sync.json is a POSIX mode, which Windows does not keep' },

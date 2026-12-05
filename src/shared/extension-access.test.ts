@@ -386,6 +386,15 @@ describe('canCaptureTab', () => {
     expect(canCaptureTab(all, { id: 1, url: `chrome-extension://${ID}/panel.html` })).toBe(true)
   })
 
+  it('does not take a pattern over every site for `<all_urls>`, however it is written, and still reads the page', () => {
+    for (const host of ['*://*/*', 'http://*/*', 'https://*/*', '*://*/', 'http://*/', 'https://*/', 'http://*/anything']) {
+      const access = accessOf({ manifest_version: 3, host_permissions: [host] })
+      const page = { id: 1, url: host.startsWith('http:') ? 'http://bank.example/account' : tab.url }
+      expect(hasHostAccess(access, page.url), host).toBe(true)
+      expect(canCaptureTab({ extensionId: ID, access, grants: new ActiveTabGrants() }, page), host).toBe(false)
+    }
+  })
+
   it('does not take the permission of one site for the page of every site', () => {
     expect(canCaptureTab(context(['tabs'], ['https://bank.example/*']), tab)).toBe(false)
   })
