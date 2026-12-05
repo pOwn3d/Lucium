@@ -1962,7 +1962,7 @@ export const en: Record<MessageKey, string> = {
   'features.retrouver-la-position-de-defilement-des-onglets': 'Restore the scroll position of tabs',
   'features.pastille-pour-detacher-une-video': 'Pill to detach a video',
   'features.un-onglet-revient-la-ou-sa-page-etait-defilee': 'A tab comes back to where its page was scrolled after a relaunch or a sleep. Only the position is kept, in a small file, for web pages outside private browsing; nothing leaves the Mac.',
-  'features.au-survol-d-une-video-une-pastille': 'Point at a video and a pill detaches it into the floating window. Not in private browsing, nor for a video in an embedded frame.',
+  'features.au-survol-d-une-video-une-pastille': 'Point at a video: a pill moves it into a small window on top. Not in private browsing, nor for videos in embedded frames.',
   'features.la-position-de-defilement-d-un-onglet-est-gardee': 'The scroll position of a tab is kept in a small file in the data folder (one number per tab and its address, never the content of the page).',
   'features.libere-la-memoire-d-un-onglet-laisse-de-cote-ou': 'Frees the memory of a tab left aside (or freezes it). The delay and mode are set in {settingsPath}.',
   'features.liens-et-fenetres': 'Links and windows',

@@ -1966,7 +1966,7 @@ export const fr = {
   'features.retrouver-la-position-de-defilement-des-onglets': 'Retrouver la position de défilement des onglets',
   'features.pastille-pour-detacher-une-video': 'Pastille pour détacher une vidéo',
   'features.un-onglet-revient-la-ou-sa-page-etait-defilee': 'Un onglet revient là où sa page était défilée après un redémarrage ou une mise en veille. Seule la position est gardée, dans un petit fichier, pour les pages web hors navigation privée ; rien ne quitte le Mac.',
-  'features.au-survol-d-une-video-une-pastille': 'Au survol d’une vidéo, une pastille la détache dans la fenêtre flottante. Pas en navigation privée, ni pour une vidéo d’un cadre intégré.',
+  'features.au-survol-d-une-video-une-pastille': 'Au survol d’une vidéo, une pastille la sort de la page, dans une petite fenêtre au premier plan. Pas en navigation privée, ni pour une vidéo d’un cadre intégré.',
   'features.la-position-de-defilement-d-un-onglet-est-gardee': 'La position de défilement d’un onglet est gardée dans un petit fichier du dossier de données (un nombre par onglet et son adresse, jamais le contenu de la page).',
   'features.libere-la-memoire-d-un-onglet-laisse-de-cote-ou': 'Libère la mémoire d’un onglet laissé de côté (ou le gèle). Le délai et le mode se règlent dans {settingsPath}.',
   'features.liens-et-fenetres': 'Liens et fenêtres',
