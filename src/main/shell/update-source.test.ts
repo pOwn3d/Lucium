@@ -6,7 +6,7 @@ vi.mock('electron', () => ({ app: { isPackaged: false } }))
 const BUILT_IN_FEED = 'https://test.lucium.app/updates/darwin-arm64/feed.json'
 const STABLE_FEED = 'https://lucium.app/updates/darwin-arm64/feed.json'
 
-const { backgroundFeed, builtInFeed, builtInTestFeed, channelFeed, currentBackgroundFeed, currentUpdateSources, hasTestFeed, testChannelAvailable, testChannelOfSnapshot, updateSources, updatesByHandOfSnapshot } = await import('./update-source')
+const { backgroundFeed, builtInFeed, builtInTestFeed, channelFeed, currentBackgroundFeed, currentUpdateSources, hasTestFeed, testChannelAvailable, testChannelOfSnapshot, unpublishedWhenMissing, updateSources, updatesByHandOfSnapshot } = await import('./update-source')
 
 // The tests of the built-in addresses are the ones of macOS, the system that installs from them: the system is set, whatever machine runs them (a Windows or Linux
 // run reads no built-in address: the tests of that are below).
@@ -383,5 +383,18 @@ describe('Windows reads the built-in address, when asked', () => {
     expect(currentBackgroundFeed({ updateFeedUrl: '', updateChannel: 'stable', ...WIN_ON })).toBeNull()
     expect(currentBackgroundFeed({ updateFeedUrl: 'https://set.example/feed.json', updateChannel: 'stable', ...WIN_ON })).toBe('https://set.example/feed.json')
     expect(currentBackgroundFeed({ updateFeedUrl: 'https://set.example/feed.json', updateChannel: 'stable', ...MAC_ON })).toBeNull()
+  })
+})
+
+describe('unpublishedWhenMissing: when a 404 means that nothing was published', () => {
+  const builtIn = 'https://lucium.app/updates/win32-x64/feed.json'
+  const facts = { builtIn, builtInTest: '', channel: 'stable' as const, builtApp: true, platform: 'win32' as NodeJS.Platform, packaging: null, env: undefined, setting: '' }
+
+  it('only for the address built into a built Windows or Linux application', () => {
+    expect(unpublishedWhenMissing(facts, builtIn)).toBe(true)
+    expect(unpublishedWhenMissing({ ...facts, platform: 'darwin' }, builtIn)).toBe(false)
+    expect(unpublishedWhenMissing({ ...facts, builtApp: false }, builtIn)).toBe(false)
+    expect(unpublishedWhenMissing(facts, 'https://example.com/wrong.json')).toBe(false)
+    expect(unpublishedWhenMissing({ ...facts, builtIn: '' }, '')).toBe(false)
   })
 })

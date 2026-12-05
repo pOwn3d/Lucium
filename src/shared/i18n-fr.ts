@@ -2680,6 +2680,8 @@ export const fr = {
   'media-player.retour-a-l-onglet': 'Retour à l’onglet',
   'media-player.volume-de-l-onglet': 'Volume de l’onglet',
   'menu.nouveautes': 'Nouveautés',
+  'menu-actions.aucun-fichier-de-mise-a-jour-pour-cette-installation': 'Vous utilisez Lucium {current}. Le serveur n’a aucun fichier de mise à jour pour cette installation (réponse 404). Les nouvelles versions se téléchargent depuis la page Télécharger.',
+  'menu-actions.aucune-mise-a-jour-publiee': 'Aucune mise à jour n’est publiée pour cette installation',
   'menu-actions.a-votre-demande-seulement-le-chrome-web-store': 'À votre demande seulement : le téléchargement d’une mise à jour de Lucium (« Installer », ou « Rechercher les mises à jour… »), le Chrome Web Store, les modèles de traduction de Mozilla, le moteur de recherche d’un site, les pages surveillées, les dossiers en direct, la reprise d’un téléchargement, les images d’un export Markdown, le test du proxy, et le serveur DNS chiffré que vous choisissez.',
   'menu-actions.annuler': 'Annuler',
   'menu-actions.lucium-current-est-la-version-la-plus-recente': 'Lucium {current} est la version la plus récente.',
