@@ -109,8 +109,8 @@ export interface TranslateDeps {
   tabChanged?(tabId: string, translation: TabTranslation | null): void
   /** Writes the settings of the one-click translation (the main process' store; a private window keeps nothing). */
   saveSettings?(patch: QuickSettingsPatch): void
-  /** macOS translated a page in one click for the first time: the one-time notice that Apple may count the use of its translation (never the text). */
-  systemNotice?(): void
+  /** macOS translated a page in one click, or a selection, for the first time: the one-time notice that Apple may count the use of its translation (never the text). */
+  systemNotice?(selection: boolean): void
   /**
    * The translations of this session, in memory (memory.ts): a text met again is not translated again. Absent: nothing is kept. Never used for a
    * private window or a private tab (`memoryFor`).
@@ -459,12 +459,12 @@ export class TranslateController {
     return this.deps.readOnly || page?.private === true ? this.say('error', t('translate.msg-lists-private'), page ? keyOf(page) : undefined) : null
   }
 
-  /** The first time macOS translated a page: said once out of the panel (the full panel says it whenever macOS is its engine), and remembered. */
-  private noticeSystem(via: Via): void {
+  /** The first time macOS translated a page or a selection: said once out of the panel (the full panel says it whenever macOS is its engine), and remembered. */
+  private noticeSystem(via: Via | 'selection'): void {
     if (this.noticeGiven || this.deps.settings().translateSystemNoticeSeen) return
     this.noticeGiven = true
     this.deps.saveSettings?.({ translateSystemNoticeSeen: true })
-    if (via !== 'panel') this.deps.systemNotice?.()
+    if (via !== 'panel') this.deps.systemNotice?.(via === 'selection')
   }
 
   /** The pack of a pair, just written and checked by whoever wrote it, counts as verified. */
@@ -543,8 +543,11 @@ export class TranslateController {
     return { ok: true, bySystem: false, steps: route.steps }
   }
 
-  /** Checks each pack of a route and loads its engine into `models` (the caller disposes of them, whatever the answer). */
-  private async loadRoute(from: string, to: string, route: Route, models: EngineModel[], signal: AbortSignal): Promise<{ ok: true; bySystem: boolean; used: RoutePack[] } | RouteRefusal> {
+  /**
+   * Checks each pack of a route and loads its engine into `models` (the caller disposes of them, whatever the answer). `onCheck`: a pack's files are about to be
+   * read; a page's translation says it is under way, the selection leaves the panel's state alone (its bubble says it).
+   */
+  private async loadRoute(from: string, to: string, route: Route, models: EngineModel[], signal: AbortSignal, onCheck?: () => void): Promise<{ ok: true; bySystem: boolean; used: RoutePack[] } | RouteRefusal> {
     const refuse = (message: string, state: 'error' | 'idle' = 'error'): RouteRefusal => ({ ok: false, state, message })
     const system = this.deps.engines.system
     if (route.bySystem && system) models.push(system.open(from, to))
@@ -559,7 +562,7 @@ export class TranslateController {
       const verified = verifiedKey(step.folder, manifest.version)
       const before = await packSignature(dir, manifest)
       if (this.verified.get(verified)?.signature !== before) {
-        this.state = 'working'
+        onCheck?.()
         const checked = await verifyPack(dir, manifest)
         if (!checked.ok) {
           console.warn(`[translate] the pack ${step.from}-${step.to} does not match its fingerprints (${checked.reason})`)
@@ -624,6 +627,8 @@ export class TranslateController {
             }
           }
         )
+        // Apple may count this use too: said once, as for a page translated in one click.
+        if (loaded.bySystem) this.noticeSystem('selection')
         let next = 0
         return { ok: true, from, to, text: lines.map((line) => (line.trim() ? translated[next++]! : '')).join('\n').trim() }
       } catch (error) {
@@ -679,7 +684,7 @@ export class TranslateController {
     if (previous?.state !== 'translated') this.setTab(key, { state: 'working', from, to })
     try {
       bySystem = route0.bySystem
-      const loaded = await this.loadRoute(from, to, route0, models, abort.signal)
+      const loaded = await this.loadRoute(from, to, route0, models, abort.signal, () => (this.state = 'working'))
       if (!loaded.ok) return await end(loaded.state, loaded.message, loaded.state === 'idle' ? null : previous)
       const { used } = loaded
       bySystem = loaded.bySystem

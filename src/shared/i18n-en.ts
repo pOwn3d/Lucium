@@ -5979,6 +5979,7 @@ export const en: Record<MessageKey, string> = {
   'translate.quick-other-label': 'Translate into another language',
   'translate.quick-more': 'More Options…',
   'translate.system-notice': 'Page translated by macOS, on this Mac',
+  'translate.system-notice-selection': 'Selection translated by macOS, on this Mac',
   'translate.selection-title': 'Selection translation',
   'translate.selection-working': 'Translating…',
   'translate.selection-too-long': 'The selection is too long ({max} characters at most). Select a shorter passage or translate the page.',

@@ -5989,6 +5989,7 @@ export const fr = {
   'translate.quick-other-label': 'Traduire dans une autre langue',
   'translate.quick-more': 'Plus d’options…',
   'translate.system-notice': 'Page traduite par macOS, sur ce Mac',
+  'translate.system-notice-selection': 'Sélection traduite par macOS, sur ce Mac',
   'translate.selection-title': 'Traduction de la sélection',
   'translate.selection-working': 'Traduction en cours…',
   'translate.selection-too-long': 'La sélection est trop longue ({max} caractères au plus). Choisissez un passage plus court ou traduisez la page.',

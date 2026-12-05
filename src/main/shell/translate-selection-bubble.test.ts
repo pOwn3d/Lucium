@@ -1,8 +1,10 @@
 // The bubble of « Traduire la sélection » (shell/browser-downloads.ts `translateSelection`): under way, then the result; never opened again once closed.
 
 import { describe, expect, it, vi } from 'vitest'
+import { t } from '@shared/i18n'
 import type { OverlayRequest } from '@shared/ipc'
 import { BrowserDownloads } from './browser-downloads'
+import { BrowserTranslate } from './browser-translate'
 import { fakeBrowser } from './browser-fake.test-support'
 
 vi.mock('electron', async () => (await import('../engine/electron-page.test-support')).electronStub())
@@ -36,5 +38,16 @@ describe('the bubble of « Traduire la sélection »', () => {
 
   it('is not opened again once closed', async () => {
     expect(await run({ ok: true, text: 'le chat' }, true)).toHaveLength(1)
+  })
+})
+
+describe('the notice of macOS’s translation', () => {
+  it.each([
+    [true, 'translate.system-notice-selection'],
+    [false, 'translate.system-notice']
+  ] as const)('names what was translated (a selection: %s)', (selection, key) => {
+    const fake = fakeBrowser()
+    BrowserTranslate.prototype.translationNotice.call(fake.self as unknown as BrowserTranslate, selection)
+    expect(fake.calls.find((call) => call.name === 'showToast')?.args[0]).toBe(t(key))
   })
 })

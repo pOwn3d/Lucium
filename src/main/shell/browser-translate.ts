@@ -117,9 +117,9 @@ export abstract class BrowserTranslate extends BrowserResources {
     this.publish()
   }
 
-  /** The first time macOS translated a page in one click: a notice says it, once (Apple may count the use of its translation, never the text). */
-  translationNotice(): void {
-    this.showToast(t('translate.system-notice'), { label: t('translate.system-notice-settings'), run: () => this.openOverlay({ panel: 'settings', pane: 'tools' }) }, undefined, { detail: t('translate.system-usage-note', { settingsPath: settingsPath('translateSystem') }) })
+  /** The first time macOS translated a page in one click, or a selection: a notice says it, once (Apple may count the use of its translation, never the text). */
+  translationNotice(selection = false): void {
+    this.showToast(t(selection ? 'translate.system-notice-selection' : 'translate.system-notice'), { label: t('translate.system-notice-settings'), run: () => this.openOverlay({ panel: 'settings', pane: 'tools' }) }, undefined, { detail: t('translate.system-usage-note', { settingsPath: settingsPath('translateSystem') }) })
   }
 
   /**

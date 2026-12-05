@@ -76,7 +76,8 @@ interface Setup {
   changes: Array<[string, TabTranslation | null]>
   requests: SystemHelperRequest[]
   translated(): TranslateRequestSent[]
-  notices: number[]
+  /** One entry for each notice of macOS's translation: whether it was about a selection. */
+  notices: boolean[]
   fetched: string[]
   /** Holds the system's next translations until `release` is called. */
   hold(): void
@@ -96,7 +97,7 @@ function setup(over: { settings?: Partial<Settings>; readOnly?: boolean; system?
   let shown = 'en-1'
   const changes: Array<[string, TabTranslation | null]> = []
   const requests: SystemHelperRequest[] = []
-  const notices: number[] = []
+  const notices: boolean[] = []
   const fetched: string[] = []
   let gate: Promise<void> | null = null
   let open: () => void = () => undefined
@@ -131,7 +132,7 @@ function setup(over: { settings?: Partial<Settings>; readOnly?: boolean; system?
     tabChanged: (id, translation) => void changes.push([id, translation]),
     // A window that keeps nothing (`saves: false`) writes nothing.
     saveSettings: (patch) => void (over.saves === false ? undefined : Object.assign(settings, patch)),
-    systemNotice: () => void notices.push(1),
+    systemNotice: (selection) => void notices.push(selection),
     readOnly: over.readOnly ?? false,
     defaultDir: root,
     engineDir: join(tmp(), 'translation-engine'),
@@ -372,6 +373,23 @@ describe('the notice of macOS’s translation', () => {
     expect(t.settings.translateSystemNoticeSeen).toBe(false)
   })
 
+  it('is given for a selection too, once, said as a selection, and not again for the page translated after it', async () => {
+    const t = setup()
+    const selection = (): Promise<unknown> => t.controller.translateSelection({ id: 'en-1', url: TABS['en-1']!.url, run: (code) => t.pages.get('en-1')!.run(code) }, ENGLISH[0]!)
+    expect(await selection()).toMatchObject({ ok: true })
+    expect(t.notices).toEqual([true])
+    expect(t.settings.translateSystemNoticeSeen).toBe(true)
+    await selection()
+    await t.controller.quickTab('en-2')
+    expect(t.notices).toEqual([true])
+  })
+
+  it('says a page is a page', async () => {
+    const t = setup()
+    await t.controller.quickTab('en-1')
+    expect(t.notices).toEqual([false])
+  })
+
   it('is about macOS only: a translation by a glossary gives none', async () => {
     const t = setup({ system: false })
     glossaryPack(t.root, 'en', 'fr')
@@ -569,12 +587,30 @@ describe('« Traduire la sélection » (the bubble of the page menu)', () => {
     expect(console.warn).toHaveBeenCalledWith('[translate] the selection was not translated:', 'boom')
   })
 
-  it('refuses a selection that is too long, and anything while the translation is off', async () => {
+  it('gives no notice of macOS’s translation for a selection a glossary translated', async () => {
+    const t = setup({ system: false })
+    glossaryPack(t.root, 'en', 'fr')
+    expect(await t.controller.translateSelection(page(t), ENGLISH[0]!)).toMatchObject({ ok: true })
+    expect(t.notices).toEqual([])
+    expect(t.settings.translateSystemNoticeSeen).toBe(false)
+  })
+
+  it('leaves the panel as it was after checking a model not verified yet', async () => {
+    const t = setup({ system: false })
+    glossaryPack(t.root, 'en', 'fr')
+    expect(await t.controller.translateSelection(page(t), ENGLISH[0]!)).toMatchObject({ ok: true })
+    expect((await t.controller.view()).state).toBe('idle')
+  })
+
+  it('refuses a selection that is too long, saying so, and anything while the translation is off', async () => {
     const t = setup()
-    expect(await t.controller.translateSelection(page(t), 'a'.repeat(SELECTION_MAX_CHARS + 1))).toMatchObject({ ok: false })
+    expect(await t.controller.translateSelection(page(t), 'a'.repeat(SELECTION_MAX_CHARS + 1))).toEqual({ ok: false, message: translated('translate.selection-too-long', { max: SELECTION_MAX_CHARS }) })
     expect(t.translated()).toEqual([])
+    // The longest one taken is taken.
+    expect(await t.controller.translateSelection(page(t), `${'the '.repeat(SELECTION_MAX_CHARS / 4 - 1)}cats`)).not.toEqual({ ok: false, message: translated('translate.selection-too-long', { max: SELECTION_MAX_CHARS }) })
+    const asked = t.translated().length
     t.settings.translateLocal = false
     expect(await t.controller.translateSelection(page(t), ENGLISH[0]!)).toMatchObject({ ok: false })
-    expect(t.translated()).toEqual([])
+    expect(t.translated()).toHaveLength(asked)
   })
 })
