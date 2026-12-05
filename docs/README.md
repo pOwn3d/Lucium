@@ -30,6 +30,7 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 - [mise-a-jour-chromium.md](mise-a-jour-chromium.md) : la procédure de mise à jour d'Electron et de Chromium.
 - [drm.md](drm.md) : construire et signer la variante DRM (Widevine).
 - [plateformes.md](plateformes.md) : Windows, Linux, Mac Intel et Homebrew.
+- [signature-windows-candidature.md](signature-windows-candidature.md) : signature de l'installeur Windows par la SignPath Foundation, textes prêts (rien n'est signé).
 - [homebrew.md](homebrew.md) : le cask Homebrew, son générateur (`scripts/make-cask.mjs`) et le tap du projet, à créer à la 1.0.
 - [performance.md](performance.md) : la mesure de la mémoire et du processeur (`pnpm perf`).
 - [comparatif-navigateurs.md](comparatif-navigateurs.md) : le banc de comparaison avec d'autres navigateurs (`pnpm bench:browsers`).
