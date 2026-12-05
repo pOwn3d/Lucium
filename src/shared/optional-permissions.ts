@@ -4,7 +4,7 @@
 // What is granted is added to the manifest the access rules read (`withGranted`), so every rule that reads `permissions` and
 // `host_permissions` (extension-access.ts, `shimAllowed`) counts it without knowing where it came from.
 
-import { MANIFEST_LIST_MAX, isHostEntry } from './chrome-compat'
+import { MANIFEST_LIST_MAX, anyPath, isHostEntry } from './chrome-compat'
 import { accessOf, parseMatchPattern } from './extension-access'
 import { addedAccess, cleanText, covers, describeAccess, NAME_MAX, type ExtensionReview, type ReviewedPermission, type SuffixTest } from './extension-review'
 import { t } from './i18n'
@@ -27,21 +27,23 @@ export const isEmptySet = (set: PermissionSet): boolean => set.permissions.lengt
 /**
  * A request as an extension sent it, or a grant as it was stored: hostile input both. Null for anything that is not a list of short names
  * and a list of match patterns, a few of them: the caller refuses it whole, nothing is taken from a request that is half readable.
+ * The path of a site is ignored, as `chrome.permissions` does (`anyPath`): what is shown, kept and taken back is the site that is held.
  */
 export function readPermissionSet(raw: unknown): PermissionSet | null {
   if (!isRecord(raw)) return null
-  const list = (value: unknown, max: number, valid: (entry: string) => boolean): string[] | null => {
+  const list = (value: unknown, max: number, valid: (entry: string) => boolean, read: (entry: string) => string = (entry) => entry): string[] | null => {
     if (value === undefined) return []
     if (!Array.isArray(value) || value.length > PERMISSION_SET_MAX) return null
     const entries: string[] = []
     for (const entry of value) {
       if (typeof entry !== 'string' || entry === '' || entry.length > max || INVISIBLE.test(entry) || !valid(entry)) return null
-      if (!entries.includes(entry)) entries.push(entry)
+      if (!entries.includes(read(entry))) entries.push(read(entry))
     }
     return entries
   }
   const permissions = list(raw['permissions'], NAME_LENGTH_MAX, (name) => !isHostEntry(name))
-  const origins = list(raw['origins'], ORIGIN_LENGTH_MAX, (origin) => parseMatchPattern(origin) !== null)
+  // The bound is on what is kept (`anyPath` may add a character): a grant that cannot be read back would be forgotten whole.
+  const origins = list(raw['origins'], ORIGIN_LENGTH_MAX, (origin) => parseMatchPattern(origin) !== null && anyPath(origin).length <= ORIGIN_LENGTH_MAX, anyPath)
   return permissions === null || origins === null ? null : { permissions, origins }
 }
 
@@ -53,15 +55,18 @@ export function optionalOf(manifest: unknown): PermissionSet {
   const listed = strings(record['optional_permissions'])
   return {
     permissions: listed.filter((entry) => !isHostEntry(entry)),
-    origins: [...strings(record['optional_host_permissions']), ...(record['manifest_version'] === 2 ? listed.filter(isHostEntry) : [])]
+    origins: [...strings(record['optional_host_permissions']), ...(record['manifest_version'] === 2 ? listed.filter(isHostEntry) : [])].map(anyPath)
   }
 }
 
-/** Whether every address `origin` matches is matched by one of `patterns` (written the same, or wider). */
+/**
+ * Whether every address `origin` matches is matched by one of `patterns` (written the same, or wider). `<all_urls>` is only covered by itself, as in
+ * Chrome: it opens the capture of a tab, which no pattern over every site does.
+ */
 export function originCovered(patterns: readonly string[], origin: string): boolean {
   if (patterns.includes(origin)) return true
   const wanted = parseMatchPattern(origin)
-  if (wanted === null) return false
+  if (wanted === null || wanted.all) return false
   return patterns.some((pattern) => {
     const held = parseMatchPattern(pattern)
     return held !== null && covers(held, wanted)
@@ -132,7 +137,14 @@ export function reviewOfRequest(manifest: unknown, granted: PermissionSet, asked
   if (!isRecord(manifest)) return null
   // Without the content scripts: the pages they are injected into are not sites the extension holds, and a site asked for is new even when a script already runs there.
   const { content_scripts: _scripts, ...own } = manifest
-  const added = addedAccess(withGranted(own, granted), withGranted(own, unionOf(granted, asked)), undefined, isSuffix)
+  const before = withGranted(own, granted)
+  const after = withGranted(own, unionOf(granted, asked))
+  // `<all_urls>` opens the capture of a tab, which no pattern over every site does: the platform asks for it, so the sheet says every site even
+  // to an extension that holds them all. An update is not judged this way (`addedAccess`).
+  const newAllUrls = accessOf(after).hosts.includes('<all_urls>') && !accessOf(before).hosts.includes('<all_urls>')
+  const added = newAllUrls
+    ? addedAccess({ permissions: [...accessOf(before).permissions] }, { ...own, manifest_version: 3, permissions: [...accessOf(after).permissions], host_permissions: ['<all_urls>'] }, undefined, isSuffix)
+    : addedAccess(before, after, undefined, isSuffix)
   if (added === null) return null
   const warning = added.sites.scope === 'all' ? t('extension-review.cette-extension-peut-lire-et-modifier-vos') : added.broad ? t('extension-review.cette-extension-demande-des-acces-etendus-a') : ''
   return { ...added, name: cleanText(name, NAME_MAX) || added.name, description: '', warning }
