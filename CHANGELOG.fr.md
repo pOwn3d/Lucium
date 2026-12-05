@@ -10,6 +10,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
+- **Windows, données qui ne s’enregistraient pas** : quand un autre programme (un antivirus, par exemple) tenait un instant ouvert un fichier de Lucium, l’enregistrement échouait et c’était annoncé ; il attend désormais que le fichier soit libéré.
 - **Réglages modifiés sur un profil neuf** : l’avis sur la taille des panneaux ne compte plus comme un réglage que vous avez changé, et « Rétablir les valeurs par défaut » ne le fait plus revenir.
 - **« Annuler » sur l’alerte de mot de passe en http** : sur une page qui envoie ses champs par son script à la validation du formulaire, le mot de passe partait malgré « Annuler ». Un envoi refusé n’atteint plus ni le script de la page ni la proposition d’enregistrer le mot de passe. Les envois que la page fait sans valider le formulaire ne sont toujours pas vus.
 - **Dépendances du `.deb` Linux** : sur un Ubuntu ou un Debian minimal, `apt` installait le paquet et Lucium ne démarrait pas (`libasound.so.2` absente). Le paquet déclare désormais les bibliothèques dont il a besoin.

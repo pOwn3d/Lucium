@@ -3,6 +3,7 @@
 
 import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, lstatSync, openSync, renameSync, rmSync, writeSync, type Stats } from 'node:fs'
 import { lstat, open } from 'node:fs/promises'
+import { setTimeout as wait } from 'node:timers/promises'
 
 /** The error `open(2)` gives for a link met with `O_NOFOLLOW`, made by hand where that flag does not exist (Windows). */
 const linkInTheWay = (path: string): NodeJS.ErrnoException =>
@@ -35,6 +36,48 @@ export async function refuseLink(path: string): Promise<void> {
     throw error
   })
   if (found?.isSymbolicLink() === true) throw linkInTheWay(path)
+}
+
+/**
+ * Windows refuses (EPERM, EACCES or EBUSY) to rename over a file that another process holds open: an antivirus, a search indexer, a backup tool, a
+ * reader. Such a handle is let go of within moments, while the write that failed was only tried again seconds later (and the user told that the data
+ * could not be saved). So the move alone is asked again after these waits, on Windows only; another error, or a refusal that outlasts them, is thrown.
+ */
+export const HELD_RENAME_WAITS_MS: readonly number[] = [10, 50, 100, 200, 400]
+const HELD_RENAME_CODES = new Set(['EPERM', 'EACCES', 'EBUSY'])
+
+const isHeld = (error: unknown): boolean => process.platform === 'win32' && HELD_RENAME_CODES.has((error as NodeJS.ErrnoException | null)?.code ?? '')
+
+/** `renameSync` of a file written aside onto the one it replaces; holds the process while it waits for a held file (see `HELD_RENAME_WAITS_MS`). */
+export function renameOver(from: string, to: string): void {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      renameSync(from, to)
+      return
+    } catch (error) {
+      const ms = HELD_RENAME_WAITS_MS[attempt]
+      if (ms === undefined || !isHeld(error)) throw error
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+    }
+  }
+}
+
+/**
+ * `renameOver` without holding the process. `stillWanted` is asked right before each move, with nothing awaited between the question and the move:
+ * a newer text written meanwhile is never replaced by this one. Answers whether the file was moved.
+ */
+export async function renameOverAsync(from: string, to: string, stillWanted: () => boolean): Promise<boolean> {
+  for (let attempt = 0; ; attempt++) {
+    if (!stillWanted()) return false
+    try {
+      renameSync(from, to)
+      return true
+    } catch (error) {
+      const ms = HELD_RENAME_WAITS_MS[attempt]
+      if (ms === undefined || !isHeld(error)) throw error
+      await wait(ms)
+    }
+  }
 }
 
 /**
@@ -79,7 +122,7 @@ export function replaceFileDurably(path: string, data: string | Uint8Array): voi
   const temporary = `${path}.tmp`
   try {
     writeDurableFile(temporary, data)
-    renameSync(temporary, path)
+    renameOver(temporary, path)
   } catch (error) {
     try {
       if (lstatSync(temporary, { throwIfNoEntry: false })?.isFile() === true) rmSync(temporary, { force: true })
