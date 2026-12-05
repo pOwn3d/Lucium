@@ -35,7 +35,7 @@ Image fixe : GPT Image 2.6 « Sunburst » (qualité High, 2K). Animation : Kling
 
 Ce que le dépôt établit :
 
-- **Outil** : le service en ligne Higgsfield, avec l'abonnement payant du mainteneur. L'image fixe de départ vient du modèle GPT Image 2.6, l'animation du modèle indiqué dans le tableau (MiniMax H3 ou Wan 3.0).
+- **Outil** : le service en ligne Higgsfield, avec l'abonnement payant du mainteneur. L'image fixe de départ vient du modèle GPT Image 2.6, l'animation du modèle indiqué dans le tableau (MiniMax H3, Wan 3.0 ou Kling 3.0).
 - **Date** : le 6 novembre 2026 pour neuf, les 4 et 5 décembre 2026 pour cinq.
 - **Ce qui a été fait ensuite, dans ce projet** : pour les neuf de novembre, la réduction en 1080×1920 de trois d'entre elles, le fondu d'une seconde au raccord, l'encodage et les vignettes ; pour les cinq de décembre, les vignettes seules. Avec ffmpeg.
 - **Ce que le dépôt ne contient pas** : les textes donnés au service pour générer les images et les animations (ceux de décembre sont gardés par le mainteneur, hors du dépôt), et les fichiers d'origine des neuf de novembre avant le montage.
