@@ -7,9 +7,14 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 ### Ajouts
 
 - **Notes liées à un site, avec des captures** : une note peut être liée à un site, avec un avis à l’ouverture de ses pages (désactivable), et tenir jusqu’à cinq captures. Tout reste sur l’ordinateur, jamais en privé. Une version antérieure de Lucium met de côté le nouveau fichier des notes.
+- **Libérer maintenant en un clic** : un bouton à côté de l’anneau mémoire de la barre latérale met en veille les onglets cachés au niveau Moyen et ouvre le panneau avec le résultat et « Annuler ».
 - **Menu d’une sélection** : « Copier le lien vers la sélection » copie un lien qui ouvre la page sur le texte choisi ; « Traduire la sélection » le traduit sur cet ordinateur, dans une bulle, sans toucher à la page.
 - **Enregistrer une page** : « Enregistrer la page sous… » peut écrire un seul fichier MHTML ; « Enregistrer en PDF avec l’adresse » a des réglages de marges et de fond.
 - **Rendu sans la carte graphique** : sous macOS, Lucium dit quand le moteur a abandonné l’accélération graphique (il peut alors être lent), une fois par lancement, avec « Relancer Lucium » — jamais de lui-même. « État de Lucium » et son rapport montrent l’état.
+
+### Changements
+
+- **Windows, vidéos de fond** : la version Windows ne contient plus les vidéos de Lucium pour le fond d’un espace (elles ne sont sous aucune licence libre). Un espace réglé sur l’une d’elles montre sa couleur ; vos images et vidéos marchent comme avant. macOS et Linux ne changent pas.
 
 ### Corrections
 
@@ -17,6 +22,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Réglages modifiés sur un profil neuf** : l’avis sur la taille des panneaux ne compte plus comme un réglage que vous avez changé, et « Rétablir les valeurs par défaut » ne le fait plus revenir.
 - **« Annuler » sur l’alerte de mot de passe en http** : sur une page qui envoie ses champs par son script à la validation du formulaire, le mot de passe partait malgré « Annuler ». Un envoi refusé n’atteint plus ni le script de la page ni la proposition d’enregistrer le mot de passe. Les envois que la page fait sans valider le formulaire ne sont toujours pas vus.
 - **Dépendances du `.deb` Linux** : sur un Ubuntu ou un Debian minimal, `apt` installait le paquet et Lucium ne démarrait pas (`libasound.so.2` absente). Le paquet déclare désormais les bibliothèques dont il a besoin.
+- **Visionneuse JSON, sélection en « Brut »** : « Tout sélectionner » ne prend plus que le texte JSON, sans les libellés de la barre ni du pied, et le vide sous la barre a disparu.
 - **Visionneuse JSON, « Brut »** : la barre reste en haut, au-dessus du texte ; sur une longue réponse, il n’est plus nécessaire de descendre jusqu’en bas pour revenir à « Formaté ».
 - **Langue des feuilles après une mise à jour** : avec l’interface en anglais, « Nouveautés » (titre, texte et boutons) et d’autres feuilles, comme « Quitter ce site ? », pouvaient s’ouvrir en français tant qu’aucun autre panneau n’avait été ouvert.
 - **Windows et Linux, téléchargements et partage** : le bouton qui montre un fichier téléchargé ne parle plus du « Finder » (libellé court dans la bulle de la mini-fenêtre, où « Téléchargé » n’est plus tronqué), et les entrées « Partager », qui ne fonctionnent que sur macOS, ne sont plus proposées.

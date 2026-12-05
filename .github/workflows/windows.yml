@@ -103,6 +103,10 @@ jobs:
           ls -l dist
           test -f dist/win-unpacked/Lucium.exe
           ls dist/Lucium-Setup-*-x64.exe
+          # The videos of a space's background are under no free licence: the Windows package carries none (electron-builder.yml).
+          test -d dist/win-unpacked/resources
+          carried="$(find dist/win-unpacked/resources -name 'lucium-*.mp4' -o -name 'lucium-*.jpg')"
+          if [ -n "$carried" ]; then echo "The Windows package carries videos of Lucium:"; echo "$carried"; exit 1; fi
       # What build/installer.nsh does, read on the machine that runs it: silent install for the current user into a folder of the runner, then the keys.
       - name: Install silently and read the registry
         shell: pwsh
