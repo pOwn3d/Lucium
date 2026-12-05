@@ -12,6 +12,7 @@ const { ElectronEnginePreloads } = await import('./electron-engine-preloads')
 const { Browser } = await import('../shell/browser')
 const { app } = await import('electron')
 const { makePage } = await import('./electron-page.test-support')
+const { fakeBrowser, methodsOf } = await import('../shell/browser-fake.test-support')
 
 type Method = (this: unknown, ...args: unknown[]) => void
 const engine = ElectronEnginePreloads.prototype as unknown as { notificationClick: Method }
@@ -96,5 +97,43 @@ describe('the Dock badge, wired to the windows', () => {
     stop()
     expect(app.setBadgeCount).toHaveBeenLastCalledWith(0)
     expect(self.dockBadge).toBeNull()
+  })
+
+  it('counts again once a window has closed: its unread page leaves the number', () => {
+    const windowOf = (id: string, unread: number) => ({
+      store: { get: () => ({ tabs: [{ id, spaceId: 's' }] }) },
+      runtime: { tabs: { [id]: { unread } } },
+      isPrivate: () => false,
+      isTabLocked: () => false
+    })
+    const group = new Set<unknown>()
+    const main = { ...windowOf('a', 0), group, dockBadge: null as unknown }
+    const second = fakeBrowser({
+      ...windowOf('b', 1),
+      group,
+      leader: main,
+      // What `stop` walks through: a second window with nothing open.
+      passwordView: null,
+      splitDrag: null,
+      peek: null,
+      sidePanel: null,
+      webPanel: null,
+      scopeGuards: new Map(),
+      pages: new Map(),
+      permissionAnswers: new Map(),
+      authAnswers: new Map(),
+      reviewAnswers: new Map(),
+      dialogAnswers: new Map(),
+      leaveAnswers: new Map(),
+      passphraseAnswers: new Map(),
+      dialogQueue: []
+    }).self
+    group.add(main).add(second)
+    vi.mocked(app.setBadgeCount).mockReturnValue(true)
+    const stop = start.call(main)
+    expect(app.setBadgeCount).toHaveBeenLastCalledWith(1)
+    methodsOf(Browser.prototype)['stop']!.call(second)
+    expect(app.setBadgeCount).toHaveBeenLastCalledWith(0)
+    stop()
   })
 })
