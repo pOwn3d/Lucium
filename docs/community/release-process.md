@@ -626,11 +626,13 @@ Alone, the key gives nothing: a signed feed must still reach a copy, from the ad
 
 **No token of the npm registry on the build Mac.** Lucium publishes nothing to npm (`"private": true` in `package.json`). A token in `~/.npmrc` (a line `//registry.npmjs.org/:_authToken=…`) can be read by the install script of every package `pnpm-workspace.yaml` allows to run one (`electron`), by every development tool run from the repository, and by a compromised release of any of them, which could then publish to npm under the maintainer's name. Check without printing the value: `grep -c '_authToken' ~/.npmrc` must print `0` (or say there is no such file). If a token is there and nothing uses it any more, revoke it on npmjs.com (Access Tokens) and remove the line. If another project publishes with it, replace it with a granular token limited to that package, with two-factor authentication for publishing, kept in a password manager and given only to the command that publishes, never left in `~/.npmrc`.
 
-**The advisories and deprecations the build tools carry.** `pnpm audit --prod` (what the application ships) reports nothing. On 12 November 2026, `pnpm audit` reports one moderate advisory, and the registry marked five packages of the lockfile as deprecated; four are left, none of them in the application:
+**The advisories and deprecations the build tools carry.** On 5 December 2026, `pnpm audit --prod` (what the application ships) reports no known vulnerability. `pnpm audit` reports 22 advisories (19 high, 2 moderate, 1 low), all in tools brought by `electron-builder` 26.18.0, which are development dependencies:
 
-- `minimatch` 9.0.9 and 10.2.6 (GHSA-g3hv-75wg-m249, denial of service by a crafted pattern, fixed in 11.0.1), brought by `electron-builder` 26.18.0 (the latest) through `app-builder-lib` and `@electron/universal`. The patterns it reads are the project's own (`electron-builder.yml`). Forcing 11 by an override would change a major version inside the chain that packages and signs the application: not done; it goes when `electron-builder` takes it.
-- `glob` 7.2.3, `inflight` 1.0.6, `rimraf` 2.6.3 (through `@electron/asar` 3.4.1 and `electron-winstaller`) and `boolean` 3.2.0 (through `@electron/get` and `global-agent`): the same chain, the same answer.
-- `tldts-core` 7.4.20, which the application ships (the lists of public suffixes, through `tldts` and `tldts-experimental` 7.4.19): deprecated because tldts' release of 7.4.20 failed half-way (tldts issue 2735), not for a defect. Fixed on 12 November 2026: `tldts`, `tldts-experimental` and `tldts-core` are at 7.4.22, a day after it was published (`.github/dependabot.yml` would have waited five days for a patch release); the change from 7.4.19 is the updated list of suffixes and the IPv6 unspecified address.
+- `tar` 7.5.24: 20 of them (19 high, 1 moderate), through `app-builder-lib` and `node-gyp`. Kept on purpose: the reason, and the releases to wait for, are written in `pnpm-workspace.yaml`.
+- `glob` 7.2.3: 1 moderate (GHSA-c6wh-w8c3-cv3g), through `@electron/asar` and `electron-winstaller`.
+- `minimatch` 11.0.8: 1 low (GHSA-3924-r96c-gp9w; the advisory gives 11.0.10 as fixed), the version the overrides of `pnpm-workspace.yaml` set. The override has not been raised.
+
+The lockfile marks four packages as deprecated: `glob` 7.2.3, `inflight` 1.0.6, `rimraf` 2.6.3 and `boolean` 3.2.0.
 
 Run `pnpm audit` and `pnpm audit --prod` again before a release, and write here what changed.
 

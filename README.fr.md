@@ -47,15 +47,15 @@ Lucium n'est pas un fork de Chromium. Il tourne sur [Electron](https://www.elect
 
 ### Windows et Linux (bêta non signée)
 
-**Bêta, non signée.** La bêta publiée aujourd'hui est Lucium 1.1.10 (26 novembre 2026) ; elle peut être plus ancienne que la version Mac. Ses fichiers sont joints à la [Release v1.1.10](https://github.com/pOwn3d/Lucium/releases/tag/v1.1.10), et la [page de téléchargement](https://lucium.app/telecharger/) y renvoie :
+**Bêta, non signée.** La bêta publiée aujourd'hui est Lucium 1.1.15 (5 décembre 2026) ; elle peut être plus ancienne que la version Mac. Ses fichiers sont joints à la [Release v1.1.15](https://github.com/pOwn3d/Lucium/releases/tag/v1.1.15), et la [page de téléchargement](https://lucium.app/telecharger/) y renvoie :
 
-- Windows, x64 : `Lucium-Setup-1.1.10-x64-beta-unsigned.exe` ;
-- Linux, x64 et arm64 : `Lucium-1.1.10-linux-<arch>-beta-unsigned.deb` ou `.AppImage` ;
+- Windows, x64 : `Lucium-Setup-1.1.15-x64-beta-unsigned.exe` ;
+- Linux, x64 et arm64 : `Lucium-1.1.15-linux-<arch>-beta-unsigned.deb` ou `.AppImage` ;
 - les sommes SHA-256 : `SHA256SUMS.txt`. Comparez-les avant de lancer un fichier.
 
 Rien n'est signé : Windows affiche un avertissement SmartScreen à chaque installation (**Informations complémentaires**, puis **Exécuter quand même**). **Les mises à jour se font à la main** : aucun fichier de mise à jour n'est publié pour ces systèmes ; téléchargez les fichiers plus récents et installez-les par-dessus l'ancienne version.
 
-La bêta est construite par GitHub Actions. Des versions précédentes ont été essayées à la main dans des machines virtuelles (Windows 11 ARM64, Ubuntu 24.04 arm64), pas les fichiers de la 1.1.10 eux-mêmes, et aucun PC réel n'a servi. La lecture des vidéos protégées n'est pas attendue (pas de module Widevine), et certaines fonctions sont réservées au Mac ; la page de téléchargement les liste, avec les commandes d'installation ([docs/plateformes.md](docs/plateformes.md)).
+La bêta est construite par GitHub Actions. Pour la 1.1.15, le `.deb` et l'AppImage arm64 ont été essayés à la main dans une machine virtuelle, sur des paquets construits depuis le même arbre Git, pas sur les fichiers joints ; Windows 1.1.15 et Linux x64 n'ont pas été essayés à la main, et aucun PC réel n'a servi. La lecture des vidéos protégées n'est pas attendue (pas de module Widevine), et certaines fonctions sont réservées au Mac ; la page de téléchargement les liste, avec les commandes d'installation ([docs/plateformes.md](docs/plateformes.md)).
 
 ### Vérifier le téléchargement
 
