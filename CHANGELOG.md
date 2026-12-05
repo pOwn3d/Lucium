@@ -12,6 +12,8 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Added
 
+- **Playback speed**: the media player of the sidebar sets the speed of a tab, from 0.5× to 2×.
+- **Detach a video**: an optional pill (off by default, Settings › Tabs and windows) appears on the video under the pointer and moves it to the floating window.
 - **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
 
 ### Fixed
