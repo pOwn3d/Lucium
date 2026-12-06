@@ -23,6 +23,12 @@ export const LOAD_PAUSE_READINGS = 4
  * (2 minutes), so that a video that costs its core back does not start and stop in a loop.
  */
 export const LOAD_EASED_READINGS = 8
+/**
+ * What the video itself is assumed to cost at most, in % of one core. After a release by the steady stretch the machine is known to rest at some level
+ * (below the upper mark) without the video: a reading that only goes above the upper mark by what the video adds is the video's own load, and does not
+ * stop it again (else it would play 1 minute and stop 2, in a loop). A reading further above than this is a real load. Not measured on a Mac: adjust.
+ */
+export const LOAD_VIDEO_COST_MAX = 50
 /** How often the guard reads the facts, in ms. */
 export const LOAD_READING_MS = 15_000
 
@@ -33,9 +39,11 @@ export interface VideoPauseState {
   loaded: number
   /** The readings in a row under the upper mark, while the video is held for the load. */
   eased: number
+  /** The most the processor read during the steady stretch that let the video go (without the video): 0 when the video was not let go that way. */
+  rest: number
 }
 
-export const INITIAL_VIDEO_PAUSE: VideoPauseState = { reason: null, loaded: 0, eased: 0 }
+export const INITIAL_VIDEO_PAUSE: VideoPauseState = { reason: null, loaded: 0, eased: 0, rest: 0 }
 
 /** What one reading saw. `cpu` is null when it cannot be told (the first reading of a meter has no interval to average over). */
 export interface VideoPauseReading {
@@ -48,17 +56,22 @@ export interface VideoPauseReading {
 
 /** The state after a reading. A call stops the video at once and lets it go as soon as it ends; the load stops it after several readings and lets it go once it eased (at once below the lower mark, or after a steady stretch under the upper one). */
 export function nextVideoPause(state: VideoPauseState, reading: VideoPauseReading): VideoPauseState {
-  if (reading.capturing) return { reason: 'capture', loaded: 0, eased: 0 }
+  if (reading.capturing) return { reason: 'capture', loaded: 0, eased: 0, rest: 0 }
   const cpu = reading.cpu !== null && Number.isFinite(reading.cpu) ? reading.cpu : null
   if (state.reason === 'load') {
     // A reading without a figure keeps what was.
     if (cpu === null) return state
     // Held for the load: memory still short, or the processor back at the upper mark, starts the wait again.
-    if (reading.pressure || cpu >= LOAD_PAUSE_CPU) return { reason: 'load', loaded: 0, eased: 0 }
-    // It lets go below the lower mark at once, or once the processor has stayed under the upper mark long enough.
+    if (reading.pressure || cpu >= LOAD_PAUSE_CPU) return { reason: 'load', loaded: 0, eased: 0, rest: 0 }
+    // It lets go below the lower mark at once, or once the processor has stayed under the upper mark long enough (and remembers how high it rested).
     const eased = state.eased + 1
-    return cpu < LOAD_RESUME_CPU || eased >= LOAD_EASED_READINGS ? { reason: null, loaded: 0, eased: 0 } : { reason: 'load', loaded: 0, eased }
+    const rest = Math.max(state.rest, cpu)
+    if (cpu < LOAD_RESUME_CPU) return { reason: null, loaded: 0, eased: 0, rest: 0 }
+    return eased >= LOAD_EASED_READINGS ? { reason: null, loaded: 0, eased: 0, rest } : { reason: 'load', loaded: 0, eased, rest }
   }
-  const loaded = reading.pressure || (cpu !== null && cpu >= LOAD_PAUSE_CPU) ? state.loaded + 1 : cpu === null ? state.loaded : 0
-  return loaded >= LOAD_PAUSE_READINGS ? { reason: 'load', loaded: 0, eased: 0 } : { reason: null, loaded, eased: 0 }
+  // Playing after a steady release: what the video adds to the rest is not a load; the processor calm again ends that.
+  const mark = state.rest > 0 ? Math.max(LOAD_PAUSE_CPU, state.rest + LOAD_VIDEO_COST_MAX) : LOAD_PAUSE_CPU
+  const rest = cpu !== null && cpu < LOAD_RESUME_CPU ? 0 : state.rest
+  const loaded = reading.pressure || (cpu !== null && cpu >= mark) ? state.loaded + 1 : cpu === null ? state.loaded : 0
+  return loaded >= LOAD_PAUSE_READINGS ? { reason: 'load', loaded: 0, eased: 0, rest: 0 } : { reason: null, loaded, eased: 0, rest }
 }
