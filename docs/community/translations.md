@@ -8,9 +8,19 @@
 
 ## Adding a language
 
-1. Copy `src/shared/i18n-en.ts` to `src/shared/i18n-<code>.ts` and translate the values (keep the keys and the `{variables}`; a count is a pair `key.one` / `key.other`).
-2. Register it in `src/shared/i18n.ts` (`LANGUAGES`, `CATALOGUES`, `LANGUAGE_NAMES`, the setting and its menu) and in `i18n.test.ts`: the test then checks your catalogue against the French one.
-3. A second speaker of the language reviews it. Translate our texts; do not copy another browser's strings (see the [no-reuse rule](../../CONTRIBUTING.md#the-no-reuse-rule)).
+The mechanism is a list. Nothing but the files and lists named here knows how many languages there are; the checks in `src/shared/i18n.test.ts` hold every language of that list to the same rules.
+
+1. Copy `src/shared/i18n-en.ts` to `src/shared/i18n-<code>.ts` and translate the values. Keep the keys and the `{variables}`; a count is a pair `key.one` / `key.other`. Translate our texts; do not copy another browser's strings (see the [no-reuse rule](../../CONTRIBUTING.md#the-no-reuse-rule)).
+2. In `src/shared/i18n.ts`, add the code to `LANGUAGES`, the catalogue to `CATALOGUES` and the language's own name to `LANGUAGE_NAMES`. `LANGUAGE_SETTINGS` is built from `LANGUAGES`. `languageOfLocale` reads the system's locale for "Automatic": it knows French and sends every other locale to English, so a new language needs its line there too.
+3. Run `pnpm test src/shared/i18n.test.ts`. For every language of `LANGUAGES` other than French it checks that:
+   - the language has a catalogue, a name and a place in the settings list;
+   - the keys are exactly those of `i18n-fr.ts` (a missing or extra key is named);
+   - each text has the same `{variables}` as the French one, and none is blank;
+   - no sentence of five words or more is left in French or in English (`copiedSentences`, a helper of the test, run against both files: the English file is the one you copy, so an untranslated copy is caught; a short text such as "Mode" or an address may be the same in two languages);
+   - the two forms of a count, `key.one` and `key.other`, are both there.
+4. Some places still name the languages one by one and are not driven by the list: the options of the language menu (`src/renderer/LanguageSettings.tsx`), the labels of the settings guide (`src/shared/settings-guide.ts`) and the few places that choose between a French and an English formatting (number format, quotation marks in `quoted`). Look for `'en'` and `'fr'` with `rg -n "=== 'en'|LANGUAGE_NAMES" src` and give the new language its own case.
+5. French typography (the non-breaking spaces before `: ; ? !` and inside « »; `src/shared/french-typography.ts`) is put in only for French. A text of another language is shown as typed.
+6. A second speaker of the language reviews the catalogue before it is offered to users. The first reviewer is chosen by the maintainer, not by the assistant or the contributor who wrote the translation.
 
 Texts that are not in a catalogue yet are still French in the code: please open a discussion before converting a whole file, so that two people do not do the same one.
 
@@ -23,6 +33,44 @@ New user-visible text goes in the catalogues from the start (`t('area.key')`, Fr
 - **Documentation**: English versions of the French documents in `docs/` are welcome (a pull request adding `docs/en/<name>.md`, or a discussion to agree on the layout first). Keep the technical terms and file names as they are.
 - **The README** in other languages: `README.<language code>.md`, kept in step with `README.md`. Tell us in a discussion first, so that the translation has someone to keep it up to date.
 
+## Glossary
+
+The names of Lucium's own things, as the two catalogues spell them today. A translation picks one word per notion and keeps it everywhere; `i18n.test.ts` already enforces this for "Today tabs". Where a French word has two meanings, the catalogues use two English words (for example "Annuler" is "Undo" in a menu and "Cancel" in a box).
+
+| French (`i18n-fr.ts`) | English (`i18n-en.ts`) | Notes |
+|---|---|---|
+| espace | Space | Capital S in English. A group of tabs with its own colors; the name the user gives it is never translated. |
+| onglet | tab | |
+| onglet épinglé | pinned tab | |
+| onglet du jour | Today tab | One name only: never "tab of the day" or "tab of today". |
+| archive | archive | Where a Today tab goes when it is not opened. |
+| dossier | folder | "Dossier en direct" is "Live Folder". |
+| favori | favorite | "Favoris vivants" is "Live favorites". |
+| barre latérale | sidebar | |
+| barre de commandes | command bar | |
+| panneau | panel | A side panel of the window. |
+| anneau | ring | The ring at the foot of the sidebar that shows the memory in use (a click opens the tabs that use the most). Not "gauge". |
+| mettre en veille | Put to Sleep | The block is "Veille" / "Sleep". |
+| libérer | free up | "Libérer maintenant" is "Free up now". |
+| coffre | vault | The encrypted local store of passwords. The page is "Mots de passe" / "Passwords". |
+| coup d'œil | Glance | A name of the feature: keep it as a name. |
+| retouche | Tweak | A name of the feature (a site's style and code changes). The older "Boosts" is only named in the guide for people who come from another browser. |
+| fenêtre privée | private window | |
+| Lire plus tard | Read Later | |
+| conteneur | container | |
+| Réglages | Settings | The Settings window. |
+
+### Tone
+
+- **Address.** French says "vous" (never "tu"); English says "you". Neither addresses the user in menus and buttons: those are verbs and nouns.
+- **Menus and buttons.** English follows the macOS conventions: Title Case for menu items and buttons ("Reset All Pinned Tabs in This Space"), and "…" at the end when the item opens a dialog ("New Folder…"). Sentences are written as sentences, with a final full stop.
+- **Plain words.** Say what happens, with no jargon and no blame. A warning says what is lost and whether it can be undone ("This can’t be undone.").
+- **Quotation marks and apostrophes.** French: « … » with non-breaking spaces and the curly apostrophe ’. English: “ … ” and ’. A language that has its own marks uses them (see `quoted` in `src/shared/i18n.ts`).
+- **No literal copy.** The French is not a translation of the English, nor the reverse. Translate the meaning, in whole sentences.
+- **Do not translate**: the product name Lucium, file names, shortcuts spelled the macOS way (⇧⌘T; the code puts in the words of other systems), and what the user or a page wrote.
+
+New languages add a column to this table. Every cell is read in `src/shared/i18n-*.ts` first: do not add a word that no catalogue uses.
+
 ## Still to write
 
-A glossary of terms (the names of features, such as "Glance" or "Tweaks", and the word each language gives them), and how translations are credited.
+How translations are credited.

@@ -5,6 +5,9 @@ import { en } from './i18n-en'
 import {
   CATALOGUES,
   LANGUAGES,
+  LANGUAGE_NAMES,
+  LANGUAGE_SETTINGS,
+  SOURCE_LANGUAGE,
   applyLanguage,
   cleanLanguageSetting,
   createTranslator,
@@ -21,14 +24,64 @@ import {
   tp
 } from './i18n'
 
+/**
+ * Keys whose text is the reference's own, word for word, over `minWords` words or more: a sentence left in the language of origin in a catalogue
+ * that is meant to be another one. An address is the same everywhere, and a short text may be the same in two languages (« Mode », « Standard »).
+ */
+function copiedSentences(reference: Record<string, string | undefined>, other: Record<string, string | undefined>, minWords = 5): string[] {
+  const words = (text: string): number => (text.replace(/\{\w+\}/g, '').match(/\p{L}{2,}/gu) ?? []).length
+  return Object.keys(other).filter((key) => other[key] === reference[key] && !other[key]?.includes('://') && words(other[key] ?? '') >= minWords)
+}
+
 describe('the catalogues', () => {
+  // Adding a language is adding it to LANGUAGES (and its file to CATALOGUES, its name to LANGUAGE_NAMES): this loop then holds it to the same rules.
+  it('registers every language the same way: a catalogue, a name of its own, and a place in the settings', () => {
+    expect(Object.keys(CATALOGUES).sort()).toEqual([...LANGUAGES].sort())
+    expect(Object.keys(LANGUAGE_NAMES).sort()).toEqual([...LANGUAGES].sort())
+    expect([...LANGUAGE_SETTINGS]).toEqual(['auto', ...LANGUAGES])
+    expect(SOURCE_LANGUAGE).toBe('fr')
+    expect(LANGUAGES).toContain(SOURCE_LANGUAGE)
+    for (const language of LANGUAGES) expect(LANGUAGE_NAMES[language].trim(), language).not.toBe('')
+  })
+
   // The test the work was asked for: a catalogue with a key more or less than the French one fails here, with the keys named.
-  it('give English exactly the keys of French, with the same variables and no blank text', () => {
-    const diff = diffCatalogues(fr, en)
-    expect(diff.missing, `Clés absentes du catalogue anglais : ${diff.missing.join(', ')}`).toEqual([])
-    expect(diff.extra, `Clés en trop dans le catalogue anglais : ${diff.extra.join(', ')}`).toEqual([])
-    expect(diff.placeholders, `Variables différentes : ${diff.placeholders.join(', ')}`).toEqual([])
-    expect(diff.blank, `Textes vides : ${diff.blank.join(', ')}`).toEqual([])
+  it('give every language exactly the keys of French, with the same variables, no blank text and no sentence left in French or in English', () => {
+    for (const language of LANGUAGES.filter((name) => name !== SOURCE_LANGUAGE)) {
+      const catalogue = CATALOGUES[language]!
+      const diff = diffCatalogues(fr, catalogue)
+      expect(diff.missing, `Clés absentes du catalogue « ${language} » : ${diff.missing.join(', ')}`).toEqual([])
+      expect(diff.extra, `Clés en trop dans le catalogue « ${language} » : ${diff.extra.join(', ')}`).toEqual([])
+      expect(diff.placeholders, `Variables différentes dans « ${language} » : ${diff.placeholders.join(', ')}`).toEqual([])
+      expect(diff.blank, `Textes vides dans « ${language} » : ${diff.blank.join(', ')}`).toEqual([])
+      expect(copiedSentences(fr, catalogue), `Phrases laissées en français dans « ${language} »`).toEqual([])
+      // A catalogue copied from English and not translated passes every check above: English is the file one copies, so it is the reference too.
+      if (language !== 'en') expect(copiedSentences(en, catalogue), `Phrases laissées en anglais dans « ${language} »`).toEqual([])
+    }
+  })
+
+  it('holds a third language to the same rules before it is registered: what a new catalogue gets wrong is named', () => {
+    const reference = { 'a.hello': 'Bonjour {name}, bienvenue dans votre espace', 'a.mode': 'Mode', 'a.n.one': '{count} chose', 'a.n.other': '{count} choses' }
+    const good = { 'a.hello': 'Hola {name}, bienvenido a tu espacio', 'a.mode': 'Mode', 'a.n.one': '{count} cosa', 'a.n.other': '{count} cosas' }
+    expect(isConsistent(diffCatalogues(reference, good))).toBe(true)
+    expect(copiedSentences(reference, good)).toEqual([])
+    // A key left out, a sentence left in French, a variable lost: each is reported under its key.
+    const { 'a.n.other': _left, ...short } = good
+    expect(diffCatalogues(reference, short).missing).toEqual(['a.n.other'])
+    expect(copiedSentences(reference, { ...good, 'a.hello': reference['a.hello'] })).toEqual(['a.hello'])
+    expect(diffCatalogues(reference, { ...good, 'a.hello': 'Hola, bienvenido a tu espacio' }).placeholders).toEqual(['a.hello'])
+    // A catalogue copied from English (the file one starts from) and left as it is: the sentence is named, against English as against French.
+    const english = { 'a.hello': 'Hello {name}, welcome to your space', 'a.mode': 'Mode', 'a.n.one': '{count} thing', 'a.n.other': '{count} things' }
+    expect(copiedSentences(english, { ...good, 'a.hello': english['a.hello'] })).toEqual(['a.hello'])
+    expect(copiedSentences(english, english)).toEqual(['a.hello'])
+    // A short text may be the same in two languages: not a mix.
+    expect(copiedSentences(reference, { ...good, 'a.mode': 'Mode' })).toEqual([])
+    // Translated only in part, the third language reads French for the rest and says so once.
+    const reports: string[] = []
+    const partial = createTranslator('xx' as never, { fr: reference, xx: { 'a.mode': 'Modo' } } as never, (message) => reports.push(message))
+    expect(partial('a.mode' as never)).toBe('Modo')
+    expect(partial('a.hello' as never, { name: 'Zoé' })).toContain('Bonjour Zoé')
+    expect(reports).toHaveLength(1)
+    expect(reports[0]).toContain('a.hello')
   })
 
   it('compares any pair of catalogues, and says what is wrong with each', () => {
