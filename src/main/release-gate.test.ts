@@ -61,6 +61,8 @@ describe('the build record', () => {
 
   it('is named after the archive it sits beside', () => {
     expect(buildRecordNameOf(VERSION)).toBe('Lucium-0.3.0-arm64.build.json')
+    expect(buildRecordNameOf(VERSION, 'arm64')).toBe('Lucium-0.3.0-arm64.build.json')
+    expect(buildRecordNameOf(VERSION, 'x64')).toBe('Lucium-0.3.0-x64.build.json')
   })
 
   it('keeps the commit the build started from, the archive with its sum and size, and the date', () => {
@@ -247,6 +249,7 @@ describe('the attestation', () => {
 
   it('is named after the archive, and attests three things: Netflix, Touch ID, the update from the previous version', () => {
     expect(attestationNameOf(VERSION)).toBe('Lucium-0.3.0-arm64.attestation.json')
+    expect(attestationNameOf(VERSION, 'x64')).toBe('Lucium-0.3.0-x64.attestation.json')
     expect(ATTESTED_CHECKS).toEqual(['netflixPlays', 'touchIdUnlocksTheVault', 'updateFromPreviousVersion'])
   })
 

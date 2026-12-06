@@ -148,6 +148,14 @@ describe('the build record that is written', () => {
   const input = { version: '0.3.0', archive: ARCHIVE, start: { commit: COMMIT, modified: false } }
   const FILE = join('/repo', 'dist-drm', 'Lucium-0.3.0-arm64.build.json')
 
+  it('is named for the processor of the archive when it is the Intel one, and for Apple silicon otherwise', () => {
+    const w = world()
+    // Only the name of the record is asked here: the same world weighs the archive.
+    const result = writeBuildRecord({ ...input, archive: ARCHIVE, arch: 'x64' }, w.deps)
+    expect(result).toMatchObject({ ok: true, file: join('/repo', 'dist-drm', 'Lucium-0.3.0-x64.build.json') })
+    expect(writeBuildRecord({ ...input, arch: 'arm64' }, world().deps)).toMatchObject({ ok: true, file: FILE })
+  })
+
   it('is beside the archive, names it with its sum and the commit, and is one the publication reads', () => {
     const w = world()
     expect(writeBuildRecord(input, w.deps)).toEqual({ ok: true, file: FILE, clean: true })

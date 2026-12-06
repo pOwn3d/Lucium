@@ -8,6 +8,13 @@ import { parseFeed } from '@shared/update-check'
 import { INSTALLER_KINDS as SHARED_KINDS } from '@shared/update-target'
 import {
   ARCH_WORDS,
+  archiveNameOf,
+  attestationNameOf,
+  buildRecordNameOf,
+  dmgNameOf,
+  imageRecordNameOf,
+  macArchOfPlatform,
+  sumNameOf,
   INSTALLER_KINDS,
   KIND_EXTENSIONS,
   MAC_TARGET,
@@ -140,9 +147,12 @@ describe('the channels of the installers', () => {
     expect(resolveChannel('test', SERVERS, PUBLIC_CHANNELS, 'darwin-x64')).toMatchObject({ ok: false, message: expect.stringContaining('"folders.darwin-x64" is missing') })
   })
 
-  it('does not publish the Intel Mac through the installer flow: its archive is a Mac build, and the flow of the Mac does not name its processor yet', () => {
+  it('does not publish the Intel Mac through the installer flow: its archive is a Mac build, published by the flow of the Mac with its processor', () => {
     expect(installerKindOf(`Lucium-${VERSION}-x64.zip`, 'darwin-x64')).toMatchObject({ problem: expect.stringContaining('is not a system whose installer is published here') })
-    expect(parsePublishArgs(['--platform', 'darwin-x64', `Lucium-${VERSION}-x64.zip`])).toMatchObject({ ok: false, message: expect.stringContaining('not published by this script yet') })
+    // --platform darwin-x64 is read as the Mac of that processor: it takes the Mac's options and none of an installer's (no --sha256), and the arm64 Mac stays without the option.
+    expect(parsePublishArgs(['--platform', 'darwin-x64', `Lucium-${VERSION}-x64.zip`, '--app', '/x/Lucium.app', '--no-dmg'])).toMatchObject({ ok: true })
+    expect(parsePublishArgs(['--platform', 'darwin-x64', '--sha256', HASH])).toMatchObject({ ok: false, message: expect.stringContaining('--sha256 only goes with --platform <installer>') })
+    expect(parsePublishArgs(['--platform', 'darwin-arm64'])).toMatchObject({ ok: false })
   })
 
   it('never guess the folder of a system from the Mac’s: a system without its entry is refused, and says which', () => {
@@ -180,7 +190,7 @@ describe('the arguments of an installer', () => {
 
   it('read --platform and --sha256, and refuse a system that has no installer here (the Mac is published without the option)', () => {
     expect(parse(EXE, '--platform', WIN, '--sha256', HASH)).toMatchObject({ archive: EXE, platform: WIN, sha256: HASH })
-    expect(parsePublishArgs(['--platform', MAC_TARGET])).toMatchObject({ ok: false, message: expect.stringContaining('the Mac is published without it') })
+    expect(parsePublishArgs(['--platform', MAC_TARGET])).toMatchObject({ ok: false, message: expect.stringContaining('the Apple silicon Mac is published without it') })
     expect(parsePublishArgs(['--platform', 'freebsd-x64'])).toMatchObject({ ok: false, message: expect.stringContaining('--platform is one of') })
     expect(parse().platform).toBeNull()
   })
@@ -737,5 +747,67 @@ describe('the withdrawal of an installer', () => {
     expect(await withdraw(INPUT, s.deps)).toMatchObject({ ok: true })
     expect(s.said.join('\n')).toContain(`the folder holds no installer of ${VERSION} for ${WIN}`)
     expect(s.scripts().find((script) => script.includes('for F in'))).toContain(`for F in feed-${VERSION}.json;`)
+  })
+})
+
+describe('the Intel Mac is published as a Mac, with its own names, folder and lane', () => {
+  const ENV = { cwd: '/work', root: '/repo', home: '/home/me', version: VERSION, servers: { path: '/c', state: 'read' as const, config: { test: { host: 'deploy@updates.example', folder: '/srv/updates/test', folders: { 'darwin-x64': '/srv/updates/test-intel' } } } } }
+  const resolved = (...args: string[]) => {
+    const parsed = parsePublishArgs(args)
+    if (!parsed.ok) throw new Error(parsed.message)
+    return resolveInput(parsed.options, ENV)
+  }
+
+  it('names the archive, the app, the records and the attestation for x64, in the folder of the Intel feed', () => {
+    const intel = resolved('--platform', 'darwin-x64')
+    expect(intel).toMatchObject({
+      ok: true,
+      input: {
+        arch: 'x64',
+        archive: join('/repo', 'dist-drm', `Lucium-${VERSION}-x64.zip`),
+        app: join('/repo', 'dist-drm', 'mac-x64', 'Lucium.app'),
+        buildRecord: join('/repo', 'dist-drm', `Lucium-${VERSION}-x64.build.json`),
+        attestation: join('/repo', 'dist-drm', `Lucium-${VERSION}-x64.attestation.json`),
+        dmg: true,
+        channel: { folder: '/srv/updates/test-intel', baseUrl: 'https://test.lucium.app/updates/darwin-x64/' }
+      }
+    })
+  })
+
+  it('keeps the Apple silicon publication exactly as it was: its names, its folder, and no arch key at all', () => {
+    const parsed = parsePublishArgs([])
+    if (!parsed.ok) throw new Error(parsed.message)
+    const arm = resolveInput(parsed.options, { ...ENV, servers: SERVERS })
+    expect(arm).toMatchObject({ ok: true, input: { archive: join('/repo', 'dist-drm', `Lucium-${VERSION}-arm64.zip`), app: join('/repo', 'dist-drm', 'mac-arm64', 'Lucium.app'), buildRecord: join('/repo', 'dist-drm', `Lucium-${VERSION}-arm64.build.json`), attestation: join('/repo', 'dist-drm', `Lucium-${VERSION}-arm64.attestation.json`) } })
+    expect(arm.ok && 'arch' in arm.input).toBe(false)
+  })
+
+  it('names the files of the processor in every file name function, the Apple silicon ones unchanged', () => {
+    expect([archiveNameOf('1.2.3'), dmgNameOf('1.2.3'), sumNameOf('1.2.3'), imageRecordNameOf('1.2.3'), buildRecordNameOf('1.2.3'), attestationNameOf('1.2.3')]).toEqual([
+      'Lucium-1.2.3-arm64.zip', 'Lucium-1.2.3-arm64.dmg', 'Lucium-1.2.3-arm64.dmg.sha256', 'Lucium-1.2.3-arm64.dmg.json', 'Lucium-1.2.3-arm64.build.json', 'Lucium-1.2.3-arm64.attestation.json'
+    ])
+    expect([archiveNameOf('1.2.3', 'x64'), dmgNameOf('1.2.3', 'x64'), sumNameOf('1.2.3', 'x64'), imageRecordNameOf('1.2.3', 'x64'), buildRecordNameOf('1.2.3', 'x64'), attestationNameOf('1.2.3', 'x64')]).toEqual([
+      'Lucium-1.2.3-x64.zip', 'Lucium-1.2.3-x64.dmg', 'Lucium-1.2.3-x64.dmg.sha256', 'Lucium-1.2.3-x64.dmg.json', 'Lucium-1.2.3-x64.build.json', 'Lucium-1.2.3-x64.attestation.json'
+    ])
+    expect(macArchOfPlatform('darwin-x64')).toBe('x64')
+    for (const other of [null, undefined, 'darwin-arm64', 'win32-x64', 'linux-x64-deb']) expect(macArchOfPlatform(other), String(other)).toBe('arm64')
+  })
+
+  it('makes the feed of the Intel Mac with its three keys, and the withdrawal of its files for its own processor', () => {
+    expect(makeFeedCommand('/repo', `/d/Lucium-${VERSION}-x64.zip`, 'https://test.lucium.app/updates/darwin-x64/', { id: 'darwin-x64', kind: 'zip' }).args.slice(-4)).toEqual(['--target', 'darwin-x64', '--kind', 'zip'])
+    const plan = withdrawPlan({ version: VERSION, channel: { host: 'u@h', folder: '/srv/x', baseUrl: 'https://test.lucium.app/updates/darwin-x64/' }, sshKey: '/k', arch: 'x64' })
+    expect(plan.withdrawnUrls).toEqual([`Lucium-${VERSION}-x64.zip`, `Lucium-${VERSION}-x64.dmg`, `Lucium-${VERSION}-x64.dmg.sha256`].map((name) => `https://test.lucium.app/updates/darwin-x64/${name}`))
+    expect(withdrawPlan({ version: VERSION, channel: { host: 'u@h', folder: '/srv/x', baseUrl: 'https://test.lucium.app/updates/darwin-arm64/' }, sshKey: '/k' }).withdrawnUrls[0]).toBe(`https://test.lucium.app/updates/darwin-arm64/Lucium-${VERSION}-arm64.zip`)
+    expect(returnProblems({ version: '1.0.1', url: `https://test.lucium.app/updates/darwin-x64/Lucium-1.0.1-x64.zip`, sha256: HASH, size: 3 }, '1.0.1', VERSION, { host: 'u@h', folder: '/srv/x', baseUrl: 'https://test.lucium.app/updates/darwin-x64/' }, undefined, 'x64')).toEqual([])
+    const wrongProcessor = returnProblems({ version: '1.0.1', url: `https://test.lucium.app/updates/darwin-x64/Lucium-1.0.1-arm64.zip`, sha256: HASH, size: 3 }, '1.0.1', VERSION, { host: 'u@h', folder: '/srv/x', baseUrl: 'https://test.lucium.app/updates/darwin-x64/' }, undefined, 'x64')
+    expect(wrongProcessor.join(' ')).toContain('expected')
+  })
+
+  it('resolves the withdrawal of the Intel Mac to its own folder and processor', () => {
+    const parsed = parsePublishArgs(['--withdraw', '1.0.1', '--platform', 'darwin-x64'])
+    expect(parsed.ok && resolveWithdrawal(parsed.options, { cwd: '/work', home: '/home/me', servers: ENV.servers })).toMatchObject({ ok: true, input: { arch: 'x64', channel: { folder: '/srv/updates/test-intel' } } })
+    const arm = parsePublishArgs(['--withdraw', '1.0.1'])
+    const resolvedArm = arm.ok && resolveWithdrawal(arm.options, { cwd: '/work', home: '/home/me', servers: SERVERS })
+    expect(resolvedArm && resolvedArm.ok && 'arch' in resolvedArm.input).toBe(false)
   })
 })

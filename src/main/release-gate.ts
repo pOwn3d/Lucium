@@ -78,7 +78,7 @@ export interface BuildRecord {
 }
 
 /** The record scripts/build-drm-release.sh --notarize writes beside the archive. */
-export const buildRecordNameOf = (version: string): string => `Lucium-${version}-arm64.build.json`
+export const buildRecordNameOf = (version: string, arch: 'arm64' | 'x64' = 'arm64'): string => `Lucium-${version}-${arch}.build.json`
 
 /** The record of a build: `start` is what Git said before the build, `end` after the archive was written. */
 export function buildRecordOf(input: { version: string; archive: WeighedFile; start: { commit: string; modified: boolean }; end: { commit: string; modified: boolean }; now: Date }): BuildRecord {
@@ -320,6 +320,10 @@ export function changelogHeadingProblem(text: string, version: string, file: str
  * stable channel and the list of withdrawn versions are read by system: what was published or withdrawn for one says nothing of another.
  */
 export const MAC_TARGET = 'darwin-arm64'
+/** The Intel Mac's lane: its own journal entries and attestation (publish-update.ts has the same id). It is a Mac, so it attests the Mac's checks (Netflix, Touch ID), not an installer's. */
+export const MAC_X64_TARGET = 'darwin-x64'
+/** The checks a system attests: the Mac's (either processor) or an installer's. */
+const checksOf = (platform: string | undefined): readonly string[] => (platform === undefined || platform === MAC_X64_TARGET ? ATTESTED_CHECKS : INSTALLER_ATTESTED_CHECKS)
 
 /** What the server holds when a publication ends: everything it was meant to (`published`), or less (`partial`, with what in `holds`). */
 export interface JournalEntry {
@@ -448,7 +452,7 @@ export const ATTESTED_CHECKS = ['netflixPlays', 'touchIdUnlocksTheVault', 'updat
 export const INSTALLER_ATTESTED_CHECKS = ['installsOnARealMachine', 'updateFromPreviousVersion'] as const
 
 /** The attestation beside the archive, unless `--attestation` names another file. */
-export const attestationNameOf = (version: string): string => `Lucium-${version}-arm64.attestation.json`
+export const attestationNameOf = (version: string, arch: 'arm64' | 'x64' = 'arm64'): string => `Lucium-${version}-${arch}.attestation.json`
 
 /** The file to fill in, shown when it is missing: every check is false until the maintainer has made it. */
 export function attestationTemplate(version: string, sha256: string, platform?: string): string {
@@ -459,7 +463,7 @@ export function attestationTemplate(version: string, sha256: string, platform?: 
       archiveSha256: sha256,
       attestedBy: '',
       attestedAt: 'YYYY-MM-DDTHH:MM:SSZ',
-      checks: Object.fromEntries((platform ? INSTALLER_ATTESTED_CHECKS : ATTESTED_CHECKS).map((name) => [name, false])),
+      checks: Object.fromEntries(checksOf(platform).map((name) => [name, false])),
       updatedFrom: 'X.Y.Z'
     },
     null,
@@ -489,7 +493,7 @@ export function attestationProblems(text: string, want: { version: string; sha25
   if (want.platform !== undefined && data['platform'] !== want.platform) problems.push(`it is the attestation of ${JSON.stringify(data['platform'])}, not of ${want.platform}: what was tried on one system says nothing of another`)
   if (data['archiveSha256'] !== want.sha256) problems.push(`it attests the archive ${JSON.stringify(data['archiveSha256'])}, the one being published has SHA-256 ${want.sha256}: what was tried is not what goes to stable`)
   const checks = isRecord(data['checks']) ? data['checks'] : {}
-  for (const name of want.platform === undefined ? ATTESTED_CHECKS : INSTALLER_ATTESTED_CHECKS) {
+  for (const name of checksOf(want.platform)) {
     const value = Object.prototype.hasOwnProperty.call(checks, name) ? checks[name] : undefined
     if (value === true) continue
     if (name === 'updateFromPreviousVersion' && isRecord(value) && typeof value['notApplicable'] === 'string') {

@@ -599,8 +599,12 @@ describe('the commands of the disk image', () => {
 describe('the checks', () => {
   it('want the archive the build writes, of the version being published', () => {
     expect(archiveNameProblem(ZIP, VERSION)).toBeNull()
+    // The processor is in the name: the Intel archive is published as the Intel build only, and the Apple silicon one never as Intel.
+    expect(archiveNameProblem('Lucium-1.0.2-x64.zip', VERSION, 'x64')).toBeNull()
+    expect(archiveNameProblem('Lucium-1.0.2-x64.zip', VERSION)).toMatch(/is the archive of the x64 build, and this publication is for arm64/)
+    expect(archiveNameProblem(ZIP, VERSION, 'x64')).toMatch(/is the archive of the arm64 build, and this publication is for x64/)
     expect(archiveNameProblem('Lucium-1.0.1-arm64.zip', VERSION)).toMatch(/for 1\.0\.1 and package\.json says 1\.0\.2/)
-    for (const name of ['Lucium.zip', 'Lucium-1.0.2-x64.zip', 'Lucium-1.0.2-arm64.zip.sha256', 'Lucium 1.0.2-arm64.zip', 'x; rm -rf ~', 'Lucium-1.0.2-arm64.zip\n']) {
+    for (const name of ['Lucium.zip', 'Lucium-1.0.2-universal.zip', 'Lucium-1.0.2-arm64.zip.sha256', 'Lucium 1.0.2-arm64.zip', 'x; rm -rf ~', 'Lucium-1.0.2-arm64.zip\n']) {
       expect(archiveNameProblem(name, VERSION), name).toMatch(/is not named Lucium-<version>-arm64\.zip/)
     }
   })
@@ -938,6 +942,14 @@ describe('the publication', () => {
       expect(printed).toContain(`$ ${commandLine(command)}   (dry run: not run)`)
     }
     expect(printed).toMatch(/Dry run done: nothing was sent to the server and nothing was written/)
+  })
+
+  it('refuses, for the Intel Mac, the archive of the Apple silicon build, and the reverse: the processor is in the name', async () => {
+    const w = world()
+    const intel = await publish({ ...INPUT, arch: 'x64', dryRun: true }, w.deps)
+    expect(intel).toMatchObject({ ok: false })
+    expect(w.said.join('\n') + JSON.stringify(intel)).toMatch(/is the archive of the arm64 build, and this publication is for x64/)
+    expect(w.ran.filter((command) => NETWORK.has(command.program))).toEqual([])
   })
 
   it('still makes the local checks in a dry run, and fails on them', async () => {

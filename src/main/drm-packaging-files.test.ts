@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { nativeBuildArgs } from './mac-build-plan'
 import { ENTITLEMENTS_APP, ENTITLEMENTS_DRM, ENTITLEMENTS_HELPER, grantedEntitlements } from './mac-sign-order'
 import { KEYCHAIN_ADDON, KEYCHAIN_HELPER_BUNDLE, keychainPaths } from './vault-keychain'
 import { SYSTEM_TRANSLATE_HELPER_BUNDLE, systemTranslateHelperPath } from './translate/system'
@@ -61,19 +62,21 @@ describe('scripts/package-drm.mjs', () => {
   })
 
   it('builds the keychain helper before the application, and hands the identity down only when the Developer ID signs', () => {
-    expect(script).toMatch(/run\('bash', \['native\/vault-keychain\/build\.sh', '--arch', 'arm64'\], \{ env: helperEnv \}\)/)
+    // The three helpers are built for the processor of the build, in one loop over mac-build-plan.ts (its test names them: vault-keychain, vault-xpc, system-translate).
+    expect(script).toMatch(/for \(const helper of nativeBuildArgs\(buildArch\)\) run\('bash', helper, \{ env: helperEnv \}\)/)
     expect(script).toMatch(/if \(!wantApple\) delete helperEnv\.LUCIUM_SIGN_IDENTITY/)
-    expect(script.indexOf('native/vault-keychain/build.sh')).toBeLessThan(script.indexOf("run('node_modules/.bin/electron-builder'"))
+    expect(script.indexOf('nativeBuildArgs(buildArch)')).toBeLessThan(script.indexOf("run('node_modules/.bin/electron-builder'"))
+    expect(script.indexOf('if (!wantApple) delete helperEnv.LUCIUM_SIGN_IDENTITY')).toBeLessThan(script.indexOf('nativeBuildArgs(buildArch)'))
   })
 
   it('builds the addon of the keychain helper the same way, with the same environment, before the application', () => {
-    expect(script).toMatch(/run\('bash', \['native\/vault-xpc\/build\.sh', '--arch', 'arm64'\], \{ env: helperEnv \}\)/)
-    expect(script.indexOf('native/vault-xpc/build.sh')).toBeLessThan(script.indexOf("run('node_modules/.bin/electron-builder'"))
+    expect(nativeBuildArgs('arm64')).toContainEqual(['native/vault-xpc/build.sh', '--arch', 'arm64'])
+    expect(script).toMatch(/run\('bash', helper, \{ env: helperEnv \}\)/)
   })
 
   it('builds the helper of the system translation the same way, with the same environment, before the application', () => {
-    expect(script).toMatch(/run\('bash', \['native\/system-translate\/build\.sh', '--arch', 'arm64'\], \{ env: helperEnv \}\)/)
-    expect(script.indexOf('native/system-translate/build.sh')).toBeLessThan(script.indexOf("run('node_modules/.bin/electron-builder'"))
+    expect(nativeBuildArgs('arm64')).toContainEqual(['native/system-translate/build.sh', '--arch', 'arm64'])
+    expect(script).toMatch(/run\('bash', helper, \{ env: helperEnv \}\)/)
   })
 
   it('puts the helpers and the addon where the application looks for them, before the EVS signature', () => {
@@ -149,7 +152,7 @@ describe('scripts/package-drm.mjs', () => {
 
   it('refuses --castlabs-fuses with --no-fuses or --fuse-trial, before the build', () => {
     expect(script).toMatch(/const fuseOptions = fuseOptionsProblem\(process\.argv\.slice\(2\)\)\nif \(fuseOptions\) fail\(fuseOptions\)/)
-    expect(script.indexOf('if (fuseOptions) fail(fuseOptions)')).toBeLessThan(script.indexOf("run('bash', ['native/vault-keychain/build.sh'"))
+    expect(script.indexOf('if (fuseOptions) fail(fuseOptions)')).toBeLessThan(script.indexOf('nativeBuildArgs(buildArch)'))
   })
 
   // codesign takes a part of a name: "Developer ID" alone passed a check by substring, and signed with whichever identity it matched.
@@ -158,7 +161,7 @@ describe('scripts/package-drm.mjs', () => {
     const check = script.indexOf("chooseIdentity(spawnSync('security', ['find-identity', '-v', '-p', 'codesigning']")
     expect(check).toBeGreaterThan(0)
     expect(script.slice(check).split('\n').slice(0, 2).join('\n')).toMatch(/if \(!chosen\.ok\) fail\(chosen\.message\)/)
-    expect(check).toBeLessThan(script.indexOf("run('bash', ['native/vault-keychain/build.sh'"))
+    expect(check).toBeLessThan(script.indexOf('nativeBuildArgs(buildArch)'))
     expect(script).not.toMatch(/\.includes\([^)]*identity/)
   })
 
@@ -209,8 +212,8 @@ describe('scripts/build-drm-release.sh and scripts/electron-upgrade.mjs', () => 
   const release = code(read('scripts/build-drm-release.sh'), '#')
 
   it('both ask package-drm.mjs for castLabs\' set by default, the one set EVS signs with the fuses closed', () => {
-    expect(release).toMatch(/^NO_INSTALL=0\nFUSES=--castlabs-fuses$/m)
-    expect(release).toMatch(/^FLAGS=\("\$FUSES" --as-lucium --vmp\)$/m)
+    expect(release).toMatch(/^NO_INSTALL=0\nARCH=arm64\nFUSES=--castlabs-fuses$/m)
+    expect(release).toMatch(/^FLAGS=\("\$FUSES" --as-lucium --vmp --arch "\$ARCH"\)$/m)
     expect(release).toMatch(/node scripts\/package-drm\.mjs "\$\{FLAGS\[@\]\}"/)
     const upgrade = code(read('scripts/electron-upgrade.mjs'), '//')
     expect(upgrade).toMatch(/const flags = \['--castlabs-fuses', /)
@@ -301,7 +304,8 @@ describe('scripts/build-drm-release.sh and scripts/electron-upgrade.mjs', () => 
 
   it('installs Lucium.app: refuses while Lucium runs, moves the installed app aside, then puts the new one, and knows no other app name', () => {
     // The app is never replaced while it runs (pgrep reads the name of the executable, CFBundleExecutable).
-    expect(release).toMatch(/^APP="dist-drm\/mac-arm64\/Lucium\.app"$/m)
+    expect(release).toMatch(/^APP="dist-drm\/mac-\$ARCH\/Lucium\.app"$/m)
+    expect(release).toMatch(/^ARCH=arm64$/m)
     expect(release).toMatch(/^if pgrep -x Lucium >\/dev\/null; then\n(?:.*\n){1}? {2}exit 0\nfi$/m)
     expect(release).toMatch(/^if \[ -d \/Applications\/Lucium\.app \]; then mv \/Applications\/Lucium\.app "\$BACKUP\/"; fi$/m)
     const refuse = release.indexOf('if pgrep -x Lucium >/dev/null; then')
@@ -317,7 +321,7 @@ describe('scripts/build-drm-release.sh and scripts/electron-upgrade.mjs', () => 
     expect(release).toMatch(/^INSTALLED_APP="\/Applications\/Lucium\.app"$/m)
     expect(release).toMatch(/codesign -dv "\$INSTALLED_APP"/)
     // The archive handed out after notarization carries the new name.
-    expect(release).toMatch(/^ {2}ARCHIVE="dist-drm\/Lucium-\$VERSION-arm64\.zip"$/m)
+    expect(release).toMatch(/^ {2}ARCHIVE="dist-drm\/Lucium-\$VERSION-\$ARCH\.zip"$/m)
     // What macOS keeps by path is the user's to move: the script says so after installing.
     const said = release.slice(install)
     for (const step of ['Dock', 'Login Items', 'Default web browser']) expect(said, step).toContain(step)

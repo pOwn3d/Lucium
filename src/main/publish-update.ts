@@ -154,14 +154,17 @@ export const baseUrlOf = (macBaseUrl: string, target: string): string | null => 
   return `${macBaseUrl.slice(0, -`${MAC_TARGET}/`.length)}${system}/${kindFolder}`
 }
 
-/** The name of the archive the build writes, `Lucium-<version>-arm64.zip`. */
-const ARCHIVE_NAME = /^Lucium-(\d+\.\d+\.\d+)-arm64\.zip$/
+/** The name of the archive the build writes, `Lucium-<version>-arm64.zip` (`-x64.zip` for the Intel build): the word before `.zip` is the processor. */
+const ARCHIVE_NAME = /^Lucium-(\d+\.\d+\.\d+)-(arm64|x64)\.zip$/
+
+/** The processor of a Mac build: `arm64` (the Apple silicon one, never named) or `x64`. */
+export type MacArch = 'arm64' | 'x64'
 
 /** The disk image scripts/make-dmg.mjs writes beside the archive, and its sum (src/main/make-dmg.ts has the same two names, and a test keeps them equal). */
-export const dmgNameOf = (version: string): string => `Lucium-${version}-arm64.dmg`
-export const sumNameOf = (version: string): string => `${dmgNameOf(version)}.sha256`
+export const dmgNameOf = (version: string, arch: MacArch = 'arm64'): string => `Lucium-${version}-${arch}.dmg`
+export const sumNameOf = (version: string, arch: MacArch = 'arm64'): string => `${dmgNameOf(version, arch)}.sha256`
 /** The record scripts/make-dmg.mjs writes with the image: which image it is, and the executable of the app it holds (the same name in src/main/make-dmg.ts). It stays on the Mac. */
-export const imageRecordNameOf = (version: string): string => `${dmgNameOf(version)}.json`
+export const imageRecordNameOf = (version: string, arch: MacArch = 'arm64'): string => `${dmgNameOf(version, arch)}.json`
 
 /** What a channel may hold: its values end up in a command line of the server, so only plain characters are allowed. */
 export function channelProblems(channel: Channel): string[] {
@@ -388,16 +391,18 @@ export function parsePublishArgs(args: string[]): ParsedArgs {
     } else if (options.archive === null) options.archive = arg
     else return { ok: false, message: `Only one archive can be published at a time (got ${options.archive} and ${arg})` }
   }
-  if (options.platform !== null) {
+  // The Intel Mac is a Mac build: it takes the options of the Mac's build and none of an installer's.
+  const macX64 = options.platform === MAC_X64_TARGET
+  if (options.platform !== null && !macX64) {
     if (!isTargetId(options.platform) || isMacTarget(options.platform)) {
-      return { ok: false, message: `--platform is one of ${Object.keys(INSTALLER_KINDS).filter((id) => !isMacTarget(id)).join(', ')} (got ${options.platform}): the Mac is published without it${options.platform === MAC_X64_TARGET ? ' (its x64 build is not published by this script yet: it needs the Mac flow, with its gate, to name the processor)' : ''}` }
+      return { ok: false, message: `--platform is one of ${[...Object.keys(INSTALLER_KINDS).filter((id) => !isMacTarget(id)), MAC_X64_TARGET].join(', ')} (got ${options.platform}): the Apple silicon Mac is published without it` }
     }
     // What belongs to the Mac's build is not asked of an installer: an option that names it would look as if it were read.
     for (const [flag, key] of [['--app', 'app'], ['--installed-app', 'installedApp'], ['--build-log', 'buildLog'], ['--build-record', 'buildRecord']] as const) {
       if (options[key] !== null) return { ok: false, message: `${flag} is an option of the Mac's build: it does not go with --platform ${options.platform}` }
     }
     if (options.noDmg) return { ok: false, message: `--no-dmg is an option of the Mac's disk image: it does not go with --platform ${options.platform}` }
-  } else if (options.sha256 !== null) return { ok: false, message: '--sha256 only goes with --platform: the sum of the archive of the Mac is the one the build record holds' }
+  } else if (options.sha256 !== null) return { ok: false, message: '--sha256 only goes with --platform <installer>: the sum of the archive of the Mac is the one the build record holds' }
   // A withdrawal publishes nothing: an archive or an option of the build beside it would be a publication the maintainer did not mean.
   if (options.withdraw !== null) {
     if (!PLAIN_VERSION.test(options.withdraw)) return { ok: false, message: `--withdraw needs a version such as 1.0.1 (got ${options.withdraw})` }
@@ -452,6 +457,8 @@ export interface PublishInput {
   minTestHours: number
   /** The reason the stable channel is reached without the wait, or null. */
   securityFix: string | null
+  /** The processor of the Mac build (`x64` for `--platform darwin-x64`); absent for the Apple silicon one, as it always was. It names the archive, the image, the records and the journal lane. */
+  arch?: MacArch
   /** Set for the installer of Windows or Linux (`archive` is then that installer; the Mac's `app`, `installedApp`, `buildLog` and `buildRecord` are not read). Absent for the Mac. */
   target?: InstallerTarget
 }
@@ -471,8 +478,8 @@ export const DEFAULT_JOURNAL_PATH = ['Library', 'Application Support', 'lucium-s
 export const DEFAULT_ENGINE_RUN = ['out-engine', 'release-run.json']
 
 /** The two files of a version that sit beside its archive (release-gate.ts has the same names, and a test keeps them equal). */
-export const buildRecordNameOf = (version: string): string => `Lucium-${version}-arm64.build.json`
-export const attestationNameOf = (version: string): string => `Lucium-${version}-arm64.attestation.json`
+export const buildRecordNameOf = (version: string, arch: MacArch = 'arm64'): string => `Lucium-${version}-${arch}.build.json`
+export const attestationNameOf = (version: string, arch: MacArch = 'arm64'): string => `Lucium-${version}-${arch}.attestation.json`
 /** The attestation of an installer: beside it, named for its system. */
 export const installerAttestationNameOf = (version: string, target: string): string => `Lucium-${version}-${target}.attestation.json`
 
@@ -499,8 +506,9 @@ export function resolveInput(
   if (options.channel === TEST_CHANNEL && (options.securityFix !== null || options.minTestHours !== null)) {
     return { ok: false, message: `--security-fix and --min-test-hours are about the wait before the stable channel: they mean nothing on the channel "${TEST_CHANNEL}"` }
   }
-  if (options.platform !== null) return resolveInstallerInput(options, options.platform, choice.channel, env, waited.hours)
-  const archive = options.archive ? resolve(env.cwd, options.archive) : join(env.root, 'dist-drm', `Lucium-${env.version}-arm64.zip`)
+  const arch = macArchOfPlatform(options.platform)
+  if (options.platform !== null && arch === 'arm64') return resolveInstallerInput(options, options.platform, choice.channel, env, waited.hours)
+  const archive = options.archive ? resolve(env.cwd, options.archive) : join(env.root, 'dist-drm', archiveNameOf(env.version, arch))
   const beside = (name: string): string => join(dirname(archive), name)
   return {
     ok: true,
@@ -508,7 +516,7 @@ export function resolveInput(
       version: env.version,
       root: env.root,
       archive,
-      app: options.app ? resolve(env.cwd, options.app) : join(dirname(archive), 'mac-arm64', 'Lucium.app'),
+      app: options.app ? resolve(env.cwd, options.app) : join(dirname(archive), `mac-${arch}`, 'Lucium.app'),
       installedApp: options.installedApp ? resolve(env.cwd, options.installedApp) : '/Applications/Lucium.app',
       buildLog: options.buildLog ? resolve(env.cwd, options.buildLog) : null,
       channelName: options.channel,
@@ -517,12 +525,13 @@ export function resolveInput(
       dmg: !options.noDmg,
       dryRun: options.dryRun,
       journal: resolve(env.cwd, options.journal || env.journalFromEnv?.trim() || join(env.home, ...DEFAULT_JOURNAL_PATH)),
-      buildRecord: options.buildRecord ? resolve(env.cwd, options.buildRecord) : beside(buildRecordNameOf(env.version)),
+      buildRecord: options.buildRecord ? resolve(env.cwd, options.buildRecord) : beside(buildRecordNameOf(env.version, arch)),
       engineRun: options.engineRun ? resolve(env.cwd, options.engineRun) : join(env.root, ...DEFAULT_ENGINE_RUN),
       noEngineRun: options.noEngineRun?.trim() ?? null,
-      attestation: options.attestation ? resolve(env.cwd, options.attestation) : beside(attestationNameOf(env.version)),
+      attestation: options.attestation ? resolve(env.cwd, options.attestation) : beside(attestationNameOf(env.version, arch)),
       minTestHours: waited.hours,
-      securityFix: options.securityFix?.trim() ?? null
+      securityFix: options.securityFix?.trim() ?? null,
+      ...(arch === 'x64' ? { arch } : {})
     }
   }
 }
@@ -581,8 +590,10 @@ export interface WithdrawInput {
   dryRun: boolean
   /** The journal of the publications: a withdrawal adds one line to it, of its own type, and reads nothing from it. */
   journal: string
-  /** The system whose channel the version is taken out of (`--platform`); absent for the Mac. */
+  /** The system whose channel the version is taken out of (`--platform`, an installer's); absent for a Mac. */
   target?: string
+  /** `x64` for `--platform darwin-x64` (the Intel Mac): its files, its folder and its journal lane; absent for the Apple silicon Mac. */
+  arch?: MacArch
 }
 
 export type ResolvedWithdrawal = { ok: true; input: WithdrawInput } | { ok: false; message: string }
@@ -605,7 +616,8 @@ export function resolveWithdrawal(
       sshKey: resolve(env.cwd, options.sshKey || env.sshKeyFromEnv?.trim() || join(env.home, '.ssh', DEFAULT_SSH_KEY)),
       dryRun: options.dryRun,
       journal: resolve(env.cwd, options.journal || env.journalFromEnv?.trim() || join(env.home, ...DEFAULT_JOURNAL_PATH)),
-      ...(options.platform !== null ? { target: options.platform } : {})
+      ...(options.platform !== null && macArchOfPlatform(options.platform) === 'arm64' ? { target: options.platform } : {}),
+      ...(macArchOfPlatform(options.platform) === 'x64' ? { arch: 'x64' as const } : {})
     }
   }
 }
@@ -729,7 +741,10 @@ export function stagingFolderOf(printed: string): string | null {
 }
 
 /** The archive of a version, as the build names it. */
-export const archiveNameOf = (version: string): string => `Lucium-${version}-arm64.zip`
+export const archiveNameOf = (version: string, arch: MacArch = 'arm64'): string => `Lucium-${version}-${arch}.zip`
+
+/** The processor a Mac publication id is for: `darwin-x64` is the Intel build; the Apple silicon Mac is published without `--platform`, so it has no id here. */
+export const macArchOfPlatform = (platform: string | null | undefined): MacArch => (platform === MAC_X64_TARGET ? 'x64' : 'arm64')
 /** The feed of a version, kept in the folder of the channel when a later publication replaces it: what `--withdraw` goes back to. */
 export const keptFeedNameOf = (version: string): string => `feed-${version}.json`
 /**
@@ -783,15 +798,16 @@ export interface WithdrawPlan {
   target: (version: string, archiveName?: string) => { archiveUrl: string; readKept: Command; weighArchive: Command }
 }
 
-export function withdrawPlan(plan: { version: string; channel: Channel; sshKey: string; installers?: readonly string[] }): WithdrawPlan {
+export function withdrawPlan(plan: { version: string; channel: Channel; sshKey: string; installers?: readonly string[]; arch?: MacArch }): WithdrawPlan {
   const { channel, version } = plan
+  const arch = plan.arch ?? 'arm64'
   const ssh = (script: string): Command => sshCommand(channel, plan.sshKey, script)
   const D = `D=${shellWord(channel.folder)}`
   const feedUrl = new URL(FEED_NAME, channel.baseUrl).href
   // No --fail: the status is the answer (a withdrawn file must say 404). A HEAD, so that a check is not counted as a download.
   const statusOf = (url: string): Command => ({ program: 'curl', args: ['-sS', '-I', '-o', '/dev/null', '-w', '%{http_code}', url], timeoutMs: 2 * MINUTE })
   // The Mac's files are made from the version. The installers of the other systems are named by the build: the ones the folder holds for the version (`installers`).
-  const files = plan.installers ? [...plan.installers] : [archiveNameOf(version), dmgNameOf(version), sumNameOf(version)]
+  const files = plan.installers ? [...plan.installers] : [archiveNameOf(version, arch), dmgNameOf(version, arch), sumNameOf(version, arch)]
   const aside = [...files, keptFeedNameOf(version)]
   return {
     feedUrl,
@@ -809,7 +825,7 @@ export function withdrawPlan(plan: { version: string; channel: Channel; sshKey: 
       ssh(
         `${D}; T=$(mktemp) && printf %s ${Buffer.from(text, 'utf8').toString('base64')} | base64 -d > $T && sudo -n install -o root -g root -m 644 $T $D/.${FEED_NAME}.part && sudo -n mv $D/.${FEED_NAME}.part $D/${FEED_NAME}; S=$?; rm -f $T; if [ $S != 0 ]; then sudo -n rm -f $D/.${FEED_NAME}.part; exit 1; fi`
       ),
-    target: (to, archiveName = archiveNameOf(to)) => ({
+    target: (to, archiveName = archiveNameOf(to, arch)) => ({
       archiveUrl: new URL(archiveName, channel.baseUrl).href,
       readKept: ssh(`sudo -n cat ${shellWord(`${channel.folder}/${keptFeedNameOf(to)}`)}`),
       // The sum, then the size alone on the next line. The size is counted on what root reads: a `wc -c < file` would open the file as the account.
@@ -828,9 +844,11 @@ export const makeFeedCommand = (root: string, archive: string, baseUrl: string, 
 // The checks
 
 /** The name the build gives the archive, and that of the version being published. Null when it is right. */
-export function archiveNameProblem(name: string, version: string): string | null {
+export function archiveNameProblem(name: string, version: string, arch: MacArch = 'arm64'): string | null {
   const found = ARCHIVE_NAME.exec(name)
-  if (!found) return `"${name}" is not named Lucium-<version>-arm64.zip, as scripts/build-drm-release.sh --notarize names it`
+  if (!found) return `"${name}" is not named Lucium-<version>-${arch}.zip, as scripts/build-drm-release.sh --notarize${arch === 'x64' ? ' --arch x64' : ''} names it`
+  // The processor is in the name: an archive of the other one is never published in this folder, whatever its version.
+  if (found[2] !== arch) return `"${name}" is the archive of the ${found[2]} build, and this publication is for ${arch}: it would be offered to the Macs of the other processor`
   if (found[1] !== version) return `the archive is for ${found[1]} and package.json says ${version}: build it again, or check out the right version`
   return null
 }
@@ -1117,14 +1135,14 @@ export function keptFeedVersions(listing: string): string[] {
  * out. It must be the feed of `to`, a version below the withdrawn one and not before the first one of the channels, and name the archive of `to`
  * in the folder of this channel.
  */
-export function returnProblems(kept: ExpectedRelease | null, to: string, withdrawn: string, channel: Channel, target?: string): string[] {
+export function returnProblems(kept: ExpectedRelease | null, to: string, withdrawn: string, channel: Channel, target?: string, arch: MacArch = 'arm64'): string[] {
   const problems: string[] = []
   if (compareDotted(to, withdrawn) >= 0) problems.push(`${to} is not below ${withdrawn}: a withdrawal only goes back; a higher version is published, not returned to`)
   if (compareDotted(to, FIRST_FEED_VERSION) < 0) problems.push(`${to} is before ${FIRST_FEED_VERSION}, the first version these channels serve: no feed may name it`)
   if (!kept) return [...problems, `${keptFeedNameOf(to)} is not a release file`]
   if (kept.version !== to) problems.push(`${keptFeedNameOf(to)} offers ${kept.version}, not ${to}`)
   // The installer of another system has no name made from the version alone: it is the one the kept feed names, in the folder of this channel, named for `to` and this system.
-  const name = target ? kept.url.slice(kept.url.lastIndexOf('/') + 1) : archiveNameOf(to)
+  const name = target ? kept.url.slice(kept.url.lastIndexOf('/') + 1) : archiveNameOf(to, arch)
   const url = new URL(name, channel.baseUrl).href
   if (kept.url !== url) problems.push(`${keptFeedNameOf(to)} names ${kept.url}, expected ${url}`)
   if (target) {
@@ -1303,8 +1321,11 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
   // Set for the installer of Windows or Linux: what is the Mac's alone is then not asked, and the conditions that tie the file to the sources are those of an installer.
   const target = input.target ?? null
   const feedFile = join(dirname(input.archive), FEED_NAME)
-  const dmgFile = join(dirname(input.archive), dmgNameOf(input.version))
-  const sumFile = join(dirname(input.archive), sumNameOf(input.version))
+  const arch: MacArch = input.arch ?? 'arm64'
+  // The journal lane and the feed of an Intel Mac are its own (`darwin-x64`), so that its versions, waits and withdrawals never mix with the Apple silicon ones.
+  const macLane = arch === 'x64' ? { platform: MAC_X64_TARGET } : {}
+  const dmgFile = join(dirname(input.archive), dmgNameOf(input.version, arch))
+  const sumFile = join(dirname(input.archive), sumNameOf(input.version, arch))
   let published: Published = 'nothing'
   let alreadyOffered = false
   let step = ''
@@ -1363,7 +1384,7 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       const plist: Command = { program: '/usr/bin/plutil', args: ['-extract', 'CFBundleShortVersionString', 'raw', '-o', '-', join(input.app, 'Contents', 'Info.plist')], timeoutMs: MINUTE }
       begin('Check the build', [plist, stapler], false)
       if (!deps.exists(input.archive)) fail(`${input.archive} does not exist: build the release first (scripts/build-drm-release.sh --notarize --no-install …)`)
-      const nameProblem = archiveNameProblem(basename(input.archive), input.version)
+      const nameProblem = archiveNameProblem(basename(input.archive), input.version, arch)
       if (nameProblem) fail(nameProblem)
       ok(`${basename(input.archive)} is the archive of ${input.version}`)
       if (!deps.exists(input.app)) fail(`${input.app} does not exist: it is the app the archive was made from (--app)`)
@@ -1515,7 +1536,7 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       engineRun = { endedAt: ran.record.endedAt, reportSha256: ran.record.reportSha256 }
       ok(`the engine suites passed on that commit (${ran.record.endedAt})`)
     }
-    trace = { commit, archive: archiveFile, tag, engineRun, ...(target ? { platform: target.id, kind: target.kind } : {}) }
+    trace = { commit, archive: archiveFile, tag, engineRun, ...(target ? { platform: target.id, kind: target.kind } : macLane) }
 
     // 2e. The lock between the channels: every channel but the test one takes a version that waited there, and that the maintainer tried.
     if (input.channelName !== TEST_CHANNEL) {
@@ -1523,15 +1544,15 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       const journalText = deps.exists(input.journal) ? readOrFail(input.journal, 'the journal') : ''
       const journal = gate.readJournal(journalText)
       if (journal.problems.length > 0) fail(`the journal ${input.journal} cannot be trusted (${journal.problems.join('; ')}): repair it before anything goes to "${input.channelName}"`)
-      const lock = gate.stableGate({ entries: journal.entries, withdrawals: gate.readWithdrawals(journalText), version: input.version, sha256: weight.sha256, now: deps.now(), minTestHours: input.minTestHours, securityFix: input.securityFix, ...(target ? { platform: target.id } : {}) })
+      const lock = gate.stableGate({ entries: journal.entries, withdrawals: gate.readWithdrawals(journalText), version: input.version, sha256: weight.sha256, now: deps.now(), minTestHours: input.minTestHours, securityFix: input.securityFix, ...(target ? { platform: target.id } : macLane) })
       if (lock.problems.length > 0) fail(`${lock.problems.join('\n    ')}\n    (journal: ${input.journal})`)
       if (lock.waived.length > 0) say(`  !!  --security-fix: ${lock.waived.join('; ')}. Published all the same. Reason, kept in the journal: ${input.securityFix}`)
       else ok(`this archive has been on the channel "${TEST_CHANNEL}" since ${lock.testPublishedAt}, ${input.minTestHours} h or more`)
       const testPublishedAt = lock.testPublishedAt as string
       if (!deps.exists(input.attestation)) {
-        fail(`${input.attestation} does not exist: it is the maintainer's attestation of what was tried on the version of the test channel. Fill in and save:\n${gate.attestationTemplate(input.version, weight.sha256, target?.id)}`)
+        fail(`${input.attestation} does not exist: it is the maintainer's attestation of what was tried on the version of the test channel. Fill in and save:\n${gate.attestationTemplate(input.version, weight.sha256, target?.id ?? (arch === 'x64' ? MAC_X64_TARGET : undefined))}`)
       }
-      const attested = gate.attestationProblems(readOrFail(input.attestation, 'the attestation'), { version: input.version, sha256: weight.sha256, testPublishedAt: new Date(testPublishedAt), now: deps.now(), ...(target ? { platform: target.id } : {}) })
+      const attested = gate.attestationProblems(readOrFail(input.attestation, 'the attestation'), { version: input.version, sha256: weight.sha256, testPublishedAt: new Date(testPublishedAt), now: deps.now(), ...(target ? { platform: target.id } : macLane) })
       if (attested.problems.length > 0 || !attested.attestation) fail(`${input.attestation} does not let ${input.version} into "${input.channelName}":\n    ${attested.problems.join('\n    ')}`)
       ok(`attested by ${attested.attestation.attestedBy} on ${attested.attestation.attestedAt}: ${(target ? gate.INSTALLER_ATTESTED_CHECKS : gate.ATTESTED_CHECKS).join(', ')}`)
       // The reason of --security-fix is kept only when it waived something: a wait that was long enough needed none.
@@ -1563,7 +1584,7 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
         const sumProblem = sumFileProblem(sumText, basename(dmgFile), weighed.sha256)
         if (sumProblem) fail(`${sumFile}: ${sumProblem}`)
         // The image is notarized and has its sum, and nothing so far says it holds the app of the archive: its record does.
-        const recordFile = join(dirname(input.archive), imageRecordNameOf(input.version))
+        const recordFile = join(dirname(input.archive), imageRecordNameOf(input.version, arch))
         if (!deps.exists(recordFile)) {
           fail(`${basename(recordFile)} is missing: scripts/make-dmg.mjs writes it with the image, and it says which app the image holds. Without it nothing ties the image to the archive: make the image again from ${input.app}, or publish without it (--no-dmg)`)
         }
@@ -1582,11 +1603,11 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
     let disk = diskOf(remote)
 
     // 3. The release file, written by scripts/make-update-feed.mjs and checked against the archive before it goes anywhere.
-    const makeFeed = makeFeedCommand(input.root, input.archive, input.channel.baseUrl, target ?? undefined)
+    const makeFeed = makeFeedCommand(input.root, input.archive, input.channel.baseUrl, target ?? (arch === 'x64' ? { id: MAC_X64_TARGET, kind: 'zip' } : undefined))
     begin('Write the feed', [makeFeed], false)
     const made = deps.run(makeFeed)
     if (made.status !== 0) fail(`scripts/make-update-feed.mjs refused:\n    ${firstLines(made.stderr, 10).replace(/\n/g, '\n    ')}`)
-    const expected: ExpectedRelease = { version: input.version, url: remote.archiveUrl, sha256: weight.sha256, size: weight.size, ...(target ? { target: { platform: systemOf(target.id).split('-')[0] as string, arch: archOf(target.id), kind: target.kind } } : {}) }
+    const expected: ExpectedRelease = { version: input.version, url: remote.archiveUrl, sha256: weight.sha256, size: weight.size, ...(target ? { target: { platform: systemOf(target.id).split('-')[0] as string, arch: archOf(target.id), kind: target.kind } } : arch === 'x64' ? { target: { platform: 'darwin', arch: 'x64', kind: 'zip' } } : {}) }
     const written = feedProblems(made.stdout, expected)
     if (written.length > 0) fail(`the feed that was written does not describe the archive:\n    ${written.join('\n    ')}`)
     ok(`the feed names ${remote.archiveUrl} with its SHA-256 and size`)
@@ -1624,7 +1645,7 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       const listed = readWithdrawn(inPlaceSigned ?? '')
       if (listed.problem) say(`  warning: in the feed in place, ${listed.problem}: only the versions of that list are carried`)
       const journalText = deps.exists(input.journal) ? readOrFail(input.journal, 'the journal') : ''
-      const inJournal = gate.withdrawnOn({ entries: gate.readJournal(journalText).entries, withdrawals: gate.readWithdrawals(journalText), channel: input.channelName, ...(target ? { platform: target.id } : {}) })
+      const inJournal = gate.withdrawnOn({ entries: gate.readJournal(journalText).entries, withdrawals: gate.readWithdrawals(journalText), channel: input.channelName, ...(target ? { platform: target.id } : macLane) })
       carried = withdrawnList([...listed.versions, ...inJournal], input.version)
       if (carried.length > 0) {
         deps.writeText(feedFile, feedWithWithdrawn(made.stdout, carried))
@@ -1845,7 +1866,8 @@ export async function withdraw(input: WithdrawInput, deps: Pick<PublishDeps, 'sa
   const { say } = deps
   const { dryRun, version } = input
   // The Mac's files are named from the version; the installers of the other systems are the ones the folder holds for it, known once it is listed (below).
-  let plan = withdrawPlan({ version, channel: input.channel, sshKey: input.sshKey })
+  const arch: MacArch = input.arch ?? 'arm64'
+  let plan = withdrawPlan({ version, channel: input.channel, sshKey: input.sshKey, arch })
   let offered: Offered = 'unchanged'
   let step = ''
   // What the journal keeps: the version the feed went back to, and whether a command that changes the server was run at all.
@@ -1853,7 +1875,7 @@ export async function withdraw(input: WithdrawInput, deps: Pick<PublishDeps, 'sa
   let changed = false
   let journalOnly = false
   const lineOf = (outcome: 'withdrawn' | 'partial'): string =>
-    deps.gate.withdrawalLine({ at: deps.now().toISOString(), type: deps.gate.WITHDRAWAL, version, channel: input.channelName, outcome, offers: offered, to: wentBackTo, ...(input.target ? { platform: input.target } : {}) })
+    deps.gate.withdrawalLine({ at: deps.now().toISOString(), type: deps.gate.WITHDRAWAL, version, channel: input.channelName, outcome, offers: offered, to: wentBackTo, ...(input.target ? { platform: input.target } : arch === 'x64' ? { platform: MAC_X64_TARGET } : {}) })
   const begin = (title: string): void => {
     step = title
     say(`\n${title}`)
@@ -1976,7 +1998,7 @@ export async function withdraw(input: WithdrawInput, deps: Pick<PublishDeps, 'sa
       const kept = read(target.readKept)
       if (kept.status !== 0) fail(`cannot read ${keptFeedNameOf(to)} in the folder of the channel: ${failureOf(kept)}`)
       const release = readRelease(kept.stdout)
-      const problems = returnProblems(release, to, version, input.channel, input.target)
+      const problems = returnProblems(release, to, version, input.channel, input.target, arch)
       if (problems.length > 0 || !release) fail(`the feed cannot go back to ${to}:\n    ${problems.join('\n    ')}`)
       // An installer is named by its build: the file to weigh, and to ask the web for, is the one the kept feed names (checked above to be the installer of `to` for this system).
       if (input.target) target = plan.target(to, release.url.slice(release.url.lastIndexOf('/') + 1))

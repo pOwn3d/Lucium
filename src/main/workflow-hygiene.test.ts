@@ -503,6 +503,12 @@ describe.skipIf(process.platform === 'win32')('the scripts of the workflows, run
       expect(result.written).toBe(`${SUM_B}  Lucium-0.3.0-arm64.zip\n${SUM_A}  Lucium-0.3.0-arm64.dmg\n`)
     })
 
+    it('keeps the sums of the Intel files as well, never those of another processor or of another version', () => {
+      const result = sums(`v0.3.0\n\n${SUM_A}  Lucium-0.3.0-x64.dmg\n${SUM_B}  Lucium-0.3.0-x64.zip\n${SUM_A}  Lucium-0.3.0-arm64.zip\n${SUM_B}  Lucium-0.3.0-universal.zip\n${SUM_B}  Lucium-0.2.15-x64.zip\n`)
+      expect(result.status).toBe(0)
+      expect(result.written).toBe(`${SUM_B}  Lucium-0.3.0-x64.zip\n${SUM_A}  Lucium-0.3.0-arm64.zip\n${SUM_A}  Lucium-0.3.0-x64.dmg\n`)
+    })
+
     it('fails when the annotation names no file of the version, or gives no real sum', () => {
       for (const message of ['v0.3.0\n', `${SUM_A}  Lucium-0.2.15-arm64.dmg\n`, `${'a'.repeat(63)}  Lucium-0.3.0-arm64.dmg\n`, `${'G'.repeat(64)}  Lucium-0.3.0-arm64.dmg\n`, `${SUM_A}  Lucium-0.3.0-arm64.dmg extra\n`]) {
         const result = sums(message)
@@ -778,6 +784,25 @@ describe('.github/workflows/ci.yml, the quality checks of a pull request', () =>
     expect(packaged).toContain('\n          pnpm build:native\n          pnpm exec electron-builder --mac --dir --arm64 --publish never\n          test -d dist/mac-arm64/Lucium.app\n')
     expect(text.indexOf('run: pnpm build\n')).toBeLessThan(text.indexOf('electron-builder'))
     expect(ci).not.toMatch(/upload-artifact|--publish (?!never)|package:signed|build:drm/)
+  })
+
+  it('also packages the application for the Intel Macs as a folder: cross-built, never started, never signed, nothing kept', () => {
+    const text = job('Build (macOS, unsigned)')
+    const intel = text.slice(text.indexOf('- name: Package the Intel application as a folder'))
+    expect(intel).toContain("\n          CSC_IDENTITY_AUTO_DISCOVERY: 'false'\n")
+    expect(intel).toContain('\n          pnpm exec electron-builder --mac --dir --x64 --publish never\n          test -d dist/mac/Lucium.app\n')
+    // The binary is read, never run: lipo says which processor it holds, and the step has no launch, no signature, no upload.
+    expect(intel).toContain('lipo -archs "dist/mac/Lucium.app/Contents/MacOS/Lucium" | grep -qx x86_64')
+    expect(intel).not.toMatch(/open |--smoke|codesign|notarytool|identity=|upload-artifact|--publish (?!never)/)
+    // The Apple silicon step is the one it was, and comes first.
+    expect(text.indexOf('--dir --arm64 --publish never')).toBeLessThan(text.indexOf('--dir --x64 --publish never'))
+  })
+
+  it('installs the optional binaries of both processors, so that an Intel build carries koffi for x86_64', () => {
+    const workspace = read('pnpm-workspace.yaml')
+    expect(workspace).toMatch(/^supportedArchitectures:\n {2}os:\n {4}- current\n {2}cpu:\n {4}- current\n {4}- x64\n/m)
+    // The lockfile already holds the x64 binary: the setting only makes pnpm fetch it on this Mac.
+    expect(read('pnpm-lock.yaml')).toContain("'@koromix/koffi-darwin-x64@3.3.8':")
   })
 
   it('skips a macOS job only while the repository is private or for a pull request of documents only, and never lets a step fail without failing the job', () => {
