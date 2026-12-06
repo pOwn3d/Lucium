@@ -51,6 +51,7 @@ Correctif de sécurité : le moteur Chromium ferme CVE-2026-125350, une faille d
 - **Windows et Linux, téléchargements et partage** : le bouton qui montre un fichier téléchargé ne parle plus du « Finder » (libellé court dans la bulle de la mini-fenêtre, où « Téléchargé » n’est plus tronqué), et les entrées « Partager », qui ne fonctionnent que sur macOS, ne sont plus proposées.
 - **Windows et Linux, textes qui parlaient du Mac** : les textes nommant le Mac, le Dock, le Finder, les Réglages Système, Touch ID ou la traduction système conviennent à votre système, les réglages propres à macOS le disent, et le bilan de sécurité n’y juge plus bon « Touch ID avant chaque remplissage ».
 - **Fermer la fenêtre principale (Windows et Linux)** : « Quitter Lucium ? » est maintenant demandé si « Avertir avant de quitter » est actif, et toujours pendant un téléchargement, au lieu de quitter aussitôt avec toutes les fenêtres.
+- **Barres qui ne suivaient plus la page** : avec « Bloquer les bannières de cookies » et des listes pas prêtes, les en-têtes collants et la barre de la visionneuse JSON partaient avec le défilement, et le clavier ne défilait plus sur certaines pages anciennes. Seule une page à bannière connue est désormais débloquée.
 
 ### Sécurité
 

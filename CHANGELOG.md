@@ -57,6 +57,7 @@ Security fix: the Chromium engine closes CVE-2026-125350, a flaw already exploit
 - **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder” (a short label in the bubble of the mini window, where “Downloaded” is no longer cut off), and the “Share” entries, which only work on macOS, are no longer offered.
 - **Windows and Linux, texts that spoke of the Mac**: texts naming the Mac, the Dock, the Finder, System Settings, Touch ID or the system translation now suit your system, settings that only act on macOS say so, and the security check no longer counts “Touch ID before every fill” as good there.
 - **Closing the main window (Windows and Linux)**: it now asks “Quit Lucium?” first when “Warn before quitting” is on, and always when a download is running, instead of quitting at once with every window.
+- **Bars that stopped following the page**: with “Block cookie banners” on and the lists not ready, sticky headers and the JSON viewer’s bar scrolled away, and keyboard scrolling failed on some old pages. Now only a page with a known cookie banner is unlocked.
 
 ### Security
 

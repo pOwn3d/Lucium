@@ -22,7 +22,7 @@ These are the rules of the public repository.
 - **Every change comes through a pull request**, for everyone, the maintainer included. Nobody pushes to `main` directly.
 - **A pull request is merged only when its required checks pass**: type check, lint, unit tests on Linux and on macOS, an unsigned build of the application on macOS, the sign-off of every commit (the [Developer Certificate of Origin](https://developercertificate.org)), and a title in [Conventional Commits](https://www.conventionalcommits.org) form.
 - **The history is linear and its commits are signed.** Force pushes to `main` and its deletion are refused for everyone.
-- **The engine chain and the end-to-end tests are not required checks.** They drive a real application, open its windows and take a long while. The end-to-end tests run every night on `main`; the engine chain runs every week, on a version tag and on demand. Both are read before a release ([release process](docs/community/release-process.md)).
+- **The engine chain and the end-to-end tests are not required checks.** They drive a real application, open its windows and take a long while. The end-to-end tests run every night on `main`; the engine chain runs every night, on a version tag and on demand. Both are read before a release ([release process](docs/community/release-process.md)).
 - **Review.** The maintainer reviews the pull request of a contributor before merging it. While there is one maintainer, the maintainer's own pull requests have no second reviewer: the required checks are what they must pass. As soon as there are two maintainers, a pull request needs the approval of a maintainer other than its author.
 
 ## How decisions are made

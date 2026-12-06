@@ -323,7 +323,8 @@ export async function smokeKeyExt(ctx: SmokeContext, check: Check): Promise<void
       browser.dispatch({ type: 'folder/delete', id: folderNamed('Encore')!.id })
       // No wait after it: the folders follow the change in a microtask of the call, before its answer leaves.
       await rpc.call('tabGroups.update', groupId, { title: 'Une fois de plus' })
-      check('groups: a folder the user deletes is not built again for that group', state().folders.length === foldersBefore, JSON.stringify(state().folders.map((f) => f.name)))
+      // By name, not by count: a group an earlier suite left alive has a folder of its own while the function is on (the surface probe leaves one).
+      check('groups: a folder the user deletes is not built again for that group', folderNamed('Encore') === undefined && folderNamed('Une fois de plus') === undefined, JSON.stringify(state().folders.map((f) => f.name)))
       if (tabOf(tc!.id)?.pinned) browser.dispatch({ type: 'tab/unpin', id: tc!.id })
       await rpc.call('tabs.ungroup', [number(tb!.id), number(tc!.id)])
 
