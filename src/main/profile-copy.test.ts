@@ -44,10 +44,16 @@ describe('copyProfile', () => {
     expect(readFileSync(join(folder, 'Cookies'), 'utf8')).toBe('cookie-bytes')
     expect(readFileSync(join(folder, 'Local Storage', 'leveldb'), 'utf8')).toBe('ls')
     expect(existsSync(join(folder, 'GPUCache'))).toBe(false)
-    expect(statSync(folder).mode & 0o077).toBe(0)
-    expect(statSync(copiesDir).mode & 0o077).toBe(0)
+    expect(existsSync(join(folder, PROFILE_COPY_MARKER))).toBe(true)
     // The profile itself is untouched.
     expect(readFileSync(join(dataDir, 'state.json'), 'utf8')).toBe('{"tabs":[1]}')
+  })
+
+  // POSIX modes only: Windows does not apply them, and the copy is made on macOS.
+  it.skipIf(process.platform === 'win32')('makes the copies folder and the copy owner-only', async () => {
+    await run()
+    expect(statSync(copiesDir).mode & 0o077).toBe(0)
+    expect(statSync(join(copiesDir, '20261206-100000-1.1.17')).mode & 0o077).toBe(0)
   })
 
   it('writes no content of the profile in the log', async () => {
@@ -169,7 +175,7 @@ describe('copyProfile', () => {
     expect(readFileSync(join(copiesDir, 'notes.partial', 'mine.txt'), 'utf8')).toBe('keep')
   })
 
-  it('brings an existing copies folder with loose modes back to owner-only', async () => {
+  it.skipIf(process.platform === 'win32')('brings an existing copies folder with loose modes back to owner-only', async () => {
     mkdirSync(copiesDir)
     chmodSync(copiesDir, 0o755)
     await run()
