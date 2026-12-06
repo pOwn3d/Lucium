@@ -7,7 +7,7 @@ import { ARCHIVE_LIMIT, NAME_MAX, TITLE_MAX, cleanArchive, cleanFolders, cleanSp
 import { isContainerId } from './container-id'
 import { normalizeFolders } from './folders'
 import { hostOf, isNavigableUrl } from './url'
-import { getLanguage, t, tp } from './i18n'
+import { formatLocale, getLanguage, t, tp } from './i18n'
 
 /** Past this many sessions a new one is refused (a session is the user's own work: no older one is pushed out silently). */
 export const SESSIONS_MAX = 100
@@ -47,7 +47,7 @@ export const cleanSessionName = (value: unknown): string => printable(value, SES
 export function autoSessionName(now: number): string {
   const at = new Date(now)
   const two = (n: number) => String(n).padStart(2, '0')
-  const date = getLanguage() === 'fr' ? `${two(at.getDate())}/${two(at.getMonth() + 1)}/${at.getFullYear()}` : at.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  const date = getLanguage() === 'fr' || getLanguage() === 'es' ? `${two(at.getDate())}/${two(at.getMonth() + 1)}/${at.getFullYear()}` : at.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
   return t('sessions.session-du-date-time', { date, time: `${two(at.getHours())}:${two(at.getMinutes())}` })
 }
 
@@ -311,5 +311,5 @@ export function sessionAge(createdAt: number, now: number): string {
   if (seconds < 3600) return t('sessions.il-y-a-count-min', { count: Math.floor(seconds / 60) })
   if (seconds < 86_400) return t('sessions.il-y-a-count-h', { count: Math.floor(seconds / 3600) })
   if (seconds < 86_400 * 7) return t('sessions.il-y-a-count-j', { count: Math.floor(seconds / 86_400) })
-  return new Date(createdAt).toLocaleDateString(getLanguage() === 'fr' ? 'fr-FR' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(createdAt).toLocaleDateString(formatLocale('en-GB'), { day: '2-digit', month: 'short', year: 'numeric' })
 }

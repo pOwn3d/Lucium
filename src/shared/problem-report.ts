@@ -145,9 +145,12 @@ export function reportFileName(now: number): string {
  * The page of the site where a request is made without a GitHub account (SUPPORT.md): the community page, in the language of the interface. The address is
  * here and nowhere else; the interface asks for « the page of the site » (`Channel.openProblemSite`) and never sends an address.
  */
+const COMMUNITY_PAGE_EN = 'https://lucium.app/en/community/'
 export const PROBLEM_SITE_URLS: Readonly<Record<Language, string>> = {
   fr: 'https://lucium.app/communaute/',
-  en: 'https://lucium.app/en/community/'
+  en: COMMUNITY_PAGE_EN,
+  // No Spanish page on the site yet: the English one.
+  es: COMMUNITY_PAGE_EN
 }
 
 /** The answer of « Enregistrer… »: where the report went (the file name only), that the user gave up, or why it could not be written. */

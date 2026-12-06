@@ -4,7 +4,7 @@
 
 import { suggestedFileName, type FileNameOptions } from './file-names'
 import { escapeHtml } from './html-escape'
-import { getLanguage } from './i18n'
+import { formatLocale } from './i18n'
 
 /** The longest address written at the foot of a page: a longer one is cut with an ellipsis (the foot is a single line). */
 export const PDF_ADDRESS_MAX = 400
@@ -24,7 +24,7 @@ export function pdfSourceAddress(url: unknown): string | null {
 export { escapeHtml }
 
 /** "24 octobre 2026", and "24 October 2026" for an interface in English: the foot of the page is in the language of the one who prints it. */
-export const pdfDateText = (date: Date): string => date.toLocaleDateString(getLanguage() === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+export const pdfDateText = (date: Date): string => date.toLocaleDateString(formatLocale('en-GB'), { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** No header: Chromium would otherwise print the title and the date of its own at the top of each page. */
 export const PDF_HEADER_TEMPLATE = '<span></span>'

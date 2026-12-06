@@ -28,7 +28,7 @@ export const BASIC_SHORTCUTS: readonly string[] = ['newTab', 'openLocation', 'cl
  * The query the search box offers as its example, in each language. It names a shortcut that exists (⌘T is "Nouvel onglet"): an example that finds nothing
  * ("Commande E" did, no command has ⌘E) makes the person think the search is broken.
  */
-export const SEARCH_EXAMPLES: Readonly<Record<Language, string>> = { fr: 'Commande T', en: 'Command T' }
+export const SEARCH_EXAMPLES: Readonly<Record<Language, string>> = { fr: 'Commande T', en: 'Command T', es: 'Comando T' }
 
 /** Lower case without accents, so "epingler" finds "Épingler". */
 const fold = foldMarks
@@ -41,9 +41,9 @@ export interface ShortcutSections {
 }
 
 const MODIFIER_ALIASES: Record<string, string> = {
-  '⌘': 'cmd', cmd: 'cmd', command: 'cmd', commande: 'cmd', cmdorctrl: 'cmd',
-  '⇧': 'shift', shift: 'shift', maj: 'shift', majuscule: 'shift',
-  '⌥': 'alt', alt: 'alt', option: 'alt', opt: 'alt',
+  '⌘': 'cmd', cmd: 'cmd', command: 'cmd', commande: 'cmd', comando: 'cmd', cmdorctrl: 'cmd',
+  '⇧': 'shift', shift: 'shift', maj: 'shift', majuscule: 'shift', mayus: 'shift', mayuscula: 'shift', mayusculas: 'shift',
+  '⌥': 'alt', alt: 'alt', option: 'alt', opcion: 'alt', opt: 'alt',
   '⌃': 'ctrl', ctrl: 'ctrl', control: 'ctrl', controle: 'ctrl'
 }
 // The keys as the list draws them (↑ ⇥ ↩…, see formatAcceleratorFor) and as a French keyboard names them, for the names accelerators carry (Up, Tab, Return…).

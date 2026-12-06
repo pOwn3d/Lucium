@@ -2,7 +2,7 @@
 // browser, which profile, and what to bring along). Lucium writes no other browser's name: the sheet shows the name each application's
 // bundle gives itself on this Mac (main/importers/app-names.ts), and the generic label below when the application is not there.
 
-import { getLanguage, t, tp, type MessageKey, type PluralBase, type Vars } from './i18n'
+import { formatLocale, t, tp, type MessageKey, type PluralBase, type Vars } from './i18n'
 
 export type ImportKind = 'arc' | 'chromium' | 'safari' | 'firefox' | 'html' | 'other'
 /** A sidebar of spaces (spaces, tabs, folders, favourites, split views), bookmarks, the pages visited, and Tweaks. Passwords and cookies are not imported (see docs). */
@@ -154,7 +154,7 @@ export const MAX_IMPORTED_FAVORITES = 48
 export const noReport = (message: string, extra: Partial<ImportReport> = {}): ImportReport => ({ ok: false, message, bookmarks: 0, folders: 0, history: 0, skipped: 0, ...extra })
 
 /** A count the way the language of the interface writes it: "2 000" in French, "2,000" in English. */
-export const countText = (n: number): string => n.toLocaleString(getLanguage() === 'en' ? 'en-US' : 'fr-FR')
+export const countText = (n: number): string => n.toLocaleString(formatLocale('en-US'))
 
 /** A count in a sentence of the catalogue: the plural form comes from the rules of the language (French counts zero as singular), the number is written as above. */
 export const counted = (key: PluralBase, n: number, vars?: Vars): string => tp(key, n, { ...vars, count: countText(n) })

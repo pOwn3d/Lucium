@@ -3,7 +3,7 @@
 // the awake tabs that weigh the most, to put to sleep or close in one click. Pure: the main process measures (shell/resource-watch.ts,
 // Browser.resourceTabs), the sidebar draws (renderer/ResourcePanel.tsx).
 
-import { getLanguage, t, tp, type MessageKey } from './i18n'
+import { hasDecimalComma, getLanguage, t, tp, type MessageKey } from './i18n'
 import type { RawProcess } from './processes'
 import { RELEASE_LEVELS, sleepToastMessage, type ReleaseLevel, type ReleasePlan } from './sleep'
 
@@ -300,7 +300,7 @@ export function isHot(tab: Pick<ResourceTab, 'memoryMb' | 'cpu'>): boolean {
 function decimal(value: number, digits: number, whole = false): string {
   const fixed = value.toFixed(digits)
   const text = whole ? fixed.replace(/\.0+$/, '') : fixed
-  return getLanguage() === 'fr' ? text.replace('.', ',') : text
+  return hasDecimalComma() ? text.replace('.', ',') : text
 }
 
 /** "584 Mo", "8,3 Go", "16 Go" (in English "584 MB", "8.3 GB", "16 GB"). */

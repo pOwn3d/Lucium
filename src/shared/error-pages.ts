@@ -5,7 +5,7 @@
 
 /** Scheme of the action links. The engine cancels the navigation and does the work; the scheme is never loaded. */
 import { ERROR_PAGE_STYLE, errorButton, errorFrame, escapeText, type ErrorTone } from './error-page-template'
-import { getLanguage, t } from './i18n'
+import { formatLocale, getLanguage, t } from './i18n'
 import { formatClock } from './focus-mode'
 import type { SafeCategory } from './safe-browsing'
 
@@ -455,7 +455,7 @@ function button(action: ErrorAction, nonce: string, label: string, className: 'b
 }
 
 function formatDate(seconds: number): string {
-  return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toLocaleDateString(getLanguage() === 'fr' ? 'fr-FR' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
+  return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toLocaleDateString(formatLocale('en-US'), { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
 }
 
 /**
@@ -486,7 +486,7 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
     )
   }
   if (model.kind === 'focus') {
-    const time = model.until !== null ? new Date(model.until).toLocaleTimeString(getLanguage() === 'fr' ? 'fr-FR' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : formatClock(model.slotEnd ?? 0)
+    const time = model.until !== null ? new Date(model.until).toLocaleTimeString(formatLocale('en-US'), { hour: '2-digit', minute: '2-digit' }) : formatClock(model.slotEnd ?? 0)
     return document_(
       site,
       errorFrame({
@@ -540,7 +540,7 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
     // Ambre for what the address got wrong (4xx), red for the site (5xx); the code is read first, then the sentence.
     const tone = family === 'server' ? 'danger' : 'warn'
     const home = homeOf(model.url)
-    const when = new Date(model.at).toLocaleString(getLanguage() === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
+    const when = new Date(model.at).toLocaleString(formatLocale('en-US'), { dateStyle: 'medium', timeStyle: 'short' })
     return document_(
       site,
       `<div class="ep-pill ${tone}"><span>${model.status}</span><small>${escapeHtml(kind)}</small></div><h1>${escapeHtml(title)}</h1>` +

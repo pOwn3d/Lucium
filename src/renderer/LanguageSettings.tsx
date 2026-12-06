@@ -18,6 +18,7 @@ export function LanguageSettings({ snapshot, update }: { snapshot: UiSnapshot; u
           <option value="auto">{t('lang.auto')}</option>
           <option value="fr">{LANGUAGE_NAMES.fr}</option>
           <option value="en">{LANGUAGE_NAMES.en}</option>
+          <option value="es">{LANGUAGE_NAMES.es}</option>
         </select>
       </Row>
     </Group>

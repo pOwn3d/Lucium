@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Added
+
+- **Spanish interface**: Settings › Start here › Language now offers Español (neutral Spanish, “tú”), and “Automatic” picks it when the Mac is in Spanish. The catalogue was written and read by agents, not yet by a native speaker: wording corrections are welcome (see [docs/community/translations.md](docs/community/translations.md)).
+
 ## [1.1.16] - 2026-12-05
 
 Security fix: the Chromium engine closes CVE-2026-125350, a flaw already exploited. Also: notes for a whole site, playback speed, more gestures and many fixes.

@@ -3,7 +3,7 @@
 // Pure, so that "which day is this page on" and "which day is shown" are measured without a window.
 
 import type { HistoryEntry } from './model'
-import { getLanguage, t } from './i18n'
+import { formatLocale, t } from './i18n'
 import { historyRangeBounds, HISTORY_RANGES } from './history-range'
 
 /** The column that lists every page found, whatever its day. */
@@ -29,7 +29,7 @@ const midnight = (time: number): number => {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 }
 
-const locale = (): string => (getLanguage() === 'fr' ? 'fr-FR' : 'en-US')
+const locale = (): string => (formatLocale('en-US'))
 
 /** "Aujourd’hui", "Hier", the weekday for the rest of the week, then the date (with the year when it is not this one). */
 export function dayLabel(time: number, now: number): string {
