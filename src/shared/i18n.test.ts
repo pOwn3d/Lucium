@@ -45,7 +45,7 @@ describe('the catalogues', () => {
   })
 
   // The test the work was asked for: a catalogue with a key more or less than the French one fails here, with the keys named.
-  it('give every language exactly the keys of French, with the same variables, no blank text and no sentence left in French', () => {
+  it('give every language exactly the keys of French, with the same variables, no blank text and no sentence left in French or in English', () => {
     for (const language of LANGUAGES.filter((name) => name !== SOURCE_LANGUAGE)) {
       const catalogue = CATALOGUES[language]!
       const diff = diffCatalogues(fr, catalogue)
@@ -54,6 +54,8 @@ describe('the catalogues', () => {
       expect(diff.placeholders, `Variables différentes dans « ${language} » : ${diff.placeholders.join(', ')}`).toEqual([])
       expect(diff.blank, `Textes vides dans « ${language} » : ${diff.blank.join(', ')}`).toEqual([])
       expect(copiedSentences(fr, catalogue), `Phrases laissées en français dans « ${language} »`).toEqual([])
+      // A catalogue copied from English and not translated passes every check above: English is the file one copies, so it is the reference too.
+      if (language !== 'en') expect(copiedSentences(en, catalogue), `Phrases laissées en anglais dans « ${language} »`).toEqual([])
     }
   })
 
@@ -67,6 +69,10 @@ describe('the catalogues', () => {
     expect(diffCatalogues(reference, short).missing).toEqual(['a.n.other'])
     expect(copiedSentences(reference, { ...good, 'a.hello': reference['a.hello'] })).toEqual(['a.hello'])
     expect(diffCatalogues(reference, { ...good, 'a.hello': 'Hola, bienvenido a tu espacio' }).placeholders).toEqual(['a.hello'])
+    // A catalogue copied from English (the file one starts from) and left as it is: the sentence is named, against English as against French.
+    const english = { 'a.hello': 'Hello {name}, welcome to your space', 'a.mode': 'Mode', 'a.n.one': '{count} thing', 'a.n.other': '{count} things' }
+    expect(copiedSentences(english, { ...good, 'a.hello': english['a.hello'] })).toEqual(['a.hello'])
+    expect(copiedSentences(english, english)).toEqual(['a.hello'])
     // A short text may be the same in two languages: not a mix.
     expect(copiedSentences(reference, { ...good, 'a.mode': 'Mode' })).toEqual([])
     // Translated only in part, the third language reads French for the rest and says so once.

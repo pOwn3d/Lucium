@@ -16,7 +16,7 @@ The mechanism is a list. Nothing but the files and lists named here knows how ma
    - the language has a catalogue, a name and a place in the settings list;
    - the keys are exactly those of `i18n-fr.ts` (a missing or extra key is named);
    - each text has the same `{variables}` as the French one, and none is blank;
-   - no sentence of five words or more is left in French (`copiedSentences`, a helper of the test; a short text such as "Mode" or an address may be the same in two languages);
+   - no sentence of five words or more is left in French or in English (`copiedSentences`, a helper of the test, run against both files: the English file is the one you copy, so an untranslated copy is caught; a short text such as "Mode" or an address may be the same in two languages);
    - the two forms of a count, `key.one` and `key.other`, are both there.
 4. Some places still name the languages one by one and are not driven by the list: the options of the language menu (`src/renderer/LanguageSettings.tsx`), the labels of the settings guide (`src/shared/settings-guide.ts`) and the few places that choose between a French and an English formatting (number format, quotation marks in `quoted`). Look for `'en'` and `'fr'` with `rg -n "=== 'en'|LANGUAGE_NAMES" src` and give the new language its own case.
 5. French typography (the non-breaking spaces before `: ; ? !` and inside « »; `src/shared/french-typography.ts`) is put in only for French. A text of another language is shown as typed.
