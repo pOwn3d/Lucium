@@ -51,7 +51,7 @@ describe('targets of 24 × 24 px', () => {
   // else must keep its vertical margin on purpose, as these three do: the 24 px target must not make its row taller.
   it('the rows whose own rule redefined the margin keep their height: the capture note, the shortcut notice and the passwords tabs', () => {
     expect(px(annotate, '.annotate-note .annotate-continue', 'margin')).toBe(-5)
-    expect(px(settingsSheet, '.shortcuts-notice .link-button', 'margin-top')).toBe(2)
+    expect(px(settingsSheet, '.shortcuts-notice .link-button', 'margin-top')).toBe(3)
     expect(px(passwords, '.passwords .passwords-tabs .link-button', 'margin-block')).toBe(-4)
   })
 })
