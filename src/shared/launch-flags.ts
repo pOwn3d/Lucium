@@ -20,3 +20,12 @@ export function launchWindowsFromArgv(argv: readonly string[], windows: boolean 
   }
   return asked
 }
+
+/** The switch of Aide › Dépannage › « Redémarrer sans extensions »: this run loads no extension. It asks nothing of the outside and changes no saved setting. */
+export const NO_EXTENSIONS_SWITCH = '--no-extensions'
+
+/** Whether the command line carries `--no-extensions` (exactly, no value; the case does not count on Windows; nothing after a bare `--`). */
+export function noExtensionsFromArgv(argv: readonly string[], windows: boolean = false): boolean {
+  const end = argv.indexOf('--')
+  return (end === -1 ? argv : argv.slice(0, end)).some((arg) => (windows ? arg.toLowerCase() : arg) === NO_EXTENSIONS_SWITCH)
+}

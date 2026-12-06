@@ -255,7 +255,9 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     this.webStore.addProfile(profileId, ses)
 
     // A profile created after startup must get the same extensions as the others: the folders loaded by hand, and those installed in it.
+    // A session without extensions (`--no-extensions`) makes the profile with none: nothing is listed on disk either.
     const loads: Array<Promise<unknown>> = []
+    if (this.extensionsOffForSession) return profile
     for (const path of this.extensionPaths) loads.push(this.loadFirst(profileId, ses, path, this.extensionLedger().idOfPath(path)))
     const stored = this.webStore.stored(profileId).then(
       (found) => Promise.all(found.map((extension) => this.loadFirst(profileId, ses, extension.path, extension.id))),

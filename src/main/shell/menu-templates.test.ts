@@ -216,6 +216,7 @@ function menuActions(rich: boolean): MenuActions {
     clearArchive: () => {},
     showDataFolder: () => {},
     copyInfo: () => {},
+    restartWithoutExtensions: () => {},
     openTaskManager: () => {},
     showAbout: () => {},
     newWindow: () => {},

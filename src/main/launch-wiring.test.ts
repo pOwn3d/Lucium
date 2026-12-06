@@ -426,6 +426,6 @@ describe('software rendering in main()', () => {
     expect(source).toContain(`renderingWatch && !smoke && process.env['LUCIUM_E2E'] !== '1'`)
     expect(source).toContain('updateWaiting: () => installerAtQuit()?.isReady() === true || installerAtQuit()?.isInstalling() === true')
     expect(source).toContain('noticeWindow: () => frontNoticeWindow()?.browser ?? null')
-    expect(source).toContain('...(softwareRestart ? { restart: softwareRestart } : {})')
+    expect(source).toContain('restart: quitRestart,')
   })
 })

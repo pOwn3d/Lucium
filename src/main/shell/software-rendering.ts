@@ -6,7 +6,7 @@
 import type { App } from 'electron'
 import { t } from '@shared/i18n'
 import type { Settings } from '@shared/model'
-import { restartArgs, SOFTWARE_RESTART_SWITCH } from '@shared/rendering'
+import { restartArgs, restartWithoutExtensionsArgs, SOFTWARE_RESTART_SWITCH } from '@shared/rendering'
 import type { RenderingWatch } from './rendering-watch'
 
 /** How long the notice stays: longer than an ordinary one, it asks for a decision. Settings › État de Lucium keeps saying it afterwards. */
@@ -34,14 +34,17 @@ export interface SoftwareRestartDeps {
 
 export class SoftwareRestart {
   private askedAt: number | null = null
+  /** The restart asked is Aide › Dépannage › « Redémarrer sans extensions »: it comes back with `--no-extensions`, for that session only. */
+  private withoutExtensions = false
 
   constructor(private readonly deps: SoftwareRestartDeps) {
     deps.app.on('will-quit', () => this.willQuit())
   }
 
   /** The click on « Relancer Lucium »: asks to quit and remembers why. False when it must not (an update waits): nothing is done then. */
-  request(): boolean {
+  request(options: { withoutExtensions?: boolean } = {}): boolean {
     if (this.deps.updateWaiting()) return false
+    this.withoutExtensions = options.withoutExtensions === true
     // Set before `quit`: its `before-quit` runs within the call, and reads `pending`.
     this.askedAt = this.now()
     this.deps.app.quit()
@@ -61,11 +64,13 @@ export class SoftwareRestart {
 
   private willQuit(): void {
     const askedAt = this.askedAt
+    const withoutExtensions = this.withoutExtensions
     this.askedAt = null
+    this.withoutExtensions = false
     if (askedAt === null) return
     const why = this.deps.system() ? 'the system asked to quit' : this.deps.updateWaiting() ? 'an update is being installed' : this.stale(askedAt) ? 'this quit did not follow the click' : null
     if (why !== null) return this.deps.log(`[gpu] no restart: ${why}`)
-    this.deps.app.relaunch({ args: restartArgs(this.deps.args) })
+    this.deps.app.relaunch({ args: withoutExtensions ? restartWithoutExtensionsArgs(this.deps.args) : restartArgs(this.deps.args) })
   }
 
   private stale(askedAt: number): boolean {

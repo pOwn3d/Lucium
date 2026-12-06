@@ -390,6 +390,7 @@ export class EphemeralScope implements EphemeralEngine {
   }
 
   configureExtensions(): void {}
+  disableExtensionsForSession(): void {}
   onExtensionReview(): void {}
   onExtensionNotice(): void {}
   onExtensionsChanged(): void {}
