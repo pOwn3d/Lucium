@@ -86,8 +86,9 @@ async function purge(copiesDir: string, keep: number, fresh: string, log: (line:
       const found = await lstat(path)
       // A link or a file under the name of a copy is not ours to remove.
       if (!found.isDirectory()) continue
-      // A folder that merely has the name of a copy (made by hand) is not ours: only one that holds the marker is removed.
-      if (!(await lstat(join(path, PROFILE_COPY_MARKER)).then((marker) => marker.isFile(), () => false))) continue
+      // A folder that merely has the name of a copy (made by hand) is not ours: only one that holds the marker is removed. An unfinished copy (a quit in
+      // the middle of the copy: the marker is written once the copy is whole) has the strict name and is removed without it, or it would stay for ever.
+      if (!isPartialCopyName(name) && !(await lstat(join(path, PROFILE_COPY_MARKER)).then((marker) => marker.isFile(), () => false))) continue
       await rm(path, { recursive: true })
     } catch (error) {
       log(`[profile-copy] cannot remove the old copy ${path}: ${words(error)}`)

@@ -129,7 +129,7 @@ describe('copyProfile', () => {
   it('removes an unfinished copy left by a crash, and leaves no half copy when the copy fails', async () => {
     mkdirSync(copiesDir)
     mkdirSync(join(copiesDir, '20261205-100000-1.1.16.partial'))
-    writeFileSync(join(copiesDir, '20261205-100000-1.1.16.partial', PROFILE_COPY_MARKER), '')
+    writeFileSync(join(copiesDir, '20261205-100000-1.1.16.partial', 'half-copied'), 'x')
     await run()
     expect(readdirSync(copiesDir)).toEqual(['20261206-100000-1.1.17'])
   })
@@ -158,6 +158,15 @@ describe('copyProfile', () => {
     expect(readFileSync(join(copiesDir, '20240101-000000-x', 'mine.txt'), 'utf8')).toBe('keep')
     expect(existsSync(join(copiesDir, '20261203-100000-1.1.16'))).toBe(false)
     expect(existsSync(join(copiesDir, '20261206-100000-1.1.17', PROFILE_COPY_MARKER))).toBe(true)
+  })
+
+  it('does not purge a hand-made folder named like a copy, with or without .partial, that holds no marker and is not a strict unfinished name', async () => {
+    mkdirSync(join(copiesDir, '20240101-000000-x'), { recursive: true })
+    mkdirSync(join(copiesDir, 'notes.partial'), { recursive: true })
+    writeFileSync(join(copiesDir, 'notes.partial', 'mine.txt'), 'keep')
+    await run()
+    expect(existsSync(join(copiesDir, '20240101-000000-x'))).toBe(true)
+    expect(readFileSync(join(copiesDir, 'notes.partial', 'mine.txt'), 'utf8')).toBe('keep')
   })
 
   it('brings an existing copies folder with loose modes back to owner-only', async () => {
