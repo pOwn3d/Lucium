@@ -57,8 +57,8 @@ export const ecsFolderName = (version: string, arch: MacArch): string => (arch =
 /** The archive of castLabs' release for the architecture (`electron-<tag>-darwin-<arch>.zip`). */
 export const ecsZipName = (tag: string, arch: MacArch): string => `electron-${tag}-darwin-${arch}.zip`
 
-/** The command that installs the optional binaries of the Intel processor beside the host's. One-off on purpose: a `supportedArchitectures` in pnpm-workspace.yaml would install the x64 build of every native module on the Linux arm64 runner too. */
-export const KOFFI_X64_INSTALL = 'pnpm install --frozen-lockfile --ignore-scripts --cpu=x64'
+/** The command that installs the optional binaries of the Intel processor beside the Apple silicon ones (`--cpu=x64` alone would drop the arm64 binaries of rolldown, oxlint and typescript, and `electron-vite build` would fail). One-off on purpose: a `supportedArchitectures` in pnpm-workspace.yaml would install the x64 build of every native module on the Linux arm64 runner too. */
+export const KOFFI_X64_INSTALL = 'pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64'
 
 /** Why an Intel build cannot go on: koffi's x64 binary (`@koromix/koffi-darwin-x64`) is not among the packages installed (`node_modules/.pnpm`), so the app would lack it without any error at build time. Null for arm64 or when it is there. */
 export function koffiProblem(arch: MacArch, installed: readonly string[]): string | null {

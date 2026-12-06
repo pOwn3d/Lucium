@@ -127,6 +127,6 @@ describe('koffi on an Intel build', () => {
     // The same on every host: the answer depends on the packages named, not on where this runs.
     for (const names of [[], installed, [...installed, '@koromix+koffi-linux-x64@3.3.8']]) expect(koffiProblem('arm64', names)).toBeNull()
     expect(koffiProblem('x64', ['@koromix+koffi-linux-x64@3.3.8'])).not.toBeNull()
-    expect(KOFFI_X64_INSTALL).toBe('pnpm install --frozen-lockfile --ignore-scripts --cpu=x64')
+    expect(KOFFI_X64_INSTALL).toBe('pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64')
   })
 })
