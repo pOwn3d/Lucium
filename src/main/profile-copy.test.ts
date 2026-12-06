@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { copyProfile } from './profile-copy'
+import { PROFILE_COPY_MARKER } from '@shared/profile-copy'
+import { chmodSync } from 'node:fs'
 
 let root: string
 let dataDir: string
@@ -24,6 +26,11 @@ beforeEach(() => {
 })
 
 afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+const made = (name: string): void => {
+  mkdirSync(join(copiesDir, name), { recursive: true })
+  writeFileSync(join(copiesDir, name, PROFILE_COPY_MARKER), '')
+}
 
 const run = (extra: Partial<Parameters<typeof copyProfile>[0]> = {}, day = 6) =>
   copyProfile({ dataDir, copiesDir, version: '1.1.17', now: () => new Date(2026, 11, day, 10, 0, 0), freeBytes: plenty, log: (line) => lines.push(line), ...extra })
@@ -65,8 +72,8 @@ describe('copyProfile', () => {
   it('keeps only the newest copies, and removes nothing that is not a copy', async () => {
     writeFileSync(join(root, 'x'), '')
     mkdirSync(copiesDir)
-    mkdirSync(join(copiesDir, '20261201-100000-1.1.15'))
-    mkdirSync(join(copiesDir, '20261203-100000-1.1.16'))
+    made('20261201-100000-1.1.15')
+    made('20261203-100000-1.1.16')
     mkdirSync(join(copiesDir, 'mine'))
     writeFileSync(join(copiesDir, 'notes.txt'), 'keep me')
     await run()
@@ -89,7 +96,7 @@ describe('copyProfile', () => {
     symlinkSync(outside, join(dataDir, 'linked'))
     mkdirSync(copiesDir)
     symlinkSync(outside, join(copiesDir, '20261201-100000-1.1.15'))
-    mkdirSync(join(copiesDir, '20261203-100000-1.1.16'))
+    made('20261203-100000-1.1.16')
     await run()
     expect(existsSync(join(copiesDir, '20261206-100000-1.1.17', 'linked'))).toBe(false)
     expect(readFileSync(join(outside, 'secret.txt'), 'utf8')).toBe('outside data')
@@ -122,6 +129,7 @@ describe('copyProfile', () => {
   it('removes an unfinished copy left by a crash, and leaves no half copy when the copy fails', async () => {
     mkdirSync(copiesDir)
     mkdirSync(join(copiesDir, '20261205-100000-1.1.16.partial'))
+    writeFileSync(join(copiesDir, '20261205-100000-1.1.16.partial', PROFILE_COPY_MARKER), '')
     await run()
     expect(readdirSync(copiesDir)).toEqual(['20261206-100000-1.1.17'])
   })
@@ -132,5 +140,30 @@ describe('copyProfile', () => {
     const outcome = await run()
     expect(outcome.kind).toBe('skipped')
     expect(readFileSync(join(copiesDir, '20261206-100000-1.1.17', 'state.json'), 'utf8')).toBe('{"tabs":[1]}')
+  })
+
+  it('never purges the copy it has just made, even when the clock is set back', async () => {
+    made('20261205-100000-1.1.16')
+    made('20261204-100000-1.1.15')
+    await run({}, 1)
+    expect(readdirSync(copiesDir)).toContain('20261201-100000-1.1.17')
+  })
+
+  it('purges only a folder that holds the marker: a folder of the same name made by hand stays', async () => {
+    mkdirSync(join(copiesDir, '20240101-000000-x'), { recursive: true })
+    writeFileSync(join(copiesDir, '20240101-000000-x', 'mine.txt'), 'keep')
+    made('20261203-100000-1.1.16')
+    made('20261204-100000-1.1.16')
+    await run()
+    expect(readFileSync(join(copiesDir, '20240101-000000-x', 'mine.txt'), 'utf8')).toBe('keep')
+    expect(existsSync(join(copiesDir, '20261203-100000-1.1.16'))).toBe(false)
+    expect(existsSync(join(copiesDir, '20261206-100000-1.1.17', PROFILE_COPY_MARKER))).toBe(true)
+  })
+
+  it('brings an existing copies folder with loose modes back to owner-only', async () => {
+    mkdirSync(copiesDir)
+    chmodSync(copiesDir, 0o755)
+    await run()
+    expect(statSync(copiesDir).mode & 0o077).toBe(0)
   })
 })

@@ -2,10 +2,11 @@
 // that every guard is tested against real files. What it must never do: replace or delete the profile, follow a link, write outside the copies
 // folder, go over the size limit or the free space, leave a half copy that looks complete, or stop the update.
 
-import { chmod, cp, lstat, mkdir, readdir, rename, rm, statfs } from 'node:fs/promises'
+import { chmod, cp, lstat, mkdir, readdir, rename, rm, statfs, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 import {
   PROFILE_COPIES_KEPT,
+  PROFILE_COPY_MARKER,
   PROFILE_COPY_BYTES_MAX,
   PROFILE_COPY_PARTIAL,
   copiesToPurge,
@@ -70,18 +71,23 @@ async function prepareCopiesDir(copiesDir: string): Promise<void> {
     return
   }
   if (!found.isDirectory()) throw new Error(`${copiesDir} is not a plain folder`)
+  // A folder made by hand with looser modes would list the names of the copies: it is brought back to owner-only when it is the user's own.
+  if (typeof process.getuid === 'function' && found.uid === process.getuid() && (found.mode & 0o077) !== 0) await chmod(copiesDir, 0o700)
 }
 
 /** Removes the oldest copies and any unfinished one: only names of the copy pattern, only plain folders, only inside the copies folder. */
-async function purge(copiesDir: string, keep: number, log: (line: string) => void): Promise<void> {
+async function purge(copiesDir: string, keep: number, fresh: string, log: (line: string) => void): Promise<void> {
   const names = await readdir(copiesDir)
-  const doomed = [...copiesToPurge(names, keep), ...names.filter(isPartialCopyName)]
+  // The copy just made is never purged, whatever its date says (a clock set back would sort it oldest).
+  const doomed = [...copiesToPurge(names, keep), ...names.filter(isPartialCopyName)].filter((name) => name !== fresh)
   for (const name of doomed) {
     const path = join(copiesDir, name)
     try {
       const found = await lstat(path)
       // A link or a file under the name of a copy is not ours to remove.
       if (!found.isDirectory()) continue
+      // A folder that merely has the name of a copy (made by hand) is not ours: only one that holds the marker is removed.
+      if (!(await lstat(join(path, PROFILE_COPY_MARKER)).then((marker) => marker.isFile(), () => false))) continue
       await rm(path, { recursive: true })
     } catch (error) {
       log(`[profile-copy] cannot remove the old copy ${path}: ${words(error)}`)
@@ -128,13 +134,14 @@ export async function copyProfile(deps: ProfileCopyDeps): Promise<ProfileCopyOut
           return found.isDirectory() || found.isFile()
         }
       })
+      await writeFile(join(partial, PROFILE_COPY_MARKER), 'Lucium profile copy: made before an update; removed by Lucium when older.\n', { mode: 0o600 })
       await chmod(partial, 0o700)
       await rename(partial, final)
     } catch (error) {
       await rm(partial, { recursive: true, force: true }).catch((cleanup: unknown) => log(`[profile-copy] cannot remove the unfinished copy ${partial}: ${words(cleanup)}`))
       throw error
     }
-    await purge(copiesDir, deps.keep ?? PROFILE_COPIES_KEPT, log)
+    await purge(copiesDir, deps.keep ?? PROFILE_COPIES_KEPT, name, log)
     log(`[profile-copy] profile copied to ${final} (${bytes} bytes)`)
     return { kind: 'copied', folder: final, bytes }
   } catch (error) {

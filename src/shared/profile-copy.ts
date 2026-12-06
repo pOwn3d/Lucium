@@ -10,6 +10,9 @@ export const PROFILE_COPIES_KEPT = 2
 /** A copy larger than this is not made (the install goes on without it); the volume must also have twice the size of the copy free. */
 export const PROFILE_COPY_BYTES_MAX = 2 * 1024 * 1024 * 1024
 
+/** The file inside every copy that says Lucium made it: a folder is purged only when it holds this file, a name alone is not enough. */
+export const PROFILE_COPY_MARKER = '.lucium-copy'
+
 /** Suffix of a copy that is not complete: it is renamed without it once done, and removed when found. */
 export const PROFILE_COPY_PARTIAL = '.partial'
 

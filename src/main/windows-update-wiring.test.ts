@@ -8,7 +8,7 @@ const index = readFileSync(join(__dirname, 'index.ts'), 'utf8')
 
 describe('main(): the installer of the system', () => {
   it('makes the one of Windows on Windows, the AppImage’s on an AppImage (a .deb or another Linux copy installs nothing) and Squirrel’s elsewhere', () => {
-    expect(index).toMatch(/process\.platform === 'win32'\s*\?\s*createWindowsUpdateInstaller\(installFeed,[^)]*\)[\s\S]{0,200}:\s*process\.platform === 'linux'\s*\?\s*linuxInstall\.packaging === 'appimage'\s*\?\s*createAppImageUpdateInstaller\(linuxInstall\.file, installFeed,[^)]*\)[\s\S]{0,100}:\s*null\s*:\s*createUpdateInstaller\(installFeed,/)
+    expect(index).toMatch(/process\.platform === 'win32'\s*\?\s*createWindowsUpdateInstaller\(installFeed,[^)]*\)[\s\S]{0,200}:\s*process\.platform === 'linux'\s*\?\s*linuxInstall\.packaging === 'appimage'\s*\?\s*createAppImageUpdateInstaller\(linuxInstall\.file, installFeed,[^)]*\)[\s\S]{0,100}:\s*null\s*:\s*createUpdateInstaller\(installFeed, prepareQuit, sendsGpc, prepareForUpdate\)/)
   })
 
   it('gives Squirrel’s installer the preparation that copies the profile before the icon comes off, from the data folder to the folder beside it', () => {
