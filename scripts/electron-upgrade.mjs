@@ -28,6 +28,7 @@
 //                       LUCIUM_SIGN_IDENTITY; without it the build is unsigned and the protected videos will not play
 //   --notarize          notarizes the signed build (needs --sign and LUCIUM_NOTARY_PROFILE, the name of a profile made once with
 //                       `xcrun notarytool store-credentials <name>`: a name, the credentials stay in the keychain); refused while disabled
+//   --arch=arm64|x64 le processeur (arm64 par défaut) : x64 télécharge castLabs darwin-x64 dans ecs-<version>-x64 et construit l'application Intel (dist-drm/mac-x64)
 //   --as-lucium      builds under the name and identifier of the normal application (to be installed in its place); the default is
 //                       "Lucium DRM", a second application beside it, for trying the version first
 //   --without-ecs       goes on when castLabs has no build of the version: the steps ecs and build are skipped, the DRM variant waits
@@ -51,6 +52,7 @@ process.on('warning', (warning) => {
 })
 const { WATCH_SOURCES, compareVersions, ecsTagFor, formatVersion, parseVersion, readEcsReleases, readElectronReleases } = await import('../src/main/electron-watch.ts')
 const { expectedEcsSum, readPinnedEcsSums } = await import('../src/main/ecs-checksum.ts')
+const { archFromArgs, buildFolderOf, ecsFolderName, ecsZipName } = await import('../src/main/mac-build-plan.ts')
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const STEPS = ['check', 'branch', 'bump', 'typecheck', 'test', 'ecs', 'build', 'notarize', 'report']
@@ -72,7 +74,7 @@ const fail = (message) => {
 // ---- Arguments ----
 
 const readArgs = (argv) => {
-  const args = { target: null, steps: STEPS, engine: false, sign: false, notarize: false, asLucium: false, withoutEcs: false, allowPrerelease: false, branch: true, dryRun: false, timeout: 15_000, help: false }
+  const args = { target: null, steps: STEPS, engine: false, sign: false, notarize: false, asLucium: false, arch: 'arm64', withoutEcs: false, allowPrerelease: false, branch: true, dryRun: false, timeout: 15_000, help: false }
   for (const arg of argv) {
     const [key, value] = arg.includes('=') ? arg.split(/=(.*)/s) : [arg, undefined]
     if (key === '--help' || key === '-h') args.help = true
@@ -80,6 +82,11 @@ const readArgs = (argv) => {
     else if (key === '--sign') args.sign = true
     else if (key === '--notarize') args.notarize = true
     else if (key === '--as-lucium') args.asLucium = true
+    else if (key === '--arch') {
+      const read = archFromArgs([arg])
+      if ('problem' in read) throw new Error(read.problem)
+      args.arch = read.arch
+    }
     else if (key === '--without-ecs') args.withoutEcs = true
     else if (key === '--allow-prerelease') args.allowPrerelease = true
     else if (key === '--no-branch') args.branch = false
@@ -117,9 +124,9 @@ if (args.help) {
 const versionOf = (text) => /** @type {NonNullable<ReturnType<typeof parseVersion>>} */ (parseVersion(text))
 const target = formatVersion(versionOf(args.target))
 const targetMajor = versionOf(target).major
-const ecsDir = join(TOOLS, `ecs-${target}`)
+const ecsDir = join(TOOLS, ecsFolderName(target, args.arch))
 /** The application `build` makes (scripts/package-drm.mjs), which `notarize` sends and `report` names. */
-const builtApp = join(root, 'dist-drm/mac-arm64', args.asLucium ? 'Lucium.app' : 'Lucium DRM.app')
+const builtApp = join(root, 'dist-drm', buildFolderOf(args.arch), args.asLucium ? 'Lucium.app' : 'Lucium DRM.app')
 const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const installed = String(packageJson.devDependencies?.electron ?? '').replace(/^[\^~=v]+/, '')
 if (!parseVersion(installed)) fail(`package.json ne déclare pas une version exacte d'electron (« ${packageJson.devDependencies?.electron} »)`)
@@ -252,7 +259,7 @@ const ecsStep = async () => {
   const base = `https://github.com/castlabs/electron-releases/releases/download/${tag}`
   // The same sums, kept in the git tree of castLabs' repository at the tag rather than in the release's attachments (src/main/ecs-checksum.ts).
   const tree = `https://raw.githubusercontent.com/castlabs/electron-releases/${encodeURIComponent(tag)}/checksums.json`
-  const zipName = `electron-${tag}-darwin-arm64.zip`
+  const zipName = ecsZipName(tag, args.arch)
   console.log(`  GET ${base}/SHASUMS256.txt`)
   console.log(`  GET ${tree}`)
   console.log(`  GET ${base}/${zipName}`)
@@ -305,7 +312,7 @@ const build = () => {
   // The flags of scripts/build-drm-release.sh: castLabs' set of fuses, the one set EVS signs besides castLabs' defaults
   // (any other change is answered "Binary signature denied"), and the Developer ID signs after EVS (--sign needs LUCIUM_SIGN_IDENTITY, checked with
   // the arguments). --as-lucium stays a choice here: the default is "Lucium DRM", tried beside the installed application.
-  const flags = ['--castlabs-fuses', ...(args.asLucium ? ['--as-lucium'] : []), ...(args.sign ? ['--vmp', '--apple'] : []), ...(args.sign && args.notarize ? ['--timestamp-required'] : [])]
+  const flags = ['--castlabs-fuses', '--arch', args.arch, ...(args.asLucium ? ['--as-lucium'] : []), ...(args.sign ? ['--vmp', '--apple'] : []), ...(args.sign && args.notarize ? ['--timestamp-required'] : [])]
   run('node', ['scripts/package-drm.mjs', ...flags], { env: { LUCIUM_ECS_DIST: ecsDir } })
 }
 

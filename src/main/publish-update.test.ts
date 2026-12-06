@@ -157,6 +157,8 @@ const OTHER_COMMIT = 'fedcba0987654321fedcba0987654321fedcba09'
 const NOW = new Date('2026-11-12T12:00:00Z')
 const EXE = { sha256: 'e'.repeat(64), size: 91_024 }
 const EXE_FILE = `${INPUT.app}/Contents/MacOS/Lucium`
+// The executable of the Intel build, which the simulated world reads as the same bytes as the zipped one.
+const EXE_FILE_X64 = '/repo/dist-drm/mac-x64/Lucium.app/Contents/MacOS/Lucium'
 const IMAGE_RECORD = JSON.stringify(imageRecordOf({ version: VERSION, image: { sha256: DMG_HASH, size: DMG_SIZE }, executable: EXE }))
 const BUILD_RECORD: gate.BuildRecord = { version: VERSION, commit: COMMIT, clean: true, builtAt: '2026-11-10T08:00:00.000Z', archive: { name: ZIP, sha256: HASH, size: SIZE } }
 const ENGINE_RUN: gate.EngineRunRecord = {
@@ -599,8 +601,12 @@ describe('the commands of the disk image', () => {
 describe('the checks', () => {
   it('want the archive the build writes, of the version being published', () => {
     expect(archiveNameProblem(ZIP, VERSION)).toBeNull()
+    // The processor is in the name: the Intel archive is published as the Intel build only, and the Apple silicon one never as Intel.
+    expect(archiveNameProblem('Lucium-1.0.2-x64.zip', VERSION, 'x64')).toBeNull()
+    expect(archiveNameProblem('Lucium-1.0.2-x64.zip', VERSION)).toMatch(/is the archive of the x64 build, and this publication is for arm64/)
+    expect(archiveNameProblem(ZIP, VERSION, 'x64')).toMatch(/is the archive of the arm64 build, and this publication is for x64/)
     expect(archiveNameProblem('Lucium-1.0.1-arm64.zip', VERSION)).toMatch(/for 1\.0\.1 and package\.json says 1\.0\.2/)
-    for (const name of ['Lucium.zip', 'Lucium-1.0.2-x64.zip', 'Lucium-1.0.2-arm64.zip.sha256', 'Lucium 1.0.2-arm64.zip', 'x; rm -rf ~', 'Lucium-1.0.2-arm64.zip\n']) {
+    for (const name of ['Lucium.zip', 'Lucium-1.0.2-universal.zip', 'Lucium-1.0.2-arm64.zip.sha256', 'Lucium 1.0.2-arm64.zip', 'x; rm -rf ~', 'Lucium-1.0.2-arm64.zip\n']) {
       expect(archiveNameProblem(name, VERSION), name).toMatch(/is not named Lucium-<version>-arm64\.zip/)
     }
   })
@@ -898,7 +904,7 @@ function world(change: World = {}) {
     },
     sha256File: async (file) => {
       const path = posix(file)
-      if (path === EXE_FILE) return EXE
+      if (path === EXE_FILE || path === EXE_FILE_X64) return EXE
       if (path === DMG_FILE) {
         if (change.unreadableDmg) throw new Error('EACCES: permission denied')
         return change.dmgWeight ?? { sha256: DMG_HASH, size: DMG_SIZE }
@@ -938,6 +944,14 @@ describe('the publication', () => {
       expect(printed).toContain(`$ ${commandLine(command)}   (dry run: not run)`)
     }
     expect(printed).toMatch(/Dry run done: nothing was sent to the server and nothing was written/)
+  })
+
+  it('refuses, for the Intel Mac, the archive of the Apple silicon build, and the reverse: the processor is in the name', async () => {
+    const w = world()
+    const intel = await publish({ ...INPUT, arch: 'x64', dryRun: true }, w.deps)
+    expect(intel).toMatchObject({ ok: false })
+    expect(w.said.join('\n') + JSON.stringify(intel)).toMatch(/is the archive of the arm64 build, and this publication is for x64/)
+    expect(w.ran.filter((command) => NETWORK.has(command.program))).toEqual([])
   })
 
   it('still makes the local checks in a dry run, and fails on them', async () => {
@@ -1707,6 +1721,89 @@ describe('the conditions of a publication', () => {
     expect(w.said.join('\n')).toContain(`!!  --no-engine-run: published without the record of the engine suites. Reason, kept in the journal: ${reason}`)
     expect(w.journal()[0]?.engineRun).toEqual({ waived: reason })
     expect(w.read).not.toContain(INPUT.engineRun)
+  })
+})
+
+// The Intel Mac (card 1211): the Mac's own flow with `arch: 'x64'`. The simulated world is that of the Apple silicon build; what changes is the archive (its name, its
+// record, its folder, its feed address) and the lane of the journal. Played with injected commands, so the same on every host and every processor.
+describe('the publication of the Intel Mac', () => {
+  const X64_ZIP = `Lucium-${VERSION}-x64.zip`
+  const X64_CHANNEL: Channel = { ...CHANNEL, baseUrl: 'https://test.lucium.app/updates/darwin-x64/' }
+  const X64_STABLE: Channel = { ...STABLE, baseUrl: 'https://lucium.app/updates/darwin-x64/' }
+  const intelInput: PublishInput = {
+    ...INPUT,
+    arch: 'x64',
+    archive: `/repo/dist-drm/${X64_ZIP}`,
+    app: '/repo/dist-drm/mac-x64/Lucium.app',
+    channel: X64_CHANNEL,
+    // The record and the attestation keep the paths of the simulated world; their x64 names are those of mac-arch-names.test.ts and of resolveInput.
+    dmg: false
+  }
+  const intelFeed = (stable = false): string => feedText({ url: `https://${stable ? 'lucium.app' : 'test.lucium.app'}/updates/darwin-x64/${X64_ZIP}` }, { page: stable ? 'https://lucium.app/telecharger/' : 'https://test.lucium.app/telecharger/', platform: 'darwin', arch: 'x64', kind: 'zip' })
+  const record = JSON.stringify({ ...BUILD_RECORD, archive: { name: X64_ZIP, sha256: HASH, size: SIZE } })
+  const intelWorld = (change: World = {}, stable = false) => {
+    const feed = intelFeed(stable)
+    return world({ buildRecord: record, ...change, results: { 'make-feed': done(feed), 'fetch-feed': done(signedFeed(feed)), ...change.results } })
+  }
+  const X64_ENTRY: gate.JournalEntry = { ...TEST_ENTRY, archive: { name: X64_ZIP, sha256: HASH, size: SIZE }, platform: 'darwin-x64' }
+
+  it('goes to the folder and the feed of the Intel Mac, and the line of the journal says so', async () => {
+    const w = intelWorld()
+    expect(await publish(intelInput, w.deps)).toEqual({ ok: true, dryRun: false })
+    expect(w.kinds()).toEqual(FULL_RUN)
+    expect(w.ran.find((command) => command.program === 'node')?.args).toEqual([asJoined('/repo/scripts/make-update-feed.mjs'), intelInput.archive, 'https://test.lucium.app/updates/darwin-x64/', '--target', 'darwin-x64', '--kind', 'zip'])
+    expect(w.journal()).toMatchObject([{ channel: 'test', outcome: 'published', platform: 'darwin-x64', archive: { name: X64_ZIP } }])
+    expect(w.journal()[0]).not.toHaveProperty('kind')
+  })
+
+  it('leaves the Apple silicon line as it was: no platform in it', async () => {
+    const w = world()
+    await publish(INPUT, w.deps)
+    expect(w.journal()[0]).not.toHaveProperty('platform')
+  })
+
+  it('carries into its feed the versions withdrawn from its own lane, and not those withdrawn from the Apple silicon one', async () => {
+    const withdrawn = (version: string, platform?: string) => gate.withdrawalLine({ at: '2026-11-10T11:00:00.000Z', type: gate.WITHDRAWAL, version, channel: 'test', outcome: 'withdrawn', offers: 'nothing', to: null, ...(platform ? { platform } : {}) })
+    const online = signedFeed(feedWithWithdrawn(intelFeed(), ['1.0.0']))
+    const w = intelWorld({ journal: withdrawn('1.0.0', 'darwin-x64') + withdrawn('0.9.0'), results: { 'fetch-feed': done(online) } })
+    expect(await publish(intelInput, w.deps)).toEqual({ ok: true, dryRun: false })
+    expect(w.written[FEED_FILE]).toBe(online)
+  })
+
+  describe('on the stable channel', () => {
+    const stableInput: PublishInput = { ...intelInput, channelName: 'stable', channel: X64_STABLE }
+    const attested = JSON.stringify({ ...ATTESTATION, platform: 'darwin-x64' })
+
+    it('reads the lane of the Intel Mac: its own test publication and its own attestation let it in, and the line keeps both', async () => {
+      const w = intelWorld({ journal: gate.journalLine(X64_ENTRY), attestation: attested }, true)
+      expect(await publish(stableInput, w.deps)).toEqual({ ok: true, dryRun: false })
+      expect(w.journal()[0]).toMatchObject({ channel: 'stable', platform: 'darwin-x64', stable: { attestedBy: 'The maintainer' } })
+    })
+
+    it('does not take the Apple silicon test publication for its own, so that a version tried on one processor is never promoted on the other', async () => {
+      const w = intelWorld({ journal: gate.journalLine({ ...TEST_ENTRY, archive: { name: X64_ZIP, sha256: HASH, size: SIZE } }), attestation: attested }, true)
+      const result = await publish(stableInput, w.deps)
+      expect(result).toMatchObject({ ok: false, published: 'nothing' })
+      expect(result.ok ? '' : result.problem).toMatch(/the journal has no publication of 1\.0\.2 on the test channel/)
+      expect(w.appended).toEqual([])
+    })
+
+    it('asks for the Mac’s checks and names its lane in the attestation: one without the platform, or with the Apple silicon one, is refused', async () => {
+      for (const wrong of [{ ...ATTESTATION }, { ...ATTESTATION, platform: 'darwin-arm64' }, { ...ATTESTATION, platform: 'darwin-x64', checks: { installsOnARealMachine: true, updateFromPreviousVersion: true } }]) {
+        const w = intelWorld({ journal: gate.journalLine(X64_ENTRY), attestation: JSON.stringify(wrong) }, true)
+        expect(await publish(stableInput, w.deps)).toMatchObject({ ok: false, published: 'nothing' })
+        expect(w.appended).toEqual([])
+      }
+    })
+
+    it('refuses a version withdrawn from the test channel of its own lane, and not one withdrawn from the other', async () => {
+      const withdrawn = (platform?: string) => gate.withdrawalLine({ at: '2026-11-10T11:00:00.000Z', type: gate.WITHDRAWAL, version: VERSION, channel: 'test', outcome: 'withdrawn', offers: 'earlier version', to: '1.0.1', ...(platform ? { platform } : {}) })
+      const own = intelWorld({ journal: gate.journalLine(X64_ENTRY) + withdrawn('darwin-x64'), attestation: attested }, true)
+      const refused = await publish(stableInput, own.deps)
+      expect(refused.ok ? '' : refused.problem).toMatch(/1\.0\.2 was withdrawn from the test channel/)
+      const other = intelWorld({ journal: gate.journalLine(X64_ENTRY) + withdrawn(), attestation: attested }, true)
+      expect(await publish(stableInput, other.deps)).toEqual({ ok: true, dryRun: false })
+    })
   })
 })
 

@@ -5,6 +5,7 @@ import {
   ATTESTED_CHECKS,
   INSTALLER_ATTESTED_CHECKS,
   MAC_TARGET,
+  MAC_X64_TARGET,
   WITHDRAWAL,
   ENGINE_RUN_FILE,
   ENGINE_RUN_STEPS,
@@ -61,6 +62,8 @@ describe('the build record', () => {
 
   it('is named after the archive it sits beside', () => {
     expect(buildRecordNameOf(VERSION)).toBe('Lucium-0.3.0-arm64.build.json')
+    expect(buildRecordNameOf(VERSION, 'arm64')).toBe('Lucium-0.3.0-arm64.build.json')
+    expect(buildRecordNameOf(VERSION, 'x64')).toBe('Lucium-0.3.0-x64.build.json')
   })
 
   it('keeps the commit the build started from, the archive with its sum and size, and the date', () => {
@@ -247,6 +250,7 @@ describe('the attestation', () => {
 
   it('is named after the archive, and attests three things: Netflix, Touch ID, the update from the previous version', () => {
     expect(attestationNameOf(VERSION)).toBe('Lucium-0.3.0-arm64.attestation.json')
+    expect(attestationNameOf(VERSION, 'x64')).toBe('Lucium-0.3.0-x64.attestation.json')
     expect(ATTESTED_CHECKS).toEqual(['netflixPlays', 'touchIdUnlocksTheVault', 'updateFromPreviousVersion'])
   })
 
@@ -430,6 +434,40 @@ describe('the journal, the withdrawals and the lock, per system', () => {
     expect(withdrawnOn({ entries: [published('2026-11-21T11:00:00.000Z', WIN)], withdrawals: [withdrawal({ platform: WIN })], channel: 'test', platform: WIN })).toEqual([])
     expect(withdrawnOn({ entries: [published('2026-11-21T11:00:00.000Z')], withdrawals: [withdrawal({ platform: WIN })], channel: 'test', platform: WIN })).toEqual([VERSION])
     expect(withdrawnOn({ entries: [published('2026-11-21T11:00:00.000Z', WIN)], withdrawals: [withdrawal()], channel: 'test' })).toEqual([VERSION])
+  })
+
+  // The Intel Mac is a Mac: the same three checks (Netflix, Touch ID, the update), on its own lane of the journal, and an attestation that names it.
+  describe('the Intel Mac (darwin-x64)', () => {
+    const X64 = MAC_X64_TARGET
+    const onIntel = (over: Partial<JournalEntry> = {}): JournalEntry => ({ ...ENTRY, archive: { name: 'Lucium-0.3.0-x64.zip', sha256: OTHER_HASH, size: 91_000_000 }, platform: X64, ...over })
+    const attestation = (over: Record<string, unknown> = {}): string =>
+      JSON.stringify({ version: VERSION, platform: X64, archiveSha256: OTHER_HASH, attestedBy: 'The maintainer', attestedAt: '2026-11-21T18:30:00Z', checks: { netflixPlays: true, touchIdUnlocksTheVault: true, updateFromPreviousVersion: true }, updatedFrom: '0.2.9', ...over })
+    const want = { version: VERSION, sha256: OTHER_HASH, testPublishedAt: new Date('2026-11-20T10:00:00Z'), now, platform: X64 }
+
+    it('is attested on the checks of the Mac, never on an installer’s, whatever the host that runs this', () => {
+      expect(X64).toBe('darwin-x64')
+      expect(JSON.parse(attestationTemplate(VERSION, OTHER_HASH, X64))).toMatchObject({ platform: X64, checks: Object.fromEntries(ATTESTED_CHECKS.map((name) => [name, false])) })
+      expect(Object.keys(JSON.parse(attestationTemplate(VERSION, OTHER_HASH, X64)).checks)).toEqual([...ATTESTED_CHECKS])
+      expect(attestationProblems(attestation(), want)).toEqual({ problems: [], attestation: { attestedBy: 'The maintainer', attestedAt: '2026-11-21T18:30:00.000Z' } })
+      for (const name of ATTESTED_CHECKS) expect(attestationProblems(attestation({ checks: { netflixPlays: true, touchIdUnlocksTheVault: true, updateFromPreviousVersion: true, [name]: false } }), want).problems, name).toEqual([`checks.${name} is not true`])
+      // An installer's check does not stand for the Mac's.
+      expect(attestationProblems(attestation({ checks: { installsOnARealMachine: true, updateFromPreviousVersion: true } }), want).problems).toEqual(['checks.netflixPlays is not true', 'checks.touchIdUnlocksTheVault is not true'])
+    })
+
+    it('is of its own processor: the attestation of the Apple silicon Mac, or of none, is refused', () => {
+      expect(attestationProblems(attestation({ platform: MAC_TARGET }), want).problems).toEqual([expect.stringMatching(/attestation of "darwin-arm64", not of darwin-x64/)])
+      expect(attestationProblems(attestation({ platform: undefined }), want).problems).toEqual([expect.stringMatching(/not of darwin-x64/)])
+    })
+
+    it('has its own lane: the Apple silicon test channel does not let it into stable, nor the reverse, nor does a withdrawal of the other', () => {
+      expect(gateFor({ entries: [onIntel()], platform: X64 }).problems).toEqual([])
+      expect(gateFor({ entries: [{ ...ENTRY, archive: { ...ARCHIVE, sha256: OTHER_HASH } }], platform: X64 }).problems).toEqual([expect.stringMatching(/no publication of 0\.3\.0 on the test channel/)])
+      expect(gateFor({ entries: [onIntel()] }).problems).toEqual([expect.stringMatching(/no publication of 0\.3\.0 on the test channel/)])
+      expect(gateFor({ entries: [onIntel()], withdrawals: [withdrawal({ platform: X64 })], platform: X64 }).problems).toEqual([expect.stringMatching(/was withdrawn from the test channel/)])
+      expect(gateFor({ entries: [onIntel()], withdrawals: [withdrawal()], platform: X64 }).problems).toEqual([])
+      expect(withdrawnOn({ entries: [], withdrawals: [withdrawal({ platform: X64 })], channel: 'test', platform: X64 })).toEqual([VERSION])
+      expect(withdrawnOn({ entries: [], withdrawals: [withdrawal({ platform: X64 })], channel: 'test' })).toEqual([])
+    })
   })
 
   describe('the attestation of an installer', () => {

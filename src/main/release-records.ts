@@ -79,12 +79,12 @@ export type RecordResult = { ok: true; file: string; clean: boolean } | { ok: fa
  * Writes the build record beside `archive`. `start` is what Git said before the build; what it says now is read here. A tree that was modified, or
  * a commit that moved, is written down as such (the publication then refuses the archive): the record never claims a commit the build is not of.
  */
-export function writeBuildRecord(input: { version: string; archive: string; start: GitState }, deps: RecordDeps): RecordResult {
+export function writeBuildRecord(input: { version: string; archive: string; start: GitState; arch?: 'arm64' | 'x64' }, deps: RecordDeps): RecordResult {
   if (!deps.exists(input.archive)) return { ok: false, problem: `${input.archive} does not exist: the record is written once the archive is` }
   const end = gitState(deps)
   if ('problem' in end) return { ok: false, problem: end.problem }
   const record = deps.gate.buildRecordOf({ version: input.version, archive: { name: basename(input.archive), ...deps.weigh(input.archive) }, start: input.start, end: end.state, now: deps.now() })
-  const file = join(dirname(input.archive), deps.gate.buildRecordNameOf(input.version))
+  const file = join(dirname(input.archive), deps.gate.buildRecordNameOf(input.version, input.arch))
   deps.writeText(file, `${JSON.stringify(record, null, 2)}\n`)
   deps.say(`Build record: ${file}`)
   deps.say(`  commit ${record.commit}, archive SHA-256 ${record.archive.sha256}`)

@@ -11,7 +11,7 @@ name: Release
 # by Apple on the maintainer's Mac (scripts/build-drm-release.sh --notarize, docs/drm.md), and published from that Mac.
 #
 # Where the sums come from. The files are made on the Mac BEFORE the tag, and their sums are written in the annotation of the tag, one
-# line per file as `shasum -a 256` prints it (`<64 hex>  Lucium-X.Y.Z-arm64.dmg`, and the same for the `.zip` of the updates):
+# line per file as `shasum -a 256` prints it (`<64 hex>  Lucium-X.Y.Z-arm64.dmg`, and the same for the `.zip` of the updates, and for the `-x64` files of the Intel build when there are some):
 #
 #   git tag -a vX.Y.Z -m "vX.Y.Z" -m "$(cat dist-drm/Lucium-X.Y.Z-arm64.dmg.sha256 dist-drm/Lucium-X.Y.Z-arm64.zip.sha256)"
 #
@@ -85,7 +85,7 @@ jobs:
           set -euo pipefail
           # Only the lines `<64 hex>  <file>` that name a file of this version: the disk image of the site and the archive of the updates.
           awk -v version="$VERSION" '
-            NF == 2 && length($1) == 64 && $1 !~ /[^0-9a-f]/ && ($2 == "Lucium-" version "-arm64.dmg" || $2 == "Lucium-" version "-arm64.zip") { print $1 "  " $2 }
+            NF == 2 && length($1) == 64 && $1 !~ /[^0-9a-f]/ && ($2 == "Lucium-" version "-arm64.dmg" || $2 == "Lucium-" version "-arm64.zip" || $2 == "Lucium-" version "-x64.dmg" || $2 == "Lucium-" version "-x64.zip") { print $1 "  " $2 }
           ' tag-message.txt | sort -u > checksums.txt
           if ! [ -s checksums.txt ]; then
             echo "::error::The annotation of the tag holds no SHA-256 sum of Lucium-$VERSION-arm64.dmg or Lucium-$VERSION-arm64.zip. Delete the tag and tag again with the sums (see the top of release.yml)."

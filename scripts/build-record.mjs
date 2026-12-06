@@ -4,7 +4,7 @@
 //   node scripts/build-record.mjs start                                 prints "<commit> <0|1>": the commit of the working tree, and whether a
 //                                                                       tracked file is modified, or an untracked one lies in a folder the
 //                                                                       build reads (src, resources, native, build). Asked before the build.
-//   node scripts/build-record.mjs write <archive> <commit> <0|1>       writes Lucium-<version>-arm64.build.json beside the archive, from what
+//   node scripts/build-record.mjs write <archive> <commit> <0|1> [--arch x64]   writes Lucium-<version>-<arch>.build.json (arm64 when --arch is not given) beside the archive, from what
 //                                                                       `start` printed and what Git says now. Asked once the archive is written.
 //
 // A working tree that was modified, or a commit that moved during the build, is written down as such: the record is still written, and the
@@ -24,6 +24,8 @@ const gate = await import('../src/main/release-gate.ts')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const usage = () => console.error(readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n'))
 const [mode, archive, commit, modified, ...rest] = process.argv.slice(2)
+/** `--arch x64` after the three words of `write`: the processor of the archive (arm64 when absent, as always). */
+const archGiven = rest.length === 2 && rest[0] === '--arch' ? rest[1] : rest.length === 0 ? 'arm64' : null
 const deps = realRecordDeps(root, (line) => console.log(line), gate)
 
 if (mode === 'start' && archive === undefined) {
@@ -33,7 +35,7 @@ if (mode === 'start' && archive === undefined) {
     process.exit(1)
   }
   console.log(stateWord(now.state))
-} else if (mode === 'write' && archive !== undefined && rest.length === 0) {
+} else if (mode === 'write' && archive !== undefined && (archGiven === 'arm64' || archGiven === 'x64')) {
   const start = readStateWord(commit, modified)
   if (!start) {
     console.error('build-record: write takes the archive, then the commit and the 0 or 1 that `start` printed')
@@ -41,7 +43,7 @@ if (mode === 'start' && archive === undefined) {
     process.exit(2)
   }
   const version = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version
-  const result = writeBuildRecord({ version, archive: resolve(process.cwd(), archive), start }, deps)
+  const result = writeBuildRecord({ version, archive: resolve(process.cwd(), archive), start, arch: archGiven }, deps)
   if (!result.ok) {
     console.error(`build-record: ${result.problem}`)
     process.exit(1)

@@ -16,6 +16,7 @@ import {
   developerIdentities,
   dmgNameOf,
   imageRecordNameOf,
+  imageRecordOf,
   dmgPlan,
   makeDmg,
   notaryProblem,
@@ -51,7 +52,7 @@ const OTHER_IDENTITY = 'Developer ID Application: Other Org (ZYXWV98765)'
 const listing = (...names: string[]): string => `${names.map((name, at) => `  ${at + 1}) ${String(at).repeat(40).replace(/\d/g, 'A')} "${name}"`).join('\n')}\n     ${names.length} valid identities found\n`
 const LISTING = listing('Apple Development: Someone (AAAAAAAAAA)', 'Apple Distribution: Example Org (ABCDE12345)', IDENTITY)
 const CDHASH = '1234567890abcdef1234567890abcdef12345678'
-const INPUT: DmgInput = { version: VERSION, app: APP, outDir: OUT, tmpRoot: TMP, signIdentity: null, notaryProfile: 'lucium', dryRun: false }
+const INPUT: DmgInput = { version: VERSION, arch: 'arm64', app: APP, outDir: OUT, tmpRoot: TMP, signIdentity: null, notaryProfile: 'lucium', dryRun: false }
 const PLAN = dmgPlan({ app: APP, work: WORK, outDir: OUT, version: VERSION, identity: IDENTITY, profile: 'lucium' })
 const DMG = `Lucium-${VERSION}-arm64.dmg`
 const WORK_DMG = join(WORK, DMG)
@@ -90,11 +91,11 @@ describe('the names', () => {
 
 describe('the arguments', () => {
   it('default to a real run of the built app', () => {
-    expect(parseDmgArgs([])).toEqual({ ok: true, options: { dryRun: false, help: false, app: null } })
+    expect(parseDmgArgs([])).toEqual({ ok: true, options: { dryRun: false, help: false, app: null, arch: 'arm64' } })
   })
 
   it('read the flags and --app, separate or after "="', () => {
-    expect(parseDmgArgs(['--dry-run', '--app', 'x/Lucium.app'])).toEqual({ ok: true, options: { dryRun: true, help: false, app: 'x/Lucium.app' } })
+    expect(parseDmgArgs(['--dry-run', '--app', 'x/Lucium.app'])).toEqual({ ok: true, options: { dryRun: true, help: false, app: 'x/Lucium.app', arch: 'arm64' } })
     expect(parseDmgArgs(['--app=y/Lucium.app'])).toMatchObject({ ok: true, options: { app: 'y/Lucium.app' } })
     expect(parseDmgArgs(['--help'])).toMatchObject({ ok: true, options: { help: true } })
     expect(parseDmgArgs(['-h'])).toMatchObject({ ok: true, options: { help: true } })
@@ -112,9 +113,35 @@ describe('the arguments', () => {
   })
 })
 
+describe('--arch: the processor of the image', () => {
+  it('is arm64 when not given, and names x64 in both spellings', () => {
+    expect(parseDmgArgs([])).toMatchObject({ ok: true, options: { arch: 'arm64' } })
+    expect(parseDmgArgs(['--arch', 'x64'])).toMatchObject({ ok: true, options: { arch: 'x64' } })
+    expect(parseDmgArgs(['--arch=x64', '--dry-run'])).toMatchObject({ ok: true, options: { arch: 'x64', dryRun: true } })
+  })
+
+  it('refuses any other word: one image per processor, no universal binary', () => {
+    for (const args of [['--arch', 'universal'], ['--arch=x86_64'], ['--arch'], ['--arch', '--dry-run'], ['--arch=']]) {
+      expect(parseDmgArgs(args), args.join(' ')).toEqual({ ok: false, message: expect.stringContaining('--arch is arm64 or x64') })
+    }
+  })
+
+  it('takes the app of mac-<arch> and names the image, its sum and its record for the processor, the arm64 names unchanged', () => {
+    const env = { cwd: '/work', root: '/repo', tmpRoot: TMP, version: VERSION, signIdentity: undefined as string | undefined, notaryProfile: undefined as string | undefined }
+    expect(resolveDmgInput({ dryRun: false, help: false, app: null, arch: 'x64' }, env).app).toBe(join('/repo', 'dist-drm', 'mac-x64', 'Lucium.app'))
+    expect(resolveDmgInput({ dryRun: false, help: false, app: null, arch: 'arm64' }, env).app).toBe(join('/repo', 'dist-drm', 'mac-arm64', 'Lucium.app'))
+    expect([dmgNameOf('1.2.3'), sumNameOf('1.2.3'), imageRecordNameOf('1.2.3')]).toEqual(['Lucium-1.2.3-arm64.dmg', 'Lucium-1.2.3-arm64.dmg.sha256', 'Lucium-1.2.3-arm64.dmg.json'])
+    expect([dmgNameOf('1.2.3', 'x64'), sumNameOf('1.2.3', 'x64'), imageRecordNameOf('1.2.3', 'x64')]).toEqual(['Lucium-1.2.3-x64.dmg', 'Lucium-1.2.3-x64.dmg.sha256', 'Lucium-1.2.3-x64.dmg.json'])
+    const intel = dmgPlan({ app: APP, work: WORK, outDir: OUT, version: '1.2.3', arch: 'x64', identity: IDENTITY, profile: 'lucium' })
+    expect([intel.finalDmg, intel.finalSum, intel.finalRecord]).toEqual([join(OUT, 'Lucium-1.2.3-x64.dmg'), join(OUT, 'Lucium-1.2.3-x64.dmg.sha256'), join(OUT, 'Lucium-1.2.3-x64.dmg.json')])
+    expect(PLAN.finalDmg).toBe(join(OUT, `Lucium-${VERSION}-arm64.dmg`))
+    expect(imageRecordOf({ version: '1.2.3', arch: 'x64', image: { sha256: 'a'.repeat(64), size: 1 }, executable: { sha256: 'b'.repeat(64), size: 2 } }).image.name).toBe('Lucium-1.2.3-x64.dmg')
+  })
+})
+
 describe('the input', () => {
   const env = { cwd: '/work', root: '/repo', tmpRoot: TMP, version: VERSION, signIdentity: undefined as string | undefined, notaryProfile: undefined as string | undefined }
-  const options = { dryRun: false, help: false, app: null as string | null }
+  const options = { dryRun: false, help: false, app: null as string | null, arch: 'arm64' as 'arm64' | 'x64' }
 
   it('defaults to the built app of dist-drm, the image in dist-drm, the profile lucium and the first identity of the keychain', () => {
     expect(resolveDmgInput(options, env)).toEqual(INPUT)

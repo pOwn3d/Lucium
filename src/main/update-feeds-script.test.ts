@@ -13,7 +13,7 @@ import { onWindows } from './windows.test-support'
 // signature, a build or the installation, because none of them is in that part. The order of the checks after the build is read as text, as
 // drm-packaging-files.test.ts reads the rest of the script.
 const script = readFileSync(fileURLToPath(new URL('../../scripts/build-drm-release.sh', import.meta.url)), 'utf8')
-const BUILD_STARTS = '\nAPP="dist-drm/mac-arm64/Lucium.app"'
+const BUILD_STARTS = '\nAPP="dist-drm/mac-$ARCH/Lucium.app"'
 const argumentsPart = script.slice(0, script.indexOf(BUILD_STARTS))
 /** The lines that are not comments, so that a comment cannot pass for code. */
 const code = (text: string): string => text.split('\n').filter((line) => !line.trimStart().startsWith('#')).join('\n')
@@ -138,8 +138,45 @@ describe('--test-feed, after the build', SCRIPT_RUNS, () => {
   })
 
   it('tells the maintainer how to write the release file of each channel after a notarized build', () => {
-    expect(script).toContain('node scripts/make-update-feed.mjs $ARCHIVE ${UPDATE_FEED%/*}/ > dist-drm/feed.json')
+    expect(script).toContain('node scripts/make-update-feed.mjs $ARCHIVE ${UPDATE_FEED%/*}/$FEED_TARGET > dist-drm/feed.json')
     // The line for the test channel is said only for a build that carries one.
-    expect(script).toContain('if [ -n "$TEST_FEED" ]; then echo "   The release file of the test feed: node scripts/make-update-feed.mjs $ARCHIVE ${TEST_FEED%/*}/ > dist-drm/feed-test.json"; fi')
+    expect(script).toContain('if [ -n "$TEST_FEED" ]; then echo "   The release file of the test feed: node scripts/make-update-feed.mjs $ARCHIVE ${TEST_FEED%/*}/$FEED_TARGET > dist-drm/feed-test.json"; fi')
+  })
+})
+
+// The processor of the build (--arch): arm64 by default, exactly as the script always built; x64 for an Intel Mac. Only the arguments part runs here.
+describe.skipIf(onWindows)('--arch: the processor of the build', SCRIPT_RUNS, () => {
+  const INTEL_STABLE = 'https://lucium.app/updates/darwin-x64/feed.json'
+  const INTEL_TEST = 'https://test.lucium.app/updates/darwin-x64/feed.json'
+
+  it('is arm64 when it is not given, and accepts arm64 and x64 in both spellings', () => {
+    expect(run(['--arch', 'arm64', '--update-feed', STABLE]).status).toBe(0)
+    expect(run(['--arch=arm64']).status).toBe(0)
+    expect(run(['--arch', 'x64']).status).toBe(0)
+    expect(run(['--arch=x64', '--update-feed', INTEL_STABLE, '--test-feed', INTEL_TEST])).toEqual({ status: 0, output: `REACHED stable=${INTEL_STABLE} test=${INTEL_TEST}\n` })
+  })
+
+  it('refuses any other word, universal included, and a missing one', () => {
+    for (const args of [['--arch', 'universal'], ['--arch=x86_64'], ['--arch', 'ia32'], ['--arch=']]) {
+      const refused = run(args)
+      expect(refused.status, args.join(' ')).toBe(2)
+      expect(refused.output).toContain('--arch is arm64 or x64')
+    }
+    expect(run(['--arch'])).toMatchObject({ status: 2, output: expect.stringContaining('--arch needs a processor') })
+  })
+
+  it('refuses, for an Intel build, a feed address that is not the Intel folder, and --original-fuses', () => {
+    expect(run(['--arch', 'x64', '--update-feed', STABLE])).toMatchObject({ status: 2, output: expect.stringContaining('the address of the Intel feed') })
+    expect(run(['--arch', 'x64', '--update-feed', INTEL_STABLE, '--test-feed', TEST])).toMatchObject({ status: 2, output: expect.stringContaining('the address of the Intel feed') })
+    expect(run(['--arch', 'x64', '--original-fuses'])).toMatchObject({ status: 2, output: expect.stringContaining('cannot be combined with --original-fuses') })
+    // The Apple silicon build keeps taking any https address, as before.
+    expect(run(['--update-feed', INTEL_STABLE]).status).toBe(0)
+  })
+
+  it('stops an Intel build before /Applications: it is never installed here', () => {
+    const text = code(script)
+    expect(text).toMatch(/if \[ "\$ARCH" = "x64" \]; then[\s\S]*?NO_INSTALL=1/)
+    expect(text).toContain('make-update-feed.mjs $ARCHIVE ${UPDATE_FEED%/*}/$FEED_TARGET')
+    expect(text).toContain('FEED_TARGET=" --target darwin-x64"')
   })
 })
