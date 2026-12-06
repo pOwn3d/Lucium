@@ -3,8 +3,8 @@
 // the ones the scripts always gave. Nothing here builds, signs or reads the machine: the host is an argument.
 //
 // Self-contained on purpose: the scripts run it as TypeScript with Node alone (no alias, no extension rewriting), so it imports nothing of the project, as
-// update-feed-file.ts does. The files that name an archive keep their own copy of these names (publish-update.ts, release-gate.ts, make-dmg.ts,
-// homebrew-cask.ts, update-feed-file.ts), and mac-arch-names.test.ts keeps every copy equal to this one.
+// update-feed-file.ts does. The files that name an archive keep their own copy of these names (publish-update.ts, release-gate.ts, make-dmg.ts), and
+// mac-arch-names.test.ts keeps every copy equal to this one.
 
 /** The processors a Mac build exists for: `process.arch`'s words. */
 export const MAC_ARCHES = ['arm64', 'x64'] as const

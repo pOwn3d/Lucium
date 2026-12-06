@@ -82,7 +82,7 @@ export const FEED_NAME = 'feed.json'
 /** The system the publication is for when `--platform` is not given: the Mac, which publishes as it always did. */
 export const MAC_TARGET = 'darwin-arm64'
 
-/** The Intel Mac's id: a second build of the same app (x64), with its own folder (`updates/darwin-x64/`) and feed. Its publication is not wired yet (see `isMacTarget`). */
+/** The Intel Mac's id: a second build of the same app (x64), with its own folder (`updates/darwin-x64/`) and feed. It is published by the Mac's own flow with `arch: 'x64'` (`macLane` in `publish`, `isMacTarget`). */
 export const MAC_X64_TARGET = 'darwin-x64'
 
 /** Whether `id` is a Mac build: published by the Mac's own flow (notarized archive, disk image, gate), never by the installer flow of `--platform`. */

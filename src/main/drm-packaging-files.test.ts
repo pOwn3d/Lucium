@@ -28,6 +28,20 @@ const LIBRARY_VALIDATION = 'com.apple.security.cs.disable-library-validation'
 describe('scripts/package-drm.mjs', () => {
   const script = code(read('scripts/package-drm.mjs'), '//')
 
+  it('refuses a bad --arch and a host that cannot build the processor asked, both before the first command is run', () => {
+    // The pure functions are tested in mac-build-plan.test.ts; what is held here is that the script really calls them, and in time.
+    const arch = script.indexOf("if ('problem' in archChoice) {")
+    const host = script.indexOf('if (hostRefusal) fail(hostRefusal)')
+    const firstRun = script.search(/\brun\(['"]/)
+    expect(arch).toBeGreaterThan(-1)
+    expect(script).toContain('const hostRefusal = hostProblem(buildArch, process)')
+    expect(host).toBeGreaterThan(-1)
+    expect(firstRun).toBeGreaterThan(-1)
+    expect(arch).toBeLessThan(firstRun)
+    expect(host).toBeLessThan(firstRun)
+    expect(script.slice(arch, arch + 160)).toContain('process.exit(1)')
+  })
+
   // One file for every piece put disable-library-validation on the main process too.
   it('signs each piece with the plist entitlementsFor names for it, not with one file for all: no plist is named in the script', () => {
     const signing = script.split('\n').filter((line) => line.includes("spawnSync('codesign', ['--force'"))
