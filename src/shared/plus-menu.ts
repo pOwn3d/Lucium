@@ -8,8 +8,9 @@ import { effectiveAccelerator, formatAccelerator, type KeyBindings } from './key
 import { hostnameOf } from './url'
 import type { PlatformId } from './platform'
 import { t } from './i18n'
+import { privateEntryButtons } from './private-window'
 
-export type PlusEntryId = 'space' | 'folder' | 'boost' | 'split' | 'workview'
+export type PlusEntryId = 'space' | 'folder' | 'boost' | 'split' | 'workview' | 'privateWindow' | 'privateTab'
 
 export interface PlusEntry {
   id: PlusEntryId
@@ -34,13 +35,24 @@ export const PLUS_GROUPS: ReadonlyArray<readonly PlusEntry[]> = [
 /** « Nouvelle vue de travail… »: a work view made in its sheet, with no split view on screen. Only while the function `workViewsEnabled` is on. */
 const WORK_VIEW_ENTRY: PlusEntry = { id: 'workview', get label() { return t('work-view.nouvelle-vue-de-travail-menu') } }
 
+/** The same two actions as File › Nouvelle fenêtre privée and Nouvel onglet privé, one click from the + (the footer has no room for two more buttons at 200 px). */
+const PRIVATE_WINDOW_ENTRY: PlusEntry = { id: 'privateWindow', get label() { return t('menu.nouvelle-fenetre-privee') }, command: 'privateWindow' }
+const PRIVATE_TAB_ENTRY: PlusEntry = { id: 'privateTab', get label() { return t('menu.nouvel-onglet-prive') }, command: 'newPrivateTab' }
+
 /**
- * The rows the card shows: `PLUS_GROUPS`, and « Nouvelle vue de travail… » just before « Nouvelle vue scindée » while the work views are on (the split view
- * stays the last row, the one preselected).
+ * The rows the card shows: `PLUS_GROUPS`, with « Nouvelle vue de travail… » just before « Nouvelle vue scindée » while the work views are on (the split view
+ * stays the last row, the one preselected), and a group of the private window and the private tab before the split group (see `privateEntryButtons`: none in
+ * a private window, no tab while private tabs are off).
  */
-export function plusGroups(context: Pick<PlusContext, 'workViews'>): ReadonlyArray<readonly PlusEntry[]> {
-  if (context.workViews !== true) return PLUS_GROUPS
-  return PLUS_GROUPS.map((group) => (group.some((entry) => entry.id === 'split') ? [WORK_VIEW_ENTRY, ...group] : group))
+export function plusGroups(context: Pick<PlusContext, 'workViews' | 'privateTabs' | 'privateWindow'>): ReadonlyArray<readonly PlusEntry[]> {
+  const privates = privateEntryButtons({ privateTabs: context.privateTabs === true }, context.privateWindow === true)
+  const privateGroup = [...(privates.window ? [PRIVATE_WINDOW_ENTRY] : []), ...(privates.tab ? [PRIVATE_TAB_ENTRY] : [])]
+  if (context.workViews !== true && privateGroup.length === 0) return PLUS_GROUPS
+  return PLUS_GROUPS.flatMap((group): Array<readonly PlusEntry[]> => {
+    if (!group.some((entry) => entry.id === 'split')) return [group]
+    const split = context.workViews === true ? [WORK_VIEW_ENTRY, ...group] : group
+    return privateGroup.length > 0 ? [privateGroup, split] : [split]
+  })
 }
 
 /** Card width, padding, row height, the space a separator takes and the gap between the card's foot and the button's top. */
@@ -59,6 +71,10 @@ export interface PlusContext {
   spaceLocked?: boolean
   /** The work views are on (setting `workViewsEnabled`): the card has « Nouvelle vue de travail… ». Absent: they are not. */
   workViews?: boolean
+  /** Private tabs are allowed (setting `privateTabs`): the card has « Nouvel onglet privé ». Absent: they are not (the window row stays: it needs no setting). */
+  privateTabs?: boolean
+  /** The window is a private one: the card has no private entry. Absent: it is a normal window. */
+  privateWindow?: boolean
 }
 
 /**
@@ -119,6 +135,14 @@ export interface PlusAnchor {
  */
 export function plusMenuPlacement(anchor: PlusAnchor, window: { height: number }): { rightEdge: number; bottom: number } {
   return { rightEdge: anchor.x + anchor.width - 1, bottom: window.height - (anchor.y - PLUS_MENU.gap) }
+}
+
+/** The room left of the button (`--plus-room`) under which the card is « narrow »: the longest rows (French, with a shortcut) no longer fit on one line. */
+export const PLUS_NARROW_ROOM = 262
+
+/** The room the card has between the window's edge (8 px short of it) and the button's right edge. */
+export function plusMenuRoom(placement: { rightEdge: number }): number {
+  return Math.max(0, placement.rightEdge - 8)
 }
 
 export function isPlusAnchor(value: unknown): value is PlusAnchor {

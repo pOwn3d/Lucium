@@ -203,6 +203,7 @@ const api: LuciumApi = {
   testProxy: (address) => ipcRenderer.invoke(Channel.testProxy, address),
   webHardware: (request) => ipcRenderer.invoke(Channel.webHardware, request),
   newPrivateTab: () => ipcRenderer.send(Channel.newPrivateTab),
+  newPrivateWindow: () => ipcRenderer.send(Channel.newPrivateWindow),
   userScripts: (request) => ipcRenderer.invoke(Channel.userScripts, request),
   extensionsPage: (request) => ipcRenderer.invoke(Channel.extensionsPage, request),
   spaceImage: (request) => ipcRenderer.invoke(Channel.spaceImage, request),

@@ -1,15 +1,16 @@
 // The menu of the « + »: the row the arrows choose is the one a screen reader must read. The choice is a real focus (the chosen row is the one
 // tab stop of the menu, the others are out of the tab order), not a class alone.
 
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialState, reduce } from '@shared/sidebar'
 import plusMenuCss from './plus-menu.css?raw'
-import { t } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
+import { elementsOf } from './render.test-support'
 
-const holder = vi.hoisted(() => ({ snapshot: null as unknown }))
-vi.mock('./api', () => ({ api: () => new Proxy({}, { get: () => () => undefined }), useSnapshot: () => holder.snapshot }))
+const holder = vi.hoisted(() => ({ snapshot: null as unknown, asked: [] as string[] }))
+vi.mock('./api', () => ({ api: () => new Proxy({}, { get: (_target, name) => () => void holder.asked.push(String(name)) }), useSnapshot: () => holder.snapshot }))
 
 import { PlusMenu } from './PlusMenu'
 
@@ -59,5 +60,52 @@ describe('the menu of the « + »', () => {
 
   it('shows the ring of the focus on the row the keyboard reached', () => {
     expect(plusMenuCss.replace(/\/\*[\s\S]*?\*\//g, '')).toMatch(/\.plus-row:focus-visible\s*\{[^}]*outline:\s*var\(--focus-width\) solid var\(--focus\)/)
+  })
+
+  describe('the private rows', () => {
+    const ctx = { now: 1, newId: (() => { let n = 0; return () => `id${++n}` })() }
+    const drawn = (options: { privateWindow?: boolean; privateTabs?: boolean } = {}) => {
+      const state = reduce(createInitialState(ctx), { type: 'settings/update', patch: { privateTabs: options.privateTabs !== false } }, ctx)
+      holder.snapshot = { state, private: options.privateWindow === true }
+      return elementsOf(createElement(PlusMenu, { anchor: { x: 300, y: 700, width: 30, height: 30 } as never }) as ReactElement)
+    }
+    const row = (entry: string, options?: Parameters<typeof drawn>[0]) => drawn(options).find((el) => el.props['data-entry'] === entry)
+
+    it('are menu rows named by their text, in French, English and Spanish', () => {
+      expect(row('privateWindow')?.props['role']).toBe('menuitem')
+      expect(JSON.stringify(row('privateWindow')?.props['children'])).toContain('Nouvelle fenêtre privée')
+      setLanguage('en')
+      expect(JSON.stringify(row('privateTab')?.props['children'])).toContain('New Private Tab')
+      setLanguage('es')
+      expect(JSON.stringify(row('privateTab')?.props['children'])).toContain('Nueva pestaña privada')
+      setLanguage('fr')
+    })
+
+    it('ask for a private window and for a private tab, closing the card first', () => {
+      holder.asked = []
+      ;(row('privateWindow')?.props['onClick'] as () => void)()
+      ;(row('privateTab')?.props['onClick'] as () => void)()
+      expect(holder.asked).toEqual(['closeOverlay', 'newPrivateWindow', 'closeOverlay', 'newPrivateTab'])
+    })
+
+    it('are not drawn in a private window, nor the tab one while private tabs are off', () => {
+      expect(row('privateWindow', { privateWindow: true })).toBeUndefined()
+      expect(row('privateTab', { privateWindow: true })).toBeUndefined()
+      expect(row('privateTab', { privateTabs: false })).toBeUndefined()
+      expect(row('privateWindow', { privateTabs: false })).toBeDefined()
+    })
+
+    it('keep the card inside a 200 px sidebar: its width is bounded by the room left of the button', () => {
+      const css = plusMenuCss.replace(/\/\*[\s\S]*?\*\//g, '')
+      expect(css).toMatch(/\.plus-menu\s*\{[^}]*max-width:\s*var\(--plus-room/)
+      expect(css).toMatch(/\.plus-menu\s*\{[^}]*min-width:\s*min\(209px,\s*var\(--plus-room/)
+      const markup = renderToStaticMarkup(createElement(PlusMenu, { anchor: { x: 160, y: 700, width: 32, height: 32 } as never }))
+      expect(markup).toContain('--plus-room:183px')
+      expect(markup).toMatch(/class="plus-menu narrow"/)
+      // Wide enough (the default 323 px sidebar): the shortcuts stay.
+      expect(renderToStaticMarkup(createElement(PlusMenu, { anchor: { x: 283, y: 700, width: 32, height: 32 } as never }))).toMatch(/class="plus-menu "/)
+      expect(css).toMatch(/\.plus-menu\.narrow \.plus-key\s*\{\s*display:\s*none/)
+      expect(css).toMatch(/\.plus-menu\.narrow \.plus-label\s*\{[^}]*white-space:\s*normal/)
+    })
   })
 })
