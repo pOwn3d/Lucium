@@ -19,8 +19,8 @@ export interface ReleaseDone {
 }
 
 export interface ReleaseMemory {
-  /** The strength that runs, with the number of tabs it takes; `again`: the quick access was pressed meanwhile, and the panel says a run already goes. */
-  running: { level: ReleaseLevel; count: number; again?: true } | null
+  /** The strength that runs, with the number of tabs it takes; the panel says it while the run goes. */
+  running: { level: ReleaseLevel; count: number } | null
   done: ReleaseDone | null
   /** The notice of a run that could not even be asked (« Impossible de libérer »): kept like a result. */
   failed: boolean
@@ -67,11 +67,6 @@ export function startRelease(preview: Pick<ReleasePreview, 'level' | 'count'>, b
     if (!reply || !('released' in reply)) return set({ running: null, done: null, failed: true })
     set({ running: null, failed: false, done: { outcome: reply.released, before, freedMb: null, undoable: reply.released.slept > 0, at: Date.now() } })
   })
-}
-
-/** The quick access was pressed while a run goes: nothing is asked, the sentence says why until the run ends. */
-export function noteRunGoing(): void {
-  if (memory.running) set({ ...memory, running: { ...memory.running, again: true } })
 }
 
 /** The person closes the sentence, or an action of their own replaces it (the sentence and « Annuler » go together). */

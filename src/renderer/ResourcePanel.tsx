@@ -39,7 +39,7 @@ import {
 import { RELEASE_LEVELS, type ReleaseLevel } from '@shared/sleep'
 import { DEFAULT_SECTIONS, allFolded, setAllSections, toggleDetails, toggleSection, warningShown, type ResourceSection, type ResourceSections } from '@shared/resource-sections'
 import { api } from './api'
-import { dismissRelease, noteRunGoing, patchRelease, releaseMemory, startRelease, subscribeRelease } from './resource-release-memory'
+import { dismissRelease, patchRelease, releaseMemory, startRelease, subscribeRelease } from './resource-release-memory'
 import { useSystemReducedMotion } from './reduced-motion'
 import { sectionsMemory, subscribeSections, updateSections } from './resource-sections-memory'
 import { Favicon } from './SidebarRows'
@@ -80,8 +80,6 @@ type Phase = 'closed' | 'open' | 'closing'
 
 function ResourceGauge({ gauge, shown, forceReduceMotion }: Omit<FooterResourcesProps, 'enabled'>) {
   const [phase, setPhase] = useState<Phase>('closed')
-  /** The quick access was pressed and the panel has not acted on it yet (it waits for its first figures). */
-  const [quick, setQuick] = useState(false)
   const group = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const reduced = useRef(false)
@@ -99,10 +97,6 @@ function ResourceGauge({ gauge, shown, forceReduceMotion }: Omit<FooterResources
   useEffect(() => {
     if (!shown) setPhase('closed')
   }, [shown])
-  // A press the panel did not act on goes with it: one opened later must not release anything on its own.
-  useEffect(() => {
-    if (phase !== 'open') setQuick(false)
-  }, [phase])
   // Only while it is open: a press outside it, or the window losing the focus (a click on the page, another window), closes it.
   useEffect(() => {
     if (phase !== 'open') return
@@ -135,19 +129,7 @@ function ResourceGauge({ gauge, shown, forceReduceMotion }: Omit<FooterResources
       >
         <span className="rg-ring" aria-hidden="true" />
       </button>
-      <button
-        type="button"
-        className="rg-quick"
-        data-tip={open ? undefined : t('resources.acces-rapide')}
-        aria-label={t('resources.acces-rapide')}
-        onClick={() => {
-          setPhase('open')
-          setQuick(true)
-        }}
-      >
-        <MoonGlyph size={13} />
-      </button>
-      {phase !== 'closed' && <ResourcePanel closing={phase === 'closing'} onClose={close} quick={quick} onQuickTaken={() => setQuick(false)} />}
+      {phase !== 'closed' && <ResourcePanel closing={phase === 'closing'} onClose={close} />}
     </div>
   )
 }
@@ -165,7 +147,7 @@ export function ask(action: ResourceAction): Promise<ResourceActionReply> {
     })
 }
 
-export function ResourcePanel({ closing, onClose, quick = false, onQuickTaken }: { closing: boolean; onClose: (refocus?: boolean) => void; quick?: boolean; onQuickTaken?: () => void }) {
+export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose: (refocus?: boolean) => void }) {
   const [report, setReport] = useState<ResourceReport | null>(null)
   const [notice, setNotice] = useState('')
   const [sort, setSortState] = useState<ResourceSort>(rememberedSort)
@@ -277,23 +259,6 @@ export function ResourcePanel({ closing, onClose, quick = false, onQuickTaken }:
     setNotice('')
     startRelease(preview, latest.current?.memoryMb ?? null, ask)
   }
-  // The quick access: the Medium strength, the recommended one, as its button of the panel would ask it. It needs the figures (how many tabs it takes);
-  // a run that already goes is said at once, and nothing else is asked.
-  useEffect(() => {
-    if (!quick) return
-    if (releaseMemory().running) {
-      noteRunGoing()
-      onQuickTaken?.()
-      return
-    }
-    const medium = report?.levels.find((preview) => preview.level === 'medium')
-    if (!medium) return
-    onQuickTaken?.()
-    if (medium.count > 0) return release(medium)
-    dismissRelease()
-    setNotice(t('resources.rien-a-endormir'))
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- acts once per press and per new figures; release and onQuickTaken are made again at each render
-  }, [quick, report])
   /** « Annuler »: the tabs of the last run load again from their address, in the background. */
   const undo = (): void => {
     dismissRelease()
@@ -309,7 +274,7 @@ export function ResourcePanel({ closing, onClose, quick = false, onQuickTaken }:
         onMore={setMore}
         sections={sections}
         onSections={updateSections}
-        notice={done ? releaseNotice(done.outcome, done.freedMb) : running?.again ? t('resources.liberer-deja-en-cours') : running ? tp('resources.liberer-en-cours', running.count) : runFailed ? t('resources.liberer-impossible') : notice}
+        notice={done ? releaseNotice(done.outcome, done.freedMb) : running ? tp('resources.liberer-en-cours', running.count) : runFailed ? t('resources.liberer-impossible') : notice}
         onShow={show}
         onSleep={sleep}
         onClose={close}

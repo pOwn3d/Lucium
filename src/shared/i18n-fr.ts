@@ -5059,7 +5059,6 @@ export const fr = {
   'resources.veille-impossible': 'L’onglet n’a pas pu être mis en veille.',
   'resources.fermeture-impossible': 'L’onglet n’a pas pu être fermé.',
   'resources.liberer-titre': 'Libérer maintenant',
-  'resources.acces-rapide': 'Libérer maintenant au niveau Moyen (recommandé)',
   'resources.niveau-faible': 'Faible',
   'resources.niveau-moyen': 'Moyen',
   'resources.niveau-fort': 'Fort',
