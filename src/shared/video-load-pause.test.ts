@@ -2,7 +2,7 @@
 // readings, and each lets it go by itself when the cause is over.
 
 import { describe, expect, it } from 'vitest'
-import { INITIAL_VIDEO_PAUSE, LOAD_PAUSE_CPU, LOAD_PAUSE_READINGS, LOAD_RESUME_CPU, nextVideoPause, videoHeldStill, type VideoPauseReading, type VideoPauseState } from './video-load-pause'
+import { INITIAL_VIDEO_PAUSE, LOAD_EASED_READINGS, LOAD_PAUSE_CPU, LOAD_PAUSE_READINGS, LOAD_RESUME_CPU, nextVideoPause, videoHeldStill, type VideoPauseReading, type VideoPauseState } from './video-load-pause'
 
 const calm: VideoPauseReading = { capturing: false, cpu: 10, pressure: false }
 const busy: VideoPauseReading = { capturing: false, cpu: LOAD_PAUSE_CPU, pressure: false }
@@ -17,8 +17,8 @@ describe('a call', () => {
 
   it('comes before the load: a call that ends while the machine is loaded leaves the load to be seen again', () => {
     const during = run([{ ...busy, capturing: true }])
-    expect(during).toEqual({ reason: 'capture', loaded: 0 })
-    expect(run([busy], during)).toEqual({ reason: null, loaded: 1 })
+    expect(during).toEqual({ reason: 'capture', loaded: 0, eased: 0 })
+    expect(run([busy], during)).toEqual({ reason: null, loaded: 1, eased: 0 })
   })
 })
 
@@ -41,6 +41,33 @@ describe('a loaded machine', () => {
     // Between the two marks: still held.
     expect(run([{ ...calm, cpu: LOAD_RESUME_CPU }], held).reason).toBe('load')
     expect(run([{ ...calm, cpu: LOAD_RESUME_CPU - 1 }], held).reason).toBeNull()
+  })
+
+  it('lets go when the processor stays high but steady, under the upper mark (the held video gets back the core it cost)', () => {
+    const held = run(Array(LOAD_PAUSE_READINGS).fill(busy))
+    // 10 minutes of readings at 70 % of a core: above the lower mark, under the upper one. It never went down to 50, yet the load is over.
+    expect(run(Array(40).fill({ ...calm, cpu: 70 }), held).reason).toBeNull()
+  })
+
+  it('waits for the steady stretch: one reading short of it, the video is still held', () => {
+    const held = run(Array(LOAD_PAUSE_READINGS).fill(busy))
+    const steady = { ...calm, cpu: 70 }
+    expect(run(Array(LOAD_EASED_READINGS - 1).fill(steady), held).reason).toBe('load')
+    expect(run(Array(LOAD_EASED_READINGS).fill(steady), held).reason).toBeNull()
+  })
+
+  it('starts the steady stretch again at a busy reading or under memory pressure', () => {
+    const held = run(Array(LOAD_PAUSE_READINGS).fill(busy))
+    const steady = { ...calm, cpu: 70 }
+    const half = Array(LOAD_EASED_READINGS - 1).fill(steady)
+    expect(run([...half, busy, steady], held).reason).toBe('load')
+    expect(run([...half, { ...steady, pressure: true }, steady], held).reason).toBe('load')
+  })
+
+  it('does not start and stop in a loop: after a steady release the load must be seen again for the full count', () => {
+    const released = run(Array(LOAD_PAUSE_READINGS + LOAD_EASED_READINGS).fill({ ...calm, cpu: 70 }).fill(busy, 0, LOAD_PAUSE_READINGS))
+    expect(released).toEqual({ reason: null, loaded: 0, eased: 0 })
+    expect(run(Array(LOAD_PAUSE_READINGS - 1).fill(busy), released).reason).toBeNull()
   })
 
   it('is held while memory stays short even if the processor is calm', () => {
