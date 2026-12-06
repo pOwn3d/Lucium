@@ -82,7 +82,7 @@ body.little-picker { background: transparent; }
 .lp { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--fixed-060627); border: 1px solid var(--fixed-111330); color: var(--fixed-e0e0f0); box-shadow: 0 12px 40px var(--fixed-000000-50); }
 .lp-search { position: relative; flex: none; display: flex; align-items: center; box-sizing: border-box; padding-left: 15px; }
 .lp-lens { flex: none; color: var(--fixed-8b8c9a); }
-.lp-input { width: 160px; height: 16px; margin-left: 16px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--fixed-e0e0f0); font: 500 13px/16px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; caret-color: var(--fixed-5d78ff); user-select: text; }
+.lp-input { width: 160px; height: 24px; margin-left: 16px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--fixed-e0e0f0); font: 500 13px/16px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; caret-color: var(--fixed-5d78ff); user-select: text; }
 .lp-input::placeholder { color: var(--fixed-7f8095); }
 .lp-fold { position: absolute; right: 7px; top: 7px; width: 28px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--fixed-171635); color: var(--fixed-9a9bb0); }
 .lp-fold:hover { color: var(--fixed-e8f2e4); }

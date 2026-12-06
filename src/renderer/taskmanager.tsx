@@ -5,6 +5,7 @@ import { PROCESS_KIND_LABEL, filterProcessRows, memoryShare, processSummary, row
 import { ipcErrorText } from '@shared/ipc-error'
 import { api, useSnapshot } from './api'
 import './styles.css'
+import './forced-colors.css'
 import './settings.css'
 import { lockDocumentDrops } from './surface'
 import { t, tp } from '@shared/i18n'

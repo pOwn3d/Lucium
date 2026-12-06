@@ -119,7 +119,9 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'window-controls.css': {},
   'private.css': {},
   'host-text.css': {},
-  'extension-settings.css': {}
+  'extension-settings.css': {},
+  // Forced colours: system colour keywords only, inside `@media (forced-colors: active)` (forced-colors.test.ts).
+  'forced-colors.css': {}
 }
 
 /** The sheets that are not in the list, each for its reason: the two that define the colours, and the split bar, which is checked on its own below. */
