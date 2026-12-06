@@ -107,6 +107,8 @@ export function fileMenu({ browser, store, actions, options, state, platform, ac
       ...(state().settings.pdfWithSource
         ? ([{ label: t('menu.enregistrer-en-pdf-avec-l-adresse'), accelerator: acc('savePdfSource'), enabled: tabNow !== undefined && /^https?:\/\//i.test(tabNow.url), click: () => void browser.savePdfWithSource().catch(report('PDF with source')) }] satisfies MenuItemConstructorOptions[])
         : []),
+      // Greyed out in a private window, which keeps no history: the person names the file in the save dialog (history-export.ts).
+      { label: t('menu.exporter-l-historique'), ...kept, click: actions.exportHistory },
       { type: 'separator' },
       // Read later: the page is kept in the list and its tab closes; a private window keeps no list.
       { label: t('menu.lire-plus-tard'), accelerator: acc('readLater'), enabled: options.private !== true && tabNow !== undefined && isReadLaterUrl(tabNow.url), click: withTab((tab) => browser.dispatch({ type: 'readlater/add', tabId: tab.id })) },

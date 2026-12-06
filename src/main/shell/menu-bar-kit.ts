@@ -25,6 +25,8 @@ export interface MenuActions {
   showWhatsNew: () => void
   /** Lucium › Exporter les signets (HTML)…: the bookmarks file of the pinned tabs, folders and favourites. */
   exportBookmarks: () => void
+  /** Fichier › Exporter l'historique…: the pages of the profile in this window, as a CSV file the person names. */
+  exportHistory: () => void
   loadExtension: () => void
   clearHistory: () => void
   /** Archive › Tout effacer… and Nouvelle identité…: the question, then the erasure (clear-everything.ts). */

@@ -5,7 +5,8 @@ import { type WebContents } from 'electron'
 import type { SettingsAnchor, SettingsPane, TooltipRequest } from '@shared/ipc'
 import { activeProfileId, isProfileId, knownProfiles, profileOfSpace } from '@shared/profiles'
 import { activeTab, splitFor } from '@shared/sidebar'
-import type { TabItem } from '@shared/model'
+import type { HistoryEntry, TabItem } from '@shared/model'
+import { exportableHistory } from '@shared/history-csv'
 import { internalPageUrl, type ExtensionsTarget } from '@shared/extension-page'
 import { isInternalPageUrl } from '@shared/internal-page'
 import { t } from '@shared/i18n'
@@ -233,6 +234,11 @@ export abstract class BrowserCapture extends BrowserReload {
   historyScope(): { profileId: string; pages: number } {
     const profileId = activeProfileId(this.store.get())
     return { profileId, pages: this.history.of(profileId).size() }
+  }
+
+  /** What "Exporter l'historique…" writes: the pages of the profile of the space this window is in, as far as the lock lets them be read. */
+  historyEntries(): HistoryEntry[] {
+    return exportableHistory(this.history.of(activeProfileId(this.store.get())))
   }
 
   /**
