@@ -1,7 +1,7 @@
 // « Redémarrer sans extensions » (`--no-extensions`) crosses the engine port: with it, a profile made by the real `ensureProfile` loads nothing, neither a folder
 // loaded by hand nor an extension of the Web Store, and the Web Store neither reads its folder nor schedules an update nor clears a staging folder.
 
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
@@ -73,14 +73,34 @@ describe('the Web Store in a session without extensions', () => {
     expect(await store.stored('p')).toEqual([])
   })
 
-  it('writes nothing in its folders: the staging folder is not cleared', () => {
-    const staging = mkdtempSync(join(tmpdir(), 'lucium-noext-staging-'))
-    mkdirSync(join(staging, 'left-by-an-install'), { recursive: true })
-    const store = new WebStore({ userData: () => staging } as never)
-    store.suspendForSession()
+  // configure() starts clearStaging() without waiting for it: the check waits for it to have run.
+  const staged = (suspended: boolean) => {
+    const root = mkdtempSync(join(tmpdir(), 'lucium-noext-staging-'))
+    const left = join(root, 'WebStoreStaging', 'left-by-an-install')
+    mkdirSync(left, { recursive: true })
+    mkdirSync(join(root, 'WebStoreExtensions'), { mode: 0o755 })
+    chmodSync(join(root, 'WebStoreExtensions'), 0o755)
+    const store = new WebStore({ userData: () => root } as never)
+    if (suspended) store.suspendForSession()
     store.configure({ install: true, updates: 'manual' })
-    expect(readdirSync(staging)).toEqual(['left-by-an-install'])
-    rmSync(staging, { recursive: true, force: true })
+    return { root, left, modeOf: () => statSync(join(root, 'WebStoreExtensions')).mode & 0o777 }
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
+
+  it('writes nothing in its folders: the staging folder is kept and the store folder keeps its mode', async () => {
+    const { root, left, modeOf } = staged(true)
+    await settle()
+    expect(existsSync(left)).toBe(true)
+    expect(modeOf()).toBe(0o755)
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('a normal session does clear the staging folder and closes the store folder (so the check above can fail)', async () => {
+    const { root, left, modeOf } = staged(false)
+    await settle()
+    expect(existsSync(left)).toBe(false)
+    expect(modeOf()).toBe(0o700)
+    rmSync(root, { recursive: true, force: true })
   })
 
   it('a normal session still schedules its updates', () => {
