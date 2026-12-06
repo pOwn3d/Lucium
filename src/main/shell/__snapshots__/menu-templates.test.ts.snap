@@ -781,6 +781,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator=undefined enabled=false label="Enregistrer la page en Markdown…" click
   - accelerator=undefined enabled=false label="Exporter la page en Markdown…" click
   - accelerator="CmdOrCtrl+P" enabled=false label="Imprimer…" click
+  - enabled=true label="Exporter l’historique…" click
   - type="separator"
   - accelerator=undefined enabled=false label="Lire plus tard" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
@@ -1084,6 +1085,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click(brings back)
   - accelerator="CmdOrCtrl+P" enabled=false label="Imprimer…" click(brings back)
   - accelerator=undefined enabled=false label="Enregistrer en PDF avec l’adresse…" click(brings back)
+  - enabled=true label="Exporter l’historique…" click(brings back)
   - type="separator"
   - accelerator=undefined enabled=false label="Lire plus tard" click(brings back)
   - accelerator=undefined enabled=true label="Liste de lecture…" click(brings back)
@@ -1412,6 +1414,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
   - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
   - accelerator=undefined enabled=true label="Enregistrer en PDF avec l’adresse…" click
+  - enabled=false label="Exporter l’historique…" click
   - type="separator"
   - accelerator=undefined enabled=false label="Lire plus tard" click
   - accelerator=undefined enabled=false label="Liste de lecture…" click
@@ -1736,6 +1739,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
   - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
   - accelerator=undefined enabled=true label="Enregistrer en PDF avec l’adresse…" click
+  - enabled=true label="Exporter l’historique…" click
   - type="separator"
   - accelerator=undefined enabled=true label="Lire plus tard" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
@@ -2070,6 +2074,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
   - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
   - accelerator=undefined enabled=true label="Enregistrer en PDF avec l’adresse…" click
+  - enabled=true label="Exporter l’historique…" click
   - type="separator"
   - accelerator=undefined enabled=true label="Lire plus tard" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
@@ -2397,6 +2402,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click
   - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
   - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
+  - enabled=true label="Exporter l’historique…" click
   - type="separator"
   - accelerator=undefined enabled=true label="Lire plus tard" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click

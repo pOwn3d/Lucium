@@ -206,6 +206,7 @@ function menuActions(rich: boolean): MenuActions {
     showWelcome: () => {},
     showWhatsNew: () => {},
     exportBookmarks: () => {},
+    exportHistory: () => {},
     loadExtension: () => {},
     clearHistory: () => {},
     clearEverything: () => {},

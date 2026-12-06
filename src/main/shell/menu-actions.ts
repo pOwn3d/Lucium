@@ -8,6 +8,7 @@ import { importSource } from '@shared/import-sources'
 import { updatesByHand, type PlatformId } from '@shared/platform'
 import { browserDataDir, type PathEnv } from '../platform/paths'
 import { exportBookmarks } from './bookmarks-export'
+import { exportHistory } from './history-export'
 import { restoredState } from '@shared/sidebar'
 import { downloadPageUrl, feedAnswer, feedFetchInit, updateOutcome, withdrawnVersions, type FeedAnswer } from '@shared/update-check'
 import { UPDATE_NOTICE_MS, droppedUpdateText } from '@shared/auto-update'
@@ -183,6 +184,23 @@ export async function exportBookmarksFromMenu({ win, browser, store }: FocusedWi
     // The save dialog itself failed: the menu has no caller to hand the error to, so the user is told here, and the log keeps it.
     console.error('[bookmarks] the export failed:', error)
     dialog.showErrorBox(t('menu-actions.export-des-signets-impossible'), String((error as Error).message ?? error))
+  }
+}
+
+/**
+ * Fichier → Exporter l'historique… : the pages of this window's profile in a CSV file the person names. The save dialog is the only question; the
+ * sentence that says what was written is a notice of the window, and a failure to write is a dialog, as for the bookmarks. Nothing is read or
+ * written before the person has chosen a file.
+ */
+export async function exportHistoryFromMenu({ win, browser }: Pick<FocusedWindow, 'win' | 'browser'>): Promise<void> {
+  try {
+    const outcome = await exportHistory({ win, isPrivate: browser.isPrivate(), entries: () => browser.historyEntries() })
+    if (outcome.path !== null) browser.showToast(outcome.message)
+    else if (outcome.message) dialog.showErrorBox(t('menu-actions.export-de-l-historique-impossible'), outcome.message)
+  } catch (error) {
+    // The save dialog itself failed: the menu has no caller to hand the error to, so the user is told here, and the log keeps it.
+    console.error('[history] the export failed:', error)
+    dialog.showErrorBox(t('menu-actions.export-de-l-historique-impossible'), String((error as Error).message ?? error))
   }
 }
 

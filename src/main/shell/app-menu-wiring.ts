@@ -121,6 +121,7 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
         showWelcome: () => target.browser.openOverlay({ panel: 'welcome' }),
         showWhatsNew: () => target.browser.openOverlay(whatsNewRequest(app.getVersion(), false)),
         exportBookmarks: () => void menuDialogs.exportBookmarksFromMenu(target, lock.lockedSpaces()),
+        exportHistory: () => void menuDialogs.exportHistoryFromMenu(target),
         checkForUpdates: () => void menuDialogs.checkForUpdates(target, target.store.get().settings),
         showPrivacyPolicy: () => menuDialogs.showPrivacyPolicy(target),
         restoreData: () => void menuDialogs.restoreData(target),
