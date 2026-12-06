@@ -2,7 +2,14 @@
 
 Ce que Lucium fait aujourd'hui, ce qui est prévu et ce qui est exclu. Le détail de chaque fonction, avec son réglage et sa valeur par défaut, est dans [`fonctions.md`](fonctions.md) et le [README](../README.fr.md). Ce qui reste à faire se suit dans les issues du dépôt.
 
-## Disponible (1.0, macOS sur Apple silicon)
+## État de la version
+
+- **Version actuelle : 1.1.16** ([`CHANGELOG.md`](../CHANGELOG.md), datée du 5 décembre 2026 ; Release GitHub `v1.1.16` publiée le 6 décembre 2026).
+- **macOS sur Apple silicon** : version stable.
+- **Windows et Linux** : bêta non signée (installeur `.exe`, paquets `.deb` et AppImage, x64 et arm64), jointe à la Release GitHub. SmartScreen avertit à l'installation. Les mises à jour se font à la main : il n'y a pas de flux stable pour Windows ni pour Linux ([`plateformes.md`](plateformes.md), §8.3 et §8.5).
+- **Mac Intel** : aucune version distribuée. Les paquets x64 sont configurés, mais aucun n'a été lancé sur un Mac Intel ([`plateformes.md`](plateformes.md), §6).
+
+## Disponible (macOS sur Apple silicon)
 
 - **Barre latérale verticale** : espaces avec leur profil isolé et leur thème, favoris, onglets épinglés, dossiers imbriqués, onglets du jour, archivage automatique, glisser-déposer, sélection multiple.
 - **Barre de commandes** (⌘T, ⌘L) : adresses, recherche, onglets ouverts et archivés, actions, recherche dans un site, complétion en ligne, suggestions, calculatrice.
@@ -12,12 +19,12 @@ Ce que Lucium fait aujourd'hui, ce qui est prévu et ce qui est exclu. Le détai
 - **Import** depuis votre navigateur actuel (signets et historique ; espaces, onglets, dossiers, thèmes, favoris, vues scindées et Retouches quand il les a) ou depuis un fichier de signets.
 - **Variante DRM** pour les vidéos protégées : c'est elle que le mainteneur publie ; voir [`drm.md`](drm.md).
 - **Téléchargement signé et notarisé** : une image disque `.dmg`, signée avec un Developer ID et notarisée par Apple, publiée sur lucium.app.
-- **Mise à jour depuis l'application** : Lucium lit le flux de lucium.app, propose la nouvelle version et l'installe après votre clic ; un canal de test est en option (« Recevoir les versions de test »). Voir [`drm.md`](drm.md), section 12.
+- **Mise à jour depuis l'application** (macOS) : Lucium lit le flux de lucium.app, propose la nouvelle version et l'installe après votre clic ; un canal de test est en option (« Recevoir les versions de test »). Voir [`drm.md`](drm.md), section 12.
 - **Clés d'accès (passkeys)** : disponibles (Touch ID, essayé sur un Mac). La fenêtre de macOS s'affiche, et la création puis la connexion réussissent après validation. Reste à mesurer : de vrais comptes sur de vrais sites, l'endroit où la clé est gardée (trousseau iCloud ou ce Mac seul), une clé de sécurité, un téléphone par code QR, d'autres Mac ([`cles-d-acces.md`](cles-d-acces.md)).
 
 ## Prévu
 
-- **Autres plateformes** : les paquets Intel, Windows et Linux sont configurés. Ceux de Linux (AppImage et deb, x64 et arm64) sont construits et lancés en intégration continue sur Ubuntu 24.04, sans qu'une personne les ait essayés sur un bureau ; Intel et Windows n'ont jamais été construits ni essayés ([`plateformes.md`](plateformes.md)).
+- **Essais à la main de Windows et de Linux** : la version 1.1.16 n'a pas été essayée à la main sur ces systèmes. Restent à faire, sur de vraies machines x64 et sur un bureau Linux ([`plateformes.md`](plateformes.md), §8.2 et §8.3).
 - **Finitions de l'interface** : quelques états restent à finir (dossier épinglé ouvert ou fermé, onglet épinglé actif ou survolé, menus de favori et de dossier, animations, lecteur multimédia, thème clair de la barre de commandes).
 - **Extensions** : couverture plus large des API `chrome.*` ([`extensions-compatibilite.md`](extensions-compatibilite.md) dit ce qui marche aujourd'hui).
 - **Clés d'accès dans le gestionnaire de mots de passe** : à l'étude ([`cles-d-acces.md`](cles-d-acces.md), section 4).
