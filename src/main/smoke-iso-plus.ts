@@ -239,14 +239,20 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
   // A fixed wait, for want of a witness: a move over a greyed row changes nothing, and the page says nothing of a move it ignored; another row
   // hovered after it would show its own selection, not whether this one was taken.
   await sleep(120)
-  check('the pointer does not select a greyed row: the preselected one (the last enabled) stays', (await selectedRow()) === 'folder', String(await selectedRow()))
+  check('the pointer does not select a greyed row: the preselected one (the last enabled, the private tab) stays', (await selectedRow()) === 'privateTab', String(await selectedRow()))
   const splitRow = (await rowRect('split'))!
   await click(ui, centre(boostRow).x, centre(boostRow).y)
   const afterBoost = JSON.stringify(browser.currentOverlay())
   await click(ui, centre(splitRow).x, centre(splitRow).y)
   check('a click on a greyed row does nothing: the popover stays, whichever the row', afterBoost.startsWith('{"panel":"plus"') && browser.currentPanel() === 'plus', `${afterBoost} then ${browser.currentPanel()}`)
-  await key('Up')
-  check('the arrows skip the greyed rows', (await selectedRow()) === 'space', String(await selectedRow()))
+  // Only the Tweak and the split rows are greyed: the private window and tab rows stay active, so from the private tab the way up crosses the greyed Tweak
+  // row (private window, then folder) and the way down crosses the greyed split row (private window, private tab, then the first row).
+  const skipped: Array<string | null> = []
+  for (const arrow of ['Up', 'Up', 'Down', 'Down', 'Down']) {
+    await key(arrow)
+    skipped.push(await selectedRow())
+  }
+  check('the arrows skip the greyed rows (up from the private tab: private window, folder; down: private window, private tab, space)', JSON.stringify(skipped) === JSON.stringify(['privateWindow', 'folder', 'privateWindow', 'privateTab', 'space']), JSON.stringify(skipped))
   shot('plus-greyed')
   browser.closeOverlay()
   await sleep(200)
