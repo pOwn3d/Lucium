@@ -57,6 +57,7 @@ const CONDITIONAL: Readonly<Record<string, { count: number; waitsFor: string }>>
   'src/main/vault-keychain.test.ts': { count: 1, waitsFor: 'macOS on Apple silicon, and the addon built (pnpm build:keychain)' },
   'src/main/verify-app.test.ts': { count: 2, waitsFor: 'macOS and its /usr/bin/plutil, which the script calls by that path (the whole run of scripts/verify-app.mjs on a package), and not Windows (a file named Icon plus a carriage return is forbidden there)' },
   'src/main/workflow-hygiene.test.ts': { count: 1, waitsFor: 'a system with a POSIX shell' },
+  'src/shared/blocker.scroll.test.ts': { count: 1, waitsFor: 'a headless Chromium (Playwright\'s, else the installed Chrome): on a contributor\'s machine with none the measure is left out with a message, and it fails in the CI' },
   'tests/e2e/settings.spec.ts': { count: 1, waitsFor: 'macOS: the reference pictures of the Settings are those of the macOS runner, none is kept for Linux or Windows' },
   'tests/e2e/tabs-effects.spec.ts': { count: 1, waitsFor: 'not Windows: the disposition of the ⌥⌘-click was measured on macOS only' }
 }
