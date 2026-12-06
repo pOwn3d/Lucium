@@ -798,11 +798,16 @@ describe('.github/workflows/ci.yml, the quality checks of a pull request', () =>
     expect(text.indexOf('--dir --arm64 --publish never')).toBeLessThan(text.indexOf('--dir --x64 --publish never'))
   })
 
-  it('installs the optional binaries of both processors, so that an Intel build carries koffi for x86_64', () => {
-    const workspace = read('pnpm-workspace.yaml')
-    expect(workspace).toMatch(/^supportedArchitectures:\n {2}os:\n {4}- current\n {2}cpu:\n {4}- current\n {4}- x64\n/m)
-    // The lockfile already holds the x64 binary: the setting only makes pnpm fetch it on this Mac.
+  it('fetches koffi\'s Intel binary for the Intel build only, never through a setting every job would read', () => {
+    // A `supportedArchitectures` in pnpm-workspace.yaml put the x64 build of koffi on the Linux arm64 runner, and the check of the .deb ran ldd on it ("not a dynamic executable").
+    expect(read('pnpm-workspace.yaml')).not.toMatch(/supportedArchitectures/)
+    const intel = job('Build (macOS, unsigned)')
+    const step = intel.slice(intel.indexOf('- name: Package the Intel application as a folder'))
+    expect(step).toContain('pnpm install --frozen-lockfile --ignore-scripts --cpu=x64\n          pnpm exec electron-builder --mac --dir --x64')
+    // The lockfile holds the x64 binary: --cpu=x64 only makes pnpm fetch it.
     expect(read('pnpm-lock.yaml')).toContain("'@koromix/koffi-darwin-x64@3.3.8':")
+    // No other job installs for another processor.
+    expect(ci.match(/--cpu=/g)).toHaveLength(1)
   })
 
   it('skips a macOS job only while the repository is private or for a pull request of documents only, and never lets a step fail without failing the job', () => {

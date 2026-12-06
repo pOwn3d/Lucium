@@ -207,12 +207,14 @@ jobs:
           pnpm exec electron-builder --mac --dir --arm64 --publish never
           test -d dist/mac-arm64/Lucium.app
       # The same folder for the Intel Macs (x64): it proves that the commit packages for that processor too (the helpers of native/ are universal, the
-      # optional binaries of koffi come from supportedArchitectures in pnpm-workspace.yaml). Cross-built on the Apple silicon runner, never started,
+      # optional binaries of koffi are fetched here with `--cpu=x64`, once and for this job only: a setting in pnpm-workspace.yaml would add the x64 build of every
+      # native module to the Linux arm64 runner, where the .deb check refuses it). Cross-built on the Apple silicon runner, never started,
       # never signed (no identity, AGENTS.md section 7), nothing kept; electron-builder names the x64 folder `mac`.
       - name: Package the Intel application as a folder (unsigned, never started, nothing kept)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: |
+          pnpm install --frozen-lockfile --ignore-scripts --cpu=x64
           pnpm exec electron-builder --mac --dir --x64 --publish never
           test -d dist/mac/Lucium.app
           lipo -archs "dist/mac/Lucium.app/Contents/MacOS/Lucium" | grep -qx x86_64

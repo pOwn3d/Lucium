@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { onWindows } from './windows.test-support'
-import { archFromArgs, archOfMacTarget, archiveNameFor, attestationNameFor, buildFolderOf, buildRecordNameFor, builderArchArgs, dmgNameFor, ecsFolderName, ecsZipName, hostProblem, macArchOf, macTargetOf, nativeBuildArgs } from './mac-build-plan'
+import { archFromArgs, archOfMacTarget, archiveNameFor, attestationNameFor, buildFolderOf, buildRecordNameFor, builderArchArgs, dmgNameFor, ecsFolderName, ecsZipName, hostProblem, KOFFI_X64_INSTALL, koffiProblem, macArchOf, macTargetOf, nativeBuildArgs } from './mac-build-plan'
 
 // The hosts are arguments: these tests play a Mac of either processor, a Linux runner and a Windows one, whatever machine they run on.
 const MAC_ARM = { platform: 'darwin', arch: 'arm64' }
@@ -114,5 +114,19 @@ describe('native/*/build.sh --arch', () => {
       expect(run.status, name).toBe(2)
       expect(run.stderr, name).toContain('--arch is arm64, x64 or universal')
     }
+  })
+})
+
+describe('koffi on an Intel build', () => {
+  const installed = ['koffi@3.3.8', '@koromix+koffi-darwin-arm64@3.3.8']
+
+  it('is refused when its x64 binary is not installed, and never asked of the Apple silicon build', () => {
+    expect(koffiProblem('x64', installed)).toContain(KOFFI_X64_INSTALL)
+    expect(koffiProblem('x64', [])).toContain('@koromix/koffi-darwin-x64 is not installed')
+    expect(koffiProblem('x64', [...installed, '@koromix+koffi-darwin-x64@3.3.8'])).toBeNull()
+    // The same on every host: the answer depends on the packages named, not on where this runs.
+    for (const names of [[], installed, [...installed, '@koromix+koffi-linux-x64@3.3.8']]) expect(koffiProblem('arm64', names)).toBeNull()
+    expect(koffiProblem('x64', ['@koromix+koffi-linux-x64@3.3.8'])).not.toBeNull()
+    expect(KOFFI_X64_INSTALL).toBe('pnpm install --frozen-lockfile --ignore-scripts --cpu=x64')
   })
 })

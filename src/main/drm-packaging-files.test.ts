@@ -40,6 +40,11 @@ describe('scripts/package-drm.mjs', () => {
     expect(arch).toBeLessThan(firstRun)
     expect(host).toBeLessThan(firstRun)
     expect(script.slice(arch, arch + 160)).toContain('process.exit(1)')
+    // koffi's Intel binary is checked in the same place: an app built without it would fail only at run time.
+    const koffi = script.indexOf('if (koffiRefusal) fail(koffiRefusal)')
+    expect(script).toContain("koffiProblem(buildArch, existsSync(join(root, 'node_modules/.pnpm')) ? readdirSync(join(root, 'node_modules/.pnpm')) : [])")
+    expect(koffi).toBeGreaterThan(-1)
+    expect(koffi).toBeLessThan(firstRun)
   })
 
   // One file for every piece put disable-library-validation on the main process too.

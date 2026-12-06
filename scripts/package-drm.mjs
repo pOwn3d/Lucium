@@ -54,7 +54,7 @@
 // build/drm-engine-exception.json, the only place for it, names another stable one and says why. No option of this script lifts the check.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -73,7 +73,7 @@ const { engineNoticeProblems, shippedNoticeProblems } = createRequire(import.met
 // The identity is checked as the disk image checks it: its whole name, among the Developer ID Application identities of the keychain.
 const { chooseIdentity } = await import('../src/main/make-dmg.ts')
 // What differs between the Apple silicon build and the Intel one (--arch, arm64 by default), as pure functions a test plays on any host.
-const { archFromArgs, builderArchArgs, buildFolderOf, ecsFolderName, hostProblem, nativeBuildArgs, packagedFolder } = await import('../src/main/mac-build-plan.ts')
+const { archFromArgs, builderArchArgs, buildFolderOf, ecsFolderName, hostProblem, koffiProblem, nativeBuildArgs, packagedFolder } = await import('../src/main/mac-build-plan.ts')
 const archChoice = archFromArgs(process.argv.slice(2))
 if ('problem' in archChoice) {
   console.error(`package-drm: ${archChoice.problem}`)
@@ -129,6 +129,8 @@ const run = (command, args, options = {}) => {
 
 const hostRefusal = hostProblem(buildArch, process)
 if (hostRefusal) fail(hostRefusal)
+const koffiRefusal = koffiProblem(buildArch, existsSync(join(root, 'node_modules/.pnpm')) ? readdirSync(join(root, 'node_modules/.pnpm')) : [])
+if (koffiRefusal) fail(koffiRefusal)
 // A wrong exception file is said first: the folder looked for below depends on it.
 if (engineException.problem) fail(engineException.problem)
 if (!existsSync(join(ecsDist, 'Electron.app'))) fail(`no Electron.app in ${ecsDist}: set LUCIUM_ECS_DIST to the unzipped castLabs build (docs/drm.md)`)
