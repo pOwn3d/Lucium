@@ -1207,6 +1207,7 @@ export type FeatureId = RegisteredFeature['id']
 // `blockTrackers` is named beside the boolean keys: it is typed optional (a state file of an older version may not carry it), so the keys of
 // the plain booleans do not hold it.
 export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTrackers', string>> = {
+  profileCopyBeforeUpdate: 'option de l’installation d’une mise à jour (macOS) : une copie datée du profil, bornée (2 Go, les deux plus récentes gardées), est faite à l’instant de l’installation seulement ; rien ne tourne entre-temps, rien n’est envoyé, et coupée, rien n’est copié',
   sitePictureInPictureInLucium: 'option de l’image dans l’image (`media-player`, `auto-pip`) : le bouton du site ouvre la fenêtre flottante de Lucium plutôt que celle du système ; un test quand le pont multimédia entend le bouton, rien ne tourne de plus ni de moins, et sans le pont (fonction `media-player` coupée) le bouton garde la fenêtre du système',
   pdfBackground: 'option de « Enregistrer en PDF avec l’adresse » (`pdf-with-source`) : imprime ou non le fond des pages, sans rien coûter de plus ; sans effet quand la fonction est coupée',
   translateSystemEngine: 'option de la traduction locale (`translate-local`) : choisit si macOS traduit d’abord les paires installées, sans rien coûter de plus ; coupée, la fonction passe par Bergamot ou un glossaire',

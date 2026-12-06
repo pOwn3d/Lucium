@@ -6,6 +6,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Ajouts
 
+- **Copie de votre profil avant une mise à jour** (macOS) : avant l’installation d’une mise à jour, Lucium garde une copie datée de vos données sur cet ordinateur (deux gardées, sans les caches, 2 Go au plus). Prise application ouverte : cookies et stockages des sites peuvent être incomplets. Réglages › À propos dit où restaurer.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
 
 ## [1.1.16] - 2026-12-05

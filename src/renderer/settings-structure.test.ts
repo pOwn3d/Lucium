@@ -91,7 +91,9 @@ const variants = (): UiSnapshot[] => [
   // A container exists, the encrypted DNS is a server of one's own, an application is remembered for a type of file: the rows that wait for them are drawn.
   snapshotWith({ tabContainers: true, containers: [{ id: 'c1', name: 'Travail', color: 'blue' }], dohCustom: true, dohProvider: 'custom', openWithMemory: true, openWithApps: { pdf: '/Applications/Preview.app' } } as unknown as Partial<Settings>),
   // Windows: the row of its own update switch is drawn there, and in place of the one of macOS.
-  snapshotWith({}, { platform: 'win32' })
+  snapshotWith({}, { platform: 'win32' }),
+  // macOS, said: the row of the copy of the profile before an update is drawn there only.
+  snapshotWith({}, { platform: 'darwin' })
 ]
 
 /** The category drawn whole (the test of the map wants every row), or one of its parts: its top, its fold « Plus de réglages », or one of its subpages. */
@@ -268,6 +270,18 @@ describe('what the categories draw', () => {
     ;(found?.props['onChange'] as (on: boolean) => void)(true)
     ;(found?.props['onChange'] as (on: boolean) => void)(false)
     expect(update.mock.calls).toEqual([[{ updateChannel: 'test' }], [{ updateChannel: 'stable' }]])
+  })
+
+  it('offers the copy of the profile before an update on macOS only, and writes the choice', () => {
+    expect(markup('about', snapshotWith({}, { platform: 'win32' }))).not.toContain('data-setting="profileCopyBeforeUpdate"')
+    expect(markup('about', snapshotWith({}, { platform: 'linux' }))).not.toContain('data-setting="profileCopyBeforeUpdate"')
+    const html = markup('about', snapshotWith({}, { platform: 'darwin' }))
+    expect(html).toContain('data-setting="profileCopyBeforeUpdate"')
+    expect(html).toContain('Copier mon profil avant une mise à jour')
+    const update = vi.fn()
+    const found = elementsOfCategory('about', snapshotWith({}, { platform: 'darwin' }), update).find((element) => element.props['settingKey'] === 'profileCopyBeforeUpdate')
+    ;(found?.props['onChange'] as (on: boolean) => void)(false)
+    expect(update.mock.calls).toEqual([[{ profileCopyBeforeUpdate: false }]])
   })
 
   it('draws the macOS switch of the daily look on macOS, a switch of its own on Windows and on Linux (off by default, the macOS one never drawn there), and a sentence on a Linux copy that has no update path', () => {
