@@ -62,12 +62,23 @@ describe('cookieBannerCss', () => {
     expect(css).toContain('overflow: auto !important')
   })
 
-  // `overflow: auto` on both made <body> a scroll box of its own that never scrolls: no sticky bar of any page held, and a page in quirks mode was left
-  // with no scrolling element, so a script (the keys of the keyboard navigation) scrolled nothing.
-  it('gives the scrolling back on <html> only, and leaves <body> without a scroll box of its own', () => {
+  // The unlock is conditional: a page with no known consent container must not be touched by it, whatever its <body> is (blocker.scroll.test.ts measures it).
+  it('gives the scrolling back only on a page that holds a known consent container', () => {
     const css = cookieBannerCss()
-    expect(css).toMatch(/(^|\n)html \{ overflow: auto !important; \}/)
-    expect(css).toMatch(/(^|\n)body \{ overflow: visible !important; \}/)
+    const lines = css.split('\n')
+    // No rule aims at <html> or <body> bare (the class-based ones of consentWallCss start with "html." and "body."): each goes through `html:has(...)`.
+    expect(lines.filter((line) => /^(html|body)\s*[{,]/.test(line) || /^html, body/.test(line))).toEqual([])
+    const present = lines.filter((line) => line.startsWith('html:has('))
+    expect(present).toHaveLength(3)
+    for (const selector of ['#onetrust-banner-sdk', '#didomi-host', '[id^="sp_message_container"]']) expect(present[0]).toContain(selector)
+  })
+
+  // `auto` on both made <body> a scroll box of its own that never scrolls: no sticky bar held, and a page in quirks mode was left with no scrolling element.
+  it('gives the scrolling back on <html> only, leaves <body> without a scroll box of its own, undoes containment and positioning', () => {
+    const css = cookieBannerCss()
+    expect(css).toMatch(/(^|\n)html:has\([^\n]*\) \{ overflow: auto !important; \}/)
+    expect(css).toMatch(/(^|\n)html:has\([^\n]*\) body \{ overflow: visible !important; \}/)
+    expect(css).toMatch(/contain: none !important; position: static !important;/)
     expect(css).not.toMatch(/(^|\n)html, body \{[^}]*overflow/)
   })
 })
@@ -86,7 +97,7 @@ describe('consentWallCss', () => {
     // A blanket "html, body { overflow: auto }" would break pages that hide their own overflow on purpose.
     expect(consentWallCss()).not.toMatch(/(^|\n)html, body \{/)
     expect(consentWallCss()).not.toMatch(/(^|\n)(html|body) \{/)
-    expect(cookieBannerCss()).toMatch(/(^|\n)html \{ overflow: auto !important; \}/)
+    expect(cookieBannerCss()).toMatch(/(^|\n)html:has\([^\n]*\) \{ overflow: auto !important; \}/)
   })
 })
 

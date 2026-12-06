@@ -44,7 +44,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Langue des feuilles après une mise à jour** : avec l’interface en anglais, « Nouveautés » (titre, texte et boutons) et d’autres feuilles, comme « Quitter ce site ? », pouvaient s’ouvrir en français tant qu’aucun autre panneau n’avait été ouvert.
 - **Windows et Linux, téléchargements et partage** : le bouton qui montre un fichier téléchargé ne parle plus du « Finder » (libellé court dans la bulle de la mini-fenêtre, où « Téléchargé » n’est plus tronqué), et les entrées « Partager », qui ne fonctionnent que sur macOS, ne sont plus proposées.
 - **Fermer la fenêtre principale (Windows et Linux)** : « Quitter Lucium ? » est maintenant demandé si « Avertir avant de quitter » est actif, et toujours pendant un téléchargement, au lieu de quitter aussitôt avec toutes les fenêtres.
-- **Barres qui ne suivaient plus la page** : avec « Bloquer les bannières de cookies » et des listes pas encore prêtes (profil neuf, ou sans connexion), les en-têtes censés rester en haut partaient avec le défilement, comme la barre de la visionneuse JSON en « Brut », et sur certaines pages anciennes la navigation au clavier ne faisait plus rien défiler.
+- **Barres qui ne suivaient plus la page** : avec « Bloquer les bannières de cookies » et des listes pas prêtes, les en-têtes collants et la barre de la visionneuse JSON partaient avec le défilement, et le clavier ne défilait plus sur certaines pages anciennes. Seule une page à bannière connue est désormais débloquée.
 
 ### Sécurité
 

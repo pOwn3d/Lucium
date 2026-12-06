@@ -321,14 +321,25 @@ export function consentWallCss(): string {
   return `${BANNER_SELECTORS.join(',\n')} { display: none !important; }\n${unlock.join(',\n')} { overflow: auto !important; position: static !important; }`
 }
 
+/** True of <html> only while the page carries one of the known consent containers (`:has` follows the page, so a banner added late counts too). */
+const BANNER_PRESENT = `html:has(${BANNER_SELECTORS.join(', ')})`
+
 /**
- * The stand-in until the cookie lists are compiled: the consent containers, and the scrolling given back to every page.
- * Given back on <html>, whose overflow is the one of the window. <body> gets no scroll box of its own: `auto` on both made it a box that never scrolls
- * (no sticky bar held any more, and a page in quirks mode had no scrolling element left). Containment is undone, as it would keep the content in <body>.
- * A compromise, because no style sheet can tell a locked <body> from one a site scrolls on purpose: a page whose <body> is position:fixed and is its
- * scroll box does not scroll while this sheet is on. `position: static` would free it, but empties an application laid out inside a fixed <body>.
- * blocker.scroll.test.ts holds the exact list of what is lost.
+ * The stand-in until the cookie lists are compiled: the consent containers hidden, and the scrolling given back, ONLY on a page that carries a known
+ * consent container. A page without one is not touched at all: no style sheet can tell a locked <body> from one a site scrolls on purpose, and an
+ * unconditional unlock broke healthy pages (sticky bars, keyboard scrolling, a fixed <body> that is its own scroll box).
+ * Where a container is present the unlock is on <html>, whose overflow is the one of the window; <body> gets no scroll box of its own (`auto` on both
+ * made it a box that never scrolls, and no sticky bar held), containment is undone as it would keep the content in <body>, and <html> and <body> are
+ * `position: static`, as a banner's lock is often a fixed <body>.
+ * Known losses: a lock set by a container this list does not know stays until the cookie lists are ready; on a page that does hold one, a lock by
+ * `content-visibility` stays, and an application laid out inside a fixed <body> is empty in quirks mode. The sticky bar goes where <body> is bounded.
+ * blocker.scroll.test.ts measures it in a real engine.
  */
 export function cookieBannerCss(): string {
-  return `${consentWallCss()}\nhtml { overflow: auto !important; }\nbody { overflow: visible !important; }\nhtml, body { contain: none !important; }`
+  const unlock = [
+    `${BANNER_PRESENT} { overflow: auto !important; }`,
+    `${BANNER_PRESENT} body { overflow: visible !important; }`,
+    `${BANNER_PRESENT}, ${BANNER_PRESENT} body { contain: none !important; position: static !important; }`
+  ]
+  return `${consentWallCss()}\n${unlock.join('\n')}`
 }

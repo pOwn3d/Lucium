@@ -50,7 +50,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 - **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
 - **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder” (a short label in the bubble of the mini window, where “Downloaded” is no longer cut off), and the “Share” entries, which only work on macOS, are no longer offered.
 - **Closing the main window (Windows and Linux)**: it now asks “Quit Lucium?” first when “Warn before quitting” is on, and always when a download is running, instead of quitting at once with every window.
-- **Bars that stopped following the page**: with “Block cookie banners” on and the cookie lists not yet ready (a new profile, or no connection), headers that stay at the top while you scroll scrolled away, as did the bar of the JSON viewer in “Raw”, and on some older pages the keyboard navigation scrolled nothing.
+- **Bars that stopped following the page**: with “Block cookie banners” on and the lists not ready, sticky headers and the JSON viewer’s bar scrolled away, and keyboard scrolling failed on some old pages. Now only a page with a known cookie banner is unlocked.
 
 ### Security
 

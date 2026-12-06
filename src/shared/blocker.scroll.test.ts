@@ -1,5 +1,5 @@
 // What the stand-in rule of the cookie banners does to the scrolling, measured in a headless Chromium (no window): the text of a rule does not say it.
-// Each page is measured without Lucium, with the first rule (`auto` on both) and with the present one, in standards and in quirks mode.
+// Each page is measured without the rule and with it, with and without a known consent container in it, in standards and in quirks mode.
 import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { cookieBannerCss } from './blocker'
@@ -51,10 +51,10 @@ const PAGES: [string, string, string?][] = [
   ['lock, transformed fixed body', `body{${FIXED};transform:translateZ(0);overflow:hidden}`]
 ]
 
-/** The first stand-in rule, kept here as the reference of what it let scroll. */
-const OLD_RULE = 'html, body { overflow: auto !important; }'
+const BANNER = '<div id="onetrust-banner-sdk" style="position:fixed;bottom:0;left:0;width:100%;height:60px">banner</div>'
 
 interface Result { wheel: boolean; key: boolean; script: boolean; sticky: boolean }
+interface Measures { none: Result; bare: Result; locked: Result; freed: Result }
 
 // The application injects the sheet as a "user" sheet, whose !important beats the page's. A first cascade layer does the same against these pages.
 function html(quirks: boolean, sheet: string, own: string, body: string): string {
@@ -101,21 +101,19 @@ async function measure(context: BrowserContext, document: string): Promise<Resul
   return { wheel: reached, key: key.to < key.from, script: script.to < script.from, sticky: reached && Math.abs(wheel.barTop) < 1 }
 }
 
-const BLOCKED: string[] = ['fixed body scrolls, html hidden', 'fixed body scrolls', 'lock, fixed body with inset', 'lock, fixed body with height', 'lock, html and body fixed', 'lock, content-visibility', 'lock, transformed fixed body']
-const BOUNDED_BODY = ['height 100%', 'body is the scroll box', 'absolute body scrolls', 'lock with height 100%', 'lock, contain paint', 'lock, contain strict', 'lock, container size', 'lock, contain on html']
-
 describe.skipIf(!browser)('cookieBannerCss, the scrolling it leaves (headless Chromium)', () => {
-  const measured = new Map<string, { none: Result; old: Result; now: Result }>()
+  const measured = new Map<string, Measures>()
 
   beforeAll(async () => {
     const queue = [false, true].flatMap((quirks) => PAGES.map(([name, own, body]) => ({ key: `${quirks ? 'quirks' : 'standards'}: ${name}`, quirks, own, body: body ?? BAR + LONG })))
+    const rule = cookieBannerCss()
     await Promise.all(Array.from({ length: 4 }, async () => {
       // One context per worker: the keyboard and the wheel go to the page in front of its context.
       const context = await browser!.newContext({ viewport: { width: 800, height: 600 } })
       for (let item = queue.shift(); item; item = queue.shift()) {
         const { key, quirks, own, body } = item
-        const under = (sheet: string) => measure(context, html(quirks, sheet, own, body))
-        measured.set(key, { none: await under(''), old: await under(OLD_RULE), now: await under(cookieBannerCss()) })
+        const under = (sheet: string, banner: boolean) => measure(context, html(quirks, sheet, own, banner ? body + BANNER : body))
+        measured.set(key, { none: await under('', false), bare: await under(rule, false), locked: await under('', true), freed: await under(rule, true) })
       }
       await context.close()
     }))
@@ -128,30 +126,45 @@ describe.skipIf(!browser)('cookieBannerCss, the scrolling it leaves (headless Ch
   })
 
   const everyMode = (names: string[]) => ['standards', 'quirks'].flatMap((mode) => names.map((name) => `${mode}: ${name}`)).sort()
-  const pagesWhere = (lost: (result: { none: Result; old: Result; now: Result }) => boolean) => [...measured].filter(([, result]) => lost(result)).map(([page]) => page).sort()
+  const pagesWhere = (test: (result: Measures) => boolean) => [...measured].filter(([, result]) => test(result)).map(([page]) => page).sort()
 
-  // The compromise, written down: no style sheet frees these and keeps the other pages whole. A change of either list is a change of behaviour.
-  it('stops the wheel, against no Lucium or the first rule, only where <body> is fixed or a transformed box', () => {
-    expect(pagesWhere(({ none, old, now }) => (none.wheel || old.wheel) && !now.wheel)).toEqual(everyMode(BLOCKED))
-  })
-
-  it('stops PageDown and the scrolling from a script on no other page', () => {
-    const lost = pagesWhere(({ none, old, now }) => ((none.key || old.key) && !now.key) || ((none.script || old.script) && !now.script))
-    expect(lost.filter((page) => !everyMode(BLOCKED).includes(page))).toEqual([])
-  })
-
-  it('lets a sticky bar go, on a page that still scrolls, only where <body> has a bounded height', () => {
-    expect(pagesWhere(({ none, old, now }) => now.wheel && !now.sticky && (none.sticky || old.sticky)).filter((page) => !everyMode(BOUNDED_BODY).includes(page))).toEqual([])
-  })
-
-  it('keeps the wheel, PageDown, the script and the sticky bar on a plain page and on a locked one', () => {
-    for (const page of everyMode(['plain', 'overflow-x hidden on body', 'lock on body', 'lock on html', 'lock on both', 'important lock'])) {
-      expect(measured.get(page)?.now, page).toEqual({ wheel: true, key: true, script: true, sticky: true })
+  // A page that holds no known consent container is not touched at all: it scrolls exactly as it does without Lucium, whatever its <body> is.
+  it('leaves every page without a known consent container as it is, with the wheel, PageDown, a script and a sticky bar', () => {
+    expect(pagesWhere(({ none, bare }) => JSON.stringify(none) !== JSON.stringify(bare))).toEqual([])
+    // The pages the first rules broke: a fixed <body> that scrolls by itself, and an application laid out inside a fixed <body>.
+    for (const page of everyMode(['fixed body scrolls, html hidden', 'fixed body scrolls', 'scroller inside a fixed body', 'flex application in a fixed body'])) {
+      expect(measured.get(page)?.bare, page).toEqual(measured.get(page)?.none)
     }
   })
 
-  // `position: static` on <body> would free the fixed ones above, and leaves this application with a box of no height in quirks mode.
-  it('leaves an application laid out inside a fixed <body> as it was', () => {
-    for (const page of everyMode(['scroller inside a fixed body', 'flex application in a fixed body'])) expect(measured.get(page)?.now, page).toEqual(measured.get(page)?.none)
+  // The locks a banner sets (and that a page with a consent container is the one to carry). `content-visibility` is the one no sheet frees here.
+  const LOCKS = ['lock on body', 'lock on html', 'lock on both', 'important lock', 'lock with height 100%', 'lock, fixed body with inset', 'lock, fixed body with height',
+    'lock, html and body fixed', 'lock, body fixed at the top', 'lock, contain paint', 'lock, contain strict', 'lock, container size', 'lock, contain on html', 'lock, transformed fixed body']
+
+  it('frees the wheel, PageDown and a script on a page that holds a known consent container and is locked', () => {
+    for (const page of everyMode(LOCKS)) {
+      const { locked, freed } = measured.get(page)!
+      expect(locked.wheel, `${page} is locked without the rule`).toBe(false)
+      expect({ wheel: freed.wheel, key: freed.key, script: freed.script }, page).toEqual({ wheel: true, key: true, script: true })
+    }
+  })
+
+  it('keeps the sticky bars, on the locked pages whose <body> has no bounded height', () => {
+    for (const page of everyMode(['lock on body', 'lock on html', 'lock on both', 'important lock', 'lock, fixed body with inset',
+      'lock, body fixed at the top', 'lock, contain on html', 'lock, transformed fixed body'])) {
+      expect(measured.get(page)?.freed, page).toEqual({ wheel: true, key: true, script: true, sticky: true })
+    }
+    // A plain page that also carries a banner container loses nothing.
+    for (const page of everyMode(['plain', 'overflow-x hidden on body'])) expect(measured.get(page)?.freed, page).toEqual(measured.get(page)?.none)
+  })
+
+  // Written down: a change of either list is a change of behaviour.
+  it('lets a sticky bar go, on a page that holds a consent container and still scrolls, only where <body> is bounded (a height or a fixed box)', () => {
+    expect(pagesWhere(({ freed }) => freed.wheel && !freed.sticky)).toEqual([...everyMode(['body is the scroll box', 'height 100%', 'lock with height 100%', 'lock, html and body fixed',
+      'lock, contain paint', 'lock, contain strict', 'lock, container size']), 'quirks: lock, fixed body with height', 'standards: flex application in a fixed body'].sort())
+  })
+
+  it('does not free a page held by content-visibility, and empties a flex application in a fixed <body> in quirks mode, when a container is present', () => {
+    expect(pagesWhere(({ freed }) => !freed.wheel)).toEqual([...everyMode(['lock, content-visibility']), 'quirks: flex application in a fixed body'].sort())
   })
 })
