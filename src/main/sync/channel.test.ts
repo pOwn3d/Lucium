@@ -147,11 +147,14 @@ describe('Channel: what ends it, and how the peer is told', () => {
   })
 
   it('counts every byte as a sign of life', async () => {
-    const { mac, phone, phoneRaw } = await pair({ idleMs: 150 })
+    // Real timers: a gap must stay well under idleMs (450 ms of margin) so a late timer on a loaded runner (Windows CI) does not fake a silence, while the
+    // whole frame (6 chunks, 900 ms) still lasts longer than idleMs: only a restart of the clock on every chunk lets it through.
+    const { mac, phone, phoneRaw } = await pair({ idleMs: 600 })
     const frame = encodeFrame({ ...hello, v: 1, n: 1 })
+    expect(Math.ceil(frame.length / 40) * 150).toBeGreaterThan(600)
     for (let at = 0; at < frame.length; at += 40) {
       phoneRaw.write(frame.subarray(at, at + 40))
-      await sleep(70)
+      await sleep(150)
     }
     expect((await mac.receive()).t).toBe('hello')
     expect(phone.failure()).toBeNull()

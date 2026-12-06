@@ -23,8 +23,13 @@ function snapshotWith(patch: Partial<Settings> = {}): UiSnapshot {
 }
 
 async function open(hash: string, snapshot: UiSnapshot, view: 'page' | 'modified' = 'page'): Promise<HTMLElement> {
-  location.hash = hash
-  await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))))
+  // The document of the tests tells « hashchange » from one of its own timers, not at once: wait for that very event (the window listens to it, and
+  // answers by going back to the page view and moving the focus), instead of a timer of ours that may fire before it on a slow machine.
+  if (location.hash !== hash) {
+    const changed = new Promise<void>((resolve) => window.addEventListener('hashchange', () => resolve(), { once: true }))
+    location.hash = hash
+    await act(async () => void (await changed))
+  }
   mounted = mount(createElement(SettingsView, { snapshot, initialView: view }))
   return mounted.container
 }
