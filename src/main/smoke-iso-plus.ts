@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { Menu, screen, type WebContents } from 'electron'
 import { FLOATING_INSET } from '@shared/ipc'
-import { PLUS_MENU, plusMenuHeight } from '@shared/plus-menu'
+import { PLUS_MENU, plusGroups, plusMenuHeight } from '@shared/plus-menu'
 import type { SmokeContext } from './smoke'
 import { noteCheck, sleep, waiterOf } from './smoke-kit'
 
@@ -90,7 +90,7 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
   const workArea = screen.getPrimaryDisplay().workArea
   win.setBounds({ x: workArea.x, y: workArea.y, width: 1680, height: 888 })
   win.showInactive()
-  // The four rows this suite was written for: « Nouvelle vue de travail… », the row the work views add while they are on, is checked by smoke-work-views.ts.
+  // The six rows of a normal window (the private window and tab included): « Nouvelle vue de travail… », the row the work views add while they are on, is checked by smoke-work-views.ts.
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true, sidebarWidth: 323, showToolbar: true, workViewsEnabled: false } })
   await sleep(600)
 
@@ -137,7 +137,8 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
 
   // ---- 2. the card ----
   const card = await rect(ui, '.plus-menu')
-  const height = plusMenuHeight()
+  // A normal window with the private tabs on (the default): the private window and the private tab are two rows of their own group.
+  const height = plusMenuHeight(plusGroups({ privateTabs: true }))
   const content = win.getContentBounds()
   check(`the card has the size the main process reserves for it (at least ${PLUS_MENU.width} px wide, ${height} tall)`, !!card && card.w >= PLUS_MENU.width && near(card.h, height), fmt(card))
   check('it hangs from the button: above it, not covering it, inside the window', hangsFrom(card, button) && within(card, { x: 0, y: 0, w: content.width, h: content.height }), `${fmt(card)} / button ${fmt(button)}`)
@@ -148,16 +149,19 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
   check('a bump points at the button: under the card, over the button', !!card && !!arrow && near(arrow.y, card.y + card.h, 1) && arrow.x + arrow.w / 2 >= button.x && arrow.x + arrow.w / 2 <= button.x + button.w, fmt(arrow))
 
   const rows = await rects(ui, '.plus-row')
-  // « Nouvel onglet » is not in the + any more (the row of the list and ⌘T are the way to a new tab): four rows, in three groups.
-  check('four rows inside the card, one under the other without overlap', rows.length === 4 && rows.every((row, i) => within(row, card) && (i === 0 || row.y >= rows[i - 1]!.y + rows[i - 1]!.h - 0.5)), rows.map(fmt).join(' | '))
+  // « Nouvel onglet » is not in the + any more (the row of the list and ⌘T are the way to a new tab): six rows, in four groups (the private window and the private tab make one).
+  check('six rows inside the card, one under the other without overlap', rows.length === 6 && rows.every((row, i) => within(row, card) && (i === 0 || row.y >= rows[i - 1]!.y + rows[i - 1]!.h - 0.5)), rows.map(fmt).join(' | '))
   const separators = await rects(ui, '.plus-separator')
-  check('two separators divide the rows in three groups: the space and the folder, the Tweak, the split view', separators.length === 2 && rows.length === 4 && within(separators[0], card) && within(separators[1], card) && separators[0]!.y >= rows[1]!.y + rows[1]!.h - 0.5 && separators[0]!.y + separators[0]!.h <= rows[2]!.y + 0.5 && separators[1]!.y >= rows[2]!.y + rows[2]!.h - 0.5 && separators[1]!.y + separators[1]!.h <= rows[3]!.y + 0.5, `${JSON.stringify(separators)} ${rows.map(fmt).join(' | ')}`)
+  check('three separators divide the rows in four groups: the space and the folder, the Tweak, the private window and tab, the split view', separators.length === 3 && rows.length === 6 && separators.every((one) => within(one, card)) && [1, 2, 4].every((last, g) => separators[g]!.y >= rows[last]!.y + rows[last]!.h - 0.5 && separators[g]!.y + separators[g]!.h <= rows[last + 1]!.y + 0.5), `${JSON.stringify(separators)} ${rows.map(fmt).join(' | ')}`)
   const labels = await evaluate<string[]>(ui, `[...document.querySelectorAll('.plus-row')].map((row) => row.querySelector('.plus-label').textContent)`)
-  check('the rows are the space, the folder, the Tweak and the split view, in that order and in French', JSON.stringify(labels) === JSON.stringify(['Nouvel espace', 'Nouveau dossier', 'Nouvelle Retouche', 'Nouvelle vue scindée']), JSON.stringify(labels))
+  check('the rows are the space, the folder, the Tweak, the private window, the private tab and the split view, in that order and in French', JSON.stringify(labels) === JSON.stringify(['Nouvel espace', 'Nouveau dossier', 'Nouvelle Retouche', 'Nouvelle fenêtre privée', 'Nouvel onglet privé', 'Nouvelle vue scindée']), JSON.stringify(labels))
   const keys = await evaluate<string[]>(ui, `[...document.querySelectorAll('.plus-row')].map((row) => row.querySelector('.plus-key')?.textContent ?? '')`)
-  check('the shortcuts in force are shown at the right: ⌃ ⇧ = for the split, none for the rest (none on the Tweak row)', JSON.stringify(keys) === JSON.stringify(['', '', '', '⌃ ⇧ =']), JSON.stringify(keys))
+  check('the shortcuts in force are shown at the right: ⇧ ⌘ N for the private window, ⌃ ⇧ = for the split, none for the rest (none on the Tweak row, none yet on the private tab)', JSON.stringify(keys) === JSON.stringify(['', '', '', '⇧ ⌘ N', '', '⌃ ⇧ =']), JSON.stringify(keys))
   const parts = await evaluate<{ row: Box; icon: Box; label: Box; key: Box } | null>(ui, `(() => { const row = document.querySelector('.plus-row[data-entry="split"]'); if (!row) return null; const box = (el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } }; return { row: box(row), icon: box(row.querySelector('.plus-icon')), label: box(row.querySelector('.plus-label')), key: box(row.querySelector('.plus-key')) } })()`)
   check('inside a row: the glyph, then the label, then the shortcut at the right, all within the row and none over another', !!parts && [parts.icon, parts.label, parts.key].every((b) => within(b, parts.row)) && parts.icon.x + parts.icon.w <= parts.label.x + 0.5 && parts.label.x + parts.label.w <= parts.key.x + 0.5, JSON.stringify(parts))
+  // Not clicked: a click would open a real private window, which this check leaves to a run that expects one.
+  const privateRow = await rowRect('privateWindow')
+  check('the private window row is drawn between the Tweak and the private tab rows, a real menu item of 40 px', !!privateRow && privateRow.y >= rows[2]!.y + rows[2]!.h - 0.5 && privateRow.y + privateRow.h <= rows[4]!.y + 0.5 && near(privateRow.h, PLUS_MENU.rowHeight, 1) && (await evaluate<string | null>(ui, `document.querySelector('.plus-row[data-entry="privateWindow"]')?.getAttribute('role') ?? null`)) === 'menuitem', fmt(privateRow))
   shot('plus-open')
 
   // ---- 3. the choice: the last row is preselected; the pointer and the arrows move it ----
@@ -167,11 +171,11 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
   mouse(ui, 'mouseMove', centre(folderRow).x, centre(folderRow).y)
   check('the pointer over a row selects it, and only that one', (await waitFor(async () => (await selectedRow()) === 'folder')) && (await evaluate<number>(ui, `document.querySelectorAll('.plus-row.selected').length`)) === 1)
   const walked: Array<string | null> = []
-  for (const arrow of ['Down', 'Down', 'Down', 'Down', 'Up']) {
+  for (const arrow of ['Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Up']) {
     await key(arrow)
     walked.push(await selectedRow())
   }
-  check('the arrows go from row to row and wrap around (down from the folder: Tweak, split, then the first row, then the folder again; up: the first row)', JSON.stringify(walked) === JSON.stringify(['boost', 'split', 'space', 'folder', 'space']), JSON.stringify(walked))
+  check('the arrows go from row to row and wrap around (down from the folder: Tweak, private window, private tab, split, then the first row, then the folder again; up: the first row)', JSON.stringify(walked) === JSON.stringify(['boost', 'privateWindow', 'privateTab', 'split', 'space', 'folder', 'space']), JSON.stringify(walked))
 
   // ---- 4. each row, with a real click ----
   const folders = foldersOf().length
