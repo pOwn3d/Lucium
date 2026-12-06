@@ -61,8 +61,8 @@ function html(quirks: boolean, sheet: string, own: string, body: string): string
   return `${quirks ? '' : '<!doctype html>'}<html><head><style>@layer lucium { ${sheet} }</style><style>${own}</style></head><body>${body}</body></html>`
 }
 
-// Waits for a scroll to start and then to hold still for a few frames.
-const SETTLE = `new Promise((done) => setTimeout(() => {
+// Waits for the end marker to hold still for a few frames, after a pause that lets a scroll start (none is needed before the action: the page is only loaded).
+const settle = (pause: number) => `new Promise((done) => setTimeout(() => {
   let last = NaN, same = 0
   const look = () => {
     const now = document.getElementById('end').getBoundingClientRect().top
@@ -71,7 +71,9 @@ const SETTLE = `new Promise((done) => setTimeout(() => {
     if (same < 5) requestAnimationFrame(look); else done()
   }
   look()
-}, 150))`
+}, ${pause}))`
+const LOADED = settle(0)
+const SCROLLED = settle(150)
 const END_TOP = "document.getElementById('end').getBoundingClientRect().top"
 
 async function measure(context: BrowserContext, document: string): Promise<Result> {
@@ -79,10 +81,10 @@ async function measure(context: BrowserContext, document: string): Promise<Resul
     const page = await context.newPage()
     try {
       await page.setContent(document)
-      await page.evaluate(SETTLE)
+      await page.evaluate(LOADED)
       const from = await page.evaluate<number>(END_TOP)
       await act(page)
-      await page.evaluate(SETTLE)
+      await page.evaluate(SCROLLED)
       return { from, to: await page.evaluate<number>(END_TOP), barTop: await page.evaluate<number>("document.getElementById('bar').getBoundingClientRect().top") }
     } finally {
       await page.close()
@@ -117,7 +119,8 @@ describe.skipIf(!browser)('cookieBannerCss, the scrolling it leaves (headless Ch
       }
       await context.close()
     }))
-  }, 240_000)
+  // The whole run of the unit tests loads the machine (a CI runner has a few cores for some fifteen hundred files): a generous limit, the work itself is cut above.
+  }, 600_000)
 
   afterAll(async () => { await browser?.close() })
 
