@@ -10,7 +10,7 @@ import type { Browser } from './browser'
 import type { ScopedIpc } from './ipc-scope'
 import { t } from '@shared/i18n'
 
-export function registerPrivacyIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, store: StateStore): void {
+export function registerPrivacyIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, store: StateStore, openPrivateWindow: () => void): void {
   /** The view is for a normal window with the feature on: it reads the cookies of a profile, and a private window has none of its own to manage. */
   const cookiesAllowed = (e: { sender: WebContents }, channel: string): boolean => guard(e.sender, channel) && !browser.isPrivate() && store.get().settings.cookieManager
 
@@ -34,5 +34,10 @@ export function registerPrivacyIpc(ipcMain: ScopedIpc, guard: (sender: WebConten
 
   ipcMain.on(Channel.newPrivateTab, (e) => {
     if (guard(e.sender, Channel.newPrivateTab)) browser.openPrivateTab()
+  })
+
+  // The same window as the menu's. A private window offers no such button, so a message from one is refused here too (the interface is not the check).
+  ipcMain.on(Channel.newPrivateWindow, (e) => {
+    if (guard(e.sender, Channel.newPrivateWindow) && !browser.isPrivate()) openPrivateWindow()
   })
 }

@@ -217,6 +217,26 @@ export function ReadLaterGlyph() {
   )
 }
 
+/** « Nouvelle fenêtre privée » in the footer: a window frame with a mask (the private space's mark) in it. */
+export function PrivateWindowGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" width={16} height={16} {...base} strokeWidth="1.5">
+      <rect x="1.750" y="2.750" width="12.500" height="10.500" rx="2" />
+      <path d="M4.500 7.500h7M5.500 7.500l.5 2.500h1.200l.5-1h1.600l.5 1H10l.5-2.500" />
+    </svg>
+  )
+}
+
+/** « Nouvel onglet privé » in the footer: a tab with a plus and the mask's two lenses. */
+export function PrivateTabGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" width={16} height={16} {...base} strokeWidth="1.5">
+      <path d="M2 6.500V4.500a1.500 1.500 0 0 1 1.500-1.500h2.200l1.300 1.500h5.500A1.500 1.500 0 0 1 14 6v6a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 2 12z" />
+      <path d="M5.500 9.500h5M6 9.500l.4 1.600h.9l.4-.7h.6l.4.7h.9l.4-1.600" />
+    </svg>
+  )
+}
+
 /** "Ranger les onglets…": a folder with lines of tabs in it (the same strokes as the archive box beside it). */
 export function TidyGlyph({ small = false }: { small?: boolean }) {
   return (

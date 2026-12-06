@@ -159,3 +159,11 @@ const PRIVATE_PANELS = new Set<OverlayRequest['panel']>(['commandbar', 'shortcut
 export function canOpenInPrivate(panel: OverlayRequest['panel']): boolean {
   return PRIVATE_PANELS.has(panel)
 }
+
+/**
+ * The two one-click entries of the sidebar's footer. The window one is for a normal window only (a private window is already that); the tab one is
+ * for a normal window too, and only while « Autoriser les onglets privés » is on (the same two conditions as File › Nouvel onglet privé).
+ */
+export function privateEntryButtons(settings: Pick<Settings, 'privateTabs'>, privateWindow: boolean): { window: boolean; tab: boolean } {
+  return { window: !privateWindow, tab: !privateWindow && settings.privateTabs }
+}

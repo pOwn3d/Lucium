@@ -8,6 +8,7 @@ import {
   createPrivateState,
   inheritedSettings,
   privateAction,
+  privateEntryButtons,
   privateTheme,
   scrubPrivateState,
   withoutPrivateProfile
@@ -337,5 +338,20 @@ describe('the panel of the local translation in a private window', () => {
     for (const patch of [{ translateLocal: true }, { translateModelsDir: '/x' }, { translateTarget: 'de' }, { interfaceTranslated: true }, { language: 'en' }] as const) {
       expect(privateAction({ type: 'settings/update', patch })).toBeNull()
     }
+  })
+})
+
+describe('the one-click private entries of the sidebar', () => {
+  it('offers the window and the tab in a normal window', () => {
+    expect(privateEntryButtons({ privateTabs: true }, false)).toEqual({ window: true, tab: true })
+  })
+
+  it('offers no private tab while the setting is off, but still the window', () => {
+    expect(privateEntryButtons({ privateTabs: false }, false)).toEqual({ window: true, tab: false })
+  })
+
+  it('offers nothing in a private window, whatever the setting', () => {
+    expect(privateEntryButtons({ privateTabs: true }, true)).toEqual({ window: false, tab: false })
+    expect(privateEntryButtons({ privateTabs: false }, true)).toEqual({ window: false, tab: false })
   })
 })

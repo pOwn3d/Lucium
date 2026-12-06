@@ -170,6 +170,7 @@ export const Channel = {
   testProxy: 'lucium:test-proxy',
   webHardware: 'lucium:web-hardware',
   newPrivateTab: 'lucium:new-private-tab',
+  newPrivateWindow: 'lucium:new-private-window',
   userScripts: 'lucium:user-scripts',
   spaceImage: 'lucium:space-image',
   spaceBackgroundMedia: 'lucium:space-background-media',

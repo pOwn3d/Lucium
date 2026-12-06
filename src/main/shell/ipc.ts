@@ -58,6 +58,7 @@ import { startClearEverything } from './clear-everything'
 import { ExportCryptoError, PASSPHRASE_MAX, exportErrorMessage } from '../export-crypto'
 import { exportText, parseExportRequest } from '../export-file'
 import { registerPrivacyIpc } from './privacy-ipc'
+import { getWindowManager } from './window-manager-holder'
 import { registerHardwareIpc } from './hardware-ipc'
 import { registerClipboardIpc } from './clipboard-ipc'
 import { registerUsageIpc } from './usage-ipc'
@@ -717,7 +718,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerLockIpc(ipcMain, guard, browser)
   registerSyncIpc(ipcMain, guard, browser)
   registerPasswordIpc(ipcMain, guard, browser)
-  registerPrivacyIpc(ipcMain, guard, browser, store)
+  registerPrivacyIpc(ipcMain, guard, browser, store, () => void getWindowManager().openPrivate({ commandBar: true }))
   registerHardwareIpc(ipcMain, guard, browser)
   registerClipboardIpc(ipcMain, guard, clipboard)
   registerUsageIpc(ipcMain, guard, browser, store, win)

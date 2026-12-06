@@ -360,6 +360,8 @@ export interface LuciumApi {
   webHardware(request: HardwareRequest): Promise<HardwareReply>
   /** File › Nouvel onglet privé: a blank private tab with the command bar over it. */
   newPrivateTab(): void
+  /** The sidebar's « Nouvelle fenêtre privée » button: the same window as File › Nouvelle fenêtre privée. Refused from a private window. */
+  newPrivateWindow(): void
   /** The user-script manager of Settings › Fonctions en option: the list, a script's code, a file to pick, adding, switching on, removing. The answer carries the list as it is now. */
   userScripts(request: UserScriptRequest): Promise<UserScriptReply>
   /** The Extensions page's one request (extension-page.ts); the answer says what was done, or why not. */

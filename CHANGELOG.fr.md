@@ -7,6 +7,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 ### Ajouts
 
 - **Copie de votre profil avant une mise à jour** (macOS) : avant l’installation d’une mise à jour, Lucium garde une copie datée de vos données sur cet ordinateur (deux gardées, sans les caches, 2 Go au plus). Prise application ouverte : cookies et stockages des sites peuvent être incomplets. Réglages › À propos dit où restaurer.
+- **Navigation privée en un clic** : deux boutons dans le pied de la barre latérale ouvrent une nouvelle fenêtre privée (⇧⌘N) ou un nouvel onglet privé, sans passer par le menu ni le clic droit. Pas de bouton de fenêtre privée dans une fenêtre privée ; le bouton d’onglet suit « Autoriser les onglets privés ». Aucun nouvel appel réseau, rien n’est enregistré.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
 
 ## [1.1.16] - 2026-12-05

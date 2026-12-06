@@ -7,6 +7,7 @@ import { NO_DROP, canDrop, draggedIds, planDrop, showsFolderBottomZone, type Dra
 import { sideOfFolder } from '@shared/folders'
 import { NO_SELECTION, clickSelection, pruneSelection, selectedInOrder, tabStop, type Selection } from '@shared/selection'
 import { stepSpace, visibleTabOrder } from '@shared/sidebar'
+import { privateEntryButtons } from '@shared/private-window'
 import { splitRows, type DrawnList } from '@shared/split-place'
 import { SWIPE_IDLE, swipeStep } from '@shared/space-swipe'
 import { tabStep } from '@shared/tab-step'
@@ -40,7 +41,7 @@ import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { videoHeldStill } from '@shared/video-load-pause'
 import { drawnBackground } from '@shared/builtin-backgrounds'
 import { DRAG_FAVORITE_TYPE, DRAG_FOLDER_TYPE, DRAG_TYPE, locateInFavorites, locateInFolders, locateInList, setDragGhost } from './sidebar-dnd'
-import { ArchiveBoxGlyph, ChevronDownGlyph, PlusGlyph, ReadLaterGlyph, TidyGlyph } from './sidebar-icons'
+import { ArchiveBoxGlyph, ChevronDownGlyph, PlusGlyph, PrivateTabGlyph, PrivateWindowGlyph, ReadLaterGlyph, TidyGlyph } from './sidebar-icons'
 import { FooterDownloads } from './DownloadStatus'
 import { FooterResources } from './ResourcePanel'
 import { MediaPlayers } from './MediaPlayer'
@@ -661,6 +662,10 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const newTabKeys = key('newTab')
   const archiveKeys = key('archive')
   const readLaterKeys = key('readLaterList')
+  const privateWindowKeys = key('privateWindow')
+  const privateTabKeys = key('newPrivateTab')
+  // One click to a private window or tab, the same two actions as File › Nouvelle fenêtre privée and Nouvel onglet privé (none inside a private window).
+  const privateEntries = privateEntryButtons(state.settings, snapshot.private === true)
   const hint = (accelerator: string | undefined): string => (accelerator ? formatAccelerator(accelerator, platform) : '')
   const tip = (label: string, accelerator: string | undefined): string => (accelerator ? `${label} · ${hint(accelerator)}` : label)
   // The footer's spaces are tabs of one list: the arrows move between them, the focus follows the one that is current.
@@ -956,6 +961,16 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           {!snapshot.private && (
             <button className="footer-side footer-readlater" data-tip={tip(t('menu.lire-plus-tard'), readLaterKeys)} aria-label={tip(t('menu.lire-plus-tard'), readLaterKeys)} onClick={() => act.openOverlay({ panel: 'readlater' })}>
               <ReadLaterGlyph />
+            </button>
+          )}
+          {privateEntries.window && (
+            <button className="footer-side footer-private-window" data-tip={tip(t('menu.nouvelle-fenetre-privee'), privateWindowKeys)} aria-label={tip(t('menu.nouvelle-fenetre-privee'), privateWindowKeys)} onClick={() => act.newPrivateWindow()}>
+              <PrivateWindowGlyph />
+            </button>
+          )}
+          {privateEntries.tab && (
+            <button className="footer-side footer-private-tab" data-tip={tip(t('menu.nouvel-onglet-prive'), privateTabKeys)} aria-label={tip(t('menu.nouvel-onglet-prive'), privateTabKeys)} onClick={() => act.newPrivateTab()}>
+              <PrivateTabGlyph />
             </button>
           )}
           <FooterDownloads
