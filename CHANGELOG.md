@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+## [1.1.16] - 2026-12-05
+
+Security fix: the Chromium engine closes CVE-2026-125350, a flaw already exploited. Also: notes for a whole site, playback speed, more gestures and many fixes.
+
 ### Added
 
 - **Notes for a whole site, with captures**: a note can be tied to a site, with a notice when one of its pages opens (can be switched off), and can hold up to five page captures. All stays on this computer, never in a private window. An earlier Lucium sets the new notes file aside.
@@ -23,7 +27,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 - **Free up now in one click**: a button beside the memory ring of the sidebar puts the hidden tabs to sleep at the Medium level and opens the panel with the result and “Undo”.
 - **Saving pages**: “Save Page As…” can write a single MHTML file; “Save as PDF with Address” has settings for margins and page backgrounds.
 - **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
-- **Five new Lucium videos**: pixel art tavern, floating island, synthwave road, rainy bedroom and sailing ship at sunset join a space's Background panel.
+- **Five new Lucium videos**: pixel art tavern, floating island, synthwave road, rainy bedroom and sailing ship at sunset join a space's Background panel, on macOS and Linux.
 
 ### Changed
 
@@ -32,9 +36,11 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
+- **Extension permission sheet, “Allow”**: when an installed extension asks for one more permission, the button is now greyed during the half second in which a yes is not taken, instead of looking ready.
 - **Extension popup leaving its extension**: when the popup of an extension’s icon sent itself to a web address, the page was shown in that bare window, with no address bar. The popup now stays on the pages of its extension; after a click, the web address opens in a tab. The hidden page Lucium keeps for an extension cannot leave it either.
 - **Extensions stuck on their first screen**: an extension that asked for sites it already had (some VPN extensions) was refused, and its window closed. As in the extension platform, the path written in a site permission no longer counts.
 - **Extensions and tab screenshots**: as in the extension platform, an extension can capture a tab only with `<all_urls>` or after a click (`activeTab`); access to every site written another way (`https://*/*`, `*://*/*`) is no longer enough. An extension that already has every site and asks for `<all_urls>` now brings up the question.
+- **Extensions, access granted earlier**: An `<all_urls>` permission granted earlier under such a pattern is no longer held after the update; the extension’s page says so.
 - **Windows opened by an extension**: a link or `window.open` in the popup of an extension’s icon (or in the background page of an older extension) opened a bare window with no address bar. A web link, or a page of that extension, now opens in a tab after a click; anything else is refused.
 - **“Leave” that did not leave**: on a page that asks before being left, an answer given before the page had finished refusing could leave you on it; the navigation you asked for now starts once the page is done.
 - **Links opened through an empty window**: on some shops, clicking a product opened an empty tab that closed at once and nothing else happened. The page now gets the window it opened, and the tab stays until the page sends it to its address.
@@ -49,6 +55,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 - **JSON viewer, “Raw”**: the bar stays at the top, above the text; on a long answer you no longer have to scroll to the end to go back to “Formatted”.
 - **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
 - **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder” (a short label in the bubble of the mini window, where “Downloaded” is no longer cut off), and the “Share” entries, which only work on macOS, are no longer offered.
+- **Windows and Linux, texts that spoke of the Mac**: texts naming the Mac, the Dock, the Finder, System Settings, Touch ID or the system translation now suit your system, settings that only act on macOS say so, and the security check no longer counts “Touch ID before every fill” as good there.
 - **Closing the main window (Windows and Linux)**: it now asks “Quit Lucium?” first when “Warn before quitting” is on, and always when a download is running, instead of quitting at once with every window.
 - **Bars that stopped following the page**: with “Block cookie banners” on and the lists not ready, sticky headers and the JSON viewer’s bar scrolled away, and keyboard scrolling failed on some old pages. Now only a page with a known cookie banner is unlocked.
 

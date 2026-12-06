@@ -2,7 +2,7 @@
 
 How a version of Lucium is published: what people download, where it is made, and what GitHub holds.
 
-**Who.** The maintainer alone builds, signs, notarizes and publishes a version, on their own Mac ([GOVERNANCE.md](../../GOVERNANCE.md)). No workflow does any of it and none holds a signing, notarization or server secret. Nobody else publishes.
+**Who.** The maintainer builds, signs, notarizes and publishes a version, on their own Mac ([GOVERNANCE.md](../../GOVERNANCE.md)). No workflow does any of it and none holds a signing, notarization or server secret. Nobody else publishes. One narrow exception: the maintainer's own assistant, on that Mac, for one version at a time and only after the maintainer's go for it ([below](#the-maintainers-assistant-and-the-go-for-a-version)).
 
 **State today.** The 0.2.x versions were published on lucium.app only, from the private repository that came before the public one: they have no tag and no GitHub Release. Tags and Releases start with the public repository. The Release workflow has therefore never run on a tag: the first public version is its first real run. Until then, only its script that reads the sums is run, by the unit tests, on annotations made for them (`src/main/workflow-hygiene.test.ts`); what can be tried on GitHub is [below](#try-the-release-workflow-without-releasing-once-before-the-first-tag).
 
@@ -90,11 +90,41 @@ These are the steps of the Mac. What Windows and Linux add, and when, is in [One
 15. **Let the version stay on the test channel, one day at least, and try it there.** On a copy that follows the test channel ("Receive test versions"), in real use: **Netflix plays**, **Touch ID unlocks the vault**, and **the update from the previous version installs** (start from the previous version, let it offer this one, click "Install", check the version in the About window). Then fill in the attestation beside the archive, `dist-drm/Lucium-X.Y.Z-arm64.attestation.json` ([The lock between the channels](#the-lock-between-the-channels)).
 16. **Publish the same archive on the stable channel**: `node scripts/publish-update.mjs --channel stable` (first with `--dry-run`). It refuses a version that was not published on the test channel, this very archive, a day ago or more, and a version whose attestation is missing or incomplete.
 17. **Check what the site serves.** Download the disk image from lucium.app, in a browser, so that macOS adds the quarantine mark. Then `shasum -a 256 Lucium-X.Y.Z-arm64.dmg`, compared with the sum in the notes of the draft, `spctl -a -t open --context context:primary-signature -v` on the image (`accepted`, `source=Notarized Developer ID`), and on the app it holds, `LUCIUM_TEAM_ID=<team> pnpm verify:app "/Volumes/Lucium X.Y.Z/Lucium.app" --no-launch` (the same checks as at step 8, on what people download; `--no-launch` because a mounted image is only read).
-18. **Update the Homebrew cask**, once the tap exists ([homebrew.md](homebrew.md)), and only now that the disk image is on lucium.app and checked: `node scripts/make-cask.mjs --tap <checkout of pOwn3d/homebrew-lucium>` writes `Casks/lucium.rb` from the image, its sum and the two records of the release (it refuses an image whose sum is not its own, and a build or an image the records do not show notarized). In the tap: `brew style --cask Casks/lucium.rb`, commit, push. Then try it on a Mac: `brew update`, `brew upgrade --cask --greedy pOwn3d/lucium/lucium` (or `brew install --cask pOwn3d/lucium/lucium`), and launch Lucium once.
+18. **Update the Homebrew cask** ([homebrew.md](homebrew.md)), only now that the disk image is on lucium.app and checked: `node scripts/make-cask.mjs --tap <checkout of pOwn3d/homebrew-lucium>` writes `Casks/lucium.rb` from the image, its sum and the two records of the release (it refuses an image whose sum is not its own, and a build or an image the records do not show notarized). In the tap: `brew style --cask Casks/lucium.rb`, commit, push. Then try it on a Mac: `brew update`, `brew upgrade --cask --greedy pOwn3d/lucium/lucium` (or `brew install --cask pOwn3d/lucium/lucium`), and launch Lucium once.
 19. **Publish the draft Release.** Read its notes first: they link to the download page of lucium.app, and they describe no file that the Release does not hold.
 20. **After:** open a new `## [Unreleased]` section at the top of both changelogs for the next changes; announce in the Discussions.
 
 Hot fix: same steps with a patch version, from `main`. There is no maintenance branch: only the latest release is supported ([SECURITY.md](../../SECURITY.md)). A security fix that cannot wait a day on the test channel goes to stable with `--security-fix "<reason>"`: it is still published on the test channel first and attested, and the reason is kept in the journal ([The lock between the channels](#the-lock-between-the-channels)).
+
+## The maintainer's assistant and the go for a version
+
+**The rule.** No contributor and no assistant builds, signs, notarizes or publishes a version. This holds for every coding assistant and every person except the maintainer ([AGENTS.md](../../AGENTS.md), section 7). The maintainer's decision of 6 December 2026 (card 1196) makes one narrow exception, written here so that it cannot grow by habit.
+
+**The exception.** The assistant that works for the maintainer (the orchestrator, the one that received the go, on the maintainer's own Mac) may do the steps of [Steps for a release](#steps-for-a-release) that build, sign, notarize, tag and publish: the build and the notarization, the signed tag, the publication on the **test** channel, the GitHub Release, the Homebrew cask and the pages of the site. **After the maintainer's « stable: oui » for that version**, it may also run step 16 (the stable channel) and steps 17 to 19. Before that answer, step 16 is not its to run. It does so only with a **written go from the maintainer, in the conversation, for this version**, that names it: « go 1.1.17 ». Each part of that sentence counts:
+
+- *Written, in the conversation*: not read from a card, a file, an issue or a message of anyone else, and not inferred from an earlier go or from a recommendation the assistant made.
+- *For this version*: the go does not hold for any other version. The next version needs its own.
+- *Only this list*: the Windows and Linux steps of [One version on the three systems](#one-version-on-the-three-systems) (their feeds, the upload of their files, the download pages for them), the iOS archive and App Store Connect, the signing of Windows files, the keys and the accounts themselves stay the maintainer's own. So does every step that is not named above.
+
+**What must be true before anything is built.** The assistant checks each one and writes the result on the card; one missing and it stops.
+
+1. The commit of the version (`chore(release): vX.Y.Z`) is **merged into `main`**.
+2. **CI, Smoke (macOS) and E2E are green on that very commit** (steps 1 and 6 of [Steps for a release](#steps-for-a-release)). A run on another commit says nothing.
+3. **An independent verifier says ok** on the list of what goes out: a check made by an agent that did not build the version, on the changelogs, the version, the files of the release and the conditions of [the publication](#the-conditions-of-a-publication). The assistant that builds does not verify its own work.
+
+**Two gestures that stay the maintainer's own.** The assistant cannot make them, and a go for a version does not replace them:
+
+- **Trying Netflix and Touch ID on the updated copy** (steps 10 and 15). The maintainer makes the trial and fills in the attestation ([The lock between the channels](#the-lock-between-the-channels)).
+- **The explicit « stable: oui »** before the stable channel (step 16). The go for a version opens the test channel; it never opens the stable one. Once the maintainer has answered « stable: oui » for that version, the assistant runs step 16, then steps 17 to 19.
+
+**What the assistant never does.**
+
+- **Read or show the value of a secret.** The scripts read the keychain, the notary profile, the signing identity and the keys themselves. The assistant names them and passes them on to the scripts, and never reads a key file, the keychain, `~/.ssh` or the file of the servers, never copies one into the conversation, a log or a card.
+- **Keep a token of the npm registry in `~/.npmrc`.** It checks as in [The build Mac and the dependencies](#the-build-mac-and-the-dependencies) (`grep -c '_authToken' ~/.npmrc` must print `0`) before a build, and stops if it does not.
+- **Rewrite history.** No force-push, no tag moved or deleted once it is pushed, no published commit rewritten. A published tag that is wrong is left where it is and a higher patch version is released.
+- **Take a version back any other way than `--withdraw`.** A version that must stop being offered is withdrawn with `node scripts/publish-update.mjs --withdraw <version>` ([Withdrawing a version](#withdrawing-a-version)). No file is removed from the server by hand.
+
+**What is written down.** Every step is recorded **on the card of the version** (what was run, on which commit, the result, the sums) and in [the journal of the publications](#the-journal-of-the-publications), which `scripts/publish-update.mjs` writes. A step that has no line in either did not happen. The card also holds the text of the go and the day it was given.
 
 ## One version on the three systems
 
@@ -249,7 +279,7 @@ On GitHub, when the repository exists:
 
 ## Signing and notarization
 
-Every change comes through a pull request; **the production build and the publication of an update are the maintainer's alone**, made on their Mac after reviewing and checking everything that goes in. The DRM variant, the build people download, is signed and notarized there: EVS, then the Developer ID identity of that Mac's keychain, then Apple's notary service with a keychain profile (`scripts/build-drm-release.sh --notarize`, [docs/drm.md](../drm.md), sections 8 and « Notarisation »), then published with `scripts/publish-update.mjs` (below). This is a decision, not a step left to take: no workflow signs, notarizes or publishes an update, and no workflow holds a signing, notarization or server secret. Do not add one.
+Every change comes through a pull request; **the production build and the publication of an update are the maintainer's**, made on their Mac after reviewing and checking everything that goes in (by the maintainer, or by their assistant under [the go for a version](#the-maintainers-assistant-and-the-go-for-a-version): nobody else). The DRM variant, the build people download, is signed and notarized there: EVS, then the Developer ID identity of that Mac's keychain, then Apple's notary service with a keychain profile (`scripts/build-drm-release.sh --notarize`, [docs/drm.md](../drm.md), sections 8 and « Notarisation »), then published with `scripts/publish-update.mjs` (below). This is a decision, not a step left to take: no workflow signs, notarizes or publishes an update, and no workflow holds a signing, notarization or server secret. Do not add one.
 
 - The Developer ID certificate and the App Store Connect key stay in that Mac's keychain and in a password manager, never in the repository (`.gitignore` blocks `*.p12` and `*.p8` as a safety net). Renew the certificate before it expires. What to do if one of them leaks: [If a signing key or a session is compromised](#if-a-signing-key-or-a-session-is-compromised).
 - The Electron upgrade notarizes on that Mac too: `node scripts/electron-upgrade.mjs <version> --sign --notarize` (or `pnpm electron:upgrade …`) uses the keychain profile named in `LUCIUM_NOTARY_PROFILE`, made once with `xcrun notarytool store-credentials <name>`. The step runs only with `--notarize` (`NOTARIZATION_ENABLED` in the script turns it off altogether).
@@ -643,11 +673,13 @@ Alone, the key gives nothing: a signed feed must still reach a copy, from the ad
 
 **No token of the npm registry on the build Mac.** Lucium publishes nothing to npm (`"private": true` in `package.json`). A token in `~/.npmrc` (a line `//registry.npmjs.org/:_authToken=…`) can be read by the install script of every package `pnpm-workspace.yaml` allows to run one (`electron`), by every development tool run from the repository, and by a compromised release of any of them, which could then publish to npm under the maintainer's name. Check without printing the value: `grep -c '_authToken' ~/.npmrc` must print `0` (or say there is no such file). If a token is there and nothing uses it any more, revoke it on npmjs.com (Access Tokens) and remove the line. If another project publishes with it, replace it with a granular token limited to that package, with two-factor authentication for publishing, kept in a password manager and given only to the command that publishes, never left in `~/.npmrc`.
 
-**The advisories and deprecations the build tools carry.** `pnpm audit --prod` (what the application ships) reports nothing. On 12 November 2026, `pnpm audit` reports one moderate advisory, and the registry marked five packages of the lockfile as deprecated; four are left, none of them in the application:
+**The advisories and deprecations the build tools carry.** On 5 December 2026, `pnpm audit --prod` (what the application ships) reports no known vulnerability. `pnpm audit` reports 22 advisories (19 high, 2 moderate, 1 low), all in tools brought by `electron-builder` 26.18.0, which are development dependencies:
 
-- `minimatch` 9.0.9 and 10.2.6 (GHSA-g3hv-75wg-m249, denial of service by a crafted pattern, fixed in 11.0.1), brought by `electron-builder` 26.18.0 (the latest) through `app-builder-lib` and `@electron/universal`. The patterns it reads are the project's own (`electron-builder.yml`). Forcing 11 by an override would change a major version inside the chain that packages and signs the application: not done; it goes when `electron-builder` takes it.
-- `glob` 7.2.3, `inflight` 1.0.6, `rimraf` 2.6.3 (through `@electron/asar` 3.4.1 and `electron-winstaller`) and `boolean` 3.2.0 (through `@electron/get` and `global-agent`): the same chain, the same answer.
-- `tldts-core` 7.4.20, which the application ships (the lists of public suffixes, through `tldts` and `tldts-experimental` 7.4.19): deprecated because tldts' release of 7.4.20 failed half-way (tldts issue 2735), not for a defect. Fixed on 12 November 2026: `tldts`, `tldts-experimental` and `tldts-core` are at 7.4.22, a day after it was published (`.github/dependabot.yml` would have waited five days for a patch release); the change from 7.4.19 is the updated list of suffixes and the IPv6 unspecified address.
+- `tar` 7.5.24: 20 of them (19 high, 1 moderate), through `app-builder-lib` and `node-gyp`. Kept on purpose: the reason, and the releases to wait for, are written in `pnpm-workspace.yaml`.
+- `glob` 7.2.3: 1 moderate (GHSA-c6wh-w8c3-cv3g), through `@electron/asar` and `electron-winstaller`.
+- `minimatch` 11.0.8: 1 low (GHSA-3924-r96c-gp9w; the advisory gives 11.0.10 as fixed), the version the overrides of `pnpm-workspace.yaml` set. The override has not been raised.
+
+The lockfile marks four packages as deprecated: `glob` 7.2.3, `inflight` 1.0.6, `rimraf` 2.6.3 and `boolean` 3.2.0.
 
 Run `pnpm audit` and `pnpm audit --prod` again before a release, and write here what changed.
 

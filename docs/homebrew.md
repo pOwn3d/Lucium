@@ -1,12 +1,12 @@
 # Homebrew
 
-Comment Lucium sera proposé par Homebrew, et comment le mainteneur tient le cask à jour. In English: [community/homebrew.md](community/homebrew.md).
+Comment Lucium est proposé par Homebrew, et comment le mainteneur tient le cask à jour. In English: [community/homebrew.md](community/homebrew.md).
 
-**Aujourd'hui, rien n'est publié.** Le tap n'existe pas encore. Il sera créé une fois la version 1.0.0 publiée sur le canal stable ; d'ici là, aucune page du projet ne propose d'installer Lucium avec Homebrew. Le dépôt contient ce qu'il faudra ce jour-là : le générateur du cask, ses tests et le modèle du tap.
+**Le tap est publié** : [`pOwn3d/homebrew-lucium`](https://github.com/pOwn3d/homebrew-lucium). Le 5 décembre 2026, son cask est celui de la version 1.1.15, la version du canal stable, et les pages de téléchargement de lucium.app donnent la commande d'installation. Les README de ce dépôt ne la donnent pas encore.
 
 ## Un tap à nous, pas `homebrew/cask` (pour l'instant)
 
-Lucium s'installera depuis un tap du projet, le dépôt `github.com/pOwn3d/homebrew-lucium`, dont le fichier `Casks/lucium.rb` est le cask :
+Lucium s'installe depuis un tap du projet, le dépôt `github.com/pOwn3d/homebrew-lucium`, dont le fichier `Casks/lucium.rb` est le cask :
 
 ```sh
 brew install --cask pOwn3d/lucium/lucium
@@ -14,8 +14,8 @@ brew install --cask pOwn3d/lucium/lucium
 
 Pas depuis le dépôt de Homebrew, `homebrew/cask` : Lucium n'en remplit pas encore les conditions ([Acceptable Casks](https://docs.brew.sh/Acceptable-Casks), [Package Acceptance Policy](https://docs.brew.sh/Package-Acceptance-Policy) ; lues dans la documentation et le code de `brew audit --new` installés avec Homebrew 7.0.13) :
 
-- **Notoriété.** Un projet proposé par son propre auteur doit avoir sur GitHub au moins 90 forks, 90 observateurs ou 225 étoiles (30, 30 ou 75 quand quelqu'un d'autre le propose). Le dépôt public n'existe pas encore.
-- **Ancienneté.** Un dépôt de code de moins de 30 jours n'est normalement pas accepté, et `brew audit --new` refuse une page d'accueil dont le domaine a été enregistré il y a moins de 30 jours.
+- **Notoriété.** Un projet proposé par son propre auteur doit avoir sur GitHub au moins 90 forks, 90 observateurs ou 225 étoiles (30, 30 ou 75 quand quelqu'un d'autre le propose). Le dépôt public, `pOwn3d/Lucium`, en est loin : ni étoile, ni fork, ni observateur le 5 décembre 2026.
+- **Ancienneté.** Le dépôt public a été créé le 11 novembre 2026. Un dépôt de code de moins de 30 jours n'est normalement pas accepté, et `brew audit --new` refuse une page d'accueil dont le domaine a été enregistré il y a moins de 30 jours.
 - **Ce qui est déjà en place** : un téléchargement publié par le projet sur son propre site, signé Developer ID et notarisé, accepté par Gatekeeper ; un `livecheck` qui fonctionne (exigé pour un nouveau cask) ; aucun cask de `homebrew/cask` ne s'appelle `lucium` (liste des casks de Homebrew sur ce Mac, 11 novembre 2026).
 
 Quand le dépôt public aura l'audience et l'âge demandés, le cask pourra être proposé à `homebrew/cask`, dont les mainteneurs décident. Le tap reste jusque-là ; ensuite, son cask pourra être marqué obsolète au profit du cask officiel.
@@ -85,6 +85,8 @@ Après l'étape 17 de [community/release-process.md](community/release-process.m
 **Après un retrait** (`publish-update.mjs --withdraw`), l'image de la version retirée répond 404, et le cask qui la nomme aussi. Remettre le cask de la version à laquelle le fichier de versions est revenu : dans le tap, `git revert` du commit de la version retirée, puis l'envoi sur GitHub. Un cask ne nomme jamais une version que le canal stable ne propose pas.
 
 ## La première fois : créer le tap
+
+Le tap existe : ces étapes ne servent qu'à le refaire.
 
 1. Créer sur GitHub le dépôt public `pOwn3d/homebrew-lucium`, vide. Son nom doit commencer par `homebrew-` : c'est là que `brew` trouve `pOwn3d/lucium`.
 2. Y copier le modèle de ce dépôt, [`packaging/homebrew-tap/`](../packaging/homebrew-tap/) (son `README.md` et le dossier `Casks/`), et le `LICENSE` de Lucium.

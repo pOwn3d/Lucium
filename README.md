@@ -47,15 +47,15 @@ Lucium does not fork Chromium. It runs on [Electron](https://www.electronjs.org)
 
 ### Windows and Linux (unsigned beta)
 
-**Beta, unsigned.** The beta published today is Lucium 1.1.10 (26 November 2026); it can be older than the Mac version. Its files are attached to the [v1.1.10 Release](https://github.com/pOwn3d/Lucium/releases/tag/v1.1.10), and the [download page](https://lucium.app/en/download/) links to them:
+**Beta, unsigned.** The beta published today is Lucium 1.1.15 (5 December 2026); it can be older than the Mac version. Its files are attached to the [v1.1.15 Release](https://github.com/pOwn3d/Lucium/releases/tag/v1.1.15), and the [download page](https://lucium.app/en/download/) links to them:
 
-- Windows, x64: `Lucium-Setup-1.1.10-x64-beta-unsigned.exe`;
-- Linux, x64 and arm64: `Lucium-1.1.10-linux-<arch>-beta-unsigned.deb` or `.AppImage`;
+- Windows, x64: `Lucium-Setup-1.1.15-x64-beta-unsigned.exe`;
+- Linux, x64 and arm64: `Lucium-1.1.15-linux-<arch>-beta-unsigned.deb` or `.AppImage`;
 - the SHA-256 sums: `SHA256SUMS.txt`. Compare them before you run a file.
 
 Nothing is signed: Windows shows a SmartScreen warning at each install (**More info**, then **Run anyway**). **Updates are done by hand**: no update file is published for these systems, so download the newer files and install them over the old version.
 
-The beta is built by GitHub Actions. Earlier versions were tried by hand in virtual machines (Windows 11 ARM64, Ubuntu 24.04 arm64), not the 1.1.10 files themselves, and no real PC has been used. Protected videos are not expected to play (no Widevine module), and some features are for the Mac only; the download page lists them and the install commands ([docs/plateformes.md](docs/plateformes.md), in French).
+The beta is built by GitHub Actions. For 1.1.15, the arm64 `.deb` and AppImage were tried by hand in a virtual machine, on packages built from the same Git tree, not on the attached files; Windows 1.1.15 and Linux x64 were not tried by hand, and no real PC has been used. Protected videos are not expected to play (no Widevine module), and some features are for the Mac only; the download page lists them and the install commands ([docs/plateformes.md](docs/plateformes.md), in French).
 
 ### Check the download
 

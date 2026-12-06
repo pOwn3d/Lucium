@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+## [1.1.16] - 2026-12-05
+
+Correctif de sécurité : le moteur Chromium ferme CVE-2026-125350, une faille déjà exploitée. Aussi : notes liées à un site, vitesse de lecture, gestes en plus et de nombreuses corrections.
+
 ### Ajouts
 
 - **Notes liées à un site, avec des captures** : une note peut être liée à un site, avec un avis à l’ouverture de ses pages (désactivable), et tenir jusqu’à cinq captures. Tout reste sur l’ordinateur, jamais en privé. Une version antérieure de Lucium met de côté le nouveau fichier des notes.
@@ -17,7 +21,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Menu d’une sélection** : « Copier le lien vers la sélection » copie un lien qui ouvre la page sur le texte choisi ; « Traduire la sélection » le traduit sur cet ordinateur, dans une bulle, sans toucher à la page.
 - **Enregistrer une page** : « Enregistrer la page sous… » peut écrire un seul fichier MHTML ; « Enregistrer en PDF avec l’adresse » a des réglages de marges et de fond.
 - **Rendu sans la carte graphique** : sous macOS, Lucium dit quand le moteur a abandonné l’accélération graphique (il peut alors être lent), une fois par lancement, avec « Relancer Lucium » — jamais de lui-même. « État de Lucium » et son rapport montrent l’état.
-- **Cinq nouvelles vidéos de Lucium** : taverne en pixel art, île flottante, route synthwave, chambre sous la pluie et voilier au couchant rejoignent le panneau Fond d’un espace.
+- **Cinq nouvelles vidéos de Lucium** : taverne en pixel art, île flottante, route synthwave, chambre sous la pluie et voilier au couchant rejoignent le panneau Fond d’un espace, sous macOS et Linux.
 
 ### Changements
 
@@ -26,9 +30,11 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
+- **Feuille d’autorisation d’une extension, « Autoriser »** : quand une extension installée demande une autorisation de plus, le bouton est maintenant grisé pendant la demi-seconde où un oui n’est pas pris, au lieu de paraître actif.
 - **Fenêtre d’une extension partie sur le web** : quand la fenêtre de l’icône d’une extension se rendait elle-même à une adresse web, la page s’y affichait, sans barre d’adresse. La fenêtre reste désormais sur les pages de son extension ; après un clic, l’adresse web s’ouvre en onglet. La page cachée que Lucium garde pour une extension ne peut pas la quitter non plus.
 - **Extensions bloquées au premier écran** : une extension qui redemandait des sites déjà accordés (certaines extensions VPN) essuyait un refus et sa fenêtre se fermait. Comme sur la plateforme des extensions, le chemin écrit dans une permission de site ne compte plus.
 - **Extensions et capture d’onglet** : comme sur la plateforme des extensions, une extension ne peut capturer un onglet qu’avec `<all_urls>` ou après un clic (`activeTab`) ; un accès à tous les sites écrit autrement (`https://*/*`, `*://*/*`) ne suffit plus. Une extension qui a déjà tous les sites et demande `<all_urls>` fait maintenant apparaître la question.
+- **Extensions, accès accordé auparavant** : Une autorisation `<all_urls>` accordée auparavant au titre d’un tel motif n’est plus tenue après la mise à jour ; la page de l’extension le signale.
 - **Fenêtres ouvertes par une extension** : un lien ou un `window.open` dans la fenêtre de l’icône d’une extension (ou dans la page d’arrière-plan d’une extension ancienne) ouvrait une fenêtre nue, sans barre d’adresse. Un lien web, ou une page de cette extension, s’ouvre désormais en onglet après un clic ; le reste est refusé.
 - **« Quitter » qui ne quittait pas** : sur une page qui demande confirmation, une réponse donnée avant que la page ait fini de refuser pouvait vous y laisser ; la navigation demandée part désormais une fois la page prête.
 - **Liens ouverts par une fenêtre vide** : sur certaines boutiques, un clic sur un produit ouvrait un onglet vide aussitôt refermé, et rien d’autre. La page reçoit désormais la fenêtre qu’elle ouvre, et l’onglet reste jusqu’à ce que la page l’envoie à son adresse.
@@ -43,6 +49,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Visionneuse JSON, « Brut »** : la barre reste en haut, au-dessus du texte ; sur une longue réponse, il n’est plus nécessaire de descendre jusqu’en bas pour revenir à « Formaté ».
 - **Langue des feuilles après une mise à jour** : avec l’interface en anglais, « Nouveautés » (titre, texte et boutons) et d’autres feuilles, comme « Quitter ce site ? », pouvaient s’ouvrir en français tant qu’aucun autre panneau n’avait été ouvert.
 - **Windows et Linux, téléchargements et partage** : le bouton qui montre un fichier téléchargé ne parle plus du « Finder » (libellé court dans la bulle de la mini-fenêtre, où « Téléchargé » n’est plus tronqué), et les entrées « Partager », qui ne fonctionnent que sur macOS, ne sont plus proposées.
+- **Windows et Linux, textes qui parlaient du Mac** : les textes nommant le Mac, le Dock, le Finder, les Réglages Système, Touch ID ou la traduction système conviennent à votre système, les réglages propres à macOS le disent, et le bilan de sécurité n’y juge plus bon « Touch ID avant chaque remplissage ».
 - **Fermer la fenêtre principale (Windows et Linux)** : « Quitter Lucium ? » est maintenant demandé si « Avertir avant de quitter » est actif, et toujours pendant un téléchargement, au lieu de quitter aussitôt avec toutes les fenêtres.
 - **Barres qui ne suivaient plus la page** : avec « Bloquer les bannières de cookies » et des listes pas prêtes, les en-têtes collants et la barre de la visionneuse JSON partaient avec le défilement, et le clavier ne défilait plus sur certaines pages anciennes. Seule une page à bannière connue est désormais débloquée.
 
