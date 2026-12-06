@@ -74,7 +74,8 @@ import { createBlockHandlerFollower } from './block-handlers'
 import { lastWindowClosedStep } from './window-lifecycle'
 import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
 import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
-import { installSoftwareRendering } from './shell/software-rendering'
+import { installSoftwareRendering, SoftwareRestart } from './shell/software-rendering'
+import { noExtensionsFromArgv } from '@shared/launch-flags'
 import { createUpdateInstaller, installerAtQuit, setDebAdviser, setUpdateInstaller, updateInstaller } from './shell/app-update'
 import { createWindowsUpdateInstaller, sweepInstallerLeftoverAtLaunch } from './shell/windows-update-real'
 import { createAppImageUpdateInstaller } from './shell/appimage-update'
@@ -454,9 +455,11 @@ async function main(): Promise<void> {
   // Edit › Spelling: the choice of the last launch is applied from the start, and a click on the entry is kept in the settings of the main window.
   followSpellChecking(store.get().settings.spellCheck, (choice) => browser.dispatch({ type: 'settings/update', patch: { spellCheck: choice } }))
   const sessionStart = Date.now()
+  // Set once the restart of the quit flow exists, further down; the menu only reads it on a click.
+  let restartWithoutExtensions: () => void = () => {}
 
   // The menu bar and the menu of the Dock, built from the window that has the focus and rebuilt when what they show changed (shell/app-menu-wiring.ts).
-  const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart })
+  const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart, restartWithoutExtensions: () => restartWithoutExtensions() })
   // The lock changed: the menu follows, and a locked application closes the windows that are not part of the locked ones (a window of settings, the task
   // manager, the mini windows show page names and live pages) and keeps the links other applications sent for when it is unlocked.
   lock.subscribe(() => {
@@ -508,6 +511,14 @@ async function main(): Promise<void> {
           log: (line) => console.error(line)
         })
       : undefined
+  // Aide › Dépannage › « Redémarrer sans extensions »: the same restart as above (it goes the way of ⌘Q), asked with `--no-extensions`. It exists outside the
+  // engine and end-to-end tests too, and in a run that draws well, where the notice above does not.
+  const quitRestart =
+    softwareRestart ??
+    new SoftwareRestart({ app, args: process.argv.slice(1), system: () => systemQuit.isActive(), updateWaiting: () => installerAtQuit()?.isReady() === true || installerAtQuit()?.isInstalling() === true, log: (line) => console.error(line) })
+  restartWithoutExtensions = () => {
+    if (!quitRestart.request({ withoutExtensions: true })) windowManager.focused().browser.showToast(t('rendering.une-mise-a-jour-est-prete'))
+  }
   const systemQuit = installQuitFlow({
     app,
     dialog,
@@ -520,7 +531,7 @@ async function main(): Promise<void> {
     browser,
     smoke,
     quitClearMarker,
-    ...(softwareRestart ? { restart: softwareRestart } : {}),
+    restart: quitRestart,
     copyOnExit: () => void backups.backUp('quit'),
     markCleanExit: () => noteCleanExit(app.getPath('userData')),
     confirmed: () => quitConfirmed,
@@ -676,10 +687,16 @@ async function main(): Promise<void> {
   // Unpackaged extensions from the environment, and the debug aids below, only outside the built application: the dialog stays the way to add one there.
   const fromEnv = development.extensions
   const extensionPaths = [...new Set([...store.get().settings.extensionPaths, ...fromEnv])]
-  await browser.loadExtensions(extensionPaths, (path, error) =>
-    console.error(`[extensions] ${path} failed to load:`, error)
-  )
+  // « Redémarrer sans extensions » (`--no-extensions`): this run loads none, to find the one that breaks it. Nothing is written: the paths stay in the settings,
+  // and the next normal launch loads them again.
+  const withoutExtensions = noExtensionsFromArgv(process.argv, process.platform === 'win32')
+  if (!withoutExtensions) {
+    await browser.loadExtensions(extensionPaths, (path, error) =>
+      console.error(`[extensions] ${path} failed to load:`, error)
+    )
+  }
   refreshMenu()
+  if (withoutExtensions) browser.showToast(t('app.lucium-est-ouvert-sans-extensions'))
 
   // Dev aid for visual checks of the dark and light appearances without touching the system setting (LUCIUM_DEBUG_APPEARANCE=dark|light).
   const forced = development.appearance

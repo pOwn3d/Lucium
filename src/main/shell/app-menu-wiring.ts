@@ -47,11 +47,13 @@ export interface AppMenuDeps {
   taskManager: TaskManager
   /** When the session started (the menu Historique lists what was opened since). */
   sessionStart: number
+  /** Aide › Dépannage › Redémarrer sans extensions (main/index.ts, where the restart of the quit flow lives). */
+  restartWithoutExtensions: () => void
 }
 
 /** Installs the menu bar and the menu of the Dock, and keeps them up to date; answers the function that rebuilds them when what they show changed. */
 export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } {
-  const { engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart } = deps
+  const { engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart, restartWithoutExtensions } = deps
   // The menu acts on the window that has the focus, so it is built from that window's browser and state.
   // The Extensions menu lists what runs in the profile of the space the focused window is on: an extension of another profile has no icon here.
   const extensionsOfProfile = (state: SidebarState) => engine.listExtensions().filter((e) => e.profileId === activeProfileId(state))
@@ -187,6 +189,7 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
         // The task manager lists the tabs of every window: a guest window does not open it (nor the Settings, see windows.ts).
         showAbout: () => aboutWindow.open(),
         openTaskManager: () => (target.guest === true ? target.browser.showToast(t('app.le-gestionnaire-de-taches-n-est-pas-disponible')) : taskManager.open()),
+        restartWithoutExtensions,
         showDataFolder: () => shell.showItemInFolder(join(app.getPath('userData'), 'state.json')),
         copyInfo: () => {
           const info = engine.info()

@@ -1013,6 +1013,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - enabled=true label="Signaler un problème…" click
   - label="Dépannage"
     - label="Enregistrer une trace" click
+    - label="Redémarrer sans extensions" click
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
@@ -1343,6 +1344,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - enabled=true label="Signaler un problème…" click(brings back)
   - label="Dépannage"
     - label="Arrêter et enregistrer la trace…" click
+    - label="Redémarrer sans extensions" click
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
@@ -1663,6 +1665,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - enabled=false label="Signaler un problème…" click
   - label="Dépannage"
     - label="Arrêter et enregistrer la trace…" click
+    - label="Redémarrer sans extensions" click
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
@@ -1996,6 +1999,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - enabled=true label="Signaler un problème…" click
   - label="Dépannage"
     - label="Arrêter et enregistrer la trace…" click
+    - label="Redémarrer sans extensions" click
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
@@ -2329,6 +2333,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - enabled=true label="Signaler un problème…" click
   - label="Dépannage"
     - label="Arrêter et enregistrer la trace…" click
+    - label="Redémarrer sans extensions" click
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
@@ -2630,6 +2635,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - enabled=true label="Signaler un problème…" click
   - label="Dépannage"
     - label="Enregistrer une trace" click
+    - label="Redémarrer sans extensions" click
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click

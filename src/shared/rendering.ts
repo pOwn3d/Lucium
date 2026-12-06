@@ -2,7 +2,7 @@
 // in software until the application ends: everything is then slow, and nothing says so. These are the pure decisions; main/shell/rendering-watch.ts reads
 // the engine, main/shell/software-rendering.ts tells the person and restarts on their click, never by itself.
 
-import { launchWindowsFromArgv } from './launch-flags'
+import { launchWindowsFromArgv, NO_EXTENSIONS_SWITCH } from './launch-flags'
 import { linksFromArgv } from './platform'
 
 export type GraphicsState = 'unknown' | 'accelerated' | 'software'
@@ -25,6 +25,11 @@ export const SOFTWARE_RESTART_SWITCH = '--lucium-software-restart'
  * first launch is not asked again, and the mark is there once.
  */
 export function restartArgs(args: readonly string[]): string[] {
-  const kept = args.filter((arg) => arg !== SOFTWARE_RESTART_SWITCH && linksFromArgv([arg]).length === 0 && launchWindowsFromArgv([arg]).length === 0)
+  const kept = args.filter((arg) => arg !== SOFTWARE_RESTART_SWITCH && arg !== NO_EXTENSIONS_SWITCH && linksFromArgv([arg]).length === 0 && launchWindowsFromArgv([arg]).length === 0)
   return [...kept, SOFTWARE_RESTART_SWITCH]
+}
+
+/** The arguments of a restart without extensions: those of this run as `restartArgs` keeps them, but not marked as a restart for the graphics card, plus the switch. */
+export function restartWithoutExtensionsArgs(args: readonly string[]): string[] {
+  return [...restartArgs(args).filter((arg) => arg !== SOFTWARE_RESTART_SWITCH), NO_EXTENSIONS_SWITCH]
 }

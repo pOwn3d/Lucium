@@ -21,6 +21,26 @@ function restartSetup() {
   return { app, facts, log, restart, willQuit: () => app.emit('will-quit') }
 }
 
+describe('the restart without extensions asked from Aide › Dépannage', () => {
+  it('comes back with --no-extensions, not marked as a graphics restart, once the quit is certain', () => {
+    const r = restartSetup()
+    expect(r.restart.request({ withoutExtensions: true })).toBe(true)
+    expect(r.app.relaunch).not.toHaveBeenCalled()
+    r.willQuit()
+    expect(r.app.relaunch).toHaveBeenCalledWith({ args: ['--no-extensions'] })
+  })
+
+  it('does not restart into an update, and a later plain restart does not keep the switch', () => {
+    const r = restartSetup()
+    r.facts.update = true
+    expect(r.restart.request({ withoutExtensions: true })).toBe(false)
+    r.facts.update = false
+    expect(r.restart.request()).toBe(true)
+    r.willQuit()
+    expect(r.app.relaunch).toHaveBeenCalledWith({ args: [SOFTWARE_RESTART_SWITCH] })
+  })
+})
+
 describe('the restart asked from the notice', () => {
   it('asks to quit on the click and asks to come back only once the quit is certain', () => {
     const r = restartSetup()

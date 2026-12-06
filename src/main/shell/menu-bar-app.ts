@@ -117,6 +117,7 @@ export function helpMenu({ browser, actions, state, acc, alone, kept, withSecond
         label: t('menu.depannage'),
         submenu: [
           { label: actions.isRecordingTrace() ? t('menu.arreter-et-enregistrer-la-trace') : t('menu.enregistrer-une-trace'), click: actions.recordTrace },
+          { label: t('menu.redemarrer-sans-extensions'), click: actions.restartWithoutExtensions },
           { label: t('menu.ouvrir-le-gestionnaire-de-taches'), accelerator: acc('taskManager'), click: actions.openTaskManager },
           { type: 'separator' },
           { label: t('menu.afficher-les-donnees-d-lucium'), click: actions.showDataFolder },

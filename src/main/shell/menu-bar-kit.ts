@@ -37,6 +37,8 @@ export interface MenuActions {
   clearArchive: () => void
   showDataFolder: () => void
   copyInfo: () => void
+  /** Aide › Dépannage › Redémarrer sans extensions: restarts Lucium with `--no-extensions`, for that session only (nothing saved is changed). */
+  restartWithoutExtensions: () => void
   openTaskManager: () => void
   /** Lucium › À propos de Lucium: the small window of the About. */
   showAbout: () => void
@@ -124,7 +126,7 @@ export function menuBarKit(browser: Browser, store: StateStore, actions: MenuAct
   // A window put away shows no tab.
   const tabNow = options.away ? undefined : activeTab(state())
   // The clicks that do not bring a window put away back: they open a window of their own (or go to one), or stand apart from the window.
-  const standalone = new Set<unknown>([actions.showAbout, actions.newWindow, actions.blankWindow, actions.privateWindow, actions.guestWindow, actions.reopenWindow, actions.shareWindow, actions.closeWindow, actions.openTaskManager, actions.showDataFolder, actions.copyInfo, actions.recordTrace, actions.lockNow])
+  const standalone = new Set<unknown>([actions.showAbout, actions.newWindow, actions.blankWindow, actions.privateWindow, actions.guestWindow, actions.reopenWindow, actions.shareWindow, actions.closeWindow, actions.openTaskManager, actions.showDataFolder, actions.copyInfo, actions.restartWithoutExtensions, actions.recordTrace, actions.lockNow])
   const alone = <F extends MenuClick>(click: F): F => (standalone.add(click), click)
   // The entries that act on the tab on screen are greyed out without one (an empty space, a locked one), and their shortcuts do nothing.
   const onTab = { enabled: tabNow !== undefined }
