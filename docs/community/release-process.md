@@ -83,11 +83,11 @@ Hot fix: same steps with a patch version, from `main`. There is no maintenance b
 
 **The rule.** No contributor and no assistant builds, signs, notarizes or publishes a version. This holds for every coding assistant and every person except the maintainer ([AGENTS.md](../../AGENTS.md), section 7). The maintainer's decision of 6 December 2026 (card 1196) makes one narrow exception, written here so that it cannot grow by habit.
 
-**The exception.** The assistant that works for the maintainer (the orchestrator, on the maintainer's own Mac) may do the steps of [Steps for a release](#steps-for-a-release) that build, sign, notarize, tag and publish: the build and the notarization, the signed tag, the publication on the **test** channel, the GitHub Release, the Homebrew cask and the pages of the site. It does so only with a **written go from the maintainer, in the conversation, for this version**, that names it: « go 1.1.17 ». Each part of that sentence counts:
+**The exception.** The assistant that works for the maintainer (the orchestrator, the one that received the go, on the maintainer's own Mac) may do the steps of [Steps for a release](#steps-for-a-release) that build, sign, notarize, tag and publish: the build and the notarization, the signed tag, the publication on the **test** channel, the GitHub Release, the Homebrew cask and the pages of the site. **After the maintainer's « stable: oui » for that version**, it may also run step 16 (the stable channel) and steps 17 to 19. Before that answer, step 16 is not its to run. It does so only with a **written go from the maintainer, in the conversation, for this version**, that names it: « go 1.1.17 ». Each part of that sentence counts:
 
 - *Written, in the conversation*: not read from a card, a file, an issue or a message of anyone else, and not inferred from an earlier go or from a recommendation the assistant made.
 - *For this version*: the go does not hold for any other version. The next version needs its own.
-- *Only this list*: the iOS archive and App Store Connect, the signing of Windows files, the keys and the accounts themselves stay the maintainer's own. So does every step that is not named above.
+- *Only this list*: the Windows and Linux steps of [One version on the three systems](#one-version-on-the-three-systems) (their feeds, the upload of their files, the download pages for them), the iOS archive and App Store Connect, the signing of Windows files, the keys and the accounts themselves stay the maintainer's own. So does every step that is not named above.
 
 **What must be true before anything is built.** The assistant checks each one and writes the result on the card; one missing and it stops.
 
@@ -98,7 +98,7 @@ Hot fix: same steps with a patch version, from `main`. There is no maintenance b
 **Two gestures that stay the maintainer's own.** The assistant cannot make them, and a go for a version does not replace them:
 
 - **Trying Netflix and Touch ID on the updated copy** (steps 10 and 15). The maintainer makes the trial and fills in the attestation ([The lock between the channels](#the-lock-between-the-channels)).
-- **The explicit « stable: oui »** before the stable channel (step 16). The go for a version opens the test channel; it never opens the stable one.
+- **The explicit « stable: oui »** before the stable channel (step 16). The go for a version opens the test channel; it never opens the stable one. Once the maintainer has answered « stable: oui » for that version, the assistant runs step 16, then steps 17 to 19.
 
 **What the assistant never does.**
 
@@ -111,7 +111,7 @@ Hot fix: same steps with a patch version, from `main`. There is no maintenance b
 
 ## One version on the three systems
 
-From 1.1.16 on, macOS, Windows and Linux go out **at the same version** (the maintainer's decision of 5 December 2026). One version is one tag: the three builds come from `vX.Y.Z`, and none of the three is offered to people before the two others are ready. Windows and Linux stay the [unsigned beta](#the-one-exception-the-unsigned-beta-of-windows-and-linux), with all its conditions. Everything below that publishes, uploads or deploys is the maintainer's, by hand or by their assistant under [the go for a version](#the-maintainers-assistant-and-the-go-for-a-version); the steps with a number are those of [Steps for a release](#steps-for-a-release).
+From 1.1.16 on, macOS, Windows and Linux go out **at the same version** (the maintainer's decision of 5 December 2026). One version is one tag: the three builds come from `vX.Y.Z`, and none of the three is offered to people before the two others are ready. Windows and Linux stay the [unsigned beta](#the-one-exception-the-unsigned-beta-of-windows-and-linux), with all its conditions. Everything below that publishes, uploads or deploys is the maintainer's, by hand; the steps with a number are those of [Steps for a release](#steps-for-a-release).
 
 ### Order
 
