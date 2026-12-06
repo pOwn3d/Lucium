@@ -24,6 +24,6 @@
 .annotate-keys { margin: 0; font-size: var(--t-s); line-height: 1.4; color: var(--text-2); }
 .annotate-text { position: absolute; min-width: 140px; padding: 0 2px; margin: 0; border: 1px dashed rgb(255 255 255 / 0.8); outline: none; background: rgb(0 0 0 / 0.35); font-weight: 600; line-height: 1.1; user-select: text; }
 .annotate-note { margin: 0; font-size: 12px; }
-.annotate-note .annotate-continue { margin: 0 0 0 4px; }
+.annotate-note .annotate-continue { margin: -5px 0 -5px 4px; }
 .annotate-actions { margin-top: 2px; }
 .annotate-actions .annotate-hint { flex: 1; }

@@ -8,6 +8,9 @@ import findBar from './find-bar.css?raw'
 import findReplace from './find-replace.css?raw'
 import littleSheet from './little.css?raw'
 import styles from './styles.css?raw'
+import annotate from './annotate.css?raw'
+import passwords from './passwords.css?raw'
+import settingsSheet from './settings.css?raw'
 
 const MIN = 24
 
@@ -42,5 +45,13 @@ describe('targets of 24 × 24 px', () => {
     expect(px(styles, '.link-button', 'min-width')).toBeGreaterThanOrEqual(MIN)
     // 12 px text: a normal line is about 14 px, so (24 - 14) / 2 = 5 px come off each side.
     expect(px(styles, '.link-button', 'margin-block')).toBe(-5)
+  })
+
+  // Rows that were measured (rendered, before and after) to keep their height are named here. A rule that redefines the margin of a link-button anywhere
+  // else must keep its vertical margin on purpose, as these three do: the 24 px target must not make its row taller.
+  it('the rows whose own rule redefined the margin keep their height: the capture note, the shortcut notice and the passwords tabs', () => {
+    expect(px(annotate, '.annotate-note .annotate-continue', 'margin')).toBe(-5)
+    expect(px(settingsSheet, '.shortcuts-notice .link-button', 'margin-top')).toBe(2)
+    expect(px(passwords, '.passwords .passwords-tabs .link-button', 'margin-block')).toBe(-4)
   })
 })

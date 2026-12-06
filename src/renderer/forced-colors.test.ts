@@ -5,6 +5,8 @@
 
 import { describe, expect, it } from 'vitest'
 import sheet from './forced-colors.css?raw'
+
+const others = import.meta.glob('./*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 import main from './main.tsx?raw'
 import overlay from './overlay.tsx?raw'
 import settings from './settings.tsx?raw'
@@ -32,9 +34,10 @@ const SURFACES: Record<string, { selector: string; does: RegExp }> = {
   'the mark of a selected row of the sidebar': { selector: '.sidebar .tab.active', does: MARK },
   'the mark of the page of Settings that is shown': { selector: ".settings-cat[aria-current='page']", does: MARK },
   'the mark of the result chosen in the command bar': { selector: '.results li.selected', does: /background:\s*Highlight/ },
-  'the edge of a switch': { selector: "input[type='checkbox'][role='switch'] {", does: /outline:\s*1px solid ButtonText/ },
-  'a switch that is on': { selector: "input[type='checkbox'][role='switch']:checked {", does: /background:\s*Highlight/ },
-  'the colour of a link-button': { selector: '.link-button {', does: /color:\s*LinkText/ }
+  'the edge of a switch': { selector: ":root .settings-window input[type='checkbox'][role='switch'] {", does: /outline:\s*1px solid ButtonText/ },
+  'a switch that is on': { selector: ":root .settings-window input[type='checkbox'][role='switch']:checked {", does: /background:\s*Highlight/ },
+  'a switch of the translation panel that is on': { selector: ":root .translate-pop input[type='checkbox'][role='switch']:checked {", does: /background:\s*Highlight/ },
+  'the colour of a link-button': { selector: ':root .link-button.link-button {', does: /color:\s*LinkText/ }
 }
 
 describe('forced-colors.css', () => {
@@ -67,5 +70,51 @@ describe('forced-colors.css', () => {
 
   it.each(Object.entries({ main, overlay, settings, littlearc, taskmanager }))('is loaded by the window %s', (_name, source) => {
     expect(source).toContain("import './forced-colors.css'")
+  })
+
+  // A rule of the sheets that load after this one wins on weight (the specificity), not on its place in the media block: a rule that only exists is not enough.
+  describe('weighs more than the rules of the other sheets that it must beat', () => {
+    const parts = (selector: string) => selector.split(/,(?![^(]*\))/).map((part) => part.trim())
+    /** The weight of a selector as [ids, classes + attributes + pseudo-classes, types + pseudo-elements]; the content of :is() and :not() counts as its first branch. */
+    const weight = (selector: string): [number, number, number] => {
+      const flat = selector.replace(/:(?:is|not|where)\(([^)]*)\)/g, (_m, inner: string) => (_m.startsWith(':where') ? '' : ` ${inner.split(',')[0]} `))
+      const pseudoElements = (flat.match(/::[a-z-]+/g) ?? []).length
+      const rest = flat.replace(/::[a-z-]+/g, '')
+      const attributes = (rest.match(/\[[^\]]*\]/g) ?? []).length
+      const noAttributes = rest.replace(/\[[^\]]*\]/g, '')
+      const ids = (noAttributes.match(/#[\w-]+/g) ?? []).length
+      const classes = (noAttributes.match(/\.[\w-]+/g) ?? []).length + (noAttributes.match(/:[a-z-]+/g) ?? []).length + attributes
+      const types = (noAttributes.replace(/[.#:][\w-]+/g, ' ').match(/(?:^|[\s>+~])[a-z][\w-]*/gi) ?? []).length + pseudoElements
+      return [ids, classes, types]
+    }
+    const heavier = (a: [number, number, number], b: [number, number, number]) => a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2]
+    const rulesOfSheet = (text: string) => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((r) => ({ selector: r[1]!.trim().replace(/\s+/g, ' '), body: r[2]! }))
+    const elsewhere = Object.entries(others).filter(([name]) => name !== './forced-colors.css').flatMap(([name, text]) => rulesOfSheet(text).map((r) => ({ ...r, name })))
+
+    /** Which of the switch rules a selector is: its place (a window of its own, or the Settings sheet, or none), its pseudo-element and its state. */
+    const kindOfSwitch = (selector: string, sheetName = '') => `${selector.includes('.settings-window') || sheetName === './settings.css' ? 'settings' : selector.includes('.translate-pop') ? 'translate' : 'any'}|${selector.includes('::after') ? 'thumb' : 'track'}|${/:checked/.test(selector) ? 'on' : /:disabled/.test(selector) ? 'disabled' : 'off'}`
+
+    it('on the switches of Settings and of the translation panel, in each state', () => {
+      const mine = rules.flatMap((r) => parts(r.selector).filter((s) => s.includes("[role='switch']")).map((s) => ({ s, kind: kindOfSwitch(s) })))
+      const theirs = elsewhere.flatMap((r) => parts(r.selector).filter((s) => s.includes("[role='switch']") && !s.includes(':focus')).map((s) => ({ s, kind: kindOfSwitch(s, r.name), name: r.name })))
+      expect(mine.length).toBeGreaterThan(8)
+      const lost: string[] = []
+      for (const t of theirs) {
+        const wins = mine.filter((m) => m.kind === t.kind)
+        // Only a place and a state that the sheet of forced colours speaks of is compared; 'any' is the general rule, which the window rules replace.
+        if (wins.length === 0) continue
+        if (!wins.some((m) => heavier(weight(m.s), weight(t.s)))) lost.push(`${t.name} ${t.s} [${weight(t.s)}] beats ${wins.map((m) => `${m.s} [${weight(m.s)}]`).join(' / ')}`)
+      }
+      expect(lost).toEqual([])
+    })
+
+    it('on every rule that sets the colour of a link-button', () => {
+      const mine = rules.flatMap((r) => parts(r.selector).filter((s) => s.endsWith('.link-button') && !/:/.test(s.replace(/^:root/, ''))))
+      expect(mine.length).toBeGreaterThan(0)
+      const lost = elsewhere
+        .flatMap((r) => parts(r.selector).filter((s) => /\.link-button$/.test(s) && /(?<![-\w])color\s*:/.test(r.body)).map((s) => ({ s, name: r.name })))
+        .filter((t) => !mine.some((m) => heavier(weight(m), weight(t.s))))
+      expect(lost.map((t) => `${t.name} ${t.s}`)).toEqual([])
+    })
   })
 })

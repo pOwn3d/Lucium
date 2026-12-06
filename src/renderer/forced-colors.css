@@ -27,16 +27,27 @@
   .preset-buttons > button[aria-pressed='true'],
   .preset-buttons > button[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
 
-  /* Switches: the track gets an edge, the checked one is Highlight, and the thumb stays visible on both. */
-  input[type='checkbox'][role='switch'] { outline: 1px solid ButtonText; outline-offset: -1px; }
-  input[type='checkbox'][role='switch']::after { background: ButtonText; }
-  input[type='checkbox'][role='switch']:checked { background: Highlight; outline-color: Highlight; }
-  input[type='checkbox'][role='switch']:checked::after { background: HighlightText; }
-  input[type='checkbox'][role='switch']:disabled { outline-color: GrayText; }
+  /* Switches: the track gets an edge, the checked one is Highlight, and the thumb stays visible on both. The sheets of the switches (settings.css, translate.css) are
+     loaded after this one and write their rules with two or three classes: `:root` and a doubled class raise these above them (forced-colors.test.ts compares the weights). */
+  :root input[type='checkbox'][role='switch'],
+  :root .settings-window input[type='checkbox'][role='switch'],
+  :root .translate-pop input[type='checkbox'][role='switch'] { outline: 1px solid ButtonText; outline-offset: -1px; }
+  :root input[type='checkbox'][role='switch']::after,
+  :root .settings-window input[type='checkbox'][role='switch']::after,
+  :root .translate-pop input[type='checkbox'][role='switch']::after { background: ButtonText; }
+  :root input[type='checkbox'][role='switch']:checked,
+  :root .settings-window input[type='checkbox'][role='switch']:checked,
+  :root .translate-pop input[type='checkbox'][role='switch']:checked { background: Highlight; outline-color: Highlight; }
+  :root input[type='checkbox'][role='switch']:checked::after,
+  :root .settings-window input[type='checkbox'][role='switch']:checked::after,
+  :root .translate-pop input[type='checkbox'][role='switch']:checked::after { background: HighlightText; }
+  :root input[type='checkbox'][role='switch']:disabled,
+  :root .settings-window input[type='checkbox'][role='switch']:disabled,
+  :root .translate-pop input[type='checkbox'][role='switch']:disabled { outline-color: GrayText; }
 
   /* Buttons and links that are drawn without an edge. */
   .settings-window .button { outline: 1px solid ButtonText; outline-offset: -1px; }
   .settings-window .button:disabled { outline-color: GrayText; color: GrayText; }
-  .link-button { color: LinkText; }
-  .link-button:disabled { color: GrayText; }
+  :root .link-button.link-button { color: LinkText; text-decoration: underline; }
+  :root .link-button.link-button:disabled { color: GrayText; }
 }
