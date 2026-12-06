@@ -13,10 +13,13 @@ import {
   createTranslator,
   diffCatalogues,
   format,
+  formatLocale,
   getLanguage,
+  hasDecimalComma,
   isConsistent,
   languageOfLocale,
   placeholdersOf,
+  quoted,
   resolveLanguage,
   setLanguage,
   t,
@@ -236,6 +239,25 @@ describe('the language of the interface', () => {
     expect(languageOfLocale('FR-be')).toBe('fr')
     expect(languageOfLocale('frp')).toBe('en')
     expect(languageOfLocale('fil-PH')).toBe('en')
+  })
+
+  it('takes any Spanish locale for Spanish, and "est" or "ast" for English', () => {
+    for (const locale of ['es', 'ES-mx', 'es_419', 'es-ES']) expect(languageOfLocale(locale), locale).toBe('es')
+    for (const locale of ['est', 'ast', 'esperanto']) expect(languageOfLocale(locale), locale).toBe('en')
+    expect(resolveLanguage({ interfaceTranslated: true, language: 'auto' }, 'es-ES')).toBe('es')
+    expect(resolveLanguage({ interfaceTranslated: true, language: 'auto' }, 'es_MX')).toBe('es')
+    expect(resolveLanguage({ interfaceTranslated: false, language: 'auto' }, 'es-ES')).toBe('fr')
+  })
+
+  it('formats dates and numbers, and quotes, the Spanish way', () => {
+    expect(formatLocale('en-GB', 'es')).toBe('es-ES')
+    expect(formatLocale('en-GB', 'fr')).toBe('fr-FR')
+    expect(formatLocale('en-US', 'en')).toBe('en-US')
+    expect(hasDecimalComma('es')).toBe(true)
+    expect(hasDecimalComma('fr')).toBe(true)
+    expect(hasDecimalComma('en')).toBe(false)
+    expect(quoted('x', 'es')).toBe('«x»')
+    expect(quoted('x', 'en')).toBe('“x”')
   })
 
   it('reads a damaged setting as "auto"', () => {
