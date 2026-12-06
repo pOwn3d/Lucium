@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { INSTALLER_KINDS, SHA256_HEX, readFeedIdentity, runningTarget, type FeedTarget } from './update-target'
 
 const MAC: FeedTarget = { platform: 'darwin', arch: 'arm64' }
+const MAC_INTEL: FeedTarget = { platform: 'darwin', arch: 'x64' }
 const WINDOWS: FeedTarget = { platform: 'win32', arch: 'x64' }
 const LINUX_X64: FeedTarget = { platform: 'linux', arch: 'x64' }
 const LINUX_ARM: FeedTarget = { platform: 'linux', arch: 'arm64' }
-const SYSTEMS = [MAC, WINDOWS, LINUX_X64, LINUX_ARM]
+const SYSTEMS = [MAC, MAC_INTEL, WINDOWS, LINUX_X64, LINUX_ARM]
 const idOf = (target: FeedTarget): string => `${target.platform}-${target.arch}`
 const says = (target: FeedTarget, kind?: string): Record<string, unknown> => ({ platform: target.platform, arch: target.arch, ...(kind === undefined ? {} : { kind }) })
 
@@ -25,6 +26,7 @@ describe('runningTarget', () => {
 describe('readFeedIdentity: a file is read only by the system it is for', () => {
   it('takes a file that says it is for this system, with the installer it names', () => {
     expect(readFeedIdentity(says(MAC, 'zip'), MAC)).toEqual({ ok: true, kind: 'zip', legacy: false })
+    expect(readFeedIdentity(says(MAC_INTEL, 'zip'), MAC_INTEL)).toEqual({ ok: true, kind: 'zip', legacy: false })
     expect(readFeedIdentity(says(WINDOWS, 'nsis'), WINDOWS)).toEqual({ ok: true, kind: 'nsis', legacy: false })
     expect(readFeedIdentity(says(LINUX_X64, 'appimage'), LINUX_X64)).toEqual({ ok: true, kind: 'appimage', legacy: false })
     expect(readFeedIdentity(says(LINUX_ARM, 'deb'), LINUX_ARM)).toEqual({ ok: true, kind: 'deb', legacy: false })
@@ -41,7 +43,7 @@ describe('readFeedIdentity: a file is read only by the system it is for', () => 
 
   it('refuses a file for the same system of another architecture, and a file for a system no build exists for, even on that system', () => {
     expect(readFeedIdentity(says(LINUX_X64, 'appimage'), LINUX_ARM).ok).toBe(false)
-    expect(readFeedIdentity(says({ platform: 'darwin', arch: 'x64' }, 'zip'), { platform: 'darwin', arch: 'x64' }).ok).toBe(false)
+    expect(readFeedIdentity(says({ platform: 'darwin', arch: 'ia32' }, 'zip'), { platform: 'darwin', arch: 'ia32' }).ok).toBe(false)
     expect(readFeedIdentity(says({ platform: 'win32', arch: 'arm64' }, 'nsis'), { platform: 'win32', arch: 'arm64' }).ok).toBe(false)
   })
 
@@ -75,9 +77,22 @@ describe('readFeedIdentity: a file is read only by the system it is for', () => 
     expect(readFeedIdentity(says(MAC), MAC)).toEqual({ ok: true, kind: 'zip', legacy: false })
   })
 
-  it('reads the files written before the keys existed as the files of macOS, for a Mac only', () => {
+  it('reads the files written before the keys existed as the files of macOS on Apple silicon, for that Mac only', () => {
     expect(readFeedIdentity({}, MAC)).toEqual({ ok: true, kind: 'zip', legacy: true })
-    for (const reader of [WINDOWS, LINUX_X64, LINUX_ARM]) expect(readFeedIdentity({}, reader).ok, idOf(reader)).toBe(false)
+    for (const reader of [MAC_INTEL, WINDOWS, LINUX_X64, LINUX_ARM]) expect(readFeedIdentity({}, reader).ok, idOf(reader)).toBe(false)
+  })
+})
+
+describe('readFeedIdentity: an Intel Mac and an Apple silicon Mac never take each other\'s archive', () => {
+  it('refuses, on an Intel Mac, a feed without keys (the arm64 address) and the feed that says arm64, and the reverse', () => {
+    expect(readFeedIdentity({}, MAC_INTEL).ok).toBe(false)
+    expect(readFeedIdentity(says(MAC, 'zip'), MAC_INTEL).ok).toBe(false)
+    expect(readFeedIdentity(says(MAC_INTEL, 'zip'), MAC).ok).toBe(false)
+    expect(readFeedIdentity(says(MAC_INTEL), MAC_INTEL)).toEqual({ ok: true, kind: 'zip', legacy: false })
+  })
+
+  it('takes only the archive of Squirrel.Mac on an Intel Mac', () => {
+    for (const kind of ['nsis', 'appimage', 'deb', 'dmg']) expect(readFeedIdentity(says(MAC_INTEL, kind), MAC_INTEL).ok, kind).toBe(false)
   })
 })
 

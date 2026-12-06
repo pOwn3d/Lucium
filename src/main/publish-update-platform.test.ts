@@ -85,7 +85,7 @@ describe('the systems of a publication', () => {
     expect(bySystem).toEqual(SHARED_KINDS)
     expect(Object.entries(INSTALLER_KINDS).filter(([, kinds]) => kinds.length !== 1)).toEqual([])
     expect(bySystem).toEqual({ ...TARGET_KINDS, [MAC_TARGET]: ['zip'] })
-    expect({ ...FILE_KIND_EXTENSIONS, zip: '.zip' }).toEqual(KIND_EXTENSIONS)
+    expect(FILE_KIND_EXTENSIONS).toEqual(KIND_EXTENSIONS)
     expect(FILE_ARCH_WORDS).toEqual(ARCH_WORDS)
   })
 
@@ -120,6 +120,8 @@ describe('the systems of a publication', () => {
     expect(baseUrlOf('https://test.lucium.app/updates/darwin-arm64/', WIN)).toBe('https://test.lucium.app/updates/win32-x64/')
     expect(baseUrlOf('https://lucium.app/updates/darwin-arm64/', 'linux-arm64-appimage')).toBe('https://lucium.app/updates/linux-arm64/appimage/')
     expect(baseUrlOf('https://lucium.app/updates/darwin-arm64/', 'linux-x64-deb')).toBe('https://lucium.app/updates/linux-x64/deb/')
+    expect(baseUrlOf('https://test.lucium.app/updates/darwin-arm64/', 'darwin-x64')).toBe('https://test.lucium.app/updates/darwin-x64/')
+    expect(baseUrlOf('https://lucium.app/updates/darwin-arm64/', 'darwin-x64')).toBe('https://lucium.app/updates/darwin-x64/')
     expect(baseUrlOf('https://elsewhere.example/feed/', WIN)).toBeNull()
   })
 })
@@ -132,7 +134,15 @@ describe('the channels of the installers', () => {
     // An AppImage and a .deb of one system do not share a folder: one feed names one kind, so neither replaces the other's.
     expect(channelFor('test', 'linux-x64-appimage').folder).not.toBe(channelFor('test', 'linux-x64-deb').folder)
     expect(channelFor('test', 'linux-x64-appimage').baseUrl).not.toBe(channelFor('test', 'linux-x64-deb').baseUrl)
-    expect(channelFor('test', MAC_TARGET)).toEqual({ host: 'deploy@updates.example', folder: '/srv/updates/test', baseUrl: 'https://test.lucium.app/updates/darwin-arm64/' })
+    expect(channelFor('test', MAC_TARGET)).toEqual({ host: 'deploy@updates.example', folder: '/srv/updates/test', baseUrl: 'https://test.lucium.app/updates/darwin-arm64/' })    // The Intel Mac has a folder of its own on the server and its own address: it never shares the arm64 folder, whose feed it would overwrite.
+    const intel = resolveChannel('test', { path: '/c', state: 'read', config: { test: { host: 'deploy@updates.example', folder: '/srv/updates/test', folders: { 'darwin-x64': '/srv/updates/test-intel' } } } }, PUBLIC_CHANNELS, 'darwin-x64')
+    expect(intel).toEqual({ ok: true, channel: { host: 'deploy@updates.example', folder: '/srv/updates/test-intel', baseUrl: 'https://test.lucium.app/updates/darwin-x64/' } })
+    expect(resolveChannel('test', SERVERS, PUBLIC_CHANNELS, 'darwin-x64')).toMatchObject({ ok: false, message: expect.stringContaining('"folders.darwin-x64" is missing') })
+  })
+
+  it('does not publish the Intel Mac through the installer flow: its archive is a Mac build, and the flow of the Mac does not name its processor yet', () => {
+    expect(installerKindOf(`Lucium-${VERSION}-x64.zip`, 'darwin-x64')).toMatchObject({ problem: expect.stringContaining('is not a system whose installer is published here') })
+    expect(parsePublishArgs(['--platform', 'darwin-x64', `Lucium-${VERSION}-x64.zip`])).toMatchObject({ ok: false, message: expect.stringContaining('not published by this script yet') })
   })
 
   it('never guess the folder of a system from the Mac’s: a system without its entry is refused, and says which', () => {
@@ -261,6 +271,17 @@ describe('the feed of an installer', () => {
     expect(Object.keys(mac)).toEqual(['currentRelease', 'page', 'en', 'releases'])
   })
 
+  it('is written for the Intel Mac with its three keys, read by an Intel Mac only, and refuses an archive named for the other processor', () => {
+    const intel = facts({ base: 'https://test.lucium.app/updates/darwin-x64/', fileName: `Lucium-${VERSION}-x64.zip`, target: { platform: 'darwin', arch: 'x64', kind: 'zip' } })
+    expect(releaseProblems(intel)).toEqual([])
+    const file = JSON.parse(JSON.stringify(releaseFile(intel))) as Record<string, unknown>
+    expect(file).toMatchObject({ platform: 'darwin', arch: 'x64', kind: 'zip' })
+    expect(parseFeed(file, { platform: 'darwin', arch: 'x64' })).toMatchObject({ archive: `https://test.lucium.app/updates/darwin-x64/Lucium-${VERSION}-x64.zip` })
+    expect(parseFeed(file, { platform: 'darwin', arch: 'arm64' })).toBeNull()
+    expect(releaseProblems({ ...intel, fileName: `Lucium-${VERSION}-arm64.zip` }).join(' | ')).toMatch(/does not carry the architecture x64/)
+    expect(releaseProblems({ ...intel, target: { platform: 'darwin', arch: 'x64', kind: 'nsis' } }).join(' | ')).toMatch(/does not take an installer of the kind "nsis"/)
+  })
+
   it('refuses a system with no build, a kind the system does not take, an extension that says otherwise, another version and another architecture', () => {
     const problem = (over: Partial<ReleaseFacts>): string => releaseProblems(facts(over)).join(' | ')
     expect(problem({ target: { platform: 'darwin', arch: 'arm64', kind: 'zip' } })).toMatch(/no installer is published for "darwin-arm64"/)
@@ -291,7 +312,7 @@ describe('the feed of an installer', () => {
     // The kind is the extension's unless it is given; the system must take it.
     expect(run(file, 'https://test.lucium.app/updates/win32-x64/', '--target', WIN).status).toBe(0)
     expect(run(file, 'https://test.lucium.app/updates/linux-x64/', '--target', 'linux-x64')).toMatchObject({ status: 1, stderr: expect.stringContaining('does not take an installer') })
-    expect(run(file, 'https://test.lucium.app/updates/win32-x64/', '--target', 'darwin-arm64')).toMatchObject({ status: 1, stderr: expect.stringContaining('--target is win32-x64') })
+    expect(run(file, 'https://test.lucium.app/updates/win32-x64/', '--target', 'darwin-arm64')).toMatchObject({ status: 1, stderr: expect.stringContaining('--target is darwin-x64') })
     expect(run(file, 'https://test.lucium.app/updates/win32-x64/', '--kind', 'nsis')).toMatchObject({ status: 2, stderr: expect.stringContaining('--kind only goes with --target') })
   }, 30_000)
 

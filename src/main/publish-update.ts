@@ -82,12 +82,19 @@ export const FEED_NAME = 'feed.json'
 /** The system the publication is for when `--platform` is not given: the Mac, which publishes as it always did. */
 export const MAC_TARGET = 'darwin-arm64'
 
+/** The Intel Mac's id: a second build of the same app (x64), with its own folder (`updates/darwin-x64/`) and feed. Its publication is not wired yet (see `isMacTarget`). */
+export const MAC_X64_TARGET = 'darwin-x64'
+
+/** Whether `id` is a Mac build: published by the Mac's own flow (notarized archive, disk image, gate), never by the installer flow of `--platform`. */
+export const isMacTarget = (id: string): boolean => id === MAC_TARGET || id === MAC_X64_TARGET
+
 /**
  * The systems a publication can be for (`<platform>-<arch>`: also the folder of the https address and of the server, `updates/<id>/`), and the installers each takes
  * (the same table as shared/update-target.ts: this file imports nothing of the project, and a test keeps the two equal). The Mac takes the archive of Squirrel.Mac.
  */
 export const INSTALLER_KINDS: Readonly<Record<string, readonly string[]>> = {
   'darwin-arm64': ['zip'],
+  'darwin-x64': ['zip'],
   'win32-x64': ['nsis'],
   'linux-x64-appimage': ['appimage'],
   'linux-x64-deb': ['deb'],
@@ -120,7 +127,7 @@ export const isTargetId = (id: string): boolean => Object.prototype.hasOwnProper
  */
 export function installerKindOf(fileName: string, target: string): { kind: string } | { problem: string } {
   const kinds = INSTALLER_KINDS[target]
-  if (!kinds || target === MAC_TARGET) return { problem: `${target} is not a system whose installer is published here (${Object.keys(INSTALLER_KINDS).filter((id) => id !== MAC_TARGET).join(', ')})` }
+  if (!kinds || isMacTarget(target)) return { problem: `${target} is not a system whose installer is published here (${Object.keys(INSTALLER_KINDS).filter((id) => !isMacTarget(id)).join(', ')})` }
   const kind = kinds.find((candidate) => fileName.endsWith(KIND_EXTENSIONS[candidate] as string))
   if (!kind) return { problem: `${fileName} is not an installer of ${target}: it must end with ${kinds.map((candidate) => KIND_EXTENSIONS[candidate]).join(' or ')}` }
   return { kind }
@@ -382,8 +389,8 @@ export function parsePublishArgs(args: string[]): ParsedArgs {
     else return { ok: false, message: `Only one archive can be published at a time (got ${options.archive} and ${arg})` }
   }
   if (options.platform !== null) {
-    if (!isTargetId(options.platform) || options.platform === MAC_TARGET) {
-      return { ok: false, message: `--platform is one of ${Object.keys(INSTALLER_KINDS).filter((id) => id !== MAC_TARGET).join(', ')} (got ${options.platform}): the Mac is published without it` }
+    if (!isTargetId(options.platform) || isMacTarget(options.platform)) {
+      return { ok: false, message: `--platform is one of ${Object.keys(INSTALLER_KINDS).filter((id) => !isMacTarget(id)).join(', ')} (got ${options.platform}): the Mac is published without it${options.platform === MAC_X64_TARGET ? ' (its x64 build is not published by this script yet: it needs the Mac flow, with its gate, to name the processor)' : ''}` }
     }
     // What belongs to the Mac's build is not asked of an installer: an option that names it would look as if it were read.
     for (const [flag, key] of [['--app', 'app'], ['--installed-app', 'installedApp'], ['--build-log', 'buildLog'], ['--build-record', 'buildRecord']] as const) {

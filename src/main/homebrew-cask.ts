@@ -134,7 +134,12 @@ export interface CaskFacts {
   version: string
   /** The SHA-256 of the image, as its sum says it. */
   sha256: string
-  /** The https folder the image is published in (default: the stable channel). */
+  /**
+   * The SHA-256 of the Intel image (`Lucium-<version>-x64.dmg`), when one is published: the cask then takes one image per processor (`arch arm: "arm64", intel: "x64"`,
+   * `sha256 arm: …, intel: …`) and no longer says it needs Apple silicon. Absent, the cask is the Apple silicon one, byte for byte as before.
+   */
+  intelSha256?: string
+  /** The https folder the image is published in (default: the stable channel). With `intelSha256`, the Apple silicon folder (`…/darwin-arm64/`): the Intel one is its sibling `…/darwin-x64/`. */
   folder?: string
   /** The homepage (default: lucium.app). */
   homepage?: string
@@ -143,6 +148,9 @@ export interface CaskFacts {
   /** What zap trashes (default: ZAP_TRASH). */
   zap?: readonly string[]
 }
+
+/** How the folder of the Apple silicon image ends: the cask of two processors writes `darwin-#{arch}` in its place (`arch arm: "arm64", intel: "x64"`). */
+const ARM_FOLDER_END = '/darwin-arm64/'
 
 /** An https address of plain characters (the cask writes it between double quotes): no user, no query, no fragment. Same shape as publish-update.ts. */
 const HTTPS = /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?\/[A-Za-z0-9._/-]*$/
@@ -154,6 +162,10 @@ export function caskProblems(facts: CaskFacts): string[] {
   if (!SHA256.test(facts.sha256)) problems.push('the SHA-256 is not 64 lowercase hexadecimal digits')
   const folder = facts.folder ?? STABLE_FOLDER
   if (!HTTPS.test(folder) || !folder.endsWith('/')) problems.push(`the folder of the image must be https and end with "/": ${folder}`)
+  if (facts.intelSha256 !== undefined) {
+    if (!SHA256.test(facts.intelSha256)) problems.push('the SHA-256 of the Intel image is not 64 lowercase hexadecimal digits')
+    if (!folder.endsWith(ARM_FOLDER_END)) problems.push(`the folder of the images must end with ${ARM_FOLDER_END} when an Intel image is published (the Intel folder is its sibling darwin-x64/): ${folder}`)
+  }
   const homepage = facts.homepage ?? HOMEPAGE
   if (!HTTPS.test(homepage)) problems.push(`the homepage must be https: ${homepage}`)
   const feed = facts.feed ?? FEED_URL
@@ -167,16 +179,17 @@ export function caskText(facts: CaskFacts): string {
   const problems = caskProblems(facts)
   if (problems.length > 0) throw new Error(problems.join('\n'))
   const folder = facts.folder ?? STABLE_FOLDER
+  const twoProcessors = facts.intelSha256 !== undefined
   // The lines stay within 118 characters: the limit `brew style` reads (Layout/LineLength), save for the url and the paths of zap.
   return [
     '# Written by scripts/make-cask.mjs of the Lucium repository, from the published disk image and its sum.',
     '# Do not edit by hand: run the script again (docs/community/homebrew.md in that repository).',
     `cask "${CASK_TOKEN}" do`,
     `  version "${facts.version}"`,
-    `  sha256 "${facts.sha256}"`,
+    ...(twoProcessors ? ['  arch arm: "arm64", intel: "x64"', `  sha256 arm:   "${facts.sha256}",`, `         intel: "${facts.intelSha256}"`] : [`  sha256 "${facts.sha256}"`]),
     '',
-    // Ruby fills #{version} in: the address changes with the version alone, as publish-update.mjs names the image.
-    `  url "${folder}${dmgNameOf('#{version}')}"`,
+    // Ruby fills #{version} (and #{arch}) in: the address changes with the version alone, as publish-update.mjs names the image.
+    twoProcessors ? `  url "${folder.slice(0, -ARM_FOLDER_END.length)}/darwin-#{arch}/Lucium-#{version}-#{arch}.dmg"` : `  url "${folder}${dmgNameOf('#{version}')}"`,
     '  name "Lucium"',
     `  desc "${DESCRIPTION}"`,
     `  homepage "${facts.homepage ?? HOMEPAGE}"`,
@@ -189,7 +202,7 @@ export function caskText(facts: CaskFacts): string {
     '  end',
     '',
     '  auto_updates true',
-    '  depends_on arch: :arm64',
+    ...(twoProcessors ? [] : ['  depends_on arch: :arm64']),
     `  depends_on macos: :${MIN_MACOS}`,
     '',
     `  app "${APP_FILE}"`,

@@ -595,6 +595,10 @@ This procedure is only worth what its last rehearsal was. Rehearse it on the **t
 3. Publish the higher version again (`node scripts/publish-update.mjs`): the archive, the image and the feed come back under their names, and the copy of the lower version is offered it. Remove the `*.withdrawn` files of the folder by hand. Its wait before the stable channel starts again from this publication.
 4. Once, with a throwaway profile: start the higher version, then the lower one over the same data folder, and read the message and the copy; then the higher one again, and restore the copy it offers.
 
+## The Intel Mac (x64): what is prepared, what is not
+
+Prepared in the repository (card 1210, public proposal #345), with **no x64 version built or published**: the feed id `darwin-x64` (folder `updates/darwin-x64/`, `"folders"."darwin-x64"` in the file of the servers, never guessed from the Mac's); the feed of an Intel Mac carries `"platform": "darwin"`, `"arch": "x64"`, `"kind": "zip"` and is written by `node scripts/make-update-feed.mjs <archive> <folder> --target darwin-x64`; an Intel copy refuses a feed without keys or one made for arm64, and only an Apple silicon copy still reads a feed without keys; the cask takes `intelSha256` and writes `arch arm: "arm64", intel: "x64"`. `publish-update.mjs` still refuses `--platform darwin-x64`: the Mac flow (notarized archive, disk image, gate) names `arm64` in the build scripts, `release-gate.ts` and `verify:app`, which do not read the architecture yet. The x64 build, its notarization and its publication stay on a « go X.Y.Z » of the maintainer; the Intel build stays a beta, not tried on a real Intel Mac.
+
 ## The key of the update feed
 
 The server that holds `feed.json` is not the party an installed copy believes. A copy believes a feed when one of the public keys compiled into it signed that feed. Without that, whoever can write on the server, or answer in its place, could offer a "version", name a download page of their own, or tell every copy that its version was withdrawn.
