@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Ajouts
+
+- **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
+
 ## [1.1.16] - 2026-12-05
 
 Correctif de sécurité : le moteur Chromium ferme CVE-2026-125350, une faille déjà exploitée. Aussi : notes liées à un site, vitesse de lecture, gestes en plus et de nombreuses corrections.

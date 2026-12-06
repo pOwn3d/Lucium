@@ -2,16 +2,24 @@
 
 ## Where we are
 
-**The interface can be shown in English; the mechanism is in place.** Texts are looked up by key in a catalogue (`src/shared/i18n.ts`): French (`i18n-fr.ts`) is the language of origin and holds the original texts, typed with ordinary spaces (the non-breaking spaces of French typography are put in when a text is read: `src/shared/french-typography.ts`), English (`i18n-en.ts`) has exactly the same keys. The language follows macOS by default: French when the system is in French, English otherwise (Settings › Start here › Language, "Automatic (system language)"; choosing Français or English fixes it). A text with no translation is shown in French. A test fails when a catalogue has a key more or less than the French one, or different `{variables}`.
+**The interface can be shown in English and in Spanish; the mechanism is in place.** Texts are looked up by key in a catalogue (`src/shared/i18n.ts`): French (`i18n-fr.ts`) is the language of origin and holds the original texts, typed with ordinary spaces (the non-breaking spaces of French typography are put in when a text is read: `src/shared/french-typography.ts`), English (`i18n-en.ts`) and Spanish (`i18n-es.ts`) have exactly the same keys. The language follows macOS by default: French when the system is in French, Spanish when it is in Spanish, English otherwise (Settings › Start here › Language, "Automatic (system language)"; choosing Français, English or Español fixes it). A text with no translation is shown in French. A test fails when a catalogue has a key more or less than the French one, or different `{variables}`.
 
-**Covered so far**: the two catalogues have the same keys, and the whole interface reads them: menus, sidebar, toolbar, command bar, panels and every pane of the Settings window (`src/main/settings-text-scan.ts` lists the panes still pending: none today). **Not translated**: what the user or a page wrote (names of Spaces, tabs and folders, the pages themselves), the technical documentation that Help › Lucium Documentation opens (it stays in French; Help › Getting Started opens the README in the language of the interface), and the error messages of the system or of the engine, quoted as they are inside a translated sentence.
+**Covered so far**: the three catalogues have the same keys, and the whole interface reads them: menus, sidebar, toolbar, command bar, panels and every pane of the Settings window (`src/main/settings-text-scan.ts` lists the panes still pending: none today). **Not translated**: what the user or a page wrote (names of Spaces, tabs and folders, the pages themselves), the technical documentation that Help › Lucium Documentation opens (it stays in French; Help › Getting Started opens the README in the language of the interface), and the error messages of the system or of the engine, quoted as they are inside a translated sentence.
+
+## Spanish: review status
+
+**Reviewed by agents, not yet by a native speaker** (the verifiers’ pass is recorded in the pull request). `i18n-es.ts` was written by an assistant in neutral Spanish with the familiar “tú”, using public sources for its terms (the DLE of the RAE, Fundéu, glossaries of computing terminology), and is meant to be read by two independent verifiers (also agents) before it is merged. No Spanish-speaking person has read it. Until one does, wording may sound stiff or literal, and a term may differ from what Spanish-speaking users expect. A native speaker who reads it, in whole or in part, is warmly welcome: open a pull request or a discussion, and say which keys you checked. The translation stays a draft until the first reviewer chosen by the maintainer has read it (step 6 below).
+
+Decided after the agents’ review: “credencial” for an entry of the vault (a login), “inicio de sesión” for signing in, never “acceso” for either (“acceso” means a permission); “apartar / apartado” for setting a Space aside; “cifrar”, “vincular”, “frase de contraseña”, “equipo” and “video” are kept.
+
+Choices that a reviewer can question: “pestaña” for tab, “espacio” for Space, “pestaña de hoy” for Today tab, “miniventana” for the mini window, “bóveda” for the vault, “Vistazo” for Glance, “Retoque” for Tweak, “Ajustes” for Settings. The menu of archived Today tabs is “Archivadas”, because “Archivo” is the File menu of macOS. The paths to the system’s settings follow the Spanish of Spain (“Ajustes del Sistema”); macOS in Latin America says “Configuración del Sistema”, so those paths do not match there yet. Dates and numbers follow `es-ES` (decimal comma); quotation marks are « … ». The notes of a version (“What’s new”, the update notice) and Help › Getting Started stay in English.
 
 ## Adding a language
 
 The mechanism is a list. Nothing but the files and lists named here knows how many languages there are; the checks in `src/shared/i18n.test.ts` hold every language of that list to the same rules.
 
 1. Copy `src/shared/i18n-en.ts` to `src/shared/i18n-<code>.ts` and translate the values. Keep the keys and the `{variables}`; a count is a pair `key.one` / `key.other`. Translate our texts; do not copy another browser's strings (see the [no-reuse rule](../../CONTRIBUTING.md#the-no-reuse-rule)).
-2. In `src/shared/i18n.ts`, add the code to `LANGUAGES`, the catalogue to `CATALOGUES` and the language's own name to `LANGUAGE_NAMES`. `LANGUAGE_SETTINGS` is built from `LANGUAGES`. `languageOfLocale` reads the system's locale for "Automatic": it knows French and sends every other locale to English, so a new language needs its line there too.
+2. In `src/shared/i18n.ts`, add the code to `LANGUAGES`, the catalogue to `CATALOGUES` and the language's own name to `LANGUAGE_NAMES`. `LANGUAGE_SETTINGS` is built from `LANGUAGES`. `languageOfLocale` reads the system's locale for "Automatic": it knows French and Spanish and sends every other locale to English, so a new language needs its line there too. `formatLocale` and `hasDecimalComma` choose the number and date format.
 3. Run `pnpm test src/shared/i18n.test.ts`. For every language of `LANGUAGES` other than French it checks that:
    - the language has a catalogue, a name and a place in the settings list;
    - the keys are exactly those of `i18n-fr.ts` (a missing or extra key is named);
@@ -59,6 +67,8 @@ The names of Lucium's own things, as the two catalogues spell them today. A tran
 | Lire plus tard | Read Later | |
 | conteneur | container | |
 | Réglages | Settings | The Settings window. |
+
+Spanish column (`i18n-es.ts`): espacio, pestaña, pestaña fijada, pestaña de hoy, archivo, carpeta (“carpeta en vivo”), favorito (“favoritos vivos”), barra lateral, barra de comandos, panel, anillo, reposo (“Poner en reposo”), liberar, bóveda, Vistazo, Retoque, ventana privada, Leer más tarde, contenedor, Ajustes, miniventana.
 
 ### Tone
 

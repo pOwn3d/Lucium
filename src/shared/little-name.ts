@@ -8,12 +8,13 @@
 // French sentences of the catalogue take the noun as FEMININE ("une mini-fenêtre", "la mini-fenêtre"): a masculine name needs its articles
 // read again (i18n-fr.ts, search for `little.`).
 
-export type LittleLanguage = 'fr' | 'en'
+export type LittleLanguage = 'fr' | 'en' | 'es'
 
 /** The noun, singular and plural, lower case, as it is written inside a sentence. */
 export const LITTLE_NAME: Readonly<Record<LittleLanguage, { readonly singular: string; readonly plural: string }>> = {
   fr: { singular: 'mini-fenêtre', plural: 'mini-fenêtres' },
-  en: { singular: 'mini window', plural: 'mini windows' }
+  en: { singular: 'mini window', plural: 'mini windows' },
+  es: { singular: 'miniventana', plural: 'miniventanas' }
 }
 
 export interface LittleForms {

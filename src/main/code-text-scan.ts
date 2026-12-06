@@ -32,6 +32,7 @@ export const CODE_ROOTS: readonly string[] = ['src/main', 'src/shared', 'src/pre
 export const SKIPPED_FILES: ReadonlyArray<readonly [file: string | RegExp, why: string]> = [
   ['src/shared/i18n-fr.ts', 'the French catalogue: where the texts go'],
   ['src/shared/i18n-en.ts', 'the English catalogue: where the texts go'],
+  ['src/shared/i18n-es.ts', 'the Spanish catalogue: where the texts go'],
   ['src/main/settings-text-scan.ts', 'the French words the scan looks for'],
   ['src/main/code-text-scan.ts', 'this list: its reasons quote the French they leave alone'],
   [/^src\/main\/smoke[\w-]*\.ts$/, 'the engine tests (pnpm test:engine): their pages, titles and texts are fixtures'],

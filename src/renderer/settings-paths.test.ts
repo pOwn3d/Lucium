@@ -11,6 +11,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { en } from '@shared/i18n-en'
+import { es } from '@shared/i18n-es'
 import { fr } from '@shared/i18n-fr'
 import { setLanguage, t, type Language } from '@shared/i18n'
 import { SETTINGS_PAGES, type SettingsPage, type UiSnapshot } from '@shared/ipc'
@@ -78,7 +79,7 @@ function namesOf(pane: SettingsPage): Set<string> {
 }
 
 /** « Réglages › » at the start of a path of ours (not « Réglages Système › », the window of macOS, nor « Site Info and Settings › », a panel). */
-const ROOT: Readonly<Record<Language, RegExp>> = { fr: /Réglages › ([^.;,()«»“”:\n]+)/g, en: /(?<!System |and )Settings › ([^.;,()«»“”:\n]+)/g }
+const ROOT: Readonly<Record<Language, RegExp>> = { fr: /Réglages › ([^.;,()«»“”:\n]+)/g, en: /(?<!System |and )Settings › ([^.;,()«»“”:\n]+)/g, es: /Ajustes › ([^.;,()«»“”:\n]+)/g }
 
 /** The paths written by hand in a text that lead nowhere: the first step that is not a page, or not a name of that page. */
 export function strayPaths(text: string, language: Language, pages: ReadonlyMap<string, ReadonlySet<string>>): string[] {
@@ -101,7 +102,7 @@ function sources(dir = join(process.cwd(), 'src')): string[] {
   return readdirSync(dir).flatMap((name) => {
     const file = join(dir, name)
     if (statSync(file).isDirectory()) return sources(file)
-    return /\.tsx?$/.test(name) && !/\.test\.tsx?$|test-support|i18n-(?:fr|en)\.ts$/.test(name) ? [file] : []
+    return /\.tsx?$/.test(name) && !/\.test\.tsx?$|test-support|i18n-(?:fr|en|es)\.ts$/.test(name) ? [file] : []
   })
 }
 
@@ -144,10 +145,10 @@ function pagesIn(language: Language): Map<string, Set<string>> {
 const plain = (text: string): string => text.replace(/[’‘]/g, "'").replace(/[  ]/g, ' ').trim()
 
 /** « Réglages › » in a document (not « Réglages Système › », the window of macOS): the rest of the line is looked at without being consumed, as it may hold a second path. */
-const DOC_ROOT: Readonly<Record<Language, RegExp>> = { fr: /(?<!Système )Réglages › (?=([^\n]*))/g, en: /(?<!System |and )Settings › (?=([^\n]*))/g }
+const DOC_ROOT: Readonly<Record<Language, RegExp>> = { fr: /(?<!Système )Réglages › (?=([^\n]*))/g, en: /(?<!System |and )Settings › (?=([^\n]*))/g, es: /Ajustes › (?=([^\n]*))/g }
 
 /** What follows « Réglages › » without being a page: the entry of the command bar that opens the guided setup, which it writes « Réglages › Régler en quelques questions », by the name of the guide. */
-const NOT_A_PAGE: Readonly<Record<Language, string>> = { fr: fr['guide.configuration-rapide'], en: en['guide.configuration-rapide'] }
+const NOT_A_PAGE: Readonly<Record<Language, string>> = { fr: fr['guide.configuration-rapide'], en: en['guide.configuration-rapide'], es: es['guide.configuration-rapide'] }
 
 /**
  * The paths of a document that lead nowhere. A document goes on in prose after a path (« Réglages › Apparence au groupe de la taille »), so the path

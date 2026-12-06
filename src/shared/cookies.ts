@@ -4,7 +4,7 @@
 
 import { normalizeBlockHost } from './blocker'
 import { cookieBelongsToSite, parseSiteHost } from './site-data'
-import { getLanguage, t, tp } from './i18n'
+import { hasDecimalComma, t, tp } from './i18n'
 
 /** What the engine reports of one cookie. `size` is the length of the name and the value together, in bytes. */
 export interface CookieEntry {
@@ -123,7 +123,7 @@ export function parseCookieSite(input: unknown): string | null {
 /** "512 o", "2,0 Ko", "3,0 Mo" in French; "512 B", "2.0 KB", "3.0 MB" in English. */
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return t('cookies.taille-octets', { size: bytes })
-  const decimal = (value: number): string => (getLanguage() === 'fr' ? value.toFixed(1).replace('.', ',') : value.toFixed(1))
+  const decimal = (value: number): string => (hasDecimalComma() ? value.toFixed(1).replace('.', ',') : value.toFixed(1))
   return bytes < 1024 * 1024 ? t('cookies.taille-ko', { size: decimal(bytes / 1024) }) : t('cookies.taille-mo', { size: decimal(bytes / 1024 / 1024) })
 }
 

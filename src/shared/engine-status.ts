@@ -4,7 +4,7 @@
 // The report holds versions, numbers and the names of settings, and nothing the person did or has: no address, no title, no name of a tab, a profile, an
 // extension or a Tweak, no path. The journal of errors is shown apart (it can name sites) and is never part of it.
 
-import { getLanguage, t, tp } from './i18n'
+import { formatLocale, t, tp } from './i18n'
 import type { EngineInfo, ExtensionInfo } from './ipc'
 import type { FilterListState } from './filter-lists'
 import type { GraphicsState } from './rendering'
@@ -43,7 +43,7 @@ export function summarizeLists(lists: readonly Pick<FilterListState, 'installed'
   return { installed: installed.length, rules: installed.reduce((sum, list) => sum + (list.rules ?? 0), 0), updatedAt: dates.length > 0 ? Math.max(...dates) : null }
 }
 
-const locale = (): string => (getLanguage() === 'fr' ? 'fr-FR' : 'en-GB')
+const locale = (): string => (formatLocale('en-GB'))
 export const formatWhen = (at: number): string => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(at)
 export const formatDay = (at: number): string => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(at)
 export const number = (n: number): string => n.toLocaleString(locale())

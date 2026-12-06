@@ -29,7 +29,7 @@ const https = (url: unknown): url is string => typeof url === 'string' && /^http
  * The page of the site where the latest version is downloaded by hand, in the language of the interface. It is where Windows and Linux, which install
  * nothing yet (`updatesByHand`, shared/platform.ts), send a person who asks for updates.
  */
-export const DOWNLOAD_PAGES: Readonly<Record<Language, string>> = { fr: 'https://lucium.app/telecharger/', en: 'https://lucium.app/en/download/' }
+export const DOWNLOAD_PAGES: Readonly<Record<Language, string>> = { fr: 'https://lucium.app/telecharger/', en: 'https://lucium.app/en/download/', es: 'https://lucium.app/en/download/' }
 
 export const downloadPageUrl = (language: Language): string => DOWNLOAD_PAGES[language]
 
@@ -81,7 +81,7 @@ function parseSquirrelFeed(feed: Record<string, unknown>, running: FeedTarget): 
   if (!identity.legacy && (sha256 === undefined || !validSize)) return null
   const page = feed['page']
   const en = feed['en']
-  const english: Record<string, unknown> = getLanguage() === 'en' && typeof en === 'object' && en !== null ? (en as Record<string, unknown>) : {}
+  const english: Record<string, unknown> = getLanguage() !== 'fr' && typeof en === 'object' && en !== null ? (en as Record<string, unknown>) : {}
   const englishPage = english['page']
   const englishNotes = english['notes']
   return {

@@ -153,7 +153,7 @@ function* applicationSources(directory: string): Generator<string> {
     if (entry.name === 'node_modules' || entry.name.startsWith('out-')) continue
     const path = join(directory, entry.name)
     if (entry.isDirectory()) yield* applicationSources(path)
-    else if (/\.tsx?$/.test(entry.name) && !/\.test(?:-support)?\.tsx?$|^smoke|^i18n-(?:fr|en)\.ts$/.test(entry.name)) yield path
+    else if (/\.tsx?$/.test(entry.name) && !/\.test(?:-support)?\.tsx?$|^smoke|^i18n-(?:fr|en|es)\.ts$/.test(entry.name)) yield path
   }
 }
 

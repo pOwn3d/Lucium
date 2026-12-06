@@ -94,7 +94,7 @@ interface Group {
 }
 
 /** The words a person can read on an emoji: its first keywords in the language of the interface. */
-const titleOf = (entry: EmojiEntry): string => (getLanguage() === 'en' ? entry.en : entry.fr).slice(0, 3).join(' · ')
+const titleOf = (entry: EmojiEntry): string => (getLanguage() === 'fr' ? entry.fr : entry.en).slice(0, 3).join(' · ')
 
 export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly = false, preview, className }: IconPickerProps) {
   // The keys of the types are drawn for the system the window runs on (told to the texts with the snapshot); not told, no key is drawn.

@@ -42,10 +42,10 @@ import { decodeFileText } from './text-encoding'
 import { convertSafariBookmarks } from './safari'
 import { readChromiumHistory, readFirefoxBookmarks, readFirefoxHistory, readSafariHistory } from './sqlite'
 import { NAME_MAX, printable } from '@shared/state-clean'
-import { getLanguage, t, tp, type PluralBase } from '@shared/i18n'
+import { formatLocale, t, tp, type PluralBase } from '@shared/i18n'
 
 /** A count in a sentence of the report: written with the grouping of the interface's language (plural forms come from the catalogue). */
-const counted = (key: PluralBase, n: number): string => tp(key, n, { count: n.toLocaleString(getLanguage() === 'en' ? 'en-US' : 'fr-FR') })
+const counted = (key: PluralBase, n: number): string => tp(key, n, { count: n.toLocaleString(formatLocale('en-US')) })
 
 /** What a browser's bookmarks (or a sidebar of spaces) turn into, ready for `import/merge`. */
 interface Imported {

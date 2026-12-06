@@ -6,7 +6,7 @@ import { fieldError } from './field-error'
 import { checkBlockException } from '@shared/blocker'
 import { CUSTOM_LISTS_MAX, CUSTOM_PASTE_MAX_CHARS, describeReview, type AddFilterListResult } from '@shared/custom-filter-lists'
 import { FILTER_LISTS, listStatusLine, type BlockingStatus } from '@shared/filter-lists'
-import { getLanguage, t, tp } from '@shared/i18n'
+import { formatLocale, t, tp } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { BlockMode, Settings } from '@shared/model'
 import { adsBlockingOn } from '@shared/privacy-dashboard'
@@ -193,7 +193,7 @@ export function FilterListsSettings({ snapshot, update }: Props) {
       return false
     }
     // The counts are written the way the language writes numbers (a thin space between thousands in French).
-    const locale = getLanguage() === 'en' ? 'en-US' : 'fr-FR'
+    const locale = formatLocale('en-US')
     const counted = (key: 'blocking-settings.rules-count' | 'blocking-settings.rules-ignored' | 'blocking-settings.rules-invalid', count: number) => tp(key, count, { count: count.toLocaleString(locale) })
     const left = [result.ignored > 0 ? counted('blocking-settings.rules-ignored', result.ignored) : '', result.invalid > 0 ? counted('blocking-settings.rules-invalid', result.invalid) : ''].filter(Boolean)
     setOutcome({ text: t('blocking-settings.title-ajoutee-details', { title: result.list.title, details: [counted('blocking-settings.rules-count', result.rules), ...left].join(', ') }), failed: false })

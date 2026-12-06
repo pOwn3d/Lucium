@@ -1,12 +1,12 @@
 // What the downloads popover shows for each file.
 
 import type { DownloadInfo, Settings } from './model'
-import { getLanguage, t } from './i18n'
+import { hasDecimalComma, t } from './i18n'
 
 /** "850 o", "12 Ko", "3,4 Mo", "1,25 Go" in French; "850 B", "12 KB", "3.4 MB", "1.25 GB" in English: the unit and the decimal mark of the language. */
 export function formatBytes(bytes: number): string {
   const safe = Number.isFinite(bytes) && bytes > 0 ? bytes : 0
-  const fixed = (value: number, digits: number) => (getLanguage() === 'fr' ? value.toFixed(digits).replace('.', ',') : value.toFixed(digits))
+  const fixed = (value: number, digits: number) => (hasDecimalComma() ? value.toFixed(digits).replace('.', ',') : value.toFixed(digits))
   if (safe < 1024) return t('cookies.taille-octets', { size: Math.round(safe) })
   if (safe < 1024 ** 2) return t('cookies.taille-ko', { size: fixed(safe / 1024, 0) })
   if (safe < 1024 ** 3) return t('cookies.taille-mo', { size: fixed(safe / 1024 ** 2, 1) })

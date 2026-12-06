@@ -145,7 +145,7 @@ describe('the keychain helper (main.swift)', () => {
     const table = /^let prompts = \[(.*)\]$/m.exec(swift)?.[1] ?? ''
     const words = Object.fromEntries([...table.matchAll(/"(\w+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]))
     expect(Object.keys(words).sort()).toEqual([...LANGUAGES].sort())
-    expect(words).toEqual({ fr: 'ouvrir le coffre de mots de passe', en: 'open the password vault' })
+    expect(words).toEqual({ fr: 'ouvrir le coffre de mots de passe', en: 'open the password vault', es: 'abrir la bóveda de contraseñas' })
   })
 
   it('reads its names strictly to their end (`\\z`: in ICU `$` lets a final line feed through)', () => {

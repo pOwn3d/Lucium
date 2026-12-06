@@ -98,7 +98,8 @@ export const GUIDE_QUESTIONS: readonly GuideQuestion[] = [
       { id: 'systeme', label: 'guide.langue-systeme', effect: 'guide.langue-systeme-effet', patch: { interfaceTranslated: true, language: 'auto' }, recommended: true, holds: (s) => shownLanguage(s) === 'auto' },
       // As the Language row writes it: French is the interface with the translation off.
       { id: 'francais', label: 'guide.langue-francais', effect: 'guide.langue-francais-effet', patch: { interfaceTranslated: false }, holds: (s) => shownLanguage(s) === 'fr' },
-      { id: 'anglais', label: 'guide.langue-anglais', effect: 'guide.langue-anglais-effet', patch: { interfaceTranslated: true, language: 'en' }, holds: (s) => shownLanguage(s) === 'en' }
+      { id: 'anglais', label: 'guide.langue-anglais', effect: 'guide.langue-anglais-effet', patch: { interfaceTranslated: true, language: 'en' }, holds: (s) => shownLanguage(s) === 'en' },
+      { id: 'espagnol', label: 'guide.langue-espagnol', effect: 'guide.langue-espagnol-effet', patch: { interfaceTranslated: true, language: 'es' }, holds: (s) => shownLanguage(s) === 'es' }
     ]
   },
   // ---- Apparence ----
@@ -479,7 +480,7 @@ export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
     label: 'lang.interface',
     keys: ['interfaceTranslated', 'language'],
     read: shownLanguage,
-    show: choice({ auto: () => t('lang.auto'), fr: () => LANGUAGE_NAMES.fr, en: () => LANGUAGE_NAMES.en })
+    show: choice({ auto: () => t('lang.auto'), fr: () => LANGUAGE_NAMES.fr, en: () => LANGUAGE_NAMES.en, es: () => LANGUAGE_NAMES.es })
   },
   interfaceAppearance: { label: 'settings.apparence', keys: ['interfaceAppearance'], show: choice({ auto: () => t('menu.automatique'), light: () => t('menu.clair'), dark: () => t('menu.sombre') }) },
   websiteAppearance: { label: 'settings.apparence-demandee-aux-sites', keys: ['websiteAppearance'], show: choice({ auto: () => t('menu.automatique'), light: () => t('menu.clair'), dark: () => t('menu.sombre') }) },

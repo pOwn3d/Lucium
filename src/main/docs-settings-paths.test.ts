@@ -25,13 +25,13 @@ const categories = (language: Language): string[] => SETTINGS_PAGES.map((pane) =
  * What may follow « Réglages › » without being a category: the entry of the command bar that opens the guided setup, which the command bar itself
  * writes « Réglages › Régler en quelques questions », by the name of the guide.
  */
-const NOT_A_CATEGORY: Readonly<Record<Language, readonly string[]>> = { fr: [tIn('fr', 'guide.configuration-rapide')], en: [tIn('en', 'guide.configuration-rapide')] }
+const NOT_A_CATEGORY: Readonly<Record<Language, readonly string[]>> = { fr: [tIn('fr', 'guide.configuration-rapide')], en: [tIn('en', 'guide.configuration-rapide')], es: [tIn('es', 'guide.configuration-rapide')] }
 
 /** The paths of a text that name no category: « Réglages › Avancé › Extensions » gives "Réglages › Avancé". */
 export function stalePaths(text: string, language: Language): string[] {
   // "System Settings › …" is the system's own window, not ours.
   // The rest of the path is looked at without being consumed: « Réglages › A ; puis Réglages › B » is two paths.
-  const pattern = language === 'fr' ? /Réglages › (?=([^\n›]{0,60}))/g : /(?<!System )Settings › (?=([^\n›]{0,60}))/g
+  const pattern = language === 'fr' ? /Réglages › (?=([^\n›]{0,60}))/g : language === 'es' ? /(?<!del Sistema )Ajustes › (?=([^\n›]{0,60}))/g : /(?<!System )Settings › (?=([^\n›]{0,60}))/g
   const known = [...categories(language), ...NOT_A_CATEGORY[language]]
   return [...text.matchAll(pattern)].filter(([, rest]) => !known.some((name) => rest!.startsWith(name))).map(([whole, rest]) => whole + rest!.split(/[*).,;:»”|(]/)[0]!.trim())
 }
