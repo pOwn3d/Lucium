@@ -417,3 +417,26 @@ describe('scripts/make-cask.mjs', () => {
     expect(done.out).toContain('node scripts/make-cask.mjs --tap ../homebrew-lucium')
   })
 })
+
+describe('the cask of two processors', () => {
+  const SHA_INTEL = 'cd'.repeat(32)
+  const two = caskText({ version: '1.2.3', sha256: SHA, intelSha256: SHA_INTEL })
+
+  it('takes one image per processor, reads one feed, and no longer says it needs Apple silicon', () => {
+    expect(two).toContain('  arch arm: "arm64", intel: "x64"\n')
+    expect(two).toContain(`  sha256 arm:   "${SHA}",\n         intel: "${SHA_INTEL}"\n`)
+    expect(two).toContain('  url "https://lucium.app/updates/darwin-#{arch}/Lucium-#{version}-#{arch}.dmg"\n')
+    expect(two).toContain('    url "https://lucium.app/updates/darwin-arm64/feed.json"\n')
+    expect(two).not.toContain('depends_on arch')
+    expect(two).toContain('  depends_on macos: :ventura\n')
+  })
+
+  it('leaves the cask of Apple silicon exactly as it was when no Intel image is given', () => {
+    expect(caskText({ version: '1.2.3', sha256: SHA })).toBe(EXPECTED)
+  })
+
+  it('refuses an Intel sum that is not a SHA-256, and a folder the Intel one cannot be derived from', () => {
+    expect(caskProblems({ version: '1.2.3', sha256: SHA, intelSha256: 'xyz' })).toEqual(['the SHA-256 of the Intel image is not 64 lowercase hexadecimal digits'])
+    expect(caskProblems({ version: '1.2.3', sha256: SHA, intelSha256: SHA_INTEL, folder: 'https://lucium.app/updates/elsewhere/' })).toHaveLength(1)
+  })
+})

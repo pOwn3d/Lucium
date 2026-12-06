@@ -57,9 +57,12 @@ const answering = (json: unknown, url = FEED) => async () => ({ ok: true, status
 // The built application that installs is the macOS one (update-source.ts, `updateSources`): these tests play it on any machine. What another
 // system reads and installs is update-source.test.ts's, on facts.
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!
+const realArch = Object.getOwnPropertyDescriptor(process, 'arch')!
 
 beforeEach(() => {
   Object.defineProperty(process, 'platform', { value: 'darwin' })
+  // The feeds below are the ones written before the keys existed: only an Apple silicon Mac reads them (update-target.ts), so the arch is played too, whatever the host.
+  Object.defineProperty(process, 'arch', { value: 'arm64' })
   vi.stubEnv('LUCIUM_UPDATE_FEED', undefined)
   vi.stubEnv('MAIN_VITE_UPDATE_FEED', undefined)
   run.sources = null
@@ -72,6 +75,7 @@ beforeEach(() => {
 
 afterEach(() => {
   Object.defineProperty(process, 'platform', realPlatform)
+  Object.defineProperty(process, 'arch', realArch)
   vi.unstubAllEnvs()
   setUpdateInstaller(null)
 })

@@ -18,15 +18,16 @@ export const RELEASE_VERSION = /^\d+(?:\.\d+){0,3}$/
 /** The notes the box of the offer shows: a sentence or two. */
 export const NOTES_MAX = 300
 
-/** The installers a feed for Windows or Linux may name, by system (`<platform>-<arch>`): shared/update-target.ts, `INSTALLER_KINDS`, without macOS. */
+/** The installers a feed that carries its target may name, by system (`<platform>-<arch>`): shared/update-target.ts, `INSTALLER_KINDS`, without the Apple silicon Mac (its feed carries no target, as it always did). */
 export const TARGET_KINDS: Readonly<Record<string, readonly string[]>> = {
+  'darwin-x64': ['zip'],
   'win32-x64': ['nsis'],
   'linux-x64': ['appimage', 'deb'],
   'linux-arm64': ['appimage', 'deb']
 }
 
 /** The extension of the file each installer is: the one a name that says otherwise is refused for. */
-export const KIND_EXTENSIONS: Readonly<Record<string, string>> = { nsis: '.exe', appimage: '.AppImage', deb: '.deb' }
+export const KIND_EXTENSIONS: Readonly<Record<string, string>> = { zip: '.zip', nsis: '.exe', appimage: '.AppImage', deb: '.deb' }
 
 /** How the builds spell an architecture in a file name (`electron-builder.yml`, `artifactName`): a name that spells another one is not the installer of this system. */
 export const ARCH_WORDS: Readonly<Record<string, readonly string[]>> = { x64: ['x64', 'amd64'], arm64: ['arm64', 'aarch64'] }
@@ -96,7 +97,7 @@ export const squirrelDate = (date: Date): string => date.toISOString().replace(/
  */
 export function installerProblems(fileName: string, version: string, target: ReleaseTarget): string[] {
   const kinds = Object.prototype.hasOwnProperty.call(TARGET_KINDS, `${target.platform}-${target.arch}`) ? (TARGET_KINDS[`${target.platform}-${target.arch}`] as readonly string[]) : null
-  if (!kinds) return [`no installer is published for ${JSON.stringify(`${target.platform}-${target.arch}`)} (known: ${Object.keys(TARGET_KINDS).join(', ')}): the feed of macOS carries no platform`]
+  if (!kinds) return [`no installer is published for ${JSON.stringify(`${target.platform}-${target.arch}`)} (known: ${Object.keys(TARGET_KINDS).join(', ')}): the feed of macOS on Apple silicon carries no platform`]
   if (!kinds.includes(target.kind)) return [`${target.platform}-${target.arch} does not take an installer of the kind ${JSON.stringify(target.kind)} (it takes: ${kinds.join(', ')})`]
   const extension = KIND_EXTENSIONS[target.kind] as string
   const problems: string[] = []
