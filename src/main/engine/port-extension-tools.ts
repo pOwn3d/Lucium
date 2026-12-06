@@ -60,6 +60,11 @@ export interface EngineExtensionTools {
    * An extension switched off in a profile is taken out of that profile's session (and not loaded there at launch); one switched on is loaded.
    */
   configureExtensions(config: ExtensionConfig): void
+  /**
+   * « Redémarrer sans extensions »: for this run only, no extension is loaded in any profile (neither a folder loaded by hand nor one of the Web Store),
+   * and the Web Store installs, updates and writes nothing. Told before the first profile is made; nothing saved changes, the next normal launch loads all again.
+   */
+  disableExtensionsForSession(): void
   /** The shell's answer to the sheet. Resolving false (or never resolving until the sheet is closed) refuses. */
   onExtensionReview(handler: (ask: ExtensionReviewAsk) => Promise<boolean>): void
   /** The set of extensions changed (one was installed, updated, uninstalled, switched on or off): the menu and Settings list them again. */

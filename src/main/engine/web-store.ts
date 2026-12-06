@@ -131,6 +131,8 @@ export class WebStore {
   /** Set once the library's channels went through the gate. */
   private gated = false
   private broken = false
+  /** « Redémarrer sans extensions »: this session installs nothing, loads nothing, checks nothing and writes nothing in the store's folders. */
+  private suspended = false
   private timer: NodeJS.Timeout | null = null
   private firstCheck: NodeJS.Timeout | null = null
   private checking: Promise<UpdateReport> | null = null
@@ -171,7 +173,15 @@ export class WebStore {
     return (this.transport_ ??= createSessionTransport((options) => net.request({ ...options, session: electronSession.defaultSession })))
   }
 
+  /** For this run only (`--no-extensions`): the store stays off whatever the settings say, and its folders are left as they are. Nothing is saved. */
+  suspendForSession(): void {
+    this.suspended = true
+    for (const profileId of [...this.attached]) this.detach(profileId)
+    this.schedule()
+  }
+
   configure(config: { install: boolean; updates: WebStoreUpdates }): void {
+    if (this.suspended) return
     if (!this.stagingCleared) {
       this.stagingCleared = true
       this.clearStaging().catch((error: unknown) => console.warn('[webstore] cannot clear the folders of installs that never finished:', error))
@@ -205,6 +215,7 @@ export class WebStore {
 
   /** The extensions installed in a profile, to be loaded when it is created. */
   stored(profileId: string): Promise<StoredExtension[]> {
+    if (this.suspended) return Promise.resolve([])
     return storedExtensions(join(this.host.userData(), STORE_DIR), profileId)
   }
 
@@ -646,7 +657,7 @@ export class WebStore {
    * A scheduled check speaks only when it has news (an update applied, one that waits for the user), or fails.
    */
   async checkIfDue(now = Date.now()): Promise<UpdateReport | null> {
-    if (!this.enabled || !updateDue(this.updates, this.host.ledger().lastUpdateCheck(), now)) return null
+    if (this.suspended || !this.enabled || !updateDue(this.updates, this.host.ledger().lastUpdateCheck(), now)) return null
     try {
       const report = await this.checkUpdates()
       if (report.failed !== null) console.warn(`[webstore] the scheduled update check failed: ${report.failed}`)
@@ -668,7 +679,7 @@ export class WebStore {
     if (this.firstCheck) clearTimeout(this.firstCheck)
     this.timer = null
     this.firstCheck = null
-    if (!this.enabled || this.updates === 'manual') return
+    if (this.suspended || !this.enabled || this.updates === 'manual') return
     const due = (): void => void this.checkIfDue()
     this.timer = setInterval(due, UPDATE_CHECK_EVERY_MS)
     this.timer.unref()

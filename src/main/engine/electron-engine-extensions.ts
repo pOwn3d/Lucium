@@ -99,6 +99,11 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     })
   }
 
+  disableExtensionsForSession(): void {
+    this.extensionsOffForSession = true
+    this.webStore.suspendForSession()
+  }
+
   configureExtensions(config: ExtensionConfig): void {
     this.disabled = new Map(Object.entries(config.disabled).map(([profileId, ids]) => [profileId, new Set(ids)]))
     // What the person let capture the sound of a tab: a capture that is no longer allowed ends with the change, not at its next step.

@@ -231,6 +231,8 @@ export abstract class ElectronEngineBase {
   protected readonly forgottenListeners: Array<(profileId: string, extensionId: string) => void> = []
   protected readonly menuListeners: Array<(action: ExtensionMenuAction, profileId: string, extensionId: string) => void> = []
   protected readonly extensionPaths = new Set<string>()
+  /** `--no-extensions`: no extension is loaded in a profile made from now on (see `disableExtensionsForSession`). */
+  protected extensionsOffForSession = false
   /** The reload, the journal and the details of the Extensions page: nothing runs or listens in it until the page opens (extension-dev.ts). */
   readonly extensionTools: ExtensionDev = new ExtensionDev({
     sources: () => [...this.profiles.entries()].map(([profileId, profile]) => ({ profileId, session: profile.session })),

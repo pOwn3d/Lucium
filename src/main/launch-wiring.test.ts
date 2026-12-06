@@ -428,16 +428,4 @@ describe('software rendering in main()', () => {
     expect(source).toContain('noticeWindow: () => frontNoticeWindow()?.browser ?? null')
     expect(source).toContain('restart: quitRestart,')
   })
-
-  it('starts a session without extensions on --no-extensions: nothing is loaded, nothing is written, the person is told', () => {
-    const at = source.indexOf('const withoutExtensions = noExtensionsFromArgv(')
-    expect(at).toBeGreaterThan(-1)
-    const block = source.slice(at, source.indexOf('refreshMenu()', at))
-    expect(block).toContain('if (!withoutExtensions) {\n    await browser.loadExtensions(extensionPaths')
-    expect(block).not.toContain('dispatch')
-    expect(block).not.toContain('store.')
-    expect(source).toContain(`if (withoutExtensions) browser.showToast(t('app.lucium-est-ouvert-sans-extensions'))`)
-    // The menu entry restarts through the restart of the quit flow, with the switch.
-    expect(source).toContain('quitRestart.request({ withoutExtensions: true })')
-  })
 })

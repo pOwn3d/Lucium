@@ -299,6 +299,10 @@ async function main(): Promise<void> {
     if (!target) throw new Error(`Unknown window: ${id}`)
     return target
   })
+  // « Redémarrer sans extensions » (`--no-extensions`): the engine makes every profile of this run with no extension, and the Web Store stays idle. Told before the
+  // first profile is made; nothing is written, so the next normal launch loads everything again.
+  const withoutExtensions = noExtensionsFromArgv(process.argv, process.platform === 'win32')
+  if (withoutExtensions) engine.disableExtensionsForSession()
   // What a previous session left in the temporary folder of downloads (files opened without keeping, files that waited for a place) goes now, and again when the application quits.
   engine.sweepDownloadStaging()
   app.on('will-quit', () => engine.sweepDownloadStaging())
@@ -689,7 +693,6 @@ async function main(): Promise<void> {
   const extensionPaths = [...new Set([...store.get().settings.extensionPaths, ...fromEnv])]
   // « Redémarrer sans extensions » (`--no-extensions`): this run loads none, to find the one that breaks it. Nothing is written: the paths stay in the settings,
   // and the next normal launch loads them again.
-  const withoutExtensions = noExtensionsFromArgv(process.argv, process.platform === 'win32')
   if (!withoutExtensions) {
     await browser.loadExtensions(extensionPaths, (path, error) =>
       console.error(`[extensions] ${path} failed to load:`, error)
