@@ -1,0 +1,136 @@
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { copyProfile } from './profile-copy'
+
+let root: string
+let dataDir: string
+let copiesDir: string
+const lines: string[] = []
+const plenty = async (): Promise<number> => 1e12
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'lucium-profile-copy-'))
+  dataDir = join(root, 'Lucium')
+  copiesDir = join(root, 'lucium-profile-backups')
+  mkdirSync(join(dataDir, 'Local Storage'), { recursive: true })
+  mkdirSync(join(dataDir, 'GPUCache'), { recursive: true })
+  writeFileSync(join(dataDir, 'state.json'), '{"tabs":[1]}')
+  writeFileSync(join(dataDir, 'Cookies'), 'cookie-bytes')
+  writeFileSync(join(dataDir, 'Local Storage', 'leveldb'), 'ls')
+  writeFileSync(join(dataDir, 'GPUCache', 'data_0'), 'x'.repeat(1000))
+  lines.length = 0
+})
+
+afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+const run = (extra: Partial<Parameters<typeof copyProfile>[0]> = {}, day = 6) =>
+  copyProfile({ dataDir, copiesDir, version: '1.1.17', now: () => new Date(2026, 11, day, 10, 0, 0), freeBytes: plenty, log: (line) => lines.push(line), ...extra })
+
+describe('copyProfile', () => {
+  it('copies the data into a dated folder, without the caches, owner-only', async () => {
+    const outcome = await run()
+    expect(outcome.kind).toBe('copied')
+    const folder = join(copiesDir, '20261206-100000-1.1.17')
+    expect(readFileSync(join(folder, 'state.json'), 'utf8')).toBe('{"tabs":[1]}')
+    expect(readFileSync(join(folder, 'Cookies'), 'utf8')).toBe('cookie-bytes')
+    expect(readFileSync(join(folder, 'Local Storage', 'leveldb'), 'utf8')).toBe('ls')
+    expect(existsSync(join(folder, 'GPUCache'))).toBe(false)
+    expect(statSync(folder).mode & 0o077).toBe(0)
+    expect(statSync(copiesDir).mode & 0o077).toBe(0)
+    // The profile itself is untouched.
+    expect(readFileSync(join(dataDir, 'state.json'), 'utf8')).toBe('{"tabs":[1]}')
+  })
+
+  it('writes no content of the profile in the log', async () => {
+    await run()
+    expect(lines.join('\n')).not.toContain('cookie-bytes')
+    expect(lines.join('\n')).not.toContain('"tabs"')
+  })
+
+  it('makes no copy over the size limit, and says why', async () => {
+    const outcome = await run({ maxBytes: 10 })
+    expect(outcome).toMatchObject({ kind: 'skipped' })
+    expect(existsSync(copiesDir)).toBe(false)
+    expect(lines.join('\n')).toMatch(/larger than 10 bytes/)
+  })
+
+  it('makes no copy when the volume has less than twice the room', async () => {
+    const outcome = await run({ freeBytes: async () => 10 })
+    expect(outcome).toMatchObject({ kind: 'skipped' })
+    expect(readdirSync(copiesDir)).toEqual([])
+  })
+
+  it('keeps only the newest copies, and removes nothing that is not a copy', async () => {
+    writeFileSync(join(root, 'x'), '')
+    mkdirSync(copiesDir)
+    mkdirSync(join(copiesDir, '20261201-100000-1.1.15'))
+    mkdirSync(join(copiesDir, '20261203-100000-1.1.16'))
+    mkdirSync(join(copiesDir, 'mine'))
+    writeFileSync(join(copiesDir, 'notes.txt'), 'keep me')
+    await run()
+    expect(readdirSync(copiesDir).sort()).toEqual(['20261203-100000-1.1.16', '20261206-100000-1.1.17', 'mine', 'notes.txt'])
+  })
+
+  it('keeps the old copies when the new one fails', async () => {
+    mkdirSync(copiesDir)
+    mkdirSync(join(copiesDir, '20261201-100000-1.1.15'))
+    mkdirSync(join(copiesDir, '20261203-100000-1.1.16'))
+    const outcome = await run({ dataDir: join(root, 'missing') })
+    expect(outcome.kind).toBe('skipped')
+    expect(readdirSync(copiesDir).sort()).toEqual(['20261201-100000-1.1.15', '20261203-100000-1.1.16'])
+  })
+
+  it('never follows a link: neither copies its target nor removes through it', async () => {
+    const outside = join(root, 'outside')
+    mkdirSync(outside)
+    writeFileSync(join(outside, 'secret.txt'), 'outside data')
+    symlinkSync(outside, join(dataDir, 'linked'))
+    mkdirSync(copiesDir)
+    symlinkSync(outside, join(copiesDir, '20261201-100000-1.1.15'))
+    mkdirSync(join(copiesDir, '20261203-100000-1.1.16'))
+    await run()
+    expect(existsSync(join(copiesDir, '20261206-100000-1.1.17', 'linked'))).toBe(false)
+    expect(readFileSync(join(outside, 'secret.txt'), 'utf8')).toBe('outside data')
+    expect(lstatSync(join(copiesDir, '20261201-100000-1.1.15')).isSymbolicLink()).toBe(true)
+  })
+
+  it('does not count what a link points at toward the size limit', async () => {
+    const outside = join(root, 'big')
+    mkdirSync(outside)
+    writeFileSync(join(outside, 'huge'), 'x'.repeat(5000))
+    symlinkSync(outside, join(dataDir, 'linked'))
+    expect((await run({ maxBytes: 2000 })).kind).toBe('copied')
+  })
+
+  it('refuses a copies folder that is a link', async () => {
+    const outside = join(root, 'elsewhere')
+    mkdirSync(outside)
+    symlinkSync(outside, copiesDir)
+    const outcome = await run()
+    expect(outcome.kind).toBe('skipped')
+    expect(readdirSync(outside)).toEqual([])
+  })
+
+  it('refuses a copies folder inside the profile', async () => {
+    const outcome = await run({ copiesDir: join(dataDir, 'copies') })
+    expect(outcome.kind).toBe('skipped')
+    expect(existsSync(join(dataDir, 'copies'))).toBe(false)
+  })
+
+  it('removes an unfinished copy left by a crash, and leaves no half copy when the copy fails', async () => {
+    mkdirSync(copiesDir)
+    mkdirSync(join(copiesDir, '20261205-100000-1.1.16.partial'))
+    await run()
+    expect(readdirSync(copiesDir)).toEqual(['20261206-100000-1.1.17'])
+  })
+
+  it('does not replace a copy that already has the name', async () => {
+    await run()
+    writeFileSync(join(dataDir, 'state.json'), 'newer')
+    const outcome = await run()
+    expect(outcome.kind).toBe('skipped')
+    expect(readFileSync(join(copiesDir, '20261206-100000-1.1.17', 'state.json'), 'utf8')).toBe('{"tabs":[1]}')
+  })
+})

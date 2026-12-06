@@ -11,6 +11,10 @@ describe('main(): the installer of the system', () => {
     expect(index).toMatch(/process\.platform === 'win32'\s*\?\s*createWindowsUpdateInstaller\(installFeed,[^)]*\)[\s\S]{0,200}:\s*process\.platform === 'linux'\s*\?\s*linuxInstall\.packaging === 'appimage'\s*\?\s*createAppImageUpdateInstaller\(linuxInstall\.file, installFeed,[^)]*\)[\s\S]{0,100}:\s*null\s*:\s*createUpdateInstaller\(installFeed,/)
   })
 
+  it('gives Squirrel’s installer the preparation that copies the profile before the icon comes off, from the data folder to the folder beside it', () => {
+    expect(index).toMatch(/const prepareForUpdate = createUpdatePreparation\(\{[\s\S]*?copyOn: \(\) => store\.get\(\)\.settings\.profileCopyBeforeUpdate === true,[\s\S]*?copy: copyProfile,[\s\S]*?dataDir: app\.getPath\('userData'\), copiesDir: copiesDirBeside\(app\.getPath\('userData'\), PROFILE_COPIES_DIR\)[\s\S]*?takeIconOff: takeAppIconOffForUpdate/)
+  })
+
   it('tells a .deb the command and only on a .deb, and takes away the copy an update kept once the new AppImage runs', () => {
     expect(index).toMatch(/setDebAdviser\(process\.platform === 'linux' && linuxInstall\.packaging === 'deb' \? createDebAdviser\(sendsGpc\) : null\)/)
     expect(index).toMatch(/if \(linuxInstall\.packaging === 'appimage'\) void removePreviousAppImage\(linuxInstall\.file,/)

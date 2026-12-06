@@ -76,6 +76,9 @@ import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
 import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
 import { installSoftwareRendering, SoftwareRestart } from './shell/software-rendering'
 import { noExtensionsFromArgv } from '@shared/launch-flags'
+import { createUpdatePreparation } from './shell/update-prepare'
+import { copyProfile, copiesDirBeside } from './profile-copy'
+import { PROFILE_COPIES_DIR } from '@shared/profile-copy'
 import { createUpdateInstaller, installerAtQuit, setDebAdviser, setUpdateInstaller, updateInstaller } from './shell/app-update'
 import { createWindowsUpdateInstaller, sweepInstallerLeftoverAtLaunch } from './shell/windows-update-real'
 import { createAppImageUpdateInstaller } from './shell/appimage-update'
@@ -561,6 +564,18 @@ async function main(): Promise<void> {
   const installFeed = (): string | null => currentUpdateSources(store.get().settings).install
   const linuxInstall = currentLinuxInstall()
   const sendsGpc = (): boolean => store.get().settings.sendGpc === true
+  // Before Squirrel replaces the application: a dated copy of the profile (when the setting is on), then the custom icon comes off the bundle.
+  const prepareForUpdate = createUpdatePreparation({
+    copyOn: () => store.get().settings.profileCopyBeforeUpdate === true,
+    flush: async () => {
+      await electronModule.session.defaultSession.cookies.flushStore()
+      await electronModule.session.defaultSession.flushStorageData()
+    },
+    copy: copyProfile,
+    files: () => ({ dataDir: app.getPath('userData'), copiesDir: copiesDirBeside(app.getPath('userData'), PROFILE_COPIES_DIR), version: app.getVersion() }),
+    takeIconOff: takeAppIconOffForUpdate,
+    log: (line) => console.warn(line)
+  })
   setUpdateInstaller(
     process.platform === 'win32'
       ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()))
@@ -568,7 +583,7 @@ async function main(): Promise<void> {
         ? linuxInstall.packaging === 'appimage'
           ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()))
           : null
-        : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, takeAppIconOffForUpdate)
+        : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate)
   )
   setDebAdviser(process.platform === 'linux' && linuxInstall.packaging === 'deb' ? createDebAdviser(sendsGpc) : null)
   // The AppImage this run replaced is kept as `.previous` until the new one runs: this is the new one, and it is running.

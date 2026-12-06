@@ -150,6 +150,7 @@ export function defaultSettings(): Settings {
     firstLaunchDone: false,
     arcGuideSeen: false,
     whatsNewSheet: true,
+    profileCopyBeforeUpdate: true,
     lastSeenVersion: '',
     forceHighContrast: false,
     forceReduceMotion: false,

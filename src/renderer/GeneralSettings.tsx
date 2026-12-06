@@ -122,6 +122,17 @@ export function UpdatesSettings({ snapshot, update }: PaneProps) {
         />
       )}
       <FeatureSwitch id="whats-new" snapshot={snapshot} update={update} />
+      {/* Only where Squirrel replaces the application (macOS): the other systems make no copy. The help says where the copies are and how to restore one. */}
+      {snapshot.platform === 'darwin' && (
+        <Check
+          settingKey="profileCopyBeforeUpdate"
+          label={t('settings.copier-le-profil-avant-une-mise-a-jour')}
+          hint={t('settings.une-copie-datee-de-vos-donnees-reste-sur-ce-mac')}
+          more={t('settings.copie-du-profil-ou-et-comment-restaurer')}
+          checked={settings.profileCopyBeforeUpdate}
+          onChange={(profileCopyBeforeUpdate) => update({ profileCopyBeforeUpdate })}
+        />
+      )}
     </Group>
   )
 }
