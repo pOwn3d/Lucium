@@ -493,6 +493,8 @@ export interface Settings {
   passwordTouchIdOnFill: boolean
   /** Sites (host and subdomains) where Lucium never offers to save a login. A list of sites, empty by default; a login already in the vault still fills. */
   passwordNeverSaveHosts: string[]
+  /** The contact details of the vault (shared/contact.ts) may be kept and written into a form on request. Off by default; the details are in the vault, never in this state. */
+  passwordContactFill: boolean
   // ---- Web tools (see web-tools.ts): every one is off by default and costs nothing while off ----
   /** File › Code QR de cette page, and "Code QR de ce lien" in the menu of a link. The code is drawn here, never by a service. */
   qrCode: boolean

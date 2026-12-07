@@ -8,6 +8,7 @@ import { answerReplyOf, judgeDialog, refusalReplyOf, withoutBoxReplyOf, type Dia
 import type { WebRtcPolicy } from '@shared/fingerprint'
 import { eligibleOriginOf } from '@shared/passwords'
 import { fillScript, type FillPlan } from '@shared/login-form'
+import { readContactScript, writeContactScript } from '@shared/contact-page'
 import { PASSWORD_WORLD, judgeSubmission } from './password-bridge'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { isInternalScheme } from '@shared/internal-page'
@@ -73,6 +74,20 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
     if (this.gone) return 0
     const written: unknown = await this.webContents.executeJavaScript(fakeFillScript(values))
     return typeof written === 'number' ? written : 0
+  }
+
+  /** The form of the focused field, for the contact details of the vault: real data, read from the isolated world (shared/contact-page.ts). */
+  async readContactFields(): Promise<FormFieldHint[]> {
+    if (this.gone) return []
+    return readFormFieldHints(await this.webContents.executeJavaScriptInIsolatedWorld(PASSWORD_WORLD, [{ code: readContactScript() }]))
+  }
+
+  /** Writes the contact details while the page is still on `origin`; answers the indexes written. */
+  async fillContactFields(values: Array<{ index: number; value: string }>, origin: string): Promise<number[]> {
+    // The last look from this side, before the data leaves the main process.
+    if (this.gone || eligibleOriginOf(this.webContents.mainFrame.url) !== origin) return []
+    const written: unknown = await this.webContents.executeJavaScriptInIsolatedWorld(PASSWORD_WORLD, [{ code: writeContactScript(values, origin) }])
+    return Array.isArray(written) ? written.filter((index): index is number => values.some((value) => value.index === index)) : []
   }
 
   runScript(js: string): void {

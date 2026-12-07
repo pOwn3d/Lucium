@@ -4,7 +4,8 @@
 //
 // The file is the envelope of vault-crypto.ts (AES-256-GCM, a key from the master phrase by scrypt), written atomically and in 0600, and it is
 // not part of the state: no export of the data, no copy of the session and no backup reads it (they read `persistableState` only, which holds
-// no more than the switch of the feature). Locking wipes the key; the logins are dropped. Nothing here logs a value: an error carries a kind, and
+// no more than the switches of the feature). The contact details (shared/contact.ts) are one more key, `contact`, of the same sealed content:
+// no export of the logins holds them. Locking wipes the key; the logins and the details are dropped. Nothing here logs a value: an error carries a kind, and
 // the one line written when logins are left out says how many, never which.
 //
 // The wrong master phrases are counted on the disk, beside the vault (`passwords.vault.attempts`, vault-attempts.ts): every place that checks the
@@ -17,6 +18,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { chmodSync, copyFileSync, existsSync, linkSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
 import { basename } from 'node:path'
+import { storedContact, type ContactDetails } from '@shared/contact'
 import { exportText, mergeLogins, parseExportText, type ParsedLogins } from '@shared/password-csv'
 import { writeDurableFile } from './durable-write'
 import { pruneSideFiles, readTextBounded, sideFiles } from './persist'
@@ -69,9 +71,10 @@ function storedEntry(item: unknown): PasswordEntry | null {
 /**
  * The logins of an opened vault, and how many of its entries were left out; null when the text is not what this version writes (not a vault of
  * format 1). An entry this version does not accept, the second of two with one id or one login, and those beyond the limit are left out one by
- * one: the others are kept.
+ * one: the others are kept. The contact details are read the same way: details this version does not accept are left out and said so
+ * (`contactDropped`), the logins are not held back by them.
  */
-export function parseStoredEntries(text: string): { entries: PasswordEntry[]; dropped: number } | null {
+export function parseStoredEntries(text: string): { entries: PasswordEntry[]; dropped: number; contact?: ContactDetails; contactDropped?: true } | null {
   let raw: unknown
   try {
     raw = JSON.parse(text)
@@ -91,7 +94,8 @@ export function parseStoredEntries(text: string): { entries: PasswordEntry[]; dr
     ids.add(entry.id)
     entries.push(entry)
   }
-  return { entries, dropped }
+  const kept = raw['contact'] === undefined ? undefined : storedContact(raw['contact'])
+  return { entries, dropped, ...(kept ? { contact: kept } : {}), ...(kept === null ? { contactDropped: true as const } : {}) }
 }
 
 /** Whether two files hold the same bytes (a copy already made of this very file is not made again). An unreadable one is not the same. */
@@ -153,6 +157,9 @@ export class PasswordVault {
   private entries: PasswordEntry[] | null = null
   /** How many logins of the file the last opening left out; 0 when none, or while the vault is locked. */
   private droppedAtOpen = 0
+  /** The contact details of the open vault; null when it holds none, and while it is locked. */
+  private details: ContactDetails | null = null
+  private contactDroppedAtOpen = false
   /** Operations run one after the other: two saves must never interleave, and a save must not start under a phrase being changed. */
   private queue: Promise<unknown> = Promise.resolve()
   /** The wrong phrases since the last right one: read from the file at the first need (a closed vault reads nothing), then kept here and written at each change. */
@@ -188,6 +195,11 @@ export class PasswordVault {
     return this.entries === null ? 0 : this.droppedAtOpen
   }
 
+  /** The last opening found contact details this version does not accept (a copy of the file was kept first). */
+  contactLeftOutAtOpening(): boolean {
+    return this.entries !== null && this.contactDroppedAtOpen
+  }
+
   private open(): PasswordEntry[] {
     if (this.entries === null) throw new VaultError('locked', 'the vault is locked')
     return this.entries
@@ -201,8 +213,9 @@ export class PasswordVault {
    * is the one file that still holds that login, so it goes too, while the copies kept for logins this version could not open (`.dropped-<time>`)
    * stay, being the only place those logins are.
    */
-  private write(entries: readonly PasswordEntry[], keys: SealKeys, options: { keepPrevious: boolean; keepDropped?: boolean } = { keepPrevious: true }): void {
-    const text = seal(VAULT_FORMAT, JSON.stringify({ v: 1, entries }), keys, this.options.random)
+  private write(entries: readonly PasswordEntry[], keys: SealKeys, options: { keepPrevious: boolean; keepDropped?: boolean } = { keepPrevious: true }, contact: ContactDetails | null = this.details): void {
+    // The format stays `v: 1`: an earlier version opens the file and reads the logins; it does not know `contact`, and a write of its own leaves it out.
+    const text = seal(VAULT_FORMAT, JSON.stringify({ v: 1, entries, ...(contact ? { contact } : {}) }), keys, this.options.random)
     if (text.length > SEALED_FILE_MAX) throw new VaultError('full', 'the vault would be too large')
     writePrivateFile(this.options.path, text, options)
     // Only once the vault under the new phrase is in place: a failed write leaves the copies as they were, under the phrase that still opens the file.
@@ -213,7 +226,7 @@ export class PasswordVault {
    * Logins left out when the vault was opened would vanish at its next write: the sealed file as it was (still under its phrase, nothing in the
    * clear) is kept first as `.dropped-<time>`, 0600, unless the newest such copy is this very file; the three most recent are kept (persist.ts).
    */
-  private keepDropped(dropped: number): void {
+  private keepDropped(dropped: number, contactDropped = false): void {
     const path = this.options.path
     try {
       const newest = sideFiles(path, 'dropped')[0]
@@ -222,9 +235,9 @@ export class PasswordVault {
       copyFileSync(path, copy)
       chmodSync(copy, 0o600)
       pruneSideFiles(path, 'dropped')
-      console.error(`[passwords] ${dropped} login(s) of the vault are not accepted by this version and were left out; the file as it was is kept in ${basename(copy)}`)
+      console.error(`[passwords] ${dropped} login(s)${contactDropped ? ' and the contact details' : ''} of the vault are not accepted by this version and were left out; the file as it was is kept in ${basename(copy)}`)
     } catch (error) {
-      console.error(`[passwords] ${dropped} login(s) of the vault were left out and the file could not be copied first (${(error as NodeJS.ErrnoException).code ?? 'error'})`)
+      console.error(`[passwords] ${dropped} login(s)${contactDropped ? ' and the contact details' : ''} of the vault were left out and the file could not be copied first (${(error as NodeJS.ErrnoException).code ?? 'error'})`)
     }
   }
 
@@ -302,13 +315,16 @@ export class PasswordVault {
       if (this.exists()) throw new VaultError('exists', 'a vault exists already')
       const keys = await newSealKeys(phrase, { params: this.options.params ?? SCRYPT_DEFAULT, random: this.options.random })
       try {
-        this.write([], keys)
+        // A new vault holds no details, whatever an earlier one held (its file may have been removed while it was open).
+        this.write([], keys, undefined, null)
       } catch (error) {
         zeroKeys(keys)
         throw error
       }
       this.keys = keys
       this.entries = []
+      this.details = null
+      this.contactDroppedAtOpen = false
       this.forgetAttempts()
     })
   }
@@ -318,7 +334,7 @@ export class PasswordVault {
     return this.serial(async () => {
       if (this.entries !== null) return
       this.requireNoWait()
-      let opened: { keys: SealKeys; entries: PasswordEntry[] }
+      let opened: { keys: SealKeys; entries: PasswordEntry[]; contact: ContactDetails | null }
       try {
         opened = await this.read((parsed) => sealKeysFor(phrase, parsed))
       } catch (error) {
@@ -327,6 +343,7 @@ export class PasswordVault {
       }
       this.keys = opened.keys
       this.entries = opened.entries
+      this.details = opened.contact
       this.rightPhrase()
     })
   }
@@ -339,9 +356,10 @@ export class PasswordVault {
   unlockWithKey(material: Buffer): Promise<void> {
     return this.serial(async () => {
       if (this.entries !== null) return
-      const { keys, entries } = await this.read(async (parsed) => sealKeysFromMaterial(material, parsed))
+      const { keys, entries, contact } = await this.read(async (parsed) => sealKeysFromMaterial(material, parsed))
       this.keys = keys
       this.entries = entries
+      this.details = contact
       // The fingerprint stands for the phrase here, and a failed key is not a guess at the phrase: it neither counts nor is held back by the wait.
       this.rightPhrase()
     })
@@ -374,16 +392,17 @@ export class PasswordVault {
     return parseSealed(VAULT_FORMAT, readFileSync(this.options.path, 'utf8'))
   }
 
-  private async read(keysOf: (parsed: ParsedSealed) => Promise<SealKeys>): Promise<{ keys: SealKeys; entries: PasswordEntry[] }> {
+  private async read(keysOf: (parsed: ParsedSealed) => Promise<SealKeys>): Promise<{ keys: SealKeys; entries: PasswordEntry[]; contact: ContactDetails | null }> {
     const parsed = this.parsed()
     const keys = await keysOf(parsed)
     try {
       const stored = parseStoredEntries(openSealed(parsed, keys))
       if (stored === null) throw new VaultError('corrupt', 'the vault holds something this version cannot use')
       // THE GUARD: the logins left out are kept in a copy of the file before any write could lose them.
-      if (stored.dropped > 0) this.keepDropped(stored.dropped)
+      if (stored.dropped > 0 || stored.contactDropped) this.keepDropped(stored.dropped, stored.contactDropped)
       this.droppedAtOpen = stored.dropped
-      return { keys, entries: stored.entries }
+      this.contactDroppedAtOpen = stored.contactDropped === true
+      return { keys, entries: stored.entries, contact: stored.contact ?? null }
     } catch (error) {
       zeroKeys(keys)
       throw error
@@ -395,7 +414,9 @@ export class PasswordVault {
     if (this.keys) zeroKeys(this.keys)
     this.keys = null
     this.entries = null
+    this.details = null
     this.droppedAtOpen = 0
+    this.contactDroppedAtOpen = false
   }
 
   // ---------- reading ----------
@@ -429,7 +450,38 @@ export class PasswordVault {
     return this.open().find((entry) => entry.id === id) ?? null
   }
 
+  /** The contact details, or null when the vault holds none. For the fill and the form of the panel (shell/password-service.ts). */
+  contact(): ContactDetails | null {
+    this.open()
+    return this.details ? { ...this.details } : null
+  }
+
   // ---------- changing ----------
+
+  /**
+   * Keeps the contact details, checked again here. Details that are replaced were in the vault the write replaces: that copy (`.bak`) goes,
+   * like it does when a login is removed.
+   */
+  setContact(contact: ContactDetails): Promise<void> {
+    return this.serial(async () => {
+      const entries = this.open()
+      const kept = storedContact(contact)
+      if (!kept) throw new VaultError('invalid', 'the contact details are not valid')
+      this.write(entries, this.keys!, this.details ? { keepPrevious: false, keepDropped: true } : undefined, kept)
+      this.details = kept
+    })
+  }
+
+  /** Removes the contact details, and the `.bak` that still holds them. False when the vault holds none. */
+  clearContact(): Promise<boolean> {
+    return this.serial(async () => {
+      const entries = this.open()
+      if (!this.details) return false
+      this.write(entries, this.keys!, { keepPrevious: false, keepDropped: true }, null)
+      this.details = null
+      return true
+    })
+  }
 
   /** Adds a login, or changes the password of the entry with that origin and username. Answers what it did. */
   save(login: { origin: string; username: string; password: string }): Promise<'new' | 'update' | 'same'> {

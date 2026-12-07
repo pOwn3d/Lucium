@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FillPlan } from '@shared/login-form'
 import { defaultSettings } from '@shared/model'
 import { generatorOptionsOf } from '@shared/password-generator'
-import { PASSWORD_LIMITS, type PasswordReply, type PasswordRequest } from '@shared/passwords'
+import { PASSWORD_LIMITS, parsePasswordRequest, type PasswordReply, type PasswordRequest } from '@shared/passwords'
 import { PasswordVault, writePrivateFile } from '../password-vault'
 import { VAULT_FORMAT, newSealKeys, seal } from '../vault-crypto'
 import { t, tp } from '@shared/i18n'
@@ -1025,5 +1025,85 @@ describe('files', () => {
     expect(reply.ok).toBe(false)
     expect(reply.message).toMatch(/n’a pas pu être écrit/)
     writeFileSync(join(dir, 'ok'), '')
+  })
+})
+
+describe('the requests of the contact details', () => {
+  const ME = { givenName: 'Jeanne', familyName: 'Exemple', street: '1 rue des Essais', postalCode: '00000', city: 'Testville', country: 'France', phone: '', email: 'jeanne-zyx@example.org' }
+  const open = async (patch: Parameters<typeof setup>[0]) => {
+    const s = setup(patch)
+    const window = new FakeWindow()
+    await s.service.handle({ kind: 'create', phrase: PHRASE }, window)
+    return { ...s, window, ask: (request: PasswordRequest) => s.service.handle(request, window) }
+  }
+
+  it('write nothing with the setting off, and the view says nothing of them', async () => {
+    const s = await open({ passwordManager: true })
+    const reply = await s.ask({ kind: 'contact-set', details: ME })
+    expect(reply).toMatchObject({ ok: false, message: t('contact.reglage-eteint') })
+    expect(s.vault.contact()).toBeNull()
+    expect(reply.view.contact).toBeUndefined()
+    expect((await s.ask({ kind: 'contact-get' })).ok).toBe(false)
+  })
+
+  it('save, give back and erase with the setting on, erasing also once it is off', async () => {
+    const s = await open({ passwordManager: true, passwordContactFill: true })
+    expect((await s.ask({ kind: 'contact-set', details: ME })).view.contact).toEqual({ enabled: true, saved: true })
+    expect((await s.ask({ kind: 'contact-get' })).details).toEqual(ME)
+    s.settings.passwordContactFill = false
+    expect((await s.ask({ kind: 'contact-get' })).details).toBeUndefined()
+    const cleared = await s.ask({ kind: 'contact-clear' })
+    expect(cleared).toMatchObject({ ok: true, message: t('contact.effacees') })
+    expect(s.vault.contact()).toBeNull()
+  })
+
+  it('need an open vault', async () => {
+    const s = await open({ passwordManager: true, passwordContactFill: true })
+    await s.ask({ kind: 'contact-set', details: ME })
+    await s.ask({ kind: 'lock' })
+    for (const request of [{ kind: 'contact-set', details: ME }, { kind: 'contact-get' }, { kind: 'contact-clear' }] as PasswordRequest[]) {
+      const reply = await s.ask(request)
+      expect(reply, request.kind).toMatchObject({ ok: false, message: t('pwd.le-coffre-est-verrouille') })
+      expect(reply.details).toBeUndefined()
+      expect(reply.view.contact).toBeUndefined()
+    }
+  })
+
+  it('do not give the details to the panel without the fingerprint a fill would ask', async () => {
+    const s = await open({ passwordManager: true, passwordContactFill: true })
+    await s.ask({ kind: 'contact-set', details: ME })
+    s.settings.passwordTouchIdOnFill = true
+    const reply = await s.ask({ kind: 'contact-get' })
+    expect(reply.ok).toBe(false)
+    expect(reply.details).toBeUndefined()
+  })
+
+  it('name the field that is refused, and put no value in the reply nor in a log', async () => {
+    const s = await open({ passwordManager: true, passwordContactFill: true })
+    const bad = await s.ask({ kind: 'contact-set', details: { ...ME, email: 'jeanne-zyx' } })
+    expect(bad.message).toBe(t('contact.champ-invalide', { field: t('contact.courriel') }))
+    vi.spyOn(s.vault, 'setContact').mockRejectedValueOnce(new Error(`failed for ${ME.email}`))
+    const failed = await s.ask({ kind: 'contact-set', details: ME })
+    expect(failed.ok).toBe(false)
+    for (const text of [bad.message, failed.message, ...logged]) expect(text).not.toContain('jeanne-zyx')
+  })
+
+  it('say that an erasing failed, and keep the details', async () => {
+    const s = await open({ passwordManager: true, passwordContactFill: true })
+    await s.ask({ kind: 'contact-set', details: ME })
+    vi.spyOn(s.vault, 'clearContact').mockRejectedValueOnce(new Error(`failed for ${ME.email}`))
+    const reply = await s.ask({ kind: 'contact-clear' })
+    expect(reply).toMatchObject({ ok: false, message: t('pwd.l-operation-a-echoue'), view: { contact: { saved: true } } })
+    expect(logged.join(' ')).toContain('removing the contact details failed')
+    expect(logged.join(' ')).not.toContain('jeanne-zyx')
+  })
+
+  it('take only the eight fields from the interface', () => {
+    expect(parsePasswordRequest({ kind: 'contact-set', details: ME })).toEqual({ kind: 'contact-set', details: ME })
+    expect(parsePasswordRequest({ kind: 'contact-set', details: { ...ME, extra: '' } })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'contact-set', details: { ...ME, street: 'x'.repeat(2000) } })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'contact-set', details: ME, extra: 1 })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'contact-get', id: 'x' })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'contact-clear' })).toEqual({ kind: 'contact-clear' })
   })
 })

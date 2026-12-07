@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Added
+
+- **Fill your contact details**: off by default (Settings › Privacy and security › Passwords). One record (name, address, phone, email), encrypted in the vault, written on right-click into declared, visible fields, after you confirm. Erasable at any time. An older version that rewrites the vault drops it.
+
 ### Changed
 
 - **Faster first search in page contents**: with “Search in page contents” on, the first search after a launch freezes Lucium much less with a large index. The results are the same.

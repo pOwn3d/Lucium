@@ -6,6 +6,7 @@
 import { generatorOptionsOf, type GeneratorOptions } from './password-generator'
 import { t } from './i18n'
 import type { PasswordHealth } from './password-health'
+import { isContactShape, type ContactDetails } from './contact'
 import { isRecord } from './record'
 import { TOTP_LIMITS, type TotpCode, type TotpConfig } from './totp'
 
@@ -309,6 +310,11 @@ export type PasswordRequest =
   | { kind: 'totp-copy'; id: string }
   /** Puts the password of an entry on the clipboard, marked concealed, from the main process (the panel is not told it), and takes it off after `clipboardClearMs` and when the vault locks. */
   | { kind: 'copy-password'; id: string }
+  /** The contact details, for the form of the panel to show them. Asks the same fingerprint as a fill when that setting is on. */
+  | { kind: 'contact-get' }
+  | { kind: 'contact-set'; details: ContactDetails }
+  /** Removes the contact details from the vault, whether or not the setting is on. */
+  | { kind: 'contact-clear' }
 
 /** Touch ID for the vault: whether this Mac and this build can offer it, and whether it is on. */
 export interface TouchIdView {
@@ -353,6 +359,8 @@ export interface PasswordsView {
   /** Milliseconds before another phrase is tried; 0 when one can be tried now. */
   retryInMs: number
   touchId: TouchIdView
+  /** The contact details of an open vault: whether they may be used (the setting) and whether some are kept. Absent while locked, and when neither. */
+  contact?: { enabled: boolean; saved: boolean }
 }
 
 export interface PasswordReply {
@@ -363,6 +371,8 @@ export interface PasswordReply {
   password?: string
   /** Only for a `totp-code` request: the digits the user asked to see, with the seconds they last. */
   totp?: TotpCode
+  /** Only for a `contact-get` request: the details the user asked to see in the form. */
+  details?: ContactDetails
   report?: ImportReport
 }
 
@@ -382,6 +392,8 @@ export function parsePasswordRequest(raw: unknown): PasswordRequest | null {
     case 'import-csv':
     case 'unlock-touch-id':
     case 'touch-id-off':
+    case 'contact-get':
+    case 'contact-clear':
       return only() ? ({ kind: raw['kind'] } as PasswordRequest) : null
     case 'create':
     case 'unlock':
@@ -407,6 +419,9 @@ export function parsePasswordRequest(raw: unknown): PasswordRequest | null {
     case 'totp-copy':
     case 'copy-password':
       return only('id') && idOf(raw['id']) ? ({ kind: raw['kind'], id: raw['id'] } as PasswordRequest) : null
+    case 'contact-set':
+      // The shape and a bound here (nothing huge is carried further); the rules of each field are `checkedContact`'s, in the service.
+      return only('details') && isContactShape(raw['details']) && Object.values(raw['details']).every((value) => value.length <= 1024) ? { kind: 'contact-set', details: { ...raw['details'] } } : null
     case 'totp-set':
       return only('id', 'secret') && idOf(raw['id']) && typeof raw['secret'] === 'string' && raw['secret'].length <= TOTP_LIMITS.inputMax ? { kind: 'totp-set', id: raw['id'], secret: raw['secret'] } : null
     case 'capture':

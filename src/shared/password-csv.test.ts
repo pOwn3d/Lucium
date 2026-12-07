@@ -166,6 +166,12 @@ describe("Lucium's own export", () => {
     expect(back.ok && back.parsed.logins).toEqual([{ origin: 'https://example.com', username: 'ana', password: 'pw1' }])
   })
 
+  it('carries no contact detail, whatever the entries it is given hold beside their login', () => {
+    const text = exportText([{ ...entries[0]!, contact: { street: '1 rue des Essais' } } as PasswordEntry])
+    expect(text).not.toContain('rue des Essais')
+    expect(text).not.toContain('contact')
+  })
+
   it('carries the key of the one-time codes of an entry that has one, and only that key', () => {
     const key = { secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algorithm: 'SHA256', digits: 8, period: 60 } as const // gitleaks:allow (the public test seed of RFC 6238, appendix B)
     const text = exportText([{ ...entries[0]!, totp: key }, { ...entries[0]!, username: 'bob' }])

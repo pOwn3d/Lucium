@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Ajouts
+
+- **Remplir vos coordonnées** : éteint par défaut (Réglages › Vie privée et sécurité › Mots de passe). Une fiche (nom, adresse, téléphone, courriel) chiffrée dans le coffre, écrite au clic droit dans les champs déclarés et visibles, après accord. Effaçable. Une ancienne version qui réécrit le coffre la perd.
+
 ### Changements
 
 - **Première recherche dans le contenu des pages plus rapide** : avec « Rechercher dans le contenu des pages », la première recherche après un lancement fige beaucoup moins Lucium quand l’index est gros. Les résultats sont les mêmes.

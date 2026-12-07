@@ -3,6 +3,7 @@ import { DEFAULT_GENERATOR, GENERATOR_LENGTH, generatorLengthOf } from '@shared/
 import { PASSWORD_LIMITS, phraseProblem, type PasswordReply, type PasswordRequest, type PasswordsView } from '@shared/passwords'
 import { TOTP_LIMITS } from '@shared/totp'
 import { api } from './api'
+import { ContactSection } from './ContactSection'
 import './site-data.css'
 import './passwords.css'
 import { t, tp } from '@shared/i18n'
@@ -15,10 +16,10 @@ import { settingsPath } from '@shared/settings-path'
 const ROWS_SHOWN = 200
 
 /** The sections under the list. Each is a disclosure (a button that shows or hides it): none is open at first, and a second click closes it. */
-const SECTIONS = ['add', 'files', 'vault'] as const
+const SECTIONS = ['add', 'contact', 'files', 'vault'] as const
 type Section = (typeof SECTIONS)[number]
 const sectionId = (id: Section): string => `pw-section-${id}`
-const sectionLabel = (id: Section): string => (id === 'add' ? t('passwords-panel.ajouter') : id === 'files' ? t('passwords-panel.importer-exporter') : t('passwords-panel.coffre'))
+const sectionLabel = (id: Section): string => (id === 'add' ? t('passwords-panel.ajouter') : id === 'contact' ? t('contact.section') : id === 'files' ? t('passwords-panel.importer-exporter') : t('passwords-panel.coffre'))
 
 const errorText = ipcErrorText
 
@@ -496,7 +497,7 @@ export function PasswordsPanel() {
           {/* Disclosures, not tabs: none is open at first and a second click closes the open one, which a tab list
               cannot do. Each button says whether its section is shown and names it. */}
           <div className="passwords-tabs" role="group" aria-label={t('passwords-panel.actions-du-coffre')}>
-            {SECTIONS.map((id) => (
+            {SECTIONS.filter((id) => id !== 'contact' || view.contact !== undefined).map((id) => (
               <button key={id} type="button" aria-expanded={section === id} aria-controls={section === id ? sectionId(id) : undefined} className={`link-button ${section === id ? 'on' : ''}`} onClick={() => setSection(section === id ? null : id)}>
                 {sectionLabel(id)}
               </button>
@@ -535,6 +536,8 @@ export function PasswordsPanel() {
               </div>
             </form>
           )}
+
+          {section === 'contact' && view.contact && <ContactSection key={String(view.contact.enabled)} id={sectionId('contact')} contact={view.contact} busy={busy} ask={ask} />}
 
           {section === 'files' && (
             <div id={sectionId('files')} role="region" aria-label={sectionLabel('files')} className="passwords-form">
