@@ -493,6 +493,8 @@ export interface Settings {
   passwordTouchIdOnFill: boolean
   /** Sites (host and subdomains) where Lucium never offers to save a login. A list of sites, empty by default; a login already in the vault still fills. */
   passwordNeverSaveHosts: string[]
+  /** The contact details of the vault (shared/contact.ts) may be kept and written into a form on request. Off by default; the details are in the vault, never in this state. */
+  passwordContactFill: boolean
   // ---- Web tools (see web-tools.ts): every one is off by default and costs nothing while off ----
   /** File › Code QR de cette page, and "Code QR de ce lien" in the menu of a link. The code is drawn here, never by a service. */
   qrCode: boolean
@@ -713,6 +715,10 @@ export interface Settings {
   discoverTipDay: string
   /** The ticked steps of the path « Parcours de découverte » (ids of `DISCOVER_PATH_STEPS`, in the order of the path). « Recommencer » empties it. */
   discoverPath: string[]
+  /** The marks of « Découvrir Lucium » and its discovery notebook (shared/discover-marks.ts). Off by default: nothing is noted and nothing is shown. */
+  discoverMarks: boolean
+  /** The cards tried (`id`) or known (`id:known`), each once, in the order of the catalogue. Never a date; never synced. « Oublier mes repères » empties it. */
+  discoverSeen: string[]
   /**
    * The marks of an annotated page fade out and are cleared after `annotateAutoClearSeconds` without activity on it (a mark drawn, a press on the
    * layer, a tool, a colour, an undo…), as « Page » clears them: ⌘Z brings them back. Off by default; the timer button of the annotation bar and the

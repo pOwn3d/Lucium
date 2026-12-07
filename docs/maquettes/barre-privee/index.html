@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — mode « Privé » de la barre de commandes</title>
+<link rel="stylesheet" href="../../../src/renderer/tokens.css">
+<link rel="stylesheet" href="../../../src/renderer/styles.css">
+<link rel="stylesheet" href="../../../src/renderer/command-bar.css">
+<style>
+/* Static mockup. The card is drawn with the sheets of the application; only the rules under "proposed" are new. */
+html, body.overlay { height: auto; overflow: visible; }
+body.overlay { margin: 0; padding: var(--sp-4); background: var(--surface-2); color: var(--text); font: var(--t-m)/1.45 var(--font); user-select: text; }
+h1 { margin: 0 0 var(--sp-2); font-size: var(--t-2xl); }
+h2 { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--t-l); }
+.note { max-width: 80ch; margin: 0 0 var(--sp-2); color: var(--text-2); }
+/* The page behind the card. The two fills are what cardSurface() computes over a white and over a dark page. */
+.stage { padding: var(--sp-4) 0; border-radius: var(--r-l); background: light-dark(white, black);
+  --cb-fill: light-dark(#303030, #191919); --cb-edge: light-dark(#606060, #3d3d3d); --cb-ring: light-dark(rgb(0 0 0 / 0.98), rgb(0 0 0 / 0.06)); }
+body.overlay .stage .palette:not(.cb-little) { position: relative; top: 0; left: 0; margin: 0 auto; max-height: none; }
+
+/* ---- proposed: the only new rules ---- */
+body.overlay .palette .cb-private { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-left: auto; min-height: var(--target); padding: 0 var(--sp-2);
+  border: 0; border-radius: var(--r-s); background: var(--tile); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold); }
+body.overlay .palette .cb-private:hover { background: var(--tile-hover); color: var(--text); }
+body.overlay .palette .cb-private[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+body.overlay .palette .cb-private + .cb-quick { margin-left: 0; }
+/* The row has one button more: it is tightened so that the genres keep one line on the wide card, as today. */
+body.overlay .palette .cb-chips { column-gap: 6px; }
+body.overlay .palette .cb-genres { gap: 4px; }
+body.overlay .palette .cb-genres button { gap: 4px; padding: 0 6px; }
+body.overlay .palette :is(.cb-quick, .cb-clip button) { min-width: 0; padding: 0 6px; }
+body.overlay .palette .cb-clip { gap: 4px; }
+body.overlay .palette .cb-quick + .cb-clip { margin-left: 0; }
+body.overlay .palette .cb-private { padding: 0 6px; }
+/* Narrow card: the glasses alone; the word stays the accessible name and the tooltip says what it does. */
+body.overlay .palette:not(.cb-little) { container-type: inline-size; }
+@container (max-width: 600px) {
+  body.overlay .palette .cb-private { justify-content: center; min-width: var(--target); gap: 0; }
+  body.overlay .palette .cb-private span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+body.overlay .palette.cb-priv { border-color: var(--accent); }
+body.overlay .palette .cb-strip.cb-strip-private { text-transform: none; letter-spacing: 0; font-size: var(--t-s); color: var(--accent-text); }
+body.overlay .palette .cb-refused { padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--warn-ink); }
+</style>
+</head>
+<body class="overlay">
+<h1 id="h1"></h1>
+<p class="note" id="intro"></p>
+<main id="out"></main>
+<script>
+// ?lang=fr|en|es  ?only=<state id>
+const T = {
+  fr: { prive: 'Privé', aide: 'Ouvrir dans un onglet privé ce que vous tapez', strip: 'Onglet privé : rien n’est enregistré', invite: 'Rechercher ou saisir une adresse en privé…', place: 'Rechercher ou saisir une adresse…', quitter: 'Quitter le mode privé', ouvrir: 'Ouvrir en privé', piedOuvrir: 'ouvrir en privé', piedPrive: 'en privé', refus: 'Cette ligne ne peut pas s’ouvrir en privé.',
+    cmd: 'Commandes', tabs: 'Onglets', marks: 'Signets', hist: 'Historique', notif: 'Notifications', copy: 'Copier', paste: 'Coller', keys: 'Raccourcis', parcourir: 'parcourir', open: 'ouvrir', newtab: 'nouvel onglet', esc: 'Échap', close: 'fermer', all: 'Tous les raccourcis', gopen: 'Ouvrir', ghist: 'Historique', gcmd: 'Commandes', openTab: 'Ouvrir', search: 'Rechercher sur le web', page: 'Documentation de Lucium', reload: 'Recharger tous les onglets', run: 'Exécuter' },
+  en: { prive: 'Private', aide: 'Open what you type in a private tab', strip: 'Private Tab: nothing is saved', invite: 'Search or Enter Address Privately…', place: 'Search or Enter Address…', quitter: 'Leave Private Mode', ouvrir: 'Open Privately', piedOuvrir: 'open privately', piedPrive: 'privately', refus: 'This line can’t open in a private tab.',
+    cmd: 'Commands', tabs: 'Tabs', marks: 'Bookmarks', hist: 'History', notif: 'Notifications', copy: 'Copy', paste: 'Paste', keys: 'Shortcuts', parcourir: 'browse', open: 'open', newtab: 'new tab', esc: 'Esc', close: 'close', all: 'All Shortcuts', gopen: 'Open', ghist: 'History', gcmd: 'Commands', openTab: 'Open', search: 'Search the web', page: 'Lucium documentation', reload: 'Reload All Tabs', run: 'Run' },
+  es: { prive: 'Privado', aide: 'Abrir en una pestaña privada lo que escribas', strip: 'Pestaña privada: no se guarda nada', invite: 'Buscar o escribir una dirección en privado…', place: 'Buscar o escribir una dirección…', quitter: 'Salir del modo privado', ouvrir: 'Abrir en privado', piedOuvrir: 'abrir en privado', piedPrive: 'en privado', refus: 'Esta línea no se puede abrir en una pestaña privada.',
+    cmd: 'Comandos', tabs: 'Pestañas', marks: 'Marcadores', hist: 'Historial', notif: 'Notificaciones', copy: 'Copiar', paste: 'Pegar', keys: 'Atajos', parcourir: 'explorar', open: 'abrir', newtab: 'pestaña nueva', esc: 'Esc', close: 'cerrar', all: 'Todos los atajos', gopen: 'Abrir', ghist: 'Historial', gcmd: 'Comandos', openTab: 'Abrir', search: 'Buscar en la web', page: 'Documentación de Lucium', reload: 'Recargar todas las pestañas', run: 'Ejecutar' }
+}
+const q = new URLSearchParams(location.search)
+const lang = T[q.get('lang')] ? q.get('lang') : 'fr'
+const t = T[lang]
+document.documentElement.lang = lang
+// The glyph of a private tab already drawn by the project (sidebar-icons.tsx).
+const glasses = '<svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3.4" cy="7.4" r="2"/><circle cx="8.6" cy="7.4" r="2"/><path d="M5.4 7.2h1.2M1.4 7 2 3.6h2M10.6 7 10 3.6H8"/></svg>'
+const glass = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="m12 12 4 4"/></svg>'
+
+function card({ on = false, typed = '', rows = '', refused = false, button = true, focus = false, width }) {
+  const results = rows !== ''
+  const w = width ?? (results ? 720 : 640)
+  const list = {
+    page: [['gopen', 'lucium.app/docs', '', true], ['ghist', t.page, 'lucium.app', false]],
+    command: [['gcmd', t.reload, '', true]]
+  }[rows] ?? []
+  const hint = rows === 'command' ? t.run : on ? t.ouvrir : t.openTab
+  const items = list.map(([g, label, detail, selected], i) => `<li class="group-title" role="presentation">${t[g]}</li><li id="o${i}" role="option" aria-selected="${selected}" class="${selected ? 'selected' : ''}"><span class="kind">${glass}</span><span class="label">${label}</span>${detail ? `<span class="detail">— ${detail}</span>` : ''}${selected ? `<span class="hint">${hint}</span><span class="keycap">↵</span>` : ''}</li>`).join('')
+  const preview = results ? `<aside class="cb-preview"><p class="cb-p-title">${list[0][1]}</p><dl class="cb-p-keys"><div><dt><kbd>↵</kbd></dt><dd>${hint}</dd></div>${!on && button && rows === 'page' ? `<div><dt><kbd>⇧⌘↵</kbd></dt><dd>${t.ouvrir}</dd></div>` : ''}</dl></aside>` : ''
+  const foot = on
+    ? `<span><kbd>↑↓</kbd> ${t.parcourir}</span><span><kbd>↵</kbd> ${t.piedOuvrir}</span><span><kbd>${t.esc}</kbd> ${t.close}</span>`
+    : `<span><kbd>↑↓</kbd> ${t.parcourir}</span><span><kbd>↵</kbd> ${t.open}</span><span><kbd>⌘↵</kbd> ${t.newtab}</span>${button ? `<span><kbd>⇧⌘↵</kbd> ${t.piedPrive}</span>` : ''}<span><kbd>${t.esc}</kbd> ${t.close}</span>`
+  return `<div class="palette ${results ? 'cb-wide' : 'cb-field'} ${on ? 'cb-priv' : ''}" role="dialog" aria-label="${t.prive}" style="--cb-width:${w}px">
+  ${on ? `<div class="cb-strip cb-strip-private">${glasses}<span>${t.strip}</span><button type="button" class="cb-strip-close" aria-label="${t.quitter}" title="${t.quitter}">✕</button></div>` : ''}
+  <div class="palette-head"><span class="palette-search">${glass}</span><input class="palette-input" aria-label="${t.place}" value="${typed}" placeholder="${on ? t.invite : t.place}"><button type="button" class="palette-info">${t.keys}</button></div>
+  <div class="cb-chips"><div class="cb-genres" role="group">${[['&gt;', t.cmd], ['@', t.tabs], ['*', t.marks], ['^', t.hist]].map(([k, l]) => `<button type="button" aria-pressed="false"><kbd>${k}</kbd>${l}</button>`).join('')}</div>
+    ${button ? `<button type="button" class="cb-private" aria-pressed="${on}" title="${t.aide}" ${focus ? 'data-focus' : ''} ${focus ? 'style="outline:var(--focus-width) solid var(--focus);outline-offset:2px"' : ''}>${glasses}<span>${t.prive}</span></button>` : ''}
+    <button type="button" class="cb-quick">${t.notif}</button><div class="cb-clip"><button type="button">${t.copy}</button><button type="button">${t.paste}</button></div></div>
+  <div class="cb-body">${results ? `<ul class="results" role="listbox" aria-label="${t.gopen}">${items}</ul>` : ''}${preview}</div>
+  ${refused ? `<div class="cb-refused" role="status">${t.refus}</div>` : ''}
+  <div class="cb-foot">${foot}<span class="cb-foot-spacer"></span><button type="button" class="cb-foot-link">${t.all}</button></div></div>`
+}
+
+const STATES = [
+  ['repos', '1. Mode inactif : le bouton « Privé » est avant « Notifications » ; ⇧⌘↵ est annoncé au pied et dans l’aperçu', { typed: 'lucium.app/docs', rows: 'page' }],
+  ['actif', '2. Mode actif : bandeau, bouton enfoncé, contour, « Ouvrir en privé » sur la ligne et au pied', { on: true, typed: 'lucium.app/docs', rows: 'page' }],
+  ['vide', '3. Mode actif, champ vide', { on: true }],
+  ['focus', '4. Focus clavier sur le bouton', { focus: true }],
+  ['refus', '5. ⇧⌘↵ sur une ligne sans page : rien ne s’ouvre, la barre le dit', { typed: '&gt;', rows: 'command', refused: true }],
+  ['absent', '6. Onglets privés désactivés, ou fenêtre privée : ni bouton ni mention', { typed: 'lucium.app/docs', rows: 'page', button: false }],
+  ['petit', '7. Plus petite carte (taille S, champ seul, 560 px)', { width: 560 }]
+]
+const only = q.get('only')
+document.getElementById('h1').textContent = `Barre de commandes — mode « ${t.prive} » (${lang.toUpperCase()})`
+document.getElementById('intro').textContent = 'Maquette statique. La carte réelle reste sombre dans les deux thèmes ; seule la page derrière elle change (clair : page blanche ; sombre : page sombre).'
+document.getElementById('out').innerHTML = STATES.filter(([id]) => !only || only.split(',').includes(id)).map(([id, title, o]) => `<section id="${id}"><h2>${title}</h2><div class="stage">${card(o)}</div></section>`).join('')
+</script>
+</body>
+</html>

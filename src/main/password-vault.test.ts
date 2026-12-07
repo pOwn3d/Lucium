@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PASSWORD_LIMITS } from '@shared/passwords'
 import { encryptExport, ExportCryptoError } from './export-crypto'
 import { PasswordVault, VaultError, openExport, parseStoredEntries } from './password-vault'
-import { VAULT_FORMAT, seal, newSealKeys } from './vault-crypto'
+import { PASSWORD_EXPORT_FORMAT, VAULT_FORMAT, seal, newSealKeys, openSealed, parseSealed, sealKeysFor } from './vault-crypto'
 import { expectMode } from './windows.test-support'
 
 const PHRASE = 'une phrase maître assez longue'
@@ -489,5 +489,130 @@ describe('what a vault may hold', () => {
     } finally {
       errors.mockRestore()
     }
+  })
+})
+
+describe('the contact details', () => {
+  const ME = { givenName: 'Jeanne', familyName: 'Exemple-Zyx', street: '1 rue des Essais', postalCode: '00000', city: 'Testville', country: 'Pays-Zyx', phone: '+33 1 00 00 00 00', email: 'jeanne-zyx@example.org' }
+  const values = Object.values(ME)
+  const clear = (file: string): void => {
+    const text = readFileSync(file, 'utf8')
+    for (const value of values) expect(text).not.toContain(value)
+  }
+  const reopened = async () => {
+    const v = vault()
+    await v.unlock(PHRASE)
+    return v
+  }
+
+  it('are an extra key of the sealed content of format 1: read when there, and a vault without it reads as before', () => {
+    expect(parseStoredEntries(JSON.stringify({ v: 1, entries: [] }))).toEqual({ entries: [], dropped: 0 })
+    expect(parseStoredEntries(JSON.stringify({ v: 1, entries: [], contact: ME }))).toEqual({ entries: [], dropped: 0, contact: ME })
+    expect(parseStoredEntries(JSON.stringify({ v: 1, entries: [], contact: { ...ME, city: 'a\nb' } }))).toEqual({ entries: [], dropped: 0, contactDropped: true })
+  })
+
+  it('are kept sealed, in no file in the clear, and are there at the next opening', async () => {
+    const v = vault()
+    await v.create(PHRASE)
+    await v.save(LOGIN)
+    await v.setContact(ME)
+    for (const file of readdirSync(dir)) clear(join(dir, file))
+    expect((await reopened()).contact()).toEqual(ME)
+  })
+
+  it('are asked of an open vault only, and gone from memory when it locks', async () => {
+    const v = vault()
+    await v.create(PHRASE)
+    await v.setContact(ME)
+    v.lock()
+    expect(() => v.contact()).toThrow(VaultError)
+    expect(await errorOf(v.setContact(ME))).toMatchObject({ kind: 'locked' })
+    expect(await errorOf(v.clearContact())).toMatchObject({ kind: 'locked' })
+    expect((v as unknown as { details: unknown }).details).toBeNull()
+  })
+
+  it('stay through every other write of the vault: a login saved or removed, a change of phrase', async () => {
+    const v = vault()
+    await v.create(PHRASE)
+    await v.setContact(ME)
+    await v.save(LOGIN)
+    await v.remove(v.rows()[0]!.id)
+    expect((await reopened()).contact()).toEqual(ME)
+    await v.changePhrase(PHRASE, 'another long enough phrase')
+    const again = vault()
+    await again.unlock('another long enough phrase')
+    expect(again.contact()).toEqual(ME)
+  })
+
+  it('are erased from the file and from the copy of the vault before', async () => {
+    const v = vault()
+    await v.create(PHRASE)
+    await v.setContact(ME)
+    await v.save(LOGIN)
+    expect(existsSync(`${path}.bak`)).toBe(true)
+    expect(await v.clearContact()).toBe(true)
+    expect(v.contact()).toBeNull()
+    expect(existsSync(`${path}.bak`)).toBe(false)
+    expect((await reopened()).contact()).toBeNull()
+    expect(await v.clearContact()).toBe(false)
+  })
+
+  it('leave no copy of the replaced details behind', async () => {
+    const v = vault()
+    await v.create(PHRASE)
+    await v.setContact(ME)
+    await v.save(LOGIN)
+    await v.setContact({ ...ME, city: 'Autreville' })
+    expect(existsSync(`${path}.bak`)).toBe(false)
+  })
+
+  it('do not pass into a new vault when the file was removed while the old one was open', async () => {
+    const v = vault()
+    await v.create(PHRASE)
+    await v.setContact(ME)
+    rmSync(path)
+    await v.create(PHRASE)
+    expect(v.contact()).toBeNull()
+    expect((await reopened()).contact()).toBeNull()
+  })
+
+  it('are in no export of the logins', async () => {
+    const v = vault()
+    await v.create(PHRASE)
+    await v.save(LOGIN)
+    await v.setContact(ME)
+    const sealed = await v.exportSealed('the phrase of the export')
+    const parsed = parseSealed(PASSWORD_EXPORT_FORMAT, sealed)
+    const inside = openSealed(parsed, await sealKeysFor('the phrase of the export', parsed))
+    expect(inside).toContain(LOGIN.password)
+    for (const value of values) expect(inside).not.toContain(value)
+  })
+
+  it('are refused, with no value in the error, when they are not what a save writes or the disk refuses', async () => {
+    const v = vault()
+    await v.create(PHRASE)
+    const invalid = (await errorOf(v.setContact({ ...ME, city: ' spaced ' }))) as Error
+    expect(invalid).toMatchObject({ kind: 'invalid' })
+    // A folder where the vault goes: the rename of the new file over it fails.
+    rmSync(path)
+    mkdirSync(path)
+    const refused = (await errorOf(v.setContact(ME))) as Error
+    expect(refused).toMatchObject({ kind: 'write' })
+    for (const value of [...values, 'spaced']) expect(`${invalid.message} ${refused.message}`).not.toContain(value)
+    // The write failed: the open vault holds what the file holds.
+    expect(v.contact()).toBeNull()
+  })
+
+  it('that this version does not accept are left out on their own, after a copy of the file was kept', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const keys = await newSealKeys(PHRASE, { params: PARAMS })
+    writeFileSync(path, seal(VAULT_FORMAT, JSON.stringify({ v: 1, entries: [], contact: { ...ME, nickname: 'x' } }), keys), { mode: 0o600 })
+    const v = await reopened()
+    expect(v.contact()).toBeNull()
+    expect(v.contactLeftOutAtOpening()).toBe(true)
+    expect(readdirSync(dir).filter((file) => file.includes('.dropped-'))).toHaveLength(1)
+    expect(logged.mock.calls.flat().join(' ')).toContain('contact details')
+    for (const value of values) expect(logged.mock.calls.flat().join(' ')).not.toContain(value)
+    logged.mockRestore()
   })
 })

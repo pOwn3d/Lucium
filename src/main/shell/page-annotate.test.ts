@@ -6,7 +6,7 @@ import { BAR_METRICS, BAR_SNAP_DISTANCE, barBounds, dropZones, type BarContent }
 import { DEFAULT_BAR_POSITION, type BarPosition } from '@shared/annotate-bar-position'
 import type { Bounds, PageKey } from '../engine/types'
 import { drawn, hostOf, stroke, stubWindow, type StubWindow } from '../../shared/page-annotate-test-support'
-import { PageAnnotate, notifyAnnotateRequest, notifyOwnWindowShare, notifyPageDocument, type PageAnnotateDeps, type PageAnnotateTarget } from './page-annotate'
+import { PageAnnotate, annotateShortcutOfSnapshot, notifyAnnotateRequest, notifyOwnWindowShare, notifyPageDocument, type PageAnnotateDeps, type PageAnnotateTarget } from './page-annotate'
 import { ghostCall, ghostPage, tokenDeclaration } from './annotate-bar-ghost'
 import { setLockService } from '../lock-service'
 import type { AutoClear } from '@shared/annotate-auto-clear'
@@ -765,6 +765,31 @@ describe('the shortcut ⌥⌘M', () => {
     globalToggle = false
     annotate.syncToggleShortcut()
     expect(electron.unregister).not.toHaveBeenCalledWith(PAGE_TOGGLE_SHORTCUT)
+  })
+
+  // Guard: a refusal reaches the Settings (through the snapshot) until the setting is switched off or the system grants the keys.
+  it('tells the snapshot that the system refused it, until the setting goes off or the keys are granted', () => {
+    expect(annotateShortcutOfSnapshot()).toEqual({})
+    electron.taken.value = true
+    globalToggle = true
+    annotate.syncToggleShortcut()
+    annotate.syncToggleShortcut()
+    expect(annotateShortcutOfSnapshot()).toEqual({ annotateGlobalTaken: true })
+    globalToggle = false
+    annotate.syncToggleShortcut()
+    expect(annotateShortcutOfSnapshot()).toEqual({})
+    electron.taken.value = false
+    globalToggle = true
+    annotate.syncToggleShortcut()
+    expect(annotateShortcutOfSnapshot()).toEqual({})
+  })
+
+  it('forgets the refusal when the controller is disposed', () => {
+    electron.taken.value = true
+    globalToggle = true
+    annotate.syncToggleShortcut()
+    annotate.dispose()
+    expect(annotateShortcutOfSnapshot()).toEqual({})
   })
 
   it('is not released at the disposal when it was never held (another application may have it)', () => {

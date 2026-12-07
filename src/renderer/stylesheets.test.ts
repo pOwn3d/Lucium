@@ -91,6 +91,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'tab-grid.css': {},
   // The animated demos of some cards of « Découvrir Lucium » (DiscoverDemo.tsx): small scenes drawn with the tokens.
   'discover-demos.css': {},
+  'discover-notebook.css': {},
   // « Signaler un problème » (Aide): the report to read, copy or save.
   'problem-report.css': {},
   // « Notifications récentes »: the notices of the window, in the same card as the news.

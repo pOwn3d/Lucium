@@ -3,6 +3,7 @@ import { t } from '@shared/i18n'
 import { shortcutSheet, type HelpContext } from '@shared/shortcut-help'
 import { isLeaveKey } from '@shared/panel-keys'
 import { platformOf } from '@shared/platform'
+import { privateEntryButtons } from '@shared/private-window'
 import { api, useSnapshot } from './api'
 import { SearchGlyph, activeSpaceHue, hueProps, useFocusScope } from './templates'
 import './shortcut-help.css'
@@ -48,9 +49,10 @@ export function ShortcutHelp() {
   useFocusScope(root, { trap: true })
   const settings = snapshot?.state.settings
   const platform = platformOf(snapshot?.platform)
+  const privateWindow = snapshot?.private === true
   const sheet = useMemo(
-    () => (settings ? shortcutSheet(settings.keyBindings, { tabSearch: settings.tabSearch, tabGrid: settings.tabGrid, shortcutHelp: settings.shortcutHelp, tabCycleRecent: settings.tabCycleRecent, notes: settings.notes }, platform, query) : null),
-    [settings, platform, query]
+    () => (settings ? shortcutSheet(settings.keyBindings, { tabSearch: settings.tabSearch, tabGrid: settings.tabGrid, shortcutHelp: settings.shortcutHelp, tabCycleRecent: settings.tabCycleRecent, notes: settings.notes, privateTabs: privateEntryButtons(settings, privateWindow).tab }, platform, query) : null),
+    [settings, privateWindow, platform, query]
   )
   if (!snapshot || !sheet) return null
   const { className: hueClass, style } = hueProps(activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId))

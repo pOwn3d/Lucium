@@ -11,7 +11,7 @@ import type { UiSnapshot } from '@shared/ipc'
 import { defaultSettings, type Settings } from '@shared/model'
 import { CATALOGUE_FEATURES } from '@shared/settings-catalog'
 import { createInitialState } from '@shared/sidebar'
-import { click, installBridge, mount, settle, type Mounted } from './dom.test-support'
+import { click, installBridge, mount, settle, WHOLE_SETTINGS_TEST_MS, type Mounted } from './dom.test-support'
 import { SettingsView } from './SettingsWindow'
 
 let mounted: Mounted | null = null
@@ -134,7 +134,7 @@ describe('the filter of « Fonctions en option »', () => {
     await settle()
     expect(checked(window)).toBe('all')
     expect(window.querySelector(`main [data-setting~="${key}"]`)?.classList.contains('pref-flash')).toBe(true)
-  })
+  }, WHOLE_SETTINGS_TEST_MS)
 
   it('goes back to « Toutes » on another page and back, and stays as chosen on the way to a subpage of the catalogue and back', async () => {
     const window = await open('#features', { ...ON, tabContainers: true })
@@ -177,11 +177,12 @@ describe('the filter of « Fonctions en option »', () => {
     expect(summary()).not.toBeNull()
   })
 
-  it('is not drawn in a search nor in « Réglages modifiés », which show every line', async () => {
+  it('is not drawn in a search', async () => {
     const searching = await open('#features', ON, 'notes')
     expect(searching.querySelector('.features-filter')).toBeNull()
-    mounted!.unmount()
-    mounted = null
+  })
+
+  it('is not drawn in « Réglages modifiés », which shows every line', async () => {
     const window = await open('#features')
     await click(radio(window, 'off'))
     await click(window.querySelector<HTMLButtonElement>('.settings-changed-link')!)

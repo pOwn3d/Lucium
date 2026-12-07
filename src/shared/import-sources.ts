@@ -215,7 +215,7 @@ export function parseImportToken(raw: unknown): string | null {
 /** Opens the "Full Disk Access" pane of System Settings. */
 export const DISK_ACCESS_SETTINGS_URL = 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles'
 
-/** The sentence shown when macOS refuses the data. A function: the language is read when it is asked for, not when the module loads. */
+/** The sentence shown when the system refuses the data (off macOS the catalogue has its own, `.hors-mac`). A function: the language is read when it is asked for, not when the module loads. */
 export const diskAccessMessage = (): string => t('import-sources.disk-access')
 
 const CATEGORIES: readonly ImportCategory[] = ['sidebar', 'bookmarks', 'history']

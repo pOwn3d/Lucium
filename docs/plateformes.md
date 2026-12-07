@@ -142,7 +142,7 @@ Côté interface surtout ; les fonctions pures existent et sont testées.
 
 | À faire | Fichiers | Fonction prête |
 |---|---|---|
-| ~~Passer la plateforme à la lecture et à la comparaison des raccourcis~~ **fait** : affichage et saisie, touches de la mini-fenêtre et des applications web (`Ctrl+O`, outils de développement), conflits des Réglages (`findConflicts`, `conflictKey`), ⌃Tab (`acceleratorMatches`, `heldModifiers`). Reste : `takenExtensionShortcuts` (raccourcis des extensions, menus et page Extensions) lit encore les défauts de macOS, comme les raccourcis affichés par les menus contextuels (`context-menu-tab.ts`, `context-menu-space.ts`) et la barre latérale ancrée (`docked-sidebar.ts`) | `keybindings.ts` | `conflictKey(acc, platform)` |
+| ~~Passer la plateforme à la lecture et à la comparaison des raccourcis~~ **fait** : affichage et saisie, touches de la mini-fenêtre et des applications web (`Ctrl+O`, outils de développement), conflits des Réglages (`findConflicts`, `conflictKey`), ⌃Tab (`acceleratorMatches`, `heldModifiers`). Reste : `takenExtensionShortcuts` (raccourcis des extensions, menus et page Extensions) lit encore les défauts de macOS. Les menus contextuels de l’onglet et de l’espace et la barre latérale ancrée lisent ceux du système | `keybindings.ts` | `conflictKey(acc, platform)` |
 | Infobulles à capsules (`acceleratorKeys`, `shared/tooltip.ts`) : une capsule tient trois caractères au plus, `Ctrl` et `Shift` n'y tiennent pas ; hors macOS l'infobulle dit son texte seul, sans touche | `shared/keybindings.ts` (`TIP_KEY_LENGTH_MAX`), `shared/tooltip.ts` (`KEY_MAX`) et la fenêtre d'infobulle | allonger la capsule dans les deux, et voir le dessin |
 | Interface d'annotation de la page injectée dans la page (⌥⌘P, « Maintenir ⌘ : la page reçoit un clic ») | `page-annotate-command*.ts` | les textes du catalogue sont lus avec Ctrl ; le dessin et les touches de ce calque ne sont pas essayés hors macOS |
 | Recherche d'un raccourci par ses touches (`Ctrl T`) | `shared/shortcut-view.ts` (`acceleratorWords` lit `CmdOrCtrl` comme `cmd`) | — |
@@ -573,3 +573,20 @@ Un `kill -TERM` sur Lucium installé par le `.deb` (1.1.7) avait produit un rapp
 - **Machine réelle** : aucune (Windows x64, Linux). Accélération graphique, Wayland, performances et lecture de vidéo protégée restent inconnus.
 - **Windows** : essais faits au clavier seulement (la souris de la VM ne répondait pas) ; l'apparence a été changée en éditant `state.json` et non par la liste des Réglages ; l'application a été arrêtée de force avant chaque copie de profil.
 - **Les profils** (`%APPDATA%\Lucium`, `~/.config/Lucium`) ne sont jamais supprimés par la désinstallation.
+
+## 12. Les huit fonctions communes sous Windows et Linux (état au 7 décembre 2026)
+
+« Vu » veut dire : vu dans la machine virtuelle Linux (Ubuntu 24.04 arm64, Xvfb et Xfce en X11, profils factices) le 7 décembre 2026, avec un paquet construit depuis `9b8450d3` (version 1.1.16, non signé, carte 1222). **Windows : aucune de ces huit fonctions n'a été essayée dans cet état des lieux** (pas de machine virtuelle). Les correctifs faits après cet essai n'ont pas été revus en machine virtuelle.
+
+| Fonction | Linux, ce qui a été vu | Tests unitaires qui jouent `win32` et `linux` | Non vérifié |
+|---|---|---|---|
+| Traduction locale (Bergamot) | **défaut** : aucun modèle ne se téléchargeait (catalogue renommé) ; corrigé ensuite (#368), non revu | `translate/system.test.ts`, `shell/translate-ipc.test.ts` | téléchargement et traduction sous Windows et Linux |
+| Synchronisation iPhone | sans trousseau : désactivée avec un message ; avec un `gnome-keyring` jetable : code d'appairage affiché, écoute ouverte puis fermée à l'annulation | `shell/sync-ipc.test.ts` (le message) | iPhone réel, pare-feu (Lucium n'en dit rien), Windows |
+| Clés d'accès | **non prises en charge** : pas d'authentificateur intégré, `NotAllowedError` après 180 s, aucun message de Lucium | aucun : Lucium n'a pas de code pour elles | clé de sécurité, téléphone, Windows |
+| Correcteur orthographique | coupé par défaut ; activé : soulignements, suggestion, dictionnaire `fr-FR` téléchargé | `shell/spell-checking.test.ts` | Windows, autres langues, échec du téléchargement (aucun message) |
+| Coffre de mots de passe | créé (fichier 0600), verrouillé, « Phrase secrète incorrecte. », rouvert | `password-vault-platform.test.ts`, `shell/password-service.test.ts` | remplissage d'une page, Windows |
+| Marque « venu d'Internet » | **aucune** : avertissement avant l'enregistrement, aucun attribut sur le fichier | `engine/download-quarantine.test.ts` (Lucium n'en pose pas) | sous Windows, si Chromium pose `Zone.Identifier` |
+| Import Chrome, Firefox, Edge | Chrome et Firefox importés, Edge jusqu'à l'aperçu ; **défaut** : noms génériques, corrigé ensuite, non revu | `importers/service-platform.test.ts`, `service-windows.test.ts`, `service-off-mac-errors.test.ts` | vraies installations, Snap et Flatpak, dossier refusé, Windows |
+| Raccourci global | X11 : ouvre la mini-fenêtre depuis un terminal ; pris par Xfce : **défaut** (aucun message), corrigé ensuite, non revu. Wayland (`weston` sans écran) : rien de prouvé | `main-wiring.test.ts` | Wayland réel : le système peut accepter la touche sans jamais la transmettre, et Lucium ne le saurait pas ; Windows |
+
+Les tests unitaires jouent le système, ils ne prouvent pas son comportement.

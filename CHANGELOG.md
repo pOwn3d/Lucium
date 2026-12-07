@@ -10,13 +10,23 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Added
+
+- **Fill your contact details**: off by default (Settings › Privacy and security › Passwords). One record (name, address, phone, email), encrypted in the vault, written on right-click into declared, visible fields, after you confirm. Erasable at any time. An older version that rewrites the vault drops it.
+- **Private mode in the command bar** (macOS, Windows, Linux): a “Private” button opens what you type in a private tab, and ⇧⌘↵ (Ctrl+Shift+Enter) opens the selected line privately. Nothing is saved or sent for suggestions while it is on. Absent in a private window or if private tabs are off.
+- **Discovery marks and notebook** (off by default): in Discover Lucium, cards can say “Tried” or “Known”, two filters sort them, and a notebook of 30 cards in six families fills as you go, with a title per family. Only the list of those cards is kept, on this computer, with no date.
+
 ### Changed
 
 - **Faster first search in page contents**: with “Search in page contents” on, the first search after a launch freezes Lucium much less with a large index. The results are the same.
 
 ### Fixed
 
+- **Annotation shortcut taken elsewhere**: when the system refuses ⌥⌘M for “⌥⌘M from any app”, Settings › Keyboard and mouse now says so instead of announcing that it annotates the page. The setting stays on.
+- **Keys shown by the right-click menus** (Windows and Linux beta): the menus of a tab and of the sidebar show the shortcuts of your system, and no longer a macOS key that did nothing there or something else. Not tried on a real machine.
+- **Import refused by the system** (Windows, Linux beta): the sheet no longer speaks of macOS or offers System Settings; it says that access to the folder is refused and offers to choose the file.
 - **Browser names in the import** (Windows beta): the sheet now shows each browser by the name its program gives itself, instead of a generic label. Not tried on a real machine.
+- **Extensions that add to `browser`**: an extension such as Wanteeed no longer stops at start with “Cannot read properties of undefined (reading 'onClicked')”. What it adds to `browser` is now kept.
 
 ## [1.1.17] - 2026-12-07
 

@@ -1503,6 +1503,7 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'command-bar-calc': 'fast',
   'tab-search': 'fast',
   'shortcut-help': 'fast',
+  'discover-marks': 'fast',
   'vim-keys': 'fast',
   'tab-groups-ext': 'organise',
   'omnibox-keywords': 'fast',

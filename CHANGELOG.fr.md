@@ -4,13 +4,23 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Ajouts
+
+- **Remplir vos coordonnées** : éteint par défaut (Réglages › Vie privée et sécurité › Mots de passe). Une fiche (nom, adresse, téléphone, courriel) chiffrée dans le coffre, écrite au clic droit dans les champs déclarés et visibles, après accord. Effaçable. Une ancienne version qui réécrit le coffre la perd.
+- **Mode privé dans la barre de commandes** (macOS, Windows, Linux) : un bouton « Privé » ouvre ce que vous tapez dans un onglet privé, et ⇧⌘↵ (Ctrl+Maj+Entrée) ouvre en privé la ligne choisie. Activé, rien n’est enregistré ni envoyé aux suggestions. Absent en fenêtre privée ou si les onglets privés sont interdits.
+- **Repères et carnet de découverte** (désactivés par défaut) : dans Découvrir Lucium, les cartes peuvent dire « Essayée » ou « Connue », deux filtres les trient, et un carnet de 30 fiches en six familles se remplit au fil de l’eau, avec un titre par famille. Seule la liste de ces cartes est gardée, sur cet ordinateur, sans date.
+
 ### Changements
 
 - **Première recherche dans le contenu des pages plus rapide** : avec « Rechercher dans le contenu des pages », la première recherche après un lancement fige beaucoup moins Lucium quand l’index est gros. Les résultats sont les mêmes.
 
 ### Corrections
 
+- **Raccourci d’annotation pris ailleurs** : quand le système refuse ⌥⌘M pour « ⌥⌘M depuis toute application », Réglages › Clavier et souris le dit maintenant au lieu d’annoncer qu’il annote la page. Le réglage reste activé.
+- **Touches affichées par les menus du clic droit** (Windows et Linux en bêta) : les menus d’un onglet et de la barre latérale montrent les raccourcis de votre système, et non plus une touche de macOS qui n’y faisait rien, ou autre chose. Non essayé sur machine réelle.
+- **Import refusé par le système** (bêta Windows et Linux) : la feuille ne parle plus de macOS et ne propose plus les Réglages Système ; elle dit que l’accès au dossier est refusé et propose de choisir le fichier.
 - **Noms des navigateurs à l’import** (bêta Windows) : la feuille montre désormais chaque navigateur sous le nom que son programme se donne, au lieu d’un libellé générique. Non essayé sur une vraie machine.
+- **Extensions qui complètent `browser`** : une extension comme Wanteeed ne s’arrête plus au démarrage sur « Cannot read properties of undefined (reading 'onClicked') ». Ce qu’elle ajoute à `browser` est désormais gardé.
 
 ## [1.1.17] - 2026-12-07
 

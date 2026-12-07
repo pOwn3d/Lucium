@@ -138,8 +138,9 @@ describe('the split view of each line, found once for the whole list', () => {
 })
 
 describe('the query folded once and the ranking of picks read once, for the long lists', () => {
-  it('gives the tab, archive and history lines that matchScore and a bonus read per line gave, on random states and queries', () => {
-    for (let seed = 1; seed <= 1500; seed++) {
+  // 1500 states, 300 a test: in one test they took 0.45 s on a quiet Mac and passed the 5 s of a test on a loaded Windows runner.
+  it.each([1, 301, 601, 901, 1201])('gives the tab, archive and history lines that matchScore and a bonus read per line gave, on 300 random states and queries from seed %i', (first) => {
+    for (let seed = first; seed < first + 300; seed++) {
       const rand = mulberry32(seed)
       const state = randomState(rand)
       const pick = <T,>(list: readonly T[]): T => list[Math.floor(rand() * list.length)]!

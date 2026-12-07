@@ -115,6 +115,29 @@ body:is(.overlay, .little) .palette .cb-clip-note { flex: 0 1 auto; min-width: 0
 body:is(.overlay, .little) .palette .cb-clip-note.problem { color: var(--warn-ink); }
 body:is(.overlay, .little) .palette .cb-clip-note:not(.problem) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
+/* ---- « Privé »: the button in the row of the genres, the strip and the edge of the card while the mode is on, the refusal of a line ---- */
+body:is(.overlay, .little) .palette .cb-private {
+  display: inline-flex; align-items: center; flex: none; gap: 4px; margin-left: auto; min-height: var(--target); padding: 0 6px; border: 0; border-radius: var(--r-s);
+  background: var(--tile); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold);
+}
+body:is(.overlay, .little) .palette .cb-private:hover { background: var(--tile-hover); color: var(--text); }
+body:is(.overlay, .little) .palette .cb-private[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+/* The row has one button more: it is tightened so that the genres keep one line on the wide card. Only where the button is. */
+body:is(.overlay, .little) .palette .cb-chips.has-private { column-gap: 6px; container-type: inline-size; }
+body:is(.overlay, .little) .palette .cb-chips.has-private .cb-genres { gap: 4px; }
+body:is(.overlay, .little) .palette .cb-chips.has-private .cb-genres button { gap: 4px; padding: 0 6px; }
+body:is(.overlay, .little) .palette .cb-chips.has-private :is(.cb-quick, .cb-clip button) { min-width: 0; padding: 0 6px; }
+body:is(.overlay, .little) .palette .cb-chips.has-private .cb-clip { gap: 4px; }
+body:is(.overlay, .little) .palette .cb-chips.has-private :is(.cb-private + .cb-quick, .cb-quick + .cb-clip) { margin-left: 0; }
+/* Narrow card: the glasses alone; the word stays the accessible name and the tooltip says what it does. */
+@container (max-width: 600px) {
+  body:is(.overlay, .little) .palette .cb-private { justify-content: center; min-width: var(--target); gap: 0; }
+  body:is(.overlay, .little) .palette .cb-private span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+body:is(.overlay, .little) .palette.cb-priv { border-color: var(--accent); }
+body:is(.overlay, .little) .palette .cb-strip.cb-strip-private { text-transform: none; letter-spacing: 0; font-size: var(--t-s); color: var(--accent-text); }
+body:is(.overlay, .little) .palette .cb-refused { padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--warn-ink); }
+
 /* ---- the body: the lines, and the preview of the highlighted one ---- */
 /* The count of the results, for a screen reader only: in the page, off the screen and out of the grid of the body. */
 .cb-count { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

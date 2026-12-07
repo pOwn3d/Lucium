@@ -29,7 +29,7 @@ import { GuardSettings } from './GuardSettings'
 import { HardwareSettings } from './HardwareSettings'
 import { IconSettings } from './IconSettings'
 import { VimKeysSettings } from './KeyExtSettings'
-import { LinksSettings, LittleShortcutRow } from './LinksSettings'
+import { AnnotateShortcutRow, LinksSettings, LittleShortcutRow } from './LinksSettings'
 import { LockSettings } from './LockSettings'
 import { PasswordsSettings } from './PasswordsSettings'
 import { PrivacyDashboard } from './PrivacyDashboard'
@@ -155,13 +155,7 @@ function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
     <>
       <Group title={t('settings.section-raccourcis-partout')}>
         <LittleShortcutRow snapshot={snapshot} update={update} />
-        <Check
-          settingKey="annotateGlobalShortcut"
-          label={t('settings.annoter-depuis-toute-application')}
-          hint={t('settings.m-annote-la-page-meme-depuis-une-autre')} more={t('settings.annoter-depuis-toute-application-aide')}
-          checked={settings.annotateGlobalShortcut}
-          onChange={(annotateGlobalShortcut) => update({ annotateGlobalShortcut })}
-        />
+        <AnnotateShortcutRow snapshot={snapshot} update={update} />
       </Group>
       <Group title={t('settings.section-raccourcis-clavier')} footnote={t('settings-shortcuts.quelques-raccourcis-prennent-une-touche-que')} more={t('settings-shortcuts.raccourcis-du-systeme-repris', { settingsPath: settingsPath('shortcuts') })}>
         <SubpageEntry id="shortcuts" snapshot={snapshot} />

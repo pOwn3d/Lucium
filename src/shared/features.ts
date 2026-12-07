@@ -1026,6 +1026,15 @@ export const FEATURES = [
     cost: ['none']
   },
   {
+    id: 'discover-marks',
+    key: 'discoverMarks',
+    get label() { return t('features.reperes-de-decouverte') },
+    group: 'interface',
+    get description() { return t('features.reperes-de-decouverte-aide') },
+    // Read only while « Découvrir Lucium » is open: no timer, no listener. Off: no mark is written or drawn.
+    cost: ['none']
+  },
+  {
     id: 'vim-keys',
     key: 'vimKeys',
     get label() { return t('key-ext-settings.navigation-au-clavier-de-type-vim') },
@@ -1227,6 +1236,7 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   siteDataClearOnQuitAll: 'option de « Effacer les données d’un site à la fermeture » (clear-on-close) : tous les sites à la fermeture de Lucium',
   lockApp: 'option du verrouillage (lock) : verrouille aussi au lancement et à la sortie de veille',
   passwordTouchIdOnFill: 'option du gestionnaire de mots de passe (`password-manager`) : la phrase ou l’empreinte du trousseau est redemandée avant chaque remplissage ; éteinte par défaut, rien ne tourne de plus ou de moins ; sans effet quand le gestionnaire est coupé',
+  passwordContactFill: 'option du gestionnaire de mots de passe (`password-manager`) : les coordonnées gardées dans le coffre peuvent être écrites dans un formulaire à la demande ; éteinte par défaut, rien ne tourne de plus ; sans effet quand le gestionnaire est coupé',
   lockTouchId: 'option du verrouillage (lock) : Touch ID quand il est disponible',
   modifiedClickBackground: 'mode d’ouverture des liens (⌘-clic, clic du milieu), pas une fonction : le réglage choisit seulement si l’onglet s’ouvre au premier plan',
   blankLinkBackground: 'mode d’ouverture des liens (target="_blank"), pas une fonction : le réglage choisit seulement si l’onglet s’ouvre au premier plan',
@@ -1397,6 +1407,7 @@ const SUMMARIES: Readonly<Partial<Record<FeatureId, MessageKey>>> = {
   'open-unsaved': 'features.ouvre-le-fichier-d-un-lien-sans-le-garder',
   'find-regex': 'features.cherchez-dans-la-page-avec-une-expression',
   'shortcut-help': 'features.une-feuille-liste-les-raccourcis-clavier-en-bref',
+  'discover-marks': 'features.reperes-de-decouverte-en-bref',
   applescript: 'features.des-scripts-et-l-application-raccourcis',
   'compact-mode': 'features.une-commande-cache-d-un-coup-la-barre',
   'media-player': 'features.une-barre-au-pied-de-la-barre-laterale',

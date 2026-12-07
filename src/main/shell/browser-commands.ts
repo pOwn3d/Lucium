@@ -24,10 +24,11 @@ import { extensionsPageOf } from '@shared/settings-target'
 import { deliverOmnibox, omniboxTarget, type OmniboxRequest } from '@shared/omnibox'
 import type { ActionMenuEntry, Page } from '../engine/types'
 import { withPinned } from '@shared/extension-overflow'
+import { askContactFill } from './contact-fill-box'
 import { runDevTools } from './devtools-command'
 import { copySelection, exportPage, savePage, type MarkdownTarget } from './markdown-export'
 import { LIVE_START_DELAY_MS } from '@shared/live-folders'
-import type { PasswordWindow } from './password-service'
+import { getPasswordService, type PasswordWindow } from './password-service'
 import { t } from '@shared/i18n'
 import { devToolsTarget, type DevToolsRequest } from '@shared/devtools-request'
 import { toastDurationMs } from '@shared/toast'
@@ -463,6 +464,23 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const plan = fakeFillPlan(url, await page.readFormFields(x, y), generateIdentity())
     // Always called, even with an empty plan: the fill step also removes the marks the read step left on the page.
     await page.fillFormFields(plan)
+  }
+
+  /** "Remplir avec mes coordonnées": the details of the vault into the form of the clicked field. Every decision is the password service's. */
+  protected async fillContactForm(tabId: string, clickedUrl: string): Promise<void> {
+    await getPasswordService()?.fillContact(this.passwordWindow(), clickedUrl, () => {
+      const tab = this.store.get().tabs.find((item) => item.id === tabId)
+      const page = this.pages.get(tabId)
+      if (!tab || !page?.readContactFields || !page.fillContactFields || this.isTabLocked(tab)) return null
+      return {
+        url: tab.url,
+        privateTab: tab.private === true,
+        untrustedCertificate: this.runtime.tabs[tabId]?.untrustedCertificate === true,
+        read: () => page.readContactFields!(),
+        confirm: (host, fields) => askContactFill(this.win, host, fields),
+        fill: (values, origin) => page.fillContactFields!(values, origin)
+      }
+    })
   }
 
   openLittle(url: string): void {

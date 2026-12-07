@@ -69,7 +69,7 @@ afterEach(() => {
   delete g['__luciumShim']
   delete g['OffscreenCanvas']
   delete g['FileReader']
-  for (const name of ['document', 'Document', 'ClipboardEvent', 'DataTransfer', 'getSelection', 'location', 'fetch', '__luciumCopyInstalled', '__luciumManifest', '__luciumDevToolsSpared']) delete g[name]
+  for (const name of ['document', 'Document', 'ClipboardEvent', 'DataTransfer', 'getSelection', 'location', 'fetch', '__luciumCopyInstalled', '__luciumManifest', '__luciumDevToolsSpared', '__luciumBrowserView']) delete g[name]
   vi.restoreAllMocks()
 })
 
@@ -80,14 +80,60 @@ describe('the name `browser` in an extension', () => {
 
   // The engine makes an object of `browser` of its own before the library adds its APIs to `chrome`: uBlock Origin Lite reads `browser.commands`, which
   // that object lacks, and its worker never starts.
-  it('answers with chrome itself, so that what the library added is there too, where the engine made a browser of its own', async () => {
+  it('answers with what chrome holds, what the library added included, where the engine made a browser of its own', async () => {
     const run = await injected()
     const lib = library({ manifest_version: 3, permissions: [] })
     g['browser'] = { runtime: lib.chrome.runtime }
     lib.chrome['commands'] = { onCommand: { addListener: vi.fn() } }
     runBothPasses(run, lib.chrome)
-    expect(g['browser']).toBe(lib.chrome)
-    expect(g['browser'].commands.onCommand.addListener).toBeTypeOf('function')
+    expect(g['browser'].commands).toBe(lib.chrome['commands'])
+    expect(g['browser'].runtime).toBe(lib.chrome.runtime)
+    expect(g['browser'].action).toBe(lib.chrome.action)
+    expect(Object.keys(g['browser'])).toEqual(Object.keys(lib.chrome))
+    expect(g['browser']).toBe(g['browser'])
+  })
+
+  // Older versions of the wrapper Mozilla publishes take `browser` as it is when its prototype is Object's, and some extensions then name `action` the way Manifest V2 did,
+  // on that object (Wanteeed: its worker stopped at start on `browserAction.onClicked`). `chrome` is frozen by the library; this name must take the addition.
+  it('takes what an extension adds or replaces on it, which the frozen chrome behind it does not', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    g['browser'] = { runtime: lib.chrome.runtime }
+    runBothPasses(run, lib.chrome)
+    const api = g['browser']
+    expect(Object.getPrototypeOf(api)).toBe(Object.prototype)
+    api.browserAction = lib.chrome.action
+    expect(g['browser'].browserAction).toBe(lib.chrome.action)
+    const own = { mine: true }
+    api.storage = own
+    expect(g['browser'].storage).toBe(own)
+    expect(lib.chrome['storage']).not.toBe(own)
+    expect(lib.chrome['browserAction']).toBeUndefined()
+  })
+
+  it('keeps on an object made from it what is written there, and leaves `browser` as it was', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    g['browser'] = { runtime: lib.chrome.runtime }
+    runBothPasses(run, lib.chrome)
+    const child = Object.create(g['browser'])
+    const own = { mine: true }
+    child.storage = own
+    expect(child.storage).toBe(own)
+    expect(g['browser'].storage).toBe(lib.chrome['storage'])
+  })
+
+  // A document without context isolation runs the shims again once its manifest is read: the object, and what the extension added to it by then, must stay.
+  it('is made once: the shims run again leave the same object, with what was added to it', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    g['browser'] = { runtime: lib.chrome.runtime }
+    runBothPasses(run, lib.chrome)
+    const first = g['browser']
+    first.browserAction = lib.chrome.action
+    run()
+    expect(g['browser']).toBe(first)
+    expect(g['browser'].browserAction).toBe(lib.chrome.action)
   })
 
   it('is left undefined where the engine has none: an extension that looks for it to tell a Firefox wraps chrome itself', async () => {
@@ -476,12 +522,13 @@ describe('the copy command in a page of the extension', () => {
 
 describe('a document of the extension made without context isolation (an offscreen one)', () => {
   /** What loads the preload there: no isolation, a `chrome.runtime` without `getManifest`, and the address of the document. */
-  async function offscreen(manifest: unknown, fetchFails = false) {
+  async function offscreen(manifest: unknown, fetchFails = false, chrome: object = { runtime: { id: ID } }, read: Promise<void> = Promise.resolve()) {
     vi.resetModules()
     const dom = fakePage({ selection: { text: 'copié' } })
     g['location'] = { href: `chrome-extension://${ID}/offscreen-clipboard.html` }
-    g['chrome'] = { runtime: { id: ID } }
+    g['chrome'] = chrome
     g['fetch'] = vi.fn(async (url: string) => {
+      await read
       if (fetchFails) throw new Error('Failed to fetch')
       return { json: async () => manifest, url }
     })
@@ -507,6 +554,22 @@ describe('a document of the extension made without context isolation (an offscre
     expect(ipcRenderer.invoke).not.toHaveBeenCalled()
     expect(g['chrome'].sidePanel).toBeUndefined()
     expect(g['chrome'].tabGroups).toBeUndefined()
+  })
+
+  it('keeps what the script added to `browser` before the manifest was read', async () => {
+    let done = (): void => undefined
+    const read = new Promise<void>((resolve) => (done = resolve))
+    g['browser'] = { runtime: { id: ID } }
+    // As after the library's script: `chrome` is frozen when the preload runs.
+    await offscreen({ manifest_version: 3, permissions: ['offscreen'] }, false, Object.freeze({ runtime: { id: ID } }), read)
+    const first = g['browser']
+    first.browserAction = {}
+    done()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(g['__luciumManifest']).toBeDefined()
+    expect(g['browser']).toBe(first)
+    expect(g['browser'].browserAction).toEqual({})
+    delete g['browser']
   })
 
   it('says why when the manifest cannot be read, and the document goes on without the command', async () => {

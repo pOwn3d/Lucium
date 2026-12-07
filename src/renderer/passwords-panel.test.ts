@@ -306,3 +306,40 @@ describe('« Ne plus proposer pour ce site » on an offer', () => {
     expect(passwords).toHaveBeenLastCalledWith({ kind: 'capture', op: 'never', offer: 7 })
   })
 })
+
+describe('the contact details', () => {
+  const ME = { givenName: 'Jeanne', familyName: 'Exemple', street: '', postalCode: '', city: '', country: '', phone: '', email: 'jeanne@example.org' }
+
+  it('have no section while the vault gives none, and an empty form when none are saved', async () => {
+    let container = await panel(view({ vault: 'unlocked' }))
+    expect(container.textContent).not.toContain(t('contact.section'))
+    mounted!.unmount()
+    container = await panel(view({ vault: 'unlocked', contact: { enabled: true, saved: false } }))
+    await click(button(container, t('contact.section')))
+    expect(container.textContent).toContain(t('contact.aucune'))
+    expect(button(container, t('contact.enregistrer')).disabled).toBe(true)
+    type(field(container, 'pw-contact-email'), 'jeanne')
+    expect(field(container, 'pw-contact-email').getAttribute('aria-invalid')).toBe('true')
+    type(field(container, 'pw-contact-email'), ME.email)
+    await click(button(container, t('contact.enregistrer')))
+    expect(passwords).toHaveBeenLastCalledWith({ kind: 'contact-set', details: { ...ME, givenName: '', familyName: '' } })
+  })
+
+  it('draw no form over saved details that were not given, so nothing can be written over them', async () => {
+    const container = await panel(view({ vault: 'unlocked', contact: { enabled: true, saved: true } }))
+    await click(button(container, t('contact.section')))
+    expect(container.querySelector('#pw-contact-email')).toBeNull()
+    expect(button(container, t('contact.afficher'))).toBeDefined()
+    expect(container.textContent).not.toContain(t('contact.enregistrer'))
+  })
+
+  it('can be erased with the setting off, after a second click', async () => {
+    const container = await panel(view({ vault: 'unlocked', contact: { enabled: false, saved: true } }))
+    await click(button(container, t('contact.section')))
+    expect(passwords).not.toHaveBeenCalledWith({ kind: 'contact-get' })
+    await click(button(container, t('contact.effacer')))
+    expect(passwords).not.toHaveBeenCalledWith({ kind: 'contact-clear' })
+    await click(button(container, t('contact.effacer-confirmer')))
+    expect(passwords).toHaveBeenCalledWith({ kind: 'contact-clear' })
+  })
+})
