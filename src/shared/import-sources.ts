@@ -1,6 +1,7 @@
 // The browsers Lucium can import from, what each one can give, and the sentences the import sheet shows (a sheet that asks which
 // browser, which profile, and what to bring along). Lucium writes no other browser's name: the sheet shows the name each application's
-// bundle gives itself on this Mac (main/importers/app-names.ts), and the generic label below when the application is not there.
+// bundle gives itself on this Mac (main/importers/app-names.ts; on Linux and Windows: desktop-names.ts, windows-names.ts), and the generic
+// label below when the application is not there.
 
 import { formatLocale, t, tp, type MessageKey, type PluralBase, type Vars } from './i18n'
 
@@ -18,6 +19,8 @@ export interface ImportSourceDef {
    * browser can share a data folder (the release and the developer edition of a Gecko-based browser), so the first one installed names it.
    */
   bundleIds?: readonly string[]
+  /** Windows: how the path of its registered executable ends, in order of preference: how its name is read there. */
+  windowsExecutables?: readonly string[]
   /** The folder of its data under ~/Library/Application Support. The browser of macOS lives in ~/Library/Safari. */
   support?: string
   categories: ImportCategory[]
@@ -35,6 +38,17 @@ const GENERIC_NAMES: Record<Exclude<ImportKind, 'html' | 'other'>, MessageKey> =
   firefox: 'import-sources.navigateur-gecko'
 }
 
+/** Only the sources Windows has a data folder for (main/platform/paths.ts). */
+const WINDOWS_EXECUTABLES: Readonly<Record<string, readonly string[]>> = {
+  chrome: ['Google\\Chrome\\Application\\chrome.exe'],
+  edge: ['Microsoft\\Edge\\Application\\msedge.exe'],
+  brave: ['Brave-Browser\\Application\\brave.exe'],
+  vivaldi: ['Vivaldi\\Application\\vivaldi.exe'],
+  chromium: ['Chromium\\Application\\chrome.exe'],
+  // The developer and nightly editions share the profiles folder: they name it only when the ordinary one is not installed.
+  firefox: ['Mozilla Firefox\\firefox.exe', 'firefox.exe']
+}
+
 /** A browser the sheet can read where its data is: the generic label, the sentence, and how it is found. */
 const browser = (id: string, kind: keyof typeof GENERIC_NAMES, bundleIds: readonly string[], support: string | undefined, categories: ImportCategory[], blurb: MessageKey): ImportSourceDef => ({
   id,
@@ -43,6 +57,7 @@ const browser = (id: string, kind: keyof typeof GENERIC_NAMES, bundleIds: readon
   },
   kind,
   bundleIds,
+  ...(WINDOWS_EXECUTABLES[id] ? { windowsExecutables: WINDOWS_EXECUTABLES[id] } : {}),
   ...(support !== undefined ? { support } : {}),
   categories,
   blurb: (name) => t(blurb, { browser: name })
