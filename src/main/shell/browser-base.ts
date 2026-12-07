@@ -542,6 +542,8 @@ export abstract class BrowserBase {
   /** A tab dragged from the sidebar over the page, while the veil is (about to be) shown. */
   protected splitDrag: SplitDrag | null = null
   protected splitDragCounter = 0
+  /** The picture's time before the veil opens without it. Only the engine checks change it: a virtual machine can take longer than a person's Mac. */
+  veilPictureWaitMs = VEIL_PICTURE_WAIT_MS
   /** A tab dropped on itself: the command bar picks the page of the other pane, which then takes this side. */
   protected pendingSplit: DropWithNewTab | null = null
   /** The tabs being dragged out of a window of the group, for the other windows to take a drop of them (held by the leader, see `beginTabDrag`). */

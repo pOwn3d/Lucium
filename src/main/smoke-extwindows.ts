@@ -394,7 +394,7 @@ export async function smokeExtWindows(ctx: SmokeContext, check: Check): Promise<
       const tab1 = numberOf(s1.rec.store.get().tabs.find((t) => s1.rec.browser.ownsPage(t.id) && t.url.includes('/W1/rpc'))?.id ?? s1.rpc.id)
       const tab1b = numberOf(s1b.rpc.id)
       const shownTab = (rec: WindowRecord) => engine.tabNumberOf(rec.store.get().tabs.find((t) => t.id === rec.store.get().activeTabBySpace[rec.store.get().activeSpaceId])?.id ?? '')
-      note(`active tab of W1 is ${shownTab(s1.rec)} (rpc ${tab1}), of W1b ${shownTab(s1b.rec)} (rpc ${tab1b})`)
+      note(`active tab of W1 is ${shownTab(s1.rec)} (rpc ${tab1}), of W1b ${shownTab(s1b.rec)} (rpc ${tab1b}); W1 shows ${s1.rec.store.get().tabs.find((t) => t.id === s1.rec.store.get().activeTabBySpace[s1.rec.store.get().activeSpaceId])?.url ?? 'no tab'}`)
       const badgeIn = async (rec: WindowRecord): Promise<string | undefined> => (await toolbar(rec)).find((l) => l.badges[ids.A] !== undefined)?.badges[ids.A]
       await call(s1, ids.A, 'action.setBadgeText', { text: '1', tabId: shownTab(s1.rec) })
       await call(s1b, ids.A, 'action.setBadgeText', { text: 'b', tabId: shownTab(s1b.rec) })

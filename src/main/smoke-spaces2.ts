@@ -23,7 +23,7 @@ import type { Settings } from '@shared/model'
 import { showMenu } from './shell/context-menus'
 import { setImageChooserForTest } from './shell/space-images-electron'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, sleep, steadyValue, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, requestAnswered, sleep, steadyValue, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -351,14 +351,19 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     if (imageTab) await clickRect(ui, imageTab)
     check('picture: the icon picker offers "Choisir une image…" in its Image tab, with no setting to switch on', await waitFor(async () => (await rectByText(ui, '.ip-drop-actions button', 'Choisir')) !== null, 4000))
     const stored = () => (existsSync(picturesDir) ? readdirSync(picturesDir).sort() : [])
-    /** Clicks "Choisir une image…" with the dialog answering `file`; waits for the picture to change (the decoder takes its time), or for a moment when it should not. */
+    /** Clicks "Choisir une image…" with the dialog answering `file`; waits for the answer (a file that reaches the decoder starts a process of its own), and for the picture to change when it should. */
+    const picking = () => evaluate<boolean>(ui, `[...document.querySelectorAll('.ip-drop-actions button')].some((b) => b.disabled)`)
     const pick = async (file: string | null, changes = false): Promise<void> => {
       nextFile = file
       const was = spaceNow().image
+      const calls = chooserCalls
       const button = await rectByText(ui, '.ip-drop-actions button', 'Choisir')
       if (button) await clickRect(ui, button)
-      if (changes) await waitFor(() => spaceNow().image !== was, 8000)
-      await sleep(changes ? 300 : 900)
+      await requestAnswered(() => chooserCalls > calls, picking, waitFor)
+      if (changes) {
+        await waitFor(() => spaceNow().image !== was, 8000)
+        await sleep(300)
+      }
     }
     const message = () => textOf(ui, '.ip-warn')
 
