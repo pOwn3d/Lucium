@@ -10,6 +10,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Navigation privée en un clic** : le menu du « + » de la barre latérale propose « Nouvelle fenêtre privée » (⇧⌘N) et « Nouvel onglet privé ». Absents d’une fenêtre privée ; l’onglet suit « Autoriser les onglets privés ». Rien n’est enregistré.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
 
+### Corrections
+
+- **Raccourcis sous Windows et Linux** : les mini-fenêtres et applications web répondent à Ctrl+O, Ctrl+R et aux autres touches Ctrl, outils de développement compris. Réglages › Raccourcis voit les conflits avec les défauts du système. Un raccourci d’onglet récent saisi avec Ctrl fonctionne.
+
 ## [1.1.16] - 2026-12-05
 
 Correctif de sécurité : le moteur Chromium ferme CVE-2026-125350, une faille déjà exploitée. Aussi : notes liées à un site, vitesse de lecture, gestes en plus et de nombreuses corrections.

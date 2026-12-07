@@ -3,7 +3,7 @@
 import {
   COMMANDS,
   acceleratorFromKeyEvent,
-  canonicalAccelerator,
+  conflictKey,
   effectiveAccelerator,
   findConflicts,
   formatAccelerator,
@@ -97,10 +97,10 @@ export function shortcutSections(filter: string, accelerators?: Readonly<Record<
 }
 
 /** The other commands that have the accelerator `id` has in force (after the overrides): the ones it clashes with. Empty when it has none or no clash. */
-export function conflictPartners(id: string, bindings: KeyBindings | undefined): string[] {
-  const accelerator = effectiveAccelerator(id, bindings)
+export function conflictPartners(id: string, bindings: KeyBindings | undefined, platform: PlatformId = 'darwin'): string[] {
+  const accelerator = effectiveAccelerator(id, bindings, platform)
   if (!accelerator) return []
-  return (findConflicts(bindings)[canonicalAccelerator(accelerator)] ?? []).filter((other) => other !== id)
+  return (findConflicts(bindings, platform)[conflictKey(accelerator, platform)] ?? []).filter((other) => other !== id)
 }
 
 /** What "Retirer les raccourcis en conflit" took from a command, so that it can be given back. */
@@ -145,25 +145,25 @@ function keeperOf(ids: readonly string[], bindings: KeyBindings, recent: readonl
  * Settles every clash: in each group of commands that share an accelerator one keeps it (see `keeperOf`: the one the user has just assigned) and the others
  * are switched off (saved as ''). Says what was kept and removed, and `restoreRemoved` undoes it.
  */
-export function resolveConflicts(bindings: KeyBindings, recent: readonly string[] = []): ConflictResolution {
+export function resolveConflicts(bindings: KeyBindings, recent: readonly string[] = [], platform: PlatformId = 'darwin'): ConflictResolution {
   const next = { ...bindings }
   const settled: SettledConflict[] = []
   const removed: RemovedShortcut[] = []
-  for (const [canonical, ids] of Object.entries(findConflicts(bindings))) {
+  for (const [canonical, ids] of Object.entries(findConflicts(bindings, platform))) {
     const kept = keeperOf(ids, bindings, recent)
     const losers = ids.filter((id) => id !== kept)
     for (const id of losers) {
       next[id] = ''
-      removed.push({ id, accelerator: effectiveAccelerator(id, bindings) ?? canonical, was: bindings[id] })
+      removed.push({ id, accelerator: effectiveAccelerator(id, bindings, platform) ?? canonical, was: bindings[id] })
     }
-    settled.push({ accelerator: effectiveAccelerator(kept, bindings) ?? canonical, kept, removed: losers })
+    settled.push({ accelerator: effectiveAccelerator(kept, bindings, platform) ?? canonical, kept, removed: losers })
   }
   return { bindings: next, settled, removed }
 }
 
 /** The bindings with every clash settled (see `resolveConflicts`). */
-export function withoutConflicts(bindings: KeyBindings, recent: readonly string[] = []): KeyBindings {
-  return resolveConflicts(bindings, recent).bindings
+export function withoutConflicts(bindings: KeyBindings, recent: readonly string[] = [], platform: PlatformId = 'darwin'): KeyBindings {
+  return resolveConflicts(bindings, recent, platform).bindings
 }
 
 /**
@@ -191,14 +191,14 @@ export function commandLabel(id: string): string {
 }
 
 /** Under a row whose shortcut clashes: "En conflit avec « Nouvel onglet »". Undefined when the command has no clash. */
-export function conflictNote(id: string, bindings: KeyBindings | undefined): string | undefined {
-  const partners = conflictPartners(id, bindings)
+export function conflictNote(id: string, bindings: KeyBindings | undefined, platform: PlatformId = 'darwin'): string | undefined {
+  const partners = conflictPartners(id, bindings, platform)
   return partners.length > 0 ? t('settings-shortcuts.en-conflit-avec', { commands: quotedNames(partners.map(commandLabel), getLanguage()) }) : undefined
 }
 
 /** Said when a shortcut has just been assigned to a command that already had it elsewhere: both commands are named. Undefined when it clashes with nothing. */
 export function conflictAnnouncement(id: string, bindings: KeyBindings | undefined, platform: PlatformId): string | undefined {
-  const partners = conflictPartners(id, bindings)
+  const partners = conflictPartners(id, bindings, platform)
   if (partners.length === 0) return undefined
   // A command that clashes has the accelerator it clashes on.
   const accelerator = effectiveAccelerator(id, bindings, platform)!
@@ -218,7 +218,7 @@ export function resolutionAnnouncement(resolution: ConflictResolution, platform:
  * removed, and what to give back to undo it. Undefined when nothing clashes (nothing to remove, nothing to say).
  */
 export function settleConflicts(bindings: KeyBindings, platform: PlatformId, recent: readonly string[] = []): { bindings: KeyBindings; text: string; removed: RemovedShortcut[] } | undefined {
-  const resolution = resolveConflicts(bindings, recent)
+  const resolution = resolveConflicts(bindings, recent, platform)
   if (resolution.removed.length === 0) return undefined
   return { bindings: resolution.bindings, text: resolutionAnnouncement(resolution, platform), removed: resolution.removed }
 }
@@ -254,8 +254,8 @@ export function refusalAnnouncement(id: string, accelerator: string, owner: Take
  * Under a row whose shortcut something else than a command holds too (a binding saved before the Settings refused it, or an extension added
  * since): who, and what it means. Undefined when the shortcut of the command is its own.
  */
-export function takenNote(id: string, bindings: KeyBindings | undefined, taken: readonly TakenShortcut[]): string | undefined {
-  const owner = takenBy(effectiveAccelerator(id, bindings), taken)
+export function takenNote(id: string, bindings: KeyBindings | undefined, taken: readonly TakenShortcut[], platform: PlatformId = 'darwin'): string | undefined {
+  const owner = takenBy(effectiveAccelerator(id, bindings, platform), taken, platform)
   if (!owner) return undefined
   // A command of an extension never wins over a command of Lucium: the menu gives it no key (see `takenExtensionShortcuts`), so the note
   // says which of the two is silent. A fixed entry of the menus keeps its key, and which of the two answers is not settled.
@@ -275,7 +275,7 @@ export type Assignment =
  * bindings even when it had a saved shortcut already: of two commands on one shortcut, the one saved last keeps it (see `keeperOf`).
  */
 export function assignShortcut(id: string, accelerator: string, bindings: KeyBindings, taken: readonly TakenShortcut[], platform: PlatformId): Assignment {
-  const owner = takenBy(accelerator, taken)
+  const owner = takenBy(accelerator, taken, platform)
   if (owner) return { kind: 'refused', text: refusalAnnouncement(id, accelerator, owner, platform) }
   const others = Object.fromEntries(Object.entries(bindings).filter(([other]) => other !== id))
   const next = { ...others, [id]: accelerator }

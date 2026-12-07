@@ -215,3 +215,20 @@ describe('the search box', () => {
     expect(pane({})).toContain('placeholder="Enter a command or a shortcut (like “Command T”)"')
   })
 })
+
+describe('the clashes of the Shortcuts pane away from macOS', () => {
+  const on = (platform: 'win32' | 'linux' | 'darwin', bindings: Record<string, string>, extensions: Array<{ id: string; name: string; commands: Array<{ name: string; description: string; accelerator: string }> }> = []): string =>
+    renderToStaticMarkup(createElement(ShortcutsPane, { bindings, platform, extensions, update: () => undefined }))
+
+  it.each(['win32', 'linux'] as const)('writes them under the rows, with the defaults of %s', (platform) => {
+    const markup = on(platform, { muteTab: 'Alt+1' })
+    expect(markup).toContain('has-clash')
+    expect(markup).toContain('shortcut-key  clash')
+    expect(on('darwin', { muteTab: 'Alt+1' })).not.toContain('has-clash')
+  })
+
+  it.each(['win32', 'linux'] as const)('says under a row that an extension writes the same press with Ctrl, on %s', (platform) => {
+    const extensions = [{ id: 'x', name: 'Extension', commands: [{ name: 'go', description: 'Aller', accelerator: 'Ctrl+Shift+Y' }] }]
+    expect(on(platform, { muteTab: 'CmdOrCtrl+Shift+Y' }, extensions)).toContain('has-clash')
+  })
+})

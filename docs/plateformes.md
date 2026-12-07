@@ -143,13 +143,11 @@ Côté interface surtout ; les fonctions pures existent et sont testées.
 
 | À faire | Fichiers | Fonction prête |
 |---|---|---|
-| ~~Passer la plateforme à `formatAccelerator` et `acceleratorFromKeyEvent` (affichage et saisie des raccourcis)~~ **fait** (raccourcis des Réglages, menus, feuilles). Reste : `acceleratorMatches` (`keybindings.ts`, joue `'darwin'`), `acceleratorOf` (`little-bar.ts` : ⌘O et les touches de la mini-fenêtre, `Ctrl+O` n'est pas lu comme `CmdOrCtrl+O`), `findConflicts` et `canonicalAccelerator` sans plateforme | `keybindings.ts`, `little-bar.ts` | `acceleratorFromKeyEvent(e, platform)` |
-| Comparer des raccourcis avec `canonicalAccelerator` (Ctrl saisi = `CmdOrCtrl` par défaut) | `shared/keybindings.ts` : `sameAccelerator`, `findConflicts` | `canonicalAccelerator(acc, platform)` |
+| ~~Passer la plateforme à la lecture et à la comparaison des raccourcis~~ **fait** : affichage et saisie, touches de la mini-fenêtre et des applications web (`Ctrl+O`, outils de développement), conflits des Réglages (`findConflicts`, `conflictKey`), ⌃Tab (`acceleratorMatches`, `heldModifiers`). Reste : `takenExtensionShortcuts` (raccourcis des extensions, menus et page Extensions) lit encore les défauts de macOS | `keybindings.ts` | `conflictKey(acc, platform)` |
 | Infobulles à capsules (`acceleratorKeys`, `shared/tooltip.ts`) : une capsule tient trois caractères au plus, `Ctrl` et `Shift` n'y tiennent pas ; hors macOS l'infobulle dit son texte seul, sans touche | `shared/keybindings.ts` (`TIP_KEY_LENGTH_MAX`), `shared/tooltip.ts` (`KEY_MAX`) et la fenêtre d'infobulle | allonger la capsule dans les deux, et voir le dessin |
 | Interface d'annotation de la page injectée dans la page (⌥⌘P, « Maintenir ⌘ : la page reçoit un clic ») | `page-annotate-command*.ts` | les textes du catalogue sont lus avec Ctrl ; le dessin et les touches de ce calque ne sont pas essayés hors macOS |
 | Recherche d'un raccourci par ses touches (`Ctrl T`) | `shared/shortcut-view.ts` (`acceleratorWords` lit `CmdOrCtrl` comme `cmd`) | — |
 | Masquer « Ouvrir avec… » hors macOS | `context-menus.ts` | `platform.facts.openWithBundle` |
-| Lecture des raccourcis de `browser.ts` (⌃Tab) et de `index.ts` (Mini-fenêtre) avec la plateforme | `browser.ts`, `index.ts` | `platform.accelerator(id, bindings)` |
 | Texte « macOS peut demander une confirmation » du navigateur par défaut | `shell/default-browser.ts` (`defaultBrowserNotice`) | texte propre à Windows : Paramètres ouverts |
 | Dictionnaires du correcteur (réseau) | `page-commands.ts` | désactivé par défaut hors macOS |
 | ~~Barre de titre dessinée par la page~~ **faite pour Windows** (décision du 18 novembre 2026) ; Linux : à faire, voir le §10 | `index.ts`, `shared/window-controls.ts`, `shared/frame-layout.ts`, CSS | voir le §10 |
