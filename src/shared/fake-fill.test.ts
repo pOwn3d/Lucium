@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { FILL_MARK, FORM_FIELDS_MAX, FORM_HINT_CHARS, classifyField, fakeFillPlan, fillPlan, fakeFillScript, generateIdentity, readFormFieldHints, type FormFieldHint } from './fake-fill'
+import { FILL_MARK, FORM_FIELDS_MAX, FORM_HINT_CHARS, classifyField, fakeFillPlan, fillPlan, fakeFillScript, generateIdentity, readFormFieldHints, contactPlan, type FormFieldHint } from './fake-fill'
+import type { ContactDetails } from './contact'
 
 const field = (over: Partial<FormFieldHint>): FormFieldHint => ({ index: 0, tag: 'input', type: 'text', name: '', id: '', autocomplete: '', placeholder: '', label: '', usable: true, ...over })
 const fixed = (values: number[]) => {
@@ -179,3 +180,65 @@ describe('the fields a page answered', () => {
   })
 })
 
+
+describe('the contact details of the vault', () => {
+  const ME: ContactDetails = { givenName: 'Jeanne', familyName: 'Exemple', street: '1 rue des Essais', postalCode: '00000', city: 'Testville', country: 'France', phone: '+33 1 00 00 00 00', email: 'jeanne@example.org' }
+  const one = (hint: Partial<FormFieldHint>): string | undefined => contactPlan([field(hint)], ME).values[0]?.value
+
+  it('go into the fields the page declares by a standard autocomplete token, or by the type email or tel', () => {
+    const declared: Record<string, string> = {
+      'given-name': ME.givenName,
+      'family-name': ME.familyName,
+      name: 'Jeanne Exemple',
+      email: ME.email,
+      tel: ME.phone,
+      'street-address': ME.street,
+      'address-line1': ME.street,
+      'postal-code': ME.postalCode,
+      'address-level2': ME.city,
+      'country-name': ME.country,
+      'shipping given-name': ME.givenName
+    }
+    for (const [autocomplete, value] of Object.entries(declared)) expect(one({ autocomplete }), autocomplete).toBe(value)
+    expect(one({ type: 'email' })).toBe(ME.email)
+    expect(one({ type: 'tel' })).toBe(ME.phone)
+  })
+
+  it('are never guessed from the words of a field', () => {
+    for (const name of ['prenom', 'nom', 'email', 'adresse', 'ville', 'code_postal', 'pays', 'telephone']) expect(one({ name, label: name }), name).toBeUndefined()
+  })
+
+  it('go into nothing filled, hidden or read-only, no password, card, code, identity number, free text, nor a field of another kind', () => {
+    const refused: Array<Partial<FormFieldHint>> = [
+      { autocomplete: 'email', usable: false },
+      { type: 'password', autocomplete: 'email' },
+      { type: 'hidden', autocomplete: 'name' },
+      { tag: 'textarea', autocomplete: 'street-address' },
+      { autocomplete: 'cc-name' },
+      { autocomplete: 'one-time-code', type: 'tel' },
+      { type: 'tel', name: 'cardnumber' },
+      { type: 'tel', name: 'otp' },
+      { type: 'tel', label: 'Code reçu par SMS' },
+      { type: 'tel', name: 'code_postal' },
+      { type: 'tel', label: 'Numéro de sécurité sociale' },
+      { autocomplete: 'name', label: 'Numéro de passeport' },
+      { autocomplete: 'username', type: 'email' },
+      { autocomplete: 'organization' },
+      { autocomplete: 'bday' },
+      { autocomplete: 'url' },
+      { autocomplete: 'constructor' }
+    ]
+    for (const hint of refused) expect(one(hint), JSON.stringify(hint)).toBeUndefined()
+  })
+
+  it('say which details were used, and use no empty one', () => {
+    const hints = [field({ index: 0, autocomplete: 'name' }), field({ index: 1, autocomplete: 'tel' }), field({ index: 2, autocomplete: 'email' })]
+    expect(contactPlan(hints, { ...ME, familyName: '', phone: '' })).toEqual({ values: [{ index: 0, value: 'Jeanne' }, { index: 2, value: ME.email }], used: ['givenName', 'email'] })
+  })
+
+  it('are written only while the page is still on the origin asked for, in its main frame', () => {
+    const script = fakeFillScript([{ index: 0, value: 'Jeanne' }], 'https://example.com')
+    expect(script).toContain('window.top !== window || window.location.origin !== "https://example.com") return 0;')
+    expect(fakeFillScript([{ index: 0, value: 'Jeanne' }])).not.toContain('location.origin')
+  })
+})

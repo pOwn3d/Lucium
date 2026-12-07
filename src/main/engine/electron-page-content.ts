@@ -38,9 +38,16 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
     return typeof text === 'string' ? text : ''
   }
 
-  /** The fields of the form under (x, y), marked with an attribute the fill step reads back. Read-only: nothing is written here. */
-  async readFormFields(x: number, y: number): Promise<FormFieldHint[]> {
+  /**
+   * The fields of the form under (x, y), marked with an attribute the fill step reads back. Read-only: nothing is written here. `strict` is
+   * for real data (the contact details): read from an isolated world, and a field the person cannot see (transparent, tiny, off the page) is
+   * not usable.
+   */
+  async readFormFields(x: number, y: number, options?: { strict: true }): Promise<FormFieldHint[]> {
     if (this.gone) return []
+    const seen = options?.strict
+      ? ` && el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && box.width >= 8 && box.height >= 8 && box.right + window.scrollX > 0 && box.bottom + window.scrollY > 0 && box.left + window.scrollX < Math.max(document.documentElement.scrollWidth, window.innerWidth)`
+      : ''
     const script = `(() => {
       const at = document.elementFromPoint(${Math.floor(x)}, ${Math.floor(y)});
       const scope = (at && at.closest && at.closest('form')) || document.body;
@@ -49,7 +56,7 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
         el.setAttribute('${FILL_MARK}', String(index));
         const box = el.getBoundingClientRect();
         const style = getComputedStyle(el);
-        const visible = box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+        const visible = box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none'${seen};
         const label = el.labels && el.labels[0] ? el.labels[0].textContent : (el.getAttribute('aria-label') || '');
         return {
           index,
@@ -65,13 +72,21 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       });
     })()`
     // The script ran among the page's own: its answer is read field by field, never taken as the type it should have.
+    if (options?.strict) return readFormFieldHints(await this.webContents.executeJavaScriptInIsolatedWorld(PASSWORD_WORLD, [{ code: script }]))
     return readFormFieldHints(await this.webContents.executeJavaScript(script))
   }
 
   /** Writes the planned values, through the native setter so that the page's own scripts (React, Vue...) see the change. */
-  async fillFormFields(values: Array<{ index: number; value: string }>): Promise<number> {
+  async fillFormFields(values: Array<{ index: number; value: string }>, origin?: string): Promise<number> {
     if (this.gone) return 0
-    const written: unknown = await this.webContents.executeJavaScript(fakeFillScript(values))
+    const wc = this.webContents
+    let written: unknown
+    if (origin === undefined) written = await wc.executeJavaScript(fakeFillScript(values))
+    else {
+      // Real data: the last look from this side, then the isolated world, where the page's own scripts have not replaced anything.
+      if (eligibleOriginOf(wc.mainFrame.url) !== origin) return 0
+      written = await wc.executeJavaScriptInIsolatedWorld(PASSWORD_WORLD, [{ code: fakeFillScript(values, origin) }])
+    }
     return typeof written === 'number' ? written : 0
   }
 

@@ -24,7 +24,7 @@ export function PasswordManagerRow({ snapshot, update, mirror }: { snapshot: UiS
 ;(PasswordManagerRow as DrawsRows).rows = ['passwordManager']
 
 export function PasswordsSettings({ snapshot, update }: { snapshot: UiSnapshot; update: (patch: Partial<Settings>) => void }) {
-  const { passwordManager: on, passwordTouchIdOnFill, passwordNeverSaveHosts } = snapshot.state.settings
+  const { passwordManager: on, passwordTouchIdOnFill, passwordNeverSaveHosts, passwordContactFill } = snapshot.state.settings
   return (
     <>
     <Group
@@ -40,6 +40,15 @@ export function PasswordsSettings({ snapshot, update }: { snapshot: UiSnapshot; 
           hint={t('passwords-settings.touch-id-a-chaque-remplissage-aide')}
           checked={passwordTouchIdOnFill}
           onChange={(value) => update({ passwordTouchIdOnFill: value })}
+        />
+      )}
+      {on && (
+        <Check
+          settingKey="passwordContactFill"
+          label={t('passwords-settings.coordonnees')}
+          hint={t('passwords-settings.coordonnees-aide')}
+          checked={passwordContactFill}
+          onChange={(value) => update({ passwordContactFill: value })}
         />
       )}
       {on && <Row label={<span className="muted">{t('passwords-settings.le-coffre-l-import-et-l-export-sont-dans')}</span>} />}

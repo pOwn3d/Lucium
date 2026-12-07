@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Ajouts
+
+- **Remplir vos coordonnées** : éteint par défaut (Réglages › Vie privée et sécurité › Mots de passe). Une fiche (nom, adresse, téléphone, courriel) chiffrée dans le coffre, écrite par clic droit dans les champs que la page déclare. Effaçable à tout moment. Une version plus ancienne qui réécrit le coffre la perd.
+
 ## [1.1.17] - 2026-12-07
 
 Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.

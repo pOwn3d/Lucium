@@ -276,6 +276,8 @@ export abstract class BrowserPages extends BrowserTools {
       translatePage: () => this.translateTabNow(tab.id),
       translateSelection: (text, at) => void this.translateSelection(tab.id, text, at).catch((error: unknown) => console.error('[translate] the bubble of the selection failed:', error)),
       translateTarget: () => targetLanguage(this.store.get().settings, getLanguage()),
+      contactFill: (x, y) => void this.fillContactForm(tab.id, x, y).catch((error: unknown) => console.error('[passwords] the contact details could not be filled:', error instanceof Error ? error.name : typeof error)),
+      canFillContact: () => getPasswordService()?.contactOffered(this.passwordWindow(), tab.private === true) === true,
       fakeFill: (x, y) => void this.fillFakeForm(tab.id, x, y).catch((error: unknown) => console.warn('[fake-fill] the form could not be filled:', error)),
       // The shortcut is for the site the tab shows now, not the one its page was created on.
       ...(tab.private === true ? {} : { createShortcut: () => this.openOverlay({ panel: 'shortcut', url: this.tabNow(tab).url, title: this.tabNow(tab).title }) }),

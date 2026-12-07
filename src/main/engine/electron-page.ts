@@ -3,6 +3,7 @@
 
 
 import { isNormalPage } from '@shared/fake-fill'
+import { eligibleOriginOf } from '@shared/passwords'
 import { pageLanguageOf } from '@shared/page-language'
 import { translateEntryLabel } from '@shared/translate-quick'
 import { urlWithHighlight } from '@shared/copy-url'
@@ -798,6 +799,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       }
       // Only in the main frame of a normal page: the coordinates are those of the frame that was clicked.
       if (events.fakeFill && params.frame === wc.mainFrame && isNormalPage(wc.getURL())) items.push({ label: t('fake-fill.menu'), click: () => events.fakeFill?.(params.x, params.y) })
+      if (events.contactFill && events.canFillContact?.() === true && params.frame === wc.mainFrame && eligibleOriginOf(wc.getURL()) !== null) items.push({ label: t('contact.menu'), click: () => events.contactFill?.(params.x, params.y) })
       items.push({ role: 'cut', label: t('menu.couper') }, { role: 'copy', label: t('menu.copier') }, { role: 'paste', label: t('menu.coller') }, { role: 'selectAll', label: t('menu.tout-selectionner') })
       separator()
     } else if (params.selectionText.trim()) {

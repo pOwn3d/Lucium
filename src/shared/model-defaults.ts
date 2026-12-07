@@ -296,6 +296,7 @@ export function defaultSettings(): Settings {
     passwordManager: false,
     passwordTouchIdOnFill: false,
     passwordNeverSaveHosts: [],
+    passwordContactFill: false,
     qrCode: false,
     jsonFormatter: false,
     jsonViewer: false,

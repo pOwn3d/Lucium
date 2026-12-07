@@ -438,6 +438,7 @@ export function clampSettings(input: Settings): Settings {
     ...cleanWebToolsSettings(settings),
     ...cleanKeyExtSettings(settings),
     passwordTouchIdOnFill: settings.passwordTouchIdOnFill === true,
+    passwordContactFill: settings.passwordContactFill === true,
     passwordNeverSaveHosts: cleanSleepHosts(settings.passwordNeverSaveHosts),
     ...cleanFocusSettings(settings),
     openWithApps: cleanOpenWithApps(settings.openWithApps),

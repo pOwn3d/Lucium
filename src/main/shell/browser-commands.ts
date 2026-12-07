@@ -27,7 +27,7 @@ import { withPinned } from '@shared/extension-overflow'
 import { runDevTools } from './devtools-command'
 import { copySelection, exportPage, savePage, type MarkdownTarget } from './markdown-export'
 import { LIVE_START_DELAY_MS } from '@shared/live-folders'
-import type { PasswordWindow } from './password-service'
+import { getPasswordService, type PasswordWindow } from './password-service'
 import { t } from '@shared/i18n'
 import { devToolsTarget, type DevToolsRequest } from '@shared/devtools-request'
 import { toastDurationMs } from '@shared/toast'
@@ -463,6 +463,22 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const plan = fakeFillPlan(url, await page.readFormFields(x, y), generateIdentity())
     // Always called, even with an empty plan: the fill step also removes the marks the read step left on the page.
     await page.fillFormFields(plan)
+  }
+
+  /** "Remplir avec mes coordonnées": the details of the vault into the form under the click. Every decision is the password service's. */
+  protected async fillContactForm(tabId: string, x: number, y: number): Promise<void> {
+    await getPasswordService()?.fillContact(this.passwordWindow(), () => {
+      const tab = this.store.get().tabs.find((item) => item.id === tabId)
+      const page = this.pages.get(tabId)
+      if (!tab || !page?.readFormFields || !page.fillFormFields || this.isTabLocked(tab)) return null
+      return {
+        url: tab.url,
+        privateTab: tab.private === true,
+        untrustedCertificate: this.runtime.tabs[tabId]?.untrustedCertificate === true,
+        read: () => page.readFormFields!(x, y, { strict: true }),
+        fill: (values, origin) => page.fillFormFields!(values, origin)
+      }
+    })
   }
 
   openLittle(url: string): void {
