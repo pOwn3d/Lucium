@@ -19,6 +19,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Touches affichées par les menus du clic droit** (Windows et Linux en bêta) : les menus d’un onglet et de la barre latérale montrent les raccourcis de votre système, et non plus une touche de macOS qui n’y faisait rien, ou autre chose. Non essayé sur machine réelle.
 - **Import refusé par le système** (bêta Windows et Linux) : la feuille ne parle plus de macOS et ne propose plus les Réglages Système ; elle dit que l’accès au dossier est refusé et propose de choisir le fichier.
 - **Noms des navigateurs à l’import** (bêta Windows) : la feuille montre désormais chaque navigateur sous le nom que son programme se donne, au lieu d’un libellé générique. Non essayé sur une vraie machine.
+- **Extensions qui complètent `browser`** : une extension comme Wanteeed ne s’arrête plus au démarrage sur « Cannot read properties of undefined (reading 'onClicked') ». Ce qu’elle ajoute à `browser` est désormais gardé.
 
 ## [1.1.17] - 2026-12-07
 
