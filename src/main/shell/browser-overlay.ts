@@ -25,7 +25,7 @@ import { arcGuideRequest } from '@shared/arc-guide'
 import { t } from '@shared/i18n'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { panelIsScaled, screenOf } from '@shared/panel-scale'
-import { isFindPanel, SPLIT_DRAG_GRACE_MS, VEIL_JPEG_QUALITY, VEIL_PICTURE_WAIT_MS } from './browser-base'
+import { isFindPanel, SPLIT_DRAG_GRACE_MS, VEIL_JPEG_QUALITY } from './browser-base'
 import { ScreenWatch, SETTLE_DELAY_MS, SHOWN_DELAY_MS } from './screen-notice'
 import { BrowserSite } from './browser-site'
 import { expectLookalikeWarning } from './typo-warn'
@@ -452,9 +452,9 @@ export abstract class BrowserOverlay extends BrowserSite {
         take(),
         new Promise<null>((resolve) => {
           late = setTimeout(() => {
-            console.warn(`[split-drag] no picture of ${what} within ${VEIL_PICTURE_WAIT_MS} ms: the veil opens with a plain card`)
+            console.warn(`[split-drag] no picture of ${what} within ${this.veilPictureWaitMs} ms: the veil opens with a plain card`)
             resolve(null)
-          }, VEIL_PICTURE_WAIT_MS)
+          }, this.veilPictureWaitMs)
         })
       ])
       const image = png ? nativeImage.createFromBuffer(png) : null

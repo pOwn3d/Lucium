@@ -14,13 +14,13 @@ vi.mock('electron', () => {
 })
 
 const { Browser } = await import('./browser')
-const { SPLIT_DRAG_GRACE_MS } = await import('./browser-base')
+const { SPLIT_DRAG_GRACE_MS, VEIL_PICTURE_WAIT_MS } = await import('./browser-base')
 const shell = methodsOf(Browser.prototype)
 
 type Opened = { panel: string; snapshot?: string | null; tabId?: string }
 
 /** A window with three tabs (the first on screen), a page whose picture is taken by `take`, and `shown` as the panel already open, if any. */
-function windowWith(options: { shown?: { panel: string } | null; take?: () => Promise<Buffer | null>; hasPage?: boolean; patch?: Partial<SidebarState['settings']> } = {}) {
+function windowWith(options: { shown?: { panel: string } | null; take?: () => Promise<Buffer | null>; hasPage?: boolean; pictureWaitMs?: number; patch?: Partial<SidebarState['settings']> } = {}) {
   let n = 0
   const ctx: Ctx = { now: 1_000_000, newId: () => `id${++n}` }
   let state: SidebarState = createInitialState(ctx)
@@ -34,6 +34,7 @@ function windowWith(options: { shown?: { panel: string } | null; take?: () => Pr
     overlayRequest: options.shown ?? null,
     splitDrag: null,
     splitDragCounter: 0,
+    veilPictureWaitMs: options.pictureWaitMs ?? VEIL_PICTURE_WAIT_MS,
     activePage: () => (options.hasPage === false ? undefined : {}),
     capture: options.take ?? (() => Promise.resolve(Buffer.from('png'))),
     pages: new Map(),
@@ -78,6 +79,14 @@ describe('the veil of a tab dragged onto the page', () => {
     await vi.advanceTimersByTimeAsync(1000)
     expect(w.veils()).toHaveLength(1)
     expect(w.veils()[0]!.snapshot).toBeNull()
+  })
+
+  it('waits for the picture as long as the window says (the engine checks give a slow runner more than the 300 ms of a person)', async () => {
+    const w = windowWith({ pictureWaitMs: 3000, take: () => new Promise((done) => setTimeout(() => done(Buffer.from('png')), 1000)) })
+    w.begin()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(w.veils()).toHaveLength(1)
+    expect(w.veils()[0]!.snapshot).toMatch(/^data:image\/jpeg;base64,/)
   })
 
   it('opens even when the picture of the page never comes', async () => {

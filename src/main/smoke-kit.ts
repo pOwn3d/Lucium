@@ -583,3 +583,21 @@ export function anySpace(pattern: RegExp): RegExp {
 export function slowPageReloadedOnTime(times: readonly number[]): boolean {
   return times.length >= 2 && times.length <= 3 && times.slice(1).every((time, i) => time - times[i]! >= 6500 && time - times[i]! < 10_000)
 }
+
+type Waiter = ReturnType<typeof waiterOf>
+
+/**
+ * The veil of a dragged tab, ready to be played with: opened by the shell AND drawn by the layer. The shell says it is open as soon as it has asked
+ * for it; a drag event sent to the layer before it has drawn the veil reaches nothing, and the drop that follows finds no zone armed.
+ */
+export function veilReady(panel: () => string | null, drawn: () => Promise<boolean>, waitFor: Waiter, timeoutMs = 4000): Promise<boolean> {
+  return waitFor(async () => panel() === 'splitdrop' && (await drawn()), timeoutMs)
+}
+
+/**
+ * Whether the request a click started has been answered: first taken (`asked`: the main process got it, so the button is already busy), then the
+ * button free again. A fixed wait is not enough for an answer that starts a process of its own, and a button read before the click is taken is free too.
+ */
+export function requestAnswered(asked: () => boolean, busy: () => Promise<boolean>, waitFor: Waiter, timeoutMs = 8000): Promise<boolean> {
+  return waitFor(async () => asked() && !(await busy()), timeoutMs)
+}

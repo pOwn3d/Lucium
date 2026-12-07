@@ -37,6 +37,8 @@ import {
   watchRun,
   type CheckRecord,
   slowPageReloadedOnTime,
+  requestAnswered,
+  veilReady,
   type SuiteOutcome
 } from './smoke-kit'
 
@@ -787,5 +789,45 @@ describe('slowPageReloadedOnTime', () => {
     expect(slowPageReloadedOnTime([5000, 12_000, 24_000])).toBe(false)
     expect(slowPageReloadedOnTime([5000])).toBe(false)
     expect(slowPageReloadedOnTime([0, 7000, 14_000, 21_000])).toBe(false)
+  })
+})
+
+describe('veilReady', () => {
+  it('waits until the layer has drawn the veil: the shell says it is open before that, and an event sent then is lost', async () => {
+    let looks = 0
+    const ready = veilReady(() => 'splitdrop', async () => ++looks >= 3, waiterOf(1000, 5))
+    await vi.advanceTimersByTimeAsync(20)
+    expect(await ready).toBe(true)
+    expect(looks).toBe(3)
+  })
+
+  it('says no when the shell never opens the veil, even with one left drawn', async () => {
+    const ready = veilReady(() => null, async () => true, waiterOf(20, 5), 20)
+    await vi.advanceTimersByTimeAsync(50)
+    expect(await ready).toBe(false)
+  })
+})
+
+describe('requestAnswered', () => {
+  it('waits for the click to be taken and then for the button to be free again, however long the answer takes', async () => {
+    let looks = 0
+    let busyLooks = 0
+    const seen: number[] = []
+    const busy = async (): Promise<boolean> => {
+      seen.push(looks)
+      return ++busyLooks < 3
+    }
+    const answered = requestAnswered(() => ++looks >= 3, busy, waiterOf(1000, 5))
+    await vi.advanceTimersByTimeAsync(50)
+    expect(await answered).toBe(true)
+    // A button that is free before the click is taken says nothing: it is not even read.
+    expect(seen[0]).toBe(3)
+    expect(busyLooks).toBe(3)
+  })
+
+  it('says no for a request still busy when the time is over', async () => {
+    const answered = requestAnswered(() => true, async () => true, waiterOf(20, 5), 20)
+    await vi.advanceTimersByTimeAsync(50)
+    expect(await answered).toBe(false)
   })
 })

@@ -18,7 +18,7 @@ import { Channel, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { SHOT_DELAYS_MS } from './shell/thumbnails'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, sleep, veilReady, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -656,12 +656,20 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
               ringStyle: style(ring, ['border-top-width', 'border-top-color']) } })()`
         )
       const splitsNow = () => state().splits.filter((s) => s.spaceId === spaceId)
+      const veilUp = () => veilReady(() => browser.currentPanel(), () => evaluate<boolean>(ui, `document.querySelector('.split-drop') !== null`), waitFor)
       const pageAttached = (id: string) => win.contentView.children.includes((browser.pageFor(id) as unknown as { view: Electron.View }).view)
 
       // The veil: opened by the start of a drag, with the page put away under it.
       await spyOnOverlay()
+      // These checks are about the picture, not about how fast it comes: a runner can take longer than the 300 ms the veil gives a person (the rule
+      // itself is proven by split-drag-veil.test.ts). The time it took is written, and the product's wait is put back before anything else is checked.
+      const pictureWait = browser.veilPictureWaitMs
+      browser.veilPictureWaitMs = 3000
+      const askedAt = Date.now()
       await sidebarDrag('dragstart', 'Bravo')
-      const veilOpen = await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+      const veilOpen = await veilUp()
+      console.log(`[split-drag] (diagnostic) the first veil was up ${Date.now() - askedAt} ms after the drag started (the product waits ${pictureWait} ms for its picture)`)
+      browser.veilPictureWaitMs = pictureWait
       await sleep(300)
       const rootHtml = await evaluate<string>(ui, `document.visibilityState + ' | ' + (document.getElementById('root')?.innerHTML ?? 'no root').slice(0, 240)`)
       check('split-drag: (diagnostic) what the overlay shows once the veil is asked for', rootHtml.includes('split-drop'), JSON.stringify({ rootHtml, shows: await overlayShows(), events: uiEvents.slice(-8), bounds: overlayView.getBounds() }))
@@ -728,7 +736,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       // Drops on the sides: the split view that comes out, the dragged tab shown. A drag may end before its drop is heard (two processes).
       const dropOn = async (name: string, fx: number, fy: number, endFirst: boolean) => {
         await sidebarDrag('dragstart', name)
-        await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+        await veilUp()
         await veilEvent('dragover', Math.round(stage.width * fx), Math.round(stage.height * fy))
         await sleep(60)
         if (endFirst) {
@@ -780,14 +788,14 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
 
       // A drag that ends outside the page (a drop in the sidebar, Escape): the veil goes after a moment, nothing is made.
       await sidebarDrag('dragstart', 'Bravo')
-      await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+      await veilUp()
       await veilEvent('dragover', Math.round(W * 0.8), Math.round(H * 0.5))
       await sidebarDrag('dragend', 'Bravo')
       check('split-drag: when the drag ends without a drop the veil goes (after a short wait for a drop on its way) and the page comes back', (await waitFor(() => browser.currentPanel() === null, 2000)) && splitsNow().length === 0 && pageAttached(pa))
 
       // A click on a veil that stayed up puts it away.
       await sidebarDrag('dragstart', 'Bravo')
-      await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+      await veilUp()
       ui.sendInputEvent({ type: 'mouseMove', x: 100, y: 100 })
       ui.sendInputEvent({ type: 'mouseDown', x: 100, y: 100, button: 'left', clickCount: 1 })
       ui.sendInputEvent({ type: 'mouseUp', x: 100, y: 100, button: 'left', clickCount: 1 })
@@ -798,7 +806,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       browser.dispatch({ type: 'tab/select', id: pb })
       await sleep(400)
       await sidebarDrag('dragstart', 'Bravo')
-      await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+      await veilUp()
       await veilEvent('dragover', Math.round(W * 0.8), Math.round(H * 0.5))
       await sleep(60)
       await veilEvent('drop', Math.round(W * 0.8), Math.round(H * 0.5))
@@ -811,7 +819,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       await waitFor(() => browser.currentPanel() === null)
       check('split-drag: Escape in that bar leaves one page: no tab added, no split view', tabsHere().length === tabsBefore && splitsNow().length === 0)
       await sidebarDrag('dragstart', 'Bravo')
-      await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+      await veilUp()
       await veilEvent('dragover', Math.round(W * 0.8), Math.round(H * 0.5))
       await sleep(60)
       await veilEvent('drop', Math.round(W * 0.8), Math.round(H * 0.5))
@@ -833,7 +841,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       browser.dispatch({ type: 'split/create', tabId: pa, withTabId: pc })
       await sleep(300)
       await sidebarDrag('dragstart', 'Bravo')
-      const joinVeil = await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+      const joinVeil = await veilUp()
       await sleep(100)
       const joined = veilSplit()
       check('split-drag: over a split view of two the veil opens with a picture of each pane, the pages put away under it', joinVeil && joined?.full === false && joined.snapshots.length === 2 && !pageAttached(pa) && !pageAttached(pc), JSON.stringify({ panel: browser.currentPanel(), split: joined }))
@@ -851,7 +859,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       browser.dispatch({ type: 'tab/select', id: pb })
       await sleep(300)
       await sidebarDrag('dragstart', 'Delta')
-      await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+      await veilUp()
       await sleep(100)
       const cornerSize = (browser.currentOverlay() as { size?: { width: number; height: number } } | null)?.size ?? { width: W, height: H }
       await veilEvent('dragover', Math.round(W * 0.8), Math.round(H * 0.9))
@@ -873,7 +881,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       await sleep(300)
       const fourPanes = splitsNow()[0]?.tabIds.length === 4
       await sidebarDrag('dragstart', 'Bravo')
-      const fullVeil = await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+      const fullVeil = await veilUp()
       await sleep(100)
       const full = veilSplit()
       const fullText = await evaluate<string>(ui, `document.querySelector('.sd-full')?.textContent ?? ''`)
@@ -926,7 +934,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       browser.dispatch({ type: 'settings/update', patch: { dragToSplit: true } })
       await sleep(200)
       await sidebarDrag('dragstart', 'Bravo')
-      await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+      await veilUp()
       check('split-drag: and with it on, the same drag does (the shell is told once)', begun === 1 && browser.currentPanel() === 'splitdrop')
       await sidebarDrag('dragend', 'Bravo')
       await waitFor(() => browser.currentPanel() === null, 2000)
@@ -941,7 +949,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       console.warn = (...args: unknown[]) => void warnings.push(args.map(String).join(' '))
       try {
         await sidebarDrag('dragstart', 'Bravo')
-        await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+        await veilUp()
       } finally {
         console.warn = realWarn
         activePage.capture = realCapture
@@ -960,7 +968,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       browser.dispatch({ type: 'tab/select', id: pa })
       await sleep(500)
       await sidebarDrag('dragstart', 'Bravo')
-      await waitFor(() => browser.currentPanel() === 'splitdrop', 4000)
+      await veilUp()
       await sleep(300)
       const zoomRequest = browser.currentOverlay() as { size: { width: number; height: number } } | null
       const zoomLayer = overlayView.getBounds()
