@@ -12,7 +12,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Added
 
-- **Fill your contact details**: off by default (Settings › Privacy and security › Passwords). One record (name, address, phone, email) kept encrypted in the vault, written into a form when you right-click a field, only into fields the page declares and you can see. Erasable at any time. An older version that rewrites the vault drops it.
+- **Fill your contact details**: off by default (Settings › Privacy and security › Passwords). One record (name, address, phone, email), encrypted in the vault, written on right-click into declared, visible fields, after you confirm. Erasable at any time. An older version that rewrites the vault drops it.
 
 ## [1.1.17] - 2026-12-07
 

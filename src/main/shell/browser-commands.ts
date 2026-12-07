@@ -24,6 +24,7 @@ import { extensionsPageOf } from '@shared/settings-target'
 import { deliverOmnibox, omniboxTarget, type OmniboxRequest } from '@shared/omnibox'
 import type { ActionMenuEntry, Page } from '../engine/types'
 import { withPinned } from '@shared/extension-overflow'
+import { askContactFill } from './contact-fill-box'
 import { runDevTools } from './devtools-command'
 import { copySelection, exportPage, savePage, type MarkdownTarget } from './markdown-export'
 import { LIVE_START_DELAY_MS } from '@shared/live-folders'
@@ -476,6 +477,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
         privateTab: tab.private === true,
         untrustedCertificate: this.runtime.tabs[tabId]?.untrustedCertificate === true,
         read: () => page.readContactFields!(),
+        confirm: (host, fields) => askContactFill(this.win, host, fields),
         fill: (values, origin) => page.fillContactFields!(values, origin)
       }
     })

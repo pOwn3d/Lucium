@@ -12,7 +12,9 @@ import { PasswordService, setPasswordService, type PasswordWindow } from '../she
 import { t } from '@shared/i18n'
 import { itemLabelled, makePage } from './electron-page.test-support'
 
-vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
+// The system's box: 1 is « Remplir », 0 is « Annuler ».
+const box = vi.hoisted(() => ({ showMessageBox: vi.fn(async (_win: unknown, _options: Record<string, unknown>) => ({ response: 1 })) }))
+vi.mock('electron', async () => ({ ...(await import('./electron-page.test-support')).electronStub(), dialog: box }))
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
 
 const { Browser } = await import('../shell/browser')
@@ -69,6 +71,8 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
   const PHRASE = 'une phrase maître assez longue'
   let dir: string | null = null
   afterEach(() => {
+    box.showMessageBox.mockReset()
+    box.showMessageBox.mockImplementation(async () => ({ response: 1 }))
     setPasswordService(null)
     if (dir) rmSync(dir, { recursive: true, force: true })
     dir = null
@@ -90,10 +94,11 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
     const readContactFields = vi.fn(async () => [FIELD])
     const fillContactFields = vi.fn(async (values: Array<{ index: number }>, _origin: string) => values.map((value) => value.index))
     const tab = { id: 't', url: options.url ?? 'https://boutique.example/inscription', private: options.privateTab === true }
-    const shell = { pages: new Map([['t', { readContactFields, fillContactFields }]]), store: { get: () => ({ tabs: [tab] }) }, runtime: { tabs: { t: { untrustedCertificate: options.untrusted === true } } }, isTabLocked: () => false, passwordWindow: () => window }
+    const certificate = { untrustedCertificate: options.untrusted === true }
+    const shell = { pages: new Map([['t', { readContactFields, fillContactFields }]]), store: { get: () => ({ tabs: [tab] }) }, runtime: { tabs: { t: certificate } }, isTabLocked: () => false, passwordWindow: () => window, win: 'the window' }
     const clicked = tab.url
     const run = () => shellMethods['fillContactForm']!.call(shell, 't', clicked) as Promise<void>
-    return { vault, service, settings, window, toasts, tab, readContactFields, fillContactFields, run }
+    return { vault, service, settings, window, toasts, tab, certificate, readContactFields, fillContactFields, run }
   }
   const nothing = (s: Awaited<ReturnType<typeof shellWith>>): void => {
     expect(s.readContactFields).not.toHaveBeenCalled()
@@ -188,6 +193,70 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
     await s.run()
     nothing(s)
     expect(s.toasts).toEqual([t('pwd-touch.remplissage-sans-touch-id')])
+  })
+
+  it('asks before anything is written, in a box that names the details and the site, never a value, and that cancels by default', async () => {
+    const s = await shellWith()
+    box.showMessageBox.mockImplementationOnce(async () => {
+      expect(s.fillContactFields).not.toHaveBeenCalled()
+      return { response: 1 }
+    })
+    await s.run()
+    expect(box.showMessageBox).toHaveBeenCalledWith('the window', expect.objectContaining({ message: t('contact.confirmer-titre', { host: 'boutique.example' }), detail: t('contact.confirmer-texte', { fields: t('contact.courriel') }), buttons: [t('confirm-box.annuler'), t('contact.confirmer-remplir')], defaultId: 0, cancelId: 0 }))
+    expect(JSON.stringify(box.showMessageBox.mock.calls)).not.toContain('jeanne-zyx')
+    expect(s.fillContactFields).toHaveBeenCalledTimes(1)
+  })
+
+  it('writes nothing when the person cancels, or when the box cannot be shown', async () => {
+    const s = await shellWith()
+    box.showMessageBox.mockImplementationOnce(async () => ({ response: 0 }))
+    await s.run()
+    expect(s.fillContactFields).not.toHaveBeenCalled()
+    expect(s.toasts).toEqual([])
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    box.showMessageBox.mockRejectedValueOnce(new Error('no window'))
+    await s.run()
+    expect(s.fillContactFields).not.toHaveBeenCalled()
+    expect(s.toasts).toEqual([t('pwd.la-page-n-a-pas-pu-etre-remplie-elle-a-peut')])
+    expect(logged).toHaveBeenCalled()
+    logged.mockRestore()
+  })
+
+  it('asks everything again once the box is answered: setting, vault, record and site', async () => {
+    const SAID = { lock: 'pwd.le-coffre-est-verrouille', off: 'contact.reglage-eteint', erase: 'contact.modifiees', edit: 'contact.modifiees', move: 'contact.page-changee' } as const
+    for (const change of Object.keys(SAID) as Array<keyof typeof SAID>) {
+      const s = await shellWith()
+      box.showMessageBox.mockImplementationOnce(async () => {
+        if (change === 'lock') s.vault.lock()
+        else if (change === 'off') s.settings.passwordContactFill = false
+        else if (change === 'erase') await s.vault.clearContact()
+        else if (change === 'edit') await s.vault.setContact({ ...ME, email: 'autre@example.org' })
+        else s.tab.url = 'https://elsewhere.example/'
+        return { response: 1 }
+      })
+      await s.run()
+      expect(s.fillContactFields, change).not.toHaveBeenCalled()
+      expect(s.toasts, change).toEqual([t(SAID[change])])
+      setPasswordService(null)
+    }
+  })
+
+  it('writes nothing when the certificate of the page stops being trusted while the box is open', async () => {
+    const s = await shellWith()
+    box.showMessageBox.mockImplementationOnce(async () => {
+      s.certificate.untrustedCertificate = true
+      return { response: 1 }
+    })
+    await s.run()
+    expect(s.fillContactFields).not.toHaveBeenCalled()
+  })
+
+  it('asks nothing when there is nothing it could write', async () => {
+    const s = await shellWith()
+    s.readContactFields.mockResolvedValueOnce([{ ...FIELD, usable: false }])
+    await s.run()
+    expect(box.showMessageBox).not.toHaveBeenCalled()
+    expect(s.toasts).toEqual([t('contact.aucun-champ')])
   })
 
   it('names only the details the page really took', async () => {

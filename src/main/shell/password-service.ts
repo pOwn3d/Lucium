@@ -19,7 +19,7 @@
 //    whatever goes wrong with it, the phrase is asked (password-touch-id.test.ts).
 
 import { randomInt } from 'node:crypto'
-import { checkedContact, type ContactDetails, type ContactProblem } from '@shared/contact'
+import { checkedContact, type ContactDetails, type ContactProblem, type ContactField } from '@shared/contact'
 import { contactFieldLabel } from '@shared/contact-labels'
 import { contactPlan, type FormFieldHint } from '@shared/fake-fill'
 import { generatePassword } from '@shared/password-generator'
@@ -73,6 +73,8 @@ export interface ContactTarget {
   untrustedCertificate?: boolean
   /** The fields of the form of the clicked field, each usable only when the person can see it. */
   read(): Promise<FormFieldHint[]>
+  /** Asks the person, outside the page, whether `host` may receive the details named. */
+  confirm(host: string, fields: string): Promise<boolean>
   /** Writes into the fields still seen, while the page is still on `origin`; answers the indexes written. */
   fill(values: Array<{ index: number; value: string }>, origin: string): Promise<number[]>
 }
@@ -744,8 +746,9 @@ export class PasswordService {
   }
 
   /**
-   * « Remplir avec mes coordonnées ». The fingerprint comes first and the fields are read after it: nothing the page was at before a wait is
-   * trusted. The notice names the details used, so that a field the person did not notice does not go unsaid; never a value.
+   * « Remplir avec mes coordonnées ». The fingerprint comes first and the fields are read after it. Then the person is asked, by a box the
+   * page does not draw, to agree to the details named: no check of what a page shows can be trusted alone (a field can be made to pass for
+   * a line). Nothing the page or the vault was at before a wait is trusted. Names are shown, never a value.
    */
   async fillContact(window: PasswordWindow, clickedUrl: string, target: () => ContactTarget | null): Promise<void> {
     const say = (message: string): void => void window.toast(message)
@@ -768,15 +771,27 @@ export class PasswordService {
     if (typeof now === 'string') return say(now)
     // The page left for another site while the fingerprint was awaited: the click was not for that one.
     if (now.origin !== first.origin) return say(t('contact.page-changee'))
-    let used: string
+    // What would be written with the vault and the settings as they are now; null when the details are not to be touched.
+    const planFor = (hints: FormFieldHint[]) => {
+      const contact = this.contactRefusal() === null ? this.deps.vault.contact() : null
+      return contact ? contactPlan(hints, contact) : null
+    }
+    const names = (fields: Iterable<ContactField[]>): string => [...new Set([...fields].flat())].map(contactFieldLabel).join(', ')
+    let used = ''
     try {
       const hints = await now.page.read()
-      // Looked at again after the page answered: the vault may have locked, or the setting gone off, meanwhile.
-      const contact = this.contactRefusal() === null ? this.deps.vault.contact() : null
-      const plan = contact ? contactPlan(hints, contact) : null
-      const written = plan ? await now.page.fill(plan.values, now.origin) : []
-      // Only what was written is named.
-      used = [...new Set(written.flatMap((index) => plan?.used.get(index) ?? []))].map(contactFieldLabel).join(', ')
+      const plan = planFor(hints)
+      if (plan && plan.values.length > 0) {
+        if (!(await now.page.confirm(new URL(now.origin).host, names(plan.used.values())))) return
+        // The box may have stayed open a long time: everything is asked again.
+        const after = verdictNow()
+        if (typeof after === 'string') return say(after)
+        if (after.origin !== now.origin) return say(t('contact.page-changee'))
+        if (JSON.stringify(planFor(hints)?.values) !== JSON.stringify(plan.values)) return say(t('contact.modifiees'))
+        const written = await after.page.fill(plan.values, after.origin)
+        // Only what was written is named.
+        used = names(written.map((index) => plan.used.get(index) ?? []))
+      }
     } catch (error) {
       console.error('[passwords] the contact details could not be written into the page:', error instanceof Error ? error.name : typeof error)
       return say(t('pwd.la-page-n-a-pas-pu-etre-remplie-elle-a-peut'))
