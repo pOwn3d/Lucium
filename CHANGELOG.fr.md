@@ -10,6 +10,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 - **Navigation privée en un clic** : le menu du « + » de la barre latérale propose « Nouvelle fenêtre privée » (⇧⌘N) et « Nouvel onglet privé ». Absents d’une fenêtre privée ; l’onglet suit « Autoriser les onglets privés ». Rien n’est enregistré.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
 
+### Corrections
+
+- **Avertissement de l’export de l’historique** : sous Windows et Linux, Lucium dit maintenant, avant de demander où enregistrer, que le fichier CSV contient titres et adresses des pages en clair, sans chiffrement, et laisse annuler. macOS le disait déjà.
+
 ## [1.1.16] - 2026-12-05
 
 Correctif de sécurité : le moteur Chromium ferme CVE-2026-125350, une faille déjà exploitée. Aussi : notes liées à un site, vitesse de lecture, gestes en plus et de nombreuses corrections.

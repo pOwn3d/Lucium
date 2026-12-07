@@ -16,6 +16,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 - **Private browsing in one click**: the sidebar’s “+” menu offers “New Private Window” (⇧⌘N) and “New Private Tab”. Not shown in a private window; the tab entry follows “Allow private tabs”. Nothing is saved.
 - **Spanish interface**: Settings › Start here › Language now offers Español (neutral Spanish, “tú”), and “Automatic” picks it when the Mac is in Spanish. The catalogue was written and read by agents, not yet by a native speaker: wording corrections are welcome (see [docs/community/translations.md](docs/community/translations.md)).
 
+### Fixed
+
+- **History export warning** (Windows, Linux): before asking where to save, Lucium now says the CSV file holds the titles and addresses of visited pages in plain text, not encrypted, and lets you cancel. macOS already said it in the save dialog.
+
 ## [1.1.16] - 2026-12-05
 
 Security fix: the Chromium engine closes CVE-2026-125350, a flaw already exploited. Also: notes for a whole site, playback speed, more gestures and many fixes.
