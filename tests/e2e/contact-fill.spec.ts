@@ -3,7 +3,7 @@
 // what they hold and answers. The page is served on 127.0.0.1; nothing leaves the machine.
 
 import { expect, test } from '@playwright/test'
-import { callBridge, dismissWelcome, openTab, serveSite, setSettings, titledPage, type LocalSite } from './helpers'
+import { callBridge, dismissWelcome, expectStays, openTab, serveSite, setSettings, titledPage, type LocalSite } from './helpers'
 import { launchLucium, type Running } from './launch'
 
 const DETAILS = { givenName: 'Camille', familyName: 'Exemple', street: '', postalCode: '00000', city: '', country: '', phone: '', email: 'camille@example.org' }
@@ -81,8 +81,7 @@ test('contact details are written only after the box is accepted, and only into 
   await expect.poll(async () => (await boxes()).length).toBe(1)
   expect((await boxes())[0]).toMatchObject({ defaultId: 0, cancelId: 0, noLink: true })
   expect((await boxes())[0]!.detail).not.toContain('camille')
-  await page.waitForTimeout(1000)
-  expect(await values()).toEqual(['', '', '', ''])
+  await expectStays(values, ['', '', '', ''], 'a cancelled box writes nothing', 1000)
 
   await ask(1)
   await expect.poll(values, { timeout: 10_000 }).toEqual(['Camille', 'camille@example.org', '', ''])
