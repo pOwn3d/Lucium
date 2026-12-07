@@ -2,13 +2,14 @@
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import { SETTINGS_PAGES, type UiSnapshot } from '@shared/ipc'
 import { defaultSettings, type Settings } from '@shared/model'
 import { guideQuestionsOf } from '@shared/settings-guide'
 import { SETTING_NEEDS } from '@shared/settings-platform'
 import { createInitialState } from '@shared/sidebar'
 import { CategoryContent } from './SettingsCategories'
+import { catalogueFeatures, featuresOn } from './FeaturesPage'
 import { GuideFlow } from './GuideSettings'
 import { FoldPassContext, PlatformContext, SettingsStateContext } from './settings-context'
 import { Group, SubpageEntry } from './settings-parts'
@@ -18,7 +19,7 @@ vi.setConfig({ testTimeout: 30_000 })
 beforeAll(() => void vi.stubGlobal('window', { lucium: {} }))
 afterAll(() => void vi.unstubAllGlobals())
 
-function drawn(platform: string, patch: Partial<Settings> = {}): { keys: string[]; html: string } {
+function drawn(platform: string, patch: Partial<Settings> = {}): { keys: string[]; html: string; settings: Settings } {
   const state = createInitialState({ now: 1, newId: () => 'id' })
   const on = Object.fromEntries(Object.entries(defaultSettings()).filter(([, value]) => value === false).map(([key]) => [key, true]))
   const settings = { ...state.settings, ...on, passwordTouchIdOnFill: false, openWithApps: { pdf: '/Applications/Preview.app' }, ...patch }
@@ -27,7 +28,7 @@ function drawn(platform: string, patch: Partial<Settings> = {}): { keys: string[
     renderToStaticMarkup(createElement(FoldPassContext.Provider, { value: 'all' }, createElement(CategoryContent, { pane, snapshot, update: () => undefined, goTo: () => undefined })))
   ).join('')
   const keys = [...new Set([...html.matchAll(/data-setting="([^"]*)"/g)].flatMap((match) => match[1]!.split(' ')))]
-  return { keys, html }
+  return { keys, html, settings }
 }
 
 const hidden = Object.keys(SETTING_NEEDS)
@@ -46,8 +47,21 @@ describe('the rows of the Settings by system', () => {
     expect(html).not.toContain(t('appearance-settings.l-effet-de-verre-ne-se-voit-qu-a-travers-la'))
   })
 
-  it.each(['win32', 'linux'])('keeps the switch that blocks the fills on %s while it is on', (platform) => {
-    expect(drawn(platform, { passwordTouchIdOnFill: true }).keys).toContain('passwordTouchIdOnFill')
+  it.each(['win32', 'linux'])('draws no « Touch ID à chaque remplissage » on %s even when the state holds it on', (platform) => {
+    expect(drawn(platform, { passwordTouchIdOnFill: true }).keys).not.toContain('passwordTouchIdOnFill')
+  })
+
+  it.each(['win32', 'linux'])('counts the features of « Fonctions en option » without the badge of the Dock on %s', (platform) => {
+    const settings = { ...defaultSettings(), dockUnreadBadge: true }
+    expect(catalogueFeatures(platform).map((feature) => feature.id)).not.toContain('dock-badge')
+    expect(catalogueFeatures(platform)).toHaveLength(catalogueFeatures('darwin').length - 1)
+    expect(featuresOn(settings, platform)).toBe(featuresOn(settings, 'darwin') - 1)
+    // The sentences of the page and of « Pour commencer » say those numbers.
+    const { html, settings: shown } = drawn(platform, { dockUnreadBadge: true })
+    const all = { all: catalogueFeatures(platform).length }
+    const lit = featuresOn(shown, platform)
+    expect(html).toContain(tp('settings.fonctions-allumees', lit, all))
+    expect(html).toContain(tp('settings.home-fonctions', lit, all))
   })
 })
 

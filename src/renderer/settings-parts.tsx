@@ -157,7 +157,6 @@ export function Group({ title, footnote, more, children, className, keys, id, pl
   const pane = useContext(PaneContext)
   const subpage = useContext(SubpageContext)
   const platform = useContext(PlatformContext)
-  const settings = useContext(SettingsStateContext)
   // A subpage drawn alone draws nothing of the page around it: a group of the page is not on it (a group of the subpage is drawn by `Subpage`).
   if (subpageOfPass(pass) !== null) return null
   const drawnRows = flatRows(children)
@@ -182,7 +181,7 @@ export function Group({ title, footnote, more, children, className, keys, id, pl
   const keyPart = (key: SettingKey): RowPlacement => (groupPlacement === 'more' || (placementOf(key) === 'more' && foldDrawn) ? 'more' : 'page')
   const ownKeys = (keys ?? []).filter((key) => part === null || keyPart(key) === part)
   // The row of a subpage stands for all its settings: those with no row on this system are not counted.
-  const counted = new Set<string>([...shownPlaces.flatMap((row) => (row.key ? [row.key] : [])), ...ownKeys].filter((key) => settingShown(key, settings ?? {}, platform)))
+  const counted = new Set<string>([...shownPlaces.flatMap((row) => (row.key ? [row.key] : [])), ...ownKeys].filter((key) => settingShown(key, platform)))
   const count = counted.size + shownPlaces.filter((row) => row.key === undefined).length
   // The anchor of a group that is split between the top and the fold is its part at the top: a link lands where the group starts.
   const sectionId = part === 'more' && groupPlacement === 'page' ? undefined : groupId(pane, title, id)

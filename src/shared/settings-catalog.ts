@@ -369,7 +369,7 @@ const shownForAnotherProfile = (key: string, profileId: string | undefined): boo
  */
 export function modifiedKeys(pane: SettingsPane, settings: Settings, profileId?: string, platform?: unknown): SettingKey[] {
   const defaults = referenceSettings(settings)
-  return (SETTINGS_KEYS[pageOf(pane)] as readonly SettingKey[]).filter((key) => settingShown(key, settings, platform) && isResettable(key) && !shownForAnotherProfile(key, profileId) && !same(settings[key], resetValue(settings, defaults, key)))
+  return (SETTINGS_KEYS[pageOf(pane)] as readonly SettingKey[]).filter((key) => settingShown(key, platform) && isResettable(key) && !shownForAnotherProfile(key, profileId) && !same(settings[key], resetValue(settings, defaults, key)))
 }
 
 /** Every key of every category that is not at its default (« Réglages modifiés »), in the order of the categories. */

@@ -30,7 +30,9 @@ const NEVER_OFF_MAC = new Set([
   'pwd-touch.phrase-pour-activer', 'pwd-touch.activer', 'pwd-touch.desactiver', 'pwd-touch.pas-maintenant', 'pwd-touch.pas-maintenant-court',
   // Touch ID once it can be turned on or was asked: never offered elsewhere (main/platform/index.ts NO_TOUCH_ID).
   'lock-service.touch-id-n-a-pas-abouti-saisissez-la-phrase', 'lock-service.touch-id-n-est-pas-disponible-saisissez-la-phrase',
-  'lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue'
+  'lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue',
+  // « Touch ID à chaque remplissage »: its row, its refusal and its line of the security check exist only where the system has Touch ID.
+  'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on'
 ])
 const NEVER_OFF_MAC_FAMILIES = [
   // The translation of macOS, in the panel that has found it.
@@ -40,8 +42,7 @@ const NEVER_OFF_MAC_FAMILIES = [
 // Variants whose very purpose is to say that the thing exists on macOS only.
 const SAYS_MACOS_ONLY = new Set([
   'appearance-settings.un-effet-de-verre-depoli-de-macos-derriere', 'lock-settings.utiliser-touch-id-quand-il-est-disponible',
-  'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide',
-  'pwd-touch.indisponible', 'pwd-touch.indisponible-court', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on', 'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes',
+  'pwd-touch.indisponible', 'pwd-touch.indisponible-court', 'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes',
   'features.sur-macos-l-icone-de-lucium-dans-le-dock-compte', 'features.le-nombre-de-pages-non-lues-sur-l-icone-du-dock',
   'settings.icone-gardee-a-la-fermeture','settings.l-icone-reste-dans-le-dock-une-fois-lucium', 'discover.icone-resume',
   'translate.settings-system-switch', 'translate.settings-system-hint', 'guide.traduction-macos'
@@ -71,13 +72,6 @@ describe('the sentences read away from macOS', () => {
     for (const language of ['fr', 'en'] as const) {
       expect(createTranslator(language)('spaces-settings.la-fenetre-est-inversee-barre-laterale'), language).not.toMatch(/Ctrl|[⌃⌘]/)
     }
-  })
-
-  // The Passwords panel offers no activation there: the refusal of a fill can only ask to turn the setting off.
-  it.each(['linux', 'win32'] as const)('ask to turn « Touch ID before every fill » off on %s, never to turn Touch ID on', (platform: PlatformId) => {
-    setKeyPlatform(platform)
-    expect(createTranslator('fr')('pwd-touch.remplissage-sans-touch-id')).toMatch(/n’existe pas sur ce système\. Coupez ce réglage/)
-    expect(createTranslator('en')('pwd-touch.remplissage-sans-touch-id')).toMatch(/does not exist on this system\. Turn that setting off/)
   })
 
   it('are those of the variant on Linux and Windows, and the catalogue’s own on macOS or when no system was told', () => {

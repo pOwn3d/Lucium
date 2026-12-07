@@ -8,12 +8,14 @@ import { SETTING_NEEDS, settingShown } from './settings-platform'
 import { drawnLook, isTranslucent } from './window-look'
 
 const keys = Object.keys(SETTING_NEEDS)
+const CARDS = ['app-icon', 'glass-effect', 'registry-open-with', 'registry-dock-badge']
 const changed: Settings = {
   ...defaultSettings(),
   windowVibrancy: 'sidebar',
   sidebarOpacity: 60,
   raiseAllWindows: false,
   appIcon: 'sombre',
+  dockUnreadBadge: true,
   passwordTouchIdOnFill: true,
   lockTouchId: false,
   translateSystemEngine: false,
@@ -23,16 +25,11 @@ const changed: Settings = {
 
 describe.each(['win32', 'linux'])('settings without effect on %s', (platform) => {
   it('shows none of them', () => {
-    expect(keys.filter((key) => settingShown(key, defaultSettings(), platform))).toEqual([])
-  })
-
-  it('keeps « Touch ID à chaque remplissage » while it is on, so that it can be turned off', () => {
-    expect(settingShown('passwordTouchIdOnFill', { passwordTouchIdOnFill: true }, platform)).toBe(true)
-    expect(settingShown('passwordTouchIdOnFill', { passwordTouchIdOnFill: false }, platform)).toBe(false)
+    expect(keys.filter((key) => settingShown(key, platform))).toEqual([])
   })
 
   it('counts and resets only what has a row', () => {
-    expect(allModifiedKeys(changed, undefined, platform).filter((key) => keys.includes(key))).toEqual(['passwordTouchIdOnFill'])
+    expect(allModifiedKeys(changed, undefined, platform).filter((key) => keys.includes(key))).toEqual([])
     expect(categoryResetPlan('appearance', changed, undefined, platform)).toBeNull()
   })
 
@@ -43,8 +40,9 @@ describe.each(['win32', 'linux'])('settings without effect on %s', (platform) =>
     expect(question.answers[0]!.patch).not.toHaveProperty('translateSystemEngine')
   })
 
-  it('has no card about the icon of the application', () => {
-    expect(discoverEntriesFor(platform).map((entry) => entry.id)).not.toContain('app-icon')
+  it('has no card of « Découvrir » about a setting that does nothing there', () => {
+    const ids = discoverEntriesFor(platform).map((entry) => entry.id)
+    for (const card of CARDS) expect(ids, card).not.toContain(card)
   })
 
   it('draws an opaque window whatever material the state holds', () => {
@@ -54,10 +52,10 @@ describe.each(['win32', 'linux'])('settings without effect on %s', (platform) =>
 
 describe.each(['darwin', undefined])('on macOS (platform %s)', (platform) => {
   it('keeps every row, count, answer, card and the glass', () => {
-    expect(keys.filter((key) => !settingShown(key, defaultSettings(), platform))).toEqual([])
+    expect(keys.filter((key) => !settingShown(key, platform))).toEqual([])
     expect(allModifiedKeys(changed, undefined, platform)).toEqual(allModifiedKeys(changed))
     expect(guideQuestionsOf('all', platform).find((one) => one.id === 'traduction')!.answers.map((answer) => answer.id)).toEqual(['macos', 'modeles', 'non'])
-    expect(discoverEntriesFor(platform ?? 'darwin').map((entry) => entry.id)).toContain('app-icon')
+    expect(discoverEntriesFor(platform ?? 'darwin').map((entry) => entry.id)).toEqual(expect.arrayContaining(CARDS))
     expect(drawnLook(changed, platform)).toBe(changed)
   })
 })

@@ -12,6 +12,7 @@ export const SETTING_NEEDS: Readonly<Partial<Record<keyof Settings, Fact>>> = {
   sidebarOpacity: 'vibrancy',
   raiseAllWindows: 'dock',
   appIcon: 'dock',
+  dockUnreadBadge: 'dock',
   passwordTouchIdOnFill: 'touchId',
   lockTouchId: 'touchId',
   translateSystemEngine: 'systemTranslation',
@@ -24,12 +25,8 @@ export function systemOffers(fact: keyof PlatformFacts & Fact, platform: unknown
   return typeof platform !== 'string' || PLATFORM_FACTS[platformOf(platform)][fact]
 }
 
-/**
- * Whether the row of a setting is shown on this system. One exception to « it needs the system »: « Touch ID à chaque remplissage » left on where there is
- * no Touch ID stops every fill (password-service.ts, on purpose: the guard is not dropped behind the person's back), so its row stays until it is off.
- */
-export function settingShown(key: string, settings: Partial<Settings>, platform: unknown): boolean {
+/** Whether the row of a setting is shown on this system. */
+export function settingShown(key: string, platform: unknown): boolean {
   const fact = SETTING_NEEDS[key as keyof Settings]
-  if (fact === undefined || systemOffers(fact, platform)) return true
-  return key === 'passwordTouchIdOnFill' && settings.passwordTouchIdOnFill === true
+  return fact === undefined || systemOffers(fact, platform)
 }

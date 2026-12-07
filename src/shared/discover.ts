@@ -13,7 +13,7 @@
 // main/shell/discover-wiring.test.ts), it makes a call the interface already makes, it opens the Settings, or, when the function needs a page or a click
 // on a tab, it does nothing and the sentence says how to start it.
 
-import { systemOffers } from './settings-platform'
+import { settingShown } from './settings-platform'
 import { featureById, featureLine, FEATURES, isFeatureShownOn, type BooleanSettingKey, type Feature, type FeatureId } from './features'
 import { SCOPE_PREFIX } from './command-bar-groups'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator, type KeyBindings } from './keybindings'
@@ -1625,9 +1625,18 @@ export function discoverSettingsRequest(entry: DiscoverEntry): SettingsRequest {
   return { panel: 'settings', pane: entry.feature !== undefined ? settingsPageOf(featureById(entry.feature).key) : 'features' }
 }
 
-/** The cards of a system: left out, the one of the videos Lucium comes with where there is none (Windows) and the one of the icon where there is no Dock. */
+/** The setting a card with no function of the registry leads to, when that setting does nothing on some system. */
+const CARD_SETTINGS: Readonly<Record<string, string>> = { 'app-icon': 'appIcon', 'glass-effect': 'windowVibrancy' }
+
+/** Whether the setting a card speaks of has a row on this system. */
+const cardOffered = (entry: DiscoverEntry, platform: string): boolean => {
+  const key = entry.feature !== undefined ? featureById(entry.feature).key : CARD_SETTINGS[entry.id]
+  return key === undefined || settingShown(key, platform)
+}
+
+/** The cards of a system: left out, the one of the videos Lucium comes with where there is none (Windows), and those of a setting that does nothing there. */
 export function discoverEntriesFor(platform: string, entries: readonly DiscoverEntry[] = ALL_DISCOVER_ENTRIES): readonly DiscoverEntry[] {
-  return entries.filter((entry) => (entry.id !== 'space-videos' || shipsBuiltinBackgrounds(platform)) && (entry.id !== 'app-icon' || systemOffers('dock', platform)))
+  return entries.filter((entry) => (entry.id !== 'space-videos' || shipsBuiltinBackgrounds(platform)) && cardOffered(entry, platform))
 }
 
 // ---------- the search ----------

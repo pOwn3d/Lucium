@@ -132,6 +132,6 @@ describe('« Découvrir Lucium »', () => {
   it('leaves out the card of the videos on Windows, and only there', () => {
     expect(ids('darwin')).toContain('space-videos')
     expect(ids('linux')).toContain('space-videos')
-    expect(ids('win32')).toEqual(DISCOVER_EXTRAS.map((entry) => entry.id).filter((id) => id !== 'space-videos' && id !== 'app-icon'))
+    expect(ids('win32')).toEqual(DISCOVER_EXTRAS.map((entry) => entry.id).filter((id) => !['space-videos', 'app-icon', 'glass-effect'].includes(id)))
   })
 })

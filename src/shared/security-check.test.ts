@@ -112,15 +112,12 @@ describe('the lines of the security check', () => {
     expect(row(bare, 'vault-touch')?.status).toBe('info')
   })
 
-  it('asks for a look away from macOS when the fingerprint is asked at every fill: there is none, so nothing is filled', () => {
+  it('says nothing of the fingerprint away from macOS, whatever the setting holds: there is none and nothing asks for it', () => {
     for (const platform of ['linux', 'win32'] as const) {
-      setKeyPlatform(platform)
-      const on = row(securityCheck(facts({ passwordManager: true, passwordTouchIdOnFill: true }, { platform })), 'vault-touch')
-      expect(on?.status, platform).toBe('check')
-      expect(on?.text, platform).toContain('rien n’est rempli')
-      expect(row(securityCheck(facts({ passwordManager: true, passwordTouchIdOnFill: false }, { platform })), 'vault-touch')?.status, platform).toBe('info')
+      for (const passwordTouchIdOnFill of [true, false]) {
+        expect(row(securityCheck(facts({ passwordManager: true, passwordTouchIdOnFill }, { platform })), 'vault-touch'), platform).toBeUndefined()
+      }
     }
-    setKeyPlatform('darwin')
     expect(row(securityCheck(facts({ passwordManager: true, passwordTouchIdOnFill: true }, { platform: 'darwin' })), 'vault-touch')?.status).toBe('good')
   })
 

@@ -101,6 +101,11 @@ export interface PasswordDeps {
   autoLockMs?: number
   /** The key of the vault behind Touch ID (macOS); absent, Touch ID is never offered and the phrase is the only way in. */
   keychain?: VaultKeychainPort
+  /**
+   * Whether this system has Touch ID at all (PlatformFacts.touchId), never whether it answers now (`keychain.available()`). Left out: it does, so that
+   * a missing wiring refuses instead of letting a fill through.
+   */
+  systemHasTouchId?: boolean
   /** Where a copied one-time code goes; absent, a code is never copied (it can still be read in the panel). */
   clipboard?: ClipboardPort
   /** How long a copied code stays on the clipboard; the default is `PASSWORD_LIMITS.clipboardClearMs`. */
@@ -709,9 +714,11 @@ export class PasswordService {
    * « Touch ID à chaque remplissage » (settings.passwordTouchIdOnFill): the fingerprint is asked of the keychain (`load`, never `promptTouchID`, which
    * answers yes or no and protects nothing) before the page is touched. Null when the fill may go on, else the sentence for why not. With the setting
    * on and Touch ID not usable, nothing is filled: a setting that quietly did nothing would be worse than a refusal the user can read and undo.
+   * A system with no Touch ID at all (Windows, Linux) never had a fingerprint to ask and shows no such setting: it is not read there, the value is
+   * kept, and the vault stays behind its phrase, its lock and the check of the origin.
    */
   private async fingerprintBeforeFill(): Promise<string | null> {
-    if (this.deps.settings().passwordTouchIdOnFill !== true) return null
+    if (this.deps.systemHasTouchId === false || this.deps.settings().passwordTouchIdOnFill !== true) return null
     const keychain = this.deps.keychain
     if (!keychain || !keychain.enabled()) return t('pwd-touch.remplissage-sans-touch-id')
     if (!keychain.available()) return this.touchIdUnavailable()

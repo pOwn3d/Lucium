@@ -6,7 +6,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
-- **Plus de réglages sans effet** (Windows, Linux) : « Ouvrir avec… », verre, Dock, Touch ID, traduction du système et icône ne sont plus proposés. « Touch ID à chaque remplissage » reste visible seulement tant qu’il est actif, pour pouvoir le couper.
+- **Plus de réglages sans effet** (Windows, Linux) : « Ouvrir avec… », verre, Dock et pastille, Touch ID, traduction système et icône ne sont plus proposés. « Touch ID à chaque remplissage » resté coché ne bloque plus : le coffre reste protégé par sa phrase.
 
 ### Ajouts
 

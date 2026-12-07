@@ -120,3 +120,12 @@ describe('the settings the password service may write, as main() gives them', ()
     expect(held.dispatched).toEqual([{ type: 'settings/update', patch: { passwordNeverSaveHosts: ['example.com'] } }])
   })
 })
+
+describe('what the service is told of the system', () => {
+  it('whether it has Touch ID at all, from the facts of the platform and not from whether a finger can be read now', () => {
+    for (const touchId of [true, false]) {
+      installed({ touchId })
+      expect((held.deps as { systemHasTouchId?: boolean }).systemHasTouchId).toBe(touchId)
+    }
+  })
+})

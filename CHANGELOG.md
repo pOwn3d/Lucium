@@ -12,7 +12,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
-- **No more settings without effect** (Windows, Linux): “Open with…”, window glass, Dock, Touch ID, system translation and app icon are no longer offered. “Touch ID at every fill” stays visible only while it is on, so you can turn it off.
+- **No more settings without effect** (Windows, Linux): “Open with…”, window glass, Dock and its badge, Touch ID, system translation and app icon are no longer offered. A “Touch ID at every fill” left on no longer blocks filling: the vault stays behind its phrase.
 
 ### Added
 
