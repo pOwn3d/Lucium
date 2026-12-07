@@ -209,6 +209,8 @@ function rich(): SidebarState {
     discoverTip: false,
     discoverTipDay: '2026-11-22',
     discoverPath: ['command-bar', 'capture'],
+    discoverMarks: true,
+    discoverSeen: ['command-bar', 'capture:known'],
     whatsNewSheet: false,
     profileCopyBeforeUpdate: false,
     lastSeenVersion: '0.0.9',
@@ -546,6 +548,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   discoverTip: bool,
   discoverTipDay: (v) => v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v)),
   discoverPath: (v) => Array.isArray(v) && v.length <= 5 && unique(v) && v.every((step) => typeof step === 'string' && ['command-bar', 'spaces', 'capture', 'protection'].includes(step)),
+  discoverMarks: bool,
+  discoverSeen: (v) => Array.isArray(v) && unique(v.map((id) => String(id).replace(/:known$/, ''))) && v.every((id) => typeof id === 'string' && /^[a-z0-9-]+(:known)?$/.test(id)),
   whatsNewSheet: bool,
   profileCopyBeforeUpdate: bool,
   lastSeenVersion: (v) => v === '' || (text(v) && v.length <= 64 && /^[0-9A-Za-z]/.test(v)),
@@ -1598,6 +1602,13 @@ describe('every setting, given a value that does not fit', () => {
     // Each setting is read for itself: one at true does not drag the other along.
     const only = norm({ ...clone(base), settings: { ...defaults, annotateCapture: true, urlAutomation: false } }).settings
     expect([only.annotateCapture, only.urlAutomation]).toEqual([true, false])
+  })
+
+  it('reads the marks of « Découvrir Lucium » safely: off unless said so, cards of the catalogue only, each once, no date', () => {
+    const read = (patch: Record<string, unknown>) => norm({ ...clone(base), settings: { ...defaults, ...patch } }).settings
+    expect(read({ discoverMarks: 'oui' }).discoverMarks).toBe(false)
+    expect(read({ discoverSeen: ['capture', 'capture:known', 'nope', 9, '__proto__', 'command-bar', 'command-bar', '2026-12-07'] }).discoverSeen).toEqual(['command-bar', 'capture:known'])
+    for (const bad of ['texte', 7, null, {}]) expect(read({ discoverSeen: bad }).discoverSeen).toEqual([])
   })
 
   it('reads the tip and the path of « Découvrir Lucium » safely: a wrong kind falls back, a step that does not exist is dropped, a day that is not a day is forgotten', () => {

@@ -14,6 +14,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 - **Fill your contact details**: off by default (Settings › Privacy and security › Passwords). One record (name, address, phone, email), encrypted in the vault, written on right-click into declared, visible fields, after you confirm. Erasable at any time. An older version that rewrites the vault drops it.
 - **Private mode in the command bar** (macOS, Windows, Linux): a “Private” button opens what you type in a private tab, and ⇧⌘↵ (Ctrl+Shift+Enter) opens the selected line privately. Nothing is saved or sent for suggestions while it is on. Absent in a private window or if private tabs are off.
+- **Discovery marks and notebook** (off by default): in Discover Lucium, cards can say “Tried” or “Known”, two filters sort them, and a notebook of 30 cards in six families fills as you go, with a title per family. Only the list of those cards is kept, on this computer, with no date.
 
 ### Changed
 

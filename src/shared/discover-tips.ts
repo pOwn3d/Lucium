@@ -49,8 +49,11 @@ function dayNumber(day: string): number {
  * The function of the day: the same all day, the next one of the pool the next day, round and round. The pool is the cards that can be tried now
  * (`isOff` leaves out a function switched off, whose button would do nothing). No random draw: the same day shows the same tip on every window, and a test can say which.
  */
-export function discoverTipEntry<E>(entries: readonly E[], day: string, isOff: (entry: E) => boolean): E | null {
-  const offer = entries.filter((entry) => !isOff(entry))
+export function discoverTipEntry<E>(entries: readonly E[], day: string, isOff: (entry: E) => boolean, isSeen: (entry: E) => boolean = () => false): E | null {
+  const on = entries.filter((entry) => !isOff(entry))
+  // The cards without a mark come first; once all are marked, the rotation goes on over all of them.
+  const unseen = on.filter((entry) => !isSeen(entry))
+  const offer = unseen.length > 0 ? unseen : on
   const n = dayNumber(day)
   if (offer.length === 0 || Number.isNaN(n)) return null
   return offer[((n % offer.length) + offer.length) % offer.length]!

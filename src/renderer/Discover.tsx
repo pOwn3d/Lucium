@@ -17,14 +17,18 @@ import {
   type DiscoverEntry,
   type DiscoverFilter
 } from '@shared/discover'
+import { forgetMarksPatch, knownPatch, marksOf, triedPatch, type DiscoverMark } from '@shared/discover-marks'
 import { t, tp } from '@shared/i18n'
 import type { OverlayRequest } from '@shared/ipc'
+import type { Settings } from '@shared/model'
 import { isLeaveKey } from '@shared/panel-keys'
 import { platformOf } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { DiscoverPath } from './DiscoverPath'
 import { DiscoverTip } from './DiscoverTip'
 import { DiscoverDemo } from './DiscoverDemo'
+import { ForgetMarks, KnownBox, MarkBadge, MarksSwitch } from './DiscoverMarks'
+import { DiscoverNotebook } from './DiscoverNotebook'
 import { SearchGlyph, activeSpaceHue, hueProps, useFocusScope } from './templates'
 import './discover.css'
 
@@ -37,30 +41,57 @@ const CALLS: Record<DiscoverCall, (act: ReturnType<typeof api>) => void> = {
 
 const LEVEL_LABELS = { beginner: 'discover.niveau-debut', advanced: 'discover.niveau-avance' } as const
 
+const SEEN_LABELS = { all: 'discover.filtre-toutes', unseen: 'discover.filtre-pas-vues', seen: 'discover.filtre-vues' } as const
+
+/** The notebook cards discovered since they were last drawn, so that their stamp plays once when the panel comes back. In memory only. */
+const freshCards = new Set<string>()
+
 /**
  * « Découvrir Lucium »: what Lucium can do by what a person wants to do (shared/discover.ts holds the catalogue and the search). A search, chips for the
  * task and for the level, then one card for every function of Lucium: name, one line, where to find the function, its shortcut as it is set now, « Essayer »
  * (the real action) and « Régler » (the real setting). The count of the status is the count of the cards. Escape empties the search, then closes the panel.
  * Eight cards carry a small animated demo (DiscoverDemo.tsx): it moves only while on screen and not paused, and stays still, with its text, when less motion is asked for.
- * Nothing is counted or sent.
+ * With the marks on (`discoverMarks`, off by default), a card says whether it was tried or is known, two more chips sort by that, and a second view holds
+ * the notebook (DiscoverNotebook.tsx). Nothing is counted or sent.
  */
 export function Discover() {
   const act = api()
   const snapshot = useSnapshot()
   const [filter, setFilter] = useState<DiscoverFilter>({ query: '', task: 'all', level: 'all' })
+  // The marks as they were when the filter was chosen: a card ticked under « Pas encore vues » stays until the filter changes, and keeps the focus.
+  const [bySeen, setBySeen] = useState<{ show: keyof typeof SEEN_LABELS; marks: ReadonlyMap<string, DiscoverMark> }>({ show: 'all', marks: new Map() })
+  const [view, setView] = useState<'cards' | 'notebook'>('cards')
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   useFocusScope(root, { trap: true })
   const settings = snapshot?.state.settings
   const platform = platformOf(snapshot?.platform)
 
-  const cards = useMemo(() => filterDiscover(filter, discoverEntriesFor(platform)), [filter, platform])
-  // The chips count what the words and the level would show, whatever task is chosen.
-  const counts = useMemo(() => taskCounts(filterDiscover({ ...filter, task: 'all' }, discoverEntriesFor(platform))), [filter, platform])
+  const marksOn = settings?.discoverMarks === true
+  const entries = useMemo(() => {
+    const offered = discoverEntriesFor(platform)
+    if (!marksOn || bySeen.show === 'all') return offered
+    return offered.filter((entry) => bySeen.marks.has(entry.id) === (bySeen.show === 'seen'))
+  }, [platform, marksOn, bySeen])
+  const cards = useMemo(() => filterDiscover(filter, entries), [filter, entries])
+  // The chips count what the words, the level and the marks would show, whatever task is chosen.
+  const counts = useMemo(() => taskCounts(filterDiscover({ ...filter, task: 'all' }, entries)), [filter, entries])
   if (!snapshot || !settings) return null
   const { className: hueClass, style } = hueProps(activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId))
 
   const shown = cards.length
+  const marks = marksOf(settings)
+  const notebook = marksOn && view === 'notebook'
+  const save = (patch: Partial<Settings> | null): void => {
+    if (patch) void act.dispatch({ type: 'settings/update', patch })
+  }
+  /** « Essayer » marks the card, before the panel is left. A button that only opens the Settings marks nothing. */
+  const tried = (entry: DiscoverEntry): void => {
+    if (discoverOff(entry, settings) || (entry.try.kind !== 'open' && entry.try.kind !== 'call')) return
+    const patch = triedPatch(settings, entry.id)
+    if (patch) freshCards.add(entry.id)
+    save(patch)
+  }
   const leave = (): void => act.closeOverlay()
   const onKeyDown = (e: KeyboardEvent): void => {
     if (!isLeaveKey(e.nativeEvent)) return
@@ -81,12 +112,13 @@ export function Discover() {
 
   /** The « Essayer » of the tip and of the path: the same thing as the card's button (a setting leads to its page, as « Régler » does). */
   const runEntry = (entry: DiscoverEntry): void => {
+    tried(entry)
     if (entry.try.kind === 'open') go(entry.try.request)
     else if (entry.try.kind === 'call') tryCall(entry.try.call)
     else go(discoverSettingsRequest(entry))
   }
   // The path and the tip are the front door: they give way to the cards as soon as the person searches or narrows the list.
-  const front = filter.query === '' && filter.task === 'all' && filter.level === 'all'
+  const front = filter.query === '' && filter.task === 'all' && filter.level === 'all' && (!marksOn || bySeen.show === 'all')
 
   const card = (entry: DiscoverEntry) => {
     const id = `${titleId}-${entry.id}`
@@ -108,6 +140,7 @@ export function Discover() {
               </span>
             )}
             {off && <span className="dv-badge off">{t('discover.coupee')}</span>}
+            <MarkBadge mark={marks.get(entry.id)} />
           </div>
           <h4 id={id}>{name}</h4>
           <p className="dv-summary">{discoverSummary(entry)}</p>
@@ -130,13 +163,14 @@ export function Discover() {
               <span className="dv-nokey">{t('discover.sans-raccourci')}</span>
             )}
             <span className="dv-actions">
+              {marksOn && <KnownBox name={name} mark={marks.get(entry.id)} onChange={(on) => save(knownPatch(settings, entry.id, on))} />}
               {!off && (kind === 'open' || kind === 'call') && (
                 <button
                   type="button"
                   className="tk-btn primary"
                   aria-label={t('discover.essayer-nom', { name })}
                   aria-describedby={id}
-                  onClick={() => (entry.try.kind === 'open' ? go(entry.try.request) : entry.try.kind === 'call' ? tryCall(entry.try.call) : undefined)}
+                  onClick={() => runEntry(entry)}
                 >
                   {t('discover.essayer')}
                 </button>
@@ -170,64 +204,99 @@ export function Discover() {
           </button>
         </div>
         <p className="dv-lead">{t('discover.intro')}</p>
-        <div className="tk-search" role="search">
-          <SearchGlyph />
-          <input
-            className="tk-field"
-            type="search"
-            data-autofocus
-            value={filter.query}
-            placeholder={t('discover.chercher-placeholder')}
-            aria-label={t('discover.chercher-label')}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(e) => setFilter({ ...filter, query: e.target.value })}
-          />
-        </div>
-        <div className="dv-filters">
-          <div className="dv-chips" role="group" aria-label={t('discover.taches-label')}>
-            {chip(filter.task === 'all', t('discover.tache-tout'), () => setFilter({ ...filter, task: 'all' }), counts.all)}
-            {DISCOVER_TASKS.map((task) => chip(filter.task === task, t(TASK_LABELS[task]), () => setFilter({ ...filter, task }), counts[task]))}
+        {marksOn && (
+          <div className="dv-chips" role="group" aria-label={t('discover.vue-label')}>
+            {chip(!notebook, t('discover.vue-cartes'), () => setView('cards'))}
+            {chip(notebook, t('discover.vue-carnet'), () => setView('notebook'))}
           </div>
-          <div className="dv-chips" role="group" aria-label={t('discover.niveau-label')}>
-            <span className="dv-label" aria-hidden="true">
-              {t('discover.niveau-label')}
-            </span>
-            {chip(filter.level === 'all', t('discover.niveau-tous'), () => setFilter({ ...filter, level: 'all' }))}
-            {DISCOVER_LEVELS.map((level) => chip(filter.level === level, t(LEVEL_LABELS[level]), () => setFilter({ ...filter, level })))}
+        )}
+        {!notebook && (
+          <>
+          <div className="tk-search" role="search">
+            <SearchGlyph />
+            <input
+              className="tk-field"
+              type="search"
+              data-autofocus
+              value={filter.query}
+              placeholder={t('discover.chercher-placeholder')}
+              aria-label={t('discover.chercher-label')}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setFilter({ ...filter, query: e.target.value })}
+            />
           </div>
-        </div>
-        <p className="dv-status" role="status" aria-live="polite">
-          {shown === 0 ? t('discover.statut-zero') : tp('discover.statut', shown)}
-        </p>
+          <div className="dv-filters">
+            <div className="dv-chips" role="group" aria-label={t('discover.taches-label')}>
+              {chip(filter.task === 'all', t('discover.tache-tout'), () => setFilter({ ...filter, task: 'all' }), counts.all)}
+              {DISCOVER_TASKS.map((task) => chip(filter.task === task, t(TASK_LABELS[task]), () => setFilter({ ...filter, task }), counts[task]))}
+            </div>
+            <div className="dv-chips" role="group" aria-label={t('discover.niveau-label')}>
+              <span className="dv-label" aria-hidden="true">
+                {t('discover.niveau-label')}
+              </span>
+              {chip(filter.level === 'all', t('discover.niveau-tous'), () => setFilter({ ...filter, level: 'all' }))}
+              {DISCOVER_LEVELS.map((level) => chip(filter.level === level, t(LEVEL_LABELS[level]), () => setFilter({ ...filter, level })))}
+            </div>
+            {marksOn && (
+              <div className="dv-chips" role="group" aria-label={t('discover.filtre-label')}>
+                <span className="dv-label" aria-hidden="true">
+                  {t('discover.filtre-label')}
+                </span>
+                {(['all', 'unseen', 'seen'] as const).map((show) => chip(bySeen.show === show, t(SEEN_LABELS[show]), () => setBySeen({ show, marks })))}
+              </div>
+            )}
+          </div>
+          <p className="dv-status" role="status" aria-live="polite">
+            {shown === 0 ? t('discover.statut-zero') : tp('discover.statut', shown)}
+          </p>
+          </>
+        )}
       </header>
 
       {/* One stop of Tab for the whole list, which the arrows then scroll; the cards and their buttons are stops of their own. */}
       <div className="dv-body" tabIndex={0} role="region" aria-label={t('discover.liste-label')}>
-        {front && (
-          <div className="dv-guides">
-            <DiscoverPath settings={settings} run={runEntry} />
-            <DiscoverTip settings={settings} platform={platform} run={runEntry} />
-          </div>
-        )}
-        {DISCOVER_TASKS.map((task) => {
-          const group = cards.filter((entry) => entry.task === task)
-          if (group.length === 0) return null
-          return (
-            <section key={task} className="dv-group" aria-labelledby={`${titleId}-${task}`}>
-              <h3 id={`${titleId}-${task}`}>{t(TASK_LABELS[task])}</h3>
-              <ul className="dv-grid">{group.map(card)}</ul>
-            </section>
-          )
-        })}
-        {shown === 0 && (
-          <div className="tk-empty dv-empty">
-            <b>{t('discover.vide-titre')}</b>
-            <p>{t('discover.vide-texte')}</p>
-            <button type="button" className="tk-btn" onClick={() => setFilter({ query: '', task: 'all', level: 'all' })}>
-              {t('discover.effacer')}
-            </button>
-          </div>
+        {notebook ? (
+          <DiscoverNotebook settings={settings} platform={platform} fresh={freshCards} run={runEntry} go={go} />
+        ) : (
+          <>
+          {front && (
+            <div className="dv-guides">
+              <DiscoverPath settings={settings} run={runEntry} />
+              <DiscoverTip settings={settings} platform={platform} run={runEntry} />
+              <MarksSwitch on={marksOn} onChange={(on) => save({ discoverMarks: on })} />
+            </div>
+          )}
+          {DISCOVER_TASKS.map((task) => {
+            const group = cards.filter((entry) => entry.task === task)
+            if (group.length === 0) return null
+            return (
+              <section key={task} className="dv-group" aria-labelledby={`${titleId}-${task}`}>
+                <h3 id={`${titleId}-${task}`}>{t(TASK_LABELS[task])}</h3>
+                <ul className="dv-grid">{group.map(card)}</ul>
+              </section>
+            )
+          })}
+          {shown === 0 && (
+            <div className="tk-empty dv-empty">
+              <b>{t('discover.vide-titre')}</b>
+              <p>{t('discover.vide-texte')}</p>
+              <button type="button" className="tk-btn" onClick={() => setFilter({ query: '', task: 'all', level: 'all' })}>
+                {t('discover.effacer')}
+              </button>
+            </div>
+          )}
+          {front && marksOn && (
+            <ForgetMarks
+              textKey="discover.oublier"
+              onForget={() => {
+                freshCards.clear()
+                setBySeen({ show: 'all', marks: new Map() })
+                save(forgetMarksPatch())
+              }}
+            />
+          )}
+          </>
         )}
       </div>
       <footer className="dv-foot-note">{t('discover.vie-privee')}</footer>

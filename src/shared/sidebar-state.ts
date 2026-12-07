@@ -22,6 +22,7 @@ import { normalizeSiteDataPrefs } from './site-data'
 import { cleanSiteDataAnimation } from './site-data-overlay'
 import { cleanSleepHosts, cleanSleepSettings } from './sleep'
 import { cleanDiscoverDay, cleanDiscoverPath } from './discover-tips'
+import { cleanDiscoverSeen } from './discover-marks'
 import { cleanBlockingSettings } from './blocker'
 import { cleanFingerprintSettings } from './fingerprint'
 import { cleanPrivacySettings } from './privacy'
@@ -402,6 +403,7 @@ export function clampSettings(input: Settings): Settings {
     searchDiscoverySeen: cleanSearchDiscoverySeen(settings.searchDiscoverySeen),
     discoverTipDay: cleanDiscoverDay(settings.discoverTipDay),
     discoverPath: cleanDiscoverPath(settings.discoverPath),
+    discoverSeen: cleanDiscoverSeen(settings.discoverSeen),
     ...cleanSleepSettings(settings),
     ...cleanBlockingSettings(settings),
     ...cleanFingerprintSettings(settings),

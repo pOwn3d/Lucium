@@ -652,6 +652,8 @@
     "discoverTip": true,
     "discoverTipDay": "",
     "discoverPath": [],
+    "discoverMarks": false,
+    "discoverSeen": [],
     "annotateAutoClear": false,
     "annotateAutoClearSeconds": 5,
     "annotateLetterKeys": true,

@@ -385,6 +385,8 @@ export function defaultSettings(): Settings {
     discoverTip: true,
     discoverTipDay: '',
     discoverPath: [],
+    discoverMarks: false,
+    discoverSeen: [],
     annotateAutoClear: false,
     annotateAutoClearSeconds: DEFAULT_AUTO_CLEAR_SECONDS,
     annotateLetterKeys: true,

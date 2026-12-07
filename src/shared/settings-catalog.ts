@@ -142,6 +142,7 @@ export const SETTINGS_KEYS = {
     'findRegex',
     'cookieManager',
     'shortcutHelp',
+    'discoverMarks',
     'urlAutomation'
   ],
   // Mises à jour · Icône du Dock · À propos · État de Lucium
@@ -179,7 +180,7 @@ export const HOME_MIRROR_KEYS = [
  * is a preference, switched in its category. A theme's title is a key of the catalogues.
  */
 export interface FeatureTheme {
-  id: 'tabs' | 'windows' | 'separate' | 'bookmarks' | 'pages' | 'files' | 'search' | 'privacy' | 'keyboard' | 'automation'
+  id: 'tabs' | 'windows' | 'separate' | 'bookmarks' | 'pages' | 'files' | 'search' | 'privacy' | 'keyboard' | 'discover' | 'automation'
   title: MessageKey
   features: readonly FeatureId[]
 }
@@ -194,6 +195,7 @@ export const FEATURE_THEMES: readonly FeatureTheme[] = [
   { id: 'search', title: 'settings.fonctions-theme-recherche', features: ['find-regex'] },
   { id: 'privacy', title: 'settings.fonctions-theme-vie-privee', features: ['cookie-manager'] },
   { id: 'keyboard', title: 'settings.fonctions-theme-clavier', features: ['shortcut-help'] },
+  { id: 'discover', title: 'settings.fonctions-theme-decouverte', features: ['discover-marks'] },
   { id: 'automation', title: 'settings.fonctions-theme-automatisation', features: ['applescript'] }
 ]
 
@@ -230,6 +232,7 @@ export const NO_CONTROL_KEYS = {
   discoverTip: 'the switch of the tip of the day of « Découvrir Lucium »: on by default, turned off in one click from the card (« Ne plus afficher ») and back on by the box of the page; it has no row here, the page that shows the tip holds its switch',
   discoverTipDay: 'a memory: the day the tip of the day was put away, so that it is not drawn twice the same day',
   discoverPath: 'a memory: the ticked steps of the path « Parcours de découverte » of the page « Découvrir Lucium » (« Recommencer » empties it)',
+  discoverSeen: 'a memory: the cards of « Découvrir Lucium » tried or known, written only while `discoverMarks` is on (« Oublier mes repères » empties it)',
   annotateBarHintSeen: 'a flag: the hint above the grip of the annotation bar (« drag the grip to place the bar ») was dismissed, so it is shown once',
   annotateBar: 'the state of the annotation bar: its grip drags it, and the menu of the grip (right click) sets its edge or floats it; remembered between uses',
   sidePanelWidth: 'the state of the window: the width is dragged on the edge of the side panel',

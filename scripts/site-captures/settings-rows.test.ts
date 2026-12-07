@@ -46,6 +46,10 @@ function settingsOf(scenario: FeatureScenario, lang: Lang): Settings {
 /** The parts already drawn. The checks below look at the same pages again and again and change nothing in them: drawn each time, one of these tests passed its 60 s on a loaded runner. */
 const drawn = new Map<string, HTMLElement>()
 
+// Most scenarios of a page draw the very same markup: parsed once. Parsing it again for each one took the worker past 2 GB, the heap of the macOS runner.
+// Nothing here changes a parsed page (`shownText` works on a copy).
+const parsed = new Map<string, HTMLElement>()
+
 /** A part of a page (`page`, `more`, `sub:<id>`) as the window draws it, with the language set to `lang`. */
 function part(scenario: FeatureScenario, lang: Lang, pass: string): HTMLElement {
   const pane = scenario.scene!.settings!.pane
@@ -54,8 +58,13 @@ function part(scenario: FeatureScenario, lang: Lang, pass: string): HTMLElement 
   if (known) return known
   const state = createInitialState({ now: 1, newId: () => 'id' })
   const snapshot = { state: { ...state, settings: settingsOf(scenario, lang) }, extensions: [], downloads: [] } as unknown as UiSnapshot
-  const root = document.createElement('div')
-  root.innerHTML = renderToStaticMarkup(createElement(FoldPassContext.Provider, { value: pass }, createElement(CategoryContent, { pane, snapshot, update: () => undefined, goTo: () => undefined })))
+  const markup = renderToStaticMarkup(createElement(FoldPassContext.Provider, { value: pass }, createElement(CategoryContent, { pane, snapshot, update: () => undefined, goTo: () => undefined })))
+  let root = parsed.get(markup)
+  if (!root) {
+    root = document.createElement('div')
+    root.innerHTML = markup
+    parsed.set(markup, root)
+  }
   drawn.set(key, root)
   return root
 }
@@ -94,7 +103,20 @@ describe('the rows of Réglages the images of the features page show', () => {
   it('are looked at in a part of a page drawn once', () => {
     setLanguage('fr')
     const scenario = settingScenarios[0]!
-    expect(part(scenario, 'fr', 'page')).toBe(part(scenario, 'fr', 'page'))
+    // The draws are counted: the same element alone would not tell, equal markup is parsed once too.
+    const real = CategoryContent
+    let draws = 0
+    CategoryContent = (props) => {
+      draws += 1
+      return createElement(real, props)
+    }
+    drawn.clear()
+    try {
+      expect(part(scenario, 'fr', 'page')).toBe(part(scenario, 'fr', 'page'))
+      expect(draws).toBe(1)
+    } finally {
+      CategoryContent = real
+    }
   })
 
   it('are drawn where the scenario says, first of their part, with the name and the option the alternative text quotes, in both languages', () => {

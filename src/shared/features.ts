@@ -1026,6 +1026,15 @@ export const FEATURES = [
     cost: ['none']
   },
   {
+    id: 'discover-marks',
+    key: 'discoverMarks',
+    get label() { return t('features.reperes-de-decouverte') },
+    group: 'interface',
+    get description() { return t('features.reperes-de-decouverte-aide') },
+    // Read only while « Découvrir Lucium » is open: no timer, no listener. Off: no mark is written or drawn.
+    cost: ['none']
+  },
+  {
     id: 'vim-keys',
     key: 'vimKeys',
     get label() { return t('key-ext-settings.navigation-au-clavier-de-type-vim') },
@@ -1398,6 +1407,7 @@ const SUMMARIES: Readonly<Partial<Record<FeatureId, MessageKey>>> = {
   'open-unsaved': 'features.ouvre-le-fichier-d-un-lien-sans-le-garder',
   'find-regex': 'features.cherchez-dans-la-page-avec-une-expression',
   'shortcut-help': 'features.une-feuille-liste-les-raccourcis-clavier-en-bref',
+  'discover-marks': 'features.reperes-de-decouverte-en-bref',
   applescript: 'features.des-scripts-et-l-application-raccourcis',
   'compact-mode': 'features.une-commande-cache-d-un-coup-la-barre',
   'media-player': 'features.une-barre-au-pied-de-la-barre-laterale',
