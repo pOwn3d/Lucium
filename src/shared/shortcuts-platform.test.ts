@@ -83,6 +83,13 @@ describe.each(OTHERS)('the clashes on %s', (platform) => {
   })
 })
 
+describe.each(OTHERS)('a mini window shortcut written with Ctrl, on %s', (platform) => {
+  it('answers to its press', () => {
+    const press: KeyInput = { key: 'k', meta: false, shift: true, alt: false, control: true }
+    expect(littleKeyCommand(press, { reload: 'Ctrl+Shift+K' }, platform)).toBe('reload')
+  })
+})
+
 describe('the clashes on one system only', () => {
   it('counts the defaults of Linux', () => {
     expect(findConflicts({ muteTab: 'CmdOrCtrl+PageDown' }, 'linux')).toEqual({ 'CmdOrCtrl+PageDown': ['nextTab', 'muteTab'] })

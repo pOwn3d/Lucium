@@ -114,7 +114,7 @@ export function menuBarKit(browser: Browser, store: StateStore, actions: MenuAct
   const kept = { enabled: options.private !== true }
   // Two commands the user left on one shortcut: a single entry carries it, the one chosen last (the other shows no key). Two entries with one
   // accelerator would leave it to the order of the menus which of them answers.
-  const bindings = withoutConflicts(state().settings.keyBindings ?? {})
+  const bindings = withoutConflicts(state().settings.keyBindings ?? {}, [], platform.id)
   const acc = (id: string) => platform.accelerator(id, bindings)
   // The entry of a command, and a copy of it for its second key when it has one in force: the menu bar does not show the copy (hidden
   // items still answer their key on macOS), and it is greyed out with the entry.
