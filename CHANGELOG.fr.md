@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Corrections
+
+- **Les modèles de traduction se téléchargent de nouveau** : le catalogue public des modèles de traduction a renommé les champs qui désignent les langues, et Lucium répondait n’avoir de modèle pour aucune paire. Il lit désormais les nouveaux noms.
+
 ## [1.1.17] - 2026-12-07
 
 Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.
