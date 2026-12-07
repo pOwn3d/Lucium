@@ -27,10 +27,27 @@ export interface HistoryExportOutcome {
   message: string
 }
 
+async function acceptsPlainText(win: BrowserWindow): Promise<boolean> {
+  const answer = await dialog.showMessageBox(win, {
+    type: 'warning',
+    message: t('history-export.dialogue-titre'),
+    detail: t('history-export.dialogue-message'),
+    // Its own Cancel: the English wording of `menu.annuler` is the Edit menu's “Undo”.
+    buttons: [t('menu-actions.exporter'), t('menu-actions.annuler')],
+    defaultId: 1,
+    cancelId: 1,
+    // Windows would otherwise draw the buttons as command links.
+    noLink: true
+  })
+  return answer.response === 0
+}
+
 export async function exportHistory(target: HistoryExportTarget): Promise<HistoryExportOutcome> {
   if (target.isPrivate) return { path: null, message: privateHistoryExportMessage() }
   const entries = target.entries()
   if (entries.length === 0) return { path: null, message: nothingToExportHistoryMessage() }
+  // Only macOS shows the `message` of a save dialog: elsewhere the "plain text, not encrypted" warning is a question of its own, asked first.
+  if (process.platform !== 'darwin' && !(await acceptsPlainText(target.win))) return { path: null, message: '' }
   const saved = await dialog.showSaveDialog(target.win, {
     title: t('history-export.dialogue-titre'),
     message: t('history-export.dialogue-message'),
