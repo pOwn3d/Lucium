@@ -4,7 +4,7 @@
 // The engine under Lucium is not named either: the interface says « le moteur » / « the engine » (see « the name of the engine » below).
 // Here because it reads files (the shared tests also build for the renderer, which has no `node:fs`).
 
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -61,6 +61,12 @@ const namesIn = (text: string, exceptions: readonly Exception[] = []): string[] 
 
 const read = (path: string): string => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), 'utf8')
 
+/** The release notes not yet assembled into the changelogs: held to the same rules before they get there. */
+const fragments = ['changelog.d/en', 'changelog.d/fr'].flatMap((folder) => {
+  const url = new URL(`../../${folder}/`, import.meta.url)
+  return existsSync(url) ? readdirSync(url).filter((name) => !name.startsWith('.')).map((name) => `${folder}/${name}`) : []
+})
+
 /** The lines of the table of connections: from its header row to the first line that is not a row. */
 function connectionRows(readme: string): Set<number> {
   const lines = readme.split('\n')
@@ -89,7 +95,7 @@ describe('the names of other browsers', () => {
   })
 
   it('are in no line of the changelogs the « Nouveautés » sheet shows', () => {
-    for (const file of ['CHANGELOG.md', 'CHANGELOG.fr.md']) {
+    for (const file of ['CHANGELOG.md', 'CHANGELOG.fr.md', ...fragments]) {
       const offending = read(file).split('\n').flatMap((line, at) => namesIn(line).map((name) => `${file}:${at + 1} « ${name} »`))
       expect(offending, file).toEqual([])
     }
@@ -272,7 +278,7 @@ describe('the names of the functions', () => {
   })
 
   it('are the new ones in the changelogs and the READMEs', () => {
-    for (const file of ['CHANGELOG.md', 'CHANGELOG.fr.md', 'README.md', 'README.fr.md']) {
+    for (const file of ['CHANGELOG.md', 'CHANGELOG.fr.md', 'README.md', 'README.fr.md', ...fragments]) {
       const offending = read(file).split('\n').flatMap((line, at) => oldNamesIn(line).map((name) => `${file}:${at + 1} « ${name} »`))
       expect(offending, file).toEqual([])
     }
