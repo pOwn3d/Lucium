@@ -10,7 +10,7 @@ import { setLanguage, t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { createInitialState, type Action } from '@shared/sidebar'
-import { click, installBridge, mount, pointerOut, pointerOver, type Mounted } from './dom.test-support'
+import { click, installBridge, mount, pointerOut, pointerOver, WHOLE_SETTINGS_TEST_MS, type Mounted } from './dom.test-support'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { SettingsView } from './SettingsWindow'
 
@@ -74,7 +74,7 @@ describe('the focus after « Rétablir »', () => {
     arrive(snapshotWith({ restoreWindows: false }), 'modified')
     expect(rowOf(window, 'interfaceAppearance').closest('[hidden]')).not.toBeNull()
     expect(document.activeElement).toBe(undo(window))
-  })
+  }, WHOLE_SETTINGS_TEST_MS)
 
   it('goes to « Annuler » after « Rétablir » of a page (greyed then: a browser takes the focus off it) and « Tout rétablir »', async () => {
     const page = await open('#appearance', snapshotWith({ interfaceAppearance: 'dark' }))
@@ -92,7 +92,7 @@ describe('the focus after « Rétablir »', () => {
     await click(everything)
     arrive(snapshotWith(), 'modified')
     expect(document.activeElement).toBe(undo(all))
-  })
+  }, WHOLE_SETTINGS_TEST_MS)
 
   it('comes back to the row with « Annuler », or to the content when the row is hidden', async () => {
     const page = await open('#appearance', snapshotWith({ interfaceAppearance: 'dark' }))
@@ -112,7 +112,7 @@ describe('the focus after « Rétablir »', () => {
     arrive(snapshotWith({ restoreWindows: false }), 'modified')
     await click(undo(changed)!)
     expect(document.activeElement).toBe(changed.querySelector('main.settings-content'))
-  })
+  }, WHOLE_SETTINGS_TEST_MS)
 
   it('waits while « Annuler » has the focus, and lets the notice go once the focus has left, with the time it had left', async () => {
     const window = await open('#appearance', snapshotWith({ interfaceAppearance: 'dark' }))

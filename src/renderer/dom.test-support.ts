@@ -8,6 +8,12 @@ import { createRoot } from 'react-dom/client'
 // React warns about a state change outside `act` unless the environment says tests run here.
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
+/**
+ * The time of a test that draws the whole of Réglages (a search or « Réglages modifiés »: every category, some 4,200 elements). One such test takes
+ * 0.45 s on a quiet Mac and passed the 5 s of a test on loaded CI runners (macOS and Windows). Its work is one drawing of the window: it cannot be cut.
+ */
+export const WHOLE_SETTINGS_TEST_MS = 20_000
+
 export interface Mounted {
   container: HTMLElement
   /** Draws another tree in place of the first (new props for the same component). */

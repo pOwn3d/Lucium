@@ -11,7 +11,7 @@ import type { UiSnapshot } from '@shared/ipc'
 import { defaultSettings, type Settings } from '@shared/model'
 import { CATALOGUE_FEATURES } from '@shared/settings-catalog'
 import { createInitialState } from '@shared/sidebar'
-import { click, installBridge, mount, settle, type Mounted } from './dom.test-support'
+import { click, installBridge, mount, settle, WHOLE_SETTINGS_TEST_MS, type Mounted } from './dom.test-support'
 import { SettingsView } from './SettingsWindow'
 
 let mounted: Mounted | null = null
@@ -134,7 +134,7 @@ describe('the filter of « Fonctions en option »', () => {
     await settle()
     expect(checked(window)).toBe('all')
     expect(window.querySelector(`main [data-setting~="${key}"]`)?.classList.contains('pref-flash')).toBe(true)
-  })
+  }, WHOLE_SETTINGS_TEST_MS)
 
   it('goes back to « Toutes » on another page and back, and stays as chosen on the way to a subpage of the catalogue and back', async () => {
     const window = await open('#features', { ...ON, tabContainers: true })
@@ -187,5 +187,5 @@ describe('the filter of « Fonctions en option »', () => {
     await click(window.querySelector<HTMLButtonElement>('.settings-changed-link')!)
     expect(window.querySelector('.features-filter')).toBeNull()
     for (const id of onIds) expect(window.querySelector(`main [data-setting~="${featureById(id).key}"]`), id).not.toBeNull()
-  })
+  }, WHOLE_SETTINGS_TEST_MS)
 })
