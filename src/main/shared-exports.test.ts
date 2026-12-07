@@ -55,7 +55,6 @@ const KNOWN: readonly string[] = [
   'perf-core.ts parsePagesBase',
   'perf-features.ts featuresWithoutCostClass',
   'perf-features.ts perfFeaturePatch',
-  'platform.ts PLATFORM_IDS',
   'platform.ts usesCtrlAlt',
   'plus-menu.ts plusMenuHeight',
   'privacy.ts NO_PRIVACY',

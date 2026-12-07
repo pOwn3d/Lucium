@@ -6,10 +6,11 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
-- **Plus de réglages sans effet** (Windows, Linux) : « Ouvrir avec… », verre, Dock et pastille, Touch ID, traduction système et icône ne sont plus proposés. « Touch ID à chaque remplissage » resté coché ne bloque plus : le coffre reste protégé par sa phrase.
+- **Plus de réglages sans effet** (Windows, Linux) : verre, Dock et pastille, Touch ID, traduction système et icône ne sont plus proposés. « Touch ID à chaque remplissage » resté coché ne bloque plus : le coffre reste protégé par sa phrase.
 
 ### Ajouts
 
+- **« Ouvrir avec… » sous Windows et Linux** (non essayé sur machine réelle) : un téléchargement s’ouvre avec un .exe ou une application .desktop installée. Refusés : fichiers exécutables, cmd, PowerShell et autres interpréteurs, .exe téléchargés, entrées liées, gio absent.
 - **Copie de votre profil avant une mise à jour** (macOS) : avant l’installation d’une mise à jour, Lucium garde une copie datée de vos données sur cet ordinateur (deux gardées, sans les caches, 2 Go au plus). Prise application ouverte : cookies et stockages des sites peuvent être incomplets. Réglages › À propos dit où restaurer.
 - **Navigation privée en un clic** : le menu du « + » de la barre latérale propose « Nouvelle fenêtre privée » (⇧⌘N) et « Nouvel onglet privé ». Absents d’une fenêtre privée ; l’onglet suit « Autoriser les onglets privés ». Rien n’est enregistré.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).

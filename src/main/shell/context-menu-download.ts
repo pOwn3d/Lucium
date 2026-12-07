@@ -4,7 +4,7 @@
 import { clipboard, shell, type MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget } from '@shared/ipc'
 import { canPauseDownload, offersResume } from '@shared/downloads-view'
-import { applicationName, fileTypeOf, isExecutableDownload } from '@shared/open-with'
+import { applicationName, fileTypeOf, mayOpenWithApplication } from '@shared/open-with'
 import { t } from '@shared/i18n'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
@@ -23,10 +23,9 @@ export function downloadMenuItems(target: Extract<MenuTarget, { kind: 'download'
   return [
     { label: t('ctx.ouvrir-filename', { filename: download.filename }), enabled: done, click: () => void browser.openDownload(download.id).catch(fail('open the download')) },
     // Setting "Mémoriser l’application d’ouverture": the choice is kept for the type of file, except for a type that can run.
-    // Never off macOS, where a file cannot be handed to a chosen application: every choice would be refused.
-    ...(openWithMemory && currentPlatform().facts.openWithBundle
+    ...(openWithMemory
       ? ([
-          { label: t('ctx.ouvrir-avec'), enabled: done && !isExecutableDownload(download.filename, download.mimeType), click: () => void browser.openDownloadWith(download.id).catch(fail('open the download with an application')) },
+          { label: t('ctx.ouvrir-avec'), enabled: done && mayOpenWithApplication(download.filename, download.mimeType, currentPlatform().id), click: () => void browser.openDownloadWith(download.id).catch(fail('open the download with an application')) },
           ...(remembered && type !== null && !browser.isPrivate()
             ? ([{ label: t('ctx.ne-plus-ouvrir-les-fichiers-type-avec-app', { type, app: applicationName(remembered) }), click: () => browser.dispatch({ type: 'settings/update', patch: { openWithApps: Object.fromEntries(Object.entries(openWithApps).filter(([key]) => key !== type)) } }) }] satisfies MenuItemConstructorOptions[])
             : [])

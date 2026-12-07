@@ -12,10 +12,11 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
-- **No more settings without effect** (Windows, Linux): “Open with…”, window glass, Dock and its badge, Touch ID, system translation and app icon are no longer offered. A “Touch ID at every fill” left on no longer blocks filling: the vault stays behind its phrase.
+- **No more settings without effect** (Windows, Linux): window glass, Dock and its badge, Touch ID, system translation and app icon are no longer offered. A “Touch ID at every fill” left on no longer blocks filling: the vault stays behind its phrase.
 
 ### Added
 
+- **“Open with…” on Windows and Linux** (not tried on a real machine): open a download with an .exe or an installed .desktop app. Refused: files that can run, cmd, PowerShell and other script hosts, downloaded .exe files, linked entries, a missing gio.
 - **Copy of your profile before an update** (macOS): before an update is installed, Lucium keeps a dated copy of your data on this computer (two kept, caches left out, 2 GB at most). Taken while open: cookies and site storage may be incomplete. Settings › About says where and how to restore.
 - **Private browsing in one click**: the sidebar’s “+” menu offers “New Private Window” (⇧⌘N) and “New Private Tab”. Not shown in a private window; the tab entry follows “Allow private tabs”. Nothing is saved.
 - **Spanish interface**: Settings › Start here › Language now offers Español (neutral Spanish, “tú”), and “Automatic” picks it when the Mac is in Spanish. The catalogue was written and read by agents, not yet by a native speaker: wording corrections are welcome (see [docs/community/translations.md](docs/community/translations.md)).

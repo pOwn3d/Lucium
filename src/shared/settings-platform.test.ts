@@ -8,7 +8,7 @@ import { SETTING_NEEDS, settingShown } from './settings-platform'
 import { drawnLook, isTranslucent } from './window-look'
 
 const keys = Object.keys(SETTING_NEEDS)
-const CARDS = ['app-icon', 'glass-effect', 'registry-open-with', 'registry-dock-badge']
+const CARDS = ['app-icon', 'glass-effect', 'registry-dock-badge']
 const changed: Settings = {
   ...defaultSettings(),
   windowVibrancy: 'sidebar',
