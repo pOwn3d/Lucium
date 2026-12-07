@@ -6204,6 +6204,7 @@ export const fr = {
   'settings.annoter-depuis-toute-application-aide': '⌥⌘M lance et arrête l’annotation de la page même quand une autre application est au premier plan ; celle-ci perd alors ⌥⌘M (pour réduire toutes les fenêtres du Finder, par exemple). Désactivé, ⌥⌘M est le raccourci de Fichier › Annoter cette page, quand Lucium est au premier plan.',
   'settings.annoter-depuis-toute-application-aide.hors-mac': '⌥⌘M lance et arrête l’annotation de la page même quand une autre application est au premier plan ; celle-ci perd alors ⌥⌘M. Désactivé, ⌥⌘M est le raccourci de Fichier › Annoter cette page, quand Lucium est au premier plan.',
   'settings.m-annote-la-page-meme-depuis-une-autre': '⌥⌘M annote la page même depuis une autre application, qui perd alors ce raccourci.',
+  'settings.annotate-shortcut-taken': '⌥⌘M est pris par une autre application : il ne lance pas l’annotation. Utilisez Fichier › Annoter cette page, ou libérez-le dans cette application puis désactivez et réactivez ce réglage.',
   'settings.effacer-les-annotations-automatiquement': 'Effacer les annotations automatiquement',
   'settings.effacer-les-annotations-automatiquement-aide': 'Les traits d’une page annotée s’effacent en fondu après quelques secondes sans nouveau trait ni clic, comme avec « Page ». « Annuler » les rétablit tant que la barre d’annotation est ouverte. Le bouton minuterie de la barre change aussi ce réglage.',
   'settings.les-traits-s-effacent-seuls-apres-quelques': 'Les traits s’effacent seuls après quelques secondes sans nouveau trait.',

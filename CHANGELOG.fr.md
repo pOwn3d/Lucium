@@ -14,6 +14,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
+- **Raccourci d’annotation pris ailleurs** : quand le système refuse ⌥⌘M pour « ⌥⌘M depuis toute application », Réglages › Clavier et souris le dit maintenant au lieu d’annoncer qu’il annote la page. Le réglage reste activé.
 - **Noms des navigateurs à l’import** (bêta Windows) : la feuille montre désormais chaque navigateur sous le nom que son programme se donne, au lieu d’un libellé générique. Non essayé sur une vraie machine.
 
 ## [1.1.17] - 2026-12-07

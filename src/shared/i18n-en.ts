@@ -6200,6 +6200,7 @@ export const en: Record<MessageKey, string> = {
   'settings.annoter-depuis-toute-application-aide': '⌥⌘M starts and stops the page annotation even while another app is in front; that app then loses ⌥⌘M (for example, “Minimize All” in the Finder). When off, ⌥⌘M is the shortcut of File › Annotate This Page while Lucium is in front.',
   'settings.annoter-depuis-toute-application-aide.hors-mac': '⌥⌘M starts and stops the page annotation even while another app is in front; that app then loses ⌥⌘M. When off, ⌥⌘M is the shortcut of File › Annotate This Page while Lucium is in front.',
   'settings.m-annote-la-page-meme-depuis-une-autre': '⌥⌘M annotates the page even from another app, which then loses that shortcut.',
+  'settings.annotate-shortcut-taken': '⌥⌘M is taken by another app: it does not start the annotation. Use File › Annotate This Page, or free it in that app, then switch this setting off and on.',
   'settings.effacer-les-annotations-automatiquement': 'Clear annotations automatically',
   'settings.effacer-les-annotations-automatiquement-aide': 'The marks on an annotated page fade away after a few seconds with no new mark and no click, as with “Page”. “Undo” brings them back while the annotation bar is open. The timer button of the bar changes this setting too.',
   'settings.les-traits-s-effacent-seuls-apres-quelques': 'Marks fade away on their own after a few seconds without a new mark.',

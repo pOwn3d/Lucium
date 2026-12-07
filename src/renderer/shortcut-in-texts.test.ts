@@ -126,7 +126,7 @@ describe('the texts of the interface', () => {
     'site-privacy-settings.desactive-par-defaut-quand-le-dernier', 'spaces-settings.la-fenetre-est-inversee-barre-laterale',
     // The one line of help of a row whose whole text above names the same key: a fixed key (⌥⌘M from any application, ⌥⌘-click), a modifier held
     // (the Vim keys), or the key the setting is about (⌃Tab, against ⌘Tab of macOS).
-    'settings.m-annote-la-page-meme-depuis-une-autre', 'little-arc-settings.clic-sur-un-lien-l-ouvre-dans-une-mini', 'key-ext-settings.les-touches-restent-a-la-page-dans-un-champ', 'settings-shortcuts.tab-revient-a-l-onglet-utilise-juste-avant'
+    'settings.m-annote-la-page-meme-depuis-une-autre', 'settings.annotate-shortcut-taken', 'little-arc-settings.clic-sur-un-lien-l-ouvre-dans-une-mini', 'key-ext-settings.les-touches-restent-a-la-page-dans-un-champ', 'settings-shortcuts.tab-revient-a-l-onglet-utilise-juste-avant'
   ])
   const symbols = /[⌘⌥⌃⇧]/
 
