@@ -4,24 +4,28 @@ DES ESPACES, PAS UN SEUL TAS D’ONGLETS
 Gardez le travail, la maison et les projets séparés. Chaque espace a sa couleur, ses onglets, ses onglets épinglés et ses dossiers. Un espace peut utiliser un profil à lui : deux profils ne partagent aucun cookie, donc une connexion faite dans l’un ne vous suit jamais dans l’autre.
 
 UNE BARRE À PORTÉE DE POUCE
-L’adresse, précédent, suivant, vos espaces et vos onglets sont dans une barre en bas de l’écran. La feuille d’onglets montre vos onglets épinglés, vos dossiers et ce que vous avez ouvert aujourd’hui ; les onglets laissés de côté un moment sont archivés au lieu de s’empiler. La barre de commandes trouve un onglet, un favori ou une action pendant que vous tapez. Sur un iPad tenu en paysage, la barre devient une barre latérale permanente avec vos espaces et vos onglets à côté de la page.
+L’adresse, précédent, suivant, vos espaces et vos onglets sont dans une barre en bas de l’écran. La feuille d’onglets montre vos onglets épinglés, vos dossiers et ce que vous avez ouvert aujourd’hui ; les onglets laissés de côté un moment sont archivés au lieu de s’empiler. La barre de commandes trouve un onglet, un favori, une page de votre historique ou une action pendant que vous tapez. Gardez des signets et une liste « À lire plus tard », cherchez dans une page, agrandissez-la, et choisissez un thème prêt pour un espace. Sur un iPad tenu en paysage, la barre devient une barre latérale permanente avec vos espaces et vos onglets à côté de la page.
 
 PRIVÉ PAR DÉFAUT
 • Un bloqueur intégré de publicités, de traqueurs et de bannières de cookies. Ses listes sont dans l’application : rien n’est téléchargé pour bloquer.
 • HTTPS d’abord : Lucium demande l’adresse sécurisée d’un site avant l’adresse simple.
 • Les paramètres de suivi (utm_, fbclid, gclid…) sont retirés des adresses que vous ouvrez.
-• Le signal Global Privacy Control demande aux sites de ne pas vous suivre.
-• Les onglets privés ne gardent rien sur votre appareil.
-• Effacez les données d’un site, et de ce site seulement.
+• Les sites peuvent lire le signal Global Privacy Control, qui leur demande de ne pas vous suivre.
+• Les onglets privés ne gardent ni historique ni données des sites une fois tous fermés.
+• L’historique reste sur votre appareil : coupez-le ou effacez-le quand vous voulez.
+• Effacez les données d’un site.
 
 TÉLÉCHARGEMENTS, PARTAGE, PDF
-Les fichiers que vous téléchargez arrivent dans l’app Fichiers, dans le dossier Téléchargements de Lucium, et un téléchargement interrompu peut reprendre. Partagez une page, ou enregistrez-la en entier au format PDF, depuis le bouton d’actions de la page dans la barre du bas.
+Les fichiers que vous téléchargez arrivent dans l’app Fichiers, dans le dossier Downloads de Lucium, et un téléchargement interrompu peut reprendre. Partagez une page, ou enregistrez-la en entier au format PDF, depuis le bouton d’actions de la page dans la barre du bas.
 
 UN VERROU QUI RECONNAÎT VOTRE VISAGE OU VOTRE DOIGT
 Verrouillez un espace, ou toute l’application, avec Face ID, Touch ID ou le code de l’appareil. Un espace verrouillé garde ses onglets cachés et endormis jusqu’à ce que vous le déverrouilliez.
 
 AUCUN COMPTE, AUCUNE TÉLÉMÉTRIE
-Lucium n’a pas de compte, pas de mesure d’audience et pas de rapport de plantage à lui. Vos espaces, vos onglets et vos favoris restent sur votre appareil. C’est un logiciel libre, dont le code source est public.
+Lucium n’a pas de compte, pas de mesure d’audience et pas de rapport de plantage à lui. Lucium n’envoie vos espaces, vos onglets et vos favoris nulle part, sauf si vous choisissez de les synchroniser avec votre Mac. C’est un logiciel libre, dont le code source est public.
+
+LA SYNCHRONISATION AVEC VOTRE MAC, SI VOUS LA VOULEZ
+Désactivée par défaut. Une fois l’appareil appairé avec Lucium sur votre Mac, vos espaces, dossiers, favoris et onglets épinglés restent à jour dans les deux sens, par votre réseau local ou un VPN que vous gérez : aucun serveur de Lucium, aucun compte. Les deux appareils doivent être allumés, sur le même réseau, Lucium ouvert. Les mots de passe, les cookies et l’historique ne sont jamais envoyés.
 
 BON À SAVOIR
-Lucium utilise WebKit, le moteur web d’iOS, comme tout navigateur sur iPhone et iPad. Les extensions faites pour d’autres navigateurs ne sont pas prises en charge, et les vidéos protégées par DRM peuvent ne pas se lire. YouTube fonctionne ; Lucium applique ses propres règles contre ses publicités, mais le site change souvent : le blocage y est partiel.
+Lucium utilise WebKit, le moteur web d’iOS. Les extensions faites pour d’autres navigateurs ne sont pas prises en charge, et les vidéos protégées par DRM peuvent ne pas se lire. Sur YouTube, Lucium applique ses propres règles contre les publicités, mais le site change souvent : le blocage y est partiel.
