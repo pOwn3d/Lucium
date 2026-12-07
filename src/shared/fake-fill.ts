@@ -229,10 +229,10 @@ function contactKind(hint: FormFieldHint): ContactField | 'fullName' | null {
   return kind === null || kind === 'company' || kind === 'website' || kind === 'birthDate' || kind === 'username' ? null : kind
 }
 
-/** The values of the vault's contact details for the fields of a form, and which details are used (for the notice, never their values). */
-export function contactPlan(hints: readonly FormFieldHint[], contact: ContactDetails): { values: Array<{ index: number; value: string }>; used: ContactField[] } {
+/** The values of the vault's contact details for the fields of a form, and which details each one takes (for the notice, never their values). */
+export function contactPlan(hints: readonly FormFieldHint[], contact: ContactDetails): { values: Array<{ index: number; value: string }>; used: Map<number, ContactField[]> } {
   const values: Array<{ index: number; value: string }> = []
-  const used = new Set<ContactField>()
+  const used = new Map<number, ContactField[]>()
   for (const hint of hints) {
     if (!hint.usable) continue
     const kind = contactKind(hint)
@@ -240,10 +240,10 @@ export function contactPlan(hints: readonly FormFieldHint[], contact: ContactDet
     const parts: ContactField[] = kind === 'fullName' ? ['givenName', 'familyName'] : [kind]
     const filled = parts.filter((part) => contact[part] !== '')
     if (filled.length === 0) continue
-    for (const part of filled) used.add(part)
+    used.set(hint.index, filled)
     values.push({ index: hint.index, value: filled.map((part) => contact[part]).join(' ') })
   }
-  return { values, used: [...used] }
+  return { values, used }
 }
 
 /** Only a page of a normal navigation (http or https): never an internal page (settings, extensions), a file or another scheme. */
@@ -264,12 +264,10 @@ export const FILL_MARK = 'data-form-fill-index'
 
 /**
  * The script that writes the plan into the marked fields of the page. It sets the values and announces them (input, change); it never
- * submits the form nor clicks anything, so the page's own code decides what happens next. With `origin`, the page checks that it is still
- * on it, in the main frame, before anything is written (real data: a page that navigated meanwhile gets nothing).
+ * submits the form nor clicks anything, so the page's own code decides what happens next.
  */
-export function fakeFillScript(values: ReadonlyArray<{ index: number; value: string }>, origin?: string): string {
-  const guard = origin === undefined ? '' : `\n      if (window.top !== window || window.location.origin !== ${JSON.stringify(origin)}) return 0;`
-  return `(() => {${guard}
+export function fakeFillScript(values: ReadonlyArray<{ index: number; value: string }>): string {
+  return `(() => {
       const plan = ${JSON.stringify(values)};
       const marked = Array.from(document.querySelectorAll('[${FILL_MARK}]'));
       let written = 0;

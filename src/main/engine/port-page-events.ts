@@ -129,7 +129,7 @@ export interface PageEvents {
   /** "Remplir avec de fausses données" on an editable field at (x, y) of the page. */
   fakeFill?(x: number, y: number): void
   /** « Remplir avec mes coordonnées » on a field, offered only while `canFillContact` says so (the setting on, the vault open). */
-  contactFill?(x: number, y: number): void
+  contactFill?(pageUrl: string): void
   canFillContact?(): boolean
   /** « Traduire en <langue> » (or « Afficher l'original » on a translated page) on the page itself: done at once, without the panel. */
   translatePage?(): void

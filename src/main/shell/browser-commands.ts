@@ -465,18 +465,18 @@ export abstract class BrowserCommands extends BrowserOverlay {
     await page.fillFormFields(plan)
   }
 
-  /** "Remplir avec mes coordonnées": the details of the vault into the form under the click. Every decision is the password service's. */
-  protected async fillContactForm(tabId: string, x: number, y: number): Promise<void> {
-    await getPasswordService()?.fillContact(this.passwordWindow(), () => {
+  /** "Remplir avec mes coordonnées": the details of the vault into the form of the clicked field. Every decision is the password service's. */
+  protected async fillContactForm(tabId: string, clickedUrl: string): Promise<void> {
+    await getPasswordService()?.fillContact(this.passwordWindow(), clickedUrl, () => {
       const tab = this.store.get().tabs.find((item) => item.id === tabId)
       const page = this.pages.get(tabId)
-      if (!tab || !page?.readFormFields || !page.fillFormFields || this.isTabLocked(tab)) return null
+      if (!tab || !page?.readContactFields || !page.fillContactFields || this.isTabLocked(tab)) return null
       return {
         url: tab.url,
         privateTab: tab.private === true,
         untrustedCertificate: this.runtime.tabs[tabId]?.untrustedCertificate === true,
-        read: () => page.readFormFields!(x, y, { strict: true }),
-        fill: (values, origin) => page.fillFormFields!(values, origin)
+        read: () => page.readContactFields!(),
+        fill: (values, origin) => page.fillContactFields!(values, origin)
       }
     })
   }

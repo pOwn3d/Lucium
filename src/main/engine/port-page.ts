@@ -138,9 +138,13 @@ export interface PageScripts {
   /** The visible text of the page (what the summary reads), at most maxChars; empty when the page is gone. */
   readText?(maxChars: number): Promise<string>
   /** The fields of the form around a point of the page (the form of the field under it, else the page): what the fake data may fill. */
-  readFormFields?(x: number, y: number, options?: { strict: true }): Promise<FormFieldHint[]>
+  readFormFields?(x: number, y: number): Promise<FormFieldHint[]>
   /** Writes the values of the fields the plan names; returns how many were written. */
-  fillFormFields?(values: Array<{ index: number; value: string }>, origin?: string): Promise<number>
+  fillFormFields?(values: Array<{ index: number; value: string }>): Promise<number>
+  /** The fields of the form of the focused field, each said usable only when the person can see it: what the contact details may fill. */
+  readContactFields?(): Promise<FormFieldHint[]>
+  /** Writes into the fields read, seen again, while the page is on `origin`; returns the indexes written. */
+  fillContactFields?(values: Array<{ index: number; value: string }>, origin: string): Promise<number[]>
   /**
    * What the page reads of `prefers-color-scheme` (the setting « Apparence demandée aux sites »): `light` or `dark`, or `null` for its own. Only the page: nothing of
    * the interface changes, and `nativeTheme` is not touched. Where the engine cannot give one page its own scheme, it is absent.

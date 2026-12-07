@@ -75,26 +75,29 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
   })
 
   /** The real service over a real vault that holds `ME`, and the shell's step on a stand-in whose tab shows `url`. */
-  async function shellWith(options: { on?: boolean; url?: string; privateTab?: boolean; untrusted?: boolean; touchIdOnFill?: boolean } = {}) {
+  async function shellWith(options: { on?: boolean; url?: string; privateTab?: boolean; untrusted?: boolean; touchIdOnFill?: boolean; fingerprint?: () => void } = {}) {
     dir = mkdtempSync(join(tmpdir(), 'lucium-contact-'))
     const vault = new PasswordVault({ path: join(dir, 'passwords.vault'), params: { N: 2 ** 14, r: 8, p: 1 } })
     await vault.create(PHRASE)
     await vault.setContact(ME)
     const settings = { ...defaultSettings(), passwordManager: true, passwordContactFill: options.on !== false, passwordTouchIdOnFill: options.touchIdOnFill === true }
-    const service = new PasswordService({ settings: () => settings, vault, power: { on: () => undefined, off: () => undefined }, files: {} as never })
+    const asked = options.fingerprint
+    const keychain = asked ? ({ available: () => true, enabled: () => true, installed: () => true, load: async () => (asked(), Buffer.alloc(64)) } as never) : undefined
+    const service = new PasswordService({ settings: () => settings, vault, power: { on: () => undefined, off: () => undefined }, files: {} as never, keychain })
     setPasswordService(service)
     const toasts: string[] = []
     const window: PasswordWindow = { isPrivate: () => false, target: () => null, toast: (message) => void toasts.push(message), openPanel: () => undefined }
-    const readFormFields = vi.fn(async (_x: number, _y: number, _options?: unknown) => [FIELD])
-    const fillFormFields = vi.fn(async (values: unknown[], _origin?: string) => values.length)
+    const readContactFields = vi.fn(async () => [FIELD])
+    const fillContactFields = vi.fn(async (values: Array<{ index: number }>, _origin: string) => values.map((value) => value.index))
     const tab = { id: 't', url: options.url ?? 'https://boutique.example/inscription', private: options.privateTab === true }
-    const shell = { pages: new Map([['t', { readFormFields, fillFormFields }]]), store: { get: () => ({ tabs: [tab] }) }, runtime: { tabs: { t: { untrustedCertificate: options.untrusted === true } } }, isTabLocked: () => false, passwordWindow: () => window }
-    const run = () => shellMethods['fillContactForm']!.call(shell, 't', 5, 6) as Promise<void>
-    return { vault, service, settings, window, toasts, readFormFields, fillFormFields, run }
+    const shell = { pages: new Map([['t', { readContactFields, fillContactFields }]]), store: { get: () => ({ tabs: [tab] }) }, runtime: { tabs: { t: { untrustedCertificate: options.untrusted === true } } }, isTabLocked: () => false, passwordWindow: () => window }
+    const clicked = tab.url
+    const run = () => shellMethods['fillContactForm']!.call(shell, 't', clicked) as Promise<void>
+    return { vault, service, settings, window, toasts, tab, readContactFields, fillContactFields, run }
   }
   const nothing = (s: Awaited<ReturnType<typeof shellWith>>): void => {
-    expect(s.readFormFields).not.toHaveBeenCalled()
-    expect(s.fillFormFields).not.toHaveBeenCalled()
+    expect(s.readContactFields).not.toHaveBeenCalled()
+    expect(s.fillContactFields).not.toHaveBeenCalled()
   }
 
   it('offers the entry only while the page says it may, on a field of the main frame of an https page', async () => {
@@ -103,7 +106,7 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
     const { wc } = await makePage({ events: { contactFill, canFillContact: () => may } })
     const entry = itemLabelled(wc.rightClick({ isEditable: true, x: 30, y: 40 }), t('contact.menu'))
     entry!.click!()
-    expect(contactFill).toHaveBeenCalledWith(30, 40)
+    expect(contactFill).toHaveBeenCalledWith(wc.url)
     expect(itemLabelled(wc.rightClick({ isEditable: true, frame: { name: 'frame' } }), t('contact.menu'))).toBeUndefined()
     may = false
     expect(itemLabelled(wc.rightClick({ isEditable: true }), t('contact.menu'))).toBeUndefined()
@@ -127,8 +130,8 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
   it('writes the details into the page it read, under its origin, and says which ones without a value', async () => {
     const s = await shellWith()
     await s.run()
-    expect(s.readFormFields).toHaveBeenCalledWith(5, 6, { strict: true })
-    expect(s.fillFormFields).toHaveBeenCalledWith([{ index: 0, value: ME.email }], 'https://boutique.example')
+    expect(s.readContactFields).toHaveBeenCalled()
+    expect(s.fillContactFields).toHaveBeenCalledWith([{ index: 0, value: ME.email }], 'https://boutique.example')
     expect(s.toasts).toEqual([t('contact.remplies', { fields: t('contact.courriel') })])
   })
 
@@ -149,14 +152,13 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
   it('writes nothing when the vault locks, or the setting goes off, while the page is being read', async () => {
     for (const change of ['lock', 'off'] as const) {
       const s = await shellWith()
-      s.readFormFields.mockImplementationOnce(async () => {
+      s.readContactFields.mockImplementationOnce(async () => {
         if (change === 'lock') s.vault.lock()
         else s.settings.passwordContactFill = false
         return [FIELD]
       })
       await s.run()
-      // Called to take the marks off, with nothing to write.
-      expect(s.fillFormFields, change).toHaveBeenCalledWith([], 'https://boutique.example')
+      expect(s.fillContactFields, change).not.toHaveBeenCalled()
       rmSync(dir!, { recursive: true, force: true })
     }
   })
@@ -173,7 +175,7 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
   it('says that a page could not be filled, and logs the kind of the failure with no value', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const s = await shellWith()
-    s.fillFormFields.mockRejectedValueOnce(new Error(`gone while writing ${ME.email}`))
+    s.fillContactFields.mockRejectedValueOnce(new Error(`gone while writing ${ME.email}`))
     await s.run()
     expect(s.toasts).toEqual([t('pwd.la-page-n-a-pas-pu-etre-remplie-elle-a-peut')])
     expect(logged).toHaveBeenCalledWith('[passwords] the contact details could not be written into the page:', 'Error')
@@ -188,29 +190,43 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
     expect(s.toasts).toEqual([t('pwd-touch.remplissage-sans-touch-id')])
   })
 
-  it('writes real details from the isolated world, and not at all once the page left the origin', async () => {
+  it('names only the details the page really took', async () => {
+    const s = await shellWith()
+    s.fillContactFields.mockResolvedValueOnce([])
+    await s.run()
+    expect(s.toasts).toEqual([t('contact.aucun-champ')])
+  })
+
+  it('writes nothing when the page changed site while the menu was open', async () => {
+    const s = await shellWith()
+    s.tab.url = 'https://elsewhere.example/'
+    await s.run()
+    nothing(s)
+    expect(s.toasts).toEqual([t('contact.page-changee')])
+  })
+
+  it('writes nothing when the page changed site while the fingerprint was awaited', async () => {
+    let move = (): void => undefined
+    const s = await shellWith({ touchIdOnFill: true, fingerprint: () => move() })
+    move = () => void (s.tab.url = 'https://elsewhere.example/')
+    await s.run()
+    nothing(s)
+    expect(s.toasts).toEqual([t('contact.page-changee')])
+  })
+
+  it('reads and writes real details from the isolated world, and writes nothing once the page left the origin', async () => {
     const { page, wc } = await makePage()
-    const values = [{ index: 0, value: ME.email }]
-    wc.executeJavaScriptInIsolatedWorld.mockResolvedValueOnce(1)
     const frame = wc.mainFrame as unknown as { url: string }
     frame.url = 'https://boutique.example/inscription'
-    expect(await page.fillFormFields!(values, 'https://boutique.example')).toBe(1)
+    wc.executeJavaScriptInIsolatedWorld.mockResolvedValueOnce([FIELD])
+    expect(await page.readContactFields!()).toEqual([FIELD])
+    wc.executeJavaScriptInIsolatedWorld.mockResolvedValueOnce([0, 7, 'x'])
+    // Only indexes of the plan come back, whatever the world answered.
+    expect(await page.fillContactFields!([{ index: 0, value: ME.email }], 'https://boutique.example')).toEqual([0])
     expect(wc.executeJavaScript).not.toHaveBeenCalled()
     wc.executeJavaScriptInIsolatedWorld.mockClear()
     frame.url = 'https://elsewhere.example/'
-    expect(await page.fillFormFields!(values, 'https://boutique.example')).toBe(0)
+    expect(await page.fillContactFields!([{ index: 0, value: ME.email }], 'https://boutique.example')).toEqual([])
     expect(wc.executeJavaScriptInIsolatedWorld).not.toHaveBeenCalled()
-  })
-
-  it('reads for real details from the isolated world, leaving out what cannot be seen', async () => {
-    const { page, wc } = await makePage()
-    wc.executeJavaScriptInIsolatedWorld.mockResolvedValueOnce([FIELD])
-    expect(await page.readFormFields!(1, 2, { strict: true })).toEqual([FIELD])
-    const [, scripts] = wc.executeJavaScriptInIsolatedWorld.mock.calls[0] as unknown as [number, Array<{ code: string }>]
-    expect(scripts[0]!.code).toContain('el.checkVisibility({ opacityProperty: true')
-    expect(wc.executeJavaScript).not.toHaveBeenCalled()
-    wc.executeJavaScript.mockResolvedValueOnce([])
-    await page.readFormFields!(1, 2)
-    expect(wc.executeJavaScript.mock.calls[0]![0]).not.toContain('checkVisibility')
   })
 })

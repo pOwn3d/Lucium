@@ -6,7 +6,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Ajouts
 
-- **Remplir vos coordonnées** : éteint par défaut (Réglages › Vie privée et sécurité › Mots de passe). Une fiche (nom, adresse, téléphone, courriel) chiffrée dans le coffre, écrite par clic droit dans les champs que la page déclare. Effaçable à tout moment. Une version plus ancienne qui réécrit le coffre la perd.
+- **Remplir vos coordonnées** : éteint par défaut (Réglages › Vie privée et sécurité › Mots de passe). Une fiche (nom, adresse, téléphone, courriel) chiffrée dans le coffre, écrite par clic droit dans les champs déclarés par la page et visibles. Effaçable à tout moment. Une version plus ancienne qui réécrit le coffre la perd.
 
 ## [1.1.17] - 2026-12-07
 

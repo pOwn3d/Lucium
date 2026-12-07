@@ -71,10 +71,10 @@ export interface ContactTarget {
   url: string | null
   privateTab: boolean
   untrustedCertificate?: boolean
-  /** The fields of the form under the click that the person can see. */
+  /** The fields of the form of the clicked field, each usable only when the person can see it. */
   read(): Promise<FormFieldHint[]>
-  /** Writes the values while the page is still on `origin`; answers how many. Also takes off the marks `read` left. */
-  fill(values: Array<{ index: number; value: string }>, origin: string): Promise<number>
+  /** Writes into the fields still seen, while the page is still on `origin`; answers the indexes written. */
+  fill(values: Array<{ index: number; value: string }>, origin: string): Promise<number[]>
 }
 
 /** A browser window, as the service uses it. */
@@ -747,7 +747,7 @@ export class PasswordService {
    * « Remplir avec mes coordonnées ». The fingerprint comes first and the fields are read after it: nothing the page was at before a wait is
    * trusted. The notice names the details used, so that a field the person did not notice does not go unsaid; never a value.
    */
-  async fillContact(window: PasswordWindow, target: () => ContactTarget | null): Promise<void> {
+  async fillContact(window: PasswordWindow, clickedUrl: string, target: () => ContactTarget | null): Promise<void> {
     const say = (message: string): void => void window.toast(message)
     const verdictNow = (): { origin: string; page: ContactTarget } | string => {
       const refusal = this.contactRefusal()
@@ -759,6 +759,8 @@ export class PasswordService {
     }
     const first = verdictNow()
     if (typeof first === 'string') return say(first)
+    // The page left for another site while its menu was open: the click was not for the one on screen now.
+    if (first.origin !== eligibleOriginOf(clickedUrl)) return say(t('contact.page-changee'))
     if (!this.deps.vault.contact()) return say(t('contact.aucune'))
     const refused = await this.fingerprintBeforeFill()
     if (refused !== null) return say(refused)
@@ -766,22 +768,21 @@ export class PasswordService {
     if (typeof now === 'string') return say(now)
     // The page left for another site while the fingerprint was awaited: the click was not for that one.
     if (now.origin !== first.origin) return say(t('contact.page-changee'))
-    let written: number
     let used: string
     try {
       const hints = await now.page.read()
       // Looked at again after the page answered: the vault may have locked, or the setting gone off, meanwhile.
       const contact = this.contactRefusal() === null ? this.deps.vault.contact() : null
-      const plan = contact ? contactPlan(hints, contact) : { values: [], used: [] }
-      // Always called, even with nothing to write: it takes off the marks the read left.
-      written = await now.page.fill(plan.values, now.origin)
-      used = plan.used.map(contactFieldLabel).join(', ')
+      const plan = contact ? contactPlan(hints, contact) : null
+      const written = plan ? await now.page.fill(plan.values, now.origin) : []
+      // Only what was written is named.
+      used = [...new Set(written.flatMap((index) => plan?.used.get(index) ?? []))].map(contactFieldLabel).join(', ')
     } catch (error) {
       console.error('[passwords] the contact details could not be written into the page:', error instanceof Error ? error.name : typeof error)
       return say(t('pwd.la-page-n-a-pas-pu-etre-remplie-elle-a-peut'))
     }
     this.touch()
-    say(written > 0 ? t('contact.remplies', { fields: used }) : t('contact.aucun-champ'))
+    say(used !== '' ? t('contact.remplies', { fields: used }) : t('contact.aucun-champ'))
   }
 
   // ---------- filling ----------

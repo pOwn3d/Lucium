@@ -233,12 +233,7 @@ describe('the contact details of the vault', () => {
 
   it('say which details were used, and use no empty one', () => {
     const hints = [field({ index: 0, autocomplete: 'name' }), field({ index: 1, autocomplete: 'tel' }), field({ index: 2, autocomplete: 'email' })]
-    expect(contactPlan(hints, { ...ME, familyName: '', phone: '' })).toEqual({ values: [{ index: 0, value: 'Jeanne' }, { index: 2, value: ME.email }], used: ['givenName', 'email'] })
+    expect(contactPlan(hints, { ...ME, familyName: '', phone: '' })).toEqual({ values: [{ index: 0, value: 'Jeanne' }, { index: 2, value: ME.email }], used: new Map([[0, ['givenName']], [2, ['email']]]) })
   })
 
-  it('are written only while the page is still on the origin asked for, in its main frame', () => {
-    const script = fakeFillScript([{ index: 0, value: 'Jeanne' }], 'https://example.com')
-    expect(script).toContain('window.top !== window || window.location.origin !== "https://example.com") return 0;')
-    expect(fakeFillScript([{ index: 0, value: 'Jeanne' }])).not.toContain('location.origin')
-  })
 })
