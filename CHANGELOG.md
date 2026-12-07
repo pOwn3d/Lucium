@@ -19,6 +19,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 ### Fixed
 
 - **Shortcuts on Windows and Linux**: mini windows and web apps now answer to Ctrl+O, Ctrl+R and the other Ctrl keys, developer tools included. Settings › Shortcuts finds clashes with this system’s defaults. A recent-tab shortcut you recorded with Ctrl now works.
+- **History export warning** (Windows, Linux): before asking where to save, Lucium now says the CSV file holds the titles and addresses of visited pages in plain text, not encrypted, and lets you cancel. macOS already said it in the save dialog.
 
 ## [1.1.16] - 2026-12-05
 

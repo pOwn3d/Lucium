@@ -13,6 +13,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 ### Corrections
 
 - **Raccourcis sous Windows et Linux** : les mini-fenêtres et applications web répondent à Ctrl+O, Ctrl+R et aux autres touches Ctrl, outils de développement compris. Réglages › Raccourcis voit les conflits avec les défauts du système. Un raccourci d’onglet récent saisi avec Ctrl fonctionne.
+- **Avertissement de l’export de l’historique** : sous Windows et Linux, Lucium dit maintenant, avant de demander où enregistrer, que le fichier CSV contient titres et adresses des pages en clair, sans chiffrement, et laisse annuler. macOS le disait déjà.
 
 ## [1.1.16] - 2026-12-05
 
