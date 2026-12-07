@@ -6,7 +6,7 @@
 // whole page, the save as Markdown, a private tab) are not pressed here: their effect is another suite's (`capture`, `markdown`, `webtools`).
 // `LUCIUM_SMOKE_ONLY=discover pnpm test:engine` runs only this file. Written with the panel and never run by its author (AGENTS.md §1: a run opens windows).
 
-import { BrowserWindow, Menu, nativeTheme, type MenuItem, type WebContents } from 'electron'
+import { app, BrowserWindow, Menu, nativeTheme, type MenuItem, type WebContents } from 'electron'
 import { discoverEntriesFor } from '@shared/discover'
 import { t } from '@shared/i18n'
 import type { SmokeContext } from './smoke'
@@ -24,7 +24,7 @@ interface Box {
 const waitFor = waiterOf(6000, 50)
 
 export async function smokeDiscover(ctx: SmokeContext, check: Check): Promise<void> {
-  const { browser, overlayView } = ctx
+  const { browser, overlayView, win } = ctx
   const ui = overlayView.webContents
   const evaluate = <T>(from: WebContents, script: string) => from.executeJavaScript(script) as Promise<T>
   const click = async (box: Box) => {
@@ -64,6 +64,9 @@ export async function smokeDiscover(ctx: SmokeContext, check: Check): Promise<vo
     const entry: MenuItem | undefined = help?.submenu?.items.find((item) => item.label === t('discover.titre'))
     check('menu: Aide has « Découvrir Lucium »', entry !== undefined, help?.submenu?.items.map((item) => item.label).join(' | '))
     check('menu: it comes right after « Premiers pas »', help?.submenu?.items.findIndex((item) => item.label === t('discover.titre')) === 1)
+    // A focus ring is only drawn in the application the keyboard goes to: it is brought forward before the panel is asked for (the panel then takes the focus itself).
+    app.focus({ steal: true })
+    win.focus()
     entry?.click()
     check('menu: it opens the panel', await waitFor(() => browser.currentPanel() === 'discover'), JSON.stringify(browser.currentOverlay()))
     // « Open » is the main process's word: the panel is drawn a moment later, so the field is waited for before anything reads it.
