@@ -177,15 +177,16 @@ describe('the filter of « Fonctions en option »', () => {
     expect(summary()).not.toBeNull()
   })
 
-  it('is not drawn in a search nor in « Réglages modifiés », which show every line', async () => {
+  it('is not drawn in a search', async () => {
     const searching = await open('#features', ON, 'notes')
     expect(searching.querySelector('.features-filter')).toBeNull()
-    mounted!.unmount()
-    mounted = null
+  })
+
+  it('is not drawn in « Réglages modifiés », which shows every line', async () => {
     const window = await open('#features')
     await click(radio(window, 'off'))
     await click(window.querySelector<HTMLButtonElement>('.settings-changed-link')!)
     expect(window.querySelector('.features-filter')).toBeNull()
     for (const id of onIds) expect(window.querySelector(`main [data-setting~="${featureById(id).key}"]`), id).not.toBeNull()
-  }, WHOLE_SETTINGS_TEST_MS)
+  })
 })

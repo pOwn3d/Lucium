@@ -9,8 +9,9 @@ import { createRoot } from 'react-dom/client'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 /**
- * The time of a test that draws the whole of Réglages (a search or « Réglages modifiés »: every category, some 4,200 elements). One such test takes
- * 0.45 s on a quiet Mac and passed the 5 s of a test on loaded CI runners (macOS and Windows). Its work is one drawing of the window: it cannot be cut.
+ * The time of a test of one scenario that draws the whole of Réglages (a search or « Réglages modifiés »: every category, some 4,200 elements) and
+ * then acts in it. Such a test takes about 0.45 s on a quiet Mac and passed the 5 s of a test on loaded CI runners (Windows runs 47763263442 and
+ * 47775118635). A test that holds two scenarios is cut in two instead.
  */
 export const WHOLE_SETTINGS_TEST_MS = 20_000
 

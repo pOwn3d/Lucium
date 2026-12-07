@@ -76,7 +76,7 @@ describe('the focus after « Rétablir »', () => {
     expect(document.activeElement).toBe(undo(window))
   }, WHOLE_SETTINGS_TEST_MS)
 
-  it('goes to « Annuler » after « Rétablir » of a page (greyed then: a browser takes the focus off it) and « Tout rétablir »', async () => {
+  it('goes to « Annuler » after « Rétablir » of a page (greyed then: a browser takes the focus off it)', async () => {
     const page = await open('#appearance', snapshotWith({ interfaceAppearance: 'dark' }))
     const pageReset = page.querySelector<HTMLButtonElement>('main .reset-bar button')!
     pageReset.focus()
@@ -84,8 +84,9 @@ describe('the focus after « Rétablir »', () => {
     arrive(snapshotWith())
     expect(page.querySelector<HTMLButtonElement>('main .reset-bar button')?.disabled).toBe(true)
     expect(document.activeElement).toBe(undo(page))
-    mounted!.unmount()
+  })
 
+  it('goes to « Annuler » after « Tout rétablir »', async () => {
     const all = await open('#general', snapshotWith({ interfaceAppearance: 'dark', restoreWindows: false }), 'modified')
     const everything = [...all.querySelectorAll<HTMLButtonElement>('main .reset-bar button')].find((button) => button.textContent === t('settings.tout-retablir'))!
     everything.focus()
@@ -94,7 +95,7 @@ describe('the focus after « Rétablir »', () => {
     expect(document.activeElement).toBe(undo(all))
   }, WHOLE_SETTINGS_TEST_MS)
 
-  it('comes back to the row with « Annuler », or to the content when the row is hidden', async () => {
+  it('comes back to the row with « Annuler »', async () => {
     const page = await open('#appearance', snapshotWith({ interfaceAppearance: 'dark' }))
     const reset = rowOf(page, 'interfaceAppearance').querySelector<HTMLButtonElement>('.pref-reset')!
     reset.focus()
@@ -103,8 +104,9 @@ describe('the focus after « Rétablir »', () => {
     await click(undo(page)!)
     expect(page.querySelector('.settings-toast')).toBeNull()
     expect(rowOf(page, 'interfaceAppearance').contains(document.activeElement)).toBe(true)
-    mounted!.unmount()
+  })
 
+  it('comes back to the content with « Annuler » when the row is hidden', async () => {
     const changed = await open('#general', snapshotWith({ interfaceAppearance: 'dark', restoreWindows: false }), 'modified')
     const inList = rowOf(changed, 'interfaceAppearance').querySelector<HTMLButtonElement>('.pref-reset')!
     inList.focus()
