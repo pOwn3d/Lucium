@@ -8,7 +8,7 @@ import { generatorOptionsOf } from '@shared/password-generator'
 import { PASSWORD_LIMITS, type PasswordReply, type PasswordRequest } from '@shared/passwords'
 import { PasswordVault, writePrivateFile } from '../password-vault'
 import { VAULT_FORMAT, newSealKeys, seal } from '../vault-crypto'
-import { t, tp } from '@shared/i18n'
+import { setKeyPlatform, t, tp } from '@shared/i18n'
 import { SLEEP_HOSTS_MAX } from '@shared/sleep'
 import type { PowerEvent } from '../lock-service'
 import { PasswordService, type PasswordFiles, type PasswordTarget, type PasswordWindow } from './password-service'
@@ -1025,5 +1025,20 @@ describe('files', () => {
     expect(reply.ok).toBe(false)
     expect(reply.message).toMatch(/n’a pas pu être écrit/)
     writeFileSync(join(dir, 'ok'), '')
+  })
+})
+
+describe.each(['linux', 'win32'] as const)('a wrong master phrase on %s', (platform) => {
+  afterEach(() => setKeyPlatform(undefined))
+
+  it('is said on the page, and the vault stays locked', async () => {
+    setKeyPlatform(platform)
+    const s = setup()
+    await withVault(s)
+    s.service.lock()
+    const reply = await ask(s, new FakeWindow(), { kind: 'unlock', phrase: 'a wrong phrase, long enough' })
+    expect(reply.ok).toBe(false)
+    expect(reply.message).toBe('Phrase secrète incorrecte.')
+    expect(s.vault.isUnlocked()).toBe(false)
   })
 })
