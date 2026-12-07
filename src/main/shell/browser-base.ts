@@ -34,6 +34,7 @@ import { TabDragLedger } from '@shared/tab-drag'
 import type { DropWithNewTab } from '@shared/split-drop'
 import { decideCycleKey, type CycleCard } from '@shared/tab-cycle'
 import { effectiveAccelerator, physicalKey } from '@shared/keybindings'
+import { currentPlatform } from '../platform'
 import { keyboardLayout } from './keyboard-layout'
 import { DEFAULT_WINDOW_LOOK_KEY } from '@shared/window-look'
 import type { PanelConfig } from '@shared/sidepanel'
@@ -604,16 +605,19 @@ export abstract class BrowserBase {
     if (this.cycleKey(key)) event.preventDefault()
   }
   /** A key press in a page or in the interface. Answers true when ⌃Tab took it (neither the page nor the menu bar sees it). Rules: `decideCycleKey`. */
-  protected readonly cycleKey = (key: PageKey): boolean => {
+  protected readonly cycleKey = (key: PageKey): boolean => this.takeCycleKey(key)
+  /** `cycleKey` as a method: a test can run it on a stand-in. */
+  protected takeCycleKey(key: PageKey): boolean {
     const settings = this.store.get().settings
     const decision = decideCycleKey(
       {
         enabled: settings.tabCycleRecent,
         holding: this.cycle?.hold ?? null,
         otherPanelOpen: this.overlayRequest !== null,
-        forward: effectiveAccelerator('recentTab', settings.keyBindings),
-        back: effectiveAccelerator('recentTabBack', settings.keyBindings),
-        layout: keyboardLayout()
+        forward: effectiveAccelerator('recentTab', settings.keyBindings, currentPlatform().id),
+        back: effectiveAccelerator('recentTabBack', settings.keyBindings, currentPlatform().id),
+        layout: keyboardLayout(),
+        platform: currentPlatform().id
       },
       key
     )

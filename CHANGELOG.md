@@ -45,6 +45,7 @@ A Spanish interface, a copy of your profile before an update, private browsing f
 - **Linux AppImage, restart**: “Restart Without Extensions” closed Lucium without bringing it back. It now starts again, with the same options.
 - **Browser names in the import** (Linux): the import sheet and its report now call each browser what the system calls it (its `.desktop` file), instead of a generic label such as “Chromium-based browser (2)”. A browser with no such file keeps the label.
 - **Mini window shortcut taken elsewhere**: when another application owns the keys of the system-wide shortcut, Settings › Keyboard and mouse now says so instead of announcing that it opens a mini window. The setting stays on.
+- **Shortcuts on Windows and Linux**: mini windows and web apps now answer to Ctrl+O, Ctrl+R and the other Ctrl keys, developer tools included. Settings › Shortcuts finds clashes with this system’s defaults. A recent-tab shortcut you recorded with Ctrl now works.
 
 ## [1.1.16] - 2026-12-05
 

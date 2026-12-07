@@ -213,7 +213,7 @@ describe('the keys the panel reports', () => {
 describe('what a key does to ⌃Tab', () => {
   const press = (code: string, over: Partial<CycleKey> = {}): CycleKey => ({ type: 'keyDown', code, key: code, meta: false, control: false, alt: false, shift: false, isAutoRepeat: false, ...over })
   const tab = (over: Partial<CycleKey> = {}) => press('Tab', { control: true, ...over })
-  const idle: CycleKeyContext = { enabled: true, holding: null, otherPanelOpen: false, forward: 'Ctrl+Tab', back: 'Ctrl+Shift+Tab' }
+  const idle: CycleKeyContext = { enabled: true, holding: null, otherPanelOpen: false, forward: 'Ctrl+Tab', back: 'Ctrl+Shift+Tab', platform: 'darwin' }
   const up: CycleKeyContext = { ...idle, holding: ['control'] }
 
   it('recognises a shortcut given to a letter by the letter typed: on a French keyboard the key marked A is not the key of Q', () => {

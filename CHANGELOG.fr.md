@@ -39,6 +39,7 @@ Une interface en espagnol, une copie de votre profil avant une mise à jour, la 
 - **AppImage Linux, redémarrage** : « Redémarrer sans extensions » fermait Lucium sans le rouvrir. Il redémarre maintenant, avec les mêmes options.
 - **Noms des navigateurs à l’import** (Linux) : la feuille d’import et son compte rendu donnent à chaque navigateur le nom que lui donne le système (son fichier `.desktop`), au lieu d’un libellé générique comme « Navigateur basé sur Chromium (2) ». Sans ce fichier, le libellé reste.
 - **Raccourci de la mini-fenêtre pris ailleurs** : quand une autre application détient les touches du raccourci global, Réglages › Clavier et souris le dit maintenant au lieu d’annoncer qu’il ouvre une mini-fenêtre. Le réglage reste activé.
+- **Raccourcis sous Windows et Linux** : les mini-fenêtres et applications web répondent à Ctrl+O, Ctrl+R et aux autres touches Ctrl, outils de développement compris. Réglages › Raccourcis voit les conflits avec les défauts du système. Un raccourci d’onglet récent saisi avec Ctrl fonctionne.
 
 ## [1.1.16] - 2026-12-05
 
