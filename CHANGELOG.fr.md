@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Corrections
+
+- **Raccourci de la mini-fenêtre pris ailleurs** : quand une autre application détient les touches du raccourci global, Réglages › Clavier et souris le dit maintenant au lieu d’annoncer qu’il ouvre une mini-fenêtre. Le réglage reste activé.
+
 ## [1.1.17] - 2026-12-07
 
 Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.

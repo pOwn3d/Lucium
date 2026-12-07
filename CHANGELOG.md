@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Fixed
+
+- **Mini window shortcut taken elsewhere**: when another application owns the keys of the system-wide shortcut, Settings › Keyboard and mouse now says so instead of announcing that it opens a mini window. The setting stays on.
+
 ## [1.1.17] - 2026-12-07
 
 A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.

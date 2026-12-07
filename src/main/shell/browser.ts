@@ -30,6 +30,7 @@ import { AutoReloader } from './auto-reload'
 import { showSystemNotice } from './system-notice'
 import { batterySaver } from './battery-saver'
 import { scrollBarsOfSnapshot, systemScrollBars } from './system-scroll-bars'
+import { littleShortcutOfSnapshot } from './little-shortcut'
 import { runTransfer, type TransferResult, type TransferSide } from './tab-transfer'
 import { leavesWindowEmpty, tabIsLive } from '@shared/tab-transfer'
 import { NEW_WINDOW, windowMoveRefusal, type WindowChoice } from '@shared/window-move'
@@ -507,6 +508,7 @@ export class Browser extends BrowserLayout {
       // The build carries a test update channel (a second sealed address): the Settings offer the choice only then.
       ...testChannelOfSnapshot(),
       ...updatesByHandOfSnapshot(),
+      ...littleShortcutOfSnapshot(),
       sidePanel: this.sidePanel ? { extensionId: this.sidePanel.extensionId, name: this.sidePanel.name } : null,
       ...this.webPanelOfSnapshot(),
       toast: this.toast

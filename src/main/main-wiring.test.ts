@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Channel } from '@shared/ipc'
+import { Channel, type UiSnapshot } from '@shared/ipc'
 import { LAUNCH_SHEET_DELAY_MS } from './shell/launch-sheets'
 import { runMain, type MainRun } from './main-run.test-support'
 import { posix } from './windows.test-support'
@@ -542,6 +542,41 @@ describe('the shortcut of the mini window, held for every application (index.ts,
     ['linux', 'CmdOrCtrl+Alt+N']
   ] as const)('is the default of the system it runs on (%s: %s)', async (system, accelerator) => {
     expect(await heldOn(system)).toEqual([accelerator])
+  })
+
+  /** The window of a run on Linux: what it is told when it asks, what it was last sent, and a change of the settings. */
+  async function windowOf(taken: string[]) {
+    Object.defineProperty(process, 'platform', { value: 'linux' })
+    const main = await run({ taken })
+    const { windows, engine } = await worlds()
+    const contents = windows.made[0]!.webContents
+    const event = { sender: { id: contents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }, senderFrame: undefined as unknown }
+    event.senderFrame = event.sender.mainFrame
+    return {
+      main,
+      contents,
+      snapshot: async () => (await engine.ipcHandle.get(Channel.getSnapshot)!(event)) as UiSnapshot,
+      set: async (littleArcShortcut: boolean) => void (await engine.ipcHandle.get(Channel.dispatch)!(event, { type: 'settings/update', patch: { littleArcShortcut } }))
+    }
+  }
+
+  it('tells the interface that another application owns the keys, and leaves the setting on', async () => {
+    const window = await windowOf(['CmdOrCtrl+Alt+N'])
+    await vi.waitFor(async () => expect((await window.snapshot()).littleShortcutTaken).toBe(true))
+    expect((await window.snapshot()).state.settings.littleArcShortcut).toBe(true)
+  })
+
+  it('sends the window the new answer of the system when the setting is switched again', async () => {
+    const window = await windowOf([])
+    await vi.waitFor(() => expect(window.main.world.shortcuts.length).toBeGreaterThan(0))
+    expect((await window.snapshot()).littleShortcutTaken).toBeUndefined()
+    const sent: UiSnapshot[] = []
+    const contents = window.contents as unknown as { send(channel: string, snapshot: UiSnapshot): void }
+    vi.spyOn(contents, 'send').mockImplementation((channel, snapshot) => void (channel === Channel.snapshot && sent.push(snapshot)))
+    await window.set(false)
+    window.main.world.taken.push('CmdOrCtrl+Alt+N')
+    await window.set(true)
+    await vi.waitFor(() => expect(sent.at(-1)?.littleShortcutTaken).toBe(true))
   })
 })
 

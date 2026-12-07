@@ -4123,6 +4123,7 @@ export const es: Record<MessageKey, string> = {
   'settings.liberer-la-memoire': 'Liberar memoria',
   'settings.la-mini-fenetre-est-une-fenetre-lucium-plus': `La ${little.s} es una ventana de Lucium más pequeña y sencilla, para una búsqueda rápida o un enlace que quieres leer sin dejar lo que estás haciendo.`,
   'settings.little-shortcut-on': `{shortcut} abre una ${little.s}, incluso cuando otra app está al frente.`,
+  'settings.little-shortcut-taken': `{shortcut} está en uso por otra app: no abre una ${little.s}. Libéralo en esa app o cámbialo en la lista de atajos, más abajo, y después desactiva y vuelve a activar este ajuste.`,
   'settings.mettre-en-veille-les-onglets-inactifs': 'Poner en reposo las pestañas inactivas',
   'settings.mode-de-veille': 'Modo de reposo',
   'settings.modere': 'Moderado',

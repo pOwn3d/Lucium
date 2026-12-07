@@ -39,12 +39,14 @@ export interface MainWorld {
   boxes: unknown[]
   /** The system-wide shortcuts main() holds now (`globalShortcut.register` less `unregister`), in the order they were taken. */
   shortcuts: string[]
+  /** The accelerators another application owns: `globalShortcut.register` refuses them. */
+  taken: string[]
 }
 
 const KEY = '__luciumMainWorld'
 const world = (): MainWorld => {
   const holder = globalThis as unknown as Record<string, MainWorld | undefined>
-  return (holder[KEY] ??= { appEvents: [], origins: [], exits: [], locks: 0, packaged: false, userData: '', logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [] })
+  return (holder[KEY] ??= { appEvents: [], origins: [], exits: [], locks: 0, packaged: false, userData: '', logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [], taken: [] })
 }
 
 /** An object that does nothing, whatever is done to it: called, built, read, iterated, turned into a number. */
@@ -115,7 +117,7 @@ export async function mainElectron(): Promise<Record<string, unknown>> {
     },
     // The shortcuts held for every application (the mini window's): the accelerator is kept as main() wrote it.
     globalShortcut: {
-      register: (accelerator: string) => (current.shortcuts.push(accelerator), true),
+      register: (accelerator: string) => !current.taken.includes(accelerator) && (current.shortcuts.push(accelerator), true),
       unregister: (accelerator: string) => void (current.shortcuts = current.shortcuts.filter((held) => held !== accelerator))
     },
     clipboard: engine['clipboard'],
@@ -145,12 +147,12 @@ export interface MainRun {
  * Runs the module of the main process in a data folder of its own: `argv` are the arguments after the program, `env` the variables set for the run
  * (`undefined` removes one), `packaged` whether the stand-in application is the built one. Resolves once main() has registered its listeners.
  */
-export async function runMain(options: { argv?: string[]; env?: Record<string, string | undefined>; packaged?: boolean; waitForMain?: boolean; dataFolder?: string } = {}): Promise<MainRun> {
+export async function runMain(options: { argv?: string[]; env?: Record<string, string | undefined>; packaged?: boolean; waitForMain?: boolean; dataFolder?: string; taken?: string[] } = {}): Promise<MainRun> {
   const current = world()
   // A data folder given is kept after the run (a second run reads what the first one left in it); otherwise it is made for the run and removed with it.
   const folder = options.dataFolder ?? mkdtempSync(join(tmpdir(), 'lucium-main-run-'))
   mkdirSync(join(folder, 'userData'), { recursive: true })
-  Object.assign(current, { appEvents: [], origins: [], exits: [], locks: 0, packaged: options.packaged ?? false, userData: join(folder, 'userData'), logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [] })
+  Object.assign(current, { appEvents: [], origins: [], exits: [], locks: 0, packaged: options.packaged ?? false, userData: join(folder, 'userData'), logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [], taken: options.taken ?? [] })
   const windows = await import('./shell/own-windows.test-support')
   windows.windowsWorld.reset()
   const engineWorld = (await import('./engine/engine-constructed.test-support')).world
