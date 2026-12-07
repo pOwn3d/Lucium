@@ -29,9 +29,9 @@ import { Discover } from './Discover'
 let root: Root
 let host: HTMLElement
 
-function show(settings: Partial<Settings> = {}): void {
+function show(settings: Partial<Settings> = {}, platform = 'darwin'): void {
   const state: SidebarState = { ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), ...settings } }
-  holder.snapshot = { state, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, platform: 'darwin' }
+  holder.snapshot = { state, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, platform }
   act(() => root.render(createElement(Discover)))
 }
 
@@ -168,6 +168,22 @@ describe('the notebook', () => {
     click(button(host, 'Vider mon carnet'))
     click(button(host, 'Oui, oublier'))
     expect(patches()).toEqual([{ discoverSeen: [] }])
+  })
+})
+
+describe('the same on the three systems', () => {
+  it.each(['darwin', 'win32', 'linux'])('%s: the same switch, marks, filters and six families of five cards', (platform) => {
+    show({}, platform)
+    expect(host.querySelector('.dv-marks-switch input')).not.toBeNull()
+    expect(host.querySelector('.dv-known')).toBeNull()
+    show({ discoverMarks: true, discoverSeen: ['capture'] }, platform)
+    expect(card('capture').querySelector('.dv-mark')?.textContent).toBe('✓ Essayée')
+    expect(button(host, 'Pas encore vues')).toBeDefined()
+    click(button(host, 'Mon carnet'))
+    for (const family of host.querySelectorAll('.dvn-family')) {
+      click(family)
+      expect(host.querySelectorAll('.dvn-card'), family.textContent ?? '').toHaveLength(5)
+    }
   })
 })
 

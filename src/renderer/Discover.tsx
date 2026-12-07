@@ -288,7 +288,7 @@ export function Discover() {
           )}
           {front && marksOn && (
             <ForgetMarks
-              label="discover.oublier"
+              textKey="discover.oublier"
               onForget={() => {
                 freshCards.clear()
                 setBySeen({ show: 'all', marks: new Map() })

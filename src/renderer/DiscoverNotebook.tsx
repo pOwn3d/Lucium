@@ -139,7 +139,7 @@ export function DiscoverNotebook({ settings, platform, fresh, run, go }: { setti
           {note}
         </p>
         <ForgetMarks
-          label="discover.carnet-vider"
+          textKey="discover.carnet-vider"
           onForget={() => {
             fresh.clear()
             setNote('')

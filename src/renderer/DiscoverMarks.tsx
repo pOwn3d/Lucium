@@ -48,7 +48,7 @@ export function MarksSwitch({ on, onChange }: { on: boolean; onChange: (on: bool
 }
 
 /** « Oublier mes repères » / « Vider mon carnet »: asks first, on « Annuler », then says what was done. */
-export function ForgetMarks({ label, onForget }: { label: MessageKey; onForget: () => void }) {
+export function ForgetMarks({ textKey, onForget }: { textKey: MessageKey; onForget: () => void }) {
   const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
   const cancel = useRef<HTMLButtonElement>(null)
@@ -91,7 +91,7 @@ export function ForgetMarks({ label, onForget }: { label: MessageKey; onForget: 
             setAsking(true)
           }}
         >
-          {t(label)}
+          {t(textKey)}
         </button>
       )}
       <p className="dv-guide-note" role="status" aria-live="polite">
