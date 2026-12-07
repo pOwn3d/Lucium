@@ -49,6 +49,32 @@ describe('the import on Linux', () => {
     expect(sources[0]!.profiles).toEqual([{ id: 'Default', name: 'Perso' }])
   })
 
+  it('names the browsers of Linux as their .desktop entries do, in the list, the space and the report', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'lucium-import-desktop-'))
+    try {
+      const write = (relative: string, content: string) => {
+        mkdirSync(dirname(join(home, relative)), { recursive: true })
+        writeFileSync(join(home, relative), content)
+      }
+      write('.config/google-chrome/Default/Bookmarks', bookmarks('https://chrome-desktop.example/'))
+      write('.config/microsoft-edge/Default/Bookmarks', bookmarks('https://edge-desktop.example/'))
+      write('.mozilla/firefox/abc.default/places.sqlite', '')
+      for (const [file, name] of [['google-chrome', 'Google Chrome'], ['microsoft-edge', 'Microsoft Edge'], ['firefox', 'Firefox']]) write(`entries/${file}.desktop`, `[Desktop Entry]\nName=${name}\n`)
+      const actions: Action[] = []
+      const named = service({ platform: 'linux', home, desktopFolders: [join(home, 'entries')], dispatch: (action) => actions.push(action) })
+      const list = named.listSources().filter((s) => s.id !== 'html' && s.id !== 'other')
+      expect(list.map((s) => [s.id, s.name])).toEqual([['chrome', 'Google Chrome'], ['firefox', 'Firefox'], ['edge', 'Microsoft Edge']])
+      const report = await named.run({ source: 'chrome', categories: ['bookmarks'] })
+      expect(report.message).toContain('Google Chrome')
+      expect((actions[0] as Extract<Action, { type: 'import/merge' }>).spaces[0]?.name).toBe('Google Chrome')
+      // Without the entries: the generic labels, numbered when two are the same.
+      const bare = service({ platform: 'linux', home, desktopFolders: [join(home, 'nowhere')] }).listSources()
+      expect(bare.slice(0, 3).map((s) => s.name)).toEqual(['Navigateur basé sur Chromium', 'Navigateur basé sur Gecko', 'Navigateur basé sur Chromium (2)'])
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  })
+
   it('follows XDG_CONFIG_HOME', () => {
     const sources = service({ platform: 'linux', paths: { xdgConfigHome: join(root, 'custom-config') } }).listSources()
     expect(sources.map((s) => s.id)).toEqual(['brave', 'html', 'other'])
