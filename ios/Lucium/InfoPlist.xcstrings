@@ -38,13 +38,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lucium connects to your Mac, on your local network, to pair with it and synchronize your spaces. Nothing goes through the internet."
+            "value": "Lucium connects to your Mac, over your local network or a VPN you manage, to pair with it and synchronize your spaces. No Lucium server is involved."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lucium se connecte à votre Mac, sur votre réseau local, pour s’appairer avec lui et synchroniser vos espaces. Rien ne passe par Internet."
+            "value": "Lucium se connecte à votre Mac, par votre réseau local ou un VPN que vous gérez, pour s’appairer avec lui et synchroniser vos espaces. Aucun serveur de Lucium n’intervient."
           }
         }
       }

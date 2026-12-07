@@ -8230,13 +8230,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Between your iPhone and your Mac, on your local network. Nothing goes through a server or the internet. Off until you turn it on."
+            "value": "Between your iPhone and your Mac, over your local network or a VPN you manage. No Lucium server. Off until you turn it on."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entre votre iPhone et votre Mac, sur votre réseau local. Rien ne passe par un serveur ni par Internet. Désactivée tant que vous ne l’activez pas."
+            "value": "Entre votre iPhone et votre Mac, par votre réseau local ou un VPN que vous gérez. Aucun serveur de Lucium. Désactivée tant que vous ne l’activez pas."
           }
         }
       }
