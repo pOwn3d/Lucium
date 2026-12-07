@@ -25,7 +25,7 @@ If you cannot keep up, say so on the pull request instead of staying silent.
 5. **Measured UI changes.** UI changes give their values and how they were observed, or say they are a deliberate addition. Observations follow the method of the measuring section of [CONTRIBUTING.md](../../CONTRIBUTING.md#measuring-a-browser-without-touching-your-data) and contain no personal data.
 6. **Security.** New IPC channels, new `chrome.*` APIs, new URL schemes, file reads, imports, anything that loads or executes content: read the code, not only the description.
 7. **Dependencies and CI files.** Review changes to `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` (`allowBuilds`) and `.github/` with extra care: they run code on CI and on every contributor's machine. A new dependency needs its license in `docs/licences-tierces.md` and no install script.
-8. **Docs and changelog.** Behavior change means docs updated; user-visible change means a line in the topmost section of the changelog (the version being prepared, or `[Unreleased]`), in `CHANGELOG.md` and in `CHANGELOG.fr.md`.
+8. **Docs and changelog.** Behavior change means docs updated; user-visible change means two files with the same name in [changelog.d/](../../changelog.d/README.md), `en/` and `fr/`, and no line written in `CHANGELOG.md` or `CHANGELOG.fr.md`.
 9. **Privacy of attachments.** Screenshots and logs show no personal data. If they do, ask the author to replace them and edit the comment to remove them.
 
 Be kind and specific. Say what is good. Separate what must change from what is a suggestion. Prefer a question to an order.
