@@ -6,12 +6,16 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Ajouts
 
+- **Pastille des pages non lues** (Windows, Linux) : le réglage y agit maintenant : un point sur le bouton de la barre des tâches sous Windows, le nombre sur les docks Linux compatibles Unity.
+- **Dessin sans la carte graphique** (Windows, Linux) : Lucium le dit là aussi, une fois par lancement, avec « Relancer Lucium » — jamais de lui-même.
 - **Copie de votre profil avant une mise à jour** (macOS) : avant l’installation d’une mise à jour, Lucium garde une copie datée de vos données sur cet ordinateur (deux gardées, sans les caches, 2 Go au plus). Prise application ouverte : cookies et stockages des sites peuvent être incomplets. Réglages › À propos dit où restaurer.
 - **Navigation privée en un clic** : le menu du « + » de la barre latérale propose « Nouvelle fenêtre privée » (⇧⌘N) et « Nouvel onglet privé ». Absents d’une fenêtre privée ; l’onglet suit « Autoriser les onglets privés ». Rien n’est enregistré.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
 
 ### Corrections
 
+- **Économie de batterie** (Windows) : la charge de la batterie est maintenant lue, le mode peut donc s’enclencher seul quand elle est faible.
+- **Téléchargements** (Linux) : deux fichiers dont les noms ne diffèrent que par la casse ne reçoivent plus de « (1) » inutile.
 - **Avertissement de l’export de l’historique** : sous Windows et Linux, Lucium dit maintenant, avant de demander où enregistrer, que le fichier CSV contient titres et adresses des pages en clair, sans chiffrement, et laisse annuler. macOS le disait déjà.
 
 ## [1.1.16] - 2026-12-05

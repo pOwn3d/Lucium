@@ -8,7 +8,7 @@
 
 import { execFile } from 'node:child_process'
 import { readFile, readdir } from 'node:fs/promises'
-import { parsePmsetPercent, parseSysfsCapacity } from '@shared/battery-saver'
+import { parsePmsetPercent, parseSysfsCapacity, parseWmiCharge } from '@shared/battery-saver'
 import { effectiveAccelerator, secondAccelerator, type KeyBindings } from '@shared/keybindings'
 import { linksFromArgv, PLATFORM_FACTS, platformOf, revealLabel, settingsLink, splitPathList, type PlatformFacts, type PlatformId, type SettingsPane } from '@shared/platform'
 import type { ControlsOverlay } from '@shared/window-controls'
@@ -55,6 +55,8 @@ export interface TouchIdSource {
 export interface PlatformSeams {
   /** The text `pmset -g batt` prints; rejects when it cannot run. */
   pmset?: () => Promise<string>
+  /** What Windows prints for the charge of each battery, one number per line; rejects when it cannot run. */
+  wmiCharge?: () => Promise<string>
   /** The names in /sys/class/power_supply. */
   powerSupplies?: () => Promise<string[]>
   /** A text file of /sys/class/power_supply. */
@@ -63,7 +65,16 @@ export interface PlatformSeams {
 
 const POWER_SUPPLY_DIR = '/sys/class/power_supply'
 
+/** By its full path, so that a `powershell.exe` found earlier on the PATH or in the working folder is never the one that runs. */
+const powershell = (): string => `${process.env['SystemRoot'] ?? 'C:\\Windows'}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`
+
 const realSeams: Required<PlatformSeams> = {
+  // A fixed command, no value of anybody's in it. A longer limit than `pmset`: PowerShell is slow to start. `windowsHide`: no console may flash.
+  wmiCharge: () =>
+    new Promise((resolve, reject) => {
+      const args = ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance -ClassName Win32_Battery -ErrorAction Stop).EstimatedChargeRemaining']
+      execFile(powershell(), args, { timeout: 10_000, windowsHide: true }, (error, stdout) => (error ? reject(error) : resolve(stdout)))
+    }),
   pmset: () =>
     new Promise((resolve, reject) => {
       execFile('pmset', ['-g', 'batt'], { timeout: 3000 }, (error, stdout) => (error ? reject(error) : resolve(stdout)))
@@ -111,29 +122,25 @@ export interface Platform {
 
 export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platform {
   const facts = PLATFORM_FACTS[id]
-  const { pmset, powerSupplies, readText } = { ...realSeams, ...seams }
+  const { pmset, wmiCharge, powerSupplies, readText } = { ...realSeams, ...seams }
 
+  const readers: Record<PlatformFacts['batteryPercent'], () => Promise<number | null>> = {
+    pmset: async () => parsePmsetPercent(await pmset()),
+    wmi: async () => parseWmiCharge(await wmiCharge()),
+    sysfs: async () => {
+      const names = (await powerSupplies()).filter((name) => /^BAT\d+$/.test(name)).sort()
+      const texts: string[] = []
+      for (const name of names) texts.push(await readText(`${POWER_SUPPLY_DIR}/${name}/capacity`))
+      return parseSysfsCapacity(texts)
+    }
+  }
   const batteryPercent = async (): Promise<number | null> => {
-    if (facts.batteryPercent === 'pmset') {
-      try {
-        return parsePmsetPercent(await pmset())
-      } catch (error) {
-        console.warn('[battery] cannot read the charge:', error instanceof Error ? error.message : String(error))
-        return null
-      }
+    try {
+      return await readers[facts.batteryPercent]()
+    } catch (error) {
+      console.warn('[battery] cannot read the charge:', error instanceof Error ? error.message : String(error))
+      return null
     }
-    if (facts.batteryPercent === 'sysfs') {
-      try {
-        const names = (await powerSupplies()).filter((name) => /^BAT\d+$/.test(name)).sort()
-        const texts: string[] = []
-        for (const name of names) texts.push(await readText(`${POWER_SUPPLY_DIR}/${name}/capacity`))
-        return parseSysfsCapacity(texts)
-      } catch (error) {
-        console.warn('[battery] cannot read the charge:', error instanceof Error ? error.message : String(error))
-        return null
-      }
-    }
-    return null
   }
 
   return {

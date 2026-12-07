@@ -12,12 +12,16 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Added
 
+- **Unread pages badge** (Windows, Linux): the setting now works there: a dot on the taskbar button on Windows, the number on Linux docks compatible with Unity.
+- **Drawing without the graphics card** (Windows, Linux): Lucium now says so there too, once per run, with “Restart Lucium” — never by itself.
 - **Copy of your profile before an update** (macOS): before an update is installed, Lucium keeps a dated copy of your data on this computer (two kept, caches left out, 2 GB at most). Taken while open: cookies and site storage may be incomplete. Settings › About says where and how to restore.
 - **Private browsing in one click**: the sidebar’s “+” menu offers “New Private Window” (⇧⌘N) and “New Private Tab”. Not shown in a private window; the tab entry follows “Allow private tabs”. Nothing is saved.
 - **Spanish interface**: Settings › Start here › Language now offers Español (neutral Spanish, “tú”), and “Automatic” picks it when the Mac is in Spanish. The catalogue was written and read by agents, not yet by a native speaker: wording corrections are welcome (see [docs/community/translations.md](docs/community/translations.md)).
 
 ### Fixed
 
+- **Battery saver** (Windows): the charge of the battery is now read, so the mode can come on by itself when it is low.
+- **Downloads** (Linux): two files whose names differ only in case no longer get a needless “(1)”.
 - **History export warning** (Windows, Linux): before asking where to save, Lucium now says the CSV file holds the titles and addresses of visited pages in plain text, not encrypted, and lets you cancel. macOS already said it in the save dialog.
 
 ## [1.1.16] - 2026-12-05

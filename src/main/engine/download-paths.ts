@@ -3,23 +3,28 @@
 
 import { basename, dirname, extname, join } from 'node:path'
 
-/** The key a path is kept under: macOS volumes are case-insensitive by default, so `Report.pdf` and `report.pdf` are one file. */
-const keyOf = (path: string): string => path.toLowerCase()
-
 /** The paths promised to downloads in progress, released when they end. */
 export class ReservedPaths {
   private readonly held = new Set<string>()
 
+  /** `caseInsensitive` is a fact of the system (PlatformFacts.caseInsensitivePaths): `Report.pdf` and `report.pdf` are then one file. */
+  constructor(private readonly caseInsensitive = true) {}
+
+  /** The key a path is kept under. */
+  private keyOf(path: string): string {
+    return this.caseInsensitive ? path.toLowerCase() : path
+  }
+
   has(path: string): boolean {
-    return this.held.has(keyOf(path))
+    return this.held.has(this.keyOf(path))
   }
 
   reserve(path: string): void {
-    this.held.add(keyOf(path))
+    this.held.add(this.keyOf(path))
   }
 
   release(path: string): void {
-    this.held.delete(keyOf(path))
+    this.held.delete(this.keyOf(path))
   }
 
   get size(): number {

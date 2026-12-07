@@ -121,6 +121,29 @@ describe('Touch ID', () => {
   })
 })
 
+describe('battery charge on Windows', () => {
+  const never = () => Promise.reject(new Error('must not run'))
+  const windows = (wmiCharge: () => Promise<string>) => createPlatform('win32', { wmiCharge, pmset: never, powerSupplies: never })
+
+  it('reads the first battery that gives a charge', async () => {
+    expect(await windows(() => Promise.resolve('17\r\n')).batteryPercent()).toBe(17)
+    expect(await windows(() => Promise.resolve('\r\n255\r\n 64 \r\n')).batteryPercent()).toBe(64)
+  })
+
+  it('says unknown without a battery, and logs a read that fails', async () => {
+    expect(await windows(() => Promise.resolve('')).batteryPercent()).toBeNull()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(await windows(() => Promise.reject(new Error('spawn powershell ENOENT'))).batteryPercent()).toBeNull()
+    expect(warn).toHaveBeenCalledWith('[battery] cannot read the charge:', 'spawn powershell ENOENT')
+  })
+
+  it.each(['darwin', 'linux'] as const)('is never asked on %s', async (platform) => {
+    const wmiCharge = vi.fn(never)
+    await createPlatform(platform, { wmiCharge, pmset: () => Promise.resolve(''), powerSupplies: () => Promise.resolve([]) }).batteryPercent()
+    expect(wmiCharge).not.toHaveBeenCalled()
+  })
+})
+
 describe('battery charge', () => {
   it('reads pmset on macOS', async () => {
     const pmset = vi.fn(() => Promise.resolve("Now drawing from 'Battery Power'\n -InternalBattery-0 (id=1)\t17%; discharging; 1:05 remaining present: true\n"))
