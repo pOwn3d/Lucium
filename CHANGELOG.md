@@ -12,6 +12,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
+- **Keys shown by the right-click menus** (Windows and Linux beta): the menus of a tab and of the sidebar show the shortcuts of your system, and no longer a macOS key that did nothing there or something else. Not tried on a real machine.
 - **Browser names in the import** (Windows beta): the sheet now shows each browser by the name its program gives itself, instead of a generic label. Not tried on a real machine.
 
 ## [1.1.17] - 2026-12-07

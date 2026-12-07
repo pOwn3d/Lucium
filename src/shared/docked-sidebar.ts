@@ -8,6 +8,7 @@
 import { favoritesOfSpace } from './favorite-scope'
 import { effectiveAccelerator } from './keybindings'
 import { tabName, type RuntimeState, type SidebarState, type TabItem } from './model'
+import type { PlatformId } from './platform'
 import { sidebarOrder } from './sidebar-selectors'
 import { sidebarRows } from './sidebar-items'
 
@@ -37,8 +38,8 @@ export interface DockColumn {
   pinned: DockTile[]
 }
 
-/** The column of the space `spaceId` (the space on screen: the shortcuts are those of its rows). */
-export function dockColumn(state: SidebarState, spaceId: string, runtime: Pick<RuntimeState, 'tabs'>): DockColumn {
+/** The column of the space `spaceId` (the space on screen: the shortcuts are those of its rows, as `platform` has them). */
+export function dockColumn(state: SidebarState, spaceId: string, runtime: Pick<RuntimeState, 'tabs'>, platform: PlatformId): DockColumn {
   const activeId = state.activeTabBySpace[spaceId] ?? null
   const active = activeId === null ? undefined : state.tabs.find((t) => t.id === activeId && t.spaceId === spaceId)
   const badges = state.settings.tabStateBadges
@@ -65,7 +66,7 @@ export function dockColumn(state: SidebarState, spaceId: string, runtime: Pick<R
     .filter((tab) => tab.pinned)
     .map((tab): DockTile => {
       const row = rows.indexOf(tab.id)
-      const shortcut = row === -1 ? undefined : effectiveAccelerator(`item${row + 1}`, state.settings.keyBindings)
+      const shortcut = row === -1 ? undefined : effectiveAccelerator(`item${row + 1}`, state.settings.keyBindings, platform)
       return {
         kind: 'tab',
         id: tab.id,
