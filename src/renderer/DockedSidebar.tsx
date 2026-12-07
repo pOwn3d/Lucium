@@ -57,8 +57,8 @@ function Tile({ tile, keys, side, onOpen, onMenu }: { tile: DockTile; keys: stri
 export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot; space: Space; right: boolean }) {
   const { state, runtime } = snapshot
   const act = api()
-  const column = dockColumn(state, space.id, runtime)
   const platform = platformOf(snapshot.platform)
+  const column = dockColumn(state, space.id, runtime, platform)
   const keysOf = (accelerator: string | undefined): string[] => acceleratorKeys(accelerator, platform)
   const side = right ? 'left' : undefined
   const open = (tile: DockTile) => void act.dispatch(tile.kind === 'favorite' ? { type: 'favorite/open', id: tile.id, spaceId: space.id } : { type: 'tab/select', id: tile.id })

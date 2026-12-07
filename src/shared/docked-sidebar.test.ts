@@ -5,13 +5,15 @@
 import { describe, expect, it } from 'vitest'
 import type { RuntimeState, SidebarState, TabRuntime } from './model'
 import { createInitialState, reduce, type Action } from './sidebar'
-import { dockColumn } from './docked-sidebar'
+import { dockColumn as columnOf } from './docked-sidebar'
 
 let counter = 0
 const ctx = { now: 1_000, newId: () => `id${++counter}` }
 const run = (state: SidebarState, ...actions: Action[]): SidebarState => actions.reduce((s, a) => reduce(s, a, ctx), state)
 const awake: TabRuntime = { loading: false, audible: false, muted: false, awake: true }
 const none: Pick<RuntimeState, 'tabs'> = { tabs: {} }
+// These cases read the column as macOS does; the other systems are in docked-sidebar-platform.test.ts.
+const dockColumn = (state: SidebarState, spaceId: string, runtime: Pick<RuntimeState, 'tabs'>) => columnOf(state, spaceId, runtime, 'darwin')
 
 /**
  * a, b, c, d, e opened in Today; d and b pinned (in that order), e in the folder F (pinned), a and c left in Today: the sidebar reads d, b, F[e], a, c.

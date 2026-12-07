@@ -5,7 +5,6 @@ import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
 import { reminderPresetItems } from './reminder-menu'
 import type { MenuTarget } from '@shared/ipc'
 import { isPlusAnchor } from '@shared/plus-menu'
-import { effectiveAccelerator } from '@shared/keybindings'
 import { tabName, type SidebarState, type TabItem } from '@shared/model'
 import { isReadLaterUrl } from '@shared/read-later'
 import { isBookmarkUrl } from '@shared/bookmarks'
@@ -26,6 +25,7 @@ import { hostnameOf } from '@shared/url'
 import { t } from '@shared/i18n'
 import { workViewSaveRefusal } from '@shared/work-views'
 import type { StateStore } from '../store'
+import { currentPlatform } from '../platform'
 import type { Browser } from './browser'
 import { autoReloadMenuItem } from './auto-reload-menu'
 import { containerMenuItems } from './container-menu'
@@ -144,7 +144,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   const unreadOff = isUnreadOff(state.settings.siteUnreadOff, tab.url)
   const onScreen = activeTab(state)?.id === tab.id
   const key = (id: string): Pick<Item, 'accelerator' | 'registerAccelerator'> => {
-    const accelerator = onScreen ? effectiveAccelerator(id, state.settings.keyBindings) : undefined
+    const accelerator = onScreen ? currentPlatform().accelerator(id, state.settings.keyBindings) : undefined
     return accelerator ? { accelerator, registerAccelerator: false } : {}
   }
   // A page on screen cannot be put to sleep. A pinned tab already has its own "Mettre en veille" (it is also its close).
@@ -226,7 +226,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
         entry('dup', { label: t('ctx.dupliquer'), ...key('duplicateTab'), click: act({ type: 'tab/duplicate', id: tab.id }) }),
         entry('copy', {
           label: t('ctx.copier-le-lien'),
-          accelerator: effectiveAccelerator('copyUrl', state.settings.keyBindings),
+          accelerator: currentPlatform().accelerator('copyUrl', state.settings.keyBindings),
           registerAccelerator: false,
           click: () => writeClipboard(browser, browser.copyable(tab.url), () => undefined)
         }),

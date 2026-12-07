@@ -3,7 +3,6 @@
 
 import { dialog, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget, SpaceEditorFocus } from '@shared/ipc'
-import { effectiveAccelerator } from '@shared/keybindings'
 import type { SidebarState } from '@shared/model'
 import { asideRefusal } from '@shared/sessions'
 import { parseThemeCode, type ThemeFileRequest } from '@shared/theme-code'
@@ -19,6 +18,7 @@ import { themeEnvironment } from './theme-environment'
 import { runThemeFileRequest } from './boost-share'
 import { shareEnvironment } from './share-environment'
 import { getLockService } from '../lock-service'
+import { currentPlatform } from '../platform'
 import { webPanelMenuItems } from './web-panel-menu'
 import { block, entry, template, type Block, type Item, type MenuContext } from './context-menu-kit'
 
@@ -44,7 +44,7 @@ function spaceLockItems(spaceId: string, state: SidebarState, browser: Browser):
  */
 export function windowSidebarBlock(browser: Browser, state: SidebarState): Block {
   const placement = sidebarPlacement(state.settings, browser.windowSidebar())
-  const accelerator = effectiveAccelerator('dockSidebar', state.settings.keyBindings)
+  const accelerator = currentPlatform().accelerator('dockSidebar', state.settings.keyBindings)
   return block(t('ctx.bloc-barre-de-cette-fenetre'), [
     entry('panel', {
       label: placement.docked ? t('ctx.deplier-la-barre') : t('ctx.replier-la-barre-icones-seules'),
@@ -85,7 +85,7 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
   const free = getLockService()?.isSpaceLocked(space.id) !== true
   const whyLocked: Pick<Item, 'toolTip'> = free ? {} : { toolTip: t('lock.deverrouillez-l-espace-d-abord') }
   const key = (id: string, always = false): Pick<Item, 'accelerator' | 'registerAccelerator'> => {
-    const accelerator = onScreen || always ? effectiveAccelerator(id, state.settings.keyBindings) : undefined
+    const accelerator = onScreen || always ? currentPlatform().accelerator(id, state.settings.keyBindings) : undefined
     return accelerator ? { accelerator, registerAccelerator: false } : {}
   }
   return template(
