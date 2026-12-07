@@ -255,6 +255,28 @@ describe('the privacy guards of the mode', () => {
     expect(said(c)).toBe(t('cmd.prive-ligne-impossible'))
   })
 
+  const PREFIXED = ['^ view-source:https://secretsite.test/?k=1', '* lucium-ui://extensions/', '^view-source:https://secretsite.test/', '@history view-source:https://secretsite.test/']
+
+  it.each(PREFIXED)('refuses %s, an address behind the prefix of a genre, with ↩, ⇧↩ and ⇧⌘↩', async (text) => {
+    for (const modifiers of [{}, { shiftKey: true }, shiftCommand('darwin')]) {
+      mounted?.unmount()
+      const c = await bar({ pages: [] })
+      await on(c)
+      await write(c, text)
+      await key(c, 'Enter', modifiers)
+      expect(submitUrl, JSON.stringify(modifiers)).not.toHaveBeenCalled()
+      expect(dispatch).not.toHaveBeenCalled()
+    }
+  })
+
+  it('says why an address behind a prefix does not open', async () => {
+    const c = await bar({ pages: [] })
+    await on(c)
+    await write(c, '^ view-source:https://secretsite.test/?k=1')
+    await key(c, 'Enter')
+    expect(said(c)).toBe(t('cmd.prive-ligne-impossible'))
+  })
+
   it('refuses a typed address that is no web page rather than searching for it', async () => {
     const c = await bar()
     await on(c)

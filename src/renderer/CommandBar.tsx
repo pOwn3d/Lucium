@@ -12,7 +12,7 @@ import { activeProfileId } from '@shared/profiles'
 import { privateEntryButtons } from '@shared/private-window'
 import { listedInPrivateMode, opensPrivately, privatePageOf, privatePress, privatePreview, refusedInPrivate } from '@shared/command-bar-private'
 import { PrivateModeButton, PrivateModeStrip } from './CommandBarPrivate'
-import { hostOf } from '@shared/url'
+import { hostOf, isNonWebAddress } from '@shared/url'
 import { api, useSnapshot } from './api'
 import { BarClipboardButtons, barNoticeText } from './BarClipboard'
 import { applyPaste, copyFromBar, noticeClock, pasteToBar, type BarClipNotice } from './bar-clipboard'
@@ -342,7 +342,8 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   }
 
   // A private tab for this address or these words. The main process checks the setting and the window again.
-  const submitPrivately = (input: string, instant = false) => api().submitUrl(input, mode, instant, true)
+  // The main process refuses it as well; here the bar stays open and says why (each term of ⇧↩ is judged).
+  const submitPrivately = (input: string, instant = false) => ((instant ? input.split(',') : [input]).some(isNonWebAddress) ? setPrivateSaid('refused') : api().submitUrl(input, mode, instant, true))
   // The bar of a mini window sends what was chosen to that window; everywhere else it goes to the browser.
   const go = (input: string) => (little ? api().littleAction(little.id, `go:${input}`) : privateOn ? submitPrivately(input) : api().submitUrl(input, mode))
   const dismiss = () => (little ? api().littleAction(little.id, 'close') : api().closeOverlay())

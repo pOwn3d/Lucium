@@ -55,12 +55,16 @@ export function resolveInput(input: string, searchTemplate: string): ResolvedInp
 /** Schemes written without « // » that still make an address. Any other `word:rest` is words (`site:example.com`, `error:42`). */
 const OPAQUE_ADDRESS = /^(about|blob|chrome|chrome-extension|data|devtools|file|http|https|javascript|lucium|lucium-ui|magnet|mailto|tel|vbscript|view-source):(?=\S)/i
 
+/** What narrows the command bar to one genre when typed first (`splitScope`), spaced or not, once or several times. */
+const GENRE_PREFIX = /^(?:\s|@(?:bookmarks|history)(?=\s)|[>@^*])+/i
+
 /**
  * Whether `input` is an address that is no web page (`view-source:`, `chrome-extension://`, a page of Lucium, `data:`). `resolveInput` makes a search
  * of most of them, which would send the whole address, query included, to the search engine: a private opening refuses it instead.
  */
 export function isNonWebAddress(input: string): boolean {
-  const text = input.trim()
+  // The prefix of a genre goes first: it would hide the address behind it, and the whole text would be searched for.
+  const text = input.trim().replace(GENRE_PREFIX, '')
   const resolved = resolveInput(text, '%s')
   if (resolved?.kind === 'url') return !isNavigableUrl(resolved.url) && URL.canParse(resolved.url)
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(text) || OPAQUE_ADDRESS.test(text)

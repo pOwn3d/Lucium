@@ -70,8 +70,20 @@ describe('an address that is no web page, asked for privately', () => {
     }
   })
 
+  it('is refused behind the prefix of a genre too, spaced or not, and among the terms of ⇧↩', () => {
+    for (const prefix of ['^ ', '* ', '^', '*', '> ', '@', '@history ', '@bookmarks ', '^ * ']) {
+      const address = `${prefix}view-source:https://secretsite.test/?k=1`
+      for (const [input, instant] of [[address, false], [address, true], [`chat, ${address}`, true]] as const) {
+        const w = browserWindow()
+        w.submit(input, 'new', instant)
+        expect(w.dispatch, input).not.toHaveBeenCalled()
+        expect(w.toasts, input).toEqual([t('cmd.prive-ligne-impossible')])
+      }
+    }
+  })
+
   it('leaves words with a colon to the search', () => {
-    for (const words of ['site:example.com chat', 'erreur: 42']) {
+    for (const words of ['site:example.com chat', 'erreur: 42', '^ introuvable', '*.example.com', '^2']) {
       const w = browserWindow()
       w.submit(words, 'new')
       expect(w.dispatch, words).toHaveBeenCalledTimes(1)
