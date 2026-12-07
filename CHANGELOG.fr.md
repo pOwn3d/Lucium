@@ -28,6 +28,10 @@ Une interface en espagnol, une copie de votre profil avant une mise à jour, la 
 - **Vidéo de la barre latérale restée en pause** : une vidéo de fond mise en pause à cause de la charge repart après deux minutes sous le seuil haut, même quand de nombreux onglets occupent le navigateur.
 - **Barres qui ne suivaient plus la page** : avec « Bloquer les bannières de cookies » et des listes pas prêtes, les en-têtes collants et la barre de la visionneuse JSON partaient avec le défilement, et le clavier ne défilait plus sur certaines pages anciennes. Seule une page à bannière connue est désormais débloquée.
 
+### Corrections
+
+- **Avertissement de l’export de l’historique** : sous Windows et Linux, Lucium dit maintenant, avant de demander où enregistrer, que le fichier CSV contient titres et adresses des pages en clair, sans chiffrement, et laisse annuler. macOS le disait déjà.
+
 ## [1.1.16] - 2026-12-05
 
 Correctif de sécurité : le moteur Chromium ferme CVE-2026-125350, une faille déjà exploitée. Aussi : notes liées à un site, vitesse de lecture, gestes en plus et de nombreuses corrections.

@@ -34,6 +34,10 @@ A Spanish interface, a copy of your profile before an update, private browsing f
 - **Sidebar video that stayed paused**: a background video paused because of the load now starts again after two minutes under the upper mark, even when many tabs keep the browser busy.
 - **Bars that stopped following the page**: with “Block cookie banners” on and the lists not ready, sticky headers and the JSON viewer’s bar scrolled away, and keyboard scrolling failed on some old pages. Now only a page with a known cookie banner is unlocked.
 
+### Fixed
+
+- **History export warning** (Windows, Linux): before asking where to save, Lucium now says the CSV file holds the titles and addresses of visited pages in plain text, not encrypted, and lets you cancel. macOS already said it in the save dialog.
+
 ## [1.1.16] - 2026-12-05
 
 Security fix: the Chromium engine closes CVE-2026-125350, a flaw already exploited. Also: notes for a whole site, playback speed, more gestures and many fixes.
