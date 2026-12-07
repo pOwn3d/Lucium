@@ -100,7 +100,7 @@ const STATES = [
   ['petit', '7. Plus petite carte (taille S, champ seul, 560 px)', { width: 560 }]
 ]
 const only = q.get('only')
-document.getElementById('h1').textContent = `Barre de commandes — mode « ${t.prive} » (LUC-427, ${lang.toUpperCase()})`
+document.getElementById('h1').textContent = `Barre de commandes — mode « ${t.prive} » (${lang.toUpperCase()})`
 document.getElementById('intro').textContent = 'Maquette statique. La carte réelle reste sombre dans les deux thèmes ; seule la page derrière elle change (clair : page blanche ; sombre : page sombre).'
 document.getElementById('out').innerHTML = STATES.filter(([id]) => !only || only.split(',').includes(id)).map(([id, title, o]) => `<section id="${id}"><h2>${title}</h2><div class="stage">${card(o)}</div></section>`).join('')
 </script>
