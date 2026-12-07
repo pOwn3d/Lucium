@@ -7,6 +7,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 ### Ajouts
 
 - **Remplir vos coordonnées** : éteint par défaut (Réglages › Vie privée et sécurité › Mots de passe). Une fiche (nom, adresse, téléphone, courriel) chiffrée dans le coffre, écrite au clic droit dans les champs déclarés et visibles, après accord. Effaçable. Une ancienne version qui réécrit le coffre la perd.
+- **Mode privé dans la barre de commandes** (macOS, Windows, Linux) : un bouton « Privé » ouvre ce que vous tapez dans un onglet privé, et ⇧⌘↵ (Ctrl+Maj+Entrée) ouvre en privé la ligne choisie. Activé, rien n’est enregistré ni envoyé aux suggestions. Absent en fenêtre privée ou si les onglets privés sont interdits.
 
 ### Changements
 

@@ -57,8 +57,8 @@ export interface LuciumApi {
   nav(command: NavCommand): void
   openOverlay(request: OverlayRequest): void
   closeOverlay(): void
-  /** `instant` opens the first result of each comma-separated search instead of the results page (⇧↩). */
-  submitUrl(url: string, mode: CommandBarMode, instant?: boolean): void
+  /** `instant` opens the first result of each comma-separated search instead of the results page (⇧↩). `privately`: in a private tab of this window, or not at all. */
+  submitUrl(url: string, mode: CommandBarMode, instant?: boolean, privately?: boolean): void
   loadExtension(): Promise<void>
   find(text: string, options?: FindOptions): void
   /** The history of the profile of the space on screen. `profileId` (the history panel): the profile the caller lists; no page when it is no longer the one on screen. */
