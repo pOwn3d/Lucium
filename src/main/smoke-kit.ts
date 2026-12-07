@@ -601,3 +601,22 @@ export function veilReady(panel: () => string | null, drawn: () => Promise<boole
 export function requestAnswered(asked: () => boolean, busy: () => Promise<boolean>, waitFor: Waiter, timeoutMs = 8000): Promise<boolean> {
   return waitFor(async () => asked() && !(await busy()), timeoutMs)
 }
+
+/** Asked of a document: whether it has painted anything yet. Said in the detail of a click that had to be sent again. */
+export const HAS_PAINTED = `performance.getEntriesByName('first-contentful-paint').length > 0`
+
+/**
+ * A click that the document is seen to have got. Chromium throws away a press sent to a document whose rendering it still holds back
+ * (blink, `WidgetInputHandlerManager::DispatchEvent`: nobody clicks what they cannot see), and neither the title nor `readyState` says when
+ * that ends. So the click is sent again, but only while `received` says the document has had nothing of it: once it has, what follows is the
+ * product's answer, and a second click would hide it.
+ */
+export async function clickUntilReceived(click: () => Promise<unknown>, received: () => Promise<boolean>, waitFor: Waiter, tries = 4, timeoutMs = 2000): Promise<{ received: boolean; sent: number }> {
+  let sent = 0
+  while (sent < tries) {
+    await click()
+    sent++
+    if (await waitFor(received, timeoutMs)) return { received: true, sent }
+  }
+  return { received: false, sent }
+}

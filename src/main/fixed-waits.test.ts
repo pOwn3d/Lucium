@@ -44,7 +44,7 @@ const KNOWN: Readonly<Record<string, readonly [concluding: number, all: number]>
   'smoke-keyext.ts': [1, 18],
   'smoke-kit.ts': [0, 2],
   'smoke-library.ts': [2, 5],
-  'smoke-littlearc.ts': [0, 8],
+  'smoke-littlearc.ts': [0, 7],
   'smoke-markdown.ts': [0, 9],
   'smoke-market.ts': [0, 11],
   'smoke-navigation.ts': [2, 60],

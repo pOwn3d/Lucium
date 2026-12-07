@@ -9,6 +9,7 @@ import {
   beginLedger,
   checkExtensionFolder,
   chooseSuite,
+  clickUntilReceived,
   closeLeftoverPanels,
   DEFAULT_SUITE_TIMEOUT_MS,
   exitCodeOf,
@@ -829,5 +830,50 @@ describe('requestAnswered', () => {
     const answered = requestAnswered(() => true, async () => true, waiterOf(20, 5), 20)
     await vi.advanceTimersByTimeAsync(50)
     expect(await answered).toBe(false)
+  })
+})
+
+describe('clickUntilReceived', () => {
+  /** A page that throws away its first `dropped` clicks, as Chromium does before it paints a document, and counts the others. */
+  const page = (dropped: number) => {
+    const seen = { sent: 0, got: 0 }
+    return {
+      seen,
+      click: async () => void (++seen.sent > dropped && seen.got++),
+      received: async () => seen.got > 0
+    }
+  }
+
+  it('clicks once when the page gets the click', async () => {
+    const { seen, click, received } = page(0)
+    const done = clickUntilReceived(click, received, waiterOf(100, 5), 3, 20)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(await done).toEqual({ received: true, sent: 1 })
+    expect(seen.got).toBe(1)
+  })
+
+  it('sends the click again while the page has had nothing of it, and stops at the first one it gets', async () => {
+    const { seen, click, received } = page(2)
+    const done = clickUntilReceived(click, received, waiterOf(100, 5), 4, 20)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await done).toEqual({ received: true, sent: 3 })
+    expect(seen.got).toBe(1)
+  })
+
+  it('waits for a click that is slow to arrive instead of sending a second one', async () => {
+    let sent = 0
+    let looks = 0
+    const done = clickUntilReceived(async () => void sent++, async () => ++looks >= 3, waiterOf(100, 5), 3, 50)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(await done).toEqual({ received: true, sent: 1 })
+    expect(sent).toBe(1)
+  })
+
+  it('gives up after its tries and says the page got nothing', async () => {
+    const { seen, click, received } = page(Infinity)
+    const done = clickUntilReceived(click, received, waiterOf(100, 5), 3, 20)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await done).toEqual({ received: false, sent: 3 })
+    expect(seen.sent).toBe(3)
   })
 })
