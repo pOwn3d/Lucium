@@ -4,16 +4,31 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+## [1.1.17] - 2026-12-07
+
+Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.
+
 ### Ajouts
 
 - **Copie de votre profil avant une mise à jour** (macOS) : avant l’installation d’une mise à jour, Lucium garde une copie datée de vos données sur cet ordinateur (deux gardées, sans les caches, 2 Go au plus). Prise application ouverte : cookies et stockages des sites peuvent être incomplets. Réglages › À propos dit où restaurer.
 - **Navigation privée en un clic** : le menu du « + » de la barre latérale propose « Nouvelle fenêtre privée » (⇧⌘N) et « Nouvel onglet privé ». Absents d’une fenêtre privée ; l’onglet suit « Autoriser les onglets privés ». Rien n’est enregistré.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
+- **Export de l’historique** : Fichier › Exporter l’historique… écrit les pages visitées du profil de la fenêtre (titre, adresse, nombre de visites, dernière visite) dans un fichier CSV choisi, en clair. Absent en navigation privée ; les pages vues seulement dans un espace verrouillé sont laissées.
+- **Redémarrage sans extensions** : Aide › Dépannage › Redémarrer sans extensions ouvre Lucium pour une session sans charger d’extension, pour savoir si l’une d’elles pose problème. Vos extensions et leurs réglages restent intacts.
+- **Mac Intel, bêta** (x64) : une première version séparée pour les Mac Intel. Elle n’a pas été essayée sur un vrai Mac Intel, et la vidéo protégée (Netflix) n’y est pas vérifiée.
+
+### Changements
+
+- **Écarts entre systèmes** : la version Mac sort d’abord, Windows et Linux suivent sous le même numéro. Mac Intel : bêta, Netflix et Touch ID non vérifiés. Windows et Linux : bêta non signée, sans Touch ID, vidéo protégée non attendue.
+- **Bouton lune retiré** : le bouton ajouté en 1.1.16 à côté de l’anneau mémoire de la barre latérale disparaît ; le panneau ouvert par l’anneau propose la même action.
+- **Contraste élevé et cibles de clic** : en couleurs forcées, les principales surfaces ont maintenant un contour et les éléments choisis une marque ; plusieurs petites commandes font au moins 24 × 24 pixels.
 
 ### Corrections
 
-- **Raccourcis sous Windows et Linux** : les mini-fenêtres et applications web répondent à Ctrl+O, Ctrl+R et aux autres touches Ctrl, outils de développement compris. Réglages › Raccourcis voit les conflits avec les défauts du système. Un raccourci d’onglet récent saisi avec Ctrl fonctionne.
+- **Vidéo de la barre latérale restée en pause** : une vidéo de fond mise en pause à cause de la charge repart après deux minutes sous le seuil haut, même quand de nombreux onglets occupent le navigateur.
+- **Barres qui ne suivaient plus la page** : avec « Bloquer les bannières de cookies » et des listes pas prêtes, les en-têtes collants et la barre de la visionneuse JSON partaient avec le défilement, et le clavier ne défilait plus sur certaines pages anciennes. Seule une page à bannière connue est désormais débloquée.
 - **Avertissement de l’export de l’historique** : sous Windows et Linux, Lucium dit maintenant, avant de demander où enregistrer, que le fichier CSV contient titres et adresses des pages en clair, sans chiffrement, et laisse annuler. macOS le disait déjà.
+- **Raccourcis sous Windows et Linux** : les mini-fenêtres et applications web répondent à Ctrl+O, Ctrl+R et aux autres touches Ctrl, outils de développement compris. Réglages › Raccourcis voit les conflits avec les défauts du système. Un raccourci d’onglet récent saisi avec Ctrl fonctionne.
 
 ## [1.1.16] - 2026-12-05
 
@@ -62,7 +77,6 @@ Correctif de sécurité : le moteur Chromium ferme CVE-2026-125350, une faille d
 - **Windows et Linux, téléchargements et partage** : le bouton qui montre un fichier téléchargé ne parle plus du « Finder » (libellé court dans la bulle de la mini-fenêtre, où « Téléchargé » n’est plus tronqué), et les entrées « Partager », qui ne fonctionnent que sur macOS, ne sont plus proposées.
 - **Windows et Linux, textes qui parlaient du Mac** : les textes nommant le Mac, le Dock, le Finder, les Réglages Système, Touch ID ou la traduction système conviennent à votre système, les réglages propres à macOS le disent, et le bilan de sécurité n’y juge plus bon « Touch ID avant chaque remplissage ».
 - **Fermer la fenêtre principale (Windows et Linux)** : « Quitter Lucium ? » est maintenant demandé si « Avertir avant de quitter » est actif, et toujours pendant un téléchargement, au lieu de quitter aussitôt avec toutes les fenêtres.
-- **Barres qui ne suivaient plus la page** : avec « Bloquer les bannières de cookies » et des listes pas prêtes, les en-têtes collants et la barre de la visionneuse JSON partaient avec le défilement, et le clavier ne défilait plus sur certaines pages anciennes. Seule une page à bannière connue est désormais débloquée.
 
 ### Sécurité
 
