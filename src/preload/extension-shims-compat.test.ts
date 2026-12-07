@@ -80,14 +80,35 @@ describe('the name `browser` in an extension', () => {
 
   // The engine makes an object of `browser` of its own before the library adds its APIs to `chrome`: uBlock Origin Lite reads `browser.commands`, which
   // that object lacks, and its worker never starts.
-  it('answers with chrome itself, so that what the library added is there too, where the engine made a browser of its own', async () => {
+  it('answers with what chrome holds, what the library added included, where the engine made a browser of its own', async () => {
     const run = await injected()
     const lib = library({ manifest_version: 3, permissions: [] })
     g['browser'] = { runtime: lib.chrome.runtime }
     lib.chrome['commands'] = { onCommand: { addListener: vi.fn() } }
     runBothPasses(run, lib.chrome)
-    expect(g['browser']).toBe(lib.chrome)
-    expect(g['browser'].commands.onCommand.addListener).toBeTypeOf('function')
+    expect(g['browser'].commands).toBe(lib.chrome['commands'])
+    expect(g['browser'].runtime).toBe(lib.chrome.runtime)
+    expect(g['browser'].action).toBe(lib.chrome.action)
+    expect(Object.keys(g['browser'])).toEqual(Object.keys(lib.chrome))
+    expect(g['browser']).toBe(g['browser'])
+  })
+
+  // The wrapper Mozilla publishes takes `browser` as it is when its prototype is Object's, and some extensions then name `action` the way Manifest V2 did,
+  // on that object (Wanteeed: its worker stopped at start on `browserAction.onClicked`). `chrome` is frozen by the library; this name must take the addition.
+  it('takes what an extension adds or replaces on it, which the frozen chrome behind it does not', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    g['browser'] = { runtime: lib.chrome.runtime }
+    runBothPasses(run, lib.chrome)
+    const api = g['browser']
+    expect(Object.getPrototypeOf(api)).toBe(Object.prototype)
+    api.browserAction = lib.chrome.action
+    expect(g['browser'].browserAction).toBe(lib.chrome.action)
+    const own = { mine: true }
+    api.storage = own
+    expect(g['browser'].storage).toBe(own)
+    expect(lib.chrome['storage']).not.toBe(own)
+    expect(lib.chrome['browserAction']).toBeUndefined()
   })
 
   it('is left undefined where the engine has none: an extension that looks for it to tell a Firefox wraps chrome itself', async () => {

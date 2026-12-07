@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Corrections
+
+- **Extensions qui complètent `browser`** : une extension comme Wanteeed ne s’arrête plus au démarrage sur « Cannot read properties of undefined (reading 'onClicked') ». Ce qu’elle ajoute à `browser` est désormais gardé.
+
 ## [1.1.17] - 2026-12-07
 
 Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.

@@ -55,13 +55,25 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
   const secondPass = Object.isFrozen(chrome)
   // `browser` is the same API under the name WebExtensions use. The engine makes an object of it of its own, before the extension library adds its APIs
   // to `chrome`, so it lacks them (uBlock Origin Lite reads `browser.commands`, throws, and its worker never starts). Where the engine has such an object,
-  // the name answers with `chrome` itself once the library is done. Where it has none, nothing is defined: extensions that look for `browser` to tell
-  // a Firefox then still wrap `chrome` themselves.
+  // the name answers with what `chrome` holds once the library is done. Not with `chrome` itself: the library freezes it, and an extension may add a name
+  // to `browser` (Wanteeed gives it `browserAction`, was refused without a word, and its worker stopped on the first listener). Where the engine has none,
+  // nothing is defined: extensions that look for `browser` to tell a Firefox then still wrap `chrome` themselves.
   if (secondPass && g.browser && g.browser !== chrome) {
     try {
-      Object.defineProperty(g, 'browser', { configurable: true, enumerable: true, get: () => chrome })
+      // A plain object, one member per name of `chrome`: read from `chrome` when asked, replaced on this object alone when the extension writes it.
+      const view: Record<string, unknown> = {}
+      for (const name of Object.getOwnPropertyNames(chrome)) {
+        const enumerable = Object.getOwnPropertyDescriptor(chrome, name)!.enumerable
+        Object.defineProperty(view, name, {
+          configurable: true,
+          enumerable,
+          get: () => chrome[name],
+          set: (value: unknown) => void Object.defineProperty(view, name, { configurable: true, enumerable, writable: true, value })
+        })
+      }
+      Object.defineProperty(g, 'browser', { configurable: true, enumerable: true, get: () => view })
     } catch (error) {
-      console.warn('[lucium] the name `browser` of an extension could not be made to answer with `chrome`:', error)
+      console.warn('[lucium] the name `browser` of an extension could not be made to answer with what `chrome` holds:', error)
     }
   }
   // A document made without context isolation (offscreen) has no `getManifest`: its manifest is read by address (see installWithoutIsolation).

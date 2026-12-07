@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Fixed
+
+- **Extensions that add to `browser`**: an extension such as Wanteeed no longer stops at start with “Cannot read properties of undefined (reading 'onClicked')”. What it adds to `browser` is now kept.
+
 ## [1.1.17] - 2026-12-07
 
 A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.
