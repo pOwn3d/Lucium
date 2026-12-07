@@ -68,7 +68,10 @@ export async function smokeDiscover(ctx: SmokeContext, check: Check): Promise<vo
     check('menu: it opens the panel', await waitFor(() => browser.currentPanel() === 'discover'), JSON.stringify(browser.currentOverlay()))
     // « Open » is the main process's word: the panel is drawn a moment later, so the field is waited for before anything reads it.
     check('open: the focus is in the search field', await waitFor(async () => (await evaluate<string | undefined>(ui, `document.activeElement?.getAttribute('type')`)) === 'search', 3000))
-    check('open: the search field has a visible ring when it has the focus (an outline, not only the halo of the template)', await evaluate<boolean>(ui, `(() => { const s = getComputedStyle(document.querySelector('input[type="search"]')); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 })()`))
+    // Waited for, like everything the page draws; the detail says what the page holds, so that a ring that never comes can be told from a late one.
+    const focusFacts = () => evaluate<string>(ui, `(() => { const e = document.activeElement; const s = getComputedStyle(e); return 'hasFocus=' + document.hasFocus() + ' focus-visible=' + e.matches(':focus-visible') + ' outline=' + s.outlineStyle + ' ' + s.outlineWidth + ' shadow=' + s.boxShadow })()`)
+    const searchRing = await waitFor(() => evaluate<boolean>(ui, `(() => { const s = getComputedStyle(document.querySelector('input[type="search"]')); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 })()`))
+    check('open: the search field has a visible ring when it has the focus (an outline, not only the halo of the template)', searchRing, await focusFacts())
 
     // ---- 2. the cards ----
     check('cards: every function of Lucium has its card', (await waitFor(async () => (await cardCount()) === cards.length)) && (await cardCount()) === cards.length, String(await cardCount()))
@@ -90,7 +93,8 @@ export async function smokeDiscover(ctx: SmokeContext, check: Check): Promise<vo
     check('Escape: the first press empties the search and keeps the panel', (await waitFor(async () => (await fieldValue()) === '' && (await cardCount()) === cards.length)) && browser.currentPanel() === 'discover')
     key('Tab')
     check('Tab: the focus goes from the search to a chip', await waitFor(() => evaluate<boolean>(ui, `document.activeElement?.classList.contains('tk-chip') === true`)), await evaluate<string>(ui, `document.activeElement?.outerHTML.slice(0, 120) ?? ''`))
-    check('Tab: the chip that has the focus has a visible ring (outline or shadow)', await evaluate<boolean>(ui, `(() => { const s = getComputedStyle(document.activeElement); return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none' })()`))
+    const chipRing = await waitFor(() => evaluate<boolean>(ui, `(() => { const s = getComputedStyle(document.activeElement); return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none' })()`))
+    check('Tab: the chip that has the focus has a visible ring (outline or shadow)', chipRing, await focusFacts())
 
     // ---- 5. « Essayer » of the command bar's card leaves the panel for the bar ----
     const barCard = t('discover.barre-nom')
