@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { PAGE_INDEX_PAGES_MAX, PAGE_INDEX_SCRIPT, PAGE_INDEX_TEXT_MAX, PAGE_INDEX_TITLE_MAX, PAGE_INDEX_TOTAL_MAX, cleanIndex, cleanIndexText, indexableUrl, searchIndex, withPage, type IndexedPage } from './page-index'
+import { PAGE_INDEX_PAGES_MAX, PAGE_INDEX_SCRIPT, PAGE_INDEX_TEXT_MAX, PAGE_INDEX_TITLE_MAX, PAGE_INDEX_TOTAL_MAX, cleanIndex, cleanIndexText, foldSameLength, indexableUrl, searchIndex, withPage, type IndexedPage } from './page-index'
+import { foldAccentsAndQuotes } from './fold'
 
 const text = (s: string): string => `${s} ${'lorem ipsum dolor sit amet '.repeat(3)}`
 const page = (url: string, body: string, at = 1, title = 'T'): IndexedPage => ({ url, title, text: text(body), at })
@@ -124,3 +125,105 @@ describe('snippets', () => {
     expect(searchIndex([page('https://a.org/', 'Un ete a Besancon')], 'été')).toHaveLength(1)
   })
 })
+
+// The two faster ways below (a table for the fold, a narrower expression for the cleaning) must change nothing: the former code is written out here as the reference.
+const seeded = (seed: number) => (): number => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+
+/** What folding and cleaning treat apart: white space of every kind, controls, lone surrogates, pairs, accents written apart, apostrophes, characters whose length changes. */
+const TRICKY = [' ', '  ', '\t', '\n', '\r\n', '\u000b', '\f', '\u0000', '\u001f', '\u007f', '\u0085', ' ', ' ', '᠎', ' ', ' ', ' ', '​', ' ', ' ', ' ', ' ', '　', '﻿', '\ud800', '\udbff', '\udc00', '\udfff', '😀', '𝐀', '𐐀', 'é', '́', 'é', 'É', 'ç', 'İ', 'ß', 'Σ', 'ǅ', 'Å', '’', '‘', '가', 'ﬁ', 'a', 'B', 'z', '7', '.']
+
+function randomStrings(count: number, seed: number): string[] {
+  const rnd = seeded(seed)
+  return Array.from({ length: count }, () => {
+    let out = ''
+    for (let n = Math.floor(rnd() * 24); n > 0; n--) out += rnd() < 0.8 ? TRICKY[Math.floor(rnd() * TRICKY.length)]! : String.fromCharCode(Math.floor(rnd() * 0x10000))
+    return out
+  })
+}
+
+/** Every code point alone, the surrogates (which are then lone) included. */
+function* codePoints(): Generator<string> {
+  for (let code = 0; code <= 0x10ffff; code++) yield String.fromCodePoint(code)
+}
+
+/** The first inputs on which two functions differ, as code units: comparing a million results one `expect` at a time takes too long. */
+function differences(inputs: Iterable<string>, actual: (s: string) => string, expected: (s: string) => string): number[][] {
+  const out: number[][] = []
+  for (const input of inputs) {
+    if (actual(input) === expected(input)) continue
+    out.push([...input.slice(0, 40)].map((c) => c.codePointAt(0)!))
+    if (out.length === 5) break
+  }
+  return out
+}
+
+function formerFold(text: string): string {
+  let out = ''
+  for (const character of text) {
+    const one = foldAccentsAndQuotes(character)
+    out += one.length === character.length ? one : character
+  }
+  return out
+}
+
+const formerClean = (raw: string): string => raw.normalize('NFC').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, PAGE_INDEX_TEXT_MAX)
+
+describe('same results as the former code', () => {
+  it('folds every code point alone as before', () => {
+    expect(differences(codePoints(), foldSameLength, formerFold)).toEqual([])
+  }, 60_000)
+
+  it('folds random strings, lone surrogates and pairs among them, as before', () => {
+    expect(differences(randomStrings(200_000, 11), foldSameLength, formerFold)).toEqual([])
+  }, 60_000)
+
+  it('folds a text longer than one block as before, whatever falls on the edge of a block', () => {
+    const long = [8190, 8191, 8192, 8193].map((n) => `${'É'.repeat(n)}😀\ud800 fin ${'à'.repeat(20_000)}`)
+    expect(differences(['', ...long, randomStrings(5_000, 12).join('')], foldSameLength, formerFold)).toEqual([])
+  })
+
+  it('cleans every code point, alone and in a run, as before', () => {
+    function* inputs(): Generator<string> {
+      for (const c of codePoints()) yield* [c, `a${c}b`, `a ${c}${c} b`]
+    }
+    expect(differences(inputs(), cleanIndexText, formerClean)).toEqual([])
+  }, 120_000)
+
+  it('cleans random strings of white space and controls as before', () => {
+    expect(differences(randomStrings(200_000, 13), cleanIndexText, formerClean)).toEqual([])
+  }, 60_000)
+
+  // Recorded on the former code, before either change.
+  it.each([
+    ['fr', 'le la les de des un une et à est été très déjà après où ça façon modèle réseau sécurité données navigateur l’onglet l’espace d’abord œuvre Élise français page recherche', 'FR'],
+    ['en', 'the of and a to in is you that it browser tab space page search system data network security model create event problem today Window Setting l’onglet', 'EN']
+  ])('finds the same pages, snippets and order in 1 000 pages (%s)', (_language, vocabulary, key) => {
+    const words = vocabulary.split(' ')
+    const rnd = seeded(key === 'FR' ? 21 : 22)
+    const sentence = (length: number): string => {
+      let out = ''
+      while (out.length < length) out += words[Math.floor(rnd() * words.length)]! + (rnd() < 0.08 ? '. \n ' : ' ')
+      return out
+    }
+    const pages = cleanIndex(Array.from({ length: 1_000 }, (_, i) => ({ url: `https://a.org/${i}`, title: `${sentence(40)}${i}`, text: `${sentence(600)}${i === 999 ? ' zyzomys' : ''}`, at: i % 37 })))
+    expect(pages).toHaveLength(1_000)
+    const queries = ['page', 'tarte', 'l’onglet', "l'onglet", 'sécurité réseau', 'securite reseau', 'THE browser', 'zyzomys', 'absentword', '   ']
+    const results = queries.map((query) => searchIndex(pages, query))
+    expect(results.at(-1)).toEqual([])
+    expect([results.map((r) => r.length), fingerprint(JSON.stringify([pages, results]))]).toEqual(RECORDED[key as 'FR' | 'EN'])
+  })
+})
+
+/** FNV-1a: short enough to write here, and `src/shared` has no Node `crypto`. */
+function fingerprint(text: string): number {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193)
+  return hash >>> 0
+}
+
+const RECORDED = { FR: [[50, 0, 50, 50, 50, 50, 0, 1, 0, 0], 2671662690], EN: [[50, 0, 50, 50, 0, 0, 50, 1, 0, 0], 154237606] }

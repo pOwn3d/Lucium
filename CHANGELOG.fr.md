@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Changements
+
+- **Première recherche dans le contenu des pages plus rapide** : avec « Rechercher dans le contenu des pages », la première recherche après un lancement fige beaucoup moins Lucium quand l’index est gros. Les résultats sont les mêmes.
+
 ## [1.1.17] - 2026-12-07
 
 Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.

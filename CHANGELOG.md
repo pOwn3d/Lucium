@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Changed
+
+- **Faster first search in page contents**: with “Search in page contents” on, the first search after a launch freezes Lucium much less with a large index. The results are the same.
+
 ## [1.1.17] - 2026-12-07
 
 A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.
