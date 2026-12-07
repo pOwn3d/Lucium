@@ -37,8 +37,8 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   'profileNames', 'profiles',
   // Fonctions en option: the page is the catalogue, every line of it at the top (one line a feature, its options under it), and has no fold
   ...SETTINGS_KEYS.features,
-  // À propos et mises à jour
-  'autoUpdate', 'windowsAutoUpdate', 'whatsNewSheet', 'appIcon'
+  // À propos et mises à jour. The copy of the profile stays with the updates: in the fold it drew a second group « Mises à jour » there.
+  'autoUpdate', 'windowsAutoUpdate', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'appIcon'
 ])
 
 /**
