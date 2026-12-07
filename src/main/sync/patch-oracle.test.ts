@@ -64,9 +64,10 @@ function drawn(seed: number): { state: ReturnType<typeof stateOf>; patch: SyncPa
 }
 
 describe('sync/apply: the linear reducer against the slow one it replaced', () => {
-  it('gives the same state on four hundred patches drawn at random, and does not change the state it is given', () => {
+  // Four hundred patches, a hundred a test: in one test they took 0.4 s on a quiet Mac and passed the 5 s of a test on a loaded Windows runner.
+  it.each([1, 101, 201, 301])('gives the same state on a hundred patches drawn at random from seed %i, and does not change the state it is given', (first) => {
     let touched = 0
-    for (let seed = 1; seed <= 400; seed++) {
+    for (let seed = first; seed < first + 100; seed++) {
       const { state, patch } = drawn(seed)
       const before = JSON.stringify(state)
       const fast = applySyncPatch(state, patch, ctx)
@@ -75,7 +76,7 @@ describe('sync/apply: the linear reducer against the slow one it replaced', () =
       if (JSON.stringify(fast) !== before) touched++
     }
     // The draws must change things, or the comparison proves nothing.
-    expect(touched).toBeGreaterThan(300)
+    expect(touched).toBeGreaterThan(75)
   })
 
   it('orders the lists the way the slow one did: members move among their own places and the others stay put', () => {

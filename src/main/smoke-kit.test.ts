@@ -36,6 +36,7 @@ import {
   waiterOf,
   watchRun,
   type CheckRecord,
+  slowPageReloadedOnTime,
   type SuiteOutcome
 } from './smoke-kit'
 
@@ -769,5 +770,22 @@ describe('reloadsLanded', () => {
     expect(reloadsLanded(pages, all, loaded)).toBe(true)
     expect(reloadsLanded(pages, (name) => (name === 'b2' ? 0 : 1), loaded)).toBe(false)
     expect(reloadsLanded(pages, all, (tab) => tab !== 'tab-b')).toBe(false)
+  })
+})
+
+describe('slowPageReloadedOnTime', () => {
+  it('takes two or three reloads about 7 s apart', () => {
+    expect(slowPageReloadedOnTime([5000, 12_000])).toBe(true)
+    expect(slowPageReloadedOnTime([5000, 12_000, 19_000])).toBe(true)
+    expect(slowPageReloadedOnTime([5000, 11_500])).toBe(true)
+    expect(slowPageReloadedOnTime([5000, 14_999])).toBe(true)
+  })
+
+  it('refuses a countdown started with the load, a missed reload, and a count that is not two or three', () => {
+    expect(slowPageReloadedOnTime([5000, 10_000])).toBe(false)
+    for (const second of [15_000, 17_000, 20_000]) expect(slowPageReloadedOnTime([5000, second]), String(second)).toBe(false)
+    expect(slowPageReloadedOnTime([5000, 12_000, 24_000])).toBe(false)
+    expect(slowPageReloadedOnTime([5000])).toBe(false)
+    expect(slowPageReloadedOnTime([0, 7000, 14_000, 21_000])).toBe(false)
   })
 })
