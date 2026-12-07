@@ -23,4 +23,4 @@ A file holds one or more headings, each followed by its lines. A line starts wit
 
 Headings, English / French: `Added` / `Ajouts`, `Changed` / `Changements`, `Deprecated` / `Dépréciations`, `Removed` / `Suppressions`, `Fixed` / `Corrections`, `Security` / `Sécurité`, `Known limitations` / `Limites connues`. Both files hold the same headings, with the same number of lines under each.
 
-At release time `node scripts/changelog-assemble.mjs` adds the lines to both changelogs and removes the files ([release process](../docs/community/release-process.md#steps-for-a-release), step 3). `pnpm test` checks the files.
+At release time `node scripts/changelog-assemble.mjs` adds the lines to both changelogs and removes the files ([release process](../docs/community/release-process.md#steps-for-a-release), step 3). `pnpm test` checks the files, and refuses any other file in this folder (it would never be read). A publication refuses a version whose commit still holds one of these files.

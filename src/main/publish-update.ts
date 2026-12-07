@@ -23,7 +23,7 @@
 // publish-channels.json); this code only reads that one file, through the reader it is given, and never writes it.
 //
 // Before anything is sent, the conditions of a publication are read (release-gate.ts has them, with their reasons): the archive holds the app that
-// was checked, a build record names the commit it was built from, the changelogs carry the date of the version, the engine suites passed on that
+// was checked, a build record names the commit it was built from, the changelogs carry the date of the version and no note is left in changelog.d/, the engine suites passed on that
 // commit, and, for the stable channel, the version waited on the test channel and the maintainer's attestation is complete. Then one line of the
 // journal, a file outside the repository, keeps what was published. A withdrawal (`--withdraw`) is not a publication: it reads none of these
 // conditions, and adds a line of its own type to the same journal. The lock of the stable channel reads that line: a version taken out of the
@@ -1530,13 +1530,20 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       if (!tag.signatureVerified) say(`  --  Git could not verify the signature of ${tagName} (git tag -v): unsigned, or no key to check it with on this Mac. Kept in the journal`)
     }
 
-    // 2c. The changelogs say when: a version published under « Unreleased » keeps that heading for good.
-    begin('Check the changelogs', [], false)
+    // 2c. The changelogs say when: a version published under « Unreleased » keeps that heading for good. And they say all of it: no note of the
+    // commit that is published still waits in changelog.d/.
+    const notesLeft: Command = { program: 'git', args: ['-C', input.root, 'ls-tree', '-r', '-z', '--name-only', commit, '--', 'changelog.d'], timeoutMs: MINUTE }
+    begin('Check the changelogs', [notesLeft], false)
     for (const name of ['CHANGELOG.md', 'CHANGELOG.fr.md']) {
       const headingProblem = gate.changelogHeadingProblem(readOrFail(join(input.root, name), 'the changelog'), input.version, name)
       if (headingProblem) fail(headingProblem)
     }
     ok(`CHANGELOG.md and CHANGELOG.fr.md carry the date of ${input.version}`)
+    const listed = deps.run(notesLeft)
+    if (listed.status !== 0) fail(`cannot ask Git for the release notes of the commit ${commit}: ${failureOf(listed)}`)
+    const leftProblem = gate.unassembledProblem(listed.stdout)
+    if (leftProblem) fail(leftProblem)
+    ok('no release note is left in changelog.d/ at that commit')
 
     // 2d. The engine suites passed on that commit, or the maintainer wrote why the publication goes without them.
     begin('Check the engine suites', [], false)

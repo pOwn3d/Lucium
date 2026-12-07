@@ -87,6 +87,27 @@ describe('the script of the release', () => {
     expect(existsSync(at('changelog.d/en/x.md')) || existsSync(at('changelog.d/fr/x.md'))).toBe(false)
   })
 
+  it.each(['x.md', 'de/x.md', 'en/sub/x.md', 'en/x.txt'])('refuses a file that no release would read: changelog.d/%s', (path) => {
+    const { at, run } = repository(CORRIGE)
+    mkdirSync(dirname(at(`changelog.d/${path}`)), { recursive: true })
+    writeFileSync(at(`changelog.d/${path}`), FIXED)
+    const result = run()
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(`changelog.d: ${path} would not be read`)
+    expect(readFileSync(at('CHANGELOG.md'), 'utf8')).toBe(LOG)
+    expect(existsSync(at('changelog.d/en/x.md'))).toBe(true)
+  })
+
+  it('refuses a misplaced file when it is the only one, and lets the README and hidden files be', () => {
+    const { at, run } = repository(CORRIGE)
+    writeFileSync(at('changelog.d/README.md'), 'rules')
+    writeFileSync(at('changelog.d/.DS_Store'), '')
+    writeFileSync(at('changelog.d/en/.gitkeep'), '')
+    expect(run().status).toBe(0)
+    writeFileSync(at('changelog.d/x.md'), FIXED)
+    expect(run().status).toBe(1)
+  })
+
   it('writes and removes nothing when a fragment is wrong, and says why', () => {
     const { at, run } = repository(null)
     const result = run()
@@ -104,6 +125,13 @@ describe('the fragments of the repository', () => {
     if (!existsSync(folder)) return []
     return readdirSync(folder).filter((name) => !name.startsWith('.')).map((name) => one(name, readFileSync(join(folder, name), 'utf8')))
   }
+
+  it('are all where a release reads them', () => {
+    // The real script on the real repository: a dry run writes nothing.
+    const result = spawnSync(process.execPath, [join(root, 'scripts/changelog-assemble.mjs'), '--dry-run'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    expect(result.stderr).toBe('')
+    expect(result.status).toBe(0)
+  })
 
   it('are read, in both languages, and each line shows whole in the « Nouveautés » sheet', () => {
     const entries = readFragments(fragmentsOf('en'), fragmentsOf('fr'))

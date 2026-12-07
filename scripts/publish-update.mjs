@@ -13,7 +13,7 @@
 //        - the build record beside the archive (dist-drm/Lucium-<version>-arm64.build.json, written by scripts/build-drm-release.sh --notarize)
 //          names this archive by its SHA-256 and the commit it was built from, the working tree clean; a tag v<version>, when there is one,
 //          names that commit;
-//        - CHANGELOG.md and CHANGELOG.fr.md carry the date of the version, not « Unreleased »;
+//        - CHANGELOG.md and CHANGELOG.fr.md carry the date of the version, not « Unreleased », and the commit holds no note in changelog.d/;
 //        - the record of the engine run (out-engine/release-run.json, written by `pnpm test:engine:release`) shows that the suites passed on
 //          that commit;
 //        - for the channel "stable": the journal holds a complete publication of this very archive on the channel "test", one day old or more,
