@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Corrections
+
+- **Noms des navigateurs à l’import** (Linux) : la feuille d’import et son compte rendu donnent à chaque navigateur le nom que lui donne le système (son fichier `.desktop`), au lieu d’un libellé générique comme « Navigateur basé sur Chromium (2) ». Sans ce fichier, le libellé reste.
+
 ## [1.1.17] - 2026-12-07
 
 Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.

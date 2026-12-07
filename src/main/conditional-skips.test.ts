@@ -26,6 +26,7 @@ const CONDITIONAL: Readonly<Record<string, { count: number; waitsFor: string }>>
   'src/main/feed-key-build.test.ts': { count: 1, waitsFor: 'Windows excluded: the bash script of the build with a shell stand-in is the maintainer\'s release tooling, run on the maintainer\'s Mac' },
   'src/main/helper-signature.test.ts': { count: 1, waitsFor: 'macOS and its codesign' },
   'src/main/homebrew-cask.test.ts': { count: 2, waitsFor: 'Windows excluded: the script writes the cask of a macOS disk image from the maintainer\'s Mac' },
+  'src/main/importers/desktop-names.test.ts': { count: 1, waitsFor: 'a user who is not root, and not Windows (chmod 000 refuses nothing there)' },
   'src/main/importers/import-flow.test.ts': { count: 1, waitsFor: 'Windows: a named pipe is made with mkfifo, which Windows does not have' },
   'src/main/importers/service.test.ts': { count: 4, waitsFor: 'macOS and its plutil (one), and Windows excluded for the three that refuse a file with chmod 000' },
   'src/main/importers/sqlite.test.ts': { count: 2, waitsFor: 'Windows: a named pipe is made with mkfifo, which Windows does not have' },
