@@ -19,7 +19,7 @@ Une interface en espagnol, une copie de votre profil avant une mise à jour, la 
 
 ### Changements
 
-- **Écarts entre systèmes** : 1.1.17 partout. La copie du profil avant mise à jour est propre à macOS. Mac Intel : bêta, Netflix et Touch ID non vérifiés. Windows et Linux : bêta non signée, sans Touch ID, vidéo protégée non attendue.
+- **Écarts entre systèmes** : la version Mac sort d’abord, Windows et Linux suivent sous le même numéro. Mac Intel : bêta, Netflix et Touch ID non vérifiés. Windows et Linux : bêta non signée, sans Touch ID, vidéo protégée non attendue.
 - **Bouton lune retiré** : le bouton ajouté en 1.1.16 à côté de l’anneau mémoire de la barre latérale disparaît ; le panneau ouvert par l’anneau propose la même action.
 - **Contraste élevé et cibles de clic** : en couleurs forcées, les principales surfaces ont maintenant un contour et les éléments choisis une marque ; plusieurs petites commandes font au moins 24 × 24 pixels.
 

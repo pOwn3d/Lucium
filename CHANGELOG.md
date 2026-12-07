@@ -21,7 +21,7 @@ A Spanish interface, a copy of your profile before an update, private browsing f
 
 ### Changed
 
-- **What differs between systems**: 1.1.17 on all. The profile copy before an update is for macOS only. Intel Mac: beta, Netflix and Touch ID not verified. Windows and Linux: unsigned beta, no Touch ID, protected video not expected to play.
+- **What differs between systems**: the Mac version comes first, Windows and Linux follow under the same number. Intel Mac: beta, Netflix and Touch ID not verified. Windows and Linux: unsigned beta, no Touch ID, protected video not expected to play.
 - **Moon button removed**: the button added in 1.1.16 beside the memory ring of the sidebar is gone; the panel the ring opens offers the same action.
 - **High contrast and click targets**: with forced colours, the main surfaces now have an edge and selected items a mark; several small controls are at least 24 × 24 pixels.
 
