@@ -1,5 +1,5 @@
-// What is done before Squirrel replaces the application (`beforeInstall` of app-update.ts): the profile is copied (when the setting is on), then the
-// custom icon comes off the bundle. The copy comes first: it is the one step that protects the user's data. Nothing here may stop the installation:
+// What is done before Lucium installs an update (Squirrel on macOS, `beforeInstall` of app-update.ts; the NSIS installer of Windows and the AppImage of
+// Linux, `beforeInstall` of windows-update.ts): the profile is copied (when the setting is on), then, on macOS, the custom icon comes off the bundle. The copy comes first: it is the one step that protects the user's data. Nothing here may stop the installation:
 // a step that fails is written to the log and the next one runs (the copy itself never rejects).
 
 import type { ProfileCopyDeps, ProfileCopyOutcome } from '../profile-copy'
@@ -7,13 +7,30 @@ import type { ProfileCopyDeps, ProfileCopyOutcome } from '../profile-copy'
 export interface UpdatePrepareDeps {
   /** `Settings.profileCopyBeforeUpdate`, read at the moment of the installation. */
   copyOn: () => boolean
-  /** Writes what the engine still holds in memory (cookies, storage) to the profile, so that the copy is whole. */
+  /** Writes what is still in memory (state, history, cookies, storage) to the profile, so that the copy is whole (`flushForCopy`). */
   flush: () => Promise<void>
   copy: (deps: ProfileCopyDeps) => Promise<ProfileCopyOutcome>
   files: () => Omit<ProfileCopyDeps, 'log'>
-  /** The custom icon off the bundle (shell/app-icon.ts). */
+  /** The custom icon off the bundle (shell/app-icon.ts); nothing to do outside macOS. */
   takeIconOff: () => Promise<void>
   log: (line: string) => void
+}
+
+export interface CopyFlushDeps {
+  /** The writes of state.json and of the history (store.ts, history.ts): synchronous, false when the file could not be written. */
+  state: () => boolean
+  history: () => boolean
+  cookies: () => Promise<void>
+  storage: () => void | Promise<void>
+  log: (line: string) => void
+}
+
+/** Everything that waits in memory goes to the profile before its copy: the files of Lucium first, so that a failure of the engine does not keep them back. */
+export async function flushForCopy(deps: CopyFlushDeps): Promise<void> {
+  if (!deps.state()) deps.log('[update] state.json could not be written before the copy of the profile, which may lack the latest changes')
+  if (!deps.history()) deps.log('[update] the history could not be written before the copy of the profile, which may lack the latest visits')
+  await deps.cookies()
+  await deps.storage()
 }
 
 export function createUpdatePreparation(deps: UpdatePrepareDeps): () => Promise<void> {

@@ -122,8 +122,13 @@ export function UpdatesSettings({ snapshot, update }: PaneProps) {
         />
       )}
       <FeatureSwitch id="whats-new" snapshot={snapshot} update={update} />
-      {/* Only where Squirrel replaces the application (macOS): the other systems make no copy. The help says where the copies are and how to restore one. */}
-      {snapshot.platform === 'darwin' && (
+      {/* Where Lucium installs the update itself (macOS, Windows, an AppImage). A .deb is installed by the package manager: a sentence says no copy is made. A copy with no update path has the sentence above. */}
+      {snapshot.updatesByPackage === true && (
+        <div className="pref-row pref-message" role="status" data-role="no-profile-copy">
+          {t('settings.pas-de-copie-du-profil-avec-le-paquet-deb')}
+        </div>
+      )}
+      {snapshot.updatesByPackage !== true && snapshot.updatesByHand !== true && (
         <Check
           settingKey="profileCopyBeforeUpdate"
           label={t('settings.copier-le-profil-avant-une-mise-a-jour')}

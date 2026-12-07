@@ -10,8 +10,9 @@ Fixes are made on `main` and released in the next version; **older releases are 
 
 | Version | Supported |
 |---|---|
-| 1.1.16, the latest release | yes |
+| 1.1.17, the latest release | yes |
 | `main` | yes, fixes are written there before they are released |
+| 1.1.16 | no, update to the latest release |
 | 1.1.15 | no, update to the latest release |
 | 1.1.14 | no, update to the latest release: published on the test channel only |
 | 1.1.13 | no, update to the latest release: published on the test channel only |

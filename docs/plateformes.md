@@ -413,7 +413,7 @@ Ce qui est configuré (`electron-builder.yml`, section `nsis`) : installation **
 5. **Installer par-dessus** : l'assistant détecte l'installation existante et la met à jour ; garder « Juste pour moi » et le même dossier. Une installation par-dessus la 1.1.3 par l'assistant a été vue le 18 novembre 2026 (version de travail de la 1.1.5, Windows 11 ARM64 en machine virtuelle, six minutes) ; par-dessus la 1.1.4 avec la 1.1.7 : fait le 23 novembre 2026 (tableau).
 6. **Lancer Lucium** (raccourci du Bureau ou du menu Démarrer) et vérifier la version dans « Lucium › À propos ».
 
-**Où est le profil, ce qui est conservé.** Le dossier de données s'appelle `Lucium` (`productName` ; `electron-builder.yml`, commentaire de tête). Sous Windows, d'après la convention d'Electron, c'est `%APPDATA%\Lucium` (relevé en machine virtuelle le 23 novembre 2026) ; il contient notamment `state.json` (onglets, espaces, réglages). L'installeur n'y touche pas : onglets, espaces, historique et réglages doivent rester après la mise à jour (vu le 23 novembre 2026 en machine virtuelle : onglet épinglé et thème sombre conservés). Faire une copie de ce dossier avant la première mise à jour de la bêta est une précaution raisonnable, pas une obligation connue.
+**Où est le profil, ce qui est conservé.** Le dossier de données s'appelle `Lucium` (`productName` ; `electron-builder.yml`, commentaire de tête). Sous Windows, d'après la convention d'Electron, c'est `%APPDATA%\Lucium` (relevé en machine virtuelle le 23 novembre 2026) ; il contient notamment `state.json` (onglets, espaces, réglages). L'installeur n'y touche pas : onglets, espaces, historique et réglages doivent rester après la mise à jour (vu le 23 novembre 2026 en machine virtuelle : onglet épinglé et thème sombre conservés). Une mise à jour installée **depuis Lucium** copie d'abord ce profil dans `%APPDATA%\lucium-profile-backups` ([mise-a-jour-chromium.md](mise-a-jour-chromium.md)) ; un installeur lancé à la main, comme ici, ne le fait pas : copier ce dossier avant reste une précaution raisonnable.
 
 **Désinstaller.** *Paramètres › Applications › Applications installées › Lucium › Désinstaller*. Le profil est conservé (`deleteAppDataOnUninstall: false`) ; le supprimer à la main pour tout effacer. `build/installer.nsh` retire à la désinstallation les clés de registre « navigateur par défaut » (`Software\Clients\StartMenuInternet\Lucium`, `Software\Classes\LuciumURL`, `Software\Classes\lucium`). Constat à traiter du 18 novembre 2026 : après une désinstallation silencieuse suivie de la suppression du dossier, l'assistant a encore dit « Il y a déjà une installation… » (cause non élucidée, §8.3).
 
@@ -432,6 +432,8 @@ Ce qui est configuré (`electron-builder.yml`, section `nsis`) : installation **
    `apt` remplace la version installée et, sous Ubuntu 24.04, le script d'installation charge le profil AppArmor `/etc/apparmor.d/lucium` dont le bac à sable a besoin (vérifié en CI et en VM sur la 1.1.5, §8.1). L'application est dans `/opt/Lucium`.
 4. **Relancer** depuis le lanceur d'applications ou avec la commande `lucium`, et vérifier la version dans « Lucium › À propos ».
 5. **Désinstaller** : `sudo apt remove lucium` (nom de paquet tiré de `package.json` ; **à confirmer** par `dpkg -l | grep -i lucium`).
+
+**Pas de copie du profil avec le `.deb`** : c'est `apt` qui installe, Lucium ne peut rien faire avant. Pour en garder une, quitter Lucium puis copier `~/.config/Lucium`. L'AppImage mise à jour depuis Lucium fait la copie dans `~/.config/lucium-profile-backups`.
 
 #### Linux : AppImage
 

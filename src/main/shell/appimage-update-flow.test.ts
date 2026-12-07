@@ -93,10 +93,10 @@ const real = {
 let folder: string
 let appImage: string
 let files: ReturnType<typeof appImageFiles>
-let record: { prepared: number; quit: number; reported: string[] }
+let record: { prepared: number; quit: number; reported: string[]; beforeInstall: string[] }
 const wire = () => {
-  record = { prepared: 0, quit: 0, reported: [] }
-  const installer = createAppImageUpdateInstaller(appImage, () => currentUpdateSources(settings).install, () => void (record.prepared += 1), () => false, async () => [])
+  record = { prepared: 0, quit: 0, reported: [], beforeInstall: [] }
+  const installer = createAppImageUpdateInstaller(appImage, () => currentUpdateSources(settings).install, () => void (record.prepared += 1), () => false, async () => [], async () => void record.beforeInstall.push(readFileSync(appImage, 'utf8')))
   setUpdateInstaller(installer)
   electron.quit.mockImplementation(() => void (record.quit += 1))
   return installer
@@ -198,6 +198,8 @@ describe('the update of an AppImage from the menu', () => {
     expect(relaunchDetached).toHaveBeenCalledExactlyOnceWith(appImage)
     expect(electron.relaunch).not.toHaveBeenCalled()
     expect(record.prepared).toBe(1)
+    // The preparation (the copy of the profile) ran once, while the AppImage that ran was still in its place.
+    expect(record.beforeInstall).toEqual(['the appimage that runs'])
     // The relaunch is asked before the quit, and the state is written before both.
     expect(relaunchDetached.mock.invocationCallOrder[0]!).toBeLessThan(electron.quit.mock.invocationCallOrder[0]!)
   })

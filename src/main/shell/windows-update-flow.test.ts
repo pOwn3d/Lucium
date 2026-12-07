@@ -68,6 +68,7 @@ const wire = () => {
       record.verified += 1
       return true
     },
+    beforeInstall: async () => {},
     launch: async (file) => void record.launched.push(file),
     discard: async () => {},
     discardNow: () => {},

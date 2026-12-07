@@ -4,8 +4,9 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BrowserWindow } from 'electron'
 import type { HistoryEntry } from '@shared/model'
+import { setLanguage, t } from '@shared/i18n'
 
-const dialogs = vi.hoisted(() => ({ showSaveDialog: vi.fn() }))
+const dialogs = vi.hoisted(() => ({ showSaveDialog: vi.fn(), showMessageBox: vi.fn() }))
 vi.mock('electron', () => ({ dialog: dialogs }))
 
 import { HistoryStore, type HistoryVeil } from '../history'
@@ -19,12 +20,22 @@ const pages: HistoryEntry[] = [
   { url: 'https://b.example/?q=1,2', title: '=cmd|"/c calc"!A1', visitCount: 1, lastVisitAt: Date.UTC(2026, 11, 5, 9, 0, 0) }
 ]
 
+const realPlatform = process.platform
+const onPlatform = (value: NodeJS.Platform) => Object.defineProperty(process, 'platform', { value })
+
 beforeEach(() => {
+  // Played, never read from the machine: the CI runs these on Linux and Windows too.
+  onPlatform('darwin')
+  dialogs.showMessageBox.mockReset().mockResolvedValue({ response: 0 })
   dir = mkdtempSync(join(tmpdir(), 'lucium-history-export-'))
   dialogs.showSaveDialog.mockReset()
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
-afterEach(() => rmSync(dir, { recursive: true, force: true }))
+afterEach(() => {
+  onPlatform(realPlatform)
+  setLanguage('fr')
+  rmSync(dir, { recursive: true, force: true })
+})
 
 describe('exportHistory', () => {
   it('writes the CSV to the file the user chose, and nowhere else', async () => {
@@ -71,6 +82,57 @@ describe('exportHistory', () => {
     expect(outcome.path).toBeNull()
     expect(outcome.message).toMatch(/^Enregistrement impossible dans historique\.csv : /)
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining(chosen), expect.anything())
+  })
+})
+
+describe('the "plain text" warning of the history export', () => {
+  const run = () => exportHistory({ win, isPrivate: false, entries: () => pages })
+
+  it('is in the save dialog on macOS, with no second question', async () => {
+    dialogs.showSaveDialog.mockResolvedValue({ canceled: true })
+    await run()
+    expect(dialogs.showMessageBox).not.toHaveBeenCalled()
+    expect(dialogs.showSaveDialog).toHaveBeenCalledWith(win, expect.objectContaining({ message: t('history-export.dialogue-message') }))
+  })
+
+  describe.each(['win32', 'linux'] as const)('on %s', (platform) => {
+    beforeEach(() => onPlatform(platform))
+
+    it.each(['fr', 'en', 'es'] as const)('is asked in %s before the save dialog, with Cancel as the default', async (language) => {
+      setLanguage(language)
+      dialogs.showSaveDialog.mockResolvedValue({ canceled: false, filePath: join(dir, 'h.csv') })
+      expect((await run()).path).toBe(join(dir, 'h.csv'))
+      expect(dialogs.showMessageBox).toHaveBeenCalledWith(win, {
+        type: 'warning',
+        message: t('history-export.dialogue-titre'),
+        detail: t('history-export.dialogue-message'),
+        buttons: [t('menu-actions.exporter'), t('menu-actions.annuler')],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true
+      })
+      expect(dialogs.showMessageBox.mock.invocationCallOrder[0]).toBeLessThan(dialogs.showSaveDialog.mock.invocationCallOrder[0]!)
+    })
+
+    it('opens no save dialog and writes nothing when the person cancels', async () => {
+      dialogs.showMessageBox.mockResolvedValue({ response: 1 })
+      expect(await run()).toEqual({ path: null, message: '' })
+      expect(dialogs.showSaveDialog).not.toHaveBeenCalled()
+      expect(readdirSync(dir)).toEqual([])
+    })
+
+    it('is not asked when there is nothing to export', async () => {
+      await exportHistory({ win, isPrivate: true, entries: () => pages })
+      await exportHistory({ win, isPrivate: false, entries: () => [] })
+      expect(dialogs.showMessageBox).not.toHaveBeenCalled()
+    })
+  })
+
+  it('passes on a warning that cannot be shown, and opens no save dialog', async () => {
+    onPlatform('linux')
+    dialogs.showMessageBox.mockRejectedValue(new Error('no dialog'))
+    await expect(run()).rejects.toThrow('no dialog')
+    expect(dialogs.showSaveDialog).not.toHaveBeenCalled()
   })
 })
 
