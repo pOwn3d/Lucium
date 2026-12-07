@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { listedInPrivateMode, privatePageOf } from './command-bar-private'
+import { listedInPrivateMode, privatePageOf, refusedInPrivate } from './command-bar-private'
 import type { Candidate } from './command-bar-types'
 import { setLanguage } from './i18n'
 import { shortcutSheet } from './shortcut-help'
@@ -16,6 +16,15 @@ describe('the page of a line, for a private tab', () => {
     expect(privatePageOf(line('readlater', { readLaterId: 'r' }), state)).toBe('https://r.test/')
     expect(privatePageOf(line('bookmark', { bookmarkId: 'b' }), state)).toBe('https://b.test/')
     expect(privatePageOf(line('suggestion', { query: 'mots' }), state)).toBe('mots')
+  })
+
+  it('is none for a page that is no web page, which would be searched for', () => {
+    for (const url of ['view-source:https://s.test/', 'lucium-ui://extensions/', 'https:s.test', 'data:text/html,x']) {
+      for (const kind of ['tab', 'history', 'open']) expect(privatePageOf(line(kind, { url }), state), url).toBeNull()
+      expect(refusedInPrivate(line('tab', { url }), state), url).toBe(true)
+    }
+    expect(privatePageOf(line('suggestion', { query: 'view-source:https://s.test/' }), state)).toBeNull()
+    expect(refusedInPrivate(line('action'), state)).toBe(false)
   })
 
   it('is none for a command, a space or a window', () => {

@@ -57,6 +57,28 @@ describe('an address asked for privately', () => {
   })
 })
 
+describe('an address that is no web page, asked for privately', () => {
+  it('is refused and never searched for, typed alone or among the terms of ⇧↩', () => {
+    const addresses = ['view-source:https://secretsite.test/', `chrome-extension://${'a'.repeat(32)}/o.html?k=1`, 'lucium-ui://extensions/', 'data:text/html,secret', 'javascript:alert(1)', 'about:config', 'ftp://secret.test/']
+    for (const address of addresses) {
+      for (const [input, instant] of [[address, false], [address, true], [`chat, ${address}`, true]] as const) {
+        const w = browserWindow()
+        w.submit(input, 'new', instant)
+        expect(w.dispatch, input).not.toHaveBeenCalled()
+        expect(w.toasts, input).toEqual([t('cmd.prive-ligne-impossible')])
+      }
+    }
+  })
+
+  it('leaves words with a colon to the search', () => {
+    for (const words of ['site:example.com chat', 'erreur: 42']) {
+      const w = browserWindow()
+      w.submit(words, 'new')
+      expect(w.dispatch, words).toHaveBeenCalledTimes(1)
+    }
+  })
+})
+
 describe('the channel of the command bar', () => {
   it('passes « privately » on, and takes a malformed flag as asking for privacy, never for an ordinary tab', () => {
     const state = createInitialState({ now: 0, newId: () => 'x' })

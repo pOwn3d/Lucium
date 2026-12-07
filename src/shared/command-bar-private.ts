@@ -4,22 +4,37 @@
 import type { SidebarState } from './model'
 import type { Candidate } from './command-bar-types'
 import type { CandidatePreview } from './command-bar-preview'
+import { isNavigableUrl, isNonWebAddress, resolveInput } from './url'
 import { formatAccelerator } from './keybindings'
 import type { PlatformId } from './platform'
 import { t } from './i18n'
 
 /**
  * What a private tab is given for a line (an address, or the words of a search), or null for a line with no page of its own: a command, a space, a
- * window, a site search not yet typed. A caller that gets null opens nothing: it never falls back to an ordinary opening.
+ * window, a site search not yet typed, and a page that is not a web one. A caller that gets null opens nothing: it never falls back to an ordinary
+ * opening, nor to a search.
  */
 export function privatePageOf(candidate: Candidate, state: Pick<SidebarState, 'archive' | 'readLater' | 'bookmarks'>): string | null {
+  // Words (a suggestion, a search line) may be searched for, unless they are in fact an address that is no web page.
+  if (candidate.kind === 'suggestion') return isNonWebAddress(candidate.query) ? null : candidate.query
+  if (candidate.kind === 'open' && candidate.search && isNonWebAddress(candidate.label)) return null
+  const url = addressOf(candidate, state)
+  // The address of a line must be one that opens as it is: anything `resolveInput` would make a search of is refused.
+  return url !== null && isNavigableUrl(url) && resolveInput(url, '%s')?.kind === 'url' ? url : null
+}
+
+/** The kinds of line that stand for a page: one of them with no private page is refused, where a command or a space just does what it does. */
+const PAGE_LINES = new Set<Candidate['kind']>(['open', 'history', 'tab', 'suggestion', 'archived', 'readlater', 'bookmark'])
+
+export const refusedInPrivate = (candidate: Candidate, state: Pick<SidebarState, 'archive' | 'readLater' | 'bookmarks'>): boolean =>
+  PAGE_LINES.has(candidate.kind) && privatePageOf(candidate, state) === null
+
+function addressOf(candidate: Candidate, state: Pick<SidebarState, 'archive' | 'readLater' | 'bookmarks'>): string | null {
   switch (candidate.kind) {
     case 'open':
     case 'history':
     case 'tab':
       return candidate.url
-    case 'suggestion':
-      return candidate.query
     case 'archived':
       return state.archive.find((entry) => entry.id === candidate.archivedId)?.url ?? null
     case 'readlater':

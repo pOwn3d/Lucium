@@ -15,7 +15,7 @@ import { firstSelection, stepSelection, visibleRecentCards, type CycleKey } from
 import { heldModifiers, physicalKey } from '@shared/keybindings'
 import { currentPlatform } from '../platform'
 import { activeTab, splitFor, splitIsFull, tabOpenedSince } from '@shared/sidebar'
-import { isNavigableUrl, resolveInput } from '@shared/url'
+import { isNavigableUrl, isNonWebAddress, resolveInput } from '@shared/url'
 import { extensionsPageOf } from '@shared/settings-target'
 import { chromePageOf } from '@shared/chrome-pages'
 import type { ThumbnailSource } from './thumbnails'
@@ -266,9 +266,9 @@ export abstract class BrowserOverlay extends BrowserSite {
   }
 
   submitUrl(input: string, mode: CommandBarMode, instant = false, privately = false): void {
-    // « Privé » or ⇧⌘↩: refused where private tabs are not (the setting, a private window), and for a page of Lucium, which no private tab holds.
-    // Never an ordinary opening instead.
-    if (privately && (!privateEntryButtons(this.store.get().settings, this.isPrivate()).tab || (!instant && (extensionsPageOf(input) || chromePageOf(input, { private: false, settings: this.store.get().settings }))))) {
+    // « Privé » or ⇧⌘↩: refused where private tabs are not (the setting, a private window), for a page of Lucium, which no private tab holds, and for
+    // any other address that is no web page (each term of ⇧↩ included). Never an ordinary opening instead, nor a search.
+    if (privately && (!privateEntryButtons(this.store.get().settings, this.isPrivate()).tab || (instant ? input.split(',') : [input]).some(isNonWebAddress) || (!instant && (extensionsPageOf(input) || chromePageOf(input, { private: false, settings: this.store.get().settings }))))) {
       this.closeOverlay()
       return this.showToast(t('cmd.prive-ligne-impossible'))
     }

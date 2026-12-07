@@ -10,7 +10,7 @@ import { copyableUrl } from '@shared/copy-url'
 import { activeTab } from '@shared/sidebar'
 import { activeProfileId } from '@shared/profiles'
 import { privateEntryButtons } from '@shared/private-window'
-import { listedInPrivateMode, opensPrivately, privatePageOf, privatePress, privatePreview } from '@shared/command-bar-private'
+import { listedInPrivateMode, opensPrivately, privatePageOf, privatePress, privatePreview, refusedInPrivate } from '@shared/command-bar-private'
 import { PrivateModeButton, PrivateModeStrip } from './CommandBarPrivate'
 import { hostOf } from '@shared/url'
 import { api, useSnapshot } from './api'
@@ -351,6 +351,8 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
     if (!c) return
     const act = api()
     // In private mode a line with a page opens in a private tab, and nothing of the choice is kept (no `commandbar/used`, no entry restored or marked read).
+    // A page that cannot be private is refused: the cases below would open it in an ordinary tab and keep the choice.
+    if (privateOn && c.kind !== 'tab' && refusedInPrivate(c, snapshot.state)) return setPrivateSaid('refused')
     if (privateOn && opensPrivately(c, snapshot.state)) return submitPrivately(privatePageOf(c, snapshot.state)!)
     switch (c.kind) {
       case 'open':
@@ -559,6 +561,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   /** ⌘↩: the page of a line (a tab, a page of the history, an address or a search) in a new tab. A line with no page does what ↩ does. */
   const openInNewTab = (c: Candidate) => {
     if (privateOn) {
+      if (refusedInPrivate(c, snapshot.state)) return setPrivateSaid('refused')
       const page = privatePageOf(c, snapshot.state)
       return page === null ? run(c) : submitPrivately(page)
     }
