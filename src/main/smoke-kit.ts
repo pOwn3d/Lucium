@@ -574,3 +574,12 @@ export function anySpace(pattern: RegExp): RegExp {
   }
   return new RegExp(source, pattern.flags)
 }
+
+/**
+ * Whether the requests for the page that takes 2 s, reloaded every 5 s, tell a countdown that starts once the page has loaded: two or three
+ * reloads, each about 7 s after the one before. A gap under 6.5 s is a countdown started with the load; from 10 s (two intervals) on, a reload was
+ * missed or the countdown is not the one asked for.
+ */
+export function slowPageReloadedOnTime(times: readonly number[]): boolean {
+  return times.length >= 2 && times.length <= 3 && times.slice(1).every((time, i) => time - times[i]! >= 6500 && time - times[i]! < 10_000)
+}
