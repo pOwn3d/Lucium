@@ -36,6 +36,7 @@ Une interface en espagnol, une copie de votre profil avant une mise à jour, la 
 - **Plus de réglages sans effet** (Windows, Linux) : verre, Dock, Touch ID, traduction système et icône ne sont plus proposés. « Touch ID à chaque remplissage » resté coché ne bloque plus : le coffre reste protégé par sa phrase.
 - **Économie de batterie** (Windows) : la charge de la batterie est maintenant lue, le mode peut donc s’enclencher seul quand elle est faible.
 - **Téléchargements** (Linux) : deux fichiers dont les noms ne diffèrent que par la casse ne reçoivent plus de « (1) » inutile.
+- **AppImage Linux, redémarrage** : « Redémarrer sans extensions » fermait Lucium sans le rouvrir. Il redémarre maintenant, avec les mêmes options.
 
 ## [1.1.16] - 2026-12-05
 

@@ -3,10 +3,30 @@ import type { App } from 'electron'
 import { frenchSpaces } from '@shared/french-typography'
 import { setKeyPlatform, setLanguage, t as text } from '@shared/i18n'
 import { SOFTWARE_RESTART_SWITCH } from '@shared/rendering'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installSoftwareRendering, RESTART_EXPIRY_MS, SOFTWARE_NOTICE_MS, SoftwareNotice, SoftwareRestart, type NoticeHost, type SoftwareNoticeDeps } from './software-rendering'
 
-afterEach(() => setLanguage('fr'))
+const detached = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+vi.mock('./appimage-relaunch', () => ({ relaunchAppImageDetached: detached }))
+
+const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+/** The system and the `APPIMAGE` of the run, whatever machine the test is on. */
+function runsOn(system: NodeJS.Platform, appImage = '') {
+  Object.defineProperty(process, 'platform', { ...platform, value: system })
+  vi.stubEnv('APPIMAGE', appImage)
+}
+
+beforeEach(() => {
+  runsOn('darwin')
+  detached.mockReset().mockImplementation(() => Promise.resolve())
+})
+
+afterEach(() => {
+  setLanguage('fr')
+  Object.defineProperty(process, 'platform', platform)
+  vi.unstubAllEnvs()
+})
 
 function fakeApp() {
   const app = Object.assign(new EventEmitter(), { quit: vi.fn(), relaunch: vi.fn() })
@@ -124,6 +144,45 @@ describe('the restart asked from the notice', () => {
     r.willQuit()
     expect(r.app.relaunch).not.toHaveBeenCalled()
     expect(r.log).toEqual(['[gpu] no restart: an update is being installed'])
+  })
+})
+
+describe('the restart of an AppImage', () => {
+  const file = '/home/ana/Apps/Lucium.AppImage'
+
+  it.each([
+    ['without extensions', true, ['--no-extensions']],
+    ['from the graphics notice', false, [SOFTWARE_RESTART_SWITCH]]
+  ])('%s goes through the detached helper, with the arguments, never app.relaunch', (_name, withoutExtensions, args) => {
+    runsOn('linux', file)
+    const r = restartSetup()
+    r.restart.request({ withoutExtensions })
+    expect(detached).not.toHaveBeenCalled()
+    r.willQuit()
+    expect(detached).toHaveBeenCalledExactlyOnceWith(file, undefined, undefined, undefined, args)
+    expect(r.app.relaunch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['the .deb', 'linux', ''],
+    ['Windows, whatever APPIMAGE says', 'win32', file],
+    ['a Mac, whatever APPIMAGE says', 'darwin', file]
+  ] as const)('is not the way of %s', (_name, system, appImage) => {
+    runsOn(system, appImage)
+    const r = restartSetup()
+    r.restart.request()
+    r.willQuit()
+    expect(r.app.relaunch).toHaveBeenCalledTimes(1)
+    expect(detached).not.toHaveBeenCalled()
+  })
+
+  it('says in the log that the helper could not be started', async () => {
+    runsOn('linux', file)
+    detached.mockImplementation(() => Promise.reject(new Error('spawn /bin/sh ENOENT')))
+    const r = restartSetup()
+    r.restart.request()
+    r.willQuit()
+    await vi.waitFor(() => expect(r.log).toEqual(['[gpu] no restart: the AppImage could not be started again: spawn /bin/sh ENOENT']))
   })
 })
 

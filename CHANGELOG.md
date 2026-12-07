@@ -42,6 +42,7 @@ A Spanish interface, a copy of your profile before an update, private browsing f
 - **No more settings without effect** (Windows, Linux): window glass, Dock, Touch ID, system translation and app icon are no longer offered. A “Touch ID at every fill” left on no longer blocks filling: the vault stays behind its phrase.
 - **Battery saver** (Windows): the charge of the battery is now read, so the mode can come on by itself when it is low.
 - **Downloads** (Linux): two files whose names differ only in case no longer get a needless “(1)”.
+- **Linux AppImage, restart**: “Restart Without Extensions” closed Lucium without bringing it back. It now starts again, with the same options.
 
 ## [1.1.16] - 2026-12-05
 
