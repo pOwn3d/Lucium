@@ -130,6 +130,15 @@ jobs:
             Write-Host "$key -> $command"
             if ($command -notlike "*$dir*Lucium.exe*--*%1*") { throw "Unexpected command under $key" }
           }
+          $files = @{ '.html' = 'LuciumHTML'; '.htm' = 'LuciumHTML'; '.xhtml' = 'LuciumHTML'; '.xht' = 'LuciumHTML'; '.pdf' = 'LuciumPDF'; '.png' = 'LuciumImage'; '.jpg' = 'LuciumImage'; '.jpeg' = 'LuciumImage'; '.gif' = 'LuciumImage'; '.webp' = 'LuciumImage'; '.svg' = 'LuciumImage' }
+          $associations = Get-ItemProperty -Path "$client\Capabilities\FileAssociations"
+          foreach ($extension in $files.Keys) {
+            $progId = $files[$extension]
+            if ($associations.$extension -ne $progId) { throw "No $extension association under $client" }
+            if ((Get-Item -Path "HKCU:\Software\Classes\$extension\OpenWithProgids").Property -notcontains $progId) { throw "$progId is not offered for $extension" }
+            $command = (Get-ItemProperty -Path "HKCU:\Software\Classes\$progId\shell\open\command").'(default)'
+            if ($command -notlike "*$dir*Lucium.exe*--*%1*") { throw "Unexpected command under $progId" }
+          }
           Write-Host "Registry entries of the installer are there."
       - name: Uninstall silently and read the registry again
         shell: pwsh
@@ -142,6 +151,13 @@ jobs:
           if ($uninstall.ExitCode -ne 0) { throw "The uninstaller exited with $($uninstall.ExitCode)" }
           foreach ($key in 'HKCU:\Software\Clients\StartMenuInternet\Lucium', 'HKCU:\Software\Classes\LuciumURL', 'HKCU:\Software\Classes\lucium') {
             if (Test-Path $key) { throw "$key is still there after the uninstall" }
+          }
+          foreach ($progId in 'LuciumHTML', 'LuciumPDF', 'LuciumImage') {
+            if (Test-Path "HKCU:\Software\Classes\$progId") { throw "$progId is still there after the uninstall" }
+          }
+          foreach ($extension in '.html', '.htm', '.xhtml', '.xht', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg') {
+            $key = "HKCU:\Software\Classes\$extension\OpenWithProgids"
+            if ((Test-Path $key) -and ((Get-Item -Path $key).Property -like 'Lucium*')) { throw "$key still names Lucium" }
           }
           if ($null -ne (Get-ItemProperty -Path 'HKCU:\Software\RegisteredApplications').Lucium) { throw 'RegisteredApplications still names Lucium' }
           Write-Host 'Nothing of the installer is left in the registry.'

@@ -42,7 +42,7 @@ export function handleFirstLaunchSwitches(argv: readonly string[], deps: Pick<Se
 /** A second launch of the program, in the instance that runs: `argv` is its command line. */
 export function handleSecondLaunch(argv: readonly string[], deps: SecondLaunchDeps): void {
   // The web addresses and the commands by address (`lucium://`): what the system gives a link from another app, here in the command line.
-  const addresses = linksFromArgv(argv)
+  const addresses = linksFromArgv(argv, process.platform !== 'darwin')
   for (const arg of addresses) deps.openLink(arg)
   // `--new-window` and `--private-window`: only while the setting of the commands by address is on, and never while locked (a locked application opens no window of its own).
   const asked = launchWindowsFromArgv(argv, process.platform === 'win32')
