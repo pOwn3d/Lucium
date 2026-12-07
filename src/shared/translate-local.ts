@@ -363,7 +363,7 @@ export const RUNTIME_MAJOR = 4
 export const RUNTIME_LIMITS = { bytes: 32 * 1024 * 1024 } as const
 
 /** The address that lists the records of the models of one pair of languages. */
-export const catalogueUrl = (from: string, to: string): string => `https://${CATALOGUE_HOST}/v1/buckets/main/collections/${MODELS_COLLECTION}/records?fromLang=${from}&toLang=${to}`
+export const catalogueUrl = (from: string, to: string): string => `https://${CATALOGUE_HOST}/v1/buckets/main/collections/${MODELS_COLLECTION}/records?sourceLanguage=${from}&targetLanguage=${to}`
 /** The address that lists the records of the engine's binary. */
 export const RUNTIME_CATALOGUE_URL = `https://${CATALOGUE_HOST}/v1/buckets/main/collections/${RUNTIME_COLLECTION}/records?name=bergamot-translator`
 
@@ -484,7 +484,7 @@ export function parseCatalogue(raw: unknown, from: string, to: string, options: 
     const r = record as Record<string, unknown>
     const role = r['fileType']
     const version = r['version']
-    if (r['fromLang'] !== from || r['toLang'] !== to || typeof version !== 'string' || !VERSION.test(version) || !majors.includes(Number(version.split('.')[0]))) continue
+    if (r['sourceLanguage'] !== from || r['targetLanguage'] !== to || typeof version !== 'string' || !VERSION.test(version) || !majors.includes(Number(version.split('.')[0]))) continue
     if (role !== 'model' && role !== 'lex' && role !== 'vocab' && role !== 'srcvocab' && role !== 'trgvocab') continue
     if (!filterHolds(r['filter_expression'], options.env)) continue
     const file = recordFile(r, PACK_LIMITS.fileBytes, `${role}.bin`)

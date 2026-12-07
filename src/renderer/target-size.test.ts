@@ -54,4 +54,9 @@ describe('targets of 24 × 24 px', () => {
     expect(px(settingsSheet, '.shortcuts-notice .link-button', 'margin-top')).toBe(3)
     expect(px(passwords, '.passwords .passwords-tabs .link-button', 'margin-block')).toBe(-4)
   })
+
+  // The link of this note wraps under its 16 px line: taking 5 px off each side would leave a 14 px line, and the page of the profiles 1 px shorter.
+  it('the link under the list of the profiles keeps the 16 px line of its note', () => {
+    expect(px(settingsSheet, '.profiles-features .link-button', 'margin-block')).toBe(-4)
+  })
 })
