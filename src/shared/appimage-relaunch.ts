@@ -25,10 +25,11 @@ export const RELAUNCH_WAIT_SECONDS = 30
 export const RELAUNCH_GRACE_SECONDS = 1
 
 /**
- * The script of the helper (`/bin/sh -c`): `$1` is the pid to wait for, `$2` the file to start, `$3` the seconds to wait at most, `$4` the grace. `exec` so that the new
- * AppImage is the process the helper became, with nothing of ours left around it. The file is always a quoted argument, never a part of the script.
+ * The script of the helper (`/bin/sh -c`): `$1` is the pid to wait for, `$2` the file to start, `$3` the seconds to wait at most, `$4` the grace, what follows the arguments of the new copy.
+ * `exec` so that the new AppImage is the process the helper became, with nothing of ours left around it. The file and its arguments are always quoted arguments,
+ * never a part of the script.
  */
-export const RELAUNCH_SCRIPT = 'i=0; while kill -0 "$1" 2>/dev/null && [ "$i" -lt "$(( $3 * 10 ))" ]; do sleep 0.1; i=$(( i + 1 )); done; sleep "$4"; exec "$2"'
+export const RELAUNCH_SCRIPT = 'i=0; while kill -0 "$1" 2>/dev/null && [ "$i" -lt "$(( $3 * 10 ))" ]; do sleep 0.1; i=$(( i + 1 )); done; sleep "$4"; f=$2; shift 4; exec "$f" "$@"'
 
 /** The command that starts the new AppImage, as `child_process.spawn` takes it. */
 export interface AppImageRelaunch {
@@ -59,11 +60,11 @@ export function cleanedEnvironment(env: Readonly<Record<string, string | undefin
 /** The folder of a POSIX file path (`/` for a file at the root). */
 const folderOf = (file: string): string => file.slice(0, Math.max(file.lastIndexOf('/'), 1))
 
-/** What to run to start `file` once the process `pid` has ended. */
-export function appImageRelaunch(file: string, pid: number, env: Readonly<Record<string, string | undefined>>): AppImageRelaunch {
+/** What to run to start `file`, with the arguments `argv`, once the process `pid` has ended. */
+export function appImageRelaunch(file: string, pid: number, env: Readonly<Record<string, string | undefined>>, argv: readonly string[] = []): AppImageRelaunch {
   return {
     command: '/bin/sh',
-    args: ['-c', RELAUNCH_SCRIPT, 'lucium-relaunch', String(pid), file, String(RELAUNCH_WAIT_SECONDS), String(RELAUNCH_GRACE_SECONDS)],
+    args: ['-c', RELAUNCH_SCRIPT, 'lucium-relaunch', String(pid), file, String(RELAUNCH_WAIT_SECONDS), String(RELAUNCH_GRACE_SECONDS), ...argv],
     env: cleanedEnvironment(env),
     cwd: folderOf(file)
   }
