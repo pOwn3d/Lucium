@@ -131,6 +131,7 @@ const ENGINE_INLINE: readonly InlineException[] = [
   { file: 'src/renderer/EngineStatus.tsx', line: /<Row label="Chromium">/, why: 'the row that gives the version of the engine in the engine status: a version' },
   { file: 'src/main/shell/app-menu-wiring.ts', line: /· Chromium \$\{info\.chromium\}/, why: 'the versions at the head of the diagnostic copied to the clipboard for a bug report' },
   { file: 'src/shared/import-sources.ts', line: /'org\.chromium\.Chromium'/, why: 'the application the import looks for on the disk, with its name: it is a browser one imports from' },
+  { file: 'src/shared/import-sources.ts', line: /'Chromium\\\\Application\\\\chrome\.exe'/, why: 'the end of the path of the executable the import looks for on Windows: it is a browser one imports from' },
   { file: 'src/main/platform/paths.ts', line: /chromium: \{ win32: 'Chromium\\\\User Data'/, why: 'the folder of the profile of that browser on Windows' },
   { file: 'src/main/platform/paths.ts', line: /'\.var\/app\/org\.chromium\.Chromium\//, why: 'the flatpak folder of that browser on Linux: a Flathub identifier, the browser one imports from' },
   { file: 'src/main/importers/desktop-names.ts', line: /'org\.chromium\.Chromium\.desktop'/, why: 'the file names the .desktop entry of that browser is installed under on Linux: a browser one imports from' },
