@@ -12,6 +12,8 @@ Une interface en espagnol, une copie de votre profil avant une mise à jour, la 
 
 - **Ouvrir des fichiers avec Lucium** (Windows, Linux en bêta) : « Ouvrir avec » le propose pour HTML, PDF et images. Le .deb Linux déclare aussi les adresses lucium:// (refusées tant que le réglage est éteint). L’AppImage n’enregistre rien seule.
 - **« Ouvrir avec… » sous Windows et Linux** (non essayé sur machine réelle) : un téléchargement s’ouvre avec un .exe ou une application .desktop installée. Refusés : fichiers exécutables, cmd, PowerShell et autres interpréteurs, .exe téléchargés, entrées liées, gio absent.
+- **Pastille des pages non lues** (Windows, Linux) : le réglage y agit maintenant : un point sur le bouton de la barre des tâches sous Windows, le nombre sur les docks Linux compatibles Unity.
+- **Dessin sans la carte graphique** (Windows, Linux) : Lucium le dit là aussi, une fois par lancement, avec « Relancer Lucium » — jamais de lui-même.
 - **Copie du profil avant une mise à jour** (sauf .deb) : avant que Lucium installe une mise à jour, il garde ici une copie datée de vos données (deux gardées, sans caches, 2 Go au plus). Prise app ouverte : cookies et stockages de sites peut-être incomplets ; fichiers refusés listés. Voir Réglages › À propos.
 - **Navigation privée en un clic** : le menu du « + » de la barre latérale propose « Nouvelle fenêtre privée » (⇧⌘N) et « Nouvel onglet privé ». Absents d’une fenêtre privée ; l’onglet suit « Autoriser les onglets privés ». Rien n’est enregistré.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
@@ -31,7 +33,9 @@ Une interface en espagnol, une copie de votre profil avant une mise à jour, la 
 - **Barres qui ne suivaient plus la page** : avec « Bloquer les bannières de cookies » et des listes pas prêtes, les en-têtes collants et la barre de la visionneuse JSON partaient avec le défilement, et le clavier ne défilait plus sur certaines pages anciennes. Seule une page à bannière connue est désormais débloquée.
 - **Avertissement de l’export de l’historique** : sous Windows et Linux, Lucium dit maintenant, avant de demander où enregistrer, que le fichier CSV contient titres et adresses des pages en clair, sans chiffrement, et laisse annuler. macOS le disait déjà.
 - **Les modèles de traduction se téléchargent de nouveau** : le catalogue public des modèles de traduction a renommé les champs qui désignent les langues, et Lucium répondait n’avoir de modèle pour aucune paire. Il lit désormais les nouveaux noms.
-- **Plus de réglages sans effet** (Windows, Linux) : verre, Dock et pastille, Touch ID, traduction système et icône ne sont plus proposés. « Touch ID à chaque remplissage » resté coché ne bloque plus : le coffre reste protégé par sa phrase.
+- **Plus de réglages sans effet** (Windows, Linux) : verre, Dock, Touch ID, traduction système et icône ne sont plus proposés. « Touch ID à chaque remplissage » resté coché ne bloque plus : le coffre reste protégé par sa phrase.
+- **Économie de batterie** (Windows) : la charge de la batterie est maintenant lue, le mode peut donc s’enclencher seul quand elle est faible.
+- **Téléchargements** (Linux) : deux fichiers dont les noms ne diffèrent que par la casse ne reçoivent plus de « (1) » inutile.
 
 ## [1.1.16] - 2026-12-05
 

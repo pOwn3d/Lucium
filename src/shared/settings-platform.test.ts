@@ -8,7 +8,7 @@ import { SETTING_NEEDS, settingShown } from './settings-platform'
 import { drawnLook, isTranslucent } from './window-look'
 
 const keys = Object.keys(SETTING_NEEDS)
-const CARDS = ['app-icon', 'glass-effect', 'registry-dock-badge']
+const CARDS = ['app-icon', 'glass-effect']
 const changed: Settings = {
   ...defaultSettings(),
   windowVibrancy: 'sidebar',
@@ -43,6 +43,11 @@ describe.each(['win32', 'linux'])('settings without effect on %s', (platform) =>
   it('has no card of « Découvrir » about a setting that does nothing there', () => {
     const ids = discoverEntriesFor(platform).map((entry) => entry.id)
     for (const card of CARDS) expect(ids, card).not.toContain(card)
+  })
+
+  it('offers the badge of the unread pages, which works there too', () => {
+    expect(settingShown('dockUnreadBadge', platform)).toBe(true)
+    expect(discoverEntriesFor(platform).map((entry) => entry.id)).toContain('registry-dock-badge')
   })
 
   it('draws an opaque window whatever material the state holds', () => {

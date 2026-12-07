@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import type { App } from 'electron'
 import { frenchSpaces } from '@shared/french-typography'
-import { setLanguage, t as text } from '@shared/i18n'
+import { setKeyPlatform, setLanguage, t as text } from '@shared/i18n'
 import { SOFTWARE_RESTART_SWITCH } from '@shared/rendering'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { installSoftwareRendering, RESTART_EXPIRY_MS, SOFTWARE_NOTICE_MS, SoftwareNotice, SoftwareRestart, type NoticeHost, type SoftwareNoticeDeps } from './software-rendering'
@@ -258,5 +258,52 @@ describe('the notice tied to the watch', () => {
     const i = install(['lucium'], true)
     i.found()
     expect(i.showToast).not.toHaveBeenCalled()
+  })
+})
+
+describe.each(['win32', 'linux'] as const)('the notice on %s', (platform) => {
+  afterEach(() => setKeyPlatform(undefined))
+
+  function run() {
+    setKeyPlatform(platform)
+    const { app, typed } = fakeApp()
+    const shown = vi.fn<NoticeHost['showToast']>()
+    let tell = () => {}
+    const restart = installSoftwareRendering({
+      app: typed,
+      argv: ['lucium'],
+      watch: { onSoftware: (listener) => void (tell = listener) },
+      settings: () => ({ softwareNoticeMuted: false, restoreWindows: true }),
+      mute: vi.fn(),
+      noticeWindow: () => ({ showToast: shown }),
+      system: () => false,
+      updateWaiting: () => false,
+      log: () => {}
+    })
+    tell()
+    tell()
+    return { app, shown, restart }
+  }
+
+  it('shows once and restarts nothing without the click, even when Lucium quits', () => {
+    const r = run()
+    expect(r.shown).toHaveBeenCalledTimes(1)
+    expect(r.shown.mock.calls[0]![0]).toBe(frenchSpaces('Lucium dessine sans la carte graphique : il peut être lent.'))
+    r.app.emit('will-quit')
+    expect(r.app.quit).not.toHaveBeenCalled()
+    expect(r.app.relaunch).not.toHaveBeenCalled()
+  })
+
+  it('restarts after the click once the quit is certain, and not after a cancelled quit', () => {
+    const r = run()
+    const click = () => r.shown.mock.calls[0]![1]!.run()
+    click()
+    r.restart.question('shown')
+    r.restart.question('cancelled')
+    r.app.emit('will-quit')
+    expect(r.app.relaunch).not.toHaveBeenCalled()
+    click()
+    r.app.emit('will-quit')
+    expect(r.app.relaunch).toHaveBeenCalledTimes(1)
   })
 })

@@ -55,11 +55,11 @@ describe('the rows of the Settings by system', () => {
     expect(drawn(platform, { passwordTouchIdOnFill: true }).keys).not.toContain('passwordTouchIdOnFill')
   })
 
-  it.each(['win32', 'linux'])('counts the features of « Fonctions en option » without the badge of the Dock on %s', (platform) => {
+  it.each(['win32', 'linux'])('counts the badge of the unread pages in « Fonctions en option » on %s', (platform) => {
     const settings = { ...defaultSettings(), dockUnreadBadge: true }
-    expect(catalogueFeatures(platform).map((feature) => feature.id)).not.toContain('dock-badge')
-    expect(catalogueFeatures(platform)).toHaveLength(catalogueFeatures('darwin').length - 1)
-    expect(featuresOn(settings, platform)).toBe(featuresOn(settings, 'darwin') - 1)
+    expect(catalogueFeatures(platform).map((feature) => feature.id)).toContain('dock-badge')
+    expect(catalogueFeatures(platform)).toHaveLength(catalogueFeatures('darwin').length)
+    expect(featuresOn(settings, platform)).toBe(featuresOn(settings, 'darwin'))
     // The sentences of the page and of « Pour commencer » say those numbers.
     const { html, settings: shown } = drawn(platform, { dockUnreadBadge: true })
     const all = { all: catalogueFeatures(platform).length }

@@ -12,7 +12,6 @@ export const SETTING_NEEDS: Readonly<Partial<Record<keyof Settings, Fact>>> = {
   sidebarOpacity: 'vibrancy',
   raiseAllWindows: 'dock',
   appIcon: 'dock',
-  dockUnreadBadge: 'dock',
   passwordTouchIdOnFill: 'touchId',
   lockTouchId: 'touchId',
   translateSystemEngine: 'systemTranslation'
