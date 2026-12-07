@@ -1,4 +1,5 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { constants, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -49,11 +50,19 @@ describe('copyProfile', () => {
     expect(readFileSync(join(dataDir, 'state.json'), 'utf8')).toBe('{"tabs":[1]}')
   })
 
-  // POSIX modes only: Windows does not apply them, and the copy is made on macOS.
+  // POSIX modes only: Windows does not apply them (there the copy has the access rights of the folder that holds it).
   it.skipIf(process.platform === 'win32')('makes the copies folder and the copy owner-only', async () => {
     await run()
     expect(statSync(copiesDir).mode & 0o077).toBe(0)
     expect(statSync(join(copiesDir, '20261206-100000-1.1.17')).mode & 0o077).toBe(0)
+  })
+
+  it.skipIf(process.platform === 'win32')('makes the folders inside the copy owner-only too', async () => {
+    mkdirSync(join(dataDir, 'Local Storage', 'deeper'))
+    await run()
+    const folder = join(copiesDir, '20261206-100000-1.1.17')
+    expect(statSync(join(folder, 'Local Storage')).mode & 0o077).toBe(0)
+    expect(statSync(join(folder, 'Local Storage', 'deeper')).mode & 0o077).toBe(0)
   })
 
   it('writes no content of the profile in the log', async () => {
@@ -180,5 +189,84 @@ describe('copyProfile', () => {
     chmodSync(copiesDir, 0o755)
     await run()
     expect(statSync(copiesDir).mode & 0o077).toBe(0)
+  })
+})
+
+// What Windows does to a file Lucium holds open: stood in, so that it runs on every system.
+describe('copyProfile when the system refuses a file', () => {
+  const folderName = '20261206-100000-1.1.17'
+  const failing = (code: string, ...names: string[]) => async (from: string, to: string): Promise<void> => {
+    if (names.some((name) => from.endsWith(name))) {
+      // Cut short: some bytes are there already when the refusal comes.
+      writeFileSync(to, 'half')
+      throw Object.assign(new Error(`${code}: ${from}`), { code })
+    }
+    await copyFile(from, to, constants.COPYFILE_EXCL)
+  }
+
+  beforeEach(() => {
+    mkdirSync(join(dataDir, 'Network'))
+    writeFileSync(join(dataDir, 'Network', 'Cookies'), 'held')
+  })
+
+  it.each(['EBUSY', 'EPERM', 'EACCES', 'UNKNOWN'])('copies the rest on %s, leaves no half file, and says what is missing', async (code) => {
+    const outcome = await run({ copyFile: failing(code, join('Network', 'Cookies')) })
+    expect(outcome).toMatchObject({ kind: 'copied', missing: ['Network/Cookies'] })
+    const folder = join(copiesDir, folderName)
+    expect(readFileSync(join(folder, 'state.json'), 'utf8')).toBe('{"tabs":[1]}')
+    expect(existsSync(join(folder, 'Network', 'Cookies'))).toBe(false)
+    expect(readFileSync(join(folder, PROFILE_COPY_MARKER), 'utf8')).toContain('Network/Cookies')
+    expect(lines.join('\n')).toMatch(/1 could not be read and are not in it/)
+    // The paths may name sites: they are in the marker, not in the log.
+    expect(lines.join('\n')).not.toContain('Network')
+  })
+
+  it.each(['ENOSPC', 'EIO'])('makes no copy at all on %s', async (code) => {
+    const outcome = await run({ copyFile: failing(code, 'state.json') })
+    expect(outcome.kind).toBe('skipped')
+    expect(readdirSync(copiesDir)).toEqual([])
+  })
+
+  it('makes no copy when not one file could be read', async () => {
+    const outcome = await run({ copyFile: failing('EBUSY', '') })
+    expect(outcome.kind).toBe('skipped')
+    expect(readdirSync(copiesDir)).toEqual([])
+  })
+
+  it('leaves out a folder it cannot list, but never the profile folder itself', async () => {
+    const refuse = (what: string) => async (folder: string) => {
+      if (folder === what) throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
+      return readdir(folder)
+    }
+    expect(await run({ list: refuse(join(dataDir, 'Network')) })).toMatchObject({ kind: 'copied', missing: ['Network'] })
+    // The reason is the system's own: a profile that cannot be listed is not « a copy with nothing in it ».
+    expect(await run({ list: refuse(join(dataDir, '')) }, 7)).toEqual({ kind: 'skipped', reason: 'EPERM' })
+  })
+
+  it('does not call missing a file that went away meanwhile', async () => {
+    const outcome = await run({ list: async (folder) => [...(await readdir(folder)), ...(folder === join(dataDir, '') ? ['journal-gone'] : [])] })
+    expect(outcome).toMatchObject({ kind: 'copied', missing: [] })
+    const vanishing = async (from: string, to: string): Promise<void> => {
+      if (from.endsWith('Cookies')) rmSync(from)
+      await copyFile(from, to, constants.COPYFILE_EXCL)
+    }
+    expect(await run({ copyFile: vanishing }, 7)).toMatchObject({ kind: 'copied', missing: [] })
+  })
+
+  it('keeps the last copy that has the profile files when the new ones lack them', async () => {
+    await run({}, 1)
+    await run({ copyFile: failing('EBUSY', 'state.json') }, 2)
+    await run({ copyFile: failing('EBUSY', 'state.json') }, 3)
+    expect(readdirSync(copiesDir).sort()).toEqual(['20261201-100000-1.1.17', '20261203-100000-1.1.17'])
+  })
+
+  // A junction on Windows (no privilege needed there), a folder link elsewhere.
+  it('never follows a junction', async () => {
+    const outside = join(root, 'outside')
+    mkdirSync(outside)
+    writeFileSync(join(outside, 'secret.txt'), 'outside data')
+    symlinkSync(outside, join(dataDir, 'junction'), 'junction')
+    await run()
+    expect(existsSync(join(copiesDir, folderName, 'junction'))).toBe(false)
   })
 })

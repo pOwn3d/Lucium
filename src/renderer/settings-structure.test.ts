@@ -272,14 +272,22 @@ describe('what the categories draw', () => {
     expect(update.mock.calls).toEqual([[{ updateChannel: 'test' }], [{ updateChannel: 'stable' }]])
   })
 
-  it('offers the copy of the profile before an update on macOS only, and writes the choice', () => {
-    expect(markup('about', snapshotWith({}, { platform: 'win32' }))).not.toContain('data-setting="profileCopyBeforeUpdate"')
-    expect(markup('about', snapshotWith({}, { platform: 'linux' }))).not.toContain('data-setting="profileCopyBeforeUpdate"')
-    const html = markup('about', snapshotWith({}, { platform: 'darwin' }))
-    expect(html).toContain('data-setting="profileCopyBeforeUpdate"')
-    expect(html).toContain('Copier mon profil avant une mise à jour')
+  it('offers the copy of the profile before an update wherever Lucium installs it, says there is none on a .deb, and writes the choice', () => {
+    for (const platform of ['darwin', 'win32', 'linux'] as const) {
+      const html = markup('about', snapshotWith({}, { platform }))
+      expect(html, platform).toContain('data-setting="profileCopyBeforeUpdate"')
+      expect(html, platform).toContain('Copier mon profil avant une mise à jour')
+      expect(html, platform).not.toContain('data-role="no-profile-copy"')
+    }
+    const deb = markup('about', snapshotWith({}, { platform: 'linux', updatesByPackage: true }))
+    expect(deb).not.toContain('data-setting="profileCopyBeforeUpdate"')
+    expect(deb).toContain('data-role="no-profile-copy"')
+    expect(deb).toContain('gestionnaire de paquets')
+    const byHand = markup('about', snapshotWith({}, { platform: 'linux', updatesByHand: true }))
+    expect(byHand).not.toContain('data-setting="profileCopyBeforeUpdate"')
+    expect(byHand).not.toContain('data-role="no-profile-copy"')
     const update = vi.fn()
-    const found = elementsOfCategory('about', snapshotWith({}, { platform: 'darwin' }), update).find((element) => element.props['settingKey'] === 'profileCopyBeforeUpdate')
+    const found = elementsOfCategory('about', snapshotWith({}, { platform: 'win32' }), update).find((element) => element.props['settingKey'] === 'profileCopyBeforeUpdate')
     ;(found?.props['onChange'] as (on: boolean) => void)(false)
     expect(update.mock.calls).toEqual([[{ profileCopyBeforeUpdate: false }]])
   })

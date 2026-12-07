@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { copiesToPurge, copyFolderName, isCopyName, isLeftOut, isPartialCopyName } from './profile-copy'
+import { copiesToPurge, copyFolderName, isCopyName, isLeftOut, isPartialCopyName, lacksProfileFiles, markerText } from './profile-copy'
 
 describe('profile copy names', () => {
   it('names a copy by local date, time and version', () => {
@@ -34,5 +34,28 @@ describe('profile copy names', () => {
     expect(isLeftOut('GPUCache')).toBe(true)
     expect(isLeftOut('Cookies')).toBe(false)
     expect(isLeftOut('Local Storage')).toBe(false)
+  })
+})
+
+describe('profile copy that lacks files', () => {
+  const old = '20261201-100000-1.1.15'
+  const mid = '20261203-100000-1.1.16'
+  const fresh = '20261206-100000-1.1.17'
+
+  it('never lets copies that lack profile files evict the last one that has them all', () => {
+    expect(copiesToPurge([old, mid, fresh], 2, new Set([mid, fresh]))).toEqual([mid])
+    expect(copiesToPurge([old, mid, fresh], 2, new Set([fresh]))).toEqual([old])
+    expect(copiesToPurge([old, mid, fresh], 2, new Set([old, mid, fresh]))).toEqual([old])
+  })
+
+  it('counts a file at the top of the profile as lacking, not one deeper (the cookies Windows holds open)', () => {
+    expect(lacksProfileFiles(markerText([]))).toBe(false)
+    expect(lacksProfileFiles(markerText(['Network/Cookies']))).toBe(false)
+    expect(lacksProfileFiles(markerText(['Network/Cookies', 'state.json']))).toBe(true)
+  })
+
+  it('leaves the lock files out, which Windows holds while Lucium runs', () => {
+    expect(isLeftOut('lockfile')).toBe(true)
+    expect(isLeftOut('LOCK')).toBe(true)
   })
 })

@@ -16,7 +16,7 @@ A Spanish interface, a copy of your profile before an update, private browsing f
 
 ### Added
 
-- **Copy of your profile before an update** (macOS): before an update is installed, Lucium keeps a dated copy of your data on this computer (two kept, caches left out, 2 GB at most). Taken while open: cookies and site storage may be incomplete. Settings › About says where and how to restore.
+- **Copy of your profile before an update** (not the .deb): before Lucium installs an update, it keeps a dated copy of your data here (two kept, caches out, 2 GB max). Taken while open: cookies and site storage may be incomplete; files the system holds are listed as missing. See Settings › About.
 - **Private browsing in one click**: the sidebar’s “+” menu offers “New Private Window” (⇧⌘N) and “New Private Tab”. Not shown in a private window; the tab entry follows “Allow private tabs”. Nothing is saved.
 - **Spanish interface**: Settings › Start here › Language now offers Español (neutral Spanish, “tú”), and “Automatic” picks it when the Mac is in Spanish. The catalogue was written and read by agents, not yet by a native speaker: wording corrections are welcome (see [docs/community/translations.md](docs/community/translations.md)).
 - **History export**: File › Export History… writes the visited pages of the window’s profile (title, address, visit count, last visit) to a CSV file you choose, in plain text. Not available in a private window; pages visited only in a locked space are left out.
