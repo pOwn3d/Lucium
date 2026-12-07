@@ -141,8 +141,24 @@ export async function smokeDiscover(ctx: SmokeContext, check: Check): Promise<vo
       browser.closeOverlay()
       await waitFor(() => browser.currentPanel() === null)
     }
+
+    // ---- 9. the marks and the notebook, once switched on ----
+    browser.dispatch({ type: 'settings/update', patch: { discoverMarks: true } })
+    entry?.click()
+    await waitFor(() => browser.currentPanel() === 'discover')
+    const viewChip = () =>
+      evaluate<Box | null>(ui, `(() => { const b = [...document.querySelectorAll('.tk-chip')].find((x) => x.textContent === ${JSON.stringify(t('discover.vue-carnet'))}); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
+    await waitFor(async () => (await viewChip()) !== null)
+    check('marks: every card has its box « Je connais », 24 px at least', await evaluate<boolean>(ui, `[...document.querySelectorAll('article.dv-card')].every((c) => (c.querySelector('.dv-known input')?.getBoundingClientRect().width ?? 0) >= 24)`))
+    const toNotebook = await viewChip()
+    if (toNotebook) await click(toNotebook)
+    check('notebook: six families and the five cards of the first one', await waitFor(() => evaluate<boolean>(ui, `document.querySelectorAll('.dvn-family').length === 6 && document.querySelectorAll('.dvn-card').length === 5`)))
+    check('notebook: nothing is wider than the panel', await evaluate<boolean>(ui, `(() => { const b = document.querySelector('.dv-body'); return b ? b.scrollWidth <= b.clientWidth + 1 : false })()`))
+    browser.closeOverlay()
+    await waitFor(() => browser.currentPanel() === null)
   } finally {
     nativeTheme.themeSource = previousTheme
+    browser.dispatch({ type: 'settings/update', patch: { discoverMarks: false, discoverSeen: [] } })
     browser.closeOverlay()
   }
 }

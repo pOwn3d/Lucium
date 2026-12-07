@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Ajouts
+
+- **Repères et carnet de découverte** (désactivés par défaut) : dans Découvrir Lucium, les cartes peuvent dire « Essayée » ou « Connue », deux filtres les trient, et un carnet de 30 fiches en six familles se remplit au fil de l’eau, avec un titre par famille. Seule la liste de ces cartes est gardée, sur cet ordinateur, sans date.
+
 ## [1.1.17] - 2026-12-07
 
 Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.

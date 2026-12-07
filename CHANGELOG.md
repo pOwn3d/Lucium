@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Added
+
+- **Discovery marks and notebook** (off by default): in Discover Lucium, cards can say “Tried” or “Known”, two filters sort them, and a notebook of 30 cards in six families fills as you go, with a title per family. Only the list of those cards is kept, on this computer, with no date.
+
 ## [1.1.17] - 2026-12-07
 
 A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.
