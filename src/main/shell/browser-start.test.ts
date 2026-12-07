@@ -66,8 +66,12 @@ describe('the Dock badge', () => {
     expect(start('secondary').gates).not.toContain('dock-badge')
   })
 
-  it('is not gated off macOS, where there is no Dock', () => {
-    on('linux')
-    expect(start('main').gates).not.toContain('dock-badge')
+  it.each(['win32', 'linux'] as const)('is gated on %s too, by the main window only', (system) => {
+    on(system)
+    const main = start('main')
+    main.features.get('dock-badge')!.start()
+    expect(main.names()).toContain('startDockBadge')
+    expect(start('private').gates).not.toContain('dock-badge')
+    expect(start('secondary').gates).not.toContain('dock-badge')
   })
 })

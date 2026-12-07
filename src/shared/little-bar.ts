@@ -1,7 +1,8 @@
 // The mini window in its first state: a window that holds the command bar and nothing else (490 x 329), then
 // the keys that drive a mini window while its page has the focus (⌘O, ⇧⌘C, ⌘R, ⌘[ and ⌘]).
 
-import { effectiveAccelerator, type KeyBindings } from './keybindings'
+import { effectiveAccelerator, samePress, type KeyBindings } from './keybindings'
+import type { PlatformId } from './platform'
 import type { LittleCommand } from './ipc'
 import { centeredBounds } from './little-window'
 import type { Rect } from './peek'
@@ -40,10 +41,14 @@ export interface KeyInput {
 /** ⌘O: open the page in the space the window was opened from. It has no menu entry, so it cannot be rebound. */
 const OPEN_IN_SPACE = 'CmdOrCtrl+O'
 
-/** The accelerator a key press spells ("CmdOrCtrl+Shift+C"), or null when it carries no command modifier. */
-export function acceleratorOf(input: KeyInput): string | null {
-  if (!input.meta && !input.control) return null
+/**
+ * The accelerator a key press spells ("CmdOrCtrl+Shift+C"), or null when it carries no command modifier. Away from macOS Ctrl is the command
+ * key and the Windows or Super key belongs to the system.
+ */
+export function acceleratorOf(input: KeyInput, platform: PlatformId = 'darwin'): string | null {
+  if (platform === 'darwin' ? !input.meta && !input.control : !input.control || input.meta) return null
   const key = input.key.length === 1 ? input.key.toUpperCase() : input.key
+  if (platform !== 'darwin') return ['CmdOrCtrl', input.alt ? 'Alt' : '', input.shift ? 'Shift' : '', key].filter(Boolean).join('+')
   // ⌘ or ⌃ is the command key of the shortcut; the other of the two is not part of any default one.
   return [input.meta ? 'CmdOrCtrl' : 'Ctrl', input.control && input.meta ? 'Ctrl' : '', input.alt ? 'Alt' : '', input.shift ? 'Shift' : '', key].filter(Boolean).join('+')
 }
@@ -52,11 +57,15 @@ export function acceleratorOf(input: KeyInput): string | null {
  * What a key press does to a mini window whose page has the focus: the same keys as the menu bar (taken from the user's
  * bindings, so a shortcut they changed follows them) plus ⌘O. `copy-url` is the shortcut that copies the address.
  */
-export function littleKeyCommand(input: KeyInput, bindings: KeyBindings | undefined): LittleCommand | null {
-  const pressed = acceleratorOf(input)
+export function littleKeyCommand(input: KeyInput, bindings: KeyBindings | undefined, platform: PlatformId = 'darwin'): LittleCommand | null {
+  const pressed = acceleratorOf(input, platform)
   if (!pressed) return null
   if (pressed === OPEN_IN_SPACE) return 'open-in-main'
-  const is = (command: string) => effectiveAccelerator(command, bindings) === pressed
+  const is = (command: string) => {
+    const accelerator = effectiveAccelerator(command, bindings, platform)
+    if (platform === 'darwin') return accelerator === pressed
+    return accelerator !== undefined && samePress(accelerator, pressed, platform)
+  }
   if (is('copyUrl')) return 'copy-url'
   if (is('reload')) return 'reload'
   if (is('back')) return 'back'

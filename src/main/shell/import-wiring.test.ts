@@ -19,6 +19,7 @@ vi.mock('../importers/service', () => ({
 vi.mock('../lock-service', () => ({ getLockService: () => null }))
 
 const { installImportService } = await import('./import-wiring')
+const { desktopFolders } = await import('../importers/desktop-names')
 
 /** The service as main() installs it, on a platform, with the development variables read as runtime.ts reads them. */
 function installed(platformId: 'darwin' | 'linux', importAppFolders: string[] | undefined) {
@@ -43,5 +44,11 @@ describe('the folders of the applications the import service looks into', () => 
 
   it('are not given on another system, whose browsers are found elsewhere', () => {
     expect(installed('linux', ['/folder'])).not.toHaveProperty('applications')
+  })
+
+  it('are those of the .desktop entries on Linux only, replaced by the same variable', () => {
+    expect(installed('linux', undefined)['desktopFolders']).toEqual(desktopFolders(homedir()))
+    expect(installed('linux', [])['desktopFolders']).toEqual([])
+    expect(installed('darwin', undefined)).not.toHaveProperty('desktopFolders')
   })
 })

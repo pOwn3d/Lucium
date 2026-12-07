@@ -43,7 +43,7 @@
 //
 //   node scripts/publish-update.mjs Lucium-Setup-1.1.7-x64.exe --platform win32-x64 --sha256 <sum of the CI run> --dry-run
 //
-//   --platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-arm64-appimage|linux-arm64-deb   the file is the installer of that system, copied from the CI run on the tag;
+//   --platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-arm64-appimage|linux-arm64-deb   the file is the installer of that system, copied from the CI run on the tag (winlinux-<version> when it exists, else v<version>);
 //                          its extension is the kind's (.exe, .AppImage, .deb: Linux has one feed and one folder per kind); its folder of the server is "folders" of the channel in the file of the servers; the Mac's options
 //                          (--app, --installed-app, --build-log, --build-record, --no-dmg) are refused with it
 //   --sha256 <sum>         with --platform: the SHA-256 the CI run logged; the file must have it, and without it nothing is published

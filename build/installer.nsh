@@ -10,9 +10,10 @@
 ; SHELL_CONTEXT is HKCU for the per-user install the project builds (nsis.perMachine: false) and HKLM if a per-machine one is ever built: the keys
 ; below are written under whichever root the installer was started for, never under both.
 ;
-; Not done, on purpose: associations for .html/.pdf/images (the application reads a link given on its command line, not a file path: opening a local
-; file from Explorer is not written), and anything about the native messaging hosts of extensions (Lucium reads Chrome's keys, written by the installers of
-; the hosts, when the user allows them, never one of its own: see nativeHostRegistryKeys in src/shared/native-messaging.ts). The uninstaller still deletes
+; It also offers Lucium for the files a tab shows (HTML, PDF, pictures): Explorer then starts it with the path after "--" (shared/local-documents.ts).
+;
+; Not done, on purpose: anything about the native messaging hosts of extensions (Lucium reads Chrome's keys, written by the installers of the hosts, when
+; the user allows them, never one of its own: see nativeHostRegistryKeys in src/shared/native-messaging.ts). The uninstaller still deletes
 ; Software\Lucium\NativeMessagingHosts, a key nothing reads or writes today, so that nothing is left behind the day something does.
 
 !define LUCIUM_CLIENT_KEY "Software\Clients\StartMenuInternet\${PRODUCT_NAME}"
@@ -46,8 +47,44 @@
   WriteRegStr SHELL_CONTEXT "Software\Classes\lucium\DefaultIcon" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"
   WriteRegStr SHELL_CONTEXT "Software\Classes\lucium\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" -- "%1"'
 
+  ; The files: the same kinds as CFBundleDocumentTypes of macOS (electron-builder.yml). Lucium only adds itself to « Open with » and to Default apps: the default
+  ; value of an extension key is never written, so no file changes the application that opens it. The names hold no word to translate.
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumHTML" "" "${PRODUCT_NAME} HTML"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumHTML\DefaultIcon" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumHTML\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" -- "%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.htm\OpenWithProgids" "LuciumHTML" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".htm" "LuciumHTML"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.html\OpenWithProgids" "LuciumHTML" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".html" "LuciumHTML"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.xhtml\OpenWithProgids" "LuciumHTML" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".xhtml" "LuciumHTML"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.xht\OpenWithProgids" "LuciumHTML" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".xht" "LuciumHTML"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumPDF" "" "${PRODUCT_NAME} PDF"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumPDF\DefaultIcon" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumPDF\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" -- "%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.pdf\OpenWithProgids" "LuciumPDF" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".pdf" "LuciumPDF"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumImage" "" "${PRODUCT_NAME}"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumImage\DefaultIcon" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumImage\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" -- "%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.png\OpenWithProgids" "LuciumImage" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".png" "LuciumImage"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.jpg\OpenWithProgids" "LuciumImage" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".jpg" "LuciumImage"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.jpeg\OpenWithProgids" "LuciumImage" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".jpeg" "LuciumImage"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.gif\OpenWithProgids" "LuciumImage" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".gif" "LuciumImage"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.webp\OpenWithProgids" "LuciumImage" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".webp" "LuciumImage"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.svg\OpenWithProgids" "LuciumImage" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".svg" "LuciumImage"
+
   ; Makes the capabilities findable: the name of the entry, the key that holds them.
   WriteRegStr SHELL_CONTEXT "Software\RegisteredApplications" "${PRODUCT_NAME}" "${LUCIUM_CLIENT_KEY}\Capabilities"
+  ; Tells Explorer that the associations changed (SHCNE_ASSOCCHANGED), so that « Open with » is right without signing out.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
 
 !macro customUnInstall
@@ -58,7 +95,24 @@
   DeleteRegKey SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\${LUCIUM_URL_PROGID}"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\lucium"
+  ; Only Lucium's own value leaves the key of an extension: the other applications listed there stay.
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.htm\OpenWithProgids" "LuciumHTML"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.html\OpenWithProgids" "LuciumHTML"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.xhtml\OpenWithProgids" "LuciumHTML"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.xht\OpenWithProgids" "LuciumHTML"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\LuciumHTML"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.pdf\OpenWithProgids" "LuciumPDF"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\LuciumPDF"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.png\OpenWithProgids" "LuciumImage"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.jpg\OpenWithProgids" "LuciumImage"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.jpeg\OpenWithProgids" "LuciumImage"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.gif\OpenWithProgids" "LuciumImage"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.webp\OpenWithProgids" "LuciumImage"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.svg\OpenWithProgids" "LuciumImage"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\LuciumImage"
   ; A key of Lucium's own for native messaging hosts (Software\Lucium\NativeMessagingHosts\<host>): not read today (only Chrome's keys are, under a
   ; setting), deleted so that the day it is, an uninstall leaves nothing.
   DeleteRegKey SHELL_CONTEXT "Software\${PRODUCT_NAME}\NativeMessagingHosts"
+  ; Tells Explorer that the associations changed (SHCNE_ASSOCCHANGED), so that « Open with » is right without signing out.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend

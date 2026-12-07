@@ -14,13 +14,23 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 - **Faster first search in page contents**: with “Search in page contents” on, the first search after a launch freezes Lucium much less with a large index. The results are the same.
 
+### Fixed
+
+- **Browser names in the import** (Windows beta): the sheet now shows each browser by the name its program gives itself, instead of a generic label. Not tried on a real machine.
+
 ## [1.1.17] - 2026-12-07
 
 A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.
 
+The Mac builds come from the tag `v1.1.17`. The Windows and Linux beta of the same number is built later, from the tag `winlinux-1.1.17`: it also holds what the lines marked Windows or Linux add, and two things that the Mac builds of 1.1.17 do not have: the notice about a mini window shortcut taken elsewhere, and the list, in a profile copy, of the files the system refused to read.
+
 ### Added
 
-- **Copy of your profile before an update** (macOS): before an update is installed, Lucium keeps a dated copy of your data on this computer (two kept, caches left out, 2 GB at most). Taken while open: cookies and site storage may be incomplete. Settings › About says where and how to restore.
+- **Open files with Lucium** (Windows, Linux beta): “Open with” now offers it for HTML, PDF and pictures. The Linux .deb also declares them and lucium:// addresses (refused while the setting is off). The AppImage registers nothing by itself.
+- **“Open with…” on Windows and Linux** (not tried on a real machine): open a download with an .exe or an installed .desktop app. Refused: files that can run, cmd, PowerShell and other script hosts, downloaded .exe files, linked entries, a missing gio.
+- **Unread pages badge** (Windows, Linux): the setting now works there: a dot on the taskbar button on Windows, the number on Linux docks compatible with Unity.
+- **Drawing without the graphics card** (Windows, Linux): Lucium now says so there too, once per run, with “Restart Lucium” — never by itself.
+- **Copy of your profile before an update** (not the .deb): before Lucium installs an update, it keeps a dated copy of your data here (two kept, caches out, 2 GB max). Taken while open: cookies and site storage may be incomplete; files the system holds are listed as missing. See Settings › About.
 - **Private browsing in one click**: the sidebar’s “+” menu offers “New Private Window” (⇧⌘N) and “New Private Tab”. Not shown in a private window; the tab entry follows “Allow private tabs”. Nothing is saved.
 - **Spanish interface**: Settings › Start here › Language now offers Español (neutral Spanish, “tú”), and “Automatic” picks it when the Mac is in Spanish. The catalogue was written and read by agents, not yet by a native speaker: wording corrections are welcome (see [docs/community/translations.md](docs/community/translations.md)).
 - **History export**: File › Export History… writes the visited pages of the window’s profile (title, address, visit count, last visit) to a CSV file you choose, in plain text. Not available in a private window; pages visited only in a locked space are left out.
@@ -39,6 +49,13 @@ A Spanish interface, a copy of your profile before an update, private browsing f
 - **Bars that stopped following the page**: with “Block cookie banners” on and the lists not ready, sticky headers and the JSON viewer’s bar scrolled away, and keyboard scrolling failed on some old pages. Now only a page with a known cookie banner is unlocked.
 - **History export warning** (Windows, Linux): before asking where to save, Lucium now says the CSV file holds the titles and addresses of visited pages in plain text, not encrypted, and lets you cancel. macOS already said it in the save dialog.
 - **Translation models download again**: the public catalogue of translation models renamed the fields that name the languages, so Lucium answered that it had no model for any pair. It now reads the new names.
+- **No more settings without effect** (Windows, Linux): window glass, Dock, Touch ID, system translation and app icon are no longer offered. A “Touch ID at every fill” left on no longer blocks filling: the vault stays behind its phrase.
+- **Battery saver** (Windows): the charge of the battery is now read, so the mode can come on by itself when it is low.
+- **Downloads** (Linux): two files whose names differ only in case no longer get a needless “(1)”.
+- **Linux AppImage, restart**: “Restart Without Extensions” closed Lucium without bringing it back. It now starts again, with the same options.
+- **Browser names in the import** (Linux): the import sheet and its report now call each browser what the system calls it (its `.desktop` file), instead of a generic label such as “Chromium-based browser (2)”. A browser with no such file keeps the label.
+- **Mini window shortcut taken elsewhere**: when another application owns the keys of the system-wide shortcut, Settings › Keyboard and mouse now says so instead of announcing that it opens a mini window. The setting stays on.
+- **Shortcuts on Windows and Linux**: mini windows and web apps now answer to Ctrl+O, Ctrl+R and the other Ctrl keys, developer tools included. Settings › Shortcuts finds clashes with this system’s defaults. A recent-tab shortcut you recorded with Ctrl now works.
 
 ## [1.1.16] - 2026-12-05
 

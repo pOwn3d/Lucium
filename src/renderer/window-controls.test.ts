@@ -223,3 +223,17 @@ describe('the stylesheet of the buttons of the system', () => {
     expect(appCss).toContain("import './window-controls.css'")
   })
 })
+
+describe('the glass of a window by system', () => {
+  const glass: Partial<Settings> = { windowVibrancy: 'sidebar', sidebarOpacity: 60 }
+
+  it('draws the interface translucent on macOS', () => {
+    expect(windowWith(glass, { platform: 'darwin' })).toContain('--window-alpha')
+  })
+
+  it.each(['win32', 'linux'])('stays opaque on %s, whatever the state holds', (platform) => {
+    const markup = windowWith(glass, { platform })
+    expect(markup).not.toContain('--window-alpha')
+    expect(markup).not.toContain(' translucent')
+  })
+})

@@ -25,7 +25,7 @@ export const SOFTWARE_RESTART_SWITCH = '--lucium-software-restart'
  * first launch is not asked again, and the mark is there once.
  */
 export function restartArgs(args: readonly string[]): string[] {
-  const kept = args.filter((arg) => arg !== SOFTWARE_RESTART_SWITCH && arg !== NO_EXTENSIONS_SWITCH && linksFromArgv([arg]).length === 0 && launchWindowsFromArgv([arg]).length === 0)
+  const kept = args.filter((arg) => arg !== SOFTWARE_RESTART_SWITCH && arg !== NO_EXTENSIONS_SWITCH && linksFromArgv([arg], true).length === 0 && launchWindowsFromArgv([arg]).length === 0)
   return [...kept, SOFTWARE_RESTART_SWITCH]
 }
 

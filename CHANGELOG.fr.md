@@ -8,13 +8,23 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 - **Première recherche dans le contenu des pages plus rapide** : avec « Rechercher dans le contenu des pages », la première recherche après un lancement fige beaucoup moins Lucium quand l’index est gros. Les résultats sont les mêmes.
 
+### Corrections
+
+- **Noms des navigateurs à l’import** (bêta Windows) : la feuille montre désormais chaque navigateur sous le nom que son programme se donne, au lieu d’un libellé générique. Non essayé sur une vraie machine.
+
 ## [1.1.17] - 2026-12-07
 
 Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.
 
+Les versions Mac sont construites depuis l’étiquette `v1.1.17`. La bêta Windows et Linux du même numéro est construite ensuite, depuis l’étiquette `winlinux-1.1.17` : elle contient en plus ce qu’ajoutent les lignes marquées Windows ou Linux, et deux choses que les versions Mac 1.1.17 n’ont pas : l’avis du raccourci de mini-fenêtre pris ailleurs, et la liste, dans une copie du profil, des fichiers que le système a refusé de lire.
+
 ### Ajouts
 
-- **Copie de votre profil avant une mise à jour** (macOS) : avant l’installation d’une mise à jour, Lucium garde une copie datée de vos données sur cet ordinateur (deux gardées, sans les caches, 2 Go au plus). Prise application ouverte : cookies et stockages des sites peuvent être incomplets. Réglages › À propos dit où restaurer.
+- **Ouvrir des fichiers avec Lucium** (Windows, Linux en bêta) : « Ouvrir avec » le propose pour HTML, PDF et images. Le .deb Linux déclare aussi les adresses lucium:// (refusées tant que le réglage est éteint). L’AppImage n’enregistre rien seule.
+- **« Ouvrir avec… » sous Windows et Linux** (non essayé sur machine réelle) : un téléchargement s’ouvre avec un .exe ou une application .desktop installée. Refusés : fichiers exécutables, cmd, PowerShell et autres interpréteurs, .exe téléchargés, entrées liées, gio absent.
+- **Pastille des pages non lues** (Windows, Linux) : le réglage y agit maintenant : un point sur le bouton de la barre des tâches sous Windows, le nombre sur les docks Linux compatibles Unity.
+- **Dessin sans la carte graphique** (Windows, Linux) : Lucium le dit là aussi, une fois par lancement, avec « Relancer Lucium » — jamais de lui-même.
+- **Copie du profil avant une mise à jour** (sauf .deb) : avant que Lucium installe une mise à jour, il garde ici une copie datée de vos données (deux gardées, sans caches, 2 Go au plus). Prise app ouverte : cookies et stockages de sites peut-être incomplets ; fichiers refusés listés. Voir Réglages › À propos.
 - **Navigation privée en un clic** : le menu du « + » de la barre latérale propose « Nouvelle fenêtre privée » (⇧⌘N) et « Nouvel onglet privé ». Absents d’une fenêtre privée ; l’onglet suit « Autoriser les onglets privés ». Rien n’est enregistré.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
 - **Export de l’historique** : Fichier › Exporter l’historique… écrit les pages visitées du profil de la fenêtre (titre, adresse, nombre de visites, dernière visite) dans un fichier CSV choisi, en clair. Absent en navigation privée ; les pages vues seulement dans un espace verrouillé sont laissées.
@@ -33,6 +43,13 @@ Une interface en espagnol, une copie de votre profil avant une mise à jour, la 
 - **Barres qui ne suivaient plus la page** : avec « Bloquer les bannières de cookies » et des listes pas prêtes, les en-têtes collants et la barre de la visionneuse JSON partaient avec le défilement, et le clavier ne défilait plus sur certaines pages anciennes. Seule une page à bannière connue est désormais débloquée.
 - **Avertissement de l’export de l’historique** : sous Windows et Linux, Lucium dit maintenant, avant de demander où enregistrer, que le fichier CSV contient titres et adresses des pages en clair, sans chiffrement, et laisse annuler. macOS le disait déjà.
 - **Les modèles de traduction se téléchargent de nouveau** : le catalogue public des modèles de traduction a renommé les champs qui désignent les langues, et Lucium répondait n’avoir de modèle pour aucune paire. Il lit désormais les nouveaux noms.
+- **Plus de réglages sans effet** (Windows, Linux) : verre, Dock, Touch ID, traduction système et icône ne sont plus proposés. « Touch ID à chaque remplissage » resté coché ne bloque plus : le coffre reste protégé par sa phrase.
+- **Économie de batterie** (Windows) : la charge de la batterie est maintenant lue, le mode peut donc s’enclencher seul quand elle est faible.
+- **Téléchargements** (Linux) : deux fichiers dont les noms ne diffèrent que par la casse ne reçoivent plus de « (1) » inutile.
+- **AppImage Linux, redémarrage** : « Redémarrer sans extensions » fermait Lucium sans le rouvrir. Il redémarre maintenant, avec les mêmes options.
+- **Noms des navigateurs à l’import** (Linux) : la feuille d’import et son compte rendu donnent à chaque navigateur le nom que lui donne le système (son fichier `.desktop`), au lieu d’un libellé générique comme « Navigateur basé sur Chromium (2) ». Sans ce fichier, le libellé reste.
+- **Raccourci de la mini-fenêtre pris ailleurs** : quand une autre application détient les touches du raccourci global, Réglages › Clavier et souris le dit maintenant au lieu d’annoncer qu’il ouvre une mini-fenêtre. Le réglage reste activé.
+- **Raccourcis sous Windows et Linux** : les mini-fenêtres et applications web répondent à Ctrl+O, Ctrl+R et aux autres touches Ctrl, outils de développement compris. Réglages › Raccourcis voit les conflits avec les défauts du système. Un raccourci d’onglet récent saisi avec Ctrl fonctionne.
 
 ## [1.1.16] - 2026-12-05
 

@@ -108,7 +108,7 @@ export interface Settings {
   /** After an update, a sheet lists what changed, read from the changelog shipped with the application, once per version. Off: nothing is compared or read. */
   whatsNewSheet: boolean
   /**
-   * macOS: before an update is installed, the data of the profile is copied to a dated folder beside it (shared/profile-copy.ts, main/profile-copy.ts), so
+   * Before Lucium installs an update (not a .deb, installed by the package manager), the data of the profile is copied to a dated folder beside it (shared/profile-copy.ts, main/profile-copy.ts), so
    * that a broken update can be undone. Local, bounded, the newest two kept. Off: nothing is copied.
    */
   profileCopyBeforeUpdate: boolean
@@ -126,7 +126,7 @@ export interface Settings {
   allowScreenShare: boolean
   /** The card of a tab also gives the memory and processor its page uses (off by default). */
   showTabMemory: boolean
-  /** macOS: the Dock icon shows how many pages say they have something unread (off by default; shared/dock-badge.ts). */
+  /** The icon of Lucium shows that pages say they have something unread: how many on macOS and Linux, a dot on Windows (off by default; shared/dock-badge.ts). */
   dockUnreadBadge: boolean
   /** A tab row says what its page is doing: a ring while it loads, "zz" asleep, a snowflake frozen, a speaker button, a red dot on a failed load. Off, the rows keep their plain look. */
   tabStateBadges: boolean

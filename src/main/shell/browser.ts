@@ -3,7 +3,7 @@
 // docs/architecture.md).
 
 import { totalmem } from 'node:os'
-import { Notification, app, dialog, session } from 'electron'
+import { Notification, app, dialog, session, nativeImage } from 'electron'
 import type { UiSnapshot } from '@shared/ipc'
 import type { DownloadInfo, PeekState, SidebarState } from '@shared/model'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
@@ -30,6 +30,7 @@ import { AutoReloader } from './auto-reload'
 import { showSystemNotice } from './system-notice'
 import { batterySaver } from './battery-saver'
 import { scrollBarsOfSnapshot, systemScrollBars } from './system-scroll-bars'
+import { littleShortcutOfSnapshot } from './little-shortcut'
 import { runTransfer, type TransferResult, type TransferSide } from './tab-transfer'
 import { leavesWindowEmpty, tabIsLive } from '@shared/tab-transfer'
 import { NEW_WINDOW, windowMoveRefusal, type WindowChoice } from '@shared/window-move'
@@ -42,7 +43,8 @@ import { siteIconOwner } from '@shared/site-icon'
 import { LiveFolderService } from './live-folders'
 import { ResourceWatch } from './resource-watch'
 import { gateVideoLoad } from './video-load-guard'
-import { DockBadge } from './dock-badge'
+import { badgeWriter, DockBadge, DOT_SIZE, unreadDotBitmap } from './dock-badge'
+import { platformOf } from '@shared/platform'
 import { unreadPageCount } from '@shared/dock-badge'
 import { memoryPressure } from './sleep-pressure'
 import { processMeter } from './process-meter'
@@ -53,7 +55,7 @@ import { gateWebHardware } from './hardware-gate'
 import { getLockService } from '../lock-service'
 import { getPasswordService } from './password-service'
 import { annotateToolbarFlag } from '@shared/page-annotate'
-import { testChannelOfSnapshot, updatesByHandOfSnapshot } from './update-source'
+import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot } from './update-source'
 import { t } from '@shared/i18n'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { MAX_DOWNLOADS_KEPT, MEMORY_MAX, SLEEP_SWEEP_MS, type WindowMoves } from './browser-base'
@@ -306,8 +308,8 @@ export class Browser extends BrowserLayout {
     if (!this.isPrivate() && !this.isSecondary()) this.gates.gate('resource-gauge', { start: () => this.startResourceWatch() })
     // The video behind a space stops by itself during a call or under a heavy load (docs/fonctions.md, `video-load-pause`), for the whole group: the main window's only.
     if (!this.isPrivate() && !this.isSecondary()) this.startVideoLoadGate()
-    // The number of unread pages on the Dock icon (macOS), for the whole group: the main window's only, and nothing of a private window.
-    if (process.platform === 'darwin' && !this.isPrivate() && !this.isSecondary()) this.gates.gate('dock-badge', { start: () => this.startDockBadge() })
+    // The unread pages on the icon of Lucium (shell/dock-badge.ts), for the whole group: the main window's only, and nothing of a private window.
+    if (!this.isPrivate() && !this.isSecondary()) this.gates.gate('dock-badge', { start: () => this.startDockBadge() })
     // A private window has no archive to sweep into; the main window sweeps the shared one. No timer and no pass while archiving is off everywhere.
     if (!this.isPrivate() && !this.isSecondary()) gateAutoArchive(this.gates, () => this.dispatch({ type: 'archive/sweep' }))
     // The purge of the old pages of the history (« Garder l'historique : N jours »): the main window only, every profile at once; nothing runs while the delay is 0.
@@ -507,6 +509,8 @@ export class Browser extends BrowserLayout {
       // The build carries a test update channel (a second sealed address): the Settings offer the choice only then.
       ...testChannelOfSnapshot(),
       ...updatesByHandOfSnapshot(),
+      ...updatesByPackageOfSnapshot(),
+      ...littleShortcutOfSnapshot(),
       sidePanel: this.sidePanel ? { extensionId: this.sidePanel.extensionId, name: this.sidePanel.name } : null,
       ...this.webPanelOfSnapshot(),
       toast: this.toast
@@ -571,7 +575,13 @@ export class Browser extends BrowserLayout {
         unreadPageCount(
           [...this.group].map((browser) => ({ tabs: browser.store.get().tabs, runtime: browser.runtime.tabs, privateWindow: browser.isPrivate(), isLocked: (tab) => browser.isTabLocked(tab) }))
         ),
-      write: (count) => app.setBadgeCount(count)
+      write: badgeWriter({
+        platform: platformOf(process.platform),
+        setBadgeCount: (count) => app.setBadgeCount(count),
+        window: this.win,
+        dot: () => nativeImage.createFromBitmap(unreadDotBitmap(), { width: DOT_SIZE, height: DOT_SIZE, scaleFactor: 2 }),
+        description: () => t('dock-badge.pages-non-lues')
+      })
     })
     this.dockBadge = badge
     badge.refresh()

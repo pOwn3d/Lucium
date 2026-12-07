@@ -6,7 +6,7 @@ import {
   COMMANDS,
   FIXED_SHORTCUTS,
   effectiveAccelerator,
-  canonicalAccelerator,
+  conflictKey,
   extensionMenuCommands,
   findConflicts,
   formatAccelerator,
@@ -140,7 +140,7 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
   const [notice, setNotice] = useState<ShortcutNoticeContent | null>(null)
   // The commands the user gave a shortcut to in this pane, oldest first: when two commands share one, the one typed last keeps it.
   const assigned = useRef<string[]>([])
-  const conflicts = findConflicts(bindings)
+  const conflicts = findConflicts(bindings, platform)
   // The shortcuts that are not the Settings' to give: the fixed entries of the menus, and the commands of the extensions.
   const taken = [...FIXED_SHORTCUTS, ...extensions.flatMap(extensionMenuCommands)]
   const accelerators = Object.fromEntries(COMMANDS.map((c) => [c.id, effectiveAccelerator(c.id, bindings, platform)]))
@@ -229,13 +229,13 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
   const row = (c: CommandDef, section: string) => {
     const key = `${section}:${c.id}`
     const accelerator = effectiveAccelerator(c.id, bindings, platform)
-    const clash = accelerator ? conflicts[canonicalAccelerator(accelerator)] : undefined
+    const clash = accelerator ? conflicts[conflictKey(accelerator, platform)] : undefined
     const isChanged = bindings[c.id] !== undefined
     // The conflict is written out (a colour alone says nothing to a screen reader, or to someone who does not see it): with which command, under the name.
-    const note = clash ? conflictNote(c.id, bindings) : undefined
+    const note = clash ? conflictNote(c.id, bindings, platform) : undefined
     const noteId = `shortcut-clash-${key.replace(':', '-')}`
     // The same for a shortcut something else than a command holds (saved before it was refused, or an extension came since).
-    const held = takenNote(c.id, bindings, taken)
+    const held = takenNote(c.id, bindings, taken, platform)
     const heldId = `shortcut-held-${key.replace(':', '-')}`
     // What sites, macOS or the keyboard in use do with the same press: said, without the colour of a clash (nothing is broken).
     const uses = otherUseNotes(c.id, bindings, platform, { characters, littleEverywhere })

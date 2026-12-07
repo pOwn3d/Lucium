@@ -6,7 +6,7 @@ vi.mock('electron', () => ({ app: { isPackaged: false } }))
 const BUILT_IN_FEED = 'https://test.lucium.app/updates/darwin-arm64/feed.json'
 const STABLE_FEED = 'https://lucium.app/updates/darwin-arm64/feed.json'
 
-const { backgroundFeed, builtInFeed, builtInTestFeed, channelFeed, currentBackgroundFeed, currentUpdateSources, hasTestFeed, testChannelAvailable, testChannelOfSnapshot, unpublishedWhenMissing, updateSources, updatesByHandOfSnapshot } = await import('./update-source')
+const { backgroundFeed, builtInFeed, builtInTestFeed, channelFeed, currentBackgroundFeed, currentUpdateSources, hasTestFeed, testChannelAvailable, testChannelOfSnapshot, unpublishedWhenMissing, updateSources, updatesByHandOfSnapshot, updatesByPackageOfSnapshot } = await import('./update-source')
 
 // The tests of the built-in addresses are the ones of macOS, the system that installs from them: the system is set, whatever machine runs them (a Windows or Linux
 // run reads no built-in address: the tests of that are below).
@@ -306,6 +306,17 @@ describe('Linux reads the feed of its own packaging, when asked', () => {
     expect(currentUpdateSources({ updateFeedUrl: '', updateChannel: 'stable' })).toEqual({ check: 'https://lucium.app/updates/linux-x64/deb/feed.json', install: null })
     runningFrom('/home/ana/src/lucium/node_modules/electron/dist/electron')
     expect(currentUpdateSources({ updateFeedUrl: '', updateChannel: 'stable' })).toEqual({ check: '', install: null })
+  })
+
+  it('says in the snapshot that the package manager installs the updates of a .deb, and of nothing else', () => {
+    runningOn('linux')
+    vi.stubEnv('APPIMAGE', '')
+    runningFrom('/opt/Lucium/lucium')
+    expect(updatesByPackageOfSnapshot()).toEqual({ updatesByPackage: true })
+    vi.stubEnv('APPIMAGE', '/home/ana/Apps/Lucium.AppImage')
+    expect(updatesByPackageOfSnapshot()).toEqual({})
+    runningOn('win32')
+    expect(updatesByPackageOfSnapshot()).toEqual({})
   })
 
   it('says in the snapshot that a copy that is neither has no update path, and nothing for an AppImage, a .deb, macOS or Windows', () => {

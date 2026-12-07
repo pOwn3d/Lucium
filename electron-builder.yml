@@ -240,6 +240,15 @@ linux:
     - x-scheme-handler/https
     - text/html
     - application/xhtml+xml
+    # The commands by address (shared/automation-url.ts), refused while the setting "urlAutomation" is off.
+    - x-scheme-handler/lucium
+    # The other files a tab shows, the same kinds as CFBundleDocumentTypes of macOS above.
+    - application/pdf
+    - image/png
+    - image/jpeg
+    - image/gif
+    - image/webp
+    - image/svg+xml
   artifactName: Lucium-${version}-linux-${arch}.${ext}
 
 # What apt installs with the .deb. This list REPLACES the one of electron-builder (nine names, which left a bare Ubuntu without libasound.so.2: apt

@@ -11,7 +11,7 @@ import { downloadUi } from './download-ui'
 import { missingFileNotice, partialRemovalNotice, resumeAllowed } from '@shared/downloads-view'
 import { discardPartialFile } from './download-partial'
 import { describeLoadError } from '@shared/extension-page'
-import { applicationName, fileTypeOf, isExecutableDownload, openPlan, rememberApplication } from '@shared/open-with'
+import { applicationName, fileTypeOf, isExecutableDownload, mayOpenWithApplication, openPlan, rememberApplication } from '@shared/open-with'
 import { pdfFileName, pdfPrintOptions } from '@shared/pdf-source'
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
@@ -126,12 +126,12 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const download = this.leader.downloads.find((d) => d.id === id)
     if (!download || download.state !== 'completed') return
     if (!existsSync(download.path)) return this.showToast(missingFileNotice(download.filename))
-    const plan = openPlan(this.store.get().settings, download.filename, download.mimeType)
+    const plan = openPlan(this.store.get().settings, download.filename, download.mimeType, currentPlatform().id)
     if (plan.kind === 'application') {
       const outcome = await downloadUi().openWith(plan.app, download.path, download.mimeType)
       if (outcome.ok) return
       console.error(`[downloads] cannot open ${download.path} with ${plan.app}: ${outcome.reason}`)
-      this.showToast(t('browser.impossible-d-ouvrir-avec-app-ouverture-avec-le-systeme', { app: applicationName(plan.app) }))
+      this.showToast(outcome.code === 'no-gio' ? t('browser.gio-absent') : t('browser.impossible-d-ouvrir-avec-app-ouverture-avec-le-systeme', { app: applicationName(plan.app) }))
     }
     const failure = await downloadUi().openFile(download.path)
     if (failure) {
@@ -148,7 +148,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const settings = this.store.get().settings
     const download = this.leader.downloads.find((d) => d.id === id)
     if (!settings.openWithMemory || !download || download.state !== 'completed') return
-    if (isExecutableDownload(download.filename, download.mimeType)) {
+    if (!mayOpenWithApplication(download.filename, download.mimeType, currentPlatform().id)) {
       this.showToast(t('browser.ce-type-de-fichier-ne-s-ouvre-pas-avec-une'))
       return
     }
@@ -157,12 +157,12 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const outcome = await downloadUi().openWith(app, download.path, download.mimeType)
     if (!outcome.ok) {
       console.error(`[downloads] cannot open ${download.path} with ${app}: ${outcome.reason}`)
-      this.showToast(t('browser.impossible-d-ouvrir-filename-avec-app', { filename: download.filename, app: applicationName(app) }))
+      this.showToast(outcome.code === 'no-gio' ? t('browser.gio-absent') : t('browser.impossible-d-ouvrir-filename-avec-app', { filename: download.filename, app: applicationName(app) }))
       return
     }
     const type = fileTypeOf(download.filename)
     if (this.isPrivate() || type === null) return
-    const apps = rememberApplication(settings.openWithApps, type, app)
+    const apps = rememberApplication(settings.openWithApps, type, app, currentPlatform().id)
     if (apps[type] === app) this.dispatch({ type: 'settings/update', patch: { openWithApps: apps } })
   }
 
@@ -172,8 +172,12 @@ export abstract class BrowserDownloads extends BrowserPanels {
     if (this.isPrivate() || !settings.openWithMemory || typeof type !== 'string' || !Object.hasOwn(settings.openWithApps, type)) return
     const app = await downloadUi().chooseApplication(this.win, `.${type}`)
     if (app === null) return
-    const apps = rememberApplication(settings.openWithApps, type, app)
-    if (apps[type] === app) this.dispatch({ type: 'settings/update', patch: { openWithApps: apps } })
+    const { id } = currentPlatform()
+    // Nothing is opened here, so off macOS what could never be started is refused now (macOS keeps its check at the opening).
+    const refused = id === 'darwin' ? null : downloadUi().applicationRefusal(app)
+    if (refused !== null) console.warn(`[downloads] cannot remember ${app}: ${refused}`)
+    const apps = refused === null ? rememberApplication(settings.openWithApps, type, app, id) : settings.openWithApps
+    if (refused === null && apps[type] === app) this.dispatch({ type: 'settings/update', patch: { openWithApps: apps } })
     else this.showToast(t('browser.cette-application-ne-peut-pas-etre-memorisee'))
   }
 
@@ -182,7 +186,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const settings = this.store.get().settings
     // Never a type that can run: the engine already kept such a file as a normal download, this is the second look.
     if (isExecutableDownload(download.filename, download.mimeType)) return
-    const plan = openPlan(settings, download.filename, download.mimeType)
+    const plan = openPlan(settings, download.filename, download.mimeType, currentPlatform().id)
     if (plan.kind === 'application') {
       const outcome = await downloadUi().openWith(plan.app, download.path, download.mimeType)
       if (outcome.ok) return

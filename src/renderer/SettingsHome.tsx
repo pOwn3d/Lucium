@@ -73,7 +73,7 @@ export function HomePage({ snapshot, update, goTo }: HomeProps) {
         <DownloadAskWhereRow snapshot={snapshot} update={update} mirror />
       </Group>
       <div className="reset-bar home-features">
-        <span>{tp('settings.home-fonctions', featuresOn(snapshot.state.settings), { all: catalogueFeatures().length })}</span>
+        <span>{tp('settings.home-fonctions', featuresOn(snapshot.state.settings, snapshot.platform), { all: catalogueFeatures(snapshot.platform).length })}</span>
         <button className="button" type="button" onClick={() => api().openOverlay(DISCOVER_REQUEST)}>
           {t('discover.lien-reglages')}
         </button>

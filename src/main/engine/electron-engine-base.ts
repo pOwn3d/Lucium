@@ -34,6 +34,7 @@ import { DocumentPipWindows } from './document-pip-windows'
 import { DEFAULT_AUTOPLAY, type AutoplayMode } from '@shared/autoplay'
 import { anchorInPoints, type AnchorRect } from './popup-anchor'
 import { ReservedPaths } from './download-paths'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { DownloadStaging, UnsavedRequests } from './download-staging'
 import { RequestedDownloads } from './requested-downloads'
 import { ExtensionRelays } from './extension-relays'
@@ -341,7 +342,7 @@ export abstract class ElectronEngineBase {
   /** Resuming downloads after a restart (setting `downloadResume`): null while the setting is off, and then nothing is read, written or recorded. */
   protected resume: DownloadResume | null = null
   /** The paths promised to downloads that are still running: two downloads of one name must not pick the same file. */
-  protected readonly reservedPaths = new ReservedPaths()
+  protected readonly reservedPaths = new ReservedPaths(PLATFORM_FACTS[platformOf(process.platform)].caseInsensitivePaths)
   protected popupCount = 0
   /** The last popup an extension's button opened, by profile id (the library keeps one at a time for each). */
   protected readonly actionPopups = new Map<string, AsidePopup & { parent?: BrowserWindow }>()

@@ -23,7 +23,7 @@ import { currentPlatform } from './platform'
 import { createAutoUpdater, gateAutoUpdate, withdrawnInFeed } from './shell/auto-update'
 import { cleanUpdateNotices, noticeWindowAllowed } from '@shared/auto-update'
 import { FeatureGates } from './shell/feature-gate'
-import { LittleShortcut, gateLittleShortcut } from './shell/little-shortcut'
+import { LittleShortcut, gateLittleShortcut, reportLittleShortcutTaken } from './shell/little-shortcut'
 import { PRIVILEGED_SCHEMES } from '@shared/privileged-schemes'
 import { persistableState } from '@shared/sidebar'
 import { profileRecordsHistory } from '@shared/profiles'
@@ -76,7 +76,7 @@ import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
 import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
 import { installSoftwareRendering, SoftwareRestart } from './shell/software-rendering'
 import { noExtensionsFromArgv } from '@shared/launch-flags'
-import { createUpdatePreparation } from './shell/update-prepare'
+import { createUpdatePreparation, flushForCopy } from './shell/update-prepare'
 import { copyProfile, copiesDirBeside } from './profile-copy'
 import { PROFILE_COPIES_DIR } from '@shared/profile-copy'
 import { createUpdateInstaller, installerAtQuit, setDebAdviser, setUpdateInstaller, updateInstaller } from './shell/app-update'
@@ -219,8 +219,8 @@ async function main(): Promise<void> {
   installErrorLog()
   // The keys named inside the sentences (menus, dialogs) are those of the system this process runs on (shared/key-words.ts).
   setKeyPlatform(platformOf(process.platform))
-  // macOS only: where the engine can give the graphics card up and say nothing (shell/rendering-watch.ts). Listening before `ready`, so that no news is missed.
-  const renderingWatch = process.platform === 'darwin' ? new RenderingWatch({ app, log: (line) => console.error(line) }).start() : null
+  // The engine can give the graphics card up and say nothing, on every system (shell/rendering-watch.ts). Listening before `ready`, so that no news is missed.
+  const renderingWatch = new RenderingWatch({ app, log: (line) => console.error(line) }).start()
   setRenderingWatch(renderingWatch)
   await app.whenReady()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
@@ -446,7 +446,7 @@ async function main(): Promise<void> {
       if (!windowManager.isMainAway() && !windowManager.revealMain()) return
       app.focus({ steal: true })
       browser.openOverlay({ panel: 'commandbar', mode: 'little', initial: '' })
-    })
+    }, undefined, reportLittleShortcutTaken)
     // Held, and the state followed for a change of its keys, only while the setting is on.
     gateLittleShortcut(gates, littleShortcut, store, () => platform.accelerator('newLittleArc', store.get().settings.keyBindings))
     app.on('will-quit', () => littleShortcut.stop())
@@ -505,7 +505,7 @@ async function main(): Promise<void> {
   // A run found drawing in software says it once, with « Relancer Lucium » (shell/software-rendering.ts). Not in the engine test nor the end-to-end tests,
   // whose machines may have no graphics card. The restart is armed at `will-quit`, only for a quit that followed the click.
   const softwareRestart =
-    renderingWatch && !smoke && process.env['LUCIUM_E2E'] !== '1'
+    !smoke && process.env['LUCIUM_E2E'] !== '1'
       ? installSoftwareRendering({
           app,
           argv: process.argv,
@@ -564,24 +564,29 @@ async function main(): Promise<void> {
   const installFeed = (): string | null => currentUpdateSources(store.get().settings).install
   const linuxInstall = currentLinuxInstall()
   const sendsGpc = (): boolean => store.get().settings.sendGpc === true
-  // Before Squirrel replaces the application: a dated copy of the profile (when the setting is on), then the custom icon comes off the bundle.
+  // Before Lucium installs an update (every system but a .deb, which the package manager installs): a dated copy of the profile (when the setting is on), then,
+  // on macOS, the custom icon comes off the bundle.
   const prepareForUpdate = createUpdatePreparation({
     copyOn: () => store.get().settings.profileCopyBeforeUpdate === true,
-    flush: async () => {
-      await electronModule.session.defaultSession.cookies.flushStore()
-      await electronModule.session.defaultSession.flushStorageData()
-    },
+    flush: () =>
+      flushForCopy({
+        state: () => store.flush(),
+        history: () => history.flush(),
+        cookies: () => electronModule.session.defaultSession.cookies.flushStore(),
+        storage: () => electronModule.session.defaultSession.flushStorageData(),
+        log: (line) => console.warn(line)
+      }),
     copy: copyProfile,
     files: () => ({ dataDir: app.getPath('userData'), copiesDir: copiesDirBeside(app.getPath('userData'), PROFILE_COPIES_DIR), version: app.getVersion() }),
-    takeIconOff: takeAppIconOffForUpdate,
+    takeIconOff: process.platform === 'darwin' ? takeAppIconOffForUpdate : async () => {},
     log: (line) => console.warn(line)
   })
   setUpdateInstaller(
     process.platform === 'win32'
-      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()))
+      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
       : process.platform === 'linux'
         ? linuxInstall.packaging === 'appimage'
-          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()))
+          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
           : null
         : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate)
   )

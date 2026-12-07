@@ -13,7 +13,8 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    MARKETING_VERSION: "0.1.0"
+    # Same number as the Mac (package.json); src/shared/ios-store-listing.test.ts holds the two together.
+    MARKETING_VERSION: "1.1.17"
     CURRENT_PROJECT_VERSION: "1"
     # No signature anywhere in the repository: the team and the profiles are given on the command line at archive time (docs/ios.md).
     CODE_SIGN_STYLE: Automatic
@@ -63,7 +64,7 @@ targets:
         # texts are in InfoPlist.xcstrings (French and English); these are the fallbacks. No Bonjour service is declared: nothing is discovered, the Mac is reached by
         # its .local name and its last addresses.
         INFOPLIST_KEY_NSCameraUsageDescription: "Lucium uses the camera only to read the QR code the Mac shows for pairing. No photo is taken or kept."
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Lucium connects to your Mac, on your local network, to pair with it and synchronize your spaces. Nothing goes through the internet."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Lucium connects to your Mac, over your local network or a VPN you manage, to pair with it and synchronize your spaces. No Lucium server is involved."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES

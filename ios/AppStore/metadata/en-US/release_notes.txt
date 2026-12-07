@@ -4,6 +4,9 @@ The first version of Lucium for iPhone and iPad.
 • A bottom bar within reach of your thumb, a tabs sheet and a command bar, and a permanent sidebar on an iPad held in landscape
 • A built-in blocker for ads, trackers and cookie banners
 • HTTPS first, the Global Privacy Control signal, tracking parameters removed
-• Private tabs, and clearing the data of a single site
+• Private tabs, and clearing the data of a site
+• Bookmarks, “Read later”, a local history you can turn off, find in page and page zoom
+• Ready-made themes for your Spaces
+• Optional sync with Lucium on your Mac, over your local network or a VPN you manage, off by default
 • Downloads in the Files app, sharing a page, and saving a page as a PDF
 • A lock with Face ID, Touch ID or your passcode, for a Space or the whole app

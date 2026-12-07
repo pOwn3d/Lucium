@@ -1,7 +1,7 @@
 // "Import from Another Browser…": finds what the other browsers on this Mac hold, and brings the chosen parts in (bookmarks as a new
 // space, history merged into the history, a sidebar of spaces). Everything the renderer sends is checked against what this file found:
 // it never names a path, only a browser, one of that browser's profiles and the categories. Each browser is shown by the name its
-// application gives itself on this Mac (app-names.ts), never by a name written here.
+// application gives itself on this Mac (app-names.ts; on Linux, its `.desktop` entry: desktop-names.ts; on Windows, its executable: windows-names.ts), never by a name written here.
 
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -33,6 +33,7 @@ import { browserDataDir, importAvailable, type PathEnv } from '../platform/paths
 import { installedAppNames, type AppName } from './app-names'
 import { convertArcSidebar } from './arc'
 import { convertChromeBookmarks } from './chrome'
+import { desktopAppNames } from './desktop-names'
 import { convertFirefoxBookmarks } from './firefox'
 import { convertNetscapeBookmarks } from './netscape'
 import type { BookmarkImport } from './bookmark-tree'
@@ -108,6 +109,10 @@ export interface ImportDeps {
    * its generic label (the tests, and a system that has no such folders).
    */
   applications?: readonly string[]
+  /** Linux: the folders of `.desktop` entries that name the browsers. Without them every browser keeps its generic label. */
+  desktopFolders?: readonly string[]
+  /** Windows: reads the names from the registered executables (windows-names.ts). Without it every browser keeps its generic label. */
+  windowsApps?: (ids: readonly string[]) => Promise<Map<string, AppName>>
   /** How many of these pages the history would add or change, without touching it: the preview's count. Without it the preview counts the pages it read. */
   countHistory?: (entries: HistoryEntry[]) => number
   /** Like `mergeHistory`, and gives the way back: what lets the import be taken back. Without it the pages stay when the rest is undone. */
@@ -196,6 +201,8 @@ export class ImportService {
   private pending: { token: string; at: number; apply: () => ImportReport } | null = null
   /** The latest import, which can be taken back. */
   private last: (Brought & { token: string; at: number }) | null = null
+  /** Windows: what `loadAppNames` last read. */
+  private windowsNames = new Map<string, AppName>()
   /** The name the sheet shows for each browser, by id, as the latest list gave it: the sentences of an import say the same name. */
   private shown = new Map<string, string>()
   /**
@@ -261,6 +268,16 @@ export class ImportService {
     return this.pending !== null || this.last !== null
   }
 
+  /** Windows names its browsers through another program (reg.exe): the names are read before the list, which then answers at once. */
+  async loadAppNames(): Promise<void> {
+    if (this.deps.platform !== 'win32' || !this.deps.windowsApps) return
+    try {
+      this.windowsNames = await this.deps.windowsApps(IMPORT_SOURCES.map((def) => def.id))
+    } catch (error) {
+      console.warn('[import] cannot read the names of the browsers:', error)
+    }
+  }
+
   listSources(): ImportSourceInfo[] {
     this.release(true)
     const listed = IMPORT_SOURCES.filter((def) => importAvailable(def.id, this.deps.platform)).flatMap((def) => {
@@ -283,8 +300,10 @@ export class ImportService {
     })
   }
 
-  /** The names of each of these browsers' applications on this Mac, by browser id: only those whose application was found. */
+  /** The names of each of these browsers' applications on this computer, by browser id: only those whose application was found. */
   private appNames(defs: readonly ImportSourceDef[]): Map<string, AppName> {
+    if (this.deps.platform === 'linux') return desktopAppNames(this.deps.desktopFolders ?? [], defs.map((def) => def.id))
+    if (this.deps.platform === 'win32') return this.windowsNames
     const folders = this.deps.applications ?? []
     const wanted = new Set(defs.flatMap((def) => def.bundleIds ?? []))
     const byBundle = folders.length > 0 ? installedAppNames(folders, wanted) : new Map<string, AppName>()

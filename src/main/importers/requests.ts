@@ -18,7 +18,11 @@ export interface ImportEnv {
 /** A function, not a constant: the sentence is read when it is shown, in the language the interface has then. */
 export const privateImportMessage = (): string => t('import.private-window')
 
-export const listImportSources = (env: ImportEnv): ImportSourceInfo[] => (env.isPrivate ? [] : (env.service?.listSources() ?? []))
+export async function listImportSources(env: ImportEnv): Promise<ImportSourceInfo[]> {
+  if (env.isPrivate || !env.service) return []
+  await env.service.loadAppNames()
+  return env.service.listSources()
+}
 
 /** `mode` "run" imports at once (the engine checks and older callers); "preview" reads and writes nothing. */
 export async function importRequest(env: ImportEnv, mode: 'run' | 'preview', raw: unknown): Promise<ImportReport> {

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', async () => {
   const stub = (await import('./electron-page.test-support')).electronStub() as Record<string, unknown>
-  return { ...stub, app: { ...(stub['app'] as object), setBadgeCount: vi.fn() } }
+  return { ...stub, app: { ...(stub['app'] as object), setBadgeCount: vi.fn() }, nativeImage: { createFromBitmap: vi.fn(() => 'dot') } }
 })
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
 vi.mock('electron-chrome-web-store', () => ({}))
@@ -18,7 +18,11 @@ type Method = (this: unknown, ...args: unknown[]) => void
 const engine = ElectronEnginePreloads.prototype as unknown as { notificationClick: Method }
 const shell = Browser.prototype as unknown as { showNotificationTab: Method }
 
-afterEach(() => vi.restoreAllMocks())
+const realPlatform = process.platform
+afterEach(() => {
+  Object.defineProperty(process, 'platform', { value: realPlatform })
+  vi.restoreAllMocks()
+})
 
 describe('a click on a notification, in the main process', () => {
   const event = (mainFrame: boolean) => {
@@ -83,23 +87,42 @@ describe('the Dock badge, wired to the windows', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  it('counts every window of the group, writes it on the Dock and clears it when switched off', () => {
+  // The system is played, so that every machine of the CI checks the three of them.
+  const systemOf = (platform: 'darwin' | 'linux' | 'win32') => {
+    Object.defineProperty(process, 'platform', { value: platform })
+    vi.mocked(app.setBadgeCount).mockClear().mockReturnValue(true)
+    const win = { isDestroyed: () => false, setOverlayIcon: vi.fn() }
+    /** The mark in force: the number on macOS and Linux, whether the dot is there on Windows. */
+    const expectMark = (unread: number): void => {
+      if (platform !== 'win32') {
+        expect(app.setBadgeCount).toHaveBeenLastCalledWith(unread)
+        expect(win.setOverlayIcon).not.toHaveBeenCalled()
+        return
+      }
+      expect(win.setOverlayIcon).toHaveBeenLastCalledWith(...(unread > 0 ? ['dot', expect.any(String)] : [null, '']))
+      expect(app.setBadgeCount).not.toHaveBeenCalled()
+    }
+    return { win, expectMark }
+  }
+
+  it.each(['darwin', 'linux', 'win32'] as const)('counts every window of the group, marks the icon and clears it when switched off (%s)', (platform) => {
+    const { win, expectMark } = systemOf(platform)
     const windowOf = (id: string) => ({
       store: { get: () => ({ tabs: [{ id, spaceId: 's' }] }) },
       runtime: { tabs: { [id]: { unread: 1 } } },
       isPrivate: () => false,
       isTabLocked: () => false
     })
-    const self = { group: new Set([windowOf('a'), windowOf('b')]), dockBadge: null as unknown }
-    vi.mocked(app.setBadgeCount).mockReturnValue(true)
+    const self = { group: new Set([windowOf('a'), windowOf('b')]), dockBadge: null as unknown, win }
     const stop = start.call(self)
-    expect(app.setBadgeCount).toHaveBeenLastCalledWith(2)
+    expectMark(2)
     stop()
-    expect(app.setBadgeCount).toHaveBeenLastCalledWith(0)
+    expectMark(0)
     expect(self.dockBadge).toBeNull()
   })
 
-  it('counts again once a window has closed: its unread page leaves the number', () => {
+  it.each(['darwin', 'linux', 'win32'] as const)('counts again once a window has closed: its unread page leaves the mark (%s)', (platform) => {
+    const { win, expectMark } = systemOf(platform)
     const windowOf = (id: string, unread: number) => ({
       store: { get: () => ({ tabs: [{ id, spaceId: 's' }] }) },
       runtime: { tabs: { [id]: { unread } } },
@@ -107,7 +130,7 @@ describe('the Dock badge, wired to the windows', () => {
       isTabLocked: () => false
     })
     const group = new Set<unknown>()
-    const main = { ...windowOf('a', 0), group, dockBadge: null as unknown }
+    const main = { ...windowOf('a', 0), group, dockBadge: null as unknown, win }
     const second = fakeBrowser({
       ...windowOf('b', 1),
       group,
@@ -129,11 +152,10 @@ describe('the Dock badge, wired to the windows', () => {
       dialogQueue: []
     }).self
     group.add(main).add(second)
-    vi.mocked(app.setBadgeCount).mockReturnValue(true)
     const stop = start.call(main)
-    expect(app.setBadgeCount).toHaveBeenLastCalledWith(1)
+    expectMark(1)
     methodsOf(Browser.prototype)['stop']!.call(second)
-    expect(app.setBadgeCount).toHaveBeenLastCalledWith(0)
+    expectMark(0)
     stop()
   })
 })

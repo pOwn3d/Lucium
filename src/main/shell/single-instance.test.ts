@@ -49,6 +49,28 @@ describe('hasOwnDataFolder', () => {
   })
 })
 
+describe('a file address handed over by a second launch', () => {
+  const handedOver = (system: NodeJS.Platform): string[] => {
+    const opened: string[] = []
+    const real = process.platform
+    Object.defineProperty(process, 'platform', { value: system })
+    try {
+      handleSecondLaunch(['lucium', 'file:///home/jane/a.pdf'], {
+        openLink: (url) => void opened.push(url), isAppLocked: () => false, newWindow: () => {}, focusMain: () => {}, windowSwitchesAllowed: () => false, openLaunchWindow: () => {}
+      })
+    } finally {
+      Object.defineProperty(process, 'platform', { value: real })
+    }
+    return opened
+  }
+
+  it('is opened on Linux and Windows, and left alone on macOS, which hands files over by an event', () => {
+    expect(handedOver('linux')).toEqual(['file:///home/jane/a.pdf'])
+    expect(handedOver('win32')).toEqual(['file:///home/jane/a.pdf'])
+    expect(handedOver('darwin')).toEqual([])
+  })
+})
+
 // The links a second launch hands over: the web addresses and the commands by address (`lucium://`), as the system gives them
 // to the application on macOS (the event `open-url`).
 describe('the links of a second launch', () => {
