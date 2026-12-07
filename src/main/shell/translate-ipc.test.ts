@@ -85,3 +85,18 @@ describe('the folders of the translation', () => {
     expect([deps.defaultDir, deps.engineDir]).toEqual([join('/real/user-data', 'translation-models'), join('/real/user-data', 'translation-engine')])
   })
 })
+
+// Mozilla's records carry filters on the system: a wrong name would offer, or hide, the models of another system.
+describe('the system named to the catalogue of models', () => {
+  const real = process.platform
+  afterEach(() => Object.defineProperty(process, 'platform', { value: real }))
+
+  it.each([
+    ['win32', 'WINNT'],
+    ['linux', 'Linux']
+  ] as const)('on %s is %s', (platform, os) => {
+    Object.defineProperty(process, 'platform', { value: platform })
+    const controller = registered().get()!
+    expect((controller as unknown as { deps: { filterEnv: { os: string } } }).deps.filterEnv.os).toBe(os)
+  })
+})

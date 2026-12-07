@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Channel } from '@shared/ipc'
-import { t } from '@shared/i18n'
+import { setKeyPlatform, t } from '@shared/i18n'
 import type { SyncReply, SyncStatus } from '@shared/sync-ipc'
 import { setSyncService } from '../sync/registry'
 import { SyncServiceError, type SyncService } from '../sync/sync-service'
@@ -150,5 +150,23 @@ describe('handleSyncRequest: what a failure says', () => {
     })
     const reply = await handleSyncRequest(service, { kind: 'enable', on: true })
     expect(JSON.stringify(reply)).not.toContain('secret-path')
+  })
+})
+
+// A system without a keyring (Linux) or that refuses to open the key (Windows): the page says why, in words that hold there.
+describe.each(['win32', 'linux'] as const)('a key the system of %s cannot protect', (platform) => {
+  afterEach(() => setKeyPlatform(undefined))
+
+  it.each(['unavailable', 'identity-unopenable'] as const)('is told as `%s`, with a sentence that names nothing of macOS', async (problem) => {
+    setKeyPlatform(platform)
+    const { service } = fakeService({
+      setEnabled: async () => {
+        throw new SyncServiceError(problem, 'x')
+      }
+    })
+    const reply = await handleSyncRequest(service, { kind: 'enable', on: true })
+    expect(reply).toEqual({ ok: false, message: t(`sync.error.${problem}`), status: STATUS })
+    expect(reply.ok === false && reply.message).toMatch(/trousseau du système/)
+    expect(reply.ok === false && reply.message).not.toMatch(/\bMac\b|macOS/)
   })
 })

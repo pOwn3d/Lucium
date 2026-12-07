@@ -13,8 +13,8 @@ const MAC_WORDS = /\bMacs?\b|macOS|\bFinder\b|\b(le|au|du|the) Dock\b|\bDock ico
 const NEVER_OFF_MAC = new Set([
   // Screen recording and accessibility permissions of macOS.
   'display-media.autorisez-lucium-a-enregistrer-l-ecran', 'window-share.passage-autorisation', 'window-share.permission',
-  // The browser of macOS and the full disk access it needs: that source is not offered elsewhere.
-  'import-sources.navigateur-de-macos', 'import-sources.nous-pouvons-importer-vos-signets-et-votre-2', 'import-sources.disk-access',
+  // The browser of macOS and the button of Full Disk Access: the import offers neither elsewhere.
+  'import-sources.navigateur-de-macos', 'import-sources.nous-pouvons-importer-vos-signets-et-votre-2',
   'import-sheet.ouvrir-reglages-systeme', 'import.liste-de-proprietes-illisible',
   // The Finder's own name: shared/platform.ts `revealLabel` picks another key elsewhere.
   'panels.afficher-dans-le-finder',

@@ -2416,6 +2416,7 @@ export const en: Record<MessageKey, string> = {
   'preview-summary.over-limit.one': '{count} item will not be imported: limit of {limit} reached.',
   'preview-summary.over-limit.other': '{count} items will not be imported: limit of {limit} reached.',
   'import-sources.disk-access': 'macOS protects this folder. Give Lucium “Full Disk Access” in System Settings › Privacy & Security, then restart Lucium. You can also choose the file to import yourself.',
+  'import-sources.disk-access.hors-mac': 'The system refuses access to this folder. Check the access rights of the folder, or choose the file to import yourself.',
   'arc-summary.nothing-new': 'Nothing new from {source}: everything in this file is already here.',
   'arc-summary.headline': 'Imported from {source}: {parts}.',
   'arc-summary.preview-headline': 'Ready to import from {source}: {parts}.',

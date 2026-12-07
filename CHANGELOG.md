@@ -22,6 +22,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 - **Annotation shortcut taken elsewhere**: when the system refuses ⌥⌘M for “⌥⌘M from any app”, Settings › Keyboard and mouse now says so instead of announcing that it annotates the page. The setting stays on.
 - **Keys shown by the right-click menus** (Windows and Linux beta): the menus of a tab and of the sidebar show the shortcuts of your system, and no longer a macOS key that did nothing there or something else. Not tried on a real machine.
+- **Import refused by the system** (Windows, Linux beta): the sheet no longer speaks of macOS or offers System Settings; it says that access to the folder is refused and offers to choose the file.
 - **Browser names in the import** (Windows beta): the sheet now shows each browser by the name its program gives itself, instead of a generic label. Not tried on a real machine.
 
 ## [1.1.17] - 2026-12-07

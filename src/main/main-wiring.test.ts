@@ -545,9 +545,9 @@ describe('the shortcut of the mini window, held for every application (index.ts,
     expect(await heldOn(system)).toEqual([accelerator])
   })
 
-  /** The window of a run on Linux: what it is told when it asks, what it was last sent, and a change of the settings. */
-  async function windowOf(taken: string[]) {
-    Object.defineProperty(process, 'platform', { value: 'linux' })
+  /** The window of a run on Linux, or on the system given: what it is told when it asks, what it was last sent, and a change of the settings. */
+  async function windowOf(taken: string[], system: NodeJS.Platform = 'linux') {
+    Object.defineProperty(process, 'platform', { value: system })
     const main = await run({ taken })
     const { windows, engine } = await worlds()
     const contents = windows.made[0]!.webContents
@@ -561,8 +561,12 @@ describe('the shortcut of the mini window, held for every application (index.ts,
     }
   }
 
-  it('tells the interface that another application owns the keys, and leaves the setting on', async () => {
-    const window = await windowOf(['CmdOrCtrl+Alt+N'])
+  // Linux covers Wayland too: a refusal of the system, whatever its reason, has to reach the interface.
+  it.each([
+    ['linux', 'CmdOrCtrl+Alt+N'],
+    ['win32', 'CmdOrCtrl+Alt+Shift+N']
+  ] as const)('tells the interface that another application owns the keys, and leaves the setting on (%s)', async (system, accelerator) => {
+    const window = await windowOf([accelerator], system)
     await vi.waitFor(async () => expect((await window.snapshot()).littleShortcutTaken).toBe(true))
     expect((await window.snapshot()).state.settings.littleArcShortcut).toBe(true)
   })
