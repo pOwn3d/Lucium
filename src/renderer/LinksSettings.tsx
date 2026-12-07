@@ -92,6 +92,21 @@ export function LittleShortcutRow({ snapshot, update }: PaneProps) {
 }
 ;(LittleShortcutRow as DrawsRows).rows = ['littleArcShortcut']
 
+/** ⌥⌘M, the page annotation from any application: under the row of the mini window. */
+export function AnnotateShortcutRow({ snapshot, update }: PaneProps) {
+  return (
+    <Check
+      settingKey="annotateGlobalShortcut"
+      label={t('settings.annoter-depuis-toute-application')}
+      hint={t(snapshot.annotateGlobalTaken ? 'settings.annotate-shortcut-taken' : 'settings.m-annote-la-page-meme-depuis-une-autre')}
+      more={t('settings.annoter-depuis-toute-application-aide')}
+      checked={snapshot.state.settings.annotateGlobalShortcut}
+      onChange={(annotateGlobalShortcut) => update({ annotateGlobalShortcut })}
+    />
+  )
+}
+;(AnnotateShortcutRow as DrawsRows).rows = ['annotateGlobalShortcut']
+
 export function LinksSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   return (

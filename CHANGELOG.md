@@ -12,6 +12,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
+- **Annotation shortcut taken elsewhere**: when the system refuses ⌥⌘M for “⌥⌘M from any app”, Settings › Keyboard and mouse now says so instead of announcing that it annotates the page. The setting stays on.
 - **Browser names in the import** (Windows beta): the sheet now shows each browser by the name its program gives itself, instead of a generic label. Not tried on a real machine.
 
 ## [1.1.17] - 2026-12-07

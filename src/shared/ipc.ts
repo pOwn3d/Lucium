@@ -466,6 +466,8 @@ export interface UiSnapshot {
   updatesByPackage?: true
   /** The system-wide shortcut of the mini window is switched on, and another application owns its keys (main/shell/little-shortcut.ts). Absent otherwise. */
   littleShortcutTaken?: true
+  /** ⌥⌘M from any application is switched on, and the system refused the keys (main/shell/page-annotate.ts). Absent otherwise. */
+  annotateGlobalTaken?: true
   sidePanel: SidePanelState | null
   /** The web panel docked beside the page, when there is one (it takes the place of an extension's side panel: one at a time). Absent without one. */
   webPanel?: WebPanelState | null

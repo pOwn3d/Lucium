@@ -9,6 +9,7 @@
 
 import { BrowserWindow, globalShortcut, ipcMain, Menu, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from 'electron'
 import type { Bounds, Page, PageKey } from '../engine/types'
+import type { UiSnapshot } from '@shared/ipc'
 import { t } from '@shared/i18n'
 import { isFromSurface } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
@@ -132,6 +133,15 @@ export interface PageAnnotateDeps {
 /** The bounds of what a layer may ask main's clock to wait (`expire`): not a busy loop, and no longer than a timer can wait. */
 const CLOCK_MIN_MS = 50
 const CLOCK_MAX_MS = 3_600_000
+
+// One answer for all windows, read when a snapshot is built. It only changes inside a notification of the store (or before the first window loads), and a
+// publication is sent after every subscriber has run (publish-queue.ts): no listener of its own is needed.
+let toggleTaken = false
+
+/** What the snapshot says of the system-wide ⌥⌘M: present while the setting is on and the system refused the keys. */
+export function annotateShortcutOfSnapshot(): Pick<UiSnapshot, 'annotateGlobalTaken'> {
+  return toggleTaken ? { annotateGlobalTaken: true } : {}
+}
 
 const listeners = new Set<(tabId: string, page: Page) => void>()
 const shareListeners = new Set<(tabId: string, page: Page, source: string) => void>()
@@ -296,6 +306,7 @@ export class PageAnnotate {
     this.stopShareDocuments()
     if (this.toggleHeld) globalShortcut.unregister(PAGE_TOGGLE_SHORTCUT)
     this.toggleHeld = false
+    toggleTaken = false
   }
 
   /**
@@ -310,10 +321,12 @@ export class PageAnnotate {
     if (!wanted) {
       if (this.toggleHeld) globalShortcut.unregister(PAGE_TOGGLE_SHORTCUT)
       this.toggleHeld = false
+      toggleTaken = false
       return
     }
     this.toggleHeld = globalShortcut.register(PAGE_TOGGLE_SHORTCUT, () => this.toggle())
-    if (!this.toggleHeld) console.warn(`[page-annotate] ${PAGE_TOGGLE_SHORTCUT} is taken by another application: the annotation starts from the File menu only.`)
+    toggleTaken = !this.toggleHeld
+    if (toggleTaken) console.warn(`[page-annotate] ${PAGE_TOGGLE_SHORTCUT} is taken by another application: the annotation starts from the File menu only.`)
   }
 
   /** The sharing of `sharedWindow` is over: any window may start the annotation again. */

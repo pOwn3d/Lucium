@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PAGE_TOGGLE_SHORTCUT } from '@shared/page-annotate'
 import { Channel, type UiSnapshot } from '@shared/ipc'
 import { LAUNCH_SHEET_DELAY_MS } from './shell/launch-sheets'
 import { runMain, type MainRun } from './main-run.test-support'
@@ -577,6 +578,25 @@ describe('the shortcut of the mini window, held for every application (index.ts,
     window.main.world.taken.push('CmdOrCtrl+Alt+N')
     await window.set(true)
     await vi.waitFor(() => expect(sent.at(-1)?.littleShortcutTaken).toBe(true))
+  })
+})
+
+describe('⌥⌘M held for every application (shell/annotate-wiring.ts, shell/page-annotate.ts)', () => {
+  const realPlatform = process.platform
+  afterEach(() => Object.defineProperty(process, 'platform', { value: realPlatform }))
+
+  it.each(['darwin', 'win32', 'linux'] as const)('tells the interface that the system refused the keys, and leaves the setting on (%s)', async (system) => {
+    Object.defineProperty(process, 'platform', { value: system })
+    await run({ taken: [PAGE_TOGGLE_SHORTCUT] })
+    const { windows, engine } = await worlds()
+    const contents = windows.made[0]!.webContents
+    const event = { sender: { id: contents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }, senderFrame: undefined as unknown }
+    event.senderFrame = event.sender.mainFrame
+    const snapshot = async () => (await engine.ipcHandle.get(Channel.getSnapshot)!(event)) as UiSnapshot
+    expect((await snapshot()).annotateGlobalTaken).toBeUndefined()
+    await engine.ipcHandle.get(Channel.dispatch)!(event, { type: 'settings/update', patch: { annotateGlobalShortcut: true } })
+    await vi.waitFor(async () => expect((await snapshot()).annotateGlobalTaken).toBe(true))
+    expect((await snapshot()).state.settings.annotateGlobalShortcut).toBe(true)
   })
 })
 

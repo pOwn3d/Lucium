@@ -6167,6 +6167,7 @@ export const es: Record<MessageKey, string> = {
   'settings.annoter-depuis-toute-application-aide': '⌥⌘M inicia y detiene la anotación de la página incluso con otra app en primer plano; esa app pierde entonces ⌥⌘M (por ejemplo, «Minimizar todo» en el Finder). Si está desactivado, ⌥⌘M es el atajo de Archivo › Anotar esta página mientras Lucium está en primer plano.',
   'settings.annoter-depuis-toute-application-aide.hors-mac': '⌥⌘M inicia y detiene la anotación de la página incluso con otra app en primer plano; esa app pierde entonces ⌥⌘M. Si está desactivado, ⌥⌘M es el atajo de Archivo › Anotar esta página mientras Lucium está en primer plano.',
   'settings.m-annote-la-page-meme-depuis-une-autre': '⌥⌘M anota la página incluso desde otra app, que entonces pierde ese atajo.',
+  'settings.annotate-shortcut-taken': '⌥⌘M está en uso por otra app: no inicia la anotación. Usa Archivo › Anotar esta página, o libéralo en esa app y después desactiva y vuelve a activar este ajuste.',
   'settings.effacer-les-annotations-automatiquement': 'Borrar las anotaciones automáticamente',
   'settings.effacer-les-annotations-automatiquement-aide': 'Las marcas de una página anotada se desvanecen tras unos segundos sin una marca nueva ni un clic, como con «Página». «Deshacer» las recupera mientras la barra de anotación está abierta. El botón del temporizador de la barra también cambia este ajuste.',
   'settings.les-traits-s-effacent-seuls-apres-quelques': 'Las marcas se desvanecen solas tras unos segundos sin una marca nueva.',
