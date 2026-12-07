@@ -4,11 +4,28 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+## [1.1.17] - 2026-12-07
+
+Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.
+
 ### Ajouts
 
 - **Copie de votre profil avant une mise à jour** (macOS) : avant l’installation d’une mise à jour, Lucium garde une copie datée de vos données sur cet ordinateur (deux gardées, sans les caches, 2 Go au plus). Prise application ouverte : cookies et stockages des sites peuvent être incomplets. Réglages › À propos dit où restaurer.
 - **Navigation privée en un clic** : le menu du « + » de la barre latérale propose « Nouvelle fenêtre privée » (⇧⌘N) et « Nouvel onglet privé ». Absents d’une fenêtre privée ; l’onglet suit « Autoriser les onglets privés ». Rien n’est enregistré.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
+- **Export de l’historique** : Fichier › Exporter l’historique… écrit les pages visitées du profil de la fenêtre (titre, adresse, nombre de visites, dernière visite) dans un fichier CSV choisi, en clair. Absent en navigation privée ; les pages vues seulement dans un espace verrouillé sont laissées.
+- **Redémarrage sans extensions** : Aide › Dépannage › Redémarrer sans extensions ouvre Lucium pour une session sans charger d’extension, pour savoir si l’une d’elles pose problème. Vos extensions et leurs réglages restent intacts.
+- **Mac Intel, bêta** (x64) : une première version séparée pour les Mac Intel. Elle n’a pas été essayée sur un vrai Mac Intel, et la vidéo protégée (Netflix) n’y est pas vérifiée.
+
+### Changements
+
+- **Écarts entre systèmes** : 1.1.17 partout. La copie du profil avant mise à jour est propre à macOS. Mac Intel : bêta, Netflix et Touch ID non vérifiés. Windows et Linux : bêta non signée, sans Touch ID, vidéo protégée non attendue.
+- **Bouton lune retiré** : le bouton ajouté en 1.1.16 à côté de l’anneau mémoire de la barre latérale disparaît ; le panneau ouvert par l’anneau propose la même action.
+- **Contraste élevé et cibles de clic** : en couleurs forcées, les principales surfaces ont maintenant un contour et les éléments choisis une marque ; plusieurs petites commandes font au moins 24 × 24 pixels.
+
+### Corrections
+
+- **Vidéo de la barre latérale restée en pause** : une vidéo de fond mise en pause à cause de la charge repart après deux minutes sous le seuil haut, même quand de nombreux onglets occupent le navigateur.
 
 ## [1.1.16] - 2026-12-05
 

@@ -4,17 +4,30 @@ All notable changes to Lucium are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (while it is below 1.0.0, any version may change behavior or the state file format).
 
-How to keep it: every pull request that a user would notice adds a line to the topmost section, under the heading that fits (Added, Changed, Deprecated, Removed, Fixed, Security). At release time “Unreleased” in the heading of the version becomes its date, and the release workflow publishes that section as the release notes ([docs/community/release-process.md](docs/community/release-process.md)); the publication refuses a version whose heading still says “Unreleased”. After a release, a new `## [Unreleased]` section is opened above it. The 0.2.x versions were published on lucium.app only: they have no tag and no GitHub Release, so no link.
+How to keep it: every pull request that a user would notice adds a line to the topmost section, under the heading that fits (Added, Changed, Deprecated, Removed, Fixed, Security). At release time “Unreleased” in the heading of the version becomes its date, and the release workflow publishes that section as the release notes ([docs/community/release-process.md](docs/community/release-process.md)); the publication refuses a version whose heading still says “Unreleased”. After a release, a new `## [Unreleased]
 
-The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line added here is added there too, in French, with the same bold title then a colon.
+## [1.1.17] - 2026-12-07
 
-## [Unreleased]
+A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.
 
 ### Added
 
 - **Copy of your profile before an update** (macOS): before an update is installed, Lucium keeps a dated copy of your data on this computer (two kept, caches left out, 2 GB at most). Taken while open: cookies and site storage may be incomplete. Settings › About says where and how to restore.
 - **Private browsing in one click**: the sidebar’s “+” menu offers “New Private Window” (⇧⌘N) and “New Private Tab”. Not shown in a private window; the tab entry follows “Allow private tabs”. Nothing is saved.
 - **Spanish interface**: Settings › Start here › Language now offers Español (neutral Spanish, “tú”), and “Automatic” picks it when the Mac is in Spanish. The catalogue was written and read by agents, not yet by a native speaker: wording corrections are welcome (see [docs/community/translations.md](docs/community/translations.md)).
+- **History export**: File › Export History… writes the visited pages of the window’s profile (title, address, visit count, last visit) to a CSV file you choose, in plain text. Not available in a private window; pages visited only in a locked space are left out.
+- **Restart without extensions**: Help › Troubleshooting › Restart Without Extensions opens Lucium for one session with no extension loaded, to find out whether one of them causes a problem. Your extensions and their settings are untouched.
+- **Intel Macs, beta** (x64): a first separate build for Intel Macs. It has not been tried on a real Intel Mac, and protected video (Netflix) is not verified there.
+
+### Changed
+
+- **What differs between systems**: 1.1.17 on all. The profile copy before an update is for macOS only. Intel Mac: beta, Netflix and Touch ID not verified. Windows and Linux: unsigned beta, no Touch ID, protected video not expected to play.
+- **Moon button removed**: the button added in 1.1.16 beside the memory ring of the sidebar is gone; the panel the ring opens offers the same action.
+- **High contrast and click targets**: with forced colours, the main surfaces now have an edge and selected items a mark; several small controls are at least 24 × 24 pixels.
+
+### Fixed
+
+- **Sidebar video that stayed paused**: a background video paused because of the load now starts again after two minutes under the upper mark, even when many tabs keep the browser busy.
 
 ## [1.1.16] - 2026-12-05
 
