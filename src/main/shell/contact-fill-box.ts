@@ -12,7 +12,9 @@ export async function askContactFill(win: BrowserWindow, host: string, fields: s
     detail: t('contact.confirmer-texte', { fields }),
     buttons: [t('confirm-box.annuler'), t('contact.confirmer-remplir')],
     defaultId: 0,
-    cancelId: 0
+    cancelId: 0,
+    // Windows would otherwise draw the buttons as command links.
+    noLink: true
   })
   return answer.response === 1
 }

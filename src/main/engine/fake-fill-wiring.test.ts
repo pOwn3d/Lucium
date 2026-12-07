@@ -202,7 +202,7 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
       return { response: 1 }
     })
     await s.run()
-    expect(box.showMessageBox).toHaveBeenCalledWith('the window', expect.objectContaining({ message: t('contact.confirmer-titre', { host: 'boutique.example' }), detail: t('contact.confirmer-texte', { fields: t('contact.courriel') }), buttons: [t('confirm-box.annuler'), t('contact.confirmer-remplir')], defaultId: 0, cancelId: 0 }))
+    expect(box.showMessageBox).toHaveBeenCalledWith('the window', expect.objectContaining({ message: t('contact.confirmer-titre', { host: 'boutique.example' }), detail: t('contact.confirmer-texte', { fields: t('contact.courriel') }), buttons: [t('confirm-box.annuler'), t('contact.confirmer-remplir')], defaultId: 0, cancelId: 0, noLink: true }))
     expect(JSON.stringify(box.showMessageBox.mock.calls)).not.toContain('jeanne-zyx')
     expect(s.fillContactFields).toHaveBeenCalledTimes(1)
   })
