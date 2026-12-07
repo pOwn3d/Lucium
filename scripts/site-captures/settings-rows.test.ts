@@ -43,13 +43,22 @@ function settingsOf(scenario: FeatureScenario, lang: Lang): Settings {
   return { ...saved.settings, ...(scenario.scene?.patch ?? {}) } as Settings
 }
 
+// Most scenarios of a page draw the very same markup: parsed once. Parsing it again for each one took the worker past 2 GB, the heap of the macOS runner.
+// Nothing here changes a parsed page (`shownText` works on a copy).
+const parsed = new Map<string, HTMLElement>()
+
 /** A part of a page (`page`, `more`, `sub:<id>`) as the window draws it. */
 function part(scenario: FeatureScenario, lang: Lang, pass: string): HTMLElement {
   const state = createInitialState({ now: 1, newId: () => 'id' })
   const snapshot = { state: { ...state, settings: settingsOf(scenario, lang) }, extensions: [], downloads: [] } as unknown as UiSnapshot
-  const root = document.createElement('div')
   const pane = scenario.scene!.settings!.pane
-  root.innerHTML = renderToStaticMarkup(createElement(FoldPassContext.Provider, { value: pass }, createElement(CategoryContent, { pane, snapshot, update: () => undefined, goTo: () => undefined })))
+  const markup = renderToStaticMarkup(createElement(FoldPassContext.Provider, { value: pass }, createElement(CategoryContent, { pane, snapshot, update: () => undefined, goTo: () => undefined })))
+  let root = parsed.get(markup)
+  if (!root) {
+    root = document.createElement('div')
+    root.innerHTML = markup
+    parsed.set(markup, root)
+  }
   return root
 }
 
