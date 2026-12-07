@@ -81,7 +81,7 @@ afterEach(() => {
 })
 
 describe('"Copier" and "Coller" on the row of the genres', () => {
-  const row = (markup: string) => /<div class="cb-chips">([\s\S]*?)<\/div><div class="cb-body">/.exec(markup)?.[1] ?? ''
+  const row = (markup: string) => /<div class="cb-chips[^"]*">([\s\S]*?)<\/div><div class="cb-body">/.exec(markup)?.[1] ?? ''
 
   it('are on the row of the genres, at the right of the four chips', () => {
     const markup = bar()
@@ -91,9 +91,9 @@ describe('"Copier" and "Coller" on the row of the genres', () => {
     const clip = chips.indexOf('class="cb-clip"')
     expect(genres).toBeGreaterThanOrEqual(0)
     expect(clip).toBeGreaterThan(genres)
-    // The four genres first, then the two buttons, in that order.
+    // The four genres first, then « Privé » (private tabs are allowed by default), « Notifications » and the two buttons, in that order.
     const words = [...chips.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ''))
-    expect(words).toEqual(['&gt;Commandes', '@Onglets', '*Signets', '^Historique', 'Notifications', 'Copier', 'Coller'])
+    expect(words).toEqual(['&gt;Commandes', '@Onglets', '*Signets', '^Historique', 'Privé', 'Notifications', 'Copier', 'Coller'])
   })
 
   it('come after « Notifications », which opens the recent notifications at a click, named in full for a screen reader', () => {

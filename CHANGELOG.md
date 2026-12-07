@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Added
+
+- **Private mode in the command bar** (macOS, Windows, Linux): a “Private” button opens what you type in a private tab, and ⇧⌘↵ (Ctrl+Shift+Enter) opens the selected line privately. Nothing is saved or sent for suggestions while it is on. Absent in a private window or if private tabs are off.
+
 ## [1.1.17] - 2026-12-07
 
 A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.

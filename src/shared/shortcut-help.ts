@@ -4,6 +4,7 @@
 
 import { COMMANDS, canonicalAccelerator, effectiveAccelerator, formatAccelerator, secondAccelerator, type KeyBindings } from './keybindings'
 import { matchesShortcut } from './shortcut-view'
+import { privatePress } from './command-bar-private'
 import { commandPress, defaultAcceleratorFor, type PlatformId } from './platform'
 import type { Settings } from './model'
 import { t } from './i18n'
@@ -37,7 +38,7 @@ type Spec =
   | { kind: 'command'; id: string }
   | { kind: 'range'; first: string; last: string; label: () => string }
   | { kind: 'pair'; ids: readonly [string, string]; label: () => string }
-  | { kind: 'typed'; keys: string | ((platform: PlatformId) => string); label: () => string; hint: () => string }
+  | { kind: 'typed'; keys: string | ((platform: PlatformId) => string); label: () => string; hint: () => string; needs?: 'privateTabs' }
 
 const command = (id: string): Spec => ({ kind: 'command', id })
 
@@ -84,6 +85,7 @@ const SHEET: Readonly<Record<HelpContext, readonly Spec[]>> = {
     { kind: 'typed', keys: '>', label: () => t('shortcut-help.commandes-seulement'), hint: () => t('shortcut-help.prefixe-tape-dans-le-champ') },
     { kind: 'typed', keys: '@', label: () => t('shortcut-help.onglets-seulement'), hint: () => t('shortcut-help.prefixe-tape-dans-le-champ') },
     { kind: 'typed', keys: (platform) => commandPress('↵', platform), label: () => t('shortcut-help.ouvrir-dans-un-nouvel-onglet'), hint: () => t('shortcut-help.sur-la-ligne-choisie') },
+    { kind: 'typed', keys: privatePress, label: () => t('cmd.ouvrir-en-prive'), hint: () => t('shortcut-help.sur-la-ligne-choisie'), needs: 'privateTabs' },
     command('history'),
     command('downloads'),
     command('settings'),
@@ -134,7 +136,7 @@ export interface ShortcutHelp {
 const fold = foldMarks
 
 /** The settings the sheet reads: the functions behind some of its keys. */
-export type HelpSettings = Pick<Settings, 'tabSearch' | 'shortcutHelp' | 'tabCycleRecent' | 'notes'> & Partial<Pick<Settings, 'tabGrid'>>
+export type HelpSettings = Pick<Settings, 'tabSearch' | 'shortcutHelp' | 'tabCycleRecent' | 'notes'> & Partial<Pick<Settings, 'tabGrid' | 'privateTabs'>>
 
 function rowOf(spec: Spec, bindings: KeyBindings | undefined, settings: HelpSettings, platform: PlatformId): { row: HelpRow; accelerators: string[] } | null {
   const drawn = (id: string): string | null => {
@@ -179,6 +181,8 @@ function rowOf(spec: Spec, bindings: KeyBindings | undefined, settings: HelpSett
       return { row: { id: a, label: spec.label(), keys: keys as string[], also, ...customOf(a), note: null }, accelerators: [effectiveAccelerator(a, bindings, platform)!, effectiveAccelerator(b, bindings, platform)!, ...seconds] }
     }
     case 'typed': {
+      // The key exists only where private tabs are offered: the caller says false (or nothing) when they are off or in a private window.
+      if (spec.needs && settings[spec.needs] !== true) return null
       const keys = typeof spec.keys === 'function' ? spec.keys(platform) : spec.keys
       return { row: { id: `typed:${keys}`, label: spec.label(), keys: [keys], also: [], custom: false, was: null, note: spec.hint() }, accelerators: [] }
     }

@@ -122,15 +122,22 @@ export function DeveloperBadge() {
   )
 }
 
+/** The pair of glasses of everything private. */
+export function PrivateGlyph({ size }: { size: number }) {
+  return (
+    <svg viewBox="0 0 12 12" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="3.4" cy="7.4" r="2" />
+      <circle cx="8.6" cy="7.4" r="2" />
+      <path d="M5.4 7.2h1.2M1.4 7 2 3.6h2M10.6 7 10 3.6H8" />
+    </svg>
+  )
+}
+
 /** The mark of a private tab: a small dark badge with a pair of glasses (the look of the private window), on the corner of the icon. */
 export function PrivateBadge() {
   return (
     <span className="private-badge tk-dark" title={t('sidebar.onglet-prive-rien-n-est-enregistre')} role="img" aria-label={t('sidebar.onglet-prive')}>
-      <svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="3.4" cy="7.4" r="2" />
-        <circle cx="8.6" cy="7.4" r="2" />
-        <path d="M5.4 7.2h1.2M1.4 7 2 3.6h2M10.6 7 10 3.6H8" />
-      </svg>
+      <PrivateGlyph size={9} />
     </span>
   )
 }

@@ -362,8 +362,9 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   on<[]>(Channel.closeOverlay, () => browser.closeOverlay())
 
-  on<[string, CommandBarMode, boolean | undefined]>(Channel.submitUrl, (url, mode, instant) => {
-    if (typeof url === 'string') browser.submitUrl(url, (COMMAND_BAR_MODES as readonly unknown[]).includes(mode) ? mode : 'new', instant === true)
+  on<[string, CommandBarMode, boolean | undefined, unknown]>(Channel.submitUrl, (url, mode, instant, privately) => {
+    // Anything but « absent » or `false` asks for privacy: a malformed flag must not turn into an ordinary tab, which is saved.
+    if (typeof url === 'string') browser.submitUrl(url, (COMMAND_BAR_MODES as readonly unknown[]).includes(mode) ? mode : 'new', instant === true, privately !== undefined && privately !== false)
   })
 
   on<[string, unknown]>(Channel.find, (text, options) => {

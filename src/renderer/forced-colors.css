@@ -25,7 +25,8 @@
   body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .detail,
   body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .where { color: HighlightText; }
   .preset-buttons > button[aria-pressed='true'],
-  .preset-buttons > button[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .preset-buttons > button[aria-checked='true'],
+  body:is(.overlay, .little) .palette .cb-private[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
 
   /* Switches: the track gets an edge, the checked one is Highlight, and the thumb stays visible on both. The sheets of the switches (settings.css, translate.css) are
      loaded after this one and write their rules with two or three classes: `:root` and a doubled class raise these above them (forced-colors.test.ts compares the weights). */

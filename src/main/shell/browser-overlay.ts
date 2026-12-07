@@ -6,7 +6,7 @@ import { Channel, type CommandBarMode, type OverlayRequest } from '@shared/ipc'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
 import { instantLinkUrls, knownOnlyPrivately } from '@shared/command-bar'
 import { activeProfileId, profileSearch } from '@shared/profiles'
-import { canOpenInPrivate } from '@shared/private-window'
+import { canOpenInPrivate, privateEntryButtons } from '@shared/private-window'
 import { visibleTabIds } from '@shared/window-selection'
 import { canOpenWhileLocked, editsLockedSpace } from '@shared/lock'
 import { planDrop, veilFor, veilRefusal, type DropHost, type SplitDropZone, type Veil } from '@shared/split-drop'
@@ -265,12 +265,18 @@ export abstract class BrowserOverlay extends BrowserSite {
     expectLookalikeWarning(this.store.get().settings, this.store.get(), () => this.history.of(profileId).hosts(), resolved.url, typoGate)
   }
 
-  submitUrl(input: string, mode: CommandBarMode, instant = false): void {
+  submitUrl(input: string, mode: CommandBarMode, instant = false, privately = false): void {
+    // « Privé » or ⇧⌘↩: refused where private tabs are not (the setting, a private window), and for a page of Lucium, which no private tab holds.
+    // Never an ordinary opening instead.
+    if (privately && (!privateEntryButtons(this.store.get().settings, this.isPrivate()).tab || (!instant && (extensionsPageOf(input) || chromePageOf(input, { private: false, settings: this.store.get().settings }))))) {
+      this.closeOverlay()
+      return this.showToast(t('cmd.prive-ligne-impossible'))
+    }
     if (instant) {
       // ⇧↩: the first result of each search. Only web addresses come out of it, so the renderer can ask freely.
       const urls = instantLinkUrls(input, this.searchTemplateFor(activeProfileId(this.store.get())))
       this.closeOverlay()
-      urls.forEach((url, i) => this.dispatch({ type: 'tab/open', url, background: i > 0 }))
+      urls.forEach((url, i) => this.dispatch({ type: 'tab/open', url, background: i > 0, ...(privately ? { private: true } : {}) }))
       return
     }
     // `chrome://extensions` is no web address: the extensions have a page of their own (the bar sends the text as typed when nothing in the list was picked).
@@ -299,12 +305,14 @@ export abstract class BrowserOverlay extends BrowserSite {
     const page = this.activePage()
     // The page of a private tab asked for in another place (⌘↩ on its line, a mini window, a split view): it stays private. An ordinary tab or a
     // mini window would write its address in the saved state and the history.
-    const privately = knownOnlyPrivately(this.store.get(), resolved.url)
-    if (mode === 'little' && !privately) return this.littleOpener?.(resolved.url, { spaceId: this.store.get().activeSpaceId, from: this.windowBounds() })
+    const hidden = privately || knownOnlyPrivately(this.store.get(), resolved.url)
+    // Asked for privately: a new private tab, whatever the bar was opened for (the tab on screen is not private).
+    if (privately) return this.dispatch({ type: 'tab/open', url: resolved.url, private: true })
+    if (mode === 'little' && !hidden) return this.littleOpener?.(resolved.url, { spaceId: this.store.get().activeSpaceId, from: this.windowBounds() })
     if (mode === 'current' && page) return page.loadURL(resolved.url)
     const beside = mode === 'split' ? activeTab(this.store.get()) : undefined
     const before = this.store.get()
-    this.dispatch({ type: 'tab/open', url: resolved.url, ...(privately ? { private: true } : {}) })
+    this.dispatch({ type: 'tab/open', url: resolved.url, ...(hidden ? { private: true } : {}) })
     // A split view pairs the tab that was open with the one just made. When the opening was refused (an address too long to keep), there is no
     // such tab: nothing is paired, rather than the last tab of the state, which has nothing to do with what was typed.
     const opened = tabOpenedSince(before, this.store.get())
