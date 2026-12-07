@@ -52,6 +52,7 @@ export const SKIPPED_FILES: ReadonlyArray<readonly [file: string | RegExp, why: 
 export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaration: string, why: string]> = [
   ['src/main/helper-signature.ts', 'helperRequirement', 'a code requirement in the language of codesign, checked by macOS'],
   ['src/main/shell/menu-icons-data.ts', 'MENU_ICON_PNG', 'the pictures of the menu icons, in base64'],
+  ['src/main/changelog-fragments.ts', 'CATEGORIES', 'the headings of the two changelogs, matched when the release notes are assembled: never shown by the interface'],
   ['src/shared/features.ts', 'NOT_OPTIONAL_SETTINGS', 'why a boolean setting is not a feature: read by the developer in a failure of features.test.ts'],
   ['src/main/public-export.ts', 'INTERNAL_PATHS', 'paths of the repository that stay out of the public tree: names of folders, not texts of the interface'],
   ['src/main/public-export.ts', 'INVENTED_HOMES', 'the home folders the tests invent, some with a French name: read by a rule, never shown'],

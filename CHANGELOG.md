@@ -4,9 +4,9 @@ All notable changes to Lucium are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (while it is below 1.0.0, any version may change behavior or the state file format).
 
-How to keep it: every pull request that a user would notice adds a line to the topmost section, under the heading that fits (Added, Changed, Deprecated, Removed, Fixed, Security). At release time “Unreleased” in the heading of the version becomes its date, and the release workflow publishes that section as the release notes ([docs/community/release-process.md](docs/community/release-process.md)); the publication refuses a version whose heading still says “Unreleased”. After a release, a new `## [Unreleased]` section is opened above it. The 0.2.x versions were published on lucium.app only: they have no tag and no GitHub Release, so no link.
+How to keep it: every pull request that a user would notice adds its lines in [changelog.d/](changelog.d/README.md), one file per change, and does not edit this file. At release time those files are assembled into the topmost section (`node scripts/changelog-assemble.mjs`), “Unreleased” in the heading of the version becomes its date, and the release workflow publishes that section as the release notes ([docs/community/release-process.md](docs/community/release-process.md)); the publication refuses a version whose heading still says “Unreleased”. The 0.2.x versions were published on lucium.app only: they have no tag and no GitHub Release, so no link.
 
-The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line added here is added there too, in French, with the same bold title then a colon.
+The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
 ## [Unreleased]
 

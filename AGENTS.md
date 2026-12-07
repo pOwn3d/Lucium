@@ -45,6 +45,8 @@ The interface is in both languages, read from two catalogues with exactly the sa
 
 Code comments are in English and say why, not what. The documents of `docs/` are in French, those of `docs/community/` and of the root in English. Documents that exist in both languages change together: `README`, `CONTRIBUTING`, `GOVERNANCE`, `TRADEMARKS`, `CHANGELOG`.
 
+A release note is one file per change, in both languages: `changelog.d/en/<name>.md` and `changelog.d/fr/<name>.md` ([changelog.d/README.md](changelog.d/README.md)). Do not add lines to `CHANGELOG.md` or `CHANGELOG.fr.md`: they are assembled at release time.
+
 ## 4. Colors go through tokens
 
 A stylesheet writes no color of its own, neither a hex value nor `rgb()`.
