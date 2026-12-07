@@ -57,11 +57,17 @@ export function indexableUrl(url: string): boolean {
   return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.username === '' && parsed.password === ''
 }
 
+/**
+ * What `cleanIndexText` turns into one space: a run of two or more white space or control characters, or one alone that is not already a space.
+ * Leaving the single spaces out matters: they are most of the matches of a text, and replacing each by itself cost about as much as the rest of the loading.
+ */
+const SPACES_TO_CLEAN = /[\u0000-\u001f\u007f\s]{2,}|(?! )[\u0000-\u001f\u007f\s]/g
+
 /** The text of a page as kept: control characters and runs of whitespace become one space, cut at the bound. */
 export function cleanIndexText(raw: unknown): string {
   if (typeof raw !== 'string') return ''
   // NFC: a letter and its accent written apart become one character, so that the folded text below keeps the length of the text (see `foldSameLength`).
-  return raw.normalize('NFC').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, PAGE_INDEX_TEXT_MAX)
+  return raw.normalize('NFC').replace(SPACES_TO_CLEAN, ' ').trim().slice(0, PAGE_INDEX_TEXT_MAX)
 }
 
 /**
@@ -138,17 +144,53 @@ export function searchWords(query: string): string[] {
   return [...new Set(foldAccentsAndQuotes(query).split(/\s+/).filter((word) => word.length > 0))].slice(0, PAGE_INDEX_WORDS_MAX)
 }
 
+/** One character folded as the words of a search are, or itself when folding would change its length. */
+function foldOne(character: string): string {
+  const one = foldAccentsAndQuotes(character)
+  return one.length === character.length ? one : character
+}
+
+/** The answer of `foldOne` for each UTF-16 code unit met so far. 0 means not met yet: only a unit that folds to U+0000 is asked again, which costs time and nothing else. */
+const foldedUnits = new Uint16Array(0x10000)
+function foldedUnit(unit: number): number {
+  let known = foldedUnits[unit]!
+  if (known === 0) foldedUnits[unit] = known = foldOne(String.fromCharCode(unit)).charCodeAt(0)
+  return known
+}
+
+/** How many code units are turned back into a string at once: `String.fromCharCode` takes them as arguments, and a call has only so many. */
+const FOLD_BLOCK = 8_192
+
 /**
  * The text folded as the words of a search are (accents, case, apostrophes), character by character, so that a position in the folded text is a position
  * in the text: the snippet is cut from the text where the word was found. A character that would change length when folded stays as it is.
+ * Each code unit is folded once and remembered: folding every character of 20 MB anew froze the main process for about 2 s. Surrogate pairs are
+ * folded as the one character they are; a lone surrogate stays a unit of its own (`TextDecoder` would replace it, and this folder has none of Node's byte helpers).
  */
 export function foldSameLength(text: string): string {
+  const units = new Uint16Array(Math.min(text.length, FOLD_BLOCK))
   let out = ''
-  for (const character of text) {
-    const one = foldAccentsAndQuotes(character)
-    out += one.length === character.length ? one : character
+  let filled = 0
+  for (let i = 0; i < text.length; i++) {
+    // A pair takes two places: the block is emptied while both still fit.
+    if (filled >= units.length - 1 && filled > 0) {
+      out += String.fromCharCode.apply(null, units.subarray(0, filled) as unknown as number[])
+      filled = 0
+    }
+    const unit = text.charCodeAt(i)
+    if (unit >= 0xd800 && unit < 0xdc00) {
+      const low = text.charCodeAt(i + 1)
+      if (low >= 0xdc00 && low < 0xe000) {
+        const pair = foldOne(text.slice(i, i + 2))
+        units[filled++] = pair.charCodeAt(0)
+        units[filled++] = pair.charCodeAt(1)
+        i++
+        continue
+      }
+    }
+    units[filled++] = foldedUnit(unit)
   }
-  return out
+  return out + String.fromCharCode.apply(null, units.subarray(0, filled) as unknown as number[])
 }
 
 /** The folded text of a page, made once per page object: a search folds 20 MB of text otherwise, at each keystroke. */

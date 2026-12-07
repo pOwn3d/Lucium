@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Changed
+
+- **Faster first search in page contents**: with “Search in page contents” on, the first search after a launch freezes Lucium much less with a large index. The results are the same.
+
 ### Fixed
 
 - **Browser names in the import** (Windows beta): the sheet now shows each browser by the name its program gives itself, instead of a generic label. Not tried on a real machine.

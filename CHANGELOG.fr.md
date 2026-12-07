@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Changements
+
+- **Première recherche dans le contenu des pages plus rapide** : avec « Rechercher dans le contenu des pages », la première recherche après un lancement fige beaucoup moins Lucium quand l’index est gros. Les résultats sont les mêmes.
+
 ### Corrections
 
 - **Noms des navigateurs à l’import** (bêta Windows) : la feuille montre désormais chaque navigateur sous le nom que son programme se donne, au lieu d’un libellé générique. Non essayé sur une vraie machine.
