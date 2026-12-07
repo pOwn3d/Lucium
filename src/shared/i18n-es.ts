@@ -3154,7 +3154,7 @@ export const es: Record<MessageKey, string> = {
   'passwords-settings.touch-id-a-chaque-remplissage': 'Touch ID antes de cada relleno',
   'passwords-settings.touch-id-a-chaque-remplissage.hors-mac': 'Touch ID antes de cada relleno (solo en macOS)',
   'passwords-settings.touch-id-a-chaque-remplissage-aide': 'Pide tu huella antes de cada relleno, incluso con la bóveda abierta. Touch ID debe estar activado para la bóveda; de lo contrario, no se rellena nada.',
-  'passwords-settings.touch-id-a-chaque-remplissage-aide.hors-mac': 'Touch ID no existe en este sistema: deja este ajuste desactivado o no se rellenará nada.',
+  'passwords-settings.touch-id-a-chaque-remplissage-aide.hors-mac': 'Touch ID no existe en este sistema: mientras este ajuste esté activado, no se rellena nada. Desactívalo.',
   'passwords-settings.sites-sans-offre-d-enregistrement': 'Sitios que nunca ofrecen guardar',
   'passwords-settings.sites-sans-offre-d-enregistrement-aide': 'Un sitio de la lista incluye también sus subdominios (www incluido). Las credenciales que ya están en la bóveda se siguen rellenando.',
   'passwords-settings.site-sans-offre-d-enregistrement': 'Sitio que nunca ofrece guardar',

@@ -3,6 +3,7 @@
 // (`guidePlan`) and keeps the values that put them back (`undoPatch`). Pure: the Settings window draws it (renderer/GuideSettings.tsx) and writes
 // the patch through `settings/update`, where the reducer cleans it like any other change.
 
+import { systemOffers } from './settings-platform'
 import { LANGUAGE_NAMES, t, tp, type MessageKey } from './i18n'
 import { SETTINGS_PANES, type OverlayRequest, type SettingsPane } from './ipc'
 import { SEARCH_ENGINES, type Settings } from './model'
@@ -545,9 +546,18 @@ export function rowOfKey(key: GuideKey): string | undefined {
 // ---------- the questions of a flow ----------
 
 /** The questions of a category, or of every category in the order of the window for the complete configuration. */
-export function guideQuestionsOf(scope: SettingsPane | 'all'): GuideQuestion[] {
-  if (scope !== 'all') return GUIDE_QUESTIONS.filter((question) => question.pane === scope)
-  return SETTINGS_PANES.flatMap((pane) => GUIDE_QUESTIONS.filter((question) => question.pane === pane))
+export function guideQuestionsOf(scope: SettingsPane | 'all', platform?: unknown): GuideQuestion[] {
+  const panes: readonly SettingsPane[] = scope === 'all' ? SETTINGS_PANES : [scope]
+  return panes.flatMap((pane) => GUIDE_QUESTIONS.filter((question) => question.pane === pane)).map((question) => askedOn(question, platform))
+}
+
+/** Where the system translates nothing, « macOS first » and « without macOS » are one answer: the second stays, and no longer writes the switch. */
+function askedOn(question: GuideQuestion, platform: unknown): GuideQuestion {
+  if (question.id !== 'traduction' || systemOffers('systemTranslation', platform)) return question
+  const answers = question.answers
+    .filter((answer) => answer.id !== 'macos')
+    .map((answer) => (answer.id === 'modeles' ? { ...answer, patch: { translateLocal: true }, recommended: true as const } : answer))
+  return { ...question, answers }
 }
 
 export const questionById = (id: string): GuideQuestion | undefined => GUIDE_QUESTIONS.find((question) => question.id === id)

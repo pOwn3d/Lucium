@@ -326,12 +326,12 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
       }
     })
   }, [])
-  const changedKeys = allModifiedKeys(settings, profileId)
+  const changedKeys = allModifiedKeys(settings, profileId, snapshot.platform)
 
   // « Réglages modifiés »: every category is drawn, and the rows of the settings at their default are hidden; applied after every draw, since a row put
   // back leaves the view at once.
   useLayoutEffect(() => {
-    if (changedView && changedRoot.current) showModifiedOnly(changedRoot.current, new Set(allModifiedKeys(latest.current, profileId)))
+    if (changedView && changedRoot.current) showModifiedOnly(changedRoot.current, new Set(allModifiedKeys(latest.current, profileId, snapshot.platform)))
   })
 
   // A link of a pane: another category (or a group of it); to the one that is shown already it leaves the search, since the address does not change.
@@ -372,7 +372,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
   const props: CategoryProps = { snapshot, update, goTo }
 
   const reset = () => {
-    const plan = categoryResetPlan(pane, settings, profileId)
+    const plan = categoryResetPlan(pane, settings, profileId, snapshot.platform)
     if (!plan) return
     update(plan.patch)
     setNotice({
@@ -388,7 +388,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
 
   // « Tout rétablir » of « Réglages modifiés »: every setting not at its default goes back to it, and the notice offers to undo it.
   const resetAll = () => {
-    const plan = resetPlanOf(allModifiedKeys(settings, profileId), settings)
+    const plan = resetPlanOf(allModifiedKeys(settings, profileId, snapshot.platform), settings)
     if (!plan) return
     update(plan.patch)
     setNotice({
@@ -522,7 +522,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
                   <div ref={cats} className="settings-cats" onKeyDown={onCategoryKeys}>
                     {SETTINGS_CATEGORIES.map((c, index) => {
                       // A dot after the name of a page that holds a setting not at its default; a screen reader is told how many.
-                      const changed = modifiedKeys(c.id, settings, profileId).length
+                      const changed = modifiedKeys(c.id, settings, profileId, snapshot.platform).length
                       const current = !searching && !changedView && c.id === pane
                       // A rule between « Pour commencer », the categories and the two pages apart.
                       const rule = index > 0 && SETTINGS_CATEGORIES[index - 1]!.place !== c.place
@@ -626,7 +626,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
                         </FoldPassContext.Provider>
                       </MoreSettings>
                       {/* « Rétablir » of a page; « Pour commencer », made of rows drawn again, has its own in each category. */}
-                      {category.place !== 'start' && <ResetBar count={modifiedKeys(pane, settings, profileId).length} onReset={reset} />}
+                      {category.place !== 'start' && <ResetBar count={modifiedKeys(pane, settings, profileId, snapshot.platform).length} onReset={reset} />}
                     </PaneContext.Provider>
                   )}
                 </main>

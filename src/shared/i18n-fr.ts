@@ -3158,7 +3158,7 @@ export const fr = {
   'passwords-settings.touch-id-a-chaque-remplissage': 'Touch ID à chaque remplissage',
   'passwords-settings.touch-id-a-chaque-remplissage.hors-mac': 'Touch ID à chaque remplissage (macOS seulement)',
   'passwords-settings.touch-id-a-chaque-remplissage-aide': 'Demande l’empreinte avant chaque remplissage, même coffre ouvert. Touch ID doit être activé pour le coffre, sinon rien n’est rempli.',
-  'passwords-settings.touch-id-a-chaque-remplissage-aide.hors-mac': 'Touch ID n’existe pas sur ce système : laissez ce réglage coupé, sinon rien n’est rempli.',
+  'passwords-settings.touch-id-a-chaque-remplissage-aide.hors-mac': 'Touch ID n’existe pas sur ce système : tant que ce réglage est actif, rien n’est rempli. Coupez-le.',
   'passwords-settings.sites-sans-offre-d-enregistrement': 'Sites où ne jamais proposer d’enregistrer',
   'passwords-settings.sites-sans-offre-d-enregistrement-aide': 'Un site de la liste couvre aussi ses sous-domaines (www comprise). Les identifiants déjà dans le coffre se remplissent toujours.',
   'passwords-settings.site-sans-offre-d-enregistrement': 'Site où ne jamais proposer d’enregistrer',

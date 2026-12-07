@@ -23,7 +23,8 @@ export function downloadMenuItems(target: Extract<MenuTarget, { kind: 'download'
   return [
     { label: t('ctx.ouvrir-filename', { filename: download.filename }), enabled: done, click: () => void browser.openDownload(download.id).catch(fail('open the download')) },
     // Setting "Mémoriser l’application d’ouverture": the choice is kept for the type of file, except for a type that can run.
-    ...(openWithMemory
+    // Never off macOS, where a file cannot be handed to a chosen application: every choice would be refused.
+    ...(openWithMemory && currentPlatform().facts.openWithBundle
       ? ([
           { label: t('ctx.ouvrir-avec'), enabled: done && !isExecutableDownload(download.filename, download.mimeType), click: () => void browser.openDownloadWith(download.id).catch(fail('open the download with an application')) },
           ...(remembered && type !== null && !browser.isPrivate()

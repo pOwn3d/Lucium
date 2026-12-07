@@ -3154,7 +3154,7 @@ export const en: Record<MessageKey, string> = {
   'passwords-settings.touch-id-a-chaque-remplissage': 'Touch ID before every fill',
   'passwords-settings.touch-id-a-chaque-remplissage.hors-mac': 'Touch ID before every fill (macOS only)',
   'passwords-settings.touch-id-a-chaque-remplissage-aide': 'Asks for your fingerprint before every fill, even with the vault open. Touch ID must be on for the vault, or nothing is filled.',
-  'passwords-settings.touch-id-a-chaque-remplissage-aide.hors-mac': 'Touch ID does not exist on this system: leave this setting off, or nothing is filled.',
+  'passwords-settings.touch-id-a-chaque-remplissage-aide.hors-mac': 'Touch ID does not exist on this system: while this setting is on, nothing is filled. Turn it off.',
   'passwords-settings.sites-sans-offre-d-enregistrement': 'Sites that never offer to save',
   'passwords-settings.sites-sans-offre-d-enregistrement-aide': 'A site in the list also covers its subdomains (www included). Logins already in the vault still fill.',
   'passwords-settings.site-sans-offre-d-enregistrement': 'Site that never offers to save',

@@ -13,6 +13,7 @@
 // main/shell/discover-wiring.test.ts), it makes a call the interface already makes, it opens the Settings, or, when the function needs a page or a click
 // on a tab, it does nothing and the sentence says how to start it.
 
+import { systemOffers } from './settings-platform'
 import { featureById, featureLine, FEATURES, isFeatureShownOn, type BooleanSettingKey, type Feature, type FeatureId } from './features'
 import { SCOPE_PREFIX } from './command-bar-groups'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator, type KeyBindings } from './keybindings'
@@ -1624,9 +1625,9 @@ export function discoverSettingsRequest(entry: DiscoverEntry): SettingsRequest {
   return { panel: 'settings', pane: entry.feature !== undefined ? settingsPageOf(featureById(entry.feature).key) : 'features' }
 }
 
-/** The cards of a system: the one of the videos Lucium comes with is left out where there is none (Windows). */
+/** The cards of a system: left out, the one of the videos Lucium comes with where there is none (Windows) and the one of the icon where there is no Dock. */
 export function discoverEntriesFor(platform: string, entries: readonly DiscoverEntry[] = ALL_DISCOVER_ENTRIES): readonly DiscoverEntry[] {
-  return shipsBuiltinBackgrounds(platform) ? entries : entries.filter((entry) => entry.id !== 'space-videos')
+  return entries.filter((entry) => (entry.id !== 'space-videos' || shipsBuiltinBackgrounds(platform)) && (entry.id !== 'app-icon' || systemOffers('dock', platform)))
 }
 
 // ---------- the search ----------

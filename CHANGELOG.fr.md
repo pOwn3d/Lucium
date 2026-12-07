@@ -4,6 +4,10 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [Unreleased]
 
+### Corrections
+
+- **Plus de réglages sans effet** (Windows, Linux) : « Ouvrir avec… », verre, Dock, Touch ID, traduction du système et icône ne sont plus proposés. « Touch ID à chaque remplissage » reste visible seulement tant qu’il est actif, pour pouvoir le couper.
+
 ### Ajouts
 
 - **Copie de votre profil avant une mise à jour** (macOS) : avant l’installation d’une mise à jour, Lucium garde une copie datée de vos données sur cet ordinateur (deux gardées, sans les caches, 2 Go au plus). Prise application ouverte : cookies et stockages des sites peuvent être incomplets. Réglages › À propos dit où restaurer.

@@ -10,6 +10,10 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
+### Fixed
+
+- **No more settings without effect** (Windows, Linux): “Open with…”, window glass, Dock, Touch ID, system translation and app icon are no longer offered. “Touch ID at every fill” stays visible only while it is on, so you can turn it off.
+
 ### Added
 
 - **Copy of your profile before an update** (macOS): before an update is installed, Lucium keeps a dated copy of your data on this computer (two kept, caches left out, 2 GB at most). Taken while open: cookies and site storage may be incomplete. Settings › About says where and how to restore.
