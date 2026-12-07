@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applicationName, cleanOpenWithApps, fileTypeOf, isApplicationPath, isExecutableDownload, isRememberableType, mayOnlyForget, openPlan, rememberApplication, OPEN_WITH_MAX } from './open-with'
+import { applicationName, cleanOpenWithApps, fileTypeOf, isApplicationPath, isExecutableDownload, isRememberableType, mayOnlyForget, mayOpenWithApplication, openPlan, rememberApplication, OPEN_WITH_MAX } from './open-with'
 
 describe('fileTypeOf', () => {
   it('is the extension, in lower case', () => {
@@ -142,5 +142,47 @@ describe('applicationName and isRememberableType', () => {
     expect(isRememberableType('sh')).toBe(false)
     expect(isRememberableType('PDF')).toBe(false)
     expect(isRememberableType('')).toBe(false)
+  })
+})
+
+describe('by system', () => {
+  const paths = { darwin: '/Applications/Preview.app', win32: 'C:\\Tools\\Reader.exe', linux: '/usr/share/applications/reader.desktop' } as const
+  const systems = ['darwin', 'win32', 'linux'] as const
+
+  it('accepts the shape of its own system only', () => {
+    for (const system of systems) {
+      for (const other of systems) expect(isApplicationPath(paths[other], system), `${paths[other]} on ${system}`).toBe(system === other)
+    }
+  })
+
+  it('remembers and uses an application of its own system only', () => {
+    for (const system of systems) {
+      for (const other of systems) {
+        const mine = system === other
+        expect(rememberApplication({}, 'pdf', paths[other], system)).toEqual(mine ? { pdf: paths[other] } : {})
+        expect(openPlan({ openWithMemory: true, openWithApps: { pdf: paths[other] } }, 'a.pdf', undefined, system).kind).toBe(mine ? 'application' : 'system')
+      }
+    }
+  })
+
+  it('keeps the list of any system, and still drops what is none', () => {
+    const list = { pdf: paths.win32, txt: paths.linux, png: paths.darwin }
+    expect(cleanOpenWithApps({ ...list, jpg: '/bin/sh', gif: '\\\\server\\x.exe' })).toEqual(list)
+  })
+
+  it('refuses more types off macOS, and the same as before on macOS', () => {
+    expect(mayOpenWithApplication('a.chm')).toBe(true)
+    for (const system of ['win32', 'linux'] as const) {
+      expect(mayOpenWithApplication('a.chm', undefined, system)).toBe(false)
+      expect(mayOpenWithApplication('a.pdf', 'application/pdf', system)).toBe(true)
+      expect(rememberApplication({}, 'chm', paths[system], system)).toEqual({})
+      expect(openPlan({ openWithMemory: true, openWithApps: { chm: paths[system] } }, 'a.chm', undefined, system).kind).toBe('system')
+    }
+  })
+
+  it('names an application of each system', () => {
+    expect(applicationName(paths.win32)).toBe('Reader')
+    expect(applicationName(paths.linux)).toBe('reader')
+    expect(applicationName('/Applications/A\\B.app')).toBe('A\\B')
   })
 })

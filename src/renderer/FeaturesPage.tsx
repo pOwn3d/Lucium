@@ -6,6 +6,7 @@
 // Allumées / Coupées » keeps the lines of the features in one state, in the order of the themes, and says how many lines it shows; a line whose switch
 // is turned under it stays until the filter changes.
 
+import { settingShown } from '@shared/settings-platform'
 import { useContext, useState, type ReactNode } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -31,11 +32,12 @@ interface PageProps {
   update: (patch: Partial<Settings>) => void
 }
 
-/** The features the page lists, in its order. */
-export const catalogueFeatures = (): Feature[] => CATALOGUE_FEATURES.map(featureById)
+/** The features the page lists on this system, in its order: one whose setting does nothing here has no line and is not counted. */
+const listedIds = (platform: unknown): FeatureId[] => CATALOGUE_FEATURES.filter((id) => settingShown(featureById(id).key, platform))
+export const catalogueFeatures = (platform?: unknown): Feature[] => listedIds(platform).map(featureById)
 
 /** How many of the features the page lists are on. */
-export const featuresOn = (settings: Settings): number => CATALOGUE_FEATURES.filter((id) => isFeatureShownOn(settings, id)).length
+export const featuresOn = (settings: Settings, platform?: unknown): number => listedIds(platform).filter((id) => isFeatureShownOn(settings, id)).length
 
 /**
  * The options of a feature, under its line while it is on. They stay drawn while it is off when one of them is not at its default (so that it can be
@@ -209,16 +211,17 @@ export function FeaturesPage({ snapshot, update }: PageProps) {
   const filter: FeatureFilter = searching ? 'all' : (held?.filter ?? own)
   const choose = held?.choose ?? setOwn
   const { settings } = snapshot.state
-  const all = CATALOGUE_FEATURES.length
+  const listed = listedIds(snapshot.platform)
+  const all = listed.length
   // The lines of the filter as it was chosen, taken again when it changes (React's way of a state that follows a value: set during the draw).
   const [stay, setStay] = useState(() => ({ filter, lines: linesKept(filter, settings) }))
   if (stay.filter !== filter) setStay({ filter, lines: linesKept(filter, settings) })
   const lines = stay.filter === filter ? stay.lines : linesKept(filter, settings)
   const shows = (id: string, on: boolean): boolean => keptBy(filter, on) || lines.has(id)
-  const shown = CATALOGUE_FEATURES.filter((id) => shows(id, isFeatureShownOn(settings, id))).length
+  const shown = listed.filter((id) => shows(id, isFeatureShownOn(settings, id))).length
   return (
     <>
-      <p className="pref-intro">{tp('settings.fonctions-allumees', featuresOn(settings), { all })}</p>
+      <p className="pref-intro">{tp('settings.fonctions-allumees', featuresOn(settings, snapshot.platform), { all })}</p>
       {!searching && (
         <>
           <FilterChoice filter={filter} onChoose={choose} />
@@ -236,7 +239,7 @@ export function FeaturesPage({ snapshot, update }: PageProps) {
 
 /** A theme: the lines the filter keeps, in their order, under its title; nothing when it keeps none. */
 function ThemeSection({ theme, shows, snapshot, update }: PageProps & { theme: FeatureTheme; shows: (id: string, on: boolean) => boolean }) {
-  const ids = theme.features.filter((id) => shows(id, isFeatureShownOn(snapshot.state.settings, id)))
+  const ids = theme.features.filter((id) => settingShown(featureById(id).key, snapshot.platform) && shows(id, isFeatureShownOn(snapshot.state.settings, id)))
   return (
     <>
       {ids.length > 0 && (

@@ -13,6 +13,7 @@ import { planDrop, veilFor, veilRefusal, type DropHost, type SplitDropZone, type
 import { gridPictures } from '@shared/tab-grid'
 import { firstSelection, stepSelection, visibleRecentCards, type CycleKey } from '@shared/tab-cycle'
 import { heldModifiers, physicalKey } from '@shared/keybindings'
+import { currentPlatform } from '../platform'
 import { activeTab, splitFor, splitIsFull, tabOpenedSince } from '@shared/sidebar'
 import { isNavigableUrl, resolveInput } from '@shared/url'
 import { extensionsPageOf } from '@shared/settings-target'
@@ -368,7 +369,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     const index = firstSelection(cards.length, direction)
     // One tab (or none): there is nowhere to go, and the key is spent all the same.
     if (index === null) return true
-    const hold = heldModifiers(accelerator)
+    const hold = heldModifiers(accelerator, currentPlatform().id)
     // A shortcut with nothing to hold (a user's own, F-key) has no panel to keep: it just goes.
     if (hold.length === 0) {
       this.dispatch({ type: 'tab/select', id: cards[index]!.id })

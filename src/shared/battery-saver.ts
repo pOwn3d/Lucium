@@ -43,6 +43,11 @@ export function parseSysfsCapacity(texts: readonly string[]): number | null {
   return null
 }
 
+/** The charge in what Windows prints for `Win32_Battery.EstimatedChargeRemaining`, one line per battery: the first that is a charge, or null (no battery prints nothing). */
+export function parseWmiCharge(output: string): number | null {
+  return parseSysfsCapacity(output.split(/\r?\n/).map((line) => line.trim()))
+}
+
 /** The delay after which an idle tab sleeps while the mode is on: the user's own delay if it is shorter; "never" becomes the mode's delay. */
 export function saverSleepMinutes(configured: number): number {
   return configured > 0 ? Math.min(configured, SAVER_SLEEP_MINUTES) : SAVER_SLEEP_MINUTES

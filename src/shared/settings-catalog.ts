@@ -8,6 +8,7 @@
 //
 // Pure: nothing here reads the window. The labels are keys of the catalogues, read when the window draws (the language of the moment).
 
+import { settingShown } from './settings-platform'
 import type { FeatureId } from './features'
 import { t, type MessageKey } from './i18n'
 import { isSettingsAnchor, SETTINGS_PAGES, type SettingsAnchor, type SettingsPage, type SettingsPane } from './ipc'
@@ -364,15 +365,15 @@ const shownForAnotherProfile = (key: string, profileId: string | undefined): boo
 
 /**
  * The keys of a category a reset would change: resettable, and not at their default value. `profileId`: the profile of the space on screen, whose own
- * values the rows of `PER_PROFILE_KEYS` show (left out when it is not the default profile).
+ * values the rows of `PER_PROFILE_KEYS` show (left out when it is not the default profile). `platform`: a setting with no row on this system is not counted.
  */
-export function modifiedKeys(pane: SettingsPane, settings: Settings, profileId?: string): SettingKey[] {
+export function modifiedKeys(pane: SettingsPane, settings: Settings, profileId?: string, platform?: unknown): SettingKey[] {
   const defaults = referenceSettings(settings)
-  return (SETTINGS_KEYS[pageOf(pane)] as readonly SettingKey[]).filter((key) => isResettable(key) && !shownForAnotherProfile(key, profileId) && !same(settings[key], resetValue(settings, defaults, key)))
+  return (SETTINGS_KEYS[pageOf(pane)] as readonly SettingKey[]).filter((key) => settingShown(key, platform) && isResettable(key) && !shownForAnotherProfile(key, profileId) && !same(settings[key], resetValue(settings, defaults, key)))
 }
 
 /** Every key of every category that is not at its default (« Réglages modifiés »), in the order of the categories. */
-export const allModifiedKeys = (settings: Settings, profileId?: string): SettingKey[] => SETTINGS_PAGES.flatMap((pane) => modifiedKeys(pane, settings, profileId))
+export const allModifiedKeys = (settings: Settings, profileId?: string, platform?: unknown): SettingKey[] => SETTINGS_PAGES.flatMap((pane) => modifiedKeys(pane, settings, profileId, platform))
 
 export interface ResetPlan {
   /** The settings to write: each changed key at its default. */
@@ -408,7 +409,7 @@ export function resetPlanOf(keys: readonly SettingKey[], settings: Settings): Re
  * "Rétablir les valeurs par défaut" of a category: the keys that differ from their default go back to it, and the same keys with their old values are kept
  * for the "Annuler" of the notice. Null when there is nothing to put back. `profileId`: the profile of the space on screen (`modifiedKeys`).
  */
-export const categoryResetPlan = (pane: SettingsPane, settings: Settings, profileId?: string): ResetPlan | null => resetPlanOf(modifiedKeys(pane, settings, profileId), settings)
+export const categoryResetPlan = (pane: SettingsPane, settings: Settings, profileId?: string, platform?: unknown): ResetPlan | null => resetPlanOf(modifiedKeys(pane, settings, profileId, platform), settings)
 
 // ---------- the old addresses ----------
 

@@ -3,6 +3,7 @@
 // and draws the few groups that had no component of their own. `SETTINGS_KEYS` (shared/settings-catalog.ts) says which setting each page draws;
 // src/renderer/settings-structure.test.ts renders them all and compares.
 
+import { systemOffers } from '@shared/settings-platform'
 import { useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -107,7 +108,7 @@ function WindowGroups({ snapshot, update }: PaneProps) {
           onChange={(warnBeforeClosingWindow) => update({ warnBeforeClosingWindow })}
         />
         {/* On by default (the behaviour since 1.1.8); off, the Dock and ⌘⇥ bring back the last used window only. macOS only: the Dock does not exist elsewhere. */}
-        <Check settingKey="raiseAllWindows" label={t('settings.amener-toutes-les-fenetres-au-premier-plan')} hint={t('settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes')} checked={settings.raiseAllWindows} onChange={(raiseAllWindows) => update({ raiseAllWindows })} />
+        {systemOffers('dock', snapshot.platform) && <Check settingKey="raiseAllWindows" label={t('settings.amener-toutes-les-fenetres-au-premier-plan')} hint={t('settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes')} checked={settings.raiseAllWindows} onChange={(raiseAllWindows) => update({ raiseAllWindows })} />}
         <Check settingKey="warnBeforeQuitting" label={t('settings.avertir-avant-de-quitter')} checked={settings.warnBeforeQuitting} onChange={(warnBeforeQuitting) => update({ warnBeforeQuitting })} />
       </Group>
     </>
@@ -546,7 +547,7 @@ export function CategoryContent({ pane, snapshot, update, goTo }: CategoryProps 
       return (
         <>
           <UpdatesSettings snapshot={snapshot} update={update} />
-          <IconSettings snapshot={snapshot} update={update} />
+          {systemOffers('dock', snapshot.platform) && <IconSettings snapshot={snapshot} update={update} />}
           <AboutSettings />
           {/* What informs the support (the state of the engine, the log, the report) waits in the fold. */}
           <Place at="more">

@@ -10,7 +10,7 @@ import { PRIVATE_BACKGROUND } from '@shared/private-window'
 import { chosenZoomOf } from '@shared/site-zoom'
 import { DARK_PROBE_SCRIPT, applyReadable, probePage, readableKey, readablePlan, type ReadablePlan } from '@shared/dark-sites'
 import { readableInUse, readableModeFor } from '@shared/readable-mode'
-import { windowLookKey } from '@shared/window-look'
+import { drawnLook, windowLookKey } from '@shared/window-look'
 import { edgeOpensFloatingSidebar } from '@shared/window-sidebar'
 import { activeTab, type Action } from '@shared/sidebar'
 import { matchesHost } from '@shared/url'
@@ -497,7 +497,7 @@ export abstract class BrowserSite extends BrowserCapture {
   }
 
   protected applyWindowLookHere(): void {
-    const settings = this.store.get().settings
+    const settings = drawnLook(this.store.get().settings, currentPlatform().id)
     const key = windowLookKey(settings)
     if (key === this.windowLook) return
     this.windowLook = key

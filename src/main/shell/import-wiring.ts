@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { dialog } from 'electron'
 import { t } from '@shared/i18n'
 import type { HistoryBook } from '../history'
+import { desktopFolders } from '../importers/desktop-names'
 import { countImportedHistory, mergeImportedHistory, mergeImportedHistoryTracked } from '../importers/history-target'
 import { ImportService, setImportService } from '../importers/service'
 import type { currentPlatform } from '../platform'
@@ -38,6 +39,8 @@ export function installImportService({ platform, development, browser, store, hi
       // The sheet names each browser as its application calls itself on this Mac (importers/app-names.ts). Outside the built application,
       // LUCIUM_IMPORT_APP_FOLDERS names other folders, or none (the screenshots of the site: every browser keeps its generic label).
       ...(platform.id === 'darwin' ? { applications: development.importAppFolders ?? ['/Applications', join(homedir(), 'Applications')] } : {}),
+      // On Linux the names come from the `.desktop` entries (importers/desktop-names.ts); the same variable replaces their folders.
+      ...(platform.id === 'linux' ? { desktopFolders: development.importAppFolders ?? desktopFolders(homedir()) } : {}),
       ctx: liveCtx,
       dispatch: (action) => browser.dispatch(action),
       undoRefusal: () => importUndoRefusal(getLockService()?.lockedSpaces() ?? []),

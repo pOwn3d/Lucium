@@ -67,6 +67,20 @@ describe.skipIf(process.platform === 'win32')('the script of the helper', () => 
   })
 })
 
+describe.skipIf(process.platform === 'win32')('the arguments through the helper', () => {
+  it('reach the new file one by one, spaces and shell characters kept as text', async () => {
+    const file = join(folder, 'args')
+    const marker = join(folder, 'args.started')
+    writeFileSync(file, `#!/bin/sh\nprintf '[%s]' "$@" > '${marker}'\n`)
+    chmodSync(file, 0o755)
+    const gone = realSpawn('/bin/sh', ['-c', 'exit 0'], { stdio: 'ignore' })
+    await new Promise((resolve) => gone.once('exit', resolve))
+    const helper = realSpawn('/bin/sh', ['-c', RELAUNCH_SCRIPT, 'lucium-relaunch', String(gone.pid), file, '5', '0', '--user-data-dir=/tmp/a b', '$(false); *', '--no-extensions'], { stdio: 'ignore' })
+    await new Promise((resolve) => helper.once('exit', resolve))
+    expect(readFileSync(marker, 'utf8')).toBe('[--user-data-dir=/tmp/a b][$(false); *][--no-extensions]')
+  })
+})
+
 describe('relaunchAppImageDetached', () => {
   it('starts the helper detached, with no input or output, in the folder of the file, with the cleaned environment, and lets go of it', async () => {
     const child = Object.assign(new EventEmitter(), { unref: vi.fn() })
@@ -74,8 +88,8 @@ describe('relaunchAppImageDetached', () => {
       queueMicrotask(() => child.emit('spawn'))
       return child
     })
-    await relaunchAppImageDetached('/home/ana/Apps/Lucium.AppImage', 77, { HOME: '/home/ana', APPIMAGE: '/old', APPDIR: '/tmp/.mount_x' }, start as never)
-    expect(start).toHaveBeenCalledExactlyOnceWith('/bin/sh', expect.arrayContaining(['-c', RELAUNCH_SCRIPT, '77', '/home/ana/Apps/Lucium.AppImage']), {
+    await relaunchAppImageDetached('/home/ana/Apps/Lucium.AppImage', 77, { HOME: '/home/ana', APPIMAGE: '/old', APPDIR: '/tmp/.mount_x' }, start as never, ['--no-extensions'])
+    expect(start).toHaveBeenCalledExactlyOnceWith('/bin/sh', expect.arrayContaining(['-c', RELAUNCH_SCRIPT, '77', '/home/ana/Apps/Lucium.AppImage', '--no-extensions']), {
       detached: true,
       stdio: 'ignore',
       env: { HOME: '/home/ana' },

@@ -10,6 +10,7 @@ import { WEB_APPS_MAX, isWebAppUrl, staysInApp, type WebAppRequest } from '@shar
 import { isPageOpenUrl } from '@shared/external-links'
 import type { Engine, Page, PageUpdate } from '../engine/types'
 import type { ControlsOverlay, Platform, WindowFrame } from '../platform'
+import { currentPlatform } from '../platform'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { t } from '@shared/i18n'
@@ -198,12 +199,12 @@ export class WebAppWindows {
     const app = this.windows.get(id)
     if (!app) return false
     // ⌥⌘I, ⌥⌘J, ⌥⌘C and F12 open the tools of this window's page: left to the menu bar they would open those of a tab of the main window.
-    const tools = devToolsRequestForKey(input, this.deps.store.get().settings.keyBindings)
+    const tools = devToolsRequestForKey(input, this.deps.store.get().settings.keyBindings, currentPlatform().id)
     if (tools) {
       this.openTools(app, tools)
       return true
     }
-    const command = littleKeyCommand(input, this.deps.store.get().settings.keyBindings)
+    const command = littleKeyCommand(input, this.deps.store.get().settings.keyBindings, currentPlatform().id)
     if (!command) return false
     this.act(app, command)
     return true

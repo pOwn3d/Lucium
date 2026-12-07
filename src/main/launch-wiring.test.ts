@@ -415,15 +415,15 @@ describe('the check of the feed before a quit installs a downloaded update', () 
 describe('software rendering in main()', () => {
   const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
 
-  it('watches on macOS only, before the application is ready', () => {
-    const watch = source.indexOf(`const renderingWatch = process.platform === 'darwin' ? new RenderingWatch({ app, log: (line) => console.error(line) }).start() : null`)
+  it('watches on every system, before the application is ready', () => {
+    const watch = source.indexOf(`\n  const renderingWatch = new RenderingWatch({ app, log: (line) => console.error(line) }).start()\n`)
     expect(watch).toBeGreaterThan(-1)
     expect(watch).toBeLessThan(source.indexOf('await app.whenReady()'))
     expect(source).toContain('setRenderingWatch(renderingWatch)')
   })
 
   it('offers the restart outside the engine and end-to-end tests, never into an update, and tells the quit flow of it', () => {
-    expect(source).toContain(`renderingWatch && !smoke && process.env['LUCIUM_E2E'] !== '1'`)
+    expect(source).toContain(`!smoke && process.env['LUCIUM_E2E'] !== '1'\n      ? installSoftwareRendering({`)
     expect(source).toContain('updateWaiting: () => installerAtQuit()?.isReady() === true || installerAtQuit()?.isInstalling() === true')
     expect(source).toContain('noticeWindow: () => frontNoticeWindow()?.browser ?? null')
     expect(source).toContain('restart: quitRestart,')
