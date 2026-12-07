@@ -2387,6 +2387,7 @@ export const fr = {
   'preview-summary.over-limit.one': '{count} élément ne sera pas importé : limite de {limit} atteinte.',
   'preview-summary.over-limit.other': '{count} éléments ne seront pas importés : limite de {limit} atteinte.',
   'import-sources.disk-access': 'macOS protège ce dossier. Donnez l’« Accès complet au disque » à Lucium dans Réglages Système › Confidentialité et sécurité, puis relancez Lucium. Vous pouvez aussi choisir vous-même le fichier à importer.',
+  'import-sources.disk-access.hors-mac': 'Le système refuse l’accès à ce dossier. Vérifiez les droits d’accès au dossier, ou choisissez vous-même le fichier à importer.',
   'arc-summary.nothing-new': 'Rien de nouveau depuis {source} : tout ce que ce fichier contient est déjà là.',
   'arc-summary.headline': 'Importé depuis {source} : {parts}.',
   'arc-summary.preview-headline': 'Prêt à importer depuis {source} : {parts}.',

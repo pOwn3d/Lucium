@@ -2383,6 +2383,7 @@ export const es: Record<MessageKey, string> = {
   'preview-summary.over-limit.one': 'No se importará {count} elemento: se alcanzó el límite de {limit}.',
   'preview-summary.over-limit.other': 'No se importarán {count} elementos: se alcanzó el límite de {limit}.',
   'import-sources.disk-access': 'macOS protege esta carpeta. Concede a Lucium el «Acceso total al disco» en Ajustes del Sistema › Privacidad y seguridad y reinicia Lucium. También puedes elegir por tu cuenta el archivo que importar.',
+  'import-sources.disk-access.hors-mac': 'El sistema deniega el acceso a esta carpeta. Comprueba los permisos de acceso de la carpeta o elige por tu cuenta el archivo que importar.',
   'arc-summary.nothing-new': 'Nada nuevo de {source}: todo lo de este archivo ya está aquí.',
   'arc-summary.headline': 'Importado desde {source}: {parts}.',
   'arc-summary.preview-headline': 'Listo para importar desde {source}: {parts}.',

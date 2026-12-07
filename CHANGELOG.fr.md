@@ -6,6 +6,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
+- **Import refusé par le système** (bêta Windows et Linux) : la feuille ne parle plus de macOS et ne propose plus les Réglages Système ; elle dit que l’accès au dossier est refusé et propose de choisir le fichier.
 - **Noms des navigateurs à l’import** (bêta Windows) : la feuille montre désormais chaque navigateur sous le nom que son programme se donne, au lieu d’un libellé générique. Non essayé sur une vraie machine.
 
 ## [1.1.17] - 2026-12-07

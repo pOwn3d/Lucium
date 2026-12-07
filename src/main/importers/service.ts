@@ -487,6 +487,12 @@ export class ImportService {
     return taken.length === 0 ? null : taken.reduce((total, entry) => addImported(total, entry.imported), NOTHING_IMPORTED)
   }
 
+  /** The system refused the data. Full Disk Access exists on macOS only: elsewhere the way forward is to pick the file. */
+  private accessRefused(): ImportReport {
+    const mac = (this.deps.platform ?? 'darwin') === 'darwin'
+    return noReport(diskAccessMessage(), mac ? { needsDiskAccess: true } : { canPick: true })
+  }
+
   /** Reads everything the request asks for and checks it. Nothing is written; `apply` of the plan does it. */
   private async prepare(request: ImportRequest): Promise<Plan> {
     const entry = importSource(request.source)
@@ -577,7 +583,7 @@ export class ImportService {
     const gain = entries.length > 0 ? this.historyGain(entries) : 0
     const extra = { skipped: skipped.skipped, overLimit: skipped.overLimit, ...(skipped.duplicates > 0 ? { duplicates: skipped.duplicates } : {}) }
     const nothing = links === 0 && gain === 0
-    if (denied && nothing) return { report: noReport(diskAccessMessage(), { needsDiskAccess: true }) }
+    if (denied && nothing) return { report: this.accessRefused() }
     // Everything the file holds is there already: not a failure, and nothing to confirm.
     if (nothing && present > 0 && problems.length === 0) return { report: { ...noReport(t('import.rien-de-nouveau-depuis-name-ces-signets-sont-deja', { name: def.name }), extra), ok: true, details: [tp('import.deja-importes', present)] } }
     if (nothing && categories.includes('bookmarks') && problems.length === 0 && !(categories.includes('history') && entries.length > 0)) return { report: noReport(t('import.aucun-signet-web-a-importer-depuis-name', { name: def.name }), extra) }
@@ -700,7 +706,7 @@ export class ImportService {
     // The question of a preview is only asked when something will be written.
     const preview = arcSummary(counts, total() > 0, def.name)
     if (total() === 0 && counts.present === 0 && !counts.history) {
-      if (denied) return { report: noReport(diskAccessMessage(), { needsDiskAccess: true }) }
+      if (denied) return { report: this.accessRefused() }
       return { report: noReport(problems.join(' ') || t('import.rien-a-importer-depuis-name', { name: def.name }), extra(preview.details)) }
     }
     const figures = () => ({ bookmarks: counts.tabs, folders: counts.folders, history: counts.history?.added ?? 0, spaces: counts.spaces, favorites: counts.favorites, splits: counts.splits })
