@@ -557,6 +557,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .feature-options::before, .feature-options + .pref-row::before { content: ''; position: absolute; left: 7px; right: 7px; top: -1px; height: 1px; background: var(--s-line); }
 /* the way from Profils to the features that keep activities apart, under the list of the profiles */
 .profiles-features { margin: 16px 0 0; }
+/* the line of this note is 16 px, not the 14 px the general rule of .link-button assumes */
+.profiles-features .link-button { margin-block: -4px; }
 .settings-content > .pref-message { margin: 0 0 8px; }
 
 /* The colour of a tab container (Fonctions en option › Vos conteneurs), as the badge of its tabs wears it. */
