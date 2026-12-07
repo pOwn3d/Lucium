@@ -2,11 +2,11 @@
 // Découvrir Lucium with the focus in its search; its cards are there, every one named by a heading; a typed search narrows them; Tab goes from the search to
 // a chip; « Essayer » of the command bar's card leaves the panel for the command bar, and « Régler » of a card for the Settings; Escape empties the search
 // then closes the panel; and, in both schemes, the contour of the search field and of a chip is 3 : 1 against the nearest opaque colour behind it (WCAG
-// 1.4.11; the header is a gradient, a picture the computed style cannot give, so its pairs are measured on the tokens: shared/design-tokens.ts). Real input (sendInputEvent) drives the keyboard and the buttons. The calls the buttons make that write a file or open a tab (a capture of the
+// 1.4.11; on the gradient of the header, against the worst of its stops). Real input (sendInputEvent) drives the keyboard and the buttons. The calls the buttons make that write a file or open a tab (a capture of the
 // whole page, the save as Markdown, a private tab) are not pressed here: their effect is another suite's (`capture`, `markdown`, `webtools`).
 // `LUCIUM_SMOKE_ONLY=discover pnpm test:engine` runs only this file. Written with the panel and never run by its author (AGENTS.md §1: a run opens windows).
 
-import { Menu, nativeTheme, type MenuItem, type WebContents } from 'electron'
+import { BrowserWindow, Menu, nativeTheme, type MenuItem, type WebContents } from 'electron'
 import { discoverEntriesFor } from '@shared/discover'
 import { t } from '@shared/i18n'
 import type { SmokeContext } from './smoke'
@@ -66,8 +66,9 @@ export async function smokeDiscover(ctx: SmokeContext, check: Check): Promise<vo
     check('menu: it comes right after « Premiers pas »', help?.submenu?.items.findIndex((item) => item.label === t('discover.titre')) === 1)
     entry?.click()
     check('menu: it opens the panel', await waitFor(() => browser.currentPanel() === 'discover'), JSON.stringify(browser.currentOverlay()))
-    check('open: the search field has a visible ring when it has the focus (an outline, not only the halo of the template)', await evaluate<boolean>(ui, `(() => { const s = getComputedStyle(document.querySelector('input[type="search"]')); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 })()`))
+    // « Open » is the main process's word: the panel is drawn a moment later, so the field is waited for before anything reads it.
     check('open: the focus is in the search field', await waitFor(async () => (await evaluate<string | undefined>(ui, `document.activeElement?.getAttribute('type')`)) === 'search', 3000))
+    check('open: the search field has a visible ring when it has the focus (an outline, not only the halo of the template)', await evaluate<boolean>(ui, `(() => { const s = getComputedStyle(document.querySelector('input[type="search"]')); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 })()`))
 
     // ---- 2. the cards ----
     check('cards: every function of Lucium has its card', (await waitFor(async () => (await cardCount()) === cards.length)) && (await cardCount()) === cards.length, String(await cardCount()))
@@ -106,7 +107,11 @@ export async function smokeDiscover(ctx: SmokeContext, check: Check): Promise<vo
     await waitFor(async () => (await cardCount()) === cards.length)
     const adjust = await buttonOf(t('discover.protection-nom'), t('discover.regler'))
     if (adjust) await click(adjust)
-    check('Régler: the card of the protection opens the Settings', adjust !== null && (await waitFor(() => browser.currentPanel() === 'settings')), JSON.stringify(browser.currentOverlay()))
+    // The Settings are a window of their own, not a panel of the layer (browser-overlay.ts `settingsOpener`).
+    const settingsWindows = () => BrowserWindow.getAllWindows().filter((w) => w.getTitle() === t('settings.reglages'))
+    check('Régler: the card of the protection opens the Settings window and leaves the panel', adjust !== null && (await waitFor(() => settingsWindows().length === 1 && browser.currentPanel() === null)), BrowserWindow.getAllWindows().map((w) => w.getTitle()).join(' | '))
+    for (const window of settingsWindows()) window.close()
+    await waitFor(() => settingsWindows().length === 0)
     browser.closeOverlay()
     await waitFor(() => browser.currentPanel() === null)
 
@@ -125,19 +130,35 @@ export async function smokeDiscover(ctx: SmokeContext, check: Check): Promise<vo
       await waitFor(async () => (await cardCount()) === cards.length)
       // The scheme reaches the page as the media query it answers.
       await waitFor(() => evaluate<boolean>(ui, `matchMedia('(prefers-color-scheme: dark)').matches === ${scheme === 'dark'}`))
-      const ratios = await evaluate<{ field: number; chip: number }>(
+      // The header of the panel is a gradient and has no background colour of its own: the contour is measured against each of its stops, the worst kept.
+      // A canvas turns any CSS colour (`color(srgb …)`, `oklch(…)`) into the pixel it paints. Nothing painted behind: 0, never a white taken for granted.
+      const ratios = await evaluate<Record<'field' | 'chip', { ratio: number; colours: string }>>(
         ui,
         `(() => {
-          const rgb = (c) => (c.match(/[\\d.]+/g) || []).slice(0, 4).map(Number)
+          const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+          const rgba = (c) => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data] }
           const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
           const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
-          const behind = (el) => { for (let n = el.parentElement; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length === 3 || (c.length === 4 && c[3] > 0.95)) return c } return [255, 255, 255] }
-          const contour = (sel) => { const el = document.querySelector(sel); return ratio(rgb(getComputedStyle(el).borderTopColor), behind(el)) }
+          const behind = (el) => {
+            for (let n = el.parentElement; n; n = n.parentElement) {
+              const style = getComputedStyle(n)
+              const stops = style.backgroundImage.includes('gradient') ? style.backgroundImage.match(/(?:rgba?|hsla?|oklch|oklab|color)\\([^()]*\\)/g) : null
+              if (stops) return stops
+              if (rgba(style.backgroundColor)[3] > 242) return [style.backgroundColor]
+            }
+            return []
+          }
+          const contour = (sel) => {
+            const el = document.querySelector(sel)
+            const line = getComputedStyle(el).borderTopColor
+            const grounds = behind(el)
+            return { ratio: grounds.length ? Math.min(...grounds.map((g) => ratio(rgba(line), rgba(g)))) : 0, colours: line + ' on ' + grounds.join(' / ') }
+          }
           return { field: contour('.dv .tk-field'), chip: contour('.dv .tk-chip[aria-pressed="false"]') }
         })()`
       )
-      check(`${scheme}: the contour of the search field is 3 : 1 at least`, ratios.field >= 3, ratios.field.toFixed(2))
-      check(`${scheme}: the contour of a chip is 3 : 1 at least`, ratios.chip >= 3, ratios.chip.toFixed(2))
+      check(`${scheme}: the contour of the search field is 3 : 1 at least`, ratios.field.ratio >= 3, `${ratios.field.ratio.toFixed(2)} (${ratios.field.colours})`)
+      check(`${scheme}: the contour of a chip is 3 : 1 at least`, ratios.chip.ratio >= 3, `${ratios.chip.ratio.toFixed(2)} (${ratios.chip.colours})`)
       browser.closeOverlay()
       await waitFor(() => browser.currentPanel() === null)
     }
