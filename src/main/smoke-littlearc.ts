@@ -18,7 +18,7 @@ import { LITTLE_TRAY } from '@shared/little-tray'
 import { runningGates } from './shell/feature-gate'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { clickUntilReceived, HAS_PAINTED, noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -203,11 +203,15 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     const privTab = priv.store.get().tabs.at(-1)!.id
     const privWc = () => (priv.browser.pageFor(privTab) as unknown as { webContents: WebContents } | undefined)?.webContents
     await waitFor(() => priv.store.get().tabs.find((t) => t.id === privTab)?.title === 'links')
-    await sleep(300)
-    const privAt = await centerOf(privWc()!, '#plain')
+    const privPage = privWc()!
+    // The page counts the clicks it gets: a click that never reached it is told apart from one the browser did not answer.
+    await evaluate(privPage, `window.__clicks = 0; addEventListener('click', () => window.__clicks++, true); 0`)
+    const privAt = await centerOf(privPage, '#plain')
     const privBefore = priv.store.get().tabs.length
-    await clickAt(privWc()!, privAt.x, privAt.y, ['alt', 'meta'])
-    check('modifier: in a private window ⌥⌘ + clic opens a tab of that window, never a Little Arc', (await waitFor(() => priv.store.get().tabs.length === privBefore + 1)) && little.count() === 0, JSON.stringify({ tabs: priv.store.get().tabs.length, little: little.count() }))
+    const privPainted = await evaluate<boolean>(privPage, HAS_PAINTED)
+    const privClick = await clickUntilReceived(() => clickAt(privPage, privAt.x, privAt.y, ['alt', 'meta']), async () => (await evaluate<number>(privPage, 'window.__clicks')) > 0, waitFor)
+    if (privClick.sent > 1) console.log(`[smoke] note: the click in the private window was sent ${privClick.sent} times (painted before the first: ${privPainted})`)
+    check('modifier: in a private window ⌥⌘ + clic opens a tab of that window, never a Little Arc', (await waitFor(() => priv.store.get().tabs.length === privBefore + 1)) && little.count() === 0, JSON.stringify({ tabs: priv.store.get().tabs.length, little: little.count(), click: privClick, painted: privPainted }))
     priv.win.close()
     await waitFor(() => manager.privateWindows().length === 0)
     await manager.settled()
