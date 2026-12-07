@@ -114,7 +114,7 @@ async function copyTree(from: string, to: string, list: Walk['list'], copy: (fro
   await walk(from, {
     list,
     refused: (path) => void missing.push(path),
-    folder: async (path) => void (await mkdir(join(to, path))),
+    folder: async (path) => void (await mkdir(join(to, path), { mode: 0o700 })),
     file: async (path) => {
       const source = join(from, path)
       try {

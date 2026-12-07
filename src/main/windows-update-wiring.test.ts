@@ -15,6 +15,10 @@ describe('main(): the installer of the system', () => {
     expect(index).toMatch(/const prepareForUpdate = createUpdatePreparation\(\{[\s\S]*?copyOn: \(\) => store\.get\(\)\.settings\.profileCopyBeforeUpdate === true,[\s\S]*?copy: copyProfile,[\s\S]*?dataDir: app\.getPath\('userData'\), copiesDir: copiesDirBeside\(app\.getPath\('userData'\), PROFILE_COPIES_DIR\)[\s\S]*?takeIconOff: process\.platform === 'darwin' \? takeAppIconOffForUpdate : async \(\) => \{\}/)
   })
 
+  it('writes the state and the history, then the cookies and the storage, in what runs before the copy', () => {
+    expect(index).toMatch(/flush: \(\) =>\s*flushForCopy\(\{\s*state: \(\) => store\.flush\(\),\s*history: \(\) => history\.flush\(\),\s*cookies: \(\) => electronModule\.session\.defaultSession\.cookies\.flushStore\(\),\s*storage: \(\) => electronModule\.session\.defaultSession\.flushStorageData\(\),/)
+  })
+
   it('puts in the snapshot of a window that the package manager installs the updates', () => {
     expect(readFileSync(join(__dirname, 'shell/browser.ts'), 'utf8')).toContain('...updatesByPackageOfSnapshot(),')
   })

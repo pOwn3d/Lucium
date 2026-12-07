@@ -206,7 +206,13 @@ export class WindowsUpdateInstaller implements Installer {
       this.installing = false
       return
     }
-    if (!(await this.deps.verify(ready.file, ready.offer))) {
+    const sound = await this.deps.verify(ready.file, ready.offer)
+    // Asked again: that check reads the whole file, and a quit or a withdrawal can come meanwhile. The file is gone, so there is nothing to start nor to tell.
+    if (this.ready !== ready) {
+      this.installing = false
+      return
+    }
+    if (!sound) {
       this.installing = false
       this.ready = null
       await this.deps.discard().catch((error: unknown) => this.deps.log?.(`[update] the installer that failed its last check could not be removed: ${error instanceof Error ? error.message : String(error)}`))

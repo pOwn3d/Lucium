@@ -76,7 +76,7 @@ import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
 import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
 import { installSoftwareRendering, SoftwareRestart } from './shell/software-rendering'
 import { noExtensionsFromArgv } from '@shared/launch-flags'
-import { createUpdatePreparation } from './shell/update-prepare'
+import { createUpdatePreparation, flushForCopy } from './shell/update-prepare'
 import { copyProfile, copiesDirBeside } from './profile-copy'
 import { PROFILE_COPIES_DIR } from '@shared/profile-copy'
 import { createUpdateInstaller, installerAtQuit, setDebAdviser, setUpdateInstaller, updateInstaller } from './shell/app-update'
@@ -568,10 +568,14 @@ async function main(): Promise<void> {
   // on macOS, the custom icon comes off the bundle.
   const prepareForUpdate = createUpdatePreparation({
     copyOn: () => store.get().settings.profileCopyBeforeUpdate === true,
-    flush: async () => {
-      await electronModule.session.defaultSession.cookies.flushStore()
-      await electronModule.session.defaultSession.flushStorageData()
-    },
+    flush: () =>
+      flushForCopy({
+        state: () => store.flush(),
+        history: () => history.flush(),
+        cookies: () => electronModule.session.defaultSession.cookies.flushStore(),
+        storage: () => electronModule.session.defaultSession.flushStorageData(),
+        log: (line) => console.warn(line)
+      }),
     copy: copyProfile,
     files: () => ({ dataDir: app.getPath('userData'), copiesDir: copiesDirBeside(app.getPath('userData'), PROFILE_COPIES_DIR), version: app.getVersion() }),
     takeIconOff: process.platform === 'darwin' ? takeAppIconOffForUpdate : async () => {},

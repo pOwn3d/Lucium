@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createUpdatePreparation, type UpdatePrepareDeps } from './update-prepare'
+import { createUpdatePreparation, flushForCopy, type CopyFlushDeps, type UpdatePrepareDeps } from './update-prepare'
 
 function make(over: Partial<UpdatePrepareDeps> = {}) {
   const calls: string[] = []
@@ -43,5 +43,51 @@ describe('update preparation', () => {
     await run()
     expect(calls.filter((c) => !c.startsWith('log:'))).toEqual(['icon'])
     expect(calls.filter((c) => c.startsWith('log:'))).toHaveLength(2)
+  })
+})
+
+describe('what is written before the copy', () => {
+  function writes(over: Partial<CopyFlushDeps> = {}) {
+    const calls: string[] = []
+    const logged: string[] = []
+    const deps: CopyFlushDeps = {
+      state: () => calls.push('state') > 0,
+      history: () => calls.push('history') > 0,
+      cookies: async () => void calls.push('cookies'),
+      storage: () => void calls.push('storage'),
+      log: (line) => logged.push(line),
+      ...over
+    }
+    return { calls, logged, deps }
+  }
+
+  it('writes the state and the history, then what the engine holds, all before the copy', async () => {
+    const { calls, logged, deps } = writes()
+    const { calls: order, run } = make({
+      flush: () => flushForCopy(deps),
+      copy: async () => {
+        calls.push('copy')
+        return { kind: 'copied', folder: '/x', bytes: 1, missing: [] }
+      }
+    })
+    await run()
+    expect(calls).toEqual(['state', 'history', 'cookies', 'storage', 'copy'])
+    expect(order).toEqual(['icon'])
+    expect(logged).toEqual([])
+  })
+
+  it('writes the state and the history even when the engine fails', async () => {
+    const { calls, deps } = writes({ cookies: async () => Promise.reject(new Error('cookies broke')) })
+    await expect(flushForCopy(deps)).rejects.toThrow('cookies broke')
+    expect(calls).toEqual(['state', 'history'])
+  })
+
+  it('says a state or a history that could not be written, and goes on', async () => {
+    const { calls, logged, deps } = writes({ state: () => false, history: () => false })
+    await flushForCopy(deps)
+    expect(calls).toEqual(['cookies', 'storage'])
+    expect(logged).toHaveLength(2)
+    expect(logged[0]).toContain('state.json')
+    expect(logged[1]).toContain('history')
   })
 })

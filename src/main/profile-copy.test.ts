@@ -57,6 +57,14 @@ describe('copyProfile', () => {
     expect(statSync(join(copiesDir, '20261206-100000-1.1.17')).mode & 0o077).toBe(0)
   })
 
+  it.skipIf(process.platform === 'win32')('makes the folders inside the copy owner-only too', async () => {
+    mkdirSync(join(dataDir, 'Local Storage', 'deeper'))
+    await run()
+    const folder = join(copiesDir, '20261206-100000-1.1.17')
+    expect(statSync(join(folder, 'Local Storage')).mode & 0o077).toBe(0)
+    expect(statSync(join(folder, 'Local Storage', 'deeper')).mode & 0o077).toBe(0)
+  })
+
   it('writes no content of the profile in the log', async () => {
     await run()
     expect(lines.join('\n')).not.toContain('cookie-bytes')

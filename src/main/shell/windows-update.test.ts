@@ -476,6 +476,38 @@ describe('beforeInstall: the copy of the profile, before the installer is starte
     expect(installer.isInstalling()).toBe(false)
   })
 
+  // The last check reads the whole file: `sound` false is what it answers once the file is gone, which must not be told as a bad download.
+  it.each([true, false])('starts nothing when Lucium is quit during the last check of the file (which answers %s)', async (sound) => {
+    const check = held()
+    const { installer, deps, reported } = setup({ verify: () => check.wait.then(() => sound) })
+    await installer.download('1.2.0', offer())
+    installer.restart()
+    await settled()
+    installer.leave()
+    expect(deps.discardNow).toHaveBeenCalledOnce()
+    check.release()
+    await settled()
+    expect(deps.launch).not.toHaveBeenCalled()
+    expect(deps.quit).not.toHaveBeenCalled()
+    expect(reported).toEqual([])
+    expect(installer.isInstalling()).toBe(false)
+  })
+
+  it.each([true, false])('starts nothing when the version is withdrawn during the last check of the file (which answers %s)', async (sound) => {
+    const check = held()
+    const { installer, deps, reported } = setup({ verify: () => check.wait.then(() => sound) })
+    await installer.download('1.2.0', offer())
+    installer.restart()
+    await settled()
+    await installer.dropWithdrawn(['1.2.0'])
+    check.release()
+    await settled()
+    expect(deps.launch).not.toHaveBeenCalled()
+    expect(deps.quit).not.toHaveBeenCalled()
+    expect(reported).toEqual([])
+    expect(installer.isInstalling()).toBe(false)
+  })
+
   it('removes the file at a quit again after an installer that could not be started', async () => {
     const { installer, deps } = setup({ launch: vi.fn(async () => Promise.reject(new Error('spawn EACCES'))) })
     await installer.download('1.2.0', offer())
