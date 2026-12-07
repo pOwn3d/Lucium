@@ -1,6 +1,7 @@
 // Settings › Vie privée et sécurité › Mots de passe: the switch of the password manager, and the way into its panel. Off, the group asks nothing of the main
 // process: no script is loaded in the pages, no file is read. The vault itself is kept in a file of its own, never in the state.
 
+import { systemOffers } from '@shared/settings-platform'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { PASSWORD_LIMITS } from '@shared/passwords'
@@ -33,7 +34,7 @@ export function PasswordsSettings({ snapshot, update }: { snapshot: UiSnapshot; 
       more={t('passwords-settings.un-coffre-chiffre-sur-ce-mac-phrase-de', { phraseMin: PASSWORD_LIMITS.phraseMin, minutes: PASSWORD_LIMITS.autoLockMs / 60000 })}
     >
       <PasswordManagerRow snapshot={snapshot} update={update} />
-      {on && (
+      {on && systemOffers('touchId', snapshot.platform) && (
         <Check
           settingKey="passwordTouchIdOnFill"
           label={t('passwords-settings.touch-id-a-chaque-remplissage')}

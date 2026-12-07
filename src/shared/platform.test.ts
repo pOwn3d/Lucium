@@ -93,7 +93,7 @@ describe('autoUpdateKey and autoUpdateOn: which switch commands the look for an 
 
 describe('facts', () => {
   it('give macOS everything that was written for it, and the other systems none of the macOS-only ones', () => {
-    for (const key of ['trafficLights', 'vibrancy', 'dock', 'touchId', 'globalMenuBar', 'openWithBundle', 'settingsLinks', 'shareSheet', 'openUrlEvent', 'screenRecordingPermission', 'importSafari', 'importArc'] as const) {
+    for (const key of ['trafficLights', 'vibrancy', 'dock', 'touchId', 'globalMenuBar', 'openWithBundle', 'systemTranslation', 'settingsLinks', 'shareSheet', 'openUrlEvent', 'screenRecordingPermission', 'importSafari', 'importArc'] as const) {
       expect(PLATFORM_FACTS.darwin[key], `darwin ${key}`).toBe(true)
       expect(PLATFORM_FACTS.win32[key], `win32 ${key}`).toBe(false)
       expect(PLATFORM_FACTS.linux[key], `linux ${key}`).toBe(false)

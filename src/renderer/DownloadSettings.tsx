@@ -3,6 +3,7 @@
 // address are features to add, in « Fonctions en option »). The applications remembered for a type of file are listed here, where they can be changed
 // and forgotten; only the main process can name a new one (through the system's box).
 
+import { systemOffers } from '@shared/settings-platform'
 import type { ReactNode } from 'react'
 import { applicationName } from '@shared/open-with'
 import type { UiSnapshot } from '@shared/ipc'
@@ -72,34 +73,36 @@ export function DownloadSettings({ snapshot, update, leading, children }: { snap
         />
       </Group>
 
-      <Group title={t('download-settings.ouverture-des-fichiers')}>
-        <Check
-          settingKey="openWithMemory"
-          label={t('download-settings.memoriser-l-application-d-ouverture-par-type-de')}
-          hint={t('download-settings.ouvrir-reprend-l-application-choisie-une')} more={t('download-settings.ouvrir-avec-dans-le-menu-d-un')}
-          checked={settings.openWithMemory}
-          onChange={(openWithMemory) => update({ openWithMemory })}
-        />
-        {remembered.map(([type, app]) => (
-          <Row key={type} settingKey="openWithApps" label={<span>.{type} · {applicationName(app)}</span>} hint={app}>
-            {settings.openWithMemory && (
-              <button className="link-button" aria-label={actionName(t('settings.changer'), `.${type}`)} onClick={() => api().chooseOpenWith(type)}>
-                {t('settings.changer')}
+      {systemOffers('openWithBundle', snapshot.platform) && (
+        <Group title={t('download-settings.ouverture-des-fichiers')}>
+          <Check
+            settingKey="openWithMemory"
+            label={t('download-settings.memoriser-l-application-d-ouverture-par-type-de')}
+            hint={t('download-settings.ouvrir-reprend-l-application-choisie-une')} more={t('download-settings.ouvrir-avec-dans-le-menu-d-un')}
+            checked={settings.openWithMemory}
+            onChange={(openWithMemory) => update({ openWithMemory })}
+          />
+          {remembered.map(([type, app]) => (
+            <Row key={type} settingKey="openWithApps" label={<span>.{type} · {applicationName(app)}</span>} hint={app}>
+              {settings.openWithMemory && (
+                <button className="link-button" aria-label={actionName(t('settings.changer'), `.${type}`)} onClick={() => api().chooseOpenWith(type)}>
+                  {t('settings.changer')}
+                </button>
+              )}
+              <button className="link-button" aria-label={t('settings.retirer-name', { name: `.${type}` })} onClick={() => forget(type)}>
+                {t('settings.retirer')}
               </button>
-            )}
-            <button className="link-button" aria-label={t('settings.retirer-name', { name: `.${type}` })} onClick={() => forget(type)}>
-              {t('settings.retirer')}
-            </button>
-          </Row>
-        ))}
-        {remembered.length > 1 && (
-          <Row settingKey="openWithApps" label={t('download-settings.applications-memorisees')}>
-            <button className="link-button" onClick={() => update({ openWithApps: {} })}>
-              {t('download-settings.tout-effacer')}
-            </button>
-          </Row>
-        )}
-      </Group>
+            </Row>
+          ))}
+          {remembered.length > 1 && (
+            <Row settingKey="openWithApps" label={t('download-settings.applications-memorisees')}>
+              <button className="link-button" onClick={() => update({ openWithApps: {} })}>
+                {t('download-settings.tout-effacer')}
+              </button>
+            </Row>
+          )}
+        </Group>
+      )}
     </>
   )
 }

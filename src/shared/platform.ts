@@ -42,6 +42,8 @@ export interface PlatformFacts {
   globalMenuBar: boolean
   /** "Open with…" hands a file to an application bundle (`open -a`). */
   openWithBundle: boolean
+  /** The system translates pages itself (Apple's Translation framework, main/translate/engines.ts). */
+  systemTranslation: boolean
   /** Links into the system settings (`x-apple.systempreferences:`). */
   settingsLinks: boolean
   /** The system share sheet (`role: 'shareMenu'`). */
@@ -81,6 +83,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     touchId: true,
     globalMenuBar: true,
     openWithBundle: true,
+    systemTranslation: true,
     settingsLinks: true,
     shareSheet: true,
     openUrlEvent: true,
@@ -103,6 +106,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     touchId: false,
     globalMenuBar: false,
     openWithBundle: false,
+    systemTranslation: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -126,6 +130,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     touchId: false,
     globalMenuBar: false,
     openWithBundle: false,
+    systemTranslation: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,

@@ -80,7 +80,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-function setup(options: { feature?: boolean; helper?: SimulatedHelper | null; canPrompt?: boolean; onFill?: boolean } = {}) {
+function setup(options: { feature?: boolean; helper?: SimulatedHelper | null; canPrompt?: boolean; onFill?: boolean; systemHasTouchId?: boolean } = {}) {
   const settings = { ...defaultSettings(), passwordManager: options.feature ?? true, passwordTouchIdOnFill: options.onFill ?? false }
   const path = join(dir, 'passwords.vault')
   const helper = options.helper === undefined ? new SimulatedHelper() : options.helper
@@ -88,10 +88,10 @@ function setup(options: { feature?: boolean; helper?: SimulatedHelper | null; ca
   const vault = new PasswordVault({ path, params: PARAMS })
   const secrets: string[] = []
   const clipboard: ClipboardPort = { readText: async () => '', writeText: async () => undefined, writeSecret: async (text) => void secrets.push(text), clear: () => undefined }
-  const service = new PasswordService({ settings: () => settings, vault, power, files, keychain, clipboard })
+  const service = new PasswordService({ settings: () => settings, vault, power, files, keychain, clipboard, systemHasTouchId: options.systemHasTouchId })
   const window = new FakeWindow()
   const ask = (request: PasswordRequest): Promise<PasswordReply> => service.handle(request, window)
-  return { service, vault, helper: helper!, keychain, window, ask, path, record: `${path}.touchid`, secrets }
+  return { service, settings, vault, helper: helper!, keychain, window, ask, path, record: `${path}.touchid`, secrets }
 }
 
 /** A vault with Touch ID turned on, then locked: the state in which Touch ID is offered. */
@@ -391,6 +391,28 @@ describe('a fingerprint before every fill (passwordTouchIdOnFill)', () => {
     const id = s.vault.rows()[0]!.id
     return { ...s, fills, id }
   }
+
+  it('is not read on a system with no Touch ID: the fill and the copy go on, the value is kept, and a locked vault still asks for its phrase', async () => {
+    const s = await withLogin({ onFill: true, helper: null, systemHasTouchId: false })
+    expect((await s.ask({ kind: 'fill', id: s.id })).ok).toBe(true)
+    expect(s.fills).toHaveLength(1)
+    expect((await s.ask({ kind: 'copy-password', id: s.id })).ok).toBe(true)
+    expect(s.secrets).toHaveLength(1)
+    expect(s.settings.passwordTouchIdOnFill).toBe(true)
+    s.service.lock()
+    expect((await s.ask({ kind: 'fill', id: s.id })).ok).toBe(false)
+    expect(s.fills).toHaveLength(1)
+  })
+
+  it('still refuses on a system that has Touch ID when none is usable, told so or not', async () => {
+    for (const systemHasTouchId of [true, undefined]) {
+      const s = await withLogin({ onFill: true, helper: null, systemHasTouchId })
+      const reply = await s.ask({ kind: 'fill', id: s.id })
+      expect(reply.message).toBe(t('pwd-touch.remplissage-sans-touch-id'))
+      expect(s.fills).toHaveLength(0)
+      rmSync(s.path, { force: true })
+    }
+  })
 
   it('is off by default: a fill asks for nothing, as before', async () => {
     const s = await withLogin()

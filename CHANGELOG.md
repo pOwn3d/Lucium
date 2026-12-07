@@ -36,6 +36,7 @@ A Spanish interface, a copy of your profile before an update, private browsing f
 - **Bars that stopped following the page**: with “Block cookie banners” on and the lists not ready, sticky headers and the JSON viewer’s bar scrolled away, and keyboard scrolling failed on some old pages. Now only a page with a known cookie banner is unlocked.
 - **History export warning** (Windows, Linux): before asking where to save, Lucium now says the CSV file holds the titles and addresses of visited pages in plain text, not encrypted, and lets you cancel. macOS already said it in the save dialog.
 - **Translation models download again**: the public catalogue of translation models renamed the fields that name the languages, so Lucium answered that it had no model for any pair. It now reads the new names.
+- **No more settings without effect** (Windows, Linux): “Open with…”, window glass, Dock and its badge, Touch ID, system translation and app icon are no longer offered. A “Touch ID at every fill” left on no longer blocks filling: the vault stays behind its phrase.
 
 ## [1.1.16] - 2026-12-05
 
