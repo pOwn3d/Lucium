@@ -4,7 +4,14 @@ import { NO_TOUCH_ID } from '../lock-service'
 import { createPlatform, currentPlatform, type TouchIdSource } from './index'
 import { browserDataDir, browserDataDirs, importAvailable } from './paths'
 
-afterEach(() => vi.restoreAllMocks())
+// No program of the machine is ever started from here: the one test that goes down to `execFile` reads what it was asked.
+const { execFile } = vi.hoisted(() => ({ execFile: vi.fn() }))
+vi.mock('node:child_process', () => ({ execFile }))
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
 
 const LIGHTS = { x: 16, y: 17 }
 
@@ -122,6 +129,18 @@ describe('Touch ID', () => {
 })
 
 describe('battery charge on Windows', () => {
+  it('runs the PowerShell of System32 by its full path, with a fixed command, no shell and no console window', async () => {
+    vi.stubEnv('SystemRoot', 'D:\\Windows')
+    execFile.mockImplementation((_file: string, _args: string[], _options: object, done: (error: Error | null, stdout: string) => void) => done(null, '42\r\n'))
+    expect(await createPlatform('win32').batteryPercent()).toBe(42)
+    expect(execFile).toHaveBeenCalledExactlyOnceWith(
+      'D:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance -ClassName Win32_Battery -ErrorAction Stop).EstimatedChargeRemaining'],
+      { timeout: 10_000, windowsHide: true },
+      expect.any(Function)
+    )
+  })
+
   const never = () => Promise.reject(new Error('must not run'))
   const windows = (wmiCharge: () => Promise<string>) => createPlatform('win32', { wmiCharge, pmset: never, powerSupplies: never })
 
@@ -174,10 +193,10 @@ describe('battery charge', () => {
     expect(warn).toHaveBeenCalledWith('[battery] cannot read the charge:', 'ENOENT: no such directory')
   })
 
-  it('has no way to read it on Windows and runs nothing to try', async () => {
+  it('never reads it the way of macOS or of Linux on Windows', async () => {
     const pmset = vi.fn(() => Promise.resolve('99%;'))
     const powerSupplies = vi.fn(() => Promise.resolve(['BAT0']))
-    expect(await createPlatform('win32', { pmset, powerSupplies }).batteryPercent()).toBeNull()
+    expect(await createPlatform('win32', { wmiCharge: () => Promise.resolve(''), pmset, powerSupplies }).batteryPercent()).toBeNull()
     expect(pmset).not.toHaveBeenCalled()
     expect(powerSupplies).not.toHaveBeenCalled()
   })
