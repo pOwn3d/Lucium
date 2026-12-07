@@ -284,6 +284,15 @@ describe('what the categories draw', () => {
     expect(update.mock.calls).toEqual([[{ profileCopyBeforeUpdate: false }]])
   })
 
+  it('draws one group of the updates on About, at the top with the copy of the profile: « Plus de réglages » holds only the state of Lucium', () => {
+    const darwin = snapshotWith({}, { platform: 'darwin' })
+    const titles = (html: string): string[] => [...html.matchAll(/class="pref-title">([^<]*)</g)].map((match) => match[1]!)
+    expect(keysIn(markup('about', darwin, 'page'))).toContain('profileCopyBeforeUpdate')
+    expect(titles(markup('about', darwin, 'page'))[0]).toBe('Mises à jour')
+    expect(keysIn(markup('about', darwin, 'more'))).not.toContain('profileCopyBeforeUpdate')
+    expect(titles(markup('about', darwin, 'more'))).not.toContain('Mises à jour')
+  })
+
   it('draws the macOS switch of the daily look on macOS, a switch of its own on Windows and on Linux (off by default, the macOS one never drawn there), and a sentence on a Linux copy that has no update path', () => {
     const linux = frenchSpaces('Cette version ne se met pas à jour toute seule : téléchargez la dernière sur lucium.app.')
     // macOS, and a snapshot that does not say its system: the switch it always had, and no switch of Windows.
