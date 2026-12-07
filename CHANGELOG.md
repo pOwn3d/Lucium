@@ -14,6 +14,8 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.
 
+The Mac builds come from the tag `v1.1.17`. The Windows and Linux beta of the same number is built later, from the tag `winlinux-1.1.17`: it also holds what the lines marked Windows or Linux add, and two things that the Mac builds of 1.1.17 do not have: the notice about a mini window shortcut taken elsewhere, and the list, in a profile copy, of the files the system refused to read.
+
 ### Added
 
 - **Open files with Lucium** (Windows, Linux beta): “Open with” now offers it for HTML, PDF and pictures. The Linux .deb also declares them and lucium:// addresses (refused while the setting is off). The AppImage registers nothing by itself.

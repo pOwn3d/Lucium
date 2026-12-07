@@ -35,8 +35,8 @@
 // The same publication carries the installers of Windows (NSIS) and of Linux (AppImage, .deb) with `--platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-arm64-appimage|linux-arm64-deb`
 // (the study of card 819, section 5.5). What is the Mac's alone (the notarization ticket, the fuses of the installed app, the disk image, the
 // record of the build) is not asked of them; in its place the installer is the file that CI built on the tag and the maintainer copied (its SHA-256 is given
-// with `--sha256`, the sum the CI run logged), the tag names the commit, and the feed it writes says which system it is for (`platform`, `arch`, `kind`: signed
-// with the rest). Each system has its own folder of the server and its own https folder, its own journal lines and its own withdrawal. The Mac publishes
+// with `--sha256`, the sum the CI run logged), the tag names the commit (`winlinux-<version>` when there is one, else `v<version>`), and the feed it
+// writes says which system it is for (`platform`, `arch`, `kind`: signed with the rest). Each system has its own folder of the server and its own https folder, its own journal lines and its own withdrawal. The Mac publishes
 // as it always did: a test keeps what it says, runs, writes and journals (publish-update-mac-reference.test.ts).
 //
 // The code is either pure (the channels, the arguments, the commands, the checks) or takes its effects as `PublishDeps`: the script gives the real
@@ -1495,17 +1495,36 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       } else if (tagged.status === 1) say(`  --  no tag ${tagName} in ${input.root}: kept in the journal`)
       else fail(`cannot ask Git for the tag ${tagName}: ${failureOf(tagged)}`)
     } else {
-      // The installer was built by CI on the tag, so the tag IS what ties it to the sources: it must exist, and it names the commit. (The Mac's build record does that
-      // for the archive; a CI run leaves none that a copy could be checked against.)
-      const tagName = `v${input.version}`
-      const tagCommit: Command = { program: 'git', args: ['-C', input.root, 'rev-parse', '-q', '--verify', `refs/tags/${tagName}^{commit}`], timeoutMs: MINUTE }
+      // The installer was built by CI on a tag, so the tag IS what ties it to the sources: it must exist, and it names the commit. (The Mac's build record does that
+      // for the archive; a CI run leaves none that a copy could be checked against.) A fix of Windows or Linux merged after the tag of the version gets a second
+      // tag, `winlinux-<version>`, since a published tag never moves: when it exists the installer was built on it, and it must only add to the version.
+      const versionTag = `v${input.version}`
+      const laterTag = `winlinux-${input.version}`
+      const commitOf = (name: string): Command => ({ program: 'git', args: ['-C', input.root, 'rev-parse', '-q', '--verify', `refs/tags/${name}^{commit}`], timeoutMs: MINUTE })
+      begin('Check where the installer comes from', [commitOf(laterTag), commitOf(versionTag)], false)
+      // The commit a tag names, or null when there is no such tag.
+      const namedBy = (name: string): string | null => {
+        const asked = deps.run(commitOf(name))
+        if (asked.status === 1) return null
+        if (asked.status !== 0) fail(`cannot ask Git for the tag ${name}: ${failureOf(asked)}`)
+        const named = asked.stdout.trim()
+        if (!/^[0-9a-f]{40}$/.test(named)) fail(`git printed ${JSON.stringify(firstLines(asked.stdout, 2))} for the tag ${name}, not a commit`)
+        return named
+      }
+      const later = namedBy(laterTag)
+      const versioned = namedBy(versionTag)
+      if (versioned === null) fail(`no tag ${versionTag} in ${input.root}: the installer is the file CI built on that tag, and the tag is what ties it to the sources`)
+      const tagName = later === null ? versionTag : laterTag
+      commit = later ?? versioned
+      if (later !== null) {
+        const ancestry: Command = { program: 'git', args: ['-C', input.root, 'merge-base', '--is-ancestor', versioned, later], timeoutMs: MINUTE }
+        say(`  $ ${commandLine(ancestry)}`)
+        const descends = deps.run(ancestry)
+        if (descends.status === 1) fail(`${laterTag} does not descend from ${versionTag}: a second tag only adds to the version, it is never another line of sources`)
+        if (descends.status !== 0) fail(`cannot ask Git whether ${laterTag} descends from ${versionTag}: ${failureOf(descends)}`)
+        ok(`${laterTag} descends from ${versionTag}: the installer is built on the second tag of Windows and Linux`)
+      }
       const tagSignature: Command = { program: 'git', args: ['-C', input.root, 'tag', '-v', tagName], timeoutMs: MINUTE }
-      begin('Check where the installer comes from', [tagCommit], false)
-      const tagged = deps.run(tagCommit)
-      if (tagged.status === 1) fail(`no tag ${tagName} in ${input.root}: the installer is the file CI built on that tag, and the tag is what ties it to the sources`)
-      if (tagged.status !== 0) fail(`cannot ask Git for the tag ${tagName}: ${failureOf(tagged)}`)
-      commit = tagged.stdout.trim()
-      if (!/^[0-9a-f]{40}$/.test(commit)) fail(`git printed ${JSON.stringify(firstLines(tagged.stdout, 2))} for the tag ${tagName}, not a commit`)
       tag = { name: tagName, signatureVerified: deps.run(tagSignature).status === 0 }
       ok(`the tag ${tagName} names the commit ${commit}${tag.signatureVerified ? ', and Git verified its signature' : ''}`)
       if (!tag.signatureVerified) say(`  --  Git could not verify the signature of ${tagName} (git tag -v): unsigned, or no key to check it with on this Mac. Kept in the journal`)

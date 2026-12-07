@@ -8,6 +8,8 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.
 
+Les versions Mac sont construites depuis l’étiquette `v1.1.17`. La bêta Windows et Linux du même numéro est construite ensuite, depuis l’étiquette `winlinux-1.1.17` : elle contient en plus ce qu’ajoutent les lignes marquées Windows ou Linux, et deux choses que les versions Mac 1.1.17 n’ont pas : l’avis du raccourci de mini-fenêtre pris ailleurs, et la liste, dans une copie du profil, des fichiers que le système a refusé de lire.
+
 ### Ajouts
 
 - **Ouvrir des fichiers avec Lucium** (Windows, Linux en bêta) : « Ouvrir avec » le propose pour HTML, PDF et images. Le .deb Linux déclare aussi les adresses lucium:// (refusées tant que le réglage est éteint). L’AppImage n’enregistre rien seule.

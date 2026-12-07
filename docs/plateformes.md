@@ -358,7 +358,7 @@ Les essais à la main en machine virtuelle (Windows 11 ARM64, Ubuntu 24.04 arm64
 
 Non relevé : les runs de CI qui ont produit ces fichiers, et le commit du tag `v1.1.16`.
 
-**Pour refaire une bêta** : lancer `windows.yml` et `linux.yml` sur le tag voulu (ou reprendre les paquets des runs de la pull request de version, si leur arbre Git est celui du tag : `git rev-parse <tag>^{tree}`), vérifier chaque fichier, les renommer, les joindre à la Release (`gh release upload`) avec un nouveau `SHA256SUMS.txt`, changer `betaPlatforms` et les blocs des pages Télécharger, vérifier en ligne que chaque lien répond et que les sommes sont les bonnes.
+**Pour refaire une bêta** : lancer `windows.yml` et `linux.yml` sur le tag voulu (`winlinux-X.Y.Z` quand cette seconde étiquette existe : [release-process.md](community/release-process.md#a-second-tag-for-windows-and-linux) ; ou reprendre les paquets des runs de la pull request de version, si leur arbre Git est celui du tag : `git rev-parse <tag>^{tree}`), vérifier chaque fichier, les renommer, les joindre à la Release (`gh release upload`) avec un nouveau `SHA256SUMS.txt`, changer `betaPlatforms` et les blocs des pages Télécharger, vérifier en ligne que chaque lien répond et que les sommes sont les bonnes.
 
 ### 8.4 L'AppImage sur Ubuntu 24.04 : pourquoi rien ne s'affichait, et ce qui s'affiche depuis la 1.1.5 (carte 469)
 
