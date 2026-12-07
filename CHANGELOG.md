@@ -4,7 +4,11 @@ All notable changes to Lucium are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (while it is below 1.0.0, any version may change behavior or the state file format).
 
-How to keep it: every pull request that a user would notice adds a line to the topmost section, under the heading that fits (Added, Changed, Deprecated, Removed, Fixed, Security). At release time “Unreleased” in the heading of the version becomes its date, and the release workflow publishes that section as the release notes ([docs/community/release-process.md](docs/community/release-process.md)); the publication refuses a version whose heading still says “Unreleased”. After a release, a new `## [Unreleased]
+How to keep it: every pull request that a user would notice adds a line to the topmost section, under the heading that fits (Added, Changed, Deprecated, Removed, Fixed, Security). At release time “Unreleased” in the heading of the version becomes its date, and the release workflow publishes that section as the release notes ([docs/community/release-process.md](docs/community/release-process.md)); the publication refuses a version whose heading still says “Unreleased”. After a release, a new `## [Unreleased]` section is opened above it. The 0.2.x versions were published on lucium.app only: they have no tag and no GitHub Release, so no link.
+
+The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line added here is added there too, in French, with the same bold title then a colon.
+
+## [Unreleased]
 
 ## [1.1.17] - 2026-12-07
 
@@ -28,6 +32,7 @@ A Spanish interface, a copy of your profile before an update, private browsing f
 ### Fixed
 
 - **Sidebar video that stayed paused**: a background video paused because of the load now starts again after two minutes under the upper mark, even when many tabs keep the browser busy.
+- **Bars that stopped following the page**: with “Block cookie banners” on and the lists not ready, sticky headers and the JSON viewer’s bar scrolled away, and keyboard scrolling failed on some old pages. Now only a page with a known cookie banner is unlocked.
 
 ## [1.1.16] - 2026-12-05
 
@@ -76,7 +81,6 @@ Security fix: the Chromium engine closes CVE-2026-125350, a flaw already exploit
 - **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder” (a short label in the bubble of the mini window, where “Downloaded” is no longer cut off), and the “Share” entries, which only work on macOS, are no longer offered.
 - **Windows and Linux, texts that spoke of the Mac**: texts naming the Mac, the Dock, the Finder, System Settings, Touch ID or the system translation now suit your system, settings that only act on macOS say so, and the security check no longer counts “Touch ID before every fill” as good there.
 - **Closing the main window (Windows and Linux)**: it now asks “Quit Lucium?” first when “Warn before quitting” is on, and always when a download is running, instead of quitting at once with every window.
-- **Bars that stopped following the page**: with “Block cookie banners” on and the lists not ready, sticky headers and the JSON viewer’s bar scrolled away, and keyboard scrolling failed on some old pages. Now only a page with a known cookie banner is unlocked.
 
 ### Security
 
