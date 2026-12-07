@@ -61,7 +61,7 @@
 }
 .bx-thumb { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; outline: 0; box-shadow: 0 0 0 3px var(--surface), var(--shadow-s); cursor: grab; }
 .bx-thumb.main { width: 30px; height: 30px; background: var(--text-3); }
-.bx-thumb.second { width: 19px; height: 19px; background: var(--text); }
+.bx-thumb.second { width: 24px; height: 24px; background: var(--text); }
 .bx-thumb:focus-visible { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--focus); }
 
 .bx-tools { display: flex; gap: 10px; margin-top: 15px; }

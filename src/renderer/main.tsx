@@ -1,6 +1,7 @@
 import { App } from './App'
 import { mountRoot } from './root'
 import './styles.css'
+import './forced-colors.css'
 import './private'
 import { lockDocumentDrops } from './surface'
 import { api } from './api'

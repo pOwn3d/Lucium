@@ -97,7 +97,8 @@ button:disabled { opacity: 0.35; cursor: default; }
 .button { padding: 7px 14px; border-radius: 9px; background: var(--hover); }
 .button:hover:not(:disabled) { background: var(--active); }
 .button.primary { background: var(--accent); color: var(--on-accent); }
-.link-button { color: var(--muted); text-decoration: underline; margin-right: 12px; font-size: 12px; }
+/* 24 px target (WCAG 2.5.8); the negative block margin takes back the room, so a row keeps the height of its 12 px text (a normal line is about 14 px). */
+.link-button { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-block: -5px; color: var(--muted); text-decoration: underline; margin-right: 12px; font-size: 12px; }
 .link-button:hover { color: var(--text); }
 .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .emoji { height: 36px; border-radius: 8px; font-size: 18px; }

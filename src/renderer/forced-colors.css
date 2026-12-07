@@ -1,0 +1,53 @@
+/* Forced colours (`forced-colors: active`: Windows contrast themes and their Linux equivalents). The system replaces the fills and drops the shadows,
+   so a surface drawn by a fill or a shadow has no edge left and a selected row no mark. Here the main surfaces get a real edge and the selected states
+   a mark that does not depend on a fill. Only system colour keywords, and only inside the media block: the normal rendering is untouched
+   (forced-colors.test.ts). Outlines and offsets are used rather than borders, so that no box changes size. */
+@media (forced-colors: active) {
+  /* Surfaces: an edge where a fill or a shadow made it. */
+  .sidebar { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .toolbar { outline: 1px solid CanvasText; outline-offset: -1px; }
+  body:is(.overlay, .little) .palette,
+  body.overlay .scc,
+  .settings-window .dialog,
+  .dlpop,
+  .fb,
+  .pk-card,
+  .lp,
+  body.little .la-header { outline: 1px solid CanvasText; outline-offset: -1px; }
+
+  /* Selected and current states: a frame, since a fill is not shown. */
+  .sidebar .tab.active,
+  .sidebar .tab.selected { outline: 2px solid Highlight; outline-offset: -2px; }
+  .settings-cat[aria-current='page'],
+  .settings-changed-link[aria-current='page'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected { background: Highlight; color: HighlightText; }
+  body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .kind,
+  body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .detail,
+  body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .where { color: HighlightText; }
+  .preset-buttons > button[aria-pressed='true'],
+  .preset-buttons > button[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+
+  /* Switches: the track gets an edge, the checked one is Highlight, and the thumb stays visible on both. The sheets of the switches (settings.css, translate.css) are
+     loaded after this one and write their rules with two or three classes: `:root` and a doubled class raise these above them (forced-colors.test.ts compares the weights). */
+  :root input[type='checkbox'][role='switch'],
+  :root .settings-window input[type='checkbox'][role='switch'],
+  :root .translate-pop input[type='checkbox'][role='switch'] { outline: 1px solid ButtonText; outline-offset: -1px; }
+  :root input[type='checkbox'][role='switch']::after,
+  :root .settings-window input[type='checkbox'][role='switch']::after,
+  :root .translate-pop input[type='checkbox'][role='switch']::after { background: ButtonText; }
+  :root input[type='checkbox'][role='switch']:checked,
+  :root .settings-window input[type='checkbox'][role='switch']:checked,
+  :root .translate-pop input[type='checkbox'][role='switch']:checked { background: Highlight; outline-color: Highlight; }
+  :root input[type='checkbox'][role='switch']:checked::after,
+  :root .settings-window input[type='checkbox'][role='switch']:checked::after,
+  :root .translate-pop input[type='checkbox'][role='switch']:checked::after { background: HighlightText; }
+  :root input[type='checkbox'][role='switch']:disabled,
+  :root .settings-window input[type='checkbox'][role='switch']:disabled,
+  :root .translate-pop input[type='checkbox'][role='switch']:disabled { outline-color: GrayText; }
+
+  /* Buttons and links that are drawn without an edge. */
+  .settings-window .button { outline: 1px solid ButtonText; outline-offset: -1px; }
+  .settings-window .button:disabled { outline-color: GrayText; color: GrayText; }
+  :root .link-button.link-button { color: LinkText; text-decoration: underline; }
+  :root .link-button.link-button:disabled { color: GrayText; }
+}

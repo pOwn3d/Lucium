@@ -317,7 +317,7 @@ const BARE_PAGE = '<!doctype html><title>bare</title><body>nu</body>'
 const HOSTILE_PAGE = '<!doctype html><title>hostile</title><body style="margin:0;background:#fff">hostile<script>document.elementFromPoint = () => { throw new Error("no") }</script>'
 
 export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> {
-  const { browser, store, win, overlayView } = ctx
+  const { browser, store, win, overlayView, little } = ctx
   const chrome = win.webContents
   const ui = overlayView.webContents
   const state = () => store.get()
@@ -832,6 +832,34 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       await surface('task manager', task.webContents)
       task.close()
     }
+
+    // The mini window (its bar, then a page with its header, then the space picker) and the Glance: not read by the first versions of this audit.
+    const littleContents = () => ElectronWindow.getAllWindows().map((w) => w.webContents).find((wc) => !wc.isDestroyed() && wc.getURL().includes('littlearc'))
+    little.openBar()
+    if (await waitFor(async () => !!littleContents() && (await evaluate<boolean>(littleContents()!, `document.querySelector('.palette, input') !== null`)), 5000)) {
+      await surface('mini window bar', littleContents()!)
+    } else check('a11y audit: the bar of the mini window opened', false)
+    little.closeAll()
+    await waitFor(() => little.count() === 0, 4000)
+    const littleId = little.open(`${base}/light`)
+    if (littleId && (await waitFor(async () => !!littleContents() && (await evaluate<boolean>(littleContents()!, `document.querySelector('.la-header') !== null`)), 5000))) {
+      await surface('mini window page', littleContents()!)
+      // The space picker is its own view over the window, opened by the header; read when the window offers it.
+      little.command(littleId, 'move-menu')
+      const picker = await waitFor(() => ElectronWindow.getAllWindows().some((w) => w.contentView.children.some((v) => (v as WebContentsView).webContents?.getURL().includes('picker=1'))), 2500)
+      if (picker) {
+        const view = ElectronWindow.getAllWindows().flatMap((w) => w.contentView.children as WebContentsView[]).find((v) => v.webContents?.getURL().includes('picker=1'))
+        if (view) await surface('mini window space picker', view.webContents)
+      } else dump['miniWindowPicker'] = 'the picker did not open: not read'
+    } else check('a11y audit: the page of the mini window opened', false)
+    little.closeAll()
+    await waitFor(() => little.count() === 0, 4000)
+    browser.openPeek(`${base}/light`)
+    if (await waitFor(async () => (await evaluate<number>(ui, `document.querySelectorAll('#root .pk-btn').length`)) > 0, 6000)) {
+      await surface('Glance', ui)
+    } else check('a11y audit: the Glance opened', false)
+    browser.peekAction('close')
+    await waitFor(async () => browser.snapshot().peek === null, 3000)
 
     // ---- what the rules say of all of them ----
     dump['reports'] = reports

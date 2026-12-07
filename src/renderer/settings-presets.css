@@ -25,7 +25,7 @@
 /* Empty, it takes no room; it stays in the page so that a screen reader hears what is written in it. */
 .preset-notice { display: flex; align-items: baseline; gap: 8px; margin: 0 2px; font-size: var(--t-s); line-height: 15px; color: var(--text); }
 .preset-notice:empty { display: block; height: 0; }
-.preset-notice .link-button { margin: 0; }
+.preset-notice .link-button { margin: -5px 0; }
 
 @media (prefers-reduced-motion: no-preference) {
   .preset-buttons > button { transition: background-color var(--dur), color var(--dur), box-shadow var(--dur); }
