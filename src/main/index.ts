@@ -23,7 +23,7 @@ import { currentPlatform } from './platform'
 import { createAutoUpdater, gateAutoUpdate, withdrawnInFeed } from './shell/auto-update'
 import { cleanUpdateNotices, noticeWindowAllowed } from '@shared/auto-update'
 import { FeatureGates } from './shell/feature-gate'
-import { LittleShortcut, gateLittleShortcut } from './shell/little-shortcut'
+import { LittleShortcut, gateLittleShortcut, reportLittleShortcutTaken } from './shell/little-shortcut'
 import { PRIVILEGED_SCHEMES } from '@shared/privileged-schemes'
 import { persistableState } from '@shared/sidebar'
 import { profileRecordsHistory } from '@shared/profiles'
@@ -446,7 +446,7 @@ async function main(): Promise<void> {
       if (!windowManager.isMainAway() && !windowManager.revealMain()) return
       app.focus({ steal: true })
       browser.openOverlay({ panel: 'commandbar', mode: 'little', initial: '' })
-    })
+    }, undefined, reportLittleShortcutTaken)
     // Held, and the state followed for a change of its keys, only while the setting is on.
     gateLittleShortcut(gates, littleShortcut, store, () => platform.accelerator('newLittleArc', store.get().settings.keyBindings))
     app.on('will-quit', () => littleShortcut.stop())

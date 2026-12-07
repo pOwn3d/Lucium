@@ -10,10 +10,6 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [Unreleased]
 
-### Fixed
-
-- **Browser names in the import** (Linux): the import sheet and its report now call each browser what the system calls it (its `.desktop` file), instead of a generic label such as “Chromium-based browser (2)”. A browser with no such file keeps the label.
-
 ## [1.1.17] - 2026-12-07
 
 A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.
@@ -47,6 +43,8 @@ A Spanish interface, a copy of your profile before an update, private browsing f
 - **Battery saver** (Windows): the charge of the battery is now read, so the mode can come on by itself when it is low.
 - **Downloads** (Linux): two files whose names differ only in case no longer get a needless “(1)”.
 - **Linux AppImage, restart**: “Restart Without Extensions” closed Lucium without bringing it back. It now starts again, with the same options.
+- **Browser names in the import** (Linux): the import sheet and its report now call each browser what the system calls it (its `.desktop` file), instead of a generic label such as “Chromium-based browser (2)”. A browser with no such file keeps the label.
+- **Mini window shortcut taken elsewhere**: when another application owns the keys of the system-wide shortcut, Settings › Keyboard and mouse now says so instead of announcing that it opens a mini window. The setting stays on.
 
 ## [1.1.16] - 2026-12-05
 

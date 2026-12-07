@@ -4134,6 +4134,7 @@ export const fr = {
   'settings.liberer-la-memoire': 'Libérer la mémoire',
   'settings.la-mini-fenetre-est-une-fenetre-lucium-plus': `La ${little.s} est une fenêtre Lucium plus petite et plus simple, pour une recherche rapide ou un lien à lire sans quitter ce que vous faites.`,
   'settings.little-shortcut-on': `{shortcut} ouvre une ${little.s}, même quand une autre application est au premier plan.`,
+  'settings.little-shortcut-taken': `{shortcut} est pris par une autre application : il n’ouvre pas de ${little.s}. Libérez-le dans cette application ou changez-le dans la liste des raccourcis, plus bas, puis désactivez et réactivez ce réglage.`,
   'settings.mettre-en-veille-les-onglets-inactifs': 'Mettre en veille les onglets inactifs',
   'settings.mode-de-veille': 'Mode de veille',
   'settings.modere': 'Modéré',

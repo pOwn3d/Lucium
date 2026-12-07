@@ -4126,6 +4126,7 @@ export const en: Record<MessageKey, string> = {
   'settings.liberer-la-memoire': 'Free memory',
   'settings.la-mini-fenetre-est-une-fenetre-lucium-plus': `The ${little.s} is a smaller, simpler Lucium window, for a quick search or a link to read without leaving what you are doing.`,
   'settings.little-shortcut-on': `{shortcut} opens a ${little.s}, even when another app is in front.`,
+  'settings.little-shortcut-taken': `{shortcut} is taken by another app: it does not open a ${little.s}. Free it in that app or change it in the list of shortcuts below, then switch this setting off and on.`,
   'settings.mettre-en-veille-les-onglets-inactifs': 'Put inactive tabs to sleep',
   'settings.mode-de-veille': 'Sleep mode',
   'settings.modere': 'Moderate',

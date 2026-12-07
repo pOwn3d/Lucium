@@ -464,6 +464,8 @@ export interface UiSnapshot {
   updatesByHand?: true
   /** A .deb: the package manager installs the updates, and no copy of the profile is made before one. */
   updatesByPackage?: true
+  /** The system-wide shortcut of the mini window is switched on, and another application owns its keys (main/shell/little-shortcut.ts). Absent otherwise. */
+  littleShortcutTaken?: true
   sidePanel: SidePanelState | null
   /** The web panel docked beside the page, when there is one (it takes the place of an extension's side panel: one at a time). Absent without one. */
   webPanel?: WebPanelState | null
