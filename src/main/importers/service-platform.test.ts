@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createInitialState, type Action, type Ctx } from '@shared/sidebar'
+import { browserDataDirs } from '../platform/paths'
 import { importFolderOf } from '../shell/menu-actions'
 import { ImportService, type ImportDeps } from './service'
 
@@ -112,6 +113,49 @@ describe('the import on Linux', () => {
 
   it('still looks in Application Support when no platform is given, as it always did', () => {
     expect(service().listSources().map((s) => s.id)).toEqual(expect.arrayContaining(['vivaldi', 'arc', 'safari']))
+  })
+})
+
+// The pre-release channels and the forks: the folders their publishers' code or documents give (docs/plateformes.md), never seen on a real machine.
+const OTHERS: ReadonlyArray<readonly [id: string, windows: string, linux: readonly string[]]> = [
+  ['chrome-beta', 'Local\\Google\\Chrome Beta\\User Data', ['.config/google-chrome-beta']],
+  ['chrome-canary', 'Local\\Google\\Chrome SxS\\User Data', ['.config/google-chrome-canary']],
+  ['brave-beta', 'Local\\BraveSoftware\\Brave-Browser-Beta\\User Data', ['.config/BraveSoftware/Brave-Browser-Beta']],
+  ['brave-nightly', 'Local\\BraveSoftware\\Brave-Browser-Nightly\\User Data', ['.config/BraveSoftware/Brave-Browser-Nightly']],
+  ['edge-beta', 'Local\\Microsoft\\Edge Beta\\User Data', ['.config/microsoft-edge-beta']],
+  ['edge-dev', 'Local\\Microsoft\\Edge Dev\\User Data', ['.config/microsoft-edge-dev']],
+  ['edge-canary', 'Local\\Microsoft\\Edge SxS\\User Data', ['.config/microsoft-edge-canary']],
+  ['zen', 'Roaming\\zen\\Profiles', ['.zen', '.config/zen']],
+  ['librewolf', 'Roaming\\librewolf\\Profiles', ['.librewolf', '.config/librewolf/librewolf', '.var/app/io.gitlab.librewolf-community/.librewolf']],
+  ['waterfox', 'Roaming\\Waterfox\\Profiles', ['.waterfox']],
+  ['floorp', 'Roaming\\Floorp\\Profiles', ['.floorp', '.config/floorp']]
+]
+
+describe('the pre-release channels and the forks, outside macOS', () => {
+  it.each(OTHERS)('%s has its folder on Windows and on Linux', (id, windows, linux) => {
+    expect(browserDataDirs({ id }, 'win32', { home: 'C:\\Users\\u' })).toEqual([`C:\\Users\\u\\AppData\\${windows}`])
+    expect(browserDataDirs({ id }, 'linux', { home: '/home/u' })).toEqual(linux.map((relative) => `/home/u/${relative}`))
+  })
+
+  it.each(OTHERS)('%s is offered on Linux, wherever its profile is', (id, _windows, linux) => {
+    const gecko = ['zen', 'librewolf', 'waterfox', 'floorp'].includes(id)
+    for (const folder of linux) {
+      const home = mkdtempSync(join(tmpdir(), 'lucium-import-other-'))
+      try {
+        const file = join(home, folder, gecko ? 'abc.default/places.sqlite' : 'Default/Bookmarks')
+        mkdirSync(dirname(file), { recursive: true })
+        writeFileSync(file, '')
+        expect(service({ platform: 'linux', home }).listSources().map((s) => s.id)).toEqual([id, 'html', 'other'])
+      } finally {
+        rmSync(home, { recursive: true, force: true })
+      }
+    }
+  })
+
+  it('follows XDG_CONFIG_HOME for the folders that live under it, and only for those', () => {
+    const env = { home: '/home/u', xdgConfigHome: '/x' }
+    expect(browserDataDirs({ id: 'zen' }, 'linux', env)).toEqual(['/home/u/.zen', '/x/zen'])
+    expect(browserDataDirs({ id: 'edge-dev' }, 'linux', env)).toEqual(['/x/microsoft-edge-dev'])
   })
 })
 
