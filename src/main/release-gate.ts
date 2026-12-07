@@ -6,7 +6,7 @@
 // read here and refused with the way to make it:
 //   - the build record, written by scripts/build-drm-release.sh beside the archive: the commit the archive was built from, and its SHA-256;
 //   - the record of the engine run (`pnpm test:engine:release`): the suites passed, on that very commit;
-//   - the changelogs: the section of the version carries its date;
+//   - the changelogs: the section of the version carries its date, and the commit holds no release note left in changelog.d/;
 //   - for the stable channel, the journal (the version was published on the test channel, this very archive, long enough ago) and the attestation,
 //     a file the maintainer fills in: Netflix plays, Touch ID unlocks the vault, the update from the previous version installs.
 // The journal is the trace: one line per publication, in a file outside the repository. A withdrawal adds a line of its own type; the lock of
@@ -310,6 +310,17 @@ export function changelogHeadingProblem(text: string, version: string, file: str
   const parsed = new Date(`${year}-${month}-${day}T00:00:00Z`)
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== `${year}-${month}-${day}`) return `${file}: "${heading.trim()}" does not carry a date that exists`
   return null
+}
+
+/**
+ * Why the commit of a version still holds release notes that were never assembled, or null. `listing` is what
+ * `git ls-tree -r -z --name-only <commit> -- changelog.d` prints: the commit is read, not the working tree, where the notes of the next version
+ * may already wait. Everything there but the README and hidden files counts, a misplaced file included.
+ */
+export function unassembledProblem(listing: string): string | null {
+  const left = listing.split('\0').filter((path) => path !== '' && path !== 'changelog.d/README.md' && !/\/\./.test(path))
+  if (left.length === 0) return null
+  return `the commit of the version still holds release notes that are not in the changelogs: ${left.join(', ')}. Assemble them with node scripts/changelog-assemble.mjs in the release commit (step 3 of the release)`
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------

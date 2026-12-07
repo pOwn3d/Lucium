@@ -21,6 +21,15 @@ export interface Entry {
   line: string
 }
 
+/**
+ * Refuses a file of changelog.d/ that no release would read: only en/<name>.md and fr/<name>.md are fragments, so any other one would be left
+ * behind without a word. `paths` are relative to changelog.d/, with « / ». Its README and hidden files are not fragments.
+ */
+export function refuseMisplaced(paths: readonly string[]): void {
+  const misplaced = paths.filter((path) => path !== 'README.md' && !/(^|\/)\./.test(path) && !/^(en|fr)\/[^/]+\.md$/.test(path)).sort()
+  if (misplaced.length > 0) throw new Error(`changelog.d: ${misplaced.join(', ')} would not be read: a fragment is changelog.d/en/<name>.md or changelog.d/fr/<name>.md`)
+}
+
 /** The lines of a fragment. Anything else than a known heading, a « - » line or a blank line is refused: it would be lost at assembly. */
 export function entriesOf(fragment: Fragment, language: Language): Entry[] {
   const where = `changelog.d/${language}/${fragment.name}`

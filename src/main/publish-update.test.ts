@@ -731,6 +731,7 @@ type Kind =
   | 'zipinfo'
   | 'git-tag'
   | 'git-tag-verify'
+  | 'git-notes'
   | 'stapler-dmg'
   | 'make-feed'
   | 'make-staging'
@@ -754,7 +755,7 @@ function kindOf(command: Command): Kind {
   if (command.program === '/usr/bin/plutil') return 'plutil'
   if (command.program === '/usr/bin/unzip') return 'unzip-exe'
   if (command.program === '/usr/bin/zipinfo') return 'zipinfo'
-  if (command.program === 'git') return command.args.includes('rev-parse') ? 'git-tag' : 'git-tag-verify'
+  if (command.program === 'git') return command.args.includes('ls-tree') ? 'git-notes' : command.args.includes('rev-parse') ? 'git-tag' : 'git-tag-verify'
   if (command.program === 'xcrun') return script.endsWith('.dmg') ? 'stapler-dmg' : 'stapler'
   if (command.program === 'node') return 'make-feed'
   if (command.program === 'scp') return 'scp'
@@ -837,6 +838,8 @@ function world(change: World = {}) {
     // No tag of the version, as for every version that came before the public repository.
     'git-tag': done('', 1),
     'git-tag-verify': done('', 1, 'error: no signature found'),
+    // The commit of the version holds the README of changelog.d/ and no note.
+    'git-notes': done('changelog.d/README.md\0'),
     'make-feed': done(feedText()),
     'make-staging': done(`${STAGING}\n`),
     scp: done(),
@@ -917,11 +920,11 @@ function world(change: World = {}) {
   return { deps, ran, said, written, read, asked, appended, journal: () => appended.map((line) => JSON.parse(line.text) as gate.JournalEntry), kinds: () => ran.map(kindOf) }
 }
 
-const LOCAL: Kind[] = ['plutil', 'stapler', 'unzip-exe', 'zipinfo', 'git-tag', 'make-feed']
+const LOCAL: Kind[] = ['plutil', 'stapler', 'unzip-exe', 'zipinfo', 'git-tag', 'git-notes', 'make-feed']
 // The feed in place is read twice: before anything is sent (what the channel offers decides whether this archive may go), then before it is replaced.
 const FULL_RUN: Kind[] = [...LOCAL, 'read-feed', 'make-staging', 'scp', 'remote-hash', 'install-archive', 'download-archive', 'read-feed', 'install-feed', 'fetch-feed', 'cleanup']
 // With the disk image: its ticket is checked with the build, and it goes after the archive (checked online) and before the feed.
-const LOCAL_DMG: Kind[] = ['plutil', 'stapler', 'unzip-exe', 'zipinfo', 'git-tag', 'stapler-dmg', 'make-feed']
+const LOCAL_DMG: Kind[] = ['plutil', 'stapler', 'unzip-exe', 'zipinfo', 'git-tag', 'git-notes', 'stapler-dmg', 'make-feed']
 const FULL_RUN_DMG: Kind[] = [...LOCAL_DMG, 'read-feed', 'make-staging', 'scp', 'remote-hash', 'remote-hash-dmg', 'install-archive', 'download-archive', 'install-dmg', 'install-sum', 'download-dmg', 'fetch-sum', 'read-feed', 'install-feed', 'fetch-feed', 'cleanup']
 
 describe('the publication', () => {
@@ -1671,6 +1674,9 @@ describe('the conditions of a publication', () => {
       ['CHANGELOG.md still says Unreleased', { changelog: CHANGELOG.replace('2026-11-10', 'Unreleased') }, 'Check the changelogs', /CHANGELOG\.md: the heading of 1\.0\.2 is "## \[1\.0\.2\] - Unreleased"/],
       ['CHANGELOG.fr.md still says Unreleased', { changelogFr: CHANGELOG.replace('2026-11-10', 'Unreleased') }, 'Check the changelogs', /CHANGELOG\.fr\.md: the heading of 1\.0\.2 is/],
       ['a changelog has no section for the version', { changelogFr: '# Journal\n' }, 'Check the changelogs', /CHANGELOG\.fr\.md has no section "## \[1\.0\.2\]"/],
+      ['a release note was not assembled', { results: { 'git-notes': done('changelog.d/README.md\0changelog.d/en/x.md\0changelog.d/fr/x.md\0') } }, 'Check the changelogs', /not in the changelogs: changelog\.d\/en\/x\.md, changelog\.d\/fr\/x\.md\. Assemble them/],
+      ['a note was left misplaced', { results: { 'git-notes': done('changelog.d/x.md\0') } }, 'Check the changelogs', /not in the changelogs: changelog\.d\/x\.md\./],
+      ['Git cannot list the notes', { results: { 'git-notes': done('', 128, 'fatal: not a tree object') } }, 'Check the changelogs', /cannot ask Git for the release notes of the commit 1234567890abcdef.*fatal: not a tree object/],
       ['the engine suites left no record', { engineRun: null }, 'Check the engine suites', /release-run\.json does not exist: pnpm test:engine:release .*--no-engine-run "<reason>"/],
       ['the record of the suites is not one', { engineRun: '[]' }, 'Check the engine suites', /is not the record of an engine run: it is not a JSON object/],
       ['the suites ran on another commit', { engineRun: JSON.stringify({ ...ENGINE_RUN, commit: OTHER_COMMIT }) }, 'Check the engine suites', /the suites ran on fedcba098765, the archive was built from 1234567890ab/],
@@ -1706,7 +1712,8 @@ describe('the conditions of a publication', () => {
     expect(signed.journal()[0]?.tag).toEqual({ name: 'v1.0.2', signatureVerified: true })
     expect(signed.ran.filter((command) => command.program === 'git').map((command) => command.args)).toEqual([
       ['-C', '/repo', 'rev-parse', '-q', '--verify', 'refs/tags/v1.0.2^{commit}'],
-      ['-C', '/repo', 'tag', '-v', 'v1.0.2']
+      ['-C', '/repo', 'tag', '-v', 'v1.0.2'],
+      ['-C', '/repo', 'ls-tree', '-r', '-z', '--name-only', COMMIT, '--', 'changelog.d']
     ])
     const unsigned = world({ results: { 'git-tag': done(`${COMMIT}\n`) } })
     expect(await publish(INPUT, unsigned.deps)).toEqual({ ok: true, dryRun: false })

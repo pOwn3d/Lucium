@@ -5,14 +5,14 @@
 //
 // Exit code: 0 done (or nothing to add), 1 a fragment is wrong, 2 the arguments are wrong.
 import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 process.removeAllListeners('warning')
 process.on('warning', (warning) => {
   if (/** @type {NodeJS.ErrnoException} */ (warning).code !== 'MODULE_TYPELESS_PACKAGE_JSON') console.error(`${warning.name}: ${warning.message}`)
 })
-const { assembled, readFragments } = await import('../src/main/changelog-fragments.ts')
+const { assembled, readFragments, refuseMisplaced } = await import('../src/main/changelog-fragments.ts')
 
 const args = process.argv.slice(2)
 if (args.some((arg) => arg !== '--dry-run')) {
@@ -22,7 +22,14 @@ if (args.some((arg) => arg !== '--dry-run')) {
 const dryRun = args.includes('--dry-run')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-const folder = (language) => join(root, 'changelog.d', language)
+const base = join(root, 'changelog.d')
+const folder = (language) => join(base, language)
+const everyFile = () =>
+  existsSync(base)
+    ? readdirSync(base, { recursive: true, withFileTypes: true })
+        .filter((entry) => !entry.isDirectory())
+        .map((entry) => relative(base, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    : []
 const fragmentsOf = (language) =>
   existsSync(folder(language))
     ? readdirSync(folder(language))
@@ -31,6 +38,7 @@ const fragmentsOf = (language) =>
     : []
 
 try {
+  refuseMisplaced(everyFile())
   const fragments = { en: fragmentsOf('en'), fr: fragmentsOf('fr') }
   const entries = readFragments(fragments.en, fragments.fr)
   if (fragments.en.length === 0) {
