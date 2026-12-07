@@ -8,9 +8,15 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 - **Mode privé dans la barre de commandes** (macOS, Windows, Linux) : un bouton « Privé » ouvre ce que vous tapez dans un onglet privé, et ⇧⌘↵ (Ctrl+Maj+Entrée) ouvre en privé la ligne choisie. Activé, rien n’est enregistré ni envoyé aux suggestions. Absent en fenêtre privée ou si les onglets privés sont interdits.
 
+### Corrections
+
+- **Noms des navigateurs à l’import** (bêta Windows) : la feuille montre désormais chaque navigateur sous le nom que son programme se donne, au lieu d’un libellé générique. Non essayé sur une vraie machine.
+
 ## [1.1.17] - 2026-12-07
 
 Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.
+
+Les versions Mac sont construites depuis l’étiquette `v1.1.17`. La bêta Windows et Linux du même numéro est construite ensuite, depuis l’étiquette `winlinux-1.1.17` : elle contient en plus ce qu’ajoutent les lignes marquées Windows ou Linux, et deux choses que les versions Mac 1.1.17 n’ont pas : l’avis du raccourci de mini-fenêtre pris ailleurs, et la liste, dans une copie du profil, des fichiers que le système a refusé de lire.
 
 ### Ajouts
 

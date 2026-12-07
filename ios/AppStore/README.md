@@ -1,11 +1,12 @@
 # The App Store listing of Lucium for iPhone and iPad
 
-What the maintainer pastes into App Store Connect, and the script that takes the pictures. **Nothing here is sent to Apple by the project**: creating the app, filling the page and uploading are the maintainer's, from their own account (`AGENTS.md`, section 7; the list of what to create is in [docs/ios.md](../../docs/ios.md), section 10.2, in French). The texts were written on 18 November 2026 against what `main` does that day; the list of what to re-read before a submission is at the end.
+What the maintainer pastes into App Store Connect, and the script that takes the pictures. **Nothing here is sent to Apple by the project**: creating the app, filling the page and uploading are the maintainer's, from their own account (`AGENTS.md`, section 7; the list of what to create is in [docs/ios.md](../../docs/ios.md), section 10.2, in French). The texts were written on 18 November 2026 and revised on 7 December 2026 against what `main` does that day; the list of what to re-read before a submission is at the end.
 
 ```
 metadata/en-US/    the texts of the primary language (English, decision of 17 November 2026)
 metadata/fr-FR/    the same files in French
 metadata/review/   the notes for the App Review team (English; Apple's reviewers read English)
+metadata/testflight/  the Beta App Description and What to Test of TestFlight, in English and in French
 ```
 
 The icon is not here: it is `ios/Lucium/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` (a full-bleed 1024 px square with no alpha channel, drawn from the logo by `pnpm icons:logo`, which App Store Connect takes from the build). The pictures are not committed either (they show the application and go stale with it): `scripts/ios-store-shots.sh` takes them (below).
@@ -48,7 +49,7 @@ Taken from [docs/ios.md](../../docs/ios.md) (sections 7, 9 and 10) and from the 
 | Age rating | *to confirm*: the questionnaire is mandatory; a browser opens any web page, so expect to answer that it gives unrestricted web access, and let App Store Connect compute the rating. The questions on web content were not read |
 | Trader status (Digital Services Act) | The maintainer's own declaration, for ConsilioWeb; to be made even when the application is not offered in the European Union (docs/ios.md, section 9.5) |
 | Content rights | A browser shows pages of other people: the answer is the maintainer's |
-| Default browser | **Not requested in this version.** The review notes say so; the day it is, the notes and the Info.plist change together |
+| Default browser | **Requested on 19 November 2026; the build does not carry the entitlement** (*to confirm* by the maintainer: the date and any answer from Apple are not in the repository). The review notes say so; the day it is granted, the notes and the entitlements change together |
 
 ## The pictures
 
@@ -77,7 +78,7 @@ Retake them when the interface changes, and always before a submission. The iPad
 
 Found while writing these texts, and not fixed here (each belongs to another piece of work):
 
-1. **The texts describe `main` of 18 November 2026**, downloads, sharing, saving as a PDF and the iPad sidebar included. Take the pictures again after any change of the interface, and read the texts again against the list of functions.
-2. **The privacy page of the site lists two connections that the code does not make yet** (search suggestions and site icons, "on by default"), while the README of the project, which follows the code, lists neither. The policy must say what the application does the day it is submitted: either the code gets them first, with their switches and their line in the README, or the page is corrected. The notes for the review say "no connection of its own", and a test reads the sources to hold them to it.
+1. **The texts describe `main` of 7 December 2026.** Take the pictures again after any change of the interface, and read the texts again against the list of functions.
+2. **The privacy page of the iOS application** (in the site's repository) must say what the application does the day it is submitted: read it again against the table of connections of the README. The notes for the review say "no connection of its own" except the synchronisation, and a test reads the sources to hold them to it.
 3. Sections 5.1.1, 5.1.2 and 5.2 of the review guidelines were read only in summary (docs/ios.md, section 9); the age rating and the export compliance are the two *to confirm* lines above.
 4. The name "Lucium" has to be free in App Store Connect (docs/ios.md, section 10.2).

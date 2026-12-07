@@ -14,9 +14,15 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 - **Private mode in the command bar** (macOS, Windows, Linux): a “Private” button opens what you type in a private tab, and ⇧⌘↵ (Ctrl+Shift+Enter) opens the selected line privately. Nothing is saved or sent for suggestions while it is on. Absent in a private window or if private tabs are off.
 
+### Fixed
+
+- **Browser names in the import** (Windows beta): the sheet now shows each browser by the name its program gives itself, instead of a generic label. Not tried on a real machine.
+
 ## [1.1.17] - 2026-12-07
 
 A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.
+
+The Mac builds come from the tag `v1.1.17`. The Windows and Linux beta of the same number is built later, from the tag `winlinux-1.1.17`: it also holds what the lines marked Windows or Linux add, and two things that the Mac builds of 1.1.17 do not have: the notice about a mini window shortcut taken elsewhere, and the list, in a profile copy, of the files the system refused to read.
 
 ### Added
 

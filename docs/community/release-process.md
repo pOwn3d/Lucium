@@ -28,7 +28,7 @@ The rule above has **one exception, and only this one**: the Windows installer a
 
 **Conditions.** All of them, each time:
 
-- The files are built by the CI workflows `windows.yml` and `linux.yml`, started by hand on the **tag** of the version (never on `main`), with no secret and no signing step, and each file is **copied, not rebuilt**. `release.yml` still attaches nothing, and `build.yml` still keeps its check builds as artifacts of the run: a test keeps it so (`src/main/release-chain-files.test.ts`). A person attaches the files, with `gh release upload`, after the Release is published.
+- The files are built by the CI workflows `windows.yml` and `linux.yml`, started by hand on the **tag** of the version (never on `main`; or on [its second tag](#a-second-tag-for-windows-and-linux)), with no secret and no signing step, and each file is **copied, not rebuilt**. `release.yml` still attaches nothing, and `build.yml` still keeps its check builds as artifacts of the run: a test keeps it so (`src/main/release-chain-files.test.ts`). A person attaches the files, with `gh release upload`, after the Release is published.
 - Each file is named `…-beta-unsigned.<ext>`, and a sums file lists them (`SHA256SUMS` for 1.1.4, `SHA256SUMS.txt` since 1.1.10). Each sum is checked against the log of the CI run that built the file and against the digest GitHub computes for the upload.
 - The Release notes say, in a section of their own and without removing anything the workflow wrote, that Windows and Linux are a beta and unsigned.
 - The download page of the site shows the same sums, the warning of SmartScreen and the fact that updates are done by hand ([docs/plateformes.md](../plateformes.md), section 8.3, « Pour refaire une bêta »).
@@ -128,7 +128,7 @@ Hot fix: same steps with a patch version, from `main`. There is no maintenance b
 
 ## One version on the three systems
 
-From 1.1.16 on, macOS, Windows and Linux go out **at the same version** (the maintainer's decision of 5 December 2026). One version is one tag: the three builds come from `vX.Y.Z`, and none of the three is offered to people before the two others are ready. Windows and Linux stay the [unsigned beta](#the-one-exception-the-unsigned-beta-of-windows-and-linux), with all its conditions. Everything below that publishes, uploads or deploys is the maintainer's, by hand; the steps with a number are those of [Steps for a release](#steps-for-a-release).
+From 1.1.16 on, macOS, Windows and Linux go out **at the same version** (the maintainer's decision of 5 December 2026). One version is one number and, as a rule, one tag: the three builds come from `vX.Y.Z` (the one exception is [a second tag for Windows and Linux](#a-second-tag-for-windows-and-linux)), and none of the three is offered to people before the two others are ready. Windows and Linux stay the [unsigned beta](#the-one-exception-the-unsigned-beta-of-windows-and-linux), with all its conditions. Everything below that publishes, uploads or deploys is the maintainer's, by hand; the steps with a number are those of [Steps for a release](#steps-for-a-release).
 
 ### Order
 
@@ -141,6 +141,17 @@ From 1.1.16 on, macOS, Windows and Linux go out **at the same version** (the mai
 | Release day (steps 16 to 19) | only when every system is ready: stable channel, site, cask | the same sitting: stable feeds, publish the draft Release, attach the files, then **one** deployment of the download pages for the three systems |
 
 A defect found on one system after the tag holds all three: fix it and release a higher patch version (a published tag is never moved). A [security fix that cannot wait](#the-lock-between-the-channels) may go out for one system first; say so in the notes and bring the others to the same number.
+
+### A second tag for Windows and Linux
+
+When a fix or a function that Windows and Linux lack is merged after `vX.Y.Z` is pushed, `vX.Y.Z` does not move and the number does not change: the commit those two systems are built from gets its own **signed, annotated tag `winlinux-X.Y.Z`**. First used for 1.1.17 (the maintainer's decisions of 7 December 2026: one number for every system, and each system may go out when it is ready, so the sentence above about the three going out together does not hold in that case).
+
+- **Conditions**: the commit descends from `vX.Y.Z`, `package.json` still says `X.Y.Z`, the required checks are green on that very commit, and what it adds is read and limited to what the version of Windows and Linux needs. The section `[X.Y.Z]` of both changelogs says what the Mac's build does not hold.
+- The name does not start with `v`: it starts no Release, Build, Smoke (macOS) or SBOM workflow. **It is never moved or deleted once pushed.** A wrong one is left where it is and a higher patch version is released.
+- Everything below that says `vX.Y.Z` for a build of Windows or Linux means `winlinux-X.Y.Z` then: the two workflows, the checkout the feeds are published from, and the record of the engine run (or `--no-engine-run`).
+- `publish-update.mjs --platform` reads `winlinux-X.Y.Z` when it exists, refuses it unless it descends from `vX.Y.Z`, and journals that tag and its commit. A checkout that has not fetched the tag does not see it: fetch the tags first, and read the line *Check where the installer comes from*.
+- **Say where the files come from**, in the notes of the Release and on the download pages: the tag, its commit, and a link to that code. The "Source code" archives of the Release are those of `vX.Y.Z`, not the sources of these files (GPL).
+- **Never build or offer Windows or Linux from `vX.Y.Z`** once the second tag exists: there would be two different files under one version.
 
 ### Build Windows and Linux on the tag
 
@@ -201,6 +212,8 @@ node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <ch
 # a day later at least, with the attestation of that system filled in:
 node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum> --channel stable
 ```
+
+**Windows has no stable feed**: there is no real x64 PC to try it on (the maintainer's decision of 7 December 2026, and a virtual machine does not replace it), so Windows is updated by hand from the download page.
 
 The attestation says that the file installs on a real machine and that the update from the previous version works. **Never attest what was not tried**: a system without its trial gets no stable feed, its people update by hand from the download page, and the notes say so. No Windows or Linux feed has been published on the stable channel yet: the first one is a decision to take, not a step to slip in.
 
@@ -407,7 +420,7 @@ Every publication adds one line to a journal, a file that stays **outside the re
 ```
 
 - `at`, `version`, `channel`, `commit`, and the name, SHA-256 and size of the archive and of the disk image (`dmg` is `null` when none was published).
-- `tag`: the tag of the version and whether Git verified its signature, or `null`.
+- `tag`: the tag of the version (for Windows and Linux, [`winlinux-<version>`](#a-second-tag-for-windows-and-linux) when it exists) and whether Git verified its signature, or `null`.
 - `engineRun`: the run the publication rests on, or `{"waived":"<reason>"}` with `--no-engine-run`.
 - `stable`, for the stable channel: since when the archive was on the test channel, the wait that was asked, who attested and when, and the reason of `--security-fix` when it waived the wait.
 - `outcome` is `published` when everything is online and checked. A publication that stopped half way adds a line `partial`, whose `holds` says what the server holds; it never counts as a passage through the test channel.
@@ -492,9 +505,9 @@ node scripts/publish-update.mjs <installer> --platform win32-x64|linux-x64-appim
 node scripts/publish-update.mjs --withdraw <version> --platform <system> [--to <version>|none] [--dry-run]
 ```
 
-- **The file** is the installer that CI built on the tag (`windows.yml`, `linux.yml`) and that was **copied, not rebuilt**, as for [the beta](#the-one-exception-the-unsigned-beta-of-windows-and-linux); there is no default place for it, it is named. Its **extension says what it is** (`.exe` is the NSIS installer of Windows, `.AppImage` and `.deb` are Linux's) and must be one its system takes: an `.exe` for Linux, an AppImage for Windows, is refused before anything is read. Its name carries the version of `package.json` and the architecture of the system (`Lucium-Setup-<version>-x64.exe`, `Lucium-<version>-linux-x64.AppImage`, `Lucium-<version>-linux-amd64.deb`, as `electron-builder.yml` names them).
+- **The file** is the installer that CI built on the tag (`windows.yml`, `linux.yml`; [`winlinux-<version>`](#a-second-tag-for-windows-and-linux) when it exists) and that was **copied, not rebuilt**, as for [the beta](#the-one-exception-the-unsigned-beta-of-windows-and-linux); there is no default place for it, it is named. Its **extension says what it is** (`.exe` is the NSIS installer of Windows, `.AppImage` and `.deb` are Linux's) and must be one its system takes: an `.exe` for Linux, an AppImage for Windows, is refused before anything is read. Its name carries the version of `package.json` and the architecture of the system (`Lucium-Setup-<version>-x64.exe`, `Lucium-<version>-linux-x64.AppImage`, `Lucium-<version>-linux-amd64.deb`, as `electron-builder.yml` names them).
 - **The sum.** `--sha256` is the SHA-256 the CI run logged. The file at hand must have exactly that sum; without the option, or with a sum that is not 64 lowercase hexadecimal digits, nothing is published.
-- **The sources.** There is no build record for a CI build: **the tag `v<version>` is what ties the installer to the sources**. It must exist and names the commit that goes into the journal (a missing tag is refused, not noted as it is for the Mac). The changelogs and the record of the engine run of that commit are read as for the Mac (`--no-engine-run "<reason>"`). What is the Mac's alone is not asked: the notarization ticket, the fuses of the installed app, the disk image.
+- **The sources.** There is no build record for a CI build: **a tag is what ties the installer to the sources**: `winlinux-<version>` when it exists ([a second tag](#a-second-tag-for-windows-and-linux)), else `v<version>`. `v<version>` must exist in both cases, and the second tag must descend from it. The tag read names the commit that goes into the journal (a missing tag is refused, not noted as it is for the Mac). The changelogs and the record of the engine run of that commit are read as for the Mac (`--no-engine-run "<reason>"`). What is the Mac's alone is not asked: the notarization ticket, the fuses of the installed app, the disk image.
 - **The feed** is written by `scripts/make-update-feed.mjs --target <system> --kind <kind>`, with `"platform"`, `"arch"` and `"kind"` at its head ([Which system a feed is for](#the-key-of-the-update-feed)), signed with the same key, and checked online for those three words as well as for the installer, its sum and its size. The Mac's feed is written without them, byte for byte as before (`src/main/publish-update-mac-reference.test.ts` keeps what the Mac's publication says, runs, writes and journals).
 - **The folders.** Each system has its own https folder (`updates/win32-x64/`, on `test.lucium.app` and `lucium.app`), and **Linux has one per kind of installer** (`updates/linux-x64/appimage/`, `updates/linux-x64/deb/`, `updates/linux-arm64/appimage/`, `updates/linux-arm64/deb/`: the decision of 23 November 2026, one kind per feed, so that an AppImage and a .deb never replace each other's feed). The id given to `--platform` is the system and, on Linux, the kind (`linux-x64-appimage`); its folder on the server is in the file of the servers, under `"folders"`: `{ "test": { "host": "…", "folder": "…", "folders": { "win32-x64": "/absolute/folder", "linux-x64-appimage": "/absolute/folder/appimage", "linux-x64-deb": "/absolute/folder/deb" } } }`. `"folder"` stays the Mac's. A system without its entry is refused: its folder is not guessed from the Mac's. The web server of the site must serve `.exe`, `.AppImage` and `.deb` there (the site is another repository, not read here).
 - **The journal** is the Mac's, with `"platform"` and `"kind"` on the lines of these systems (a line without them is the Mac's). The lock of the stable channel, the versions listed as withdrawn and the withdrawals are read **per system**: what the test channel shows, or what was withdrawn, for one system says nothing of another.
