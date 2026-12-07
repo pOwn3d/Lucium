@@ -196,6 +196,13 @@ describe('menu, shortcuts and words', () => {
     expect(createPlatform('darwin').commandLineLinks(['lucium', 'lucium://new-tab'])).toEqual([])
   })
 
+  it('opens a file handed as a file: address on Windows and Linux, and nothing from the command line on macOS', () => {
+    const argv = ['lucium', 'file:///home/jane/a.pdf']
+    expect(createPlatform('linux').commandLineLinks(argv)).toEqual(['file:///home/jane/a.pdf'])
+    expect(createPlatform('win32').commandLineLinks(argv)).toEqual(['file:///home/jane/a.pdf'])
+    expect(createPlatform('darwin').commandLineLinks(argv)).toEqual([])
+  })
+
   it('splits a list of paths with the delimiter of its system', () => {
     expect(createPlatform('win32').splitPathList('C:\\a;D:\\b')).toEqual(['C:\\a', 'D:\\b'])
     expect(createPlatform('linux').splitPathList('/a:/b')).toEqual(['/a', '/b'])

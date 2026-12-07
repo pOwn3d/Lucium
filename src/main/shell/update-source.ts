@@ -126,6 +126,9 @@ export const testChannelOfSnapshot = (): { updateTestChannel?: true } => (testCh
 /** What the snapshot of a window says of the update path of this copy: `updatesByHand` when it has none (the Settings then show a sentence, not a switch). */
 export const updatesByHandOfSnapshot = (): { updatesByHand?: true } => (updatesByHand(process.platform, currentLinuxInstall().packaging) ? { updatesByHand: true } : {})
 
+/** What the snapshot says of a .deb: the package manager installs its updates, so Lucium makes no copy of the profile before one (the Settings say so). */
+export const updatesByPackageOfSnapshot = (): { updatesByPackage?: true } => (process.platform === 'linux' && currentLinuxInstall().packaging === 'deb' ? { updatesByPackage: true } : {})
+
 /** The settings the addresses depend on. */
 export type UpdateSourceSettings = Pick<Settings, 'updateFeedUrl' | 'updateChannel'>
 

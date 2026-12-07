@@ -39,6 +39,25 @@ export function localFileUrl(path: unknown): string | null {
 }
 
 /**
+ * The `file:` address given in a command line, held to the rules of `localFileUrl`: a desktop entry with `%U` may hand a local file as an address rather than
+ * as a path (freedesktop Desktop Entry Specification). A host other than this computer is a network share and is refused. The anchor of a page is kept.
+ */
+export function localFileUrlOfAddress(address: string): string | null {
+  if (!/^file:\/\//i.test(address) || !URL.canParse(address)) return null
+  const { host, pathname, hash } = new URL(address)
+  if (host !== '') return null
+  let path: string
+  try {
+    path = decodeURIComponent(pathname)
+  } catch (error) {
+    console.warn('[links] ignored a file address that cannot be decoded', error instanceof Error ? error.message : error)
+    return null
+  }
+  const url = localFileUrl(/^\/[A-Za-z]:\//.test(path) ? path.slice(1) : path)
+  return url === null ? null : url + hash
+}
+
+/**
  * The addresses to open for the paths a window sends, at most `LOCAL_FILES_MAX`, and how many paths were left out (a type that is not shown, a path
  * that is not one, or one past the ceiling). The interface is not trusted: whatever is not a list of texts opens nothing.
  */

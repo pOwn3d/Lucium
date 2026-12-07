@@ -7,7 +7,7 @@
 // Importable by the interface as well as the main process: no Node and no Electron types.
 
 import { AUTOMATION_SCHEME } from './automation-url'
-import { localFileUrl } from './local-documents'
+import { localFileUrl, localFileUrlOfAddress } from './local-documents'
 import { DISK_ACCESS_SETTINGS_URL } from './import-sources'
 import { t } from './i18n'
 import type { LinuxPackaging } from './linux-install'
@@ -236,13 +236,13 @@ export function isAbsolutePath(path: string, platform: PlatformId = 'darwin'): b
 /**
  * The web addresses in a command line, and the commands by address (`lucium://open?url=…`, shared/automation-url.ts), which reach the application the
  * way a link does. Elsewhere than macOS, a link another application opens arrives there (a first launch, or the second instance that hands it over);
- * macOS delivers it through an event instead.
+ * macOS delivers it through an event instead. `fileAddresses` also reads a `file:` address, which only a system other than macOS hands over that way.
  */
-export function linksFromArgv(argv: readonly string[]): string[] {
+export function linksFromArgv(argv: readonly string[], fileAddresses = false): string[] {
   return argv.flatMap((arg) => {
     if (/^https?:\/\//i.test(arg) || arg.slice(0, AUTOMATION_SCHEME.length + 2).toLowerCase() === `${AUTOMATION_SCHEME}//`) return [arg]
     // A file the system opens with Lucium (a double-click on Windows, « Ouvrir avec » on Linux) arrives as its path: it opens as a `file:` address, of the types a tab shows only.
-    const file = localFileUrl(arg)
+    const file = localFileUrl(arg) ?? (fileAddresses ? localFileUrlOfAddress(arg) : null)
     return file === null ? [] : [file]
   })
 }

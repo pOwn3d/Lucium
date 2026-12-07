@@ -157,6 +157,13 @@ jobs:
           if [ -n "$writable" ]; then echo "$writable" | head -n 20; echo "::error::the .deb carries files writable by group or others"; exit 1; fi
           # The test files stay out of the package (electron-builder.yml, `files`).
           if grep -q 'out/main/smoke' "$RUNNER_TEMP/deb-contents.txt"; then echo "::error::the package carries an engine test"; exit 1; fi
+          # What the desktop entry offers Lucium for (electron-builder.yml, linux.mimeTypes), read in the entry the package installs.
+          dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/share/applications/lucium.desktop > "$RUNNER_TEMP/lucium.desktop"
+          cat "$RUNNER_TEMP/lucium.desktop"
+          for type in x-scheme-handler/http x-scheme-handler/https x-scheme-handler/lucium text/html application/xhtml+xml application/pdf image/png image/jpeg image/gif image/webp image/svg+xml; do
+            grep -E '^MimeType=' "$RUNNER_TEMP/lucium.desktop" | grep -qF "$type;" || { echo "::error::the desktop entry lacks $type"; exit 1; }
+          done
+          grep -qE '^Exec=.* %U$' "$RUNNER_TEMP/lucium.desktop" || { echo "::error::the desktop entry passes no file or address"; exit 1; }
           file dist/*-UNSIGNED-check-build.AppImage
           # The AppImage starts with a runtime (the ELF in front of the squashfs). The legacy one listed `libz.so` (no version: only zlib1g-dev has it) on arm64, and
           # a machine without it printed "error while loading shared libraries" and showed nothing. This runner has zlib1g-dev, so starting the file below cannot

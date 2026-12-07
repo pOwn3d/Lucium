@@ -21,6 +21,10 @@ describe('the arguments of the restarted application', () => {
     expect(restartArgs([SOFTWARE_RESTART_SWITCH])).toEqual([SOFTWARE_RESTART_SWITCH])
   })
 
+  it('does not open again a file handed as a file: address', () => {
+    expect(restartArgs(['file:///home/jane/a.pdf'])).toEqual([SOFTWARE_RESTART_SWITCH])
+  })
+
   it('does not open again the links and the windows the first launch asked for', () => {
     expect(restartArgs(['https://example.org/a', 'lucium://new-tab', '--private-window', '--new-window', '.'])).toEqual(['.', SOFTWARE_RESTART_SWITCH])
   })

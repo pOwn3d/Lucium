@@ -67,6 +67,8 @@ describe('.github/workflows/windows.yml', () => {
     }
     expect(installer).toMatch(/'\/S', '\/currentuser', "\/D=\$dir"/)
     expect(installer).toMatch(/'\/S', "_\?=\$dir"/)
+    // The file associations: each ProgID of the script is read after the install and after the uninstall.
+    for (const progId of ['LuciumHTML', 'LuciumPDF', 'LuciumImage']) expect(installer.split(progId).length - 1, progId).toBeGreaterThanOrEqual(2)
     // Each check throws, so that a missing key fails the step.
     expect(installer.match(/throw /g)?.length).toBeGreaterThanOrEqual(8)
   })

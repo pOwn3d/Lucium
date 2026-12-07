@@ -462,6 +462,8 @@ export interface UiSnapshot {
   updateTestChannel?: true
   /** This copy has no update path (a Linux copy that is neither an AppImage nor a .deb: shared/platform.ts, `updatesByHand`): Settings › Général says where to download the latest version instead of showing a switch. Absent otherwise. */
   updatesByHand?: true
+  /** A .deb: the package manager installs the updates, and no copy of the profile is made before one. */
+  updatesByPackage?: true
   sidePanel: SidePanelState | null
   /** The web panel docked beside the page, when there is one (it takes the place of an extension's side panel: one at a time). Absent without one. */
   webPanel?: WebPanelState | null
