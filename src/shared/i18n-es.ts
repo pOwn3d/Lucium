@@ -701,6 +701,7 @@ export const es: Record<MessageKey, string> = {
   'browser.gestes-de-souris-actives-sur-host': 'Gestos del ratón activados en {host}',
   'browser.gestes-de-souris-desactives-sur-host': 'Gestos del ratón desactivados en {host}',
   'browser.impossible-d-effacer-les-donnees-du-conteneur': 'No se pudieron borrar los datos del contenedor «{name}».',
+  'browser.gio-absent': 'No se puede abrir con la aplicación elegida: este sistema no tiene el comando «gio» (paquete libglib2.0-bin en Debian y Ubuntu)',
   'browser.impossible-d-ouvrir-avec-app-ouverture-avec-le-systeme': 'No se pudo abrir con {app}: se abre con la aplicación del sistema',
   'browser.impossible-d-ouvrir-filename': 'No se pudo abrir «{filename}»',
   'browser.impossible-d-ouvrir-filename-avec-app': 'No se pudo abrir «{filename}» con {app}',

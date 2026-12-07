@@ -47,6 +47,10 @@ describe('the rows of the Settings by system', () => {
     expect(html).not.toContain(t('appearance-settings.l-effet-de-verre-ne-se-voit-qu-a-travers-la'))
   })
 
+  it.each(['win32', 'linux'])('draws « Ouvrir avec… » and its remembered applications on %s', (platform) => {
+    expect(drawn(platform).keys).toEqual(expect.arrayContaining(['openWithMemory', 'openWithApps']))
+  })
+
   it.each(['win32', 'linux'])('draws no « Touch ID à chaque remplissage » on %s even when the state holds it on', (platform) => {
     expect(drawn(platform, { passwordTouchIdOnFill: true }).keys).not.toContain('passwordTouchIdOnFill')
   })

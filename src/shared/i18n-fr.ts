@@ -705,6 +705,7 @@ export const fr = {
   'browser.gestes-de-souris-actives-sur-host': 'Gestes de souris activés sur {host}',
   'browser.gestes-de-souris-desactives-sur-host': 'Gestes de souris désactivés sur {host}',
   'browser.impossible-d-effacer-les-donnees-du-conteneur': 'Impossible d’effacer les données du conteneur « {name} ».',
+  'browser.gio-absent': 'Impossible d’ouvrir avec l’application choisie : la commande « gio » est absente de ce système (paquet libglib2.0-bin sur Debian et Ubuntu)',
   'browser.impossible-d-ouvrir-avec-app-ouverture-avec-le-systeme': 'Impossible d’ouvrir avec {app} : ouverture avec l’application du système',
   'browser.impossible-d-ouvrir-filename': 'Impossible d’ouvrir « {filename} »',
   'browser.impossible-d-ouvrir-filename-avec-app': 'Impossible d’ouvrir « {filename} » avec {app}',

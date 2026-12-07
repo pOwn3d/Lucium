@@ -40,8 +40,6 @@ export interface PlatformFacts {
   touchId: boolean
   /** One menu bar for the whole application, outside the windows (the app menu, Services, Hide). Elsewhere each window carries its own bar. */
   globalMenuBar: boolean
-  /** "Open with…" hands a file to an application bundle (`open -a`). */
-  openWithBundle: boolean
   /** The system translates pages itself (Apple's Translation framework, main/translate/engines.ts). */
   systemTranslation: boolean
   /** Links into the system settings (`x-apple.systempreferences:`). */
@@ -82,7 +80,6 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     dock: true,
     touchId: true,
     globalMenuBar: true,
-    openWithBundle: true,
     systemTranslation: true,
     settingsLinks: true,
     shareSheet: true,
@@ -105,7 +102,6 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     dock: false,
     touchId: false,
     globalMenuBar: false,
-    openWithBundle: false,
     systemTranslation: false,
     settingsLinks: false,
     shareSheet: false,
@@ -129,7 +125,6 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     dock: false,
     touchId: false,
     globalMenuBar: false,
-    openWithBundle: false,
     systemTranslation: false,
     settingsLinks: false,
     shareSheet: false,

@@ -5,7 +5,9 @@
 import { dialog, shell, type BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import type { ExecutableRequest, SaveRequest } from '../engine/types'
-import { openWithApplication, type OpenWithOutcome } from './open-with'
+import { applicationRefusal, openWithApplication, type OpenWithOutcome } from './open-with'
+import type { PlatformId } from '@shared/platform'
+import { currentPlatform } from '../platform'
 import { t } from '@shared/i18n'
 import { assertTestRun } from '../test-seam'
 
@@ -14,11 +16,20 @@ export interface DownloadUi {
   chooseSave(win: BrowserWindow | null, request: SaveRequest): Promise<string | null>
   /** The warning before a file that can run is saved: true to save it. The first button, « Annuler », is the default and the one Escape presses. */
   confirmExecutable(win: BrowserWindow | null, request: ExecutableRequest): Promise<boolean>
-  /** The box that chooses an application (in /Applications); null when the user gave up. */
+  /** The box that chooses an application (where the system keeps them); null when the user gave up. */
   chooseApplication(win: BrowserWindow | null, fileName: string): Promise<string | null>
   /** The system's own way of opening a file: '' when it worked, else the reason. */
   openFile(path: string): Promise<string>
   openWith(app: string, file: string, mimeType?: string): Promise<OpenWithOutcome>
+  /** Why an application may not be started on this system, or null. */
+  applicationRefusal(app: string): string | null
+}
+
+/** Where the box that chooses an application starts, and what it lets through. */
+export function applicationPicker(platform: PlatformId, programFiles = process.env['ProgramFiles']): { defaultPath: string; extension: string } {
+  if (platform === 'win32') return { defaultPath: programFiles || 'C:\\Program Files', extension: 'exe' }
+  if (platform === 'linux') return { defaultPath: '/usr/share/applications', extension: 'desktop' }
+  return { defaultPath: '/Applications', extension: 'app' }
 }
 
 const realUi: DownloadUi = {
@@ -40,19 +51,21 @@ const realUi: DownloadUi = {
     return answer.response === 1
   },
   async chooseApplication(win, fileName) {
+    const picker = applicationPicker(currentPlatform().id)
     const options = {
       get title() { return t('download-ui.choisir-une-application') },
       message: t('download-ui.choisissez-l-application-qui-ouvre-filename', { filename: fileName }),
-      defaultPath: '/Applications',
+      defaultPath: picker.defaultPath,
       buttonLabel: t('download-ui.ouvrir'),
       properties: ['openFile' as const],
-      filters: [{ name: t('download-ui.applications'), extensions: ['app'] }]
+      filters: [{ name: t('download-ui.applications'), extensions: [picker.extension] }]
     }
     const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
     return picked.canceled ? null : (picked.filePaths[0] ?? null)
   },
   openFile: (path) => shell.openPath(path),
-  openWith: (app, file, mimeType) => openWithApplication(app, file, mimeType)
+  openWith: (app, file, mimeType) => openWithApplication(app, file, mimeType),
+  applicationRefusal: (app) => applicationRefusal(app)
 }
 
 let ui: DownloadUi = realUi

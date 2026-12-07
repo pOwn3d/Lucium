@@ -701,6 +701,7 @@ export const en: Record<MessageKey, string> = {
   'browser.gestes-de-souris-actives-sur-host': 'Mouse gestures turned on for {host}',
   'browser.gestes-de-souris-desactives-sur-host': 'Mouse gestures turned off for {host}',
   'browser.impossible-d-effacer-les-donnees-du-conteneur': 'Couldn’t clear the data of the container “{name}”.',
+  'browser.gio-absent': 'Can’t open with the chosen app: this system has no “gio” command (package libglib2.0-bin on Debian and Ubuntu)',
   'browser.impossible-d-ouvrir-avec-app-ouverture-avec-le-systeme': 'Couldn’t open with {app}: opening with the system’s app instead',
   'browser.impossible-d-ouvrir-filename': 'Couldn’t open “{filename}”',
   'browser.impossible-d-ouvrir-filename-avec-app': 'Couldn’t open “{filename}” with {app}',
