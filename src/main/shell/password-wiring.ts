@@ -54,6 +54,7 @@ export function installPasswordVault({ sharedStore, gates, engine, lock, win, pl
     power: passwordPower,
     files: passwordFiles(win),
     keychain,
+    systemHasTouchId: platform.facts.touchId,
     updateSettings: (patch) => sharedStore.dispatch({ type: 'settings/update', patch }),
     clipboard: { readText: () => clipboard.readText(), writeText: (text) => clipboard.writeText(text), writeSecret: concealedWriter(clipboard, (entries) => new ClipboardItem(entries)), clear: () => clipboard.clear() }
   })

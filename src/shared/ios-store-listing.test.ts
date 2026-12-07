@@ -116,6 +116,26 @@ describe('the texts of the listing', () => {
   })
 })
 
+describe('the texts for TestFlight', () => {
+  const files = ['beta_description.en.txt', 'beta_description.fr.txt', 'what_to_test.en.txt', 'what_to_test.fr.txt']
+
+  it('are there in English and in French, and name no other browser, product or company', () => {
+    expect(readdirSync(join(METADATA, 'testflight')).sort()).toEqual(files)
+    for (const file of files) {
+      const content = readFileSync(join(METADATA, 'testflight', file), 'utf8')
+      expect(content.trim().length, file).toBeGreaterThan(0)
+      expect(browserNamesIn(content), file).toEqual([])
+    }
+  })
+})
+
+describe('the version of the iOS application', () => {
+  it('is the one of the Mac: a release changes both (ios/project.yml and package.json)', () => {
+    const mac = (JSON.parse(source('package.json')) as { version: string }).version
+    expect(/^\s*MARKETING_VERSION: "([^"]*)"$/m.exec(source('ios/project.yml'))?.[1]).toBe(mac)
+  })
+})
+
 describe('the notes for the review', () => {
   const notes = readFileSync(join(METADATA, 'review/notes.txt'), 'utf8')
 
@@ -154,7 +174,7 @@ describe('the notes for the review', () => {
 
   it('say the only encryption is what iOS provides, and no source has a cipher of its own', () => {
     expect(notes).toContain('The encryption is what iOS provides')
-    expect(notes).toContain('the app implements no cipher and no protocol of its own')
+    expect(notes).toContain('the app implements no cipher or encryption protocol of its own')
     expect(notes).toContain('ITSAppUsesNonExemptEncryption is false')
     // A cipher, a sealed box or a symmetric key that encrypts would make that answer false. The one symmetric key of the sources is the key of an HMAC: the
     // proof of a pairing (docs/synchronisation.md §4.4), which authenticates and encrypts nothing. A library of encryption that is not the system's

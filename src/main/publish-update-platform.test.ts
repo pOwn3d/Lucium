@@ -397,11 +397,15 @@ interface World {
   engineRun?: string
 }
 
-type Kind = 'git-tag' | 'git-tag-verify' | 'make-feed' | 'make-staging' | 'scp' | 'remote-hash' | 'install-archive' | 'download-archive' | 'read-feed' | 'keep-feed' | 'install-feed' | 'fetch-feed' | 'cleanup' | 'other'
+type Kind = 'git-later-tag' | 'git-tag' | 'git-ancestor' | 'git-tag-verify' | 'make-feed' | 'make-staging' | 'scp' | 'remote-hash' | 'install-archive' | 'download-archive' | 'read-feed' | 'keep-feed' | 'install-feed' | 'fetch-feed' | 'cleanup' | 'other'
 
 function kindOf(command: Command): Kind {
   const script = command.args.at(-1) ?? ''
-  if (command.program === 'git') return command.args.includes('rev-parse') ? 'git-tag' : 'git-tag-verify'
+  if (command.program === 'git') {
+    if (command.args.includes('merge-base')) return 'git-ancestor'
+    if (!command.args.includes('rev-parse')) return 'git-tag-verify'
+    return script.startsWith('refs/tags/winlinux-') ? 'git-later-tag' : 'git-tag'
+  }
   if (command.program === 'node') return 'make-feed'
   if (command.program === 'scp') return 'scp'
   if (script.includes('mktemp -d')) return 'make-staging'
@@ -480,7 +484,10 @@ function world(change: World = {}, target: string = WIN, file: string = EXE, kin
   }
   const missing = new Set([...(change.missing ?? []), ...Object.keys(conditions).filter((path) => conditions[path] === null)])
   const defaults: Record<Kind, CommandResult> = {
+    // No second tag unless a test says so: the installer is then the one built on the tag of the version.
+    'git-later-tag': done('', 1),
     'git-tag': done(`${COMMIT}\n`),
+    'git-ancestor': done(),
     'git-tag-verify': done('', 1, 'error: no signature found'),
     'make-feed': done(feed),
     'make-staging': done(`${STAGING}\n`),
@@ -529,7 +536,7 @@ function world(change: World = {}, target: string = WIN, file: string = EXE, kin
 }
 
 const NETWORK = ['ssh', 'scp', 'curl']
-const FULL_RUN: Kind[] = ['git-tag', 'git-tag-verify', 'make-feed', 'read-feed', 'make-staging', 'scp', 'remote-hash', 'install-archive', 'download-archive', 'read-feed', 'install-feed', 'fetch-feed', 'cleanup']
+const FULL_RUN: Kind[] = ['git-later-tag', 'git-tag', 'git-tag-verify', 'make-feed', 'read-feed', 'make-staging', 'scp', 'remote-hash', 'install-archive', 'download-archive', 'read-feed', 'install-feed', 'fetch-feed', 'cleanup']
 
 describe('the publication of an installer', () => {
   it('runs the steps of the Mac’s publication without what is the Mac’s: no ticket, no fuses, no executable, no disk image', async () => {
@@ -573,7 +580,7 @@ describe('the publication of an installer', () => {
   it('runs nothing that touches the network or the server in a dry run, writes nothing, and prints every command', async () => {
     const w = world()
     expect(await publish(installerInput({ dryRun: true }), w.deps)).toEqual({ ok: true, dryRun: true })
-    expect(w.kinds()).toEqual(['git-tag', 'git-tag-verify', 'make-feed'])
+    expect(w.kinds()).toEqual(['git-later-tag', 'git-tag', 'git-tag-verify', 'make-feed'])
     expect(w.ran.filter((command) => NETWORK.includes(command.program))).toEqual([])
     expect(w.written).toEqual({})
     expect(w.appended).toEqual([])
@@ -623,6 +630,42 @@ describe('the publication of an installer', () => {
       const w = world({ engineRun: JSON.stringify({ ...ENGINE_RUN, commit: 'f'.repeat(40) }) })
       expect(await publish(installerInput(), w.deps)).toMatchObject({ ok: false, step: 'Check the engine suites', problem: expect.stringContaining('does not show that the engine suites passed on this commit') })
     })
+  })
+
+  describe('built on the second tag of Windows and Linux (winlinux-<version>), which adds to the version without moving its tag', () => {
+    const LATER = 'b'.repeat(40)
+    const withLater = (change: World = {}): World => ({ engineRun: JSON.stringify({ ...ENGINE_RUN, commit: LATER }), ...change, results: { 'git-later-tag': done(`${LATER}\n`), ...change.results } })
+
+    it('journals that tag and its commit, not those of the Mac, once it is shown to descend from the tag of the version', async () => {
+      const w = world(withLater())
+      expect(await publish(installerInput(), w.deps)).toEqual({ ok: true, dryRun: false })
+      expect(w.journal()[0]).toMatchObject({ commit: LATER, tag: { name: `winlinux-${VERSION}`, signatureVerified: false } })
+      const git = w.ran.filter((command) => command.program === 'git').map((command) => command.args.slice(2).join(' '))
+      expect(git).toContain(`merge-base --is-ancestor ${COMMIT} ${LATER}`)
+      expect(git).toContain(`tag -v winlinux-${VERSION}`)
+    })
+
+    it('asks the engine suites of that commit: a record of the Mac’s commit says nothing of it', async () => {
+      const w = world(withLater({ engineRun: JSON.stringify(ENGINE_RUN) }))
+      expect(await publish(installerInput(), w.deps)).toMatchObject({ ok: false, step: 'Check the engine suites' })
+    })
+
+    const refused: Array<[string, Partial<Record<Kind, CommandResult>>, RegExp]> = [
+      ['the second tag does not descend from the tag of the version', { 'git-ancestor': done('', 1) }, /winlinux-1\.0\.2 does not descend from v1\.0\.2/],
+      ['Git cannot say whether it descends', { 'git-ancestor': done('', 128, 'fatal: bad object') }, /cannot ask Git whether winlinux-1\.0\.2 descends/],
+      ['the version itself has no tag', { 'git-tag': done('', 1) }, /no tag v1\.0\.2/],
+      ['Git cannot be asked for the second tag', { 'git-later-tag': done('', 128, 'fatal: not a repository') }, /cannot ask Git for the tag winlinux-1\.0\.2/],
+      ['Git names no commit for the second tag', { 'git-later-tag': done('not-a-commit\n') }, /not a commit/]
+    ]
+    for (const [name, results, message] of refused) {
+      it(`stops before anything is sent when ${name}`, async () => {
+        const w = world(withLater({ results }))
+        expect(await publish(installerInput(), w.deps)).toMatchObject({ ok: false, published: 'nothing', problem: expect.stringMatching(message) })
+        expect(w.ran.filter((command) => NETWORK.includes(command.program))).toEqual([])
+        expect(w.written).toEqual({})
+        expect(w.appended).toEqual([])
+      })
+    }
   })
 
   describe('on the stable channel, which asks what the test channel of the same system shows', () => {

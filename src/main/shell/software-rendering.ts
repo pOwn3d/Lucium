@@ -7,6 +7,8 @@ import type { App } from 'electron'
 import { t } from '@shared/i18n'
 import type { Settings } from '@shared/model'
 import { restartArgs, restartWithoutExtensionsArgs, SOFTWARE_RESTART_SWITCH } from '@shared/rendering'
+import { currentLinuxInstall } from '../platform/linux-install'
+import { relaunchAppImageDetached } from './appimage-relaunch'
 import type { RenderingWatch } from './rendering-watch'
 
 /** How long the notice stays: longer than an ordinary one, it asks for a decision. Settings › État de Lucium keeps saying it afterwards. */
@@ -70,7 +72,19 @@ export class SoftwareRestart {
     if (askedAt === null) return
     const why = this.deps.system() ? 'the system asked to quit' : this.deps.updateWaiting() ? 'an update is being installed' : this.stale(askedAt) ? 'this quit did not follow the click' : null
     if (why !== null) return this.deps.log(`[gpu] no restart: ${why}`)
-    this.deps.app.relaunch({ args: withoutExtensions ? restartWithoutExtensionsArgs(this.deps.args) : restartArgs(this.deps.args) })
+    this.comeBack(withoutExtensions ? restartWithoutExtensionsArgs(this.deps.args) : restartArgs(this.deps.args))
+  }
+
+  /**
+   * Not `app.relaunch` in an AppImage: its relauncher dies with the FUSE mount of this copy and Lucium would not come back (shared/appimage-relaunch.ts).
+   * The helper is started within this call, so it exists before the process ends.
+   */
+  private comeBack(args: string[]): void {
+    const install = currentLinuxInstall()
+    if (install.packaging !== 'appimage') return this.deps.app.relaunch({ args })
+    void relaunchAppImageDetached(install.file, undefined, undefined, undefined, args).catch((error: unknown) =>
+      this.deps.log(`[gpu] no restart: the AppImage could not be started again: ${error instanceof Error ? error.message : String(error)}`)
+    )
   }
 
   private stale(askedAt: number): boolean {

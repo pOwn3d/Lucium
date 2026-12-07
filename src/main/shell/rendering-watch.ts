@@ -73,7 +73,7 @@ export class RenderingWatch {
 
 let shared: RenderingWatch | null = null
 
-/** The watch of this run, for Settings › État de Lucium; null where it is not watched (away from macOS). */
+/** The watch of this run, for Settings › État de Lucium; null until main() has made it. */
 export const graphicsState = (): GraphicsState | null => shared?.state() ?? null
 
 export function setRenderingWatch(watch: RenderingWatch | null): void {

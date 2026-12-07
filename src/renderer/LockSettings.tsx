@@ -2,6 +2,7 @@
 // shows tabs. It does not encrypt anything on the disk, and the panel says so. The phrase lives in this component while it is typed and goes to the
 // main process, which keeps only a hash of it in a file of its own (never in the state, never in an export).
 
+import { systemOffers } from '@shared/settings-platform'
 import { useContext, useState } from 'react'
 import { LOCK_PHRASE_MIN, type LockConfig, type LockReply } from '@shared/lock'
 import { PRIVATE_IDLE_CHOICES } from '@shared/private-lock'
@@ -121,14 +122,16 @@ export function LockSettings({ snapshot }: { snapshot: UiSnapshot }) {
             disabled={busy}
             onChange={(value) => void send({ op: 'app', value })}
           />
-          <Check
-            settingKey="lockTouchId"
-            label={t('lock-settings.utiliser-touch-id-quand-il-est-disponible')}
-            hint={lock?.touchId ? t('lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue') : t('lock-settings.touch-id-n-est-pas-disponible-sur-ce-mac')}
-            checked={settings.lockTouchId}
-            disabled={busy}
-            onChange={(value) => void send({ op: 'touch-id', value })}
-          />
+          {systemOffers('touchId', snapshot.platform) && (
+            <Check
+              settingKey="lockTouchId"
+              label={t('lock-settings.utiliser-touch-id-quand-il-est-disponible')}
+              hint={lock?.touchId ? t('lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue') : t('lock-settings.touch-id-n-est-pas-disponible-sur-ce-mac')}
+              checked={settings.lockTouchId}
+              disabled={busy}
+              onChange={(value) => void send({ op: 'touch-id', value })}
+            />
+          )}
           <Row settingKey="lockPrivateIdle" label={t('lock-settings.verrouiller-les-fenetres-privees-apres')} hint={t('lock-settings.une-fenetre-privee-laissee-seule-se-ferme-sur')}>
             <Choice
               label={t('lock-settings.verrouiller-les-fenetres-privees-apres')}

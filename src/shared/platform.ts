@@ -40,8 +40,8 @@ export interface PlatformFacts {
   touchId: boolean
   /** One menu bar for the whole application, outside the windows (the app menu, Services, Hide). Elsewhere each window carries its own bar. */
   globalMenuBar: boolean
-  /** "Open with…" hands a file to an application bundle (`open -a`). */
-  openWithBundle: boolean
+  /** The system translates pages itself (Apple's Translation framework, main/translate/engines.ts). */
+  systemTranslation: boolean
   /** Links into the system settings (`x-apple.systempreferences:`). */
   settingsLinks: boolean
   /** The system share sheet (`role: 'shareMenu'`). */
@@ -53,8 +53,10 @@ export interface PlatformFacts {
   /** The browsers whose data this system can import, besides the file-based ones. */
   importSafari: boolean
   importArc: boolean
-  /** Where the charge of the battery can be read from: `pmset` (macOS), `/sys/class/power_supply` (Linux), nowhere known (Windows). */
-  batteryPercent: 'pmset' | 'sysfs' | 'none'
+  /** Where the charge of the battery can be read from: `pmset` (macOS), `/sys/class/power_supply` (Linux), the WMI class `Win32_Battery` (Windows). */
+  batteryPercent: 'pmset' | 'sysfs' | 'wmi'
+  /** Two paths that differ only by their case are one file (macOS and Windows volumes by default). On Linux they are two. */
+  caseInsensitivePaths: boolean
   /** Ctrl+Alt is the AltGr key of many layouts (French, German, Spanish…): a Ctrl+Alt+letter shortcut fires while a character is typed. */
   ctrlAltIsAltGr: boolean
   /** The key that carries the shortcuts: ⌘ on macOS, Ctrl elsewhere. */
@@ -80,7 +82,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     dock: true,
     touchId: true,
     globalMenuBar: true,
-    openWithBundle: true,
+    systemTranslation: true,
     settingsLinks: true,
     shareSheet: true,
     openUrlEvent: true,
@@ -88,6 +90,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     importSafari: true,
     importArc: true,
     batteryPercent: 'pmset',
+    caseInsensitivePaths: true,
     ctrlAltIsAltGr: false,
     commandKey: 'meta',
     nativeHosts: 'folders',
@@ -102,7 +105,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     dock: false,
     touchId: false,
     globalMenuBar: false,
-    openWithBundle: false,
+    systemTranslation: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -110,7 +113,8 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     importSafari: false,
     // Where the data to import lives on Windows is not known here (and nobody may look at a user's installation to find out): the import is not offered.
     importArc: false,
-    batteryPercent: 'none',
+    batteryPercent: 'wmi',
+    caseInsensitivePaths: true,
     ctrlAltIsAltGr: true,
     commandKey: 'control',
     nativeHosts: 'registry',
@@ -125,7 +129,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     dock: false,
     touchId: false,
     globalMenuBar: false,
-    openWithBundle: false,
+    systemTranslation: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -133,6 +137,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     importSafari: false,
     importArc: false,
     batteryPercent: 'sysfs',
+    caseInsensitivePaths: false,
     ctrlAltIsAltGr: false,
     commandKey: 'control',
     nativeHosts: 'folders',

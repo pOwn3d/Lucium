@@ -5,7 +5,7 @@ import { SPLIT_GAP, balancePair, dividerKeyRatios, dividerValues, gridDividerVal
 import { TOOLBAR_BAR_HEIGHT, type UiSnapshot } from '@shared/ipc'
 import { DOCK_WIDTH, cardLeftUnderLights, cardRightGap, lightsRoom, toolbarLeading } from '@shared/frame-layout'
 import { sidebarPlacement } from '@shared/window-sidebar'
-import { isTranslucent, pageMargin, windowLookVars } from '@shared/window-look'
+import { drawnLook, isTranslucent, pageMargin, windowLookVars } from '@shared/window-look'
 import { zoomMark } from '@shared/site-zoom'
 import { resolveAppearance, themeVars } from '@shared/theme'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator, toolbarKeys, type ToolbarKeys } from '@shared/keybindings'
@@ -259,10 +259,10 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
   // The side and the shape of this window's sidebar: its own choice (« Barre de cette fenêtre »), else the setting, which is the side of new windows.
   const { right, docked } = sidebarPlacement(state.settings, snapshot.windowSidebar)
   const appearance = resolveAppearance(space.theme, systemDark)
-  const style = { ...themeVars(space.theme, appearance), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(state.settings) } as CSSProperties
+  const style = { ...themeVars(space.theme, appearance), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform)) } as CSSProperties
   const margin = pageMargin(state.settings)
   // Classes only for a window that was changed: the default window has none of them.
-  const look = `${isTranslucent(state.settings) ? ' translucent' : ''}${state.settings.cardOutline ? ' outlined' : ''}`
+  const look = `${isTranslucent(drawnLook(state.settings, snapshot.platform)) ? ' translucent' : ''}${state.settings.cardOutline ? ' outlined' : ''}`
   const sidebar = <Sidebar snapshot={snapshot} space={space} />
 
   if (FLOATING) {

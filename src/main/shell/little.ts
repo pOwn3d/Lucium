@@ -273,12 +273,12 @@ export class LittleArc {
   private shortcut(little: LittleWindow, input: KeyInput): boolean {
     if (little.state.bar) return false
     // ⌥⌘I, ⌥⌘J, ⌥⌘C and F12 open the tools of this window's page: left to the menu bar they would open those of a tab of the main window.
-    const tools = devToolsRequestForKey(input, this.deps.store.get().settings.keyBindings)
+    const tools = devToolsRequestForKey(input, this.deps.store.get().settings.keyBindings, currentPlatform().id)
     if (tools) {
       this.openTools(little, tools)
       return true
     }
-    const command = littleKeyCommand(input, this.deps.store.get().settings.keyBindings)
+    const command = littleKeyCommand(input, this.deps.store.get().settings.keyBindings, currentPlatform().id)
     if (!command) return false
     this.act(little, command)
     return true

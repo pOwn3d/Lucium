@@ -83,7 +83,7 @@ export function LittleShortcutRow({ snapshot, update }: PaneProps) {
     <Check
       settingKey="littleArcShortcut"
       label={t('settings.raccourci-de-la-mini-fenetre-dans-toutes-les-applications')}
-      hint={accelerator ? t('settings.little-shortcut-on', { shortcut }) : t('settings.la-commande-nouvelle-mini-fenetre-n-a-pas-de-raccourci')}
+      hint={accelerator ? t(snapshot.littleShortcutTaken ? 'settings.little-shortcut-taken' : 'settings.little-shortcut-on', { shortcut }) : t('settings.la-commande-nouvelle-mini-fenetre-n-a-pas-de-raccourci')}
       checked={settings.littleArcShortcut}
       disabled={!accelerator}
       onChange={(littleArcShortcut) => update({ littleArcShortcut })}
