@@ -1,5 +1,5 @@
-// What is done before Squirrel replaces the application (`beforeInstall` of app-update.ts): the profile is copied (when the setting is on), then the
-// custom icon comes off the bundle. The copy comes first: it is the one step that protects the user's data. Nothing here may stop the installation:
+// What is done before Lucium installs an update (Squirrel on macOS, `beforeInstall` of app-update.ts; the NSIS installer of Windows and the AppImage of
+// Linux, `beforeInstall` of windows-update.ts): the profile is copied (when the setting is on), then, on macOS, the custom icon comes off the bundle. The copy comes first: it is the one step that protects the user's data. Nothing here may stop the installation:
 // a step that fails is written to the log and the next one runs (the copy itself never rejects).
 
 import type { ProfileCopyDeps, ProfileCopyOutcome } from '../profile-copy'
@@ -11,7 +11,7 @@ export interface UpdatePrepareDeps {
   flush: () => Promise<void>
   copy: (deps: ProfileCopyDeps) => Promise<ProfileCopyOutcome>
   files: () => Omit<ProfileCopyDeps, 'log'>
-  /** The custom icon off the bundle (shell/app-icon.ts). */
+  /** The custom icon off the bundle (shell/app-icon.ts); nothing to do outside macOS. */
   takeIconOff: () => Promise<void>
   log: (line: string) => void
 }

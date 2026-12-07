@@ -3,7 +3,7 @@
 //
 // 1. « Installer » downloads the AppImage the signed feed of AppImages names, BESIDE the one that runs (update-appimage-file.ts: the same folder, so a rename), and keeps
 //    it only if its size and its SHA-256 are the signed ones, made executable.
-// 2. « Installer et relancer » (a second click) reads the feed once more for a withdrawal, checks the file again on the disk, swaps it in (the running AppImage is kept as
+// 2. « Installer et relancer » (a second click) reads the feed once more for a withdrawal, copies the profile (update-prepare.ts), checks the file again on the disk, swaps it in (the running AppImage is kept as
 //    `.previous`), starts a detached helper that starts the new one when this one has ended (not `app.relaunch`, whose relauncher dies with the old AppImage's FUSE
 //    runtime: appimage-relaunch.ts; a second instance started now would find the first and give up), then quits through the path of the update of the Mac (the state is
 //    written first). The copy that was kept is removed by the new one, once it runs (`removePreviousAppImage`).
@@ -31,13 +31,14 @@ const fetchAppImage: InstallerFetch = (url, init) => net.fetch(url, init)
  * The real one. `file` is the AppImage that runs (`APPIMAGE`), `feed` the address of the feed of AppImages (null: nothing can be installed), `withdrawn` reads the feed
  * again at the click of « Installer et relancer », `prepareQuit` writes the state and lifts the questions of the quit.
  */
-export function createAppImageUpdateInstaller(file: string, feed: () => string | null, prepareQuit: () => void, globalPrivacyControl: () => boolean, withdrawn: () => Promise<readonly string[] | null>): WindowsUpdateInstaller {
+export function createAppImageUpdateInstaller(file: string, feed: () => string | null, prepareQuit: () => void, globalPrivacyControl: () => boolean, withdrawn: () => Promise<readonly string[] | null>, beforeInstall: () => Promise<void>): WindowsUpdateInstaller {
   return new WindowsUpdateInstaller(
     {
       // An AppImage that cannot be replaced installs nothing: no feed to install from, which the boxes answer with the download page.
       feed: () => (canReplaceAppImage(file) ? feed() : null),
       // Global Privacy Control goes with the download as with every request the application makes for itself (shared/own-requests.ts).
       download: (offer) => downloadAppImage({ fetch: fetchAppImage, headers: ownRequestHeaders({}, globalPrivacyControl()) }, offer, file),
+      beforeInstall,
       verify: (staged, offer) => verifyStagedAppImage(file, staged, offer),
       launch: async () => {
         await swapAppImage(file)

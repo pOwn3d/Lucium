@@ -104,3 +104,16 @@ describe('the sentences read away from macOS', () => {
     }
   })
 })
+
+describe('the copy of the profile before an update, away from macOS', () => {
+  it.each(['linux', 'win32'] as const)('names the folders of %s, never those of macOS, in the three languages', (platform: PlatformId) => {
+    setKeyPlatform(platform)
+    for (const language of ['fr', 'en', 'es'] as const) {
+      const read = createTranslator(language)
+      const said = `${read('settings.une-copie-datee-de-vos-donnees-reste-sur-ce-mac')} ${read('settings.copie-du-profil-ou-et-comment-restaurer')}`
+      expect(said, language).not.toMatch(/Library|\bMac\b|macOS/)
+      expect(said, language).toContain('%APPDATA%\\lucium-profile-backups')
+      expect(said, language).toContain('~/.config/lucium-profile-backups')
+    }
+  })
+})

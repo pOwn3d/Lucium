@@ -564,7 +564,8 @@ async function main(): Promise<void> {
   const installFeed = (): string | null => currentUpdateSources(store.get().settings).install
   const linuxInstall = currentLinuxInstall()
   const sendsGpc = (): boolean => store.get().settings.sendGpc === true
-  // Before Squirrel replaces the application: a dated copy of the profile (when the setting is on), then the custom icon comes off the bundle.
+  // Before Lucium installs an update (every system but a .deb, which the package manager installs): a dated copy of the profile (when the setting is on), then,
+  // on macOS, the custom icon comes off the bundle.
   const prepareForUpdate = createUpdatePreparation({
     copyOn: () => store.get().settings.profileCopyBeforeUpdate === true,
     flush: async () => {
@@ -573,15 +574,15 @@ async function main(): Promise<void> {
     },
     copy: copyProfile,
     files: () => ({ dataDir: app.getPath('userData'), copiesDir: copiesDirBeside(app.getPath('userData'), PROFILE_COPIES_DIR), version: app.getVersion() }),
-    takeIconOff: takeAppIconOffForUpdate,
+    takeIconOff: process.platform === 'darwin' ? takeAppIconOffForUpdate : async () => {},
     log: (line) => console.warn(line)
   })
   setUpdateInstaller(
     process.platform === 'win32'
-      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()))
+      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
       : process.platform === 'linux'
         ? linuxInstall.packaging === 'appimage'
-          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()))
+          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
           : null
         : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate)
   )

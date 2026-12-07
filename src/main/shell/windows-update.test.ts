@@ -18,6 +18,9 @@ function setup(over: Partial<WindowsUpdateDeps> = {}) {
   const deps: WindowsUpdateDeps = {
     feed: () => FEED,
     download: vi.fn(async (): Promise<InstallerDownload> => ({ ok: true, file: FILE, sha256: SUM })),
+    beforeInstall: vi.fn(async () => {
+      calls.push('beforeInstall')
+    }),
     verify: vi.fn(async () => {
       calls.push('verify')
       return true
@@ -159,7 +162,7 @@ describe('restart: « Installer et relancer »', () => {
     // A second click while it goes begins nothing more.
     expect(installer.restart()).toBe(false)
     await settled()
-    expect(calls).toEqual(['withdrawn', 'verify', 'launch', 'prepareQuit', 'quit'])
+    expect(calls).toEqual(['withdrawn', 'beforeInstall', 'verify', 'launch', 'prepareQuit', 'quit'])
   })
 
   it('checks the file the download kept, against the offer it was downloaded for', async () => {
@@ -406,5 +409,79 @@ describe('the same installer for an AppImage: its kind and its sentences', () =>
     expect(stuck.deps.quit).not.toHaveBeenCalled()
     expect(stuck.installer.restartDetail('1.2.0')).toBe('RESTART 1.2.0')
     expect(setup().installer.restartDetail('1.2.0')).toBe(t('windows-update.lucium-se-ferme-l-installeur-le-remplace', { version: '1.2.0' }))
+  })
+})
+
+describe('beforeInstall: the copy of the profile, before the installer is started', () => {
+  const held = () => {
+    let release = (): void => {}
+    const wait = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    return { wait, release: () => release() }
+  }
+
+  it('starts the installer only once it is done', async () => {
+    const copy = held()
+    const { installer, deps } = setup({ beforeInstall: () => copy.wait })
+    await installer.download('1.2.0', offer())
+    installer.restart()
+    await settled()
+    expect(deps.launch).not.toHaveBeenCalled()
+    copy.release()
+    await settled()
+    expect(deps.launch).toHaveBeenCalledOnce()
+  })
+
+  it('installs all the same when it fails, and says so in the log', async () => {
+    const log = vi.fn()
+    const { installer, deps } = setup({
+      log,
+      beforeInstall: async () => {
+        throw new Error('EBUSY')
+      }
+    })
+    await installer.download('1.2.0', offer())
+    installer.restart()
+    await settled()
+    expect(deps.launch).toHaveBeenCalledOnce()
+    expect(deps.quit).toHaveBeenCalledOnce()
+    expect(log.mock.calls.some(([line]) => String(line).includes('EBUSY'))).toBe(true)
+  })
+
+  it('starts nothing when Lucium is quit while it runs: the downloaded file goes with the quit', async () => {
+    const copy = held()
+    const { installer, deps } = setup({ beforeInstall: () => copy.wait })
+    await installer.download('1.2.0', offer())
+    installer.restart()
+    await settled()
+    installer.leave()
+    expect(deps.discardNow).toHaveBeenCalledOnce()
+    copy.release()
+    await settled()
+    expect(deps.launch).not.toHaveBeenCalled()
+    expect(installer.isInstalling()).toBe(false)
+  })
+
+  it('starts nothing when the version is withdrawn while it runs', async () => {
+    const copy = held()
+    const { installer, deps } = setup({ beforeInstall: () => copy.wait })
+    await installer.download('1.2.0', offer())
+    installer.restart()
+    await settled()
+    await installer.dropWithdrawn(['1.2.0'])
+    copy.release()
+    await settled()
+    expect(deps.launch).not.toHaveBeenCalled()
+    expect(installer.isInstalling()).toBe(false)
+  })
+
+  it('removes the file at a quit again after an installer that could not be started', async () => {
+    const { installer, deps } = setup({ launch: vi.fn(async () => Promise.reject(new Error('spawn EACCES'))) })
+    await installer.download('1.2.0', offer())
+    installer.restart()
+    await settled()
+    installer.leave()
+    expect(deps.discardNow).toHaveBeenCalledOnce()
   })
 })

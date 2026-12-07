@@ -7,7 +7,7 @@
 // 2. `download` (only after the click) fetches the installer into a folder of its own and keeps the file only if its size and its SHA-256 are the signed ones.
 //    Nothing is run by the download: the file waits.
 // 3. `restart` (« Installer et relancer », a second click) asks the feed once more whether the version was withdrawn meanwhile, checks the file again on the
-//    disk, runs the installer silently and detached, and quits through the path of the update of the Mac (the state is written first). No installer is run
+//    disk (after the copy of the profile, update-prepare.ts: the installer stops a Lucium that stays), runs the installer silently and detached, and quits through the path of the update of the Mac (the state is written first). No installer is run
 //    without these two clicks, and none is run at a quit: « Plus tard » leaves the file where it is, and the next quit removes it. After a run installation the file stays (the system holds it while the installer runs):
 //    the Lucium that the installer starts removes the folder at its launch (shared/installer-leftover.ts).
 //
@@ -35,6 +35,8 @@ export interface WindowsUpdateDeps {
   feed: () => string | null
   /** The verified download of an offer (update-installer-file.ts). */
   download: (offer: UpdateOffer) => Promise<InstallerDownload>
+  /** What is done before the new version takes the place of this one (update-prepare.ts: the copy of the profile). A failure is logged and does not stop the installation. */
+  beforeInstall: () => Promise<void>
   /** The last check of the file on the disk, just before it is run: true only when it is the installer `offer` names. */
   verify: (file: string, offer: UpdateOffer) => Promise<boolean>
   /** Runs the installer, detached; rejects when it could not be started. */
@@ -99,6 +101,8 @@ export class WindowsUpdateInstaller implements Installer {
   /** The installer that was downloaded and checked, and waits for « Installer et relancer ». */
   private ready: { offer: UpdateOffer; file: string } | null = null
   private installing = false
+  /** The installer is being started: its file must stay even though the application is about to quit. */
+  private launching = false
 
   constructor(
     private readonly deps: WindowsUpdateDeps,
@@ -175,6 +179,7 @@ export class WindowsUpdateInstaller implements Installer {
     this.installing = true
     void this.install(this.ready).catch((error: unknown) => {
       this.installing = false
+      this.launching = false
       this.deps.log?.(`[update] the installation could not start: ${error instanceof Error ? error.message : String(error)}`)
       this.deps.report(this.texts.notStarted() + `\n\n${t('update-install.detail-words', { words: error instanceof Error ? error.message : String(error) })}`)
     })
@@ -190,6 +195,17 @@ export class WindowsUpdateInstaller implements Installer {
       return
     }
     if (withdrawn === null) this.deps.log?.('[update] the feed was not read before the installation (no valid answer): the downloaded installer is run as it is')
+    // Before the last check of the file, so that the copy, which can last, does not stretch the time between that check and the start.
+    try {
+      await this.deps.beforeInstall()
+    } catch (error) {
+      this.deps.log?.(`[update] the application could not be prepared for the installation, which goes on: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    // Quit, or withdrawn by a look, while that ran: the file is gone and nothing is started.
+    if (this.ready !== ready) {
+      this.installing = false
+      return
+    }
     if (!(await this.deps.verify(ready.file, ready.offer))) {
       this.installing = false
       this.ready = null
@@ -198,6 +214,7 @@ export class WindowsUpdateInstaller implements Installer {
       return
     }
     // Started first: when it cannot start, Lucium is still as it was. It waits for Lucium to leave (`--updated`), and the state is written below, in the same turn.
+    this.launching = true
     await this.deps.launch(ready.file)
     this.deps.prepareQuit()
     this.deps.quit()
@@ -225,7 +242,7 @@ export class WindowsUpdateInstaller implements Installer {
 
   /** The application ends without having run the installer: its file goes with it, at once (the quit does not wait for what is asked after it). */
   leave(): void {
-    if (this.installing || !this.ready) return
+    if (this.launching || !this.ready) return
     this.ready = null
     try {
       this.deps.discardNow()

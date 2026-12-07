@@ -13,6 +13,23 @@ export const PROFILE_COPY_BYTES_MAX = 2 * 1024 * 1024 * 1024
 /** The file inside every copy that says Lucium made it: a folder is purged only when it holds this file, a name alone is not enough. */
 export const PROFILE_COPY_MARKER = '.lucium-copy'
 
+const MISSING_HEAD = 'Files that could not be read and are not in this copy:'
+
+/** What the marker holds: the sentence that makes the folder ours, then, for a copy that lacks files, their paths inside the profile (`/` between the parts). */
+export function markerText(missing: readonly string[]): string {
+  const base = 'Lucium profile copy: made before an update; removed by Lucium when older.\n'
+  return missing.length === 0 ? base : `${base}${MISSING_HEAD}\n${missing.join('\n')}\n`
+}
+
+/**
+ * Whether a copy lacks something at the top of the profile, where Lucium keeps its state, tabs and vault. The files Chromium holds open on Windows
+ * (cookies) are deeper, and do not make a copy lack them.
+ */
+export function lacksProfileFiles(marker: string): boolean {
+  const [, list] = marker.split(`${MISSING_HEAD}\n`)
+  return list !== undefined && list.split('\n').some((path) => path !== '' && !path.includes('/'))
+}
+
 /** Suffix of a copy that is not complete: it is renamed without it once done, and removed when found. */
 export const PROFILE_COPY_PARTIAL = '.partial'
 
@@ -34,7 +51,10 @@ const LEFT_OUT = new Set([
   'Crashpad',
   'SingletonLock',
   'SingletonSocket',
-  'SingletonCookie'
+  'SingletonCookie',
+  // Held locked while Lucium runs and made again at each launch (the instance lock of Windows, the lock files of LevelDB): no data in them.
+  'lockfile',
+  'LOCK'
 ])
 
 export const isLeftOut = (name: string): boolean => LEFT_OUT.has(name)
@@ -56,8 +76,16 @@ export const isCopyName = (name: string): boolean => COPY_NAME.test(name) && !na
 /** Whether a name is the unfinished form of a copy. */
 export const isPartialCopyName = (name: string): boolean => name.endsWith(PROFILE_COPY_PARTIAL) && COPY_NAME.test(name.slice(0, -PROFILE_COPY_PARTIAL.length))
 
-/** The copies to remove: every complete copy but the `keep` newest (the names sort by date); never anything that is not a copy. */
-export function copiesToPurge(names: readonly string[], keep: number = PROFILE_COPIES_KEPT): string[] {
+/**
+ * The copies to remove: every complete copy but the `keep` newest (the names sort by date); never anything that is not a copy. When every one of those
+ * lacks files of the profile (`lacking`), the last place goes to the newest copy that has them all: a poor copy never evicts the last good one.
+ */
+export function copiesToPurge(names: readonly string[], keep: number = PROFILE_COPIES_KEPT, lacking: ReadonlySet<string> = new Set()): string[] {
   const copies = names.filter(isCopyName).sort().reverse()
-  return copies.slice(Math.max(1, keep))
+  const kept = copies.slice(0, Math.max(1, keep))
+  if (kept.length > 1 && kept.every((name) => lacking.has(name))) {
+    const whole = copies.find((name) => !lacking.has(name))
+    if (whole !== undefined) kept[kept.length - 1] = whole
+  }
+  return copies.filter((name) => !kept.includes(name))
 }

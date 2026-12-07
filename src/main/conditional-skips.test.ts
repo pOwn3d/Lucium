@@ -34,7 +34,7 @@ const CONDITIONAL: Readonly<Record<string, { count: number; waitsFor: string }>>
   'src/main/make-dmg.test.ts': { count: 1, waitsFor: 'Windows: shasum is a tool of macOS, where the maker of the image runs' },
   'src/main/password-vault-attempts.test.ts': { count: 1, waitsFor: 'Windows: a link needs a privilege there, and a link to itself is not sure to come back as ELOOP' },
   'src/main/perf-script.test.ts': { count: 3, waitsFor: 'a system with ps, then macOS for the real process tree, and not Windows (the script refuses to measure there)' },
-  'src/main/profile-copy.test.ts': { count: 2, waitsFor: 'Windows excluded: the owner-only modes of the copies folder and of a copy are POSIX modes, which Windows does not keep (the copy exists on macOS only)' },
+  'src/main/profile-copy.test.ts': { count: 2, waitsFor: 'Windows excluded: the owner-only modes of the copies folder and of a copy are POSIX modes, which Windows does not keep (the content of the copy is checked there as elsewhere)' },
   'src/main/prune-app-backups.test.ts': { count: 1, waitsFor: 'Windows excluded: a bash script of the maintainer\'s release tooling, on the maintainer\'s Mac' },
   'src/main/public-export.test.ts': { count: 3, waitsFor: 'gitleaks installed on the machine, and Windows excluded (the export of the public tree is the maintainer\'s release tooling, run on the maintainer\'s Mac)' },
   'src/main/publish-update-reads.test.ts': { count: 1, waitsFor: 'a user other than root, for whom a folder in mode 000 is really closed, and not Windows' },

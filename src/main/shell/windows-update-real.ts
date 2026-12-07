@@ -23,12 +23,13 @@ const fetchInstaller: InstallerFetch = (url, init) => net.fetch(url, init)
  * The real one. `feed` is the address the installer installs from (null: nothing can be installed), `withdrawn` reads the feed again at the click of
  * « Installer et relancer », `prepareQuit` writes the state and lifts the questions of the quit.
  */
-export function createWindowsUpdateInstaller(feed: () => string | null, prepareQuit: () => void, globalPrivacyControl: () => boolean, withdrawn: () => Promise<readonly string[] | null>): WindowsUpdateInstaller {
+export function createWindowsUpdateInstaller(feed: () => string | null, prepareQuit: () => void, globalPrivacyControl: () => boolean, withdrawn: () => Promise<readonly string[] | null>, beforeInstall: () => Promise<void>): WindowsUpdateInstaller {
   const folder = (): string => installerFolder(app.getPath('temp'))
   return new WindowsUpdateInstaller({
     feed,
     // Global Privacy Control goes with the download as with every request the application makes for itself (shared/own-requests.ts).
     download: (offer) => downloadVerifiedInstaller({ fetch: fetchInstaller, folder: folder(), headers: ownRequestHeaders({}, globalPrivacyControl()) }, offer),
+    beforeInstall,
     verify: (file, offer) => verifyInstallerFile(folder(), file, offer),
     launch: (file) => launchInstaller(file),
     discard: () => discardInstallerFolder(folder()),

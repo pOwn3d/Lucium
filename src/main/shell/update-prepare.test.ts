@@ -8,7 +8,7 @@ function make(over: Partial<UpdatePrepareDeps> = {}) {
     flush: async () => void calls.push('flush'),
     copy: async () => {
       calls.push('copy')
-      return { kind: 'copied', folder: '/x', bytes: 1 }
+      return { kind: 'copied', folder: '/x', bytes: 1, missing: [] }
     },
     files: () => ({ dataDir: '/d', copiesDir: '/c', version: '1.1.17' }),
     takeIconOff: async () => void calls.push('icon'),
