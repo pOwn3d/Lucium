@@ -16,6 +16,7 @@ A Spanish interface, a copy of your profile before an update, private browsing f
 
 ### Added
 
+- **Open files with Lucium** (Windows, Linux beta): “Open with” now offers it for HTML, PDF and pictures. The Linux .deb also declares them and lucium:// addresses (refused while the setting is off). The AppImage registers nothing by itself.
 - **Copy of your profile before an update** (not the .deb): before Lucium installs an update, it keeps a dated copy of your data here (two kept, caches out, 2 GB max). Taken while open: cookies and site storage may be incomplete; files the system holds are listed as missing. See Settings › About.
 - **Private browsing in one click**: the sidebar’s “+” menu offers “New Private Window” (⇧⌘N) and “New Private Tab”. Not shown in a private window; the tab entry follows “Allow private tabs”. Nothing is saved.
 - **Spanish interface**: Settings › Start here › Language now offers Español (neutral Spanish, “tú”), and “Automatic” picks it when the Mac is in Spanish. The catalogue was written and read by agents, not yet by a native speaker: wording corrections are welcome (see [docs/community/translations.md](docs/community/translations.md)).

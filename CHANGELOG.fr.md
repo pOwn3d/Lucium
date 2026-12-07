@@ -10,6 +10,7 @@ Une interface en espagnol, une copie de votre profil avant une mise à jour, la 
 
 ### Ajouts
 
+- **Ouvrir des fichiers avec Lucium** (Windows, Linux en bêta) : « Ouvrir avec » le propose pour HTML, PDF et images. Le .deb Linux déclare aussi les adresses lucium:// (refusées tant que le réglage est éteint). L’AppImage n’enregistre rien seule.
 - **Copie du profil avant une mise à jour** (sauf .deb) : avant que Lucium installe une mise à jour, il garde ici une copie datée de vos données (deux gardées, sans caches, 2 Go au plus). Prise app ouverte : cookies et stockages de sites peut-être incomplets ; fichiers refusés listés. Voir Réglages › À propos.
 - **Navigation privée en un clic** : le menu du « + » de la barre latérale propose « Nouvelle fenêtre privée » (⇧⌘N) et « Nouvel onglet privé ». Absents d’une fenêtre privée ; l’onglet suit « Autoriser les onglets privés ». Rien n’est enregistré.
 - **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).

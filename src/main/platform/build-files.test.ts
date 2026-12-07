@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY_URL } from '@shared/about'
+import { localFileUrl } from '@shared/local-documents'
 import { WINDOWS_DEFAULT_APPS_URL, WINDOWS_URL_PROGID } from '@shared/default-browser'
 import { posix } from '../windows.test-support'
 
@@ -366,6 +367,23 @@ describe('the dependencies of the .deb', () => {
   })
 })
 
+describe('the desktop entry of the Linux packages', () => {
+  const linux = /^linux:\n([\s\S]*?)(?=^[a-z])/m.exec(code(read('electron-builder.yml')))?.[1] ?? ''
+  const types = [...(/^ {2}mimeTypes:\n((?: {4}- .*\n)+)/m.exec(linux)?.[1] ?? '').matchAll(/- (\S+)/g)].map((match) => match[1])
+
+  it('declares the web, the commands by address and the files macOS declares', () => {
+    expect(types.toSorted()).toEqual([
+      'application/pdf', 'application/xhtml+xml', 'image/gif', 'image/jpeg', 'image/png', 'image/svg+xml', 'image/webp', 'text/html',
+      'x-scheme-handler/http', 'x-scheme-handler/https', 'x-scheme-handler/lucium'
+    ])
+  })
+
+  it('is read back from the built .deb by the Linux workflow', () => {
+    const workflow = code(read('.github/workflows/linux.yml'))
+    for (const type of types) expect(workflow, type).toContain(type)
+  })
+})
+
 describe('build/installer.nsh', () => {
   const raw = read('build/installer.nsh')
   const script = raw.split('\n').filter((line) => !line.trimStart().startsWith(';')).join('\n')
@@ -410,8 +428,41 @@ describe('build/installer.nsh', () => {
     const deleted = keysOf(removed, 'DeleteRegKey')
     expect(written.length).toBeGreaterThan(10)
     // Every key written is the deleted key or lies under one; the one value in a key that is not ours (RegisteredApplications) is deleted by name.
-    for (const key of written.filter((key) => key !== 'Software\\RegisteredApplications')) expect(deleted.some((gone) => key === gone || key.startsWith(`${gone}\\`)), key).toBe(true)
+    const shared = (key: string): boolean => key === 'Software\\RegisteredApplications' || key.endsWith('\\OpenWithProgids')
+    for (const key of written.filter((key) => !shared(key))) expect(deleted.some((gone) => key === gone || key.startsWith(`${gone}\\`)), key).toBe(true)
     expect(removed).toContain('DeleteRegValue SHELL_CONTEXT "Software\\RegisteredApplications" "${PRODUCT_NAME}"')
+  })
+
+  // The kinds macOS declares (CFBundleDocumentTypes): Windows offers Lucium for the same files.
+  const FILES: Readonly<Record<string, readonly string[]>> = {
+    LuciumHTML: ['htm', 'html', 'xhtml', 'xht'],
+    LuciumPDF: ['pdf'],
+    LuciumImage: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
+  }
+
+  it('offers Lucium for the HTML, PDF and picture files a tab shows, with the path after "--"', () => {
+    const install = macro('customInstall')
+    for (const [progId, extensions] of Object.entries(FILES)) {
+      expect(install).toContain(`"Software\\Classes\\${progId}\\shell\\open\\command" "" '"$INSTDIR\\\${APP_EXECUTABLE_FILENAME}" -- "%1"'`)
+      for (const extension of extensions) {
+        expect(install, extension).toContain(`"Software\\Classes\\.${extension}\\OpenWithProgids" "${progId}" ""`)
+        expect(install, extension).toContain(`Capabilities\\FileAssociations" ".${extension}" "${progId}"`)
+        // What Explorer would hand over is a path Lucium opens.
+        expect(localFileUrl(`C:\\Users\\jane\\a.${extension}`), extension).not.toBeNull()
+      }
+    }
+    expect(install.match(/\\OpenWithProgids"/g)).toHaveLength(Object.values(FILES).flat().length)
+    expect(install).toContain('SHChangeNotify')
+  })
+
+  it('never takes a file type over, and takes back only its own value from a shared key', () => {
+    // Writing the default value of `.pdf`, or deleting its key, would change or lose what other applications put there.
+    expect(script).not.toMatch(/(?:WriteReg\w+|DeleteRegKey)[^\n]*"Software\\Classes\\\.\w+"/)
+    expect(script).not.toMatch(/DeleteRegKey[^\n]*OpenWithProgids/)
+    const removed = macro('customUnInstall')
+    for (const [progId, extensions] of Object.entries(FILES)) {
+      for (const extension of extensions) expect(removed, extension).toContain(`DeleteRegValue SHELL_CONTEXT "Software\\Classes\\.${extension}\\OpenWithProgids" "${progId}"`)
+    }
   })
 
   it('runs no program, opens no window and reads no secret', () => {

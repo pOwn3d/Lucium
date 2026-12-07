@@ -179,7 +179,7 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
     importAvailable: (sourceId) => sourceAvailable(sourceId, id),
     browserDataDir: (source, env) => browserDataDir(source, id, env),
     splitPathList: (value) => splitPathList(value, id),
-    commandLineLinks: (argv) => (facts.openUrlEvent ? [] : linksFromArgv(argv))
+    commandLineLinks: (argv) => (facts.openUrlEvent ? [] : linksFromArgv(argv, true))
   }
 }
 
