@@ -8,12 +8,18 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
-## [Unreleased]
+## [1.1.18] - 2026-12-08
+
+Your contact details filled on request, a private mode in the command bar, marks and a notebook in Discover Lucium, and fixes, many of them for Windows and Linux.
+
+For the Mac, this version also brings two things that only the Windows and Linux beta of 1.1.17 had: the notice about a mini window shortcut taken elsewhere, and the list, in a profile copy, of the files the system refused to read.
+
+Windows and Linux stay an unsigned beta. They do not have Touch ID or the macOS keychain (the vault, contact details included, opens with its passphrase only), the system translation, the Shortcuts app and AppleScript, two of the import sources of the Mac (the browser that comes with macOS is one), the Dock icon or the glass effect, and protected video (Netflix) is not expected to play there. What this version adds has not been tried on a real Windows or Linux machine.
 
 ### Added
 
-- **Fill your contact details**: off by default (Settings › Privacy and security › Passwords). One record (name, address, phone, email), encrypted in the vault, written on right-click into declared, visible fields, after you confirm. Erasable at any time. An older version that rewrites the vault drops it.
-- **Private mode in the command bar** (macOS, Windows, Linux): a “Private” button opens what you type in a private tab, and ⇧⌘↵ (Ctrl+Shift+Enter) opens the selected line privately. Nothing is saved or sent for suggestions while it is on. Absent in a private window or if private tabs are off.
+- **Fill your contact details**: off by default (Settings › Privacy and security › Passwords); needs the password manager on. One record (name, address, phone, email), encrypted in its vault, written on right-click into declared, visible fields, after you confirm. Erasable. An older version that rewrites the vault drops it.
+- **Private mode in the command bar** (macOS, Windows, Linux): a “Private” button opens what you type in a private tab, and ⇧⌘↵ (Ctrl+Shift+Enter) opens the selected line privately. Nothing is saved or sent for suggestions while it is on. Not offered in a private or mini window, in split view, or if private tabs are off.
 - **Discovery marks and notebook** (off by default): in Discover Lucium, cards can say “Tried” or “Known”, two filters sort them, and a notebook of 30 cards in six families fills as you go, with a title per family. Only the list of those cards is kept, on this computer, with no date.
 
 ### Changed
@@ -22,11 +28,16 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ### Fixed
 
-- **Annotation shortcut taken elsewhere**: when the system refuses ⌥⌘M for “⌥⌘M from any app”, Settings › Keyboard and mouse now says so instead of announcing that it annotates the page. The setting stays on.
+- **Annotation shortcut taken elsewhere**: when the system refuses ⌥⌘M (Ctrl+Alt+M on Windows and Linux) for use from any app, Settings › Keyboard and mouse now says so instead of announcing that it annotates the page. The setting stays on.
 - **Keys shown by the right-click menus** (Windows and Linux beta): the menus of a tab and of the sidebar show the shortcuts of your system, and no longer a macOS key that did nothing there or something else. Not tried on a real machine.
 - **Import refused by the system** (Windows, Linux beta): the sheet no longer speaks of macOS or offers System Settings; it says that access to the folder is refused and offers to choose the file.
 - **Browser names in the import** (Windows beta): the sheet now shows each browser by the name its program gives itself, instead of a generic label. Not tried on a real machine.
 - **Extensions that add to `browser`**: an extension such as Wanteeed no longer stops at start with “Cannot read properties of undefined (reading 'onClicked')”. What it adds to `browser` is now kept.
+- **Annotation bar on Windows and Linux** (beta): it names the keys of your system, Ctrl+Alt+Backspace now clears the page (with Shift, every page), and the first-use tip has more room.
+- **Pre-release channels and forks in the import** (Windows, Linux beta): beta, nightly, dev and canary versions of browsers, and several derived browsers, are now offered when their profile is found; on Linux they take their own name when their menu entry is found. Not tried on a real machine.
+- **Import message in a short window**: why an import was refused is no longer hidden under the buttons.
+- **Private tab in the light appearance**: the title of a private tab in a normal window, the active one above all, is readable again.
+- **Settings search**: the row of the mini window shortcut is no longer written one word a line over its link.
 
 ## [1.1.17] - 2026-12-07
 

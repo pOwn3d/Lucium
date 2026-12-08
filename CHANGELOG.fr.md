@@ -2,12 +2,18 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
-## [Unreleased]
+## [1.1.18] - 2026-12-08
+
+Vos coordonnées remplies à la demande, un mode privé dans la barre de commandes, des repères et un carnet dans Découvrir Lucium, et des corrections, dont beaucoup pour Windows et Linux.
+
+Pour le Mac, cette version apporte aussi deux choses que seule la bêta Windows et Linux 1.1.17 avait : l’avis du raccourci de mini-fenêtre pris ailleurs, et la liste, dans une copie du profil, des fichiers que le système a refusé de lire.
+
+Windows et Linux restent une bêta non signée. Ils n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordonnées comprises, s’ouvre avec sa phrase secrète seulement), ni la traduction du système, ni l’app Raccourcis et AppleScript, ni deux des sources d’import du Mac (dont le navigateur livré avec macOS), ni l’icône du Dock ou l’effet de verre, et la vidéo protégée (Netflix) n’y est pas attendue. Ce que cette version ajoute n’a pas été essayé sur une vraie machine Windows ou Linux.
 
 ### Ajouts
 
-- **Remplir vos coordonnées** : éteint par défaut (Réglages › Vie privée et sécurité › Mots de passe). Une fiche (nom, adresse, téléphone, courriel) chiffrée dans le coffre, écrite au clic droit dans les champs déclarés et visibles, après accord. Effaçable. Une ancienne version qui réécrit le coffre la perd.
-- **Mode privé dans la barre de commandes** (macOS, Windows, Linux) : un bouton « Privé » ouvre ce que vous tapez dans un onglet privé, et ⇧⌘↵ (Ctrl+Maj+Entrée) ouvre en privé la ligne choisie. Activé, rien n’est enregistré ni envoyé aux suggestions. Absent en fenêtre privée ou si les onglets privés sont interdits.
+- **Remplir vos coordonnées** : éteint par défaut (Réglages › Vie privée et sécurité › Mots de passe) ; gestionnaire requis. Une fiche (nom, adresse, téléphone, courriel) chiffrée dans son coffre, écrite au clic droit dans les champs visibles et déclarés, après accord. Effaçable. Une ancienne version qui réécrit le coffre la perd.
+- **Mode privé dans la barre de commandes** (macOS, Windows, Linux) : un bouton « Privé » ouvre ce que vous tapez dans un onglet privé, et ⇧⌘↵ (Ctrl+Maj+Entrée) la ligne choisie. Activé, rien n’est enregistré ni envoyé aux suggestions. Absent d’une fenêtre privée, d’une mini-fenêtre, de la vue scindée, ou si les onglets privés sont interdits.
 - **Repères et carnet de découverte** (désactivés par défaut) : dans Découvrir Lucium, les cartes peuvent dire « Essayée » ou « Connue », deux filtres les trient, et un carnet de 30 fiches en six familles se remplit au fil de l’eau, avec un titre par famille. Seule la liste de ces cartes est gardée, sur cet ordinateur, sans date.
 
 ### Changements
@@ -16,11 +22,16 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ### Corrections
 
-- **Raccourci d’annotation pris ailleurs** : quand le système refuse ⌥⌘M pour « ⌥⌘M depuis toute application », Réglages › Clavier et souris le dit maintenant au lieu d’annoncer qu’il annote la page. Le réglage reste activé.
+- **Raccourci d’annotation pris ailleurs** : quand le système refuse ⌥⌘M (Ctrl+Alt+M sous Windows et Linux) pour toute application, Réglages › Clavier et souris le dit maintenant au lieu d’annoncer qu’il annote la page. Le réglage reste activé.
 - **Touches affichées par les menus du clic droit** (Windows et Linux en bêta) : les menus d’un onglet et de la barre latérale montrent les raccourcis de votre système, et non plus une touche de macOS qui n’y faisait rien, ou autre chose. Non essayé sur machine réelle.
 - **Import refusé par le système** (bêta Windows et Linux) : la feuille ne parle plus de macOS et ne propose plus les Réglages Système ; elle dit que l’accès au dossier est refusé et propose de choisir le fichier.
 - **Noms des navigateurs à l’import** (bêta Windows) : la feuille montre désormais chaque navigateur sous le nom que son programme se donne, au lieu d’un libellé générique. Non essayé sur une vraie machine.
 - **Extensions qui complètent `browser`** : une extension comme Wanteeed ne s’arrête plus au démarrage sur « Cannot read properties of undefined (reading 'onClicked') ». Ce qu’elle ajoute à `browser` est désormais gardé.
+- **Barre d’annotation sous Windows et Linux** (bêta) : elle nomme les touches de votre système, Ctrl+Alt+Retour arrière efface désormais la page (avec Maj, toutes les pages), et l’astuce du premier usage a plus de place.
+- **Versions d’essai et dérivés à l’import** (Windows, Linux en bêta) : les versions bêta, nightly, dev et canary des navigateurs, et plusieurs dérivés, sont proposés quand leur profil est trouvé ; sous Linux, sous leur propre nom quand leur entrée de menu est trouvée. Non essayé sur une vraie machine.
+- **Message d’import en petite fenêtre** : la raison d’un import refusé n’est plus cachée sous les boutons.
+- **Onglet privé en apparence claire** : le titre d’un onglet privé d’une fenêtre normale, surtout l’onglet actif, est de nouveau lisible.
+- **Recherche des Réglages** : la rangée du raccourci de la mini-fenêtre ne s’écrit plus un mot par ligne par-dessus son lien.
 
 ## [1.1.17] - 2026-12-07
 
