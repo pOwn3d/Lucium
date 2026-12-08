@@ -691,11 +691,12 @@ Alone, the key gives nothing: a signed feed must still reach a copy, from the ad
 
 **No token of the npm registry on the build Mac.** Lucium publishes nothing to npm (`"private": true` in `package.json`). A token in `~/.npmrc` (a line `//registry.npmjs.org/:_authToken=…`) can be read by the install script of every package `pnpm-workspace.yaml` allows to run one (`electron`), by every development tool run from the repository, and by a compromised release of any of them, which could then publish to npm under the maintainer's name. Check without printing the value: `grep -c '_authToken' ~/.npmrc` must print `0` (or say there is no such file). If a token is there and nothing uses it any more, revoke it on npmjs.com (Access Tokens) and remove the line. If another project publishes with it, replace it with a granular token limited to that package, with two-factor authentication for publishing, kept in a password manager and given only to the command that publishes, never left in `~/.npmrc`.
 
-**The advisories and deprecations the build tools carry.** On 5 December 2026, `pnpm audit --prod` (what the application ships) reports no known vulnerability. `pnpm audit` reports 22 advisories (19 high, 2 moderate, 1 low), all in tools brought by `electron-builder` 26.18.0, which are development dependencies:
+**The advisories and deprecations the build tools carry.** On 8 December 2026, `pnpm audit --prod` (what the application ships) reports no known vulnerability. `pnpm audit` reports 23 advisories (21 high, 2 moderate), all in tools brought by `electron-builder` 26.18.0, which are development dependencies:
 
-- `tar` 7.5.24: 20 of them (19 high, 1 moderate), through `app-builder-lib` and `node-gyp`. Kept on purpose: the reason, and the releases to wait for, are written in `pnpm-workspace.yaml`.
+- `tar` 7.5.24: 22 of them (21 high, 1 moderate), through `app-builder-lib` and `node-gyp`. Kept on purpose: the reason, and the releases to wait for, are written in `pnpm-workspace.yaml`.
 - `glob` 7.2.3: 1 moderate (GHSA-c6wh-w8c3-cv3g), through `@electron/asar` and `electron-winstaller`.
-- `minimatch` 11.0.8: 1 low (GHSA-3924-r96c-gp9w; the advisory gives 11.0.10 as fixed), the version the overrides of `pnpm-workspace.yaml` set. The override has not been raised.
+
+The low advisory of `minimatch` (GHSA-3924-r96c-gp9w) no longer shows: the lockfile has 11.0.10.
 
 The lockfile marks four packages as deprecated: `glob` 7.2.3, `inflight` 1.0.6, `rimraf` 2.6.3 and `boolean` 3.2.0.
 

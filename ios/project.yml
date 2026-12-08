@@ -14,7 +14,7 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     # Same number as the Mac (package.json); src/shared/ios-store-listing.test.ts holds the two together.
-    MARKETING_VERSION: "1.1.17"
+    MARKETING_VERSION: "1.1.18"
     CURRENT_PROJECT_VERSION: "1"
     # No signature anywhere in the repository: the team and the profiles are given on the command line at archive time (docs/ios.md).
     CODE_SIGN_STYLE: Automatic
