@@ -36,6 +36,7 @@ Windows et Linux restent une bêta non signée. Ils n’ont ni Touch ID ni le tr
 - **Message d’import en petite fenêtre** : la raison d’un import refusé n’est plus cachée sous les boutons.
 - **Onglet privé en apparence claire** : le titre d’un onglet privé d’une fenêtre normale, surtout l’onglet actif, est de nouveau lisible.
 - **Recherche des Réglages** : la rangée du raccourci de la mini-fenêtre ne s’écrit plus un mot par ligne par-dessus son lien.
+- **Saisie dans une page lente à répondre** : Lucium ne recharge plus de lui-même une page qui n’a pas dit si une saisie y est en cours (« Actualiser tous les onglets » et actualisation automatique). L’onglet reste tel quel, et la notification d’« Actualiser tous les onglets » le compte.
 
 ## [1.1.17] - 2026-12-07
 

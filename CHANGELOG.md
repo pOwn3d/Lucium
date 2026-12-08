@@ -42,6 +42,7 @@ Windows and Linux stay an unsigned beta. They do not have Touch ID or the macOS 
 - **Import message in a short window**: why an import was refused is no longer hidden under the buttons.
 - **Private tab in the light appearance**: the title of a private tab in a normal window, the active one above all, is readable again.
 - **Settings search**: the row of the mini window shortcut is no longer written one word a line over its link.
+- **Text typed in a page that is slow to answer**: Lucium no longer reloads by itself a page that did not say whether something is being typed in it ("Reload all tabs" and automatic reload). The tab is left as it is, and the notice of "Reload all tabs" counts it.
 
 ## [1.1.17] - 2026-12-07
 
