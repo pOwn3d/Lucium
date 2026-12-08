@@ -258,6 +258,7 @@ beforeEach(() => {
     load,
     preload: '/preload/page-annotate-command.js',
     language: () => 'fr',
+    platform: 'darwin',
     changed,
     placement: () => {
       placementCalls++
@@ -806,7 +807,7 @@ describe('starting the annotation', () => {
     await flush()
     expect(annotate.isOn()).toBe(true)
     expect(hostOf(page.win).style['pointerEvents']).toBe('auto')
-    expect(load).toHaveBeenCalledWith(expect.anything(), { lang: 'fr', platform: process.platform })
+    expect(load).toHaveBeenCalledWith(expect.anything(), { lang: 'fr', platform: 'darwin' })
     expect(electron.register).toHaveBeenCalledWith(PAGE_SHORTCUT, expect.any(Function))
     expect(changed).toHaveBeenCalled()
   })
@@ -1513,6 +1514,20 @@ describe('the keys of the page', () => {
     expect(drawn(a.win)).toBe(0)
     stroke(a.win, [10, 10], [200, 200])
     a.keys.listener!(press('Backspace', { meta: true, alt: true, shift: true }))
+    await flush()
+    expect(drawn(a.win)).toBe(0)
+  })
+
+  it.each(['linux', 'win32'] as const)('on %s, Ctrl+Alt+Backspace clears, as the bar names it, and the bar is told the system', async (platform) => {
+    annotate.dispose()
+    annotate = new PageAnnotate({ ...deps, platform })
+    const a = fakePage('a')
+    target = asTarget(a)
+    annotate.start()
+    await flush()
+    expect(load).toHaveBeenLastCalledWith(expect.anything(), { lang: 'fr', platform })
+    stroke(a.win, [10, 10], [200, 200])
+    a.keys.listener!(press('Backspace', { control: true, alt: true }))
     await flush()
     expect(drawn(a.win)).toBe(0)
   })

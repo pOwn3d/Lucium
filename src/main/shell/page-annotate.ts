@@ -14,6 +14,7 @@ import { t } from '@shared/i18n'
 import { isFromSurface } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
 import { currentPlatform } from '../platform'
+import type { PlatformId } from '@shared/platform'
 import {
   BAR_METRICS,
   barBounds,
@@ -85,6 +86,8 @@ export interface PageAnnotateDeps {
   preload: string
   /** The language of the interface, given to the command window. */
   language(): string
+  /** The system the application runs on, whose keys clear the drawing and are named in the bar. Absent: the one of this process. */
+  platform?: PlatformId
   /** The annotation started or ended: the menu's checkmark follows it. */
   changed(): void
   /**
@@ -478,7 +481,7 @@ export class PageAnnotate {
    */
   private key(key: PageKey): void {
     if (!this.on) return
-    const action = pageKeyAction(key, this.mode, this.letterKeys(), currentPlatform().id)
+    const action = pageKeyAction(key, this.mode, this.letterKeys(), this.platform())
     const page = this.shown?.page
     if (!action || !page) return
     void this.editing(page).then((editing) => {
@@ -921,7 +924,11 @@ export class PageAnnotate {
       this.command = null
       this.stop()
     })
-    this.deps.load(win.webContents, { lang: this.deps.language(), platform: currentPlatform().id })
+    this.deps.load(win.webContents, { lang: this.deps.language(), platform: this.platform() })
+  }
+
+  private platform(): PlatformId {
+    return this.deps.platform ?? currentPlatform().id
   }
 
   private fromCommand(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>): boolean {
