@@ -821,12 +821,18 @@ describe('a page that does not say whether a field is being edited', () => {
     expect(w.pages.get('gone')!.reloads).toBe(1)
   })
 
+  const refuses = () => Promise.reject(new Error('Script failed to execute'))
+  const everyTab = (w: ReturnType<typeof asking>) => w.reload(true)
+  const theOffer = (w: ReturnType<typeof asking>) => w.call<Promise<number>>('reloadSleepingTabs', 0)
+
   it.each([
-    ['the run of every tab', (w: ReturnType<typeof asking>) => w.reload(true)],
-    ['the offer to reload the sleeping tabs', (w: ReturnType<typeof asking>) => w.call<Promise<number>>('reloadSleepingTabs', 0)]
-  ])('is frozen again as it was when it was frozen, and is not said to be reloaded (%s)', async (_name, start) => {
+    ['the run of every tab', 'never answers', everyTab, never],
+    ['the run of every tab', 'refuses the question', everyTab, refuses],
+    ['the offer to reload the sleeping tabs', 'never answers', theOffer, never],
+    ['the offer to reload the sleeping tabs', 'refuses the question', theOffer, refuses]
+  ])('is frozen again as it was when it was frozen, and is not said to be reloaded (%s, %s)', async (_name, _answer, start, evaluate) => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const w = asking({ frozen: ['draft'] }, { draft: { evaluate: never } })
+    const w = asking({ frozen: ['draft'] }, { draft: { evaluate } })
     const page = w.pages.get('draft')!
     const done = start(w)
     await vi.advanceTimersByTimeAsync(3000)
