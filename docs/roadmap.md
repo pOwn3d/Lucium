@@ -7,7 +7,7 @@ Ce que Lucium fait aujourd'hui, ce qui est prévu et ce qui est exclu. Le détai
 - **Version actuelle : 1.1.18** ([`CHANGELOG.md`](../CHANGELOG.md), datée du 8 décembre 2026). Le Mac sort d’abord, sur le canal de test ; Windows et Linux suivent sous le même numéro. Au 8 décembre 2026, la dernière Release GitHub publiée est `v1.1.16` (6 décembre 2026).
 - **macOS sur Apple silicon** : version stable.
 - **Windows et Linux** : bêta non signée (installeur `.exe`, paquets `.deb` et AppImage, x64 et arm64), jointe à la Release GitHub. SmartScreen avertit à l'installation. Les mises à jour se font à la main : il n'y a pas de flux stable pour Windows ni pour Linux ([`plateformes.md`](plateformes.md), §8.3 et §8.5).
-- **Mac Intel** : aucune version distribuée. Les paquets x64 sont configurés, mais aucun n'a été lancé sur un Mac Intel ([`plateformes.md`](plateformes.md), §6).
+- **Mac Intel** : bêta x64 sur le canal de test depuis la 1.1.17, jamais essayée sur un Mac Intel ; Netflix et Touch ID n'y sont pas vérifiés. La 1.1.18 aura elle aussi sa build x64, en bêta ([`plateformes.md`](plateformes.md), §6).
 
 ## Disponible (macOS sur Apple silicon)
 

@@ -6,9 +6,13 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 Vos coordonnées remplies à la demande, un mode privé dans la barre de commandes, des repères et un carnet dans Découvrir Lucium, et des corrections, dont beaucoup pour Windows et Linux.
 
-Pour le Mac, cette version apporte aussi deux choses que seule la bêta Windows et Linux 1.1.17 avait : l’avis du raccourci de mini-fenêtre pris ailleurs, et la liste, dans une copie du profil, des fichiers que le système a refusé de lire.
+Pour le Mac, cette version apporte aussi deux choses que les versions Mac 1.1.17 n’avaient pas : l’avis du raccourci de mini-fenêtre pris ailleurs, et la liste, dans une copie du profil, des fichiers que le système a refusé de lire.
 
-Windows et Linux restent une bêta non signée. Ils n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordonnées comprises, s’ouvre avec sa phrase secrète seulement), ni la traduction du système, ni l’app Raccourcis et AppleScript, ni deux des sources d’import du Mac (dont le navigateur livré avec macOS), ni l’icône du Dock ou l’effet de verre, et la vidéo protégée (Netflix) n’y est pas attendue. Ce que cette version ajoute n’a pas été essayé sur une vraie machine Windows ou Linux.
+Les Mac Intel (x64) restent en bêta, jamais essayée sur un Mac Intel ; Netflix et Touch ID n’y sont pas vérifiés.
+
+Au 8 décembre 2026, la bêta Windows et Linux 1.1.17 n’avait pas été proposée au téléchargement ni à la mise à jour : si vous venez de la 1.1.16, ce que la section 1.1.17 ci-dessous dit de votre système est nouveau pour vous aussi.
+
+Windows et Linux restent une bêta non signée. Ils n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordonnées comprises, s’ouvre avec sa phrase secrète seulement), ni la traduction du système, ni l’app Raccourcis et AppleScript, ni deux des sources d’import du Mac (dont le navigateur livré avec macOS), ni l’icône du Dock ou l’effet de verre, ni le menu de partage du système, et la vidéo protégée (Netflix) n’y est pas attendue. Ce que cette version ajoute n’a pas été essayé sur une vraie machine Windows ou Linux.
 
 ### Ajouts
 

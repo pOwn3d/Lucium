@@ -12,9 +12,13 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 Your contact details filled on request, a private mode in the command bar, marks and a notebook in Discover Lucium, and fixes, many of them for Windows and Linux.
 
-For the Mac, this version also brings two things that only the Windows and Linux beta of 1.1.17 had: the notice about a mini window shortcut taken elsewhere, and the list, in a profile copy, of the files the system refused to read.
+For the Mac, this version also brings two things that the Mac builds of 1.1.17 did not have: the notice about a mini window shortcut taken elsewhere, and the list, in a profile copy, of the files the system refused to read.
 
-Windows and Linux stay an unsigned beta. They do not have Touch ID or the macOS keychain (the vault, contact details included, opens with its passphrase only), the system translation, the Shortcuts app and AppleScript, two of the import sources of the Mac (the browser that comes with macOS is one), the Dock icon or the glass effect, and protected video (Netflix) is not expected to play there. What this version adds has not been tried on a real Windows or Linux machine.
+Intel Macs (x64) are still a beta, never tried on a real Intel Mac; Netflix and Touch ID are not verified there.
+
+On 8 December 2026, the Windows and Linux beta of 1.1.17 had not been offered for download or update: if you come from 1.1.16, what the 1.1.17 section below says about your system is new to you too.
+
+Windows and Linux stay an unsigned beta. They do not have Touch ID or the macOS keychain (the vault, contact details included, opens with its passphrase only), the system translation, the Shortcuts app and AppleScript, two of the import sources of the Mac (the browser that comes with macOS is one), the Dock icon or the glass effect, or the system share menu, and protected video (Netflix) is not expected to play there. What this version adds has not been tried on a real Windows or Linux machine.
 
 ### Added
 
