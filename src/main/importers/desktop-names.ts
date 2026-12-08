@@ -10,13 +10,25 @@ import { APP_NAME_MAX, type AppName } from './app-names'
 export const MAX_DESKTOP_FILE_BYTES = 256 * 1024
 
 /** The file names each browser (import source id) is installed under: distribution or vendor package, then snap and flatpak. */
-const DESKTOP_FILES: Readonly<Record<string, readonly string[]>> = {
+export const DESKTOP_FILES: Readonly<Record<string, readonly string[]>> = {
   chrome: ['google-chrome.desktop'],
   edge: ['microsoft-edge.desktop'],
   firefox: ['firefox.desktop', 'firefox_firefox.desktop', 'org.mozilla.firefox.desktop'],
   brave: ['brave-browser.desktop', 'com.brave.Browser.desktop'],
   vivaldi: ['vivaldi-stable.desktop'],
-  chromium: ['chromium.desktop', 'chromium-browser.desktop', 'chromium_chromium.desktop', 'org.chromium.Chromium.desktop']
+  chromium: ['chromium.desktop', 'chromium-browser.desktop', 'chromium_chromium.desktop', 'org.chromium.Chromium.desktop'],
+  // The pre-release channels and the forks: the names of their packages, not all seen on a real machine.
+  'chrome-beta': ['google-chrome-beta.desktop'],
+  'chrome-canary': ['google-chrome-canary.desktop'],
+  'brave-beta': ['brave-browser-beta.desktop'],
+  'brave-nightly': ['brave-browser-nightly.desktop'],
+  'edge-beta': ['microsoft-edge-beta.desktop'],
+  'edge-dev': ['microsoft-edge-dev.desktop'],
+  'edge-canary': ['microsoft-edge-canary.desktop'],
+  zen: ['zen.desktop', 'zen-browser.desktop', 'app.zen_browser.zen.desktop'],
+  librewolf: ['librewolf.desktop', 'io.gitlab.librewolf-community.desktop'],
+  waterfox: ['waterfox.desktop', 'net.waterfox.waterfox.desktop'],
+  floorp: ['floorp.desktop', 'one.ablaze.floorp.desktop']
 }
 
 /** Where the system keeps the entries, the person's own first (XDG precedence), then the system's, flatpak and snap. */
