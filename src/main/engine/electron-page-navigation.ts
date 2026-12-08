@@ -289,6 +289,9 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
   showsError(): boolean {
     return this.errors.showsErrorPage()
   }
+  crashed(): boolean {
+    return !this.gone && this.webContents.isCrashed()
+  }
   find(text: string, options: FindOptions): void {
     if (!text) return this.stopFind()
     if (usesOwnEngine(options)) {

@@ -620,3 +620,17 @@ export async function clickUntilReceived(click: () => Promise<unknown>, received
   }
   return { received: false, sent }
 }
+
+/** Asked of a document before it is clicked: counts the clicks it gets from now on. */
+export const COUNT_CLICKS = `window.__clicks = 0; addEventListener('click', () => window.__clicks++, true); 0`
+
+/**
+ * `clickUntilReceived` for a click that a page must get: the page counts it itself, so a click it threw away is sent again, and a check that
+ * fails afterwards is about what the browser did with a click the page had. `painted`: whether the document had painted before the first one.
+ */
+export async function clickThePageGets(evaluate: (script: string) => Promise<unknown>, click: () => Promise<unknown>, waitFor: Waiter, tries?: number, timeoutMs?: number): Promise<{ received: boolean; sent: number; painted: boolean }> {
+  await evaluate(COUNT_CLICKS)
+  const painted = (await evaluate(HAS_PAINTED)) === true
+  const done = await clickUntilReceived(click, async () => ((await evaluate('window.__clicks')) as number) > 0, waitFor, tries, timeoutMs)
+  return { ...done, painted }
+}

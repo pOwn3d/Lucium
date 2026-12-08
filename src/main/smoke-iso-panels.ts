@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { getWindowManager } from './shell/windows'
 import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, shell, webContents as allWebContents, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { clickThePageGets, noteCheck, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -642,14 +642,17 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
     openedPaths.push(p)
     return ''
   }
+  let trayClick: Awaited<ReturnType<typeof clickThePageGets>> | undefined
   if (trayPage) {
     // The page of the window may still be loading when its bar has gone: its link is waited for (a run once reached it before it existed).
     await waitFor(() => evaluate<boolean>(trayPage, `!!document.getElementById('dl')`).catch(() => false), 8000)
     const link = await evaluate<Rect | null>(trayPage, `(() => { const el = document.getElementById('dl'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x + 20, y: r.y + 20, width: 1, height: 1 } })()`)
-    if (link) await click(trayPage, link.x, link.y)
+    // A document that has not painted yet throws the press away (smoke-kit.ts, `clickUntilReceived`): the click is sent until the page has it.
+    if (link) trayClick = await clickThePageGets((script) => evaluate(trayPage, script), () => click(trayPage, link.x, link.y), waitFor, 4, 2000)
   }
   const trayPageUrl = little.states().find((st) => st.id === trayId)?.url
-  check('little tray: a download started by the page of the window is listed for that window', await waitFor(() => little.states().find((st) => st.id === trayId)?.downloads.some((d) => d.filename === 'little-smoke.bin' && d.state === 'completed') === true, 10_000), `${JSON.stringify(little.states().find((st) => st.id === trayId)?.downloads)} page ${trayPageUrl}`)
+  check('little tray: a download started by the page of the window is listed for that window', await waitFor(() => little.states().find((st) => st.id === trayId)?.downloads.some((d) => d.filename === 'little-smoke.bin' && d.state === 'completed') === true, 10_000), `${JSON.stringify(little.states().find((st) => st.id === trayId)?.downloads)} page ${trayPageUrl} click ${JSON.stringify(trayClick)}`)
+  if (trayClick && trayClick.sent > 1) console.log(`[smoke] note: the click on the download link of the mini window was sent ${trayClick.sent} times (painted before the first: ${trayClick.painted})`)
   check('little tray: ...and by no other window', little.states().filter((st) => st.id !== trayId).every((st) => st.downloads.length === 0))
   await waitFor(() => trayView() !== undefined, 4000)
   await sleep(600)
