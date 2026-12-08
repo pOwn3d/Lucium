@@ -73,6 +73,8 @@
 @media (max-height: 640px) {
   .dv { overflow-y: auto; }
   .dv-body { overflow: visible; }
+  /* Nothing is squeezed to fit: a body left to shrink got 25 px of a 500 px window, and its cards were drawn under the footer. */
+  .dv > * { flex: none; }
 }
 /* « Forced colors » replaces the fills: the pressed chip would look like the others. */
 @media (forced-colors: active) {

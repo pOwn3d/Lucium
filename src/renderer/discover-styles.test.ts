@@ -78,6 +78,10 @@ describe('a short window and the forced colours', () => {
     expect(code).toMatch(/@media \(max-height: 640px\)\s*\{\s*\.dv \{ overflow-y: auto; \}\s*\.dv-body \{ overflow: visible; \}/)
   })
 
+  it('squeezes nothing there: a list left to shrink got 25 px and was drawn under the footer', () => {
+    expect(code).toMatch(/@media \(max-height: 640px\)\s*\{[^@]*\.dv > \* \{ flex: none; \}/)
+  })
+
   it('tells the pressed chip from the others when the colours are forced', () => {
     expect(code).toMatch(/@media \(forced-colors: active\)\s*\{[^}]*aria-pressed='true'\][^}]*Highlight/)
   })
