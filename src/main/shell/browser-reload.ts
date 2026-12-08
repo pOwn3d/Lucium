@@ -34,16 +34,21 @@ export abstract class BrowserReload extends BrowserSleep {
     })
   }
 
-  /** Whether the user is in the middle of a field of the page: a focused field with text, or text typed in a field and not sent. */
-  private async pageIsBeingEdited(page: Page): Promise<boolean> {
-    const asked = Promise.all([page.evaluate(AUTO_RELOAD_EDITING_SCRIPT), page.probeForSleep()]).then(([focused, probe]) => focused === true || probe?.unsentInput === true)
-    // A page that never answers (busy, hung, or on its way to an error page) must not hold "Actualiser tous les onglets" for ever: it is reloaded.
-    return within(asked, PAGE_ASK_TIMEOUT_MS, false, () => console.warn(`[page] a page did not say within ${PAGE_ASK_TIMEOUT_MS} ms whether a field is being edited: it is treated as not being edited`))
+  /**
+   * Whether the user is in the middle of a field of the page: a focused field with text, or text typed in a field and not sent. Null when the page did
+   * not say (late, or no answer about the text not sent): a caller must not reload it by itself, a typed text could be lost. A page that answered
+   * after the time it was given used to be reloaded. A crashed page holds nothing any more.
+   */
+  private async pageIsBeingEdited(page: Page): Promise<boolean | null> {
+    if (page.crashed()) return false
+    const asked = Promise.all([page.evaluate(AUTO_RELOAD_EDITING_SCRIPT), page.probeForSleep()]).then(([focused, probe]) => (focused === true || probe?.unsentInput === true ? true : probe ? false : null))
+    // A page that never answers must not hold "Actualiser tous les onglets" for ever.
+    return within<boolean | null>(asked, PAGE_ASK_TIMEOUT_MS, null, () => console.warn(`[page] a page did not say within ${PAGE_ASK_TIMEOUT_MS} ms whether a field is being edited: it is not reloaded`))
   }
 
   /**
    * "Actualiser tous les onglets": reloads the live pages of every space, one after the other so that dozens of tabs do not hit the network
-   * at once (rules: shared/reload-all.ts). A page the user is typing in is left alone, and the toast says how many. The tabs that sleep are
+   * at once (rules: shared/reload-all.ts). A page the user is typing in is left alone, and so is one that did not say whether they are (`unanswered`): the toast says how many of each. The tabs that sleep are
    * woken, loaded afresh and put back to sleep when `wakeSleeping` says so: the buttons of the sidebar always do (ipc.ts), the menu and the
    * command bar when the setting `reloadAllWakes` does; otherwise the toast offers to. The run has two phases: the awake tabs first, a few
    * seconds, then the sleeping ones (`wakeAndReload`). A notice says at the click how many tabs the run covers, then how far it is (« 12 sur
@@ -52,10 +57,10 @@ export abstract class BrowserReload extends BrowserSleep {
    * is running starts nothing and says how far that one is. A run never lasts more than `RELOAD_ALL_TOTAL_LIMIT_MS`. `staggerMs` is for the
    * engine smoke test.
    */
-  async reloadAllTabs(staggerMs = RELOAD_ALL_STAGGER_MS, wakeSleeping = this.store.get().settings.reloadAllWakes, onlySpace = false): Promise<{ reloaded: number; kept: number; woken: number }> {
+  async reloadAllTabs(staggerMs = RELOAD_ALL_STAGGER_MS, wakeSleeping = this.store.get().settings.reloadAllWakes, onlySpace = false): Promise<{ reloaded: number; kept: number; unanswered: number; woken: number }> {
     if (this.reloadRun) {
       this.tellReloadBusy(this.reloadRun)
-      return { reloaded: 0, kept: 0, woken: 0 }
+      return { reloaded: 0, kept: 0, unanswered: 0, woken: 0 }
     }
     // The button of the space reloads the tabs of the space on screen only; the other one, the tabs of every space.
     const spaceId = onlySpace ? this.store.get().activeSpaceId : undefined
@@ -64,7 +69,7 @@ export abstract class BrowserReload extends BrowserSleep {
     const scoped = tabsInScope(this.store.get().tabs, spaceId).filter((tab) => !this.isTabLocked(tab))
     const awake = reloadAllTargets(scoped, new Set(scoped.filter((tab) => this.ownerOf(tab.id)).map((tab) => tab.id)), new Set([...this.group].flatMap((browser) => [...browser.frozen])))
     const sleeping = wakeSleeping ? this.sleepingTabIds(spaceId) : []
-    const counts = { reloaded: 0, kept: 0, woken: 0 }
+    const counts = { reloaded: 0, kept: 0, unanswered: 0, woken: 0 }
     const reloadedIds: string[] = []
     // The awake pages just reloaded are looked at while the sleeping ones are woken: a site that no longer answers is known before a long run ends.
     let looked: Promise<void> = Promise.resolve()
@@ -80,16 +85,20 @@ export abstract class BrowserReload extends BrowserSleep {
           return null
         }
         this.startTurn(current, id)
-        // A page that cannot answer (hung, or gone meanwhile) cannot be in the middle of a field: it is reloaded, which is what the user asked.
+        // A page that cannot answer may hold a typed text: it is left as it is, and the notice says so.
         const asked = this.pageIsBeingEdited(page).catch((error: unknown) => {
-          console.warn(`[reload-all] tab ${id} could not tell whether it is being edited, it is reloaded:`, (error as Error).message)
-          return false
+          console.warn(`[reload-all] tab ${id} could not tell whether it is being edited, it is not reloaded:`, (error as Error).message)
+          return null
         })
         let reloadedIt = false
         return asked
           .then((editing) => {
             if (editing) counts.kept++
             else if (owner.pages.get(id) === page && !owner.frozen.has(id)) {
+              if (editing === null) {
+                counts.unanswered++
+                return
+              }
               page.reload()
               counts.reloaded++
               reloadedIds.push(id)
@@ -109,7 +118,7 @@ export abstract class BrowserReload extends BrowserSleep {
       }
     })
     const asleep = wakeSleeping ? 0 : this.sleepingTabIds(spaceId).length
-    const notice = reloadEndNotice(reloadAllNotice(counts.reloaded, counts.kept, counts.woken), run.end ?? 'done', run.total - run.done, run.done > 0)
+    const notice = reloadEndNotice(reloadAllNotice(counts.reloaded, counts.kept, counts.woken, counts.unanswered), run.end ?? 'done', run.total - run.done, run.done > 0)
     this.showToast(this.scopedNotice(run, notice), asleep > 0 && run.end === null ? { label: wakeOfferLabel(asleep), run: () => void this.reloadSleepingTabs(staggerMs, spaceId) } : undefined, RELOAD_ALL_RESULT_NOTICE_MS)
     if (reloadedIds.length > 0 || run.outcomes.size > 0) void looked.then(() => this.offerFound(run))
     return { ...counts }
@@ -122,9 +131,9 @@ export abstract class BrowserReload extends BrowserSleep {
       return 0
     }
     const ids = this.sleepingTabIds(spaceId)
-    const counts = { woken: 0 }
+    const counts = { woken: 0, kept: 0, unanswered: 0 }
     const run = await this.runReload({ awake: [], sleeping: ids }, spaceId, (current) => this.wakeAndReload(ids, staggerMs, current, counts, current.outcomes))
-    this.showToast(this.scopedNotice(run, reloadEndNotice(reloadAllNotice(0, 0, counts.woken), run.end ?? 'done', run.total - run.done, run.done > 0)), undefined, RELOAD_ALL_RESULT_NOTICE_MS)
+    this.showToast(this.scopedNotice(run, reloadEndNotice(reloadAllNotice(0, counts.kept, counts.woken, counts.unanswered), run.end ?? 'done', run.total - run.done, run.done > 0)), undefined, RELOAD_ALL_RESULT_NOTICE_MS)
     if (run.outcomes.size > 0) this.offerFound(run)
     return counts.woken
   }
@@ -422,9 +431,10 @@ export abstract class BrowserReload extends BrowserSleep {
    * awake at once (8, fewer when macOS says the memory is short, asked again every `RELOAD_ALL_PRESSURE_EVERY_MS`; `runLimited`), a tab kept awake
    * leaving its place to the next. A frozen page runs again first. A tab that is closed, or that woke up meanwhile (the user selected it, another
    * window took it), is not touched. The turn of a tab ends within `RELOAD_ALL_TAB_LIMIT_MS`; none starts once the run has ended (`run.end`). How
-   * each load ended goes into `outcomes` (the sites that no longer answer are told as they are found), `counts.woken` counts them.
+   * each load ended goes into `outcomes` (the sites that no longer answer are told as they are found), `counts.woken` counts them. A frozen page that is
+   * being typed in, or that did not say, is not reloaded: it counts in `kept` or `unanswered`, not in `woken`.
    */
-  private async wakeAndReload(ids: readonly string[], staggerMs: number, run: ReloadRun, counts: { woken: number; kept?: number }, outcomes: Map<string, LoadFailure | null>): Promise<void> {
+  private async wakeAndReload(ids: readonly string[], staggerMs: number, run: ReloadRun, counts: { woken: number; kept: number; unanswered: number }, outcomes: Map<string, LoadFailure | null>): Promise<void> {
     const before = counts.woken
     let limit = reloadWakeLimit(await memoryPressure())
     let pressureAt = Date.now()
@@ -440,6 +450,8 @@ export abstract class BrowserReload extends BrowserSleep {
       }
       await this.sleepAgain(id, page, idleMark, wasFrozen)
     }
+    // The frozen pages left as they were: their rows are not marked « Actualisé ».
+    const left = new Set<string>()
     const wake = (id: string): Promise<void> | null => {
       const tab = this.store.get().tabs.find((t) => t.id === id)
       // A space locked while the run goes on: its tabs are left as they are (the lock dropped their pages).
@@ -450,9 +462,17 @@ export abstract class BrowserReload extends BrowserSleep {
           const page = this.pages.get(id)
           if (!page) return
           // A page frozen by hand was never asked whether a field holds text not sent (the sweep asks before it freezes): it is asked now, and a page
-          // the user is typing in is frozen again as it was instead of losing the text to a reload.
-          if (await this.pageIsBeingEdited(page)) {
-            if (counts.kept !== undefined) counts.kept++
+          // the user is typing in, or that does not say, is frozen again as it was instead of losing the text to a reload.
+          const editing = await this.pageIsBeingEdited(page).catch((error: unknown) => {
+            console.warn(`[reload-all] tab ${id} could not tell whether it is being edited, it is not reloaded:`, (error as Error).message)
+            return null
+          })
+          if (editing !== false) {
+            left.add(id)
+            // Not reloaded: it is not said to be.
+            counts.woken--
+            if (editing) counts.kept++
+            else counts.unanswered++
             if (this.pages.get(id) === page && !this.frozen.has(id)) await this.freezePage(id, page)
             return
           }
@@ -499,7 +519,7 @@ export abstract class BrowserReload extends BrowserSleep {
         // A turn that never ends (a protocol that does not answer the thaw or the freeze) gives its place back after its bound; the page stays as it is.
         const bounded = within(turn, RELOAD_ALL_TAB_LIMIT_MS, undefined, () => console.warn(`[reload-all] tab ${id} did not come back within ${RELOAD_ALL_TAB_LIMIT_MS / 1000} s: its place goes to the next one`))
         // A tab whose site no longer answers is not marked « Actualisé »: the list of those says it.
-        return bounded.finally(() => this.stepReload(run, id, deadReasonOf(outcomes.get(id)) === null))
+        return bounded.finally(() => this.stepReload(run, id, !left.has(id) && deadReasonOf(outcomes.get(id)) === null))
       },
       { onError: (id, error) => console.warn(`[reload-all] tab ${id} could not be woken and put back to sleep:`, (error as Error).message) }
     )

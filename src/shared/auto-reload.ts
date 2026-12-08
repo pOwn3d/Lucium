@@ -20,7 +20,7 @@ export const AUTO_RELOAD_DEFAULT_SECONDS = 30
 export const AUTO_RELOAD_PRESETS: readonly number[] = [5, 10, 30, 60, 120, 300, 600]
 /** A tab that could not be reloaded now (typing, still loading) is looked at again after this long, not after a whole interval. */
 export const AUTO_RELOAD_RETRY_MS = 5000
-/** A page that has not said within this long whether a field is being typed in is hung: it is reloaded, which is what a hung page needs. */
+/** How long a page is given to say whether a field is being typed in. One that has not is not reloaded: what is typed in it would be lost. */
 export const AUTO_RELOAD_PROBE_TIMEOUT_MS = 3000
 
 /** The whole seconds an interval stands for, or null when it is not a finite number within the bounds. */
@@ -108,7 +108,7 @@ export function parseAutoReloadInterval(text: string, unit: IntervalUnit): { sec
 // ---------- when a tab is reloaded ----------
 
 /** Why a tab is left as it is for now. `unchecked`: every other rule let it through, but its page was not asked yet. */
-export type AutoReloadBlocker = 'off' | 'no-page' | 'not-reloadable' | 'loading' | 'not-due' | 'unchecked' | 'editing'
+export type AutoReloadBlocker = 'off' | 'no-page' | 'not-reloadable' | 'loading' | 'not-due' | 'unchecked' | 'unanswered' | 'editing'
 
 export type AutoReloadVerdict = { reload: true } | { reload: false; reason: AutoReloadBlocker }
 
@@ -119,8 +119,8 @@ export interface AutoReloadFacts {
   now: number
   /** When the countdown of the tab ends. */
   dueAt: number
-  /** Absent until the page was asked (see `AUTO_RELOAD_EDITING_SCRIPT`): the verdict is then `unchecked`, so a caller that forgets to ask cannot cut a typing short. */
-  editing?: boolean
+  /** Absent until the page was asked (see `AUTO_RELOAD_EDITING_SCRIPT`): the verdict is then `unchecked`, so a caller that forgets to ask cannot cut a typing short. Null: it was asked and did not say. */
+  editing?: boolean | null
 }
 
 const no = (reason: AutoReloadBlocker): AutoReloadVerdict => ({ reload: false, reason })
@@ -136,6 +136,7 @@ export function autoReloadVerdict(tab: Pick<TabItem, 'url' | 'autoReload'>, fact
   if (facts.loading) return no('loading')
   if (facts.now < facts.dueAt) return no('not-due')
   if (facts.editing === undefined) return no('unchecked')
+  if (facts.editing === null) return no('unanswered')
   if (facts.editing) return no('editing')
   return { reload: true }
 }
@@ -164,6 +165,7 @@ export function recheckAt(reason: Exclude<AutoReloadBlocker, 'not-due'>, seconds
       return null
     case 'loading':
     case 'unchecked':
+    case 'unanswered':
     case 'editing':
       return now + AUTO_RELOAD_RETRY_MS
     case 'not-reloadable':

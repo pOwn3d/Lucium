@@ -30,6 +30,12 @@ describe('reloadAllTargets', () => {
 })
 
 describe('reloadAllNotice', () => {
+  it('says apart the tabs left alone because their page did not answer', () => {
+    expect(reloadAllNotice(3, 0, 0, 1)).toBe('3 onglets actualisés, 1 laissé tel quel (page sans réponse)')
+    expect(reloadAllNotice(3, 1, 0, 2)).toBe('3 onglets actualisés, 1 laissé tel quel (saisie en cours), 2 laissés tels quels (pages sans réponse)')
+    expect(reloadAllNotice(0, 0, 0, 2)).toBe('2 laissés tels quels (pages sans réponse)')
+  })
+
   it('counts the tabs that came back', () => {
     expect(reloadAllNotice(1, 0)).toBe('1 onglet actualisé')
     expect(reloadAllNotice(12, 0)).toBe('12 onglets actualisés')

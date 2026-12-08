@@ -3689,6 +3689,8 @@ export const en: Record<MessageKey, string> = {
   'reload-all.done-dont-woken-reveilles': '{done}, {woken} of them woken up',
   'reload-all.espace-name-notice': 'Space “{name}”: {notice}',
   'reload-all.kept-laisses-tels-quels-saisie-en-cours': '{kept} left as they are (typing in progress)',
+  'reload-all.laisses-sans-reponse.one': '{count} left as it is (no answer from the page)',
+  'reload-all.laisses-sans-reponse.other': '{count} left as they are (no answer from the pages)',
   'reload-all.notice-puis-fin': '{notice}. {ended}',
   'reload-all.total-onglets-actualises': '{total} tabs reloaded',
   'reload-all.voir-l-onglet': 'Show the tab…',

@@ -40,6 +40,7 @@ interface FakePage {
   failure: LoadFailure | null
   reload(): void
   loadFailure(): LoadFailure | null
+  crashed(): boolean
   thaw(): Promise<void>
 }
 
@@ -59,7 +60,7 @@ const tabItem = (id: string, over: Partial<TabItem> = {}): TabItem => ({ id, spa
  * reloaded loads for `loadMs` (`0`: it ends at once), then ends with the failure of `failures`. The checks of the fields (`edit`) answer false at once
  * unless the test hands its own. Every notice and every change of its words is recorded.
  */
-function windowWith(options: { awake?: string[]; asleep?: string[]; frozen?: string[]; failures?: Record<string, LoadFailure>; tabs?: TabItem[]; settings?: Partial<Settings>; loadMs?: number; startMs?: number; edit?: (id: string) => Promise<boolean>; /** Tabs whose page lives in another window of the group. */ elsewhere?: string[] } = {}) {
+function windowWith(options: { awake?: string[]; asleep?: string[]; frozen?: string[]; failures?: Record<string, LoadFailure>; tabs?: TabItem[]; settings?: Partial<Settings>; loadMs?: number; startMs?: number; edit?: (id: string) => Promise<boolean | null>; /** Tabs whose page lives in another window of the group. */ elsewhere?: string[] } = {}) {
   const awake = options.awake ?? []
   const asleep = options.asleep ?? []
   const frozenIds = options.frozen ?? []
@@ -101,6 +102,7 @@ function windowWith(options: { awake?: string[]; asleep?: string[]; frozen?: str
         load(id, made)
       },
       loadFailure: () => made.failure,
+      crashed: () => false,
       thaw: () => Promise.resolve()
     }
     return made
@@ -191,7 +193,7 @@ function windowWith(options: { awake?: string[]; asleep?: string[]; frozen?: str
     thawed,
     messages: () => toasts.map((toast) => toast.message),
     last: () => toasts.at(-1)!,
-    reload: (wake = false, onlySpace = false) => call<Promise<{ reloaded: number; kept: number; woken: number }>>('reloadAllTabs', 0, wake, onlySpace),
+    reload: (wake = false, onlySpace = false) => call<Promise<{ reloaded: number; kept: number; unanswered: number; woken: number }>>('reloadAllTabs', 0, wake, onlySpace),
     run: () => own['reloadRun'],
     call,
     /** What the snapshot says of the run (its view, the sites found) and the marks of the rows. */
@@ -217,7 +219,7 @@ describe('the pages of the other windows of the group', () => {
     const w = windowWith({ awake: ['a', 'b'], elsewhere: ['x', 'y', 'z'] })
     const done = w.reload(true)
     await vi.runAllTimersAsync()
-    expect(await done).toEqual({ reloaded: 5, kept: 0, woken: 0 })
+    expect(await done).toEqual({ reloaded: 5, kept: 0, unanswered: 0, woken: 0 })
     expect([...w.pages.values()].map((page) => page.reloads)).toEqual([1, 1])
     expect([...w.otherPages.values()].map((page) => page.reloads)).toEqual([1, 1, 1])
     expect(w.last().message).toBe(reloadAllNotice(5, 0, 0))
@@ -232,7 +234,7 @@ describe('the notice of a run', () => {
     expect(w.toasts[0]!.action?.label).toBe(t('reload-all.arreter'))
     expect([...w.pages.values()].every((page) => page.reloads === 0)).toBe(true)
     await vi.runAllTimersAsync()
-    expect(await done).toEqual({ reloaded: 2, kept: 0, woken: 3 })
+    expect(await done).toEqual({ reloaded: 2, kept: 0, unanswered: 0, woken: 3 })
     expect(w.last().message).toBe(reloadAllNotice(2, 0, 3))
     expect(w.run()).toBeNull()
   })
@@ -276,14 +278,14 @@ describe('a second request while a run goes on', () => {
     await vi.advanceTimersByTimeAsync(0)
     answers.get('a')!.resolve(false)
     await vi.advanceTimersByTimeAsync(0)
-    expect(await w.reload()).toEqual({ reloaded: 0, kept: 0, woken: 0 })
+    expect(await w.reload()).toEqual({ reloaded: 0, kept: 0, unanswered: 0, woken: 0 })
     expect(w.last().message).toBe(reloadBusyNotice(1, 2))
     expect(w.last().action?.label).toBe(t('reload-all.arreter'))
     // The second request asked no page anything: only the two of the first run were asked.
     expect(w.asked).toEqual(['a', 'b'])
     answers.get('b')!.resolve(false)
     await vi.runAllTimersAsync()
-    expect(await first).toEqual({ reloaded: 2, kept: 0, woken: 0 })
+    expect(await first).toEqual({ reloaded: 2, kept: 0, unanswered: 0, woken: 0 })
     expect(w.last().message).toBe(reloadAllNotice(2, 0, 0))
   })
 })
@@ -317,7 +319,7 @@ describe('the bound of a run', () => {
     await vi.advanceTimersByTimeAsync(RELOAD_ALL_TOTAL_LIMIT_MS - 1)
     expect(w.run()).not.toBeNull()
     await vi.advanceTimersByTimeAsync(1)
-    expect(await done).toEqual({ reloaded: 0, kept: 0, woken: 0 })
+    expect(await done).toEqual({ reloaded: 0, kept: 0, unanswered: 0, woken: 0 })
     expect(w.run()).toBeNull()
     expect(w.last().message).toBe(reloadEndNotice(reloadAllNotice(0, 0, 0), 'timeout', 2, false))
     expect(w.last().message).toBe(frenchSpaces('Actualisation interrompue au bout de 10 min : 2 onglets non traités'))
@@ -326,7 +328,7 @@ describe('the bound of a run', () => {
     const again = w.reload()
     expect(w.last().message).toBe(reloadProgressNotice(0, 2))
     await vi.runAllTimersAsync()
-    expect(await again).toEqual({ reloaded: 2, kept: 0, woken: 0 })
+    expect(await again).toEqual({ reloaded: 2, kept: 0, unanswered: 0, woken: 0 })
   })
 
   it('lets the button answer again after a run that failed', async () => {
@@ -337,7 +339,7 @@ describe('the bound of a run', () => {
     ;(w.self as Record<string, unknown>)['wakeAndReload'] = shell['wakeAndReload']
     const again = w.reload(true)
     await vi.runAllTimersAsync()
-    expect(await again).toEqual({ reloaded: 0, kept: 0, woken: 1 })
+    expect(await again).toEqual({ reloaded: 0, kept: 0, unanswered: 0, woken: 1 })
   })
 
   it('gives the place of a woken tab that never comes back to the next one, and the log names it', async () => {
@@ -364,7 +366,7 @@ describe('the bound of a run', () => {
     }
     const done = w.reload()
     await vi.runAllTimersAsync()
-    expect(await done).toEqual({ reloaded: 1, kept: 0, woken: 0 })
+    expect(await done).toEqual({ reloaded: 1, kept: 0, unanswered: 0, woken: 0 })
     expect(warn).toHaveBeenCalledWith('[reload-all] tab a could not be reloaded:', 'page gone')
     expect(w.last().message).toBe(reloadAllNotice(1, 0, 0))
   })
@@ -537,7 +539,7 @@ describe('a click on the button while its run goes on', () => {
     // The person closed the notice; the button still turns (the run is in the snapshot), and a click on it answers.
     ;(w.self as Record<string, unknown>)['toast'] = null
     expect(w.told().reloadRun).toMatchObject({ done: 1, total: 3 })
-    expect(await w.reload(true)).toEqual({ reloaded: 0, kept: 0, woken: 0 })
+    expect(await w.reload(true)).toEqual({ reloaded: 0, kept: 0, unanswered: 0, woken: 0 })
     expect(w.last()).toMatchObject({ message: reloadBusyNotice(1, 3), detail: reloadPhaseDetail('sleeping', { afterAwake: true }), progress: { done: 1, total: 3 } })
     expect(w.last().action?.label).toBe(t('reload-all.arreter'))
     expect(w.pages.get('a')!.reloads).toBe(1)
@@ -570,7 +572,7 @@ describe('the sleeping tabs a run wakes', () => {
     // The notice at the click counts the tabs of the run: the locked one is not among them.
     expect(w.messages()).toEqual([reloadProgressNotice(0, 1)])
     await vi.runAllTimersAsync()
-    expect(await done).toEqual({ reloaded: 0, kept: 0, woken: 1 })
+    expect(await done).toEqual({ reloaded: 0, kept: 0, unanswered: 0, woken: 1 })
     expect([...w.pages.keys()]).not.toContain('secret')
     expect(w.slept).toEqual(['free'])
   })
@@ -591,7 +593,9 @@ describe('the sleeping tabs a run wakes', () => {
     ;(w.self as Record<string, unknown>)['freezePage'] = async (id: string) => (frozenAgain.push(id), true)
     const done = w.reload(true)
     await vi.runAllTimersAsync()
-    expect(await done).toEqual({ reloaded: 0, kept: 1, woken: 2 })
+    // The page left alone is not counted among those reloaded.
+    expect(await done).toEqual({ reloaded: 0, kept: 1, unanswered: 0, woken: 1 })
+    expect(w.last().message).toBe(reloadAllNotice(0, 1, 1))
     expect(w.asked).toEqual(['draft', 'idle'])
     expect(w.pages.get('draft')!.reloads).toBe(0)
     expect(frozenAgain).toEqual(['draft'])
@@ -769,5 +773,68 @@ describe('« Dégeler l’onglet »', () => {
     other.own['ownerOf'] = () => holder.self
     expect(await shell['thawTab']!.call(other.self, 'a')).toBe(true)
     expect(holder.thaws).toEqual(['a'])
+  })
+})
+
+describe('a page that does not say whether a field is being edited', () => {
+  // The question itself, as the shell puts it (not the stand-in of the other tests): a page with a typed text that answered after 3 s was reloaded, and the text lost.
+  /** The window with the real question; `answers` says how each page answers its two halves. */
+  function asking(options: Parameters<typeof windowWith>[0], answers: Record<string, { evaluate?: () => Promise<unknown>; probe?: () => Promise<unknown>; crashed?: boolean }>) {
+    const w = windowWith(options)
+    ;(w.self as Record<string, unknown>)['pageIsBeingEdited'] = shell['pageIsBeingEdited']
+    const frozenAgain: string[] = []
+    ;(w.self as Record<string, unknown>)['freezePage'] = async (id: string) => (frozenAgain.push(id), true)
+    for (const [id, page] of w.pages) {
+      const how = answers[id] ?? {}
+      Object.assign(page, {
+        evaluate: how.evaluate ?? (() => Promise.resolve(false)),
+        probeForSleep: how.probe ?? (() => Promise.resolve({ pictureInPicture: false, unsentInput: false })),
+        crashed: () => how.crashed === true
+      })
+    }
+    return Object.assign(w, { frozenAgain })
+  }
+  const late = <T>(value: T, ms: number) => () => new Promise<T>((resolve) => setTimeout(() => resolve(value), ms))
+  const never = () => new Promise<unknown>(() => undefined)
+
+  it.each([
+    ['answers after the time it is given', { evaluate: late(true, 3500) }],
+    ['never answers', { evaluate: never }],
+    ['refuses the question', { evaluate: () => Promise.reject(new Error('Script failed to execute')) }],
+    ['gives no answer about the text typed and not sent', { probe: () => Promise.resolve(null) }]
+  ])('is not reloaded when it %s, and the notice says so', async (_name, how) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const w = asking({ awake: ['typing', 'b'] }, { typing: how })
+    const done = w.reload()
+    await vi.runAllTimersAsync()
+    expect(await done).toEqual({ reloaded: 1, kept: 0, unanswered: 1, woken: 0 })
+    expect(w.pages.get('typing')!.reloads).toBe(0)
+    expect(w.pages.get('b')!.reloads).toBe(1)
+    expect(w.last().message).toBe(reloadAllNotice(1, 0, 0, 1))
+  })
+
+  it('is reloaded all the same when its renderer crashed: there is nothing left to lose', async () => {
+    const w = asking({ awake: ['gone'] }, { gone: { crashed: true, evaluate: never, probe: () => Promise.resolve(null) } })
+    const done = w.reload()
+    await vi.runAllTimersAsync()
+    expect(await done).toEqual({ reloaded: 1, kept: 0, unanswered: 0, woken: 0 })
+    expect(w.pages.get('gone')!.reloads).toBe(1)
+  })
+
+  it.each([
+    ['the run of every tab', (w: ReturnType<typeof asking>) => w.reload(true)],
+    ['the offer to reload the sleeping tabs', (w: ReturnType<typeof asking>) => w.call<Promise<number>>('reloadSleepingTabs', 0)]
+  ])('is frozen again as it was when it was frozen, and is not said to be reloaded (%s)', async (_name, start) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const w = asking({ frozen: ['draft'] }, { draft: { evaluate: never } })
+    const page = w.pages.get('draft')!
+    const done = start(w)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(w.marks()?.['draft']).not.toBe('reloaded')
+    await vi.runAllTimersAsync()
+    await done
+    expect(page.reloads).toBe(0)
+    expect(w.frozenAgain).toEqual(['draft'])
+    expect(w.last().message).toBe(reloadAllNotice(0, 0, 0, 1))
   })
 })

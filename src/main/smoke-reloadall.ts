@@ -143,7 +143,7 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     await landed(base2)
     check('reload-all: a second request while a run is going on does nothing', first.reloaded >= 3 && second.reloaded === 0 && second.kept === 0 && awakePages.every(([name]) => hitsOf(name) - (base2.get(name) ?? 0) === 1), JSON.stringify({ first, second }))
 
-    // ---- a page that cannot say whether it is being edited is reloaded, and the log says why ----
+    // ---- a page that cannot say whether it is being edited is left as it is, the notice and the log say why ----
     const hung = browser.pageFor(b2) as unknown as { evaluate: (...args: unknown[]) => Promise<unknown> }
     const realEvaluate = hung.evaluate
     hung.evaluate = () => Promise.reject(new Error('page hung'))
@@ -151,15 +151,16 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     const realWarn = console.warn
     console.warn = (...args: unknown[]) => void warnings.push(args.map(String).join(' '))
     const base4 = new Map(hits)
+    const toast4 = mark()
     try {
       await browser.reloadAllTabs(0)
     } finally {
       console.warn = realWarn
       hung.evaluate = realEvaluate
     }
-    // The witness: the reloads of the run reaching the server, the page that could not answer among them (the log line was written during the run).
-    await landed(base4)
-    check('reload-all: a page that cannot answer is reloaded anyway, and the log names the tab and the cause', hitsOf('b2') - (base4.get('b2') ?? 0) === 1 && warnings.some((w) => w.includes('[reload-all]') && w.includes(b2) && w.includes('page hung')), JSON.stringify({ b2: hitsOf('b2') - (base4.get('b2') ?? 0), warnings: warnings.slice(0, 2) }))
+    // The witness: the reloads of the other pages reaching the server (the run has decided for every tab by then, the one that could not answer too).
+    await waitFor(() => reloadsLanded(awakePages.filter(([name]) => name !== 'b2'), (name) => hitsOf(name) - (base4.get(name) ?? 0), reloaded))
+    check('reload-all: a page that cannot answer is not reloaded, the notice says so, and the log names the tab and the cause', hitsOf('b2') === base4.get('b2') && /\(page sans réponse\)/.test(endNotice(toast4)?.message ?? '') && warnings.some((w) => w.includes('[reload-all]') && w.includes(b2) && w.includes('page hung')), JSON.stringify({ b2: hitsOf('b2') - (base4.get('b2') ?? 0), notice: endNotice(toast4)?.message, warnings: warnings.slice(0, 2) }))
 
     // ---- the route of the command bar: the page of the interface asks through the preload ----
     const base3 = new Map(hits)
