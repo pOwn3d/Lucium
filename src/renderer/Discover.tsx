@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   DISCOVER_LEVELS,
   DISCOVER_TASKS,
@@ -62,6 +62,11 @@ export function Discover() {
   const [bySeen, setBySeen] = useState<{ show: keyof typeof SEEN_LABELS; marks: ReadonlyMap<string, DiscoverMark> }>({ show: 'all', marks: new Map() })
   const [view, setView] = useState<'cards' | 'notebook'>('cards')
   const root = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  // A view starts at its top, not where the other one was left. Both can be the one that scrolls: the list, or the whole panel on a short window (discover.css).
+  useLayoutEffect(() => {
+    for (const scroller of [root.current, body.current]) if (scroller) scroller.scrollTop = 0
+  }, [view])
   const titleId = useId()
   useFocusScope(root, { trap: true })
   const settings = snapshot?.state.settings
@@ -255,7 +260,7 @@ export function Discover() {
       </header>
 
       {/* One stop of Tab for the whole list, which the arrows then scroll; the cards and their buttons are stops of their own. */}
-      <div className="dv-body" tabIndex={0} role="region" aria-label={t('discover.liste-label')}>
+      <div ref={body} className="dv-body" tabIndex={0} role="region" aria-label={t('discover.liste-label')}>
         {notebook ? (
           <DiscoverNotebook settings={settings} platform={platform} fresh={freshCards} run={runEntry} go={go} />
         ) : (

@@ -33,7 +33,7 @@ export const BAR_METRICS = {
    * The column: the width of the window, and the height it asks for (a shorter window scrolls it). `head` is the height of the strip of the grip and the Position
    * button at its top, and `hintHeight` the one of the first-use hint (« Astuce »), which takes room above the strip while it is shown.
    */
-  column: { width: 84, height: 1000, noteHeight: 84, head: 28, hintHeight: 128 },
+  column: { width: 84, height: 1000, noteHeight: 84, head: 28, hintHeight: 156 },
   /** The height of a button, in both layouts. */
   button: 42,
   row: {

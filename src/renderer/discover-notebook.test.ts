@@ -57,6 +57,18 @@ const patches = (): Array<Record<string, unknown>> =>
 const known = (within: ParentNode): HTMLInputElement => within.querySelector<HTMLInputElement>('.dv-known input')!
 const statuses = (): string[] => [...host.querySelectorAll('[role="status"]')].map((el) => el.textContent ?? '')
 
+describe('a change of view', () => {
+  it('starts at the top, whichever scrolls: the list, or the whole panel on a short window', () => {
+    show({ discoverMarks: true })
+    for (const name of ['Mon carnet', 'Toutes les fonctions']) {
+      const scrollers = ['.dv', '.dv-body'].map((selector) => host.querySelector<HTMLElement>(selector)!)
+      for (const scroller of scrollers) scroller.scrollTop = 440
+      click(button(host, name))
+      expect(scrollers.map((scroller) => scroller.scrollTop), name).toEqual([0, 0])
+    }
+  })
+})
+
 describe('with the switch off', () => {
   it('shows no mark, box, filter, view or « Oublier », even over a file that still holds marks', () => {
     show({ discoverSeen: ['capture'] })

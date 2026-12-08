@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onWindows } from '../windows.test-support'
 import { APP_NAME_MAX } from './app-names'
-import { MAX_DESKTOP_FILE_BYTES, desktopAppNames } from './desktop-names'
+import { DESKTOP_FILES, MAX_DESKTOP_FILE_BYTES, desktopAppNames } from './desktop-names'
+import { IMPORT_SOURCES } from '@shared/import-sources'
+import { browserDataDirs } from '../platform/paths'
 
 const root = mkdtempSync(join(tmpdir(), 'lucium-desktop-names-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -25,6 +27,36 @@ const folderWith = (files: Record<string, string>): string => {
 }
 const entry = (name: string, ...lines: string[]): string => ['[Desktop Entry]', `Name=${name}`, ...lines, ''].join('\n')
 const chrome = (folder: string): string | undefined => desktopAppNames([folder], ['chrome']).get('chrome')?.display
+
+describe('the pre-release channels and the forks', () => {
+  it('are named from their entry, as the other browsers', () => {
+    const files = {
+      'google-chrome-beta.desktop': 'chrome-beta',
+      'google-chrome-canary.desktop': 'chrome-canary',
+      'brave-browser-beta.desktop': 'brave-beta',
+      'brave-browser-nightly.desktop': 'brave-nightly',
+      'microsoft-edge-beta.desktop': 'edge-beta',
+      'microsoft-edge-dev.desktop': 'edge-dev',
+      'microsoft-edge-canary.desktop': 'edge-canary',
+      'zen.desktop': 'zen',
+      'librewolf.desktop': 'librewolf',
+      'waterfox.desktop': 'waterfox',
+      'floorp.desktop': 'floorp'
+    }
+    const folder = folderWith(Object.fromEntries(Object.entries(files).map(([file, id]) => [file, entry(`Nom ${id}`)])))
+    const names = desktopAppNames([folder], Object.values(files))
+    expect([...names].map(([id, name]) => [id, name.display])).toEqual(Object.values(files).map((id) => [id, `Nom ${id}`]))
+  })
+
+  // Every browser the import looks for on Linux has an entry to be named from: the channels came to the list without one.
+  it('leave no source of Linux without a file name to look for', () => {
+    const known = IMPORT_SOURCES.map((s) => s.id).filter((id) => browserDataDirs({ id }, 'linux', { home: '/home/u' }).length > 0)
+    expect(known.length).toBeGreaterThan(10)
+    const folder = folderWith({})
+    expect(known.filter((id) => !(id in DESKTOP_FILES))).toEqual([])
+    expect(desktopAppNames([folder], known).size).toBe(0)
+  })
+})
 
 describe('desktopAppNames', () => {
   it('names a browser from its entry, in the first folder that gives a name, snap file names included', () => {

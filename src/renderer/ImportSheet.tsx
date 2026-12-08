@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CATEGORY_LABELS, canRunImport, canUndoImport, defaultCategories, isImportPreview, type ImportCategory, type ImportReport, type ImportSourceInfo } from '@shared/import-sources'
 import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
 import { api } from './api'
@@ -23,6 +23,11 @@ export function ImportSheet() {
   // An import is being written, or taken back: the sheet cannot be left until it is over. Leaving would stop nothing (the import goes to its end)
   // and would take away the report, with the only button that takes the import back.
   const [writing, setWriting] = useState(false)
+  // A report that lands out of view (a short window) is brought into it: it says why nothing happened.
+  const shownReport = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (report) shownReport.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [report])
   useEffect(() => (writing ? holdOverlay() : undefined), [writing])
 
   useEffect(() => {
@@ -102,7 +107,7 @@ export function ImportSheet() {
       <p className="muted import-intro">{t('import-sheet.intro')}</p>
 
       {sources === null && <p className="muted">{t('import-sheet.recherche-des-navigateurs')}</p>}
-      <ul className="import-sources" role="radiogroup" aria-label={t('import-sheet.navigateur')}>
+      <ul className={`import-sources ${(sources?.length ?? 0) > 1 ? 'several' : ''}`} role="radiogroup" aria-label={t('import-sheet.navigateur')}>
         {sources?.map((s) => (
           <li key={s.id}>
             <label className={`import-row ${s.id === chosen ? 'chosen' : ''}`}>
@@ -144,7 +149,7 @@ export function ImportSheet() {
 
       {report && (
         <>
-          <p className={`import-report ${report.ok ? 'ok' : 'failed'}`} role={report.ok ? 'status' : 'alert'}>
+          <p ref={shownReport} className={`import-report ${report.ok ? 'ok' : 'failed'}`} role={report.ok ? 'status' : 'alert'}>
             {report.message}
           </p>
           {confirming && <p className="muted import-pending">{t('import-sheet.rien-n-est-encore-importe-confirmez-pour-l')}</p>}
