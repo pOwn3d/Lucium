@@ -549,7 +549,7 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
           {icon}
           {/* « Ouvrir dans … » is under the text, in its column: as an item of the row it took the width and left the text one word a line. */}
           <div className="pref-label">
-            <label htmlFor={id}>{text}</label>
+            <label className="pref-label-fill" htmlFor={id}>{text}</label>
             {open}
           </div>
           <div className="pref-control">

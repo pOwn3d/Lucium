@@ -5,7 +5,8 @@
 .import .import-report { scroll-margin-bottom: 64px; }
 .import .import-intro { margin: -4px 0 10px; }
 .import .import-sources { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-y: auto; }
-.card.import > .import-sources { flex: 0 1 auto; min-height: 96px; }
+/* Two browsers or more only: a floor under a list of one left a band of nothing above the buttons. */
+.card.import > .import-sources.several { flex: 0 1 auto; min-height: 96px; }
 .import .import-row {
   display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 6px 10px; border-radius: 10px;
   background: var(--hover); color: var(--text); font-size: 13px; cursor: pointer;

@@ -107,7 +107,7 @@ export function ImportSheet() {
       <p className="muted import-intro">{t('import-sheet.intro')}</p>
 
       {sources === null && <p className="muted">{t('import-sheet.recherche-des-navigateurs')}</p>}
-      <ul className="import-sources" role="radiogroup" aria-label={t('import-sheet.navigateur')}>
+      <ul className={`import-sources ${(sources?.length ?? 0) > 1 ? 'several' : ''}`} role="radiogroup" aria-label={t('import-sheet.navigateur')}>
         {sources?.map((s) => (
           <li key={s.id}>
             <label className={`import-row ${s.id === chosen ? 'chosen' : ''}`}>
