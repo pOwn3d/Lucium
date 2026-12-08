@@ -251,3 +251,20 @@ describe('the hue of the annotation bar', () => {
     expect(DEFAULT_BAR_HUE).toBe(250)
   })
 })
+
+// The bar names Ctrl+Alt+Backspace away from macOS: the page must read that press there, and not the one with the Windows or Super key.
+describe('the keys that clear, away from macOS', () => {
+  const press = (modifiers: Record<string, boolean>) => key('Backspace', { alt: true, ...modifiers })
+
+  it.each(['linux', 'win32'] as const)('are Ctrl+Alt+Backspace on %s, with Shift for every page', (platform) => {
+    expect(pageKeyAction(press({ control: true }), 'draw', true, platform)).toEqual({ kind: 'edit', command: 'clear' })
+    expect(pageKeyAction(press({ control: true, shift: true }), 'pass', true, platform)).toEqual({ kind: 'edit', command: 'clear-all' })
+    expect(pageKeyAction(press({ meta: true }), 'draw', true, platform)).toBeNull()
+    expect(pageKeyAction(press({ control: true, meta: true }), 'draw', true, platform)).toBeNull()
+  })
+
+  it('stay ⌥⌘⌫ on macOS, where ⌃⌥⌫ is left to the page', () => {
+    expect(pageKeyAction(press({ meta: true }), 'draw')).toEqual({ kind: 'edit', command: 'clear' })
+    expect(pageKeyAction(press({ control: true }), 'draw')).toBeNull()
+  })
+})

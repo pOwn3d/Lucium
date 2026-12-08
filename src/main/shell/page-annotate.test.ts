@@ -806,7 +806,7 @@ describe('starting the annotation', () => {
     await flush()
     expect(annotate.isOn()).toBe(true)
     expect(hostOf(page.win).style['pointerEvents']).toBe('auto')
-    expect(load).toHaveBeenCalledWith(expect.anything(), { lang: 'fr' })
+    expect(load).toHaveBeenCalledWith(expect.anything(), { lang: 'fr', platform: process.platform })
     expect(electron.register).toHaveBeenCalledWith(PAGE_SHORTCUT, expect.any(Function))
     expect(changed).toHaveBeenCalled()
   })

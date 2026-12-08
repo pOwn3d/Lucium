@@ -5,15 +5,50 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { setLanguage, t } from '@shared/i18n'
+import { setKeyPlatform, setLanguage, t } from '@shared/i18n'
+import { languageFromAddress } from './document-language'
 import { DEFAULT_PAGE_BRUSH, LASER_STYLES, type BarDrag } from '@shared/page-annotate'
 import { BAR_LAYOUTS, barMetricVars } from '@shared/annotate-bar'
 import html from './page-annotate-command.html?raw'
-import { autoClearButton, clearTitles, toolButtonText, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle } from './page-annotate-command-view'
+import { autoClearButton, clearTitles, toolButtonText, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys } from './page-annotate-command-view'
 import { frenchSpaces } from '@shared/french-typography'
 
 beforeEach(() => setLanguage('fr'))
-afterEach(() => setLanguage('fr'))
+afterEach(() => {
+  setKeyPlatform(undefined)
+  setLanguage('fr')
+})
+
+// Away from macOS the bar named ⌥⌘P and ⌥⌘⌫, keys that are not there (trials of 1.1.18).
+describe('the keys the bar names', () => {
+  const root = { lang: 'fr', hasAttribute: () => false }
+
+  it.each(['linux', 'win32'])('are those of %s once the address says it, in the button, the tooltips and the sentences', (platform) => {
+    languageFromAddress(root, `?lang=fr&platform=${platform}`)
+    expect(cursorKeys()).toBe('Ctrl+Alt+P')
+    const said = [modeButtonTitle('draw'), modeButtonTitle('pass'), clearTitles(true).page, clearTitles(false).all]
+    for (const text of said) expect(text).not.toMatch(/[⌘⌥⇧⌃⌫]/)
+    expect(clearTitles(true).page).toContain(`(Ctrl+Alt+${t('platform.retour-arriere')}, E)`)
+  })
+
+  it('stay those of macOS there', () => {
+    languageFromAddress(root, '?lang=fr&platform=darwin')
+    expect(cursorKeys()).toBe('⌥⌘P')
+    expect(clearTitles(false).all).toContain('(⇧⌥⌘⌫)')
+  })
+
+  it('are not written by hand in the script', () => {
+    const script = readFileSync(join(__dirname, 'page-annotate-command.ts'), 'utf8')
+    expect(script).toContain("${t('page-annotate.curseur')} ${cursorKeys()}")
+  })
+
+  // The tip of the first use was cut after « … où vous » with the wider fonts of Linux: its slot holds 8 lines of the text.
+  it('leave the first-use tip room for 8 lines in the column', () => {
+    const slot = Number(barMetricVars()['--pa-hint-col-h']!.replace('px', ''))
+    const around = 8 + 2 + 11 + 4 + 22 // margin, border, padding, gap, « OK »
+    expect(slot - around).toBeGreaterThanOrEqual(8 * 10.5 * 1.25)
+  })
+})
 
 describe('the laser looks in the bar', () => {
   // Guard: the looks are listed, each with its preview (a dot class). Without the list, a look could be missing from the bar while the layer draws it.
@@ -427,7 +462,7 @@ describe('the hint of the first use', () => {
   it('is as high as the model says, in the column and in the row', () => {
     expect(ruleOf('.page-annotate-hint')).toContain('height: calc(var(--pa-hint-col-h) - 8px);')
     expect(ruleOf(".page-annotate-bar[data-layout='row'] .page-annotate-hint")).toContain('height: calc(var(--pa-hint-row-h) - var(--pa-line-gap));')
-    expect(barMetricVars()['--pa-hint-col-h']).toBe('128px')
+    expect(barMetricVars()['--pa-hint-col-h']).toBe('156px')
     expect(barMetricVars()['--pa-hint-row-h']).toBe('44px')
   })
 })

@@ -6,11 +6,16 @@
 
 import type { AutoClear } from './annotate-auto-clear'
 import type { BarLayout, NudgeDirection } from './annotate-bar'
+import type { PlatformId } from './platform'
 import { annotateShareEnabled } from './window-share'
 import { DRAW_COLORS, DRAW_WIDTHS, type Brush } from './window-share-draw'
 
 /** The shortcut that switches between drawing and passing through the page (⌥⌘P), held while a page is annotated. */
 export const PAGE_SHORTCUT = 'Alt+CmdOrCtrl+P'
+
+/** The two presses that clear, as macOS spells them (shared/key-words.ts reads them for the other systems). `pageKeyAction` below is what hears them. */
+export const PAGE_CLEAR_PRESS = '⌥⌘⌫'
+export const PAGE_CLEAR_ALL_PRESS = '⇧⌥⌘⌫'
 /**
  * The shortcut that starts and stops the annotation of the page (⌥⌘M). It is the accelerator of File › Annoter cette page, heard while Lucium is
  * in front (a system-wide ⌥⌘M took « Réduire toutes les fenêtres » from every application). Only with the
@@ -177,10 +182,12 @@ export type PageKeyAction = { kind: 'tool'; tool: PageTool } | { kind: 'edit'; c
  * `annotateLetterKeys`: a person who types fast, or with a screen reader, can have no key of one letter taken from the page). ⌥⌘P is held by the shell; ⌥⌘⌫ and ⇧⌥⌘⌫ are the only keys with ⌥ that are ours. Nothing else is taken: the rule does not
  * look at the target of the key (the layer does, see shared/page-annotate-layer.ts `editing`).
  */
-export function pageKeyAction(input: PageKeyInput, mode: PageMode, letters = true): PageKeyAction | null {
+export function pageKeyAction(input: PageKeyInput, mode: PageMode, letters = true, platform: PlatformId = 'darwin'): PageKeyAction | null {
   if (input.type !== 'keyDown') return null
   if (input.alt) {
-    if (!input.meta || input.control || input.key !== 'Backspace') return null
+    // ⌘ is Ctrl away from macOS, as in the names the bar gives these two keys; with Command (the Windows or Super key) there, nothing is ours.
+    const [command, other] = platform === 'darwin' ? [input.meta, input.control] : [input.control, input.meta]
+    if (!command || other || input.key !== 'Backspace') return null
     return { kind: 'edit', command: input.shift ? 'clear-all' : 'clear' }
   }
   const key = input.key.toLowerCase()

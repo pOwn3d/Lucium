@@ -13,6 +13,7 @@ import type { UiSnapshot } from '@shared/ipc'
 import { t } from '@shared/i18n'
 import { isFromSurface } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
+import { currentPlatform } from '../platform'
 import {
   BAR_METRICS,
   barBounds,
@@ -477,7 +478,7 @@ export class PageAnnotate {
    */
   private key(key: PageKey): void {
     if (!this.on) return
-    const action = pageKeyAction(key, this.mode, this.letterKeys())
+    const action = pageKeyAction(key, this.mode, this.letterKeys(), currentPlatform().id)
     const page = this.shown?.page
     if (!action || !page) return
     void this.editing(page).then((editing) => {
@@ -920,7 +921,7 @@ export class PageAnnotate {
       this.command = null
       this.stop()
     })
-    this.deps.load(win.webContents, { lang: this.deps.language() })
+    this.deps.load(win.webContents, { lang: this.deps.language(), platform: currentPlatform().id })
   }
 
   private fromCommand(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>): boolean {
