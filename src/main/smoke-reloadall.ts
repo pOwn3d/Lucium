@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Menu, type MenuItem, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, reloadsLanded, sleep, waiterOf } from './smoke-kit'
+import { clickUntilReceived, noteCheck, recorderOf, reloadsLanded, sleep, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -102,7 +102,11 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     const wcTyping = wcOf(typing)!
     wcTyping.focus()
     await wcTyping.executeJavaScript(`document.getElementById('q').focus()`)
-    await typeKeys(wcTyping, 'abc')
+    // A document that has not painted yet throws input away: typed again while the field is still empty, so that the run is never judged on a field
+    // that got nothing. The set-up check below reads what the field holds.
+    const typed = () => wcTyping.executeJavaScript(`document.getElementById('q').value`) as Promise<string>
+    const keys = await clickUntilReceived(() => typeKeys(wcTyping, 'abc'), async () => (await typed()) !== '', waitFor, 4, 2000)
+    const held = await typed()
     const slept = await browser.sleepNow(asleep)
     const froze = await browser.sleepNow(frozen, 'freeze')
     browser.dispatch({ type: 'space/create', name: 'Espace de test', emoji: '🔁', hue: 200 })
@@ -113,7 +117,7 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     /** The pages a run reloads, and the wait for all of them: every run is over at the server before the next one is counted. */
     const awakePages = [['a1', a1], ['b1', b1], ['b2', b2]] as const
     const landed = (mark: ReadonlyMap<string, number>) => waitFor(() => reloadsLanded(awakePages, (name) => hitsOf(name) - (mark.get(name) ?? 0), reloaded))
-    check('reload-all: the pages are set up (two spaces, one tab asleep, one frozen, text typed in one)', slept && froze && createdSpace !== originalSpace && [a1, typing, b1, b2].every((id) => browser.livePageIds().includes(id)) && !browser.livePageIds().includes(asleep) && browser.sleepStateOf(frozen) === 'frozen')
+    check('reload-all: the pages are set up (two spaces, one tab asleep, one frozen, text typed in one)', held === 'abc' && slept && froze && createdSpace !== originalSpace && [a1, typing, b1, b2].every((id) => browser.livePageIds().includes(id)) && !browser.livePageIds().includes(asleep) && browser.sleepStateOf(frozen) === 'frozen', JSON.stringify({ held, keys }))
 
     // ---- the menu item ----
     const item = findMenuItem('Actualiser tous les onglets')

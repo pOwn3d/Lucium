@@ -9,6 +9,9 @@ import {
   beginLedger,
   checkExtensionFolder,
   chooseSuite,
+  clickThePageGets,
+  COUNT_CLICKS,
+  HAS_PAINTED,
   clickUntilReceived,
   closeLeftoverPanels,
   DEFAULT_SUITE_TIMEOUT_MS,
@@ -875,5 +878,35 @@ describe('clickUntilReceived', () => {
     await vi.advanceTimersByTimeAsync(200)
     expect(await done).toEqual({ received: false, sent: 3 })
     expect(seen.sent).toBe(3)
+  })
+})
+
+describe('clickThePageGets', () => {
+  /** A document that has not painted: it throws away its first `dropped` clicks, and counts the others only once its counter is in. */
+  const unpainted = (dropped: number) => {
+    let sent = 0
+    let counter: number | undefined
+    return {
+      evaluate: async (script: string): Promise<unknown> => {
+        if (script === COUNT_CLICKS) return (counter = 0)
+        if (script === HAS_PAINTED) return false
+        return counter
+      },
+      click: async () => void (++sent > dropped && counter !== undefined && counter++)
+    }
+  }
+
+  it('puts the counter in before the first click, and clicks until the page has counted one', async () => {
+    const { evaluate, click } = unpainted(1)
+    const done = clickThePageGets(evaluate, click, waiterOf(100, 5), 3, 20)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await done).toEqual({ received: true, sent: 2, painted: false })
+  })
+
+  it('says the page got nothing, so a check that fails next is not blamed on the product', async () => {
+    const { evaluate, click } = unpainted(Infinity)
+    const done = clickThePageGets(evaluate, click, waiterOf(100, 5), 3, 20)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await done).toEqual({ received: false, sent: 3, painted: false })
   })
 })
