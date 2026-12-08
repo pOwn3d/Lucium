@@ -179,7 +179,14 @@
   position: absolute; left: -4px; top: -4px; width: 11px; height: 11px; border-radius: 50%; display: grid; place-items: center;
   background: var(--surface); color: var(--warn); box-shadow: 0 0 0 1.5px var(--line-strong);
 }
-.sidebar .tab.private-tab { background: color-mix(in srgb, var(--surface) 62%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+.sidebar .tab.private-tab { background: color-mix(in srgb, var(--surface) 80%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+/* Its inks are the light ones in both appearances, as its ground is dark in both. The roles of the space (and `--text`) cannot be read here: the window writes them as
+   fixed colours on the shell for the theme it draws (shared/theme.ts), and `tk-dark` does not change them: near-black on the dark row in the light appearance. */
+.sidebar .tab.private-tab {
+  --text-on-space: var(--tone-on-dark); --text-on-space-2: var(--tone-on-dark-2); --sb-text: var(--tone-on-dark); --sb-text-hover: var(--tone-on-dark);
+  --sb-dim: var(--tone-on-dark-2); --sb-dim-hover: var(--tone-on-dark-2); --sb-faint: var(--tone-on-dark-2); --sb-glyph: var(--tone-on-dark-2);
+  color: var(--tone-on-dark);
+}
 /* The row of a private tab of a normal window is hatched. */
 .sidebar .tab.private-tab:not(.active):not(.selected) { background-image: repeating-linear-gradient(135deg, var(--line) 0 6px, transparent 6px 12px); }
 
@@ -189,7 +196,7 @@
 .sidebar .private-closeall { width: calc(100% - 10px); min-height: 32px; margin: 8px 5px 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--tile); color: var(--text-on-space); font-size: var(--t-s); font-variant-numeric: tabular-nums; }
 .sidebar .private-closeall:hover { background: var(--tile-hover); }
 .sidebar .private-closeall:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
-.sidebar .tab.private-tab:hover { background: color-mix(in srgb, var(--surface) 78%, transparent); }
+.sidebar .tab.private-tab:hover { background: color-mix(in srgb, var(--surface) 90%, transparent); }
 .sidebar .tab.private-tab.active, .sidebar .tab.private-tab.selected { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .sidebar .tab.private-tab .tab-title { color: var(--text-on-space); }
 
