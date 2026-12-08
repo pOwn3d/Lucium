@@ -547,10 +547,11 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
       <>
         <div className="pref-row pref-check pref-check-split" {...attributes}>
           {icon}
-          <label className="pref-label" htmlFor={id}>
-            {text}
-          </label>
-          {open}
+          {/* « Ouvrir dans … » is under the text, in its column: as an item of the row it took the width and left the text one word a line. */}
+          <div className="pref-label">
+            <label htmlFor={id}>{text}</label>
+            {open}
+          </div>
           <div className="pref-control">
             {reset}
             {illustration.button}
