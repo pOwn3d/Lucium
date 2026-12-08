@@ -72,6 +72,8 @@ export interface PageNavigation {
   loadFailure(): LoadFailure | null
   /** Whether one of our error pages is on screen or on its way (the site does not answer, a certificate is refused, the page crashed): what the page now shows is not a page of the site. */
   showsError(): boolean
+  /** Whether the renderer of the page is gone after a crash: its document, and anything typed in it, no longer exists. */
+  crashed(): boolean
   find(text: string, options: FindOptions): void
   stopFind(): void
   /** The search engines the loaded document declares about itself (`<link rel="search">`), as the page reports them; rejects when the page is gone. Reads the document, asks the network for nothing. */

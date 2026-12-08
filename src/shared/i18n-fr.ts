@@ -3693,6 +3693,8 @@ export const fr = {
   'reload-all.done-dont-woken-reveilles': '{done}, dont {woken} réveillés',
   'reload-all.espace-name-notice': 'Espace « {name} » : {notice}',
   'reload-all.kept-laisses-tels-quels-saisie-en-cours': '{kept} laissés tels quels (saisie en cours)',
+  'reload-all.laisses-sans-reponse.one': '{count} laissé tel quel (page sans réponse)',
+  'reload-all.laisses-sans-reponse.other': '{count} laissés tels quels (pages sans réponse)',
   'reload-all.notice-puis-fin': '{notice}. {ended}',
   'reload-all.total-onglets-actualises': '{total} onglets actualisés',
   'reload-all.voir-l-onglet': 'Voir l’onglet…',

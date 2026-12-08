@@ -3689,6 +3689,8 @@ export const es: Record<MessageKey, string> = {
   'reload-all.done-dont-woken-reveilles': '{done}, {woken} de ellas reactivadas',
   'reload-all.espace-name-notice': 'Espacio «{name}»: {notice}',
   'reload-all.kept-laisses-tels-quels-saisie-en-cours': '{kept} se dejan como están (escribiendo)',
+  'reload-all.laisses-sans-reponse.one': '{count} se deja como está (la página no responde)',
+  'reload-all.laisses-sans-reponse.other': '{count} se dejan como están (las páginas no responden)',
   'reload-all.notice-puis-fin': '{notice}. {ended}',
   'reload-all.total-onglets-actualises': '{total} pestañas recargadas',
   'reload-all.voir-l-onglet': 'Mostrar la pestaña…',
