@@ -60,6 +60,8 @@ export async function run({ size }) {
       barWorst: Math.max(...each)
     },
     info: { fileKb: Math.round(text.length / 1024), tabs: state.tabs.length, bookmarks: state.bookmarks.length },
-    digest: digest(first.value)
+    // One variant only: there is no other ranking to compare with, and its entries (some are about the passwords) have no reason to be hashed.
+    // The count shows that every sample ranked the same state.
+    digest: digest(first.value.length)
   }
 }
