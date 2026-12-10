@@ -258,9 +258,9 @@ export function writeFileAtomic(path: string, text: string): void {
 /**
  * `writeFileAtomic` that does not hold the process while the disk takes the bytes. It writes `path.tmp-async`, then asks `stillWanted` right before the
  * rename: a synchronous write of newer content (a flush, an erasure) may have been made meanwhile, and this older text must not replace it. Nothing awaits
- * between that question and the rename. Answers whether the file was replaced; rejects when it cannot be written (its temporary file removed).
+ * between that question and the rename. A text given in pieces is also made one piece at a time (see `writeDurableFileAsync`). Answers whether the file was replaced; rejects when it cannot be written (its temporary file removed).
  */
-export async function writeFileAtomicAsync(path: string, text: string, stillWanted: () => boolean): Promise<boolean> {
+export async function writeFileAtomicAsync(path: string, text: string | Iterable<string>, stillWanted: () => boolean): Promise<boolean> {
   releaseHeldFile(path)
   const tmp = `${path}.tmp-async`
   try {

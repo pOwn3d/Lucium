@@ -8,10 +8,30 @@ import { basename, dirname, join } from 'node:path'
 import { PAGE_INDEX_TOTAL_MAX, cleanIndex, searchIndex, withPage, withoutSite, type IndexedPage, type PageMatch } from '@shared/page-index'
 import { isProfileId } from '@shared/profiles'
 import { DEFAULT_HISTORY_PROFILE, historyFileName } from './history'
-import { DATA_FILE_MAX_BYTES, readJsonBounded, setAsideOrHold, writeFileAtomic } from './persist'
+import { DATA_FILE_MAX_BYTES, readJsonBounded, setAsideOrHold, writeFileAtomic, writeFileAtomicAsync } from './persist'
 
 /** The write waits this long after a change, so that a run of pages is one write. */
 export const PAGE_INDEX_SAVE_DELAY_MS = 5_000
+
+/** How many characters of the file the timed write makes before it lets the process go on: a full index is some 20 million. */
+const WRITE_PIECE = 256 * 1024
+
+/**
+ * The text of `JSON.stringify(pages)`, a piece at a time, each ending between two pages. Nothing more is made once the write is not wanted: the
+ * pages of an index erased meanwhile do not go into a temporary file.
+ */
+function* indexText(pages: readonly IndexedPage[], wanted: () => boolean): Generator<string> {
+  let piece = '['
+  for (let i = 0; i < pages.length; i++) {
+    if (!wanted()) return
+    piece += `${i === 0 ? '' : ','}${JSON.stringify(pages[i])}`
+    if (piece.length >= WRITE_PIECE) {
+      yield piece
+      piece = ''
+    }
+  }
+  if (wanted()) yield `${piece}]`
+}
 
 /** `history.json` → `page-index.json`, `history-<id>.json` → `page-index-<id>.json`. */
 export function pageIndexFileName(profileId: string): string {
@@ -53,7 +73,10 @@ function removeSideFiles(path: string): boolean {
 class ProfileIndex {
   private pages: IndexedPage[] | null = null
   private timer: NodeJS.Timeout | null = null
-  private dirty = false
+  /** Counts the changes of the pages; `onDisk` is the count the file holds. */
+  private version = 0
+  private onDisk = 0
+  private writing = false
 
   constructor(private readonly path: string) {}
 
@@ -106,21 +129,54 @@ class ProfileIndex {
   }
 
   private touch(): void {
-    this.dirty = true
-    if (this.timer === null) this.timer = setTimeout(() => this.flush(), PAGE_INDEX_SAVE_DELAY_MS).unref()
+    this.version++
+    this.arm()
   }
 
-  /** Writes the index when it changed; answers whether the disk is up to date. A failed write is logged and tried again at the next change. */
+  private arm(): void {
+    if (this.timer === null) this.timer = setTimeout(() => void this.save(), PAGE_INDEX_SAVE_DELAY_MS).unref()
+  }
+
+  /**
+   * The write the timer makes. The process is not held for the whole index: its text is made piece by piece and written aside, then put in place
+   * unless a flush or an erasure has come meanwhile. The list of pages is never changed in place, so the one taken here stays whole.
+   */
+  private async save(): Promise<void> {
+    this.timer = null
+    const pages = this.pages
+    const version = this.version
+    // A write is already in flight (one at a time: they share a temporary file): when it ends it arms a new one if pages came in meanwhile.
+    if (this.writing || pages === null || version === this.onDisk) return
+    const wanted = (): boolean => this.onDisk < version
+    this.writing = true
+    try {
+      if (await writeFileAtomicAsync(this.path, indexText(pages, wanted), wanted)) this.onDisk = version
+    } catch (error) {
+      this.writeFailed(error)
+    } finally {
+      this.writing = false
+    }
+    if (this.version > version && this.version > this.onDisk) this.arm()
+  }
+
+  private writeFailed(error: unknown): void {
+    console.error(`[page-index] ${basename(this.path)} could not be written:`, error)
+  }
+
+  /**
+   * Writes the index now when it changed, holding the process until it is on the disk (the quit); answers whether the disk is up to date. A failed
+   * write, here or from the timer, is logged and tried again at the next change.
+   */
   flush(): boolean {
     if (this.timer !== null) clearTimeout(this.timer)
     this.timer = null
-    if (!this.dirty || this.pages === null) return true
+    if (this.version === this.onDisk || this.pages === null) return true
     try {
       writeFileAtomic(this.path, JSON.stringify(this.pages))
-      this.dirty = false
+      this.onDisk = this.version
       return true
     } catch (error) {
-      console.error(`[page-index] ${basename(this.path)} could not be written:`, error)
+      this.writeFailed(error)
       return false
     }
   }
@@ -130,7 +186,8 @@ class ProfileIndex {
     if (this.timer !== null) clearTimeout(this.timer)
     this.timer = null
     this.pages = []
-    this.dirty = false
+    // A write in flight is of an older count: it is not put in place.
+    this.onDisk = this.version
     let gone = true
     try {
       rmSync(this.path, { force: true })
