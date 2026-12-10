@@ -533,6 +533,7 @@ async function main(): Promise<void> {
     power: powerMonitor,
     store,
     history,
+    pageIndex,
     engine,
     windowManager,
     browser,

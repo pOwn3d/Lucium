@@ -3,7 +3,7 @@
 
 import { SYSTEM_QUIT_DEADLINE_MS } from '@shared/quit-decision'
 import { EventEmitter } from 'node:events'
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -11,12 +11,13 @@ import type { SidebarState } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 import { QUIT_CLEAR_TIMEOUT_MS, installQuitFlow, prepareQuitForUpdate, type QuitFlowDeps } from './quit-flow'
 import { UpdateInstaller } from './app-update'
+import { PageIndexBook } from '../page-index'
 
 vi.mock('electron', () => ({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, shell: {} }))
 
 type Handler = (event: { preventDefault(): void; defaultPrevented: boolean }) => void
 
-function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean } = {}) {
+function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook } = {}) {
   const calls: string[] = []
   const handlers: Record<string, Handler[]> = { 'before-quit': [], 'will-quit': [] }
   const app = {
@@ -60,6 +61,7 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
     power,
     store,
     history: { flush: () => calls.push('history.flush') },
+    pageIndex: options.pageIndex ?? { flush: () => calls.push('pageIndex.flush') },
     engine: { flushDownloadResume: () => calls.push('engine.flushDownloadResume'), flushStrictTransport: () => calls.push('engine.flushStrictTransport') },
     windowManager,
     browser: { clearSitesOnQuit: clear },
@@ -98,7 +100,7 @@ describe('the quit main() installs', () => {
     expect(t.handlers['will-quit']).toHaveLength(2)
     t.emit('will-quit')
     // The sign of a clean exit goes last: a crash before the writes are done leaves it, and the next launch offers « Reprendre où vous en étiez ? ».
-    expect(t.calls).toEqual(['store.flush', 'history.flush', 'engine.flushStrictTransport', 'markCleanExit'])
+    expect(t.calls).toEqual(['store.flush', 'history.flush', 'pageIndex.flush', 'engine.flushStrictTransport', 'markCleanExit'])
   })
 
   it('a quit of the system that does not finish in time saves again, makes the copy of the session, and ends the process', () => {
@@ -107,14 +109,14 @@ describe('the quit main() installs', () => {
     t.signals.get('SIGTERM')!()
     t.calls.length = 0
     vi.advanceTimersByTime(SYSTEM_QUIT_DEADLINE_MS)
-    expect(t.calls).toEqual(['store.flush', 'history.flush', 'engine.flushDownloadResume', 'engine.flushStrictTransport', 'copyOnExit', 'markCleanExit', 'app.exit 0'])
+    expect(t.calls).toEqual(['store.flush', 'history.flush', 'pageIndex.flush', 'engine.flushDownloadResume', 'engine.flushStrictTransport', 'copyOnExit', 'markCleanExit', 'app.exit 0'])
     t.systemQuit.stop()
   })
 
   it('a signal of the system saves everything and quits without any question', () => {
     const t = setup()
     t.signals.get('SIGTERM')!()
-    expect(t.calls).toEqual(['store.flush', 'history.flush', 'engine.flushDownloadResume', 'engine.flushStrictTransport', 'app.quit'])
+    expect(t.calls).toEqual(['store.flush', 'history.flush', 'pageIndex.flush', 'engine.flushDownloadResume', 'engine.flushStrictTransport', 'app.quit'])
     expect(t.emit('before-quit')).toBe(false)
     expect(t.dialog.showMessageBox).not.toHaveBeenCalled()
     expect(t.calls.at(-1)).toBe('markQuitting')
@@ -222,6 +224,51 @@ describe('the quit main() installs', () => {
     const t = setup({ warn: false, clearOnQuit: true, smoke: true })
     expect(t.emit('before-quit')).toBe(false)
     expect(t.clear).not.toHaveBeenCalled()
+  })
+})
+
+describe('the index of the pages at a quit the system asks for', () => {
+  const page = { url: 'https://example.org/late', title: 'Late', text: 'A page that gave its text while the quit was under way. '.repeat(5), at: 1 }
+  const folder = () => mkdtempSync(join(tmpdir(), 'quit-index-'))
+  const onDisk = (dir: string) => new PageIndexBook(dir).of('default').size()
+
+  it('writes a page indexed after before-quit when the quit does not finish and the process is ended', () => {
+    vi.useFakeTimers()
+    const dir = folder()
+    const book = new PageIndexBook(dir)
+    const t = setup({ pageIndex: book })
+    t.signals.get('SIGTERM')!()
+    // main() flushes the index on before-quit; a page still alive behind a stuck quit may be indexed after that, and app.exit emits nothing more.
+    book.of('default').add(page)
+    vi.advanceTimersByTime(SYSTEM_QUIT_DEADLINE_MS)
+    expect(t.calls).toContain('app.exit 0')
+    expect(onDisk(dir)).toBe(1)
+  })
+
+  it('writes a page indexed while the windows closed, on will-quit', () => {
+    const dir = folder()
+    const book = new PageIndexBook(dir)
+    const t = setup({ pageIndex: book })
+    book.of('default').add(page)
+    t.emit('will-quit')
+    expect(onDisk(dir)).toBe(1)
+  })
+
+  it('ends the process all the same when the index cannot be written, and says so in the log', () => {
+    vi.useFakeTimers()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const dir = folder()
+    const book = new PageIndexBook(dir)
+    const t = setup({ pageIndex: book })
+    book.of('default').add(page)
+    // A folder where the file goes: the write cannot be put in place.
+    mkdirSync(join(dir, 'page-index.json'))
+    t.signals.get('SIGTERM')!()
+    vi.advanceTimersByTime(SYSTEM_QUIT_DEADLINE_MS)
+    expect(t.calls).toContain('app.quit')
+    expect(t.calls).toContain('app.exit 0')
+    expect(error).toHaveBeenCalledWith('[page-index] page-index.json could not be written:', expect.any(Error))
   })
 })
 

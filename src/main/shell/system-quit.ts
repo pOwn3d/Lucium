@@ -14,7 +14,7 @@ export interface SystemQuitDeps {
   proc: { on(signal: NodeJS.Signals, listener: () => void): unknown; off(signal: NodeJS.Signals, listener: () => void): unknown }
   /** `powerMonitor`: its `shutdown` event is the Mac's (and Linux's) announcement of a shutdown, a restart or a logout. */
   power: { on(event: 'shutdown', listener: () => void): unknown; off(event: 'shutdown', listener: () => void): unknown }
-  /** Saves what is kept in memory (state, history, downloads) and asks the application to quit. */
+  /** Saves what is kept in memory (state, history, page index, downloads) and asks the application to quit. */
   quit: () => void
   /** Ends the process at once (`app.exit`), after saving again: the quit did not finish in time or could not start. */
   exit: () => void
@@ -22,17 +22,21 @@ export interface SystemQuitDeps {
   log?: (line: string) => void
 }
 
-/** What a quit writes before the process ends: the state, the history, the records of the downloads in progress, the hosts held to strict transport security. */
+/** What a quit writes before the process ends: the state, the history, the index of the pages, the records of the downloads in progress, the hosts held to strict transport security. */
 export interface QuitSaves {
   store: { flush(): void }
   history: { flush(): void }
+  /** A failed write is logged there and does not throw (page-index.ts): the saves that follow run and the process still ends. */
+  pageIndex: { flush(): void }
   engine: { flushDownloadResume(): void; flushStrictTransport(): void }
 }
 
-/** Writes what is kept in memory: the state, the history, the records of the downloads in progress, then the hosts held to strict transport security. */
-export function saveBeforeQuit({ store, history, engine }: QuitSaves): void {
+/** Writes what is kept in memory: the state, the history, the index of the pages, the records of the downloads in progress, then the hosts held to strict transport security. */
+export function saveBeforeQuit({ store, history, pageIndex, engine }: QuitSaves): void {
   store.flush()
   history.flush()
+  // `before-quit` writes it too, but a page may be indexed after that, and the forced exit emits no event.
+  pageIndex.flush()
   engine.flushDownloadResume()
   engine.flushStrictTransport()
 }
