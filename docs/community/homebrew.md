@@ -77,7 +77,7 @@ The code is `src/main/homebrew-cask.ts`, with its tests beside it (`homebrew-cas
 After step 17 of [release-process.md](release-process.md#steps-for-a-release) (the disk image is on lucium.app and checked):
 
 1. `node scripts/make-cask.mjs --tap <checkout of pOwn3d/homebrew-lucium>`;
-2. in the tap: `brew style --cask Casks/lucium.rb`, then `git commit -m "chore(cask): lucium X.Y.Z"` and `git push`;
+2. in the tap: `brew style Casks/lucium.rb`, then `git commit -m "chore(cask): lucium X.Y.Z"` and `git push`;
 3. on a Mac: `brew update`, then `brew upgrade --cask --greedy pOwn3d/lucium/lucium` (or `brew install --cask pOwn3d/lucium/lucium` the first time), and launch Lucium once.
 
 `brew audit --cask --strict --online pOwn3d/lucium/lucium` adds what only the network can check: the image answers at its address, the minimum macOS read in the application matches `depends_on`, livecheck finds the version of the cask. It needs the tap and the cask trusted on that Mac. The first `brew style` or `brew audit` installs the Ruby gems Homebrew uses for them (RuboCop and others, from rubygems.org, into Homebrew's own folder).
@@ -90,7 +90,7 @@ The tap exists: these steps only serve to make it again.
 
 1. Create the public repository `pOwn3d/homebrew-lucium` on GitHub, empty. The name must start with `homebrew-`: `brew` finds `pOwn3d/lucium` there.
 2. Copy into it the model of this repository, [`packaging/homebrew-tap/`](../../packaging/homebrew-tap/) (its `README.md` and the folder `Casks/`), and the `LICENSE` of Lucium.
-3. `node scripts/make-cask.mjs --tap <that checkout>`, `brew style --cask Casks/lucium.rb`, commit, push.
+3. `node scripts/make-cask.mjs --tap <that checkout>`, `brew style Casks/lucium.rb`, commit, push.
 4. On a Mac: `brew install --cask pOwn3d/lucium/lucium`, launch Lucium, then `brew uninstall --cask lucium`.
 5. Only then add the line `brew install --cask pOwn3d/lucium/lucium` to the READMEs and to the download pages of the site.
 
