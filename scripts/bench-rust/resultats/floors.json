@@ -1,0 +1,316 @@
+{
+  "case": "floors",
+  "date": "2026-12-10T10:39:58.025Z",
+  "n": 11,
+  "machine": {
+    "cpu": "Apple M4 Max",
+    "cores": 14,
+    "memoryGb": 36
+  },
+  "electron": "45.5.0",
+  "v8": "15.6.75.63-electron.46fec525e2404bf6",
+  "sizes": {
+    "kdf": {
+      "date": "2026-12-10T10:40:18.889Z",
+      "load": {
+        "min": 6.244,
+        "max": 6.417,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "first": {
+              "median": 297.065,
+              "p25": 293.635,
+              "p75": 299.562
+            },
+            "again": {
+              "median": 298.479,
+              "p25": 294.144,
+              "p75": 301.675
+            }
+          },
+          "info": {}
+        },
+        "rust": {
+          "metrics": {
+            "first": {
+              "median": 171.805,
+              "p25": 171.089,
+              "p75": 173.963
+            },
+            "again": {
+              "median": 172.087,
+              "p25": 170.821,
+              "p75": 173.681
+            }
+          },
+          "info": {}
+        },
+        "wasm": {
+          "metrics": {
+            "first": {
+              "median": 452.988,
+              "p25": 448.329,
+              "p75": 455.239
+            },
+            "again": {
+              "median": 297.275,
+              "p25": 296.328,
+              "p75": 303.005
+            }
+          },
+          "info": {}
+        }
+      },
+      "digests": {
+        "js": [
+          "35f4a1925bbdc021"
+        ],
+        "rust": [
+          "35f4a1925bbdc021"
+        ],
+        "wasm": [
+          "35f4a1925bbdc021"
+        ]
+      },
+      "identical": true
+    },
+    "rules-default": {
+      "date": "2026-12-10T10:13:38.961Z",
+      "load": {
+        "min": 7.555,
+        "max": 7.694,
+        "discarded": 1
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "load": {
+              "median": 50.113,
+              "p25": 49.427,
+              "p75": 52.326
+            }
+          },
+          "info": {
+            "rules": 19110
+          }
+        },
+        "rust-floor": {
+          "metrics": {
+            "load": {
+              "median": 26.705,
+              "p25": 26.187,
+              "p75": 27.148
+            }
+          },
+          "info": {
+            "work": 144666
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "n/a"
+        ],
+        "rust-floor": [
+          "n/a"
+        ]
+      },
+      "identical": true
+    },
+    "rules-all": {
+      "date": "2026-12-10T10:13:43.306Z",
+      "load": {
+        "min": 7.51,
+        "max": 7.555,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "load": {
+              "median": 132.408,
+              "p25": 131.119,
+              "p75": 138.024
+            }
+          },
+          "info": {
+            "rules": 70793
+          }
+        },
+        "rust-floor": {
+          "metrics": {
+            "load": {
+              "median": 64.317,
+              "p25": 62.837,
+              "p75": 64.774
+            }
+          },
+          "info": {
+            "work": 292989
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "n/a"
+        ],
+        "rust-floor": [
+          "n/a"
+        ]
+      },
+      "identical": true
+    },
+    "match-default": {
+      "date": "2026-12-10T10:14:12.075Z",
+      "load": {
+        "min": 7.186,
+        "max": 7.825,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "firstPer150": {
+              "median": 11.553,
+              "p25": 11.48,
+              "p75": 11.606
+            },
+            "warmPer150": {
+              "median": 9.997,
+              "p25": 9.967,
+              "p75": 10.081
+            }
+          },
+          "info": {
+            "covered": 579
+          }
+        },
+        "js-sets": {
+          "metrics": {
+            "firstPer150": {
+              "median": 7.531,
+              "p25": 7.504,
+              "p75": 7.765
+            },
+            "warmPer150": {
+              "median": 6.612,
+              "p25": 6.596,
+              "p75": 6.664
+            }
+          },
+          "info": {
+            "covered": 579
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "b38ccc4d5dbce252"
+        ],
+        "js-sets": [
+          "b38ccc4d5dbce252"
+        ]
+      },
+      "identical": true
+    },
+    "match-all": {
+      "date": "2026-12-10T10:16:17.015Z",
+      "load": {
+        "min": 6.385,
+        "max": 7.934,
+        "discarded": 1
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "firstPer150": {
+              "median": 38.004,
+              "p25": 37.445,
+              "p75": 38.416
+            },
+            "warmPer150": {
+              "median": 36.297,
+              "p25": 36.117,
+              "p75": 36.982
+            }
+          },
+          "info": {
+            "covered": 762
+          }
+        },
+        "js-sets": {
+          "metrics": {
+            "firstPer150": {
+              "median": 32.871,
+              "p25": 32.645,
+              "p75": 33.3
+            },
+            "warmPer150": {
+              "median": 31.947,
+              "p25": 31.762,
+              "p75": 32.074
+            }
+          },
+          "info": {
+            "covered": 762
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "ef1a495c76edd724"
+        ],
+        "js-sets": [
+          "ef1a495c76edd724"
+        ]
+      },
+      "identical": true
+    },
+    "json-30m": {
+      "date": "2026-12-10T10:16:24.014Z",
+      "load": {
+        "min": 6.512,
+        "max": 6.711,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "first": {
+              "median": 87.295,
+              "p25": 84.715,
+              "p75": 90.799
+            }
+          },
+          "info": {
+            "values": 1591750
+          }
+        },
+        "rust-floor": {
+          "metrics": {
+            "first": {
+              "median": 79.699,
+              "p25": 78.497,
+              "p75": 82.355
+            }
+          },
+          "info": {
+            "values": 1591749
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "n/a"
+        ],
+        "rust-floor": [
+          "n/a"
+        ]
+      },
+      "identical": true
+    }
+  }
+}

@@ -1,0 +1,528 @@
+{
+  "case": "others",
+  "date": "2026-12-10T10:06:24.565Z",
+  "n": 11,
+  "machine": {
+    "cpu": "Apple M4 Max",
+    "cores": 14,
+    "memoryGb": 36
+  },
+  "electron": "45.5.0",
+  "v8": "15.6.75.63-electron.46fec525e2404bf6",
+  "sizes": {
+    "safe-browsing": {
+      "date": "2026-12-10T10:06:25.735Z",
+      "load": {
+        "min": 6.801,
+        "max": 6.801,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "load": {
+              "median": 7.703,
+              "p25": 7.671,
+              "p75": 7.915
+            },
+            "per10kLookups": {
+              "median": 3.011,
+              "p25": 2.894,
+              "p75": 3.18
+            }
+          },
+          "info": {
+            "hosts": 392051
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "5feceb66ffc86f38"
+        ]
+      },
+      "identical": true
+    },
+    "net-rules-default": {
+      "date": "2026-12-10T10:07:14.085Z",
+      "load": {
+        "min": 6.801,
+        "max": 7.832,
+        "discarded": 1
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "jsonParse": {
+              "median": 7.796,
+              "p25": 7.582,
+              "p75": 7.806
+            },
+            "readRules": {
+              "median": 14.639,
+              "p25": 14.381,
+              "p75": 15.056
+            },
+            "index": {
+              "median": 26.402,
+              "p25": 25.605,
+              "p75": 27.139
+            },
+            "firstPer150": {
+              "median": 11.63,
+              "p25": 11.509,
+              "p75": 11.786
+            },
+            "warmPer150": {
+              "median": 9.769,
+              "p25": 9.67,
+              "p75": 9.858
+            }
+          },
+          "info": {
+            "rulesets": 6,
+            "rules": 19110,
+            "readByEveryRequest": 255,
+            "regexRules": 0,
+            "covered": 579
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "7e35e077772d0876"
+        ]
+      },
+      "identical": true
+    },
+    "net-rules-all": {
+      "date": "2026-12-10T10:09:50.414Z",
+      "load": {
+        "min": 6.817,
+        "max": 7.832,
+        "discarded": 2
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "jsonParse": {
+              "median": 22.35,
+              "p25": 21.612,
+              "p75": 22.879
+            },
+            "readRules": {
+              "median": 42.816,
+              "p25": 41.198,
+              "p75": 47.967
+            },
+            "index": {
+              "median": 70.29,
+              "p25": 68.221,
+              "p75": 74.579
+            },
+            "firstPer150": {
+              "median": 37.161,
+              "p25": 36.48,
+              "p75": 38.257
+            },
+            "warmPer150": {
+              "median": 35.734,
+              "p25": 35.118,
+              "p75": 36.612
+            }
+          },
+          "info": {
+            "rulesets": 56,
+            "rules": 70793,
+            "readByEveryRequest": 636,
+            "regexRules": 0,
+            "covered": 762
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "d4c5da95be3c9d6a"
+        ]
+      },
+      "identical": true
+    },
+    "import-html-usual": {
+      "date": "2026-12-10T10:09:53.831Z",
+      "load": {
+        "min": 7.312,
+        "max": 7.426,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "parse": {
+              "median": 4.84,
+              "p25": 4.666,
+              "p75": 4.916
+            }
+          },
+          "info": {
+            "links": 1000,
+            "fileMb": 0.7
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "46af4d427847a6de"
+        ]
+      },
+      "identical": true
+    },
+    "import-html-max": {
+      "date": "2026-12-10T10:10:01.943Z",
+      "load": {
+        "min": 7.312,
+        "max": 7.367,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "parse": {
+              "median": 280.879,
+              "p25": 279.941,
+              "p75": 290.982
+            }
+          },
+          "info": {
+            "links": 100000,
+            "fileMb": 73.5
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "200c0090e9439e37"
+        ]
+      },
+      "identical": true
+    },
+    "import-plist-usual": {
+      "date": "2026-12-10T10:10:03.177Z",
+      "load": {
+        "min": 7.367,
+        "max": 7.497,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "parse": {
+              "median": 7.141,
+              "p25": 6.89,
+              "p75": 7.532
+            }
+          },
+          "info": {
+            "entries": 1000,
+            "fileMb": 0.3
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "0756a39a0d3c0634"
+        ]
+      },
+      "identical": true
+    },
+    "import-plist-max": {
+      "date": "2026-12-10T10:10:06.903Z",
+      "load": {
+        "min": 7.497,
+        "max": 7.497,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "parse": {
+              "median": 160.464,
+              "p25": 159.611,
+              "p75": 161.638
+            }
+          },
+          "info": {
+            "entries": 50000,
+            "fileMb": 15.5
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "ed144e24bd9e0b23"
+        ]
+      },
+      "identical": true
+    },
+    "import-csv": {
+      "date": "2026-12-10T10:10:09.463Z",
+      "load": {
+        "min": 7.497,
+        "max": 7.617,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "parse": {
+              "median": 21.035,
+              "p25": 20.738,
+              "p75": 21.097
+            }
+          },
+          "info": {
+            "rows": 5000
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "73a4d579f218b471"
+        ]
+      },
+      "identical": true
+    },
+    "json-viewer-100k": {
+      "date": "2026-12-10T10:10:10.644Z",
+      "load": {
+        "min": 7.617,
+        "max": 7.617,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "scan": {
+              "median": 5.328,
+              "p25": 5.159,
+              "p75": 5.383
+            },
+            "jsonParseForScale": {
+              "median": 0.195,
+              "p25": 0.191,
+              "p75": 0.206
+            }
+          },
+          "info": {
+            "chars": 100006,
+            "values": 5771
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "8f66e65112eccb92"
+        ]
+      },
+      "identical": true
+    },
+    "json-viewer-5m": {
+      "date": "2026-12-10T10:10:12.446Z",
+      "load": {
+        "min": 7.617,
+        "max": 7.617,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "scan": {
+              "median": 12.63,
+              "p25": 12.606,
+              "p75": 12.789
+            },
+            "jsonParseForScale": {
+              "median": 6.874,
+              "p25": 6.749,
+              "p75": 7.029
+            }
+          },
+          "info": {
+            "chars": 5000156,
+            "values": 283501
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "2f6382e576a684d4"
+        ]
+      },
+      "identical": true
+    },
+    "json-viewer-30m": {
+      "date": "2026-12-10T10:10:17.268Z",
+      "load": {
+        "min": 7.567,
+        "max": 7.617,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "scan": {
+              "median": 61.058,
+              "p25": 58.018,
+              "p75": 61.589
+            },
+            "jsonParseForScale": {
+              "median": 46.16,
+              "p25": 45.285,
+              "p75": 48.364
+            }
+          },
+          "info": {
+            "chars": 30000099,
+            "values": 1686811
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "d0ed5600d6683b20"
+        ]
+      },
+      "identical": true
+    },
+    "history-load": {
+      "date": "2026-12-10T10:10:20.721Z",
+      "load": {
+        "min": 7.361,
+        "max": 7.567,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "jsonParse": {
+              "median": 3.733,
+              "p25": 3.656,
+              "p75": 3.868
+            },
+            "clean": {
+              "median": 4.351,
+              "p25": 2.485,
+              "p75": 4.988
+            }
+          },
+          "info": {
+            "fileKb": 3054
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "876c9b16254e157d"
+        ]
+      },
+      "identical": true
+    },
+    "vault": {
+      "date": "2026-12-10T10:10:24.940Z",
+      "load": {
+        "min": 7.361,
+        "max": 7.492,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "keyDerivation": {
+              "median": 309.959,
+              "p25": 308.264,
+              "p75": 317.231
+            },
+            "sealThousandEntries": {
+              "median": 0.026,
+              "p25": 0.025,
+              "p75": 0.026
+            }
+          },
+          "info": {}
+        }
+      },
+      "digests": {
+        "js": [
+          "eea6a798880f3f27"
+        ]
+      },
+      "identical": true
+    },
+    "update-hash": {
+      "date": "2026-12-10T10:10:26.974Z",
+      "load": {
+        "min": 7.492,
+        "max": 7.492,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "sha256of200Mb": {
+              "median": 75.198,
+              "p25": 74.419,
+              "p75": 79.176
+            },
+            "feedSignature": {
+              "median": 0.069,
+              "p25": 0.068,
+              "p75": 0.071
+            },
+            "zstd30Mb": {
+              "median": 9.394,
+              "p25": 8.886,
+              "p75": 10.058
+            },
+            "crc30Mb": {
+              "median": 1.097,
+              "p25": 1.065,
+              "p75": 1.175
+            }
+          },
+          "info": {}
+        }
+      },
+      "digests": {
+        "js": [
+          "e3c1465fca622701"
+        ]
+      },
+      "identical": true
+    },
+    "request-checks": {
+      "date": "2026-12-10T10:10:28.361Z",
+      "load": {
+        "min": 7.292,
+        "max": 7.492,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "siteOfPer150": {
+              "median": 0.156,
+              "p25": 0.15,
+              "p75": 0.157
+            }
+          },
+          "info": {}
+        }
+      },
+      "digests": {
+        "js": [
+          "617c14bb6cfaff0a"
+        ]
+      },
+      "identical": true
+    }
+  }
+}
