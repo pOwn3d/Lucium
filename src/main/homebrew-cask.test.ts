@@ -398,6 +398,9 @@ describe('scripts/make-cask.mjs', () => {
     expect(done.status, done.out).toBe(0)
     expect(readFileSync(join(tap, 'Casks', 'lucium.rb'), 'utf8')).toBe(caskText({ version: '0.0.0', sha256: sha256Of('a demonstration image') }))
     expect(done.out).toContain('read from Lucium-0.0.0-arm64.dmg.sha256; the image hashed here (21 bytes) has the same')
+    // `brew style` refuses a file path with --cask: the next step printed must be the one that works.
+    expect(done.out).toContain('brew style Casks/lucium.rb')
+    expect(done.out).not.toContain('--cask Casks/')
   })
 
   // Windows: same as above, the path of the image is read with `/` only.

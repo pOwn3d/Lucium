@@ -77,7 +77,7 @@ Le code est dans `src/main/homebrew-cask.ts`, avec ses tests à côté (`homebre
 Après l'étape 17 de [community/release-process.md](community/release-process.md#steps-for-a-release) (l'image disque est sur lucium.app et vérifiée) :
 
 1. `node scripts/make-cask.mjs --tap <copie de pOwn3d/homebrew-lucium>` ;
-2. dans le tap : `brew style --cask Casks/lucium.rb`, puis un commit (`chore(cask): lucium X.Y.Z`), puis l'envoi sur GitHub ;
+2. dans le tap : `brew style Casks/lucium.rb`, puis un commit (`chore(cask): lucium X.Y.Z`), puis l'envoi sur GitHub ;
 3. sur un Mac : `brew update`, puis `brew upgrade --cask --greedy pOwn3d/lucium/lucium` (ou `brew install --cask pOwn3d/lucium/lucium` la première fois), et lancer Lucium une fois.
 
 `brew audit --cask --strict --online pOwn3d/lucium/lucium` ajoute ce que seul le réseau peut vérifier : l'image répond à son adresse, le macOS minimal lu dans l'application correspond à `depends_on`, livecheck trouve la version du cask. Il faut pour cela le tap, et la confiance dans le cask, sur ce Mac. Le premier `brew style` ou `brew audit` installe les gems Ruby dont Homebrew se sert pour eux (RuboCop et d'autres, depuis rubygems.org, dans le dossier de Homebrew).
@@ -90,7 +90,7 @@ Le tap existe : ces étapes ne servent qu'à le refaire.
 
 1. Créer sur GitHub le dépôt public `pOwn3d/homebrew-lucium`, vide. Son nom doit commencer par `homebrew-` : c'est là que `brew` trouve `pOwn3d/lucium`.
 2. Y copier le modèle de ce dépôt, [`packaging/homebrew-tap/`](../packaging/homebrew-tap/) (son `README.md` et le dossier `Casks/`), et le `LICENSE` de Lucium.
-3. `node scripts/make-cask.mjs --tap <cette copie>`, `brew style --cask Casks/lucium.rb`, commit, envoi sur GitHub.
+3. `node scripts/make-cask.mjs --tap <cette copie>`, `brew style Casks/lucium.rb`, commit, envoi sur GitHub.
 4. Sur un Mac : `brew install --cask pOwn3d/lucium/lucium`, lancer Lucium, puis `brew uninstall --cask lucium`.
 5. Seulement alors, ajouter la ligne `brew install --cask pOwn3d/lucium/lucium` aux README et aux pages de téléchargement du site.
 
