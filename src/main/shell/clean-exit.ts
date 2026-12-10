@@ -1,5 +1,5 @@
-// The sign of a clean exit. A file is made in the data folder when Lucium starts and removed when it quits the way it is meant to (the last `will-quit`, or the forced exit
-// that saves first, shell/quit-flow.ts): a file still there at the next start means the last run ended by a crash, a kill, a power cut or a logout that did not wait.
+// The sign of a clean exit. A file is made in the data folder when Lucium starts and removed when it quits the way it is meant to (the last `will-quit`, the forced exit
+// that saves first, or the end of a Windows session, shell/quit-flow.ts): a file still there at the next start means the last run ended by a crash, a kill, a power cut or a logout that did not wait.
 // The model is the file-sign of single-stream.ts: one look at a file, no content to trust. Nothing leaves the machine and nothing is read from the file but its presence.
 // A launch that cannot write the sign says so, and the next one then sees none (an offer to restore that is not needed is worse than one that is missed).
 

@@ -380,6 +380,27 @@ describe('the quit (shell/quit-flow.ts)', () => {
     await vi.waitFor(() => expect(main.world.quits).toBe(1))
   })
 
+  it('writes the state, the windows, the scroll positions and the sign of a clean exit when a Windows session ends, which emits neither before-quit nor will-quit', async () => {
+    const main = await run()
+    const { windows, engine } = await worlds()
+    const from = sender(windows)
+    const dispatch = async (action: Record<string, unknown>) => engine.ipcHandle.get(Channel.dispatch)!({ sender: from, senderFrame: from.mainFrame }, action)
+    await dispatch({ type: 'settings/update', patch: { restoreWindows: true } })
+    await dispatch({ type: 'tab/open', url: 'https://session-end.example/', background: true })
+    const file = (name: string): string => join(main.world.userData, name)
+    const holds = (name: string): boolean => existsSync(file(name)) && readFileSync(file(name), 'utf8').includes('session-end.example')
+    ;(await import('./scroll-memory-store')).scrollMemory().remember('a-tab', 'https://session-end.example/', 400)
+    expect(holds('state.json')).toBe(false)
+    expect(holds('scroll.json')).toBe(false)
+    expect(existsSync(file('windows.json'))).toBe(false)
+    expect(existsSync(file('running.marker'))).toBe(true)
+    ;(windows.made[0] as unknown as { emit(event: string, ...args: unknown[]): void }).emit('session-end', { reasons: ['shutdown'] })
+    expect(holds('state.json')).toBe(true)
+    expect(holds('scroll.json')).toBe(true)
+    expect(existsSync(file('windows.json'))).toBe(true)
+    expect(existsSync(file('running.marker'))).toBe(false)
+  })
+
   it('installs its last write after every other will-quit handler of main(): what the closing of the windows changed is written by the last one', async () => {
     const main = await run()
     const { windows, engine } = await worlds()

@@ -540,6 +540,12 @@ async function main(): Promise<void> {
     smoke,
     quitClearMarker,
     restart: quitRestart,
+    mainWindow: win,
+    // As the gate above: windows.json is written only while the windows are remembered.
+    saveWindows: () => {
+      if (sharedStore.get().settings.restoreWindows) sessionWriter.flush()
+    },
+    saveScrollPositions: () => scrollPositions.flush(),
     copyOnExit: () => void backups.backUp('quit'),
     markCleanExit: () => noteCleanExit(app.getPath('userData')),
     confirmed: () => quitConfirmed,
