@@ -235,7 +235,7 @@ Seulement si l'un de ces faits est établi :
 
 « Rust est plus rapide » n'est pas un motif : il l'est presque partout ici, de quantités que personne ne perçoit.
 
-## 9. Gains possibles sans Rust (non faits, hors du périmètre de l'étude)
+## 9. Gains possibles sans Rust (hors du périmètre de l'étude ; non faits, sauf mention)
 
 | Où | Constat | Gain mesuré |
 |---|---|---|
@@ -244,7 +244,7 @@ Seulement si l'un de ces faits est établi :
 | `src/shared/net-rules.ts:408` | Domaines d'une règle cherchés un à un (listes de 46 000 noms) | page de 150 requêtes : 9,8 → 6,6 ms |
 | `src/shared/page-index.ts`, recherche | Copies pliées en une passe sur un octet, extraits des seuls résultats, filtre par groupes de lettres, arrêt à 50 résultats (prototype, voir § 4 et ses prix) | frappe : 9,9 → 0,5 ms ; pire requête : 40 → 8 ms (prose) ; première recherche : 138 → 53 ms |
 | `src/shared/page-index.ts`, chargement (`cleanIndex`) | Un texte déjà propre est renormalisé et réécrit ; doublons cherchés un à un | nettoyage : 87 → 27 ms ; premier usage : 367 → 116 ms avec la ligne ci-dessus |
-| `src/main/page-index.ts`, écriture (`flush`) | `JSON.stringify` puis écriture synchrone d'environ 20 Mo sur le fil principal, au plus une fois toutes les 5 secondes pendant la navigation (index plein, réglage activé) | environ 100 ms de gel (57 + 46) ; correction non essayée. **Mérite une carte** |
+| `src/main/page-index.ts`, écriture | **Corrigé (#395).** À l'étude : `JSON.stringify` puis écriture synchrone d'environ 20 Mo sur le fil principal, au plus une fois toutes les 5 secondes pendant la navigation (index plein, réglage activé), environ 100 ms de gel (57 + 46). Depuis : le texte est fait par morceaux d'environ 256 Ko et écrit à côté, le fil reprenant la main entre deux ; l'écriture à la fermeture reste synchrone | plus long blocage du fil, médiane : 52 → 14 ms (de 31 à 169 avant, de 4 à 33 après) ; 12 paires, index de 2000 pages et 20 Mo, Electron 45.5.0 en `ELECTRON_RUN_AS_NODE`, Mac très chargé (charge moyenne de 35 à 147). Script de mesure non gardé dans le dépôt ; pas essayé dans l'application |
 | `src/main/password-vault.ts:90` | Recherche de doublons quadratique au chargement | vu à la lecture, non mesuré |
 | Compilation des listes | La déplacer dans un fil de travail | blocage de 458 → 3 ms, puis 18 ms de relecture |
 
