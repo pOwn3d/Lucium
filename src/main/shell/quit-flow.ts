@@ -24,6 +24,7 @@ export interface QuitFlowDeps {
   power: SystemQuitDeps['power']
   store: Pick<StateStore, 'get' | 'flush' | 'dispatch'>
   history: { flush(): void }
+  pageIndex: { flush(): void }
   engine: { flushDownloadResume(): void; flushStrictTransport(): void }
   windowManager: Pick<WindowManager, 'list' | 'privateWindows' | 'focused' | 'markQuitting'>
   browser: Pick<Browser, 'clearSitesOnQuit'>
@@ -60,14 +61,14 @@ export function prepareQuitForUpdate(deps: Pick<QuitFlowDeps, 'store' | 'history
 
 /** Installs the quit; answers the watch of a quit the system asks for. */
 export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
-  const { app, dialog, store, history, engine, windowManager, browser, smoke, quitClearMarker } = deps
+  const { app, dialog, store, history, pageIndex, engine, windowManager, browser, smoke, quitClearMarker } = deps
   // A quit the system asks for (SIGTERM, SIGINT, SIGHUP, shutdown, restart, logout) is never held for a question nobody is there to answer: it saves and goes
   // (shell/system-quit.ts, shared/quit-decision.ts). ⌘Q and the Dock's Quit keep the question below.
   const systemQuit = new SystemQuit({
     proc: deps.proc,
     power: deps.power,
     // `quit` saves, then quits; `exit`, for the quit that did not finish in time, makes the same saves and the copy of the session, then the process ends without its will-quit.
-    ...quitAndExit({ store, history, engine }, app, () => {
+    ...quitAndExit({ store, history, pageIndex, engine }, app, () => {
       deps.copyOnExit()
       deps.markCleanExit()
     }),
@@ -80,6 +81,8 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
   app.on('will-quit', () => {
     store.flush()
     history.flush()
+    // A page may have given its text while the windows closed.
+    pageIndex.flush()
     // An answer that came while the windows closed may have named one more host held to strict transport security.
     engine.flushStrictTransport()
     // Everything is written: this run ends cleanly (a crash before this point leaves the sign, and the next launch offers « Reprendre où vous en étiez ? »).
