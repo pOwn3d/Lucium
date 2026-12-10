@@ -136,17 +136,25 @@ export function replaceFileDurably(path: string, data: string | Uint8Array): voi
 /**
  * `writeDurableFile` without holding the process: the same file (owner-only, link refused, complete, on the disk, checked to be as long as what
  * was written), written while the rest of the application goes on. Rejects instead of leaving a file that stops short. The caller moves it in place.
+ * A large text may come in pieces (of whole characters): the next one is asked for once the last is written, so that a text made as it is asked for
+ * never holds the process longer than one piece.
  */
-export async function writeDurableFileAsync(path: string, data: string | Uint8Array): Promise<void> {
-  const bytes = typeof data === 'string' ? Buffer.from(data, 'utf8') : data
+export async function writeDurableFileAsync(path: string, data: string | Uint8Array | Iterable<string>): Promise<void> {
+  const pieces: Iterable<string | Uint8Array> = typeof data === 'string' || data instanceof Uint8Array ? [data] : data
   await refuseLink(path)
   const file = await open(path, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW, 0o600)
   try {
     await file.chmod(0o600)
-    await file.writeFile(bytes)
+    let length = 0
+    for (const piece of pieces) {
+      const bytes = typeof piece === 'string' ? Buffer.from(piece, 'utf8') : piece
+      // Written from where the last piece ended.
+      await file.writeFile(bytes)
+      length += bytes.length
+    }
     await file.sync()
     const { size } = await file.stat()
-    if (size !== bytes.length) throw Object.assign(new Error(`short write: ${size} bytes on the disk, ${bytes.length} written`), { code: 'EIO' })
+    if (size !== length) throw Object.assign(new Error(`short write: ${size} bytes on the disk, ${length} written`), { code: 'EIO' })
   } finally {
     await file.close()
   }
