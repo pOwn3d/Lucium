@@ -1,14 +1,15 @@
 // The quit of the application, as main() (index.ts) installs it once its windows exist: the watch of a quit the system asks for, the last
 // writes of `will-quit`, the question of "Avertir avant de quitter" and the erasure "à la fermeture de Lucium" on `before-quit`. The order of the
 // handlers is the order they run in, and it matters: the erasure does nothing while the question holds the quit (`event.defaultPrevented`), and
-// the writes of `will-quit` come after every other `will-quit` handler of main(), so this is installed after them.
+// the writes of `will-quit` come after every other `will-quit` handler of main(), so this is installed after them. The end of a Windows session
+// emits none of these events: what they write is written on `session-end`.
 
 import type { App, Dialog } from 'electron'
 import { quitClearStep, quitDialogHost, quitQuestion, quitStep } from '@shared/quit-decision'
 import { windowTabCount } from '@shared/window-close'
 import { quitClearPending } from '@shared/site-clear'
 import { t } from '@shared/i18n'
-import { SystemQuit, quitAndExit, type SystemQuitDeps } from './system-quit'
+import { SystemQuit, quitAndExit, saveBeforeQuit, watchSessionEnd, type SessionEndWindow, type SystemQuitDeps } from './system-quit'
 import { finishQuitClear, markQuitClear } from './quit-clear'
 import type { StateStore } from '../store'
 import type { WindowManager } from './windows'
@@ -31,9 +32,14 @@ export interface QuitFlowDeps {
   smoke: boolean
   /** The marker of an erasure under way (shell/quit-clear.ts): main() replays one the last quit cut short. */
   quitClearMarker: string
-  /** Makes the copy of the session "À la fermeture" (shell/backups.ts): for the forced exit, which skips the `will-quit` it is made on. */
+  /** The window main() made: where the end of a Windows session is heard, with the windows made later. */
+  mainWindow: SessionEndWindow
+  /** What `before-quit` (windows.json, while the windows are remembered) and `will-quit` (scroll positions) write elsewhere: the end of a Windows session has neither. */
+  saveWindows(): void
+  saveScrollPositions(): void
+  /** Makes the copy of the session "À la fermeture" (shell/backups.ts): for the ends that skip the `will-quit` it is made on. */
   copyOnExit(): void
-  /** Removes the sign of a clean exit (shell/clean-exit.ts): the run ends the way it is meant to, by `will-quit` or by the forced exit that saves first. */
+  /** Removes the sign of a clean exit (shell/clean-exit.ts): the run ends the way it is meant to, by `will-quit`, by the forced exit that saves first, or by the end of a Windows session. */
   markCleanExit(): void
   /** Whether the quit goes ahead without the question: main() keeps it, as the last window closed confirms it too. */
   confirmed(): boolean
@@ -62,6 +68,25 @@ export function prepareQuitForUpdate(deps: Pick<QuitFlowDeps, 'store' | 'history
 /** Installs the quit; answers the watch of a quit the system asks for. */
 export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
   const { app, dialog, store, history, pageIndex, engine, windowManager, browser, smoke, quitClearMarker } = deps
+  // The copy of the session for an end that has no will-quit. One that fails is said and holds nothing back.
+  const copyBeforeEnd = (): void => {
+    try {
+      deps.copyOnExit()
+    } catch (error) {
+      console.error('[quit] the copy of the session could not be made before the Windows session ended:', error instanceof Error ? error.message : error)
+    }
+  }
+  // Windows (shutdown, restart, logout): the saves of the quit, within the call. The erasure "à la fermeture" is left to the next launch, as for the
+  // quit the system asks for elsewhere.
+  watchSessionEnd(app, deps.mainWindow, () => {
+    console.log('[quit] the Windows session ends: the state is saved')
+    saveBeforeQuit({ store, history, pageIndex, engine })
+    deps.saveWindows()
+    deps.saveScrollPositions()
+    if (quitClearPending(store.get(), { private: false })) markQuitClear(quitClearMarker)
+    copyBeforeEnd()
+    deps.markCleanExit()
+  })
   // A quit the system asks for (SIGTERM, SIGINT, SIGHUP, shutdown, restart, logout) is never held for a question nobody is there to answer: it saves and goes
   // (shell/system-quit.ts, shared/quit-decision.ts). ⌘Q and the Dock's Quit keep the question below.
   const systemQuit = new SystemQuit({

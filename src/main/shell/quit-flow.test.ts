@@ -17,11 +17,13 @@ vi.mock('electron', () => ({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, she
 
 type Handler = (event: { preventDefault(): void; defaultPrevented: boolean }) => void
 
-function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook } = {}) {
+function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean } = {}) {
   const calls: string[] = []
   const handlers: Record<string, Handler[]> = { 'before-quit': [], 'will-quit': [] }
+  const windowsMade: Array<(event: unknown, window: EventEmitter) => void> = []
+  const mainWindow = new EventEmitter()
   const app = {
-    on: (name: string, handler: Handler) => handlers[name]!.push(handler),
+    on: (name: string, handler: Handler) => (name === 'browser-window-created' ? windowsMade.push(handler as never) : handlers[name]!.push(handler)),
     quit: () => calls.push('app.quit'),
     exit: (code: number) => calls.push(`app.exit ${code}`)
   }
@@ -68,7 +70,13 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
     smoke: options.smoke ?? false,
     ...(options.restart !== undefined ? { restart } : {}),
     quitClearMarker: marker,
-    copyOnExit: () => calls.push('copyOnExit'),
+    mainWindow,
+    saveWindows: () => calls.push('saveWindows'),
+    saveScrollPositions: () => calls.push('saveScrollPositions'),
+    copyOnExit: () => {
+      calls.push('copyOnExit')
+      if (options.copyFails) throw new Error('disk full')
+    },
     markCleanExit: () => calls.push('markCleanExit'),
     confirmed: () => confirmed,
     confirm: () => {
@@ -77,7 +85,12 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
     }
   } as unknown as QuitFlowDeps
   const systemQuit = installQuitFlow(deps)
-  return { calls, handlers, emit, signals, power, store, dialog, restart, marker, clear, systemQuit, deps, isConfirmed: () => confirmed }
+  const makeWindow = (): EventEmitter => {
+    const made = new EventEmitter()
+    for (const listener of windowsMade) listener({}, made)
+    return made
+  }
+  return { calls, handlers, emit, mainWindow, makeWindow, signals, power, store, dialog, restart, marker, clear, systemQuit, deps, isConfirmed: () => confirmed }
 }
 
 afterEach(() => {
@@ -101,6 +114,43 @@ describe('the quit main() installs', () => {
     t.emit('will-quit')
     // The sign of a clean exit goes last: a crash before the writes are done leaves it, and the next launch offers « Reprendre où vous en étiez ? ».
     expect(t.calls).toEqual(['store.flush', 'history.flush', 'pageIndex.flush', 'engine.flushStrictTransport', 'markCleanExit'])
+  })
+
+  it('writes everything within the end of a Windows session, which has no before-quit nor will-quit, and neither quits nor asks', () => {
+    const t = setup({ clearOnQuit: true })
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    t.mainWindow.emit('session-end', { reasons: ['shutdown'] })
+    expect(t.calls).toEqual(['store.flush', 'history.flush', 'pageIndex.flush', 'engine.flushDownloadResume', 'engine.flushStrictTransport', 'saveWindows', 'saveScrollPositions', 'copyOnExit', 'markCleanExit'])
+    // The erasure "à la fermeture" is not run (the process is ended on return): the next launch does it.
+    expect(existsSync(t.marker)).toBe(true)
+    expect(t.clear).not.toHaveBeenCalled()
+    expect(t.dialog.showMessageBox).not.toHaveBeenCalled()
+    // Nothing holds the shutdown of the system.
+    expect(t.mainWindow.listenerCount('query-session-end')).toBe(0)
+    t.systemQuit.stop()
+  })
+
+  it('writes once when every window says the Windows session ends, a window made later included', () => {
+    const t = setup()
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const other = t.makeWindow()
+    // The main window may be gone: a window made later is enough.
+    other.emit('session-end', { reasons: ['logoff'] })
+    expect(t.calls).toContain('store.flush')
+    t.mainWindow.emit('session-end', { reasons: ['logoff'] })
+    expect(t.calls.filter((call) => call === 'store.flush')).toHaveLength(1)
+    expect(existsSync(t.marker)).toBe(false)
+    t.systemQuit.stop()
+  })
+
+  it('ends the run cleanly even when the copy of the session fails at the end of a Windows session, and says it', () => {
+    const t = setup({ copyFails: true })
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    t.mainWindow.emit('session-end', { reasons: ['shutdown'] })
+    expect(t.calls.at(-1)).toBe('markCleanExit')
+    expect(said).toHaveBeenCalledWith('[quit] the copy of the session could not be made before the Windows session ended:', 'disk full')
+    t.systemQuit.stop()
   })
 
   it('a quit of the system that does not finish in time saves again, makes the copy of the session, and ends the process', () => {
