@@ -55,6 +55,7 @@ Windows et Linux n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordo
 - **Onglet rouvert sous une extension VPN** : un onglet remis en place attend le proxy de sa session, sa première requête ne part donc plus par votre propre adresse.
 - **Windows** : éteindre, redémarrer ou fermer la session avec Lucium ouvert enregistre désormais ce qui était encore en mémoire (espaces et onglets, historique, recherche dans le contenu des pages).
 - **Fenêtres vues par les extensions** : la liste des fenêtres qu’une extension lit donne maintenant l’adresse et le titre des onglets ouverts depuis, au lieu de valeurs vides.
+- **Fermer un onglet depuis une extension** : une extension peut maintenant fermer un onglet dont la page a été mise en veille ; il ne reste plus dans la barre latérale.
 
 ### Sécurité
 

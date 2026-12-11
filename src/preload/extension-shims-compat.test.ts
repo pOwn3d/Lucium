@@ -37,8 +37,11 @@ function library(manifest: Record<string, unknown>, open: Array<ReturnType<typeo
       return found
     }),
     create: vi.fn(async (props: Record<string, unknown>) => ({ id: 99, ...props })),
-    update: vi.fn(async (id: number, props: Record<string, unknown>) => ({ id, ...props }))
+    update: vi.fn(async (id: number, props: Record<string, unknown>) => ({ id, ...props })),
+    remove: vi.fn(async (_ids: unknown): Promise<undefined> => undefined)
   }
+  // The shims put their own at `tabs.remove`: what the library does is kept here.
+  const libraryRemove = tabs.remove
   const windows = { get: vi.fn(async (id: number, options: unknown) => ({ id, options })) }
   const scripting = { executeScript: vi.fn(async (_injection: unknown): Promise<unknown[]> => [{ result: 'FR-fr ' }]) }
   const action = { setIcon: vi.fn(async (_details: unknown) => undefined) }
@@ -49,7 +52,7 @@ function library(manifest: Record<string, unknown>, open: Array<ReturnType<typeo
   const bridge = { call: vi.fn(async (..._args: unknown[]): Promise<unknown> => undefined), onEvent: vi.fn() }
   g['chrome'] = chrome
   g['__luciumShim'] = bridge
-  return { chrome, bridge, tabs, windows, scripting, action, extension, contextMenus, onConnect }
+  return { chrome, bridge, tabs, libraryRemove, windows, scripting, action, extension, contextMenus, onConnect }
 }
 
 /** Runs the shims the way Electron does: before the library's script (chrome open), then after it (chrome frozen). */
@@ -194,6 +197,32 @@ describe('chrome.tabs: what the library leaves out', () => {
       chrome.tabs.duplicate(404, () => resolve(chrome.runtime.lastError))
     })
     expect(failure).toEqual({ message: 'No tab with id: 404.' })
+  })
+
+  it('remove first has the main process close the tabs freed with discard (the library forgot them), then does what the library does, once whatever the passes', async () => {
+    const { chrome, bridge, libraryRemove } = await setup()
+    const order: string[] = []
+    bridge.call.mockImplementation(async (_id: unknown, api: unknown, name: unknown) => void order.push(`${String(api)}.${String(name)}`))
+    libraryRemove.mockImplementation(async () => void order.push('library'))
+    await chrome.tabs.remove(5)
+    expect(order).toEqual(['tabs.removeAsleep', 'library'])
+    expect(bridge.call).toHaveBeenCalledWith(expect.anything(), 'tabs', 'removeAsleep', [5])
+    expect(libraryRemove).toHaveBeenCalledExactlyOnceWith(5)
+    const answer = await new Promise((resolve) => chrome.tabs.remove([6, 7], () => resolve('called back')))
+    expect(answer).toBe('called back')
+  })
+
+  it('wraps the remove the library defines after the first pass, which is the one that exists in a worker', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: ['tabs'] })
+    const libraryRemove = lib.libraryRemove
+    delete (lib.tabs as { remove?: unknown }).remove
+    run()
+    ;(lib.tabs as { remove?: unknown }).remove = libraryRemove
+    Object.freeze(lib.chrome)
+    run()
+    await lib.chrome.tabs.remove(5)
+    expect(lib.bridge.call).toHaveBeenCalledWith(expect.anything(), 'tabs', 'removeAsleep', [5])
   })
 
   it('move changes nothing, says so, and hands the tabs back as they are', async () => {

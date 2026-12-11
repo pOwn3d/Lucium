@@ -391,7 +391,7 @@ export abstract class ElectronEngineBase {
     register: (view, extensionId, name) => this.registerRelay(view, extensionId, name)
   })
   protected ledger: ExtensionLedger | null = null
-  protected readonly tabClosedListeners: Array<(tabNumber: number) => void> = []
+  protected readonly tabClosedListeners: Array<(tabNumber: number, pageId: string, profileId: string) => void> = []
   /** The tabs the user handed to extensions by invoking them (see ActiveTabGrants). */
   protected readonly activeTabs = new ActiveTabGrants()
   /** The tab each profile is on, for an extension invoked without naming a tab. */

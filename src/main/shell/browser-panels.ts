@@ -422,8 +422,8 @@ export abstract class BrowserPanels extends BrowserTranslate {
   }
 
   /** Frees the web view of a tab ("discard"): it stays in the sidebar and reloads when selected. A page on screen is left alone. */
-  sleepPage(pageId: string): void {
-    void this.sleepNow(pageId)
+  sleepPage(pageId: string): Promise<boolean> {
+    return this.sleepNow(pageId)
   }
 
   listTabTargets(): Array<{ tabNumber: number; title: string; url: string }> {

@@ -127,7 +127,7 @@ export interface EngineExtensionRuntime {
   /** A fact about a tab changed (its group): extensions get chrome.tabs.onUpdated with the new value. */
   notifyTabChanged(tabNumber: number): void
   /** Called when the page of a tab is destroyed. */
-  onTabClosed(listener: (tabNumber: number) => void): void
+  onTabClosed(listener: (tabNumber: number, pageId: string, profileId: string) => void): void
   /** The profile and the window (the id extensions see) of a tab; undefined for a number that is not a live tab. */
   profileOfTab(tabNumber: number): string | undefined
   windowOfTab(tabNumber: number): number | undefined

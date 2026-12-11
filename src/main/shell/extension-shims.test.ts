@@ -28,6 +28,7 @@ interface Rig {
   browser: Record<string, any>
   page: Record<string, any>
   goneListener: () => (gone: { context?: string; extensionId?: string; profileId?: string }) => void
+  tabClosed: (tabNumber: number, pageId: string, profileId: string) => void
   held: { acquired: number; released: number }
   emitted: Array<{ extensionId: string; api: string; event: string; args: unknown[] }>
   setState(patch: Record<string, unknown>): void
@@ -38,6 +39,7 @@ interface Rig {
 function rig(): Rig {
   const held = { acquired: 0, released: 0 }
   const emitted: Rig['emitted'] = []
+  let onTabClosed: (tabNumber: number, pageId: string, profileId: string) => void = () => {}
   let onGone: (gone: { context?: string; extensionId?: string; profileId?: string }) => void = () => {}
   let onDownload: (info: any, source: string | undefined, profileId: string) => void = () => {}
   const attachArgs: Rig['attachArgs'] = {}
@@ -73,7 +75,7 @@ function rig(): Rig {
     tabOrderChanged: () => {},
     keptShowRules: () => undefined,
     keepShowRules: () => {},
-    onTabClosed: () => {},
+    onTabClosed: (listener: typeof onTabClosed) => void (onTabClosed = listener),
     onDownload: (listener: typeof onDownload) => void (onDownload = listener),
     onContextGone: (listener: typeof onGone) => void (onGone = listener),
     pageIdOfTabNumber: (n: number) => (n === 7 || n === 8 ? `page-${n === 7 ? 1 : 2}` : undefined),
@@ -123,6 +125,7 @@ function rig(): Rig {
     browser,
     page,
     goneListener: () => onGone,
+    tabClosed: (tabNumber: number, pageId: string, profileId: string) => onTabClosed(tabNumber, pageId, profileId),
     held,
     emitted,
     setState: (patch: Record<string, unknown>) => void Object.assign(state, patch),
@@ -534,6 +537,90 @@ describe('chrome.debugger.getTargets and the Extensions page', () => {
     r.engine['mayReadTab']!.mockReturnValue(false)
     expect(await call(r, 'debugger', 'getTargets', [])).toEqual([{ type: 'page', id: '7', tabId: 7, title: 'Shop', url: 'https://shop.example/cart', attached: false }])
     expect(r.engine['mayReadTab']).not.toHaveBeenCalled()
+  })
+})
+
+describe('chrome.tabs.discard, then chrome.tabs.remove', () => {
+  /** A rig whose page goes when asked to sleep, as a tab of the window does once its web view is freed. */
+  const sleeping = (verdict = true) => {
+    const r = rig()
+    const closed: unknown[] = []
+    let awake = true
+    Object.assign(r.browser, {
+      sleepPage: vi.fn(async () => {
+        awake = !verdict
+        return verdict
+      }),
+      pageFor: () => (awake ? r.page : undefined),
+      dispatch: (action: unknown) => void closed.push(action),
+      wake: () => void (awake = true)
+    })
+    return { r, closed }
+  }
+
+  it('closes the tab that was freed, which the library no longer knows: it would otherwise stay in the sidebar', async () => {
+    const { r, closed } = sleeping()
+    await call(r, 'tabs', 'discard', [7])
+    expect(r.browser['sleepPage']).toHaveBeenCalledWith('page-1')
+    await call(r, 'tabs', 'removeAsleep', [7])
+    expect(closed).toEqual([{ type: 'tab/close', id: 'page-1' }])
+  })
+
+  it('answers the discard once the page is gone, so that the next call of the extension sees the tab as it is', async () => {
+    const { r } = sleeping()
+    let release: () => void = () => {}
+    r.browser['sleepPage'] = vi.fn(() => new Promise<boolean>((resolve) => (release = () => resolve(true))))
+    const answered = vi.fn()
+    void Promise.resolve(call(r, 'tabs', 'discard', [7])).then(answered)
+    await Promise.resolve()
+    expect(answered).not.toHaveBeenCalled()
+    release()
+    await vi.waitFor(() => expect(answered).toHaveBeenCalled())
+  })
+
+  it('leaves alone a tab that was not freed (a page on screen is refused), one that has a page again, and a number of another profile', async () => {
+    const refused = sleeping(false)
+    await call(refused.r, 'tabs', 'discard', [7])
+    await call(refused.r, 'tabs', 'removeAsleep', [7])
+    expect(refused.closed).toEqual([])
+
+    const woken = sleeping()
+    await call(woken.r, 'tabs', 'discard', [7])
+    woken.r.browser['wake']()
+    await call(woken.r, 'tabs', 'removeAsleep', [7])
+    expect(woken.closed).toEqual([])
+
+    const other = sleeping()
+    await call(other.r, 'tabs', 'discard', [7])
+    await call(other.r, 'tabs', 'removeAsleep', [7], { profileId: 'work' })
+    await call(other.r, 'tabs', 'removeAsleep', [8, 'x', 404])
+    expect(other.closed).toEqual([])
+  })
+
+  it('closes a tab whose page went without the extension asking (the delay of the sleep took it): its number stays good while the tab is in the sidebar', async () => {
+    const { r, closed } = sleeping()
+    r.browser['wake']()
+    Object.assign(r.browser, { pageFor: () => undefined })
+    r.tabClosed(7, 'page-1', 'default')
+    await call(r, 'tabs', 'removeAsleep', [7])
+    expect(closed).toEqual([{ type: 'tab/close', id: 'page-1' }])
+  })
+
+  it('does not keep the number of a tab that is gone from the sidebar with its page (a closed tab: nothing is left to remove)', async () => {
+    const { r, closed } = sleeping()
+    Object.assign(r.browser, { pageFor: () => undefined })
+    r.setState({ tabs: [{ id: 'page-2', spaceId: 'sp-work' }] })
+    r.tabClosed(7, 'page-1', 'default')
+    await call(r, 'tabs', 'removeAsleep', [7])
+    expect(closed).toEqual([])
+  })
+
+  it('closes a tab once: the number is forgotten after', async () => {
+    const { r, closed } = sleeping()
+    await call(r, 'tabs', 'discard', [7])
+    await call(r, 'tabs', 'removeAsleep', [[7]])
+    await call(r, 'tabs', 'removeAsleep', [7])
+    expect(closed).toHaveLength(1)
   })
 })
 
