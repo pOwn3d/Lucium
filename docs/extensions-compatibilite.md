@@ -177,6 +177,21 @@ Ce que Lucium fait ou non :
 - Lucium n'ajoute aucun remplissage sur `http://`, et ni l'isolation du contexte ni `webSecurity` ne sont touchés. Le remède est le `https://` de l'appareil.
 - Non vérifié : un commentaire du code indique que Dashlane lirait `sender.tab.highlighted || sender.tab.active` ; nous ne l'avons pas confirmé auprès de Dashlane et cela n'explique pas le refus sur `http://`.
 
+### Erreurs au démarrage : essai du 11 décembre 2026
+
+Chaque extension chargée seule depuis un dossier, sans compte, sur un profil neuf (aucun onglet ouvert), dans une machine virtuelle macOS. « Démarrer » ne dit rien du remplissage, de la correction, de la traduction ni du blocage, qui n'ont pas été essayés.
+
+| Extension | Erreur relevée | Cause | État |
+|---|---|---|---|
+| 1Password 8.12.48 | `Cannot read properties of null (reading 'id')` | `windows.getCurrent` répondait `null` tant que la bibliothèque ne connaissait aucune page du profil | Corrigé : l'erreur ne revient pas |
+| Grammarly 14.1355.0 | `Cannot read properties of null (reading 'focused')` | la même | Corrigé : l'erreur ne revient pas |
+| LastPass 4.159.0 | `Cannot read properties of null (reading 'id')` | la même | Corrigé : l'erreur ne revient pas |
+| LastPass 4.159.0 | `Cannot destructure property 'id' of 'a' as it is undefined` | à l'installation, l'extension lit l'onglet actif sans prévoir qu'il n'y en ait pas ; une fenêtre de Lucium peut n'avoir aucun onglet, une fenêtre de Chrome en a toujours un | **Reste.** Le même appel réussit dès qu'un onglet est ouvert. Une installation depuis le Chrome Web Store se fait depuis un onglet : on en déduit qu'elle ne la rencontre pas (non essayé) |
+| DeepL 1.110.0 | `Cannot find menu item with id dlParent` | l'extension met son menu à jour avant de l'avoir créé et attrape elle-même le refus | Rien à corriger : aucune exception dans l'extension, seulement une ligne au journal de l'application |
+| AdBlock 6.57.0, Adblock Plus 4.55.0 | ne démarraient pas (`browser` en lecture seule) | corrigé dans le préchargement | Les deux démarrent et affichent leur fenêtre |
+
+Quand la bibliothèque ne connaît aucune fenêtre, `windows.getCurrent` et `windows.getLastFocused` répondent une autre fenêtre du profil s'il y en a une, sinon une fenêtre qui n'en est pas une (`id` à `-1`, soit `WINDOW_ID_NONE`, sans onglet). Chrome, lui, refuse l'appel quand il n'a aucune fenêtre. Pour AdBlock et Adblock Plus, les listes de règles éteintes par défaut avaient été vidées dans la copie d'essai, faute de place.
+
 ## Ce que cela implique
 
 - **Mots de passe (Dashlane, 1Password, Bitwarden, LastPass)** : le remplissage dans la page doit marcher ; l'intégration biométrique avec l'application de bureau (`nativeMessaging`) ne marche que si l'hôte est dans le dossier de Lucium. Le gestionnaire intégré de Lucium (`docs/gestionnaire-mots-de-passe.md`) reste l'alternative.

@@ -381,6 +381,7 @@ describe('restrictLibraryApis: calls', () => {
   it('lists the tabs as it always did when the library has no window that had the focus last (a query with currentWindow does not come back empty)', async () => {
     const lib = library()
     lib.router.handlers.get('windows.getLastFocused')!.callback = () => null
+    lib.router.handlers.get('windows.getAll')!.callback = () => []
     lib.router.handlers.get('tabs.query')!.callback = () => [{ id: 1, windowId: 3, active: true, index: -1 }]
     restrictLibraryApis(lib.router, { grants: new ActiveTabGrants(), tabUrl: () => undefined, manifestOf: () => manifest(['tabs']), extensionIds: () => [], activated: () => {}, fromInterface: () => false })
     const query = (q: Record<string, unknown>) => lib.router.handlers.get('tabs.query')!.callback({ extension: { id: ME, manifest: manifest(['tabs']) }, sender: pageOf(ME) }, q) as Promise<Array<{ id: number }>>
@@ -1028,6 +1029,41 @@ describe('"the current window" named by an extension', () => {
     await call('browserAction.openPopup', ME)
     const given = calls.filter((c) => c.name === 'browserAction.openPopup').map((c) => c.args[0])
     expect(given).toEqual([{}, { windowId: 3 }, undefined])
+  })
+})
+
+describe('the current window while the library knows none, or lost the one it had', () => {
+  const none = () => null
+  const calls = ['windows.getCurrent', 'windows.getLastFocused']
+
+  it('answers a window that is none, never null: 1Password and Grammarly read a property of it as they start', async () => {
+    const { call } = guarded({ [ME]: manifest() }, undefined, undefined, undefined, { 'windows.getCurrent': none, 'windows.getLastFocused': none, 'windows.getAll': () => [] })
+    for (const name of calls) expect(await call(name, ME), name).toMatchObject({ id: -1, focused: false, type: 'normal', tabs: [] })
+  })
+
+  it('answers another window of the profile when there is one, with what the extension may not read left out of its tabs', async () => {
+    const other = { id: 4, focused: false, tabs: [TAB] }
+    const { call } = guarded({ [ME]: manifest() }, undefined, undefined, undefined, { 'windows.getCurrent': none, 'windows.getLastFocused': none, 'windows.getAll': () => [other] })
+    for (const name of calls) {
+      const answer = (await call(name, ME)) as { id: number; tabs: Array<Record<string, unknown>> }
+      expect(answer.id, name).toBe(4)
+      expect(answer.tabs[0], name).not.toHaveProperty('url')
+    }
+  })
+
+  it('opens a tab asked for in the window that is none where the user is, as for WINDOW_ID_CURRENT', async () => {
+    const { call, calls: made } = guarded({ [ME]: manifest(['tabs']) })
+    await call('tabs.create', ME, { url: 'https://example.com/', windowId: -1 })
+    expect(made.find((c) => c.name === 'tabs.create')!.args[0]).toEqual({ url: 'https://example.com/' })
+  })
+
+  it('does not filter the tabs by the window that is none', async () => {
+    const { call } = guarded({ [ME]: manifest(['tabs']) }, undefined, undefined, undefined, {
+      'windows.getLastFocused': none,
+      'windows.getAll': () => [],
+      'tabs.query': () => [{ id: 1, windowId: 3, active: true, index: -1 }]
+    })
+    expect(((await call('tabs.query', ME, { active: true, currentWindow: true })) as Array<{ id: number }>).map((t) => t.id)).toEqual([1])
   })
 })
 
