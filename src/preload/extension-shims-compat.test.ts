@@ -626,6 +626,7 @@ describe('the background page of a Manifest V2 extension, made without context i
   afterEach(() => {
     delete g['__luciumBridged']
     delete g['__luciumSenderFixed']
+    delete g['__luciumBackgroundPage']
   })
 
   // Guard: the browser never calls the listeners of the background page (the hooks of the session come first), so without the shims there its blocking
@@ -639,6 +640,13 @@ describe('the background page of a Manifest V2 extension, made without context i
     for (const relay of relays) relay({}, 'webRequest', 'onBeforeRequest', [{ url: 'http://127.0.0.1:5000/mv2bp/cancel', type: 'xmlhttprequest', tabId: 3 }, { ask: 't1' }])
     await new Promise((resolve) => setTimeout(resolve, 5))
     expect(calls('answer')).toEqual([['t1', [{ cancel: true }]]])
+  })
+
+  it('asks what its load is to be told, as soon as it listens to it', async () => {
+    const { chrome } = await backgroundPage('/_generated_background_page.html', blocking)
+    ipcRenderer.invoke.mockResolvedValue([])
+    chrome.runtime.onInstalled.addListener(() => undefined)
+    expect(ipcRenderer.invoke.mock.calls.filter((call) => call[2] === 'events' && call[3] === 'lifecycle')).toHaveLength(1)
   })
 
   it('is told by its address: the page the manifest names gets the shims too, and no other page of the extension does', async () => {

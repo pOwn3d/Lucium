@@ -188,6 +188,9 @@ export class EphemeralScope implements EphemeralEngine {
   deliverToWorker(): Promise<void> {
     return Promise.resolve()
   }
+  takeLifecycle(): Promise<[]> {
+    return Promise.resolve([])
+  }
   relayNativeEvent(): void {}
   setTabFactsProvider(): void {}
   tabOrderChanged(): void {}

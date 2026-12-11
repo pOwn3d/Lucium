@@ -61,6 +61,7 @@ import type { StateStore } from '../store'
 import type { PasswordWindow } from './password-service'
 import { ReopenLedger } from './reopen-ledger'
 import { SleptHistory } from './slept-history'
+import type { HistoryChange } from '../history'
 import { ToastClock } from '@shared/toast'
 import type { Browser } from './browser'
 
@@ -182,6 +183,8 @@ export interface HistoryLog {
   erase(profileId: string): boolean
   /** The profiles that have a history. */
   profiles(): string[]
+  /** Tells what changes in the histories from now on (`chrome.history`'s events). Absent: nothing is kept, so nothing changes. */
+  watch?(watcher: (profileId: string, change: HistoryChange) => void): void
 }
 
 export const NO_PROFILE_HISTORY: ProfileHistoryLog = { record: () => {}, retitle: () => false, search: () => [], get: () => undefined, between: () => [], remove: () => false, removeKept: () => false, putBack: () => false, removeBetween: () => 0, removeSite: () => 0, hosts: () => [], size: () => 0 }

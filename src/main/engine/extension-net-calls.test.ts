@@ -101,6 +101,8 @@ function engineWith(permissions: string[], inWork?: { permissions: string[]; hos
   const work = inWork ? { manifest_version: 3, permissions: inWork.permissions, host_permissions: inWork.hosts ?? [] } : undefined
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     manifests: new Map([[`default:${EXT}`, manifest], ...(work ? [[`work:${EXT}`, work] as const] : [])]),
+    lifecycleHeld: new Map(),
+    lifecycleWaiting: new Map(),
     profiles: new Map([['default', { session }], ['work', { session: workSession }]]),
     extensionNets: new WeakMap([[session, net]]),
     proxyPilots: { attach: () => undefined, routes: () => false, listening: () => undefined, configure: () => undefined },
@@ -135,6 +137,8 @@ function profileMade() {
       known: new Map(),
       // The constructor does not run on this engine: the lists it makes are made here.
       forgottenListeners: [],
+      lifecycleHeld: new Map(),
+      lifecycleWaiting: new Map(),
       userScripts: { sync: vi.fn(), service: { workerGone: vi.fn(), forget: vi.fn() } },
       extensionPaths: new Set(),
       optionalGrants,
@@ -646,7 +650,7 @@ describe('an extension that two profiles hold in two versions', () => {
     const [plain, declared] = [worker('default'), worker('work')]
     const frame = (ses: object) => ({ isDestroyed: () => false, getURL: () => `chrome-extension://${EXT}/panel.html`, session: ses, send: vi.fn() })
     const [plainPanel, declaredPanel] = [frame(session), frame(workSession)]
-    Object.assign(engine, { extensionWorkers: new Set([plain, declared]), workerProfile: new WeakMap([[plain, 'default'], [declared, 'work']]), extensionFrames: new Set([plainPanel, declaredPanel]) })
+    Object.assign(engine, { extensionWorkers: new Set([plain, declared]), workerProfile: new WeakMap([[plain, 'default'], [declared, 'work']]), extensionFrames: new Set([plainPanel, declaredPanel]), backgroundPages: new Set() })
     methods['emitShimEvent']!.call(engine, EXT, 'downloads', 'onCreated', [{ id: 1 }])
     methods['emitShimEvent']!.call(engine, EXT, 'downloads', 'onChanged', [{ id: 1 }], 'default')
     expect(plain.send).not.toHaveBeenCalled()

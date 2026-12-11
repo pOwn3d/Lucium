@@ -3,6 +3,7 @@
 // Lucium imports.
 
 import type { TabCaptureEvent } from './tab-capture'
+import type { LifecycleEvent } from '@shared/chrome-compat'
 
 export type { TabCaptureEvent }
 
@@ -105,6 +106,8 @@ export interface EngineExtensionRuntime {
    * one. Used for the events Electron never delivers to workers (see `relayNativeEvent`) and for the lifecycle of the extension.
    */
   deliverToWorker(extensionId: string, profileId: string, api: string, event: string, args: unknown[]): Promise<void>
+  /** `runtime.onInstalled` and `onStartup` of this load, for a Manifest V2 background page that asks: each answered once. */
+  takeLifecycle(extensionId: string, profileId: string): Promise<LifecycleEvent[]>
   /**
    * Makes a native event reach the extension's worker (`storage.onChanged`, `alarms.onAlarm`): a hidden page of the extension listens
    * to it, which Electron does deliver, and reports it through `deliverToWorker`. Idempotent.

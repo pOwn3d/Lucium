@@ -8,6 +8,7 @@ import { favoriteProfile } from './favorite-scope'
 import { parseSiteHost, type EngineSiteDataType } from './site-data'
 import { t } from './i18n'
 import { isRecord } from './record'
+import { tabMoves } from './tab-order'
 
 /** The `chrome.*` APIs of this file, which one setting (`extensionDataApis`) gives or takes away from every extension. */
 export const DATA_APIS: readonly string[] = ['history', 'bookmarks', 'browsingData', 'sessions']
@@ -164,6 +165,48 @@ export function bookmarkTree(source: BookmarkSource, profileId: string): Bookmar
   }
 
   return { id: BOOKMARK_ROOT, title: '', children: [bar, pinned] }
+}
+
+export type BookmarkChange =
+  | { event: 'onCreated'; args: [string, BookmarkNode] }
+  | { event: 'onRemoved'; args: [string, { parentId: string; index: number; node: BookmarkNode }] }
+  | { event: 'onChanged'; args: [string, { title: string; url?: string }] }
+  | { event: 'onMoved'; args: [string, { parentId: string; index: number; oldParentId: string; oldIndex: number }] }
+
+/**
+ * What `chrome.bookmarks` says of the passage from one tree to another. A folder that goes is told once, with what it held; a node whose
+ * place only shifted because others came or went has not moved.
+ */
+export function bookmarkChanges(before: BookmarkNode, after: BookmarkNode): BookmarkChange[] {
+  const was = bookmarkIndex(before)
+  const is = bookmarkIndex(after)
+  const changes: BookmarkChange[] = []
+  for (const [id, node] of was) {
+    if (!is.has(id) && node.parentId !== undefined && is.has(node.parentId)) changes.push({ event: 'onRemoved', args: [id, { parentId: node.parentId, index: node.index!, node }] })
+  }
+  for (const [id, node] of is) {
+    const old = was.get(id)
+    if (!old) changes.push({ event: 'onCreated', args: [id, bare(node)] })
+    else if (old.title !== node.title || old.url !== node.url) changes.push({ event: 'onChanged', args: [id, { title: node.title, ...(node.url !== undefined ? { url: node.url } : {}) }] })
+  }
+  const moved = (id: string, old: BookmarkNode, node: BookmarkNode): void => {
+    changes.push({ event: 'onMoved', args: [id, { parentId: node.parentId!, index: node.index!, oldParentId: old.parentId!, oldIndex: old.index! }] })
+  }
+  for (const [id, node] of is) {
+    const old = was.get(id)
+    if (old && old.parentId !== node.parentId) moved(id, old, node)
+    if (!node.children) continue
+    // Among the children that were already under this folder, as few moves as turn the old order into the new one.
+    const stayed = (child: BookmarkNode): boolean => was.get(child.id)?.parentId === id && is.get(child.id)?.parentId === id
+    const order = node.children.filter(stayed).map((child) => child.id)
+    const previous = (was.get(id)?.children ?? []).filter(stayed).map((child) => child.id)
+    const number = new Map(previous.map((childId, at) => [childId, at]))
+    for (const move of tabMoves(previous.map((_childId, at) => at), order.map((childId) => number.get(childId)!))) {
+      const childId = previous[move.tabId]!
+      moved(childId, was.get(childId)!, is.get(childId)!)
+    }
+  }
+  return changes
 }
 
 /** Every node of a tree by id. */

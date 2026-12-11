@@ -84,6 +84,14 @@ afterEach(() => {
   counter = 0
 })
 
+describe('chrome.tabGroups.onUpdated', () => {
+  it('follows the creation of a group, as on the platform', async () => {
+    const r = rig()
+    await r.call('tabs', 'group', { tabIds: [r.open('https://a.example/').number] })
+    expect(r.emitted.filter((one) => one.api === 'tabGroups').map((one) => one.event)).toEqual(['onCreated', 'onUpdated'])
+  })
+})
+
 describe('the groups of extensions as folders, through the shims', () => {
   it('shows nothing while the function is off: a group is made, the sidebar is untouched and nothing is even queued', async () => {
     const queued = vi.spyOn(globalThis, 'queueMicrotask')
