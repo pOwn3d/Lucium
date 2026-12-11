@@ -32,6 +32,7 @@ function world(options: { listens?: boolean; answer?: AuthAnswer | null; isOn?: 
     forceWebRtc: vi.fn(),
     emit: vi.fn(),
     rehook: vi.fn(),
+    failure: vi.fn(),
     otherServers: () => []
   }
   const pilots = new ProxyPilots(host)
@@ -227,6 +228,9 @@ describe('chrome.proxy', () => {
     pilots.failed(session, 'net::ERR_TUNNEL_CONNECTION_FAILED', 10_100)
     expect(host.emit).toHaveBeenCalledTimes(1)
     expect(host.emit).toHaveBeenCalledWith('default', VPN, 'proxy', 'onProxyError', [{ fatal: true, error: 'net::ERR_TUNNEL_CONNECTION_FAILED', details: '' }])
+    // The person is shown the banner again, for the same failures.
+    expect(host.failure).toHaveBeenCalledTimes(1)
+    expect(host.failure).toHaveBeenCalledWith('default')
   })
 })
 

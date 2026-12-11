@@ -241,6 +241,15 @@ export function TidyGlyph({ small = false }: { small?: boolean }) {
 }
 
 /** The arrow of a download in the chip and in the bubbles. */
+/** A shield: the proxy of the profile, once its banner is folded. */
+export function ShieldGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 1.8 13.2 3.8v3.9c0 3.1-2.1 5.3-5.2 6.5-3.1-1.2-5.2-3.4-5.2-6.5V3.8z" />
+    </svg>
+  )
+}
+
 export function ArrowDownGlyph({ size = 14 }: { size?: number }) {
   return (
     <svg viewBox="0 0 16 16" width={size} height={size} {...base} strokeWidth="1.5">

@@ -98,6 +98,9 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     forceWebRtc: (ses, policy) => webRtcGate.force(ses, policy, webContents.getAllWebContents()),
     emit: (profileId, extensionId, api, event, args) => this.emitToExtension(profileId, extensionId, api, event, args),
     rehook: (ses) => this.installRequestEvents(ses as Session),
+    failure: (profileId) => {
+      for (const tell of this.proxyFailureListeners) tell(profileId)
+    },
     otherServers: () => {
       const plan = this.proxyPlan
       if (!plan) return []
@@ -105,6 +108,12 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       return [plan.global, ...others].flatMap((applied) => (applied.proxyRules ? [applied.proxyRules] : []))
     }
   })
+
+  protected readonly proxyFailureListeners: Array<(profileId: string) => void> = []
+
+  onProxyFailure(handler: (profileId: string) => void): void {
+    this.proxyFailureListeners.push(handler)
+  }
 
   onExtensionProxy(handler: (profileId: string, extensionId: string, route: ProxyRoute | null) => void): void {
     this.proxyPilots.onRoute(handler)

@@ -1810,6 +1810,8 @@ export const en: Record<MessageKey, string> = {
   'sidebar.proxy-name': 'Proxy: {name}',
   'sidebar.proxy-name-extension-arretee': 'Proxy: {name} (extension stopped)',
   'sidebar.arreter-le-proxy': 'Stop',
+  'sidebar.reduire-le-bandeau-proxy': 'Fold the proxy banner (the proxy stays on)',
+  'sidebar.ouvrir-le-bandeau-proxy': 'Open the proxy banner',
   'privacy-extra-settings.profil-profile-pilote-par-name': 'Profile {profile}: proxy controlled by {name} ({server}). Lucium’s own setting is set aside for this profile.',
   'sidebar-icons.sans-vpn-prive': 'No VPN: the profile of this private window is not on the proxy of an extension.',
   'extpage.manifest-v2-format-ancien': 'This extension uses Manifest V2, an old format: Lucium loads it, but some of its features may be missing or may not work as expected.',

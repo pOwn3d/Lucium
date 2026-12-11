@@ -28,6 +28,8 @@ export interface ProfileSettings {
   userScriptExtensions?: string[]
   /** The extension whose page a new tab shows in this profile (`chrome_url_overrides`). None by default: the person says so in the details of the extension. */
   newTabExtension?: string
+  /** The banner of the proxy of this profile is folded to its icon in the footer (ProxyPilotMark.tsx). */
+  proxyMarkFolded?: true
   /** Visited pages of this profile are not recorded (true) or are, whatever the global setting says (false). */
   historyOff?: boolean
   /** The proxy of this profile, instead of the global one (only used while `proxyEnabled` is on). */
@@ -185,6 +187,16 @@ export function withProxyRoute(profiles: ProfileOverrides, profileId: string, ex
   return withPilot(profiles, profileId, { id: held.id, name: held.name, ...(clean ?? {}) })
 }
 
+/** Folds the banner of the proxy of a profile to its icon, or opens it again. Folded only while an extension drives that profile. */
+export function withProxyMarkFolded(profiles: ProfileOverrides, profileId: string, folded: boolean): ProfileOverrides {
+  const own = PROFILE_ID.test(profileId) ? profiles[profileId] : undefined
+  if (!own || (own.proxyMarkFolded === true) === folded || (folded && !own.proxyPilot)) return profiles
+  const { proxyMarkFolded: _dropped, ...rest } = own
+  const kept: ProfileSettings = folded ? { ...rest, proxyMarkFolded: true } : rest
+  const { [profileId]: _old, ...others } = profiles
+  return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
+}
+
 /** What the person switched on for extensions in a profile: only the switch of each moves it, never a patch of the profiles nor a restored file. */
 const CONSENT_KEYS = ['proxyPilot', 'tabCaptureExtensions', 'userScriptExtensions', 'newTabExtension'] as const
 
@@ -236,6 +248,7 @@ export function cleanProfileOverrides(input: unknown): ProfileOverrides {
     if (scripting.length > 0) own.userScriptExtensions = scripting
     const newTab = value['newTabExtension']
     if (typeof newTab === 'string' && /^[a-p]{32}$/.test(newTab)) own.newTabExtension = newTab
+    if (value['proxyMarkFolded'] === true) own.proxyMarkFolded = true
     if (typeof value['historyOff'] === 'boolean') own.historyOff = value['historyOff']
     // "System" is a choice too: it lets a profile ignore a global proxy.
     if (typeof value['proxy'] === 'object' && value['proxy'] !== null) own.proxy = cleanProxySetting(value['proxy'])

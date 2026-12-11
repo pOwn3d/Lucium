@@ -65,6 +65,8 @@ export interface PilotHost {
   forceWebRtc(session: object, policy: WebRtcValue | null): void
   /** An event of the extension, its worker started if it is stopped. */
   emit(profileId: string, extensionId: string, api: string, event: string, args: unknown[]): void
+  /** The proxy of a profile failed a request: the person is shown the banner again. */
+  failure(profileId: string): void
   /** The hooks of a session are installed again: the errors of the requests are watched while an extension routes it. */
   rehook(session: object): void
   /** The proxy servers the settings give to anything but a pilot (`scheme://host:port`). */
@@ -316,6 +318,7 @@ export class ProxyPilots {
     if (profileId === undefined || !pilot || routeOf(pilot) === null || !isProxyError(error)) return
     if (now - (this.lastError.get(profileId) ?? -PROXY_ERROR_GAP_MS) < PROXY_ERROR_GAP_MS) return
     this.lastError.set(profileId, now)
+    this.host.failure(profileId)
     this.host.emit(profileId, pilot.id, 'proxy', 'onProxyError', [{ fatal: true, error: String(error), details: '' }])
   }
 

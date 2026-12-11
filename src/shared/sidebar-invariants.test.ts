@@ -535,6 +535,7 @@ const GENERATORS: Generators = {
   'favicon/fill': (g) => ({ type: 'favicon/fill', entries: Array.from({ length: g.int(3) }, () => ({ kind: g.pick(['favorite', 'tab'] as const), id: g.pick([g.tabId(), g.favoriteId()]), origin: 'https://a.example', faviconUrl: 'https://a.example/i.png' })) }),
   'extension/set-tab-capture': (g) => ({ type: 'extension/set-tab-capture', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
   'extension/set-proxy-control': (g) => ({ type: 'extension/set-proxy-control', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), name: 'VPN', allowed: g.chance(0.5) }),
+  'extension/fold-proxy-mark': (g) => ({ type: 'extension/fold-proxy-mark', profileId: g.pick(PROFILES), folded: g.chance(0.5) }),
   'extension/forget-proxy-control': (g) => ({ type: 'extension/forget-proxy-control', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32) }),
   'extension/set-proxy-route': (g) => ({ type: 'extension/set-proxy-route', profileId: g.chance(0.8) ? (Object.keys(g.state.settings.profiles).find((id) => g.state.settings.profiles[id]?.proxyPilot) ?? 'default') : g.pick(PROFILES), extensionId: 'a'.repeat(32), route: g.chance(0.5) ? { server: 'proxy.example:443', bypass: ['<local>'] } : null }),
   'extension/set-user-scripts': (g) => ({ type: 'extension/set-user-scripts', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
@@ -849,7 +850,9 @@ const EVERYDAY: Array<Action['type']> = [
   'view/save', 'view/save', 'view/open', 'view/open', 'view/edit', 'view/capture', 'view/capture', 'view/reset', 'view/move', 'view/remove', 'view/restore', 'view/create',
   'sync/apply', 'sync/apply', 'sync/apply',
   // The route is set only for the extension that holds the profile: both are played often enough to meet.
-  'extension/set-proxy-control', 'extension/set-proxy-control', 'extension/set-proxy-route', 'extension/set-proxy-route',
+  'extension/set-proxy-control', 'extension/set-proxy-control', 'extension/set-proxy-route', 'extension/set-proxy-route', 'extension/fold-proxy-mark',
+  // Each needs a tab that was given something earlier in the same run (an origin, a pinned address).
+  'tab/forget-origin', 'tabs/reset-pinned',
   // Both need visits recorded earlier in the same run.
   'permission/visit', 'permission/visit', 'permission/sweep', 'permission/forget-visits'
 ]

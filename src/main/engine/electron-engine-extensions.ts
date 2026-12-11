@@ -385,7 +385,10 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     // Web Store have a review of their own).
     if (source === 'unpacked') this.forgetIfNotTheSame(profileId, extension)
     const omniboxKeyword = omniboxKeywordOf(extension.manifest)
-    const info: ExtensionInfo = { id: extension.id, name: extension.name, version: extension.version, profileId, source, enabled: true, ...(sidePanelPath ? { sidePanelPath } : {}), ...(commands.length > 0 ? { commands } : {}), ...(omniboxKeyword ? { omniboxKeyword } : {}) }
+    // A translated short name (`__MSG_…__`) is not resolved by the engine: the name is used then.
+    const short = (extension.manifest as { short_name?: unknown }).short_name
+    const shortName = typeof short === 'string' && short.trim() !== '' && !short.startsWith('__MSG_') && short !== extension.name ? short.slice(0, 80) : undefined
+    const info: ExtensionInfo = { id: extension.id, name: extension.name, ...(shortName ? { shortName } : {}), version: extension.version, profileId, source, enabled: true, ...(sidePanelPath ? { sidePanelPath } : {}), ...(commands.length > 0 ? { commands } : {}), ...(omniboxKeyword ? { omniboxKeyword } : {}) }
     this.loaded.set(key, info)
     this.known.set(key, { info, path: extension.path, manifest: extension.manifest })
     // Its static rulesets are read, and its rules are applied by the hooks of the session from now on (extension-net.ts).

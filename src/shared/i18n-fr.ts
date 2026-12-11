@@ -1814,6 +1814,8 @@ export const fr = {
   'sidebar.proxy-name': 'Proxy : {name}',
   'sidebar.proxy-name-extension-arretee': 'Proxy : {name} (extension arrêtée)',
   'sidebar.arreter-le-proxy': 'Arrêter',
+  'sidebar.reduire-le-bandeau-proxy': 'Réduire le bandeau du proxy (il reste actif)',
+  'sidebar.ouvrir-le-bandeau-proxy': 'Ouvrir le bandeau du proxy',
   'privacy-extra-settings.profil-profile-pilote-par-name': 'Profil {profile} : proxy piloté par {name} ({server}). Le réglage de Lucium est suspendu pour ce profil.',
   'sidebar-icons.sans-vpn-prive': 'Sans VPN : le profil de cette fenêtre privée n’est pas relié au proxy d’une extension.',
   'extpage.manifest-v2-format-ancien': 'Cette extension est au format Manifest V2, un format ancien : Lucium la charge, mais certaines de ses fonctions peuvent manquer ou ne pas marcher comme prévu.',

@@ -24,6 +24,15 @@ export interface ProxyPilot {
   gone?: true
 }
 
+/** How long a name the banner of the proxy shows. */
+export const PILOT_SHOWN_NAME_MAX = 24
+
+/** The name the banner shows: the short name of the extension when it has one, cut with an ellipsis when it is still long. */
+export function pilotShownName(name: string, shortName?: string): string {
+  const chosen = [...((shortName ?? '').trim() || name.trim())]
+  return chosen.length > PILOT_SHOWN_NAME_MAX ? `${chosen.slice(0, PILOT_SHOWN_NAME_MAX - 1).join('').trimEnd()}…` : chosen.join('')
+}
+
 export type LevelOfControl = 'not_controllable' | 'controllable_by_this_extension' | 'controlled_by_this_extension'
 
 export interface SettingAnswer {

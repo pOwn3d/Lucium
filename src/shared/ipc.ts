@@ -368,6 +368,8 @@ export interface EngineInfo {
 export interface ExtensionInfo {
   id: string
   name: string
+  /** `short_name` of the manifest, when it has one that differs. */
+  shortName?: string
   version: string
   /** The profile this copy lives in: an extension of a folder is loaded in every profile, one from the Web Store only in the profile it was installed in. */
   profileId: string

@@ -27,7 +27,7 @@ function world() {
   const net = { pilot: undefined as ProxyPilot | undefined, listensForLogins: () => true, proxyLogin }
   const request: PrimingRequest = { on: () => undefined, end: () => undefined, abort: () => undefined }
   const settling = new Map<object, Promise<void>>()
-  const host: PilotHost = { settled: (session) => settling.get(session), isOn: (session) => JSON.stringify(applied.get(session) ?? null).includes('fr.proxy.example'), request: vi.fn(() => request), forceWebRtc: vi.fn(), emit: () => undefined, rehook: () => undefined, otherServers: () => [] }
+  const host: PilotHost = { settled: (session) => settling.get(session), isOn: (session) => JSON.stringify(applied.get(session) ?? null).includes('fr.proxy.example'), request: vi.fn(() => request), forceWebRtc: vi.fn(), emit: () => undefined, rehook: () => undefined, failure: () => undefined, otherServers: () => [] }
   const pilots = new ProxyPilots(host)
   pilots.attach('work', { own: 'work' }, net)
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {

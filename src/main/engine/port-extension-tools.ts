@@ -69,6 +69,8 @@ export interface EngineExtensionTools {
   configureExtensions(config: ExtensionConfig): void
   /** The shell writes in the settings the proxy an allowed extension set or gave back (`chrome.proxy.settings`), and has it applied at once. */
   onExtensionProxy(handler: (profileId: string, extensionId: string, route: ProxyRoute | null) => void): void
+  /** The proxy an extension drives for a profile failed a request. */
+  onProxyFailure(handler: (profileId: string) => void): void
   /** The person allowed, on the sheet of its installation, an extension to drive the proxy of a profile: told before it is loaded. */
   onExtensionProxyAllowed(handler: (profileId: string, extensionId: string, name: string) => void): void
   /**

@@ -210,6 +210,8 @@ export type Action =
   /** What the allowed extension set with `chrome.proxy`, or gave back (`null`): the main process alone says it. */
   /** The extension that drives the proxy was uninstalled. */
   | { type: 'extension/forget-proxy-control'; profileId: string; extensionId: string }
+  /** The banner of the proxy, folded to an icon of the footer or opened again (a proxy that fails opens it). */
+  | { type: 'extension/fold-proxy-mark'; profileId: string; folded: boolean }
   | { type: 'extension/set-proxy-route'; profileId: string; extensionId: string; route: { server: string; bypass: string[] } | null }
   | { type: 'extension/set-user-scripts'; profileId: string; extensionId: string; allowed: boolean }
   | { type: 'extension/set-new-tab'; profileId: string; extensionId: string; allowed: boolean }

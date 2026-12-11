@@ -167,6 +167,12 @@ describe('the settings of the pilot', () => {
     ])
   })
 
+  it('folds the banner and opens it again through the reducer', () => {
+    const fold = (folded: boolean) => ({ type: 'extension/fold-proxy-mark' as const, profileId: 'default', folded })
+    expect(run([allow, connect, fold(true)]).settings.profiles['default']?.proxyMarkFolded).toBe(true)
+    expect(run([allow, connect, fold(true), fold(false)]).settings.profiles['default']).not.toHaveProperty('proxyMarkFolded')
+  })
+
   it('is told to the Extensions page, and asked by it for an extension of a profile', () => {
     const state = run([allow, connect])
     expect(internalSnapshot({ state: { settings: state.settings }, extensions: [], platform: 'darwin' } as never, false).state.settings.profiles).toEqual({ default: { proxyPilot: pilot } })
