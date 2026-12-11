@@ -6,14 +6,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const held = vi.hoisted(() => ({ userData: '', partitions: [] as string[] }))
+const held = vi.hoisted(() => ({ userData: '', partitions: [] as string[], cleared: [] as string[], busy: '' }))
 /** A session that takes every call of an erasure, and says which partition it was asked of. */
+const named = (name: string): unknown => new Proxy(quiet() as object, { get: (target, prop) => (prop === 'clearData' ? async () => { if (name === held.busy) throw new Error('busy'); held.cleared.push(name) } : Reflect.get(target, prop)) })
 const quiet = (): unknown => new Proxy({}, { get: (_target, prop) => (prop === 'then' ? undefined : prop === 'getStoragePath' ? () => null : prop === 'cookies' ? { get: async () => [], flushStore: async () => undefined } : () => Promise.resolve([])) })
 
 vi.mock('electron', async () =>
   (await import('./electron-page.test-support')).electronStub({
     app: { getPath: () => held.userData },
-    session: { defaultSession: quiet(), fromPartition: (name: string) => (held.partitions.push(name), quiet()) }
+    session: { defaultSession: quiet(), fromPartition: (name: string) => (held.partitions.push(name), named(name)) }
   })
 )
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
@@ -30,6 +31,8 @@ beforeEach(() => {
   held.userData = mkdtempSync(join(tmpdir(), 'lucium-profile-containers-'))
   roots.push(held.userData)
   held.partitions.length = 0
+  held.cleared.length = 0
+  held.busy = ''
   for (const folder of FOLDERS) mkdirSync(join(held.userData, 'Partitions', folder), { recursive: true })
 })
 afterAll(() => {
@@ -39,6 +42,7 @@ afterAll(() => {
 function engineWith(containerScopes: Map<string, { erase: (name: string) => Promise<void> }> = new Map()) {
   return Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     containerScopes,
+    loaded: new Map(),
     profiles: new Map(),
     known: new Map(),
     webStore: { uninstall: async () => undefined },
@@ -82,5 +86,34 @@ describe('the folders of a retired profile, at the next launch', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     expect(methods['removeRetiredProfiles']!.call(engineWith(new Map([['bank.b', { erase: async () => undefined }]])), ['b'])).toEqual(['b'])
     expect(FOLDERS.every((folder) => existsSync(join(held.userData, 'Partitions', folder)))).toBe(true)
+  })
+})
+
+describe('clearing the data of a profile, which stays', () => {
+  const containers = (): string[] => held.cleared.filter((name) => name.includes('container-')).sort()
+  const clear = (...args: unknown[]) => methods['clearProfileData']!.call(engineWith(), ...args) as Promise<void>
+
+  it('empties the sessions it has of its own in the containers, and no other', async () => {
+    await clear('B')
+    expect(containers()).toEqual(['persist:container-bank.b', 'persist:container-shop.b'])
+    expect(FOLDERS.every((folder) => existsSync(join(held.userData, 'Partitions', folder)))).toBe(true)
+  })
+
+  it('empties the shared ones only when asked to', async () => {
+    await clear('default')
+    expect(containers()).toEqual([])
+    await clear('default', [], true)
+    expect(containers()).toEqual(['persist:container-b', 'persist:container-bank'])
+  })
+
+  it('empties a context still open once, under the name it is open with', async () => {
+    await methods['clearProfileData']!.call(engineWith(new Map([['bank.B', { erase: async () => undefined }]])), 'b')
+    expect(containers()).toEqual(['persist:container-bank.B', 'persist:container-shop.b'])
+  })
+
+  it('says it when a session kept its data, and still empties the others', async () => {
+    held.busy = 'persist:container-bank.b'
+    await expect(clear('b')).rejects.toThrow('busy')
+    expect(containers()).toEqual(['persist:container-shop.b'])
   })
 })

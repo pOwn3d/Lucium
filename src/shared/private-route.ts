@@ -10,3 +10,11 @@ export function containerSessionKey(profiles: ProfileOverrides, containerId: str
   const driven = (id: string): boolean => profiles[id]?.proxyPilot !== undefined
   return profileId !== 'default' && (driven(profileId) || driven('default')) ? `${containerId}.${profileId}` : containerId
 }
+
+/**
+ * Whether erasing `erased` takes the sessions the containers share too: they are the main profile's, and go only when no profile left out
+ * browses in them (`inUse`: the profiles that have spaces).
+ */
+export function erasesSharedContainers(profiles: ProfileOverrides, inUse: readonly string[], erased: readonly string[]): boolean {
+  return erased.includes('default') && inUse.every((id) => erased.includes(id) || containerSessionKey(profiles, 'x', id) !== 'x')
+}

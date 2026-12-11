@@ -30,6 +30,9 @@ export const MAIN_ONLY_ACTIONS: ReadonlySet<string> = new Set(['permission/visit
 
 const ACTION_TYPE_MAX = 64
 
+/** What the person switches on for an extension (shared/profiles.ts `consentsOf`). `extension/set-new-tab` is the main process' either way. */
+const AGREEMENT_ACTIONS: ReadonlySet<string> = new Set(['extension/set-proxy-control', 'extension/set-user-scripts', 'extension/set-tab-capture'])
+
 /** The settings of the lock (lock.ts) change through the lock's own handler, which checks who asks: a patch that names one is the main process' to send. */
 const LOCK_KEYS: ReadonlySet<string> = new Set(LOCK_SETTING_KEYS)
 
@@ -93,8 +96,9 @@ export function interfaceMayDispatch(action: unknown, currentExtensionPaths: rea
   const { type, patch } = action as { type?: unknown; patch?: unknown }
   if (typeof type !== 'string' || type.length === 0 || type.length > ACTION_TYPE_MAX) return false
   if (MAIN_ONLY_ACTIONS.has(type)) return false
-  // « Arrêter » is the interface's; letting an extension drive the proxy goes through the page of the extensions, which names an installed one.
-  if (type === 'extension/set-proxy-control' && (action as { allowed?: unknown }).allowed !== false) return false
+  // Taking an agreement back is the interface's (« Arrêter » of the proxy). Giving one goes through the request of the Extensions page, which the
+  // main process checks against an installed extension, never through an action.
+  if (AGREEMENT_ACTIONS.has(type) && (action as { allowed?: unknown }).allowed !== false) return false
   // A page of an extension opens in a tab only when an extension asked for it (chrome.tabs.create, in the main process): the interface never says so.
   if (type === 'tab/open' && Object.hasOwn(action, 'allowExtensionPages')) return false
   // The Extensions page opens in a tab only from the shell (Browser.openExtensionsTab): a page of the interface cannot ask for a tab on an address of the privileged scheme.

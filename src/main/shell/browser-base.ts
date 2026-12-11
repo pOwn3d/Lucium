@@ -776,6 +776,7 @@ export abstract class BrowserBase {
   abstract openSidePanel(extensionId: string, tabKey: string | undefined): void
   protected abstract destroyPage(id: string, forSleep?: boolean): void
   protected abstract followRoutes(): void
+  protected abstract takesSharedContainers(profileId: string, erased: readonly string[]): boolean
   protected abstract destroyPeek(): void
   protected abstract leaveHtmlFullscreen(tabId: string): Promise<void>
   abstract dispatch(action: Action): void

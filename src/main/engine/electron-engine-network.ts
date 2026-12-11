@@ -318,7 +318,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     await clearInterfaceIcons(session.defaultSession)
   }
 
-  async clearProfileData(profileId: string, keepHosts: readonly string[] = []): Promise<void> {
+  async clearProfileData(profileId: string, keepHosts: readonly string[] = [], sharedContainers = false): Promise<void> {
     const ses = session.fromPartition(profilePartition(profileId, 'clearing a profile'))
     // Extensions keep their storage and service workers in the same session: wiping them would break every extension of the profile.
     await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId), keepHosts })
@@ -330,6 +330,31 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     this.resume?.forgetProfile(profileId)
     this.siteIcons.clear()
     await clearInterfaceTraces(session.defaultSession)
+    await this.clearContainerSessionsOf(profileId, keepHosts, sharedContainers)
+  }
+
+  /** The container sessions of a profile whose data are erased, open or left on disk; the spared sites are spared there too. */
+  private async clearContainerSessionsOf(profileId: string, keepHosts: readonly string[], shared: boolean): Promise<void> {
+    const wanted = profileId.toLowerCase()
+    const mine = (key: string): boolean => {
+      const parsed = containerSessionOf(key)
+      return parsed !== null && (parsed.profileId === null ? shared : parsed.profileId.toLowerCase() === wanted)
+    }
+    const partitions = join(app.getPath('userData'), 'Partitions')
+    const stored = existsSync(partitions) ? readdirSync(partitions).filter((name) => name.startsWith(CONTAINER_DIR_PREFIX)).map((name) => name.slice(CONTAINER_DIR_PREFIX.length)) : []
+    // One session per folder, under the name it is open with when it is (a folder's name is in lower case).
+    const keys = new Map([...stored, ...this.containerScopes.keys()].filter(mine).map((key) => [key.toLowerCase(), key] as const))
+    // Every one is tried; the first failure is the one said.
+    const results = await Promise.allSettled(
+      [...keys.values()].map(async (key) => {
+        const ses = session.fromPartition(containerPartition(key))
+        await clearProfileSession(ses, { extensionOrigins: [], keepHosts })
+        await ses.clearAuthCache()
+        strictTransportStore.forget(ses)
+      })
+    )
+    const failure = results.find((result) => result.status === 'rejected')
+    if (failure) throw failure.reason
   }
 
   /**

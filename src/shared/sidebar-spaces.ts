@@ -446,7 +446,9 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
         [...new Set([...Object.keys(restored.settings.profiles), ...Object.keys(state.settings.profiles)])].flatMap((id) => {
           const { downloadDir: _folder, proxy: _proxy, proxyPilot: _pilot, tabCaptureExtensions: _captures, userScriptExtensions: _scripts, newTabExtension: _newTab, ...fromFile } = restored.settings.profiles[id] ?? {}
           const here = state.settings.profiles[id]
-          const own = { ...fromFile, ...(here?.downloadDir !== undefined ? { downloadDir: here.downloadDir } : {}), ...(here?.proxy !== undefined ? { proxy: here.proxy } : {}), ...consentsOf(here) }
+          // An extension switched off on this installation stays off: a file may switch more of them off, never one back on.
+          const off = [...new Set([...(fromFile.disabledExtensions ?? []), ...(here?.disabledExtensions ?? [])])]
+          const own = { ...fromFile, ...(off.length > 0 ? { disabledExtensions: off } : {}), ...(here?.downloadDir !== undefined ? { downloadDir: here.downloadDir } : {}), ...(here?.proxy !== undefined ? { proxy: here.proxy } : {}), ...consentsOf(here) }
           return Object.keys(own).length > 0 ? [[id, own]] : []
         })
       )

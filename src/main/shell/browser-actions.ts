@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The actions applied to the state (from the
 // interface or from the shell), the notices they lead to, and the profiles.
 
+import { erasesSharedContainers } from '@shared/private-route'
 import type { ClosedHistory, SidebarState } from '@shared/model'
 import { newlyArchived } from '@shared/archive'
 import { javascriptHostOf } from '@shared/site-javascript'
@@ -328,12 +329,18 @@ export abstract class BrowserActions extends BrowserNetwork {
     this.configureBlocker()
   }
 
-  /** Erases a profile's cookies, storage, cache and visit history; its open tabs reload so they do not keep showing a signed-in page (see `eraseProfile`). */
-  async clearProfile(profileId: string, keepHosts: readonly string[] = []): Promise<void> {
+  /** Whether the erasure of `erased` empties, with the main profile, the sessions the containers share. */
+  protected takesSharedContainers(profileId: string, erased: readonly string[]): boolean {
+    const state = this.store.get()
+    return profileId === 'default' && erasesSharedContainers(state.settings.profiles, profilesInUse(state), erased)
+  }
+
+  /** Erases a profile's cookies, storage, cache, container sessions and visit history; its open tabs reload so they do not keep showing a signed-in page (see `eraseProfile`). */
+  async clearProfile(profileId: string, keepHosts: readonly string[] = [], erased: readonly string[] = [profileId]): Promise<void> {
     if (!PROFILE_ID.test(profileId)) throw new Error(`Invalid profile id: ${profileId}`)
     await eraseProfile(
       {
-        clearEngine: (id) => this.engine.clearProfileData(id, keepHosts),
+        clearEngine: (id) => this.engine.clearProfileData(id, keepHosts, this.takesSharedContainers(id, erased)),
         // Through `eraseHistory`, so that the “Récents” list and the sites offered their search (hosts of visited pages) go with the history.
         eraseHistory: (id) => this.eraseHistory(id),
         // In every window of the group: a window that shows a space of the profile would keep a signed-in page on screen.
@@ -356,7 +363,8 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (this.isPrivate()) throw new Error(t('clear-all.indisponible-dans-une-fenetre-privee'))
     const state = this.store.get()
     const keep = state.settings.clearAllKeepHosts
-    return eraseProfiles((id) => this.clearProfile(id, keep), profilesToClear(state, activeProfileId(state), scope))
+    const erased = profilesToClear(state, activeProfileId(state), scope)
+    return eraseProfiles((id) => this.clearProfile(id, keep, erased), erased)
   }
 
   /**
