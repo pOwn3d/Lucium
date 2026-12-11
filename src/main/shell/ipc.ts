@@ -38,6 +38,7 @@ import { parseSiteDataBatchRequest, parseSiteHost } from '@shared/site-data'
 import { persistableState, type Action } from '@shared/sidebar'
 import { FIND_TEXT_MAX, parseFindOptions } from '@shared/regex-find'
 import { fetchSuggestions } from '../suggestions'
+import { holdsOwnLookups } from '@shared/extension-proxy'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { ollamaFetch } from './ollama-fetch'
@@ -412,8 +413,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
 
   // The sheet of an extension (install or update from the Web Store): the answer of the window that shows it; any other id does nothing.
-  on<[unknown, unknown]>(Channel.answerExtensionReview, (id, allow) => {
-    if (typeof id === 'string' && typeof allow === 'boolean') browser.answerExtensionReviewFromPanel(id, allow)
+  on<[unknown, unknown, unknown]>(Channel.answerExtensionReview, (id, allow, proxy) => {
+    if (typeof id === 'string' && typeof allow === 'boolean') browser.answerExtensionReviewFromPanel(id, allow, proxy === true)
   })
 
   // Files dropped on a window open in tabs of the main window. The interface sends paths and is not trusted: they are read again here, a type a tab
@@ -520,6 +521,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (!guard(e.sender, Channel.suggest) || typeof query !== 'string' || !suggestions) return []
     // What is typed in a private window, or over a private tab, goes nowhere. Decided here: the interface is not trusted to have held its question back.
     if (typedStaysPrivate(state, browser.isPrivate())) return []
+    // While a VPN extension routes a profile, what is typed would leave by the person's own address: no suggestion is asked (shared/extension-proxy.ts).
+    if (holdsOwnLookups(state.settings)) return []
     // Nothing cached and no credentials (see SUGGEST_FETCH_INIT): `net` is the application's own session.
     return fetchSuggestions(searchUrlTemplate, query, (url, init) => net.fetch(url, init))
   })

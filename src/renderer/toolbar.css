@@ -92,6 +92,7 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 .page-toolbar browser-action-list { margin: 0 4px 0 0; gap: 6px; }
 .page-toolbar browser-action-list::part(action) { width: 24px; height: 24px; border-radius: 6px; background-size: 16px; }
 .page-toolbar browser-action-list::part(action):hover { background-color: var(--tb-hover); }
+.page-toolbar browser-action-list::part(disabled) { opacity: 0.35; }
 
 /* The extension icons and, when some do not fit or were unpinned, the « button after them (24 px, like an icon). The wrapper is a plain
    flex row: with nothing in the menu it measures exactly what the bare list did. */

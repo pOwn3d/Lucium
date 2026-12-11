@@ -356,7 +356,7 @@ const NET_RULE_METHODS: ReadonlySet<string> = new Set(['mirror', 'getEnabledRule
  * Whether an extension may call a `chrome.*` API that Lucium provides itself. The extension platform only defines an API for an extension that
  * declared its permission: the same rule has to hold here, or an extension without "debugger" could drive any tab.
  */
-export function shimAllowed(manifest: { manifest_version?: unknown; permissions?: unknown; host_permissions?: unknown; omnibox?: unknown } | undefined, api: string, method: string): boolean {
+export function shimAllowed(manifest: { manifest_version?: unknown; permissions?: unknown; host_permissions?: unknown; omnibox?: unknown; action?: unknown; browser_action?: unknown } | undefined, api: string, method: string): boolean {
   // The same bound as the review sheet: a permission written past it was shown to nobody, and opens nothing.
   const declared = (value: unknown): string[] => (Array.isArray(value) ? value.slice(0, MANIFEST_LIST_MAX).filter((v): v is string => typeof v === 'string') : [])
   const permissions = new Set(declared(manifest?.permissions))
@@ -365,6 +365,9 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     // then hands this the manifest with what was granted added to `permissions` (shared/optional-permissions.ts, `withGranted`).
     case 'sidePanel':
       return permissions.has('sidePanel')
+    // The permission opens nothing by itself: the engine also asks for the person's switch (engine/user-scripts.ts).
+    case 'userScripts':
+      return permissions.has('userScripts')
     case 'tabGroups':
       return permissions.has('tabGroups')
     case 'debugger':
@@ -391,9 +394,29 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     // The recently closed tabs and their reopening (shared/extension-sessions.ts); another device is none here, so `getDevices` is an empty list.
     case 'sessions':
       return (method === 'getRecentlyClosed' || method === 'restore' || method === 'getDevices') && permissions.has('sessions')
-    // Only the list: the extension platform gives `getAll` to an extension that holds "management", and nothing that changes another extension is provided.
+    // A copy of a page, and the JavaScript switch of a site: each is a question to the person besides (shell/extension-site-apis.ts). No other content setting is provided.
+    case 'pageCapture':
+      return method === 'saveAsMHTML' && permissions.has('pageCapture')
+    case 'contentSettings':
+      return (method === 'javascript.get' || method === 'javascript.set') && permissions.has('contentSettings')
+    // The list, and `setEnabled` to refuse it with its reason: the extension platform gives both to an extension that holds "management", and nothing here changes another extension.
     case 'management':
-      return method === 'getAll' && permissions.has('management')
+      return (method === 'getAll' || method === 'setEnabled') && permissions.has('management')
+    // The state of its own toolbar button, for an extension that declares one.
+    case 'action':
+      return (method === 'enable' || method === 'disable' || method === 'isEnabled') && (manifest?.action !== undefined || manifest?.browser_action !== undefined)
+    // The small APIs (shared/extension-small-apis.ts), each behind the permission of its name.
+    case 'search':
+      return method === 'query' && permissions.has('search')
+    case 'fontSettings':
+      return method === 'getFontList' && permissions.has('fontSettings')
+    case 'tts':
+      return permissions.has('tts') && ['speak', 'stop', 'pause', 'resume', 'isSpeaking', 'getVoices'].includes(method)
+    case 'readingList':
+      return manifest?.manifest_version === 3 && permissions.has('readingList') && ['addEntry', 'removeEntry', 'updateEntry', 'query', 'listen'].includes(method)
+    case 'cookies':
+      // The rest of chrome.cookies is the library's.
+      return method === 'getPartitionKey' && permissions.has('cookies')
     // The request rules: Lucium applies them itself (shared/net-rules.ts), for an extension that holds one of the two permissions of the API.
     case 'declarativeNetRequest':
       // What matched is the business of an extension that asked for the feedback permission, as on the platform: the rules it applied say what a page asked for.
@@ -401,7 +424,7 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
       return (permissions.has('declarativeNetRequest') || permissions.has('declarativeNetRequestWithHostAccess')) && NET_RULE_METHODS.has(method)
     case 'webRequest':
       // `answer`: what the blocking listeners of a context answer about a request it was asked about (engine/extension-net.ts).
-      return permissions.has('webRequest') && (method === 'listen' || (method === 'answer' && permissions.has('webRequestBlocking')))
+      return permissions.has('webRequest') && (method === 'listen' || (method === 'answer' && (permissions.has('webRequestBlocking') || permissions.has('webRequestAuthProvider'))))
     // chrome.scripting on a tab lent with a click (shared/active-tab-script.ts): whether this tab was lent is `lentTab`.
     case 'scripting':
       return permissions.has('scripting') && permissions.has('activeTab') && (method === 'executeScript' || method === 'insertCSS' || method === 'removeCSS')
@@ -411,9 +434,17 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     case 'runtime':
       // Which contexts exist (the side panel) is not something to hide: the extension platform answers for any extension.
       return method === 'sidePanelContexts'
+    // The rules that show the button on some pages (shared/declarative-content.ts).
+    case 'declarativeContent':
+      return permissions.has('declarativeContent') && (method === 'addRules' || method === 'getRules' || method === 'removeRules')
     case 'events':
       // An extension asks for its own events, and reports its own: no permission is involved.
-      return method === 'subscribe' || method === 'relay'
+      return method === 'subscribe' || method === 'relay' || method === 'lifecycle'
+    // The proxy of a profile (shared/extension-proxy.ts): the permission opens the call, the person's switch decides what it answers.
+    case 'proxy':
+      return permissions.has('proxy') && (method === 'get' || method === 'set' || method === 'clear')
+    case 'privacy':
+      return permissions.has('privacy') && (method === 'webRtcGet' || method === 'webRtcSet' || method === 'webRtcClear')
     case 'permissions':
       // Every extension may ask what it holds and ask for more: what it is given is the main process's to decide (optional-grants.ts).
       return method === 'request' || method === 'contains' || method === 'getAll' || method === 'remove'
@@ -422,7 +453,8 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
       // Only a first filter: whether it may capture this tab, which needs the user to have handed it over with activeTab, is `canCaptureTab`.
       // As in Chrome, `<all_urls>` written as such: a pattern over every site (`https://*\/*`, `*://*\/*`) is not enough.
       if (method === 'captureVisibleTab') return permissions.has('activeTab') || hostPatternsOf(manifest).includes('<all_urls>')
-      return method === 'discard'
+      // Tells nothing and takes nothing: the main process reads the zoom of the tabs again after `chrome.tabs.setZoom`.
+      return method === 'discard' || method === 'zoomChanged'
     default:
       return false
   }
@@ -446,6 +478,12 @@ export function shimEventAllowed(manifest: { permissions?: unknown; host_permiss
       return shimAllowed(manifest, api, event)
     case 'webRequest':
       return shimAllowed(manifest, api, 'listen')
+    case 'proxy':
+      return (event === 'settings.onChange' || event === 'onProxyError') && shimAllowed(manifest, api, 'get')
+    case 'tts':
+      return event === 'event' && shimAllowed(manifest, api, 'speak')
+    case 'readingList':
+      return shimAllowed(manifest, api, 'query')
     default:
       return false
   }

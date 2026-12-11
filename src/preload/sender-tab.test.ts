@@ -99,6 +99,17 @@ describe('the tab of a content script', () => {
     expect(heard(runtime, { id: ID, url: PAGE, tab: { id: 2, windowId: 0, active: false } }).tab.active).toBe(true)
   })
 
+  it('can be written on by the extension, as the tab the browser gives can: what it wrote stays, on that tab alone', async () => {
+    const { runtime } = install({ tabs: () => [tab({ id: 3, index: 2, active: true })] })
+    await settle()
+    const made = { id: 3, windowId: 0, index: 0, active: false }
+    const first = heard(runtime, { id: ID, url: PAGE, tab: made }).tab
+    first.active = false
+    first.index = 9
+    expect(first).toMatchObject({ active: false, index: 9, windowId: 1 })
+    expect(heard(runtime, { id: ID, url: PAGE, tab: made }).tab).toMatchObject({ active: true, index: 2 })
+  })
+
   it('stays as the browser gave it when the extension has no tabs API', () => {
     const { runtime } = install({ withTabs: false })
     const sender = heard(runtime, { id: ID, url: PAGE, tab: { id: 3, windowId: 0, active: false } })

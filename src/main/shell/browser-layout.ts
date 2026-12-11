@@ -47,6 +47,7 @@ export abstract class BrowserLayout extends BrowserPages {
   /** Reconciles live web views with the persisted state. Idempotent. */
   protected sync(): void {
     this.configureExtensions()
+    this.followRoutes()
     const state = this.store.get()
     // The page the active tab has now: if this sync leaves it another one (rebuilt), the extension runtime is told (see the end).
     const activeId = activeTab(state)?.id

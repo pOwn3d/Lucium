@@ -15,6 +15,7 @@ import {
   dataAccessLine,
   requestBlockingLine,
   proxyControlLine,
+  proxyPilotSwitch,
   extensionRows,
   extensionState,
   filterRows,
@@ -37,8 +38,9 @@ import {
   type ExtensionsRequest,
   type ExtensionsTarget
 } from '@shared/extension-page'
-import { profileLabel } from '@shared/profiles'
+import { profileLabel, type ProfileOverrides } from '@shared/profiles'
 import { captureOffLine, captureSwitch } from '@shared/tab-capture'
+import { userScriptsSwitch } from '@shared/extension-user-scripts'
 import { api, useSnapshot } from './api'
 import { SearchGlyph } from './templates/glyphs'
 import { getLanguage, t, tp } from '@shared/i18n'
@@ -269,11 +271,13 @@ interface CardProps {
   act: (request: ExtensionsRequest) => Promise<ExtensionsReply>
   onDetails: () => void
   onClearJournal: () => void
+  /** The settings of the profiles: who drives the proxy of the profile of this card. */
+  profiles: ProfileOverrides
 }
 
 /** One card of the grid: who it is, then "Détails", "Supprimer", "Erreurs" and the switch. The id, the service worker, "Erreurs" and the
  *  reload are the developer's (behind "Mode développeur"). */
-export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJournal }: CardProps) {
+export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJournal, profiles }: CardProps) {
   const { info, detail } = row
   const nameId = useId()
   const errorsId = useId()
@@ -284,7 +288,8 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
   const description = detail?.failure ? <span className="xp-failed">{t('extpage.non-chargee-text', { text: detail.failure })}</span> : facts?.description
   // Said on the card itself, not only under "Détails": the person must not take a content blocker whose rules are skipped for one at work.
   const requestBlocking = requestBlockingLine(facts)
-  const proxyControl = proxyControlLine(facts)
+  const pilot = proxyPilotSwitch(facts, profiles, info.profileId, info.id)
+  const proxyControl = proxyControlLine(facts, pilot.on)
   // The old format is said on the card for the same reason, and outside developer mode too: it is a warning about what the extension does, not a tool.
   const legacy = legacyManifestLine(facts)
   const hasJournal = dev && own.length > 0
@@ -298,7 +303,22 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
           {description ? <p className="xp-desc">{description}</p> : null}
           {legacy !== null && <p className="xp-note">{legacy}</p>}
           {requestBlocking !== null && <p className="xp-note">{requestBlocking}</p>}
-          {proxyControl !== null && <p className="xp-note">{proxyControl}</p>}
+          {proxyControl !== null && (
+            <>
+              <p className="xp-note">{proxyControl}</p>
+              {pilot.heldBy !== null ? (
+                <p className="xp-note">{t('extpage.proxy-deja-pilote-par-name', { name: pilot.heldBy })}</p>
+              ) : (
+                <>
+                  {/* The warning first: nothing is switched on that the person has not read next to the button. */}
+                  <p className="xp-note">{t('extpage.tout-le-trafic-de-ce-profil-passera')}</p>
+                  <button className="tk-btn" aria-describedby={nameId} disabled={busy} onClick={() => void act({ op: 'set-proxy-control', profileId: info.profileId, extensionId: info.id, allowed: true })}>
+                    {t('permissions.autoriser')}
+                  </button>
+                </>
+              )}
+            </>
+          )}
           {dev && (
             <div className="xp-facts">
               <span>
@@ -376,6 +396,9 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
   // The switch of the capture of the sound of a tab (shared/tab-capture.ts): there for an extension that asks for it, off until the person allows it in this profile.
   const capture = captureSwitch(facts, settings.profiles, info.profileId, info.id)
   const captureOff = captureOffLine(settings.extensionTabCapture)
+  const pilot = proxyPilotSwitch(facts, settings.profiles, info.profileId, info.id)
+  // The switch of the user scripts (shared/extension-user-scripts.ts): code in the pages, off until the person allows it in this profile.
+  const scripts = userScriptsSwitch(facts, settings.profiles, info.profileId, info.id)
   return (
     <section className="xp-sec">
       <div className="xp-block">
@@ -459,7 +482,6 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
                   {dataAccessLine(facts.dataApis, settings.extensionDataApis) !== null && <p>{dataAccessLine(facts.dataApis, settings.extensionDataApis)}</p>}
                   {facts.optionalCount > 0 && <p>{tp('extpage.count-autorisations-facultatives-accordees-a-la-demande', facts.optionalCount)}</p>}
                   {requestBlockingLine(facts) !== null && <p className="xp-note">{requestBlockingLine(facts)}</p>}
-                  {proxyControlLine(facts) !== null && <p className="xp-note">{proxyControlLine(facts)}</p>}
                 </>
               }
             />
@@ -528,6 +550,50 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
               aria-label={t('extpage.autoriser-name-a-capter-le-son-d-un-onglet-dans-le-profil-profile', { name: info.name, profile: profileLabel(settings, info.profileId) })}
               checked={capture.on}
               onChange={(e) => void act({ op: 'set-tab-capture', profileId: info.profileId, extensionId: info.id, allowed: e.target.checked })}
+            />
+          </Line>
+        )}
+        {pilot.shown && (
+          <Line
+            label={t('extpage.laisser-piloter-le-proxy')}
+            hint={
+              <>
+                {t('extpage.tout-le-trafic-de-ce-profil-passera')}
+                {pilot.server !== null && <p className="xp-note">{t('extpage.proxy-en-cours-server', { server: pilot.server })}</p>}
+                {pilot.heldBy !== null && <p className="xp-note">{t('extpage.proxy-deja-pilote-par-name', { name: pilot.heldBy })}</p>}
+              </>
+            }
+          >
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label={t('extpage.laisser-name-piloter-le-proxy-du-profil-profile', { name: info.name, profile: profileLabel(settings, info.profileId) })}
+              checked={pilot.on}
+              disabled={busy || pilot.heldBy !== null}
+              onChange={(e) => void act({ op: 'set-proxy-control', profileId: info.profileId, extensionId: info.id, allowed: e.target.checked })}
+            />
+          </Line>
+        )}
+        {scripts.shown && (
+          <Line label={t('extpage.autoriser-les-scripts-utilisateur')} hint={t('extpage.les-scripts-utilisateur-sont-du-code-dans-les-pages')}>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label={t('extpage.autoriser-name-a-executer-des-scripts-dans-le-profil-profile', { name: info.name, profile: profileLabel(settings, info.profileId) })}
+              checked={scripts.on}
+              disabled={busy}
+              onChange={(e) => void act({ op: 'set-user-scripts', profileId: info.profileId, extensionId: info.id, allowed: e.target.checked })}
+            />
+          </Line>
+        )}
+        {facts?.newTabPage && (
+          <Line label={t('extpage.page-des-nouveaux-onglets')} hint={t('extpage.un-nouvel-onglet-affiche-la-page-de-cette-extension')}>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label={t('extpage.laisser-name-remplacer-le-nouvel-onglet-dans-le-profil-profile', { name: info.name, profile: profileLabel(settings, info.profileId) })}
+              checked={settings.profiles[info.profileId]?.newTabExtension === info.id}
+              onChange={(e) => void act({ op: 'set-new-tab', profileId: info.profileId, extensionId: info.id, allowed: e.target.checked })}
             />
           </Line>
         )}
@@ -856,6 +922,7 @@ export function ExtensionsPage() {
             act={act}
             onDetails={() => navigate({ view: 'detail', extensionId: row.info.id, profileId: row.info.profileId })}
             onClearJournal={() => void clearJournal({ extensionId: row.info.id, profileId: row.info.profileId })}
+            profiles={settings.profiles}
           />
         ))}
       </div>

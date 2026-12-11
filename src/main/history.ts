@@ -91,6 +91,9 @@ function visibleUnder(veil: HistoryVeil): ((entry: StoredEntry) => boolean) | nu
   return (entry) => entry.spaces === undefined || entry.spaces.length === 0 || !entry.spaces.every((id) => veil.spaces.has(id))
 }
 
+/** What changed in a history, as an extension may be told (`chrome.history.onVisited`, `onVisitRemoved`): never a page the lock keeps. */
+export type HistoryChange = { kind: 'visited'; entry: HistoryEntry } | { kind: 'removed'; all: boolean; urls: string[] }
+
 /** What is worked out once for an entry and kept with it: its title and address as the search compares them, and its line in the file. */
 interface Derived {
   title?: string
@@ -153,6 +156,8 @@ export class HistoryStore {
   private readonly recording: () => boolean
   /** What may be read now (see `HistoryVeil`); asked at each reading, so a lock or an unlock applies at once. */
   private readonly veil: () => HistoryVeil
+  /** Told of each visit and each forgetting (see `HistoryBook.watch`). */
+  private readonly changed: ((change: HistoryChange) => void) | undefined
   /** The views of this history for the visits of each space (see `inSpace`). */
   private readonly spaceViews = new Map<string, HistoryStore>()
   /** The pages forgotten with a way back, as they were (their spaces included), until `until`; the clock drops each one when its time is up. */
@@ -161,8 +166,9 @@ export class HistoryStore {
   /** `load: false` is for a store that is about to be erased: the file is not read (nor set aside if it cannot be). */
   constructor(
     private readonly path: string,
-    options: { load?: boolean; recording?: () => boolean; asyncWrites?: boolean; veil?: () => HistoryVeil } = {}
+    options: { load?: boolean; recording?: () => boolean; asyncWrites?: boolean; veil?: () => HistoryVeil; changed?: (change: HistoryChange) => void } = {}
   ) {
+    this.changed = options.changed
     this.recording = options.recording ?? (() => true)
     this.asyncWrites = options.asyncWrites === true
     this.veil = options.veil ?? (() => NO_VEIL)
@@ -202,8 +208,20 @@ export class HistoryStore {
       lastVisitAt: now,
       ...(spaces ? { spaces } : {})
     })
+    const visited = this.entries.get(url)!
     if (this.entries.size > MAX_ENTRIES) this.trim()
     this.scheduleSave()
+    if (this.changed && (visibleUnder(this.veil())?.(visited) ?? true)) this.changed({ kind: 'visited', entry: bare(visited) })
+  }
+
+  /** The pages that just went, those the lock lets be read: a locked space does not say what it forgot. `all`: the whole history went. */
+  private tellRemoved(gone: readonly StoredEntry[], all = false): void {
+    if (!this.changed) return
+    const veil = this.veil()
+    if (veil.all) return
+    const visible = visibleUnder(veil)
+    const urls = gone.filter((entry) => visible?.(entry) ?? true).map((entry) => entry.url)
+    if (all || urls.length > 0) this.changed({ kind: 'removed', all, urls })
   }
 
   /**
@@ -365,9 +383,12 @@ export class HistoryStore {
   /** Forgets one page, for good: one that was kept for a way back is dropped too. Returns whether it was there. */
   remove(url: string): boolean {
     this.dropKept(url)
-    const removed = this.entries.delete(url)
-    if (removed) this.scheduleSave()
-    return removed
+    const entry = this.entries.get(url)
+    if (!entry) return false
+    this.entries.delete(url)
+    this.scheduleSave()
+    this.tellRemoved([entry])
+    return true
   }
 
   /**
@@ -385,6 +406,7 @@ export class HistoryStore {
     this.forgotten.set(url, { entry, until: now + FORGOTTEN_KEPT_MS, clock })
     if (this.forgotten.size > FORGOTTEN_KEPT_MAX) this.dropKept(this.forgotten.keys().next().value)
     this.scheduleSave()
+    this.tellRemoved([entry])
     return true
   }
 
@@ -424,25 +446,27 @@ export class HistoryStore {
    * Returns how many were forgotten.
    */
   removeBetween(from: number, to: number): number {
-    const gone: string[] = []
-    for (const entry of this.readable().items) if (entry.lastVisitAt >= from && entry.lastVisitAt < to) gone.push(entry.url)
-    for (const url of gone) this.entries.delete(url)
+    const gone: StoredEntry[] = []
+    for (const entry of this.readable().items) if (entry.lastVisitAt >= from && entry.lastVisitAt < to) gone.push(entry)
+    for (const entry of gone) this.entries.delete(entry.url)
     this.dropKept()
     if (gone.length > 0) this.scheduleSave()
+    this.tellRemoved(gone)
     return gone.length
   }
 
   /** Forgets every page of one site (its subdomains too when asked). Returns how many were forgotten. */
   removeSite(host: string, subdomains = false): number {
     this.dropKept()
-    let removed = 0
-    for (const url of [...this.entries.keys()]) {
+    const gone: StoredEntry[] = []
+    for (const [url, entry] of [...this.entries]) {
       if (!URL.canParse(url) || !hostBelongsToSite(new URL(url).host, host, subdomains)) continue
       this.entries.delete(url)
-      removed++
+      gone.push(entry)
     }
-    if (removed > 0) this.scheduleSave()
-    return removed
+    if (gone.length > 0) this.scheduleSave()
+    this.tellRemoved(gone)
+    return gone.length
   }
 
   /** The hosts (port included) of the pages in the history that the lock lets be read, each once. */
@@ -458,6 +482,7 @@ export class HistoryStore {
     this.dropKept()
     this.entries.clear()
     this.scheduleSave()
+    this.tellRemoved([], true)
   }
 
   /**
@@ -468,6 +493,7 @@ export class HistoryStore {
   erase(): boolean {
     this.dropKept()
     this.entries.clear()
+    this.tellRemoved([], true)
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     this.dirty = false
@@ -629,6 +655,26 @@ export function profileOfHistoryFile(name: string): string | null {
  */
 export class HistoryBook {
   private readonly stores = new Map<string, HistoryStore>()
+  private readonly watchers: Array<(profileId: string, change: HistoryChange) => void> = []
+
+  /** Tells `watcher` what changes in any profile's history from now on, with the profile it is of. */
+  watch(watcher: (profileId: string, change: HistoryChange) => void): void {
+    this.watchers.push(watcher)
+  }
+
+  private options(id: string) {
+    const changed = (change: HistoryChange): void => {
+      for (const watcher of this.watchers) {
+        // A watcher that fails must not stop the visit from being kept, or the page from being forgotten.
+        try {
+          watcher(id, change)
+        } catch (error) {
+          console.error(`[history] a watcher of the history of ${id} failed:`, error)
+        }
+      }
+    }
+    return { recording: () => this.recording(id), asyncWrites: this.asyncWrites, veil: this.veil, changed }
+  }
 
   /** `recording` says, per profile, whether its visits are kept (default: always). */
   constructor(
@@ -647,7 +693,7 @@ export class HistoryBook {
   of(profileId: string, spaceId?: string): HistoryStore {
     const id = isProfileId(profileId) ? profileId : DEFAULT_HISTORY_PROFILE
     let store = this.stores.get(id)
-    if (!store) this.stores.set(id, (store = new HistoryStore(join(this.dir, historyFileName(id)), { recording: () => this.recording(id), asyncWrites: this.asyncWrites, veil: this.veil })))
+    if (!store) this.stores.set(id, (store = new HistoryStore(join(this.dir, historyFileName(id)), this.options(id))))
     return spaceId === undefined ? store : store.inSpace(spaceId)
   }
 
@@ -671,7 +717,7 @@ export class HistoryBook {
   erase(profileId: string): boolean {
     if (!isProfileId(profileId)) throw new Error(`Invalid profile id: ${String(profileId)}`)
     let store = this.stores.get(profileId)
-    if (!store) this.stores.set(profileId, (store = new HistoryStore(join(this.dir, historyFileName(profileId)), { load: false, recording: () => this.recording(profileId), asyncWrites: this.asyncWrites, veil: this.veil })))
+    if (!store) this.stores.set(profileId, (store = new HistoryStore(join(this.dir, historyFileName(profileId)), { load: false, ...this.options(profileId) })))
     return store.erase()
   }
 

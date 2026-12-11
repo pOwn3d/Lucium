@@ -637,3 +637,117 @@ describe('the lock and the call mini window (shell/call-window.ts)', () => {
     expect(release).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('the lock of a space alone and the mini windows (shell/little.ts)', () => {
+  /** A link from another application, which opens in a mini window (the default); what it made is returned. */
+  const sendLink = async (main: MainRun) => {
+    const { windows } = await worlds()
+    const before = windows.made.length
+    // The page of the window makes the session of its profile, where the store of extensions loads its library: that one is not this stand-in of Electron's to run.
+    const { WebStore } = await import('./engine/web-store')
+    vi.spyOn(WebStore.prototype as unknown as { attach: (profileId: string) => void }, 'attach').mockImplementation(() => undefined)
+    main.listeners('second-instance')[0]!({}, ['lucium', 'https://mail.example/'])
+    return windows.made.slice(before)
+  }
+
+  it('closes the mini window of that space, though the application is not locked', async () => {
+    const main = await run()
+    const [mini] = await sendLink(main)
+    // The stand-in of a window does nothing on `close`: what main() asked of it is read.
+    const close = vi.fn()
+    Object.assign(mini!, { close })
+    const lock = (await import('./lock-service')).getLockService()!
+    vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
+    ;(lock as unknown as { emit(): void }).emit()
+    expect(lock.isAppLocked()).toBe(false)
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens no mini window for a link while the space on screen is locked: the link goes to a tab, behind the lock', async () => {
+    const main = await run()
+    const { windows } = await worlds()
+    const lock = (await import('./lock-service')).getLockService()!
+    vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
+    expect(await sendLink(main)).toHaveLength(0)
+    const sender = { id: windows.made[0]!.webContents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }
+    const { engine } = await worlds()
+    const snapshot = (await engine.ipcHandle.get(Channel.getSnapshot)!({ sender, senderFrame: sender.mainFrame })) as UiSnapshot
+    expect(snapshot.state.tabs.map((tab) => tab.url)).toContain('https://mail.example/')
+  })
+})
+
+describe('the spaces changed after the lock of one of them (shell/little.ts)', () => {
+  /** The application with a second space on the profile of the first, a link opened in a mini window of it, then the first space locked. */
+  const lockedBeside = async () => {
+    const main = await run()
+    const { windows, engine } = await worlds()
+    const { WebStore } = await import('./engine/web-store')
+    vi.spyOn(WebStore.prototype as unknown as { attach: (profileId: string) => void }, 'attach').mockImplementation(() => undefined)
+    const sender = { id: windows.made[0]!.webContents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }
+    const event = { sender, senderFrame: sender.mainFrame }
+    const dispatch = async (action: Record<string, unknown>) => void (await engine.ipcHandle.get(Channel.dispatch)!(event, action))
+    const snapshot = async () => (await engine.ipcHandle.get(Channel.getSnapshot)!(event)) as UiSnapshot
+    const home = (await snapshot()).state.spaces[0]!
+    await dispatch({ type: 'space/create', name: 'Veille', emoji: '🔭', hue: 100, profileId: home.profileId })
+    const watch = (await snapshot()).state.spaces.at(-1)!
+    expect((await snapshot()).state.activeSpaceId).toBe(watch.id)
+    const { LittleArc } = await import('./shell/little')
+    const opened = vi.spyOn(LittleArc.prototype, 'open')
+    /** The window made by `open`, with what main() asks of it: the stand-in does nothing on `close`. */
+    const closeOf = (open: () => void) => {
+      const before = windows.made.length
+      open()
+      const close = vi.fn()
+      Object.assign(windows.made[before]!, { close })
+      return close
+    }
+    const ofSpace = closeOf(() => main.listeners('second-instance')[0]!({}, ['lucium', 'https://mail.example/']))
+    const little = opened.mock.contexts[0] as InstanceType<typeof LittleArc>
+    // The interface may not switch the lock on (ipc-policy.ts): the setting is written as the manager of the lock does, past the IPC channel.
+    ;(little as unknown as { deps: { browser: { dispatch(action: unknown): void } } }).deps.browser.dispatch({ type: 'settings/update', patch: { lockEnabled: true } })
+    const ofExtension = closeOf(() => little.open('https://extension.example/popup', home.profileId))
+    const lock = (await import('./lock-service')).getLockService()!
+    vi.spyOn(lock, 'isSpaceLocked').mockImplementation((id) => id === home.id)
+    ;(lock as unknown as { emit(): void }).emit()
+    expect(ofSpace).not.toHaveBeenCalled()
+    expect(ofExtension).not.toHaveBeenCalled()
+    return { dispatch, snapshot, home, watch, ofSpace, ofExtension }
+  }
+
+  it('closes the mini windows left once the open space is deleted, and archives them in the locked one', async () => {
+    const t = await lockedBeside()
+    await t.dispatch({ type: 'space/delete', id: t.watch.id })
+    expect(t.ofSpace).toHaveBeenCalledTimes(1)
+    expect(t.ofExtension).toHaveBeenCalledTimes(1)
+    const { state } = await t.snapshot()
+    expect(state.spaces.map((space) => space.id)).not.toContain(t.watch.id)
+    expect(state.archive).toEqual(expect.arrayContaining([expect.objectContaining({ url: 'https://mail.example/', spaceId: t.home.id })]))
+  })
+
+  it('closes the window of an extension once the open space changes profile, and leaves the one of that space', async () => {
+    const t = await lockedBeside()
+    await t.dispatch({ type: 'space/update', id: t.watch.id, patch: { profileId: 'veille' } })
+    expect(t.ofExtension).toHaveBeenCalledTimes(1)
+    expect(t.ofSpace).not.toHaveBeenCalled()
+  })
+})
+
+describe('the lock of a space alone, the windows of the extensions and the annotation', () => {
+  it('tells the engine what the lock hides, has it close those windows, and ends the annotation where it covers', async () => {
+    await run()
+    const { ElectronEngine } = await import('./engine/electron-engine')
+    const { PageAnnotate } = await import('./shell/page-annotate')
+    const extensions = vi.spyOn(ElectronEngine.prototype, 'closeLockedExtensionWindows')
+    const annotation = vi.spyOn(PageAnnotate.prototype, 'closeLocked')
+    const lock = (await import('./lock-service')).getLockService()!
+    vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
+    ;(lock as unknown as { emit(): void }).emit()
+    expect(extensions).toHaveBeenCalledTimes(1)
+    // The engine was told what the lock hides, and not only asked to look.
+    const { extensionWindowHidden: hidden } = extensions.mock.contexts[0] as unknown as { extensionWindowHidden: (profileId: string) => boolean }
+    expect(hidden('a-profile-no-space-has')).toBe(false)
+    vi.spyOn(lock, 'isAppLocked').mockReturnValue(true)
+    expect(hidden('a-profile-no-space-has')).toBe(true)
+    expect(annotation).toHaveBeenCalledTimes(1)
+  })
+})

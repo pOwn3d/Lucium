@@ -184,11 +184,22 @@ export class EphemeralScope implements EphemeralEngine {
   emitShimEvent(): void {}
   sendExtensionEvent(): void {}
   updateContextMenuItem(): void {}
+  zoomMayHaveChanged(): void {}
   deliverToWorker(): Promise<void> {
     return Promise.resolve()
   }
+  takeLifecycle(): Promise<[]> {
+    return Promise.resolve([])
+  }
   relayNativeEvent(): void {}
   setTabFactsProvider(): void {}
+  tabOrderChanged(): void {}
+  keptShowRules(): string | undefined {
+    return undefined
+  }
+  keepShowRules(): void {}
+  setActionDisabledProvider(): void {}
+  refreshActions(): void {}
   notifyTabChanged(): void {}
   onTabClosed(): void {}
   profileOfTab(): undefined {
@@ -201,14 +212,24 @@ export class EphemeralScope implements EphemeralEngine {
     return () => {}
   }
   onContextGone(): void {}
+  // No extension runs here: nothing asks when the person last clicked.
+  lastUserInputAt(): number {
+    return 0
+  }
   mayCaptureTab(): boolean {
     return false
   }
   mayReadTab(): boolean {
     return false
   }
+  hadUserGesture(): boolean {
+    return false
+  }
   mayActOnTab(): boolean {
     return false
+  }
+  newTabPageOf(): undefined {
+    return undefined
   }
   writeClipboard(): Promise<void> {
     return Promise.reject(new Error('Extensions do not run in a private window'))
@@ -242,6 +263,8 @@ export class EphemeralScope implements EphemeralEngine {
   }
 
   reconsiderTabCaptures(): void {}
+  setExtensionWindowLock(): void {}
+  closeLockedExtensionWindows(): void {}
   activatePage(): void {}
   onExtensionConsole(): void {}
   readonly extensionTools = NO_EXTENSION_TOOLS
@@ -299,7 +322,7 @@ export class EphemeralScope implements EphemeralEngine {
     this.host.scopeSetInnerGuard(this.scope, provider)
   }
 
-  // The DNS is the application's, and a private context follows the global proxy by itself (see ElectronEngine.setProxies).
+  // The DNS is the application's, and a private context follows its proxy by itself (see ElectronEngine.setProxies).
   setHostResolver(): string | null {
     return null
   }
@@ -390,7 +413,11 @@ export class EphemeralScope implements EphemeralEngine {
   }
 
   configureExtensions(): void {}
+  onExtensionProxy(): void {}
+  onProxyFailure(): void {}
+  onExtensionProxyAllowed(): void {}
   disableExtensionsForSession(): void {}
+  holdPagesForExtensions(): void {}
   onExtensionReview(): void {}
   onExtensionNotice(): void {}
   onExtensionsChanged(): void {}

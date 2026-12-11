@@ -2,6 +2,7 @@
 // events, their adoption by another window, their end, and what follows a change of a page.
 
 
+import { containerSessionKey } from '@shared/private-route'
 import { shell } from 'electron'
 import type { ClosedHistory, SidebarState, TabItem } from '@shared/model'
 import { failedAfter } from '@shared/tab-state'
@@ -74,7 +75,7 @@ export abstract class BrowserPages extends BrowserTools {
     let made: Page | undefined
     try {
       const autoplay = autoplayModeFor(this.store.get().settings, tab.url)
-      const engine = isolated ? this.privateContext() : container !== '' ? this.containerContext(container) : this.engine
+      const engine = isolated ? this.privateContext(space?.profileId ?? 'default') : container !== '' ? this.containerContext(containerSessionKey(this.store.get().settings.profiles, container, space?.profileId ?? 'default')) : this.engine
       // The events of a page that was destroyed (and perhaps made again under the same id) come late: they say nothing about the tab any more (see `pageEvents`).
       const current = (): boolean => made === undefined || this.pages.get(tab.id) === made
       // Relayed: the page may go to another window as it is, and its events with it (see `adoptPage`).
@@ -368,9 +369,10 @@ export abstract class BrowserPages extends BrowserTools {
 
   /** The session the page of a tab is made in: the private context (a private tab of a normal window), its container's, or the profile of its space. */
   private sessionKeyOf(tab: TabItem): string {
-    if (tab.private === true && !this.isPrivate()) return 'private'
+    const profile = this.store.get().spaces.find((s) => s.id === tab.spaceId)?.profileId ?? 'default'
+    if (tab.private === true && !this.isPrivate()) return `private:${profile}`
     const container = this.containerKeyOf(tab)
-    return container !== '' ? `container:${container}` : `profile:${this.store.get().spaces.find((s) => s.id === tab.spaceId)?.profileId ?? 'default'}`
+    return container !== '' ? `container:${containerSessionKey(this.store.get().settings.profiles, container, profile)}` : `profile:${profile}`
   }
 
   /**

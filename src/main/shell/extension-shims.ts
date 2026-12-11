@@ -1,15 +1,21 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog } from 'electron'
+import { addShowRules, readKeptShowRules, removeShowRules, rulesShow, type ShowRule } from '@shared/declarative-content'
+import { sidebarRanks } from '@shared/tab-order'
 import { AUTH_ERRORS, isAuthPageUrl, isRelayedEvent, safeDownloadName, searchDownloads, toChromeDownload, type ChromeDownloadItem, type DownloadQuery } from '@shared/chrome-compat'
 import { DebuggerGuard, debuggerTargetAllowed } from '@shared/debugger-policy'
-import type { DownloadInfo } from '@shared/model'
+import type { DownloadInfo, SidebarState, TabItem } from '@shared/model'
 import { chromeAddressOf, isInternalScheme } from '@shared/internal-page'
 import { PRIVATE_PANEL_REFUSAL, type PanelOptions } from '@shared/sidepanel'
-import { managementGetAll } from '@shared/extension-management'
+import { managementGetAll, managementSetEnabledRefusal } from '@shared/extension-management'
+import { ActionEnabled } from '@shared/action-state'
+import { recentGesture } from '@shared/web-auth'
+import { readingListEntry } from '@shared/extension-small-apis'
+import { ExtensionSiteApis } from './extension-site-apis'
 import { closedSessions, parseMaxResults, sessionToRestore } from '@shared/extension-sessions'
 import { nativeHostDirs } from '@shared/native-messaging'
 import { emptyGroups, forgetTab, getGroup, groupOf, groupTabs, membersOf, queryGroups, ungroupTabs, updateGroup, type GroupQuery, type GroupResult, type GroupState, type TabGroup } from '@shared/tab-groups'
 import { GroupFolders, clearGroupMirror, setGroupMirror } from '@shared/group-folders'
-import { BROWSING_DATA_METHODS, DATA_APIS, bare, bookmarkIds, bookmarkIndex, bookmarkTree, browsingDataSettings, historyUrl, parseBrowsingData, parseHistoryQuery, readOnlyError, recentBookmarks, searchBookmarks, searchHistory, visitsOf } from '@shared/extension-data'
+import { BROWSING_DATA_METHODS, DATA_APIS, bare, bookmarkChanges, bookmarkIds, bookmarkIndex, bookmarkTree, browsingDataSettings, historyUrl, parseBrowsingData, parseHistoryQuery, readOnlyError, recentBookmarks, searchBookmarks, searchHistory, toHistoryItem, visitsOf } from '@shared/extension-data'
 import type { Engine, ShimCall } from '../engine/types'
 import { currentPlatform } from '../platform'
 import type { StateStore } from '../store'
@@ -17,6 +23,7 @@ import type { Browser, HistoryLog } from './browser'
 import { NativeHosts, type PortEvent } from './native-messaging'
 import { registeredManifests } from './native-messaging-registry'
 import { shownState } from './lock-state'
+import { readingList, readingListChanges, searchQuery } from './extension-small-apis'
 import { getLockService } from '../lock-service'
 import { t } from '@shared/i18n'
 
@@ -41,6 +48,8 @@ export class ExtensionShims {
   /** `${extensionId}:${tabNumber}` of every attached debugger session, and what each may do. */
   private readonly attached = new Set<string>()
   private readonly guards = new Map<string, DebuggerGuard>()
+  /** chrome.action.enable / disable, by `${extensionId}:${profileId}`. */
+  private readonly actionEnabled = new ActionEnabled()
 
   private groups: GroupState = emptyGroups()
   /** The folders that stand for the groups in the sidebar, while that feature is on (see `mirrorGroups`). */
@@ -60,17 +69,72 @@ export class ExtensionShims {
   /** Downloads that an extension started, so that its id is on them. */
   private readonly downloadOwners = new Map<string, string>()
 
+  /** chrome.pageCapture and chrome.contentSettings.javascript, each behind a question to the person. */
+  private readonly siteApis: ExtensionSiteApis
+
   constructor(
     private readonly browser: Browser,
     private readonly engine: Engine,
     private readonly store: StateStore,
     private readonly history?: HistoryLog
   ) {
+    this.siteApis = new ExtensionSiteApis({
+      hadGesture: () => engine.hadUserGesture(),
+      appLocked: () => getLockService()?.view()?.appLocked === true,
+      nameOf: (extensionId, profileId) => engine.listAllExtensions().find((e) => e.id === extensionId && e.profileId === profileId)?.name ?? '',
+      ask: async (windowId, question) => {
+        const window = BrowserWindow.fromId(windowId ?? this.currentWindowId())
+        // No window to put the box on: nobody was asked, so nothing is allowed.
+        if (!window) return false
+        // « Annuler » is the default: a key already on its way (Enter) must not allow anything.
+        const options = { type: 'warning' as const, message: question.message, detail: question.detail, buttons: [question.confirm, t('confirm-box.annuler')], defaultId: 1, cancelId: 1, noLink: true }
+        return (await dialog.showMessageBox(window, options)).response === 0
+      },
+      tab: (profileId, tabNumber) => {
+        if (engine.profileOfTab(tabNumber) !== profileId) return undefined
+        const pageId = engine.pageIdOfTabNumber(tabNumber)
+        const url = engine.tabUrl(tabNumber)
+        // A tab of a locked space is not one the person can see.
+        if (!pageId || url === undefined || !shownState(this.store.get(), getLockService()?.view()).tabs.some((tab) => tab.id === pageId)) return undefined
+        return { pageId, url, windowId: engine.windowOfTab(tabNumber) }
+      },
+      mayAccess: (extensionId, tabNumber) => engine.mayActOnTab(extensionId, tabNumber) || engine.mayCaptureTab(extensionId, tabNumber),
+      save: async (pageId, path) => {
+        const page = (browser.windows().find((window) => window.ownsPage(pageId)) ?? browser).pageFor(pageId)
+        if (!page) throw new Error('This tab has no page to capture.')
+        await page.savePage(path)
+      },
+      tempDir: () => app.getPath('temp'),
+      javascriptOff: () => this.store.get().settings.siteJavascriptOff,
+      setJavascriptOff: (host, off) => browser.dispatch({ type: 'javascript/site', site: host, off }),
+      warn: (message, detail) => console.warn(message, detail)
+    })
+    // Worked out once for a state of the sidebar: every tab of every `tabs.query` reads it.
+    let placed: { tabs: SidebarState['tabs']; folders: SidebarState['folders']; spaces: SidebarState['spaces']; ranks: Map<string, number>; byId: Map<string, TabItem> } | undefined
+    const places = () => {
+      const { tabs, folders, spaces } = this.store.get()
+      if (!placed || placed.tabs !== tabs || placed.folders !== folders || placed.spaces !== spaces) {
+        placed = { tabs, folders, spaces, ranks: sidebarRanks({ tabs, folders, spaces }), byId: new Map(tabs.map((tab) => [tab.id, tab])) }
+      }
+      return placed
+    }
     engine.setTabFactsProvider((tabNumber) => {
       const pageId = engine.pageIdOfTabNumber(tabNumber)
-      return { groupId: groupOf(this.groups, tabNumber), pinned: this.store.get().tabs.find((t) => t.id === pageId)?.pinned === true }
+      const { ranks, byId } = places()
+      const tab = pageId === undefined ? undefined : byId.get(pageId)
+      const order = pageId === undefined ? undefined : ranks.get(pageId)
+      return { groupId: groupOf(this.groups, tabNumber), pinned: tab?.pinned === true, ...(order !== undefined ? { order } : {}), ...(tab ? { lastAccessed: tab.lastActiveAt } : {}) }
     })
-    engine.onTabClosed((tabNumber) => this.apply(forgetTab(this.groups, tabNumber), undefined))
+    this.followState()
+    // Switched off by the extension, and shown by none of its `declarativeContent` rules on this page.
+    engine.setActionDisabledProvider((extensionId, profileId, tabNumber) => {
+      if (this.actionEnabled.isEnabled(`${extensionId}:${profileId}`, tabNumber)) return false
+      return !rulesShow(this.showRulesOf(extensionId, profileId), tabNumber === undefined ? undefined : engine.tabUrl(tabNumber))
+    })
+    engine.onTabClosed((tabNumber) => {
+      this.actionEnabled.forgetTab(tabNumber)
+      this.apply(forgetTab(this.groups, tabNumber), undefined)
+    })
     engine.onDownload((info, _source, profileId) => this.onDownload(info, profileId))
     this.hosts = new NativeHosts({
       // The hosts registered for another browser are not Lucium's to start unless the user chose so (Réglages › Extensions et outils › Plus de réglages): by default only its own data folder counts.
@@ -82,10 +146,20 @@ export class ExtensionShims {
     })
     app.once('will-quit', () => this.hosts.closeAll())
     // A native port lives as long as the page or worker that opened it, and the extension: when they go, the host's pipe closes and the worker is let go.
-    engine.onContextGone((gone) => this.closePortsOf(gone))
+    engine.onContextGone((gone) => {
+      this.closePortsOf(gone)
+      // No context named: the extension itself was unloaded.
+      if (gone.context === undefined && gone.extensionId !== undefined) {
+        this.actionEnabled.forget(`${gone.extensionId}:${gone.profileId}`)
+        this.showRules.delete(`${gone.extensionId}:${gone.profileId}`)
+      }
+    })
   }
 
   async handle(call: ShimCall): Promise<unknown> {
+    // A first listener of an event of the history or the favourites. Taken whatever the switch says: it is read at each event.
+    if (call.method === 'listen' && call.api === 'history') return this.watchHistory()
+    if (call.method === 'listen' && call.api === 'bookmarks') return this.watchBookmarks()
     // One switch gives or takes away what extensions may read of the history and favourites and erase of sites (Réglages › Outils et extensions).
     // The error is the extension's, in English like every error of the chrome.* APIs; the place of the switch is named as the interface shows it,
     // so that whoever reads it finds the switch.
@@ -121,17 +195,145 @@ export class ExtensionShims {
         return this.events(call)
       case 'management':
         return this.management(call)
+      case 'action':
+        return this.action(call)
+      case 'declarativeContent':
+        return this.declarativeContent(call)
       case 'sessions':
         return this.sessions(call)
+      case 'search':
+        return searchQuery(this.browser, this.store.get(), (tabId) => this.pageForTab(call, tabId), this.currentWindowId(), call)
+      case 'readingList':
+        // The switch of the data of the person covers their saved pages too.
+        if (!this.store.get().settings.extensionDataApis) throw new Error(`chrome.readingList is switched off in Lucium (${t('settings.reglages')} › ${t('settings.cat-tools')}).`)
+        if (call.method === 'listen') return this.watchReadingList()
+        return readingList(this.browser, () => this.store.get(), call)
+      case 'pageCapture':
+        return this.siteApis.saveAsMHTML(call.extensionId, call.profileId, call.args[0])
+      case 'contentSettings':
+        return call.method === 'javascript.get' ? this.siteApis.javascriptGet(call.args[0]) : this.siteApis.javascriptSet(call.extensionId, call.profileId, call.args[0])
       default:
         throw new Error(`Unknown shimmed API: ${call.api}`)
     }
   }
 
+  /** What of the person's state extensions are told of as it changes: the order of the tabs, the recently closed ones. */
+  private followState(): void {
+    let before = this.store.get()
+    this.store.subscribe((after) => {
+      const was = before
+      before = after
+      if (was.tabs !== after.tabs || was.folders !== after.folders || was.spaces !== after.spaces) this.engine.tabOrderChanged()
+      // The switch of the data of the person, and the lock, keep this to themselves too.
+      if (was.archive === after.archive || !after.settings.extensionDataApis || getLockService()?.isAppLocked() === true) return
+      // `chrome.sessions.onChanged`, for a profile whose list of closed tabs is not the same: the event carries nothing.
+      for (const profileId of new Set(after.spaces.map((space) => space.profileId))) {
+        const list = (state: SidebarState) => closedSessions(state.archive, state.spaces, profileId, 25).map((session) => session.tab?.sessionId).join(' ')
+        if (list(was) !== list(after)) this.broadcast(profileId, 'sessions', 'onChanged', [])
+      }
+    })
+  }
+
+  private watchingReadingList = false
+
+  /** The events of `chrome.readingList`: the list is watched from the first extension that listens. */
+  private watchReadingList(): void {
+    if (this.watchingReadingList) return
+    this.watchingReadingList = true
+    let before = this.store.get()
+    this.store.subscribe((after) => {
+      const was = before
+      before = after
+      if (!after.settings.extensionDataApis || getLockService()?.isAppLocked() === true) return
+      for (const { profileId, event, item } of readingListChanges(was, after)) this.broadcast(profileId, 'readingList', event, [readingListEntry(item)])
+    })
+  }
+
+  /** Whether the person's data may be told to extensions now: the switch, and the lock, keep the events to themselves as they do the readings. */
+  private dataEventsOpen(): boolean {
+    return this.store.get().settings.extensionDataApis && getLockService()?.isAppLocked() !== true
+  }
+
+  private watchingHistory = false
+
+  /** `chrome.history.onVisited` and `onVisitRemoved`, each to the extensions of the profile whose history changed. */
+  private watchHistory(): void {
+    if (this.watchingHistory) return
+    this.watchingHistory = true
+    this.history?.watch?.((profileId, change) => {
+      if (!this.dataEventsOpen()) return
+      if (change.kind === 'visited') this.broadcast(profileId, 'history', 'onVisited', [toHistoryItem(change.entry)])
+      else this.broadcast(profileId, 'history', 'onVisitRemoved', [{ allHistory: change.all, urls: change.urls }])
+    })
+  }
+
+  private watchingBookmarks = false
+
+  /** The events of `chrome.bookmarks`: what the tree of each profile gains, loses, renames and moves. */
+  private watchBookmarks(): void {
+    if (this.watchingBookmarks) return
+    this.watchingBookmarks = true
+    let before = this.store.get()
+    this.store.subscribe((after) => {
+      const was = before
+      before = after
+      // A title that changes in an ordinary tab is no business of the favourites.
+      const pins = (state: SidebarState) => state.tabs.filter((tab) => tab.pinned)
+      const pinsWere = pins(was)
+      const pinsAre = pins(after)
+      if (was.favorites === after.favorites && was.spaces === after.spaces && was.folders === after.folders && pinsWere.length === pinsAre.length && pinsWere.every((tab, at) => tab === pinsAre[at])) return
+      if (!this.dataEventsOpen()) return
+      // Both trees under the lock as it is now: locking or unlocking a space removes and creates nothing.
+      const view = getLockService()?.view()
+      const [old, now] = [shownState(was, view), shownState(after, view)]
+      // A pinned tab takes the address and the title of the page browsed in it: telling each would follow the person's navigation. Only a name they gave it is told.
+      const named = new Map(old.tabs.map((tab) => [`pin-${tab.id}`, tab.customTitle]))
+      const renamed = new Set(now.tabs.filter((tab) => named.get(`pin-${tab.id}`) !== tab.customTitle).map((tab) => `pin-${tab.id}`))
+      for (const profileId of new Set(after.spaces.map((space) => space.profileId))) {
+        for (const { event, args } of bookmarkChanges(bookmarkTree(old, profileId), bookmarkTree(now, profileId))) {
+          if (event === 'onChanged' && args[0].startsWith('pin-') && !renamed.has(args[0])) continue
+          this.broadcast(profileId, 'bookmarks', event, args)
+        }
+      }
+    })
+  }
+
   /** chrome.management: the list of the extensions of the caller's own profile, in a sober shape (shared/extension-management.ts). */
-  private management({ profileId, method }: ShimCall): unknown {
+  private management({ profileId, method, args }: ShimCall): unknown {
     if (method === 'getAll') return managementGetAll(this.engine.listAllExtensions(), profileId)
+    if (method === 'setEnabled') throw new Error(managementSetEnabledRefusal(this.engine.listAllExtensions(), profileId, args[0]))
     throw new Error(`chrome.management.${method} is not provided.`)
+  }
+
+  /** chrome.action.enable / disable / isEnabled: `enable` and `disable` take a tab number or nothing (every tab). */
+  private action(call: ShimCall): unknown {
+    const { extensionId, profileId, method, args } = call
+    const tabNumber = args[0] === undefined || args[0] === null ? undefined : this.requireTab(call, args[0])
+    const key = `${extensionId}:${profileId}`
+    if (method === 'isEnabled') return this.actionEnabled.isEnabled(key, tabNumber)
+    this.actionEnabled.set(key, tabNumber, method === 'enable')
+    this.engine.refreshActions(profileId)
+    return undefined
+  }
+
+  private readonly showRules = new Map<string, ShowRule[]>()
+
+  private showRulesOf(extensionId: string, profileId: string): ShowRule[] {
+    const key = `${extensionId}:${profileId}`
+    let rules = this.showRules.get(key)
+    if (!rules) this.showRules.set(key, (rules = readKeptShowRules(this.engine.keptShowRules(profileId, extensionId), console.warn)))
+    return rules
+  }
+
+  /** chrome.declarativeContent.onPageChanged: the rules are read and bounded here, whatever the preload sent (shared/declarative-content.ts). */
+  private declarativeContent({ extensionId, profileId, method, args }: ShimCall): unknown {
+    const held = this.showRulesOf(extensionId, profileId)
+    if (method === 'getRules') return Array.isArray(args[0]) ? held.filter((rule) => (args[0] as unknown[]).includes(rule.id)) : held
+    const { rules, taken } = method === 'addRules' ? addShowRules(held, args[0]) : { rules: removeShowRules(held, args[0]), taken: undefined }
+    this.showRules.set(`${extensionId}:${profileId}`, rules)
+    this.engine.keepShowRules(profileId, extensionId, rules.length > 0 ? JSON.stringify(rules) : undefined)
+    this.engine.refreshActions(profileId)
+    return taken
   }
 
   /**
@@ -204,9 +406,20 @@ export class ExtensionShims {
         // In the window the user is in, or the one that shows the tab (not always the main window, now that there can be several).
         const target = this.panelWindow(options.windowId, tabKey)
         this.requireSidePanelProfile(profileId, tabKey, target)
+        // As on the extension platform: an extension puts its panel beside the page only after a click or a key of the person.
+        if (!recentGesture(this.engine.lastUserInputAt(), Date.now())) throw new Error('`sidePanel.open()` may only be called in response to a user gesture.')
         target.openSidePanel(extensionId, tabKey)
         return undefined
       }
+      case 'close': {
+        if (typeof options.tabId !== 'number' && typeof options.windowId !== 'number') throw new Error('At least one of `tabId` and `windowId` must be provided.')
+        // Only the panel of this extension in this profile goes, and, for a tab named, only while that tab is the one on screen.
+        this.panelWindow(options.windowId, tabKey).closeSidePanelOf(extensionId, profileId, tabKey)
+        return undefined
+      }
+      case 'getLayout':
+        // The dock is always on the right of the page.
+        return { side: 'right' }
       case 'setPanelBehavior':
         this.browser.dispatch({ type: 'sidepanel/behavior', extensionId, openOnActionClick: options.openPanelOnActionClick === true })
         return undefined
@@ -263,6 +476,8 @@ export class ExtensionShims {
   // ---- events Electron does not deliver to workers ----
 
   private events({ extensionId, profileId, method, args }: ShimCall): unknown {
+    // The background page of a Manifest V2 extension asks what its load is to be told.
+    if (method === 'lifecycle') return this.engine.takeLifecycle(extensionId, profileId)
     const name = args[0]
     if (!isRelayedEvent(name)) throw new Error(`The event ${String(name)} is not relayed.`)
     if (method === 'subscribe') {
@@ -304,7 +519,8 @@ export class ExtensionShims {
       }
     }
     emit('onCreated', change.created)
-    emit('onUpdated', change.updated)
+    // The platform follows the creation of a group with an update (its title and colour), seen in the audit.
+    emit('onUpdated', [...change.created, ...change.updated])
     emit('onRemoved', change.removed)
     for (const group of change.removed) this.groupProfile.delete(group.id)
     this.scheduleFolderSync()
@@ -430,6 +646,9 @@ export class ExtensionShims {
   private tabs(call: ShimCall): unknown {
     const { method, args } = call
     switch (method) {
+      case 'zoomChanged':
+        this.engine.zoomMayHaveChanged(call.profileId)
+        return undefined
       case 'discard':
         // "Discarding" a tab frees its web view; the tab stays in the sidebar and reloads when selected.
         this.browser.sleepPage(this.pageForTab(call, args[0]))

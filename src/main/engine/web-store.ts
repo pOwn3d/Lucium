@@ -13,6 +13,7 @@
 //  - an update that asks for more than the installed version is held back until the user has seen the difference;
 //  - nothing goes to Google until the user acts (opening the store, clicking "Ajouter", asking for an update), unless they chose a schedule.
 
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { createRequire } from 'node:module'
 import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
@@ -29,7 +30,7 @@ import type { ExtensionReviewAsk } from './types'
 import { createStoreFetch, type StoreRequestInfo } from './web-store-network'
 import { updaterSession, type UpdaterExtensions } from './web-store-updates'
 import { createSessionTransport } from './web-store-transport'
-import { STAGING_DIR, STORE_DIR, closeStoreDirectory, extensionDirectory, ownerOnlyDirectory, profileDirectory, storedExtensions, type StoredExtension } from './web-store-files'
+import { STAGING_DIR, STORE_DIR, closeStoreDirectory, extensionDirectory, ownerOnlyDirectory, profileDirectory, storedExtensions, hasStoredExtensions, type StoredExtension } from './web-store-files'
 import { t } from '@shared/i18n'
 import { blockedExtension, blockedInstallMessage, type BlockedExtension } from '@shared/extension-blocklist'
 import { prepareContentPreludeSafely } from './content-prelude'
@@ -75,6 +76,10 @@ export interface InstalledExtension {
   path: string
 }
 
+/** The session of the profile a download is made for, while it is made (concurrent downloads each keep their own). */
+const downloadFor = new AsyncLocalStorage<Session>()
+export const storeSession = (): Session => downloadFor.getStore() ?? electronSession.defaultSession
+
 /** What the web store needs from the engine. */
 export interface WebStoreHost {
   userData(): string
@@ -96,6 +101,10 @@ export interface WebStoreHost {
   prepareLoad(profileId: string): void
   /** The shell's sheet. */
   ask(ask: ExtensionReviewAsk): Promise<boolean>
+  /** Whether an extension routes the traffic of this profile now: what is fetched for it then goes through its session. */
+  routed(profileId: string): boolean
+  /** The person let the extension being installed drive the proxy of the profile. */
+  allowProxy(profileId: string, extensionId: string, name: string): void
   notify(message: string): void
   /** A store page asked to remove an extension: the shell confirms with the user, then calls `uninstall`. */
   requestUninstall(profileId: string, extensionId: string): void
@@ -168,9 +177,12 @@ export class WebStore {
     this.test = test
   }
 
-  /** What the guard sends with: Chromium's network stack, in the session of the application (it follows the global proxy; the DNS is the application's). */
+  /**
+   * What the guard sends with: Chromium's network stack, in the session of the application (it follows the global proxy; the DNS is the
+   * application's), or in the session of the profile when an extension routes it and the download is for that profile.
+   */
   private ownTransport(): typeof fetch {
-    return (this.transport_ ??= createSessionTransport((options) => net.request({ ...options, session: electronSession.defaultSession })))
+    return (this.transport_ ??= createSessionTransport((options) => net.request({ ...options, session: storeSession() })))
   }
 
   /** For this run only (`--no-extensions`): the store stays off whatever the settings say, and its folders are left as they are. Nothing is saved. */
@@ -217,6 +229,10 @@ export class WebStore {
   stored(profileId: string): Promise<StoredExtension[]> {
     if (this.suspended) return Promise.resolve([])
     return storedExtensions(join(this.host.userData(), STORE_DIR), profileId)
+  }
+
+  hasStored(profileId: string): boolean {
+    return !this.suspended && hasStoredExtensions(join(this.host.userData(), STORE_DIR), profileId)
   }
 
   /** Folders left by an install that never finished are of no use and are never loaded: clear them as the application starts. */
@@ -436,7 +452,7 @@ export class WebStore {
     const stagingRoot = join(this.host.userData(), STAGING_DIR, profileId)
     const staged = join(stagingRoot, id)
     try {
-      await this.downloadStaged(id, stagingRoot)
+      await this.downloadStaged(profileId, id, stagingRoot)
       const files = await this.readStaged(staged)
       if (!files.ok) {
         this.host.notify(files.reason)
@@ -445,7 +461,10 @@ export class WebStore {
       }
       const contents = webContentsApi.fromFrame(details.frame)
       const pageId = contents ? this.host.pageIdOf(contents) : undefined
-      const allowed = await this.host.ask({ profileId, ...(pageId ? { pageId } : {}), mode: 'install', extensionId: id, review: files.staged.review, ...(files.staged.icon ? { icon: files.staged.icon } : {}) })
+      // The proxy is only offered here, on the first install: an update that adds the permission switches nothing on.
+      let proxy = false
+      const offer = files.staged.review.permissions.some((permission) => permission.id === 'proxy') ? { allowProxy: () => void (proxy = true) } : {}
+      const allowed = await this.host.ask({ profileId, ...(pageId ? { pageId } : {}), mode: 'install', extensionId: id, review: files.staged.review, ...(files.staged.icon ? { icon: files.staged.icon } : {}), ...offer })
       if (!allowed) {
         await rm(staged, { recursive: true, force: true })
         return deny
@@ -455,9 +474,13 @@ export class WebStore {
       await mkdir(profileDirectory(root, profileId), { recursive: true, mode: 0o700 })
       await rm(target, { recursive: true, force: true })
       await rename(staged, target)
-      await prepareContentPreludeSafely(target)
+      // The manifest is in the `<version>_0` folder, not in the folder of the extension.
+      const installed = await this.versionFolder(target)
+      if (installed !== null) await prepareContentPreludeSafely(installed)
       // The library loads the extension as soon as this returns: the session must carry the scripts extensions need by then.
       this.host.prepareLoad(profileId)
+      // Once the files are in place, and before the library loads them: its worker finds the proxy its own when it starts.
+      if (proxy) this.host.allowProxy(profileId, id, files.staged.review.name)
       return { action: 'allow' }
     } catch (error) {
       console.error(`[webstore] cannot install ${id} in profile ${profileId}:`, error)
@@ -474,10 +497,12 @@ export class WebStore {
    * Downloads and unpacks an extension under `<stagingRoot>/<id>`, in place of what an earlier try left there. The library makes the folders it
    * needs with the rights of the umask: the one in front of them is ours, and closed to the other accounts of the Mac.
    */
-  private async downloadStaged(id: string, stagingRoot: string): Promise<void> {
+  private async downloadStaged(profileId: string, id: string, stagingRoot: string): Promise<void> {
     await rm(join(stagingRoot, id), { recursive: true, force: true })
     await ownerOnlyDirectory(join(this.host.userData(), STAGING_DIR))
-    await this.lib().downloadExtension(id, stagingRoot)
+    const download = (): Promise<unknown> => this.lib().downloadExtension(id, stagingRoot)
+    const own = this.host.routed(profileId) ? this.sessions.get(profileId) : undefined
+    await (own ? downloadFor.run(own, download) : download())
   }
 
   private async readStaged(dir: string): Promise<{ ok: true; staged: Staged } | { ok: false; reason: string }> {
@@ -697,7 +722,7 @@ export class WebStore {
     const stagingRoot = join(this.host.userData(), STAGING_DIR, profileId)
     const staged = join(stagingRoot, extensionId)
     try {
-      await this.downloadStaged(extensionId, stagingRoot)
+      await this.downloadStaged(profileId, extensionId, stagingRoot)
       const files = await this.readStaged(staged)
       if (!files.ok) {
         this.host.notify(files.reason)

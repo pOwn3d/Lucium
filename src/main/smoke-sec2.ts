@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process'
 import { app, BrowserWindow, session, webContents as allWebContents, type WebContents } from 'electron'
 import { AUTH_ERRORS } from '@shared/chrome-compat'
 import { TAB_URL_MAX } from '@shared/state-clean'
-import { GESTURE_WINDOW_MS } from '@shared/web-auth'
+import { getLockService } from './lock-service'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { noteCheck, recorderOf, requireProbes, sleep, waiterOf } from './smoke-kit'
@@ -64,7 +64,6 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   const active = named('Sec2 Active Tab Probe')
   // Without its three probes the suite verifies nothing: each missing one is a failed check, not a silent return.
   if (!requireProbes(engine.listExtensions(), ['Sec2 No Permission Probe', 'Sec2 Driver Probe', 'Sec2 Active Tab Probe'], check) || !none || !driver || !active) return
-  const startedAt = Date.now()
   const tabsAtStart = new Set(store.get().tabs.map((t) => t.id))
   // The suites before this one leave tabs to sleep after a split second: the pages that drive the probes must stay.
   const sleepAfter = store.get().settings.sleepAfterMinutes
@@ -520,20 +519,23 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
 
   // ==== the sign-in window ====
   console.log('[sec2] M5')
-  // The window needs a click or a key just before; wait for the last ones of the other tests to be old enough to prove it.
-  await waitFor(() => Date.now() - startedAt > GESTURE_WINDOW_MS + 1500, GESTURE_WINDOW_MS + 3000)
+  // The window needs a click or a key just before. The checks above leave one (the shortcut of M3 is a gesture of the person): it is forgotten here.
+  ;(engine as unknown as { lastUserInput: number }).lastUserInput = 0
   const redirectUri = `https://${driver.id}.chromiumapp.org/cb`
   const authUrl = (path: string, state: string) => `${base}${path}?redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}`
   const authWindows = () => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w.getTitle().startsWith('Connexion'))
   const idle = await call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/fake-auth', 'idle'), interactive: true })
   check('sec2 M5: a sign-in window is not opened for an extension when the user has done nothing just before', !idle.ok && idle.error === AUTH_ERRORS.interactionRequired && authWindows().length === 0, JSON.stringify(idle))
-  const press = (): void => win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Shift' })
-  press()
-  await sleep(100)
+  // A key of the user, and the moment the window received it: the engine, which listens first, has noted it by then.
+  const press = (): Promise<unknown> => {
+    const seen = new Promise<void>((done) => win.webContents.once('input-event', () => done()))
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Shift' })
+    return withDeadline(seen, undefined, 3000)
+  }
+  await press()
   const signed = await call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/fake-auth', 's1'), interactive: true })
   check('sec2 M5: just after a key press, the flow runs and ends on the redirect', signed.ok && signed.value === `${redirectUri}?code=sec2&state=s1`, JSON.stringify(signed))
-  press()
-  await sleep(100)
+  await press()
   const firstFlow = call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/hang', 'h1'), interactive: true })
   await waitFor(() => authWindows().length === 1, 8000)
   const authWin = authWindows()[0]
@@ -557,6 +559,24 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   const ended = await firstFlow
   check('sec2 M5: closing the window ends the flow as a refusal', !ended.ok && ended.error === AUTH_ERRORS.userRejected, JSON.stringify(ended))
   check('sec2 M5: no window is left', await waitFor(() => authWindows().length === 0, 3000))
+
+  // The lock: said to be on for the time of these two checks, without a phrase or a lock screen.
+  const lock = getLockService()!
+  await press()
+  const lockedFlow = call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/hang', 'l1'), interactive: true })
+  await waitFor(() => authWindows().length === 1, 8000)
+  const isAppLocked = lock.isAppLocked
+  lock.isAppLocked = () => true
+  try {
+    engine.closeLockedExtensionWindows()
+    const cut = await lockedFlow
+    check('sec2 M5: the lock closes the sign-in window, and the flow ends as a refusal', !cut.ok && cut.error === AUTH_ERRORS.userRejected && (await waitFor(() => authWindows().length === 0, 3000)), JSON.stringify(cut))
+    await press()
+    const under = await call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/hang', 'l2'), interactive: true })
+    check('sec2 M5: no sign-in window opens under the lock', !under.ok && under.error === AUTH_ERRORS.interactionRequired && authWindows().length === 0, JSON.stringify(under))
+  } finally {
+    lock.isAppLocked = isAppLocked
+  }
 
   // ---- tidy up: the tabs the probes opened too (an extension page or a file left open is something the checks after this one look for) ----
   for (const id of opened) browser.dispatch({ type: 'tab/close', id })

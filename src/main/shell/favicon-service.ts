@@ -8,6 +8,7 @@
 // blocker still has its say about the icon (see `blocked`). The session says what the pages say (the standard user agent, see shared/user-agent.ts):
 // the lookup is a page load made on behalf of the user, and a site must not treat it differently.
 
+import { holdsOwnLookups } from '@shared/extension-proxy'
 import { net, type Session, session } from 'electron'
 import { iconsWanted, type IconFill } from '@shared/favicon'
 import type { SidebarState } from '@shared/model'
@@ -152,7 +153,7 @@ export class FaviconService {
     this.proxy = this.deps.followProxy?.(this.ses, 'the favicon lookups') ?? null
     this.resolver = new FaviconResolver({
       fetch: requestFetch(this.ses, () => this.proxy?.settled()),
-      enabled: () => this.deps.store.get().settings.resolveFavicons,
+      enabled: () => this.deps.store.get().settings.resolveFavicons && !holdsOwnLookups(this.deps.store.get().settings),
       deliver: (ids, origin, faviconUrl) => this.deps.dispatch({ type: 'favicon/fill', entries: ids.map((id): IconFill => fillOf(id, origin, faviconUrl)) }),
       blocked: (iconUrl, pageUrl) => this.deps.blocked(iconUrl, pageUrl),
       keep: (iconUrl, bytes, contentType) => this.deps.keepIcon?.(iconUrl, bytes, contentType),
@@ -187,7 +188,9 @@ export class FaviconService {
   /** Puts the items that want an icon in the queue, or empties the queue when the setting is off. */
   scan(): void {
     if (this.stopped) return
-    if (!this.deps.store.get().settings.resolveFavicons) return this.resolver.clear()
+    const { settings } = this.deps.store.get()
+    // Held back too while a VPN extension routes a profile: the lookup would name the sites from the person's own address.
+    if (!settings.resolveFavicons || holdsOwnLookups(settings)) return this.resolver.clear()
     const jobs = iconsWanted(this.deps.views(), this.deps.hasPage)
     if (jobs.length > 0) this.resolver.enqueue(jobs)
   }

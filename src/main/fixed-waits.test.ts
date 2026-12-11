@@ -61,7 +61,7 @@ const KNOWN: Readonly<Record<string, readonly [concluding: number, all: number]>
   'smoke-runtime.ts': [2, 8],
   'smoke-search2.ts': [0, 9],
   'smoke-sec1.ts': [1, 11],
-  'smoke-sec2.ts': [0, 5],
+  'smoke-sec2.ts': [0, 3],
   'smoke-security2.ts': [0, 10],
   'smoke-sessions.ts': [0, 10],
   'smoke-sessionsplus.ts': [0, 10],

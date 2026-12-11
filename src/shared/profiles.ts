@@ -2,6 +2,7 @@ import type { Settings, SidebarState } from './model'
 import type { Action } from './sidebar'
 import { isSearchTemplate } from './url'
 import { cleanProxySetting, type ProxySetting } from './proxy'
+import { cleanPilot, cleanRoute, pilotName, routeOf, type ProxyPilot } from './extension-proxy'
 import { isAbsolutePath } from './platform'
 import { t, tp } from './i18n'
 
@@ -21,6 +22,14 @@ export interface ProfileSettings {
    * extension that asks without being in this list is refused, and the person is told where to switch it on.
    */
   tabCaptureExtensions?: string[]
+  /** The extension the person lets drive the proxy of this profile, and the proxy it set (shared/extension-proxy.ts). Absent by default. */
+  proxyPilot?: ProxyPilot
+  /** Extensions the person allowed to run user scripts in this profile: code of theirs in the pages (shared/extension-user-scripts.ts). Absent: none. */
+  userScriptExtensions?: string[]
+  /** The extension whose page a new tab shows in this profile (`chrome_url_overrides`). None by default: the person says so in the details of the extension. */
+  newTabExtension?: string
+  /** The banner of the proxy of this profile is folded to its icon in the footer (ProxyPilotMark.tsx). */
+  proxyMarkFolded?: true
   /** Visited pages of this profile are not recorded (true) or are, whatever the global setting says (false). */
   historyOff?: boolean
   /** The proxy of this profile, instead of the global one (only used while `proxyEnabled` is on). */
@@ -98,6 +107,19 @@ export function withExtensionEnabled(profiles: ProfileOverrides, profileId: stri
   return Object.keys(next).length > 0 ? { ...others, [profileId]: next } : others
 }
 
+/** The profile settings with one extension allowed or not to run user scripts in one profile (shared/extension-user-scripts.ts). The profile's entry goes when nothing is left in it. */
+export function withExtensionUserScripts(profiles: ProfileOverrides, profileId: string, extensionId: string, allowed: boolean): ProfileOverrides {
+  if (!PROFILE_ID.test(profileId) || !/^[a-p]{32}$/.test(extensionId)) return profiles
+  const own = profiles[profileId] ?? {}
+  const before = own.userScriptExtensions ?? []
+  if (before.includes(extensionId) === allowed) return profiles
+  const next = allowed ? [...before, extensionId].slice(0, DISABLED_EXTENSIONS_MAX) : before.filter((id) => id !== extensionId)
+  const { userScriptExtensions: _dropped, ...rest } = own
+  const kept: ProfileSettings = next.length > 0 ? { ...rest, userScriptExtensions: next } : rest
+  const { [profileId]: _old, ...others } = profiles
+  return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
+}
+
 /** The profile settings with one extension allowed or not to capture the sound of a tab in one profile. The profile's entry goes when nothing is left in it. */
 export function withExtensionTabCapture(profiles: ProfileOverrides, profileId: string, extensionId: string, allowed: boolean): ProfileOverrides {
   if (!PROFILE_ID.test(profileId) || !/^[a-p]{32}$/.test(extensionId)) return profiles
@@ -109,6 +131,96 @@ export function withExtensionTabCapture(profiles: ProfileOverrides, profileId: s
   const kept: ProfileSettings = next.length > 0 ? { ...rest, tabCaptureExtensions: next } : rest
   const { [profileId]: _old, ...others } = profiles
   return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
+}
+
+/** The profile settings with the new tab given to one extension, or taken back from it. One extension at a time: allowing one replaces the other. */
+export function withNewTabExtension(profiles: ProfileOverrides, profileId: string, extensionId: string, allowed: boolean): ProfileOverrides {
+  if (!PROFILE_ID.test(profileId) || !/^[a-p]{32}$/.test(extensionId)) return profiles
+  const own = profiles[profileId] ?? {}
+  if (allowed ? own.newTabExtension === extensionId : own.newTabExtension !== extensionId) return profiles
+  const { newTabExtension: _dropped, ...rest } = own
+  const kept: ProfileSettings = allowed ? { ...rest, newTabExtension: extensionId } : rest
+  const { [profileId]: _old, ...others } = profiles
+  return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
+}
+
+/** One profile with its pilot changed (`null`: none). The profile's entry goes when nothing is left in it. */
+function withPilot(profiles: ProfileOverrides, profileId: string, pilot: ProxyPilot | null): ProfileOverrides {
+  const { proxyPilot: held, proxyMarkFolded: folded, ...rest } = profiles[profileId] ?? {}
+  // The folded mark goes with the extension it was folded for: another one, or the same one uninstalled, shows it whole.
+  const stays = pilot && !pilot.gone && pilot.id === held?.id
+  const kept: ProfileSettings = pilot ? { ...rest, proxyPilot: pilot, ...(stays && folded !== undefined ? { proxyMarkFolded: folded } : {}) } : rest
+  const { [profileId]: _old, ...others } = profiles
+  return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
+}
+
+/** The person's switch « Laisser piloter le proxy ». One extension per profile: allowing a second one while another holds the switch changes nothing. Taking it back gives the proxy back. */
+export function withProxyPilot(profiles: ProfileOverrides, profileId: string, extensionId: string, name: string, allowed: boolean): ProfileOverrides {
+  if (!PROFILE_ID.test(profileId) || !/^[a-p]{32}$/.test(extensionId)) return profiles
+  const held = profiles[profileId]?.proxyPilot
+  if (allowed) {
+    // Allowed again after it was uninstalled: its route comes back as it was left.
+    if (held?.gone && held.id === extensionId) {
+      const { gone: _gone, ...back } = held
+      return withPilot(profiles, profileId, back)
+    }
+    return held ? profiles : withPilot(profiles, profileId, { id: extensionId, name: pilotName(name, extensionId) })
+  }
+  return held?.id === extensionId ? withPilot(profiles, profileId, null) : profiles
+}
+
+/**
+ * The extension that drove the proxy was uninstalled: the agreement goes with it, so that installing it again finds nothing granted. A route it
+ * held stays, cut (`appliedRoute`): the pages of the profile fail until the person presses « Arrêter », they never leave by their own road.
+ */
+export function withProxyForgotten(profiles: ProfileOverrides, profileId: string, extensionId: string): ProfileOverrides {
+  const held = PROFILE_ID.test(profileId) ? profiles[profileId]?.proxyPilot : undefined
+  if (!held || held.id !== extensionId || held.gone) return profiles
+  return withPilot(profiles, profileId, routeOf(held) ? { ...held, gone: true } : null)
+}
+
+/** The proxy the allowed extension set, or gave back (`null`). Of any other extension: nothing changes. */
+export function withProxyRoute(profiles: ProfileOverrides, profileId: string, extensionId: string, route: unknown): ProfileOverrides {
+  const held = PROFILE_ID.test(profileId) ? profiles[profileId]?.proxyPilot : undefined
+  if (!held || held.id !== extensionId || held.gone) return profiles
+  const clean = route === null ? null : cleanRoute(route)
+  if (route !== null && !clean) return profiles
+  if (JSON.stringify(routeOf(held)) === JSON.stringify(clean)) return profiles
+  return withPilot(profiles, profileId, { id: held.id, name: held.name, ...(clean ?? {}) })
+}
+
+/** Folds the banner of the proxy of a profile to its icon, or opens it again. Folded only while an extension drives that profile. */
+export function withProxyMarkFolded(profiles: ProfileOverrides, profileId: string, folded: boolean): ProfileOverrides {
+  const own = PROFILE_ID.test(profileId) ? profiles[profileId] : undefined
+  if (!own || (own.proxyMarkFolded === true) === folded || (folded && !own.proxyPilot)) return profiles
+  const { proxyMarkFolded: _dropped, ...rest } = own
+  const kept: ProfileSettings = folded ? { ...rest, proxyMarkFolded: true } : rest
+  const { [profileId]: _old, ...others } = profiles
+  return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
+}
+
+/** What the person switched on for extensions in a profile: only the switch of each moves it, never a patch of the profiles nor a restored file. */
+const CONSENT_KEYS = ['proxyPilot', 'tabCaptureExtensions', 'userScriptExtensions', 'newTabExtension'] as const
+
+export function consentsOf(own: ProfileSettings | undefined): Partial<ProfileSettings> {
+  return Object.fromEntries(CONSENT_KEYS.flatMap((key) => (own?.[key] !== undefined ? [[key, own[key]]] : [])))
+}
+
+/**
+ * Puts back the consents a rewrite of the profiles dropped or changed (a patch of the interface, a reset): only their own actions move them.
+ * A profile that was deleted keeps none.
+ */
+export function keepConsents(next: ProfileOverrides, before: ProfileOverrides, deleted: readonly string[]): ProfileOverrides {
+  let kept = next
+  for (const id of new Set([...Object.keys(before), ...Object.keys(next)])) {
+    const held = consentsOf(deleted.includes(id) ? undefined : before[id])
+    if (JSON.stringify(consentsOf(kept[id])) === JSON.stringify(held)) continue
+    const { proxyPilot: _pilot, tabCaptureExtensions: _captures, userScriptExtensions: _scripts, newTabExtension: _newTab, ...rest } = kept[id] ?? {}
+    const own: ProfileSettings = { ...rest, ...held }
+    const { [id]: _old, ...others } = kept
+    kept = Object.keys(own).length > 0 ? { ...others, [id]: own } : others
+  }
+  return kept
 }
 
 /**
@@ -132,6 +244,13 @@ export function cleanProfileOverrides(input: unknown): ProfileOverrides {
     if (off.length > 0) own.disabledExtensions = off
     const captures = cleanDisabledExtensions(value['tabCaptureExtensions'])
     if (captures.length > 0) own.tabCaptureExtensions = captures
+    const pilot = cleanPilot(value['proxyPilot'])
+    if (pilot) own.proxyPilot = pilot
+    const scripting = cleanDisabledExtensions(value['userScriptExtensions'])
+    if (scripting.length > 0) own.userScriptExtensions = scripting
+    const newTab = value['newTabExtension']
+    if (typeof newTab === 'string' && /^[a-p]{32}$/.test(newTab)) own.newTabExtension = newTab
+    if (value['proxyMarkFolded'] === true) own.proxyMarkFolded = true
     if (typeof value['historyOff'] === 'boolean') own.historyOff = value['historyOff']
     // "System" is a choice too: it lets a profile ignore a global proxy.
     if (typeof value['proxy'] === 'object' && value['proxy'] !== null) own.proxy = cleanProxySetting(value['proxy'])

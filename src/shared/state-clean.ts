@@ -319,6 +319,11 @@ export function cleanReadLaterItem(entry: Record<string, unknown>, id: string, f
   if (favicon) item.faviconUrl = favicon
   const folderId = cleanId(entry['folderId'])
   if (folderId !== null && folderIds.has(folderId)) item.folderId = folderId
+  const profileId = cleanId(entry['profileId'])
+  if (profileId !== null) item.profileId = profileId
+  if (entry['read'] === true) item.read = true
+  const updatedAt = finite(entry['updatedAt'], 0)
+  if (updatedAt > 0) item.updatedAt = updatedAt
   return item
 }
 
@@ -332,14 +337,16 @@ export function cleanReadLaterFolders(raw: unknown): ReadLaterFolder[] {
   return out
 }
 
-/** The read-later list of a file: as saved, each address once (the first entry of an address wins), at most `READ_LATER_LIMIT` pages, each in a folder that exists or loose. */
+/** The read-later list of a file: as saved, each address once for a profile (the first entry of an address wins), at most `READ_LATER_LIMIT` pages, each in a folder that exists or loose. */
 export function cleanReadLater(raw: unknown, folderIds: ReadonlySet<string> = new Set()): ReadLaterItem[] {
   const out: ReadLaterItem[] = []
   const urls = new Set<string>()
   for (const [entry, id] of uniqueRecords(raw)) {
     const item = cleanReadLaterItem(entry, id, folderIds)
-    if (!item || urls.has(item.url)) continue
-    urls.add(item.url)
+    // Two profiles may each hold the same address (an extension of one never learns what the other saved).
+    const key = item && `${item.profileId ?? ''} ${item.url}`
+    if (!item || urls.has(key!)) continue
+    urls.add(key!)
     out.push(item)
     if (out.length >= READ_LATER_LIMIT) break
   }

@@ -145,6 +145,36 @@ describe('Browser.clearEverything (« Tout effacer »)', () => {
   })
 })
 
+describe('the sessions the containers share, when profiles are erased', () => {
+  const asked = async (activeSpaceId: string, scope: string, spaces = [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }]): Promise<Array<[string, boolean]>> => {
+    const calls: Array<[string, boolean]> = []
+    const state = { activeSpaceId, settings: { profiles: {}, clearAllKeepHosts: [], siteDataRecents: [], searchDiscoverySeen: [] }, spaces, tabs: [], sessions: [] }
+    const fake = fakeBrowser({ store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData: async (id: string, _keep: unknown, shared: boolean) => void calls.push([id, shared]) }, eraseProfileHistory: () => true, eraseHistory: shell['eraseHistory'], dispatch: () => undefined, clearProfile: shell['clearProfile'], takesSharedContainers: shell['takesSharedContainers'] })
+    await shell['clearEverything']!.call(fake.self, scope)
+    return calls.sort()
+  }
+
+  it('go with « every profile »', async () => {
+    expect(await asked('work-space', 'all')).toEqual([['default', true], ['travail', true]])
+  })
+
+  it('go with the only profile that has spaces, when it is not the main one', async () => {
+    expect(await asked('work-space', 'profile', [{ id: 'work-space', profileId: 'travail' }])).toEqual([['travail', true]])
+  })
+
+  it('go too when the quit wipes every profile', async () => {
+    const calls: Array<[string, boolean]> = []
+    const state = { settings: { profiles: {}, clearAllKeepHosts: [], siteDataClearOnCloseEnabled: true, siteDataClearOnQuit: true, siteDataClearOnQuitAll: true, siteDataClearOnClose: [] }, spaces: [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }], sessions: [] }
+    const fake = fakeBrowser({ store: { get: () => state }, isPrivate: () => false, clearTail: Promise.resolve(), engine: { clearProfileData: async (id: string, _keep: unknown, shared: boolean) => void calls.push([id, shared]) }, takesSharedContainers: shell['takesSharedContainers'], wipeProfileOnQuit: shell['wipeProfileOnQuit'] })
+    expect(await shell['clearSitesOnQuit']!.call(fake.self)).toEqual([])
+    expect(calls.sort()).toEqual([['default', true], ['travail', true]])
+  })
+
+  it('stay when the main profile alone is erased while another browses in them', async () => {
+    expect(await asked('home-space', 'profile')).toEqual([['default', false]])
+  })
+})
+
 describe('Browser.newIdentity (« Nouvelle identité »)', () => {
   const tab = (id: string, spaceId: string) => ({ id, spaceId, url: 'https://exemple.org/', title: id })
   const state = { activeSpaceId: 'work-space', settings: { clearAllKeepHosts: [], siteDataRecents: ['visite.example'], searchDiscoverySeen: [] }, spaces: [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }], tabs: [tab('a', 'work-space'), tab('b', 'home-space')], sessions: [] }

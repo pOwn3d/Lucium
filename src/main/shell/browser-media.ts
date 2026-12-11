@@ -48,8 +48,33 @@ export abstract class BrowserMedia extends BrowserActions {
    * what the person allowed it to capture goes, so that one that comes back with the same identifier has to be allowed again.
    */
   protected forgetTabCaptureConsent(profileId: string, extensionId: string): void {
+    // The new tab it was given goes with it, for the same reason.
+    if (this.store.get().settings.profiles[profileId]?.newTabExtension === extensionId) this.dispatch({ type: 'extension/set-new-tab', profileId, extensionId, allowed: false })
     if (this.store.get().settings.profiles[profileId]?.tabCaptureExtensions?.includes(extensionId) !== true) return
     this.dispatch({ type: 'extension/set-tab-capture', profileId, extensionId, allowed: false })
+  }
+
+  /** As for the capture: an extension that left the profile, or is no longer the one that was chosen, has to be allowed to run user scripts again. */
+  /** Nor does the agreement to drive the proxy outlive the extension: a route it held stays, cut. */
+  protected forgetProxyConsent(profileId: string, extensionId: string): void {
+    if (this.store.get().settings.profiles[profileId]?.proxyPilot?.id !== extensionId) return
+    this.dispatch({ type: 'extension/forget-proxy-control', profileId, extensionId })
+  }
+
+  protected forgetUserScriptsConsent(profileId: string, extensionId: string): void {
+    if (this.store.get().settings.profiles[profileId]?.userScriptExtensions?.includes(extensionId) !== true) return
+    this.dispatch({ type: 'extension/set-user-scripts', profileId, extensionId, allowed: false })
+  }
+
+  /**
+   * `chrome.proxy.settings` of the extension the person allowed: the route goes in the settings, which apply it (the action does, in `dispatch`).
+   * A proxy given back is said: the pages of the profile leave by their own road again from then on.
+   */
+  protected holdExtensionProxy(profileId: string, extensionId: string, route: { server: string; bypass: string[] } | null): void {
+    const held = this.store.get().settings.profiles[profileId]?.proxyPilot
+    if (held?.id !== extensionId) return
+    this.dispatch({ type: 'extension/set-proxy-route', profileId, extensionId, route })
+    if (route === null && held.server !== undefined) this.noticeWindow().showToast(t('browser.name-a-rendu-le-proxy', { name: held.name }))
   }
 
   /**

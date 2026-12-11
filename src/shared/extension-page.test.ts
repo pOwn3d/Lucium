@@ -296,7 +296,7 @@ describe('what a manifest says', () => {
       setLanguage('fr')
     })
 
-    it('says under an extension that asks to drive the proxy that no extension can, in both languages', () => {
+    it('says under an extension that asks to drive the proxy that it waits to be allowed, in both languages, and nothing once it is', () => {
       expect(proxyControlLine(describeManifest(manifest))).toBeNull()
       expect(proxyControlLine(null)).toBeNull()
       // A host named like the permission is not the permission.
@@ -304,9 +304,10 @@ describe('what a manifest says', () => {
       expect(describeManifest({ ...manifest, optional_permissions: ['proxy'] }).proxyControl).toBe(true)
       const vpn = describeManifest({ ...manifest, permissions: ['proxy', 'privacy'] })
       setLanguage('fr')
-      expect(proxyControlLine(vpn)).toContain('un VPN en extension ne peut pas se connecter ici')
+      expect(proxyControlLine(vpn)).toContain('Tant que vous ne l’y autorisez pas')
+      expect(proxyControlLine(vpn, true)).toBeNull()
       setLanguage('en')
-      expect(proxyControlLine(vpn)).toContain('a VPN extension cannot connect here')
+      expect(proxyControlLine(vpn)).toContain('Until you allow it')
       setLanguage('fr')
     })
 

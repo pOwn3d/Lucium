@@ -8,7 +8,7 @@ import type { ExtensionReviewRequest } from '@shared/extension-review'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
 import arcDialogCss from './arc-dialog.css?raw'
 
-const answered = vi.fn<(id: string, allow: boolean) => void>()
+const answered = vi.fn<(id: string, allow: boolean, proxy?: boolean) => void>()
 vi.mock('./api', () => ({ api: () => ({ answerExtensionReview: answered }) }))
 
 import { ExtensionReview } from './ExtensionReview'
@@ -69,6 +69,44 @@ describe('the yes of the extension review', () => {
   it.each(['install', 'update'] as const)('does not wait for the sheet of an %s', async (mode) => {
     mounted = mount(createElement(ExtensionReview, { request: request('r1', mode) }))
     expect(greyed()).toBe(false)
+    await click(yes())
+    expect(answered.mock.calls).toEqual([['r1', true]])
+  })
+
+  const offering = (id: string, heldBy: string | null = null): ExtensionReviewRequest => ({ ...request(id, 'install'), proxy: { heldBy } })
+  const box = () => mounted!.container.querySelector<HTMLInputElement>('.ext-proxy input')
+
+  it('offers the proxy ticked, with its warning, and waits before a yes that hands it over', async () => {
+    mounted = mount(createElement(ExtensionReview, { request: offering('r1') }))
+    expect(box()?.checked).toBe(true)
+    expect(mounted.container.querySelector('.ext-proxy')?.textContent).toContain('Tout le trafic de ce profil passera')
+    expect(greyed()).toBe(true)
+    await click(yes())
+    expect(answered).not.toHaveBeenCalled()
+    await wait(PERMISSION_ARM_MS)
+    await click(yes())
+    expect(answered.mock.calls).toEqual([['r1', true, true]])
+  })
+
+  it('installs without the proxy when the tick is taken off', async () => {
+    mounted = mount(createElement(ExtensionReview, { request: offering('r1') }))
+    await click(box()!)
+    expect(box()?.checked).toBe(false)
+    await wait(PERMISSION_ARM_MS)
+    await click(yes())
+    expect(answered.mock.calls).toEqual([['r1', true, false]])
+  })
+
+  it('hands over nothing with a refusal', async () => {
+    mounted = mount(createElement(ExtensionReview, { request: offering('r1') }))
+    await click(mounted.container.querySelector('.adlg-cancel')!)
+    expect(answered.mock.calls).toEqual([['r1', false, false]])
+  })
+
+  it('offers nothing while another extension drives the proxy of the profile, and says which', async () => {
+    mounted = mount(createElement(ExtensionReview, { request: offering('r1', 'Autre VPN') }))
+    expect(box()).toBeNull()
+    expect(mounted.container.querySelector('.ext-proxy-held')?.textContent).toContain('Autre VPN')
     await click(yes())
     expect(answered.mock.calls).toEqual([['r1', true]])
   })

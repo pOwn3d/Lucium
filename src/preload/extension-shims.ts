@@ -15,6 +15,8 @@ import { DATA_API_EVENTS, DATA_API_METHODS } from '@shared/extension-data-api'
 import { LENT_PAYLOAD_MAX, NO_RECEIVER, PORT_CLOSED, TOO_LONG } from '@shared/lent-tab-runtime'
 import { answerLentTabs } from './lent-tab-agent'
 import { fixSenderTabs } from './sender-tab'
+import { installUserScriptsApi } from './user-scripts-api'
+import { USER_SCRIPTS_CHANNEL } from '@shared/user-scripts-wire'
 
 const CALL_CHANNEL = 'lucium-shim'
 const EVENT_CHANNEL = 'lucium-shim-event'
@@ -75,7 +77,8 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
           }
         })
       }
-      Object.defineProperty(g, 'browser', { configurable: true, enumerable: true, get: () => view })
+      // Writable, as a global of the engine is: AdBlock and Adblock Plus assign their own wrapper to it as they start, and a read-only name stops their worker.
+      Object.defineProperty(g, 'browser', { configurable: true, enumerable: true, writable: true, value: view })
       g.__luciumBrowserView = true
     } catch (error) {
       console.warn('[lucium] the name `browser` of an extension could not be made to answer with what `chrome` holds:', error)
@@ -428,6 +431,9 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     if (permissions.has('sidePanel')) {
       define('sidePanel', {
         open: method('sidePanel', 'open'),
+        close: method('sidePanel', 'close'),
+        getLayout: method('sidePanel', 'getLayout'),
+        Side: { LEFT: 'left', RIGHT: 'right' },
         setOptions: method('sidePanel', 'setOptions'),
         getOptions: method('sidePanel', 'getOptions'),
         setPanelBehavior: method('sidePanel', 'setPanelBehavior'),
@@ -521,17 +527,144 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       })
     }
 
+    // The small APIs the main process answers (shared/extension-small-apis.ts checks what is asked and words the refusals).
+    if (permissions.has('search')) define('search', { Disposition: { CURRENT_TAB: 'CURRENT_TAB', NEW_TAB: 'NEW_TAB', NEW_WINDOW: 'NEW_WINDOW' }, query: method('search', 'query') })
+    if (permissions.has('fontSettings')) define('fontSettings', { getFontList: method('fontSettings', 'getFontList') })
+    // Manifest V3 only, as on the extension platform.
+    if (permissions.has('readingList') && Number(manifest.manifest_version) >= 3) {
+      const heard = (name: string) => event('readingList', name, { onListening: () => void invoke('readingList', 'listen', []).catch((error) => console.warn(`[lucium] chrome.readingList.${name} will stay silent:`, error.message)) })
+      define('readingList', {
+        addEntry: method('readingList', 'addEntry'),
+        removeEntry: method('readingList', 'removeEntry'),
+        updateEntry: method('readingList', 'updateEntry'),
+        query: method('readingList', 'query'),
+        onEntryAdded: heard('onEntryAdded'),
+        onEntryRemoved: heard('onEntryRemoved'),
+        onEntryUpdated: heard('onEntryUpdated')
+      })
+    }
+    if (permissions.has('tts')) {
+      // The listener of an utterance stays in this context: the main process is given a number, and sends the events back with it.
+      const heard = new Map<string, (event: unknown) => void>()
+      bridge.onEvent((api: string, name: string, args: any[]) => {
+        if (api !== 'tts' || name !== 'event') return
+        const listener = heard.get(args[0])
+        if (!listener) return
+        const { silent, ...told } = args[1]
+        if (told.isFinalEvent) heard.delete(args[0])
+        if (silent) return
+        try {
+          listener(told)
+        } catch (error) {
+          console.error(error)
+        }
+      })
+      const speak = method('tts', 'speak')
+      define('tts', {
+        speak: (text: unknown, options?: any, callback?: unknown) => {
+          const done = typeof options === 'function' ? options : callback
+          const { onEvent, ...rest } = options && typeof options === 'object' ? options : ({} as any)
+          let id: string | undefined
+          if (typeof onEvent === 'function') {
+            id = crypto.randomUUID()
+            heard.set(id, onEvent)
+          }
+          return typeof done === 'function' ? speak(text, rest, id, done) : speak(text, rest, id)
+        },
+        stop: method('tts', 'stop'),
+        pause: method('tts', 'pause'),
+        resume: method('tts', 'resume'),
+        isSpeaking: method('tts', 'isSpeaking'),
+        getVoices: method('tts', 'getVoices'),
+        // The voices of the computer are read when asked: nothing says they changed.
+        onVoicesChanged: event('tts', 'onVoicesChanged')
+      })
+    }
+
+    // chrome.pageCapture: a copy of a page, after the person said yes to it (the main process asks, every time).
+    if (permissions.has('pageCapture')) {
+      define('pageCapture', {
+        saveAsMHTML: promised(async (details: unknown) => new Blob([await invoke('pageCapture', 'saveAsMHTML', [details])], { type: 'multipart/related' }))
+      })
+    }
+
+    // chrome.contentSettings: the JavaScript switch of one site, changed only if the person says so. Every other setting of the sites is theirs alone: its calls
+    // are refused with the reason, never answered with a value the browser does not hold.
+    if (permissions.has('contentSettings')) {
+      const refuse = (what: string) =>
+        promised(async () => {
+          throw new Error(`Lucium does not let an extension ${what}.`)
+        })
+      const kept = (type: string) => ({
+        get: refuse(`read the "${type}" setting of the sites`),
+        set: refuse(`change the "${type}" setting of the sites`),
+        clear: refuse(`change the "${type}" setting of the sites`),
+        getResourceIdentifiers: promised(async () => undefined)
+      })
+      const types = ['automaticDownloads', 'autoVerify', 'camera', 'clipboard', 'cookies', 'fullscreen', 'images', 'location', 'microphone', 'mouselock', 'notifications', 'plugins', 'popups', 'sound', 'unsandboxedPlugins']
+      define('contentSettings', {
+        ...Object.fromEntries(types.map((type) => [type, kept(type)])),
+        javascript: {
+          get: method('contentSettings', 'javascript.get'),
+          set: method('contentSettings', 'javascript.set'),
+          // What the person allowed is their own setting, in the site panel: there is no layer of the extension to take away.
+          clear: refuse('undo this setting at once (set it back for each site)'),
+          getResourceIdentifiers: promised(async () => undefined)
+        }
+      })
+    }
+
+    // chrome.declarativeContent: the rules say on which pages the button of the extension is active. The main process keeps and judges them
+    // (shared/declarative-content.ts); a rule that would put a script in pages, or change the icon, is refused there.
+    if (permissions.has('declarativeContent')) {
+      const kind = (name: string) =>
+        class {
+          readonly instanceType = `declarativeContent.${name}`
+          constructor(options?: object) {
+            Object.assign(this, options)
+          }
+        }
+      const call = (name: 'addRules' | 'getRules' | 'removeRules') => {
+        const send = method('declarativeContent', name)
+        // As plain data: an instance of one of these classes does not cross to the main process as it is.
+        return (...args: unknown[]) => send(...args.map((arg) => (arg === undefined || typeof arg === 'function' ? arg : JSON.parse(JSON.stringify(arg)))))
+      }
+      define('declarativeContent', {
+        PageStateMatcher: kind('PageStateMatcher'),
+        ShowAction: kind('ShowAction'),
+        ShowPageAction: kind('ShowPageAction'),
+        SetIcon: kind('SetIcon'),
+        RequestContentScript: kind('RequestContentScript'),
+        onPageChanged: { addRules: call('addRules'), removeRules: call('removeRules'), getRules: call('getRules') }
+      })
+    }
+
+    // chrome.desktopCapture: not provided. The engine hands a page whatever screen it names (or the whole desktop), not the one the person picked, so no picture
+    // of the screen is given to an extension. The call answers as when the person closes the picker, which extensions handle, instead of stopping them.
+    if (permissions.has('desktopCapture')) {
+      let request = 0
+      define('desktopCapture', {
+        chooseDesktopMedia: (...args: unknown[]): number => {
+          const callback = args[args.length - 1]
+          console.warn('[lucium] chrome.desktopCapture.chooseDesktopMedia: Lucium gives no picture of the screen to an extension. The request is answered as cancelled.')
+          if (typeof callback === 'function') setTimeout(() => callback('', { canRequestAudioTrack: false }), 0)
+          return ++request
+        },
+        cancelChooseDesktopMedia: (_request: number): void => {}
+      })
+    }
+
     // chrome.history, chrome.bookmarks, chrome.browsingData: the main process answers (and refuses a call whose permission is missing).
     for (const api of Object.keys(dataMethods)) {
       if (!permissions.has(api)) continue
       define(api, {
         ...Object.fromEntries((dataMethods[api] as readonly string[]).map((name) => [name, method(api, name)])),
-        ...Object.fromEntries((dataEvents[api] as readonly string[]).map((name) => [name, event(api, name)]))
+        ...Object.fromEntries((dataEvents[api] as readonly string[]).map((name) => [name, event(api, name, { onListening: () => void invoke(api, 'listen', []).catch((error) => console.warn(`[lucium] chrome.${api}.${name}: the browser did not take the listener, so it will hear nothing:`, error && error.message)) })]))
       })
     }
 
     // Where the platform has no chrome.management at all; where it has one (second pass), `getAll` is added to it.
-    if (permissions.has('management')) define('management', { getAll: method('management', 'getAll') })
+    if (permissions.has('management')) define('management', { getAll: method('management', 'getAll'), setEnabled: method('management', 'setEnabled') })
 
     if (chrome.tabs) {
       if (permissions.has('tabGroups')) {
@@ -543,37 +676,39 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
 
       // What the library leaves out of chrome.tabs, built on what it has. Extensions call these without testing for them, and stop at the first one that is not there.
       const tabs = chrome.tabs
+      // Read when a call is made: the library then puts an object of its own at `chrome.tabs`, and the one held here has no `create`.
+      const now = (): any => chrome.tabs
       const only = (value: unknown): any => (Array.isArray(value) ? value[0] : value)
       // The tab on screen in a window (the current one without an id), which the old chrome.tabs.getSelected meant.
       if (tabs.getSelected === undefined) {
         tabs.getSelected = promised(async (windowId?: number) => {
-          const list: any[] = await tabs.query(typeof windowId === 'number' ? { active: true, windowId } : { active: true, currentWindow: true })
+          const list: any[] = await now().query(typeof windowId === 'number' ? { active: true, windowId } : { active: true, currentWindow: true })
           return list[0]
         })
       }
       // A copy of the tab right after it, in front: that is where the documented API puts it. Its address is needed, which only an extension allowed to read it has.
       if (tabs.duplicate === undefined) {
         tabs.duplicate = promised(async (tabId: number) => {
-          const tab = await tabs.get(tabId)
+          const tab = await now().get(tabId)
           if (!tab || typeof tab.url !== 'string' || tab.url === '') throw new Error('Cannot duplicate this tab: its address is not available to this extension.')
-          return tabs.create({ url: tab.url, windowId: tab.windowId, index: tab.index + 1, active: true })
+          return now().create({ url: tab.url, windowId: tab.windowId, index: tab.index + 1, active: true })
         })
       }
       // The order of the tabs is the user's, in the sidebar: a move is accepted and changes nothing, and the tab comes back as it is.
       if (tabs.move === undefined) {
         tabs.move = promised(async (tabIds: number | number[]) => {
           console.warn('[lucium] chrome.tabs.move does not reorder tabs here: the sidebar keeps the order the user gave them.')
-          return Array.isArray(tabIds) ? Promise.all(tabIds.map((id) => tabs.get(id))) : tabs.get(tabIds)
+          return Array.isArray(tabIds) ? Promise.all(tabIds.map((id) => now().get(id))) : now().get(tabIds)
         })
       }
       // The documented API highlights several tabs and shows the first; here the first is shown. `tabs` are positions in the window.
       if (tabs.highlight === undefined) {
         tabs.highlight = promised(async (info: { tabs?: number | number[]; windowId?: number }) => {
           const wanted = only(info && info.tabs)
-          const list: any[] = await tabs.query(typeof (info && info.windowId) === 'number' ? { windowId: info.windowId } : { currentWindow: true })
+          const list: any[] = await now().query(typeof (info && info.windowId) === 'number' ? { windowId: info.windowId } : { currentWindow: true })
           const target = list.find((tab) => tab.index === wanted)
           if (!target) throw new Error(`No tab at index: ${String(wanted)}.`)
-          await tabs.update(target.id, { active: true })
+          await now().update(target.id, { active: true })
           return chrome.windows.get(target.windowId, { populate: true })
         })
       }
@@ -581,7 +716,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       if (tabs.detectLanguage === undefined) {
         tabs.detectLanguage = promised(async (tabId?: number) => {
           try {
-            const id = typeof tabId === 'number' ? tabId : only(await tabs.query({ active: true, currentWindow: true }))?.id
+            const id = typeof tabId === 'number' ? tabId : only(await now().query({ active: true, currentWindow: true }))?.id
             const [first] = await chrome.scripting.executeScript({ target: { tabId: id }, func: () => document.documentElement.lang })
             const lang = first && typeof first.result === 'string' ? first.result.trim().toLowerCase() : ''
             return lang === '' ? 'und' : lang
@@ -608,9 +743,38 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     for (const name of SILENT_EVENTS[api] as string[]) {
       if (owner[name] !== undefined) continue
       try {
-        Object.defineProperty(owner, name, { value: event(api, name), enumerable: true, configurable: true })
+        Object.defineProperty(owner, name, { value: event(api, name), enumerable: true, configurable: true, writable: true })
       } catch (error) {
         console.warn(`[lucium] chrome.${api}.${name} could not be defined, so a listener of it will fail:`, error instanceof Error ? error.message : String(error))
+      }
+    }
+  }
+
+  // Two events of chrome.tabs the library does not route: made like its own `tabs.onActivated`, so that the main process knows who listens and filters what is sent.
+  // The engine has events of these names that never fire. And Electron applies a zoom itself and says nothing: the main process is asked to look once the call is done.
+  if (chrome.tabs) {
+    const target = chrome.tabs
+    const routed = target.onActivated
+    if (routed && routed.name === 'tabs.onActivated') {
+      for (const name of ['onHighlighted', 'onZoomChange']) target[name] = new routed.constructor(`tabs.${name}`)
+    }
+    const setZoom = target.setZoom
+    if (typeof setZoom === 'function') {
+      const look = (): void => {
+        invoke('tabs', 'zoomChanged', []).catch((error: unknown) => console.warn('[lucium] the change of zoom could not be told to the extensions:', error))
+      }
+      target.setZoom = (...args: unknown[]): unknown => {
+        const callback = typeof args[args.length - 1] === 'function' ? (args.pop() as (...answer: unknown[]) => void) : null
+        // The callback is the native call's own, so that `chrome.runtime.lastError` is still there when it runs.
+        if (callback)
+          return setZoom.call(target, ...args, (...answer: unknown[]) => {
+            look()
+            callback(...answer)
+          })
+        return Promise.resolve(setZoom.call(target, ...args)).then((answer) => {
+          look()
+          return answer
+        })
       }
     }
   }
@@ -624,7 +788,26 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     }
   }
 
-  // chrome.privacy and chrome.proxy: Lucium lets no extension change a setting of the browser. The extension library fills `chrome.privacy` with settings whose `get` never answers and
+  // chrome.management.setEnabled: the browser's own answers success and does nothing. No extension switches one on or off here: the main process says why.
+  if (permissions.has('management') && chrome.management) {
+    try {
+      Object.defineProperty(chrome.management, 'setEnabled', { value: method('management', 'setEnabled'), enumerable: true, configurable: true, writable: true })
+    } catch (error) {
+      console.warn('[lucium] chrome.management.setEnabled could not be replaced, so a call to it will seem to succeed:', error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  // chrome.cookies.getPartitionKey, which the library's chrome.cookies lacks.
+  if (permissions.has('cookies') && chrome.cookies && chrome.cookies.getPartitionKey === undefined) {
+    try {
+      Object.defineProperty(chrome.cookies, 'getPartitionKey', { value: method('cookies', 'getPartitionKey'), enumerable: true, configurable: true, writable: true })
+    } catch (error) {
+      console.warn('[lucium] chrome.cookies.getPartitionKey could not be defined, so a call to it will fail:', error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  // chrome.privacy and chrome.proxy: Lucium lets no extension change a setting of the browser, save the proxy and the WebRTC policy for the one
+  // extension the person allowed in a profile (the main process decides: shared/extension-proxy.ts). The extension library fills `chrome.privacy` with settings whose `get` never answers and
   // whose `onChange` has no `removeListener`, and Electron has `chrome.proxy` with nothing behind it. Surfshark's window stopped on the first ("t.removeListener is not a function")
   // and read the second as another extension holding the proxy. Each setting now answers as the extension platform does for one that no extension can control. A change is refused,
   // not accepted and dropped: a VPN must not believe it holds the traffic. The values are the ones that claim no protection (they are not read from the browser).
@@ -635,19 +818,28 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     ['privacy', 'services.autofillCreditCardEnabled', true],
     ['privacy', 'services.passwordSavingEnabled', true],
     ['privacy', 'websites.hyperlinkAuditingEnabled', true],
-    ['proxy', 'settings', { mode: 'system' }]
+    ['proxy', 'settings', null]
   ]
   for (const [api, path, value] of HELD_SETTINGS) {
     // Both namespaces are only there for an extension that holds the permission of the same name.
     const setting = path.split('.').reduce<any>((owner, name) => owner?.[name], chrome[api])
     if (!setting) continue
+    const asked = api === 'proxy' ? { get: 'get', set: 'set', clear: 'clear' } : path === 'network.webRTCIPHandlingPolicy' ? { get: 'webRtcGet', set: 'webRtcSet', clear: 'webRtcClear' } : null
     const members = {
-      get: promised(async () => ({ value: typeof value === 'object' ? { ...value } : value, levelOfControl: 'not_controllable' })),
-      set: promised(async () => {
-        throw new Error('Lucium does not let an extension change this setting of the browser.')
-      }),
-      // Nothing was ever set by the extension: there is nothing to give back.
-      clear: promised(async () => {}),
+      ...(asked
+        ? {
+            get: promised(() => invoke(api, asked.get, [])),
+            set: promised((details?: unknown) => invoke(api, asked.set, [details])),
+            clear: promised((details?: unknown) => invoke(api, asked.clear, [details]))
+          }
+        : {
+            get: promised(async () => ({ value, levelOfControl: 'not_controllable' })),
+            set: promised(async () => {
+              throw new Error('Lucium does not let an extension change this setting of the browser.')
+            }),
+            // Nothing was ever set by the extension: there is nothing to give back.
+            clear: promised(async () => {})
+          }),
       onChange: event(api, `${path}.onChange`)
     }
     for (const [name, member] of Object.entries(members)) {
@@ -656,6 +848,14 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       } catch (error) {
         console.warn(`[lucium] chrome.${api}.${path}.${name} could not be defined, so a call to it will fail:`, error instanceof Error ? error.message : String(error))
       }
+    }
+  }
+  // What the proxy of a routed profile fails with (`net::ERR_TUNNEL_CONNECTION_FAILED`…), told to the extension that drives it.
+  if (chrome.proxy) {
+    try {
+      Object.defineProperty(chrome.proxy, 'onProxyError', { value: event('proxy', 'onProxyError'), enumerable: true, configurable: true, writable: true })
+    } catch (error) {
+      console.warn('[lucium] chrome.proxy.onProxyError could not be defined:', error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -740,6 +940,23 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     }
   }
 
+  // chrome.tabs.executeScript of a Manifest V2 extension without a callback: the library wraps the browser's call, which only answers a callback,
+  // in an async function, so the promise it hands back held nothing. The browser's own call still judges the access.
+  if (chrome.tabs && Number(manifest.manifest_version) === 2 && typeof chrome.tabs.executeScript === 'function') {
+    const inject = chrome.tabs.executeScript
+    chrome.tabs.executeScript = (...args: unknown[]) => {
+      if (typeof args[args.length - 1] === 'function') {
+        Promise.resolve(inject.apply(chrome.tabs, args)).catch((error: unknown) => console.error('[lucium] chrome.tabs.executeScript:', error))
+        return undefined
+      }
+      // The callback is the third argument of a call that names a tab, the second of one that does not.
+      const given = args.filter((arg) => arg !== undefined && arg !== null)
+      return new Promise((resolve, reject) => {
+        Promise.resolve(inject.apply(chrome.tabs, [...given, resolve])).catch(reject)
+      })
+    }
+  }
+
   // The events Electron does not deliver to a service worker: the main process hands them over (see src/main/engine/ece-router.ts's
   // neighbour, the event relay). Only in a worker: pages get the real events.
   const inWorker = typeof g.ServiceWorkerGlobalScope !== 'undefined' && g instanceof g.ServiceWorkerGlobalScope
@@ -761,6 +978,25 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     relayed('storage', 'onChanged')
     relayed('alarms', 'onAlarm')
     relayed('idle', 'onStateChanged')
+  }
+
+  // The background page of a Manifest V2 extension is not told either that the extension was installed or the browser started: it asks as
+  // soon as it listens (one of the two events is enough), and is answered once for each load of the extension.
+  if (g.__luciumBackgroundPage === true) {
+    let asked = false
+    const ask = () => {
+      if (asked) return
+      asked = true
+      invoke('events', 'lifecycle', []).then(
+        (events: Array<{ event: string; details?: unknown }>) => {
+          for (const { event: name, details } of events) emit(`runtime.${name}`, details === undefined ? [] : [details])
+        },
+        (error) => console.warn('[lucium] runtime.onInstalled and onStartup could not be asked for:', error && error.message)
+      )
+    }
+    for (const name of ['onInstalled', 'onStartup']) {
+      Object.defineProperty(chrome.runtime, name, { value: event('runtime', name, { buffer: true, onListening: ask }), configurable: true, enumerable: true, writable: true })
+    }
   }
 
   // Without the permission the library's stand-ins must not be there either: the extension platform does not define these functions for such an extension.
@@ -835,7 +1071,8 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
   // chrome.webRequest: for the same reason, the browser never calls the listeners of an extension here. The main process tells this context about the
   // requests its listeners cover (it watches them anyway), and the listeners are called here. A blocking listener of a Manifest V2 extension is
   // asked: the event then carries a token, and what the blocking listeners of this context answer goes back with it (main/engine/extension-net.ts
-  // waits for it a bounded time, and applies it). In a Manifest V3 extension a blocking listener is told only, as it is not allowed to block.
+  // waits for it a bounded time, and applies it). In a Manifest V3 extension a blocking listener is told only, as it is not allowed to block;
+  // one exception, as on the platform: onAuthRequired, for an extension that holds webRequestAuthProvider.
   if (chrome.webRequest && permissions.has('webRequest')) {
     const covers = (pattern: unknown, address: string): boolean => {
       if (pattern === '<all_urls>') return true
@@ -854,12 +1091,12 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     type Held = { fn: (details: any, callback?: (response?: unknown) => void) => unknown; filter: { urls: unknown[]; types?: unknown[]; tabId?: unknown }; extra: unknown[] }
     const heldBy: Record<string, Held[]> = {}
     // A worker started for a request is told about it before its script has put its listeners back: the first events wait for them a moment.
-    const early: Array<{ name: string; details: any; at: number }> = []
+    const early: Array<{ name: string; details: any; ask: string | undefined; at: number }> = []
     let fresh = true
     // Said once in this context, not once per listener.
     let warnedBlocking = false
-    // Only a Manifest V2 extension may block, as on the extension platform; its answers are applied.
-    const mayBlock = Number(manifest.manifest_version) === 2 && permissions.has('webRequestBlocking')
+    // Only a Manifest V2 extension may block, as on the extension platform, save for a login with webRequestAuthProvider; those answers are applied.
+    const mayBlock = (name: string): boolean => (Number(manifest.manifest_version) === 2 && permissions.has('webRequestBlocking')) || (name === 'onAuthRequired' && permissions.has('webRequestAuthProvider'))
     const isBlocking = (held: Held): boolean => held.extra.includes('blocking') || held.extra.includes('asyncBlocking')
     // The events on which this context ever held a blocking listener: the main process may ask it about one, and it always answers (an empty
     // answer once the listener is gone), so that the request never waits for it in vain.
@@ -913,7 +1150,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       if (api !== 'webRequest') return
       const ask = args[1] && typeof args[1].ask === 'string' ? (args[1].ask as string) : undefined
       if ((heldBy[name] || []).length > 0 || (ask !== undefined && askedOn.has(name))) return tell(name, args[0], ask)
-      early.push({ name, details: args[0], at: Date.now() })
+      early.push({ name, details: args[0], ask, at: Date.now() })
       if (early.length > 50) early.shift()
     })
     for (const name of ['onBeforeRequest', 'onBeforeSendHeaders', 'onSendHeaders', 'onHeadersReceived', 'onAuthRequired', 'onBeforeRedirect', 'onResponseStarted', 'onCompleted', 'onErrorOccurred']) {
@@ -924,9 +1161,9 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
           if (!filter || !Array.isArray(filter.urls)) throw new TypeError("The filter of a webRequest listener needs 'urls'.")
           const asked = Array.isArray(extra) ? extra : []
           // As on the extension platform: only an extension that holds the permission may ask to block.
-          if (asked.includes('blocking') && !permissions.has('webRequestBlocking')) throw new Error('You do not have permission to use blocking webRequest listeners. Be sure to declare the webRequestBlocking permission in your manifest.')
+          if (asked.includes('blocking') && !permissions.has('webRequestBlocking') && !(name === 'onAuthRequired' && permissions.has('webRequestAuthProvider'))) throw new Error('You do not have permission to use blocking webRequest listeners. Be sure to declare the webRequestBlocking permission in your manifest.')
           const blocking = asked.includes('blocking') || asked.includes('asyncBlocking')
-          if (blocking && mayBlock) askedOn.add(name)
+          if (blocking && mayBlock(name)) askedOn.add(name)
           else if (blocking && !warnedBlocking) {
             // The listener is taken, so that the extension goes on, but it is only told: without this line its author would look for a bug of theirs.
             warnedBlocking = true
@@ -936,7 +1173,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
           invoke('webRequest', 'listen', [name, { urls: filter.urls, types: filter.types, tabId: filter.tabId }, asked, fresh]).catch((error: any) => console.warn(`[lucium] chrome.webRequest.${name}: the browser did not take the listener, so it will hear nothing:`, error && error.message))
           fresh = false
           setTimeout(() => {
-            for (const waited of early.splice(0)) if (Date.now() - waited.at < WAIT_MS) tell(waited.name, waited.details)
+            for (const waited of early.splice(0)) if (Date.now() - waited.at < WAIT_MS) tell(waited.name, waited.details, waited.ask)
           }, 0)
         },
         removeListener: (fn: unknown) => {
@@ -1028,6 +1265,34 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     })
   }
 
+  // chrome.action.enable / disable / isEnabled: the library's first two do nothing and the browser's last one answers false for an action nobody disabled. The main
+  // process keeps what the extension set, so that every context of it reads the same. The toolbar greys a disabled icon, which a click no longer reaches.
+  for (const api of [chrome.action, chrome.browserAction]) {
+    if (!api) continue
+    api.enable = method('action', 'enable')
+    api.disable = method('action', 'disable')
+  }
+  if (chrome.action) chrome.action.isEnabled = method('action', 'isEnabled')
+
+  // chrome.action.getBadgeBackgroundColor answers four numbers on the extension platform, whatever way the colour was written; the library hands back what was written.
+  const toColorArray = (color: unknown): unknown => {
+    if (typeof color !== 'string') return color
+    const context = new OffscreenCanvas(1, 1).getContext('2d')!
+    // A text that is no colour leaves the fill style as it was: transparent, which is what an unset badge answers.
+    context.fillStyle = 'rgba(0, 0, 0, 0)'
+    context.fillStyle = color
+    // Read back as "#rrggbb" for an opaque colour, "rgba(r, g, b, a)" otherwise.
+    const style = String(context.fillStyle)
+    if (style.startsWith('#')) return [1, 3, 5].map((at) => parseInt(style.slice(at, at + 2), 16)).concat(255)
+    const [r, g, b, a] = style.slice(style.indexOf('(') + 1, -1).split(',').map(Number)
+    return [r, g, b, Math.round((a as number) * 255)]
+  }
+  for (const api of [chrome.action, chrome.browserAction]) {
+    if (!api || typeof api.getBadgeBackgroundColor !== 'function') continue
+    const original = api.getBadgeBackgroundColor
+    api.getBadgeBackgroundColor = promised(async (details: unknown) => toColorArray(await original.call(api, details ?? {})))
+  }
+
   // The paste of a content script. Electron does not let it call `document.execCommand('paste')` (the extension platform does, for an extension that holds "clipboardRead"), so the
   // content script (src/main/engine/content-prelude.ts) asks over a port, and the paste is done by the main process in the tab the port comes from. Only a port of
   // this extension, opened by a content script of one of its tabs; the main process checks the permission and the host again (shell/extension-shims.ts). The worker
@@ -1101,6 +1366,22 @@ function inExtensionContext(): boolean {
   )
 }
 
+/**
+ * Whether the person let this extension run user scripts in this profile. Asked synchronously, before the extension's first script: it tells whether
+ * `chrome.userScripts` is there by calling it at once. Only an extension whose manifest names the permission asks.
+ */
+function userScriptsAllowed(): boolean {
+  const asks = contextBridge.executeInMainWorld({
+    func: () => {
+      const chrome = (globalThis as { chrome?: any }).chrome
+      if (!chrome || Object.isFrozen(chrome) || typeof chrome.runtime?.getManifest !== 'function') return false
+      const manifest = chrome.runtime.getManifest()
+      return [manifest?.permissions, manifest?.optional_permissions].some((list) => Array.isArray(list) && list.includes('userScripts'))
+    }
+  })
+  return asks === true && ipcRenderer.sendSync(USER_SCRIPTS_CHANNEL.allowed) === true
+}
+
 function install(): void {
   if (!inExtensionContext()) return
   const isolated = globalThis as { __luciumBridged?: boolean }
@@ -1114,6 +1395,13 @@ function install(): void {
       },
       tabCapture: tabCaptureBridge()
     })
+  }
+  // Before the shims, and so before the library: `chrome` is still open, and `chrome.runtime` takes the two events.
+  try {
+    if (userScriptsAllowed()) contextBridge.executeInMainWorld({ func: installUserScriptsApi })
+  } catch (error) {
+    // An extension without chrome.userScripts is better than one with none of the other APIs.
+    console.error('[lucium] chrome.userScripts could not be set up:', error)
   }
   contextBridge.executeInMainWorld({ func: mainWorldShims, args: [NAMESPACE_PERMISSION, DATA_API_METHODS, DATA_API_EVENTS] })
   // After the second pass only (it checks that `chrome` is frozen): the senders of messages are given the real tab (a popup or an offscreen document, none).
@@ -1171,6 +1459,7 @@ function installInBackgroundPage(g: { __luciumShim?: unknown; __luciumBridged?: 
       tabCapture: tabCaptureBridge()
     }
   }
+  ;(g as { __luciumBackgroundPage?: boolean }).__luciumBackgroundPage = true
   mainWorldShims(NAMESPACE_PERMISSION, DATA_API_METHODS, DATA_API_EVENTS)
   fixSenderTabs()
 }

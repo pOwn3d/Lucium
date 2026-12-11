@@ -3,6 +3,7 @@
 // Lucium imports.
 
 import type { TabCaptureEvent } from './tab-capture'
+import type { LifecycleEvent } from '@shared/chrome-compat'
 
 export type { TabCaptureEvent }
 
@@ -52,10 +53,13 @@ export interface ShimCall {
   context: string
 }
 
-/** What extensions see of a tab beyond what the engine knows: its group and whether it is pinned. */
+/** What extensions see of a tab beyond what the engine knows: its group, whether it is pinned, its place in the sidebar and when it was last shown. */
 export interface TabFacts {
   groupId: number
   pinned: boolean
+  /** Absent for a page that is not a tab of the sidebar. */
+  order?: number
+  lastAccessed?: number
 }
 
 /** chrome.identity.launchWebAuthFlow. */
@@ -85,17 +89,25 @@ export interface EngineExtensionRuntime {
   sendExtensionEvent(extensionId: string, profileId: string, name: string, args: unknown[]): void
   /** Whether an extension may act on a tab of its profile (paste into it): it holds a host permission that covers the tab's address. */
   mayActOnTab(extensionId: string, tabNumber: number): boolean
+  /** Whether the person just clicked or pressed a key somewhere in the application: what lets an extension put a question in front of them. */
+  hadUserGesture(): boolean
   /** Puts text and/or HTML on the clipboard of the system (an extension's `document.execCommand('copy')`). Resolves once it is there. */
   writeClipboard(items: { text: string; html: string }): Promise<void>
+  /** The path of the page a loaded extension offers for new tabs (`chrome_url_overrides.newtab`), if it does. */
+  newTabPageOf(profileId: string, extensionId: string): string | undefined
   /** Resolves once the writes to the clipboard asked for so far are done: a paste must not read what a copy just before it has not finished putting there. */
   clipboardSettled(): Promise<void>
   /** `chrome.contextMenus.update`: changes an item the extension made in a profile (the library only creates and removes). Throws when it has no such item. */
   updateContextMenuItem(extensionId: string, profileId: string, menuItemId: unknown, properties: unknown): void
+  /** `chrome.tabs.setZoom` was called by an extension of this profile: the tabs whose zoom changed are told to the extensions (`tabs.onZoomChange`). */
+  zoomMayHaveChanged(profileId: string): void
   /**
    * Starts the extension's service worker if it is not running and hands it an extension event, to the worker alone: pages get the real
    * one. Used for the events Electron never delivers to workers (see `relayNativeEvent`) and for the lifecycle of the extension.
    */
   deliverToWorker(extensionId: string, profileId: string, api: string, event: string, args: unknown[]): Promise<void>
+  /** `runtime.onInstalled` and `onStartup` of this load, for a Manifest V2 background page that asks: each answered once. */
+  takeLifecycle(extensionId: string, profileId: string): Promise<LifecycleEvent[]>
   /**
    * Makes a native event reach the extension's worker (`storage.onChanged`, `alarms.onAlarm`): a hidden page of the extension listens
    * to it, which Electron does deliver, and reports it through `deliverToWorker`. Idempotent.
@@ -103,6 +115,15 @@ export interface EngineExtensionRuntime {
   relayNativeEvent(extensionId: string, profileId: string, name: string): void
   /** Tells extensions what the engine cannot know about a tab (see `TabFacts`). */
   setTabFactsProvider(provider: ((tabNumber: number) => TabFacts) | null): void
+  /** The `chrome.declarativeContent` rules of an extension, kept from one launch to the next; undefined to forget them. */
+  keptShowRules(profileId: string, extensionId: string): string | undefined
+  keepShowRules(profileId: string, extensionId: string, value: string | undefined): void
+  /** Whether the toolbar button of an extension is switched off on a tab (`action.disable`, `declarativeContent`): greyed, and deaf to a click. */
+  setActionDisabledProvider(provider: ((extensionId: string, profileId: string, tabNumber: number | undefined) => boolean) | null): void
+  /** The state of the buttons of a profile changed: the toolbars draw them again. */
+  refreshActions(profileId: string): void
+  /** The sidebar was reordered: extensions are told what moved (`tabs.onMoved`). */
+  tabOrderChanged(): void
   /** A fact about a tab changed (its group): extensions get chrome.tabs.onUpdated with the new value. */
   notifyTabChanged(tabNumber: number): void
   /** Called when the page of a tab is destroyed. */
@@ -115,6 +136,8 @@ export interface EngineExtensionRuntime {
    * only an extension id, when the extension itself was unloaded.
    */
   onContextGone(listener: (gone: { context?: string; extensionId?: string; profileId?: string }) => void): void
+  /** When the person last clicked or typed anywhere in the application, in milliseconds since the epoch (0: never). */
+  lastUserInputAt(): number
   /**
    * Whether the extension may capture this tab (chrome.tabs.captureVisibleTab): it declared `<all_urls>` (a host permission is not enough), or
    * it declared "activeTab" and the user handed it this tab (a click on its icon, its keyboard shortcut) and it has not left that origin since.
@@ -131,6 +154,13 @@ export interface EngineExtensionRuntime {
    * redirect URL on `https://<extension id>.chromiumapp.org/`; rejects with the API's error texts.
    */
   webAuthFlow(profileId: string, request: WebAuthRequest): Promise<string>
+  /**
+   * Which of the windows of the extensions (the popup of a button, the sign-in window of `chrome.identity`) the lock hides: `windowId` is
+   * the window a popup hangs from (none for a sign-in). A window it hides does not open.
+   */
+  setExtensionWindowLock(hidden: (profileId: string, windowId?: number) => boolean): void
+  /** What the lock hides may have changed: the windows of the extensions it now hides close. */
+  closeLockedExtensionWindows(): void
   /** chrome.downloads.download: starts a download in the profile and resolves with its id once it exists. `filename` is relative to the downloads folder. */
   startDownload(profileId: string, url: string, options: { filename?: string; extensionId: string }): Promise<string>
   /** Called when a capture of the sound of a tab begins or ends, and when an extension that is not allowed to capture asks to (shared/tab-capture.ts). */

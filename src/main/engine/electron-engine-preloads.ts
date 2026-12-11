@@ -7,6 +7,7 @@ import { Channel } from '@shared/ipc-channels'
 import { replyOnce, withoutBoxReplyOf, type DialogReply, type PageDialogKind } from '@shared/page-dialog'
 import { PASSWORD_BRIDGE } from '@shared/passwords'
 import { FORM_GUARD } from '@shared/form-guard-wire'
+import { USER_SCRIPTS_CHANNEL } from '@shared/user-scripts-wire'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { addBounded } from '@shared/bounded'
 import { SIGN_IN_PRELOAD_EXCLUDES } from '@shared/google-sign-in'
@@ -211,12 +212,16 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
     registerLimitedPreload(ses, { id: 'lucium-lent-tab', type: 'frame', filePath: lentTabPath(), matches: ['http://*/*', 'https://*/*'] }, (error) =>
       console.error('[extensions] the script of the lent tabs could not be limited to the pages of the web; it runs in every page, as before:', error)
     )
+    this.userScripts.sync(ses, profileId)
     ses.serviceWorkers.on('running-status-changed', ({ runningStatus, versionId }) => {
       // A worker that stops takes its ports with it (a native port lives as long as the context that opened it).
       if (runningStatus === 'stopping' || runningStatus === 'stopped') {
         // What a script of a lent tab asked this worker and it has not answered is not going to be answered: the listener that held it goes with the worker.
         const scope = ses.serviceWorkers.getWorkerFromVersionID(versionId)?.scope
-        if (scope?.startsWith('chrome-extension://')) this.lentAsks.workerGone(profileId, new URL(scope).host)
+        if (scope?.startsWith('chrome-extension://')) {
+          this.lentAsks.workerGone(profileId, new URL(scope).host)
+          this.userScripts.service.workerGone(profileId, new URL(scope).host)
+        }
         // The request listeners of the worker are kept aside: a request they cover starts it again (extension-net.ts).
         this.extensionNets.get(ses)?.contextGone(`worker:${versionId}`)
         return this.contextGone({ context: `worker:${versionId}` })
@@ -233,6 +238,10 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
       worker.ipc.handle(SHIM_CALL_CHANNEL, (_event, extensionId: string, api: string, method: string, args: unknown[]) =>
         this.dispatchShim(senderId, profileId, extensionId, api, method, args, run)
       )
+      // Asked synchronously by the preload of the worker, before its first script: whether it is given chrome.userScripts.
+      worker.ipc.on(USER_SCRIPTS_CHANNEL.allowed, (event) => {
+        event.returnValue = this.userScripts.answerAllowed(profileId, senderId)
+      })
       // The sound of a tab (chrome.tabCapture): the extension is the one the worker belongs to. A worker has no page to give a stream to, so it claims nothing.
       const asker = { extensionId: senderId, profileId, context: run }
       worker.ipc.handle(Channel.extTabCaptureId, (_event, raw: unknown) => this.tabCaptures.id(asker, raw))

@@ -329,7 +329,8 @@ export abstract class BrowserSite extends BrowserCapture {
     const failed: string[] = []
     const state = this.store.get()
     for (const job of sitesToClearOnQuit(state, { private: this.isPrivate() })) failed.push(...(await this.runClearJob(job)))
-    for (const profileId of profilesToWipeOnQuit(state, { private: this.isPrivate() })) failed.push(...(await this.wipeProfileOnQuit(profileId, state.settings.clearAllKeepHosts)))
+    const wiped = profilesToWipeOnQuit(state, { private: this.isPrivate() })
+    for (const profileId of wiped) failed.push(...(await this.wipeProfileOnQuit(profileId, state.settings.clearAllKeepHosts, wiped)))
     return failed
   }
 
@@ -337,9 +338,9 @@ export abstract class BrowserSite extends BrowserCapture {
    * « Tous les sites » at quit: the cookies, storage and cache of one profile, but the spared sites (engine.clearProfileData). The visit history stays: it has
    * its own setting. A failure is logged with its context and told to the user, and the profile is named to the caller (the quit leaves its marker).
    */
-  private async wipeProfileOnQuit(profileId: string, keepHosts: readonly string[]): Promise<string[]> {
+  private async wipeProfileOnQuit(profileId: string, keepHosts: readonly string[], erased: readonly string[]): Promise<string[]> {
     try {
-      await this.engine.clearProfileData(profileId, keepHosts)
+      await this.engine.clearProfileData(profileId, keepHosts, this.takesSharedContainers(erased))
       return []
     } catch (error) {
       console.error(`[site] the data of every site of the profile ${profileId} was not fully erased at quit:`, error)

@@ -111,7 +111,7 @@ describe('a card', () => {
   const row = (over: Partial<ExtensionRow> = {}, detail?: ExtensionDetail): ExtensionRow => ({ info: infos[0]!, ...(detail ? { detail } : {}), state: extensionState(infos[0]!, detail), errors: 0, warnings: 0, ...over })
   const line = (id: number, level: JournalEntry['level']): JournalEntry => ({ id, at: 1_700_000_000_000 + id, level, source: 'worker', extensionId: PROBE, profileId: 'default', message: `line ${id}` })
   const card = (entries: JournalEntry[], r = row({ errors: entries.filter((e) => e.level === 'error').length }), dev = true) =>
-    renderToStaticMarkup(createElement(ExtensionCard, { row: r, dev, busy: false, own: entries, act: async () => ({ ok: true }), onDetails: () => undefined, onClearJournal: () => undefined }))
+    renderToStaticMarkup(createElement(ExtensionCard, { row: r, dev, busy: false, own: entries, act: async () => ({ ok: true }), onDetails: () => undefined, onClearJournal: () => undefined, profiles: {} }))
 
   it('has "Erreurs" in developer mode, open by itself when the journal holds an error and folded when it holds only news', () => {
     const withError = card([line(1, 'info'), line(2, 'error')])
@@ -137,7 +137,7 @@ describe('an extension that asks to block requests from its code', () => {
   const WARNING = 'n’applique pas ce qu’elle répond'
   const detailOf = (manifest: Record<string, unknown>): ExtensionDetail => ({ profileId: 'default', id: PROBE, path: '/x', facts: describeManifest({ manifest_version: 3, description: 'Bloque.', ...manifest }), workerRunning: false })
   const card = (detail: ExtensionDetail) =>
-    renderToStaticMarkup(createElement(ExtensionCard, { row: { info: infos[0]!, detail, state: 'enabled', errors: 0, warnings: 0 }, dev: false, busy: false, own: [], act: async () => ({ ok: true }), onDetails: () => undefined, onClearJournal: () => undefined }))
+    renderToStaticMarkup(createElement(ExtensionCard, { row: { info: infos[0]!, detail, state: 'enabled', errors: 0, warnings: 0 }, dev: false, busy: false, own: [], act: async () => ({ ok: true }), onDetails: () => undefined, onClearJournal: () => undefined, profiles: {} }))
   const details = (detail: ExtensionDetail) =>
     renderToStaticMarkup(createElement(DetailRows, { row: { info: infos[0]!, detail, state: 'enabled', errors: 0, warnings: 0 }, copies: [infos[0]!], settings: initialState().settings, dev: false, busy: false, act: async () => ({ ok: true }), onCopy: () => undefined, onGone: () => undefined }))
 
@@ -170,7 +170,7 @@ describe('an extension in Manifest V2, the old format, loaded from a folder', ()
   const detailOf = (manifest: Record<string, unknown>): ExtensionDetail => ({ profileId: 'default', id: FEED, path: '/work/old', facts: describeManifest({ manifest_version: 2, description: 'Une vieille extension.', ...manifest }), workerRunning: false })
   const rowOf = (detail: ExtensionDetail): ExtensionRow => ({ info: infos[1]!, detail, state: 'enabled', errors: 0, warnings: 0 })
   const card = (detail: ExtensionDetail, dev = false) =>
-    renderToStaticMarkup(createElement(ExtensionCard, { row: rowOf(detail), dev, busy: false, own: [], act: async () => ({ ok: true }), onDetails: () => undefined, onClearJournal: () => undefined }))
+    renderToStaticMarkup(createElement(ExtensionCard, { row: rowOf(detail), dev, busy: false, own: [], act: async () => ({ ok: true }), onDetails: () => undefined, onClearJournal: () => undefined, profiles: {} }))
   const details = (detail: ExtensionDetail) =>
     renderToStaticMarkup(createElement(DetailRows, { row: rowOf(detail), copies: [infos[1]!], settings: initialState().settings, dev: false, busy: false, act: async () => ({ ok: true }), onCopy: () => undefined, onGone: () => undefined }))
 
@@ -405,5 +405,30 @@ describe('what the page can send out never holds the key of the session', () => 
       if (!/internal-page|internal-pages/.test(file)) continue
       expect(source, file).not.toMatch(/relayUiErrors|ui-error-relay|console-message/)
     }
+  })
+})
+
+describe('the card of an extension that asks to drive the proxy', () => {
+  const OTHER = 'b'.repeat(32)
+  const detail: ExtensionDetail = { profileId: 'default', id: PROBE, path: '/x', facts: describeManifest({ manifest_version: 3, description: 'VPN.', permissions: ['proxy'] }), workerRunning: false }
+  const card = (profiles: Parameters<typeof ExtensionCard>[0]['profiles'], act: Parameters<typeof ExtensionCard>[0]['act'] = async () => ({ ok: true })) =>
+    createElement(ExtensionCard, { row: { info: infos[0]!, detail, state: 'enabled', errors: 0, warnings: 0 }, dev: false, busy: false, own: [], act, onDetails: () => undefined, onClearJournal: () => undefined, profiles })
+  const allow = (markup: string): boolean => />Autoriser<\/button>/.test(markup)
+
+  it('has « Autoriser » under its message, after the warning of what that does', () => {
+    const markup = renderToStaticMarkup(card({}))
+    expect(markup).toMatch(/Tant que vous ne l’y autorisez pas[^<]*<\/p><p class="xp-note">Tout le trafic de ce profil passera[^<]*<\/p><button[^>]*>Autoriser</)
+  })
+
+  it('offers nothing while another extension drives the proxy of the profile, and says which', () => {
+    const markup = renderToStaticMarkup(card({ default: { proxyPilot: { id: OTHER, name: 'Autre VPN' } } }))
+    expect(allow(markup)).toBe(false)
+    expect(markup).toContain('Autre VPN')
+  })
+
+  it('says nothing more once it is the one allowed', () => {
+    const markup = renderToStaticMarkup(card({ default: { proxyPilot: { id: PROBE, name: 'Sonde' } } }))
+    expect(allow(markup)).toBe(false)
+    expect(markup).not.toContain('piloter le proxy')
   })
 })

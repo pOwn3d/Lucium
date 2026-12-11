@@ -14,7 +14,8 @@ import { Check, Choice, Group, Row } from './settings-parts'
 import { ProxyEditor } from './ProxyEditor'
 import { t, tp } from '@shared/i18n'
 import { HISTORY_KEEP_CHOICES, HISTORY_KEEP_LABELS, HISTORY_RANGES, HISTORY_RANGE_TEXTS, isHistoryRange, type HistoryRange } from '@shared/history-range'
-import { activeProfileId } from '@shared/profiles'
+import { activeProfileId, profileLabel } from '@shared/profiles'
+import { pilotRoutes } from '@shared/extension-proxy'
 
 /**
  * The row of the address of a server typed by the user. It is saved once it is finished (the field is left, or Return), and only when it is a valid https
@@ -213,6 +214,15 @@ export function NetworkSettings({ snapshot, update }: { snapshot: UiSnapshot; up
           onChange={(proxyEnabled) => update({ proxyEnabled })}
         />
         {settings.proxyEnabled && <ProxyEditor name={t('privacy-extra-settings.tous-les-profils')} title={t('proxy-editor.reseau-d-lucium')} value={settings.proxy ?? SYSTEM_PROXY} onChange={(proxy) => update({ proxy })} />}
+        {/* The profiles a VPN extension routes: Lucium's own proxy is set aside for them (shared/extension-proxy.ts). */}
+        {pilotRoutes(settings).map(({ profileId, pilot, route }) => (
+          <div key={profileId} className="pref-row pref-message">
+            {t('privacy-extra-settings.profil-profile-pilote-par-name', { profile: profileLabel(settings, profileId), name: pilot.name, server: route.server })}{' '}
+            <button type="button" className="btn" onClick={() => void api().dispatch({ type: 'extension/set-proxy-control', profileId, extensionId: pilot.id, allowed: false })}>
+              {t('sidebar.arreter-le-proxy')}
+            </button>
+          </div>
+        ))}
       </Group>
     </>
   )

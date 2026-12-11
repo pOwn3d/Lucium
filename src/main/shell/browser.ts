@@ -2,6 +2,7 @@
 // browser-base.ts, each browser-*.ts adds the methods of one domain on top of the layer below, and this file is the top of the chain (the order:
 // docs/architecture.md).
 
+import { holdsOwnLookups } from '@shared/extension-proxy'
 import { totalmem } from 'node:os'
 import { Notification, app, dialog, session, nativeImage } from 'electron'
 import type { UiSnapshot } from '@shared/ipc'
@@ -143,7 +144,15 @@ export class Browser extends BrowserLayout {
       this.engine.onExtensionReview((ask) => this.askExtensionReview(ask))
       this.engine.onExtensionNotice((message) => this.noticeWindow().showToast(message))
       this.engine.onTabCapture((event) => this.onTabCapture(event))
-      this.engine.onExtensionForgotten((profileId, extensionId) => this.forgetTabCaptureConsent(profileId, extensionId))
+      this.engine.onExtensionForgotten((profileId, extensionId) => {
+        this.forgetTabCaptureConsent(profileId, extensionId)
+        this.forgetUserScriptsConsent(profileId, extensionId)
+        this.forgetProxyConsent(profileId, extensionId)
+      })
+      this.engine.onExtensionProxy((profileId, extensionId, route) => this.holdExtensionProxy(profileId, extensionId, route))
+      // The yes of the sheet of an installation. The reducer replaces no other extension that drives this proxy.
+      this.engine.onProxyFailure((profileId) => this.dispatch({ type: 'extension/fold-proxy-mark', profileId, folded: false }))
+      this.engine.onExtensionProxyAllowed((profileId, extensionId, name) => this.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId, name, allowed: true }))
       this.engine.onExtensionsChanged(() => this.publish())
       this.engine.onExtensionMenu((action, profileId, extensionId) => this.extensionActions?.menu(action, profileId, extensionId))
       this.configureExtensions()
@@ -263,7 +272,8 @@ export class Browser extends BrowserLayout {
           const fetchLike = requestFetch(ses, () => proxy.settled())
           const service = new LiveFolderService({
             state: () => ({ enabled: this.store.get().settings.liveFolders, folders: this.store.get().folders }),
-            paused: () => batterySaver().active(),
+            // Held back too while a VPN extension routes a profile (shared/extension-proxy.ts).
+            paused: () => batterySaver().active() || holdsOwnLookups(this.store.get().settings),
             look: (source, signal) => lookAt(fetchLike, source, { signal, ...(this.liveAllowHost ? { allowHost: this.liveAllowHost } : {}) }),
             dispatch: (action) => this.dispatch(action),
             now: () => Date.now(),
@@ -362,6 +372,12 @@ export class Browser extends BrowserLayout {
   }
 
   /** Opens a tab for an extension in this window (a blank page without an address) and gives it a page at once. */
+  /** A new window for an extension of a profile (`chrome.search.query` with `NEW_WINDOW`), as `chrome.windows.create` makes it. */
+  openWindowForExtension(url: string, profileId: string): Promise<number> {
+    if (!this.extensionWindows) return Promise.reject(new Error('chrome.windows.create is not available'))
+    return this.extensionWindows.create({ url, type: 'normal', focused: true, profileId })
+  }
+
   async openTabForExtension(url: string | undefined, active: boolean, profileId?: string): Promise<string> {
     // The page of an extension that is loaded here (an options page, a panel opened in a tab) may be opened by an extension.
     const extensionPage = url !== undefined && this.engine.listExtensions().some((e) => url.startsWith(`chrome-extension://${e.id}/`))
@@ -529,7 +545,7 @@ export class Browser extends BrowserLayout {
       platform: process.platform,
       ...(this.floatVisible && this.floatPhase ? { floating: this.floatPhase } : {}),
       ...(this.overlayRequest?.panel === 'plus' ? { plusOpen: true } : {}),
-      ...(this.isPrivate() ? { private: true, ...(this.options.guest === true ? { guest: true } : {}) } : { blocking: blockingService().status() }),
+      ...(this.isPrivate() ? { private: true, ...(this.routeProfile !== 'default' ? { routeProfile: this.routeProfile } : {}), ...(this.options.guest === true ? { guest: true } : {}) } : { blocking: blockingService().status() }),
       ...(this.isPrivate() || !state.settings.safeBrowsing ? {} : { safeLists: safeListsStatus() }),
       ...(lock ? { lock } : {}),
       ...this.foreignDragOfSnapshot(),

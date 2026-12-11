@@ -13,7 +13,7 @@ name: Smoke (macOS)
 # This is the only workflow that runs the chain. ci.yml holds the checks of every push and pull request, which open no window: the type check,
 # the lint, the unit tests on Linux and on macOS, and an unsigned build.
 #
-# THREE JOBS, so that a run does not last the sum of its parts:
+# THREE JOBS of the engine (the weekly check of the extensions, further down, stands apart), so that a run does not last the sum of its parts:
 #   engine    the chain of the engine suites, cut into blocks, one macOS machine each (compat/smoke-shards.json names the first suite of each block, and
 #             the suites moved to another machine; scripts/smoke-shards.mjs). Each machine runs its suites, runs the failed ones again alone, and judges them.
 #   checks    one more macOS machine: the unit tests, the web store suite, the extensions in several windows, `pnpm package`.
@@ -54,6 +54,11 @@ name: Smoke (macOS)
 
 on:
   workflow_dispatch:
+    inputs:
+      extensions:
+        description: Also check that the most installed extensions start (downloads them from the Chrome Web Store)
+        type: boolean
+        default: false
   push:
     tags: ['v*']
   schedule:
@@ -197,6 +202,55 @@ jobs:
       - name: Package
         if: ${{ !cancelled() }}
         run: pnpm package
+
+  # ONCE A WEEK, the night from Sunday to Monday, or by hand with the box ticked: do the most installed extensions of the Chrome Web Store
+  # still start (scripts/extension-audit/extensions.json)? Never on a tag or in an ordinary manual run: what third parties publish, or an
+  # outage of the store, must not hold a release back. It is its own verdict: the run is red when it fails.
+  extensions-due:
+    name: Is the check of the extensions due?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+    steps:
+      - id: due
+        env:
+          EVENT: ${{ github.event_name }}
+          ASKED: ${{ inputs.extensions }}
+        run: |
+          due=false
+          if [ "$EVENT" = schedule ] && [ "$(date -u +%u)" = 1 ]; then due=true; fi
+          if [ "$EVENT" = workflow_dispatch ] && [ "$ASKED" = true ]; then due=true; fi
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
+  extensions:
+    name: The most installed extensions start
+    needs: extensions-due
+    if: ${{ needs.extensions-due.outputs.due == 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: node node_modules/electron/install.js
+      - run: pnpm build
+      # The extensions are downloaded now, outside the checkout: their code is never committed. An extension the store does not give fails the step.
+      - name: Download and start each extension
+        run: node scripts/extension-audit/startup.mjs --engine=lucium --out="$RUNNER_TEMP/extension-startup.json"
+      - name: Keep the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension-startup
+          path: ${{ runner.temp }}/extension-startup.json
+          overwrite: true
+          if-no-files-found: warn
+          retention-days: 7
 
   verdict:
     name: Verdict of every machine

@@ -2,6 +2,7 @@
 // Store, the menu of their toolbar icon, the developer's tools of the Extensions page and the diagnostics. Their runtime is port-extensions.ts.
 // Re-exported by types.ts, which the rest of Lucium imports.
 
+import type { ProxyPilot, ProxyRoute } from '@shared/extension-proxy'
 import type { ExtensionInfo } from '@shared/ipc'
 import type { ExtensionDetail } from '@shared/extension-page'
 import type { JournalEntry, JournalFilter } from '@shared/extension-journal'
@@ -19,6 +20,10 @@ export interface ExtensionConfig {
   tabCapture: Readonly<Record<string, readonly string[]>>
   /** The whole capture of the sound of a tab is on (Réglages › Extensions et outils): off, no extension captures anything, whatever the person allowed it. */
   tabCaptureOn: boolean
+  /** The extension the person lets drive the proxy of a profile, and the proxy it set, by profile id (shared/extension-proxy.ts). */
+  proxyPilots?: Readonly<Record<string, ProxyPilot>>
+  /** The extensions the person allowed to run user scripts, by profile (shared/extension-user-scripts.ts). Absent: none. */
+  userScripts?: Record<string, readonly string[]>
 }
 
 /** The sheet the engine asks the shell to show before it installs an extension of the Web Store, applies an update that asks for more, or grants a permission an extension asks for. */
@@ -34,6 +39,8 @@ export interface ExtensionReviewAsk {
   icon?: string
   /** Called each time the sheet is put on screen: whatever the engine has above the window gets out of its way. */
   shown?(): void
+  /** The extension asks to drive the proxy, so the sheet may offer it: called before the answer when the person accepted with the box ticked. */
+  allowProxy?(): void
 }
 
 /** What the user chose in the menu of an extension's toolbar icon. */
@@ -60,11 +67,19 @@ export interface EngineExtensionTools {
    * An extension switched off in a profile is taken out of that profile's session (and not loaded there at launch); one switched on is loaded.
    */
   configureExtensions(config: ExtensionConfig): void
+  /** The shell writes in the settings the proxy an allowed extension set or gave back (`chrome.proxy.settings`), and has it applied at once. */
+  onExtensionProxy(handler: (profileId: string, extensionId: string, route: ProxyRoute | null) => void): void
+  /** The proxy an extension drives for a profile failed a request. */
+  onProxyFailure(handler: (profileId: string) => void): void
+  /** The person allowed, on the sheet of its installation, an extension to drive the proxy of a profile: told before it is loaded. */
+  onExtensionProxyAllowed(handler: (profileId: string, extensionId: string, name: string) => void): void
   /**
    * « Redémarrer sans extensions »: for this run only, no extension is loaded in any profile (neither a folder loaded by hand nor one of the Web Store),
    * and the Web Store installs, updates and writes nothing. Told before the first profile is made; nothing saved changes, the next normal launch loads all again.
    */
   disableExtensionsForSession(): void
+  /** Extensions that are still to be loaded at the launch: the first pages wait for `loading` to end, a few seconds at most. */
+  holdPagesForExtensions(loading: Promise<unknown>): void
   /** The shell's answer to the sheet. Resolving false (or never resolving until the sheet is closed) refuses. */
   onExtensionReview(handler: (ask: ExtensionReviewAsk) => Promise<boolean>): void
   /** The set of extensions changed (one was installed, updated, uninstalled, switched on or off): the menu and Settings list them again. */

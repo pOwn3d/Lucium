@@ -121,6 +121,7 @@ const TABLE: Record<string, readonly [PermissionLevel, () => string]> = {
   privacy: ['broad', () => t('extrev.modifier-vos-reglages-de-confidentialite')],
   proxy: ['broad', () => t('extrev.controler-le-proxy-du-navigateur')],
   tabCapture: ['broad', () => t('extrev.capturer-le-contenu-de-vos-onglets')],
+  userScripts: ['broad', () => t('extrev.executer-des-scripts-utilisateur')],
   webRequestAuthProvider: ['broad', () => t('extrev.repondre-aux-demandes-d-identifiants-des-sites')],
   webRequestBlocking: ['broad', () => t('extrev.bloquer-ou-modifier-vos-requetes-reseau-a-la')]
 }
@@ -305,6 +306,11 @@ export const isExtensionId = (value: unknown): value is string => typeof value =
 
 /** What the sheet is asked for. */
 export interface ExtensionReviewRequest {
+  /**
+   * The install of an extension that asks to drive the proxy: the sheet offers « Laisser piloter le proxy », ticked, with its warning. `heldBy`
+   * names the other extension that drives the proxy of this profile: nothing is offered then, the sheet only says so.
+   */
+  proxy?: { heldBy: string | null }
   id: string
   /** `optional`: an installed extension asks for a permission its manifest lists as facultative (`chrome.permissions.request`). */
   mode: 'install' | 'update' | 'optional'

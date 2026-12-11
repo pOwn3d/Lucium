@@ -136,6 +136,24 @@ describe('the name `browser` in an extension', () => {
     expect(g['browser'].browserAction).toBe(lib.chrome.action)
   })
 
+  // AdBlock and Adblock Plus assign their own wrapper to the global name as they start, in strict mode: a read-only name stops their worker there.
+  it('takes an assignment of the name itself, which leaves chrome as it was and is not undone by a later run', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    g['browser'] = { runtime: lib.chrome.runtime }
+    runBothPasses(run, lib.chrome)
+    const view = g['browser']
+    const names = Object.keys(lib.chrome)
+    const wrapper = { runtime: lib.chrome.runtime, mine: true }
+    g['browser'] = wrapper
+    expect(g['browser']).toBe(wrapper)
+    run()
+    expect(g['browser']).toBe(wrapper)
+    expect(g['chrome']).toBe(lib.chrome)
+    expect(Object.keys(lib.chrome)).toEqual(names)
+    expect(view.storage).toBe(lib.chrome['storage'])
+  })
+
   it('is left undefined where the engine has none: an extension that looks for it to tell a Firefox wraps chrome itself', async () => {
     const run = await injected()
     const lib = library({ manifest_version: 3, permissions: [] })
@@ -608,6 +626,7 @@ describe('the background page of a Manifest V2 extension, made without context i
   afterEach(() => {
     delete g['__luciumBridged']
     delete g['__luciumSenderFixed']
+    delete g['__luciumBackgroundPage']
   })
 
   // Guard: the browser never calls the listeners of the background page (the hooks of the session come first), so without the shims there its blocking
@@ -621,6 +640,13 @@ describe('the background page of a Manifest V2 extension, made without context i
     for (const relay of relays) relay({}, 'webRequest', 'onBeforeRequest', [{ url: 'http://127.0.0.1:5000/mv2bp/cancel', type: 'xmlhttprequest', tabId: 3 }, { ask: 't1' }])
     await new Promise((resolve) => setTimeout(resolve, 5))
     expect(calls('answer')).toEqual([['t1', [{ cancel: true }]]])
+  })
+
+  it('asks what its load is to be told, as soon as it listens to it', async () => {
+    const { chrome } = await backgroundPage('/_generated_background_page.html', blocking)
+    ipcRenderer.invoke.mockResolvedValue([])
+    chrome.runtime.onInstalled.addListener(() => undefined)
+    expect(ipcRenderer.invoke.mock.calls.filter((call) => call[2] === 'events' && call[3] === 'lifecycle')).toHaveLength(1)
   })
 
   it('is told by its address: the page the manifest names gets the shims too, and no other page of the extension does', async () => {
@@ -662,6 +688,13 @@ describe('the events of the extension platform that a worker registers as it sta
     const chrome = await setup([], { management: management() })
     expect(chrome.notifications).toBeUndefined()
     expect(typeof chrome.management.onInstalled.addListener).toBe('function')
+  })
+
+  it('takes an assignment, as a member of the browser\'s own API does', async () => {
+    const chrome = await setup(['management'], { management: management() })
+    const own = { mine: true }
+    chrome.management.onInstalled = own
+    expect(chrome.management.onInstalled).toBe(own)
   })
 
   it('leave an event that exists alone', async () => {
@@ -836,5 +869,43 @@ describe('chrome.sessions', () => {
 
   it('does not exist for an extension without the permission', async () => {
     expect((await setup(['storage'])).chrome.sessions).toBeUndefined()
+  })
+})
+
+describe('the events of chrome.tabs the library does not route, and a zoom set by an extension', () => {
+  /** The library's event: it carries the name it is routed by. */
+  class RoutedEvent {
+    constructor(readonly name: string) {}
+  }
+
+  it('makes onHighlighted and onZoomChange events of the library, in place of the engine’s that never fire', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    const tabs = lib.tabs as Record<string, any>
+    tabs['onActivated'] = new RoutedEvent('tabs.onActivated')
+    tabs['onHighlighted'] = { addListener: vi.fn() }
+    runBothPasses(run, lib.chrome)
+    expect(tabs['onHighlighted']).toBeInstanceOf(RoutedEvent)
+    expect(tabs['onHighlighted'].name).toBe('tabs.onHighlighted')
+    expect(tabs['onZoomChange'].name).toBe('tabs.onZoomChange')
+  })
+
+  it('asks the main process to look at the zoom once setZoom is done, with a promise and with a callback', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    const native = vi.fn((...args: unknown[]): unknown => {
+      const last = args[args.length - 1]
+      if (typeof last === 'function') return void (last as () => void)()
+      return Promise.resolve()
+    })
+    ;(lib.tabs as Record<string, any>)['setZoom'] = native
+    runBothPasses(run, lib.chrome)
+    await lib.chrome['tabs'].setZoom(7, 1.25)
+    expect(native).toHaveBeenLastCalledWith(7, 1.25)
+    expect(lib.bridge.call.mock.calls.filter((call) => call[2] === 'zoomChanged')).toEqual([[ID, 'tabs', 'zoomChanged', []]])
+    const callback = vi.fn()
+    lib.chrome['tabs'].setZoom(1.5, callback)
+    expect(callback).toHaveBeenCalledTimes(1)
+    expect(lib.bridge.call.mock.calls.filter((call) => call[2] === 'zoomChanged')).toHaveLength(2)
   })
 })

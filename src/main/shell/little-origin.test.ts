@@ -17,9 +17,10 @@ const shell = methodsOf(Browser.prototype)
 /** A window on a second screen. */
 const FROM = { x: 2000, y: 100, width: 800, height: 600 }
 
-function windowOnASecondScreen() {
+function windowOnASecondScreen(tabs: Array<{ id: string; spaceId: string }> = []) {
   const ctx = { now: 1, newId: () => 'tab-1' }
-  const state = reduce(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/' }, ctx)
+  const base = reduce(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/' }, ctx)
+  const state = { ...base, tabs: [...base.tabs, ...tabs.map((tab) => ({ ...base.tabs[0]!, ...tab }))] }
   const littleOpener = vi.fn()
   const littleBarOpener = vi.fn()
   const fake = fakeBrowser({
@@ -38,7 +39,7 @@ function windowOnASecondScreen() {
     pageEvents: shell['pageEvents'],
     setTabAddress: shell['setTabAddress']
   })
-  return { call: (name: string, ...args: unknown[]) => shell[name]!.call(fake.self, ...args), littleOpener, littleBarOpener, spaceId: state.activeSpaceId }
+  return { call: (name: string, ...args: unknown[]) => shell[name]!.call(fake.self, ...args), littleOpener, littleBarOpener, spaceId: state.activeSpaceId, self: fake.self as Record<string, unknown> }
 }
 
 describe('the screen a mini window is opened from', () => {
@@ -59,7 +60,27 @@ describe('the screen a mini window is opened from', () => {
   it('is the screen of this window for "Open in a mini window" of a favorite or of an error page', () => {
     const w = windowOnASecondScreen()
     w.call('openLittle', 'https://c.example/')
-    expect(w.littleOpener).toHaveBeenCalledWith('https://c.example/', { from: FROM })
+    expect(w.littleOpener).toHaveBeenCalledWith('https://c.example/', { spaceId: w.spaceId, from: FROM })
+  })
+
+  // The error page's button is given to the browser of the first window: the window the page is in takes the request.
+  it.each([
+    ['opens from the window the error page is in, with the space of its tab', vi.fn(), true],
+    ['stays with the first window for a page whose window opens no mini window (a private one)', null, false]
+  ])('%s', (_what, opener, handedOver) => {
+    const w = windowOnASecondScreen()
+    const other = { littleOpener: opener, openLittle: vi.fn() }
+    w.self['ownerOf'] = (pageId: string) => (pageId === 'tab-7' ? other : undefined)
+    w.call('openLittle', 'https://d.example/', 'tab-7')
+    expect(other.openLittle.mock.calls).toEqual(handedOver ? [['https://d.example/', 'tab-7']] : [])
+    expect(w.littleOpener).toHaveBeenCalledTimes(handedOver ? 0 : 1)
+  })
+
+  it('takes the space of the tab of the error page, not the one on screen', () => {
+    const w = windowOnASecondScreen([{ id: 'tab-7', spaceId: 'elsewhere' }])
+    w.self['ownerOf'] = () => w.self
+    w.call('openLittle', 'https://d.example/', 'tab-7')
+    expect(w.littleOpener).toHaveBeenCalledWith('https://d.example/', { spaceId: 'elsewhere', from: FROM })
   })
 
   it('is the screen of this window for "New Mini Window": the command bar alone', () => {

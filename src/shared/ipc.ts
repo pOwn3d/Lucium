@@ -368,6 +368,8 @@ export interface EngineInfo {
 export interface ExtensionInfo {
   id: string
   name: string
+  /** `short_name` of the manifest, when it has one that differs. */
+  shortName?: string
   version: string
   /** The profile this copy lives in: an extension of a folder is loaded in every profile, one from the Web Store only in the profile it was installed in. */
   profileId: string
@@ -478,6 +480,8 @@ export interface UiSnapshot {
   private?: boolean
   /** True in a guest window (which is `private` underneath): the interface keeps the private rules but not the private look. */
   guest?: boolean
+  /** A private window: the profile whose proxy it follows, when that is not the main one (shared/proxy-mark.ts). */
+  routeProfile?: string
   /**
    * The floating sidebar's own surface only: `in` while the panel slides over the page, `out` while it leaves (the surface plays
    * the animation of that phase; absent when it is not shown).

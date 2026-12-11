@@ -45,6 +45,17 @@ beforeEach(() => {
 afterEach(() => debug.mockRestore())
 
 describe('createSessionTransport', () => {
+  // A proxy that refuses an https tunnel (407) gives an answer, then an error on that answer: unheard, it would be an uncaught exception of
+  // the main process, which Electron shows as a modal dialog that stops everything.
+  it('hears the error of the answer a proxy refuses the tunnel with, and gives it to whoever reads the body', async () => {
+    const pending = transport('https://clients2.google.com/service/update2/crx')
+    const res = last().answer(407, { 'proxy-authenticate': 'Basic realm="fake"' })
+    const response = await pending
+    expect(response.status).toBe(407)
+    expect(() => res.emit('error', new Error('net::ERR_TUNNEL_CONNECTION_FAILED'))).not.toThrow()
+    await expect(response.text()).rejects.toThrow('net::ERR_TUNNEL_CONNECTION_FAILED')
+  })
+
   it('asks the network stack for a request with no cookie, no Referer and no cache, and not to follow a redirect', async () => {
     const pending = transport('https://clients2.google.com/service/update2/crx?x=1', { headers: { 'x-goog-update-appid': 'abc' } })
     expect(last().options).toEqual({

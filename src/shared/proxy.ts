@@ -6,6 +6,7 @@
 import type { Settings } from './model'
 import { parseSiteHost } from './site-data'
 import { t } from './i18n'
+import { appliedRoute, pilotRoutes, CUT_ROUTE } from './extension-proxy'
 
 /** System: the proxy of macOS. Direct: no proxy at all (whatever the system says). Manual: the server below. */
 export const PROXY_MODES = ['system', 'direct', 'manual'] as const
@@ -133,19 +134,32 @@ export interface ProxyPlan {
   global: AppliedProxy
   /** The profiles that have a proxy of their own. */
   profiles: Record<string, AppliedProxy>
+  /** The profiles an extension routes now: their private contexts and containers go the same way. */
+  routed?: string[]
 }
 
-/** What the engine applies for these settings; null while the option is off (nothing is configured then). */
+/**
+ * What the engine applies for these settings; null while the option is off and no extension drives the proxy of a profile (nothing is configured
+ * then). The route of a pilot (shared/extension-proxy.ts) stands in for the profile's own and the general one.
+ */
 export function planProxies(settings: Pick<Settings, 'proxyEnabled' | 'proxy' | 'profiles'>): ProxyPlan | null {
-  if (settings.proxyEnabled !== true) return null
+  const enabled = settings.proxyEnabled === true
+  const pilots = pilotRoutes(settings)
+  if (!enabled && pilots.length === 0) return null
   const profiles: Record<string, AppliedProxy> = {}
-  for (const [id, own] of Object.entries(settings.profiles)) if (own.proxy) profiles[id] = appliedProxy(own.proxy)
-  return { global: appliedProxy(settings.proxy), profiles }
+  if (enabled) for (const [id, own] of Object.entries(settings.profiles)) if (own.proxy) profiles[id] = appliedProxy(own.proxy)
+  for (const { profileId, pilot, route } of pilots) profiles[profileId] = pilot.gone ? CUT_ROUTE : appliedRoute(route)
+  return { global: enabled ? appliedProxy(settings.proxy) : SYSTEM_APPLIED, profiles, ...(pilots.length > 0 ? { routed: pilots.map((each) => each.profileId) } : {}) }
 }
 
 /** The applied proxy of one session of the plan: a profile's own, else the global one. */
 export function appliedFor(plan: ProxyPlan, profileId: string | null): AppliedProxy {
   return (profileId !== null && Object.hasOwn(plan.profiles, profileId) ? plan.profiles[profileId] : undefined) ?? plan.global
+}
+
+/** The proxy of a private context or a container of a profile: that profile's while an extension routes it, else the general one. */
+export function appliedForRoute(plan: ProxyPlan, profileId: string): AppliedProxy {
+  return plan.routed?.includes(profileId) ? appliedFor(plan, profileId) : plan.global
 }
 
 /** A short wording of a setting for the settings window. */

@@ -11,6 +11,8 @@ import type { DownloadInfo } from '@shared/model'
 import { PAGE_DIALOG, type PageDialogKind } from '@shared/page-dialog'
 import { NOTIFICATION_CLICK } from '@shared/notification-click'
 import { PERMISSION_STATE } from '@shared/permission-state'
+import { answerServerLogin } from './http-login'
+import { listenerLogins } from './extension-net'
 import { TabAnswers } from './tab-answers'
 import { normalizeTabUrl } from '@shared/chrome-compat'
 import { ActiveTabGrants } from '@shared/extension-access'
@@ -43,6 +45,8 @@ import type { ExtensionNet } from './extension-net'
 import { DownloadResume, describeError } from './download-resume'
 import { WebHardware, type HardwareContents } from './web-hardware'
 import { OwnSessions, ProxyApplier } from './network'
+import type { ProxyPilots } from './proxy-pilot'
+import { webRtcGate } from './webrtc-gate'
 import { OwnRequestSigning } from './own-requests'
 import { ICON_SCHEME } from '@shared/site-icon'
 import type { SiteIconCopies } from './site-icons'
@@ -137,6 +141,14 @@ export interface Profile {
   ready: Promise<void> | null
   /** Tells the extension runtime of this profile which window the user is in (see `windowFocusOf`). */
   followWindow(windowId: number): void
+  /** The zoom of a tab of this profile may have changed without the application doing it (`chrome.tabs.setZoom`): see `emitSilentEvents`. */
+  zoomMayHaveChanged(): void
+  /** The sidebar was reordered (see `keepTabOrder`). */
+  tabOrderChanged(): void
+  /** The state of a toolbar button changed (see `redrawActionsOnNavigation`). */
+  refreshActions(): void
+  /** A tab of this profile went to another window of the application. */
+  tabMovedTo(tab: WebContents, window: BrowserWindow): void
 }
 
 /**
@@ -146,6 +158,8 @@ export interface Profile {
 export interface Scope {
   /** Stands where a profile id would: pages created for it go to this scope's session. Not a valid profile id, so it cannot clash with one. */
   readonly key: string
+  /** The profile this context is of: it takes that profile's proxy while an extension routes it. */
+  readonly routeProfile: string
   /** Prefixed to every page id of the scope, so ids chosen by the shell ("peek-1") cannot clash with another window's. */
   readonly prefix: string
   readonly windowId: string
@@ -200,7 +214,7 @@ export abstract class ElectronEngineBase {
   /** Page id by web contents id, so the request filter finds the page of a request without walking `pages`. */
   protected readonly pageByContents = new Map<number, string>()
   protected readonly blockExceptionHandlers = new Map<string, (url: string) => void>()
-  protected miniOpener: ((url: string) => void) | undefined
+  protected miniOpener: ((url: string, pageId: string) => void) | undefined
   protected popupPolicy: ((url: string) => boolean) | undefined
   protected readonly profiles = new Map<string, Profile>()
   /** WebHID, WebUSB and Web Serial for the profiles' sessions; owns nothing while the setting is off (see web-hardware.ts). */
@@ -226,6 +240,7 @@ export abstract class ElectronEngineBase {
   /** The extensions switched off, by profile (see `configureExtensions`). */
   protected disabled = new Map<string, Set<string>>()
   protected reviewHandler: ((ask: ExtensionReviewAsk) => Promise<boolean>) | null = null
+  protected proxyAllowedHandler: ((profileId: string, extensionId: string, name: string) => void) | null = null
   protected readonly noticeListeners: Array<(message: string) => void> = []
   protected readonly changeListeners: Array<() => void> = []
   /** Told when an extension is gone from a profile, or is no longer the one the person chose: what the person allowed it goes (shell/browser-media.ts). */
@@ -264,6 +279,8 @@ export abstract class ElectronEngineBase {
     unload: (profileId, extensionId) => this.unloadExtension(profileId, extensionId),
     prepareLoad: (profileId) => this.prepareExtensions(profileId),
     ask: (ask) => (this.reviewHandler ? this.reviewHandler(ask) : Promise.resolve(false)),
+    routed: (profileId) => this.proxyPilots.of(profileId)?.server !== undefined,
+    allowProxy: (profileId, extensionId, name) => this.proxyAllowedHandler?.(profileId, extensionId, name),
     notify: (message) => this.notice(message),
     requestUninstall: (profileId, extensionId) => this.menuAction('uninstall', profileId, extensionId)
   })
@@ -345,16 +362,21 @@ export abstract class ElectronEngineBase {
   protected readonly reservedPaths = new ReservedPaths(PLATFORM_FACTS[platformOf(process.platform)].caseInsensitivePaths)
   protected popupCount = 0
   /** The last popup an extension's button opened, by profile id (the library keeps one at a time for each). */
-  protected readonly actionPopups = new Map<string, AsidePopup & { parent?: BrowserWindow }>()
+  protected readonly actionPopups = new Map<string, AsidePopup & ClosablePopup & { parent?: BrowserWindow }>()
+  /** Which windows of the extensions the lock hides (`setExtensionWindowLock`): none until the shell says. */
+  protected extensionWindowHidden?: (profileId: string, windowId?: number) => boolean
   protected shimHandler: ShimHandler | null = null
   protected actionMenu: ((profileId: string, extensionId: string) => ActionMenuEntry[]) | null = null
   protected readonly extensionWorkers = new Set<ServiceWorkerMain>()
   /** The profile each extension worker runs in. */
   protected readonly workerProfile = new WeakMap<ServiceWorkerMain, string>()
   protected readonly extensionFrames = new Set<WebContents>()
+  /** The background pages of the Manifest V2 extensions, which the events of Lucium's own APIs reach too. */
+  protected readonly backgroundPages = new Set<WebContents>()
   /** The profile and window of each tab, by the tab number extensions know it by (web contents id). Panels and private pages are not tabs. */
   protected readonly tabMeta = new Map<number, { profileId: string; win: BrowserWindow }>()
   protected tabFacts: ((tabNumber: number) => TabFacts) | null = null
+  protected actionDisabled: ((extensionId: string, profileId: string, tabNumber: number | undefined) => boolean) | null = null
   /** Hidden pages of extensions that report the events Electron does not deliver to their worker. */
   protected readonly relays = new ExtensionRelays<WebContentsView>({
     create: (profileId, extensionId) => {
@@ -479,11 +501,31 @@ export abstract class ElectronEngineBase {
     app.on('web-contents-created', (_event, wc) => {
       noteInput(wc)
       this.signIn?.watch(wc)
+      // The WebRTC policy a VPN extension holds a profile to reaches every page of its session, popups and extension pages included (webrtc-gate.ts).
+      webRtcGate.born(wc)
       // Optional call: the stand-ins of web contents that other tests emit here have no type.
-      if (wc.getType?.() === 'backgroundPage') this.guardBackgroundPage(wc)
+      if (wc.getType?.() === 'backgroundPage') {
+        this.backgroundPages.add(wc)
+        this.guardBackgroundPage(wc)
+      }
     })
     app.on('browser-window-focus', (_event, win) => this.followFocusedWindow(win.id))
+    // The proxy of a VPN extension asking for a request no page answers for (a worker, a download): proxy-pilot.ts.
+    // A server's login for a window that is not a tab is answered by the extensions of its session, or left to be refused (http-login.ts).
+    app.on('login', (event, contents, details, info, callback) => {
+      const question = { preventDefault: () => event.preventDefault(), contents, details, info, callback }
+      if (!answerServerLogin(question, (ses, url) => listenerLogins.take(ses, url, Date.now()))) this.proxyPilots.login(question)
+    })
+    // A blur with no focus after it: the person left Lucium. The wait lets the window that takes the focus next have it.
+    app.on('browser-window-blur', () => {
+      setTimeout(() => {
+        if (BrowserWindow.getFocusedWindow() === null) this.leaveFocusedWindow()
+      }, 100)
+    })
   }
+
+  /** The extensions the person lets drive the proxy of a profile (shared/extension-proxy.ts), and what is done for them. */
+  protected abstract readonly proxyPilots: ProxyPilots
 
   /**
    * Who sent a call about the sound of a tab, read from the frame that sent it: the extension is the one whose address the frame has, in the profile of the session
@@ -571,6 +613,7 @@ export abstract class ElectronEngineBase {
   protected abstract ensureProfile(profileId: string): Profile
   protected abstract extensionLedger(): ExtensionLedger
   protected abstract followFocusedWindow(windowId: number): void
+  protected abstract leaveFocusedWindow(): void
   protected abstract forgetExtensionFolder(path: string): void
   protected abstract installDisplayMedia(ses: Session): void
   protected abstract installDownloads(ses: Session, profileId: string, scope?: Scope): void

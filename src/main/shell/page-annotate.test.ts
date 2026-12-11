@@ -2325,3 +2325,22 @@ describe('the position of the bar', () => {
     })
   })
 })
+
+describe('the lock of the space of the annotated window', () => {
+  // Guard: the bar floats above its window: left there, it would stay over the lock screen of a space locked alone.
+  it('ends the annotation of a window the lock covers, and starts none there', async () => {
+    let locked = false
+    annotate.dispose()
+    annotate = new PageAnnotate({ ...deps, locked: () => locked })
+    target = asTarget(fakePage('a'))
+    annotate.start()
+    await flush()
+    annotate.closeLocked()
+    expect(annotate.isOn()).toBe(true)
+    locked = true
+    annotate.closeLocked()
+    expect(annotate.isOn()).toBe(false)
+    annotate.start()
+    expect(annotate.isOn()).toBe(false)
+  })
+})

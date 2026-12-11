@@ -20,7 +20,7 @@ const otherWindow = { name: 'other' }
 function windowWith(patch: Partial<Settings>) {
   const state = { ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), ...patch } }
   const other = { win: otherWindow }
-  return fakeBrowser({ store: { get: () => state }, win: mainWindow, extraBlockedHosts: [], containerScopes: new Map(), privateScope: null, ownerOf: (id: string) => (id === 'tab-elsewhere' ? other : undefined), configureFormGuard: shell['configureFormGuard'] })
+  return fakeBrowser({ store: { get: () => state }, win: mainWindow, extraBlockedHosts: [], containerScopes: new Map(), privateScopes: new Map(), ownerOf: (id: string) => (id === 'tab-elsewhere' ? other : undefined), configureFormGuard: shell['configureFormGuard'] })
 }
 const given = (fake: ReturnType<typeof windowWith>): unknown[] => fake.calls.filter((call) => call.name === 'engine.setInsecureFormGuard').map((call) => call.args[0])
 

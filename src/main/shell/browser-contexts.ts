@@ -1,6 +1,8 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Cookies and web hardware grants, the private
 // context of a window group and the containers.
 
+import { containerSessionOf } from '@shared/container-id'
+import { containerSessionKey } from '@shared/private-route'
 import type { TabItem } from '@shared/model'
 import { tidyFilename } from '@shared/tidy'
 import { activeProfileId, profileDownloadDir, profileOfSpace } from '@shared/profiles'
@@ -66,15 +68,22 @@ export abstract class BrowserContexts extends BrowserDialogs {
     this.openOverlay({ panel: 'commandbar', mode: 'current', initial: '' })
   }
 
+  /** The profile of the space a tab is in. */
+  protected profileOfTabSpace(tab: Pick<TabItem, 'spaceId'>): string {
+    return this.store.get().spaces.find((space) => space.id === tab.spaceId)?.profileId ?? 'default'
+  }
+
   /**
-   * The context every private tab of the normal windows lives in: a session kept in memory only, no extension, no remembered permission,
-   * the blocker and privacy options of the window. Opened with the first private tab, held by the leader, erased with the last one.
+   * The context the private tabs of a profile live in, in the normal windows: a session kept in memory only, no extension, no remembered
+   * permission, the blocker and privacy options of the window, and the proxy of the profile while an extension routes it. Opened with its first
+   * private tab, held by the leader, erased once no private tab is left.
    */
-  protected privateContext(): EphemeralEngine {
+  protected privateContext(profileId: string): EphemeralEngine {
     const leader = this.leader
-    if (leader.privateScope) return leader.privateScope
-    const scope = leader.engine.openEphemeral('main')
-    leader.privateScope = scope
+    const open = leader.privateScopes.get(profileId)
+    if (open) return open
+    const scope = leader.engine.openEphemeral('main', profileId)
+    leader.privateScopes.set(profileId, scope)
     // Nothing is remembered: every question is asked, and the answer is not kept (see `askPermission`). The page ids come without the context's prefix (`scopedPermissionPolicy`).
     scope.setPermissionPolicy({ lookup: () => undefined, ask: (origin, permission, pageId, detail) => leader.askPermission(origin, permission, pageId, detail, true), hasPanel: (pageId) => leader.hasPermissionPanel(pageId), screenShareAllowed: () => leader.store.get().settings.allowScreenShare })
     scope.onDownload((download, sourcePageId) => leader.noteDownload(download, sourcePageId))
@@ -83,25 +92,27 @@ export abstract class BrowserContexts extends BrowserDialogs {
   }
 
   /** The context a tab's page lives in: the private one for a private tab of a normal window, its container's, else the engine of this window. */
-  protected engineOf(tab: Pick<TabItem, 'private' | 'container'> | undefined): Engine {
+  protected engineOf(tab: Pick<TabItem, 'private' | 'container' | 'spaceId'> | undefined): Engine {
     if (!tab || this.isPrivate()) return this.engine
-    if (tab.private === true) return this.privateContext()
+    if (tab.private === true) return this.privateContext(this.profileOfTabSpace(tab))
     const container = containerOfTab(this.store.get().settings, tab)
-    return container ? this.containerContext(container.id) : this.engine
+    return container ? this.containerContext(containerSessionKey(this.store.get().settings.profiles, container.id, this.profileOfTabSpace(tab))) : this.engine
   }
 
   // ---- containers ----
 
   /**
-   * The context every page of a container lives in, for all the windows: a session of its own kept on disk, no extension, the permissions the
-   * container remembers, the blocker and privacy options of the window. Opened with the first page of the container and held by the leader.
+   * The context the pages of a container live in, for all the windows: a session of its own kept on disk, no extension, the permissions the
+   * container remembers, the blocker and privacy options of the window. Opened with its first page and held by the leader. `key` is the
+   * container's id, or the one of a session a profile has of its own in it (shared/private-route.ts).
    */
-  protected containerContext(id: string): EphemeralEngine {
+  protected containerContext(key: string): EphemeralEngine {
     const leader = this.leader
-    const open = leader.containerScopes.get(id)
+    const open = leader.containerScopes.get(key)
     if (open) return open
-    const scope = leader.engine.openContainer(id, 'main')
-    leader.containerScopes.set(id, scope)
+    const scope = leader.engine.openContainer(key, 'main')
+    leader.containerScopes.set(key, scope)
+    const id = containerSessionOf(key)?.id ?? key
     // The answers of this container only: neither the profile's nor another container's are looked at, and a question is asked in the window of its page
     // (whose id comes without the context's prefix: `scopedPermissionPolicy`).
     scope.setPermissionPolicy({
@@ -141,9 +152,11 @@ export abstract class BrowserContexts extends BrowserDialogs {
       for (const [pageId, made] of [...browser.pageContainer]) if (made === container.id) browser.destroyPage(pageId)
       if (browser.peek?.container === container.id) browser.destroyPeek()
     }
-    const closing = leader.containerScopes.get(container.id)
-    if (closing) leader.scopeGuards.delete(closing)
-    leader.containerScopes.delete(container.id)
+    for (const [key, closing] of [...leader.containerScopes]) {
+      if (containerSessionOf(key)?.id !== container.id) continue
+      leader.scopeGuards.delete(closing)
+      leader.containerScopes.delete(key)
+    }
     const erasing = leader.engine.eraseContainer(container.id, container.name).then(
       () => leader.showToast(t('browser.conteneur-name-supprime-ses-donnees-sont', { name: container.name })),
       (error: unknown) => {
@@ -228,9 +241,11 @@ export abstract class BrowserContexts extends BrowserDialogs {
 
   /** The pages of every window of the group that live in a context of the leader: the private one, or a container. */
   private pagesOfScope(scope: EphemeralEngine): Array<{ id: string; page: Page; url: string | undefined }> {
+    const profile = [...this.privateScopes].find(([, context]) => context === scope)?.[0]
     const container = [...this.containerScopes].find(([, context]) => context === scope)?.[0]
+    const wanted = profile !== undefined ? `private:${profile}` : container !== undefined ? `container:${container}` : null
     return [...this.group].flatMap((browser) => {
-      const ids = scope === this.privateScope ? [...browser.privatePages] : container === undefined ? [] : [...browser.pageContainer].filter(([, made]) => made === container).map(([id]) => id)
+      const ids = [...browser.pageSession].filter(([, made]) => made === wanted).map(([id]) => id)
       return ids.flatMap((id) => {
         const page = browser.pages.get(id)
         return page ? [{ id, page, url: browser.store.get().tabs.find((t) => t.id === id)?.url }] : []
@@ -243,23 +258,24 @@ export abstract class BrowserContexts extends BrowserDialogs {
    * breath (a preview promoted to a tab) keeps the context, and what it had signed in to. `force`: the window is closing, now.
    */
   releasePrivateContext(force = false): void {
-    if (this !== this.leader || !this.privateScope) return
+    if (this !== this.leader || this.privateScopes.size === 0) return
     if (force) return this.eraseUnusedPrivateContext(true)
     queueMicrotask(() => this.eraseUnusedPrivateContext(false))
   }
 
   private eraseUnusedPrivateContext(force: boolean): void {
-    const scope = this.privateScope
-    if (!scope) return
+    if (this.privateScopes.size === 0) return
     const used = [...this.group].some((b) => b.privatePages.size > 0 || b.peek?.private === true) || this.store.get().tabs.some((t) => t.private === true)
     if (used && !force) return
-    this.privateScope = null
-    this.scopeGuards.delete(scope)
-    scope.dispose().catch((error: unknown) => console.error('[private] cannot erase the private tabs’ session:', error))
+    for (const [profileId, scope] of [...this.privateScopes]) {
+      this.privateScopes.delete(profileId)
+      this.scopeGuards.delete(scope)
+      scope.dispose().catch((error: unknown) => console.error('[private] cannot erase the private tabs’ session:', error))
+    }
   }
 
   /** Whether the private context exists (the engine test looks at it). */
   hasPrivateContext(): boolean {
-    return this.leader.privateScope !== null
+    return this.leader.privateScopes.size > 0
   }
 }

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectMode } from '../windows.test-support'
-import { closeStoreDirectory, compareVersionFolders, extensionDirectory, ownerOnlyDirectory, profileDirectory, storedExtensions } from './web-store-files'
+import { closeStoreDirectory, compareVersionFolders, extensionDirectory, hasStoredExtensions, ownerOnlyDirectory, profileDirectory, storedExtensions } from './web-store-files'
 
 const A = 'a'.repeat(32)
 const B = 'b'.repeat(32)
@@ -58,6 +58,20 @@ describe('the folders of the store extensions', () => {
     ])
     expect((await storedExtensions(root, 'home')).map((e) => e.id)).toEqual([B])
     expect(await storedExtensions(root, 'nobody')).toEqual([])
+  })
+
+  it('says at once whether a profile has an extension installed, and says why when it cannot look', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    install('work', A, '1.0_0')
+    mkdirSync(join(root, 'home', 'not-an-id'), { recursive: true })
+    expect(hasStoredExtensions(root, 'work')).toBe(true)
+    expect(hasStoredExtensions(root, 'home')).toBe(false)
+    expect(hasStoredExtensions(root, 'nobody')).toBe(false)
+    expect(warn).not.toHaveBeenCalled()
+    // A file where the folder of the profile should be: not simply absent.
+    writeFileSync(join(root, 'broken'), '')
+    expect(hasStoredExtensions(root, 'broken')).toBe(false)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('broken'), expect.anything())
   })
 
   it('ignores what is not an extension: stray files, odd folder names, a folder that is not an id', async () => {

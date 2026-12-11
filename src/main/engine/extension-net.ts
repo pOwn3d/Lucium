@@ -7,9 +7,9 @@
 // Electron-free: the engine hands it requests as plain objects (electron-engine-network.ts), and the tests drive it the same way.
 //
 // A listener of chrome.webRequest is told about a request. A blocking one (a Manifest V2 extension that holds webRequestBlocking, on one of the
-// four events that take an answer) is asked: the hook waits for the answers of the contexts that hold one, `BLOCKING_WAIT_MS` at most, and they
-// are combined as Chromium combines them (shared/web-request-blocking.ts). Another extension's blocking listener (Manifest V3) is told only, and
-// the journal says so once. chrome.declarativeNetRequest.getMatchedRules and onRuleMatchedDebug stay silent.
+// four events that take an answer; any extension that holds webRequestAuthProvider, on onAuthRequired) is asked: the hook waits for the answers
+// of the contexts that hold one, `BLOCKING_WAIT_MS` at most (`AUTH_WAIT_MS` for a login), and they are combined as Chromium combines them
+// (shared/web-request-blocking.ts). Any other blocking listener (Manifest V3) is told only, and the journal says so once. chrome.declarativeNetRequest.getMatchedRules and onRuleMatchedDebug stay silent.
 
 import { accessOf, hasHostAccess, matchPattern } from '@shared/extension-access'
 import {
@@ -34,16 +34,22 @@ import {
   type RuleOwner
 } from '@shared/net-rules'
 import { t } from '@shared/i18n'
+import { isPilotChallenge, type ProxyPilot } from '@shared/extension-proxy'
 import { requestBodyOf, type UploadPart } from '@shared/extension-request-body'
 import {
+  AUTH_WAIT_MS,
+  PILOT_LOGIN_WAIT_MS,
   BLOCKING_WAIT_MS,
   isBlockableEvent,
+  mayAnswerLogins,
   mayBlockRequests,
   mergeAuth,
   mergeBeforeRequest,
   mergeRequestHeaders,
   mergeResponseHeaders,
   PENDING_ASKS_MAX,
+  PILOT_RESEND_MS,
+  PILOT_RESENDS,
   readBlockingResponse,
   RESPONSES_MAX,
   SLOW_PAUSE_MS,
@@ -73,6 +79,25 @@ export function ruleGivenUpNote(ruleId: number, why: RuleGivenUp, limit: number)
  * (electron-page.ts): the request is known by its id where the listeners are asked, and by its address alone where the login is asked.
  */
 export const listenerLogins = new AuthAnswers<object>()
+
+/** The listeners of a session, for the questions that do not come from a hook of the requests: the login of a proxy (electron-page.ts). */
+export const sessionNets = new WeakMap<object, Pick<ExtensionNet, 'proxyLogin'>>()
+
+/** A login a proxy asks, as the `login` event tells it. */
+export interface ProxyLogin {
+  url: string
+  isRequestForNavigation: boolean
+  /** The address of the page that asks. */
+  pageUrl: string
+  tabId: number
+  scheme: string
+  realm: string
+  /** The proxy. */
+  host: string
+  port: number
+  /** The headers the proxy sent with its question, when the browser tells them. */
+  responseHeaders?: Record<string, string | string[]>
+}
 
 /** The events of chrome.webRequest. */
 export const WEB_REQUEST_EVENTS = ['onBeforeRequest', 'onBeforeSendHeaders', 'onSendHeaders', 'onHeadersReceived', 'onAuthRequired', 'onBeforeRedirect', 'onResponseStarted', 'onCompleted', 'onErrorOccurred'] as const
@@ -112,6 +137,15 @@ export interface EventExtras {
   fromCache?: boolean
   redirectUrl?: string
   error?: string
+  /** The login asked, when it is not read from the answer (the proxy of a tunnel answers inside it). */
+  challenge?: AuthChallenge
+}
+
+export interface AuthChallenge {
+  isProxy: boolean
+  scheme: string
+  realm?: string
+  challenger: { host: string; port: number }
 }
 
 /** What the object needs of the world around it. */
@@ -136,6 +170,8 @@ export interface ExtensionNetHost {
    * person reads. `ruleId` is the id the extension gave the rule; `limit` is the longest address its expression is run on (`length` only).
    */
   ruleGivenUp(extensionId: string, ruleId: number, why: RuleGivenUp, addressLength: number, limit: number): void
+  /** An extension put a listener that answers logins. */
+  loginListener?(extensionId: string): void
 }
 
 interface Ruleset {
@@ -167,6 +203,8 @@ interface PendingAsk {
   waiting: Map<string, Set<string>>
   responses: Map<string, BlockingResponse[]>
   timer: ReturnType<typeof setTimeout> | null
+  /** The times the question is put again (`PILOT_RESEND_MS`), cleared with the ask. */
+  resends: Array<ReturnType<typeof setTimeout>>
   resolve: (result: AskResult) => void
 }
 
@@ -189,12 +227,16 @@ interface Entry {
   listeners: Map<string, Listener[]>
   /** The listeners of its worker when it last stopped: a request they cover starts it again. */
   asleep: Listener[]
+  /** The context those listeners were put by: the worker keeps it when it starts again, and answers a login under it. */
+  asleepContext: string | null
   /** How many rules were left out, and why, for the journal. */
   refused: { malformed: number; unsupported: number; backtracking: number }
   /** The journal was told that this extension asks to block with a listener, which is not applied. */
   toldBlocking: boolean
   /** Its blocking listeners are asked (`mayBlockRequests`). */
   canBlock: boolean
+  /** Its blocking listeners of onAuthRequired are asked (`mayAnswerLogins`). */
+  canAnswerLogins: boolean
   /** What the journal was told of its answers that were not applied (an event and a reason), once each. */
   toldIgnored: Set<string>
   /** The rules that decided a request, the latest `NET_LIMITS.matchedRulesKept` of them (`getMatchedRules`). */
@@ -223,12 +265,17 @@ export interface NetNeeds {
 }
 
 export class ExtensionNet {
+  /** The extension the person lets drive the proxy of this profile (shared/extension-proxy.ts): the login of its proxy is asked of it alone. */
+  pilot: ProxyPilot | undefined
+  /** The logins that wait for the pilot to put its listener (at the launch, it may not even be loaded yet). */
+  private readonly pilotWaits = new Map<string, Array<() => void>>()
   private readonly entries = new Map<string, Entry>()
   /** What the session was last told (the key of `announce`): at first, that nothing is needed. */
   private lastNeeds = 'false:false:false:'
   /** The requests whose blocking listeners are being waited for, by token. */
   private readonly asks = new Map<string, PendingAsk>()
   private askCount = 0
+  private proxyLogins = 0
   private readonly slow = new SlowListeners()
   /** The journal was told that the asks waiting at once reached their bound (told again once it went down). */
   private toldCrowded = false
@@ -257,9 +304,11 @@ export class ExtensionNet {
       dynamic: EMPTY,
       listeners: new Map(),
       asleep: [],
+      asleepContext: null,
       refused: { malformed: 0, unsupported: 0, backtracking: 0 },
       toldBlocking: false,
       canBlock: mayBlockRequests(manifest),
+      canAnswerLogins: mayAnswerLogins(manifest),
       toldIgnored: new Set(),
       matched: []
     }
@@ -471,14 +520,14 @@ export class ExtensionNet {
     const tabId = isRecord(filter) && Number.isInteger(filter['tabId']) ? (filter['tabId'] as number) : null
     const asked = Array.isArray(extra) ? extra : []
     const asksToBlock = asked.includes('blocking') || asked.includes('asyncBlocking')
-    const blocking = asksToBlock && entry.canBlock && isBlockableEvent(event)
+    const blocking = asksToBlock && isBlockableEvent(event) && (event === 'onAuthRequired' ? entry.canAnswerLogins : entry.canBlock)
     if (asksToBlock && !blocking && !entry.toldBlocking) {
       // Once for the extension while it is loaded: its worker registers its listeners again at every start.
       entry.toldBlocking = true
       this.host.warn(
         entry.canBlock
           ? `${extensionId} put a blocking listener on chrome.webRequest.${event}, an event that takes no answer: it is told about the requests`
-          : `${extensionId} put a blocking listener on chrome.webRequest.${event}: it is told about the requests, and what it answers is not applied (only a Manifest V2 extension that holds webRequestBlocking may answer)`
+          : `${extensionId} put a blocking listener on chrome.webRequest.${event}: it is told about the requests, and what it answers is not applied (only a Manifest V2 extension that holds webRequestBlocking may answer${event === 'onAuthRequired' ? ', or an extension that holds webRequestAuthProvider' : ''})`
       )
     }
     if (first && context.startsWith('worker:')) entry.asleep = []
@@ -487,6 +536,17 @@ export class ExtensionNet {
     held.push({ event: event as WebRequestEvent, urls, types, tabId, requestHeaders: asked.includes('requestHeaders'), responseHeaders: asked.includes('responseHeaders'), requestBody: asked.includes('requestBody'), blocking })
     entry.listeners.set(context, held)
     this.announce()
+    if (blocking && event === 'onAuthRequired') {
+      for (const wake of this.pilotWaits.get(extensionId)?.splice(0) ?? []) wake()
+      this.host.loginListener?.(extensionId)
+    }
+  }
+
+  /** Whether an extension has a listener that answers logins, its worker running or stopped. */
+  listensForLogins(extensionId: string): boolean {
+    const entry = this.entries.get(extensionId)
+    if (!entry) return false
+    return [...entry.listeners.values(), entry.asleep].some((held) => held.some((listener) => listener.event === 'onAuthRequired' && listener.blocking))
   }
 
   /** A context ended. The listeners of a worker are kept aside: the next request they cover starts the worker again, which registers them anew. A request waiting for its answer no longer does. */
@@ -500,7 +560,10 @@ export class ExtensionNet {
       const held = entry.listeners.get(context)
       if (!held) continue
       entry.listeners.delete(context)
-      if (context.startsWith('worker:')) entry.asleep = held
+      if (context.startsWith('worker:')) {
+        entry.asleep = held
+        entry.asleepContext = context
+      }
       changed = true
     }
     if (changed) this.announce()
@@ -639,12 +702,13 @@ export class ExtensionNet {
    * nobody was asked, so that a request no blocking listener covers is never held back; otherwise a promise that settles once each context asked
    * has answered, or after `BLOCKING_WAIT_MS` without the late ones. Never rejects.
    */
-  private dispatch(event: WebRequestEvent, request: HookRequest, extras: EventExtras, ask: boolean): Promise<AskResult> | null {
+  private dispatch(event: WebRequestEvent, request: HookRequest, extras: EventExtras, ask: boolean, only?: string, resend = false): Promise<AskResult> | null {
     let prepared: PreparedRequest | null | undefined
     let pending: PendingAsk | null = null
     const now = Date.now()
-    const sends: Array<{ extensionId: string; send: () => void }> = []
+    const sends: Array<{ extensionId: string; send: () => void; again?: () => void }> = []
     for (const [extensionId, entry] of this.entries) {
+      if (only !== undefined && extensionId !== only) continue
       const asleep = entry.asleep.filter((listener) => listener.event === event)
       let any = asleep.length > 0
       for (const held of entry.listeners.values()) any ||= held.some((listener) => listener.event === event)
@@ -668,6 +732,8 @@ export class ExtensionNet {
       }
       const wake = told.length === 0 && asleep.some(covers)
       if (told.length === 0 && !wake) continue
+      // A stopped worker cannot be asked about a request, which would wait for its start; a login waits anyway, and is asked of it.
+      if (wake && event === 'onAuthRequired' && entry.asleepContext !== null && asleep.some((listener) => listener.blocking && covers(listener))) blocking.add(entry.asleepContext)
       let token: string | undefined
       if (ask && blocking.size > 0 && isBlockableEvent(event)) {
         if (!this.slow.waits(extensionId, now)) {
@@ -686,11 +752,13 @@ export class ExtensionNet {
       const all = wake ? asleep : told
       const details = eventDetails(event, request, extras, all.some((listener) => listener.requestHeaders), all.some((listener) => listener.responseHeaders), all.some((listener) => listener.requestBody))
       const to = [...contexts]
-      sends.push({ extensionId, send: () => this.host.send(extensionId, event, details, wake, to, token) })
+      const again = resend && token !== undefined ? () => this.putAgain(token, extensionId, event, details, wake) : undefined
+      sends.push({ extensionId, send: () => this.host.send(extensionId, event, details, wake, to, token), ...(again ? { again } : {}) })
     }
     // Every context is told only once the ask is complete: an answer that came back at once finds every extension it waits for.
     const result = pending ? this.arm(pending) : null
-    for (const { extensionId, send } of sends) {
+    for (const { extensionId, send, again } of sends) {
+      if (again && pending) for (let time = 1; time <= PILOT_RESENDS; time++) pending.resends.push(setTimeout(again, time * PILOT_RESEND_MS))
       try {
         send()
       } catch (error) {
@@ -702,8 +770,19 @@ export class ExtensionNet {
     return result
   }
 
+  /** The question is still unanswered: it goes again to the contexts that owe the answer (the first can be lost on a worker that is starting). */
+  private putAgain(token: string, extensionId: string, event: WebRequestEvent, details: Record<string, unknown>, wake: boolean): void {
+    const waiting = this.asks.get(token)?.waiting.get(extensionId)
+    if (!waiting || waiting.size === 0) return
+    try {
+      this.host.send(extensionId, event, details, wake, [...waiting], token)
+    } catch (error) {
+      this.host.warn(`cannot put the question of chrome.webRequest.${event} to ${extensionId} again: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
   private openAsk(event: BlockableEvent): PendingAsk {
-    const pending: PendingAsk = { token: `${++this.askCount}`, event, waiting: new Map(), responses: new Map(), timer: null, resolve: () => undefined }
+    const pending: PendingAsk = { token: `${++this.askCount}`, event, waiting: new Map(), responses: new Map(), timer: null, resends: [], resolve: () => undefined }
     this.asks.set(pending.token, pending)
     return pending
   }
@@ -711,7 +790,7 @@ export class ExtensionNet {
   private arm(pending: PendingAsk): Promise<AskResult> {
     return new Promise<AskResult>((resolve) => {
       pending.resolve = resolve
-      pending.timer = setTimeout(() => this.expire(pending), BLOCKING_WAIT_MS)
+      pending.timer = setTimeout(() => this.expire(pending), waitFor(pending.event))
     })
   }
 
@@ -723,8 +802,8 @@ export class ExtensionNet {
       const paused = this.slow.late(extensionId, now) === 'paused'
       this.host.warn(
         paused
-          ? `${extensionId} did not answer chrome.webRequest.${pending.event} within ${BLOCKING_WAIT_MS} ms ${SLOW_STRIKES} times in a row: its blocking listeners are told without being waited for during ${SLOW_PAUSE_MS / 1000} s`
-          : `${extensionId} did not answer chrome.webRequest.${pending.event} within ${BLOCKING_WAIT_MS} ms: the request went on without its answer`
+          ? `${extensionId} did not answer chrome.webRequest.${pending.event} within ${waitFor(pending.event)} ms ${SLOW_STRIKES} times in a row: its blocking listeners are told without being waited for during ${SLOW_PAUSE_MS / 1000} s`
+          : `${extensionId} did not answer chrome.webRequest.${pending.event} within ${waitFor(pending.event)} ms: the request went on without its answer`
       )
     }
     this.settle(pending)
@@ -735,6 +814,7 @@ export class ExtensionNet {
     this.asks.delete(pending.token)
     if (this.asks.size < PENDING_ASKS_MAX / 2) this.toldCrowded = false
     if (pending.timer !== null) clearTimeout(pending.timer)
+    for (const resend of pending.resends) clearTimeout(resend)
     const late = [...pending.waiting.keys()]
     // The order of precedence: the extension loaded last speaks first.
     const answers = [...this.entries.keys()].reverse().flatMap((extensionId) => {
@@ -816,14 +896,65 @@ export class ExtensionNet {
   }
 
   /** onAuthRequired, from the answer of a server that asks for a login: the cancel or the credentials of the listeners, null when they gave neither. */
-  blockAuth(request: HookRequest, extras: EventExtras): Promise<AuthAnswer | null> | null {
-    return this.dispatch('onAuthRequired', request, extras, true)?.then((result) => {
+  blockAuth(request: HookRequest, extras: EventExtras, only?: string, resend = false): Promise<AuthAnswer | null> | null {
+    return this.dispatch('onAuthRequired', request, extras, true, only, resend)?.then((result) => {
       const { answer, ignored } = mergeAuth(result.answers)
       this.noteIgnored('onAuthRequired', ignored)
       return answer
     }) ?? null
   }
+
+  /**
+   * onAuthRequired for the proxy of a request of a page. The 407 of a tunnel never reaches the hooks of the requests, so the listeners are asked
+   * from the question of the browser itself, which names neither the method nor the kind of the request. Null when nobody was asked.
+   */
+  proxyLogin(login: ProxyLogin): Promise<AuthAnswer | null> | null {
+    const origin = URL.canParse(login.pageUrl) ? new URL(login.pageUrl).origin : null
+    const type: NetResourceType = login.isRequestForNavigation ? 'main_frame' : 'other'
+    const request: HookRequest = {
+      // Not a number of the hooks: theirs are positive.
+      id: -++this.proxyLogins,
+      url: login.url,
+      method: 'GET',
+      type,
+      initiator: type === 'main_frame' || origin === 'null' ? null : origin,
+      tabId: login.tabId,
+      documents: [],
+      frameId: type === 'main_frame' ? 0 : -1,
+      parentFrameId: -1,
+      timeStamp: Date.now()
+    }
+    const extras: EventExtras = { statusCode: 407, challenge: { isProxy: true, scheme: login.scheme.toLowerCase(), realm: login.realm, challenger: { host: login.host, port: login.port } }, ...(login.responseHeaders ? { responseHeaders: login.responseHeaders } : {}) }
+    const pilot = this.pilot
+    if (!pilot || !isPilotChallenge(pilot, login.host, login.port)) return this.blockAuth(request, extras)
+    // The proxy a VPN extension set: its login is that extension's, and no other is told of it. One that is not loaded yet is waited for.
+    const entry = this.entries.get(pilot.id)
+    if (entry && !entry.canAnswerLogins) return null
+    if (this.listensForLogins(pilot.id)) return this.blockAuth(request, extras, pilot.id, true)
+    return this.listenerOf(pilot.id).then((listens) => (listens ? this.blockAuth(request, extras, pilot.id, true) : null))
+  }
+
+  /** Resolves true once the extension puts its listener of the logins, false if it has not within `PILOT_LOGIN_WAIT_MS`. */
+  private listenerOf(extensionId: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      const waiting = this.pilotWaits.get(extensionId) ?? []
+      this.pilotWaits.set(extensionId, waiting)
+      const wake = (): void => {
+        clearTimeout(timer)
+        resolve(true)
+      }
+      const timer = setTimeout(() => {
+        const at = waiting.indexOf(wake)
+        if (at !== -1) waiting.splice(at, 1)
+        this.host.warn(`${extensionId} drives the proxy and put no listener of chrome.webRequest.onAuthRequired within ${PILOT_LOGIN_WAIT_MS} ms`)
+        resolve(false)
+      }, PILOT_LOGIN_WAIT_MS)
+      waiting.push(wake)
+    })
+  }
 }
+
+const waitFor = (event: BlockableEvent): number => (event === 'onAuthRequired' ? AUTH_WAIT_MS : BLOCKING_WAIT_MS)
 
 /** The path of a file an extension names inside its folder, or null when the name leads out of it. */
 export function insideFolder(folder: string, name: string): string | null {
@@ -844,7 +975,7 @@ const headerOf = (headers: Record<string, string | string[]> | undefined, wanted
 }
 
 /** Whether an answer asks the browser for a login: what chrome.webRequest.onAuthRequired is about. */
-export function authChallenge(statusCode: number | undefined, responseHeaders: Record<string, string | string[]> | undefined, url: string): { isProxy: boolean; scheme: string; realm?: string; challenger: { host: string; port: number } } | null {
+export function authChallenge(statusCode: number | undefined, responseHeaders: Record<string, string | string[]> | undefined, url: string): AuthChallenge | null {
   if (statusCode !== 401 && statusCode !== 407) return null
   const isProxy = statusCode === 407
   const asked = headerOf(responseHeaders, isProxy ? 'proxy-authenticate' : 'www-authenticate')
@@ -882,6 +1013,6 @@ export function eventDetails(event: WebRequestEvent, request: HookRequest, extra
   if (extras.fromCache !== undefined) details['fromCache'] = extras.fromCache
   if (extras.redirectUrl !== undefined) details['redirectUrl'] = extras.redirectUrl
   if (extras.error !== undefined) details['error'] = extras.error
-  if (event === 'onAuthRequired') Object.assign(details, authChallenge(extras.statusCode, extras.responseHeaders, request.url) ?? {})
+  if (event === 'onAuthRequired') Object.assign(details, extras.challenge ?? authChallenge(extras.statusCode, extras.responseHeaders, request.url) ?? {})
   return details
 }

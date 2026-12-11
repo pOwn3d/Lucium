@@ -68,6 +68,11 @@ function rig(): Rig {
   }
   const engine = {
     setTabFactsProvider: () => {},
+    setActionDisabledProvider: () => {},
+    refreshActions: () => {},
+    tabOrderChanged: () => {},
+    keptShowRules: () => undefined,
+    keepShowRules: () => {},
     onTabClosed: () => {},
     onDownload: (listener: typeof onDownload) => void (onDownload = listener),
     onContextGone: (listener: typeof onGone) => void (onGone = listener),
@@ -87,6 +92,9 @@ function rig(): Rig {
     mayReadTab: vi.fn(() => false),
     updateContextMenuItem: vi.fn(),
     mayActOnTab: vi.fn(() => true),
+    // The person clicked just now, unless a test says otherwise.
+    lastUserInputAt: vi.fn(() => Date.now()),
+    listAllExtensions: () => [{ id: OTHER, profileId: 'default' }],
     writeClipboard: vi.fn(async () => undefined),
     clipboardSettled: vi.fn(async () => undefined)
   }
@@ -107,7 +115,7 @@ function rig(): Rig {
     windowId: () => 1,
     target
   }
-  const store = { get: () => state }
+  const store = { get: () => state, subscribe: () => () => {} }
   const shims = new ExtensionShims(browser as never, engine as never, store as never)
   return {
     shims,
@@ -258,7 +266,44 @@ describe('native ports and the context that opened them', () => {
   })
 })
 
+describe('chrome.management.setEnabled', () => {
+  it('is refused with its reason, for an unknown identifier as for an extension of the profile', async () => {
+    const r = rig()
+    await expect(call(r, 'management', 'setEnabled', ['nope', false])).rejects.toThrow('Failed to find extension with id nope.')
+    await expect(call(r, 'management', 'setEnabled', [OTHER, false])).rejects.toThrow('only the person enables or disables')
+  })
+})
+
+describe('chrome.action.enable, disable and isEnabled', () => {
+  it('is enabled until the extension says otherwise, a tab before every tab, and forgets when the extension is unloaded', async () => {
+    const r = rig()
+    const enabled = (tab?: number, over = {}) => call(r, 'action', 'isEnabled', tab === undefined ? [] : [tab], over)
+    await expect(enabled()).resolves.toBe(true)
+    await call(r, 'action', 'disable', [])
+    await call(r, 'action', 'enable', [7])
+    await expect(enabled()).resolves.toBe(false)
+    await expect(enabled(7)).resolves.toBe(true)
+    // Another profile keeps its own, and a tab of another profile is none of this one's.
+    await expect(enabled(undefined, { profileId: 'work' })).resolves.toBe(true)
+    await expect(enabled(8)).rejects.toThrow('No tab with id: 8.')
+    // A page of the extension that closes is not the extension unloading.
+    r.goneListener()({ context: 'frame:3', extensionId: EXT, profileId: 'default' })
+    await expect(enabled()).resolves.toBe(false)
+    r.goneListener()({ extensionId: EXT, profileId: 'default' })
+    await expect(enabled()).resolves.toBe(true)
+  })
+})
+
 describe('chrome.sidePanel.open', () => {
+  it('is refused without a click or a key of the person just before', async () => {
+    const r = rig()
+    for (const at of [0, Date.now() - 60_000]) {
+      r.engine.lastUserInputAt.mockReturnValue(at)
+      await expect(call(r, 'sidePanel', 'open', [{ windowId: 1 }])).rejects.toThrow('may only be called in response to a user gesture')
+    }
+    expect(r.browser.openSidePanel).not.toHaveBeenCalled()
+  })
+
   it('opens for the active tab only when that tab is in the profile of the extension', async () => {
     const r = rig()
     await call(r, 'sidePanel', 'open', [{ windowId: 1 }])
@@ -489,5 +534,15 @@ describe('chrome.debugger.getTargets and the Extensions page', () => {
     r.engine['mayReadTab']!.mockReturnValue(false)
     expect(await call(r, 'debugger', 'getTargets', [])).toEqual([{ type: 'page', id: '7', tabId: 7, title: 'Shop', url: 'https://shop.example/cart', attached: false }])
     expect(r.engine['mayReadTab']).not.toHaveBeenCalled()
+  })
+})
+
+describe('chrome.tabs.setZoom', () => {
+  it('has the engine look at the zoom of the tabs of the profile that asked', async () => {
+    const r = rig()
+    const looked = vi.fn()
+    Object.assign(r.engine, { zoomMayHaveChanged: looked })
+    await call(r, 'tabs', 'zoomChanged', [])
+    expect(looked).toHaveBeenCalledExactlyOnceWith('default')
   })
 })

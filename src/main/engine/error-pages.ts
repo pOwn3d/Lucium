@@ -39,6 +39,7 @@ import { strictTransportHosts } from './strict-transport'
 import { strictTransportStore, type StoredSession } from './strict-transport-store'
 import type { UpgradeFailure } from './https-upgrade'
 import { PageCover } from './page-cover'
+import { routedBy } from './proxy-pilot'
 import { focusGate } from './focus-gate'
 import { safeGate } from './safe-gate'
 import { typoGate } from './typo-gate'
@@ -236,7 +237,8 @@ export class PageErrors {
       const strict = strictTransportHosts.isStrict(this.wc.session, exceptionHost(url)) ? { strict: true as const } : {}
       this.pending = { kind: 'certificate', url, name, nonce, canGoBack: false, certificate: seen?.facts ?? null, ...http, ...strict }
     } else {
-      this.pending = { kind: 'load', url, name, nonce }
+      const proxyExtension = routedBy.get(this.wc.session)
+      this.pending = { kind: 'load', url, name, nonce, ...(proxyExtension !== undefined ? { proxyExtension } : {}) }
     }
   }
 

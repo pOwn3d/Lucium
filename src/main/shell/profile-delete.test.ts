@@ -53,6 +53,7 @@ function engine() {
     known,
     loaded: new Map([[`travail:${FOLDER_ID}`, { id: FOLDER_ID }]]),
     profiles: new Map<string, unknown>(),
+    containerScopes: new Map(),
     webStore: { uninstall: vi.fn(async () => undefined) },
     resume: { forgetProfile: vi.fn() },
     siteIcons: { clear: vi.fn() }

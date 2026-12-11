@@ -15,6 +15,7 @@ import { extensionMenuItems } from './ece-router'
 import { ERROR_SCHEME, displaySite, parseErrorAction } from '@shared/error-pages'
 import { GESTURE_WINDOW_MS, OPEN_GESTURE_WINDOW_MS, APP_SCHEME_MAX, appLinkOf, clickedFrameOpens, externalLinkOf, frameLinkClick, linkAsker, originOfFrame, isPageOpenUrl, isSavableImageUrl, schemeOf, type FocusedFrame, type LinkAsker } from '@shared/external-links'
 import { PageErrors } from './error-pages'
+import { isEncryptedProxy } from './network'
 import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
 import { ElectronOpenedWindow, PopupWindows, type PopupOwner } from './popup-windows'
@@ -26,9 +27,9 @@ import { ReaderMode } from './reader-mode'
 import { NO_MENU_OPTIONS } from './types'
 import { TRANSLATE_WORLD, sampleScript } from '@shared/translate-page-script'
 import { MarkdownPicker } from './markdown-picker'
-import { MainNavigation, mayAskLogin } from './http-login'
-import { listenerLogins } from './extension-net'
-import { loginOfListeners } from '@shared/web-request-blocking'
+import { MainNavigation, mayAskLogin, mayTakeListenerLogin } from './http-login'
+import { listenerLogins, sessionNets } from './extension-net'
+import { loginOfListeners, type AuthAnswer } from '@shared/web-request-blocking'
 import { ColorSchemeEmulation, emulationCommand } from './color-scheme'
 import { ownSessionOf, sharedDebugger } from './own-session'
 import { HttpsUpgrades } from './https-upgrade'
@@ -67,7 +68,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     /** Get the toggleBlockException handler for this page. */
     private readonly getToggleBlockHandler: (pageId: string) => ((url: string) => void) | undefined = () => undefined,
     /** How a mini window is opened, once the shell has registered it. */
-    private readonly getMiniOpener: () => ((url: string) => void) | undefined = () => undefined,
+    private readonly getMiniOpener: () => ((url: string, pageId: string) => void) | undefined = () => undefined,
     /** Which pages may open windows without a click (the user's « Toujours autoriser sur ce site »). */
     private readonly getPopupPolicy: () => ((url: string) => boolean) | undefined = () => undefined,
     /** The window of the application a `lendView` lends the view to (undefined: it cannot go there); none for a page that is never lent. */
@@ -278,7 +279,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         const handler = this.getToggleBlockHandler(this.id)
         if (handler) handler(url)
       },
-      openMini: (url) => this.getMiniOpener()?.(url),
+      openMini: (url) => this.getMiniOpener()?.(url, this.id),
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
       developerSite: (url) => events.developerSite?.(url) === true,
@@ -421,22 +422,39 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       e.preventDefault()
       const ask = events.authenticate
       if (!ask) return callback()
+      const request = { url: details.url, isRequestForNavigation: details.isRequestForNavigation, isProxy: info.isProxy }
       // A frame or a subresource of another origin is refused without a question (see mayAskLogin). Answered once the event is over, as the
       // certificate errors are (certificate-error.ts): an answer given from inside an event Electron still has to finish is how 45.0.0 crashed.
-      if (!mayAskLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, isProxy: info.isProxy }, wc.getURL(), mainNavigation.current())) return void setImmediate(() => callback())
-      // What a blocking listener of chrome.webRequest.onAuthRequired answered for this answer of the server (extension-net.ts): a cancel ends the
-      // login without a question; its credentials are given once, at the first attempt (a second challenge means they were wrong: the user is asked).
-      const fromListeners = loginOfListeners(listenerLogins.take(wc.session, details.url, Date.now()), details.firstAuthAttempt)
-      if (fromListeners === 'cancel') return void setImmediate(() => callback())
-      if (fromListeners !== null) return void setImmediate(() => callback(fromListeners.username, fromListeners.password))
-      ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url }).then(
-        (credentials) => (credentials ? callback(credentials.username, credentials.password) : callback()),
-        (error: unknown) => {
-          // Never the credentials: the message of the error alone.
-          console.error('[engine] cannot ask for a login:', error instanceof Error ? error.message : String(error))
-          callback()
-        }
-      )
+      if (!mayAskLogin(request, wc.getURL(), mainNavigation.current())) {
+        // The request of an extension page to its own server: its answer is given, never a panel (see mayTakeListenerLogin).
+        const own = mayTakeListenerLogin(request, wc.getURL()) ? loginOfListeners(listenerLogins.take(wc.session, details.url, Date.now()), details.firstAuthAttempt) : null
+        return void setImmediate(() => (own !== null && own !== 'cancel' ? callback(own.username, own.password) : callback()))
+      }
+      const askUser = (): void => {
+        ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url, ...(info.isProxy && isEncryptedProxy(wc.session, info.host, info.port) ? { encryptedProxy: true } : {}) }).then(
+          (credentials) => (credentials ? callback(credentials.username, credentials.password) : callback()),
+          (error: unknown) => {
+            // Never the credentials: the message of the error alone.
+            console.error('[engine] cannot ask for a login:', error instanceof Error ? error.message : String(error))
+            callback()
+          }
+        )
+      }
+      // What a blocking listener of chrome.webRequest.onAuthRequired answered (extension-net.ts): a cancel ends the login without a question; its
+      // credentials are given once, at the first attempt (a second challenge means they were wrong: the user is asked).
+      const answerWith = (kept: AuthAnswer | null): void => {
+        const fromListeners = loginOfListeners(kept, details.firstAuthAttempt)
+        if (fromListeners === 'cancel') return void setImmediate(() => callback())
+        if (fromListeners !== null) return void setImmediate(() => callback(fromListeners.username, fromListeners.password))
+        askUser()
+      }
+      // A server's answer is already held (its listeners were asked as it arrived); a proxy's listeners are asked now, those of this session only.
+      const proxy = info.isProxy && details.firstAuthAttempt ? sessionNets.get(wc.session)?.proxyLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, pageUrl: wc.getURL(), tabId: wc.id, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, responseHeaders: (details as { responseHeaders?: Record<string, string[]> }).responseHeaders }) : null
+      if (!proxy) return answerWith(listenerLogins.take(wc.session, details.url, Date.now()))
+      proxy.then(answerWith, (error: unknown) => {
+        console.error('[engine] cannot ask the extensions for the login of a proxy:', error instanceof Error ? error.message : String(error))
+        askUser()
+      })
     })
     const owner: PopupOwner = this.hang({ key: id, contents: wc, win, events, scope })
     popups.watch(owner)

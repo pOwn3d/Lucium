@@ -222,6 +222,11 @@ export interface ReadLaterItem {
   savedAt: number
   /** The folder the page was put in (Settings › Téléchargements et fichiers › Plus de réglages); absent: loose in the list. */
   folderId?: string
+  /** The profile it was saved from, which says what extensions may see it (shared/extension-small-apis.ts); absent on a page saved before. */
+  profileId?: string
+  /** What an extension said through chrome.readingList: the page was read, and when the entry last changed. */
+  read?: true
+  updatedAt?: number
 }
 
 /** A named folder of the read-later list. Pages are in at most one; the list shows the folders first, then the loose pages. */

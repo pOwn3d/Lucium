@@ -12,6 +12,11 @@ const EXT = 'abcdefghijklmnopabcdefghijklmnop'
 function rig() {
   const engine = {
     setTabFactsProvider: () => {},
+    setActionDisabledProvider: () => {},
+    refreshActions: () => {},
+    tabOrderChanged: () => {},
+    keptShowRules: () => undefined,
+    keepShowRules: () => {},
     onTabClosed: () => {},
     onDownload: () => {},
     onContextGone: () => {},
@@ -20,7 +25,7 @@ function rig() {
       { id: 'b'.repeat(32), name: 'Other', version: '2', profileId: 'work', source: 'unpacked', enabled: false }
     ]
   }
-  const shims = new ExtensionShims({} as never, engine as never, { get: () => ({ settings: {} }) } as never)
+  const shims = new ExtensionShims({} as never, engine as never, { get: () => ({ settings: {} }), subscribe: () => () => {} } as never)
   return (method: string, args: unknown[] = [], profileId = 'default') => shims.handle({ extensionId: EXT, profileId, context: 'worker:1', api: 'management', method, args })
 }
 

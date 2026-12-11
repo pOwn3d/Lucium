@@ -361,3 +361,16 @@ describe('the button of the local network', () => {
     expect(web).not.toContain('network-settings')
   })
 })
+
+describe('a proxy that does not answer while an extension drives it', () => {
+  it.each(['ERR_PROXY_CONNECTION_FAILED', 'ERR_TUNNEL_CONNECTION_FAILED'])('names the extension instead of the settings of the system (%s)', (name) => {
+    const hints = describeLoadError(name, 'exemple.fr', false, 'Mon VPN').hints.join(' ')
+    expect(hints).toContain('Mon VPN')
+    expect(hints).not.toContain('réglages du proxy de votre système')
+    expect(describeLoadError(name, 'exemple.fr').hints.join(' ')).toContain('réglages du proxy de votre système')
+  })
+
+  it('says nothing of the extension for a failure that is not the proxy’s', () => {
+    expect(describeLoadError('ERR_NAME_NOT_RESOLVED', 'x', false, 'Mon VPN')).toEqual(describeLoadError('ERR_NAME_NOT_RESOLVED', 'x'))
+  })
+})

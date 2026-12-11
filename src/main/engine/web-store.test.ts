@@ -6,7 +6,7 @@ import { ipcMain, webContents, type Session } from 'electron'
 import { t } from '@shared/i18n'
 import { PRELUDE_FILE } from './content-prelude'
 import { STAGING_DIR, STORE_DIR } from './web-store-files'
-import { WebStore, type WebStoreHost } from './web-store'
+import { WebStore, type WebStoreHost, storeSession } from './web-store'
 import { expectMode, onWindows } from '../windows.test-support'
 
 // The store talks to Electron only when it installs; here it is configured, and handed a library that behaves as electron-chrome-web-store.
@@ -120,6 +120,8 @@ function world() {
     unload: (_profileId: string, id: string) => extensions.removeExtension(id),
     prepareLoad: vi.fn(),
     ask: async () => true,
+    allowProxy: vi.fn(),
+    routed: vi.fn(() => false),
     notify,
     requestUninstall: vi.fn()
   }
@@ -192,6 +194,24 @@ describe('WebStore: the folders an install writes', () => {
     expectMode(join(userData, STORE_DIR), 0o700)
     expectMode(join(userData, STORE_DIR, 'default'), 0o700)
     expect(existsSync(join(userData, STORE_DIR, 'default', EXT, '1.0_0', 'manifest.json'))).toBe(true)
+  })
+
+  it('give the content prelude to the version folder before the first load, with no failure logged', async () => {
+    const w = world()
+    ;(webContents as unknown as { fromFrame: () => null }).fromFrame = () => null
+    rmSync(join(userData, STAGING_DIR), { recursive: true, force: true })
+    ;(w.library as unknown as { downloadExtension: (id: string, into: string) => Promise<void> }).downloadExtension = async (id, into) => {
+      const folder = join(into, id, '1.0_0')
+      mkdirSync(folder, { recursive: true })
+      writeFileSync(join(folder, 'manifest.json'), JSON.stringify({ manifest_version: 3, name: 'Scripted', version: '1.0', content_scripts: [{ matches: ['<all_urls>'], js: ['c.js'] }] }))
+    }
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const beforeInstall = (w.store as unknown as { beforeInstall: (profileId: string, details: unknown) => Promise<{ action: string }> }).beforeInstall
+    expect(await beforeInstall.call(w.store, 'default', { id: EXT, frame: { origin: 'https://chromewebstore.google.com' } })).toEqual({ action: 'allow' })
+    const folder = join(userData, STORE_DIR, 'default', EXT, '1.0_0')
+    expect(existsSync(join(folder, PRELUDE_FILE))).toBe(true)
+    expect(errors).not.toHaveBeenCalled()
+    errors.mockRestore()
   })
 })
 
@@ -341,6 +361,61 @@ describe('WebStore: an update that waited for the user, once they accept it', ()
     expect(error).toHaveBeenCalledWith(expect.stringContaining(`the update of ${EXT} in profile default could not be put in place`), expect.objectContaining({ code: 'EACCES' }))
     expect(w.store.pendingUpdate('default', EXT)).toEqual({ version: '2.0' })
     error.mockRestore()
+  })
+})
+
+describe('WebStore: the proxy offered on the sheet of an installation', () => {
+  type Ask = { mode: string; allowProxy?: () => void }
+  async function install(permissions: string[], answer: (ask: Ask) => boolean) {
+    const w = world()
+    await vi.waitFor(() => expect(existsSync(join(userData, STAGING_DIR))).toBe(false))
+    ;(webContents as unknown as { fromFrame: () => null }).fromFrame = () => null
+    ;(w.library as unknown as { downloadExtension: (id: string, into: string) => Promise<void> }).downloadExtension = async (id, into) => {
+      const folder = join(into, id, '1.0_0')
+      mkdirSync(folder, { recursive: true })
+      writeFileSync(join(folder, 'manifest.json'), JSON.stringify({ manifest_version: 3, name: 'Exemple VPN', version: '1.0', permissions }))
+    }
+    const asked: Ask[] = []
+    ;(w.host as unknown as { ask: (ask: Ask) => Promise<boolean> }).ask = async (ask) => (asked.push(ask), answer(ask))
+    const beforeInstall = (w.store as unknown as { beforeInstall: (profileId: string, details: unknown) => Promise<{ action: string }> }).beforeInstall
+    await beforeInstall.call(w.store, 'default', { id: EXT, frame: { origin: 'https://chromewebstore.google.com' } })
+    return { w, asked }
+  }
+
+  it('hands it over when the sheet says so, once the files are in place', async () => {
+    const { w } = await install(['proxy'], (ask) => (ask.allowProxy?.(), true))
+    expect(w.host.allowProxy).toHaveBeenCalledExactlyOnceWith('default', EXT, 'Exemple VPN')
+    expect(w.host.allowProxy.mock.invocationCallOrder[0]!).toBeGreaterThan(w.host.prepareLoad.mock.invocationCallOrder[0]!)
+  })
+
+  it('hands nothing over without the tick, nor when the installation is refused', async () => {
+    expect((await install(['proxy'], () => true)).w.host.allowProxy).not.toHaveBeenCalled()
+    expect((await install(['proxy'], (ask) => (ask.allowProxy?.(), false))).w.host.allowProxy).not.toHaveBeenCalled()
+  })
+
+  it('fetches the package with the session of a profile an extension routes, and with the application’s otherwise', async () => {
+    for (const routed of [true, false]) {
+      const w = world()
+      await vi.waitFor(() => expect(existsSync(join(userData, STAGING_DIR))).toBe(false))
+      ;(webContents as unknown as { fromFrame: () => null }).fromFrame = () => null
+      w.host.routed.mockReturnValue(routed)
+      let through: unknown
+      ;(w.library as unknown as { downloadExtension: () => Promise<void> }).downloadExtension = async () => {
+        await Promise.resolve()
+        through = storeSession()
+        throw new Error('stop here')
+      }
+      const beforeInstall = (w.store as unknown as { beforeInstall: (profileId: string, details: unknown) => Promise<unknown> }).beforeInstall
+      await beforeInstall.call(w.store, 'default', { id: EXT, frame: { origin: 'https://chromewebstore.google.com' } })
+      if (routed) expect(through).toBe(w.session)
+      else expect(through).not.toBe(w.session)
+    }
+  })
+
+  it('is not offered to an extension that does not ask for the proxy', async () => {
+    const { asked } = await install(['storage'], () => true)
+    expect(asked).toHaveLength(1)
+    expect(asked[0]!.allowProxy).toBeUndefined()
   })
 })
 

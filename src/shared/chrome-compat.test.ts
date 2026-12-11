@@ -238,7 +238,9 @@ describe('shimAllowed', () => {
     expect(shimEventAllowed(manifest(['declarativeNetRequest'], ['<all_urls>']), 'webRequest', 'onCompleted')).toBe(false)
   })
 
-  it('takes the answer of a blocking listener only from an extension that holds webRequestBlocking', () => {
+  it('takes the answer of a blocking listener only from an extension that holds webRequestBlocking or webRequestAuthProvider', () => {
+    expect(shimAllowed(manifest(['webRequest', 'webRequestAuthProvider']), 'webRequest', 'answer')).toBe(true)
+    expect(shimAllowed(manifest(['webRequestAuthProvider']), 'webRequest', 'answer')).toBe(false)
     expect(shimAllowed(manifest(['webRequest', 'webRequestBlocking']), 'webRequest', 'answer')).toBe(true)
     expect(shimAllowed(manifest(['webRequest']), 'webRequest', 'answer')).toBe(false)
     expect(shimAllowed(manifest(['webRequestBlocking']), 'webRequest', 'answer')).toBe(false)
@@ -314,6 +316,8 @@ describe('shimAllowed', () => {
     expect(shimAllowed(manifest(['debugger']), 'runtime', 'anythingElse')).toBe(false)
     expect(shimAllowed(manifest(['debugger']), 'fs', 'readFile')).toBe(false)
     expect(shimAllowed(manifest([]), 'tabs', 'discard')).toBe(true)
+    // Asked after `chrome.tabs.setZoom`, which needs no permission: the call takes and tells nothing.
+    expect(shimAllowed(manifest([]), 'tabs', 'zoomChanged')).toBe(true)
   })
 })
 
@@ -423,5 +427,18 @@ describe('isRequestedDownload', () => {
   it('does not take another download for it', () => {
     expect(isRequestedDownload('https://a.example/get', ['https://a.example/other'])).toBe(false)
     expect(isRequestedDownload('https://a.example/get', [])).toBe(false)
+  })
+})
+
+describe('the calls that answer for chrome.management and chrome.action', () => {
+  it('opens setEnabled with "management" alone, and the state of the button to an extension that declares one', () => {
+    expect(shimAllowed({ permissions: ['management'] }, 'management', 'setEnabled')).toBe(true)
+    expect(shimAllowed({}, 'management', 'setEnabled')).toBe(false)
+    for (const method of ['enable', 'disable', 'isEnabled']) {
+      expect(shimAllowed({ action: {} }, 'action', method)).toBe(true)
+      expect(shimAllowed({ browser_action: {} }, 'action', method)).toBe(true)
+      expect(shimAllowed({}, 'action', method)).toBe(false)
+    }
+    expect(shimAllowed({ action: {} }, 'action', 'setPopup')).toBe(false)
   })
 })

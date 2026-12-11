@@ -33,7 +33,9 @@ function windowWith() {
     isSecondary: () => false,
     gates: { gate: () => undefined },
     group: new Set(),
-    forgetTabCaptureConsent: (profileId: string, extensionId: string) => shell['forgetTabCaptureConsent']!.call(fake.self, profileId, extensionId)
+    forgetTabCaptureConsent: (profileId: string, extensionId: string) => shell['forgetTabCaptureConsent']!.call(fake.self, profileId, extensionId),
+    forgetUserScriptsConsent: (profileId: string, extensionId: string) => shell['forgetUserScriptsConsent']!.call(fake.self, profileId, extensionId),
+    forgetProxyConsent: (profileId: string, extensionId: string) => shell['forgetProxyConsent']!.call(fake.self, profileId, extensionId)
   })
   shell['start']!.call(fake.self)
   const registered = fake.calls.filter((call) => call.name === 'engine.onExtensionForgotten')
@@ -41,6 +43,9 @@ function windowWith() {
     registered,
     forgotten: (profileId: string, extensionId: string) => (registered[0]!.args[0] as (profileId: string, extensionId: string) => void)(profileId, extensionId),
     allowed: (profileId: string) => state.settings.profiles[profileId]?.tabCaptureExtensions,
+    allowProxy: (profileId: string, extensionId: string) => dispatch({ type: 'extension/set-proxy-control', profileId, extensionId, name: 'VPN', allowed: true }),
+    allowScripts: (profileId: string, extensionId: string) => dispatch({ type: 'extension/set-user-scripts', profileId, extensionId, allowed: true }),
+    scripting: (profileId: string) => state.settings.profiles[profileId]?.userScriptExtensions,
     actions
   }
 }
@@ -48,6 +53,21 @@ function windowWith() {
 describe('what the person allowed an extension to capture', () => {
   it('is asked of the engine to be told, once: the engine says when an extension left or changed', () => {
     expect(windowWith().registered).toHaveLength(1)
+  })
+
+  it('takes the permission to run user scripts with it too', () => {
+    const world = windowWith()
+    world.allowScripts('default', B)
+    expect(world.scripting('default')).toEqual([B])
+    world.forgotten('default', B)
+    expect(world.scripting('default')).toBeUndefined()
+  })
+
+  it('takes the agreement to drive the proxy with it too', () => {
+    const world = windowWith()
+    world.allowProxy('default', B)
+    world.forgotten('default', B)
+    expect(world.actions).toContainEqual({ type: 'extension/forget-proxy-control', profileId: 'default', extensionId: B })
   })
 
   it('goes with the extension, in the profile it left, and with no other extension and no other profile', () => {

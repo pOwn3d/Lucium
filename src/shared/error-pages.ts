@@ -150,6 +150,8 @@ interface Description {
 const checkAddress = (): string => t('errpage.verifiez-que-l-adresse-est-correcte')
 const checkNetwork = (): string => t('errpage.verifiez-votre-connexion-internet')
 
+const PROXY_ERRORS = new Set(['ERR_PROXY_CONNECTION_FAILED', 'ERR_TUNNEL_CONNECTION_FAILED'])
+
 const descriptions = (): Record<string, Description> => ({
   ERR_NAME_NOT_RESOLVED: { reason: (s) => t('errpage.l-adresse-de-site-est-introuvable', { site: s }), hints: [checkAddress(), checkNetwork(), t('errpage.verifiez-la-configuration-dns-de-votre-reseau')] },
   ERR_NAME_RESOLUTION_FAILED: { reason: (s) => t('errpage.l-adresse-de-site-n-a-pas-pu-etre-resolue', { site: s }), hints: [checkAddress(), checkNetwork()] },
@@ -243,9 +245,10 @@ export function isLocalNetworkFailure(name: string, url: string): boolean {
  * `localNetwork` says the address is one of the local network: for the errors macOS gives when it does not let the application there, the
  * permission is named.
  */
-export function describeLoadError(name: string, site: string, localNetwork = false): { reason: string; hints: string[] } {
+export function describeLoadError(name: string, site: string, localNetwork = false, proxyExtension?: string): { reason: string; hints: string[] } {
   const description = descriptions()[name] ?? generic()
-  const hints = description.hints ?? []
+  // The proxy of an extension is not the system's: its settings would say nothing of it.
+  const hints = proxyExtension !== undefined && PROXY_ERRORS.has(name) ? [t('errpage.l-extension-name-pilote-le-proxy', { name: proxyExtension }), t('errpage.changez-de-serveur-ou-arretez-le-proxy')] : (description.hints ?? [])
   return { reason: description.reason(site), hints: localNetwork && LOCAL_NETWORK_ERRORS.has(name) ? [localNetworkHint(), ...hints] : hints }
 }
 
@@ -379,7 +382,8 @@ export interface CertificateFacts {
 }
 
 export type ErrorPageModel =
-  | { kind: 'load'; url: string; name: string; nonce: string }
+  /** `proxyExtension`: the extension that drives the proxy of the page's session, which a failure of the proxy is told of. */
+  | { kind: 'load'; url: string; name: string; nonce: string; proxyExtension?: string }
   /** `http`: the address was asked for in http and HTTPS first tried it over https; the page offers to go back to it (never by itself). */
   /** `strict`: the host asked for strict transport security (HSTS), so the page offers no « Continuer quand même », as in the other browsers. */
   | { kind: 'certificate'; url: string; name: string; nonce: string; canGoBack: boolean; certificate: CertificateFacts | null; http?: string; strict?: true }
@@ -470,7 +474,7 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
   const host = `<strong>${escapeHtml(site)}</strong>`
   if (model.kind === 'load') {
     const local = isLocalNetworkFailure(model.name, model.url)
-    const { reason, hints } = describeLoadError(model.name, host, local)
+    const { reason, hints } = describeLoadError(model.name, host, local, model.proxyExtension)
     const family = loadFamily(model.name)
     return document_(
       site,

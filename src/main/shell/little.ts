@@ -43,11 +43,18 @@ interface LittleWindow {
   tray?: WebContentsView
   /** The space the window comes from (`LittleOrigin`): its profile makes the page, and the page is archived there or opened there as a tab. */
   spaceId?: string
+  /** What the page was made with, which says whose lock hides it (`heldBy`): its profile, whether an extension named it, the spaces it had then. Absent before there is a page. */
+  made?: { profileId: string; byExtension: boolean; spaceIds: string[] }
+  /** The spaces already locked when the window was made: the command bar of the first state never listed their tabs. */
+  lockedAtOpen: ReadonlySet<string>
 }
 
 const SWEEP_MS = 60_000
 
 const appLocked = (): boolean => getLockService()?.isAppLocked() === true
+
+/** A page is hidden by the lock once every space that reaches it is locked (a profile shared with an open space stays reachable there). */
+const allLocked = (spaceIds: readonly string[]): boolean => spaceIds.length > 0 && spaceIds.every((id) => getLockService()?.isSpaceLocked(id) === true)
 
 export interface LittleDeps {
   engine: Engine
@@ -103,6 +110,21 @@ export class LittleArc {
         }, SWEEP_MS)
         sweep.unref()
         return () => clearInterval(sweep)
+      }
+    })
+    // A space deleted or moved to another profile changes whose lock hides a page, with no event of the lock: followed while the lock is on.
+    this.gates.gate('lock', {
+      start: () => {
+        // One profile per space: a deletion shows in it as much as a change of profile.
+        const profiles = (): string => deps.store.get().spaces.map((space) => space.profileId).join()
+        let known = profiles()
+        return deps.store.subscribe(() => {
+          const now = profiles()
+          if (now === known) return
+          // Noted before the windows close: their archiving changes the state again, from inside this notification.
+          known = now
+          this.closeLocked()
+        })
       }
     })
     // Nothing runs for the bubble until a download finishes; switching the setting off takes down the bubbles that are up, with their timers.
@@ -200,16 +222,63 @@ export class LittleArc {
   }
 
   /**
-   * A window that shows a page right away (links of other apps, extension popups). While the application is locked none opens, and the id
-   * given back is '' (no window has it): the lock closes these windows when it starts, and a popup an extension asks for afterwards
-   * (`chrome.windows.create`) must not bring a live page of the profile over the lock screen. The links of other applications wait for the
-   * unlock on their own (`deferredLinks`). `from` is where the window the link comes from sits: the new window opens in the middle of its screen.
+   * A lock, or the spaces, changed: the windows the lock hides close, and their pages go with them (a window that shows a live page is what the lock is there to hide).
+   * Their address is archived in the locked space, where the lock hides it too: without a space it would land in the one on screen.
+   */
+  closeLocked(): void {
+    const lock = getLockService()
+    if (!lock) return
+    for (const little of [...this.windows.values()]) {
+      // The command bar alone has no page, but it lists the tabs of the spaces that were open when it was made.
+      const hidden = appLocked() || (little.page ? allLocked(this.heldBy(little)) : lock.lockedSpaces().some((id) => !little.lockedAtOpen.has(id)))
+      if (!hidden) continue
+      if (!little.win.isDestroyed()) little.win.close()
+      // The window's own `closed` event does the same: the page does not wait for it.
+      this.cleanup(little, true)
+    }
+  }
+
+  /** The spaces whose lock hides a page made for `spaceId` (the space on screen without one), or with the profile an extension named. */
+  private holders(spaceId: string | undefined, profileId: string | undefined): string[] {
+    const state = this.deps.store.get()
+    if (profileId !== undefined) return state.spaces.filter((space) => space.profileId === profileId).map((space) => space.id)
+    const space = state.spaces.find((s) => s.id === spaceId) ?? state.spaces.find((s) => s.id === state.activeSpaceId)
+    return space ? [space.id] : []
+  }
+
+  /**
+   * The spaces whose lock hides the page of a window, read as the spaces are now: the space it was made for; for an extension's window, or
+   * once that space is deleted, every space on its profile. With none left on the profile, the ones it had.
+   */
+  private heldBy({ made }: LittleWindow): string[] {
+    if (!made) return []
+    const { spaces } = this.deps.store.get()
+    if (!made.byExtension && spaces.some((space) => space.id === made.spaceIds[0])) return made.spaceIds
+    const onProfile = spaces.filter((space) => space.profileId === made.profileId).map((space) => space.id)
+    return onProfile.length > 0 ? onProfile : made.spaceIds
+  }
+
+  /** Whether a window of a locked space is refused; the person is told, so that a click or a shortcut is not left without an answer. */
+  private refusesSpace(spaceId: string | undefined, profileId?: string): boolean {
+    if (!allLocked(this.holders(spaceId, profileId))) return false
+    console.warn('[little] refused to open a window of a locked space')
+    this.deps.browser.showToast(t('lock.deverrouillez-l-espace-d-abord'))
+    return true
+  }
+
+  /**
+   * A window that shows a page right away (links of other apps, extension popups). While the application, or the space the page would come
+   * from, is locked none opens, and the id given back is '' (no window has it): the lock closes these windows when it starts, and a popup an
+   * extension asks for afterwards (`chrome.windows.create`) must not bring a live page of the profile over the lock screen. The links of other
+   * applications wait for the unlock of the application on their own (`deferredLinks`), and go to a tab for a locked space.
+   * `from` is where the window the link comes from sits: the new window opens in the middle of its screen.
    */
   open(url: string, profileId?: string, spaceId?: string, from?: Rect): string {
     if (appLocked()) {
       console.warn('[little] refused to open a window while the application is locked')
       return ''
     }
+    if (this.refusesSpace(spaceId, profileId)) return ''
     const little = this.create(false, from)
     if (spaceId !== undefined && this.deps.store.get().spaces.some((space) => space.id === spaceId)) little.spaceId = spaceId
     this.startPage(little, url, profileId)
@@ -224,9 +293,9 @@ export class LittleArc {
     if (isNavigableUrl(url)) this.open(url, undefined, origin?.spaceId, origin?.from)
   }
 
-  /** "New Mini Window" (File menu): the first state of the mini window, the command bar alone. The page comes when an address is chosen. None while locked (''). */
+  /** "New Mini Window" (File menu): the first state of the mini window, the command bar alone. The page comes when an address is chosen. None while the application or the space on screen is locked (''). */
   openBar(from?: Rect): string {
-    if (appLocked()) return ''
+    if (appLocked() || this.refusesSpace(undefined)) return ''
     return this.create(true, from).id
   }
 
@@ -248,6 +317,7 @@ export class LittleArc {
       win,
       webContentsId: win.webContents.id,
       activeAt: Date.now(),
+      lockedAtOpen: new Set(getLockService()?.lockedSpaces() ?? []),
       state: { id, url: '', title: '', canGoBack: false, canGoForward: false, bar, downloads: [], kept: false, spaces: state.spaces.map((s) => ({ id: s.id, name: s.name, emoji: s.emoji })) }
     }
     this.windows.set(id, little)
@@ -346,6 +416,7 @@ export class LittleArc {
       }
     )
     little.page = page
+    little.made = { profileId: pageProfile, byExtension: profileId !== undefined, spaceIds: this.holders(little.spaceId, profileId) }
     little.state = { ...little.state, url, title: url }
     this.layout(little)
     page.loadURL(url)
@@ -361,6 +432,8 @@ export class LittleArc {
     // An address that cannot be read: said in a box on this window (it has no notice), never loaded (the page would throw).
     if (!isNavigableUrl(resolved.url)) return this.tellToolsFailed(little, t('browser.adresse-invalide'))
     if (little.page) return little.page.loadURL(resolved.url)
+    // The window was made while another space was on screen: its page would be made with the profile of the one that is there now.
+    if (allLocked(this.holders(little.spaceId, undefined))) return this.tellToolsFailed(little, t('lock.deverrouillez-l-espace-d-abord'))
     this.startPage(little, resolved.url)
     this.expand(little)
   }
@@ -593,6 +666,18 @@ export class LittleArc {
     return spaceId !== undefined && this.deps.store.get().spaces.some((space) => space.id === spaceId) ? spaceId : undefined
   }
 
+  /**
+   * Where the address of a window is archived: the space it comes from, else one that reaches its page (the one on screen when it is one of
+   * them). Never only the space on screen: the lock of the page's own space must hide the address too.
+   */
+  private archiveSpace(little: LittleWindow): string | undefined {
+    const origin = this.originSpace(little)
+    if (origin !== undefined) return origin
+    const held = this.heldBy(little)
+    const { activeSpaceId } = this.deps.store.get()
+    return held.includes(activeSpaceId) ? activeSpaceId : held[0]
+  }
+
   private cleanup(little: LittleWindow, archive: boolean): void {
     if (!this.windows.delete(little.id)) return
     this.countChanged()
@@ -601,7 +686,7 @@ export class LittleArc {
     this.clearBubbleTimer(little.id)
     // Only a web page is worth keeping: a window an extension opened (one of its own pages, a blank one) leaves nothing in the archive.
     if (archive && /^https?:\/\//i.test(little.state.url)) {
-      this.deps.browser.dispatch({ type: 'archive/add', url: little.state.url, title: little.state.title, source: 'little', spaceId: this.originSpace(little) })
+      this.deps.browser.dispatch({ type: 'archive/add', url: little.state.url, title: little.state.title, source: 'little', spaceId: this.archiveSpace(little) })
     }
     this.deps.trusted.delete(little.webContentsId)
     this.deps.windows.delete(little.id)

@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Glance, the side panel of extensions and the web
 // panels, and the windows of the group as extensions see them.
 
+import { containerSessionKey } from '@shared/private-route'
 import { randomUUID } from 'node:crypto'
 import { clipboard } from 'electron'
 import type { PeekAction } from '@shared/ipc'
@@ -45,7 +46,7 @@ export abstract class BrowserPanels extends BrowserTranslate {
     // The pages of a preview join the history of its space's profile like a tab's: not those of a private tab or of a container (they leave no trace),
     // and a private window has no history to join (`NO_HISTORY`).
     const history = isolated || container !== '' ? null : this.history.of(space?.profileId ?? 'default', space?.id)
-    const page = (isolated ? this.privateContext() : container !== '' ? this.containerContext(container) : this.engine).createPage(
+    const page = (isolated ? this.privateContext(space?.profileId ?? 'default') : container !== '' ? this.containerContext(containerSessionKey(this.store.get().settings.profiles, container, space?.profileId ?? 'default')) : this.engine).createPage(
       { id, profileId: space?.profileId ?? 'default', windowId: this.options.windowId, autoplay: autoplayModeFor(this.store.get().settings, url) },
       {
         update: (patch) => {
@@ -225,6 +226,13 @@ export abstract class BrowserPanels extends BrowserTranslate {
     this.engine.emitShimEvent(open.extensionId, 'sidePanel', 'onClosed', [{ path: open.path }])
     this.layout()
     this.publish()
+  }
+
+  /** `chrome.sidePanel.close`: the docked panel, when it is this extension's of this profile (and `tabKey`, when named, is on screen). */
+  closeSidePanelOf(extensionId: string, profileId: string, tabKey: string | undefined): void {
+    if (this.sidePanel?.extensionId !== extensionId || this.sidePanel.profileId !== profileId) return
+    if (tabKey !== undefined && activeTab(this.store.get())?.id !== tabKey) return
+    this.closeSidePanel()
   }
 
   protected destroySidePanel(): void {

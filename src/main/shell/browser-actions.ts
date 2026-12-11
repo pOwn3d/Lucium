@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The actions applied to the state (from the
 // interface or from the shell), the notices they lead to, and the profiles.
 
+import { erasesSharedContainers } from '@shared/private-route'
 import type { ClosedHistory, SidebarState } from '@shared/model'
 import { newlyArchived } from '@shared/archive'
 import { javascriptHostOf } from '@shared/site-javascript'
@@ -215,6 +216,8 @@ export abstract class BrowserActions extends BrowserNetwork {
       if (reopened?.space && !this.store.get().sessions.some((s) => s.id === action.id)) this.showToast(t('browser.espace-name-rouvert', { name: reopened.space.space.name }))
     }
     // Settings that change what pages receive are applied to the open pages right away.
+    // The proxy of a profile follows the pilot at once, and so do the lookups Lucium holds back meanwhile.
+    if (action.type === 'extension/set-proxy-control' || action.type === 'extension/set-proxy-route') this.configureBlocker()
     if (action.type === 'settings/update') {
       // Back stops closing tabs: what was remembered goes, so that turning the setting on later does not revive a stale origin.
       if (action.patch.backClosesOpenedTab === false) {
@@ -326,12 +329,18 @@ export abstract class BrowserActions extends BrowserNetwork {
     this.configureBlocker()
   }
 
-  /** Erases a profile's cookies, storage, cache and visit history; its open tabs reload so they do not keep showing a signed-in page (see `eraseProfile`). */
-  async clearProfile(profileId: string, keepHosts: readonly string[] = []): Promise<void> {
+  /** Whether the erasure of `erased` empties the sessions the containers share too. */
+  protected takesSharedContainers(erased: readonly string[]): boolean {
+    const state = this.store.get()
+    return erasesSharedContainers(state.settings.profiles, profilesInUse(state), erased)
+  }
+
+  /** Erases a profile's cookies, storage, cache, container sessions and visit history; its open tabs reload so they do not keep showing a signed-in page (see `eraseProfile`). */
+  async clearProfile(profileId: string, keepHosts: readonly string[] = [], erased: readonly string[] = [profileId]): Promise<void> {
     if (!PROFILE_ID.test(profileId)) throw new Error(`Invalid profile id: ${profileId}`)
     await eraseProfile(
       {
-        clearEngine: (id) => this.engine.clearProfileData(id, keepHosts),
+        clearEngine: (id) => this.engine.clearProfileData(id, keepHosts, this.takesSharedContainers(erased)),
         // Through `eraseHistory`, so that the “Récents” list and the sites offered their search (hosts of visited pages) go with the history.
         eraseHistory: (id) => this.eraseHistory(id),
         // In every window of the group: a window that shows a space of the profile would keep a signed-in page on screen.
@@ -354,7 +363,8 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (this.isPrivate()) throw new Error(t('clear-all.indisponible-dans-une-fenetre-privee'))
     const state = this.store.get()
     const keep = state.settings.clearAllKeepHosts
-    return eraseProfiles((id) => this.clearProfile(id, keep), profilesToClear(state, activeProfileId(state), scope))
+    const erased = profilesToClear(state, activeProfileId(state), scope)
+    return eraseProfiles((id) => this.clearProfile(id, keep, erased), erased)
   }
 
   /**

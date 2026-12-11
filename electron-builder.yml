@@ -107,6 +107,8 @@ asarUnpack:
   - out/preload/form-guard.js
   # The runtime of the scripts an extension injects into a tab the user lent it is a frame preload too (engine/electron-engine-preloads.ts, installShims).
   - out/preload/lent-tab.js
+  # The script that runs the user scripts of the extensions the person allowed is a frame preload too (engine/user-scripts-electron.ts).
+  - out/preload/user-scripts.js
   # The script of the Extensions page (a tab at lucium-ui://extensions/) is a frame preload too (engine/internal-pages.ts passes the unpacked path).
   - out/preload/internal-extensions.js
 mac:

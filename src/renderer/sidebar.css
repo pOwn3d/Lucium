@@ -309,6 +309,16 @@
 
 /* ---- toasts: a short notice above the footer ---- */
 .sidebar .toast-region { display: contents; }
+/* The proxy a VPN extension holds the profile to (ProxyPilotMark.tsx). */
+.sidebar .sb-proxy { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 9px 6px 8px; padding: 5px 6px 5px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--tile); color: var(--text-on-space); font-size: var(--t-s); }
+.sidebar .sb-proxy-words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sidebar .sb-proxy-stop { flex: none; padding: 3px 8px; border-radius: 6px; color: var(--text-on-space); font-weight: var(--w-semibold); }
+.sidebar .sb-proxy-stop:hover { background: var(--tile-hover); }
+.sidebar .sb-proxy-stop:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.sidebar .sb-proxy-fold { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--text-on-space); }
+.sidebar .sb-proxy-fold:hover { background: var(--tile-hover); }
+.sidebar .sb-proxy-fold:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.sidebar .footer-side.footer-proxy { color: var(--text-on-space); }
 .sidebar .toast { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 9px 6px 8px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--overlay); color: var(--text); border: 1px solid var(--line); font-size: 13px; font-weight: var(--w-semibold); box-shadow: var(--shadow); animation: toast-in 0.16s ease-out; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 /* A notice: the text takes the room, the action and the ✕ keep theirs; the line along the bottom is the time left (it stops with the pointer or the focus, as the timer does). */

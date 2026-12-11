@@ -158,7 +158,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
   // File › New Mini Window opens the window in its first state: a small window with the command bar alone.
   browser.setLittleBarOpener((from) => little.openBar(from))
   // An error page's « Ouvrir en mini-fenêtre » opens the address in one of these windows.
-  engine.setMiniWindowOpener((url) => browser.openLittle(url))
+  engine.setMiniWindowOpener((url, pageId) => browser.openLittle(url, pageId))
 
   // The windows of their own (Réglages, the task manager, À propos) take the size the screen they open on gives the panels (Settings › Apparence):
   // their size is multiplied and their page zoomed by that factor, and they follow it while they are open (shell/panel-scaling.ts).

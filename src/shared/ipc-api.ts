@@ -95,7 +95,7 @@ export interface LuciumApi {
   /** The sign-in panel's answer: the credentials, or null to cancel. They go to the engine and nowhere else. */
   answerAuth(id: string, credentials: { username: string; password: string } | null): void
   /** The extension sheet's answer: install (or update), or refuse. The renderer is not trusted: only the pending request of that id is answered. */
-  answerExtensionReview(id: string, allow: boolean): void
+  answerExtensionReview(id: string, allow: boolean, proxy?: boolean): void
   /** Opens the Chrome Web Store in a tab of the main window (when installing from it is allowed). */
   openWebStore(): void
   /** The path on disk of a file dropped on the window: the page is no longer given it by Electron. An empty text when there is none. */
