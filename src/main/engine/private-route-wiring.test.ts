@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ProxyPilot } from '@shared/extension-proxy'
 import { planProxies, SYSTEM_PROXY, type AppliedProxy } from '@shared/proxy'
 import { ProxyPilots, type PilotHost, type PrimingRequest } from './proxy-pilot'
+import { engineForPages, settle } from './electron-page.test-support'
 
 vi.mock('electron', async () =>
   (await import('./electron-page.test-support')).electronStub({ session: { defaultSession: {} } })
@@ -120,6 +121,23 @@ describe('a private context of a profile whose proxy an extension drives', () =>
     methods['unrouteScope']!.call(w.engine, scope)
     ask()
     expect(JSON.stringify(w.proxyLogin.mock.calls.at(-1))).toContain('secret.example/worker')
+  })
+
+  it('loads its first page only once the extensions of the profile are there to give the login', async () => {
+    for (const { routed, waits } of [{ routed: ['work'], waits: true }, { routed: ['play'], waits: false }]) {
+      const world = await engineForPages()
+      let loaded!: () => void
+      const ready = new Promise<void>((resolve) => (loaded = resolve))
+      Object.assign(world.engine, { proxyPlan: { routed }, profiles: new Map([['work', { ready }]]) })
+      Object.assign([...world.engine.scopes.values()][0] as object, { routeProfile: 'work' })
+      const { page, view } = world.create('tab')
+      page.loadURL('https://site.example/')
+      await settle()
+      expect(view.webContents.loadURL.mock.calls.length, `routed: ${routed.join()}`).toBe(waits ? 0 : 1)
+      loaded()
+      await settle()
+      expect(view.webContents.loadURL).toHaveBeenCalledTimes(1)
+    }
   })
 
   it('is let go when it closes', async () => {

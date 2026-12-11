@@ -324,6 +324,11 @@ export async function engineForPages(profile?: { ready: Promise<void> | null; cu
     beforeNavigation(...args: unknown[]) {
       return methods['beforeNavigation']!.apply(this, args)
     },
+    proxyPlan: null as { routed?: string[] } | null,
+    profiles: new Map<string, { ready: Promise<void> | null }>(),
+    routedProfileOf(...args: unknown[]) {
+      return methods['routedProfileOf']!.apply(this, args)
+    },
     lentStyles: new Map<string, string>(),
     forgetLentStyles(...args: unknown[]) {
       return methods['forgetLentStyles']!.apply(this, args)

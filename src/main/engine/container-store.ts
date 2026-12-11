@@ -3,7 +3,7 @@
 
 import { readdirSync, rmSync, statSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { CONTAINER_DIR_PREFIX, isContainerId } from '@shared/container-id'
+import { CONTAINER_DIR_PREFIX, isContainerId, containerSessionOf } from '@shared/container-id'
 import { t } from '@shared/i18n'
 
 /** The part of an Electron `Session` that holds data a container keeps. */
@@ -97,6 +97,15 @@ export const wipeFailure = (name: string, failed: readonly WipeStep[]): Error =>
 export function containerFolders(partitions: string, id: string, list: (path: string) => string[] = (path) => (existsSync(path) ? readdirSync(path) : [])): string[] {
   const own = `${CONTAINER_DIR_PREFIX}${id}`
   return [own, ...list(partitions).filter((name) => name.startsWith(`${own}.`))]
+}
+
+/**
+ * The folders of the sessions a profile has of its own in the containers (`container-<id>.<profile>`), and no other profile's. The names are
+ * compared without case: the folder of a partition is named in lower case.
+ */
+export function containerFoldersOfProfile(partitions: string, profileId: string, list: (path: string) => string[] = (path) => (existsSync(path) ? readdirSync(path) : [])): string[] {
+  const wanted = profileId.toLowerCase()
+  return list(partitions).filter((name) => name.startsWith(CONTAINER_DIR_PREFIX) && containerSessionOf(name.slice(CONTAINER_DIR_PREFIX.length))?.profileId?.toLowerCase() === wanted)
 }
 
 /**

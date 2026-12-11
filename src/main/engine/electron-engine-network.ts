@@ -1,6 +1,8 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The policies of the network and the hooks of
 // webRequest: the blocker, the response policy, the stand-ins, the page guard, WebRTC, the privacy headers, proxies, DNS, cookies, the data of a profile.
 
+import { containerFoldersOfProfile, wipeSession, wipeFailure } from './container-store'
+import { containerSessionOf, containerPartition, CONTAINER_DIR_PREFIX } from '@shared/container-id'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { readFile, rm, stat } from 'node:fs/promises'
@@ -46,7 +48,7 @@ import { netResourceType } from '@shared/net-rules'
 import { isStorePage } from '@shared/web-store'
 import { authChallenge, ExtensionNet, listenerLogins, NET_LIMITS, ruleGivenUpNote, sessionNets, type FrameDocument, type HookRequest, type WebRequestEvent } from './extension-net'
 import { answerLocalFile, LOCAL_FILE_PATTERN, localPageRead, REFUSED_READ, sharedWithLocalPage } from './local-file-guard'
-import { certificateExceptions } from './error-pages'
+import { certificateExceptions, sessionDecisions } from './error-pages'
 import { noteStrictTransportAnswer, strictTransportHosts } from './strict-transport'
 import { strictTransportStore } from './strict-transport-store'
 import { profileDirectory, STORE_DIR } from './web-store-files'
@@ -345,6 +347,29 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     this.siteIcons.clear()
     this.resume?.forgetProfile(profileId)
     await clearInterfaceTraces(session.defaultSession)
+    await this.eraseContainerSessionsOf(profileId)
+  }
+
+  /** The cookies and sites' data a deleted profile has of its own in the containers: its open contexts are erased and closed, the folders left by earlier runs are wiped. */
+  private async eraseContainerSessionsOf(profileId: string): Promise<void> {
+    const name = `profile ${profileId}`
+    const wanted = profileId.toLowerCase()
+    const open = [...this.containerScopes].filter(([key]) => containerSessionOf(key)?.profileId?.toLowerCase() === wanted)
+    for (const [key] of open) this.containerScopes.delete(key)
+    const opened = new Set(open.map(([key]) => key.toLowerCase()))
+    const closed = containerFoldersOfProfile(join(app.getPath('userData'), 'Partitions'), profileId)
+      .map((folder) => folder.slice(CONTAINER_DIR_PREFIX.length))
+      .filter((key) => !opened.has(key.toLowerCase()))
+    // Every one is tried; the first failure is the one said.
+    const results = await Promise.allSettled([
+      ...open.map(([, scope]) => scope.erase(name)),
+      ...closed.map(async (key) => {
+        const failed = await wipeSession(session.fromPartition(containerPartition(key)), `container ${key}`, sessionDecisions)
+        if (failed.length > 0) throw wipeFailure(name, failed)
+      })
+    ])
+    const failure = results.find((result) => result.status === 'rejected')
+    if (failure) throw failure.reason
   }
 
   /** The extensions of a profile installed from the Chrome Web Store, loaded in this run. */
@@ -359,13 +384,16 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   removeRetiredProfiles(ids: readonly string[]): string[] {
     const failed: string[] = []
     for (const id of ids) {
-      if (!isProfileId(id) || id === 'default' || this.profiles.has(id)) {
+      const inContainer = [...this.containerScopes.keys()].some((key) => containerSessionOf(key)?.profileId?.toLowerCase() === id.toLowerCase())
+      if (!isProfileId(id) || id === 'default' || this.profiles.has(id) || inContainer) {
         console.error(`[profiles] refused to remove the folders of the profile ${JSON.stringify(id).slice(0, 40)}: not a retired profile, or its session is open`)
         failed.push(id)
         continue
       }
       try {
-        rmSync(join(app.getPath('userData'), 'Partitions', `profile-${id}`), { recursive: true, force: true })
+        const partitions = join(app.getPath('userData'), 'Partitions')
+        rmSync(join(partitions, `profile-${id}`), { recursive: true, force: true })
+        for (const folder of containerFoldersOfProfile(partitions, id)) rmSync(join(partitions, folder), { recursive: true, force: true })
         rmSync(profileDirectory(join(app.getPath('userData'), STORE_DIR), id), { recursive: true, force: true })
       } catch (error) {
         console.error(`[profiles] cannot remove the folders of the deleted profile ${id}:`, error)
