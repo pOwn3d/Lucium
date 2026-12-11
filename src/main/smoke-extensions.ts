@@ -216,7 +216,8 @@ export async function smokeSurface({ browser, store, engine, little, win }: Smok
   step('tabs.create opens tabs in the window asked for', 'tabs.create', (v) => v.a === 'number' && v.b === true)
   step('tabs.create accepts chrome://newtab, the address an agent opens its tabs with', 'tabs.createNewTabUrl', (v) => v.id === 'number')
   step('tab groups are real: a tab reports its group, a query by group returns only that group, a title and a color stick', 'tabGroups.group', (v) => v.title === 'Probe' && v.color === 'orange' && v.windowOk && v.queried === 1 && v.members && v.getGroupId && v.probePageUngrouped && v.noneIsMinusOne === -1)
-  step('ungrouping empties the group, which then disappears, and its events fire', 'tabGroups.ungroup', (v) => v.memberGroupId === -1 && v.remaining === 1 && v.groupGoneWhenEmpty && /(^|,)onCreated,onUpdated,onRemoved$/.test(String(v.events)))
+  // Chrome follows the creation of a group with an onUpdated (its title and colour); the probe's own update is the second one.
+  step('ungrouping empties the group, which then disappears, and its events fire', 'tabGroups.ungroup', (v) => v.memberGroupId === -1 && v.remaining === 1 && v.groupGoneWhenEmpty && /(^|,)onCreated,onUpdated,onUpdated,onRemoved$/.test(String(v.events)))
   step('tabs.captureVisibleTab returns the visible tab, in png and in jpeg', 'tabs.captureVisibleTab', (v) => v.prefix === 'data:image/png;base64,' && v.width > 200 && v.height > 200 && v.jpegPrefix === 'data:image/jpeg;base64,')
   step('webNavigation reports a navigation and its frames', 'tabs.navigate', (v) => /onBeforeNavigate/.test(v.events) && /onCommitted/.test(v.events) && /onCompleted/.test(v.events) && v.frames === 1)
   step('windows.create opens a popup, windows.update moves and resizes it, windows.remove closes it', 'windows.createRemove', (v) => v.id === 'number' && v.width === 700 && v.height === 500 && v.left === 40 && v.top === 50)

@@ -27,8 +27,16 @@ async function main() {
     const [first] = (await chrome.tabs.query({})) ?? []
     return chrome.tabs.insertCSS(first?.id ?? 1, { code: 'body { display: none }' })
   })
-  await attempt('tabs.query', async () => ((await chrome.tabs.query({})) ?? []).map((tab) => Object.keys(tab).filter((key) => ['url', 'pendingUrl', 'title', 'favIconUrl'].includes(key))))
-  await attempt('windows.getAll', async () => ((await chrome.windows.getAll()) ?? []).flatMap((window) => (window.tabs ?? []).map((tab) => Object.keys(tab).filter((key) => ['url', 'title'].includes(key)))))
+  // What is read is the VALUES: a key that holds nothing tells nothing, and a tab just opened has an empty address and title.
+  const readable = (tab) => ['url', 'pendingUrl', 'title', 'favIconUrl'].map((key) => tab[key]).filter((value) => typeof value === 'string' && value !== '')
+  await attempt('tabs.query', async () => {
+    const found = (await chrome.tabs.query({})) ?? []
+    return { count: found.length, values: found.flatMap(readable) }
+  })
+  await attempt('windows.getAll', async () => {
+    const found = ((await chrome.windows.getAll()) ?? []).flatMap((window) => window.tabs ?? [])
+    return { count: found.length, values: found.flatMap(readable) }
+  })
   chrome.runtime.sendMessage({ type: 'offscreen-report', results })
 }
 

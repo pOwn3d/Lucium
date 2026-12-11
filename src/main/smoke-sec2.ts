@@ -200,12 +200,19 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   const driverKinds = (await rpc.message(driver.id, { type: 'typeof', paths: ['cookies', 'webNavigation', 'debugger', 'downloads'] })) as unknown as Record<string, string>
   check('sec2 C1: an extension that declared them keeps them', Object.values(driverKinds).every((k) => k === 'object'), JSON.stringify(driverKinds))
 
-  const stripped = (tab: Record<string, unknown>) => ['url', 'pendingUrl', 'title', 'favIconUrl'].filter((field) => field in tab)
+  // What a tab tells is its VALUES, not its keys: the one just opened has an empty address and title, which is nothing to hide. A value is a leak when the
+  // application holds it for a tab of the web (its address or title), or when the tab is not the extension's own and says anything at all.
+  const FIELDS = ['url', 'pendingUrl', 'title', 'favIconUrl']
+  const ownPrefix = `chrome-extension://${none.id}/`
+  const secretsNow = (): Set<string> => new Set(store.get().tabs.filter((t) => !t.url.startsWith(ownPrefix)).flatMap((t) => [t.url, t.title]).filter((value) => value !== ''))
+  const told = (tab: Record<string, unknown>): string[] => FIELDS.map((field) => tab[field]).filter((value): value is string => typeof value === 'string' && value !== '')
+  const leaks = (tab: Record<string, unknown>): string[] => told(tab).filter((value) => secretsNow().has(value) || (typeof tab['url'] === 'string' && tab['url'] !== '' && !tab['url'].startsWith(ownPrefix)))
   const noneTabs = ((await call(none.id, 'tabs.query', {})).value ?? []) as Array<Record<string, unknown>>
-  check('sec2 C1: tabs.query gives such an extension the tabs without their address, title or icon', noneTabs.length > 0 && noneTabs.every((t) => stripped(t).length === 0), JSON.stringify(noneTabs[0]))
+  check('sec2 C1: the page of the web the probe opened is among what the application holds (so the next checks prove something)', [...secretsNow()].some((value) => value.startsWith(base)), JSON.stringify([...secretsNow()].slice(0, 5)))
+  check('sec2 C1: tabs.query gives such an extension the tabs without their address, title or icon', noneTabs.length > 0 && noneTabs.every((t) => leaks(t).length === 0), JSON.stringify(noneTabs.flatMap(leaks)))
   check('sec2 C1: filtering by address or title does not find a tab it may not read', ((await call(none.id, 'tabs.query', { url: '*://*/*' })).value as unknown[]).length === 0 && ((await call(none.id, 'tabs.query', { title: '*' })).value as unknown[]).length === 0)
   const noneWindows = ((await call(none.id, 'windows.getAll', { populate: true })).value ?? []) as Array<{ tabs?: Array<Record<string, unknown>> }>
-  check('sec2 C1: the tabs inside a window are stripped too', noneWindows.length > 0 && noneWindows.every((w) => (w.tabs ?? []).every((t) => stripped(t).length === 0)), JSON.stringify(noneWindows[0]?.tabs?.[0]))
+  check('sec2 C1: the tabs inside a window are stripped too', noneWindows.length > 0 && noneWindows.every((w) => (w.tabs ?? []).every((t) => leaks(t).length === 0)), JSON.stringify(noneWindows.flatMap((w) => (w.tabs ?? []).flatMap(leaks))))
   const driverTabs = ((await call(driver.id, 'tabs.query', {})).value ?? []) as Array<Record<string, unknown>>
   check('sec2 C1: an extension with "tabs" still sees them whole', driverTabs.some((t) => typeof t['url'] === 'string' && String(t['url']).startsWith(base)), JSON.stringify(driverTabs.map((t) => t['url'])))
 
@@ -219,7 +226,17 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   const planted = await profileSession.cookies.get({ name: 'sec2-planted' })
   check('sec2 C1: ...and it wrote no cookie', planted.length === 0, JSON.stringify(planted))
   check('sec2 C1: nor does it answer web navigation, menus, notifications or a style insertion', ['webNavigation.getAllFrames', 'contextMenus.create', 'notifications.getAll', 'tabs.insertCSS'].every((name) => report[name]?.returned === 'undefined'), JSON.stringify(report))
-  check('sec2 C1: the tabs and windows it does answer carry no address or title', JSON.stringify(report['tabs.query']?.returned) !== undefined && !/url|title|favIconUrl/.test(String(report['tabs.query']?.returned)) && !/url|title/.test(String(report['windows.getAll']?.returned)), JSON.stringify([report['tabs.query'], report['windows.getAll']]))
+  const readBack = (name: string): { count: number; values: string[] } | undefined => {
+    try {
+      return JSON.parse(String(report[name]?.returned)) as { count: number; values: string[] }
+    } catch {
+      return undefined
+    }
+  }
+  const offscreenTabs = readBack('tabs.query')
+  const offscreenWindows = readBack('windows.getAll')
+  const clean = (answer: { count: number; values: string[] } | undefined): boolean => answer !== undefined && answer.count > 0 && answer.values.every((value) => !secretsNow().has(value) && !value.startsWith(base))
+  check('sec2 C1: the tabs and windows it does answer carry no address or title (their values, none of the application\'s own tabs)', clean(offscreenTabs) && clean(offscreenWindows), JSON.stringify([report['tabs.query'], report['windows.getAll']]))
   const driverCookies = ((await call(driver.id, 'cookies.getAll', {})).value ?? []) as Array<{ name: string }>
   check('sec2 C1: an extension with "cookies" and a host permission reads them (the same session)', driverCookies.some((c) => c.name === 'sec2-session'), JSON.stringify(driverCookies.map((c) => c.name)))
 
