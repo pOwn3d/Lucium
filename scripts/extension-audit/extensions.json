@@ -1,0 +1,23 @@
+[
+  { "id": "ddkjiahejlhfcafbddmgiahcphecmpfh", "name": "uBlock Origin Lite", "family": "blocker" },
+  { "id": "gighmmpiobklfepjocnamgkkbiglidom", "name": "AdBlock", "family": "blocker" },
+  { "id": "cfhdojbkjhnklbpkdaibdccddilifddb", "name": "Adblock Plus", "family": "blocker" },
+  { "id": "bgnkhhnnamicmpeenaelnjfhikgbkllg", "name": "AdGuard", "family": "blocker" },
+  { "id": "nngceckbapebfimnlniiiahkandclblb", "name": "Bitwarden", "family": "passwords" },
+  { "id": "aeblfdkhhhdcdjpifhhbdiojplfjncoa", "name": "1Password", "family": "passwords" },
+  { "id": "hdokiejnpimakedhajhdlcegeplioahd", "name": "LastPass", "family": "passwords" },
+  { "id": "fdjamakpfbbddfjaooikfcpapjohcfmg", "name": "Dashlane", "family": "passwords" },
+  { "id": "ailoabdmgclmfmhdagmlohpjlbpffblp", "name": "Surfshark", "family": "vpn" },
+  { "id": "fjoaledfpmneenckfbpdfhkmimnjocfa", "name": "NordVPN", "family": "vpn" },
+  { "id": "jplgfhpmjnbigmhklmmbgecoobifkmpa", "name": "Proton VPN", "family": "vpn" },
+  { "id": "aapbdbdomjkkjkaonfhkkikfgjllcleb", "name": "Google Translate", "family": "translation" },
+  { "id": "cofdbpoegempjloogbagkncekinflcnj", "name": "DeepL", "family": "translation" },
+  { "id": "kbfnbcaeplbcioakkpcpgfkobkghlhen", "name": "Grammarly", "family": "writing" },
+  { "id": "fmkadmapgofadopljbjfkapdkoienihi", "name": "React Developer Tools", "family": "development" },
+  { "id": "gppongmhjkpfnbhagpmjfkannfbllamg", "name": "Wappalyzer", "family": "development" },
+  { "id": "dhdgffkkebhmkfjojejmpbldmpobfkfo", "name": "Tampermonkey", "family": "other" },
+  { "id": "eimadpbcbfnmbkopoojfekhnkhdbieeh", "name": "Dark Reader", "family": "other" },
+  { "id": "laookkfknpbbblfpciffpaejjkokdgca", "name": "Momentum", "family": "other" },
+  { "id": "liecbddmkiiihnedobmlmillhodjkdmb", "name": "Loom", "family": "other" },
+  { "id": "nkbihfbeogaeaoehlefnkodbefgpgknn", "name": "MetaMask", "family": "other" }
+]
