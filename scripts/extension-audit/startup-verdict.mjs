@@ -19,6 +19,16 @@ export async function staysUp(look, { sleep, limit = 45_000, every = 1000, hold 
 }
 
 /**
+ * Whether a background answered as the extension: its own id, or the refusal LavaMoat puts on `chrome` once the extension's own code has locked
+ * it (MetaMask): that code ran, and nothing more can be read there.
+ * @param {{ value?: unknown, error?: string }} seen what `chrome.runtime.id` gave
+ * @param {string} id
+ */
+export function answeredAs(seen, id) {
+  return seen.value === id || /LavaMoat - property "chrome" of globalThis is inaccessible/.test(seen.error ?? '')
+}
+
+/**
  * One line per extension of the list that is not proven to start; none means the check passes. An extension the store did not give, or one
  * the engine never tried, is a failure too: nothing was proven about it.
  * @param {{ id: string, name: string }[]} wanted

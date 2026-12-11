@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { attach, launch, options, sleep, targets } from './engines.mjs'
-import { problems, staysUp } from './startup-verdict.mjs'
+import { answeredAs, problems, staysUp } from './startup-verdict.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const args = options(process.argv.slice(2))
@@ -33,7 +33,7 @@ async function start(entry) {
       let worker
       try {
         worker = await attach(background)
-        return (await worker.evaluate('chrome.runtime.id')).value === entry.id
+        return answeredAs(await worker.evaluate('chrome.runtime.id'), entry.id)
       } catch (error) {
         console.warn(`[startup] ${entry.name}: its background went away: ${error.message}`)
         return false

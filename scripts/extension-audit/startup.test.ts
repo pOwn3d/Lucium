@@ -6,6 +6,8 @@ type Wanted = { id: string; name: string }
 const problems = script.problems as (wanted: Wanted[], downloaded: { id: string; failed?: string }[], results: Record<string, { started: boolean; error?: string }>) => string[]
 const staysUp = script.staysUp as (look: () => Promise<boolean>, timing: { sleep: (ms: number) => Promise<void>; limit: number }) => Promise<boolean>
 
+const answeredAs = script.answeredAs as (seen: { value?: unknown; error?: string }, id: string) => boolean
+
 const wanted = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]
 const both = [{ id: 'a' }, { id: 'b' }]
 const up = { started: true }
@@ -22,6 +24,16 @@ describe('problems: what fails the check of the most installed extensions', () =
     expect(problems(wanted, [], {})).toHaveLength(2)
     expect(problems(wanted, both, { a: up })).toEqual(['B: not tried'])
     expect(problems([], [], {})).toHaveLength(1)
+  })
+})
+
+describe('answeredAs: what a background says of itself', () => {
+  it('takes its own id, or the lock LavaMoat puts on chrome once the extension’s code ran, and nothing else', () => {
+    expect(answeredAs({ value: 'a' }, 'a')).toBe(true)
+    expect(answeredAs({ error: 'Error: LavaMoat - property "chrome" of globalThis is inaccessible under scuttling mode.' }, 'a')).toBe(true)
+    expect(answeredAs({ value: 'b' }, 'a')).toBe(false)
+    expect(answeredAs({ error: 'ReferenceError: chrome is not defined' }, 'a')).toBe(false)
+    expect(answeredAs({}, 'a')).toBe(false)
   })
 })
 
