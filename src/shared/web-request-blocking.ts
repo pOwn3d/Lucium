@@ -34,6 +34,12 @@ export const isBlockableEvent = (event: string): event is BlockableEvent => (BLO
  */
 export const BLOCKING_WAIT_MS = 1000
 
+/**
+ * The same for a login. Longer: the worker of a Manifest V3 extension may have to be started first, and reads its credentials from its storage.
+ * Only a request whose server (or proxy) asked for a login waits, and past it the user is asked.
+ */
+export const AUTH_WAIT_MS = 5000
+
 /** An extension late this many times in a row is no longer waited for during `SLOW_PAUSE_MS`: a hung extension costs a few requests a second, not every request. */
 export const SLOW_STRIKES = 3
 
@@ -67,6 +73,15 @@ export const FORBIDDEN_RESPONSE_HEADERS: ReadonlySet<string> = new Set(['content
 export function mayBlockRequests(manifest: unknown): boolean {
   if (!isRecord(manifest) || manifest['manifest_version'] !== 2) return false
   return Array.isArray(manifest['permissions']) && manifest['permissions'].includes('webRequestBlocking')
+}
+
+/**
+ * Whether an extension may answer onAuthRequired: `webRequestAuthProvider` (how a Manifest V3 extension does it), or the right to block of a
+ * Manifest V2. Read from the manifest the person reviewed at the installation; the access to the host is checked at each request.
+ */
+export function mayAnswerLogins(manifest: unknown): boolean {
+  if (mayBlockRequests(manifest)) return true
+  return isRecord(manifest) && Array.isArray(manifest['permissions']) && manifest['permissions'].includes('webRequestAuthProvider')
 }
 
 // ---------------------------------------------------------------- an answer, read ----------------------------------------------------------------

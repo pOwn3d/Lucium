@@ -27,8 +27,8 @@ import { NO_MENU_OPTIONS } from './types'
 import { TRANSLATE_WORLD, sampleScript } from '@shared/translate-page-script'
 import { MarkdownPicker } from './markdown-picker'
 import { MainNavigation, mayAskLogin } from './http-login'
-import { listenerLogins } from './extension-net'
-import { loginOfListeners } from '@shared/web-request-blocking'
+import { listenerLogins, sessionNets } from './extension-net'
+import { loginOfListeners, type AuthAnswer } from '@shared/web-request-blocking'
 import { ColorSchemeEmulation, emulationCommand } from './color-scheme'
 import { ownSessionOf, sharedDebugger } from './own-session'
 import { HttpsUpgrades } from './https-upgrade'
@@ -424,19 +424,31 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       // A frame or a subresource of another origin is refused without a question (see mayAskLogin). Answered once the event is over, as the
       // certificate errors are (certificate-error.ts): an answer given from inside an event Electron still has to finish is how 45.0.0 crashed.
       if (!mayAskLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, isProxy: info.isProxy }, wc.getURL(), mainNavigation.current())) return void setImmediate(() => callback())
-      // What a blocking listener of chrome.webRequest.onAuthRequired answered for this answer of the server (extension-net.ts): a cancel ends the
-      // login without a question; its credentials are given once, at the first attempt (a second challenge means they were wrong: the user is asked).
-      const fromListeners = loginOfListeners(listenerLogins.take(wc.session, details.url, Date.now()), details.firstAuthAttempt)
-      if (fromListeners === 'cancel') return void setImmediate(() => callback())
-      if (fromListeners !== null) return void setImmediate(() => callback(fromListeners.username, fromListeners.password))
-      ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url }).then(
-        (credentials) => (credentials ? callback(credentials.username, credentials.password) : callback()),
-        (error: unknown) => {
-          // Never the credentials: the message of the error alone.
-          console.error('[engine] cannot ask for a login:', error instanceof Error ? error.message : String(error))
-          callback()
-        }
-      )
+      const askUser = (): void => {
+        ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url }).then(
+          (credentials) => (credentials ? callback(credentials.username, credentials.password) : callback()),
+          (error: unknown) => {
+            // Never the credentials: the message of the error alone.
+            console.error('[engine] cannot ask for a login:', error instanceof Error ? error.message : String(error))
+            callback()
+          }
+        )
+      }
+      // What a blocking listener of chrome.webRequest.onAuthRequired answered (extension-net.ts): a cancel ends the login without a question; its
+      // credentials are given once, at the first attempt (a second challenge means they were wrong: the user is asked).
+      const answerWith = (kept: AuthAnswer | null): void => {
+        const fromListeners = loginOfListeners(kept, details.firstAuthAttempt)
+        if (fromListeners === 'cancel') return void setImmediate(() => callback())
+        if (fromListeners !== null) return void setImmediate(() => callback(fromListeners.username, fromListeners.password))
+        askUser()
+      }
+      // A server's answer is already held (its listeners were asked as it arrived); a proxy's listeners are asked now, those of this session only.
+      const proxy = info.isProxy && details.firstAuthAttempt ? sessionNets.get(wc.session)?.proxyLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, pageUrl: wc.getURL(), tabId: wc.id, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port }) : null
+      if (!proxy) return answerWith(listenerLogins.take(wc.session, details.url, Date.now()))
+      proxy.then(answerWith, (error: unknown) => {
+        console.error('[engine] cannot ask the extensions for the login of a proxy:', error instanceof Error ? error.message : String(error))
+        askUser()
+      })
     })
     const owner: PopupOwner = this.hang({ key: id, contents: wc, win, events, scope })
     popups.watch(owner)

@@ -41,7 +41,7 @@ import { documentOfRequest, siteOf } from '@shared/party'
 import { cookiesBlockedFor, withoutCookieHeader, withoutSetCookie } from '@shared/third-party-cookies'
 import { netResourceType } from '@shared/net-rules'
 import { isStorePage } from '@shared/web-store'
-import { authChallenge, ExtensionNet, listenerLogins, NET_LIMITS, ruleGivenUpNote, type FrameDocument, type HookRequest, type WebRequestEvent } from './extension-net'
+import { authChallenge, ExtensionNet, listenerLogins, NET_LIMITS, ruleGivenUpNote, sessionNets, type FrameDocument, type HookRequest, type WebRequestEvent } from './extension-net'
 import { answerLocalFile, LOCAL_FILE_PATTERN, localPageRead, REFUSED_READ, sharedWithLocalPage } from './local-file-guard'
 import { certificateExceptions } from './error-pages'
 import { noteStrictTransportAnswer, strictTransportHosts } from './strict-transport'
@@ -475,6 +475,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       ruleGivenUp: (extensionId, ruleId, why, _addressLength, limit) => this.extensionTools.note(profileId, extensionId, ruleGivenUpNote(ruleId, why, limit))
     })
     this.extensionNets.set(ses, net)
+    sessionNets.set(ses, net)
     return net
   }
 
@@ -500,9 +501,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     }
     const key = `${profileId}:${extensionId}`
     const now = Date.now()
-    if (now - (this.netWakes.get(key) ?? 0) < 5000) return
+    // A login the worker is asked about is delivered whatever was delivered just before: a request waits for its answer.
+    if (ask === undefined && now - (this.netWakes.get(key) ?? 0) < 5000) return
     this.netWakes.set(key, now)
-    this.deliverToWorker(extensionId, profileId, 'webRequest', event, [details]).catch((error: unknown) => console.warn(`[net-rules] the worker of ${extensionId} could not be started for a request it listens to:`, error instanceof Error ? error.message : error))
+    this.deliverToWorker(extensionId, profileId, 'webRequest', event, ask === undefined ? [details] : [details, { ask }]).catch((error: unknown) => console.warn(`[net-rules] the worker of ${extensionId} could not be started for a request it listens to:`, error instanceof Error ? error.message : error))
   }
 
   /**
@@ -557,7 +559,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       const extras = { statusCode: details.statusCode, statusLine: details.statusLine, responseHeaders: headers }
       const ruled = net.headers(request, headers, 'response')
       const asked = net.blockResponseHeaders(request, extras, ruled)
-      const challenged = authChallenge(details.statusCode, headers, details.url) !== null
+      // The login of a proxy is asked where the browser asks for it (`ExtensionNet.proxyLogin`): the 407 of a tunnel does not come through here.
+      const challenged = authChallenge(details.statusCode, headers, details.url)?.isProxy === false
       const login = (): Promise<void> | null => {
         if (!challenged) return null
         const answered = net.blockAuth(request, extras)

@@ -422,6 +422,27 @@ describe('the blocking listeners of a Manifest V2 extension in the hooks', () =>
     expect(listenerLogins.take(ses, url, Date.now())).toEqual({ credentials: { username: 'u', password: 'p' } })
   })
 
+  it('the 407 of a proxy is not asked at the headers: it is asked where the browser asks for the login', () => {
+    const { ses, sent } = classic('onAuthRequired')
+    void answer(ses.hooks.onHeadersReceived, { ...details('http://x.example/', { resourceType: 'mainFrame' }), statusCode: 407, statusLine: 'HTTP/1.1 407 Proxy Authentication Required', responseHeaders: { 'Proxy-Authenticate': ['Basic realm="p"'] } })
+    expect(sent).toEqual([])
+  })
+
+  it('a stopped worker is started with the token of the login, however recently it was sent something', () => {
+    const { engine } = profile()
+    const delivered: unknown[][] = []
+    engine['netWakes'] = new Map()
+    ;(engine as Record<string, unknown>)['deliverToWorker'] = (...args: unknown[]) => (delivered.push(args), Promise.resolve())
+    const send = methods['sendRequestEvent']!
+    send.call(engine, 'default', 'ext', 'onCompleted', { url: 'u' }, true, [])
+    send.call(engine, 'default', 'ext', 'onCompleted', { url: 'u' }, true, [])
+    send.call(engine, 'default', 'ext', 'onAuthRequired', { url: 'u' }, true, [], '1')
+    expect(delivered.map((each) => each.slice(3))).toEqual([
+      ['onCompleted', [{ url: 'u' }]],
+      ['onAuthRequired', [{ url: 'u' }, { ask: '1' }]]
+    ])
+  })
+
   it('the background page of the extension, which is not a panel, is sent the event by its id; a page of another extension or profile is not', async () => {
     const { ses, net, engine, askOf } = classic('onBeforeRequest')
     ;(engine['manifests'] as Map<string, unknown>).set('default:mv2', CLASSIC)

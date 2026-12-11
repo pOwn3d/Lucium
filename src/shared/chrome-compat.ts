@@ -401,7 +401,7 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
       return (permissions.has('declarativeNetRequest') || permissions.has('declarativeNetRequestWithHostAccess')) && NET_RULE_METHODS.has(method)
     case 'webRequest':
       // `answer`: what the blocking listeners of a context answer about a request it was asked about (engine/extension-net.ts).
-      return permissions.has('webRequest') && (method === 'listen' || (method === 'answer' && permissions.has('webRequestBlocking')))
+      return permissions.has('webRequest') && (method === 'listen' || (method === 'answer' && (permissions.has('webRequestBlocking') || permissions.has('webRequestAuthProvider'))))
     // chrome.scripting on a tab lent with a click (shared/active-tab-script.ts): whether this tab was lent is `lentTab`.
     case 'scripting':
       return permissions.has('scripting') && permissions.has('activeTab') && (method === 'executeScript' || method === 'insertCSS' || method === 'removeCSS')
