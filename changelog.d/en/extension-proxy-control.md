@@ -1,6 +1,6 @@
 ### Added
 
-- **VPN extensions**: let an extension drive the proxy of a profile, when you install it (ticked box) or on its card (Allow). Its private tabs and containers do too.
+- **VPN extensions**: you can let an extension drive the proxy of a profile, when you install it (ticked box) or on its card (Allow). Private windows and containers of that profile go through it too, the other profiles do not, and the sidebar says when a proxy is on.
 
 ### Security
 

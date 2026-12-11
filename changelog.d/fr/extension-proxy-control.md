@@ -1,6 +1,6 @@
 ### Ajouts
 
-- **Extensions VPN** : laissez une extension piloter le proxy d’un profil, à l’installation (case cochée) ou sur sa carte (Autoriser). Privé et conteneurs du profil y passent aussi.
+- **Extensions VPN** : vous pouvez laisser une extension piloter le proxy d’un profil, à l’installation (case cochée) ou sur sa carte (Autoriser). Les fenêtres privées et les conteneurs de ce profil y passent aussi, pas les autres profils, et la barre latérale le dit tant qu’un proxy est actif.
 
 ### Sécurité
 
