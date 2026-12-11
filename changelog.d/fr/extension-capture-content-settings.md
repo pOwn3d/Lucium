@@ -1,4 +1,4 @@
-### Nouveautés
+### Ajouts
 
 - **Extensions** : une extension peut demander une copie complète d’une page (`pageCapture`) ou couper et rétablir JavaScript sur un site (`contentSettings`). Lucium vous pose la question à chaque fois.
 

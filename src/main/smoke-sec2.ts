@@ -528,13 +528,16 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   const authWindows = () => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w.getTitle().startsWith('Connexion'))
   const idle = await call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/fake-auth', 'idle'), interactive: true })
   check('sec2 M5: a sign-in window is not opened for an extension when the user has done nothing just before', !idle.ok && idle.error === AUTH_ERRORS.interactionRequired && authWindows().length === 0, JSON.stringify(idle))
-  const press = (): void => win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Shift' })
-  press()
-  await sleep(100)
+  // A key of the user, and the moment the window received it: the engine, which listens first, has noted it by then.
+  const press = (): Promise<unknown> => {
+    const seen = new Promise<void>((done) => win.webContents.once('input-event', () => done()))
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Shift' })
+    return withDeadline(seen, undefined, 3000)
+  }
+  await press()
   const signed = await call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/fake-auth', 's1'), interactive: true })
   check('sec2 M5: just after a key press, the flow runs and ends on the redirect', signed.ok && signed.value === `${redirectUri}?code=sec2&state=s1`, JSON.stringify(signed))
-  press()
-  await sleep(100)
+  await press()
   const firstFlow = call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/hang', 'h1'), interactive: true })
   await waitFor(() => authWindows().length === 1, 8000)
   const authWin = authWindows()[0]
@@ -561,8 +564,7 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
 
   // The lock: said to be on for the time of these two checks, without a phrase or a lock screen.
   const lock = getLockService()!
-  press()
-  await sleep(100)
+  await press()
   const lockedFlow = call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/hang', 'l1'), interactive: true })
   await waitFor(() => authWindows().length === 1, 8000)
   const isAppLocked = lock.isAppLocked
@@ -571,8 +573,7 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
     engine.closeLockedExtensionWindows()
     const cut = await lockedFlow
     check('sec2 M5: the lock closes the sign-in window, and the flow ends as a refusal', !cut.ok && cut.error === AUTH_ERRORS.userRejected && (await waitFor(() => authWindows().length === 0, 3000)), JSON.stringify(cut))
-    press()
-    await sleep(100)
+    await press()
     const under = await call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/hang', 'l2'), interactive: true })
     check('sec2 M5: no sign-in window opens under the lock', !under.ok && under.error === AUTH_ERRORS.interactionRequired && authWindows().length === 0, JSON.stringify(under))
   } finally {

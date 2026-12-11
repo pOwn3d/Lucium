@@ -250,7 +250,7 @@ jobs:
           path: ${{ runner.temp }}/extension-startup.json
           overwrite: true
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
 
   verdict:
     name: Verdict of every machine

@@ -15,7 +15,7 @@ import { app, session, webContents as allWebContents, type Session, type WebCont
 import { activeProfileId } from '@shared/profiles'
 import { profilePartition } from './engine/profile-partition'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, sleep, waiterOf, type CheckFn, type CheckRecord } from './smoke-kit'
+import { noteCheck, recorderOf, waiterOf, type CheckFn, type CheckRecord } from './smoke-kit'
 import { settled } from './smoke-probe-kit'
 
 const PROBE_FOLDER = 'proxy-probe'
@@ -164,9 +164,9 @@ export async function smokeExtProxy(ctx: SmokeContext, check: CheckFn): Promise<
     await inProbe(`chrome.storage.local.set({ wrong: true })`)
     const wrong = await setTo(refusing.port)
     check('ext proxy: once allowed, set() puts the profile on the proxy', wrong === 'set' && (await ses.resolveProxy(`${SITE}/`)) === `HTTPS 127.0.0.1:${refusing.port}`, JSON.stringify(wrong))
-    await sleep(2000)
+    // The sign-in sent ahead of any page, refused. The page then has the whole wait of a load that fails to try again in a loop.
+    await waitFor(() => refusing.seen.some((each) => each.auth === 'wrong'), 8000)
     const refused = await openTab(`${SITE}/wrong`, 'proxied')
-    await sleep(3000)
     const attempts = refusing.seen.filter((each) => each.auth === 'wrong').length
     check('ext proxy: with a wrong password the page does not load, and the password is not tried in a loop', !refused.loaded && attempts > 0 && attempts <= 6, `${attempts} attempts`)
     browser.dispatch({ type: 'tab/close', id: refused.id })

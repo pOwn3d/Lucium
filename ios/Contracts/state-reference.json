@@ -101,7 +101,8 @@
       "id": "id-7",
       "url": "https://article.example/long",
       "title": "Un long article",
-      "savedAt": 1790000000000
+      "savedAt": 1790000000000,
+      "profileId": "default"
     }
   ],
   "readLaterFolders": [],

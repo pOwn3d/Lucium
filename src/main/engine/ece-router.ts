@@ -725,8 +725,6 @@ const GUARDED_HANDLERS = [
 
 /** `chrome.windows.WINDOW_ID_CURRENT`. */
 const WINDOW_ID_CURRENT = -2
-/** `chrome.windows.WINDOW_ID_NONE`. */
-const WINDOW_ID_NONE = -1
 
 /**
  * What `windows.getCurrent` and `getLastFocused` answer while the library knows no window of the profile (it learns of a window from its first page). The library answers

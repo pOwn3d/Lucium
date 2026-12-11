@@ -1,8 +1,8 @@
 // chrome.tts and chrome.fontSettings.getFontList. A worker of an extension has neither speech nor fonts: both are asked of a page Lucium makes
 // for the occasion, never shown, in a session of its own that holds nothing and reaches no server, and closed as soon as it has answered. Only
-// the voices of the computer are used. The queue of what is to be said is here, one utterance in the page at a time.
+// the voices of the computer are used. The queue of what is to be said is here, one utterance in the page at a time; the page itself is made in
+// tab-capture-helper.ts, with the other hidden page of an extension.
 
-import { BrowserWindow, session } from 'electron'
 import { fontList, isFinalTtsEvent, ttsVoices, TTS_EVENT_TYPES, type SpeakRequest, type SystemVoice } from '@shared/extension-small-apis'
 
 /** What the queue and the font list need of the page: run a script of ours in it, hear what it reports, close it. */
@@ -13,36 +13,9 @@ export interface HelperPage {
   close(): void
 }
 
-const HELPER_ADDRESS = 'https://extension-helper.invalid/'
 const MARK = 'lucium-tts:'
 /** More than this waiting to be said is a loop of an extension, not a text to read. */
 export const TTS_QUEUE_MAX = 100
-
-export async function openHelperPage(): Promise<HelperPage> {
-  const own = session.fromPartition('lucium-extension-helper', { cache: false })
-  // Every request of this session is answered here with an empty page: nothing leaves the computer through it.
-  if (!own.protocol.isProtocolHandled('https')) own.protocol.handle('https', () => new Response('<!doctype html><meta charset="utf-8">', { headers: { 'content-type': 'text/html' } }))
-  own.setPermissionCheckHandler((_contents, permission) => (permission as string) === 'local-fonts')
-  own.setPermissionRequestHandler((_contents, permission, answer) => answer((permission as string) === 'local-fonts'))
-  const window = new BrowserWindow({ show: false, width: 100, height: 100, skipTaskbar: true, webPreferences: { session: own, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false } })
-  const contents = window.webContents
-  contents.on('will-navigate', (event) => event.preventDefault())
-  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  try {
-    await window.loadURL(HELPER_ADDRESS)
-  } catch (error) {
-    window.destroy()
-    throw error
-  }
-  return {
-    run: (script) => contents.executeJavaScript(script, true),
-    onMessage: (listener) => void contents.on('console-message', (event) => listener(event.message)),
-    onGone: (listener) => void contents.once('render-process-gone', listener),
-    close: () => {
-      if (!window.isDestroyed()) window.destroy()
-    }
-  }
-}
 
 const VOICES_SCRIPT = `new Promise((resolve) => {
   const read = () => speechSynthesis.getVoices().map((v) => ({ name: v.name, lang: v.lang, localService: v.localService }))

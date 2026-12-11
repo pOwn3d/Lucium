@@ -1,6 +1,6 @@
 ### Fixed
 
-- **Answers given to extensions**: duplicating a tab works, and notifications, the toolbar button and the frames of a page answer as in Chrome instead of with an empty or made-up value.
+- **Answers given to extensions**: duplicating a tab works, and notifications, the toolbar button and the frames of a page answer with the real value instead of an empty or made-up one.
 - **Switching off another extension**: an extension that asks for it is now told no, instead of seeming to succeed.
 
 ### Security
