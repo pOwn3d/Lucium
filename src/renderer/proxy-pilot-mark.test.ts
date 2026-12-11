@@ -54,6 +54,7 @@ describe('the choice to fold', () => {
     const none: ProfileOverrides = { default: { historyOff: true } }
     expect(withProxyMarkFolded(none, 'default', true)).toBe(none)
     expect(folded['default']!.proxyPilot).toBe(routed['default']!.proxyPilot)
-    expect(withProxyPilot(folded, 'default', VPN, LONG, false)['default']).not.toHaveProperty('proxyPilot')
+    // Stopped, nothing of the proxy is left, the folded mark included.
+    expect(withProxyPilot(folded, 'default', VPN, LONG, false)).toEqual({})
   })
 })

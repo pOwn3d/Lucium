@@ -169,6 +169,21 @@ describe('the runtime of a user script', () => {
     await expect(s.runtime['sendMessage']('x')).rejects.toThrow('no receiver')
   })
 
+  it('has the two events Chromium gives a user script, which nothing of Lucium fires', () => {
+    const s = script()
+    const heard = vi.fn()
+    for (const name of ['onMessage', 'onConnect']) {
+      s.runtime[name].addListener(heard)
+      expect(s.runtime[name].hasListener(heard), name).toBe(true)
+    }
+    s.runtime['connect']()
+    s.push(1, 'message', JSON.stringify({ message: 'for the port' }))
+    expect(heard).not.toHaveBeenCalled()
+    s.runtime['onMessage'].removeListener(heard)
+    expect(s.runtime['onMessage'].hasListener(heard)).toBe(false)
+    expect(Object.keys(s.runtime).sort()).toEqual(['connect', 'id', 'onConnect', 'onMessage', 'sendMessage'])
+  })
+
   it('hears its port until it is closed', () => {
     const s = script()
     const heard: unknown[] = []

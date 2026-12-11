@@ -12,9 +12,9 @@ export function containerSessionKey(profiles: ProfileOverrides, containerId: str
 }
 
 /**
- * Whether erasing `erased` takes the sessions the containers share too: they are the main profile's, and go only when no profile left out
- * browses in them (`inUse`: the profiles that have spaces).
+ * Whether erasing `erased` takes the sessions the containers share too: they go when every profile that has spaces and browses in them is erased.
+ * The main profile need not have a space, nor be among the erased: what nobody left uses is not kept.
  */
 export function erasesSharedContainers(profiles: ProfileOverrides, inUse: readonly string[], erased: readonly string[]): boolean {
-  return erased.includes('default') && inUse.every((id) => erased.includes(id) || containerSessionKey(profiles, 'x', id) !== 'x')
+  return inUse.every((id) => erased.includes(id) || containerSessionKey(profiles, 'x', id) !== 'x')
 }

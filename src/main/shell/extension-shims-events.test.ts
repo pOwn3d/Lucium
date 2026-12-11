@@ -9,7 +9,7 @@ vi.mock('electron', () => ({
   BrowserWindow: { getFocusedWindow: () => null }
 }))
 vi.mock('../lock-service', () => ({
-  getLockService: () => ({ isAppLocked: () => lock.app, view: () => undefined, lockedSpaces: () => [...lock.spaces] })
+  getLockService: () => ({ isAppLocked: () => lock.app, view: () => (lock.spaces.size > 0 ? { appLocked: false, lockedSpaces: [...lock.spaces] } : undefined), lockedSpaces: () => [...lock.spaces] })
 }))
 
 const { ExtensionShims } = await import('./extension-shims')
@@ -24,7 +24,10 @@ function rig() {
     favorites: [] as object[],
     folders: [] as object[],
     tabs: [pin] as Array<Record<string, unknown>>,
-    archive: [] as object[]
+    archive: [] as object[],
+    splits: [] as object[],
+    sessions: [] as object[],
+    activeTabBySpace: {} as Record<string, string | null>
   }
   const subscribers: Array<(next: typeof state) => void> = []
   const watchers: Array<(profileId: string, change: object) => void> = []
@@ -57,6 +60,7 @@ function rig() {
 
 beforeEach(() => {
   lock.app = false
+  lock.spaces.clear()
 })
 
 const visit = { kind: 'visited', entry: { url: 'https://v.example/', title: 'V', visitCount: 2, lastVisitAt: 5 } }
@@ -110,6 +114,16 @@ describe('chrome.bookmarks events', () => {
     r.broadcast.mockClear()
     r.set({ tabs: [] })
     expect(r.told()).toEqual([['default', 'onRemoved', 'pin-p']])
+  })
+
+  it('say nothing of what a locked space holds', async () => {
+    const r = rig()
+    await r.call('bookmarks', 'listen')
+    lock.spaces.add('w')
+    r.set({ tabs: [pin, { ...pin, id: 'q', spaceId: 'w', url: 'https://secret.example/' }] })
+    expect(r.broadcast).not.toHaveBeenCalled()
+    r.set({ tabs: [pin] })
+    expect(r.broadcast).not.toHaveBeenCalled()
   })
 
   it('are silent with the switch off and while the application is locked', async () => {

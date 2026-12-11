@@ -1,5 +1,8 @@
-// `chrome.runtime` as a user script has it when its extension turned messaging on for its world (`userScripts.configureWorld`): `id`, `sendMessage` and
-// `connect`, and nothing else. Self-contained on purpose: the preload serializes this function and runs it in the isolated world.
+// `chrome.runtime` as a user script has it when its extension turned messaging on for its world (`userScripts.configureWorld`): `id`, `sendMessage`,
+// `connect`, `onMessage` and `onConnect`, as Chromium lists them for that context (extensions/common/api/_api_features.json), and nothing else.
+// Lucium delivers nothing to the two events (`tabs.sendMessage` and `tabs.connect` do not reach a user script): they are there so that a script which
+// listens, as Tampermonkey's does before it runs anything, does not stop on them. Nothing of the page can call them.
+// Self-contained on purpose: the preload serializes this function and runs it in the isolated world.
 
 export function installUserScriptRuntime(init: { extensionId: string; bridgeKey: string }): void {
   const g = globalThis as unknown as Record<string, any>
@@ -40,6 +43,8 @@ export function installUserScriptRuntime(init: { extensionId: string; bridgeKey:
 
   chrome.runtime = {
     id: init.extensionId,
+    onMessage: event(new Set()),
+    onConnect: event(new Set()),
     sendMessage: (...args: unknown[]) => {
       const callback = typeof args[args.length - 1] === 'function' ? (args.pop() as (value?: unknown) => void) : undefined
       // `sendMessage(extensionId, message)`: the id of this extension in front of the message is not the message.

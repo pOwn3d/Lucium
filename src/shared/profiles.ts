@@ -146,8 +146,10 @@ export function withNewTabExtension(profiles: ProfileOverrides, profileId: strin
 
 /** One profile with its pilot changed (`null`: none). The profile's entry goes when nothing is left in it. */
 function withPilot(profiles: ProfileOverrides, profileId: string, pilot: ProxyPilot | null): ProfileOverrides {
-  const { proxyPilot: _dropped, ...rest } = profiles[profileId] ?? {}
-  const kept: ProfileSettings = pilot ? { ...rest, proxyPilot: pilot } : rest
+  const { proxyPilot: held, proxyMarkFolded: folded, ...rest } = profiles[profileId] ?? {}
+  // The folded mark goes with the extension it was folded for: another one, or the same one uninstalled, shows it whole.
+  const stays = pilot && !pilot.gone && pilot.id === held?.id
+  const kept: ProfileSettings = pilot ? { ...rest, proxyPilot: pilot, ...(stays && folded !== undefined ? { proxyMarkFolded: folded } : {}) } : rest
   const { [profileId]: _old, ...others } = profiles
   return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
 }

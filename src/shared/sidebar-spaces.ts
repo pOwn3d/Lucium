@@ -13,7 +13,7 @@ import { LIVE_FOLDERS_MAX, isLiveFolder } from './live-folders'
 import { withoutWindowKeys } from './window-tabs'
 import { cleanRetiredProfiles } from './profile-retire'
 import { pruneUsageProfiles } from './command-bar-usage'
-import { PROFILE_NAME_LIMIT, isProfileId, newProfileId, profileLabels, takenProfileIds, validateProfileName, consentsOf } from './profiles'
+import { PROFILE_NAME_LIMIT, isProfileId, newProfileId, profileLabels, takenProfileIds, validateProfileName, consentsOf, DISABLED_EXTENSIONS_MAX } from './profiles'
 import { LOCK_SETTING_KEYS, cleanLockedSpaces } from './lock'
 import { markUsed, revertMissing } from './profile-recovery'
 import { FOLDER_MAX_DEPTH, canMoveFolder, folderDepth, folderPlacement, folderSubtreeIds, isFolderSide, sideOfFolder, withSide, type FolderSide } from './folders'
@@ -447,7 +447,8 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
           const { downloadDir: _folder, proxy: _proxy, proxyPilot: _pilot, tabCaptureExtensions: _captures, userScriptExtensions: _scripts, newTabExtension: _newTab, ...fromFile } = restored.settings.profiles[id] ?? {}
           const here = state.settings.profiles[id]
           // An extension switched off on this installation stays off: a file may switch more of them off, never one back on.
-          const off = [...new Set([...(fromFile.disabledExtensions ?? []), ...(here?.disabledExtensions ?? [])])]
+          // Those of here come first: the list is cut at its limit when it is read again, and the cut must fall on the file's.
+          const off = [...new Set([...(here?.disabledExtensions ?? []), ...(fromFile.disabledExtensions ?? [])])].slice(0, DISABLED_EXTENSIONS_MAX)
           const own = { ...fromFile, ...(off.length > 0 ? { disabledExtensions: off } : {}), ...(here?.downloadDir !== undefined ? { downloadDir: here.downloadDir } : {}), ...(here?.proxy !== undefined ? { proxy: here.proxy } : {}), ...consentsOf(here) }
           return Object.keys(own).length > 0 ? [[id, own]] : []
         })

@@ -340,7 +340,7 @@ export abstract class BrowserSite extends BrowserCapture {
    */
   private async wipeProfileOnQuit(profileId: string, keepHosts: readonly string[], erased: readonly string[]): Promise<string[]> {
     try {
-      await this.engine.clearProfileData(profileId, keepHosts, this.takesSharedContainers(profileId, erased))
+      await this.engine.clearProfileData(profileId, keepHosts, this.takesSharedContainers(erased))
       return []
     } catch (error) {
       console.error(`[site] the data of every site of the profile ${profileId} was not fully erased at quit:`, error)
