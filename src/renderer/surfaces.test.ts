@@ -13,8 +13,8 @@ const entries = [...viteConfig.matchAll(/resolve\(__dirname, 'src\/renderer\/([\
 describe('the surfaces of the interface', () => {
   // The windows of the annotated share and of the page annotation (docs/design/annotation-partage-fenetre.md) are listed too: they are built, and on by default
   // (LUCIUM_ANNOTATE=0 turns them off, from the sources or in a smoke run only).
-  it('are the eight pages of the renderer and the three windows of the annotated-share prototype: the sidebar window, the overlay, the Mini-fenêtre, the bar of the floating video window, Réglages, the task manager, the About window, Extensions, the share view and command, and the command of the page annotation', () => {
-    expect([...entries].sort()).toEqual(['about.html', 'extensions.html', 'floating-video.html', 'index.html', 'littlearc.html', 'overlay.html', 'page-annotate-command.html', 'settings.html', 'taskmanager.html', 'window-share-command.html', 'window-share-view.html'])
+  it('are the nine pages of the renderer and the three windows of the annotated-share prototype: the sidebar window, the overlay, the Mini-fenêtre, the bar of the floating video window, the band of the call mini window, Réglages, the task manager, the About window, Extensions, the share view and command, and the command of the page annotation', () => {
+    expect([...entries].sort()).toEqual(['about.html', 'call-window.html', 'extensions.html', 'floating-video.html', 'index.html', 'littlearc.html', 'overlay.html', 'page-annotate-command.html', 'settings.html', 'taskmanager.html', 'window-share-command.html', 'window-share-view.html'])
   })
 
   it('are all built: no page of the folder is left out of the build, and none is missing', () => {

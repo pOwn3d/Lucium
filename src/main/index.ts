@@ -326,8 +326,8 @@ async function main(): Promise<void> {
 
   // Brings the main window to the front, back from being put away when it was closed on macOS (WindowManager.revealMain; `windowManager` exists by the first call).
   const focusMain = (): void => void windowManager.revealMain()
-  // The windows of their own: the mini windows, the floating video, Réglages, Extensions, the task manager, À propos (shell/own-windows-wiring.ts).
-  const { little, settings, taskManager, aboutWindow } = createOwnWindows({ engine, store, sharedStore, browser, history, windows, trusted, focusMain, webPreferences, platform, load })
+  // The windows of their own: the mini windows, the floating video, the call mini window, Réglages, Extensions, the task manager, À propos (shell/own-windows-wiring.ts).
+  const { little, settings, taskManager, aboutWindow } = createOwnWindows({ engine, store, sharedStore, browser, history, windows, trusted, focusMain, webPreferences, platform, load, callsChanged: () => refreshMenu() })
 
   // The annotated window share and the annotation directly on the page (docs/design/annotation-partage-fenetre.md), and what follows their settings
   // (shell/annotate-wiring.ts). The window manager and the menu, made below, are read when they are needed.
@@ -470,6 +470,8 @@ async function main(): Promise<void> {
   // The lock changed: the menu follows, and a locked application closes the windows that are not part of the locked ones (a window of settings, the task
   // manager, the mini windows show page names and live pages) and keeps the links other applications sent for when it is unlocked.
   lock.subscribe(() => {
+    // A call in the mini window shows a live page: it goes back behind the lock that hides it.
+    browser.releaseLockedCall()
     if (lock.isAppLocked()) {
       settings.close()
       taskManager.close()

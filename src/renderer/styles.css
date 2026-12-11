@@ -31,6 +31,8 @@ button:disabled { opacity: 0.35; cursor: default; }
 .empty { height: 100%; display: grid; place-content: center; text-align: center; color: var(--muted); }
 .empty h1 { color: var(--text); font-weight: 600; margin: 0 0 4px; }
 /* The place of a page whose video floats in Lucium's window (« Image dans l'image »). */
+.floating-away .call-away-sub { color: var(--text-2); max-width: 46ch; }
+.floating-away .call-away-fine { color: var(--text-2); font-size: var(--t-s); }
 .floating-away-actions { display: flex; gap: var(--sp-2); justify-content: center; }
 .floating-away-actions button { min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
 .floating-away-actions button:hover { background: var(--tile-hover); }

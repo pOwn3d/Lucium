@@ -109,6 +109,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'media-player.css': {},
   // The bar of Lucium's floating video window: over a video, in every theme, so on the fixed palette like the media player.
   'floating-video.css': {},
+  'call-window.css': {},
   'find-peek.css': {},
   'split-drop.css': {},
   // The ring of the resources at the foot of the sidebar and its panel (the function resource-gauge).

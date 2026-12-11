@@ -8,12 +8,27 @@ export interface Bounds {
   height: number
 }
 
+/** A key pressed in a lent page, as `ViewLoan.watchKeys` gives it. */
+export interface LentKey {
+  type: string
+  key: string
+  code?: string
+  meta: boolean
+  control: boolean
+  shift: boolean
+  alt: boolean
+}
+
 /** The live view of a page, lent to another window of the application (`Page.lendView`). */
 export interface ViewLoan {
   /** Where the view goes in the other window (its content, in points). */
   place(bounds: Bounds): void
   /** Puts the view above the other views of that window (then the views the window puts over it are added after). */
   raise(): void
+  /** Gives the keys of the page to `handler` first while it is lent: true keeps the key from the page and from the menu bar. */
+  watchKeys?(handler: (input: LentKey) => boolean): void
+  /** Gives the lent view the keyboard, in the window it is lent to. */
+  focus?(): void
   /** Takes the view out of the other window: the tab's window shows it again at its next layout. Nothing happens for a loan that is over. */
   giveBack(): void
 }

@@ -51,7 +51,7 @@ afterEach(() => {
 
 describe('a surface of the interface, as it is loaded', () => {
   it('is locked before its first load, whatever the page', () => {
-    for (const page of ['index', 'overlay', 'littlearc', 'floating-video', 'settings', 'taskmanager', 'about', 'window-share-view', 'window-share-command', 'page-annotate-command'] as const) {
+    for (const page of ['index', 'overlay', 'littlearc', 'floating-video', 'call-window', 'settings', 'taskmanager', 'about', 'window-share-view', 'window-share-command', 'page-annotate-command'] as const) {
       const { loads } = load({ page })
       expect(loads, page).toHaveLength(1)
       expect(loads[0]!.lockedBefore, page).toBe(true)

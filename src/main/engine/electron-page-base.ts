@@ -52,6 +52,8 @@ export abstract class ElectronPageBase {
   protected frozen = false
   /** The camera, the microphone or the screen was given to this document (see `usesCapture`). */
   protected capturing = false
+  /** A screen or a window was given to this document to share (see `sharesScreen`). */
+  protected sharingScreen = false
   /** Freezes and thaws run one after the other: a thaw asked while a freeze is under way must come after it. */
   protected lifecycle: Promise<unknown> = Promise.resolve()
   /** The error pages of this page: a failed load, a refused certificate, a crashed renderer. */
@@ -154,7 +156,20 @@ export abstract class ElectronPageBase {
 
   /** The camera, the microphone or the screen was just given to this page (the permission handler of the engine says so). */
   noteCapture(): void {
+    if (this.capturing) return
     this.capturing = true
+    this.events.captureChanged?.()
+  }
+
+  /** The user picked what to share with this page (the display media handler says so): not the mere permission, which they may then give up on. */
+  noteScreenShare(): void {
+    this.capturing = true
+    this.sharingScreen = true
+    this.events.captureChanged?.()
+  }
+
+  sharesScreen(): boolean {
+    return this.sharingScreen && !this.gone
   }
 
   usesCapture(): boolean {

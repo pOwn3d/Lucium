@@ -1,0 +1,178 @@
+// The call mini window (docs/maquettes/mini-fenetre-appel/): the whole page of a tab in a call, lent to a small window that stays above the others,
+// under a band that moves the window, brings the tab back or closes (shell/call-window.ts). What may go there, how the menus offer it, where the
+// window and the page go, and what its band may ask, as functions of what they read.
+
+import type { Rect } from './window-layout'
+import { acceleratorMatches, effectiveAccelerator, secondAccelerator, type KeyBindings, type KeyLayout } from './keybindings'
+import type { PlatformId } from './platform'
+
+/** The window opens at this size the first time; afterwards, the size it was given last (in this session). */
+export const CALL_WINDOW_SIZE = { width: 480, height: 360 } as const
+export const CALL_WINDOW_MIN = { width: 360, height: 270 } as const
+/** The window keeps this far from the edges of the screen's work area. */
+export const CALL_WINDOW_EDGE = 16
+/** The band above the page (call-window.css says the same two numbers). */
+export const CALL_BAND_HEIGHT = 36
+/** The warning about a screen share, under the band: room for its sentence on two lines at the smallest width. */
+export const CALL_WARNING_HEIGHT = 44
+
+export interface CallFacts {
+  /** The page was given the camera, the microphone or the screen since its last navigation (`Page.usesCapture`). */
+  capturing: boolean
+  privateWindow: boolean
+  privateTab: boolean
+  /** Lucium, or the space of the tab, is locked. */
+  locked: boolean
+}
+
+/** Whether a tab is offered as a call: never one of a private window or a private tab, never one a lock hides. */
+export function offersCall(facts: CallFacts): boolean {
+  return facts.capturing && !facts.privateWindow && !facts.privateTab && !facts.locked
+}
+
+export interface CallChoice {
+  tabId: string
+  /** « title — site ». */
+  label: string
+  /** This call is in the mini window now. */
+  out: boolean
+}
+
+const LABEL_TITLE_MAX = 60
+
+/** The name of a call in a menu: the title of its tab, cut, and its site; the one that is there when the other is empty. */
+export function callLabel(title: string, site: string): string {
+  const clean = title.replace(/\s+/g, ' ').trim()
+  const short = clean.length > LABEL_TITLE_MAX ? `${clean.slice(0, LABEL_TITLE_MAX - 1)}…` : clean
+  return short && site ? `${short} — ${site}` : short || site
+}
+
+/** How File offers the calls: nothing without one, an entry that opens it for one, a list by name for several. */
+export type CallMenu = { kind: 'none' } | { kind: 'direct'; call: CallChoice } | { kind: 'list'; calls: CallChoice[] }
+
+export function callMenu(calls: readonly CallChoice[]): CallMenu {
+  const [first] = calls
+  if (!first) return { kind: 'none' }
+  return calls.length === 1 ? { kind: 'direct', call: first } : { kind: 'list', calls: [...calls] }
+}
+
+/** Where the window opens: the bottom right of the work area the first time, then where it was last, brought back inside the screen it opens on. */
+export function callWindowBounds(workArea: Rect, remembered: Rect | null): Rect {
+  const width = Math.min(Math.max(remembered?.width ?? CALL_WINDOW_SIZE.width, CALL_WINDOW_MIN.width), workArea.width)
+  const height = Math.min(Math.max(remembered?.height ?? CALL_WINDOW_SIZE.height, CALL_WINDOW_MIN.height), workArea.height)
+  const inside = (value: number, start: number, room: number): number => Math.min(Math.max(value, start), start + Math.max(0, room))
+  return {
+    x: inside(remembered?.x ?? workArea.x + workArea.width - width - CALL_WINDOW_EDGE, workArea.x, workArea.width - width),
+    y: inside(remembered?.y ?? workArea.y + workArea.height - height - CALL_WINDOW_EDGE, workArea.y, workArea.height - height),
+    width,
+    height
+  }
+}
+
+/** The place of the page: under the band, and under the warning while it is shown. Nothing is ever laid over the page. */
+export function callPageBounds(width: number, height: number, warning: boolean): Rect {
+  const top = CALL_BAND_HEIGHT + (warning ? CALL_WARNING_HEIGHT : 0)
+  return { x: 0, y: top, width, height: Math.max(0, height - top) }
+}
+
+/** What the band is sent. */
+export interface CallWindowState {
+  /** The site of the tab (its host). */
+  site: string
+  /** Lucium granted a screen share and « Compris » was not clicked: this window may be seen in it. */
+  warning: boolean
+}
+
+/** `ready`: the band listens, and asks for the state it shows. */
+export type CallWindowCommand = { kind: 'back' } | { kind: 'close' } | { kind: 'dismiss-warning' } | { kind: 'ready' }
+
+const COMMANDS: ReadonlySet<unknown> = new Set<CallWindowCommand['kind']>(['back', 'close', 'dismiss-warning', 'ready'])
+
+/** A message of the band, as the window may act on it, or null: what crosses the channel is checked like anything a renderer sends. */
+export function parseCallCommand(raw: unknown): CallWindowCommand | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const kind = (raw as { kind?: unknown }).kind
+  return COMMANDS.has(kind) ? { kind: kind as CallWindowCommand['kind'] } : null
+}
+
+export interface CallKey {
+  type: string
+  key: string
+  code?: string
+  meta: boolean
+  control: boolean
+  shift: boolean
+  alt: boolean
+}
+
+/**
+ * What the shortcut of each command of the menus does when it is pressed in the mini window, the tab of the call being the one selected behind it.
+ *  - `close`: the mini window closes. The command closes something: left to the menus, ⌘W would archive the tab and hang up.
+ *  - `swallow`: kept from the menus, nothing happens. The command unloads, closes or moves the tab (or every tab, or its data).
+ *  - `pass`: left to the menus, the call goes on. `closeWindow` closes the window in front, which is the mini window itself. `lockNow` is there although
+ *    the lock ends the call: a shortcut that locks is never held back.
+ * Every command is listed, one by one: call-window.test.ts fails on a new one until it is put in a list.
+ */
+export const CALL_COMMANDS: Readonly<Record<'close' | 'swallow' | 'pass', readonly string[]>> = {
+  close: ['closeTab'],
+  swallow: [
+    'reload', 'hardReload', 'reloadAll', 'back', 'forward',
+    'closeSplitPane', 'resetPinned', 'clearToday', 'readLater', 'asideSpace', 'moveTabNextSpace', 'moveTabPreviousSpace',
+    'clearCookies', 'clearCache', 'clearSiteData', 'clearSiteDataNow', 'clearEverything', 'newIdentity'
+  ],
+  pass: [
+    'lockNow', 'closeWindow',
+    'newTab', 'newWindow', 'reopenWindow', 'blankWindow', 'privateWindow', 'newPrivateTab', 'guestWindow', 'newLittleArc', 'restoreClosed', 'openLocation',
+    'newProfile', 'importData', 'sessions', 'saveSession',
+    'savePage', 'savePdfSource', 'saveMarkdown', 'exportMarkdown', 'print', 'captureRegion', 'captureVisible', 'captureFull', 'capturePortrait', 'share',
+    'qrCode', 'jsonFormatter', 'watchPage', 'translatePage', 'readLaterList', 'passwords', 'fillPassword', 'bookmarkAdd', 'bookmarkList', 'openAsApp', 'notes', 'newNote',
+    'copyUrl', 'copyUrlMarkdown', 'copyUrlQuote', 'find', 'findNext', 'findPrevious', 'findReplace', 'caretBrowsing', 'useSelectionToFind', 'jumpToSelection',
+    'toggleSidebar', 'dockSidebar', 'toggleToolbar', 'toggleCompact', 'stop', 'zoomReset', 'zoomIn', 'zoomOut', 'readerMode', 'collapsePinned',
+    'addSplit', 'separateSplit', 'expandSplit', 'scrollSync', 'batterySaver',
+    'viewSource', 'devTools', 'inspectElement', 'jsConsole', 'networkInspector', 'developerMode', 'fullscreen',
+    'nextSpace', 'previousSpace', 'newSpace', 'editTheme', 'renameSpace', 'manageSpaces', ...Array.from({ length: 9 }, (_, i) => `space${i + 1}`),
+    'pin', 'tabSearch', 'tabGrid', 'nextTab', 'previousTab', 'recentTab', 'recentTabBack', 'newFolder', 'newLiveFolder', 'revealTab',
+    'duplicateTab', 'muteTab', 'toggleFolder', 'toggleTabBranch', 'detachTab', 'moveTabUp', 'moveTabDown', ...Array.from({ length: 9 }, (_, i) => `item${i + 1}`),
+    'history', 'archive', 'clearArchive', 'clearHistory',
+    'settings', 'downloads', 'nameWindow', 'taskManager', 'shortcutHelp', 'addExtension', 'manageExtensions', 'siteInfo', 'boost', 'cookieManager'
+  ]
+}
+
+/**
+ * The keys the window keeps for itself, on the band and on the page alike. `close`: ⌘W (Ctrl+W elsewhere) and the shortcuts in force of the commands
+ * that close. `swallow`: those of the commands that would hang up (`CALL_COMMANDS`). `switch`: F6, from the band to the page and back. Everything
+ * else, Escape included, stays the page's.
+ */
+export function callKey(input: CallKey, platform: string, bindings?: KeyBindings, layout?: KeyLayout): 'close' | 'swallow' | 'switch' | null {
+  if (input.type !== 'keyDown') return null
+  const command = platform === 'darwin' ? input.meta && !input.control : input.control && !input.meta
+  if (command && !input.alt && !input.shift && input.key.toLowerCase() === 'w') return 'close'
+  const system = platform as PlatformId
+  const press = { code: input.code ?? '', key: input.key, metaKey: input.meta, ctrlKey: input.control, altKey: input.alt, shiftKey: input.shift }
+  const runs = (id: string): boolean => [effectiveAccelerator(id, bindings, system), secondAccelerator(id, bindings, system)].some((accelerator) => acceleratorMatches(accelerator, press, layout, system))
+  if (CALL_COMMANDS.close.some(runs)) return 'close'
+  if (CALL_COMMANDS.swallow.some(runs)) return 'swallow'
+  if (layout === undefined && mayHangUp(input, bindings, system)) return 'swallow'
+  return input.key === 'F6' && !input.meta && !input.control && !input.alt && !input.shift ? 'switch' : null
+}
+
+/**
+ * While no window has sent the layout of the keyboard: Shift or Option hides the character of a punctuation or digit key, and its place says another
+ * one on a French or German keyboard (« - » is where a US keyboard has « = »), while the menus pair the character. In doubt the press is kept: it holds
+ * the modifiers of a command that would hang up, whose shortcut is on such a key.
+ */
+function mayHangUp(input: CallKey, bindings: KeyBindings | undefined, system: PlatformId): boolean {
+  const hidden = (input.shift || input.alt) && (input.key === 'Dead' || (input.key.length === 1 && !/^[a-z]$/i.test(input.key)))
+  if (!hidden) return false
+  // The same modifiers with any letter in place of the key: what is compared is the modifiers alone.
+  const modifiers = { code: 'KeyQ', key: 'q', metaKey: input.meta, ctrlKey: input.control, altKey: input.alt, shiftKey: input.shift }
+  return [...CALL_COMMANDS.close, ...CALL_COMMANDS.swallow].some((id) => {
+    const parts = effectiveAccelerator(id, bindings, system)?.split('+')
+    return parts !== undefined && /^[^a-z]$/i.test(parts.at(-1)!) && acceleratorMatches([...parts.slice(0, -1), 'Q'].join('+'), modifiers, undefined, system)
+  })
+}
+
+/** Whether the system holds a window above the others: not under Wayland (Electron's `setAlwaysOnTop` does nothing there). */
+export function onTopHolds(platform: string, sessionType: string | undefined): boolean {
+  return !(platform === 'linux' && sessionType === 'wayland')
+}

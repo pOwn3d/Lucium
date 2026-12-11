@@ -72,6 +72,20 @@ export abstract class BrowserDialogs extends BrowserBase {
     this.publish()
   }
 
+  // ---- the questions of a page whose call is in the mini window ----
+
+  /**
+   * The panel of a question belongs to the window of the tab, and the user is in the mini window, or in another application: the tab is shown and its
+   * window brought forward before the panel opens (« Présenter » would otherwise put its picker in a window nobody sees, and the site would wait).
+   */
+  protected revealCallOf(pageId: string | undefined): void {
+    if (pageId === undefined || this.leader.callWindow?.tab() !== pageId || this.win.isDestroyed()) return
+    if (this.win.isMinimized()) this.win.restore()
+    this.win.show()
+    this.win.focus()
+    this.dispatch({ type: 'tab/select', id: pageId })
+  }
+
   // ---- the questions of a tab that is not on screen ----
 
   /** Whether a page is a tab of this window that the window does not show now (a pane of the split view on screen is shown). */
@@ -160,6 +174,7 @@ export abstract class BrowserDialogs extends BrowserBase {
     const owner = pageId ? this.ownerOf(pageId) : undefined
     if (owner && owner !== this) return owner.askPermission(origin, permission, pageId, detail, ephemeral, container)
     const request: PermissionRequest = { id: `perm-${++this.permissionCounter}`, origin, permission, ...(detail ? { detail } : {}), ...(ephemeral ? { ephemeral: true } : {}), ...(container ? { container } : {}) }
+    this.revealCallOf(pageId)
     return new Promise((resolve) => {
       this.permissionAnswers.set(request.id, resolve)
       if (pageId) this.permissionPages.set(request.id, pageId)
@@ -198,6 +213,7 @@ export abstract class BrowserDialogs extends BrowserBase {
   }
 
   private askAuth(request: AuthRequest, pageId: string): Promise<Credentials | null> {
+    this.revealCallOf(pageId)
     return new Promise((resolve) => {
       this.authAnswers.set(request.id, { pageId, resolve })
       // Only while the tab that asks is on screen, and never in the place of a panel the user is typing in (it shows when that one closes).
@@ -320,6 +336,7 @@ export abstract class BrowserDialogs extends BrowserBase {
   askPrompt(pageId: string, body: PromptRequest, signal: AbortSignal): Promise<PromptAnswer> {
     const owner = this.ownerOf(pageId)
     if (owner && owner !== this) return owner.askPrompt(pageId, body, signal)
+    this.revealCallOf(pageId)
     const request: DialogRequest = { id: `dialog-${++this.dialogCounter}`, ...body }
     return new Promise((resolve) => {
       if (signal.aborted) return resolve(PROMPT_CANCELLED)
@@ -373,6 +390,7 @@ export abstract class BrowserDialogs extends BrowserBase {
   askLeave(pageId: string, site: string): Promise<boolean> {
     const owner = this.ownerOf(pageId)
     if (owner && owner !== this) return owner.askLeave(pageId, site)
+    this.revealCallOf(pageId)
     if (this.overlayRequest) return Promise.resolve(false)
     const request: LeaveRequest = leaveRequestOf(`leave-${++this.leaveCounter}`, site)
     return new Promise((resolve) => {
@@ -406,6 +424,7 @@ export abstract class BrowserDialogs extends BrowserBase {
   askShare(pageId: string, ask: SharePageAsk): Promise<ShareAnswer | null> {
     const owner = this.ownerOf(pageId)
     if (owner && owner !== this) return owner.askShare(pageId, ask)
+    this.revealCallOf(pageId)
     if (this.overlayRequest) {
       console.warn('[share-picker] another panel is open, the share is refused')
       return Promise.resolve(null)

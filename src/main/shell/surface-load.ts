@@ -10,7 +10,7 @@ import { CRASH_RELOAD_DEFAULTS, reloadUiAfterCrash } from './ui-crash-reload'
 import { showSystemNotice } from './system-notice'
 import { t } from '@shared/i18n'
 
-export type Surface = { page: 'index' | 'overlay' | 'littlearc' | 'floating-video' | 'settings' | 'taskmanager' | 'about' | 'window-share-view' | 'window-share-command' | 'page-annotate-command'; hash?: string; query?: Record<string, string> }
+export type Surface = { page: 'index' | 'overlay' | 'littlearc' | 'floating-video' | 'call-window' | 'settings' | 'taskmanager' | 'about' | 'window-share-view' | 'window-share-command' | 'page-annotate-command'; hash?: string; query?: Record<string, string> }
 
 /** Where the pages are, and what tells the dev server may be followed. */
 export interface SurfaceHome {

@@ -1,3 +1,4 @@
+import { CallAway } from './CallAway'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { RuntimeState, Settings, Space, SplitGrid, SplitView, TabItem } from '@shared/model'
 import { getLanguage } from '@shared/i18n'
@@ -338,6 +339,10 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
               </button>
             </div>
           </div>
+        )}
+        {/* The whole page of the tab is in the call mini window: its place says so, brings the call back or shows the window. */}
+        {current && !spaceLocked && !activeSplit && runtime.tabs[current.id]?.callOut !== undefined && (
+          <CallAway tabId={current.id} onTop={runtime.tabs[current.id]!.callOut!.onTop} />
         )}
         {!current && !spaceLocked && (
           <div className="empty">

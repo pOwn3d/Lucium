@@ -555,6 +555,8 @@ export interface TabRuntime {
   reloadAt?: number
   /** The page of the tab is in Lucium's floating video window (« Image dans l'image »): its row has a mark, the place of its page says so. Absent otherwise. */
   floating?: true
+  /** The whole page of the tab is in the call mini window (shared/call-window.ts); `onTop`: the system holds that window above the others. Absent otherwise. */
+  callOut?: { onTop: boolean }
   /** An extension is capturing the sound of this tab (shared/tab-capture.ts): its name, as the mark of the row and of the bar says it. Absent otherwise. */
   capturedBy?: string
   /**
