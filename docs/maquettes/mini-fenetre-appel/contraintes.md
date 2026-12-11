@@ -1,6 +1,6 @@
 # Mini-fenêtre d'appel — contraintes de la maquette
 
-Maquette : `index.html` (statique ; `?lang=en` pour l'anglais ; rien à lancer). Couleurs : rôles de `src/renderer/tokens.css` seulement. Les contraintes d'usage et les textes FR/EN sont écrits sur la page. Carte LUC-448, note [faisabilité] : variante 3.
+Maquette : `index.html` (statique ; `?lang=en` pour l'anglais ; rien à lancer). Couleurs : rôles de `src/renderer/tokens.css` seulement. Les contraintes d'usage et les textes FR/EN sont écrits sur la page.
 
 ## Choix faits
 - Entrée « Mini-fenêtre d'appel » dans Fichier, sous « Image dans l'image », présente seulement s'il y a un appel ; un appel : direct ; plusieurs : sous-menu « titre — site », celui déjà sorti est coché (le choisir montre la fenêtre).
