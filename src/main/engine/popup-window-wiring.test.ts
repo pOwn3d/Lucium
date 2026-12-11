@@ -19,10 +19,8 @@ vi.mock('electron-chrome-web-store', () => ({}))
 vi.mock('../blocking', () => ({ blockingService: () => ({ subscribe: () => () => {} }) }))
 vi.mock('../shell/extension-shims', () => ({ ExtensionShims: class {} }))
 // The library's own bookkeeping of a moved tab is tested on the real library (ece-active-tabs.test.ts); here, only that the engine asks for it.
-vi.mock('./ece-router', async (importOriginal) => ({ ...(await importOriginal<typeof import('./ece-router')>()), tabMovedTo: vi.fn() }))
 
 const { ElectronEngine } = await import('./electron-engine')
-const { tabMovedTo } = await import('./ece-router')
 const { Browser } = await import('../shell/browser')
 const engineMethods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 
@@ -38,7 +36,6 @@ const senderIn = (win: FakeWindow | null, destroyed = false) => ({ window: win, 
 
 beforeEach(() => {
   madeViews.length = 0
-  vi.mocked(tabMovedTo).mockClear()
 })
 
 describe('the window of the popup of an extension icon, with several windows on one profile', () => {
@@ -136,12 +133,12 @@ describe('the window of the popup of an extension icon, with several windows on 
     const world = await engineForPages({ ready: null })
     const { page, view } = world.create('t')
     expect(page.moveToWindow('other')).toBe(true)
-    expect(tabMovedTo).toHaveBeenCalledWith(world.library, view.webContents, world.windows.get('other'))
+    expect(world.library.tabMovedTo).toHaveBeenCalledWith(view.webContents, world.windows.get('other'))
     expect(world.engine.tabMeta.get(view.webContents.id)?.win).toBe(world.windows.get('other'))
     // A page of a private context is no tab of the library: nothing to tell.
     const hidden = await engineForPages()
     hidden.create('u').page.moveToWindow('other')
-    expect(tabMovedTo).toHaveBeenCalledTimes(1)
+    expect(hidden.library.tabMovedTo).not.toHaveBeenCalled()
   })
 
   it('tells the user when a click could not give its window a tab to act on', async () => {

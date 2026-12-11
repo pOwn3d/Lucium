@@ -24,6 +24,11 @@ function rig() {
   const window = { ownsPage: () => true, pageFor: () => ({ savePage }) }
   const engine = {
     setTabFactsProvider: () => {},
+    setActionDisabledProvider: () => {},
+    refreshActions: () => {},
+    tabOrderChanged: () => {},
+    keptShowRules: () => undefined,
+    keepShowRules: () => {},
     onTabClosed: () => {},
     onDownload: () => {},
     onContextGone: () => {},
@@ -37,7 +42,7 @@ function rig() {
     mayCaptureTab: () => false
   }
   const browser = { dispatch, browserOfWindow: () => window, windows: () => [window], windowId: () => 3 }
-  const shims = new ExtensionShims(browser as never, engine as never, { get: () => state } as never)
+  const shims = new ExtensionShims(browser as never, engine as never, { get: () => state, subscribe: () => () => {} } as never)
   const call = (api: string, method: string, args: unknown[], profileId = 'default') => shims.handle({ extensionId: EXT, profileId, context: 'worker:1', api, method, args })
   return { call, dispatch, savePage }
 }

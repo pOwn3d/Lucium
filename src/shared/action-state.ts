@@ -39,9 +39,16 @@ export function actionBarStateFor<T>(state: T, tabNumber: number | undefined): T
   return { ...others, ...(tabNumber === undefined ? {} : { activeTabId: tabNumber }), actions } as unknown as T
 }
 
+/** The state of a toolbar with the buttons that are switched off marked so (`disabled`), for the interface to grey them. */
+export function withDisabled<T>(state: T, disabled: (extensionId: string) => boolean): T {
+  const value = state as unknown as ActionBarState | null | undefined
+  if (typeof value !== 'object' || value === null || !Array.isArray(value.actions)) return state
+  return { ...value, actions: value.actions.map((action) => (disabled(action.id) ? { ...action, disabled: true } : action)) } as unknown as T
+}
+
 /**
  * What `chrome.action.enable` and `disable` set, for one extension in one profile: enabled by default, and what was set for a tab beats what was set for every tab.
- * Only `isEnabled` reads it: the toolbar does not grey a disabled button.
+ * With the `declarativeContent` rules it decides whether the button is greyed; `isEnabled` reads this alone, as on the platform.
  */
 export class ActionEnabled {
   private readonly all = new Map<string, boolean>()

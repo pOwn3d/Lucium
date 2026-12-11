@@ -36,6 +36,11 @@ function rig() {
   const emitted: Array<{ api: string; event: string; args: unknown[] }> = []
   const engine = {
     setTabFactsProvider: () => {},
+    setActionDisabledProvider: () => {},
+    refreshActions: () => {},
+    tabOrderChanged: () => {},
+    keptShowRules: () => undefined,
+    keepShowRules: () => {},
     onTabClosed: (listener: (tabNumber: number) => void) => void closed.push(listener),
     onDownload: () => {},
     onContextGone: () => {},
@@ -48,7 +53,7 @@ function rig() {
     emitShimEvent: (_id: string, api: string, event: string, args: unknown[]) => void emitted.push({ api, event, args })
   }
   const browser = { dispatch, windowId: () => 1, browserOfWindow: () => null }
-  const store = { get: () => state }
+  const store = { get: () => state, subscribe: () => () => {} }
   const shims = new ExtensionShims(browser as never, engine as never, store as never)
   const call = (api: string, method: string, ...args: unknown[]) => shims.handle({ extensionId: EXT, profileId: 'default', context: 'worker:1', api, method, args })
   return {

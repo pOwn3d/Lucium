@@ -441,6 +441,27 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     this.tabFacts = provider
   }
 
+  keptShowRules(profileId: string, extensionId: string): string | undefined {
+    return this.extensionLedger().showRules(profileId, extensionId)
+  }
+
+  keepShowRules(profileId: string, extensionId: string, value: string | undefined): void {
+    this.extensionLedger().keepShowRules(profileId, extensionId, value)
+  }
+
+  setActionDisabledProvider(provider: ((extensionId: string, profileId: string, tabNumber: number | undefined) => boolean) | null): void {
+    this.actionDisabled = provider
+  }
+
+  refreshActions(profileId: string): void {
+    this.profiles.get(profileId)?.refreshActions()
+  }
+
+  tabOrderChanged(): void {
+    // Only where an extension is there to be told: the sidebar changes with every title.
+    for (const [profileId, profile] of this.profiles) if ([...this.loaded.keys()].some((key) => key.startsWith(`${profileId}:`))) profile.tabOrderChanged()
+  }
+
   notifyTabChanged(tabNumber: number): void {
     // The extension library listens to this event to send chrome.tabs.onUpdated (it compares the tab with what it last told).
     for (const page of this.pages.values()) {

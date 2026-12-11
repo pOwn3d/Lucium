@@ -11,6 +11,8 @@ import type { DownloadInfo } from '@shared/model'
 import { PAGE_DIALOG, type PageDialogKind } from '@shared/page-dialog'
 import { NOTIFICATION_CLICK } from '@shared/notification-click'
 import { PERMISSION_STATE } from '@shared/permission-state'
+import { answerServerLogin } from './http-login'
+import { listenerLogins } from './extension-net'
 import { TabAnswers } from './tab-answers'
 import { normalizeTabUrl } from '@shared/chrome-compat'
 import { ActiveTabGrants } from '@shared/extension-access'
@@ -141,6 +143,12 @@ export interface Profile {
   followWindow(windowId: number): void
   /** The zoom of a tab of this profile may have changed without the application doing it (`chrome.tabs.setZoom`): see `emitSilentEvents`. */
   zoomMayHaveChanged(): void
+  /** The sidebar was reordered (see `keepTabOrder`). */
+  tabOrderChanged(): void
+  /** The state of a toolbar button changed (see `redrawActionsOnNavigation`). */
+  refreshActions(): void
+  /** A tab of this profile went to another window of the application. */
+  tabMovedTo(tab: WebContents, window: BrowserWindow): void
 }
 
 /**
@@ -363,6 +371,7 @@ export abstract class ElectronEngineBase {
   /** The profile and window of each tab, by the tab number extensions know it by (web contents id). Panels and private pages are not tabs. */
   protected readonly tabMeta = new Map<number, { profileId: string; win: BrowserWindow }>()
   protected tabFacts: ((tabNumber: number) => TabFacts) | null = null
+  protected actionDisabled: ((extensionId: string, profileId: string, tabNumber: number | undefined) => boolean) | null = null
   /** Hidden pages of extensions that report the events Electron does not deliver to their worker. */
   protected readonly relays = new ExtensionRelays<WebContentsView>({
     create: (profileId, extensionId) => {
@@ -494,7 +503,11 @@ export abstract class ElectronEngineBase {
     })
     app.on('browser-window-focus', (_event, win) => this.followFocusedWindow(win.id))
     // The proxy of a VPN extension asking for a request no page answers for (a worker, a download): proxy-pilot.ts.
-    app.on('login', (event, contents, details, info, callback) => this.proxyPilots.login({ preventDefault: () => event.preventDefault(), contents, details, info, callback }))
+    // A server's login for a window that is not a tab is answered by the extensions of its session, or left to be refused (http-login.ts).
+    app.on('login', (event, contents, details, info, callback) => {
+      const question = { preventDefault: () => event.preventDefault(), contents, details, info, callback }
+      if (!answerServerLogin(question, (ses, url) => listenerLogins.take(ses, url, Date.now()))) this.proxyPilots.login(question)
+    })
     // A blur with no focus after it: the person left Lucium. The wait lets the window that takes the focus next have it.
     app.on('browser-window-blur', () => {
       setTimeout(() => {

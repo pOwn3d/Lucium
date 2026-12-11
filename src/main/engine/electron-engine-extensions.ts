@@ -186,6 +186,7 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     if (ses) this.extensionNets.get(ses)?.forget(extensionId)
     // So does what the person granted it on request: installed again, it asks again.
     this.optionalGrants.forget(profileId, extensionId)
+    this.extensionLedger().keepShowRules(profileId, extensionId, undefined)
     this.userScripts.service.forget(profileId, extensionId)
     this.known.delete(`${profileId}:${extensionId}`)
     this.extensionForgotten(profileId, extensionId)

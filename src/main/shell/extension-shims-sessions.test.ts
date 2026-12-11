@@ -35,12 +35,17 @@ function rig(refuseRestore = false, extensionDataApis = true) {
   })
   const engine = {
     setTabFactsProvider: () => {},
+    setActionDisabledProvider: () => {},
+    refreshActions: () => {},
+    tabOrderChanged: () => {},
+    keptShowRules: () => undefined,
+    keepShowRules: () => {},
     onTabClosed: () => {},
     onDownload: () => {},
     onContextGone: () => {},
     tabNumberOf: (pageId: string) => (pageId === 'tab-a2' ? 42 : undefined)
   }
-  const shims = new ExtensionShims({ dispatch } as never, engine as never, { get: () => state } as never)
+  const shims = new ExtensionShims({ dispatch } as never, engine as never, { get: () => state, subscribe: () => () => {} } as never)
   const call = (method: string, args: unknown[] = [], profileId = 'default') => shims.handle({ extensionId: EXT, profileId, context: 'worker:1', api: 'sessions', method, args })
   return { call, dispatch, state }
 }

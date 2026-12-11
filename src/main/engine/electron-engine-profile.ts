@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { app, BrowserWindow, MenuItem, session, type Session, type WebContents, webFrameMain } from 'electron'
 import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { normalizeWindowUrl, windowBounds, windowUpdate } from '@shared/chrome-compat'
-import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, answerActionGetters, answerNotifications, emitSilentEvents, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
+import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, answerActionGetters, answerHistorySteps, answerNotifications, emitSilentEvents, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, keepTabOrder, redrawActionsOnNavigation, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
 import { workerStarter } from './worker-start'
 import { ExtensionPreloads, LIBRARY_PRELOAD_IDS } from './extension-runtime'
 import { keepPopupInWindow, type AsidePopup, type ClosablePopup } from './action-popup'
@@ -58,6 +58,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       // `chrome://extensions` and the other pages of the browser an extension asks a tab for open here, in the page of Lucium that stands for them (shared/chrome-pages.ts).
       openChromePage: (_extensionId, address) => this.hooks?.openChromePage?.(address) ?? false,
       ownsWindow: (windowId) => this.windowOfProfile(profileId, windowId) !== undefined,
+      actionDisabled: (extensionId, tabNumber) => this.actionDisabled?.(extensionId, profileId, tabNumber) === true,
       // The style sheet of a tab lent with a click goes the way chrome.scripting.insertCSS does, which has the document confirm the origin (the library's own call asks nothing of it).
       lentStyle: (extensionId, tabNumber, css) => this.scriptLentTab(profileId, extensionId, 'insertCSS', { target: { tabId: tabNumber }, css }, true),
       // The Extensions page shows the line under the extension: without it the person only sees an extension that says it was refused.
@@ -133,7 +134,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
         const id = this.pageIdOf(wc)
         if (id) this.requireHooks().removeTab(id)
       },
-      // What the library cannot know about a tab: the groups extensions put tabs in, and whether it is pinned.
+      // What the library cannot know about a tab: the groups extensions put tabs in, and whether it is pinned. Its place is keepTabOrder's.
       assignTabDetails: (details, wc) => {
         const facts = this.tabFacts?.(wc.id)
         if (!facts) return
@@ -222,10 +223,14 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     // Before restrictLibraryApis, so that its rules stay in front of these answers.
     answerActionGetters(router)
     answerNotifications(extensions, () => randomUUID())
+    // The order of the sidebar, for `tab.index`, `tabs.query` and `tabs.onMoved`.
+    const order = keepTabOrder(extensions, router, (tabId) => this.tabFacts?.(tabId))
+    answerHistorySteps(extensions, router)
     // After the wrappers above: these are the outermost, so that what the extension sees is what they let through.
     restrictLibraryApis(router, this.libraryRules(profileId))
     // The events the library never sends, filtered like the others (see emitSilentEvents).
     const silent = emitSilentEvents(extensions, router, { frameOf: (processId, routingId) => webFrameMain.fromId(processId, routingId) ?? undefined })
+    const actions = redrawActionsOnNavigation(extensions)
     // Whoever loads or unloads an extension of this session (the engine, the Web Store library, a switch in Settings) ends up here.
     ses.extensions.on('extension-loaded', (_event, extension) => {
       // Every way of loading goes through `prepareExtensions` first; this only catches one that does not, a little late for a worker already running.
@@ -264,7 +269,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     // The entries Lucium adds to the menu of an icon are asked for each time the menu opens: the pins may have changed since.
     addActionMenuItems(extensions, (extensionId) => (this.actionMenu?.(profileId, extensionId) ?? []).map((entry) => new MenuItem({ label: entry.label, click: () => entry.click() })))
     const focus = windowFocusOf(extensions)
-    const profile: Profile = { session: ses, extensions, router, runtime, ready: null, followWindow: (windowId) => focus.follow(windowId), zoomMayHaveChanged: () => silent.zoomMayHaveChanged() }
+    const profile: Profile = { session: ses, extensions, router, runtime, ready: null, followWindow: (windowId) => focus.follow(windowId), zoomMayHaveChanged: () => silent.zoomMayHaveChanged(), tabOrderChanged: () => order.changed(), tabMovedTo: (tab, window) => order.movedTo(tab, window), refreshActions: () => actions.redraw() }
     this.profiles.set(profileId, profile)
     this.webStore.addProfile(profileId, ses)
 

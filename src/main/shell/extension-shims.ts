@@ -1,7 +1,9 @@
 import { app, BrowserWindow, dialog } from 'electron'
+import { addShowRules, readKeptShowRules, removeShowRules, rulesShow, type ShowRule } from '@shared/declarative-content'
+import { sidebarRanks } from '@shared/tab-order'
 import { AUTH_ERRORS, isAuthPageUrl, isRelayedEvent, safeDownloadName, searchDownloads, toChromeDownload, type ChromeDownloadItem, type DownloadQuery } from '@shared/chrome-compat'
 import { DebuggerGuard, debuggerTargetAllowed } from '@shared/debugger-policy'
-import type { DownloadInfo } from '@shared/model'
+import type { DownloadInfo, SidebarState, TabItem } from '@shared/model'
 import { chromeAddressOf, isInternalScheme } from '@shared/internal-page'
 import { PRIVATE_PANEL_REFUSAL, type PanelOptions } from '@shared/sidepanel'
 import { managementGetAll, managementSetEnabledRefusal } from '@shared/extension-management'
@@ -107,9 +109,27 @@ export class ExtensionShims {
       setJavascriptOff: (host, off) => browser.dispatch({ type: 'javascript/site', site: host, off }),
       warn: (message, detail) => console.warn(message, detail)
     })
+    // Worked out once for a state of the sidebar: every tab of every `tabs.query` reads it.
+    let placed: { tabs: SidebarState['tabs']; folders: SidebarState['folders']; spaces: SidebarState['spaces']; ranks: Map<string, number>; byId: Map<string, TabItem> } | undefined
+    const places = () => {
+      const { tabs, folders, spaces } = this.store.get()
+      if (!placed || placed.tabs !== tabs || placed.folders !== folders || placed.spaces !== spaces) {
+        placed = { tabs, folders, spaces, ranks: sidebarRanks({ tabs, folders, spaces }), byId: new Map(tabs.map((tab) => [tab.id, tab])) }
+      }
+      return placed
+    }
     engine.setTabFactsProvider((tabNumber) => {
       const pageId = engine.pageIdOfTabNumber(tabNumber)
-      return { groupId: groupOf(this.groups, tabNumber), pinned: this.store.get().tabs.find((t) => t.id === pageId)?.pinned === true }
+      const { ranks, byId } = places()
+      const tab = pageId === undefined ? undefined : byId.get(pageId)
+      const order = pageId === undefined ? undefined : ranks.get(pageId)
+      return { groupId: groupOf(this.groups, tabNumber), pinned: tab?.pinned === true, ...(order !== undefined ? { order } : {}), ...(tab ? { lastAccessed: tab.lastActiveAt } : {}) }
+    })
+    this.followState()
+    // Switched off by the extension, and shown by none of its `declarativeContent` rules on this page.
+    engine.setActionDisabledProvider((extensionId, profileId, tabNumber) => {
+      if (this.actionEnabled.isEnabled(`${extensionId}:${profileId}`, tabNumber)) return false
+      return !rulesShow(this.showRulesOf(extensionId, profileId), tabNumber === undefined ? undefined : engine.tabUrl(tabNumber))
     })
     engine.onTabClosed((tabNumber) => {
       this.actionEnabled.forgetTab(tabNumber)
@@ -129,7 +149,10 @@ export class ExtensionShims {
     engine.onContextGone((gone) => {
       this.closePortsOf(gone)
       // No context named: the extension itself was unloaded.
-      if (gone.context === undefined && gone.extensionId !== undefined) this.actionEnabled.forget(`${gone.extensionId}:${gone.profileId}`)
+      if (gone.context === undefined && gone.extensionId !== undefined) {
+        this.actionEnabled.forget(`${gone.extensionId}:${gone.profileId}`)
+        this.showRules.delete(`${gone.extensionId}:${gone.profileId}`)
+      }
     })
   }
 
@@ -171,6 +194,8 @@ export class ExtensionShims {
         return this.management(call)
       case 'action':
         return this.action(call)
+      case 'declarativeContent':
+        return this.declarativeContent(call)
       case 'sessions':
         return this.sessions(call)
       case 'search':
@@ -187,6 +212,23 @@ export class ExtensionShims {
       default:
         throw new Error(`Unknown shimmed API: ${call.api}`)
     }
+  }
+
+  /** What of the person's state extensions are told of as it changes: the order of the tabs, the recently closed ones. */
+  private followState(): void {
+    let before = this.store.get()
+    this.store.subscribe((after) => {
+      const was = before
+      before = after
+      if (was.tabs !== after.tabs || was.folders !== after.folders || was.spaces !== after.spaces) this.engine.tabOrderChanged()
+      // The switch of the data of the person, and the lock, keep this to themselves too.
+      if (was.archive === after.archive || !after.settings.extensionDataApis || getLockService()?.isAppLocked() === true) return
+      // `chrome.sessions.onChanged`, for a profile whose list of closed tabs is not the same: the event carries nothing.
+      for (const profileId of new Set(after.spaces.map((space) => space.profileId))) {
+        const list = (state: SidebarState) => closedSessions(state.archive, state.spaces, profileId, 25).map((session) => session.tab?.sessionId).join(' ')
+        if (list(was) !== list(after)) this.broadcast(profileId, 'sessions', 'onChanged', [])
+      }
+    })
   }
 
   private watchingReadingList = false
@@ -218,7 +260,28 @@ export class ExtensionShims {
     const key = `${extensionId}:${profileId}`
     if (method === 'isEnabled') return this.actionEnabled.isEnabled(key, tabNumber)
     this.actionEnabled.set(key, tabNumber, method === 'enable')
+    this.engine.refreshActions(profileId)
     return undefined
+  }
+
+  private readonly showRules = new Map<string, ShowRule[]>()
+
+  private showRulesOf(extensionId: string, profileId: string): ShowRule[] {
+    const key = `${extensionId}:${profileId}`
+    let rules = this.showRules.get(key)
+    if (!rules) this.showRules.set(key, (rules = readKeptShowRules(this.engine.keptShowRules(profileId, extensionId), console.warn)))
+    return rules
+  }
+
+  /** chrome.declarativeContent.onPageChanged: the rules are read and bounded here, whatever the preload sent (shared/declarative-content.ts). */
+  private declarativeContent({ extensionId, profileId, method, args }: ShimCall): unknown {
+    const held = this.showRulesOf(extensionId, profileId)
+    if (method === 'getRules') return Array.isArray(args[0]) ? held.filter((rule) => (args[0] as unknown[]).includes(rule.id)) : held
+    const { rules, taken } = method === 'addRules' ? addShowRules(held, args[0]) : { rules: removeShowRules(held, args[0]), taken: undefined }
+    this.showRules.set(`${extensionId}:${profileId}`, rules)
+    this.engine.keepShowRules(profileId, extensionId, rules.length > 0 ? JSON.stringify(rules) : undefined)
+    this.engine.refreshActions(profileId)
+    return taken
   }
 
   /**
