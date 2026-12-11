@@ -23,7 +23,7 @@ const methods = ElectronEngine.prototype as unknown as Record<string, (this: unk
 
 const SITE = 'https://site.example'
 /** The web contents of a tab of the window, and of a page nobody sees (a sign-in flow, a page read for a watch). */
-const tab = { id: 41, opener: null, isDestroyed: () => false, once: () => undefined, mainFrame: { framesInSubtree: [] } }
+const tab = { id: 41, opener: null, isDestroyed: () => false, once: () => undefined, mainFrame: { framesInSubtree: [] }, forcefullyCrashRenderer: vi.fn() }
 const hidden = { id: 77, opener: null, isDestroyed: () => false, once: () => undefined }
 
 /** A window that has a panel for the tab, remembers `remembered`, and answers yes to what it is asked. */
@@ -221,7 +221,10 @@ describe('sharing the screen', () => {
 
   it('goes to the question when the setting allows it and a click explains it, and the tab is then kept awake', async () => {
     const world = installed()
+    tab.forcefullyCrashRenderer.mockClear()
     expect(await world.request(tab, 'display-capture')).toBe(true)
+    // It went through the list: the page is not ended.
+    expect(tab.forcefullyCrashRenderer).not.toHaveBeenCalled()
     expect(world.page.takeShareGesture).toHaveBeenCalledTimes(1)
     expect(world.policy!.ask).toHaveBeenCalledWith(SITE, 'display-capture', 'tab-a', undefined)
     expect(world.page.noteCapture).toHaveBeenCalledTimes(1)
