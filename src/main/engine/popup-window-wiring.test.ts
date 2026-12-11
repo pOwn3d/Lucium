@@ -171,3 +171,16 @@ describe('the page the library of a profile is given for a tab one of its extens
     await expect(madeOther.extensions.ctx.store.createTab({ url: 'https://a.example/', windowId: 5 })).rejects.toThrow('is not a tab of the profile of the extension')
   })
 })
+
+describe('what counts as a gesture of the person for an extension', () => {
+  it('counts the activation of its icon, which the menu bar reaches with no input in any page, and the run of a command', () => {
+    const engine = { profileOfTab: () => 'p', lastActivated: new Map(), lastUserInput: 0, profiles: new Map(), grantActiveTab: () => {} }
+    ;(engineMethods['libraryRules']!.call(engine, 'p') as LibraryGuard).activated('x', undefined)
+    expect(engine.lastUserInput).toBeGreaterThan(0)
+    engine.lastUserInput = 0
+    engineMethods['sendExtensionEvent']!.call(engine, 'x', 'p', 'omnibox.onInputEntered', [])
+    expect(engine.lastUserInput).toBe(0)
+    engineMethods['sendExtensionEvent']!.call(engine, 'x', 'p', 'commands.onCommand', ['toggle'])
+    expect(engine.lastUserInput).toBeGreaterThan(0)
+  })
+})

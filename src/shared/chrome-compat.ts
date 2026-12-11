@@ -356,7 +356,7 @@ const NET_RULE_METHODS: ReadonlySet<string> = new Set(['mirror', 'getEnabledRule
  * Whether an extension may call a `chrome.*` API that Lucium provides itself. The extension platform only defines an API for an extension that
  * declared its permission: the same rule has to hold here, or an extension without "debugger" could drive any tab.
  */
-export function shimAllowed(manifest: { manifest_version?: unknown; permissions?: unknown; host_permissions?: unknown; omnibox?: unknown } | undefined, api: string, method: string): boolean {
+export function shimAllowed(manifest: { manifest_version?: unknown; permissions?: unknown; host_permissions?: unknown; omnibox?: unknown; action?: unknown; browser_action?: unknown } | undefined, api: string, method: string): boolean {
   // The same bound as the review sheet: a permission written past it was shown to nobody, and opens nothing.
   const declared = (value: unknown): string[] => (Array.isArray(value) ? value.slice(0, MANIFEST_LIST_MAX).filter((v): v is string => typeof v === 'string') : [])
   const permissions = new Set(declared(manifest?.permissions))
@@ -391,9 +391,12 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     // The recently closed tabs and their reopening (shared/extension-sessions.ts); another device is none here, so `getDevices` is an empty list.
     case 'sessions':
       return (method === 'getRecentlyClosed' || method === 'restore' || method === 'getDevices') && permissions.has('sessions')
-    // Only the list: the extension platform gives `getAll` to an extension that holds "management", and nothing that changes another extension is provided.
+    // The list, and `setEnabled` to refuse it with its reason: the extension platform gives both to an extension that holds "management", and nothing here changes another extension.
     case 'management':
-      return method === 'getAll' && permissions.has('management')
+      return (method === 'getAll' || method === 'setEnabled') && permissions.has('management')
+    // The state of its own toolbar button, for an extension that declares one.
+    case 'action':
+      return (method === 'enable' || method === 'disable' || method === 'isEnabled') && (manifest?.action !== undefined || manifest?.browser_action !== undefined)
     // The request rules: Lucium applies them itself (shared/net-rules.ts), for an extension that holds one of the two permissions of the API.
     case 'declarativeNetRequest':
       // What matched is the business of an extension that asked for the feedback permission, as on the platform: the rules it applied say what a page asked for.

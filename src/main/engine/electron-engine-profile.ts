@@ -1,10 +1,11 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The wiring of a profile: its session, the
 // extension library and its router, and the user agent the pages present.
 
+import { randomUUID } from 'node:crypto'
 import { app, BrowserWindow, MenuItem, session, type Session, type WebContents } from 'electron'
 import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { normalizeWindowUrl, windowBounds, windowUpdate } from '@shared/chrome-compat'
-import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
+import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, answerActionGetters, answerNotifications, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
 import { workerStarter } from './worker-start'
 import { ExtensionPreloads, LIBRARY_PRELOAD_IDS } from './extension-runtime'
 import { keepPopupInWindow, type AsidePopup, type ClosablePopup } from './action-popup'
@@ -47,6 +48,8 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       manifestOf: (extensionId) => (this.loaded.has(`${profileId}:${extensionId}`) ? this.manifests.get(`${profileId}:${extensionId}`) : undefined),
       extensionIds: () => [...this.loaded.entries()].filter(([key]) => key.startsWith(`${profileId}:`)).map(([, info]) => info.id),
       activated: (extensionId, tabNumber) => {
+        // Also reached from the Extensions menu of the bar of menus, which no page hears as an input: it is the person all the same (sidePanel.open).
+        this.lastUserInput = Date.now()
         const tab = tabNumber ?? this.lastActivated.get(profileId)
         if (tab !== undefined && this.profileOfTab(tab) === profileId) this.grantActiveTab(extensionId, tab)
       },
@@ -216,6 +219,9 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     })
     // A drawn icon (setIcon with an image) is kept, and a call with nothing to draw no longer wipes the icon (see keepActionIcon).
     keepActionIcon(router)
+    // Before restrictLibraryApis, so that its rules stay in front of these answers.
+    answerActionGetters(router)
+    answerNotifications(extensions, () => randomUUID())
     // After the wrappers above: these are the outermost, so that what the extension sees is what they let through.
     restrictLibraryApis(router, this.libraryRules(profileId))
     // Whoever loads or unloads an extension of this session (the engine, the Web Store library, a switch in Settings) ends up here.

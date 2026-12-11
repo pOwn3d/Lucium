@@ -138,6 +138,81 @@ export function keepActionIcon(router: Pick<EceRouter, 'handlers'>): void {
   })
 }
 
+/**
+ * What `chrome.action` reads back. The library answers `undefined` for what was never set (and for a tab that was given something else), and the popup as it was
+ * written; the extension platform answers an empty badge, a transparent colour, the name of the extension as its title, and the whole address of the popup.
+ */
+export function answerActionGetters(router: Pick<EceRouter, 'handlers'>): void {
+  const getter = (name: string, shape: (value: unknown, extension: { id: string; manifest?: unknown }) => unknown): void => {
+    wrapHandler(router, `browserAction.${name}`, (original) => async (event, ...args) => {
+      const details = isRecord(args[0]) ? args[0] : {}
+      let value = await original(event, details)
+      // What was not set for this tab is what was set for every tab.
+      if (value === undefined && details['tabId'] !== undefined) value = await original(event, {})
+      return event.extension ? shape(value, event.extension) : value
+    })
+  }
+  getter('getBadgeText', (value) => value ?? '')
+  getter('getBadgeBackgroundColor', (value) => value ?? [0, 0, 0, 0])
+  getter('getTitle', (value, extension) => value ?? (isRecord(extension.manifest) ? extension.manifest['name'] : undefined) ?? '')
+  getter('getPopup', (value, extension) => {
+    const base = `chrome-extension://${extension.id}/`
+    return typeof value === 'string' && value !== '' && URL.canParse(value, base) ? new URL(value, base).href : ''
+  })
+}
+
+/**
+ * `chrome.notifications`: the library lists the ids in an array, says nothing for `clear`, changes nothing on screen for `update`, and gives every notification
+ * created without an id the same one. The extension platform answers an object, whether there was such a notification, shows the new content, and makes an id.
+ */
+export function answerNotifications(extensions: ElectronChromeExtensions, newId: () => string): void {
+  const registry = (extensions as unknown as { api?: { notifications?: { registry?: unknown } } }).api?.notifications?.registry
+  if (!(registry instanceof Map)) throw new Error('electron-chrome-extensions changed its internals: update src/main/engine/ece-router.ts')
+  const shown = registry as Map<string, { removeAllListeners(event?: string): unknown; close(): void }>
+  const router = routerOf(extensions)
+  // The options each notification was made with, to make it again with what `update` changes. The library keys them `<extension>-<id>`.
+  const options = new Map<string, Record<string, unknown>>()
+  const keyOf = (event: { extension?: { id: string } }, id: unknown): string => `${event.extension?.id}-${String(id)}`
+  let create: EceHandler['callback'] | undefined
+
+  wrapHandler(router, 'notifications.create', (original) => {
+    create = original
+    return async (event, ...args) => {
+      const named = typeof args[0] === 'string' && args[0] !== ''
+      const id = named ? (args[0] as string) : newId()
+      const wanted = typeof args[0] === 'string' ? args[1] : args[0]
+      const made = await original(event, id, wanted)
+      if (isRecord(wanted)) options.set(keyOf(event, id), wanted)
+      return made
+    }
+  })
+  wrapHandler(router, 'notifications.getAll', (original) => async (event) => {
+    const ids = await original(event)
+    return Array.isArray(ids) ? Object.fromEntries(ids.map((id) => [String(id), true])) : ids
+  })
+  wrapHandler(router, 'notifications.clear', (original) => async (event, ...args) => {
+    const there = shown.has(keyOf(event, args[0]))
+    await original(event, ...args)
+    options.delete(keyOf(event, args[0]))
+    return there
+  })
+  wrapHandler(router, 'notifications.update', () => async (event, ...args) => {
+    const [id, changes] = args
+    const key = keyOf(event, id)
+    const current = shown.get(key)
+    const known = options.get(key)
+    if (!current || !known) return false
+    const next = { ...known, ...(isRecord(changes) ? changes : {}) }
+    // The old one leaves without a word: the extension did not close it, and its `close` would take the new one out of the library's list.
+    current.removeAllListeners()
+    current.close()
+    shown.delete(key)
+    await create!(event, id, next)
+    options.set(key, next)
+    return true
+  })
+}
+
 /** The context menu items the library keeps, by extension then by item id. The library keeps them private; a change of shape fails loudly. */
 function contextMenuItemsOf(extensions: ElectronChromeExtensions): Map<string, Map<unknown, Record<string, unknown>>> {
   const menus = (extensions as unknown as { api?: { contextMenus?: { menus?: unknown } } }).api?.contextMenus?.menus

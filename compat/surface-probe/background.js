@@ -486,6 +486,27 @@ async function run(probeTab, origin, windowId) {
     await chrome.windows.remove(id)
     return { id: typeof id, width: moved.width, height: moved.height, left: moved.left, top: moved.top }
   })
+  // What the platform answers where the engine used to answer something else.
+  await step('answers', async () => {
+    const [front] = await chrome.tabs.query({ active: true, windowId })
+    const copy = await chrome.tabs.duplicate(created[0])
+    await chrome.tabs.remove(copy.id)
+    if (front) await chrome.tabs.update(front.id, { active: true })
+    const frames = await chrome.webNavigation.getAllFrames({ tabId: created[0] })
+    const action = {
+      badge: await chrome.action.getBadgeText({}),
+      color: await chrome.action.getBadgeBackgroundColor({}),
+      popup: await chrome.action.getPopup({}),
+      enabled: await chrome.action.isEnabled()
+    }
+    const id = await chrome.notifications.create({ type: 'basic', iconUrl: 'icon.png', title: 'probe', message: 'one', silent: true })
+    const listed = (await chrome.notifications.getAll())[id]
+    const updated = await chrome.notifications.update(id, { message: 'two' })
+    const still = (await chrome.notifications.getAll())[id]
+    const cleared = await chrome.notifications.clear(id)
+    return { duplicated: typeof copy.id, noPlaceholder: frames.every((f) => f.documentId !== 'not-implemented'), action, notifications: { listed, updated, still, cleared, again: await chrome.notifications.clear(id) } }
+  })
+
   await step('tabs.history', async () => {
     const [a] = created
     const before = (await chrome.tabs.get(a)).url

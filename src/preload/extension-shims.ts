@@ -532,7 +532,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     }
 
     // Where the platform has no chrome.management at all; where it has one (second pass), `getAll` is added to it.
-    if (permissions.has('management')) define('management', { getAll: method('management', 'getAll') })
+    if (permissions.has('management')) define('management', { getAll: method('management', 'getAll'), setEnabled: method('management', 'setEnabled') })
 
     if (chrome.tabs) {
       if (permissions.has('tabGroups')) {
@@ -544,37 +544,39 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
 
       // What the library leaves out of chrome.tabs, built on what it has. Extensions call these without testing for them, and stop at the first one that is not there.
       const tabs = chrome.tabs
+      // Read when a call is made: the library then puts an object of its own at `chrome.tabs`, and the one held here has no `create`.
+      const now = (): any => chrome.tabs
       const only = (value: unknown): any => (Array.isArray(value) ? value[0] : value)
       // The tab on screen in a window (the current one without an id), which the old chrome.tabs.getSelected meant.
       if (tabs.getSelected === undefined) {
         tabs.getSelected = promised(async (windowId?: number) => {
-          const list: any[] = await tabs.query(typeof windowId === 'number' ? { active: true, windowId } : { active: true, currentWindow: true })
+          const list: any[] = await now().query(typeof windowId === 'number' ? { active: true, windowId } : { active: true, currentWindow: true })
           return list[0]
         })
       }
       // A copy of the tab right after it, in front: that is where the documented API puts it. Its address is needed, which only an extension allowed to read it has.
       if (tabs.duplicate === undefined) {
         tabs.duplicate = promised(async (tabId: number) => {
-          const tab = await tabs.get(tabId)
+          const tab = await now().get(tabId)
           if (!tab || typeof tab.url !== 'string' || tab.url === '') throw new Error('Cannot duplicate this tab: its address is not available to this extension.')
-          return tabs.create({ url: tab.url, windowId: tab.windowId, index: tab.index + 1, active: true })
+          return now().create({ url: tab.url, windowId: tab.windowId, index: tab.index + 1, active: true })
         })
       }
       // The order of the tabs is the user's, in the sidebar: a move is accepted and changes nothing, and the tab comes back as it is.
       if (tabs.move === undefined) {
         tabs.move = promised(async (tabIds: number | number[]) => {
           console.warn('[lucium] chrome.tabs.move does not reorder tabs here: the sidebar keeps the order the user gave them.')
-          return Array.isArray(tabIds) ? Promise.all(tabIds.map((id) => tabs.get(id))) : tabs.get(tabIds)
+          return Array.isArray(tabIds) ? Promise.all(tabIds.map((id) => now().get(id))) : now().get(tabIds)
         })
       }
       // The documented API highlights several tabs and shows the first; here the first is shown. `tabs` are positions in the window.
       if (tabs.highlight === undefined) {
         tabs.highlight = promised(async (info: { tabs?: number | number[]; windowId?: number }) => {
           const wanted = only(info && info.tabs)
-          const list: any[] = await tabs.query(typeof (info && info.windowId) === 'number' ? { windowId: info.windowId } : { currentWindow: true })
+          const list: any[] = await now().query(typeof (info && info.windowId) === 'number' ? { windowId: info.windowId } : { currentWindow: true })
           const target = list.find((tab) => tab.index === wanted)
           if (!target) throw new Error(`No tab at index: ${String(wanted)}.`)
-          await tabs.update(target.id, { active: true })
+          await now().update(target.id, { active: true })
           return chrome.windows.get(target.windowId, { populate: true })
         })
       }
@@ -582,7 +584,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       if (tabs.detectLanguage === undefined) {
         tabs.detectLanguage = promised(async (tabId?: number) => {
           try {
-            const id = typeof tabId === 'number' ? tabId : only(await tabs.query({ active: true, currentWindow: true }))?.id
+            const id = typeof tabId === 'number' ? tabId : only(await now().query({ active: true, currentWindow: true }))?.id
             const [first] = await chrome.scripting.executeScript({ target: { tabId: id }, func: () => document.documentElement.lang })
             const lang = first && typeof first.result === 'string' ? first.result.trim().toLowerCase() : ''
             return lang === '' ? 'und' : lang
@@ -622,6 +624,15 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       Object.defineProperty(chrome.management, 'getAll', { value: method('management', 'getAll'), enumerable: true, configurable: true, writable: true })
     } catch (error) {
       console.warn('[lucium] chrome.management.getAll could not be defined, so a call to it will fail:', error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  // chrome.management.setEnabled: the browser's own answers success and does nothing. No extension switches one on or off here: the main process says why.
+  if (permissions.has('management') && chrome.management) {
+    try {
+      Object.defineProperty(chrome.management, 'setEnabled', { value: method('management', 'setEnabled'), enumerable: true, configurable: true, writable: true })
+    } catch (error) {
+      console.warn('[lucium] chrome.management.setEnabled could not be replaced, so a call to it will seem to succeed:', error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -1046,6 +1057,34 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       const { imageData: _drawn, ...rest } = details
       return original.call(api, { ...rest, path })
     })
+  }
+
+  // chrome.action.enable / disable / isEnabled: the library's first two do nothing and the browser's last one answers false for an action nobody disabled. The main
+  // process keeps what the extension set, so that every context of it reads the same. The icon is not greyed, and a click on a disabled one still reaches it.
+  for (const api of [chrome.action, chrome.browserAction]) {
+    if (!api) continue
+    api.enable = method('action', 'enable')
+    api.disable = method('action', 'disable')
+  }
+  if (chrome.action) chrome.action.isEnabled = method('action', 'isEnabled')
+
+  // chrome.action.getBadgeBackgroundColor answers four numbers on the extension platform, whatever way the colour was written; the library hands back what was written.
+  const toColorArray = (color: unknown): unknown => {
+    if (typeof color !== 'string') return color
+    const context = new OffscreenCanvas(1, 1).getContext('2d')!
+    // A text that is no colour leaves the fill style as it was: transparent, which is what an unset badge answers.
+    context.fillStyle = 'rgba(0, 0, 0, 0)'
+    context.fillStyle = color
+    // Read back as "#rrggbb" for an opaque colour, "rgba(r, g, b, a)" otherwise.
+    const style = String(context.fillStyle)
+    if (style.startsWith('#')) return [1, 3, 5].map((at) => parseInt(style.slice(at, at + 2), 16)).concat(255)
+    const [r, g, b, a] = style.slice(style.indexOf('(') + 1, -1).split(',').map(Number)
+    return [r, g, b, Math.round((a as number) * 255)]
+  }
+  for (const api of [chrome.action, chrome.browserAction]) {
+    if (!api || typeof api.getBadgeBackgroundColor !== 'function') continue
+    const original = api.getBadgeBackgroundColor
+    api.getBadgeBackgroundColor = promised(async (details: unknown) => toColorArray(await original.call(api, details ?? {})))
   }
 
   // The paste of a content script. Electron does not let it call `document.execCommand('paste')` (the extension platform does, for an extension that holds "clipboardRead"), so the

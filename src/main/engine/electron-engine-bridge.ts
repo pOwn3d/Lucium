@@ -375,6 +375,8 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     // Pressing the shortcut of a command hands the tab to the extension, like a click on its icon.
     const tab = name === 'commands.onCommand' ? (args[1] as { id?: unknown } | undefined) : undefined
     if (typeof tab?.id === 'number') this.grantActiveTab(extensionId, tab.id)
+    // A command comes from the person alone (its shortcut, or its entry of a menu): it counts as their gesture, as on the extension platform.
+    if (name === 'commands.onCommand') this.lastUserInput = Date.now()
     this.profiles.get(profileId)?.router.sendEvent(extensionId, name, ...args)
   }
 
