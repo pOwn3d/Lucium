@@ -439,7 +439,7 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
       return permissions.has('declarativeContent') && (method === 'addRules' || method === 'getRules' || method === 'removeRules')
     case 'events':
       // An extension asks for its own events, and reports its own: no permission is involved.
-      return method === 'subscribe' || method === 'relay'
+      return method === 'subscribe' || method === 'relay' || method === 'lifecycle'
     // The proxy of a profile (shared/extension-proxy.ts): the permission opens the call, the person's switch decides what it answers.
     case 'proxy':
       return permissions.has('proxy') && (method === 'get' || method === 'set' || method === 'clear')

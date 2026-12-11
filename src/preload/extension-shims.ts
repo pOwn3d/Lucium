@@ -431,6 +431,9 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     if (permissions.has('sidePanel')) {
       define('sidePanel', {
         open: method('sidePanel', 'open'),
+        close: method('sidePanel', 'close'),
+        getLayout: method('sidePanel', 'getLayout'),
+        Side: { LEFT: 'left', RIGHT: 'right' },
         setOptions: method('sidePanel', 'setOptions'),
         getOptions: method('sidePanel', 'getOptions'),
         setPanelBehavior: method('sidePanel', 'setPanelBehavior'),
@@ -656,7 +659,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       if (!permissions.has(api)) continue
       define(api, {
         ...Object.fromEntries((dataMethods[api] as readonly string[]).map((name) => [name, method(api, name)])),
-        ...Object.fromEntries((dataEvents[api] as readonly string[]).map((name) => [name, event(api, name)]))
+        ...Object.fromEntries((dataEvents[api] as readonly string[]).map((name) => [name, event(api, name, { onListening: () => void invoke(api, 'listen', []).catch((error) => console.warn(`[lucium] chrome.${api}.${name}: the browser did not take the listener, so it will hear nothing:`, error && error.message)) })]))
       })
     }
 
@@ -937,6 +940,23 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     }
   }
 
+  // chrome.tabs.executeScript of a Manifest V2 extension without a callback: the library wraps the browser's call, which only answers a callback,
+  // in an async function, so the promise it hands back held nothing. The browser's own call still judges the access.
+  if (chrome.tabs && Number(manifest.manifest_version) === 2 && typeof chrome.tabs.executeScript === 'function') {
+    const inject = chrome.tabs.executeScript
+    chrome.tabs.executeScript = (...args: unknown[]) => {
+      if (typeof args[args.length - 1] === 'function') {
+        Promise.resolve(inject.apply(chrome.tabs, args)).catch((error: unknown) => console.error('[lucium] chrome.tabs.executeScript:', error))
+        return undefined
+      }
+      // The callback is the third argument of a call that names a tab, the second of one that does not.
+      const given = args.filter((arg) => arg !== undefined && arg !== null)
+      return new Promise((resolve, reject) => {
+        Promise.resolve(inject.apply(chrome.tabs, [...given, resolve])).catch(reject)
+      })
+    }
+  }
+
   // The events Electron does not deliver to a service worker: the main process hands them over (see src/main/engine/ece-router.ts's
   // neighbour, the event relay). Only in a worker: pages get the real events.
   const inWorker = typeof g.ServiceWorkerGlobalScope !== 'undefined' && g instanceof g.ServiceWorkerGlobalScope
@@ -958,6 +978,25 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     relayed('storage', 'onChanged')
     relayed('alarms', 'onAlarm')
     relayed('idle', 'onStateChanged')
+  }
+
+  // The background page of a Manifest V2 extension is not told either that the extension was installed or the browser started: it asks as
+  // soon as it listens (one of the two events is enough), and is answered once for each load of the extension.
+  if (g.__luciumBackgroundPage === true) {
+    let asked = false
+    const ask = () => {
+      if (asked) return
+      asked = true
+      invoke('events', 'lifecycle', []).then(
+        (events: Array<{ event: string; details?: unknown }>) => {
+          for (const { event: name, details } of events) emit(`runtime.${name}`, details === undefined ? [] : [details])
+        },
+        (error) => console.warn('[lucium] runtime.onInstalled and onStartup could not be asked for:', error && error.message)
+      )
+    }
+    for (const name of ['onInstalled', 'onStartup']) {
+      Object.defineProperty(chrome.runtime, name, { value: event('runtime', name, { buffer: true, onListening: ask }), configurable: true, enumerable: true, writable: true })
+    }
   }
 
   // Without the permission the library's stand-ins must not be there either: the extension platform does not define these functions for such an extension.
@@ -1420,6 +1459,7 @@ function installInBackgroundPage(g: { __luciumShim?: unknown; __luciumBridged?: 
       tabCapture: tabCaptureBridge()
     }
   }
+  ;(g as { __luciumBackgroundPage?: boolean }).__luciumBackgroundPage = true
   mainWorldShims(NAMESPACE_PERMISSION, DATA_API_METHODS, DATA_API_EVENTS)
   fixSenderTabs()
 }

@@ -246,6 +246,7 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
   protected forgetLoaded(profileId: string, extensionId: string): void {
     this.loaded.delete(`${profileId}:${extensionId}`)
     this.manifests.delete(`${profileId}:${extensionId}`)
+    this.forgetLifecycle(profileId, extensionId)
   }
 
   extensionPopupCount(): number {

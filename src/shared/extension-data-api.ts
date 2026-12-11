@@ -13,7 +13,10 @@ export const DATA_API_METHODS: Readonly<Record<string, readonly string[]>> = {
   browsingData: ['remove', 'removeCache', 'removeCookies', 'removeLocalStorage', 'removeIndexedDB', 'removeServiceWorkers', 'removeCacheStorage', 'removeHistory', 'settings']
 }
 
-/** The events of those APIs. Nothing fires them yet: the history and the favourites are not watched on behalf of extensions. */
+/**
+ * The events of those APIs. `history` and `bookmarks` are watched from the first extension that listens (shell/extension-shims.ts);
+ * `onChildrenReordered`, `onImportBegan` and `onImportEnded` are never sent.
+ */
 export const DATA_API_EVENTS: Readonly<Record<string, readonly string[]>> = {
   history: ['onVisited', 'onVisitRemoved'],
   bookmarks: ['onCreated', 'onRemoved', 'onChanged', 'onMoved', 'onChildrenReordered', 'onImportBegan', 'onImportEnded'],

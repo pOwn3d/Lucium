@@ -4,7 +4,7 @@
 import { recentGesture } from '@shared/web-auth'
 import { readFile, stat } from 'node:fs/promises'
 import { app, clipboard, ClipboardItem, ipcMain, WebContentsView, type Session, type WebContents, webContents as allWebContents, webFrameMain, type WebFrameMain } from 'electron'
-import { isRelayedEvent, lifecycleEvents, relayScript, shimAllowed, shimEventAllowed } from '@shared/chrome-compat'
+import { isRelayedEvent, lifecycleEvents, relayScript, shimAllowed, shimEventAllowed, type LifecycleEvent } from '@shared/chrome-compat'
 import { declaresServiceWorker } from '@shared/extension-page'
 import { accessOf, canCaptureTab, canReadTab, hasHostAccess } from '@shared/extension-access'
 import { callOf, guardedScript, lentOrigin, lentTab, NO_PAGE_ACCESS, readInjection, refusedByDocument, SCRIPT_MAX_CHARS } from '@shared/active-tab-script'
@@ -323,6 +323,12 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
       if (frame.isDestroyed() || !frame.getURL().startsWith(scope)) continue
       if (reaches(this.profileOfSession(frame.session))) frame.send(SHIM_EVENT_CHANNEL, api, event, args)
     }
+    // A Manifest V2 background page. Not for the requests: it is named by its context there (`emitToExtensionPages`), and would hear them twice.
+    if (api === 'webRequest') return
+    for (const page of this.backgroundPages) {
+      if (page.isDestroyed()) this.backgroundPages.delete(page)
+      else if (page.getURL().startsWith(scope) && reaches(this.profileOfSession(page.session))) page.send(SHIM_EVENT_CHANNEL, api, event, args)
+    }
   }
 
   /**
@@ -405,11 +411,35 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     view.webContents.executeJavaScript(relayScript(extensionId, name)).catch((error: unknown) => console.warn(`[engine] cannot relay ${name} of ${extensionId}:`, error))
   }
 
+  private readonly lifecycleHeld = new Map<string, LifecycleEvent[]>()
+  private readonly lifecycleWaiting = new Map<string, (events: LifecycleEvent[]) => void>()
+
+  /** What this load of the extension is to be told, once: asked before the load is announced, the answer comes with it. */
+  takeLifecycle(extensionId: string, profileId: string): Promise<LifecycleEvent[]> {
+    const key = `${profileId}:${extensionId}`
+    const held = this.lifecycleHeld.get(key)
+    if (!held) return new Promise((resolve) => this.lifecycleWaiting.set(key, resolve))
+    this.lifecycleHeld.set(key, [])
+    return Promise.resolve(held)
+  }
+
+  /** The extension was unloaded: its next load is announced afresh. */
+  protected forgetLifecycle(profileId: string, extensionId: string): void {
+    this.lifecycleHeld.delete(`${profileId}:${extensionId}`)
+    this.lifecycleWaiting.delete(`${profileId}:${extensionId}`)
+  }
+
   /** What the extension's worker is told when it is loaded: installed, updated, or started with the browser. */
   protected announceLifecycle(profileId: string, extensionId: string, version: string): void {
     const ledger = this.extensionLedger()
     const events = lifecycleEvents(ledger.versionOf(profileId, extensionId), version)
     ledger.record(profileId, extensionId, version)
+    // A Manifest V2 background page has no worker to send to: the events wait until it asks (`takeLifecycle`).
+    const key = `${profileId}:${extensionId}`
+    const waiting = this.lifecycleWaiting.get(key)
+    this.lifecycleWaiting.delete(key)
+    this.lifecycleHeld.set(key, waiting ? [] : events)
+    waiting?.(events)
     for (const { event, ...rest } of events) {
       const args = 'details' in rest ? [rest.details] : []
       this.deliverToWorker(extensionId, profileId, 'runtime', event, args).catch((error: unknown) => console.warn(`[engine] cannot send ${event} to ${extensionId}:`, error))

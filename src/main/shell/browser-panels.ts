@@ -228,6 +228,13 @@ export abstract class BrowserPanels extends BrowserTranslate {
     this.publish()
   }
 
+  /** `chrome.sidePanel.close`: the docked panel, when it is this extension's of this profile (and `tabKey`, when named, is on screen). */
+  closeSidePanelOf(extensionId: string, profileId: string, tabKey: string | undefined): void {
+    if (this.sidePanel?.extensionId !== extensionId || this.sidePanel.profileId !== profileId) return
+    if (tabKey !== undefined && activeTab(this.store.get())?.id !== tabKey) return
+    this.closeSidePanel()
+  }
+
   protected destroySidePanel(): void {
     const open = this.sidePanel
     this.sidePanel = null

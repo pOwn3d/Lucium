@@ -15,7 +15,7 @@ import { closedSessions, parseMaxResults, sessionToRestore } from '@shared/exten
 import { nativeHostDirs } from '@shared/native-messaging'
 import { emptyGroups, forgetTab, getGroup, groupOf, groupTabs, membersOf, queryGroups, ungroupTabs, updateGroup, type GroupQuery, type GroupResult, type GroupState, type TabGroup } from '@shared/tab-groups'
 import { GroupFolders, clearGroupMirror, setGroupMirror } from '@shared/group-folders'
-import { BROWSING_DATA_METHODS, DATA_APIS, bare, bookmarkIds, bookmarkIndex, bookmarkTree, browsingDataSettings, historyUrl, parseBrowsingData, parseHistoryQuery, readOnlyError, recentBookmarks, searchBookmarks, searchHistory, visitsOf } from '@shared/extension-data'
+import { BROWSING_DATA_METHODS, DATA_APIS, bare, bookmarkChanges, bookmarkIds, bookmarkIndex, bookmarkTree, browsingDataSettings, historyUrl, parseBrowsingData, parseHistoryQuery, readOnlyError, recentBookmarks, searchBookmarks, searchHistory, toHistoryItem, visitsOf } from '@shared/extension-data'
 import type { Engine, ShimCall } from '../engine/types'
 import { currentPlatform } from '../platform'
 import type { StateStore } from '../store'
@@ -157,6 +157,9 @@ export class ExtensionShims {
   }
 
   async handle(call: ShimCall): Promise<unknown> {
+    // A first listener of an event of the history or the favourites. Taken whatever the switch says: it is read at each event.
+    if (call.method === 'listen' && call.api === 'history') return this.watchHistory()
+    if (call.method === 'listen' && call.api === 'bookmarks') return this.watchBookmarks()
     // One switch gives or takes away what extensions may read of the history and favourites and erase of sites (Réglages › Outils et extensions).
     // The error is the extension's, in English like every error of the chrome.* APIs; the place of the switch is named as the interface shows it,
     // so that whoever reads it finds the switch.
@@ -243,6 +246,55 @@ export class ExtensionShims {
       before = after
       if (!after.settings.extensionDataApis || getLockService()?.isAppLocked() === true) return
       for (const { profileId, event, item } of readingListChanges(was, after)) this.broadcast(profileId, 'readingList', event, [readingListEntry(item)])
+    })
+  }
+
+  /** Whether the person's data may be told to extensions now: the switch, and the lock, keep the events to themselves as they do the readings. */
+  private dataEventsOpen(): boolean {
+    return this.store.get().settings.extensionDataApis && getLockService()?.isAppLocked() !== true
+  }
+
+  private watchingHistory = false
+
+  /** `chrome.history.onVisited` and `onVisitRemoved`, each to the extensions of the profile whose history changed. */
+  private watchHistory(): void {
+    if (this.watchingHistory) return
+    this.watchingHistory = true
+    this.history?.watch?.((profileId, change) => {
+      if (!this.dataEventsOpen()) return
+      if (change.kind === 'visited') this.broadcast(profileId, 'history', 'onVisited', [toHistoryItem(change.entry)])
+      else this.broadcast(profileId, 'history', 'onVisitRemoved', [{ allHistory: change.all, urls: change.urls }])
+    })
+  }
+
+  private watchingBookmarks = false
+
+  /** The events of `chrome.bookmarks`: what the tree of each profile gains, loses, renames and moves. */
+  private watchBookmarks(): void {
+    if (this.watchingBookmarks) return
+    this.watchingBookmarks = true
+    let before = this.store.get()
+    this.store.subscribe((after) => {
+      const was = before
+      before = after
+      // A title that changes in an ordinary tab is no business of the favourites.
+      const pins = (state: SidebarState) => state.tabs.filter((tab) => tab.pinned)
+      const pinsWere = pins(was)
+      const pinsAre = pins(after)
+      if (was.favorites === after.favorites && was.spaces === after.spaces && was.folders === after.folders && pinsWere.length === pinsAre.length && pinsWere.every((tab, at) => tab === pinsAre[at])) return
+      if (!this.dataEventsOpen()) return
+      // Both trees under the lock as it is now: locking or unlocking a space removes and creates nothing.
+      const view = getLockService()?.view()
+      const [old, now] = [shownState(was, view), shownState(after, view)]
+      // A pinned tab takes the address and the title of the page browsed in it: telling each would follow the person's navigation. Only a name they gave it is told.
+      const named = new Map(old.tabs.map((tab) => [`pin-${tab.id}`, tab.customTitle]))
+      const renamed = new Set(now.tabs.filter((tab) => named.get(`pin-${tab.id}`) !== tab.customTitle).map((tab) => `pin-${tab.id}`))
+      for (const profileId of new Set(after.spaces.map((space) => space.profileId))) {
+        for (const { event, args } of bookmarkChanges(bookmarkTree(old, profileId), bookmarkTree(now, profileId))) {
+          if (event === 'onChanged' && args[0].startsWith('pin-') && !renamed.has(args[0])) continue
+          this.broadcast(profileId, 'bookmarks', event, args)
+        }
+      }
     })
   }
 
@@ -359,6 +411,15 @@ export class ExtensionShims {
         target.openSidePanel(extensionId, tabKey)
         return undefined
       }
+      case 'close': {
+        if (typeof options.tabId !== 'number' && typeof options.windowId !== 'number') throw new Error('At least one of `tabId` and `windowId` must be provided.')
+        // Only the panel of this extension in this profile goes, and, for a tab named, only while that tab is the one on screen.
+        this.panelWindow(options.windowId, tabKey).closeSidePanelOf(extensionId, profileId, tabKey)
+        return undefined
+      }
+      case 'getLayout':
+        // The dock is always on the right of the page.
+        return { side: 'right' }
       case 'setPanelBehavior':
         this.browser.dispatch({ type: 'sidepanel/behavior', extensionId, openOnActionClick: options.openPanelOnActionClick === true })
         return undefined
@@ -415,6 +476,8 @@ export class ExtensionShims {
   // ---- events Electron does not deliver to workers ----
 
   private events({ extensionId, profileId, method, args }: ShimCall): unknown {
+    // The background page of a Manifest V2 extension asks what its load is to be told.
+    if (method === 'lifecycle') return this.engine.takeLifecycle(extensionId, profileId)
     const name = args[0]
     if (!isRelayedEvent(name)) throw new Error(`The event ${String(name)} is not relayed.`)
     if (method === 'subscribe') {
@@ -456,7 +519,8 @@ export class ExtensionShims {
       }
     }
     emit('onCreated', change.created)
-    emit('onUpdated', change.updated)
+    // The platform follows the creation of a group with an update (its title and colour), seen in the audit.
+    emit('onUpdated', [...change.created, ...change.updated])
     emit('onRemoved', change.removed)
     for (const group of change.removed) this.groupProfile.delete(group.id)
     this.scheduleFolderSync()

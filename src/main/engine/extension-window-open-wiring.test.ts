@@ -502,3 +502,13 @@ describe('the hidden relay page of an extension', () => {
     expect(warn.mock.calls).toEqual([['[extensions] refused a window.open to https:, from the relay page of an extension']])
   })
 })
+
+describe('the background page of an extension, as the engine knows it', () => {
+  it('is kept for the events of Lucium’s own APIs', async () => {
+    const createTab = vi.fn(async () => 'tab-1')
+    const { engine } = await engineWithProfile(createTab)
+    const contents = new ExtensionContents('backgroundPage')
+    emitApp('web-contents-created', contents)
+    expect((engine as unknown as { backgroundPages: Set<unknown> }).backgroundPages.has(contents)).toBe(true)
+  })
+})

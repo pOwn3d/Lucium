@@ -371,6 +371,8 @@ export abstract class ElectronEngineBase {
   /** The profile each extension worker runs in. */
   protected readonly workerProfile = new WeakMap<ServiceWorkerMain, string>()
   protected readonly extensionFrames = new Set<WebContents>()
+  /** The background pages of the Manifest V2 extensions, which the events of Lucium's own APIs reach too. */
+  protected readonly backgroundPages = new Set<WebContents>()
   /** The profile and window of each tab, by the tab number extensions know it by (web contents id). Panels and private pages are not tabs. */
   protected readonly tabMeta = new Map<number, { profileId: string; win: BrowserWindow }>()
   protected tabFacts: ((tabNumber: number) => TabFacts) | null = null
@@ -502,7 +504,10 @@ export abstract class ElectronEngineBase {
       // The WebRTC policy a VPN extension holds a profile to reaches every page of its session, popups and extension pages included (webrtc-gate.ts).
       webRtcGate.born(wc)
       // Optional call: the stand-ins of web contents that other tests emit here have no type.
-      if (wc.getType?.() === 'backgroundPage') this.guardBackgroundPage(wc)
+      if (wc.getType?.() === 'backgroundPage') {
+        this.backgroundPages.add(wc)
+        this.guardBackgroundPage(wc)
+      }
     })
     app.on('browser-window-focus', (_event, win) => this.followFocusedWindow(win.id))
     // The proxy of a VPN extension asking for a request no page answers for (a worker, a download): proxy-pilot.ts.
