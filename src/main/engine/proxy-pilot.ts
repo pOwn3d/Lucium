@@ -281,8 +281,9 @@ export class ProxyPilots {
     preventDefault()
     const refuse = (): void => void setImmediate(() => callback())
     if (details.firstAuthAttempt === false) return refuse()
-    // The extension is told nothing of a private context or a container: neither the address nor what the answer carried.
-    const hidden = contents !== null && contents !== undefined && this.covered.has(contents.session)
+    // The extension is told nothing of a private context or a container: neither the address nor what the answer carried. A request with no page
+    // does not say where it comes from: while such a context of the profile is open, it is taken for one of its own.
+    const hidden = contents ? this.covered.has(contents.session) : [...this.covered.values()].includes(profileId)
     const asked = net.proxyLogin({ url: hidden ? PRIME_URL : details.url, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, ...(details.responseHeaders && !hidden ? { responseHeaders: details.responseHeaders } : {}) })
     if (!asked) return refuse()
     asked.then(

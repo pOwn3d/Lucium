@@ -109,6 +109,19 @@ describe('a private context of a profile whose proxy an extension drives', () =>
     expect(sessionNets.get(scope.session)!.proxyLogin({ ...login, host: 'evil.example' })).toBeNull()
   })
 
+  it('hides the address of a request with no page while such a context is open: it may be its own', async () => {
+    const w = world()
+    await w.settings({ work: { proxyPilot: pilot } })
+    const ask = () => w.pilots.login({ preventDefault: () => undefined, contents: null, details: { url: 'https://secret.example/worker', firstAuthAttempt: true }, info: { isProxy: true, scheme: 'basic', host: 'fr.proxy.example', port: 443, realm: 'r' }, callback: () => undefined })
+    const scope = w.open('work', 'ephemeral:1')
+    ask()
+    expect(w.proxyLogin).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(w.proxyLogin.mock.calls)).not.toContain('secret')
+    methods['unrouteScope']!.call(w.engine, scope)
+    ask()
+    expect(JSON.stringify(w.proxyLogin.mock.calls.at(-1))).toContain('secret.example/worker')
+  })
+
   it('is let go when it closes', async () => {
     const w = world()
     await w.settings({ work: { proxyPilot: pilot } })
