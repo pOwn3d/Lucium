@@ -467,8 +467,8 @@ async function main(): Promise<void> {
 
   // The menu bar and the menu of the Dock, built from the window that has the focus and rebuilt when what they show changed (shell/app-menu-wiring.ts).
   const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart, restartWithoutExtensions: () => restartWithoutExtensions() })
-  // The lock changed: the menu follows, and a locked application closes the windows that are not part of the locked ones (a window of settings, the task
-  // manager, the mini windows show page names and live pages) and keeps the links other applications sent for when it is unlocked.
+  // The lock changed: the menu follows, and a locked application closes the windows that are not part of the locked ones (a window of settings and the task
+  // manager show page names) and keeps the links other applications sent for when it is unlocked.
   lock.subscribe(() => {
     // A call in the mini window shows a live page: it goes back behind the lock that hides it.
     browser.releaseLockedCall()
@@ -478,8 +478,9 @@ async function main(): Promise<void> {
       aboutWindow.close()
       annotateShare?.close()
       pageAnnotate?.stop()
-      for (const state of little.states()) little.close(state.id)
     } else flushDeferredLinks()
+    // The mini windows show a live page too: those of what is locked (one space, or all) close.
+    little.closeLocked()
     // The windows of "Ouvrir comme application" show live pages of the space they came from: they close with its lock, and their pages with them.
     webApps()?.closeLocked((spaceId) => lock.isAppLocked() || lock.isSpaceLocked(spaceId))
     refreshMenu()

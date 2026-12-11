@@ -175,7 +175,7 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
   }
 
   /** Registers how a mini window is opened from an error page; set once by the shell. */
-  setMiniWindowOpener(opener: (url: string) => void): void {
+  setMiniWindowOpener(opener: (url: string, pageId: string) => void): void {
     this.miniOpener = opener
   }
 

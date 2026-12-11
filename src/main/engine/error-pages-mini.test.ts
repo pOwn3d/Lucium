@@ -67,8 +67,8 @@ describe('error page: open in a mini window', () => {
     // No opener yet: nothing happens, and nothing throws.
     await click()
     const opener = vi.fn()
-    ;(ElectronEngine.prototype as unknown as Record<string, (this: unknown, opener: (url: string) => void) => void>)['setMiniWindowOpener']!.call(world.engine, opener)
+    ;(ElectronEngine.prototype as unknown as Record<string, (this: unknown, opener: (url: string, pageId: string) => void) => void>)['setMiniWindowOpener']!.call(world.engine, opener)
     await click()
-    expect(opener).toHaveBeenCalledExactlyOnceWith('https://absent.example/page')
+    expect(opener).toHaveBeenCalledExactlyOnceWith('https://absent.example/page', 't1')
   })
 })
