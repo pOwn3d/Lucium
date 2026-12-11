@@ -521,6 +521,60 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       })
     }
 
+    // The small APIs the main process answers (shared/extension-small-apis.ts checks what is asked and words the refusals).
+    if (permissions.has('search')) define('search', { Disposition: { CURRENT_TAB: 'CURRENT_TAB', NEW_TAB: 'NEW_TAB', NEW_WINDOW: 'NEW_WINDOW' }, query: method('search', 'query') })
+    if (permissions.has('fontSettings')) define('fontSettings', { getFontList: method('fontSettings', 'getFontList') })
+    // Manifest V3 only, as on the extension platform.
+    if (permissions.has('readingList') && Number(manifest.manifest_version) >= 3) {
+      const heard = (name: string) => event('readingList', name, { onListening: () => void invoke('readingList', 'listen', []).catch((error) => console.warn(`[lucium] chrome.readingList.${name} will stay silent:`, error.message)) })
+      define('readingList', {
+        addEntry: method('readingList', 'addEntry'),
+        removeEntry: method('readingList', 'removeEntry'),
+        updateEntry: method('readingList', 'updateEntry'),
+        query: method('readingList', 'query'),
+        onEntryAdded: heard('onEntryAdded'),
+        onEntryRemoved: heard('onEntryRemoved'),
+        onEntryUpdated: heard('onEntryUpdated')
+      })
+    }
+    if (permissions.has('tts')) {
+      // The listener of an utterance stays in this context: the main process is given a number, and sends the events back with it.
+      const heard = new Map<string, (event: unknown) => void>()
+      bridge.onEvent((api: string, name: string, args: any[]) => {
+        if (api !== 'tts' || name !== 'event') return
+        const listener = heard.get(args[0])
+        if (!listener) return
+        const { silent, ...told } = args[1]
+        if (told.isFinalEvent) heard.delete(args[0])
+        if (silent) return
+        try {
+          listener(told)
+        } catch (error) {
+          console.error(error)
+        }
+      })
+      const speak = method('tts', 'speak')
+      define('tts', {
+        speak: (text: unknown, options?: any, callback?: unknown) => {
+          const done = typeof options === 'function' ? options : callback
+          const { onEvent, ...rest } = options && typeof options === 'object' ? options : ({} as any)
+          let id: string | undefined
+          if (typeof onEvent === 'function') {
+            id = crypto.randomUUID()
+            heard.set(id, onEvent)
+          }
+          return typeof done === 'function' ? speak(text, rest, id, done) : speak(text, rest, id)
+        },
+        stop: method('tts', 'stop'),
+        pause: method('tts', 'pause'),
+        resume: method('tts', 'resume'),
+        isSpeaking: method('tts', 'isSpeaking'),
+        getVoices: method('tts', 'getVoices'),
+        // The voices of the computer are read when asked: nothing says they changed.
+        onVoicesChanged: event('tts', 'onVoicesChanged')
+      })
+    }
+
     // chrome.history, chrome.bookmarks, chrome.browsingData: the main process answers (and refuses a call whose permission is missing).
     for (const api of Object.keys(dataMethods)) {
       if (!permissions.has(api)) continue
@@ -621,6 +675,15 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       Object.defineProperty(chrome.management, 'getAll', { value: method('management', 'getAll'), enumerable: true, configurable: true, writable: true })
     } catch (error) {
       console.warn('[lucium] chrome.management.getAll could not be defined, so a call to it will fail:', error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  // chrome.cookies.getPartitionKey, which the library's chrome.cookies lacks.
+  if (permissions.has('cookies') && chrome.cookies && chrome.cookies.getPartitionKey === undefined) {
+    try {
+      Object.defineProperty(chrome.cookies, 'getPartitionKey', { value: method('cookies', 'getPartitionKey'), enumerable: true, configurable: true, writable: true })
+    } catch (error) {
+      console.warn('[lucium] chrome.cookies.getPartitionKey could not be defined, so a call to it will fail:', error instanceof Error ? error.message : String(error))
     }
   }
 

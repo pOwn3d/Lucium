@@ -531,6 +531,17 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
             />
           </Line>
         )}
+        {facts?.newTabPage && (
+          <Line label={t('extpage.page-des-nouveaux-onglets')} hint={t('extpage.un-nouvel-onglet-affiche-la-page-de-cette-extension')}>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label={t('extpage.laisser-name-remplacer-le-nouvel-onglet-dans-le-profil-profile', { name: info.name, profile: profileLabel(settings, info.profileId) })}
+              checked={settings.profiles[info.profileId]?.newTabExtension === info.id}
+              onChange={(e) => void act({ op: 'set-new-tab', profileId: info.profileId, extensionId: info.id, allowed: e.target.checked })}
+            />
+          </Line>
+        )}
         {facts?.optionsPage !== undefined && (
           <button className="xp-line xp-row" disabled={busy || !info.enabled} onClick={() => void act({ op: 'open-options', profileId: info.profileId, extensionId: info.id })}>
             {t('extpage.options-de-l-extension')}

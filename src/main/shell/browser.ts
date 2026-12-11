@@ -362,6 +362,12 @@ export class Browser extends BrowserLayout {
   }
 
   /** Opens a tab for an extension in this window (a blank page without an address) and gives it a page at once. */
+  /** A new window for an extension of a profile (`chrome.search.query` with `NEW_WINDOW`), as `chrome.windows.create` makes it. */
+  openWindowForExtension(url: string, profileId: string): Promise<number> {
+    if (!this.extensionWindows) return Promise.reject(new Error('chrome.windows.create is not available'))
+    return this.extensionWindows.create({ url, type: 'normal', focused: true, profileId })
+  }
+
   async openTabForExtension(url: string | undefined, active: boolean, profileId?: string): Promise<string> {
     // The page of an extension that is loaded here (an options page, a panel opened in a tab) may be opened by an extension.
     const extensionPage = url !== undefined && this.engine.listExtensions().some((e) => url.startsWith(`chrome-extension://${e.id}/`))

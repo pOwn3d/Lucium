@@ -533,7 +533,10 @@ const GENERATORS: Generators = {
     return { type: 'view/restore', view, index: g.maybeIndex(), splitIds: g.chance(0.5) ? [g.splitId()] : [] }
   },
   'favicon/fill': (g) => ({ type: 'favicon/fill', entries: Array.from({ length: g.int(3) }, () => ({ kind: g.pick(['favorite', 'tab'] as const), id: g.pick([g.tabId(), g.favoriteId()]), origin: 'https://a.example', faviconUrl: 'https://a.example/i.png' })) }),
-  'extension/set-tab-capture': (g) => ({ type: 'extension/set-tab-capture', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) })
+  'extension/set-tab-capture': (g) => ({ type: 'extension/set-tab-capture', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
+  'extension/set-new-tab': (g) => ({ type: 'extension/set-new-tab', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
+  'readlater/put': (g) => ({ type: 'readlater/put', url: g.pick(['https://a.example/', 'https://b.example/', 'file:///x']), title: g.text(), read: g.chance(0.5), profileId: g.pick(PROFILES) }),
+  'readlater/update': (g) => ({ type: 'readlater/update', id: g.idFrom(g.state.readLater.map((i) => i.id)), ...(g.chance(0.5) ? { title: g.text() } : {}), ...(g.chance(0.5) ? { read: g.chance(0.5) } : {}) })
 }
 
 const ACTION_TYPES = Object.keys(GENERATORS) as Array<Action['type']>
@@ -851,7 +854,7 @@ function report(failure: Failure): string {
 const env: Record<string, string | undefined> = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {}
 const SEED = env['PROP_SEED'] !== undefined ? Number(env['PROP_SEED']) : undefined
 const SEEDS = Number(env['PROP_SEEDS'] ?? 60)
-const STEPS = Number(env['PROP_STEPS'] ?? 250)
+const STEPS = Number(env['PROP_STEPS'] ?? 300)
 
 describe('the sidebar reducer, on random sequences of every action', () => {
   it('has a generator for every action of the reducer (the table is typed on the Action union)', () => {

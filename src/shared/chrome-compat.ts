@@ -394,6 +394,18 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     // Only the list: the extension platform gives `getAll` to an extension that holds "management", and nothing that changes another extension is provided.
     case 'management':
       return method === 'getAll' && permissions.has('management')
+    // The small APIs (shared/extension-small-apis.ts), each behind the permission of its name.
+    case 'search':
+      return method === 'query' && permissions.has('search')
+    case 'fontSettings':
+      return method === 'getFontList' && permissions.has('fontSettings')
+    case 'tts':
+      return permissions.has('tts') && ['speak', 'stop', 'pause', 'resume', 'isSpeaking', 'getVoices'].includes(method)
+    case 'readingList':
+      return manifest?.manifest_version === 3 && permissions.has('readingList') && ['addEntry', 'removeEntry', 'updateEntry', 'query', 'listen'].includes(method)
+    case 'cookies':
+      // The rest of chrome.cookies is the library's.
+      return method === 'getPartitionKey' && permissions.has('cookies')
     // The request rules: Lucium applies them itself (shared/net-rules.ts), for an extension that holds one of the two permissions of the API.
     case 'declarativeNetRequest':
       // What matched is the business of an extension that asked for the feedback permission, as on the platform: the rules it applied say what a page asked for.
@@ -446,6 +458,10 @@ export function shimEventAllowed(manifest: { permissions?: unknown; host_permiss
       return shimAllowed(manifest, api, event)
     case 'webRequest':
       return shimAllowed(manifest, api, 'listen')
+    case 'tts':
+      return event === 'event' && shimAllowed(manifest, api, 'speak')
+    case 'readingList':
+      return shimAllowed(manifest, api, 'query')
     default:
       return false
   }

@@ -137,7 +137,7 @@ function rich(): SidebarState {
     anchorUrl: 'https://old.example/accueil',
     folderId: 'f-root'
   }
-  const later: Required<ReadLaterItem> = { id: 'rl-1', url: 'https://lire.example/article', title: 'À lire', faviconUrl: 'data:image/png;base64,iVBORw0KGgo=', savedAt: 6, folderId: 'rlf-1' }
+  const later: Required<ReadLaterItem> = { id: 'rl-1', url: 'https://lire.example/article', title: 'À lire', faviconUrl: 'data:image/png;base64,iVBORw0KGgo=', savedAt: 6, folderId: 'rlf-1', profileId: 'default', read: true, updatedAt: 7 }
   const split: SplitView = { id: 'sv-1', spaceId: home.id, tabIds: ['t-a', 't-b'], orientation: 'vertical', ratios: [0.4, 0.6], viewId: 'wv-1' }
   // Two work views: one of the home profile, always opened in its space, whose split view is open there; one of the work profile, opened in a window.
   const morning: Required<WorkView> = {
@@ -1026,13 +1026,13 @@ function problems(state: SidebarState): string[] {
   }
   // A space that is gone is no longer locked.
   check(state.settings.lockedSpaces.every((id) => spaceIds.has(id)), 'locked space that does not exist')
-  check(Array.isArray(state.readLater) && state.readLater.length <= 500 && unique(state.readLater.map((r) => r.id)) && unique(state.readLater.map((r) => r.url)), 'read-later size, duplicate ids or addresses')
+  check(Array.isArray(state.readLater) && state.readLater.length <= 500 && unique(state.readLater.map((r) => r.id)) && unique(state.readLater.map((r) => `${r.profileId ?? ''} ${r.url}`)), 'read-later size, duplicate ids or addresses')
   for (const r of state.readLater) {
     check(typeof r.url === 'string' && /^https?:\/\//i.test(r.url) && r.url.length <= 4096, `read-later url ${show(r.url)}`)
     check(text(r.title) && r.title.trim() === r.title && r.title !== '' && r.title.length <= 300, `read-later title ${show(r.title)}`)
     check(r.faviconUrl === undefined || (typeof r.faviconUrl === 'string' && ((/^data:image\/[a-z+.-]+;base64,/.test(r.faviconUrl) && r.faviconUrl.length <= 16_384) || (/^https?:\/\//i.test(r.faviconUrl) && r.faviconUrl.length <= 2048))), 'read-later favicon')
     check(num()(r.savedAt), 'read-later date')
-    check(keysOf(r).every((k) => ['id', 'url', 'title', 'faviconUrl', 'savedAt', 'folderId'].includes(k)) && !Object.values(r).includes(undefined), `read-later keys ${keysOf(r).join()}`)
+    check(keysOf(r).every((k) => ['id', 'url', 'title', 'faviconUrl', 'savedAt', 'folderId', 'profileId', 'read', 'updatedAt'].includes(k)) && !Object.values(r).includes(undefined), `read-later keys ${keysOf(r).join()}`)
     check(r.folderId === undefined || state.readLaterFolders.some((f) => f.id === r.folderId), `read-later page in a folder that does not exist: ${show(r.folderId)}`)
   }
   check(Array.isArray(state.readLaterFolders) && state.readLaterFolders.length <= 50 && unique(state.readLaterFolders.map((f) => f.id)), 'read-later folders: size or duplicate ids')

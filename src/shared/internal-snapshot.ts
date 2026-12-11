@@ -25,10 +25,14 @@ export const INTERNAL_PAGE_SETTINGS = [
   'forceReduceTransparency'
 ] as const satisfies readonly (keyof Settings)[]
 
-/** What the page reads of the settings of the profiles: the extensions allowed to capture the sound of a tab. The proxy, the download folder and the search address of a profile stay in the window. */
+/** What the page reads of the settings of the profiles: the extensions allowed to capture the sound of a tab, and the one the new tab was given to. The proxy, the download folder and the search address of a profile stay in the window. */
 function captureChoices(profiles: ProfileOverrides): ProfileOverrides {
   const kept: ProfileOverrides = {}
-  for (const [id, own] of Object.entries(profiles)) if (own.tabCaptureExtensions !== undefined && own.tabCaptureExtensions.length > 0) kept[id] = { tabCaptureExtensions: [...own.tabCaptureExtensions] }
+  for (const [id, own] of Object.entries(profiles)) {
+    const captures = own.tabCaptureExtensions?.length ? { tabCaptureExtensions: [...own.tabCaptureExtensions] } : {}
+    const newTab = own.newTabExtension !== undefined ? { newTabExtension: own.newTabExtension } : {}
+    if (Object.keys({ ...captures, ...newTab }).length > 0) kept[id] = { ...captures, ...newTab }
+  }
   return kept
 }
 
