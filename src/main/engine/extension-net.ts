@@ -34,6 +34,7 @@ import {
   type RuleOwner
 } from '@shared/net-rules'
 import { t } from '@shared/i18n'
+import { isPilotChallenge, type ProxyPilot } from '@shared/extension-proxy'
 import { requestBodyOf, type UploadPart } from '@shared/extension-request-body'
 import {
   AUTH_WAIT_MS,
@@ -91,6 +92,8 @@ export interface ProxyLogin {
   /** The proxy. */
   host: string
   port: number
+  /** The headers the proxy sent with its question, when the browser tells them. */
+  responseHeaders?: Record<string, string | string[]>
 }
 
 /** The events of chrome.webRequest. */
@@ -164,6 +167,8 @@ export interface ExtensionNetHost {
    * person reads. `ruleId` is the id the extension gave the rule; `limit` is the longest address its expression is run on (`length` only).
    */
   ruleGivenUp(extensionId: string, ruleId: number, why: RuleGivenUp, addressLength: number, limit: number): void
+  /** An extension put a listener that answers logins. */
+  loginListener?(extensionId: string): void
 }
 
 interface Ruleset {
@@ -255,6 +260,10 @@ export interface NetNeeds {
 }
 
 export class ExtensionNet {
+  /** The extension the person lets drive the proxy of this profile (shared/extension-proxy.ts): the login of its proxy is asked of it alone. */
+  pilot: ProxyPilot | undefined
+  /** The logins that wait for the pilot to put its listener (at the launch, its worker may still be starting). */
+  private readonly pilotWaits = new Map<string, Array<() => void>>()
   private readonly entries = new Map<string, Entry>()
   /** What the session was last told (the key of `announce`): at first, that nothing is needed. */
   private lastNeeds = 'false:false:false:'
@@ -522,6 +531,17 @@ export class ExtensionNet {
     held.push({ event: event as WebRequestEvent, urls, types, tabId, requestHeaders: asked.includes('requestHeaders'), responseHeaders: asked.includes('responseHeaders'), requestBody: asked.includes('requestBody'), blocking })
     entry.listeners.set(context, held)
     this.announce()
+    if (blocking && event === 'onAuthRequired') {
+      for (const wake of this.pilotWaits.get(extensionId)?.splice(0) ?? []) wake()
+      this.host.loginListener?.(extensionId)
+    }
+  }
+
+  /** Whether an extension has a listener that answers logins, its worker running or stopped. */
+  listensForLogins(extensionId: string): boolean {
+    const entry = this.entries.get(extensionId)
+    if (!entry) return false
+    return [...entry.listeners.values(), entry.asleep].some((held) => held.some((listener) => listener.event === 'onAuthRequired' && listener.blocking))
   }
 
   /** A context ended. The listeners of a worker are kept aside: the next request they cover starts the worker again, which registers them anew. A request waiting for its answer no longer does. */
@@ -677,12 +697,13 @@ export class ExtensionNet {
    * nobody was asked, so that a request no blocking listener covers is never held back; otherwise a promise that settles once each context asked
    * has answered, or after `BLOCKING_WAIT_MS` without the late ones. Never rejects.
    */
-  private dispatch(event: WebRequestEvent, request: HookRequest, extras: EventExtras, ask: boolean): Promise<AskResult> | null {
+  private dispatch(event: WebRequestEvent, request: HookRequest, extras: EventExtras, ask: boolean, only?: string): Promise<AskResult> | null {
     let prepared: PreparedRequest | null | undefined
     let pending: PendingAsk | null = null
     const now = Date.now()
     const sends: Array<{ extensionId: string; send: () => void }> = []
     for (const [extensionId, entry] of this.entries) {
+      if (only !== undefined && extensionId !== only) continue
       const asleep = entry.asleep.filter((listener) => listener.event === event)
       let any = asleep.length > 0
       for (const held of entry.listeners.values()) any ||= held.some((listener) => listener.event === event)
@@ -856,8 +877,8 @@ export class ExtensionNet {
   }
 
   /** onAuthRequired, from the answer of a server that asks for a login: the cancel or the credentials of the listeners, null when they gave neither. */
-  blockAuth(request: HookRequest, extras: EventExtras): Promise<AuthAnswer | null> | null {
-    return this.dispatch('onAuthRequired', request, extras, true)?.then((result) => {
+  blockAuth(request: HookRequest, extras: EventExtras, only?: string): Promise<AuthAnswer | null> | null {
+    return this.dispatch('onAuthRequired', request, extras, true, only)?.then((result) => {
       const { answer, ignored } = mergeAuth(result.answers)
       this.noteIgnored('onAuthRequired', ignored)
       return answer
@@ -884,7 +905,32 @@ export class ExtensionNet {
       parentFrameId: -1,
       timeStamp: Date.now()
     }
-    return this.blockAuth(request, { statusCode: 407, challenge: { isProxy: true, scheme: login.scheme.toLowerCase(), realm: login.realm, challenger: { host: login.host, port: login.port } } })
+    const extras: EventExtras = { statusCode: 407, challenge: { isProxy: true, scheme: login.scheme.toLowerCase(), realm: login.realm, challenger: { host: login.host, port: login.port } }, ...(login.responseHeaders ? { responseHeaders: login.responseHeaders } : {}) }
+    const pilot = this.pilot
+    if (!pilot || !isPilotChallenge(pilot, login.host, login.port)) return this.blockAuth(request, extras)
+    // The proxy a VPN extension set: its login is that extension's, and no other is told of it.
+    if (!this.entries.get(pilot.id)?.canAnswerLogins) return null
+    if (this.listensForLogins(pilot.id)) return this.blockAuth(request, extras, pilot.id)
+    return this.listenerOf(pilot.id).then((listens) => (listens ? this.blockAuth(request, extras, pilot.id) : null))
+  }
+
+  /** Resolves true once the extension puts its listener of the logins, false if it has not within the time a login waits. */
+  private listenerOf(extensionId: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      const waiting = this.pilotWaits.get(extensionId) ?? []
+      this.pilotWaits.set(extensionId, waiting)
+      const wake = (): void => {
+        clearTimeout(timer)
+        resolve(true)
+      }
+      const timer = setTimeout(() => {
+        const at = waiting.indexOf(wake)
+        if (at !== -1) waiting.splice(at, 1)
+        this.host.warn(`${extensionId} drives the proxy and put no listener of chrome.webRequest.onAuthRequired within ${AUTH_WAIT_MS} ms`)
+        resolve(false)
+      }, AUTH_WAIT_MS)
+      waiting.push(wake)
+    })
   }
 }
 

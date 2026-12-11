@@ -592,6 +592,8 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     if (api === 'scripting') return this.scriptLentTab(profileId, claimedId, method, args[0])
     if (api === 'lentTab') return this.lentTabCall(profileId, claimedId, method, args, context)
     if (api === 'permissions') return this.permissionsCall(profileId, claimedId, method, args, sender)
+    // The proxy of the profile, for the extension the person allowed (shared/extension-proxy.ts).
+    if (api === 'proxy' || api === 'privacy') return this.proxyPilots.call(profileId, claimedId, api, method, args)
     if (!EXTENSION_LOG) return this.shimHandler({ extensionId: claimedId, profileId, api, method, args, context })
     const at = () => `+${((Date.now() - LOG_START) / 1000).toFixed(1)}s`
     console.log(`${at()} [ext-shim] ${api}.${method} ${JSON.stringify(args).slice(0, 160)}`)

@@ -215,6 +215,8 @@ export abstract class BrowserActions extends BrowserNetwork {
       if (reopened?.space && !this.store.get().sessions.some((s) => s.id === action.id)) this.showToast(t('browser.espace-name-rouvert', { name: reopened.space.space.name }))
     }
     // Settings that change what pages receive are applied to the open pages right away.
+    // The proxy of a profile follows the pilot at once, and so do the lookups Lucium holds back meanwhile.
+    if (action.type === 'extension/set-proxy-control' || action.type === 'extension/set-proxy-route') this.configureBlocker()
     if (action.type === 'settings/update') {
       // Back stops closing tabs: what was remembered goes, so that turning the setting on later does not revive a stale origin.
       if (action.patch.backClosesOpenedTab === false) {

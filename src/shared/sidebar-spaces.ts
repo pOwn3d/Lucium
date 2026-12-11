@@ -441,9 +441,9 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       const { translateModelsDir, proxyEnabled, proxy, dohCustom, dohMode, dohProvider, dohCustomUrl } = state.settings
       const profiles = Object.fromEntries(
         [...new Set([...Object.keys(restored.settings.profiles), ...Object.keys(state.settings.profiles)])].flatMap((id) => {
-          const { downloadDir: _folder, proxy: _proxy, ...fromFile } = restored.settings.profiles[id] ?? {}
+          const { downloadDir: _folder, proxy: _proxy, proxyPilot: _pilot, ...fromFile } = restored.settings.profiles[id] ?? {}
           const here = state.settings.profiles[id]
-          const own = { ...fromFile, ...(here?.downloadDir !== undefined ? { downloadDir: here.downloadDir } : {}), ...(here?.proxy !== undefined ? { proxy: here.proxy } : {}) }
+          const own = { ...fromFile, ...(here?.downloadDir !== undefined ? { downloadDir: here.downloadDir } : {}), ...(here?.proxy !== undefined ? { proxy: here.proxy } : {}), ...(here?.proxyPilot !== undefined ? { proxyPilot: here.proxyPilot } : {}) }
           return Object.keys(own).length > 0 ? [[id, own]] : []
         })
       )

@@ -443,7 +443,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         askUser()
       }
       // A server's answer is already held (its listeners were asked as it arrived); a proxy's listeners are asked now, those of this session only.
-      const proxy = info.isProxy && details.firstAuthAttempt ? sessionNets.get(wc.session)?.proxyLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, pageUrl: wc.getURL(), tabId: wc.id, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port }) : null
+      const proxy = info.isProxy && details.firstAuthAttempt ? sessionNets.get(wc.session)?.proxyLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, pageUrl: wc.getURL(), tabId: wc.id, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, responseHeaders: (details as { responseHeaders?: Record<string, string[]> }).responseHeaders }) : null
       if (!proxy) return answerWith(listenerLogins.take(wc.session, details.url, Date.now()))
       proxy.then(answerWith, (error: unknown) => {
         console.error('[engine] cannot ask the extensions for the login of a proxy:', error instanceof Error ? error.message : String(error))

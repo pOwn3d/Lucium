@@ -53,6 +53,7 @@ import { Favicon, FolderBlock, Section, SidebarUiContext, SplitRow, TabRow, mark
 import { getLanguage, t, tp } from '@shared/i18n'
 import { reloadButtonBusy, reloadButtonBusyLabel, type ReloadRunView } from '@shared/reload-all'
 import { proxyMarkedTabs } from '@shared/proxy-mark'
+import { ProxyPilotMark } from './ProxyPilotMark'
 import './sidebar.css'
 import './sidebar-interactions.css'
 import './sidebar-states.css'
@@ -942,6 +943,9 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
 
         {/* A video behind the space: Pause / Lire, and whether it goes on behind another window (or stands still for the battery saver). */}
         <BackgroundVideoControls space={shownSpace} reduceMotion={systemReduceMotion || state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />
+
+        {/* A VPN extension routes the profile of this space: said as long as it does. A private window has its tabs marked instead. */}
+        {!snapshot.private && <ProxyPilotMark settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onStop={(extensionId) => void act.dispatch({ type: 'extension/set-proxy-control', profileId: space.profileId, extensionId, allowed: false })} />}
 
         {/* The region is always there: a screen reader announces a change inside a live region, not one that arrives with its text. */}
         <div className="toast-region" role="status" aria-live="polite" aria-atomic="true">

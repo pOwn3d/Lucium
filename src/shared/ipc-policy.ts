@@ -20,12 +20,13 @@ import { LOCK_SETTING_KEYS } from './lock'
  * `sidepanel/behavior` is what an extension asked through `chrome.sidePanel`, relayed by the main process.
  * `view/restore` is the "Annuler" of the notice of a work view removed: the main process kept the view as it was, with the split views it had open.
  * `sync/apply` is what a synchronisation session writes into the state (sidebar-sync.ts): the interface never sends a patch.
+ * `extension/set-proxy-route` is the proxy the allowed extension set with `chrome.proxy`: the engine reads it, the interface never names a server for it.
  * `permission/visit`, `permission/forget-visits` and `permission/sweep` are the visits the pages report and the daily pass of « Oublier les autorisations des sites non visités »: only the main process knows the day and what was visited.
  *
  * Not in this list, on purpose: `permission/set` and `container/permission` grant or refuse a permission to a site without a question, and
  * they are the interface's to send: that is what the site panel and the permissions of the settings do when the user changes an answer.
  */
-export const MAIN_ONLY_ACTIONS: ReadonlySet<string> = new Set(['permission/visit', 'permission/sweep', 'permission/forget-visits', 'state/restore', 'import/merge', 'import/revert', 'backup/restore', 'space/import', 'boost/import', 'filterlist/add', 'filterlist/remove', 'space/image', 'bookmarks/import', 'livefolder/result', 'split/restore', 'tabs/untidy', 'archive/forget-pages', 'tab/image', 'favicon/fill', 'profile/revert-missing', 'sidepanel/behavior', 'view/restore', 'sync/apply'])
+export const MAIN_ONLY_ACTIONS: ReadonlySet<string> = new Set(['permission/visit', 'permission/sweep', 'permission/forget-visits', 'state/restore', 'import/merge', 'import/revert', 'backup/restore', 'space/import', 'boost/import', 'filterlist/add', 'filterlist/remove', 'space/image', 'bookmarks/import', 'livefolder/result', 'split/restore', 'tabs/untidy', 'archive/forget-pages', 'tab/image', 'favicon/fill', 'profile/revert-missing', 'sidepanel/behavior', 'view/restore', 'sync/apply', 'extension/set-proxy-route'])
 
 const ACTION_TYPE_MAX = 64
 
@@ -92,6 +93,8 @@ export function interfaceMayDispatch(action: unknown, currentExtensionPaths: rea
   const { type, patch } = action as { type?: unknown; patch?: unknown }
   if (typeof type !== 'string' || type.length === 0 || type.length > ACTION_TYPE_MAX) return false
   if (MAIN_ONLY_ACTIONS.has(type)) return false
+  // « Arrêter » is the interface's; letting an extension drive the proxy goes through the page of the extensions, which names an installed one.
+  if (type === 'extension/set-proxy-control' && (action as { allowed?: unknown }).allowed !== false) return false
   // A page of an extension opens in a tab only when an extension asked for it (chrome.tabs.create, in the main process): the interface never says so.
   if (type === 'tab/open' && Object.hasOwn(action, 'allowExtensionPages')) return false
   // The Extensions page opens in a tab only from the shell (Browser.openExtensionsTab): a page of the interface cannot ask for a tab on an address of the privileged scheme.

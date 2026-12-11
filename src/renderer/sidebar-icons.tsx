@@ -147,12 +147,19 @@ export function ContainerBadge({ name, color }: { name: string; color: string })
   return <span className="container-badge" style={{ background: containerHex(color) }} title={t('sidebar-icons.conteneur-name', { name })} role="img" aria-label={t('sidebar-icons.conteneur-name', { name })} />
 }
 
+const PROXY_BADGE_WORDS = {
+  container: 'sidebar-icons.proxy-du-profil-conteneur',
+  private: 'sidebar-icons.proxy-du-profil-prive',
+  'vpn-container': 'sidebar-icons.sans-vpn-conteneur',
+  'vpn-private': 'sidebar-icons.sans-vpn-prive'
+} as const
+
 /**
  * The mark of a tab that does not go through the proxy of its profile (shared/proxy-mark.ts): a small round badge with an arrow that goes around a bar, on the
  * top-left corner of the icon. The words say why (a container or a private tab leaves by the general proxy); the colour is a role of the tokens, never the only signal.
  */
 export function ProxyBadge({ reason }: { reason: ProxyMarkReason }) {
-  const words = t(reason === 'container' ? 'sidebar-icons.proxy-du-profil-conteneur' : 'sidebar-icons.proxy-du-profil-prive')
+  const words = t(PROXY_BADGE_WORDS[reason])
   return (
     <span className="proxy-badge" title={words} role="img" aria-label={words}>
       <svg viewBox="0 0 12 12" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

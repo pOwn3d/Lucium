@@ -70,6 +70,7 @@ function profile(options: { blocker?: (request: { url: string }) => unknown; pri
     requestHooks: new WeakMap(),
     extensionNets: new WeakMap(),
     netWakes: new Map(),
+    proxyPilots: { attach: () => undefined, routes: () => false, listening: () => undefined },
     localPageReads: new PendingReads(),
     standInSessions: new WeakSet(),
     standInWords: new WeakMap(),

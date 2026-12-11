@@ -492,6 +492,13 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-mv2-blocking')).runMv2BlockingSmoke(context)
   },
   {
+    name: 'ext-proxy',
+    chain: true,
+    what: 'A VPN extension that drives the proxy of a profile (compat/proxy-probe, a fake HTTPS proxy on this machine): refused until the person allows it; pages, workers and the extension through the proxy with its login; a wrong password neither looping nor freezing the main process; the exceptions; nothing going direct when the proxy is gone; the cookies kept; the way back.',
+    order: 'It loads compat/proxy-probe itself (no LUCIUM_EXTENSIONS needed) and takes it out again, with the proxy given back and its tabs closed; right after mv2-blocking, with the other extension probes, before the About group is checked.',
+    run: async (context) => (await import('./smoke-ext-proxy')).runExtProxySmoke(context)
+  },
+  {
     name: 'tabcapture',
     chain: true,
     what: 'The capture of the sound of a tab by an extension (compat/tab-capture-probe: the identifier of chrome.tabCapture.getMediaStreamId, the stream of its offscreen document with one track of sound and none of picture and a peak above 0.05, the refusals, the mark of the tab, the sound put back as it was). Written before it was ever run: its first run is what checks that getDisplayMedia of an offscreen document gives a stream without a click.',

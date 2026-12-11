@@ -751,3 +751,58 @@ describe('the logins a Manifest V3 extension answers (webRequestAuthProvider)', 
     expect(net.proxyLogin({ ...login, url: 'https://elsewhere.example/' })).toBeNull()
   })
 })
+
+describe('the login of the proxy a VPN extension drives', () => {
+  const manifest = { manifest_version: 3, permissions: ['webRequest', 'webRequestAuthProvider'], host_permissions: ['<all_urls>'] }
+  const login = { url: 'https://x.example/a', isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: 'Basic', realm: 'p', host: 'proxy.example', port: 443, responseHeaders: { trailer: ['t'] } }
+  const listen = (net: ExtensionNet, id: string) => net.listen(id, `worker:${id}`, 'onAuthRequired', { urls: ['<all_urls>'] }, ['asyncBlocking', 'responseHeaders'], true)
+  const piloted = () => {
+    const made = world()
+    made.net.add('a', '/ext/a', manifest)
+    made.net.add('b', '/ext/b', manifest)
+    made.net.pilot = { id: 'a', name: 'A', server: 'proxy.example:443', bypass: [] }
+    return made
+  }
+
+  afterEach(() => vi.useRealTimers())
+
+  it('is asked of that extension alone, with the headers of the proxy', async () => {
+    const { net, sent } = piloted()
+    listen(net, 'a')
+    listen(net, 'b')
+    const asked = net.proxyLogin(login)!
+    expect(sent.map((each) => each.extensionId)).toEqual(['a'])
+    expect(sent[0]?.details).toMatchObject({ responseHeaders: [{ name: 'trailer', value: 't' }] })
+    net.answer('a', 'worker:a', sent[0]?.ask, [{ authCredentials: { username: 'u', password: 'p' } }])
+    expect(await asked).toEqual({ credentials: { username: 'u', password: 'p' } })
+  })
+
+  it('waits for the listener of a worker that is starting', async () => {
+    const { net, sent } = piloted()
+    listen(net, 'b')
+    const asked = net.proxyLogin(login)!
+    expect(sent).toEqual([])
+    listen(net, 'a')
+    await Promise.resolve()
+    expect(sent.map((each) => each.extensionId)).toEqual(['a'])
+    net.answer('a', 'worker:a', sent[0]?.ask, [{ cancel: true }])
+    await asked
+  })
+
+  it('does not wait for ever', async () => {
+    vi.useFakeTimers()
+    const { net, warnings } = piloted()
+    const asked = net.proxyLogin(login)!
+    await vi.advanceTimersByTimeAsync(AUTH_WAIT_MS + 1)
+    expect(await asked).toBeNull()
+    expect(warnings).toHaveLength(1)
+  })
+
+  it('leaves the other proxies to every extension that answers logins', () => {
+    const { net, sent } = piloted()
+    listen(net, 'a')
+    listen(net, 'b')
+    void net.proxyLogin({ ...login, host: 'mine.example' })
+    expect(sent.map((each) => each.extensionId).sort()).toEqual(['a', 'b'])
+  })
+})

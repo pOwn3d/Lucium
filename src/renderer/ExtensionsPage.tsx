@@ -15,6 +15,7 @@ import {
   dataAccessLine,
   requestBlockingLine,
   proxyControlLine,
+  proxyPilotSwitch,
   extensionRows,
   extensionState,
   filterRows,
@@ -376,6 +377,7 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
   // The switch of the capture of the sound of a tab (shared/tab-capture.ts): there for an extension that asks for it, off until the person allows it in this profile.
   const capture = captureSwitch(facts, settings.profiles, info.profileId, info.id)
   const captureOff = captureOffLine(settings.extensionTabCapture)
+  const pilot = proxyPilotSwitch(facts, settings.profiles, info.profileId, info.id)
   return (
     <section className="xp-sec">
       <div className="xp-block">
@@ -459,7 +461,6 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
                   {dataAccessLine(facts.dataApis, settings.extensionDataApis) !== null && <p>{dataAccessLine(facts.dataApis, settings.extensionDataApis)}</p>}
                   {facts.optionalCount > 0 && <p>{tp('extpage.count-autorisations-facultatives-accordees-a-la-demande', facts.optionalCount)}</p>}
                   {requestBlockingLine(facts) !== null && <p className="xp-note">{requestBlockingLine(facts)}</p>}
-                  {proxyControlLine(facts) !== null && <p className="xp-note">{proxyControlLine(facts)}</p>}
                 </>
               }
             />
@@ -528,6 +529,27 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
               aria-label={t('extpage.autoriser-name-a-capter-le-son-d-un-onglet-dans-le-profil-profile', { name: info.name, profile: profileLabel(settings, info.profileId) })}
               checked={capture.on}
               onChange={(e) => void act({ op: 'set-tab-capture', profileId: info.profileId, extensionId: info.id, allowed: e.target.checked })}
+            />
+          </Line>
+        )}
+        {pilot.shown && (
+          <Line
+            label={t('extpage.laisser-piloter-le-proxy')}
+            hint={
+              <>
+                {t('extpage.tout-le-trafic-de-ce-profil-passera')}
+                {pilot.server !== null && <p className="xp-note">{t('extpage.proxy-en-cours-server', { server: pilot.server })}</p>}
+                {pilot.heldBy !== null && <p className="xp-note">{t('extpage.proxy-deja-pilote-par-name', { name: pilot.heldBy })}</p>}
+              </>
+            }
+          >
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label={t('extpage.laisser-name-piloter-le-proxy-du-profil-profile', { name: info.name, profile: profileLabel(settings, info.profileId) })}
+              checked={pilot.on}
+              disabled={busy || pilot.heldBy !== null}
+              onChange={(e) => void act({ op: 'set-proxy-control', profileId: info.profileId, extensionId: info.id, allowed: e.target.checked })}
             />
           </Line>
         )}

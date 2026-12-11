@@ -26,7 +26,15 @@ async function shimmed(namespaces: Record<string, unknown>): Promise<Record<stri
   const manifest = { manifest_version: 3, permissions: ['privacy', 'proxy'] }
   const chrome: Record<string, any> = { runtime: { id: 'abcdefghijklmnopabcdefghijklmnop', getManifest: () => manifest, onConnect: { addListener: vi.fn() } }, storage: {}, ...namespaces }
   g['chrome'] = chrome
-  g['__luciumShim'] = { call: vi.fn(async () => undefined), onEvent: vi.fn() }
+  // The main process, as it answers an extension the person did not allow (main/engine/proxy-pilot.ts): the proxy and the WebRTC policy are asked there.
+  g['__luciumShim'] = {
+    call: vi.fn(async (_id: string, api: string, method: string) => {
+      if (method === 'get' || method === 'webRtcGet') return { value: api === 'proxy' ? { mode: 'system' } : 'default', levelOfControl: 'not_controllable' }
+      if (method === 'set' || method === 'webRtcSet') throw new Error('Lucium does not let an extension change this setting of the browser.')
+      return undefined
+    }),
+    onEvent: vi.fn()
+  }
   call.func(...call.args)
   Object.freeze(chrome)
   call.func(...call.args)
@@ -87,6 +95,21 @@ describe('the settings of the browser an extension may ask to control', () => {
       await expect(setting.clear({})).resolves.toBeUndefined()
       await expect(read(chrome, setting, 'get')).resolves.toMatchObject({ levelOfControl: 'not_controllable' })
     }
+  })
+
+  it('asks the main process for the proxy and the WebRTC policy, with what the extension gave', async () => {
+    const chrome = await shimmed(vpnNamespaces())
+    const value = { value: { mode: 'fixed_servers' } }
+    await chrome['proxy'].settings.set(value).catch(() => {})
+    await chrome['proxy'].settings.clear({ scope: 'regular' })
+    await chrome['privacy'].network.webRTCIPHandlingPolicy.set({ value: 'default' }).catch(() => {})
+    const calls = g['__luciumShim'].call.mock.calls.map(([, api, method, args]: unknown[]) => [api, method, args])
+    expect(calls).toEqual([
+      ['proxy', 'set', [value]],
+      ['proxy', 'clear', [{ scope: 'regular' }]],
+      ['privacy', 'webRtcSet', [{ value: 'default' }]]
+    ])
+    expect(typeof chrome['proxy'].onProxyError.addListener).toBe('function')
   })
 
   it('adds nothing to an extension that has neither namespace', async () => {

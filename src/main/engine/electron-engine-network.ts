@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { readFile, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, session, ipcMain, type Session, type IpcMainEvent, type WebContents, type WebFrameMain } from 'electron'
+import { app, net as electronNet, session, ipcMain, webContents, type Session, type IpcMainEvent, type WebContents, type WebFrameMain } from 'electron'
 import type { EngineInfo } from '@shared/ipc'
 import { cleanMinimumFontSize } from '@shared/min-font-size'
 import type { SiteDataResult } from '@shared/site-data'
@@ -23,6 +23,9 @@ import { clearInterfaceIcons, clearInterfaceTraces, countSiteCookies, eraseSiteD
 import type { AutoplayMode } from '@shared/autoplay'
 import { profilePartition } from './profile-partition'
 import { applyHostResolver, type ProxyFollow, type ProxySession } from './network'
+import { ProxyPilots } from './proxy-pilot'
+import { webRtcGate } from './webrtc-gate'
+import type { ProxyRoute } from '@shared/extension-proxy'
 import type { SignedSession } from './own-requests'
 import { SiteIconCopies, type SiteIconDeps } from './site-icons'
 import type { SiteIconOwner } from '@shared/site-icon'
@@ -88,6 +91,35 @@ export function isOwnRequest(details: RequestDetails): boolean {
 }
 
 export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
+  protected readonly proxyPilots = new ProxyPilots({
+    settled: (ses) => this.proxies.settled(ses),
+    isOn: (ses, applied) => this.proxies.isOn(ses, applied),
+    request: (ses, url) => electronNet.request({ url, session: ses as Session, cache: 'no-store', redirect: 'manual' }),
+    forceWebRtc: (ses, policy) => webRtcGate.force(ses, policy, webContents.getAllWebContents()),
+    emit: (profileId, extensionId, api, event, args) => this.emitToExtension(profileId, extensionId, api, event, args),
+    rehook: (ses) => this.installRequestEvents(ses as Session),
+    otherServers: () => {
+      const plan = this.proxyPlan
+      if (!plan) return []
+      const others = Object.entries(plan.profiles).filter(([id]) => !this.proxyPilots.of(id)?.server).map(([, applied]) => applied)
+      return [plan.global, ...others].flatMap((applied) => (applied.proxyRules ? [applied.proxyRules] : []))
+    }
+  })
+
+  onExtensionProxy(handler: (profileId: string, extensionId: string, route: ProxyRoute | null) => void): void {
+    this.proxyPilots.onRoute(handler)
+  }
+
+  /** An event for one extension of a profile: its running contexts, or its worker started for it. */
+  private emitToExtension(profileId: string, extensionId: string, api: string, event: string, args: unknown[]): void {
+    const scope = `chrome-extension://${extensionId}/`
+    const running = [...this.extensionWorkers].some((worker) => !worker.isDestroyed() && worker.scope === scope && this.workerProfile.get(worker) === profileId)
+    if (running) return this.emitShimEvent(extensionId, api, event, args, profileId)
+    // A stopped extension (switched off, removed) has nothing to hear.
+    if (!this.profiles.get(profileId)?.session.extensions?.getExtension(extensionId)) return
+    this.deliverToWorker(extensionId, profileId, api, event, args).catch((error: unknown) => console.warn(`[proxy] cannot send ${api}.${event} to ${extensionId}:`, error))
+  }
+
   info(): EngineInfo {
     return { name: 'electron', version: process.versions.electron, chromium: process.versions.chrome }
   }
@@ -196,6 +228,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     jobs.push(['the application', this.proxies.apply(session.defaultSession, plan ? plan.global : null, 'the application')])
     jobs.push(...this.ownSessions.reapply())
     const results = await Promise.all(jobs.map(async ([what, job]) => [what, await job] as const))
+    this.proxyPilots.routesApplied()
     return results.filter(([, failure]) => failure !== null).map(([what, failure]) => `${what} : ${failure}`)
   }
 
@@ -471,11 +504,13 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       changed: () => this.installExtensionHooks(ses),
       send: (extensionId, event, eventDetails, wake, contexts, ask) => this.sendRequestEvent(profileId, extensionId, event, eventDetails, wake, contexts, ask),
       warn: (message) => console.warn(`[net-rules] ${message}`),
+      loginListener: (extensionId) => this.proxyPilots.listening(profileId, extensionId),
       // The Extensions page shows the line under the extension: without it a rule that stopped covering a request does so without a word.
       ruleGivenUp: (extensionId, ruleId, why, _addressLength, limit) => this.extensionTools.note(profileId, extensionId, ruleGivenUpNote(ruleId, why, limit))
     })
     this.extensionNets.set(ses, net)
     sessionNets.set(ses, net)
+    this.proxyPilots.attach(profileId, ses, net)
     return net
   }
 
@@ -541,7 +576,12 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     else ses.webRequest.onResponseStarted(null)
     if (events.has('onCompleted')) ses.webRequest.onCompleted(filter, (details) => tell('onCompleted', details))
     else ses.webRequest.onCompleted(null)
-    if (events.has('onErrorOccurred')) ses.webRequest.onErrorOccurred(filter, (details) => tell('onErrorOccurred', details))
+    const routed = this.proxyPilots.routes(ses)
+    if (events.has('onErrorOccurred') || routed)
+      ses.webRequest.onErrorOccurred(filter, (details) => {
+        if (routed) this.proxyPilots.failed(ses, details.error)
+        if (events.has('onErrorOccurred')) tell('onErrorOccurred', details)
+      })
     else ses.webRequest.onErrorOccurred(null)
   }
 
@@ -844,13 +884,9 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
    */
   private syncWebRtc(contents: WebContents, wanted: boolean): void {
     if (contents.isDestroyed() || wanted === this.webRtcGuarded.has(contents)) return
-    try {
-      contents.setWebRTCIPHandlingPolicy(wanted ? 'default_public_interface_only' : 'default')
-      if (wanted) this.webRtcGuarded.add(contents)
-      else this.webRtcGuarded.delete(contents)
-    } catch (error) {
-      console.warn('[guard] cannot set the WebRTC policy of a page:', error instanceof Error ? error.message : error)
-    }
+    webRtcGate.want(contents, wanted ? 'default_public_interface_only' : null)
+    if (wanted) this.webRtcGuarded.add(contents)
+    else this.webRtcGuarded.delete(contents)
   }
 
   private guardProviderOf(ses: Session): PageGuardProvider | null {

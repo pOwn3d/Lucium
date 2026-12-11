@@ -74,6 +74,7 @@ function engineWith(hints: typeof HINTS | null, privacy: Record<string, unknown>
     requestHooks: new WeakMap(),
     extensionNets: new WeakMap(),
     netWakes: new Map(),
+    proxyPilots: { attach: () => undefined, routes: () => false, listening: () => undefined, configure: () => undefined },
     localPageReads: new PendingReads(),
     standInSessions: new WeakSet(),
     standInWords: new WeakMap(),
