@@ -2,6 +2,79 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.19] - 2026-12-11
+
+Le partage d’écran demande désormais une autorisation plus stricte : mettez à jour. Et des extensions qui marchent mieux : AdBlock et Adblock Plus démarrent, une extension VPN peut piloter le proxy d’un profil si vous l’autorisez, et une mini-fenêtre d’appel garde votre visio au premier plan.
+
+Les Mac Intel (x64) restent en bêta, jamais essayée sur un Mac Intel ; Netflix et Touch ID n’y sont pas vérifiés.
+
+Windows et Linux restent une bêta non signée, sans mise à jour automatique stable : téléchargez la nouvelle version à la main. Les nouveautés de cette version n’y ont pas été essayées sur une vraie machine. Si vous venez de la 1.1.16, ce que les sections 1.1.17 et 1.1.18 ci-dessous disent de votre système est nouveau pour vous aussi.
+
+Windows et Linux n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordonnées comprises, s’ouvre avec sa phrase secrète seulement), ni la traduction du système, ni l’app Raccourcis et AppleScript, ni deux des sources d’import du Mac (dont le navigateur livré avec macOS), ni l’icône du Dock ou l’effet de verre, ni le menu de partage du système, et la vidéo protégée (Netflix) n’y est pas attendue.
+
+### Ajouts
+
+- **Mini-fenêtre d’appel** : Fichier › Mini-fenêtre d’appel, ou le menu de l’onglet, met la page entière d’une visio (participants et boutons du site) dans une petite fenêtre au premier plan ; la fermer ne raccroche pas. Pas en fenêtre privée.
+- **Extensions** : une extension peut demander une copie complète d’une page (`pageCapture`) ou couper et rétablir JavaScript sur un site (`contentSettings`). Lucium vous pose la question à chaque fois.
+- **Règles d’une extension qui montrent son bouton** : une extension peut maintenant n’activer son bouton que sur les pages qu’elle nomme (`declarativeContent`).
+- **Extensions VPN** : vous pouvez laisser une extension piloter le proxy d’un profil, à l’installation (case cochée) ou sur sa carte (Autoriser). Les fenêtres privées et les conteneurs de ce profil y passent aussi, pas les autres profils, et la barre latérale le dit tant qu’un proxy est actif.
+- **Extensions** : la liste des polices, la recherche sur le web, la lecture à voix haute avec les voix de votre ordinateur, la partition de cookies d'une page et la liste « Lire plus tard » répondent désormais à une extension qui déclare la permission correspondante.
+- **Nouvel onglet** : une extension peut afficher sa page sur un nouvel onglet, une fois que vous l'avez autorisée dans ses détails.
+- **Scripts utilisateur** : une extension comme Tampermonkey peut exécuter vos scripts si vous activez « Autoriser les scripts utilisateur » dans ses détails ; l’interrupteur est éteint par défaut, et rien ne s’exécute en navigation privée.
+- **Bandeau du proxy** : réduisez-le en une icône en bas de la barre latérale, le proxy restant actif. Une erreur du proxy le rouvre.
+
+### Changements
+
+- **Image dans l’image et visios** : un onglet qui a reçu la caméra, le micro ou l’écran ne fait plus flotter de vidéo tout seul quand vous le quittez, et « Image dans l’image » ouvre pour lui la mini-fenêtre d’appel.
+
+### Corrections
+
+- **AdBlock et Adblock Plus** : les deux extensions démarrent.
+- **Extensions et identifiants** : une extension à qui vous avez accordé de répondre aux demandes d'identifiants (gestionnaire de mots de passe, VPN) le fait maintenant quand une page ou un proxy les demande.
+- **Historique et favoris suivis par les extensions** : elles sont maintenant averties des visites, des suppressions et des changements.
+- **Extensions anciennes (Manifest V2)** : elles apprennent leur installation, reçoivent leurs événements et le résultat des scripts qu’elles lancent.
+- **Panneau latéral d’une extension** : elle peut maintenant le fermer et savoir de quel côté il est.
+- **Groupes d’onglets** : un groupe créé annonce aussi son titre et sa couleur aux extensions.
+- **Réponses données aux extensions** : dupliquer un onglet fonctionne, et les notifications, le bouton de la barre et les cadres d’une page répondent avec la vraie valeur au lieu d’une valeur vide ou inventée.
+- **Désactiver une autre extension** : une extension qui le demande s’entend maintenant répondre non, au lieu de paraître réussir.
+- **Ordre des onglets vu par les extensions** : c’est maintenant celui de la barre latérale, et les extensions sont averties quand un onglet bouge.
+- **Boutons désactivés par leur extension** : ils sont grisés et un clic ne fait rien.
+- **Connexion demandée dans la fenêtre ou une page d’une extension** : les identifiants que donne l’extension sont maintenant envoyés au serveur.
+- **Précédent et suivant demandés par une extension** : ils disent maintenant quand il n’y a pas de page où aller.
+- **1Password et Grammarly** : ces extensions démarrent sans erreur quand aucune page n’est encore ouverte.
+- **Extensions VPN** : deux connexions demandées au même instant ne laissent plus une page attendre jusqu’à ce que Lucium vous interroge.
+- **Extensions VPN** : Surfshark ne s’arrête plus sur « Something went wrong » quand vous appuyez sur Connexion.
+- **Extensions** : elles sont maintenant prévenues quand l’onglet affiché change, quand le zoom change, quand une fenêtre est déplacée ou redimensionnée, quand vous quittez Lucium puis y revenez, quand une page ne se charge pas et quand seule la partie après `#` d’une adresse change.
+- **Espace d’une mini-fenêtre** : ouverte depuis un favori ou une page d’erreur d’une autre fenêtre, elle prend désormais l’espace de cette fenêtre ; fermée après un changement d’espace, sa page est archivée dans l’espace pour lequel elle a été ouverte.
+- **Recherche dans le contenu des pages** : une page indexée pendant que Lucium se ferme est désormais enregistrée, même quand le système force la fermeture (macOS et Linux).
+- **Recherche dans le contenu des pages** : l’enregistrement de l’index ne fige plus Lucium un instant pendant la navigation.
+- **Proxy HTTPS** : s’y connecter n’annonce plus à tort une connexion non chiffrée.
+- **Extensions VPN** : au lancement, la connexion attend l’extension, et la page d’erreur du proxy la nomme.
+- **Chrome Web Store** : le bouton dit « Ajouter à Lucium », et les scripts de page sont complets dès l’installation.
+- **Onglet rouvert** : au lancement il attend les extensions, il ne reste plus blanc ni sans scripts utilisateur.
+- **Onglet rouvert sous une extension VPN** : un onglet remis en place attend le proxy de sa session, sa première requête ne part donc plus par votre propre adresse.
+- **Windows** : éteindre, redémarrer ou fermer la session avec Lucium ouvert enregistre désormais ce qui était encore en mémoire (espaces et onglets, historique, recherche dans le contenu des pages).
+
+### Sécurité
+
+- **Accords des extensions** : restaurer un fichier d’état ne peut plus autoriser une extension (scripts utilisateur, nouvel onglet, capture du son, proxy), et désinstaller une extension retire l’accord de piloter le proxy sans que les pages repassent en direct.
+- **Pendant qu’un VPN en extension est connecté**, la détection des moteurs de recherche est suspendue, et le paquet d’une extension installée dans ce profil est téléchargé par le proxy.
+- **Panneaux latéraux** : une extension ne peut ouvrir son panneau que juste après un clic ou une touche de votre part.
+- **Aucun retour silencieux** : si le proxy est injoignable ou que l’extension s’arrête, les pages échouent au lieu d’utiliser votre adresse, jusqu’à ce que vous l’arrêtiez.
+- **Privé par profil** : chaque profil a sa session privée ; avec un VPN, un conteneur peut avoir ses cookies par profil.
+- **Code dans les pages** : un script utilisateur peut lire et modifier tout ce que vous voyez et saisissez sur les sites auxquels l’extension a accès, mots de passe compris ; n’autorisez que des scripts de confiance.
+- **Fenêtres des extensions au verrouillage** : la fenêtre d’un bouton d’extension et la fenêtre de connexion qu’une extension ouvre se ferment désormais quand Lucium ou leur espace se verrouille, et aucune ne s’ouvre sous le verrou.
+- **Annotation d’un espace verrouillé** : elle s’arrête, avec sa barre, quand l’espace montré par sa fenêtre se verrouille.
+- **Mini-fenêtre d’un espace verrouillé** : elle se ferme désormais quand son espace se verrouille, et aucune ne s’ouvre pour un espace verrouillé ; un lien envoyé par une autre application va alors dans un onglet de cet espace.
+- **Effacer un profil** vide aussi ses sessions de conteneur.
+- **Restaurer un fichier** ne réactive plus une extension désactivée sur cet ordinateur.
+- **Partage d’écran** : il demande désormais une autorisation plus stricte. Mettez à jour.
+
+### Limites connues
+
+- **Capture de l’écran** : aucune extension ne reçoit d’image de votre écran (`desktopCapture`). Les enregistreurs d’écran en extension ne fonctionnent pas.
+- **Cadres** : les scripts utilisateur ne s’exécutent que dans le cadre principal d’une page, pas dans les cadres qu’elle contient.
+
 ## [1.1.18] - 2026-12-08
 
 Vos coordonnées remplies à la demande, un mode privé dans la barre de commandes, des repères et un carnet dans Découvrir Lucium, et des corrections, dont beaucoup pour Windows et Linux.
