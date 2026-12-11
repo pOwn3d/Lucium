@@ -95,11 +95,9 @@ export function installExternalLinks({ browser, store, lock, little, windowManag
     const state = store.get()
     // A rule for this host picks the space; otherwise the link opens where the user is.
     const spaceId = routeFor(url, state.settings.linkRoutes, state.spaces)
-    // A routing rule wins; otherwise a link from another app opens in a mini window (the default).
-    if (!spaceId && state.settings.externalLinksInLittleArc) {
-      little.open(url)
-      return
-    }
+    // A routing rule wins; otherwise a link from another app opens in a mini window (the default). None opens for a locked space (''): the link is
+    // kept as a tab, which the lock hides until it is opened.
+    if (!spaceId && state.settings.externalLinksInLittleArc && little.open(url) !== '') return
     openInTab(url, spaceId)
   }
   // --new-window and --private-window obey the setting of the commands by address (single-instance.ts).

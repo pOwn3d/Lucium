@@ -13,6 +13,13 @@ const INTERACTIVE_TIMEOUT_MS = 10 * 60 * 1000
 const limiter = new AuthFlowLimiter()
 /** The pages of the flows that are running: the engine refuses them downloads and permission prompts (see `isAuthContents`). */
 const authContents = new Set<number>()
+/** The sign-in windows on screen, so that the lock can end those of a profile it hides. */
+const shownFlows = new Set<{ session: Session; end: () => void }>()
+
+/** Ends the sign-in windows on screen of the sessions `hidden` names, as a window closed by the user does. A flow without a window goes on. */
+export function closeAuthWindows(hidden: (ses: Session) => boolean): void {
+  for (const flow of [...shownFlows]) if (hidden(flow.session)) flow.end()
+}
 
 /**
  * Marks the page of a view that nobody sees as one that may ask for nothing and start no download (a page read for a watch is one). Returns
@@ -62,12 +69,15 @@ export function runWebAuthFlow(ses: Session, request: WebAuthRequest): Promise<s
     authContents.add(contentsId)
     let finished = false
     let loaded = false
+    const shown = { session: ses, end: () => finish({ error: AUTH_ERRORS.userRejected }) }
+    if (request.interactive) shownFlows.add(shown)
 
     const finish = (outcome: { url: string } | { error: string }) => {
       if (finished) return
       finished = true
       clearTimeout(timer)
       release()
+      shownFlows.delete(shown)
       authContents.delete(contentsId)
       if (!win.isDestroyed()) win.destroy()
       if ('url' in outcome) resolve(outcome.url)

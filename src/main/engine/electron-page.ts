@@ -67,7 +67,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     /** Get the toggleBlockException handler for this page. */
     private readonly getToggleBlockHandler: (pageId: string) => ((url: string) => void) | undefined = () => undefined,
     /** How a mini window is opened, once the shell has registered it. */
-    private readonly getMiniOpener: () => ((url: string) => void) | undefined = () => undefined,
+    private readonly getMiniOpener: () => ((url: string, pageId: string) => void) | undefined = () => undefined,
     /** Which pages may open windows without a click (the user's « Toujours autoriser sur ce site »). */
     private readonly getPopupPolicy: () => ((url: string) => boolean) | undefined = () => undefined,
     /** The window of the application a `lendView` lends the view to (undefined: it cannot go there); none for a page that is never lent. */
@@ -278,7 +278,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         const handler = this.getToggleBlockHandler(this.id)
         if (handler) handler(url)
       },
-      openMini: (url) => this.getMiniOpener()?.(url),
+      openMini: (url) => this.getMiniOpener()?.(url, this.id),
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
       developerSite: (url) => events.developerSite?.(url) === true,

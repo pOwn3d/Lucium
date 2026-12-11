@@ -131,6 +131,13 @@ export interface EngineExtensionRuntime {
    * redirect URL on `https://<extension id>.chromiumapp.org/`; rejects with the API's error texts.
    */
   webAuthFlow(profileId: string, request: WebAuthRequest): Promise<string>
+  /**
+   * Which of the windows of the extensions (the popup of a button, the sign-in window of `chrome.identity`) the lock hides: `windowId` is
+   * the window a popup hangs from (none for a sign-in). A window it hides does not open.
+   */
+  setExtensionWindowLock(hidden: (profileId: string, windowId?: number) => boolean): void
+  /** What the lock hides may have changed: the windows of the extensions it now hides close. */
+  closeLockedExtensionWindows(): void
   /** chrome.downloads.download: starts a download in the profile and resolves with its id once it exists. `filename` is relative to the downloads folder. */
   startDownload(profileId: string, url: string, options: { filename?: string; extensionId: string }): Promise<string>
   /** Called when a capture of the sound of a tab begins or ends, and when an extension that is not allowed to capture asks to (shared/tab-capture.ts). */

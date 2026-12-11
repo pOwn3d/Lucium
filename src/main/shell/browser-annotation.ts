@@ -133,6 +133,11 @@ export abstract class BrowserAnnotation extends BrowserDownloads {
     return this.isWindowLocked() || (lock !== null && (lock.isAppLocked() || lock.isSpaceLocked(tab.spaceId)))
   }
 
+  /** Whether the lock is over this window: what it shows now (its space, the application, the window itself) is locked. */
+  isShownSpaceLocked(): boolean {
+    return this.isTabLocked({ spaceId: this.store.get().activeSpaceId })
+  }
+
   /** The lock changed: the pages of what is locked are dropped (the tabs reload when they are unlocked and shown), and what the window shows follows. */
   protected onLockChange(): void {
     // The delay of this window follows the lock and the setting (it lets go of its timer, and a window whose lock was removed opens).

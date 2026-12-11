@@ -483,8 +483,17 @@ export abstract class BrowserCommands extends BrowserOverlay {
     })
   }
 
-  openLittle(url: string): void {
-    if (/^https?:\/\//i.test(url)) this.littleOpener?.(url, { from: this.windowBounds() })
+  /**
+   * `url` in a mini window of the space it comes from: that of the tab `pageId` (the button of its error page), else the one on screen. A page of
+   * another window is that window's request; a window that opens no mini window (a private one) leaves it to this one.
+   */
+  openLittle(url: string, pageId?: string): void {
+    const owner = pageId === undefined ? undefined : this.ownerOf(pageId)
+    if (owner && owner !== this && owner.littleOpener) return owner.openLittle(url, pageId)
+    if (!/^https?:\/\//i.test(url)) return
+    const state = this.store.get()
+    const spaceId = state.tabs.find((tab) => tab.id === pageId)?.spaceId ?? state.activeSpaceId
+    this.littleOpener?.(url, { spaceId, from: this.windowBounds() })
   }
 
   /** The page history of the current tab on one side of the current page, nearest first: what the back or forward long press lists. */

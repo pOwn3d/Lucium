@@ -7,7 +7,7 @@ import { app, BrowserWindow, type ServiceWorkerMain, type Session, type WebConte
 import type { ExtensionInfo } from '@shared/ipc'
 import { AUTH_ERRORS, readCommands } from '@shared/chrome-compat'
 import { recentGesture } from '@shared/web-auth'
-import { runWebAuthFlow } from './web-auth'
+import { closeAuthWindows, runWebAuthFlow } from './web-auth'
 import { ExtensionLedger } from './extension-ledger'
 import { OptionalGrants } from './optional-grants'
 import { popupAside } from './action-popup'
@@ -270,7 +270,23 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     if (!profile) return Promise.reject(new Error('No such profile'))
     // A window that asks for a login appears only because the user just did something: an extension cannot put one in front of them on its own.
     if (request.interactive && !recentGesture(this.lastUserInput, Date.now())) return Promise.reject(new Error(AUTH_ERRORS.interactionRequired))
+    // The same answer as without a gesture: the extension may ask again once the person is back.
+    if (request.interactive && this.extensionWindowHidden?.(profileId)) {
+      console.warn('[extensions] refused a sign-in window: the lock hides its profile')
+      return Promise.reject(new Error(AUTH_ERRORS.interactionRequired))
+    }
     return runWebAuthFlow(profile.session, request)
+  }
+
+  setExtensionWindowLock(hidden: (profileId: string, windowId?: number) => boolean): void {
+    this.extensionWindowHidden = hidden
+  }
+
+  closeLockedExtensionWindows(): void {
+    for (const [profileId, popup] of this.actionPopups) {
+      if (!popup.destroyed && this.extensionWindowHidden?.(profileId, popup.parent?.id)) popup.destroy()
+    }
+    closeAuthWindows((ses) => [...this.profiles].some(([profileId, profile]) => profile.session === ses && this.extensionWindowHidden?.(profileId) === true))
   }
 
   onExtensionConsole(listener: (entry: ExtensionLogEntry) => void): void {

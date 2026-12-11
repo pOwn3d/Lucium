@@ -11,9 +11,9 @@ vi.mock('electron', async () => (await import('./own-windows.test-support')).win
 describe('the mini windows', () => {
   it('are what the « Ouvrir en mini-fenêtre » button of an error page opens: the opener main() gives the engine opens the address in one of them', async () => {
     const { engine, browser } = await ownWindows({ browserOwn: { openLittle: vi.fn() } })
-    const opener = engine.calls.find((call) => call.name === 'setMiniWindowOpener')!.args[0] as (url: string) => void
-    opener('https://absent.example/page')
-    expect(browser.self['openLittle']).toHaveBeenCalledExactlyOnceWith('https://absent.example/page')
+    const opener = engine.calls.find((call) => call.name === 'setMiniWindowOpener')!.args[0] as (url: string, pageId: string) => void
+    opener('https://absent.example/page', 'tab-3')
+    expect(browser.self['openLittle']).toHaveBeenCalledExactlyOnceWith('https://absent.example/page', 'tab-3')
   })
 })
 

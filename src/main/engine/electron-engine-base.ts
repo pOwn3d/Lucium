@@ -200,7 +200,7 @@ export abstract class ElectronEngineBase {
   /** Page id by web contents id, so the request filter finds the page of a request without walking `pages`. */
   protected readonly pageByContents = new Map<number, string>()
   protected readonly blockExceptionHandlers = new Map<string, (url: string) => void>()
-  protected miniOpener: ((url: string) => void) | undefined
+  protected miniOpener: ((url: string, pageId: string) => void) | undefined
   protected popupPolicy: ((url: string) => boolean) | undefined
   protected readonly profiles = new Map<string, Profile>()
   /** WebHID, WebUSB and Web Serial for the profiles' sessions; owns nothing while the setting is off (see web-hardware.ts). */
@@ -345,7 +345,9 @@ export abstract class ElectronEngineBase {
   protected readonly reservedPaths = new ReservedPaths(PLATFORM_FACTS[platformOf(process.platform)].caseInsensitivePaths)
   protected popupCount = 0
   /** The last popup an extension's button opened, by profile id (the library keeps one at a time for each). */
-  protected readonly actionPopups = new Map<string, AsidePopup & { parent?: BrowserWindow }>()
+  protected readonly actionPopups = new Map<string, AsidePopup & ClosablePopup & { parent?: BrowserWindow }>()
+  /** Which windows of the extensions the lock hides (`setExtensionWindowLock`): none until the shell says. */
+  protected extensionWindowHidden?: (profileId: string, windowId?: number) => boolean
   protected shimHandler: ShimHandler | null = null
   protected actionMenu: ((profileId: string, extensionId: string) => ActionMenuEntry[]) | null = null
   protected readonly extensionWorkers = new Set<ServiceWorkerMain>()
