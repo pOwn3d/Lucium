@@ -121,6 +121,7 @@ const TABLE: Record<string, readonly [PermissionLevel, () => string]> = {
   privacy: ['broad', () => t('extrev.modifier-vos-reglages-de-confidentialite')],
   proxy: ['broad', () => t('extrev.controler-le-proxy-du-navigateur')],
   tabCapture: ['broad', () => t('extrev.capturer-le-contenu-de-vos-onglets')],
+  userScripts: ['broad', () => t('extrev.executer-des-scripts-utilisateur')],
   webRequestAuthProvider: ['broad', () => t('extrev.repondre-aux-demandes-d-identifiants-des-sites')],
   webRequestBlocking: ['broad', () => t('extrev.bloquer-ou-modifier-vos-requetes-reseau-a-la')]
 }

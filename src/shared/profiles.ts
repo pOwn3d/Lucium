@@ -24,6 +24,8 @@ export interface ProfileSettings {
   tabCaptureExtensions?: string[]
   /** The extension the person lets drive the proxy of this profile, and the proxy it set (shared/extension-proxy.ts). Absent by default. */
   proxyPilot?: ProxyPilot
+  /** Extensions the person allowed to run user scripts in this profile: code of theirs in the pages (shared/extension-user-scripts.ts). Absent: none. */
+  userScriptExtensions?: string[]
   /** Visited pages of this profile are not recorded (true) or are, whatever the global setting says (false). */
   historyOff?: boolean
   /** The proxy of this profile, instead of the global one (only used while `proxyEnabled` is on). */
@@ -101,6 +103,19 @@ export function withExtensionEnabled(profiles: ProfileOverrides, profileId: stri
   return Object.keys(next).length > 0 ? { ...others, [profileId]: next } : others
 }
 
+/** The profile settings with one extension allowed or not to run user scripts in one profile (shared/extension-user-scripts.ts). The profile's entry goes when nothing is left in it. */
+export function withExtensionUserScripts(profiles: ProfileOverrides, profileId: string, extensionId: string, allowed: boolean): ProfileOverrides {
+  if (!PROFILE_ID.test(profileId) || !/^[a-p]{32}$/.test(extensionId)) return profiles
+  const own = profiles[profileId] ?? {}
+  const before = own.userScriptExtensions ?? []
+  if (before.includes(extensionId) === allowed) return profiles
+  const next = allowed ? [...before, extensionId].slice(0, DISABLED_EXTENSIONS_MAX) : before.filter((id) => id !== extensionId)
+  const { userScriptExtensions: _dropped, ...rest } = own
+  const kept: ProfileSettings = next.length > 0 ? { ...rest, userScriptExtensions: next } : rest
+  const { [profileId]: _old, ...others } = profiles
+  return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
+}
+
 /** The profile settings with one extension allowed or not to capture the sound of a tab in one profile. The profile's entry goes when nothing is left in it. */
 export function withExtensionTabCapture(profiles: ProfileOverrides, profileId: string, extensionId: string, allowed: boolean): ProfileOverrides {
   if (!PROFILE_ID.test(profileId) || !/^[a-p]{32}$/.test(extensionId)) return profiles
@@ -176,6 +191,8 @@ export function cleanProfileOverrides(input: unknown): ProfileOverrides {
     if (captures.length > 0) own.tabCaptureExtensions = captures
     const pilot = cleanPilot(value['proxyPilot'])
     if (pilot) own.proxyPilot = pilot
+    const scripting = cleanDisabledExtensions(value['userScriptExtensions'])
+    if (scripting.length > 0) own.userScriptExtensions = scripting
     if (typeof value['historyOff'] === 'boolean') own.historyOff = value['historyOff']
     // "System" is a choice too: it lets a profile ignore a global proxy.
     if (typeof value['proxy'] === 'object' && value['proxy'] !== null) own.proxy = cleanProxySetting(value['proxy'])

@@ -779,8 +779,8 @@ describe('the files left outside app.asar', () => {
   it('a package whose native module was signed after the archive was made passes', async () => {
     const v = await verified({ files: { 'Contents/Resources/app.asar.unpacked/node_modules/@koromix/koffi-darwin-arm64/koffi.node': 'the file, signed since' } })
     expect(v.failed).toEqual([])
-    expect(v.detailOf('unpacked scripts')).toMatch(/^the 11 scripts left outside app\.asar are the ones its header keeps the SHA-256 of/)
-    expect(v.detailOf('preload sizes')).toBe(`the 12 preloads weigh 10 bytes at most (the bound is ${PRELOAD_MAX_BYTES})`)
+    expect(v.detailOf('unpacked scripts')).toMatch(/^the 12 scripts left outside app\.asar are the ones its header keeps the SHA-256 of/)
+    expect(v.detailOf('preload sizes')).toBe(`the 13 preloads weigh 10 bytes at most (the bound is ${PRELOAD_MAX_BYTES})`)
   })
 })
 

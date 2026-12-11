@@ -138,6 +138,8 @@ export type ExtensionsRequest =
   | { op: 'set-tab-capture'; profileId: string; extensionId: string; allowed: boolean }
   /** « Laisser piloter le proxy » (shared/extension-proxy.ts), for one extension of one profile. */
   | { op: 'set-proxy-control'; profileId: string; extensionId: string; allowed: boolean }
+  /** « Autoriser les scripts utilisateur » (shared/extension-user-scripts.ts): the person lets an extension run its user scripts in the pages, in this profile, or takes it back. */
+  | { op: 'set-user-scripts'; profileId: string; extensionId: string; allowed: boolean }
   | { op: 'reload'; profileId: string; extensionId: string }
   /**
    * An extension of the Web Store: asks, then removes it from the profile with its files and its data. `asked`: the interface asked the same
@@ -222,7 +224,8 @@ export function parseExtensionsRequest(raw: unknown): ExtensionsRequest | null {
       return keys === 'asked,extensionId,profileId' && raw['asked'] === true ? { op: 'uninstall', profileId, extensionId, asked: true } : null
     }
     case 'set-tab-capture':
-    case 'set-proxy-control': {
+    case 'set-proxy-control':
+    case 'set-user-scripts': {
       const profileId = profile()
       const extensionId = id('extensionId')
       return keys === 'allowed,extensionId,profileId' && profileId !== null && extensionId !== null && typeof raw['allowed'] === 'boolean' ? { op: raw['op'], profileId, extensionId, allowed: raw['allowed'] } : null

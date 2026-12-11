@@ -390,6 +390,7 @@ export const UNPACKED_PRELOADS: readonly string[] = [
   'out/preload/dialog-bridge.js',
   'out/preload/extension-shims.js',
   'out/preload/form-guard.js',
+  'out/preload/user-scripts.js',
   'out/preload/internal-extensions.js',
   'out/preload/lent-tab.js',
   'out/preload/media-bridge.js',

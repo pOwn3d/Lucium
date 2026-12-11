@@ -144,7 +144,10 @@ export class Browser extends BrowserLayout {
       this.engine.onExtensionReview((ask) => this.askExtensionReview(ask))
       this.engine.onExtensionNotice((message) => this.noticeWindow().showToast(message))
       this.engine.onTabCapture((event) => this.onTabCapture(event))
-      this.engine.onExtensionForgotten((profileId, extensionId) => this.forgetTabCaptureConsent(profileId, extensionId))
+      this.engine.onExtensionForgotten((profileId, extensionId) => {
+        this.forgetTabCaptureConsent(profileId, extensionId)
+        this.forgetUserScriptsConsent(profileId, extensionId)
+      })
       this.engine.onExtensionProxy((profileId, extensionId, route) => this.holdExtensionProxy(profileId, extensionId, route))
       this.engine.onExtensionsChanged(() => this.publish())
       this.engine.onExtensionMenu((action, profileId, extensionId) => this.extensionActions?.menu(action, profileId, extensionId))

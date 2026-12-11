@@ -135,6 +135,7 @@ function profileMade() {
       known: new Map(),
       // The constructor does not run on this engine: the lists it makes are made here.
       forgottenListeners: [],
+      userScripts: { sync: vi.fn(), service: { workerGone: vi.fn(), forget: vi.fn() } },
       extensionPaths: new Set(),
       optionalGrants,
       extensionLedger: () => ({ idOfPath: () => undefined, rememberPath: vi.fn(), netChoices: () => undefined, keepNetChoices: vi.fn() }),

@@ -98,6 +98,7 @@ describe('the preload scripts', () => {
       'preload/extension-shims.ts',
       'preload/lent-tab-agent.ts',
       'preload/sender-tab.ts',
+      'preload/user-scripts-api.ts',
       'shared/chrome-compat.ts',
       'shared/clamp.ts',
       'shared/extension-access.ts',
@@ -107,7 +108,8 @@ describe('the preload scripts', () => {
       'shared/ipc-channels.ts',
       // The two messages a script of a lent tab is answered with when nothing listens or nothing answers (the worker says them); the bundler leaves out what the preload does not call.
       'shared/lent-tab-runtime.ts',
-      'shared/record.ts'
+      'shared/record.ts',
+      'shared/user-scripts-wire.ts'
     ])
   })
 

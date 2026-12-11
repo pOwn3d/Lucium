@@ -22,6 +22,8 @@ export interface ExtensionConfig {
   tabCaptureOn: boolean
   /** The extension the person lets drive the proxy of a profile, and the proxy it set, by profile id (shared/extension-proxy.ts). */
   proxyPilots?: Readonly<Record<string, ProxyPilot>>
+  /** The extensions the person allowed to run user scripts, by profile (shared/extension-user-scripts.ts). Absent: none. */
+  userScripts?: Record<string, readonly string[]>
 }
 
 /** The sheet the engine asks the shell to show before it installs an extension of the Web Store, applies an update that asks for more, or grants a permission an extension asks for. */
