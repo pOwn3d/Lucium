@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The preload runs in Electron's preload context, which a service worker shares with no `location`; here that is plain Node: there is none either.
 const contextBridge = { exposeInMainWorld: vi.fn(), executeInMainWorld: vi.fn() }
-const ipcRenderer = { invoke: vi.fn(), on: vi.fn() }
+const ipcRenderer = { invoke: vi.fn(), on: vi.fn(), sendSync: vi.fn(() => false) }
 vi.mock('electron', () => ({ contextBridge, ipcRenderer }))
 
 const proc = process as unknown as { type?: string; contextIsolated?: boolean }

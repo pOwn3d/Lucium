@@ -39,6 +39,7 @@ import {
 } from '@shared/extension-page'
 import { profileLabel } from '@shared/profiles'
 import { captureOffLine, captureSwitch } from '@shared/tab-capture'
+import { userScriptsSwitch } from '@shared/extension-user-scripts'
 import { api, useSnapshot } from './api'
 import { SearchGlyph } from './templates/glyphs'
 import { getLanguage, t, tp } from '@shared/i18n'
@@ -376,6 +377,8 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
   // The switch of the capture of the sound of a tab (shared/tab-capture.ts): there for an extension that asks for it, off until the person allows it in this profile.
   const capture = captureSwitch(facts, settings.profiles, info.profileId, info.id)
   const captureOff = captureOffLine(settings.extensionTabCapture)
+  // The switch of the user scripts (shared/extension-user-scripts.ts): code in the pages, off until the person allows it in this profile.
+  const scripts = userScriptsSwitch(facts, settings.profiles, info.profileId, info.id)
   return (
     <section className="xp-sec">
       <div className="xp-block">
@@ -528,6 +531,18 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
               aria-label={t('extpage.autoriser-name-a-capter-le-son-d-un-onglet-dans-le-profil-profile', { name: info.name, profile: profileLabel(settings, info.profileId) })}
               checked={capture.on}
               onChange={(e) => void act({ op: 'set-tab-capture', profileId: info.profileId, extensionId: info.id, allowed: e.target.checked })}
+            />
+          </Line>
+        )}
+        {scripts.shown && (
+          <Line label={t('extpage.autoriser-les-scripts-utilisateur')} hint={t('extpage.les-scripts-utilisateur-sont-du-code-dans-les-pages')}>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label={t('extpage.autoriser-name-a-executer-des-scripts-dans-le-profil-profile', { name: info.name, profile: profileLabel(settings, info.profileId) })}
+              checked={scripts.on}
+              disabled={busy}
+              onChange={(e) => void act({ op: 'set-user-scripts', profileId: info.profileId, extensionId: info.id, allowed: e.target.checked })}
             />
           </Line>
         )}

@@ -520,6 +520,13 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-sec1')).runSec1Smoke(context, 'late')
   },
   {
+    name: 'userscripts',
+    chain: false,
+    what: 'chrome.userScripts with a probe written in a throw-away folder: off by default, the extension started again when the switch changes, the scripts of a tab before the page’s own in both worlds, a message answered by the worker, nothing once switched off. Never run when it was written. Tampermonkey and the private window are checked by hand (smoke-userscripts.ts).',
+    order: 'On demand only (LUCIUM_SMOKE_ONLY=userscripts), until it has been seen to pass.',
+    run: async (context) => (await import('./smoke-userscripts')).runUserScriptsSmoke(context)
+  },
+  {
     name: 'surface-real',
     chain: false,
     what: 'The checks of the agent-style extension probe, on a copy of the real extension (loaded through LUCIUM_EXTENSIONS).',

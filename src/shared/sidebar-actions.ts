@@ -205,6 +205,7 @@ export type Action =
   | { type: 'extension/set-enabled'; profileId: string; extensionId: string; enabled: boolean }
   /** An extension may capture the sound of a tab in one profile (`allowed`), or may not: off by default, and each profile keeps its own choice. */
   | { type: 'extension/set-tab-capture'; profileId: string; extensionId: string; allowed: boolean }
+  | { type: 'extension/set-user-scripts'; profileId: string; extensionId: string; allowed: boolean }
   /** `shownElsewhere`: the tabs the other windows show (selected in a space of theirs), spared as the ones on screen here; the main process fills it (Browser.dispatch). */
   | { type: 'today/clear'; spaceId?: string; shownElsewhere?: readonly string[] }
   | { type: 'archive/sweep'; shownElsewhere?: readonly string[] }

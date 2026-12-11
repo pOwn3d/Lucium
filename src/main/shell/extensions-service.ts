@@ -77,6 +77,12 @@ export class ExtensionsService {
         this.env.dispatch({ type: 'extension/set-tab-capture', profileId: request.profileId, extensionId: request.extensionId, allowed: request.allowed })
         return { ok: true }
       }
+      case 'set-user-scripts': {
+        const info = known(this.env, request.profileId, request.extensionId)
+        if (!info) return { ok: false, message: t('extension-actions.cette-extension-n-est-pas-installee-dans-ce') }
+        this.env.dispatch({ type: 'extension/set-user-scripts', profileId: request.profileId, extensionId: request.extensionId, allowed: request.allowed })
+        return { ok: true }
+      }
       case 'reload':
         return this.reload(request.profileId, request.extensionId)
       case 'uninstall':

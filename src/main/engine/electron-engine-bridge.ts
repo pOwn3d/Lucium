@@ -2,7 +2,7 @@
 // the window the user is in, the hooks of the shell, the clipboard, the chrome.* shims, the relayed events, the facts of a tab.
 
 import { readFile, stat } from 'node:fs/promises'
-import { app, clipboard, ClipboardItem, WebContentsView, type Session, type WebContents, webContents as allWebContents, webFrameMain } from 'electron'
+import { app, clipboard, ClipboardItem, ipcMain, WebContentsView, type Session, type WebContents, webContents as allWebContents, webFrameMain } from 'electron'
 import { isRelayedEvent, lifecycleEvents, relayScript, shimAllowed, shimEventAllowed } from '@shared/chrome-compat'
 import { declaresServiceWorker } from '@shared/extension-page'
 import { accessOf, canCaptureTab, canReadTab, hasHostAccess } from '@shared/extension-access'
@@ -18,6 +18,7 @@ import { LentTabs } from './lent-tabs'
 import { openCaptureHelper } from './tab-capture-helper'
 import { captureHelperLoadHeader } from './internal-pages'
 import type { ActionMenuEntry, ShimHandler, TabFacts } from './types'
+import { ElectronUserScripts } from './user-scripts-electron'
 import { SHIM_EVENT_CHANNEL, EXTENSION_LOG, LOG_START } from './electron-engine-base'
 import { ElectronEngineBase } from './electron-engine-base'
 
@@ -83,6 +84,28 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     this.tabClosedListeners.push((tabNumber) => captures.tabGone(tabNumber))
     app.on('will-quit', () => captures.shutdown())
     return captures
+  }
+
+  /** `chrome.userScripts`, for the extensions the person allowed in a profile, off by default (user-scripts.ts). */
+  protected readonly userScripts: ElectronUserScripts = this.makeUserScripts()
+
+  private makeUserScripts(): ElectronUserScripts {
+    const loadedManifest = (profileId: string, extensionId: string): unknown => (this.loaded.has(`${profileId}:${extensionId}`) ? this.manifests.get(`${profileId}:${extensionId}`) : undefined)
+    const scripts = new ElectronUserScripts({
+      ipcMain,
+      userData: () => app.getPath('userData'),
+      contents: (contentsId) => allWebContents.fromId(contentsId) ?? undefined,
+      profileOfSession: (ses) => this.profileOfSession(ses),
+      isTab: (contentsId) => this.pageByContents.has(contentsId),
+      manifest: loadedManifest,
+      version: (profileId, extensionId) => this.loaded.get(`${profileId}:${extensionId}`)?.version ?? '',
+      folder: (profileId, extensionId) => this.known.get(`${profileId}:${extensionId}`)?.path,
+      tellWorker: (profileId, extensionId, event, args) => this.deliverToWorker(extensionId, profileId, 'userScripts', event, args),
+      activeTabs: this.activeTabs
+    })
+    scripts.listenToExtensionPages()
+    this.tabClosedListeners.push((tabNumber) => scripts.service.documentGone(tabNumber))
+    return scripts
   }
 
   /** What the workers were asked for the scripts of lent tabs and have not answered yet: bounded, and ended with the tab, the worker or the extension (lent-asks.ts). */
@@ -592,6 +615,7 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     if (api === 'scripting') return this.scriptLentTab(profileId, claimedId, method, args[0])
     if (api === 'lentTab') return this.lentTabCall(profileId, claimedId, method, args, context)
     if (api === 'permissions') return this.permissionsCall(profileId, claimedId, method, args, sender)
+    if (api === 'userScripts') return this.userScripts.service.call(profileId, claimedId, method, args, context)
     if (!EXTENSION_LOG) return this.shimHandler({ extensionId: claimedId, profileId, api, method, args, context })
     const at = () => `+${((Date.now() - LOG_START) / 1000).toFixed(1)}s`
     console.log(`${at()} [ext-shim] ${api}.${method} ${JSON.stringify(args).slice(0, 160)}`)

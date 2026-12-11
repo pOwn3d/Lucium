@@ -19,6 +19,8 @@ export interface ExtensionConfig {
   tabCapture: Readonly<Record<string, readonly string[]>>
   /** The whole capture of the sound of a tab is on (Réglages › Extensions et outils): off, no extension captures anything, whatever the person allowed it. */
   tabCaptureOn: boolean
+  /** The extensions the person allowed to run user scripts, by profile (shared/extension-user-scripts.ts). Absent: none. */
+  userScripts?: Record<string, readonly string[]>
 }
 
 /** The sheet the engine asks the shell to show before it installs an extension of the Web Store, applies an update that asks for more, or grants a permission an extension asks for. */

@@ -110,6 +110,8 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     this.tabCaptureAllowed = new Map(Object.entries(config.tabCapture).map(([profileId, ids]) => [profileId, new Set(ids)]))
     this.tabCaptureOn = config.tabCaptureOn
     this.tabCaptures.reconsider()
+    const userScripts = this.userScripts.service.configure(config.userScripts ?? {})
+    for (const [profileId, profile] of this.profiles) this.userScripts.sync(profile.session, profileId)
     this.webStore.configure({ install: config.webStoreInstall, updates: config.webStoreUpdates })
     // What changed is applied to the profiles that exist: a switched-off extension leaves the session, a switched-on one comes back.
     for (const [key, entry] of this.known) {
@@ -117,7 +119,16 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
       const profile = this.profiles.get(profileId)
       if (!profile) continue
       const off = this.turnedOff(profileId, id, entry.info.name)
+      // An extension is told at the start of its contexts whether it has chrome.userScripts: a switch that changes starts it again.
+      const switched = userScripts.some((change) => change.profileId === profileId && change.extensionId === id)
       if (off && this.loaded.has(key)) this.unloadExtension(profileId, id)
+      else if (!off && switched && this.loaded.has(key)) {
+        this.unloadExtension(profileId, id)
+        this.loadInto(profileId, profile.session, entry.path).catch((error: unknown) => {
+          console.error(`[engine] extension ${entry.path} could not be started again in profile ${profileId}:`, error)
+          this.notice(t('engine.extension-non-reactivee', { name: entry.info.name }))
+        })
+      }
       else if (!off && !this.loaded.has(key)) {
         this.loadInto(profileId, profile.session, entry.path).catch((error: unknown) => {
           console.error(`[engine] extension ${entry.path} could not be switched on in profile ${profileId}:`, error)
@@ -170,6 +181,7 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     if (ses) this.extensionNets.get(ses)?.forget(extensionId)
     // So does what the person granted it on request: installed again, it asks again.
     this.optionalGrants.forget(profileId, extensionId)
+    this.userScripts.service.forget(profileId, extensionId)
     this.known.delete(`${profileId}:${extensionId}`)
     this.extensionForgotten(profileId, extensionId)
     this.extensionsChanged()

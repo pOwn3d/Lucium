@@ -251,10 +251,11 @@ export abstract class BrowserDialogs extends BrowserBase {
     this.extensionFolders.follow(extensionPaths)
     const disabled = Object.fromEntries(Object.entries(profiles).flatMap(([id, own]) => (own.disabledExtensions?.length ? [[id, own.disabledExtensions] as const] : [])))
     const tabCapture = Object.fromEntries(Object.entries(profiles).flatMap(([id, own]) => (own.tabCaptureExtensions?.length ? [[id, own.tabCaptureExtensions] as const] : [])))
-    const key = JSON.stringify([webStoreInstall, webStoreUpdates, disabled, tabCapture, extensionTabCapture])
+    const userScripts = Object.fromEntries(Object.entries(profiles).flatMap(([id, own]) => (own.userScriptExtensions?.length ? [[id, own.userScriptExtensions] as const] : [])))
+    const key = JSON.stringify([webStoreInstall, webStoreUpdates, disabled, tabCapture, extensionTabCapture, userScripts])
     if (key === this.extensionsKey) return
     this.extensionsKey = key
-    this.engine.configureExtensions({ webStoreInstall, webStoreUpdates, disabled, tabCapture, tabCaptureOn: extensionTabCapture })
+    this.engine.configureExtensions({ webStoreInstall, webStoreUpdates, disabled, tabCapture, tabCaptureOn: extensionTabCapture, userScripts })
   }
 
   /** The sheet that lists what an extension asks for. It belongs to the window of the store page that asked; closing it without answering refuses. */

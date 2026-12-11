@@ -52,6 +52,12 @@ export abstract class BrowserMedia extends BrowserActions {
     this.dispatch({ type: 'extension/set-tab-capture', profileId, extensionId, allowed: false })
   }
 
+  /** As for the capture: an extension that left the profile, or is no longer the one that was chosen, has to be allowed to run user scripts again. */
+  protected forgetUserScriptsConsent(profileId: string, extensionId: string): void {
+    if (this.store.get().settings.profiles[profileId]?.userScriptExtensions?.includes(extensionId) !== true) return
+    this.dispatch({ type: 'extension/set-user-scripts', profileId, extensionId, allowed: false })
+  }
+
   /**
    * The mark of a tab an extension captures the sound of (`by`: its name), or none once the capture is over; then `muted` is the state the sound went back to: the
    * speaker of the row follows the real one, which the person may have changed meanwhile.

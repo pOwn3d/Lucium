@@ -3,7 +3,7 @@
 import { BOOST_JS_MAX, type ArchivedTab, type SidebarState } from './model'
 import { checkSharedBoost } from './boost-share'
 import { unreadableCode } from './boost-css'
-import { knownProfiles, profileOfSpace, profileRecordsHistory, withExtensionEnabled, withExtensionTabCapture } from './profiles'
+import { knownProfiles, profileOfSpace, profileRecordsHistory, withExtensionEnabled, withExtensionTabCapture, withExtensionUserScripts } from './profiles'
 import { normalizeSleepHost, setSiteExcluded } from './sleep'
 import { setJavascriptOff } from './site-javascript'
 import { normalizeBlockHost, setBlockingExempt, withSiteBlockMode } from './blocker'
@@ -106,6 +106,10 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
     }
     case 'extension/set-tab-capture': {
       const profiles = withExtensionTabCapture(state.settings.profiles, action.profileId, action.extensionId, action.allowed === true)
+      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+    }
+    case 'extension/set-user-scripts': {
+      const profiles = withExtensionUserScripts(state.settings.profiles, action.profileId, action.extensionId, action.allowed === true)
       return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
     }
     case 'developer/site': {

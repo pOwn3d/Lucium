@@ -15,6 +15,8 @@ import { DATA_API_EVENTS, DATA_API_METHODS } from '@shared/extension-data-api'
 import { LENT_PAYLOAD_MAX, NO_RECEIVER, PORT_CLOSED, TOO_LONG } from '@shared/lent-tab-runtime'
 import { answerLentTabs } from './lent-tab-agent'
 import { fixSenderTabs } from './sender-tab'
+import { installUserScriptsApi } from './user-scripts-api'
+import { USER_SCRIPTS_CHANNEL } from '@shared/user-scripts-wire'
 
 const CALL_CHANNEL = 'lucium-shim'
 const EVENT_CHANNEL = 'lucium-shim-event'
@@ -1101,6 +1103,22 @@ function inExtensionContext(): boolean {
   )
 }
 
+/**
+ * Whether the person let this extension run user scripts in this profile. Asked synchronously, before the extension's first script: it tells whether
+ * `chrome.userScripts` is there by calling it at once. Only an extension whose manifest names the permission asks.
+ */
+function userScriptsAllowed(): boolean {
+  const asks = contextBridge.executeInMainWorld({
+    func: () => {
+      const chrome = (globalThis as { chrome?: any }).chrome
+      if (!chrome || Object.isFrozen(chrome) || typeof chrome.runtime?.getManifest !== 'function') return false
+      const manifest = chrome.runtime.getManifest()
+      return [manifest?.permissions, manifest?.optional_permissions].some((list) => Array.isArray(list) && list.includes('userScripts'))
+    }
+  })
+  return asks === true && ipcRenderer.sendSync(USER_SCRIPTS_CHANNEL.allowed) === true
+}
+
 function install(): void {
   if (!inExtensionContext()) return
   const isolated = globalThis as { __luciumBridged?: boolean }
@@ -1114,6 +1132,13 @@ function install(): void {
       },
       tabCapture: tabCaptureBridge()
     })
+  }
+  // Before the shims, and so before the library: `chrome` is still open, and `chrome.runtime` takes the two events.
+  try {
+    if (userScriptsAllowed()) contextBridge.executeInMainWorld({ func: installUserScriptsApi })
+  } catch (error) {
+    // An extension without chrome.userScripts is better than one with none of the other APIs.
+    console.error('[lucium] chrome.userScripts could not be set up:', error)
   }
   contextBridge.executeInMainWorld({ func: mainWorldShims, args: [NAMESPACE_PERMISSION, DATA_API_METHODS, DATA_API_EVENTS] })
   // After the second pass only (it checks that `chrome` is frozen): the senders of messages are given the real tab (a popup or an offscreen document, none).

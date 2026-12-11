@@ -365,6 +365,9 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     // then hands this the manifest with what was granted added to `permissions` (shared/optional-permissions.ts, `withGranted`).
     case 'sidePanel':
       return permissions.has('sidePanel')
+    // The permission opens nothing by itself: the engine also asks for the person's switch (engine/user-scripts.ts).
+    case 'userScripts':
+      return permissions.has('userScripts')
     case 'tabGroups':
       return permissions.has('tabGroups')
     case 'debugger':
