@@ -133,7 +133,9 @@ export async function attach(target) {
   socket.addEventListener('message', (event) => {
     const message = JSON.parse(event.data)
     if (message.id) {
-      waiting.get(message.id)?.(message)
+      // The id comes from the other side of the socket: only a function this side put in the map is called.
+      const answered = waiting.get(message.id)
+      if (typeof answered === 'function') answered(message)
       waiting.delete(message.id)
     } else if (message.method === 'Runtime.exceptionThrown') {
       const details = message.params.exceptionDetails
@@ -154,12 +156,20 @@ export async function attach(target) {
       socket.send(JSON.stringify({ id, method, params }))
     })
   await send('Runtime.enable')
+  const read = (answer) => {
+    if (answer.error || answer.result?.exceptionDetails) return { error: answer.error?.message ?? answer.result.exceptionDetails.exception?.description }
+    return { value: answer.result.result.value }
+  }
   return {
     messages,
-    async evaluate(expression) {
-      const answer = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
-      if (answer.error || answer.result?.exceptionDetails) return { error: answer.error?.message ?? answer.result.exceptionDetails.exception?.description }
-      return { value: answer.result.result.value }
+    evaluate: async (expression) => read(await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })),
+    // A function of ours run there with values handed as data: nothing an extension wrote (an address of its manifest) becomes code.
+    async call(declaration, ...values) {
+      const global = await send('Runtime.evaluate', { expression: 'globalThis' })
+      const objectId = global.result?.result?.objectId
+      if (!objectId) return { error: global.error?.message ?? 'the global object is not reachable' }
+      const args = values.map((value) => ({ value }))
+      return read(await send('Runtime.callFunctionOn', { objectId, functionDeclaration: declaration, arguments: args, awaitPromise: true, returnByValue: true }))
     },
     close: () => socket.close()
   }

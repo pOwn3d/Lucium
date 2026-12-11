@@ -32,7 +32,7 @@ async function drive(running, entry, folder) {
 
   // A tab the extension did not open itself would need the interface of the engine: its own background asks for each page.
   const open = async (url) => {
-    const asked = await worker.evaluate(`new Promise((done) => chrome.tabs.create({ url: ${JSON.stringify(url)}, active: true }, (tab) => done(chrome.runtime.lastError ? chrome.runtime.lastError.message : tab ? 'ok' : 'no tab')))`)
+    const asked = await worker.call("function (url) { return new Promise((done) => chrome.tabs.create({ url, active: true }, (tab) => done(chrome.runtime.lastError ? chrome.runtime.lastError.message : tab ? 'ok' : 'no tab'))) }", url)
     await sleep(6000)
     if (asked.error || asked.value !== 'ok') return { failed: asked.error ?? asked.value }
     // An extension may have sent the tab elsewhere: the newest page that matches is read.
