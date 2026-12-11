@@ -5,7 +5,7 @@ import { EventEmitter } from 'node:events'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { ActiveTabGrants } from '@shared/extension-access'
-import { BOUNDS_SETTLED_MS, emitSilentEvents, restrictLibraryApis, windowFocusOf, type EceRouter, type NavigationFrame } from './ece-router'
+import { BOUNDS_SETTLED_MS, emitSilentEvents, keepWindowDetailsFresh, restrictLibraryApis, windowFocusOf, type EceRouter, type NavigationFrame } from './ece-router'
 
 const held = vi.hoisted(() => ({ library: undefined as unknown }))
 vi.mock('electron', async () => (await import('../profile-made.test-support')).profileElectron())
@@ -49,6 +49,9 @@ class FakeWindow extends EventEmitter {
 class FakeTab extends EventEmitter {
   zoom = 1
   favicon: string | undefined
+  /** What the page shows now; absent: the address and title every tab starts with. */
+  address: string | undefined
+  heading: string | undefined
   constructor(
     readonly id: number,
     readonly session: unknown
@@ -65,10 +68,10 @@ class FakeTab extends EventEmitter {
     return false
   }
   getTitle(): string {
-    return `Tab ${this.id}`
+    return this.heading ?? `Tab ${this.id}`
   }
   getURL(): string {
-    return `https://site-${this.id}.example/`
+    return this.address ?? `https://site-${this.id}.example/`
   }
   getType(): string {
     return 'webview'
@@ -286,5 +289,27 @@ describe('webNavigation.onErrorOccurred', () => {
     const tab = p.open()
     provisional(tab, -105, 'ERR_NAME_NOT_RESOLVED')
     expect(p.named('webNavigation.onErrorOccurred')).toEqual([])
+  })
+})
+
+describe('windows.getAll', () => {
+  type Library = { api: { tabs: { onUpdated(tabId: number): void }; windows: { getAll(event: unknown): Array<{ tabs: Array<{ url?: string; title?: string }> }>; onBoundsChanged(windowId: number): void } } }
+
+  it('tells the address and title a tab has now, not those it had when the window was last measured', async () => {
+    const p = await profile()
+    keepWindowDetailsFresh(p.extensions)
+    const library = p.extensions as unknown as Library
+    const tab = p.open()
+    // A tab just opened, before its first page, and a window measured at that moment.
+    tab.address = ''
+    tab.heading = ''
+    library.api.tabs.onUpdated(tab.id)
+    library.api.windows.onBoundsChanged(p.window.id)
+    // The page arrives.
+    tab.address = 'https://arrived.example/'
+    tab.heading = 'Arrived'
+    library.api.tabs.onUpdated(tab.id)
+    const [window] = library.api.windows.getAll({})
+    expect(window!.tabs.map(({ url, title }) => ({ url, title }))).toEqual([{ url: 'https://arrived.example/', title: 'Arrived' }])
   })
 })

@@ -379,6 +379,24 @@ const ERR_ABORTED = -3
 const withoutFragment = (url: string): string => url.split('#', 1)[0]!
 
 /**
+ * `windows.get`, `getAll`, `getCurrent` and `getLastFocused` tell the tabs of a window as they are now. The library answers them from a snapshot it takes when the
+ * window is made and again when it is resized (and `emitSilentEvents` takes one for every move): a tab opened since, still with no address or title, would stay so
+ * for good in what an extension reads. The tabs themselves are read from the library's up-to-date details, as `tabs.query` does. Throws, like the router's, when the
+ * library keeps what this needs somewhere else.
+ */
+export function keepWindowDetailsFresh(extensions: ElectronChromeExtensions): void {
+  type Details = { id: number; tabs: unknown[] }
+  const library = extensions as unknown as { api?: { windows?: { getWindowDetails?: (window: { id: number }) => Details; createWindowDetails?: (window: { id: number }) => Details } } }
+  const windows = library.api?.windows
+  if (!windows || typeof windows.getWindowDetails !== 'function' || typeof windows.createWindowDetails !== 'function') {
+    throw new Error('electron-chrome-extensions changed its internals: update src/main/engine/ece-router.ts')
+  }
+  const create = windows.createWindowDetails.bind(windows)
+  // Called as `this.getWindowDetails(...)` by the library: the instance's own property is what it reaches.
+  windows.getWindowDetails = (window) => create(window)
+}
+
+/**
  * The events of `tabs`, `windows` and `webNavigation` that the library never sends: `tabs.onHighlighted`, `tabs.onZoomChange`, `windows.onBoundsChanged` for a window
  * that moves or is resized by a program, `webNavigation.onErrorOccurred` and `onReferenceFragmentUpdated`. All of them go through `router.sendEvent`, so each
  * extension gets only what `restrictLibraryApis` lets through: call this after it. Throws, like the router's, when the library keeps what this needs somewhere else.

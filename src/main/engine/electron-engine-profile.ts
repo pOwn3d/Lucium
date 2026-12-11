@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { app, BrowserWindow, MenuItem, session, type Session, type WebContents, webFrameMain } from 'electron'
 import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { normalizeWindowUrl, windowBounds, windowUpdate } from '@shared/chrome-compat'
-import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, answerActionGetters, answerHistorySteps, answerNotifications, emitSilentEvents, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, keepTabOrder, redrawActionsOnNavigation, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
+import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, answerActionGetters, answerHistorySteps, answerNotifications, emitSilentEvents, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, keepTabOrder, keepWindowDetailsFresh, redrawActionsOnNavigation, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
 import { workerStarter } from './worker-start'
 import { ExtensionPreloads, LIBRARY_PRELOAD_IDS } from './extension-runtime'
 import { keepPopupInWindow, type AsidePopup, type ClosablePopup } from './action-popup'
@@ -223,6 +223,8 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     // Before restrictLibraryApis, so that its rules stay in front of these answers.
     answerActionGetters(router)
     answerNotifications(extensions, () => randomUUID())
+    // The tabs of a window as they are now, not as they were when it was last measured.
+    keepWindowDetailsFresh(extensions)
     // The order of the sidebar, for `tab.index`, `tabs.query` and `tabs.onMoved`.
     const order = keepTabOrder(extensions, router, (tabId) => this.tabFacts?.(tabId))
     answerHistorySteps(extensions, router)
