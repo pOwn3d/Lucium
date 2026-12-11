@@ -470,7 +470,9 @@ export class WebStore {
       await mkdir(profileDirectory(root, profileId), { recursive: true, mode: 0o700 })
       await rm(target, { recursive: true, force: true })
       await rename(staged, target)
-      await prepareContentPreludeSafely(target)
+      // The manifest is in the `<version>_0` folder, not in the folder of the extension.
+      const installed = await this.versionFolder(target)
+      if (installed !== null) await prepareContentPreludeSafely(installed)
       // The library loads the extension as soon as this returns: the session must carry the scripts extensions need by then.
       this.host.prepareLoad(profileId)
       // Once the files are in place, and before the library loads them: its worker finds the proxy its own when it starts.

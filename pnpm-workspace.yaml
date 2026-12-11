@@ -8,6 +8,7 @@ allowBuilds:
 
 patchedDependencies:
   electron-chrome-extensions@4.10.0: patches/electron-chrome-extensions@4.10.0.patch
+  electron-chrome-web-store@0.13.0: patches/electron-chrome-web-store@0.13.0.patch
 
 # adm-zip 0.5.18 has a known vulnerability: the store's dependency is forced to the fixed release.
 #

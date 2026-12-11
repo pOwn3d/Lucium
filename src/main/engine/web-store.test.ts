@@ -195,6 +195,24 @@ describe('WebStore: the folders an install writes', () => {
     expectMode(join(userData, STORE_DIR, 'default'), 0o700)
     expect(existsSync(join(userData, STORE_DIR, 'default', EXT, '1.0_0', 'manifest.json'))).toBe(true)
   })
+
+  it('give the content prelude to the version folder before the first load, with no failure logged', async () => {
+    const w = world()
+    ;(webContents as unknown as { fromFrame: () => null }).fromFrame = () => null
+    rmSync(join(userData, STAGING_DIR), { recursive: true, force: true })
+    ;(w.library as unknown as { downloadExtension: (id: string, into: string) => Promise<void> }).downloadExtension = async (id, into) => {
+      const folder = join(into, id, '1.0_0')
+      mkdirSync(folder, { recursive: true })
+      writeFileSync(join(folder, 'manifest.json'), JSON.stringify({ manifest_version: 3, name: 'Scripted', version: '1.0', content_scripts: [{ matches: ['<all_urls>'], js: ['c.js'] }] }))
+    }
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const beforeInstall = (w.store as unknown as { beforeInstall: (profileId: string, details: unknown) => Promise<{ action: string }> }).beforeInstall
+    expect(await beforeInstall.call(w.store, 'default', { id: EXT, frame: { origin: 'https://chromewebstore.google.com' } })).toEqual({ action: 'allow' })
+    const folder = join(userData, STORE_DIR, 'default', EXT, '1.0_0')
+    expect(existsSync(join(folder, PRELUDE_FILE))).toBe(true)
+    expect(errors).not.toHaveBeenCalled()
+    errors.mockRestore()
+  })
 })
 
 describe('WebStore: the block list', () => {
