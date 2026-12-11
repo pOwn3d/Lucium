@@ -196,8 +196,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       tldts:
-        specifier: 7.6.1
-        version: 7.6.1
+        specifier: 7.6.4
+        version: 7.6.4
     devDependencies:
       '@playwright/test':
         specifier: ^1.65.2
@@ -2260,14 +2260,14 @@ packages:
   tldts-core@7.4.22:
     resolution: {integrity: sha512-NRyhrlvJcTwvoRibE0dEZvp6C5RwV4RxpsX1zbkI1k7Fk2pzIhmQ+MvswJEd5KKl3VRFRMDTipXse/ejh/ld/w==}
 
-  tldts-core@7.6.1:
-    resolution: {integrity: sha512-FzTCzmZVba1BJVZQJTGVfaRUV5dxPNV4nQZZuFrSitnsXS3k81XyDBhOUzB9/41cyVKdt2TW3YfIv9KKCBMMXg==}
+  tldts-core@7.6.4:
+    resolution: {integrity: sha512-QywQ9lgQyZMuc3NVlqmuxHOhlwirSdvgD/vDLvX8dZYcYgy1cdri5rY/TXDHcF4J3VBSdJLcJNIJI6zGJ7jE+w==}
 
   tldts-experimental@7.4.22:
     resolution: {integrity: sha512-96od5rigjk3ysioksM4NczrzJ2yxAUnG2rXKASu58PNxHt4/QbfFUMjVoeLdGnjtXdLWe8lMqQKitSaVV+X5tw==}
 
-  tldts@7.6.1:
-    resolution: {integrity: sha512-+q5zzJwjNwBPQV30jnqIaQMeZ/nQfc790uMq1vDj3kCGKNfokh+HYfwtd1d80OdSPNVS+mHV8vMd+yDtlK/+mQ==}
+  tldts@7.6.4:
+    resolution: {integrity: sha512-wp+ZdvQyov404xynNcjbXoJyeGM28W/aCwMmry/rJ+Y0SsObukJYkWwuxWGbNpIjeqMaEbNUtXPNtPPfI5cTFA==}
     hasBin: true
 
   tmp-promise@3.0.3:
@@ -4420,15 +4420,15 @@ snapshots:
 
   tldts-core@7.4.22: {}
 
-  tldts-core@7.6.1: {}
+  tldts-core@7.6.4: {}
 
   tldts-experimental@7.4.22:
     dependencies:
       tldts-core: 7.4.22
 
-  tldts@7.6.1:
+  tldts@7.6.4:
     dependencies:
-      tldts-core: 7.6.1
+      tldts-core: 7.6.4
 
   tmp-promise@3.0.3:
     dependencies:
