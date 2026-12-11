@@ -85,6 +85,8 @@ export interface EngineExtensionRuntime {
   sendExtensionEvent(extensionId: string, profileId: string, name: string, args: unknown[]): void
   /** Whether an extension may act on a tab of its profile (paste into it): it holds a host permission that covers the tab's address. */
   mayActOnTab(extensionId: string, tabNumber: number): boolean
+  /** Whether the person just clicked or pressed a key somewhere in the application: what lets an extension put a question in front of them. */
+  hadUserGesture(): boolean
   /** Puts text and/or HTML on the clipboard of the system (an extension's `document.execCommand('copy')`). Resolves once it is there. */
   writeClipboard(items: { text: string; html: string }): Promise<void>
   /** Resolves once the writes to the clipboard asked for so far are done: a paste must not read what a copy just before it has not finished putting there. */

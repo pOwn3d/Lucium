@@ -521,6 +521,93 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       })
     }
 
+    // chrome.pageCapture: a copy of a page, after the person said yes to it (the main process asks, every time).
+    if (permissions.has('pageCapture')) {
+      define('pageCapture', {
+        saveAsMHTML: promised(async (details: unknown) => new Blob([await invoke('pageCapture', 'saveAsMHTML', [details])], { type: 'multipart/related' }))
+      })
+    }
+
+    // chrome.contentSettings: the JavaScript switch of one site, changed only if the person says so. Every other setting of the sites is theirs alone: its calls
+    // are refused with the reason, never answered with a value the browser does not hold.
+    if (permissions.has('contentSettings')) {
+      const refuse = (what: string) =>
+        promised(async () => {
+          throw new Error(`Lucium does not let an extension ${what}.`)
+        })
+      const kept = (type: string) => ({
+        get: refuse(`read the "${type}" setting of the sites`),
+        set: refuse(`change the "${type}" setting of the sites`),
+        clear: refuse(`change the "${type}" setting of the sites`),
+        getResourceIdentifiers: promised(async () => undefined)
+      })
+      const types = ['automaticDownloads', 'autoVerify', 'camera', 'clipboard', 'cookies', 'fullscreen', 'images', 'location', 'microphone', 'mouselock', 'notifications', 'plugins', 'popups', 'sound', 'unsandboxedPlugins']
+      define('contentSettings', {
+        ...Object.fromEntries(types.map((type) => [type, kept(type)])),
+        javascript: {
+          get: method('contentSettings', 'javascript.get'),
+          set: method('contentSettings', 'javascript.set'),
+          // What the person allowed is their own setting, in the site panel: there is no layer of the extension to take away.
+          clear: refuse('undo this setting at once (set it back for each site)'),
+          getResourceIdentifiers: promised(async () => undefined)
+        }
+      })
+    }
+
+    // chrome.declarativeContent: the rules say when the icon of the extension is active. Here it always is (chrome.action.disable does nothing), so such a rule
+    // is kept and never judged: no page is looked at. A rule that would put a script in pages, or change the icon, is refused.
+    if (permissions.has('declarativeContent')) {
+      const kind = (name: string) =>
+        class {
+          readonly instanceType = `declarativeContent.${name}`
+          constructor(options?: object) {
+            Object.assign(this, options)
+          }
+        }
+      const shown = ['declarativeContent.ShowAction', 'declarativeContent.ShowPageAction']
+      let rules: any[] = []
+      let serial = 0
+      const named = (ids: unknown) => (rule: any) => !Array.isArray(ids) || ids.includes(rule.id)
+      define('declarativeContent', {
+        PageStateMatcher: kind('PageStateMatcher'),
+        ShowAction: kind('ShowAction'),
+        ShowPageAction: kind('ShowPageAction'),
+        SetIcon: kind('SetIcon'),
+        RequestContentScript: kind('RequestContentScript'),
+        onPageChanged: {
+          addRules: promised(async (added: unknown) => {
+            if (!Array.isArray(added)) throw new Error('The rules must be a list.')
+            if (!added.every((rule: any) => rule && Array.isArray(rule.actions) && rule.actions.every((action: any) => action && shown.includes(action.instanceType)))) {
+              throw new Error('Lucium only takes rules that show the action: it puts no script in a page and changes no icon from a rule.')
+            }
+            const taken = added.map((rule: any) => ({ ...rule, id: typeof rule.id === 'string' ? rule.id : `_${++serial}_`, priority: typeof rule.priority === 'number' ? rule.priority : 100 }))
+            rules = [...rules.filter((held) => !taken.some((rule: any) => rule.id === held.id)), ...taken]
+            return taken
+          }),
+          // The callback is the last argument, and the ids are optional: `removeRules(undefined, done)` removes them all.
+          removeRules: promised(async (ids?: unknown) => {
+            rules = Array.isArray(ids) ? rules.filter((rule) => !ids.includes(rule.id)) : []
+          }),
+          getRules: promised(async (ids?: unknown) => rules.filter(named(ids)))
+        }
+      })
+    }
+
+    // chrome.desktopCapture: not provided. The engine hands a page whatever screen it names (or the whole desktop), not the one the person picked, so no picture
+    // of the screen is given to an extension. The call answers as when the person closes the picker, which extensions handle, instead of stopping them.
+    if (permissions.has('desktopCapture')) {
+      let request = 0
+      define('desktopCapture', {
+        chooseDesktopMedia: (...args: unknown[]): number => {
+          const callback = args[args.length - 1]
+          console.warn('[lucium] chrome.desktopCapture.chooseDesktopMedia: Lucium gives no picture of the screen to an extension. The request is answered as cancelled.')
+          if (typeof callback === 'function') setTimeout(() => callback('', { canRequestAudioTrack: false }), 0)
+          return ++request
+        },
+        cancelChooseDesktopMedia: (_request: number): void => {}
+      })
+    }
+
     // chrome.history, chrome.bookmarks, chrome.browsingData: the main process answers (and refuses a call whose permission is missing).
     for (const api of Object.keys(dataMethods)) {
       if (!permissions.has(api)) continue
