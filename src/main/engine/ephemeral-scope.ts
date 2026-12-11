@@ -184,6 +184,7 @@ export class EphemeralScope implements EphemeralEngine {
   emitShimEvent(): void {}
   sendExtensionEvent(): void {}
   updateContextMenuItem(): void {}
+  zoomMayHaveChanged(): void {}
   deliverToWorker(): Promise<void> {
     return Promise.resolve()
   }

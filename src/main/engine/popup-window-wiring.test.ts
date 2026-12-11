@@ -94,6 +94,31 @@ describe('the window of the popup of an extension icon, with several windows on 
     expect(hooks.hasWindow(9)).toBe(false)
   })
 
+  it('tells every profile that no window has the focus once the person left the application, and not between two of its windows', async () => {
+    vi.useFakeTimers()
+    const { BrowserWindow } = await import('electron')
+    const current = vi.fn((): unknown => ({ id: 3 }))
+    Object.assign(BrowserWindow, { getFocusedWindow: current })
+    const engine = await constructEngine()
+    const followed = vi.fn()
+    Object.assign(engine, { profiles: new Map([['p', { followWindow: followed }]]) })
+    emitApp('browser-window-blur', { id: 2 })
+    vi.runAllTimers()
+    expect(followed).not.toHaveBeenCalled()
+    current.mockReturnValue(null)
+    emitApp('browser-window-blur', { id: 3 })
+    vi.runAllTimers()
+    expect(followed).toHaveBeenCalledExactlyOnceWith(-1)
+    vi.useRealTimers()
+  })
+
+  it('tells the library of a window that has the focus although the application heard of it too early', async () => {
+    const world = await engineForPages({ ready: null })
+    Object.assign(world.windows.get('main')!, { isFocused: () => true })
+    world.create('t')
+    expect(world.library.followWindow).toHaveBeenCalledWith(world.windows.get('main')!.id)
+  })
+
   it('tells it again when a window the user is in gets its first page of a profile, the moment the library learns of the window', async () => {
     const focused = await engineForPages({ ready: null, currentWindowId: 1 })
     const { view } = focused.create('t')
@@ -154,6 +179,19 @@ describe('the page the library of a profile is given for a tab one of its extens
     expect(() => give('theirs')).toThrow('is not a tab of the profile of the extension')
     expect(() => give('private')).toThrow('is not a tab of the profile of the extension')
     expect(() => give('gone')).toThrow('has no page')
+  })
+
+  it('has the events the library never sends added to every profile it makes', () => {
+    madeSessions.clear()
+    const engine = Object.assign(Object.create(ElectronEngine.prototype) as object, inertEngine())
+    const made = engineMethods['ensureProfile']!.call(engine, 'p') as { extensions: { addTab(tab: unknown, window: unknown): void }; zoomMayHaveChanged(): void }
+    const tab = new LibraryTab(88, 'https://a.example/', madeSessions.values().next().value)
+    libraryContents.set(88, tab)
+    made.extensions.addTab(tab, new LibraryWindow(6))
+    expect(tab.listenerCount('did-fail-provisional-load')).toBe(1)
+    expect(() => made.zoomMayHaveChanged()).not.toThrow()
+    // The library keeps one instance per session: the next test makes its own.
+    madeSessions.clear()
   })
 
   it('is what the library is answered with when it asks for a tab: the shell opens it in the profile of the extension, and the page is the one the library is given', async () => {

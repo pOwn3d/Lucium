@@ -91,6 +91,8 @@ export interface EngineExtensionRuntime {
   clipboardSettled(): Promise<void>
   /** `chrome.contextMenus.update`: changes an item the extension made in a profile (the library only creates and removes). Throws when it has no such item. */
   updateContextMenuItem(extensionId: string, profileId: string, menuItemId: unknown, properties: unknown): void
+  /** `chrome.tabs.setZoom` was called by an extension of this profile: the tabs whose zoom changed are told to the extensions (`tabs.onZoomChange`). */
+  zoomMayHaveChanged(profileId: string): void
   /**
    * Starts the extension's service worker if it is not running and hands it an extension event, to the worker alone: pages get the real
    * one. Used for the events Electron never delivers to workers (see `relayNativeEvent`) and for the lifecycle of the extension.

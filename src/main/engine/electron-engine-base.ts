@@ -137,6 +137,8 @@ export interface Profile {
   ready: Promise<void> | null
   /** Tells the extension runtime of this profile which window the user is in (see `windowFocusOf`). */
   followWindow(windowId: number): void
+  /** The zoom of a tab of this profile may have changed without the application doing it (`chrome.tabs.setZoom`): see `emitSilentEvents`. */
+  zoomMayHaveChanged(): void
 }
 
 /**
@@ -483,6 +485,12 @@ export abstract class ElectronEngineBase {
       if (wc.getType?.() === 'backgroundPage') this.guardBackgroundPage(wc)
     })
     app.on('browser-window-focus', (_event, win) => this.followFocusedWindow(win.id))
+    // A blur with no focus after it: the person left Lucium. The wait lets the window that takes the focus next have it.
+    app.on('browser-window-blur', () => {
+      setTimeout(() => {
+        if (BrowserWindow.getFocusedWindow() === null) this.leaveFocusedWindow()
+      }, 100)
+    })
   }
 
   /**
@@ -571,6 +579,7 @@ export abstract class ElectronEngineBase {
   protected abstract ensureProfile(profileId: string): Profile
   protected abstract extensionLedger(): ExtensionLedger
   protected abstract followFocusedWindow(windowId: number): void
+  protected abstract leaveFocusedWindow(): void
   protected abstract forgetExtensionFolder(path: string): void
   protected abstract installDisplayMedia(ses: Session): void
   protected abstract installDownloads(ses: Session, profileId: string, scope?: Scope): void

@@ -20,6 +20,8 @@ const nodeModule = require('node:module') as { _load: (this: unknown, request: s
 class Unused {}
 /** The web contents `webContents.fromId` finds for the library (it refuses to add a tab it cannot find): a test puts the tabs it makes here. */
 export const libraryContents = new Map<number, unknown>()
+/** The frames `webFrameMain.fromId` finds for the library, by routing id (its navigation events look the frame up). */
+export const libraryFrames = new Map<number, unknown>()
 /** The Electron the library reads as it is loaded (and keeps): its popups, its windows and its protocol are not run here. */
 const libraryElectron = new Proxy(
   {
@@ -28,7 +30,8 @@ const libraryElectron = new Proxy(
     ipcMain: { handle() {}, on() {} },
     BrowserWindow: Object.assign(class {}, { getAllWindows: () => [], fromWebContents: () => null }),
     BaseWindow: { getAllWindows: () => [] },
-    webContents: { fromId: (id: number) => libraryContents.get(id) }
+    webContents: { fromId: (id: number) => libraryContents.get(id) },
+    webFrameMain: { fromId: (_processId: number, routingId: number) => libraryFrames.get(routingId) }
   } as Record<string, unknown>,
   { get: (target, name: string) => (name in target ? target[name] : Unused) }
 )

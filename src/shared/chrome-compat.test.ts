@@ -314,6 +314,8 @@ describe('shimAllowed', () => {
     expect(shimAllowed(manifest(['debugger']), 'runtime', 'anythingElse')).toBe(false)
     expect(shimAllowed(manifest(['debugger']), 'fs', 'readFile')).toBe(false)
     expect(shimAllowed(manifest([]), 'tabs', 'discard')).toBe(true)
+    // Asked after `chrome.tabs.setZoom`, which needs no permission: the call takes and tells nothing.
+    expect(shimAllowed(manifest([]), 'tabs', 'zoomChanged')).toBe(true)
   })
 })
 

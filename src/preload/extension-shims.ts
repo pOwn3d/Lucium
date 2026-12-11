@@ -615,6 +615,35 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     }
   }
 
+  // Two events of chrome.tabs the library does not route: made like its own `tabs.onActivated`, so that the main process knows who listens and filters what is sent.
+  // The engine has events of these names that never fire. And Electron applies a zoom itself and says nothing: the main process is asked to look once the call is done.
+  if (chrome.tabs) {
+    const target = chrome.tabs
+    const routed = target.onActivated
+    if (routed && routed.name === 'tabs.onActivated') {
+      for (const name of ['onHighlighted', 'onZoomChange']) target[name] = new routed.constructor(`tabs.${name}`)
+    }
+    const setZoom = target.setZoom
+    if (typeof setZoom === 'function') {
+      const look = (): void => {
+        invoke('tabs', 'zoomChanged', []).catch((error: unknown) => console.warn('[lucium] the change of zoom could not be told to the extensions:', error))
+      }
+      target.setZoom = (...args: unknown[]): unknown => {
+        const callback = typeof args[args.length - 1] === 'function' ? (args.pop() as (...answer: unknown[]) => void) : null
+        // The callback is the native call's own, so that `chrome.runtime.lastError` is still there when it runs.
+        if (callback)
+          return setZoom.call(target, ...args, (...answer: unknown[]) => {
+            look()
+            callback(...answer)
+          })
+        return Promise.resolve(setZoom.call(target, ...args)).then((answer) => {
+          look()
+          return answer
+        })
+      }
+    }
+  }
+
   // chrome.management.getAll, which the platform's partial chrome.management lacks: the main process answers, for an extension that holds "management".
   if (permissions.has('management') && chrome.management && chrome.management.getAll === undefined) {
     try {

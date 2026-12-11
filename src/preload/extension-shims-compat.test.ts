@@ -838,3 +838,41 @@ describe('chrome.sessions', () => {
     expect((await setup(['storage'])).chrome.sessions).toBeUndefined()
   })
 })
+
+describe('the events of chrome.tabs the library does not route, and a zoom set by an extension', () => {
+  /** The library's event: it carries the name it is routed by. */
+  class RoutedEvent {
+    constructor(readonly name: string) {}
+  }
+
+  it('makes onHighlighted and onZoomChange events of the library, in place of the engine’s that never fire', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    const tabs = lib.tabs as Record<string, any>
+    tabs['onActivated'] = new RoutedEvent('tabs.onActivated')
+    tabs['onHighlighted'] = { addListener: vi.fn() }
+    runBothPasses(run, lib.chrome)
+    expect(tabs['onHighlighted']).toBeInstanceOf(RoutedEvent)
+    expect(tabs['onHighlighted'].name).toBe('tabs.onHighlighted')
+    expect(tabs['onZoomChange'].name).toBe('tabs.onZoomChange')
+  })
+
+  it('asks the main process to look at the zoom once setZoom is done, with a promise and with a callback', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    const native = vi.fn((...args: unknown[]): unknown => {
+      const last = args[args.length - 1]
+      if (typeof last === 'function') return void (last as () => void)()
+      return Promise.resolve()
+    })
+    ;(lib.tabs as Record<string, any>)['setZoom'] = native
+    runBothPasses(run, lib.chrome)
+    await lib.chrome['tabs'].setZoom(7, 1.25)
+    expect(native).toHaveBeenLastCalledWith(7, 1.25)
+    expect(lib.bridge.call.mock.calls.filter((call) => call[2] === 'zoomChanged')).toEqual([[ID, 'tabs', 'zoomChanged', []]])
+    const callback = vi.fn()
+    lib.chrome['tabs'].setZoom(1.5, callback)
+    expect(callback).toHaveBeenCalledTimes(1)
+    expect(lib.bridge.call.mock.calls.filter((call) => call[2] === 'zoomChanged')).toHaveLength(2)
+  })
+})

@@ -430,6 +430,9 @@ export class ExtensionShims {
   private tabs(call: ShimCall): unknown {
     const { method, args } = call
     switch (method) {
+      case 'zoomChanged':
+        this.engine.zoomMayHaveChanged(call.profileId)
+        return undefined
       case 'discard':
         // "Discarding" a tab frees its web view; the tab stays in the sidebar and reloads when selected.
         this.browser.sleepPage(this.pageForTab(call, args[0]))

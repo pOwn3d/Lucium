@@ -9,7 +9,7 @@ Méthode : lecture du code (`src/main/engine/ece-router.ts`, `src/main/engine/ex
 | Source | Ce qui est couvert |
 |---|---|
 | Electron 45 (natif, doc officielle) | `chrome.scripting` (annoncé « entièrement pris en charge ») ; `chrome.webRequest` et `declarativeNetRequest` annoncés de même, mais **Electron ne les sert pas dans une session que l'application surveille** : Lucium les applique lui-même (ligne « Lucium, requêtes ») ; `runtime` (messages, ports, `getManifest`, `getURL`, `onInstalled`, `onStartup`), `storage.local` ; `storage.sync` en partiel (disque local, pas de synchronisation) ; `storage.managed` **non pris en charge** ; `tabs.query` et `tabs.update` en partiel ; `management` en partiel ; `tabs.sendMessage`, `reload`, `executeScript` |
-| `electron-chrome-extensions` 4.10.0 (README) | `action`, `commands` (partiel : `getAll` et `onCommand` non cochés), `cookies`, `contextMenus` (`update` absent), `notifications`, `permissions`, `tabs` (sans `duplicate`, `highlight`, `move`, `captureVisibleTab`, `detectLanguage`, `discard`), `webNavigation` (sans `onErrorOccurred`), `windows` |
+| `electron-chrome-extensions` 4.10.0 (README) | `action`, `commands` (partiel : `getAll` et `onCommand` non cochés), `cookies`, `contextMenus` (`update` absent), `notifications`, `permissions`, `tabs` (sans `duplicate`, `highlight`, `move`, `captureVisibleTab`, `detectLanguage`, `discard`), `webNavigation` (sans `onErrorOccurred`, que Lucium ajoute), `windows` |
 | Lucium (`ece-router.ts`, `chrome-compat.ts`) | `alarms.onAlarm`, `storage.onChanged` et `idle.onStateChanged` relayés au worker ; `offscreen` ; `debugger` ; `downloads` ; `identity` (`launchWebAuthFlow` seulement) ; `tabs.duplicate`, `tabs.move` et `tabs.highlight` (avec les écarts décrits plus bas) ; `sidePanel` ; `tabGroups` ; `history`, `bookmarks`, `browsingData` (lecture ou effacement pour sites nommés) ; `nativeMessaging` (hôtes pris dans le dossier de Lucium) ; `omnibox` (minimal) ; `clipboardRead` et `clipboardWrite` ; `notifications` |
 | Lucium, permissions | Chaque API est refusée si le manifeste ne déclare pas sa permission (`shimAllowed`, `NAMESPACE_PERMISSION`). Une permission facultative n'ouvre rien tant que l'utilisateur ne l'a pas accordée, sur demande de l'extension (détail plus bas). Avec `activeTab` et `scripting` sans permission d'hôte, un clic sur l'icône prête l'onglet : `chrome.scripting.executeScript`, `insertCSS` et `removeCSS` y agissent jusqu'à ce que l'onglet change d'origine, chaque script étant jugé par le document qui l'exécute (mesuré ; limites plus bas, et `docs/compat-extension-claude.md`). |
 
@@ -35,6 +35,22 @@ Méthode : lecture du code (`src/main/engine/ece-router.ts`, `src/main/engine/ex
 | `tabs.move` | Fourni par Lucium, **accepté et sans effet** : l'ordre des onglets est celui que l'utilisateur leur donne dans la barre latérale. L'appel répond avec les onglets tels qu'ils sont, et un avertissement dans la console de l'extension | Gestionnaires d'onglets et commandes de déplacement : l'extension croit avoir réordonné, rien ne bouge. Une erreur casserait les extensions qui enchaînent sur la réponse. |
 | `tabs.highlight` | Fourni par Lucium : seul le premier onglet demandé est montré (pas de sélection multiple) | Sélection de plusieurs onglets par une extension : réduite au premier. |
 | `tabs.duplicate` | Fourni par Lucium : rouvre l'adresse de l'onglet juste après lui, ce qui demande que l'extension ait le droit de lire cette adresse (sinon l'appel est refusé) ; l'historique et l'état de la page ne sont pas copiés | Duplication : une page rechargée, pas une copie. |
+
+### Événements de `tabs`, `windows` et `webNavigation`
+
+Ajoutés par Lucium parce que ni Electron ni la bibliothèque ne les émettaient (`emitSilentEvents` et `windowFocusOf`, `src/main/engine/ece-router.ts`). Ils passent par le même filtre que les autres : un événement de `webNavigation` n'atteint que les extensions qui ont `webNavigation`, aucune permission n'est élargie. **Écrits et testés en Vitest avec la vraie bibliothèque et des fenêtres factices ; non mesurés dans une application lancée.**
+
+| Événement | Comme Chrome | Écart |
+|---|---|---|
+| `tabs.onHighlighted` | après chaque `tabs.onActivated` | un seul onglet : pas de sélection multiple |
+| `tabs.onZoomChange` | zoom posé par Lucium, par `tabs.setZoom` ou apporté par une navigation | un zoom changé autrement n'est vu qu'à la prochaine de ces trois occasions ; `zoomSettings` toujours `automatic` / `per-origin`, même après `setZoomSettings` |
+| `tabs.onMoved` | **non émis** | l'ordre que lit une extension est celui de l'ouverture des onglets et ne change jamais : celui de la barre latérale ne lui est pas donné |
+| `windows.onBoundsChanged` | déplacement ou taille, une fois la fenêtre immobile (250 ms) | non essayé sous Windows ni sous Linux |
+| `windows.onFocusChanged` | changement de fenêtre, et `WINDOW_ID_NONE` quand on quitte Lucium | le passage à une fenêtre sans onglet du profil (Réglages, autre profil) ne dit rien |
+| `webNavigation.onErrorOccurred` | page en erreur, document qui échoue | une navigation abandonnée avant d'avoir abouti (arrêt, téléchargement, réponse 204) ne dit rien : Electron ne la signale pas ; `onDOMContentLoaded` et `onCompleted` suivent encore la page d'erreur |
+| `webNavigation.onReferenceFragmentUpdated` | seul le fragment de l'adresse change (sinon `onHistoryStateUpdated`) | |
+
+`tabs.onAttached` et `tabs.onDetached` (onglet déplacé vers une autre fenêtre) ne sont pas émis.
 
 ## Proxy et confidentialité : ce qui reste (Surfshark, 11 décembre 2026)
 
