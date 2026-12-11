@@ -136,6 +136,24 @@ describe('the name `browser` in an extension', () => {
     expect(g['browser'].browserAction).toBe(lib.chrome.action)
   })
 
+  // AdBlock and Adblock Plus assign their own wrapper to the global name as they start, in strict mode: a read-only name stops their worker there.
+  it('takes an assignment of the name itself, which leaves chrome as it was and is not undone by a later run', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    g['browser'] = { runtime: lib.chrome.runtime }
+    runBothPasses(run, lib.chrome)
+    const view = g['browser']
+    const names = Object.keys(lib.chrome)
+    const wrapper = { runtime: lib.chrome.runtime, mine: true }
+    g['browser'] = wrapper
+    expect(g['browser']).toBe(wrapper)
+    run()
+    expect(g['browser']).toBe(wrapper)
+    expect(g['chrome']).toBe(lib.chrome)
+    expect(Object.keys(lib.chrome)).toEqual(names)
+    expect(view.storage).toBe(lib.chrome['storage'])
+  })
+
   it('is left undefined where the engine has none: an extension that looks for it to tell a Firefox wraps chrome itself', async () => {
     const run = await injected()
     const lib = library({ manifest_version: 3, permissions: [] })
@@ -662,6 +680,13 @@ describe('the events of the extension platform that a worker registers as it sta
     const chrome = await setup([], { management: management() })
     expect(chrome.notifications).toBeUndefined()
     expect(typeof chrome.management.onInstalled.addListener).toBe('function')
+  })
+
+  it('takes an assignment, as a member of the browser\'s own API does', async () => {
+    const chrome = await setup(['management'], { management: management() })
+    const own = { mine: true }
+    chrome.management.onInstalled = own
+    expect(chrome.management.onInstalled).toBe(own)
   })
 
   it('leave an event that exists alone', async () => {

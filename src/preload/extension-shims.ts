@@ -75,7 +75,8 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
           }
         })
       }
-      Object.defineProperty(g, 'browser', { configurable: true, enumerable: true, get: () => view })
+      // Writable, as a global of the engine is: AdBlock and Adblock Plus assign their own wrapper to it as they start, and a read-only name stops their worker.
+      Object.defineProperty(g, 'browser', { configurable: true, enumerable: true, writable: true, value: view })
       g.__luciumBrowserView = true
     } catch (error) {
       console.warn('[lucium] the name `browser` of an extension could not be made to answer with what `chrome` holds:', error)
@@ -608,7 +609,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     for (const name of SILENT_EVENTS[api] as string[]) {
       if (owner[name] !== undefined) continue
       try {
-        Object.defineProperty(owner, name, { value: event(api, name), enumerable: true, configurable: true })
+        Object.defineProperty(owner, name, { value: event(api, name), enumerable: true, configurable: true, writable: true })
       } catch (error) {
         console.warn(`[lucium] chrome.${api}.${name} could not be defined, so a listener of it will fail:`, error instanceof Error ? error.message : String(error))
       }
