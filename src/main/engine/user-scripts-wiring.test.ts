@@ -2,7 +2,7 @@
 // an extension is allowed, only a tab of a profile is answered (never a private window), a synchronous question gets its answer at the first assignment, as
 // Electron sends it, and an extension whose switch changes is started again.
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -95,13 +95,13 @@ describe('chrome.userScripts in the engine', () => {
 describe('what goes wrong in the engine side of chrome.userScripts', () => {
   it('is said in the log: a file that cannot be written or read, and a list of scripts that fails (the page is still answered)', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'lucium-userscripts-test-'))
-    // A file where the folder of the profile should be: nothing can be kept under it.
-    const blocked = join(dir, 'not-a-folder')
-    writeFileSync(blocked, '')
+    // A folder where the file of the extension should be: it can be neither read nor replaced, on every system (a file standing where a folder should be
+    // answers "not found" on Windows, which is not a failure to read).
+    mkdirSync(join(dir, 'extension-user-scripts', `default.${EXT}.json`), { recursive: true })
     const listeners = new Map<string, (event: unknown) => void>()
     const scripts = new ElectronUserScripts({
       ipcMain: { on: (channel: string, listener: (event: unknown) => void) => void listeners.set(channel, listener), handle: () => undefined } as never,
-      userData: () => blocked,
+      userData: () => dir,
       contents: () => undefined,
       profileOfSession: () => 'default',
       isTab: () => true,
