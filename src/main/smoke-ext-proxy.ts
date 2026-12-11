@@ -2,7 +2,8 @@
 // Nothing leaves it: every site is a made-up `.test` name that only the proxy answers, so a request that went direct fails.
 //
 // What only a real engine can show: the login of the proxy reaching the requests with no page (workers), a wrong password that neither loops nor
-// freezes the main process, the exceptions, the cookies kept, the way back to a direct connection.
+// freezes the main process, the exceptions, the cookies kept, the way back to a direct connection, and the private tabs, private windows and
+// containers of the profile going the same way (never those of another profile).
 
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -14,6 +15,7 @@ import { join } from 'node:path'
 import { app, session, webContents as allWebContents, type Session, type WebContents } from 'electron'
 import { activeProfileId } from '@shared/profiles'
 import { profilePartition } from './engine/profile-partition'
+import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
 import { noteCheck, recorderOf, waiterOf, type CheckFn, type CheckRecord } from './smoke-kit'
 import { settled } from './smoke-probe-kit'
@@ -128,7 +130,10 @@ export async function smokeExtProxy(ctx: SmokeContext, check: CheckFn): Promise<
     silence = Math.max(silence, Date.now() - last)
     last = Date.now()
   }, 100)
-  ses.setCertificateVerifyProc((request, callback) => callback(request.hostname === '127.0.0.1' || request.hostname.endsWith('.proxy.test') ? 0 : -3))
+  const trust = (each: Session): void => each.setCertificateVerifyProc((request, callback) => callback(request.hostname === '127.0.0.1' || request.hostname.endsWith('.proxy.test') ? 0 : -3))
+  trust(ses)
+  // The sessions of the private tabs and of the containers are made during the checks: they trust the made-up certificate from their first moment.
+  app.on('session-created', trust)
   const kept = async (): Promise<boolean> => (await ses.cookies.get({ name: 'smoke-ext-proxy' })).length === 1
   try {
     await ses.cookies.set({ url: SITE, name: 'smoke-ext-proxy', value: '1', secure: true, expirationDate: Date.now() / 1000 + 3600 })
@@ -145,6 +150,20 @@ export async function smokeExtProxy(ctx: SmokeContext, check: CheckFn): Promise<
       const number = engine.tabNumberOf(tab.id)
       return { id: tab.id, page: number === undefined ? undefined : allWebContents.fromId(number), loaded }
     }
+    // A tab that lives apart from the profile (private, container): its page is found among those that appear when it is opened.
+    const openApart = async (path: string, extra: { private: true } | { container: string }, wait = 12_000, from = { browser, store }): Promise<{ id: string; page: WebContents | undefined; loaded: boolean }> => {
+      const known = new Set(allWebContents.getAllWebContents().map((each) => each.id))
+      const find = (): WebContents | undefined => allWebContents.getAllWebContents().find((each) => !known.has(each.id) && each.session !== ses && each.session !== session.defaultSession && !each.session.extensions.getAllExtensions().some((e) => e.name === PROBE))
+      from.browser.dispatch({ type: 'tab/open', url: `${SITE}/${path}`, ...extra })
+      const id = from.store.get().tabs.at(-1)!.id
+      await waitFor(() => find() !== undefined, 5000)
+      const page = find()
+      const loaded = await waitFor(() => from.store.get().tabs.find((each) => each.id === id)?.title === 'proxied', wait)
+      if (from.browser.currentPanel() === 'auth') from.browser.closeOverlay()
+      return { id, page, loaded }
+    }
+    const roadOf = async (contents: WebContents | undefined): Promise<string> => (contents ? contents.session.resolveProxy(`${SITE}/`) : 'no page')
+
     const drive = await openTab(`chrome-extension://${extension.id}/drive.html`, 'proxy-probe')
     check('ext proxy: the page of the probe loads', drive.loaded && drive.page !== undefined)
     const driver = drive.page
@@ -158,6 +177,9 @@ export async function smokeExtProxy(ctx: SmokeContext, check: CheckFn): Promise<
     const before = await setTo(proxy.port)
     check('ext proxy: before the switch, set() is refused and the level says why', String(before).startsWith('refused') && (await level()) === 'not_controllable', JSON.stringify(before))
     check('ext proxy: before the switch, the profile stays on its own road', (await ses.resolveProxy(`${SITE}/`)) === 'DIRECT')
+    // Opened now, and used again once the proxy is on.
+    const early = await openApart('early', { private: true }, 3000)
+    check('ext proxy: before the switch, a private tab is direct too', !early.loaded && (await roadOf(early.page)) === 'DIRECT', await roadOf(early.page))
 
     // 2. A wrong password: refused once, no loop, no freeze.
     browser.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId: extension.id, name: PROBE, allowed: true })
@@ -194,6 +216,40 @@ export async function smokeExtProxy(ctx: SmokeContext, check: CheckFn): Promise<
     const pilot = store.get().settings.profiles[profileId]?.proxyPilot
     check('ext proxy: the settings keep the server and the exceptions, and no login', pilot?.server === `127.0.0.1:${proxy.port}` && !/made-up|password|username/.test(JSON.stringify(pilot)), JSON.stringify(pilot))
 
+    // 3b. The private tabs, private windows and containers of the profile go the same way.
+    const road = `HTTPS 127.0.0.1:${proxy.port}`
+    const rtc = (contents: WebContents | undefined): string => contents?.getWebRTCIPHandlingPolicy() ?? 'no page'
+    if (early.page) await settled(early.page.loadURL(`${SITE}/early-after`).then(() => 'loaded'), (why) => why, 12_000)
+    check('ext proxy: a private tab opened before the switch goes through the proxy', (await roadOf(early.page)) === road && early.page?.getTitle() === 'proxied', `${await roadOf(early.page)} ${early.page?.getTitle()}`)
+    const late = await openApart('private-late', { private: true })
+    check('ext proxy: a private tab opened after it loads through the proxy, signed in', late.loaded && (await roadOf(late.page)) === road, `${late.loaded} ${await roadOf(late.page)}`)
+    check('ext proxy: its session is not the profile’s and loads no extension', late.page !== undefined && late.page.session !== ses && late.page.session.extensions.getAllExtensions().length === 0)
+    check('ext proxy: the private pages keep WebRTC on the proxy', rtc(early.page) === 'disable_non_proxied_udp' && rtc(late.page) === 'disable_non_proxied_udp', `${rtc(early.page)} ${rtc(late.page)}`)
+    if (late.page) {
+      for (const kind of ['Dedicated', 'Service']) {
+        const got = await settled(late.page.executeJavaScript(`window.via${kind}('${SITE}/private-${kind}')`) as Promise<string>, (why) => why, 12_000)
+        check(`ext proxy: a ${kind.toLowerCase()} worker of a private tab goes through it`, got === 'HTTP 200', JSON.stringify(got))
+      }
+    }
+    browser.dispatch({ type: 'settings/update', patch: { tabContainers: true } })
+    browser.dispatch({ type: 'container/create', name: 'Proxy' })
+    const container = store.get().settings.containers.at(-1)?.id ?? ''
+    const contained = await openApart('contained', { container })
+    check('ext proxy: a container of the profile loads through the proxy', contained.loaded && (await roadOf(contained.page)) === road && rtc(contained.page) === 'disable_non_proxied_udp', `${contained.loaded} ${await roadOf(contained.page)}`)
+    const window = getWindowManager().openPrivate({ commandBar: false })
+    const inWindow = await openApart('private-window', { private: true }, 12_000, { browser: window.browser, store: window.store })
+    check('ext proxy: a private window opened from the profile loads through the proxy', inWindow.loaded && (await roadOf(inWindow.page)) === road, `${inWindow.loaded} ${await roadOf(inWindow.page)}`)
+    window.win.close()
+    await waitFor(() => window.win.isDestroyed(), 5000)
+    // Another profile: its private tab has nothing of this proxy.
+    const home = store.get().activeSpaceId
+    browser.dispatch({ type: 'space/create', name: 'Autre', emoji: '🧪', hue: 200, profileId: 'vpnother' })
+    const other = await openApart('other-private', { private: true }, 3000)
+    check('ext proxy: a private tab of another profile does not take this proxy', !other.loaded && (await roadOf(other.page)) === 'DIRECT', await roadOf(other.page))
+    browser.dispatch({ type: 'tab/close', id: other.id })
+    const added = store.get().spaces.find((space) => space.profileId === 'vpnother')
+    if (added && added.id !== home) browser.dispatch({ type: 'space/delete', id: added.id })
+
     // 4. The proxy goes away: pages fail, nothing goes direct, and the extension is told.
     proxy.close()
     await ses.closeAllConnections()
@@ -201,12 +257,26 @@ export async function smokeExtProxy(ctx: SmokeContext, check: CheckFn): Promise<
     const told = await inProbe(`chrome.runtime.sendMessage({ errors: true })`)
     check('ext proxy: with the proxy gone, a page fails instead of going direct', !gone.loaded && (await ses.resolveProxy(`${SITE}/`)) === `HTTPS 127.0.0.1:${proxy.port}`)
     check('ext proxy: the extension is told of the failure (onProxyError)', Array.isArray(told) && told.some((error) => String(error).includes('ERR_')), JSON.stringify(told))
+    const lost = await openApart('private-gone', { private: true }, 3000)
+    // Its session is the one of the private tabs above: no new page may appear for it, the road is read on theirs.
+    check('ext proxy: with the proxy gone, a private tab fails instead of going direct', !lost.loaded && (await roadOf(late.page)) === road, await roadOf(late.page))
+    browser.dispatch({ type: 'tab/close', id: lost.id })
 
     // 5. The person takes the proxy back.
     browser.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId: extension.id, allowed: false })
     const direct = await waitFor(async () => (await ses.resolveProxy(`${SITE}/`)) === 'DIRECT', 8000)
     check('ext proxy: switched off, the profile is back on its own road and the extension is told it cannot control', direct && (await level()) === 'not_controllable')
+    check('ext proxy: switched off, the private tabs are back on their own road', (await roadOf(late.page)) === 'DIRECT' && rtc(late.page) !== 'disable_non_proxied_udp', `${await roadOf(late.page)} ${rtc(late.page)}`)
     check('ext proxy: the cookies were never cleared', await kept())
+
+    // 6. The extension is stopped while it holds the proxy: nothing goes back to the direct road.
+    browser.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId: extension.id, name: PROBE, allowed: true })
+    await setTo(proxy.port)
+    await waitFor(async () => (await roadOf(late.page)) === road, 8000)
+    browser.dispatch({ type: 'extension/set-enabled', profileId, extensionId: extension.id, enabled: false })
+    await waitFor(() => !ses.extensions.getAllExtensions().some((each) => each.id === extension.id), 8000)
+    check('ext proxy: with the extension stopped, the profile and its private tabs stay off the direct road', (await ses.resolveProxy(`${SITE}/`)) === road && (await roadOf(late.page)) === road, `${await ses.resolveProxy(`${SITE}/`)} ${await roadOf(late.page)}`)
+    browser.dispatch({ type: 'extension/set-enabled', profileId, extensionId: extension.id, enabled: true })
     check(`ext proxy: the main process never froze`, silence < 4000, `longest silence ${silence} ms`)
   } catch (error) {
     check('ext proxy: the checks ran to the end', false, String((error as Error)?.stack ?? error))
@@ -215,6 +285,7 @@ export async function smokeExtProxy(ctx: SmokeContext, check: CheckFn): Promise<
     const held = store.get().settings.profiles[profileId]?.proxyPilot
     if (held) browser.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId: held.id, allowed: false })
     for (const tab of store.get().tabs) if (!startTabs.has(tab.id)) browser.dispatch({ type: 'tab/close', id: tab.id })
+    app.off('session-created', trust)
     ses.setCertificateVerifyProc(null)
     refusing.close()
     proxy.close()
