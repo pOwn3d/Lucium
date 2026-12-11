@@ -150,6 +150,8 @@ export interface Profile {
 export interface Scope {
   /** Stands where a profile id would: pages created for it go to this scope's session. Not a valid profile id, so it cannot clash with one. */
   readonly key: string
+  /** The profile this context is of: it takes that profile's proxy while an extension routes it. */
+  readonly routeProfile: string
   /** Prefixed to every page id of the scope, so ids chosen by the shell ("peek-1") cannot clash with another window's. */
   readonly prefix: string
   readonly windowId: string

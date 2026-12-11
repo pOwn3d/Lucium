@@ -10,8 +10,8 @@ import { webAutoplayPolicy } from './autoplay'
 import type { AutoplayMode } from '@shared/autoplay'
 import { releaseSessionHooks } from './session-hooks'
 import { sessionDecisions } from './error-pages'
-import { containerIdOfDir, containerPartition, containerScopeKey, isContainerId } from '@shared/container-id'
-import { containerFolderLastWrite, removeContainerFolders, wipeFailure, wipeSession } from './container-store'
+import { containerIdOfDir, containerPartition, containerScopeKey, isContainerId, containerSessionOf, CONTAINER_DIR_PREFIX } from '@shared/container-id'
+import { containerFolderLastWrite, removeContainerFolders, wipeFailure, wipeSession, containerFolders } from './container-store'
 import type { PrivacyOptions } from '@shared/privacy'
 import { type EphemeralEngine, type Engine, type ExtensionTabHooks, type OpenedWindow, type Page, type PageEvents, type InnerGuardProvider, type PageGuardProvider, type RequestBlocker, type ResponsePolicy, NO_DOWNLOAD_POLICY } from './types'
 import { ElectronPage } from './electron-page'
@@ -87,7 +87,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     const judged = withJudgedIcon(noted, shellId, pageUrl, () => (scope ? scope.blocker : this.requestBlocker) ?? null)
     let page: ElectronPage
     try {
-      page = new ElectronPage(opts.id, view, win, judged, this.upgrades, this.popups, scope?.key ?? null, this.unsaved, relocate, () => this.beforeNavigation(sessionOfPage, profile), (pageId) => this.blockExceptionHandlers.get(pageId), () => this.miniOpener, () => this.popupPolicy, lendHost, (scheme, clicked, asker) => (asker ? this.askAppLink(wc, scheme, clicked, asker) : this.askAppLink(wc, scheme, clicked)), this.documentPip)
+      page = new ElectronPage(opts.id, view, win, judged, this.upgrades, this.popups, scope?.key ?? null, this.unsaved, relocate, () => this.beforeNavigation(sessionOfPage, profile ?? this.routedProfileOf(scope)), (pageId) => this.blockExceptionHandlers.get(pageId), () => this.miniOpener, () => this.popupPolicy, lendHost, (scheme, clicked, asker) => (asker ? this.askAppLink(wc, scheme, clicked, asker) : this.askAppLink(wc, scheme, clicked)), this.documentPip)
     } catch (error) {
       // The window of a page was taken for this tab: with no page to hold it, nothing else would ever close it.
       if (opened) {
@@ -174,7 +174,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     return this.popups.count()
   }
 
-  openEphemeral(windowId: string): EphemeralEngine {
+  openEphemeral(windowId: string, routeProfile = 'default'): EphemeralEngine {
     const n = ++this.scopeCounter
     // No "persist:" prefix: Chromium keeps such a session in memory and never writes it.
     // A new partition for each private window, on purpose. Electron cannot free a session, so each one stays (emptied by `wipe`, its hooks
@@ -186,8 +186,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     // The Extensions page never opens in a private window: whatever asks for it in this session is refused (engine/internal-pages.ts).
     installInternalPages(ses, 'refuse')
     const key = `ephemeral:${n}`
-    const scope: Scope = { key, prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
-    this.applyProxyTo(ses, null, key)
+    const scope: Scope = { key, routeProfile, prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
+    this.routeScope(scope)
     // No answer is held for a tab of a private context: what is answered there is used once and kept nowhere.
     this.installPermissions(ses, () => scope.policy, undefined, false)
     this.installDisplayMedia(ses)
@@ -203,7 +203,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
    * run, with no extensions and hooks of its own, like a private context. The same context is handed back while it is open.
    */
   openContainer(containerId: string, windowId: string): EphemeralEngine {
-    if (!isContainerId(containerId)) throw new Error(`Invalid container id: ${String(containerId).slice(0, 40)}`)
+    const parsed = containerSessionOf(containerId)
+    if (!parsed) throw new Error(`Invalid container id: ${String(containerId).slice(0, 40)}`)
     const open = this.containerScopes.get(containerId)
     if (open) return open
     const ses = session.fromPartition(containerPartition(containerId))
@@ -211,8 +212,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     // Nor in a tab container, whose session is not its profile's.
     installInternalPages(ses, 'refuse')
     const key = containerScopeKey(containerId)
-    const scope: Scope = { key, prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
-    this.applyProxyTo(ses, null, key)
+    const scope: Scope = { key, routeProfile: parsed.profileId ?? 'default', prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
+    this.routeScope(scope)
     this.installPermissions(ses, () => scope.policy)
     this.installDisplayMedia(ses)
     this.installDownloads(ses, key, scope)
@@ -230,21 +231,35 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
    */
   async eraseContainer(containerId: string, name: string): Promise<void> {
     if (!isContainerId(containerId)) throw new Error(`Invalid container id: ${String(containerId).slice(0, 40)}`)
-    const open = this.containerScopes.get(containerId)
-    this.containerScopes.delete(containerId)
-    if (open) return open.erase(name)
-    const failed = await wipeSession(session.fromPartition(containerPartition(containerId)), `container ${containerId}`, sessionDecisions)
-    if (failed.length > 0) throw wipeFailure(name, failed)
+    // Its own session, and those the profiles have of their own in it, open or on disk.
+    const open = [...this.containerScopes].filter(([key]) => containerSessionOf(key)?.id === containerId)
+    for (const [key] of open) this.containerScopes.delete(key)
+    const opened = new Set(open.map(([key]) => key.toLowerCase()))
+    const closed = containerFolders(join(app.getPath('userData'), 'Partitions'), containerId)
+      .map((folder) => folder.slice(CONTAINER_DIR_PREFIX.length))
+      .filter((key) => !opened.has(key.toLowerCase()))
+    const jobs = [
+      ...open.map(([, scope]) => () => scope.erase(name)),
+      ...closed.map((key) => async () => {
+        const failed = await wipeSession(session.fromPartition(containerPartition(key)), `container ${key}`, sessionDecisions)
+        if (failed.length > 0) throw wipeFailure(name, failed)
+      })
+    ]
+    // Every one is tried; the first failure is the one said.
+    const results = await Promise.allSettled(jobs.map((job) => job()))
+    const failure = results.find((result) => result.status === 'rejected')
+    if (failure) throw failure.reason
   }
+
 
   /** The containers that have a folder on disk, used or not. */
   storedContainerIds(): string[] {
     const dir = join(app.getPath('userData'), 'Partitions')
     if (!existsSync(dir)) return []
-    return readdirSync(dir).flatMap((name) => {
+    return [...new Set(readdirSync(dir).flatMap((name) => {
       const id = containerIdOfDir(name)
       return id === null ? [] : [id]
-    })
+    }))]
   }
 
   storedContainerIdleMs(id: string): number | null {
@@ -257,9 +272,9 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
    * alone, and named in the answer), so this is for the launch, before any page. Answers the ids that could not be removed.
    */
   removeStoredContainers(ids: readonly string[]): string[] {
-    const idle = ids.filter((id) => !this.containerScopes.has(id))
-    const { failed } = removeContainerFolders(join(app.getPath('userData'), 'Partitions'), idle)
-    return [...failed, ...ids.filter((id) => this.containerScopes.has(id))]
+    const inUse = new Set([...this.containerScopes.keys()].map((key) => containerSessionOf(key)?.id))
+    const { failed } = removeContainerFolders(join(app.getPath('userData'), 'Partitions'), ids.filter((id) => !inUse.has(id)))
+    return [...failed, ...ids.filter((id) => inUse.has(id))]
   }
 
   /** @internal For `EphemeralScope`. */
@@ -297,6 +312,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
   /** @internal For `EphemeralScope`. */
   scopeClose(scope: Scope): void {
     this.scopes.delete(scope.key)
+    this.unrouteScope(scope)
     // The session outlives the window: its hooks, and what they close over (the private window's browser), must not.
     releaseSessionHooks(scope.session)
     scope.policy = null

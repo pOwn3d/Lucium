@@ -88,6 +88,8 @@ export class ProxyPilots {
   // The sessions are kept here as they are made: the engine lists a profile only once its session is wholly set up, after the first questions.
   private readonly known = new Map<string, { session: object; net: PilotNet }>()
   private readonly ids = new WeakMap<object, string>()
+  /** The private contexts and containers, which take the route of a profile and load no extension. */
+  private readonly covered = new Map<object, string>()
   private readonly asked = new Map<string, WebRtcValue>()
   private readonly primed = new WeakMap<object, string>()
   private readonly priming = new WeakSet<object>()
@@ -137,15 +139,36 @@ export class ProxyPilots {
     this.apply(profileId)
   }
 
-  /** Gives the session of a profile what its pilot asks of it. */
+  /** A private context or a container of a profile was made: it is held and signed in like the profile's own session. */
+  cover(profileId: string, session: object): void {
+    this.covered.set(session, profileId)
+    this.ids.set(session, profileId)
+    this.holdWebRtc(profileId, session)
+    void this.prime(profileId)
+  }
+
+  uncover(session: object): void {
+    if (!this.covered.delete(session)) return
+    this.ids.delete(session)
+    this.primed.delete(session)
+    this.host.forceWebRtc(session, null)
+  }
+
+  private sessionsOf(profileId: string): object[] {
+    const own = this.known.get(profileId)?.session
+    return [...(own ? [own] : []), ...[...this.covered].filter(([, id]) => id === profileId).map(([session]) => session)]
+  }
+
+  /** Gives the sessions of a profile what its pilot asks of them. */
   private apply(profileId: string): void {
     const profile = this.known.get(profileId)
-    if (!profile) return
     const pilot = this.pilots.get(profileId)
-    profile.net.pilot = pilot
-    this.holdWebRtc(profileId, profile.session)
-    if (routeOf(pilot) === null) this.primed.delete(profile.session)
-    this.host.rehook(profile.session)
+    if (profile) profile.net.pilot = pilot
+    for (const session of this.sessionsOf(profileId)) {
+      this.holdWebRtc(profileId, session)
+      if (routeOf(pilot) === null) this.primed.delete(session)
+    }
+    if (profile) this.host.rehook(profile.session)
     void this.prime(profileId)
   }
 
@@ -172,11 +195,15 @@ export class ProxyPilots {
    * (workers, downloads, the icons) go through without asking. Never rejects.
    */
   async prime(profileId: string): Promise<void> {
+    await Promise.all(this.sessionsOf(profileId).map((session) => this.primeSession(profileId, session)))
+  }
+
+  private async primeSession(profileId: string, session: object): Promise<void> {
     const pilot = this.pilots.get(profileId)
     const route = routeOf(pilot)
     const profile = this.known.get(profileId)
     if (!pilot || !route || !profile || !profile.net.listensForLogins(pilot.id)) return
-    const { session, net } = profile
+    const { net } = profile
     if (this.primed.get(session) === route.server || this.priming.has(session)) return
     this.priming.add(session)
     try {
@@ -191,7 +218,7 @@ export class ProxyPilots {
       this.priming.delete(session)
       // Another server was set while this one was asked: that one was skipped, it is asked now.
       const now = routeOf(this.pilots.get(profileId))
-      if (now && now.server !== route.server) void this.prime(profileId)
+      if (now && now.server !== route.server) void this.primeSession(profileId, session)
     }
   }
 
@@ -254,7 +281,9 @@ export class ProxyPilots {
     preventDefault()
     const refuse = (): void => void setImmediate(() => callback())
     if (details.firstAuthAttempt === false) return refuse()
-    const asked = net.proxyLogin({ url: details.url, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, ...(details.responseHeaders ? { responseHeaders: details.responseHeaders } : {}) })
+    // The extension is told nothing of a private context or a container: neither the address nor what the answer carried.
+    const hidden = contents !== null && contents !== undefined && this.covered.has(contents.session)
+    const asked = net.proxyLogin({ url: hidden ? PRIME_URL : details.url, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, ...(details.responseHeaders && !hidden ? { responseHeaders: details.responseHeaders } : {}) })
     if (!asked) return refuse()
     asked.then(
       (answer) => {
@@ -267,6 +296,16 @@ export class ProxyPilots {
         refuse()
       }
     )
+  }
+
+  /**
+   * The login a page of a private context or a container is asked for. Null unless it is the proxy of the extension of its profile: that
+   * extension alone is asked, with nothing of the page.
+   */
+  coveredLogin(session: object, login: ProxyLogin): Promise<AuthAnswer | null> | null {
+    const profileId = this.covered.get(session)
+    if (profileId === undefined || !isPilotChallenge(this.pilots.get(profileId), login.host, login.port)) return null
+    return this.known.get(profileId)?.net.proxyLogin({ url: PRIME_URL, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: login.scheme, realm: login.realm, host: login.host, port: login.port }) ?? null
   }
 
   /** A request of a routed session failed on the proxy: the pilot is told (`chrome.proxy.onProxyError`). */

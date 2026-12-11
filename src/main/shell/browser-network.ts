@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The engine set up for the window: downloads, the
 // blocker and its stylesheets, autoplay, the media bridge, the network and privacy options, the filter lists.
 
+import type { SidebarState } from '@shared/model'
 import { blockingService } from '../blocking'
 import { tidyFilename } from '@shared/tidy'
 import type { BlockedHost } from '@shared/blocked-hosts'
@@ -66,7 +67,7 @@ export abstract class BrowserNetwork extends BrowserPublish {
     this.configurePrivacy()
     this.guard.configure()
     this.configureNetwork()
-    if (this.privateScope) this.configurePrivateContext(this.privateScope)
+    for (const scope of this.privateScopes.values()) this.configurePrivateContext(scope)
     for (const scope of this.containerScopes.values()) this.configurePrivateContext(scope)
     const key = [adsOn, blockCookieBanners, blockCosmetic, disabledFilterLists.join(','), filterUpdateDays, blockExceptions.join(','), this.extraBlockedHosts.join(','), customFilterLists.map((l) => `${l.id}:${l.enabled}`).join(','), focusIsConfigured(this.store.get().settings), this.store.get().settings.safeBrowsing, this.store.get().settings.blockPings, this.store.get().settings.typoGuard].join('|')
     if (key === this.blockerKey) return
@@ -189,6 +190,19 @@ export abstract class BrowserNetwork extends BrowserPublish {
    * Gives the engine the encrypted DNS and the proxies the settings ask for, when they change. Both start as "nothing configured" and stay
    * so while their switch is off: with the options off this does nothing at all, at the start or later.
    */
+  private routedProfiles: SidebarState['settings']['profiles'] | null = null
+
+  /**
+   * Called before the pages are rebuilt (`sync`): the session a private tab or a container gets depends on who drives the proxy of a profile, so
+   * the engine must have that route before such a page is made.
+   */
+  protected followRoutes(): void {
+    const { profiles } = this.store.get().settings
+    if (profiles === this.routedProfiles || this.isSecondary()) return
+    this.routedProfiles = profiles
+    this.configureNetwork()
+  }
+
   private configureNetwork(): void {
     if (this.isPrivate()) return
     const settings = this.store.get().settings

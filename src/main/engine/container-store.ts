@@ -1,7 +1,7 @@
 // What erasing a tab container really does, without Electron: the session is handed in as a stand-in so each rule is tested
 // (container-store.test.ts), and the engine test (smoke-containers.ts) checks the same thing on a real session.
 
-import { readdirSync, rmSync, statSync } from 'node:fs'
+import { readdirSync, rmSync, statSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { CONTAINER_DIR_PREFIX, isContainerId } from '@shared/container-id'
 import { t } from '@shared/i18n'
@@ -93,6 +93,12 @@ export async function wipeSession(ses: WipableSession, what: string, decisions: 
 export const wipeFailure = (name: string, failed: readonly WipeStep[]): Error =>
   new Error(t('container-store.impossible-d-effacer-what-du-conteneur-name', { what: failed.map((step) => STEP_NAMES[step]()).join(', '), name }))
 
+/** The folders of a container: its own, and those of the profiles that have a session of their own in it. Its own is always named, there or not. */
+export function containerFolders(partitions: string, id: string, list: (path: string) => string[] = (path) => (existsSync(path) ? readdirSync(path) : [])): string[] {
+  const own = `${CONTAINER_DIR_PREFIX}${id}`
+  return [own, ...list(partitions).filter((name) => name.startsWith(`${own}.`))]
+}
+
 /**
  * Removes the folders of containers from `Partitions/`. An id that is not a plain slug is refused (it could name a path outside the folder);
  * a folder that cannot be removed does not stop the others, and is logged with its id. Answers the ids removed and those that failed.
@@ -107,7 +113,7 @@ export function removeContainerFolders(partitions: string, ids: readonly string[
       continue
     }
     try {
-      remove(join(partitions, `${CONTAINER_DIR_PREFIX}${id}`))
+      for (const folder of containerFolders(partitions, id)) remove(join(partitions, folder))
       removed.push(id)
     } catch (error) {
       failed.push(id)
@@ -133,7 +139,9 @@ export function containerFolderLastWrite(partitions: string, id: string, fs: { r
     return Math.max(stat.mtimeMs, ...fs.readdirSync(path).map((name) => newest(join(path, name), depth + 1)))
   }
   try {
-    return newest(join(partitions, `${CONTAINER_DIR_PREFIX}${id}`), 0)
+    const own = `${CONTAINER_DIR_PREFIX}${id}`
+    const others = fs.readdirSync(partitions).map(String).filter((name) => name.startsWith(`${own}.`))
+    return Math.max(...[own, ...others].map((folder) => newest(join(partitions, folder), 0)))
   } catch (error) {
     console.error(`[containers] cannot tell when the folder of container ${id} was last written, it is kept:`, error)
     return null

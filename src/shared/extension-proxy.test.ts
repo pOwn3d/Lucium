@@ -142,7 +142,7 @@ describe('the settings of the pilot', () => {
 
   it('is planned before anything else, whether or not the proxy of Lucium is on', () => {
     const settings = { proxyEnabled: false, proxy: SYSTEM_PROXY, profiles: { work: { proxyPilot: pilot } } }
-    expect(planProxies(settings)).toEqual({ global: { mode: 'system' }, profiles: { work: appliedRoute(route) } })
+    expect(planProxies(settings)).toEqual({ global: { mode: 'system' }, profiles: { work: appliedRoute(route) }, routed: ['work'] })
     const both = { proxyEnabled: true, proxy: SYSTEM_PROXY, profiles: { work: { proxy: { mode: 'direct' as const, address: '', bypass: '' }, proxyPilot: pilot } } }
     expect(planProxies(both)?.profiles['work']).toEqual(appliedRoute(route))
     expect(planProxies({ ...settings, profiles: { work: { proxyPilot: { id: VPN, name: 'VPN' } } } })).toBeNull()
@@ -154,12 +154,14 @@ describe('the settings of the pilot', () => {
     expect(holdsOwnLookups({ profiles: { default: { proxyPilot: pilot } } })).toBe(true)
   })
 
-  it('marks the tabs that stay out of the VPN: private ones', () => {
+  it('marks only a private window of a profile without the VPN, while another profile has it', () => {
     const state = run([allow, connect])
-    const tab = { id: 't', spaceId: state.activeSpaceId, private: true }
-    const marks = (privateWindow: boolean) => proxyMarkedTabs({ ...state, tabs: [tab, { id: 'u', spaceId: state.activeSpaceId }] as never }, privateWindow)
-    expect([...marks(false)]).toEqual([['t', 'vpn-private']])
-    expect([...marks(true)]).toEqual([
+    const tabs = [{ id: 't', spaceId: state.activeSpaceId, private: true }, { id: 'u', spaceId: state.activeSpaceId }]
+    const marks = (privateWindow: boolean, routeProfile?: string) => [...proxyMarkedTabs({ ...state, tabs: tabs as never }, privateWindow, routeProfile)]
+    // The private tab of a routed profile goes through its proxy, and so does a private window opened from it.
+    expect(marks(false)).toEqual([])
+    expect(marks(true, 'default')).toEqual([])
+    expect(marks(true, 'work')).toEqual([
       ['t', 'vpn-private'],
       ['u', 'vpn-private']
     ])

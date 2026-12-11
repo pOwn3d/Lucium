@@ -15,9 +15,16 @@ export const containerPartition = (id: string): string => `persist:${CONTAINER_D
 /** The key the engine gives the browsing context of a container (never a valid profile id: it holds a colon). */
 export const containerScopeKey = (id: string): string => `container:${id}`
 
+/** A session of a container: `<id>`, or `<id>.<profile>` for the one a profile has of its own (private-route.ts says when). Null for anything else. */
+export function containerSessionOf(key: unknown): { id: string; profileId: string | null } | null {
+  if (typeof key !== 'string') return null
+  const [id, profileId, ...rest] = key.split('.')
+  if (rest.length > 0 || !isContainerId(id) || (profileId !== undefined && !/^[A-Za-z0-9_-]{1,32}$/.test(profileId))) return null
+  return { id, profileId: profileId ?? null }
+}
+
 /** The container id a `Partitions/` folder name stands for, or null when the folder is not a container's. */
 export function containerIdOfDir(dirName: string): string | null {
   if (!dirName.startsWith(CONTAINER_DIR_PREFIX)) return null
-  const id = dirName.slice(CONTAINER_DIR_PREFIX.length)
-  return isContainerId(id) ? id : null
+  return containerSessionOf(dirName.slice(CONTAINER_DIR_PREFIX.length))?.id ?? null
 }

@@ -28,7 +28,7 @@ type Filter = (request: { url: string; resourceType: string; pageUrl: string | n
 
 function windowWith(patch: Partial<Settings>, extra: Record<string, unknown> = {}) {
   const state = { ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), blockAds: false, blockTrackers: false, blockCookieBanners: false, ...patch } }
-  return fakeBrowser({ store: { get: () => state }, extraBlockedHosts: [], containerScopes: new Map(), privateScope: null, ...extra })
+  return fakeBrowser({ store: { get: () => state }, extraBlockedHosts: [], containerScopes: new Map(), privateScopes: new Map(), ...extra })
 }
 const request = (url: string, resourceType = 'mainFrame') => ({ url, resourceType, pageUrl: null, pageId: null })
 

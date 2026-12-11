@@ -31,7 +31,7 @@ import { SiteIconCopies, type SiteIconDeps } from './site-icons'
 import type { SiteIconOwner } from '@shared/site-icon'
 import { clearProfileSession } from './clear-profile'
 import { listCookies as listJarCookies, removeCookies as removeJarCookies } from './cookie-book'
-import { appliedFor, type ProxyPlan } from '@shared/proxy'
+import { appliedFor, type ProxyPlan, appliedForRoute } from '@shared/proxy'
 import type { HostResolverConfig } from '@shared/dns'
 import type { CookieEntry, CookieRemoval } from '@shared/cookies'
 import { readPageText, type ReadOutcome } from './page-reader'
@@ -53,7 +53,7 @@ import { profileDirectory, STORE_DIR } from './web-store-files'
 import { isProfileId } from '@shared/profiles'
 import type { ExtensionTabHooks, InnerGuardProvider, PageGuardProvider, PermissionPolicy, RequestBlocker, ResponsePolicy, SiteDataEngineRequest } from './types'
 import { t } from '@shared/i18n'
-import { pageGuardPath, PAGE_GUARD_ID, PAGE_GUARD_WORKER_ID } from './electron-engine-base'
+import { pageGuardPath, PAGE_GUARD_ID, PAGE_GUARD_WORKER_ID, Scope, Profile } from './electron-engine-base'
 import { ElectronEnginePreloads } from './electron-engine-preloads'
 
 /** What every hook of `session.webRequest` says of a request. */
@@ -223,7 +223,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     this.proxyPlan = plan
     const jobs: Array<[string, Promise<string | null>]> = []
     for (const [id, profile] of this.profiles) jobs.push([`profile ${id}`, this.proxies.apply(profile.session, plan ? appliedFor(plan, id) : null, `profile ${id}`)])
-    for (const scope of this.scopes.values()) jobs.push(['a private window', this.proxies.apply(scope.session, plan ? plan.global : null, scope.key)])
+    for (const scope of this.scopes.values()) {
+      this.loadRoutedProfile(scope.routeProfile)
+      jobs.push(['a private window', this.proxies.apply(scope.session, plan ? appliedForRoute(plan, scope.routeProfile) : null, scope.key)])
+    }
     // The application's own requests (suggestions, filter lists, updates) follow the global proxy: they would otherwise leave by the system's route.
     jobs.push(['the application', this.proxies.apply(session.defaultSession, plan ? plan.global : null, 'the application')])
     jobs.push(...this.ownSessions.reapply())
@@ -245,6 +248,36 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
         if (signed) this.ownRequests.remove(signed)
       }
     }
+  }
+
+  /**
+   * A private context or a container goes where its profile goes while an extension routes that profile: same proxy, set before its first page
+   * navigates, same WebRTC policy, and the login of the proxy asked of that extension, which is told nothing of the pages. The extension is not
+   * loaded there. Without such a route, the general proxy.
+   */
+  protected routeScope(scope: Scope): void {
+    // The proxy first: the sign-in of `cover` waits for the change under way, and gives up on a session that is not on the proxy.
+    if (this.proxyPlan) {
+      this.loadRoutedProfile(scope.routeProfile)
+      void this.proxies.apply(scope.session, appliedForRoute(this.proxyPlan, scope.routeProfile), scope.key)
+    }
+    sessionNets.set(scope.session, { proxyLogin: (login) => this.proxyPilots.coveredLogin(scope.session, login) })
+    this.proxyPilots.cover(scope.routeProfile, scope.session)
+  }
+
+  protected unrouteScope(scope: Scope): void {
+    this.proxyPilots.uncover(scope.session)
+    sessionNets.delete(scope.session)
+  }
+
+  /** The login of a routed context is the extension's to give: its profile must be there, even when no tab of it was opened. */
+  private loadRoutedProfile(profileId: string): void {
+    if (this.proxyPlan?.routed?.includes(profileId)) this.ensureProfile(profileId)
+  }
+
+  /** The profile a page of a routed context waits for before it navigates, with its extensions. */
+  protected routedProfileOf(scope: Scope | undefined): Profile | undefined {
+    return scope && this.proxyPlan?.routed?.includes(scope.routeProfile) ? this.profiles.get(scope.routeProfile) : undefined
   }
 
   /** A session just made takes the proxy the settings give it (nothing at all while the option is off). */

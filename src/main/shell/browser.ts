@@ -544,7 +544,7 @@ export class Browser extends BrowserLayout {
       platform: process.platform,
       ...(this.floatVisible && this.floatPhase ? { floating: this.floatPhase } : {}),
       ...(this.overlayRequest?.panel === 'plus' ? { plusOpen: true } : {}),
-      ...(this.isPrivate() ? { private: true, ...(this.options.guest === true ? { guest: true } : {}) } : { blocking: blockingService().status() }),
+      ...(this.isPrivate() ? { private: true, ...(this.routeProfile !== 'default' ? { routeProfile: this.routeProfile } : {}), ...(this.options.guest === true ? { guest: true } : {}) } : { blocking: blockingService().status() }),
       ...(this.isPrivate() || !state.settings.safeBrowsing ? {} : { safeLists: safeListsStatus() }),
       ...(lock ? { lock } : {}),
       ...this.foreignDragOfSnapshot(),

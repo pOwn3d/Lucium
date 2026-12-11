@@ -17,7 +17,7 @@ type Filter = (request: { url: string; resourceType: string; pageUrl: string | n
 
 function windowWith(patch: Partial<Settings>) {
   const state = { ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), blockAds: false, blockTrackers: false, blockCookieBanners: false, typoGuard: false, ...patch } }
-  return fakeBrowser({ store: { get: () => state }, extraBlockedHosts: [], containerScopes: new Map(), privateScope: null })
+  return fakeBrowser({ store: { get: () => state }, extraBlockedHosts: [], containerScopes: new Map(), privateScopes: new Map() })
 }
 const request = (url: string, resourceType = 'mainFrame') => ({ url, resourceType, pageUrl: null, pageId: null })
 const running = { focusMode: true, focusSites: ['news.example.com'], focusUntil: NOW + 600_000 }

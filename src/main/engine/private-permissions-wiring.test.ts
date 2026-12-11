@@ -47,6 +47,7 @@ const tabContents = { id: 41, opener: null, isDestroyed: () => false, once: () =
 /** An engine with the real permission handler and none of what the constructor builds; the page of the tab is known under `pageId`. */
 function engineWithPage(pageId: string): Record<string, unknown> {
   return Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
+    proxyPilots: { cover: () => undefined, uncover: () => undefined },
     pages: new Map([[pageId, { webContents: tabContents }]]),
     pageByContents: new Map(),
     scopes: new Map(),

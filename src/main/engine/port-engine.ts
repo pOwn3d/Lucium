@@ -112,7 +112,7 @@ export interface Engine extends EnginePages, EngineExtensionRuntime, EngineExten
    * and hooks (permissions, downloads, request blocking) that belong to it instead of replacing the shell's.
    * Every page created through it lives in that session, whatever profile it asks for.
    */
-  openEphemeral(windowId: string): EphemeralEngine
+  openEphemeral(windowId: string, routeProfile?: string): EphemeralEngine
   /**
    * The browsing context of a tab container: its own session kept on disk (`persist:container-<id>`), so cookies and storage outlive the run, with
    * no extensions and hooks (permissions, downloads, request blocking) that belong to it. Every page created through it lives in that session. The

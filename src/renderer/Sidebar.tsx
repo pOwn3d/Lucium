@@ -533,7 +533,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     return () => clearTimeout(timer)
   }, [folderToOpen, act])
 
-  const proxyMarks = proxyMarkedTabs(state, snapshot.private === true)
+  const proxyMarks = proxyMarkedTabs(state, snapshot.private === true, snapshot.routeProfile)
   const ui: SidebarUi = {
     selected: new Set(live.ids),
     dragging: new Set(drag?.kind === 'tabs' ? drag.ids : drag?.kind === 'folder' ? [`folder:${drag.id}`] : []),

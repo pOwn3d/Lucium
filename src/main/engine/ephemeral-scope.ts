@@ -312,7 +312,7 @@ export class EphemeralScope implements EphemeralEngine {
     this.host.scopeSetInnerGuard(this.scope, provider)
   }
 
-  // The DNS is the application's, and a private context follows the global proxy by itself (see ElectronEngine.setProxies).
+  // The DNS is the application's, and a private context follows its proxy by itself (see ElectronEngine.setProxies).
   setHostResolver(): string | null {
     return null
   }

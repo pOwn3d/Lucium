@@ -204,6 +204,8 @@ export interface BrowserOptions {
   private?: boolean
   /** A guest window: private underneath (this flag comes with `private`), but with its own look, name and settings (shared/guest-window.ts). */
   guest?: boolean
+  /** A private window: the profile it was opened from, whose proxy it follows while an extension routes it. */
+  routeProfile?: string
   /**
    * A window opened after the main one (File › New Window) shows the same tabs through its own `Browser`. The engine hooks
    * (extensions, permission prompts, downloads, request filter) stay the main window's; this id places its pages in its window.
@@ -558,11 +560,8 @@ export abstract class BrowserBase {
   protected tabDragExpiry: NodeJS.Timeout | null = null
   /** Finds the site icon of the favourites and tabs that have none. Only the main window runs it: a private or second window shows the same state. */
   protected faviconService: FaviconService | null = null
-  /**
-   * The throw-away context the private tabs of every normal window share (cookies, storage and logins kept in memory only), opened with the
-   * first of them and erased when the last one is gone. Held by the leader.
-   */
-  protected privateScope: EphemeralEngine | null = null
+  /** The private contexts of the private tabs of the normal windows, one per profile (shared/private-route.ts), held by the leader. */
+  protected readonly privateScopes = new Map<string, EphemeralEngine>()
   /** The pages of this window that live in the private context (tabs and previews): it is erased once none is left anywhere. */
   protected readonly privatePages = new Set<string>()
   /**
@@ -683,10 +682,15 @@ export abstract class BrowserBase {
   protected guardOfPage(tabId: string): PageGuard | null {
     // The private context and the containers' belong to the leader of the window group, whichever window the tab is in.
     const leader = this.leader
-    if (this.privatePages.has(tabId)) return leader.privateScope ? (leader.scopeGuards.get(leader.privateScope) ?? null) : null
+    // The session a page was made in names its context (`sessionKeyOf`).
+    const made = this.pageSession.get(tabId)
+    if (this.privatePages.has(tabId)) {
+      const own = leader.privateScopes.get(made?.slice('private:'.length) ?? 'default')
+      return own ? (leader.scopeGuards.get(own) ?? null) : null
+    }
     const container = this.pageContainer.get(tabId)
     if (container === undefined) return this.guard
-    const scope = leader.containerScopes.get(container)
+    const scope = leader.containerScopes.get(made?.slice('container:'.length) ?? container)
     return scope ? (leader.scopeGuards.get(scope) ?? null) : null
   }
 
@@ -703,6 +707,10 @@ export abstract class BrowserBase {
   /** Whether this is a private window (see `BrowserOptions`). */
   isPrivate(): boolean {
     return this.options.private === true
+  }
+
+  get routeProfile(): string {
+    return this.options.routeProfile ?? 'default'
   }
 
   /** Whether this window was opened after the main one, over the same tabs. */
@@ -764,6 +772,7 @@ export abstract class BrowserBase {
   /** Docks the extension's panel (browser-panels.ts); throws when it has no panel to show. */
   abstract openSidePanel(extensionId: string, tabKey: string | undefined): void
   protected abstract destroyPage(id: string, forSleep?: boolean): void
+  protected abstract followRoutes(): void
   protected abstract destroyPeek(): void
   protected abstract leaveHtmlFullscreen(tabId: string): Promise<void>
   abstract dispatch(action: Action): void

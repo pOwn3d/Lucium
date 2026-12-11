@@ -78,7 +78,7 @@ export function ruleGivenUpNote(ruleId: number, why: RuleGivenUp, limit: number)
 export const listenerLogins = new AuthAnswers<object>()
 
 /** The listeners of a session, for the questions that do not come from a hook of the requests: the login of a proxy (electron-page.ts). */
-export const sessionNets = new WeakMap<object, ExtensionNet>()
+export const sessionNets = new WeakMap<object, Pick<ExtensionNet, 'proxyLogin'>>()
 
 /** A login a proxy asks, as the `login` event tells it. */
 export interface ProxyLogin {

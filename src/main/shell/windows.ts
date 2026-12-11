@@ -41,6 +41,13 @@ export interface WindowRecord {
   name?: string
 }
 
+/** The profile a private window opened from `from` goes the way of: the one of the space on screen there, or its own for a private window. */
+export function routeProfileOf(from: Pick<WindowRecord, 'kind' | 'browser' | 'store'>): string {
+  if (from.kind === 'private') return from.browser.routeProfile
+  const { spaces, activeSpaceId } = from.store.get()
+  return spaces.find((space) => space.id === activeSpaceId)?.profileId ?? 'default'
+}
+
 /** The title a window has when it carries no name of ours (the page of its interface gives it). */
 const DEFAULT_TITLE = 'Lucium'
 
@@ -331,11 +338,13 @@ export class WindowManager {
   private openEphemeral(options: { commandBar?: boolean }, guest: boolean): WindowRecord {
     const { deps } = this
     const id = guest ? `guest-${++this.guestCounter}` : `private-${++this.privateCounter}`
-    const chrome = this.createChrome(id, this.focused(), true, undefined, guest)
+    const from = this.focused()
+    const routeProfile = routeProfileOf(from)
+    const chrome = this.createChrome(id, from, true, undefined, guest)
     const { win, overlay, floating } = chrome
-    const scope = deps.engine.openEphemeral(id)
+    const scope = deps.engine.openEphemeral(id, routeProfile)
     const store = new StateStore(guest ? createGuestState(deps.mainStore.get(), liveCtx()) : createPrivateState(deps.mainStore.get(), liveCtx()), null, scrubPrivateState)
-    const browser = new Browser(win, overlay, floating, scope, store, NO_HISTORY, { private: true, ...(guest ? { guest: true } : {}) })
+    const browser = new Browser(win, overlay, floating, scope, store, NO_HISTORY, { private: true, routeProfile, ...(guest ? { guest: true } : {}) })
 
     // The search engine, blocking options and shortcuts are the main window's (a guest follows only a few of them): a change there reaches this window.
     let seen = deps.mainStore.get().settings

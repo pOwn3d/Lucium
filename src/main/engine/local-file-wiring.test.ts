@@ -63,6 +63,7 @@ function fakeSession(persistent: boolean, folder: string | null = persistent ? p
 /** An engine with no blocker and no privacy option, with the methods the hook calls and none of what the constructor builds. */
 function idleEngine(): Record<string, unknown> {
   return Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
+    proxyPilots: { cover: () => undefined, uncover: () => undefined },
     requestBlocker: null,
     privacy: null,
     pageByContents: new Map(),

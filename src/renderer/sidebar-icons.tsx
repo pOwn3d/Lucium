@@ -150,7 +150,6 @@ export function ContainerBadge({ name, color }: { name: string; color: string })
 const PROXY_BADGE_WORDS = {
   container: 'sidebar-icons.proxy-du-profil-conteneur',
   private: 'sidebar-icons.proxy-du-profil-prive',
-  'vpn-container': 'sidebar-icons.sans-vpn-conteneur',
   'vpn-private': 'sidebar-icons.sans-vpn-prive'
 } as const
 
