@@ -48,6 +48,8 @@ import {
   mergeRequestHeaders,
   mergeResponseHeaders,
   PENDING_ASKS_MAX,
+  PILOT_RESEND_MS,
+  PILOT_RESENDS,
   readBlockingResponse,
   RESPONSES_MAX,
   SLOW_PAUSE_MS,
@@ -201,6 +203,8 @@ interface PendingAsk {
   waiting: Map<string, Set<string>>
   responses: Map<string, BlockingResponse[]>
   timer: ReturnType<typeof setTimeout> | null
+  /** The times the question is put again (`PILOT_RESEND_MS`), cleared with the ask. */
+  resends: Array<ReturnType<typeof setTimeout>>
   resolve: (result: AskResult) => void
 }
 
@@ -698,11 +702,11 @@ export class ExtensionNet {
    * nobody was asked, so that a request no blocking listener covers is never held back; otherwise a promise that settles once each context asked
    * has answered, or after `BLOCKING_WAIT_MS` without the late ones. Never rejects.
    */
-  private dispatch(event: WebRequestEvent, request: HookRequest, extras: EventExtras, ask: boolean, only?: string): Promise<AskResult> | null {
+  private dispatch(event: WebRequestEvent, request: HookRequest, extras: EventExtras, ask: boolean, only?: string, resend = false): Promise<AskResult> | null {
     let prepared: PreparedRequest | null | undefined
     let pending: PendingAsk | null = null
     const now = Date.now()
-    const sends: Array<{ extensionId: string; send: () => void }> = []
+    const sends: Array<{ extensionId: string; send: () => void; again?: () => void }> = []
     for (const [extensionId, entry] of this.entries) {
       if (only !== undefined && extensionId !== only) continue
       const asleep = entry.asleep.filter((listener) => listener.event === event)
@@ -748,11 +752,13 @@ export class ExtensionNet {
       const all = wake ? asleep : told
       const details = eventDetails(event, request, extras, all.some((listener) => listener.requestHeaders), all.some((listener) => listener.responseHeaders), all.some((listener) => listener.requestBody))
       const to = [...contexts]
-      sends.push({ extensionId, send: () => this.host.send(extensionId, event, details, wake, to, token) })
+      const again = resend && token !== undefined ? () => this.putAgain(token, extensionId, event, details, wake) : undefined
+      sends.push({ extensionId, send: () => this.host.send(extensionId, event, details, wake, to, token), ...(again ? { again } : {}) })
     }
     // Every context is told only once the ask is complete: an answer that came back at once finds every extension it waits for.
     const result = pending ? this.arm(pending) : null
-    for (const { extensionId, send } of sends) {
+    for (const { extensionId, send, again } of sends) {
+      if (again && pending) for (let time = 1; time <= PILOT_RESENDS; time++) pending.resends.push(setTimeout(again, time * PILOT_RESEND_MS))
       try {
         send()
       } catch (error) {
@@ -764,8 +770,19 @@ export class ExtensionNet {
     return result
   }
 
+  /** The question is still unanswered: it goes again to the contexts that owe the answer (the first can be lost on a worker that is starting). */
+  private putAgain(token: string, extensionId: string, event: WebRequestEvent, details: Record<string, unknown>, wake: boolean): void {
+    const waiting = this.asks.get(token)?.waiting.get(extensionId)
+    if (!waiting || waiting.size === 0) return
+    try {
+      this.host.send(extensionId, event, details, wake, [...waiting], token)
+    } catch (error) {
+      this.host.warn(`cannot put the question of chrome.webRequest.${event} to ${extensionId} again: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
   private openAsk(event: BlockableEvent): PendingAsk {
-    const pending: PendingAsk = { token: `${++this.askCount}`, event, waiting: new Map(), responses: new Map(), timer: null, resolve: () => undefined }
+    const pending: PendingAsk = { token: `${++this.askCount}`, event, waiting: new Map(), responses: new Map(), timer: null, resends: [], resolve: () => undefined }
     this.asks.set(pending.token, pending)
     return pending
   }
@@ -797,6 +814,7 @@ export class ExtensionNet {
     this.asks.delete(pending.token)
     if (this.asks.size < PENDING_ASKS_MAX / 2) this.toldCrowded = false
     if (pending.timer !== null) clearTimeout(pending.timer)
+    for (const resend of pending.resends) clearTimeout(resend)
     const late = [...pending.waiting.keys()]
     // The order of precedence: the extension loaded last speaks first.
     const answers = [...this.entries.keys()].reverse().flatMap((extensionId) => {
@@ -878,8 +896,8 @@ export class ExtensionNet {
   }
 
   /** onAuthRequired, from the answer of a server that asks for a login: the cancel or the credentials of the listeners, null when they gave neither. */
-  blockAuth(request: HookRequest, extras: EventExtras, only?: string): Promise<AuthAnswer | null> | null {
-    return this.dispatch('onAuthRequired', request, extras, true, only)?.then((result) => {
+  blockAuth(request: HookRequest, extras: EventExtras, only?: string, resend = false): Promise<AuthAnswer | null> | null {
+    return this.dispatch('onAuthRequired', request, extras, true, only, resend)?.then((result) => {
       const { answer, ignored } = mergeAuth(result.answers)
       this.noteIgnored('onAuthRequired', ignored)
       return answer
@@ -912,8 +930,8 @@ export class ExtensionNet {
     // The proxy a VPN extension set: its login is that extension's, and no other is told of it. One that is not loaded yet is waited for.
     const entry = this.entries.get(pilot.id)
     if (entry && !entry.canAnswerLogins) return null
-    if (this.listensForLogins(pilot.id)) return this.blockAuth(request, extras, pilot.id)
-    return this.listenerOf(pilot.id).then((listens) => (listens ? this.blockAuth(request, extras, pilot.id) : null))
+    if (this.listensForLogins(pilot.id)) return this.blockAuth(request, extras, pilot.id, true)
+    return this.listenerOf(pilot.id).then((listens) => (listens ? this.blockAuth(request, extras, pilot.id, true) : null))
   }
 
   /** Resolves true once the extension puts its listener of the logins, false if it has not within `PILOT_LOGIN_WAIT_MS`. */

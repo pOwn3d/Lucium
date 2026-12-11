@@ -41,11 +41,18 @@ export const BLOCKING_WAIT_MS = 1000
 export const AUTH_WAIT_MS = 5000
 
 /**
- * How long the login of the proxy a VPN extension drives waits for that extension to listen. Longer than a listener has to answer: at the launch the
- * first page does not wait for the installed extensions, so the extension is loaded and its worker started while the login waits. The request stays
- * on the proxy all along; past this the person is asked.
+ * How long the login of the proxy a VPN extension drives waits for that extension to listen. Longer than a listener has to answer: the first page
+ * waits for the extensions of its profile only a few seconds, and an extension loaded from a folder after the windows, or a slow worker, may come later.
+ * The request stays on the proxy all along; past this the person is asked.
  */
 export const PILOT_LOGIN_WAIT_MS = 15_000
+
+/**
+ * A worker that has just registered its login listener may not hear the first question sent in that very instant: while the question of the proxy a
+ * VPN extension drives is unanswered it is put again, with the same token, this often and this many times (what comes back after the first answer is ignored).
+ */
+export const PILOT_RESEND_MS = 1500
+export const PILOT_RESENDS = 2
 
 /** An extension late this many times in a row is no longer waited for during `SLOW_PAUSE_MS`: a hung extension costs a few requests a second, not every request. */
 export const SLOW_STRIKES = 3

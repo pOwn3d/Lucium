@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
-import { AUTH_WAIT_MS, BLOCKING_WAIT_MS, PENDING_ASKS_MAX, PILOT_LOGIN_WAIT_MS, SLOW_PAUSE_MS, SLOW_STRIKES } from '@shared/web-request-blocking'
+import { AUTH_WAIT_MS, BLOCKING_WAIT_MS, PENDING_ASKS_MAX, PILOT_LOGIN_WAIT_MS, PILOT_RESENDS, PILOT_RESEND_MS, SLOW_PAUSE_MS, SLOW_STRIKES } from '@shared/web-request-blocking'
 import { authChallenge, eventDetails, ExtensionNet, insideFolder, NET_LIMITS, ruleGivenUpNote, type ExtensionNetHost, type HookRequest, type WebRequestEvent } from './extension-net'
 
 interface Sent {
@@ -805,6 +805,35 @@ describe('the login of the proxy a VPN extension drives', () => {
     net.answer('a', 'worker:a', sent[0]?.ask, [{ authCredentials: { username: 'u', password: 'p' } }])
     await vi.advanceTimersByTimeAsync(0)
     expect(got).toEqual({ credentials: { username: 'u', password: 'p' } })
+  })
+
+  // A worker still starting can lose an event sent in the instant it registered its listener: the question is put again, not left to the 5 s timeout.
+  it('puts the question again, with the same token, to a worker that has not answered, and stops once it has', async () => {
+    vi.useFakeTimers()
+    const { net, sent } = piloted()
+    listen(net, 'a')
+    const asked = net.proxyLogin(login)!
+    expect(sent).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(PILOT_RESEND_MS)
+    expect(sent).toHaveLength(2)
+    expect(sent[1]).toMatchObject({ extensionId: 'a', ask: sent[0]?.ask, contexts: ['worker:a'] })
+    net.answer('a', 'worker:a', sent[0]?.ask, [{ authCredentials: { username: 'u', password: 'p' } }])
+    expect(await asked).toEqual({ credentials: { username: 'u', password: 'p' } })
+    await vi.advanceTimersByTimeAsync(PILOT_RESEND_MS * PILOT_RESENDS)
+    expect(sent).toHaveLength(2)
+  })
+
+  it('puts the question again a few times only, and never for the logins of the other proxies', async () => {
+    vi.useFakeTimers()
+    const { net, sent } = piloted()
+    listen(net, 'a')
+    void net.proxyLogin(login)
+    await vi.advanceTimersByTimeAsync(PILOT_RESEND_MS * (PILOT_RESENDS + 3))
+    expect(sent).toHaveLength(1 + PILOT_RESENDS)
+    const others = sent.length
+    void net.proxyLogin({ ...login, host: 'mine.example' })
+    await vi.advanceTimersByTimeAsync(PILOT_RESEND_MS * 2)
+    expect(sent.length - others).toBe(1)
   })
 
   it('asks nobody to wait for an extension that is loaded without the right to answer', () => {
