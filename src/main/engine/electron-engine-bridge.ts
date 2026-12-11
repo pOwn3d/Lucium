@@ -9,7 +9,7 @@ import { accessOf, canCaptureTab, canReadTab, hasHostAccess } from '@shared/exte
 import { callOf, guardedScript, lentOrigin, lentTab, NO_PAGE_ACCESS, readInjection, refusedByDocument, SCRIPT_MAX_CHARS } from '@shared/active-tab-script'
 import { setBounded } from '@shared/bounded'
 import { Channel } from '@shared/ipc-channels'
-import { updateContextMenuItem } from './ece-router'
+import { updateContextMenuItem, WINDOW_ID_NONE } from './ece-router'
 import { insideFolder } from './extension-net'
 import { TabCaptures, type TabCaptureEvent } from './tab-capture'
 import { LENT_PAYLOAD_MAX, sizeAtMost } from '@shared/lent-tab-runtime'
@@ -167,6 +167,16 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     if (this.hooks?.hasWindow?.(windowId) !== true) return
     this.currentWindowId = windowId
     for (const profile of this.profiles.values()) profile.followWindow(windowId)
+  }
+
+  /** No window of the application has the focus: the extensions are told (`windows.onFocusChanged` with `WINDOW_ID_NONE`). "The current window" stays the last one. */
+  protected leaveFocusedWindow(): void {
+    for (const profile of this.profiles.values()) profile.followWindow(WINDOW_ID_NONE)
+  }
+
+  /** An extension of this profile set a zoom (`chrome.tabs.setZoom`, which Electron applies without telling anyone). */
+  zoomMayHaveChanged(profileId: string): void {
+    this.profiles.get(profileId)?.zoomMayHaveChanged()
   }
 
   /** Which pages may open windows without a click (the user's « Toujours autoriser sur ce site »); set once by the browser. */

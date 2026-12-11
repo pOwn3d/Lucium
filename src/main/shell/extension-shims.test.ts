@@ -531,3 +531,13 @@ describe('chrome.debugger.getTargets and the Extensions page', () => {
     expect(r.engine['mayReadTab']).not.toHaveBeenCalled()
   })
 })
+
+describe('chrome.tabs.setZoom', () => {
+  it('has the engine look at the zoom of the tabs of the profile that asked', async () => {
+    const r = rig()
+    const looked = vi.fn()
+    Object.assign(r.engine, { zoomMayHaveChanged: looked })
+    await call(r, 'tabs', 'zoomChanged', [])
+    expect(looked).toHaveBeenCalledExactlyOnceWith('default')
+  })
+})

@@ -105,7 +105,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     else if (profile) {
       profile.extensions.addTab(view.webContents, win)
       // The first page of this profile in the window the user is in: only now does the library know the window (see `followFocusedWindow`).
-      if (win.id === this.currentWindowId) profile.followWindow(win.id)
+      // A window made with the focus says so before the application knows it (`followFocusedWindow` then ignores it): the window is asked too.
+      if (win.id === this.currentWindowId || win.isFocused?.() === true) profile.followWindow(win.id)
     }
     this.pageByContents.set(contentsId, opts.id)
     // The frames and the workers of the first document are protected from its first line: the session is attached before the page loads anything.

@@ -430,7 +430,8 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
       // Only a first filter: whether it may capture this tab, which needs the user to have handed it over with activeTab, is `canCaptureTab`.
       // As in Chrome, `<all_urls>` written as such: a pattern over every site (`https://*\/*`, `*://*\/*`) is not enough.
       if (method === 'captureVisibleTab') return permissions.has('activeTab') || hostPatternsOf(manifest).includes('<all_urls>')
-      return method === 'discard'
+      // Tells nothing and takes nothing: the main process reads the zoom of the tabs again after `chrome.tabs.setZoom`.
+      return method === 'discard' || method === 'zoomChanged'
     default:
       return false
   }

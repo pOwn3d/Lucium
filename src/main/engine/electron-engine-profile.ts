@@ -2,10 +2,10 @@
 // extension library and its router, and the user agent the pages present.
 
 import { randomUUID } from 'node:crypto'
-import { app, BrowserWindow, MenuItem, session, type Session, type WebContents } from 'electron'
+import { app, BrowserWindow, MenuItem, session, type Session, type WebContents, webFrameMain } from 'electron'
 import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { normalizeWindowUrl, windowBounds, windowUpdate } from '@shared/chrome-compat'
-import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, answerActionGetters, answerNotifications, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
+import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, answerActionGetters, answerNotifications, emitSilentEvents, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
 import { workerStarter } from './worker-start'
 import { ExtensionPreloads, LIBRARY_PRELOAD_IDS } from './extension-runtime'
 import { keepPopupInWindow, type AsidePopup, type ClosablePopup } from './action-popup'
@@ -224,6 +224,8 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     answerNotifications(extensions, () => randomUUID())
     // After the wrappers above: these are the outermost, so that what the extension sees is what they let through.
     restrictLibraryApis(router, this.libraryRules(profileId))
+    // The events the library never sends, filtered like the others (see emitSilentEvents).
+    const silent = emitSilentEvents(extensions, router, { frameOf: (processId, routingId) => webFrameMain.fromId(processId, routingId) ?? undefined })
     // Whoever loads or unloads an extension of this session (the engine, the Web Store library, a switch in Settings) ends up here.
     ses.extensions.on('extension-loaded', (_event, extension) => {
       // Every way of loading goes through `prepareExtensions` first; this only catches one that does not, a little late for a worker already running.
@@ -262,7 +264,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     // The entries Lucium adds to the menu of an icon are asked for each time the menu opens: the pins may have changed since.
     addActionMenuItems(extensions, (extensionId) => (this.actionMenu?.(profileId, extensionId) ?? []).map((entry) => new MenuItem({ label: entry.label, click: () => entry.click() })))
     const focus = windowFocusOf(extensions)
-    const profile: Profile = { session: ses, extensions, router, runtime, ready: null, followWindow: (windowId) => focus.follow(windowId) }
+    const profile: Profile = { session: ses, extensions, router, runtime, ready: null, followWindow: (windowId) => focus.follow(windowId), zoomMayHaveChanged: () => silent.zoomMayHaveChanged() }
     this.profiles.set(profileId, profile)
     this.webStore.addProfile(profileId, ses)
 
