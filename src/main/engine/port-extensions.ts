@@ -52,10 +52,13 @@ export interface ShimCall {
   context: string
 }
 
-/** What extensions see of a tab beyond what the engine knows: its group and whether it is pinned. */
+/** What extensions see of a tab beyond what the engine knows: its group, whether it is pinned, its place in the sidebar and when it was last shown. */
 export interface TabFacts {
   groupId: number
   pinned: boolean
+  /** Absent for a page that is not a tab of the sidebar. */
+  order?: number
+  lastAccessed?: number
 }
 
 /** chrome.identity.launchWebAuthFlow. */
@@ -109,6 +112,15 @@ export interface EngineExtensionRuntime {
   relayNativeEvent(extensionId: string, profileId: string, name: string): void
   /** Tells extensions what the engine cannot know about a tab (see `TabFacts`). */
   setTabFactsProvider(provider: ((tabNumber: number) => TabFacts) | null): void
+  /** The `chrome.declarativeContent` rules of an extension, kept from one launch to the next; undefined to forget them. */
+  keptShowRules(profileId: string, extensionId: string): string | undefined
+  keepShowRules(profileId: string, extensionId: string, value: string | undefined): void
+  /** Whether the toolbar button of an extension is switched off on a tab (`action.disable`, `declarativeContent`): greyed, and deaf to a click. */
+  setActionDisabledProvider(provider: ((extensionId: string, profileId: string, tabNumber: number | undefined) => boolean) | null): void
+  /** The state of the buttons of a profile changed: the toolbars draw them again. */
+  refreshActions(profileId: string): void
+  /** The sidebar was reordered: extensions are told what moved (`tabs.onMoved`). */
+  tabOrderChanged(): void
   /** A fact about a tab changed (its group): extensions get chrome.tabs.onUpdated with the new value. */
   notifyTabChanged(tabNumber: number): void
   /** Called when the page of a tab is destroyed. */

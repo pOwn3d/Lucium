@@ -611,8 +611,8 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       })
     }
 
-    // chrome.declarativeContent: the rules say when the icon of the extension is active. Here it always is (an action switched off is neither greyed nor deaf to a click), so such a rule
-    // is kept and never judged: no page is looked at. A rule that would put a script in pages, or change the icon, is refused.
+    // chrome.declarativeContent: the rules say on which pages the button of the extension is active. The main process keeps and judges them
+    // (shared/declarative-content.ts); a rule that would put a script in pages, or change the icon, is refused there.
     if (permissions.has('declarativeContent')) {
       const kind = (name: string) =>
         class {
@@ -621,32 +621,18 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
             Object.assign(this, options)
           }
         }
-      const shown = ['declarativeContent.ShowAction', 'declarativeContent.ShowPageAction']
-      let rules: any[] = []
-      let serial = 0
-      const named = (ids: unknown) => (rule: any) => !Array.isArray(ids) || ids.includes(rule.id)
+      const call = (name: 'addRules' | 'getRules' | 'removeRules') => {
+        const send = method('declarativeContent', name)
+        // As plain data: an instance of one of these classes does not cross to the main process as it is.
+        return (...args: unknown[]) => send(...args.map((arg) => (arg === undefined || typeof arg === 'function' ? arg : JSON.parse(JSON.stringify(arg)))))
+      }
       define('declarativeContent', {
         PageStateMatcher: kind('PageStateMatcher'),
         ShowAction: kind('ShowAction'),
         ShowPageAction: kind('ShowPageAction'),
         SetIcon: kind('SetIcon'),
         RequestContentScript: kind('RequestContentScript'),
-        onPageChanged: {
-          addRules: promised(async (added: unknown) => {
-            if (!Array.isArray(added)) throw new Error('The rules must be a list.')
-            if (!added.every((rule: any) => rule && Array.isArray(rule.actions) && rule.actions.every((action: any) => action && shown.includes(action.instanceType)))) {
-              throw new Error('Lucium only takes rules that show the action: it puts no script in a page and changes no icon from a rule.')
-            }
-            const taken = added.map((rule: any) => ({ ...rule, id: typeof rule.id === 'string' ? rule.id : `_${++serial}_`, priority: typeof rule.priority === 'number' ? rule.priority : 100 }))
-            rules = [...rules.filter((held) => !taken.some((rule: any) => rule.id === held.id)), ...taken]
-            return taken
-          }),
-          // The callback is the last argument, and the ids are optional: `removeRules(undefined, done)` removes them all.
-          removeRules: promised(async (ids?: unknown) => {
-            rules = Array.isArray(ids) ? rules.filter((rule) => !ids.includes(rule.id)) : []
-          }),
-          getRules: promised(async (ids?: unknown) => rules.filter(named(ids)))
-        }
+        onPageChanged: { addRules: call('addRules'), removeRules: call('removeRules'), getRules: call('getRules') }
       })
     }
 
@@ -1241,7 +1227,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
   }
 
   // chrome.action.enable / disable / isEnabled: the library's first two do nothing and the browser's last one answers false for an action nobody disabled. The main
-  // process keeps what the extension set, so that every context of it reads the same. The icon is not greyed, and a click on a disabled one still reaches it.
+  // process keeps what the extension set, so that every context of it reads the same. The toolbar greys a disabled icon, which a click no longer reaches.
   for (const api of [chrome.action, chrome.browserAction]) {
     if (!api) continue
     api.enable = method('action', 'enable')

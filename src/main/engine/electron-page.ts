@@ -26,7 +26,7 @@ import { ReaderMode } from './reader-mode'
 import { NO_MENU_OPTIONS } from './types'
 import { TRANSLATE_WORLD, sampleScript } from '@shared/translate-page-script'
 import { MarkdownPicker } from './markdown-picker'
-import { MainNavigation, mayAskLogin } from './http-login'
+import { MainNavigation, mayAskLogin, mayTakeListenerLogin } from './http-login'
 import { listenerLogins, sessionNets } from './extension-net'
 import { loginOfListeners, type AuthAnswer } from '@shared/web-request-blocking'
 import { ColorSchemeEmulation, emulationCommand } from './color-scheme'
@@ -421,9 +421,14 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       e.preventDefault()
       const ask = events.authenticate
       if (!ask) return callback()
+      const request = { url: details.url, isRequestForNavigation: details.isRequestForNavigation, isProxy: info.isProxy }
       // A frame or a subresource of another origin is refused without a question (see mayAskLogin). Answered once the event is over, as the
       // certificate errors are (certificate-error.ts): an answer given from inside an event Electron still has to finish is how 45.0.0 crashed.
-      if (!mayAskLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, isProxy: info.isProxy }, wc.getURL(), mainNavigation.current())) return void setImmediate(() => callback())
+      if (!mayAskLogin(request, wc.getURL(), mainNavigation.current())) {
+        // The request of an extension page to its own server: its answer is given, never a panel (see mayTakeListenerLogin).
+        const own = mayTakeListenerLogin(request, wc.getURL()) ? loginOfListeners(listenerLogins.take(wc.session, details.url, Date.now()), details.firstAuthAttempt) : null
+        return void setImmediate(() => (own !== null && own !== 'cancel' ? callback(own.username, own.password) : callback()))
+      }
       const askUser = (): void => {
         ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url }).then(
           (credentials) => (credentials ? callback(credentials.username, credentials.password) : callback()),

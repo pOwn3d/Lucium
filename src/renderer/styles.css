@@ -151,6 +151,8 @@ browser-action-list { display: flex; gap: 6px; margin-left: 4px; -webkit-app-reg
 browser-action-list::part(action) { width: 24px; height: 24px; border-radius: 7px; }
 /* background-color, never the `background` shorthand: the library draws the icon of the extension as the background image of the button. */
 browser-action-list::part(action):hover { background-color: var(--hover); }
+/* Switched off by its extension (disabled-actions.ts). */
+browser-action-list::part(disabled) { opacity: 0.35; }
 
 .site-panel h3 { margin: 16px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
 .site-panel .plain { list-style: none; margin: 0; padding: 0; }

@@ -30,6 +30,22 @@ async function pageAsking(credentials: { username: string; password: string } | 
   return { ...made, authenticate, login }
 }
 
+describe('the login of the request of an extension page shown in a tab', () => {
+  it('is what the extensions of its session answered, without a panel; nothing without an answer, and nothing for a web page', async () => {
+    const page = await pageAsking()
+    const url = 'https://vault.example/api'
+    const keep = (): void => listenerLogins.keep(page.wc.session as object, url, { credentials: { username: 'ext', password: 'y' } }, Date.now())
+    page.wc.url = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/page.html'
+    keep()
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true })).answered).toEqual([['ext', 'y']])
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true })).answered).toEqual([[]])
+    page.wc.url = 'https://bank.example/accounts'
+    keep()
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true })).answered).toEqual([[]])
+    expect(page.authenticate).not.toHaveBeenCalled()
+  })
+})
+
 describe('a login asked while a page is shown', () => {
   it('is put to the user for the page itself, and the answer goes back to the server', async () => {
     const page = await pageAsking()

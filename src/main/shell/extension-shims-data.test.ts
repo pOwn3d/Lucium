@@ -60,6 +60,11 @@ function rig(settings: Record<string, unknown> = { extensionDataApis: true }) {
   const behaviour = { fail: false }
   const engine = {
     setTabFactsProvider: () => {},
+    setActionDisabledProvider: () => {},
+    refreshActions: () => {},
+    tabOrderChanged: () => {},
+    keptShowRules: () => undefined,
+    keepShowRules: () => {},
     onTabClosed: () => {},
     onDownload: () => {},
     onContextGone: () => {},
@@ -70,7 +75,7 @@ function rig(settings: Record<string, unknown> = { extensionDataApis: true }) {
   }
   const forgotPages: Array<{ profile: string; host: string; subdomains: boolean }> = []
   const browser = { forgetClosedPages: (profile: string, site: { host: string; subdomains: boolean }) => void forgotPages.push({ profile, ...site }) }
-  const shims = new ExtensionShims(browser as never, engine as never, { get: () => state } as never, history as never)
+  const shims = new ExtensionShims(browser as never, engine as never, { get: () => state, subscribe: () => () => {} } as never, history as never)
   const call = (api: string, method: string, args: unknown[] = [], profileId = 'default') => shims.handle({ extensionId: EXT, profileId, context: 'worker:1', api, method, args })
   return { call, engine, erased, removedSites, forgotPages, behaviour, historyCalls }
 }

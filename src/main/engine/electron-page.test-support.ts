@@ -302,10 +302,10 @@ export async function engineForPages(profile?: { ready: Promise<void> | null; cu
   const windows = new Map<string, FakeWindow>([['main', new FakeWindow(1)], ['other', new FakeWindow(2)]])
   const session = {}
   const upgrades = new HttpsUpgrades()
-  const library = { addTab: vi.fn(), followWindow: vi.fn() }
+  const library = { addTab: vi.fn(), followWindow: vi.fn(), tabMovedTo: vi.fn() }
   const engine = {
     scopes: new Map(profile ? [] : [['private', { session, key: 'private', guard: null }]]),
-    ensureProfile: () => (profile ? { session, ready: profile.ready, extensions: library, followWindow: library.followWindow } : undefined),
+    ensureProfile: () => (profile ? { session, ready: profile.ready, extensions: library, followWindow: library.followWindow, tabMovedTo: library.tabMovedTo } : undefined),
     getWindow: (windowId?: string) => windows.get(windowId ?? 'main')!,
     mediaBridge: { ensure: vi.fn() },
     jsonViewer: { attach: vi.fn() },

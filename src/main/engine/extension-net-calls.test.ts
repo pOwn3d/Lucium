@@ -138,7 +138,7 @@ function profileMade() {
       userScripts: { sync: vi.fn(), service: { workerGone: vi.fn(), forget: vi.fn() } },
       extensionPaths: new Set(),
       optionalGrants,
-      extensionLedger: () => ({ idOfPath: () => undefined, rememberPath: vi.fn(), netChoices: () => undefined, keepNetChoices: vi.fn() }),
+      extensionLedger: () => ({ idOfPath: () => undefined, rememberPath: vi.fn(), netChoices: () => undefined, keepNetChoices: vi.fn(), keepShowRules: vi.fn() }),
       announceLifecycle: vi.fn(),
       isDisabled: () => false,
       // The scripts of the extension runtime are put in the session by their own steps (extension-runtime.test.ts); here the runtime is already on.
@@ -731,12 +731,13 @@ describe('chrome.permissions of a profile', () => {
   })
 
   /** The engine as `main()` makes it, with an extension of the profile `p` that lists `bookmarks` as facultative, a ledger in memory, and a sheet the person agrees to. */
+  const forgotShowRules = vi.fn()
   async function engineWithOptional(optional = ['bookmarks']) {
     const engine = (await constructEngine()) as unknown as Record<string, unknown> & { optionalGrants: { request(profile: string, id: string, request: unknown, sender: unknown): Promise<boolean> }; onExtensionReview(handler: () => Promise<boolean>): void }
     const manifest = { manifest_version: 3, name: 'Tab Stash', version: '1.0', optional_permissions: optional }
     const kept: { value: string | undefined } = { value: undefined }
     Object.assign(engine, {
-      ledger: { optionalGrant: () => kept.value, keepOptionalGrant: (_profile: string, _id: string, value: string | undefined) => void (kept.value = value) },
+      ledger: { optionalGrant: () => kept.value, keepOptionalGrant: (_profile: string, _id: string, value: string | undefined) => void (kept.value = value), keepShowRules: forgotShowRules },
       webStore: { uninstall: async () => undefined }
     })
     ;(engine['known'] as Map<string, unknown>).set(`p:${EXT}`, { info: { id: EXT, name: 'Tab Stash', version: '1.0', profileId: 'p' }, path: folder, manifest })
@@ -825,6 +826,7 @@ describe('chrome.permissions of a profile', () => {
     expect(kept.value).toBeDefined()
     await (engine as unknown as { uninstallExtension(profile: string, id: string): Promise<void> }).uninstallExtension('p', EXT)
     expect(kept.value).toBeUndefined()
+    expect(forgotShowRules).toHaveBeenCalledWith('p', EXT, undefined)
   })
 
   it('holds every folder it loads to the bound of the review sheet', async () => {

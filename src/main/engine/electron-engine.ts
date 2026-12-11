@@ -5,7 +5,6 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, session, WebContentsView, type Session } from 'electron'
 import { pageDialogPreferences } from '@shared/page-dialog'
-import { tabMovedTo } from './ece-router'
 import { webAutoplayPolicy } from './autoplay'
 import type { AutoplayMode } from '@shared/autoplay'
 import { releaseSessionHooks } from './session-hooks'
@@ -69,7 +68,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
       if (meta) {
         this.tabMeta.set(contentsId, { ...meta, win: next })
         // The library of the profile keeps the window of a tab too: it must be told the one the tab is in now (see tabMovedTo).
-        if (profile) tabMovedTo(profile.extensions, wc, next)
+        if (profile) profile.tabMovedTo(wc, next)
       }
       return next
     }

@@ -364,7 +364,7 @@ describe('restrictLibraryApis: calls', () => {
   it('lists the tabs of the window that had the focus last for currentWindow and lastFocusedWindow, the other windows of the profile for false, and every one for neither', async () => {
     const lib = library()
     // Two windows of one profile: 3 (the one that had the focus last, see windows.getLastFocused below) and 4, each with the tab on screen and one more.
-    const tab = (id: number, windowId: number, active: boolean) => ({ id, windowId, active, index: -1, url: `https://site.example/${id}`, title: `T${id}` })
+    const tab = (id: number, windowId: number, active: boolean) => ({ id, windowId, active, index: id === 1 || id === 5 ? 0 : 1, url: `https://site.example/${id}`, title: `T${id}` })
     const asked: unknown[] = []
     lib.router.handlers.get('tabs.query')!.callback = (_event, query) => (asked.push(query), [tab(1, 3, true), tab(2, 3, false), tab(5, 4, true), tab(6, 4, false)].filter((t) => (query as { active?: boolean }).active === undefined || t.active === (query as { active?: boolean }).active))
     restrictLibraryApis(lib.router, { grants: new ActiveTabGrants(), tabUrl: () => undefined, manifestOf: () => manifest(['tabs']), extensionIds: () => [], activated: () => {}, fromInterface: () => false })

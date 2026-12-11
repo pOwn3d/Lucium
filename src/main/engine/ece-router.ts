@@ -5,7 +5,8 @@
 
 import type { ContextMenuParams, WebContents } from 'electron'
 import type { ElectronChromeExtensions } from 'electron-chrome-extensions'
-import { actionBarStateFor } from '@shared/action-state'
+import { actionBarStateFor, withDisabled } from '@shared/action-state'
+import { tabMoves } from '@shared/tab-order'
 import { iconClickTab } from '@shared/action-window'
 import {
   accessOf,
@@ -603,6 +604,174 @@ export function keepActiveTabPerWindow(extensions: ElectronChromeExtensions): vo
   }
 }
 
+/** What the application knows of the place and the use of a tab (`TabFacts`). */
+export interface TabPlaceFacts {
+  /** Its place in the sidebar; absent for a page that is not in it. */
+  order?: number
+  lastAccessed?: number
+}
+
+/**
+ * The order of the tabs as the sidebar shows it. The library numbers nothing (`index: -1`) until a `tabs.query`, which numbers what it found in the
+ * order the pages were made: `index` is here the place of the tab among the tabs of the profile in its window, `tabs.query` answers in that order and
+ * filters by it, `go*` of history refuses where there is nothing, and `tabs.onMoved`, `onDetached` and `onAttached` are told. Call it before
+ * `restrictLibraryApis`, so that its rules stay in front of these answers; the events go through `router.sendEvent` as it is when they are sent.
+ * Throws, like the router's, when the library keeps what this needs somewhere else.
+ */
+export function keepTabOrder(extensions: ElectronChromeExtensions, router: Pick<EceRouter, 'handlers' | 'sendEvent'>, factsOf: (tabId: number) => TabPlaceFacts | undefined): { changed(): void; movedTo(tab: object & { id: number }, window: object & { id: number }): void } {
+  interface Tab {
+    id: number
+    isDestroyed(): boolean
+  }
+  type Details = { index?: number; lastAccessed?: number; windowId?: number }
+  type Made = (tab: Tab) => Details
+  const library = extensions as unknown as {
+    ctx?: { store?: { tabs?: unknown; tabToWindow?: unknown } }
+    api?: { tabs?: { getTabDetails?: Made; createTabDetails?: Made; onCreated?: (tabId: number) => void } }
+  }
+  const store = library.ctx?.store
+  const api = library.api?.tabs
+  if (!store || !(store.tabs instanceof Set) || !(store.tabToWindow instanceof WeakMap) || !api || typeof api.getTabDetails !== 'function' || typeof api.createTabDetails !== 'function' || typeof api.onCreated !== 'function') {
+    throw new Error('electron-chrome-extensions changed its internals: update src/main/engine/ece-router.ts')
+  }
+  const tabs = store.tabs as Set<Tab>
+  const windows = store.tabToWindow as WeakMap<Tab, { id: number; isDestroyed(): boolean }>
+  // The sidebar forgets a tab before its page goes: it keeps its last place until then, or closing a tab would first move it to the end.
+  const places = new Map<number, number>()
+  const placeOf = (tabId: number): number => {
+    const order = factsOf(tabId)?.order
+    if (order !== undefined) places.set(tabId, order)
+    return order ?? places.get(tabId) ?? Number.MAX_SAFE_INTEGER
+  }
+  const windowOf = (tab: Tab): number | undefined => {
+    const window = windows.get(tab)
+    return window && !window.isDestroyed() ? window.id : undefined
+  }
+  const byWindow = (): Map<number, number[]> => {
+    const lists = new Map<number, Array<{ id: number; place: number }>>()
+    for (const tab of tabs) {
+      const windowId = tab.isDestroyed() ? undefined : windowOf(tab)
+      if (windowId === undefined) continue
+      const list = lists.get(windowId) ?? []
+      lists.set(windowId, list)
+      list.push({ id: tab.id, place: placeOf(tab.id) })
+    }
+    // A stable sort: pages out of the sidebar keep the order they were made in.
+    return new Map([...lists].map(([windowId, list]) => [windowId, list.sort((a, b) => a.place - b.place).map((entry) => entry.id)]))
+  }
+  // Read once for a turn of the loop: a `tabs.query` numbers every tab, and finding the place of one walks them all.
+  let held: Map<number, number[]> | undefined
+  const read = (): Map<number, number[]> => {
+    if (!held) queueMicrotask(() => (held = undefined))
+    return (held = byWindow())
+  }
+  const indexIn = (windowId: number | undefined, tabId: number): number => {
+    if (windowId === undefined) return -1
+    const known = held?.get(windowId)?.indexOf(tabId) ?? -1
+    return known >= 0 ? known : (read().get(windowId)?.indexOf(tabId) ?? -1)
+  }
+  const number = (tab: Tab, details: Details): Details => {
+    details.index = indexIn(windowOf(tab), tab.id)
+    const lastAccessed = factsOf(tab.id)?.lastAccessed
+    if (lastAccessed !== undefined) details.lastAccessed = lastAccessed
+    return details
+  }
+  // Called as `this.getTabDetails(...)` by the library: the instance's own properties are what it reaches.
+  for (const name of ['getTabDetails', 'createTabDetails'] as const) {
+    const original = api[name]!.bind(api)
+    api[name] = (tab) => number(tab, original(tab))
+  }
+
+  /** The order last told, by window. */
+  let told = new Map<number, number[]>()
+  const changed = (): void => {
+    const now = read()
+    for (const [windowId, list] of now) {
+      for (const move of tabMoves(told.get(windowId) ?? [], list)) router.sendEvent(undefined, 'tabs.onMoved', move.tabId, { windowId, fromIndex: move.fromIndex, toIndex: move.toIndex })
+    }
+    told = now
+  }
+  const created = api.onCreated.bind(api)
+  api.onCreated = (tabId) => {
+    created(tabId)
+    changed()
+  }
+
+  const query = router.handlers.get('tabs.query')?.callback
+  if (!query) throw new Error('electron-chrome-extensions changed its internals: update src/main/engine/ece-router.ts')
+  wrapHandler(router, 'tabs.query', (original) => async (event, ...args) => {
+    const { index, ...info } = isRecord(args[0]) ? args[0] : ({} as Record<string, unknown>)
+    const found = await original(event, info)
+    if (!Array.isArray(found)) return found
+    read()
+    const numbered = (found as Array<Details & { id: number }>).map((tab) => {
+      // The library has just numbered what it found, in its own order, in the objects it keeps: they are put right.
+      tab.index = indexIn(tab.windowId, tab.id)
+      return tab
+    })
+    numbered.sort((a, b) => (a.windowId ?? -1) - (b.windowId ?? -1) || (a.index ?? -1) - (b.index ?? -1))
+    return typeof index === 'number' ? numbered.filter((tab) => tab.index === index) : numbered
+  })
+
+  return {
+    changed,
+    movedTo(tab, window) {
+      const from = windowOf(tab as unknown as Tab)
+      read()
+      const oldPosition = indexIn(from, tab.id)
+      tabMovedTo(extensions, tab, window)
+      if (from === undefined || from === window.id) return
+      told = read()
+      router.sendEvent(undefined, 'tabs.onDetached', tab.id, { oldWindowId: from, oldPosition })
+      router.sendEvent(undefined, 'tabs.onAttached', tab.id, { newWindowId: window.id, newPosition: told.get(window.id)?.indexOf(tab.id) ?? -1 })
+    }
+  }
+}
+
+/**
+ * The toolbars of a profile are drawn again when asked (a button was switched off or on) and when a tab goes elsewhere (the
+ * `declarativeContent` rules judge the address of the page). Throws, like the router's, when the library keeps what this needs somewhere else.
+ */
+export function redrawActionsOnNavigation(extensions: ElectronChromeExtensions): { redraw(): void } {
+  const library = extensions as unknown as {
+    ctx?: { store?: { on?: (event: string, listener: (tab: { on(event: string, listener: () => void): unknown }) => void) => unknown } }
+    api?: { browserAction?: { onUpdate?: () => void } }
+  }
+  const store = library.ctx?.store
+  const action = library.api?.browserAction
+  if (!store || typeof store.on !== 'function' || !action || typeof action.onUpdate !== 'function') {
+    throw new Error('electron-chrome-extensions changed its internals: update src/main/engine/ece-router.ts')
+  }
+  const redraw = (): void => action.onUpdate!()
+  store.on('tab-added', (tab) => {
+    tab.on('did-navigate', redraw)
+    tab.on('did-navigate-in-page', redraw)
+  })
+  return { redraw }
+}
+
+/** `tabs.goBack` and `goForward`: with nowhere to go the platform says so, the library answered as if it had gone. */
+export function answerHistorySteps(extensions: ElectronChromeExtensions, router: Pick<EceRouter, 'handlers'>): void {
+  interface History {
+    canGoBack(): boolean
+    canGoForward(): boolean
+  }
+  const store = (extensions as unknown as { ctx?: { store?: { getTabById?: unknown; getActiveTabOfCurrentWindow?: unknown } } }).ctx?.store
+  if (!store || typeof store.getTabById !== 'function' || typeof store.getActiveTabOfCurrentWindow !== 'function') {
+    throw new Error('electron-chrome-extensions changed its internals: update src/main/engine/ece-router.ts')
+  }
+  type Tab = { navigationHistory?: History } | undefined
+  const byId = store.getTabById.bind(store) as (tabId: number) => Tab
+  const shown = store.getActiveTabOfCurrentWindow.bind(store) as () => Tab
+  for (const [name, can] of [['tabs.goBack', 'canGoBack'], ['tabs.goForward', 'canGoForward']] as const) {
+    wrapHandler(router, name, (original) => (event, ...args) => {
+      const tab = typeof args[0] === 'number' ? byId(args[0]) : shown()
+      if (tab?.navigationHistory && !tab.navigationHistory[can]()) throw new Error('Cannot find a next page in history.')
+      return original(event, ...args)
+    })
+  }
+}
+
 // ---- what an extension may reach through the library ----
 
 /**
@@ -659,6 +828,8 @@ export interface LibraryGuard {
   lentStyle?(extensionId: string, tabNumber: number, css: string): Promise<unknown>
   /** Diagnostics (LUCIUM_EXT_LOG=1): one line for a question about "the tab" that found none. Absent: nothing is written. */
   trace?(message: string): void
+  /** Whether the button of an extension is switched off on a tab (undefined: for every tab). */
+  actionDisabled?(extensionId: string, tabNumber: number | undefined): boolean
 }
 
 /**
@@ -880,9 +1051,8 @@ export function restrictLibraryApis(router: EceRouter, guard: LibraryGuard): voi
     if (wanted.length === 0 && guard.trace && (rest['active'] !== undefined || currentWindow !== undefined || lastFocusedWindow !== undefined)) {
       guard.trace(`tabs.query ${JSON.stringify({ active: rest['active'], currentWindow, lastFocusedWindow, windowId: rest['windowId'] })} by ${ctx.extensionId} found no tab: the library answered with ${tabs.length} (in windows ${JSON.stringify([...new Set(tabs.map((tab) => (isRecord(tab) ? tab['windowId'] : undefined)))])}), current window ${focusedWindow ?? 'unknown'}`)
     }
-    // The library numbers the tabs it found; the numbering follows the ones that are left.
-    const numbered = title === undefined && url === undefined && inWindow === null ? wanted : wanted.map((tab, index) => ({ ...(tab as Record<string, unknown>), index }))
-    return numbered.map((tab) => visibleTab(ctx, tab))
+    // `index` is the place of the tab in its window (see keepTabOrder), not its rank among what was found.
+    return wanted.map((tab) => visibleTab(ctx, tab))
   })
   const lastFocusedWindowId = async (event: Parameters<EceHandler['callback']>[0]): Promise<number | undefined> => {
     const last = await router.handlers.get('windows.getLastFocused')?.callback(event)
@@ -918,10 +1088,13 @@ export function restrictLibraryApis(router: EceRouter, guard: LibraryGuard): voi
       const named = typeof details['tabId'] === 'number' && details['tabId'] >= 0 ? details['tabId'] : undefined
       const here = (tabNumber: number): boolean => guard.tabInWindowOfSender?.(event.sender, tabNumber) ?? true
       let tab = iconClickTab({ shown: guard.shownTabOfSender?.(event.sender), named, namedIsHere: named !== undefined && here(named) })
+      // A button that is switched off does nothing: no tab is opened for it either.
+      if (tab === undefined && guard.actionDisabled?.(details['extensionId'], named)) return undefined
       tab ??= await guard.activeTabOfSender?.(event.sender)
       // Whatever decided it, the library hangs the popup from the window of the tab it is given: a tab of another window opens the popup in that window, which is the
       // bug of a click in the middle window whose popup appeared in the one on the right. Nothing opens rather than that.
       const target = tab ?? named
+      if (guard.actionDisabled?.(details['extensionId'], target)) return undefined
       if (target !== undefined && !here(target)) throw new Error(`browserAction.activate: the tab ${target} is not in the window of the icon that was clicked`)
       if (tab !== undefined && tab !== named) callArgs = [{ ...details, tabId: tab }, ...args.slice(1)]
       guard.activated(details['extensionId'], tab)
@@ -934,7 +1107,13 @@ export function restrictLibraryApis(router: EceRouter, guard: LibraryGuard): voi
 
   // The toolbar of a window draws the tab on screen in that window, with what the extensions set for it (see actionBarStateFor): the library's state is one per profile.
   const shownTab = guard.shownTabOfSender
-  if (shownTab) wrapHandler(router, 'browserAction.getState', (original) => async (event, ...args) => actionBarStateFor(await original(event, ...args), shownTab(event.sender)))
+  if (shownTab) {
+    wrapHandler(router, 'browserAction.getState', (original) => async (event, ...args) => {
+      const tab = shownTab(event.sender)
+      const state = actionBarStateFor(await original(event, ...args), tab)
+      return withDisabled(state, (extensionId) => guard.actionDisabled?.(extensionId, tab) === true)
+    })
+  }
 
   // Whoever it says it is, a call is served in the name of the extension it comes from. The library resolves the caller from the id the
   // message announces and never compares it with the sender, so any page or worker of an extension of the profile could call with the

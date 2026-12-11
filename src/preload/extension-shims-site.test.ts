@@ -65,22 +65,18 @@ describe('the APIs of an extension about pages and sites', () => {
     expect(call).not.toHaveBeenCalled()
   })
 
-  it('keeps the rules that show the action, as an extension replaces them when installed', async () => {
-    const { chrome } = await shimmed(ALL)
+  it('hands the declarativeContent rules to the browser as plain data, and its answer back', async () => {
+    const { chrome, call } = await shimmed(ALL, vi.fn(async (..._args: unknown[]) => ['kept']))
     const api = chrome['declarativeContent']
     const rule = { conditions: [new api.PageStateMatcher({ pageUrl: { hostEquals: 'example.com' } })], actions: [new api.ShowAction()] }
-    await new Promise<void>((resolve) => api.onPageChanged.removeRules(undefined, () => api.onPageChanged.addRules([rule], () => resolve())))
-    const [held] = await api.onPageChanged.getRules()
-    expect(held).toMatchObject({ priority: 100, conditions: [{ pageUrl: { hostEquals: 'example.com' } }] })
-    await api.onPageChanged.removeRules([held.id])
-    await expect(api.onPageChanged.getRules()).resolves.toEqual([])
-  })
-
-  it('refuses a rule that would put a script in pages', async () => {
-    const { chrome } = await shimmed(ALL)
-    const api = chrome['declarativeContent']
-    await expect(api.onPageChanged.addRules([{ conditions: [], actions: [new api.RequestContentScript({ js: ['x.js'] })] }])).rejects.toThrow('puts no script')
-    await expect(api.onPageChanged.getRules()).resolves.toEqual([])
+    await expect(api.onPageChanged.addRules([rule])).resolves.toEqual(['kept'])
+    const [, name, method, [sent]] = call.mock.calls[0] as unknown as [string, string, string, [Array<{ conditions: object[]; actions: object[] }>]]
+    expect([name, method]).toEqual(['declarativeContent', 'addRules'])
+    expect(Object.getPrototypeOf(sent[0]!.conditions[0])).toBe(Object.prototype)
+    expect(sent[0]!.actions).toEqual([{ instanceType: 'declarativeContent.ShowAction' }])
+    await new Promise<void>((resolve) => api.onPageChanged.removeRules(undefined, () => resolve()))
+    expect(call.mock.calls[1]!.slice(1, 3)).toEqual(['declarativeContent', 'removeRules'])
+    await expect(api.onPageChanged.getRules()).resolves.toEqual(['kept'])
   })
 
   it('answers a request for the screen as a cancelled one, and asks the browser for nothing', async () => {

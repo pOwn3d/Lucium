@@ -434,6 +434,9 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     case 'runtime':
       // Which contexts exist (the side panel) is not something to hide: the extension platform answers for any extension.
       return method === 'sidePanelContexts'
+    // The rules that show the button on some pages (shared/declarative-content.ts).
+    case 'declarativeContent':
+      return permissions.has('declarativeContent') && (method === 'addRules' || method === 'getRules' || method === 'removeRules')
     case 'events':
       // An extension asks for its own events, and reports its own: no permission is involved.
       return method === 'subscribe' || method === 'relay'

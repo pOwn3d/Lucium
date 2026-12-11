@@ -68,6 +68,11 @@ function rig(): Rig {
   }
   const engine = {
     setTabFactsProvider: () => {},
+    setActionDisabledProvider: () => {},
+    refreshActions: () => {},
+    tabOrderChanged: () => {},
+    keptShowRules: () => undefined,
+    keepShowRules: () => {},
     onTabClosed: () => {},
     onDownload: (listener: typeof onDownload) => void (onDownload = listener),
     onContextGone: (listener: typeof onGone) => void (onGone = listener),
@@ -110,7 +115,7 @@ function rig(): Rig {
     windowId: () => 1,
     target
   }
-  const store = { get: () => state }
+  const store = { get: () => state, subscribe: () => () => {} }
   const shims = new ExtensionShims(browser as never, engine as never, store as never)
   return {
     shims,

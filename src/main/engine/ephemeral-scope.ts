@@ -190,6 +190,13 @@ export class EphemeralScope implements EphemeralEngine {
   }
   relayNativeEvent(): void {}
   setTabFactsProvider(): void {}
+  tabOrderChanged(): void {}
+  keptShowRules(): string | undefined {
+    return undefined
+  }
+  keepShowRules(): void {}
+  setActionDisabledProvider(): void {}
+  refreshActions(): void {}
   notifyTabChanged(): void {}
   onTabClosed(): void {}
   profileOfTab(): undefined {
