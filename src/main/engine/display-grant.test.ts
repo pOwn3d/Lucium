@@ -48,7 +48,7 @@ describe('ending the frames of a site', () => {
 
 describe('the engine, when it grants the screen', () => {
   /** The two handlers of a session, on a stand-in of the engine, for a tab whose site was remembered as allowed. `listed`: the yes leads Electron to the display media handler. */
-  function granted(options: { listed?: boolean; frames?: Array<{ origin: string; osProcessId: number }>; permission?: string; broken?: boolean }) {
+  function granted(options: { listed?: boolean; frames?: Array<{ origin: string; osProcessId: number }>; permission?: string; broken?: boolean; asking?: string; unkillable?: number }) {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const held: { request?: (...args: unknown[]) => void; display?: (...args: unknown[]) => void } = {}
     const ses = {
@@ -70,11 +70,14 @@ describe('the engine, when it grants the screen', () => {
     })
     engine['installPermissions']!(ses, () => policy, 'main')
     engine['installDisplayMedia']!(ses)
-    const kill = vi.spyOn(process, 'kill').mockImplementation(() => true)
+    const kill = vi.spyOn(process, 'kill').mockImplementation((pid) => {
+      if (pid === options.unkillable) throw new Error('not permitted')
+      return true
+    })
     const answer = vi.fn((yes: boolean) => {
       if (yes && options.listed) held.display!({ frame: null }, () => undefined)
     })
-    held.request!(wc, options.permission ?? 'display-capture', answer, { requestingUrl: `${SITE}/room`, securityOrigin: `${SITE}/` })
+    held.request!(wc, options.permission ?? 'display-capture', answer, { requestingUrl: options.asking ?? `${SITE}/room`, securityOrigin: `${SITE}/` })
     return { answer, kill, page, wc }
   }
 
@@ -89,6 +92,29 @@ describe('the engine, when it grants the screen', () => {
     const { kill, page } = granted({ listed: false })
     expect(kill).toHaveBeenCalledWith(4242, 'SIGKILL')
     expect(page.screenShareBlocked).toHaveBeenCalledWith(expect.stringMatching(/Lucium/))
+  })
+
+  it('reads the site from the security origin: a frame with no address of its own is ended with the others', () => {
+    const { kill, wc } = granted({ listed: false, asking: 'about:blank' })
+    expect(kill).toHaveBeenCalledWith(4242, 'SIGKILL')
+    expect(wc.forcefullyCrashRenderer).not.toHaveBeenCalled()
+  })
+
+  it('crashes the page when no process of the site is found: nothing was ended, so nothing is left to trust', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { kill, page, wc } = granted({ listed: false, frames: [frame('https://other.test', 12)] })
+    expect(kill).not.toHaveBeenCalled()
+    expect(wc.forcefullyCrashRenderer).toHaveBeenCalled()
+    expect(page.screenShareBlocked).toHaveBeenCalled()
+    expect(error).toHaveBeenCalled()
+  })
+
+  it('ends the other processes and crashes the page when one cannot be ended', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { kill, wc } = granted({ listed: false, frames: [frame(SITE, 11), frame(SITE, 13)], unkillable: 11 })
+    expect(kill).toHaveBeenCalledWith(13, 'SIGKILL')
+    expect(wc.forcefullyCrashRenderer).toHaveBeenCalled()
+    expect(error).toHaveBeenCalled()
   })
 
   it('crashes the page when its frames cannot be read, and says why in the log', () => {

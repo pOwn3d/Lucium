@@ -331,10 +331,15 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       if (!wc) throw new Error('the request named no page')
       const ended = endFramesOf(wc, origin, (pid) => process.kill(pid, 'SIGKILL'), process.pid)
       console.warn(`[display-media] a capture of ${origin} did not go through the list: ${ended} process(es) ended`)
+      // A page that is still there and where nothing was found to end is not trusted: it goes as a whole.
+      if (ended === 0 && !wc.isDestroyed()) throw new Error('no frame of that origin was found')
       if (ended > 0) this.pageOfContents(wc)?.screenShareBlocked(t('display-media.page-arretee'))
     } catch (error) {
       console.error(`[display-media] a capture of ${origin} did not go through the list and its frames could not be ended, so its page is crashed:`, error)
-      if (wc && !wc.isDestroyed()) wc.forcefullyCrashRenderer()
+      if (wc && !wc.isDestroyed()) {
+        wc.forcefullyCrashRenderer()
+        this.pageOfContents(wc)?.screenShareBlocked(t('display-media.page-arretee'))
+      }
     }
   }
 

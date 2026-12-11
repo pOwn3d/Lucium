@@ -29,7 +29,8 @@ export const displayGrants = new DisplayGrants()
 
 /**
  * Ends the process of every frame of `contents` that runs under `origin` (the frame that asked is one of them; a frame of another site embedded in
- * the page has a process of its own). Answers how many processes were ended: none when the document that asked is gone, with its capture.
+ * the page has a process of its own). Answers how many processes were ended: none when no frame of that origin is there. A process that cannot be
+ * ended does not spare the others; the first failure is thrown once all were tried.
  */
 export function endFramesOf(contents: CapturingContents, origin: string, kill: (pid: number) => void, ownPid: number): number {
   if (contents.isDestroyed()) return 0
@@ -38,6 +39,14 @@ export function endFramesOf(contents: CapturingContents, origin: string, kill: (
     // Never the main process (its pid), never a group of processes (0 and below).
     if (frame.origin === origin && frame.osProcessId > 0 && frame.osProcessId !== ownPid) pids.add(frame.osProcessId)
   }
-  for (const pid of pids) kill(pid)
+  const failures: unknown[] = []
+  for (const pid of pids) {
+    try {
+      kill(pid)
+    } catch (error) {
+      failures.push(error)
+    }
+  }
+  if (failures.length > 0) throw failures[0]
   return pids.size
 }
