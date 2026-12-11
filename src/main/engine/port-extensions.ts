@@ -115,6 +115,8 @@ export interface EngineExtensionRuntime {
    * only an extension id, when the extension itself was unloaded.
    */
   onContextGone(listener: (gone: { context?: string; extensionId?: string; profileId?: string }) => void): void
+  /** When the person last clicked or typed anywhere in the application, in milliseconds since the epoch (0: never). */
+  lastUserInputAt(): number
   /**
    * Whether the extension may capture this tab (chrome.tabs.captureVisibleTab): it declared `<all_urls>` (a host permission is not enough), or
    * it declared "activeTab" and the user handed it this tab (a click on its icon, its keyboard shortcut) and it has not left that origin since.

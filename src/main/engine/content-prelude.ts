@@ -6,10 +6,10 @@
 //     (`queryCommandEnabled('paste')` is false, the permission `clipboard-read` is denied). MerciApp's "Remplacer" copies the new text to the clipboard and pastes it into
 //     the message being written: nothing happened. The content script now asks, over a port the worker of the extension listens to (src/preload/extension-shims.ts), for
 //     the main process to paste into the tab, which is what the extension expects.
-//  2. `chrome.extension.inIncognitoContext`. Extensions expect every content script to have a `chrome.extension` with it; here `chrome.extension` is not there at all, and a script
+//  2. `chrome.extension.inIncognitoContext` and `chrome.extension.ViewType`. Extensions expect every content script to have a `chrome.extension` with it; here `chrome.extension` is not there at all, and a script
 //     that reads the flag stops before it has done anything (Vimium: "Cannot read properties of undefined (reading 'inIncognitoContext')", on every page).
 // The fix is the one the worker already has: a few lines run first in the isolated world of the content scripts make `chrome.storage.sync` the local area and give
-// `chrome.extension` its flag. They are put in the folder of an extension of the Web Store (never of a folder the user loaded by hand) as a file of ours, listed
+// `chrome.extension` its flag and constants. They are put in the folder of an extension of the Web Store (never of a folder the user loaded by hand) as a file of ours, listed
 // first in each content script entry of its manifest; the manifest as it was is kept next to it, and is what the manifest is made again from when it cannot be
 // read any more. Only node:fs here, so that every rule can be tested against real files.
 
@@ -31,7 +31,10 @@ export const MANIFEST_BACKUP = 'manifest.json.lucium-original'
 export const PRELUDE_SOURCE = `// Added by Lucium. See src/main/engine/content-prelude.ts.
 (() => {
   try {
-    if (!chrome.extension) Object.defineProperty(chrome, 'extension', { value: { inIncognitoContext: false }, configurable: true, enumerable: true, writable: true })
+    if (!chrome.extension) Object.defineProperty(chrome, 'extension', { value: {}, configurable: true, enumerable: true, writable: true })
+    if (chrome.extension.inIncognitoContext === undefined) chrome.extension.inIncognitoContext = false
+    // Not there either in a Manifest V2 content script, which has a chrome.extension of the browser's.
+    if (!chrome.extension.ViewType) chrome.extension.ViewType = { TAB: 'tab', POPUP: 'popup' }
   } catch (error) {
     console.warn('[lucium] chrome.extension could not be set up for this content script:', error)
   }

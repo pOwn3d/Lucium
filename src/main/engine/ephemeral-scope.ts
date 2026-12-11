@@ -201,6 +201,10 @@ export class EphemeralScope implements EphemeralEngine {
     return () => {}
   }
   onContextGone(): void {}
+  // No extension runs here: nothing asks when the person last clicked.
+  lastUserInputAt(): number {
+    return 0
+  }
   mayCaptureTab(): boolean {
     return false
   }

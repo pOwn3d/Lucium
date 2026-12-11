@@ -619,3 +619,12 @@ describe('the Extensions page, for an extension', () => {
     expect(query(context([], ['<all_urls>']), '<all_urls>')).toBe(false)
   })
 })
+
+describe('the identifier of a document, which Electron does not tell', () => {
+  it('is left out of the frames of webNavigation instead of the library\'s "not-implemented"', () => {
+    const ctx = { extensionId: 'a'.repeat(32), access: accessOf({ permissions: ['webNavigation'] }), grants: new ActiveTabGrants() }
+    const frame = { frameId: 0, url: 'https://a.example/', documentId: 'not-implemented', parentDocumentId: undefined }
+    expect(libraryResult(ctx, 'webNavigation.getFrame', frame)).toStrictEqual({ frameId: 0, url: 'https://a.example/' })
+    expect(libraryResult(ctx, 'webNavigation.getAllFrames', [frame])).toStrictEqual([{ frameId: 0, url: 'https://a.example/' }])
+  })
+})

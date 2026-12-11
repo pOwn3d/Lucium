@@ -38,3 +38,35 @@ export function actionBarStateFor<T>(state: T, tabNumber: number | undefined): T
   const { activeTabId: _library, ...others } = value
   return { ...others, ...(tabNumber === undefined ? {} : { activeTabId: tabNumber }), actions } as unknown as T
 }
+
+/**
+ * What `chrome.action.enable` and `disable` set, for one extension in one profile: enabled by default, and what was set for a tab beats what was set for every tab.
+ * Only `isEnabled` reads it: the toolbar does not grey a disabled button.
+ */
+export class ActionEnabled {
+  private readonly all = new Map<string, boolean>()
+  private readonly tabs = new Map<string, Map<number, boolean>>()
+
+  set(key: string, tabNumber: number | undefined, enabled: boolean): void {
+    if (tabNumber === undefined) {
+      this.all.set(key, enabled)
+      return
+    }
+    const own = this.tabs.get(key) ?? new Map<number, boolean>()
+    this.tabs.set(key, own.set(tabNumber, enabled))
+  }
+
+  isEnabled(key: string, tabNumber: number | undefined): boolean {
+    return (tabNumber === undefined ? undefined : this.tabs.get(key)?.get(tabNumber)) ?? this.all.get(key) ?? true
+  }
+
+  /** The extension was unloaded: the next load starts enabled, as on the platform. */
+  forget(key: string): void {
+    this.all.delete(key)
+    this.tabs.delete(key)
+  }
+
+  forgetTab(tabNumber: number): void {
+    for (const own of this.tabs.values()) own.delete(tabNumber)
+  }
+}

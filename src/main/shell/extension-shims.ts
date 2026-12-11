@@ -4,7 +4,9 @@ import { DebuggerGuard, debuggerTargetAllowed } from '@shared/debugger-policy'
 import type { DownloadInfo } from '@shared/model'
 import { chromeAddressOf, isInternalScheme } from '@shared/internal-page'
 import { PRIVATE_PANEL_REFUSAL, type PanelOptions } from '@shared/sidepanel'
-import { managementGetAll } from '@shared/extension-management'
+import { managementGetAll, managementSetEnabledRefusal } from '@shared/extension-management'
+import { ActionEnabled } from '@shared/action-state'
+import { recentGesture } from '@shared/web-auth'
 import { closedSessions, parseMaxResults, sessionToRestore } from '@shared/extension-sessions'
 import { nativeHostDirs } from '@shared/native-messaging'
 import { emptyGroups, forgetTab, getGroup, groupOf, groupTabs, membersOf, queryGroups, ungroupTabs, updateGroup, type GroupQuery, type GroupResult, type GroupState, type TabGroup } from '@shared/tab-groups'
@@ -41,6 +43,8 @@ export class ExtensionShims {
   /** `${extensionId}:${tabNumber}` of every attached debugger session, and what each may do. */
   private readonly attached = new Set<string>()
   private readonly guards = new Map<string, DebuggerGuard>()
+  /** chrome.action.enable / disable, by `${extensionId}:${profileId}`. */
+  private readonly actionEnabled = new ActionEnabled()
 
   private groups: GroupState = emptyGroups()
   /** The folders that stand for the groups in the sidebar, while that feature is on (see `mirrorGroups`). */
@@ -70,7 +74,10 @@ export class ExtensionShims {
       const pageId = engine.pageIdOfTabNumber(tabNumber)
       return { groupId: groupOf(this.groups, tabNumber), pinned: this.store.get().tabs.find((t) => t.id === pageId)?.pinned === true }
     })
-    engine.onTabClosed((tabNumber) => this.apply(forgetTab(this.groups, tabNumber), undefined))
+    engine.onTabClosed((tabNumber) => {
+      this.actionEnabled.forgetTab(tabNumber)
+      this.apply(forgetTab(this.groups, tabNumber), undefined)
+    })
     engine.onDownload((info, _source, profileId) => this.onDownload(info, profileId))
     this.hosts = new NativeHosts({
       // The hosts registered for another browser are not Lucium's to start unless the user chose so (Réglages › Extensions et outils › Plus de réglages): by default only its own data folder counts.
@@ -82,7 +89,11 @@ export class ExtensionShims {
     })
     app.once('will-quit', () => this.hosts.closeAll())
     // A native port lives as long as the page or worker that opened it, and the extension: when they go, the host's pipe closes and the worker is let go.
-    engine.onContextGone((gone) => this.closePortsOf(gone))
+    engine.onContextGone((gone) => {
+      this.closePortsOf(gone)
+      // No context named: the extension itself was unloaded.
+      if (gone.context === undefined && gone.extensionId !== undefined) this.actionEnabled.forget(`${gone.extensionId}:${gone.profileId}`)
+    })
   }
 
   async handle(call: ShimCall): Promise<unknown> {
@@ -121,6 +132,8 @@ export class ExtensionShims {
         return this.events(call)
       case 'management':
         return this.management(call)
+      case 'action':
+        return this.action(call)
       case 'sessions':
         return this.sessions(call)
       default:
@@ -129,9 +142,20 @@ export class ExtensionShims {
   }
 
   /** chrome.management: the list of the extensions of the caller's own profile, in a sober shape (shared/extension-management.ts). */
-  private management({ profileId, method }: ShimCall): unknown {
+  private management({ profileId, method, args }: ShimCall): unknown {
     if (method === 'getAll') return managementGetAll(this.engine.listAllExtensions(), profileId)
+    if (method === 'setEnabled') throw new Error(managementSetEnabledRefusal(this.engine.listAllExtensions(), profileId, args[0]))
     throw new Error(`chrome.management.${method} is not provided.`)
+  }
+
+  /** chrome.action.enable / disable / isEnabled: `enable` and `disable` take a tab number or nothing (every tab). */
+  private action(call: ShimCall): unknown {
+    const { extensionId, profileId, method, args } = call
+    const tabNumber = args[0] === undefined || args[0] === null ? undefined : this.requireTab(call, args[0])
+    const key = `${extensionId}:${profileId}`
+    if (method === 'isEnabled') return this.actionEnabled.isEnabled(key, tabNumber)
+    this.actionEnabled.set(key, tabNumber, method === 'enable')
+    return undefined
   }
 
   /**
@@ -204,6 +228,8 @@ export class ExtensionShims {
         // In the window the user is in, or the one that shows the tab (not always the main window, now that there can be several).
         const target = this.panelWindow(options.windowId, tabKey)
         this.requireSidePanelProfile(profileId, tabKey, target)
+        // As on the extension platform: an extension puts its panel beside the page only after a click or a key of the person.
+        if (!recentGesture(this.engine.lastUserInputAt(), Date.now())) throw new Error('`sidePanel.open()` may only be called in response to a user gesture.')
         target.openSidePanel(extensionId, tabKey)
         return undefined
       }

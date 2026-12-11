@@ -33,3 +33,9 @@ export function managementGetAll(all: readonly ExtensionInfo[], profileId: strin
       offlineEnabled: false
     }))
 }
+
+/** Why `chrome.management.setEnabled` is refused: an identifier that is no extension of the profile, as the platform words it; otherwise only the person switches one. */
+export function managementSetEnabledRefusal(all: readonly ExtensionInfo[], profileId: string, id: unknown): string {
+  if (!all.some((extension) => extension.profileId === profileId && extension.id === id)) return `Failed to find extension with id ${String(id)}.`
+  return `Extension ${String(id)} cannot be modified: in Lucium only the person enables or disables an extension.`
+}

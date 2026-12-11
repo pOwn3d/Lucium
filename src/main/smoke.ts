@@ -984,6 +984,11 @@ export async function runEngineSmoke(
     await waitFor(() => !!said('DEBUGGER') || !!said('DEBUGGER_ERROR'), 8000)
     check('chrome.debugger runs a DevTools command on a tab', /SIDEPANEL_PROBE_DEBUGGER 2/.test(said('DEBUGGER') ?? ''), said('DEBUGGER_ERROR') ?? said('DEBUGGER'))
 
+    // The probe opens its panel when this page has loaded, which `sidePanel.open` allows after a click only: first with none, then the run stands in for the person's.
+    ;(engine as unknown as { lastUserInput: number }).lastUserInput = 0
+    browser.dispatch({ type: 'tab/open', url: `${base}/panel` })
+    check('chrome.sidePanel.open is refused with no click or key before it', await waitFor(() => /may only be called in response to a user gesture/.test(said('OPEN_ERROR') ?? ''), 8000), said('OPEN_ERROR') ?? said('OPENED'))
+    ;(engine as unknown as { lastUserInput: number }).lastUserInput = Date.now()
     browser.dispatch({ type: 'tab/open', url: `${base}/panel` })
     await waitFor(() => browser.snapshot().sidePanel?.extensionId === probe.id, 8000)
     check('chrome.sidePanel.open docks the extension panel', browser.snapshot().sidePanel?.extensionId === probe.id, said('OPEN_ERROR'))

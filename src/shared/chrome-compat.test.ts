@@ -425,3 +425,16 @@ describe('isRequestedDownload', () => {
     expect(isRequestedDownload('https://a.example/get', [])).toBe(false)
   })
 })
+
+describe('the calls that answer for chrome.management and chrome.action', () => {
+  it('opens setEnabled with "management" alone, and the state of the button to an extension that declares one', () => {
+    expect(shimAllowed({ permissions: ['management'] }, 'management', 'setEnabled')).toBe(true)
+    expect(shimAllowed({}, 'management', 'setEnabled')).toBe(false)
+    for (const method of ['enable', 'disable', 'isEnabled']) {
+      expect(shimAllowed({ action: {} }, 'action', method)).toBe(true)
+      expect(shimAllowed({ browser_action: {} }, 'action', method)).toBe(true)
+      expect(shimAllowed({}, 'action', method)).toBe(false)
+    }
+    expect(shimAllowed({ action: {} }, 'action', 'setPopup')).toBe(false)
+  })
+})

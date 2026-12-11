@@ -345,6 +345,16 @@ export function visibleCookies(ctx: AccessContext, cookies: unknown): unknown {
   return cookies.filter((cookie) => isRecord(cookie) && hasHostAccess(ctx.access, cookieUrl(cookie)))
 }
 
+/**
+ * The library writes "not-implemented" where the platform gives the identifier of a document, which Electron does not tell. An extension that hands it back
+ * (`tabs.sendMessage({ documentId })`) reaches nobody: the field is left out, and the frame is named by `frameId`.
+ */
+function withoutPlaceholderDocumentId(frame: unknown): unknown {
+  if (!isRecord(frame) || frame['documentId'] !== 'not-implemented') return frame
+  const { documentId: _placeholder, parentDocumentId: _parent, ...rest } = frame
+  return rest
+}
+
 /** What a library handler answers, as this extension may see it. */
 export function libraryResult(ctx: AccessContext, name: string, result: unknown): unknown {
   switch (name) {
@@ -365,10 +375,10 @@ export function libraryResult(ctx: AccessContext, name: string, result: unknown)
     case 'windows.getAll':
       return Array.isArray(result) ? result.map((window) => visibleWindow(ctx, window)) : result
     case 'webNavigation.getFrame':
-      return visibleNavigation(ctx, result)
+      return withoutPlaceholderDocumentId(visibleNavigation(ctx, result))
     case 'webNavigation.getAllFrames':
       // A frame that may not be told is a frame this extension does not know: the same answer as a tab that is not there.
-      return Array.isArray(result) ? result.map((frame) => visibleNavigation(ctx, frame)).filter((frame) => frame !== null) : result
+      return Array.isArray(result) ? result.map((frame) => withoutPlaceholderDocumentId(visibleNavigation(ctx, frame))).filter((frame) => frame !== null) : result
     case 'cookies.getAll':
       return visibleCookies(ctx, result)
     case 'cookies.get':
