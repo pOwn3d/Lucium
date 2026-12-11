@@ -394,6 +394,11 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     // The recently closed tabs and their reopening (shared/extension-sessions.ts); another device is none here, so `getDevices` is an empty list.
     case 'sessions':
       return (method === 'getRecentlyClosed' || method === 'restore' || method === 'getDevices') && permissions.has('sessions')
+    // A copy of a page, and the JavaScript switch of a site: each is a question to the person besides (shell/extension-site-apis.ts). No other content setting is provided.
+    case 'pageCapture':
+      return method === 'saveAsMHTML' && permissions.has('pageCapture')
+    case 'contentSettings':
+      return (method === 'javascript.get' || method === 'javascript.set') && permissions.has('contentSettings')
     // The list, and `setEnabled` to refuse it with its reason: the extension platform gives both to an extension that holds "management", and nothing here changes another extension.
     case 'management':
       return (method === 'getAll' || method === 'setEnabled') && permissions.has('management')

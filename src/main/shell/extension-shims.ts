@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog } from 'electron'
 import { AUTH_ERRORS, isAuthPageUrl, isRelayedEvent, safeDownloadName, searchDownloads, toChromeDownload, type ChromeDownloadItem, type DownloadQuery } from '@shared/chrome-compat'
 import { DebuggerGuard, debuggerTargetAllowed } from '@shared/debugger-policy'
 import type { DownloadInfo } from '@shared/model'
@@ -8,6 +8,7 @@ import { managementGetAll, managementSetEnabledRefusal } from '@shared/extension
 import { ActionEnabled } from '@shared/action-state'
 import { recentGesture } from '@shared/web-auth'
 import { readingListEntry } from '@shared/extension-small-apis'
+import { ExtensionSiteApis } from './extension-site-apis'
 import { closedSessions, parseMaxResults, sessionToRestore } from '@shared/extension-sessions'
 import { nativeHostDirs } from '@shared/native-messaging'
 import { emptyGroups, forgetTab, getGroup, groupOf, groupTabs, membersOf, queryGroups, ungroupTabs, updateGroup, type GroupQuery, type GroupResult, type GroupState, type TabGroup } from '@shared/tab-groups'
@@ -66,12 +67,46 @@ export class ExtensionShims {
   /** Downloads that an extension started, so that its id is on them. */
   private readonly downloadOwners = new Map<string, string>()
 
+  /** chrome.pageCapture and chrome.contentSettings.javascript, each behind a question to the person. */
+  private readonly siteApis: ExtensionSiteApis
+
   constructor(
     private readonly browser: Browser,
     private readonly engine: Engine,
     private readonly store: StateStore,
     private readonly history?: HistoryLog
   ) {
+    this.siteApis = new ExtensionSiteApis({
+      hadGesture: () => engine.hadUserGesture(),
+      appLocked: () => getLockService()?.view()?.appLocked === true,
+      nameOf: (extensionId, profileId) => engine.listAllExtensions().find((e) => e.id === extensionId && e.profileId === profileId)?.name ?? '',
+      ask: async (windowId, question) => {
+        const window = BrowserWindow.fromId(windowId ?? this.currentWindowId())
+        // No window to put the box on: nobody was asked, so nothing is allowed.
+        if (!window) return false
+        // « Annuler » is the default: a key already on its way (Enter) must not allow anything.
+        const options = { type: 'warning' as const, message: question.message, detail: question.detail, buttons: [question.confirm, t('confirm-box.annuler')], defaultId: 1, cancelId: 1, noLink: true }
+        return (await dialog.showMessageBox(window, options)).response === 0
+      },
+      tab: (profileId, tabNumber) => {
+        if (engine.profileOfTab(tabNumber) !== profileId) return undefined
+        const pageId = engine.pageIdOfTabNumber(tabNumber)
+        const url = engine.tabUrl(tabNumber)
+        // A tab of a locked space is not one the person can see.
+        if (!pageId || url === undefined || !shownState(this.store.get(), getLockService()?.view()).tabs.some((tab) => tab.id === pageId)) return undefined
+        return { pageId, url, windowId: engine.windowOfTab(tabNumber) }
+      },
+      mayAccess: (extensionId, tabNumber) => engine.mayActOnTab(extensionId, tabNumber) || engine.mayCaptureTab(extensionId, tabNumber),
+      save: async (pageId, path) => {
+        const page = (browser.windows().find((window) => window.ownsPage(pageId)) ?? browser).pageFor(pageId)
+        if (!page) throw new Error('This tab has no page to capture.')
+        await page.savePage(path)
+      },
+      tempDir: () => app.getPath('temp'),
+      javascriptOff: () => this.store.get().settings.siteJavascriptOff,
+      setJavascriptOff: (host, off) => browser.dispatch({ type: 'javascript/site', site: host, off }),
+      warn: (message, detail) => console.warn(message, detail)
+    })
     engine.setTabFactsProvider((tabNumber) => {
       const pageId = engine.pageIdOfTabNumber(tabNumber)
       return { groupId: groupOf(this.groups, tabNumber), pinned: this.store.get().tabs.find((t) => t.id === pageId)?.pinned === true }
@@ -145,6 +180,10 @@ export class ExtensionShims {
         if (!this.store.get().settings.extensionDataApis) throw new Error(`chrome.readingList is switched off in Lucium (${t('settings.reglages')} › ${t('settings.cat-tools')}).`)
         if (call.method === 'listen') return this.watchReadingList()
         return readingList(this.browser, () => this.store.get(), call)
+      case 'pageCapture':
+        return this.siteApis.saveAsMHTML(call.extensionId, call.profileId, call.args[0])
+      case 'contentSettings':
+        return call.method === 'javascript.get' ? this.siteApis.javascriptGet(call.args[0]) : this.siteApis.javascriptSet(call.extensionId, call.profileId, call.args[0])
       default:
         throw new Error(`Unknown shimmed API: ${call.api}`)
     }

@@ -1,6 +1,7 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The bridge between the extensions and the tabs:
 // the window the user is in, the hooks of the shell, the clipboard, the chrome.* shims, the relayed events, the facts of a tab.
 
+import { recentGesture } from '@shared/web-auth'
 import { readFile, stat } from 'node:fs/promises'
 import { app, clipboard, ClipboardItem, ipcMain, WebContentsView, type Session, type WebContents, webContents as allWebContents, webFrameMain, type WebFrameMain } from 'electron'
 import { isRelayedEvent, lifecycleEvents, relayScript, shimAllowed, shimEventAllowed } from '@shared/chrome-compat'
@@ -289,6 +290,10 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     const url = this.tabUrl(tabNumber)
     const manifest = this.manifestForTab(extensionId, tabNumber)
     return url !== undefined && manifest !== undefined && hasHostAccess(accessOf(manifest), url)
+  }
+
+  hadUserGesture(): boolean {
+    return recentGesture(this.lastUserInput, Date.now())
   }
 
   tabUrl(tabNumber: number): string | undefined {

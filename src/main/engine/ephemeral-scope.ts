@@ -212,6 +212,9 @@ export class EphemeralScope implements EphemeralEngine {
   mayReadTab(): boolean {
     return false
   }
+  hadUserGesture(): boolean {
+    return false
+  }
   mayActOnTab(): boolean {
     return false
   }
