@@ -269,6 +269,7 @@ export abstract class ElectronEngineBase {
     unload: (profileId, extensionId) => this.unloadExtension(profileId, extensionId),
     prepareLoad: (profileId) => this.prepareExtensions(profileId),
     ask: (ask) => (this.reviewHandler ? this.reviewHandler(ask) : Promise.resolve(false)),
+    routed: (profileId) => this.proxyPilots.of(profileId)?.server !== undefined,
     allowProxy: (profileId, extensionId, name) => this.proxyAllowedHandler?.(profileId, extensionId, name),
     notify: (message) => this.notice(message),
     requestUninstall: (profileId, extensionId) => this.menuAction('uninstall', profileId, extensionId)

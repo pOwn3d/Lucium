@@ -18,6 +18,7 @@ vi.mock('electron-chrome-web-store', () => ({}))
 const { ElectronEngine } = await import('./electron-engine')
 const { isAuthContents, markHiddenContents } = await import('./web-auth')
 const { TabAnswers } = await import('./tab-answers')
+const { displayGrants } = await import('./display-grant')
 const methods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 
 const SITE = 'https://site.example'
@@ -63,7 +64,18 @@ function installed(options: { policy?: PermissionPolicy | null; gesture?: boolea
   // A private context passes no profile: it is never given a device. Nor does it hold an answer for a tab.
   methods['installPermissions']!.call(engine, ses, () => policy, ...(options.privateContext ? [undefined, false] : ['main']))
   methods['installDownloads']!.call(engine, ses, 'main')
-  const request = (contents: unknown, permission: string, details: Record<string, unknown> = { requestingUrl: `${SITE}/page` }): Promise<boolean> => new Promise((resolve) => held.request!(contents, permission, resolve, details))
+  const request = (contents: unknown, permission: string, details: Record<string, unknown> = { requestingUrl: `${SITE}/page` }): Promise<boolean> => new Promise((resolve) =>
+    held.request!(
+      contents,
+      permission,
+      // As Electron does for a capture of the screen: the display media handler (the list) is reached before the answer returns.
+      (granted: boolean) => {
+        if (granted && permission === 'display-capture') displayGrants.reachedList()
+        resolve(granted)
+      },
+      details
+    )
+  )
   const check = (contents: unknown, permission: string, details: Record<string, unknown> = { requestingUrl: `${SITE}/page`, isMainFrame: true }): boolean => held.check!(contents, permission, SITE, details)
   /** The page of a tab asks whether a permission was ever answered for its site (the synchronous message of src/preload/permission-state.ts). */
   const undecided = (contents: { id: number }, name: unknown, over: { url?: string; frame?: 'main' | 'inner' } = {}): unknown => {

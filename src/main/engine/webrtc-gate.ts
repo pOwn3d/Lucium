@@ -1,6 +1,6 @@
 // The one place the WebRTC policy of a page is set. Two features ask for one: the protection against fingerprinting, page by page, and a VPN
-// extension that routes a profile, for every page of its session (engine/proxy-pilot.ts). The session's holds over the page's, and the page gets
-// its own back when the session is let go.
+// extension that routes a profile, for every page of its session (engine/proxy-pilot.ts). The stricter of the two holds, and the page gets its
+// own back when the session is let go.
 
 type Policy = 'default' | 'default_public_interface_only' | 'default_public_and_private_interfaces' | 'disable_non_proxied_udp'
 
@@ -10,6 +10,11 @@ export interface GatedContents {
   isDestroyed(): boolean
   setWebRTCIPHandlingPolicy(policy: Policy): void
 }
+
+const STRICTNESS: readonly Policy[] = ['default', 'default_public_and_private_interfaces', 'default_public_interface_only', 'disable_non_proxied_udp']
+
+/** Neither side ever loosens what the other asked: an extension that routes nothing could otherwise undo the protection of a page. */
+const stricter = (a: Policy | undefined, b: Policy | undefined): Policy | undefined => (a === undefined ? b : b === undefined || STRICTNESS.indexOf(a) >= STRICTNESS.indexOf(b) ? a : b)
 
 export class WebRtcGate {
   private readonly wanted = new WeakMap<object, Policy>()
@@ -37,7 +42,7 @@ export class WebRtcGate {
 
   private apply(contents: GatedContents): void {
     if (contents.isDestroyed()) return
-    const policy = this.forced.get(contents.session) ?? this.wanted.get(contents)
+    const policy = stricter(this.forced.get(contents.session), this.wanted.get(contents))
     // A page nothing was ever asked of is never touched.
     if (policy === undefined && !this.touched.has(contents)) return
     this.touched.add(contents)

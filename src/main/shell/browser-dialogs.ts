@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The questions a page or an extension asks: find in
 // page, permissions, sign-in, the boxes of alert(), confirm() and prompt(), leaving a page, the review of an extension, the passphrase.
 
+import { holdsOwnLookups, isPilotOf } from '@shared/extension-proxy'
 import { net } from 'electron'
 import type { FindOptions, PassphraseRequest } from '@shared/ipc'
 import type { PermissionRequest } from '@shared/model'
@@ -31,6 +32,8 @@ export abstract class BrowserDialogs extends BrowserBase {
    * or kept while the setting is off, in a private window (it has no list of its own to add to) or for a tab that is not on screen.
    */
   protected discoverSearch(id: string, url: string): void {
+    // The description is read by Lucium itself, outside every profile: held back, like the icons and the suggestions, while a profile is routed.
+    if (holdsOwnLookups(this.store.get().settings)) return
     // The tabs are only looked through while the function is on.
     const privateTab = this.store.get().settings.searchDiscovery && this.store.get().tabs.some((t) => t.id === id && t.private === true)
     if (!discoveryApplies(this.store.get().settings, { isPrivate: this.isPrivate(), privateTab, shown: id === this.shownTabId })) return
@@ -265,7 +268,7 @@ export abstract class BrowserDialogs extends BrowserBase {
     if (owner && owner !== this) return owner.askExtensionReview({ profileId: ask.profileId, mode: ask.mode, extensionId: ask.extensionId, review: ask.review, ...(ask.icon ? { icon: ask.icon } : {}), ...(ask.shown ? { shown: ask.shown } : {}), ...(ask.allowProxy ? { allowProxy: ask.allowProxy } : {}) })
     // Another extension that drives the proxy of this profile keeps it: the sheet then offers nothing.
     const pilot = this.store.get().settings.profiles[ask.profileId]?.proxyPilot
-    const proxy = ask.allowProxy && ask.mode === 'install' && pilot?.id !== ask.extensionId ? { heldBy: pilot?.name ?? null } : undefined
+    const proxy = ask.allowProxy && ask.mode === 'install' && !isPilotOf(pilot, ask.extensionId) ? { heldBy: pilot && pilot.id !== ask.extensionId ? pilot.name : null } : undefined
     const request: ExtensionReviewRequest = {
       id: `extrev-${++this.reviewCounter}`,
       mode: ask.mode,

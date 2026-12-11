@@ -173,3 +173,52 @@ describe('the settings of the pilot', () => {
     expect(cleanExtensionsRequestOf({ op: 'set-proxy-control', profileId: 'default', extensionId: VPN, allowed: true, server: 'x' })).toBeNull()
   })
 })
+
+describe('what a restored file, a patch or an uninstall may not give back', () => {
+  const consents = { tabCaptureExtensions: [VPN], userScriptExtensions: [VPN], newTabExtension: VPN }
+  const ctx = { now: 0, newId: () => 'x' }
+  const allow: Action = { type: 'extension/set-proxy-control', profileId: 'default', extensionId: VPN, name: 'VPN', allowed: true }
+  const connect: Action = { type: 'extension/set-proxy-route', profileId: 'default', extensionId: VPN, route }
+  const run = (actions: Action[]) => actions.reduce((state, action) => reduce(state, action, ctx), createInitialState(ctx))
+
+  it('takes no consent of an extension from a restored file', () => {
+    const here = createInitialState(ctx)
+    const file = { ...here, settings: { ...here.settings, profiles: { default: { ...consents, proxyPilot: pilot, autoArchiveHours: 5 } } } }
+    const restored = reduce(here, { type: 'state/restore', state: file }, ctx)
+    expect(restored.settings.profiles).toEqual({ default: { autoArchiveHours: 5 } })
+  })
+
+  it('keeps those of this installation over what the file says', () => {
+    const here = createInitialState(ctx)
+    const mine = { ...here, settings: { ...here.settings, profiles: { default: consents } } }
+    const restored = reduce(mine, { type: 'state/restore', state: here }, ctx)
+    expect(restored.settings.profiles).toEqual({ default: consents })
+  })
+
+  it('grants none through a patch of the profiles, and drops none', () => {
+    const here = createInitialState(ctx)
+    expect(reduce(here, { type: 'settings/update', patch: { profiles: { default: consents } } }, ctx).settings.profiles).toEqual({})
+    const mine = { ...here, settings: { ...here.settings, profiles: { default: consents } } }
+    expect(reduce(mine, { type: 'settings/update', patch: { profiles: {} } }, ctx).settings.profiles).toEqual({ default: consents })
+  })
+
+  it('forgets the agreement with the uninstall and keeps the route cut, until the person stops it', () => {
+    const forget = { type: 'extension/forget-proxy-control' as const, profileId: 'default', extensionId: VPN }
+    const state = run([allow, connect, forget])
+    expect(state.settings.profiles['default']?.proxyPilot).toEqual({ ...pilot, gone: true })
+    expect(planProxies(state.settings)?.profiles['default']).toEqual({ mode: 'fixed_servers', proxyRules: 'http://127.0.0.1:9' })
+    expect(holdsOwnLookups(state.settings)).toBe(true)
+    // Installed again, it has nothing until the person says so.
+    expect(proxyAnswer(state.settings.profiles['default']?.proxyPilot, VPN).levelOfControl).toBe('not_controllable')
+    expect(isPilotChallenge(state.settings.profiles['default']?.proxyPilot, 'fr.proxy.example', 443)).toBe(false)
+    expect(reduce(state, connect, ctx)).toBe(state)
+    expect(cleanPilot(state.settings.profiles['default']?.proxyPilot)).toEqual({ ...pilot, gone: true })
+    expect(reduce(state, allow, ctx).settings.profiles['default']?.proxyPilot).toEqual(pilot)
+    expect(reduce(state, { ...allow, allowed: false }, ctx).settings.profiles['default']).toBeUndefined()
+    expect(run([allow, forget]).settings.profiles['default']).toBeUndefined()
+  })
+
+  it('is not an action the interface may send', () => {
+    expect(interfaceMayDispatch({ type: 'extension/forget-proxy-control', profileId: 'default', extensionId: VPN }, [])).toBe(false)
+  })
+})

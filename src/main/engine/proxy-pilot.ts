@@ -9,6 +9,7 @@
 import {
   appliedRoute,
   isPilotChallenge,
+  isPilotOf,
   isProxyError,
   isWebRtcValue,
   NOT_ALLOWED,
@@ -281,7 +282,7 @@ export class ProxyPilots {
   /** `chrome.proxy.settings.*` (`api` « proxy ») and `chrome.privacy.network.webRTCIPHandlingPolicy.*` (`api` « privacy »). */
   async call(profileId: string, extensionId: string, api: string, method: string, args: readonly unknown[]): Promise<SettingAnswer | void> {
     const pilot = this.pilots.get(profileId)
-    const allowed = pilot?.id === extensionId
+    const allowed = isPilotOf(pilot, extensionId)
     if (api === 'privacy') return this.webRtcCall(profileId, allowed, method, args[0])
     if (method === 'get') return proxyAnswer(pilot, extensionId)
     if (method === 'clear') {

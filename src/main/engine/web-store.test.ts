@@ -6,7 +6,7 @@ import { ipcMain, webContents, type Session } from 'electron'
 import { t } from '@shared/i18n'
 import { PRELUDE_FILE } from './content-prelude'
 import { STAGING_DIR, STORE_DIR } from './web-store-files'
-import { WebStore, type WebStoreHost } from './web-store'
+import { WebStore, type WebStoreHost, storeSession } from './web-store'
 import { expectMode, onWindows } from '../windows.test-support'
 
 // The store talks to Electron only when it installs; here it is configured, and handed a library that behaves as electron-chrome-web-store.
@@ -121,6 +121,7 @@ function world() {
     prepareLoad: vi.fn(),
     ask: async () => true,
     allowProxy: vi.fn(),
+    routed: vi.fn(() => false),
     notify,
     requestUninstall: vi.fn()
   }
@@ -372,6 +373,25 @@ describe('WebStore: the proxy offered on the sheet of an installation', () => {
   it('hands nothing over without the tick, nor when the installation is refused', async () => {
     expect((await install(['proxy'], () => true)).w.host.allowProxy).not.toHaveBeenCalled()
     expect((await install(['proxy'], (ask) => (ask.allowProxy?.(), false))).w.host.allowProxy).not.toHaveBeenCalled()
+  })
+
+  it('fetches the package with the session of a profile an extension routes, and with the application’s otherwise', async () => {
+    for (const routed of [true, false]) {
+      const w = world()
+      await vi.waitFor(() => expect(existsSync(join(userData, STAGING_DIR))).toBe(false))
+      ;(webContents as unknown as { fromFrame: () => null }).fromFrame = () => null
+      w.host.routed.mockReturnValue(routed)
+      let through: unknown
+      ;(w.library as unknown as { downloadExtension: () => Promise<void> }).downloadExtension = async () => {
+        await Promise.resolve()
+        through = storeSession()
+        throw new Error('stop here')
+      }
+      const beforeInstall = (w.store as unknown as { beforeInstall: (profileId: string, details: unknown) => Promise<unknown> }).beforeInstall
+      await beforeInstall.call(w.store, 'default', { id: EXT, frame: { origin: 'https://chromewebstore.google.com' } })
+      if (routed) expect(through).toBe(w.session)
+      else expect(through).not.toBe(w.session)
+    }
   })
 
   it('is not offered to an extension that does not ask for the proxy', async () => {

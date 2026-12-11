@@ -13,7 +13,7 @@ import { LIVE_FOLDERS_MAX, isLiveFolder } from './live-folders'
 import { withoutWindowKeys } from './window-tabs'
 import { cleanRetiredProfiles } from './profile-retire'
 import { pruneUsageProfiles } from './command-bar-usage'
-import { PROFILE_NAME_LIMIT, isProfileId, newProfileId, profileLabels, takenProfileIds, validateProfileName } from './profiles'
+import { PROFILE_NAME_LIMIT, isProfileId, newProfileId, profileLabels, takenProfileIds, validateProfileName, consentsOf } from './profiles'
 import { LOCK_SETTING_KEYS, cleanLockedSpaces } from './lock'
 import { markUsed, revertMissing } from './profile-recovery'
 import { FOLDER_MAX_DEPTH, canMoveFolder, folderDepth, folderPlacement, folderSubtreeIds, isFolderSide, sideOfFolder, withSide, type FolderSide } from './folders'
@@ -444,9 +444,9 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       const { translateModelsDir, proxyEnabled, proxy, dohCustom, dohMode, dohProvider, dohCustomUrl } = state.settings
       const profiles = Object.fromEntries(
         [...new Set([...Object.keys(restored.settings.profiles), ...Object.keys(state.settings.profiles)])].flatMap((id) => {
-          const { downloadDir: _folder, proxy: _proxy, proxyPilot: _pilot, ...fromFile } = restored.settings.profiles[id] ?? {}
+          const { downloadDir: _folder, proxy: _proxy, proxyPilot: _pilot, tabCaptureExtensions: _captures, userScriptExtensions: _scripts, newTabExtension: _newTab, ...fromFile } = restored.settings.profiles[id] ?? {}
           const here = state.settings.profiles[id]
-          const own = { ...fromFile, ...(here?.downloadDir !== undefined ? { downloadDir: here.downloadDir } : {}), ...(here?.proxy !== undefined ? { proxy: here.proxy } : {}), ...(here?.proxyPilot !== undefined ? { proxyPilot: here.proxyPilot } : {}) }
+          const own = { ...fromFile, ...(here?.downloadDir !== undefined ? { downloadDir: here.downloadDir } : {}), ...(here?.proxy !== undefined ? { proxy: here.proxy } : {}), ...consentsOf(here) }
           return Object.keys(own).length > 0 ? [[id, own]] : []
         })
       )

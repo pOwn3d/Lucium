@@ -124,7 +124,7 @@ export class ExtensionUserScripts {
 
   /** A call of `chrome.userScripts`, or what the worker answers a user script. */
   async call(profileId: string, extensionId: string, method: string, args: unknown[], context: string): Promise<unknown> {
-    if (!this.isAllowed(profileId, extensionId) || !this.host.access(profileId, extensionId)) throw new Error('chrome.userScripts is not available: user scripts are not allowed for this extension.')
+    if (!this.isAllowed(profileId, extensionId) || !this.host.access(profileId, extensionId)?.permissions.has('userScripts')) throw new Error('chrome.userScripts is not available: user scripts are not allowed for this extension.')
     switch (method) {
       case 'register':
         return this.register(profileId, extensionId, args[0], false)

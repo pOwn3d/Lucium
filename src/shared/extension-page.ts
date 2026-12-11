@@ -3,6 +3,7 @@
 // what the manifest says, the states and the order of the list, the messages, and the one request the page sends to the main process
 // (checked again there: the page is not trusted with a path, a profile or an extension it names). The wiring is in main/shell/extensions-*.ts.
 
+import { isPilotOf } from './extension-proxy'
 import type { ProfileOverrides } from './profiles'
 import { MANIFEST_LIST_MAX, manifestListsTooLong } from './chrome-compat'
 import { DATA_APIS } from './extension-data'
@@ -531,8 +532,8 @@ export function proxyControlLine(facts: Pick<ExtensionFacts, 'proxyControl'> | n
  */
 export function proxyPilotSwitch(facts: Pick<ExtensionFacts, 'proxyControl'> | null | undefined, profiles: ProfileOverrides, profileId: string, extensionId: string): { shown: boolean; on: boolean; heldBy: string | null; server: string | null } {
   const held = profiles[profileId]?.proxyPilot
-  const on = held?.id === extensionId
-  return { shown: facts?.proxyControl === true || on, on, heldBy: held && !on ? held.name : null, server: on ? (held?.server ?? null) : null }
+  const on = isPilotOf(held, extensionId)
+  return { shown: facts?.proxyControl === true || on, on, heldBy: held && held.id !== extensionId ? held.name : null, server: on ? (held?.server ?? null) : null }
 }
 
 /** The warning under an extension in Manifest V2, the old format, which Lucium loads from a folder: some of its features may be missing. Null for the others. */

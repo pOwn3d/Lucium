@@ -55,6 +55,12 @@ export abstract class BrowserMedia extends BrowserActions {
   }
 
   /** As for the capture: an extension that left the profile, or is no longer the one that was chosen, has to be allowed to run user scripts again. */
+  /** Nor does the agreement to drive the proxy outlive the extension: a route it held stays, cut. */
+  protected forgetProxyConsent(profileId: string, extensionId: string): void {
+    if (this.store.get().settings.profiles[profileId]?.proxyPilot?.id !== extensionId) return
+    this.dispatch({ type: 'extension/forget-proxy-control', profileId, extensionId })
+  }
+
   protected forgetUserScriptsConsent(profileId: string, extensionId: string): void {
     if (this.store.get().settings.profiles[profileId]?.userScriptExtensions?.includes(extensionId) !== true) return
     this.dispatch({ type: 'extension/set-user-scripts', profileId, extensionId, allowed: false })

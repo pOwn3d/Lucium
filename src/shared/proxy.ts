@@ -6,7 +6,7 @@
 import type { Settings } from './model'
 import { parseSiteHost } from './site-data'
 import { t } from './i18n'
-import { appliedRoute, pilotRoutes } from './extension-proxy'
+import { appliedRoute, pilotRoutes, CUT_ROUTE } from './extension-proxy'
 
 /** System: the proxy of macOS. Direct: no proxy at all (whatever the system says). Manual: the server below. */
 export const PROXY_MODES = ['system', 'direct', 'manual'] as const
@@ -146,7 +146,7 @@ export function planProxies(settings: Pick<Settings, 'proxyEnabled' | 'proxy' | 
   if (!enabled && pilots.length === 0) return null
   const profiles: Record<string, AppliedProxy> = {}
   if (enabled) for (const [id, own] of Object.entries(settings.profiles)) if (own.proxy) profiles[id] = appliedProxy(own.proxy)
-  for (const { profileId, route } of pilots) profiles[profileId] = appliedRoute(route)
+  for (const { profileId, pilot, route } of pilots) profiles[profileId] = pilot.gone ? CUT_ROUTE : appliedRoute(route)
   return { global: enabled ? appliedProxy(settings.proxy) : SYSTEM_APPLIED, profiles }
 }
 

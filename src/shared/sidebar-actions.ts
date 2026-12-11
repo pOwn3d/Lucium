@@ -208,6 +208,8 @@ export type Action =
   /** « Laisser piloter le proxy » (shared/extension-proxy.ts). The interface may only take it back (shared/ipc-policy.ts). */
   | { type: 'extension/set-proxy-control'; profileId: string; extensionId: string; name?: string; allowed: boolean }
   /** What the allowed extension set with `chrome.proxy`, or gave back (`null`): the main process alone says it. */
+  /** The extension that drives the proxy was uninstalled. */
+  | { type: 'extension/forget-proxy-control'; profileId: string; extensionId: string }
   | { type: 'extension/set-proxy-route'; profileId: string; extensionId: string; route: { server: string; bypass: string[] } | null }
   | { type: 'extension/set-user-scripts'; profileId: string; extensionId: string; allowed: boolean }
   | { type: 'extension/set-new-tab'; profileId: string; extensionId: string; allowed: boolean }

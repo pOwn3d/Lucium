@@ -20,6 +20,8 @@ export interface ProxyPilot {
   name: string
   server?: string
   bypass?: string[]
+  /** The extension was uninstalled while it held a route: nothing is granted to it any more, and the route is cut until the person stops it. */
+  gone?: true
 }
 
 export type LevelOfControl = 'not_controllable' | 'controllable_by_this_extension' | 'controlled_by_this_extension'
@@ -104,7 +106,7 @@ export const pilotName = (name: unknown, id: string): string => {
 export function cleanPilot(raw: unknown): ProxyPilot | null {
   if (!isRecord(raw) || typeof raw['id'] !== 'string' || !EXTENSION_ID.test(raw['id'])) return null
   const route = cleanRoute(raw)
-  return { id: raw['id'], name: pilotName(raw['name'], raw['id']), ...(route ?? {}) }
+  return { id: raw['id'], name: pilotName(raw['name'], raw['id']), ...(route ?? {}), ...(route && raw['gone'] === true ? { gone: true as const } : {}) }
 }
 
 export const routeOf = (pilot: ProxyPilot | undefined): ProxyRoute | null => (pilot?.server !== undefined ? { server: pilot.server, bypass: pilot.bypass ?? [] } : null)
@@ -120,16 +122,22 @@ export function routeValue(route: ProxyRoute): unknown {
   return { mode: 'fixed_servers', rules: { singleProxy: { scheme: 'https', host: route.server.slice(0, at), port: Number(route.server.slice(at + 1)) }, bypassList: [...route.bypass] } }
 }
 
+/** Whether this extension is the one that may drive the proxy now. */
+export const isPilotOf = (pilot: ProxyPilot | undefined, extensionId: string): boolean => pilot?.id === extensionId && !pilot.gone
+
+/** A proxy on this machine's discard port, where nothing listens: Chromium never falls back to a direct connection from a fixed proxy. */
+export const CUT_ROUTE: AppliedProxy = { mode: 'fixed_servers', proxyRules: 'http://127.0.0.1:9' }
+
 /** `chrome.proxy.settings.get` for an extension of a profile. */
 export function proxyAnswer(pilot: ProxyPilot | undefined, extensionId: string): SettingAnswer {
-  if (pilot?.id !== extensionId) return { value: { mode: 'system' }, levelOfControl: 'not_controllable' }
+  if (!isPilotOf(pilot, extensionId)) return { value: { mode: 'system' }, levelOfControl: 'not_controllable' }
   const route = routeOf(pilot)
   return route ? { value: routeValue(route), levelOfControl: 'controlled_by_this_extension' } : { value: { mode: 'system' }, levelOfControl: 'controllable_by_this_extension' }
 }
 
 /** Whether a proxy that asks for a login is the one the pilot of the profile set: its login is asked of that extension, and of no other. */
 export function isPilotChallenge(pilot: ProxyPilot | undefined, host: string, port: number): boolean {
-  if (pilot?.server === undefined) return false
+  if (pilot?.server === undefined || pilot.gone) return false
   const name = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host
   return pilot.server.toLowerCase() === `${name}:${port}`.toLowerCase()
 }

@@ -154,29 +154,57 @@ function withPilot(profiles: ProfileOverrides, profileId: string, pilot: ProxyPi
 export function withProxyPilot(profiles: ProfileOverrides, profileId: string, extensionId: string, name: string, allowed: boolean): ProfileOverrides {
   if (!PROFILE_ID.test(profileId) || !/^[a-p]{32}$/.test(extensionId)) return profiles
   const held = profiles[profileId]?.proxyPilot
-  if (allowed) return held ? profiles : withPilot(profiles, profileId, { id: extensionId, name: pilotName(name, extensionId) })
+  if (allowed) {
+    // Allowed again after it was uninstalled: its route comes back as it was left.
+    if (held?.gone && held.id === extensionId) {
+      const { gone: _gone, ...back } = held
+      return withPilot(profiles, profileId, back)
+    }
+    return held ? profiles : withPilot(profiles, profileId, { id: extensionId, name: pilotName(name, extensionId) })
+  }
   return held?.id === extensionId ? withPilot(profiles, profileId, null) : profiles
+}
+
+/**
+ * The extension that drove the proxy was uninstalled: the agreement goes with it, so that installing it again finds nothing granted. A route it
+ * held stays, cut (`appliedRoute`): the pages of the profile fail until the person presses « Arrêter », they never leave by their own road.
+ */
+export function withProxyForgotten(profiles: ProfileOverrides, profileId: string, extensionId: string): ProfileOverrides {
+  const held = PROFILE_ID.test(profileId) ? profiles[profileId]?.proxyPilot : undefined
+  if (!held || held.id !== extensionId || held.gone) return profiles
+  return withPilot(profiles, profileId, routeOf(held) ? { ...held, gone: true } : null)
 }
 
 /** The proxy the allowed extension set, or gave back (`null`). Of any other extension: nothing changes. */
 export function withProxyRoute(profiles: ProfileOverrides, profileId: string, extensionId: string, route: unknown): ProfileOverrides {
   const held = PROFILE_ID.test(profileId) ? profiles[profileId]?.proxyPilot : undefined
-  if (!held || held.id !== extensionId) return profiles
+  if (!held || held.id !== extensionId || held.gone) return profiles
   const clean = route === null ? null : cleanRoute(route)
   if (route !== null && !clean) return profiles
   if (JSON.stringify(routeOf(held)) === JSON.stringify(clean)) return profiles
   return withPilot(profiles, profileId, { id: held.id, name: held.name, ...(clean ?? {}) })
 }
 
+/** What the person switched on for extensions in a profile: only the switch of each moves it, never a patch of the profiles nor a restored file. */
+const CONSENT_KEYS = ['proxyPilot', 'tabCaptureExtensions', 'userScriptExtensions', 'newTabExtension'] as const
+
+export function consentsOf(own: ProfileSettings | undefined): Partial<ProfileSettings> {
+  return Object.fromEntries(CONSENT_KEYS.flatMap((key) => (own?.[key] !== undefined ? [[key, own[key]]] : [])))
+}
+
 /**
- * Puts back the pilots a rewrite of the profiles dropped or changed (a patch of the interface, a reset): only the two actions of the pilot move
- * one. A profile that was deleted keeps none.
+ * Puts back the consents a rewrite of the profiles dropped or changed (a patch of the interface, a reset): only their own actions move them.
+ * A profile that was deleted keeps none.
  */
-export function keepPilots(next: ProfileOverrides, before: ProfileOverrides, deleted: readonly string[]): ProfileOverrides {
+export function keepConsents(next: ProfileOverrides, before: ProfileOverrides, deleted: readonly string[]): ProfileOverrides {
   let kept = next
   for (const id of new Set([...Object.keys(before), ...Object.keys(next)])) {
-    const held = deleted.includes(id) ? undefined : before[id]?.proxyPilot
-    if (JSON.stringify(kept[id]?.proxyPilot) !== JSON.stringify(held)) kept = withPilot(kept, id, held ?? null)
+    const held = consentsOf(deleted.includes(id) ? undefined : before[id])
+    if (JSON.stringify(consentsOf(kept[id])) === JSON.stringify(held)) continue
+    const { proxyPilot: _pilot, tabCaptureExtensions: _captures, userScriptExtensions: _scripts, newTabExtension: _newTab, ...rest } = kept[id] ?? {}
+    const own: ProfileSettings = { ...rest, ...held }
+    const { [id]: _old, ...others } = kept
+    kept = Object.keys(own).length > 0 ? { ...others, [id]: own } : others
   }
   return kept
 }

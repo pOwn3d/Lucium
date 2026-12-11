@@ -3,7 +3,7 @@
 import { BOOST_JS_MAX, type ArchivedTab, type SidebarState } from './model'
 import { checkSharedBoost } from './boost-share'
 import { unreadableCode } from './boost-css'
-import { knownProfiles, profileOfSpace, profileRecordsHistory, withExtensionEnabled, withExtensionTabCapture, withExtensionUserScripts, keepPilots, withProxyPilot, withProxyRoute, withNewTabExtension } from './profiles'
+import { knownProfiles, profileOfSpace, profileRecordsHistory, withExtensionEnabled, withExtensionTabCapture, withExtensionUserScripts, keepConsents, withProxyPilot, withProxyForgotten, withProxyRoute, withNewTabExtension } from './profiles'
 import { normalizeSleepHost, setSiteExcluded } from './sleep'
 import { setJavascriptOff } from './site-javascript'
 import { normalizeBlockHost, setBlockingExempt, withSiteBlockMode } from './blocker'
@@ -112,6 +112,10 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const profiles = withProxyPilot(state.settings.profiles, action.profileId, action.extensionId, action.name ?? '', action.allowed === true)
       return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
     }
+    case 'extension/forget-proxy-control': {
+      const profiles = withProxyForgotten(state.settings.profiles, action.profileId, action.extensionId)
+      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+    }
     case 'extension/set-proxy-route': {
       const profiles = withProxyRoute(state.settings.profiles, action.profileId, action.extensionId, action.route)
       return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
@@ -133,7 +137,7 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
     }
     case 'settings/update': {
       const patched = clampSettings({ ...state.settings, ...action.patch })
-      const pilots = action.patch.profiles === undefined ? patched.profiles : keepPilots(patched.profiles, state.settings.profiles, patched.retiredProfileIds)
+      const pilots = action.patch.profiles === undefined ? patched.profiles : keepConsents(patched.profiles, state.settings.profiles, patched.retiredProfileIds)
       const settings = pilots === patched.profiles ? patched : { ...patched, profiles: pilots }
       // Keeping the pages of a closed tab switched off lets go of what it kept: once it is off, it holds nothing.
       const archive = !settings.reopenHistory && state.archive.some((entry) => entry.history) ? state.archive.map(({ history: _gone, ...rest }): ArchivedTab => rest) : state.archive

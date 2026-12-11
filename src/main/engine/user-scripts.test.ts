@@ -96,6 +96,12 @@ describe('the switch', () => {
     expect(w.scripts.plan(w.document())).toBeNull()
     await expect(call('getScripts')).rejects.toThrow('not allowed')
   })
+
+  it('answers no call of an extension that is loaded without the permission', async () => {
+    w.state.access = accessOf({ ...MANIFEST, permissions: [] })
+    await expect(call('getScripts')).rejects.toThrow('not allowed')
+    await expect(call('register', [SCRIPT])).rejects.toThrow('not allowed')
+  })
 })
 
 describe('the registry', () => {
