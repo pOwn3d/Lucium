@@ -115,6 +115,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     const untrusted = () => ({ untrustedCertificate: this.errors.certificateUntrusted() })
     wc.on('did-navigate', (_e, url) => {
       this.capturing = false
+      this.sharingScreen = false
       visits.navigationCommitted()
       this.langReads.navigated()
       // A new document: the language published for the one before goes with it (the shell drops it with the translation of that document).

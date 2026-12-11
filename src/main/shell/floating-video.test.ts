@@ -433,3 +433,15 @@ describe('the end of a floating video', () => {
     expect(page.loan.giveBack).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('one floating window at a time', () => {
+  it('sends the call mini window back before a video floats, not when there is nothing to float', async () => {
+    for (const [where, times] of [['page', 1], ['none', 0]] as const) {
+      const beforeFloat = vi.fn()
+      const floating = new FloatingVideo({ windows: new Map(), trusted: new Set(), createWindow: () => new FakeWindow({ x: 0, y: 0, width: 480, height: 270 }) as never, createBar: () => ({ webContents: new FakeContents(), setBounds: vi.fn() }) as never, workArea: () => ({ x: 0, y: 0, width: 1440, height: 900 }), beforeFloat })
+      const owner = { showTab: vi.fn(), tabMuted: () => false, setTabMuted: vi.fn(), floatingChanged: vi.fn(), siteOf: () => 'x', windowBounds: () => null }
+      await floating.float(owner, 'tab', fakePage({ where }) as never)
+      expect(beforeFloat, where).toHaveBeenCalledTimes(times)
+    }
+  })
+})

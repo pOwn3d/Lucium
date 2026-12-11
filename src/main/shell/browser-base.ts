@@ -56,6 +56,7 @@ import { LIVE_GAP_MS } from '@shared/live-folders'
 import { FeatureGates } from './feature-gate'
 import type { ThumbnailSource } from './thumbnails'
 import type { FloatingVideo } from './floating-video'
+import type { CallWindow } from './call-window'
 import type { StateStore } from '../store'
 import type { PasswordWindow } from './password-service'
 import { ReopenLedger } from './reopen-ledger'
@@ -516,6 +517,10 @@ export abstract class BrowserBase {
   protected readonly autoPip = new AutoPipMemory()
   /** Lucium's floating video window (shell/floating-video.ts): one video floats at a time, for the whole group. Held by the leader; absent in a test. */
   protected floatingVideo: FloatingVideo | null = null
+  /** The call mini window (shell/call-window.ts): the whole page of one tab in a call, for the whole group. Held by the leader; absent in a test. */
+  protected callWindow: CallWindow | null = null
+  /** Told when the calls the menu bar lists may have changed (a capture given, a call that left or came back): no state of the sidebar says it. */
+  protected callsListener: (() => void) | null = null
   /** The notices of this window, kept for « Notifications récentes » (shared/notice-log.ts). */
   protected readonly noticeLog = new NoticeLog()
   /** The pages a reopened tab goes back through when its page is made (see `restoreClosedHistory`); lost with the tab, or with the application. */
@@ -758,6 +763,7 @@ export abstract class BrowserBase {
   abstract openSidePanel(extensionId: string, tabKey: string | undefined): void
   protected abstract destroyPage(id: string, forSleep?: boolean): void
   protected abstract destroyPeek(): void
+  protected abstract leaveHtmlFullscreen(tabId: string): Promise<void>
   abstract dispatch(action: Action): void
   protected abstract endCycle(commit: boolean): void
   protected abstract ensurePage(tab: TabItem): Page

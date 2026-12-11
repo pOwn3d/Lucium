@@ -79,6 +79,8 @@ export interface OpenedWindow {
 
 export interface PageEvents {
   update(patch: PageUpdate): void
+  /** The page was just given the camera, the microphone or a screen to share (`Page.usesCapture`, `Page.sharesScreen`). */
+  captureChanged?(): void
   /** The page asked for the screen and the user chose a window (`picked`, its media source id). The window may be another window of Lucium than the one of the page. Only wired by the page annotation. */
   ownWindowShared?(picked: string): void
   /**

@@ -42,6 +42,8 @@ export interface FloatingVideoDeps {
   trusted: Set<number>
   /** The work area of the screen the window `near` is on (the main screen for null). */
   workArea(near: Rect | null): Rect
+  /** A video is about to float: what else floats (the call mini window) goes back to its tab. One floating window at a time. */
+  beforeFloat?(): void
   /** Where the bar's messages are listened to (Electron's ipcMain; a test gives its own). */
   ipc?: { on(channel: string, listener: (event: IpcMainEvent, ...args: unknown[]) => void): unknown }
 }
@@ -114,6 +116,7 @@ export class FloatingVideo {
     try {
       const where = await page.findFloatingVideo()
       if (where !== 'page') return { ok: false, reason: where === 'frame' ? 'frame' : 'no-video' }
+      this.deps.beforeFloat?.()
       if (this.current) this.end(this.current, 'quiet')
       const stage = await page.stageFloatingVideo()
       if (!stage.staged) return { ok: false, reason: stage.reason === 'gone' ? 'gone' : stage.reason === 'error' ? 'refused' : 'no-video', ...(stage.detail ? { detail: stage.detail } : {}) }

@@ -39,6 +39,13 @@ export function captureMenuItems(capturedBy: string | undefined, stop: () => voi
   return capturedBy === undefined ? [] : [entry('mute', { label: stopLabel(), click: stop })]
 }
 
+/** « Mettre l'appel en mini-fenêtre » for a tab in a call, « Ramener l'appel dans l'onglet » for the one that is out; nothing for any other. */
+export function callMenuItems(browser: Browser, tabId: string): Item[] {
+  const offer = browser.callEntry(tabId)
+  if (offer === 'move') return [entry('app', { label: t('call-window.mettre'), click: () => void browser.openCall(tabId) })]
+  return offer === 'back' ? [entry('app', { label: t('call-window.ramener'), click: () => browser.floatingVideoTab(tabId, 'back') })] : []
+}
+
 /** The entries of "Déplacer vers la fenêtre": one per other normal window (what it shows under its name), then a new window. */
 function windowMoveItems(browser: Browser, tabId: string): Item[] {
   const send = (id: string) => () => void browser.sendTabToWindow(tabId, id)
@@ -238,6 +245,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
         // "Mute" is greyed out for a page that makes no sound.
         entry('mute', { label: muted ? t('ctx.reactiver-le-son') : t('ctx.couper-le-son'), enabled: awake && (muted || info?.audible === true), ...key('muteTab'), click: () => browser.toggleMute(tab.id) }),
         ...captureMenuItems(info?.capturedBy, () => browser.stopTabCapture(tab.id)),
+        ...callMenuItems(browser, tab.id),
         entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined)),
         // The unread count of the site, as the site panel offers it (same action): a private tab or window keeps no site list, and a page without a web host has no site.
         ...(browser.isPrivate() || tab.private === true || autoplayHostOf(tab.url) === null

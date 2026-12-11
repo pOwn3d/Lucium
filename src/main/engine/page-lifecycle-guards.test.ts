@@ -617,9 +617,11 @@ describe('the shell and a page that is gone', () => {
       // The pages that ask are not tabs of the window: their questions are put at once, behind the panel (a tab off screen waits: off-screen-questions.test.ts).
       store: { get: () => ({ tabs: [] }) },
       visibleIds: () => [],
-      offScreenQuestions: new Map()
+      offScreenQuestions: new Map(),
+      // No call is in the mini window.
+      leader: { callWindow: null }
     }
-    for (const name of ['whenOnScreen', 'waitsOffScreen', 'putPermission']) shell[name] = (...args: unknown[]) => shellMethods[name]!.apply(shell, args)
+    for (const name of ['revealCallOf', 'whenOnScreen', 'waitsOffScreen', 'putPermission']) shell[name] = (...args: unknown[]) => shellMethods[name]!.apply(shell, args)
     shell['answerPermission'] = (...args: unknown[]) => shellMethods['answerPermission']!.apply(shell, args)
     const ask = (pageId: string) => (shellMethods['askPermission']!.call(shell, 'https://site.example', 'geolocation', pageId) as Promise<boolean>).then((answer) => answers.push(answer))
     void ask('gone')

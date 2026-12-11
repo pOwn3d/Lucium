@@ -1,4 +1,5 @@
 import type { SidebarState } from './model'
+import type { CallChoice } from './call-window'
 import { activeTab, splitFor } from './sidebar'
 import { isDeveloperUrl } from './developer-mode'
 import { siteReadableOf } from './readable-mode'
@@ -30,6 +31,8 @@ export interface MenuFacts {
    * <to> », or « Afficher l'original ». Absent for every other page, so that the key of a page in the target language is unchanged.
    */
   translate?: { state: 'offered' | 'working' | 'translated'; to: string }
+  /** The tabs in a call that may go to the mini window (shared/call-window.ts): File offers them. Absent without one. */
+  calls?: CallChoice[]
 }
 
 export const NO_FACTS: MenuFacts = { canGoBack: false, canGoForward: false, loading: false, finding: false, sound: 'silent' }

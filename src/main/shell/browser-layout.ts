@@ -84,12 +84,15 @@ export abstract class BrowserLayout extends BrowserPages {
       const left = this.pages.get(previous)
       // A page that never loaded anything has no video to float (and no render frame to ask yet). A tab whose video is in Lucium's floating window
       // has its picture already: neither the system's nor the media player is opened for it.
-      if (left && this.committed.has(previous) && !nextVisible.has(previous) && this.leader.floatingVideo?.floatingTab() !== previous) {
+      const callOut = this.leader.callWindow?.tab() ?? null
+      if (left && this.committed.has(previous) && !nextVisible.has(previous) && this.leader.floatingVideo?.floatingTab() !== previous && callOut !== previous) {
         // A video being watched floats (shared/auto-pip.ts), unless its site had its floating window closed too often this session; the player
         // is for the rest that makes sound (a sound alone, a video the page keeps from floating, a small one, or the setting off).
         const wantsPlayer = state.settings.mediaPlayer && opensPlayer(this.runtime.tabs[previous])
         const site = hostOf(state.tabs.find((t) => t.id === previous)?.url ?? '')
-        if (state.settings.autoPictureInPicture && this.leader.autoPip.allows(site)) {
+        // A tab in a call floats nothing by itself: its largest video is most likely the user's own camera. Nor does any tab while a call is in the mini
+        // window, which the automatic picture would send back to its tab (one floating window at a time).
+        if (state.settings.autoPictureInPicture && this.leader.autoPip.allows(site) && left.usesCapture?.() !== true && callOut === null) {
           void this.floatWatchedVideo(previous, left).then(
             (entered) => {
               if (entered) this.leader.autoPip.floated(previous, site)
@@ -165,6 +168,8 @@ export abstract class BrowserLayout extends BrowserPages {
       const onReturn = floatingOnReturn(floatedSite, floatingHere)
       if (onReturn === 'release') this.leader.floatingVideo?.release(active.id)
       else if (onReturn === 'show') this.leader.floatingVideo?.show()
+      // Its call is in the mini window: that window comes back in front (the place of the page offers to bring the call back).
+      if (this.leader.callWindow?.tab() === active.id) this.leader.callWindow.show(false)
       const page = this.pages.get(active.id)
       if (page) {
         this.engine.activatePage(active.id)

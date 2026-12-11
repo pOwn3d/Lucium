@@ -79,7 +79,7 @@ describe('the traces of the main process', () => {
   it('do not write the name of a window asked for a share', async () => {
     const ses = { setDisplayMediaRequestHandler: (handler: typeof shared.handler) => (shared.handler = handler) }
     const ownWindowShared = vi.fn()
-    const page = { window: { isDestroyed: () => false, getMediaSourceId: () => 'window:1:0' }, ownWindowShared }
+    const page = { window: { isDestroyed: () => false, getMediaSourceId: () => 'window:1:0' }, ownWindowShared, noteScreenShare: vi.fn() }
     const engine = { chooseShare: async () => 'window:42:0', shareExclusions: () => new Set<string>(), pageOfFrame: () => page, askerOfDisplayRequest: engineMethods['askerOfDisplayRequest'], tabCaptures: { isHelper: () => false } }
     engineMethods['installDisplayMedia']!.call(engine, ses)
     const answered = new Promise((resolve) => shared.handler!({ frame: { url: 'https://visio.example/salle' }, userGesture: true, videoRequested: true, audioRequested: false }, resolve))

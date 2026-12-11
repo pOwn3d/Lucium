@@ -3,7 +3,7 @@
 
 import { BrowserWindow } from 'electron'
 import type { PageProbe } from '@shared/sleep'
-import type { ViewLoan } from './types'
+import type { LentKey, ViewLoan } from './types'
 import { SLEEP_PROBE, probeWithFrames } from './sleep-probe'
 import { SLEEP_WORLD, SLEEP_PROBE_TIMEOUT_MS, RELEASE_ANSWER_MS, TRACK_INPUT } from './electron-page-scripts'
 import { ElectronPageMedia } from './electron-page-media'
@@ -119,12 +119,18 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
     const crashed = (): void => end('crashed')
     // Another document is not the video that was floated: the view goes back to its tab (a site that changes its page in place keeps it).
     const navigated = (): void => end('navigated')
+    // The keys of the lent page, for the window that borrows it (`watchKeys`): `preventDefault` also keeps them from the menu bar.
+    let keys: ((input: LentKey) => boolean) | null = null
+    const pressed = (event: Electron.Event, input: Electron.Input): void => {
+      if (keys?.(input)) event.preventDefault()
+    }
     const end = (why: 'gone' | 'crashed' | 'navigated' | 'given'): void => {
       if (this.loan?.host !== host) return
       this.loan = null
       wc.removeListener('destroyed', gone)
       wc.removeListener('render-process-gone', crashed)
       wc.removeListener('did-navigate', navigated)
+      wc.removeListener('before-input-event', pressed)
       out()
       if (why !== 'given') ended(why)
     }
@@ -132,6 +138,7 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
     wc.once('destroyed', gone)
     wc.on('render-process-gone', crashed)
     wc.on('did-navigate', navigated)
+    wc.on('before-input-event', pressed)
     host.contentView.addChildView(view)
     view.setBorderRadius(0)
     this.radius = 0
@@ -144,6 +151,12 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
       },
       raise: () => {
         if (this.loan?.host === host && !host.isDestroyed()) host.contentView.addChildView(view)
+      },
+      watchKeys: (handler) => {
+        if (this.loan?.host === host) keys = handler
+      },
+      focus: () => {
+        if (this.loan?.host === host && !wc.isDestroyed()) wc.focus()
       },
       giveBack: () => end('given')
     }

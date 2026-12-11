@@ -9,6 +9,9 @@ import { nameShown, openDetailsLabel, refusedNotice, startedNotice, stopLabel } 
 import type { Page, TabCaptureEvent } from '../engine/types'
 import { t } from '@shared/i18n'
 import type { FloatingOwner, FloatingVideo } from './floating-video'
+import type { CallOwner, CallWindow } from './call-window'
+import { onTopHolds } from '@shared/call-window'
+import { getLockService } from '../lock-service'
 import { MEDIA_SETTLE_MS } from './browser-base'
 import { BrowserActions } from './browser-actions'
 
@@ -99,6 +102,8 @@ export abstract class BrowserMedia extends BrowserActions {
     const owner = this.ownerOf(tabId) ?? this
     const page = owner.pages.get(tabId)
     if (!page || owner.isPrivate()) return false
+    // A tab in a call goes whole into the call mini window: one video of it would most likely be the user's own camera. Not a private tab, which never goes there.
+    if (page.usesCapture?.() === true && this.callChoices().some((call) => call.tabId === tabId)) return this.openCall(tabId)
     const floating = this.leader.floatingVideo
     if (floating) {
       const outcome = await floating.float(owner.floatingOwner(), tabId, page)
@@ -163,6 +168,8 @@ export abstract class BrowserMedia extends BrowserActions {
   protected async takeSitePictureInPicture(tabId: string): Promise<void> {
     const owner = this.ownerOf(tabId) ?? this
     const page = owner.pages.get(tabId)
+    // The site of a call chose which video it floats: taking it into Lucium's window would pick another one, most likely the user's own camera.
+    if (page?.usesCapture?.() === true) return
     if (!page || !this.leader.floatingVideo || !takesSitePip({ setting: this.store.get().settings.sitePictureInPictureInLucium, privateWindow: owner.isPrivate(), floatingTab: this.leader.floatingVideo.floatingTab(), tabId })) return
     // The system's window goes first: the video is then free to be taken into ours (and a protected one goes on playing, it is the same page).
     await page.setPictureInPicture(false)
@@ -176,10 +183,80 @@ export abstract class BrowserMedia extends BrowserActions {
 
   /** The mark of a floating tab in the sidebar (`show`: its window comes to the front) or the place of its page (`back`: the video comes back to the tab). */
   floatingVideoTab(tabId: string, command: 'show' | 'back'): void {
+    const call = this.leader.callWindow
+    if (call?.tab() === tabId) {
+      if (command === 'back') call.back(tabId)
+      else call.show(true)
+      return
+    }
     const floating = this.leader.floatingVideo
     if (!floating || floating.floatingTab() !== tabId) return
     if (command === 'back') floating.back(tabId)
     else floating.show()
+  }
+
+  // ---- the call mini window (call-window.ts): the whole page of a tab in a call ----
+
+  /** The call mini window, made by index.ts for the whole group; `changed` rebuilds the menus, which list the calls. */
+  setCallWindow(window: CallWindow, changed: () => void): void {
+    this.callWindow = window
+    this.callsListener = changed
+  }
+
+  /** Takes the call of a tab into the mini window (File, the menu of the tab, « Image dans l'image »). False when nothing went there; a refusal of the page is said. */
+  openCall(tabId: string): boolean {
+    const window = this.leader.callWindow
+    const owner = this.ownerOf(tabId) ?? this
+    const page = owner.pages.get(tabId)
+    if (!window || !page || !this.callChoices().some((call) => call.tabId === tabId)) {
+      console.info(`[call] no mini window for tab ${tabId}: it is not a call that may go there`)
+      return false
+    }
+    if (owner.fullscreenTab === tabId) void owner.leaveHtmlFullscreen(tabId)
+    if (window.open(owner.callOwner(), tabId, page)) {
+      this.leader.autoPip.floatedByHand()
+      return true
+    }
+    console.warn(`[call] the page of tab ${tabId} could not be lent to the mini window`)
+    this.showToast(t('call-window.echec'))
+    return false
+  }
+
+  /** The lock changed: a call it hides goes back behind it. */
+  releaseLockedCall(): void {
+    const lock = getLockService()
+    this.leader.callWindow?.releaseLocked((spaceId) => lock?.isAppLocked() === true || (spaceId !== undefined && lock?.isSpaceLocked(spaceId) === true))
+    this.leader.callsListener?.()
+  }
+
+  /** A page was given the camera, the microphone or a screen: the menus list the call, and the mini window warns of a share. */
+  protected onCaptureChanged(): void {
+    this.leader.callWindow?.shareChanged()
+    this.leader.callsListener?.()
+  }
+
+  protected callOwner(): CallOwner {
+    return {
+      showTab: (tabId, focus) => this.floatingOwner().showTab(tabId, focus),
+      callChanged: (tabId, out) => this.markCall(tabId, out),
+      siteOf: (tabId) => this.floatingOwner().siteOf(tabId),
+      spaceOf: (tabId) => this.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId,
+      screenShared: () => [...this.leader.group].some((browser) => [...browser.pages.values()].some((page) => page.sharesScreen?.() === true)),
+      windowBounds: () => (this.win.isDestroyed() ? null : this.win.getBounds())
+    }
+  }
+
+  /** The row of a tab whose call is out carries a mark, and the place of its page says where it is; the page leaves the window or comes back to it. */
+  private markCall(tabId: string, out: boolean): void {
+    if (this.win.isDestroyed()) return
+    const current = this.runtime.tabs[tabId]
+    if (current) {
+      const { callOut: _was, ...rest } = current
+      this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: out ? { ...rest, callOut: { onTop: onTopHolds(process.platform, process.env['XDG_SESSION_TYPE']) } } : rest } }
+    }
+    this.layout()
+    this.publish()
+    this.leader.callsListener?.()
   }
 
   /** What the floating video window needs of this window: the tab it shows, its sound, its row and the place of its page. */

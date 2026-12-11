@@ -18,6 +18,7 @@ import type { PromptAnswer } from './page-dialog'
 import type { ProblemReportSave } from './problem-report'
 import type { MediaRequest } from './media-player'
 import type { FloatingVideoCommand, FloatingVideoState } from './floating-video'
+import type { CallWindowCommand, CallWindowState } from './call-window'
 import type { AboutEngine, AboutTarget } from './about'
 import type { EngineHost } from './engine-status'
 import type { ThemeReply, ThemeRequest } from './theme-code'
@@ -247,6 +248,10 @@ export interface LuciumApi {
   onFloatingVideoState(listener: (state: FloatingVideoState) => void): () => void
   /** The mark of a floating tab in the sidebar (`show`: its window comes to the front) or the place of its page (`back`: the video comes back to the tab). */
   floatingVideoTab(tabId: string, command: 'show' | 'back'): void
+  /** The band of the call mini window: one of its buttons (shared/call-window.ts). Only that window's own surface is listened to. */
+  callWindowAction(command: CallWindowCommand): void
+  /** What the band of the call mini window shows, as the main process sends it. */
+  onCallWindowState(listener: (state: CallWindowState) => void): () => void
   /** The mark of a tab an extension captures the sound of (the row, the bar): stops the capture. The main process checks the tab and what runs. */
   stopTabCapture(tabId: string): void
   /** Puts a tab to sleep now (the hover card's « Mettre en veille »): its page is dropped, as the delay of the settings would do. */

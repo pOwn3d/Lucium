@@ -156,6 +156,13 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-docpip')).runDocPipSmoke(context)
   },
   {
+    name: 'callwindow',
+    chain: true,
+    what: 'The checks of the call mini window (the whole page of a tab lent to a small window: no reload, a real click, ⌘W, back to the tab, a screen share, a navigation).',
+    order: 'Right after docpip: the other floating window of a call, on a server of its own; it leaves its tabs behind and closes its window.',
+    run: async (context) => (await import('./smoke-callwindow')).runCallWindowSmoke(context)
+  },
+  {
     name: 'sessionsplus',
     chain: true,
     what: 'The checks of the spaces put aside and of the automatic copies of the session (copy, rotation, restore, undo, damaged copy, restart, private window).',

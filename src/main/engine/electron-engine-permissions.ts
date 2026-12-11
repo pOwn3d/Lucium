@@ -297,7 +297,10 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
         // A trace of every request, for the annotation of a window. The verdict (which window of Lucium it is, if any) is traced by the browser
         // that owns the window. The name is not traced: a window name is often the title of its page.
         console.info(`[annotate-share] choix: id=${picked ?? 'aucun'} fenetre-demandeuse=${own ?? 'inconnue'} page=${page ? 'oui' : 'non'}`)
-        if (picked !== null) page?.ownWindowShared(picked)
+        if (picked !== null) {
+          page?.noteScreenShare()
+          page?.ownWindowShared(picked)
+        }
         return answer
       },
       blocked: (request, notice, openSettings) => this.pageOfFrame(request)?.screenShareBlocked(notice, openSettings),

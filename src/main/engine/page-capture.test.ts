@@ -166,3 +166,21 @@ describe('the capture of a page that scrolls inside', () => {
     expect(readCaptureSize(null)).toBeNull()
   })
 })
+
+describe('a page that was given a screen to share', () => {
+  it('says so until its next navigation, counts as a page in a call, and tells the shell', async () => {
+    const captureChanged = vi.fn()
+    const { page, wc, events } = await makePage()
+    Object.assign(events, { captureChanged })
+    expect(page.sharesScreen()).toBe(false)
+    page.noteCapture()
+    expect(page.sharesScreen()).toBe(false)
+    expect(captureChanged).toHaveBeenCalledTimes(1)
+    page.noteScreenShare()
+    expect(page.sharesScreen()).toBe(true)
+    expect(page.usesCapture()).toBe(true)
+    expect(captureChanged).toHaveBeenCalledTimes(2)
+    wc.emit('did-navigate', {}, 'https://site.example/left')
+    expect(page.sharesScreen()).toBe(false)
+  })
+})

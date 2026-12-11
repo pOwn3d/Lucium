@@ -237,6 +237,7 @@ export abstract class BrowserPages extends BrowserTools {
       },
       // The page's sharing took a window: if it is a window of Lucium, that window is the shared one (see annotateSharedWindow).
       ownWindowShared: (picked: string) => this.annotateSharedWindow(picked),
+      captureChanged: () => this.onCaptureChanged(),
       domReady: () => {
         const page = this.pages.get(tab.id)
         if (current() && page) notifyPageDocument(tab.id, page)
@@ -387,6 +388,7 @@ export abstract class BrowserPages extends BrowserTools {
     if (owner.engine !== this.engine || owner.isPrivate() || this.isPrivate() || owner.pageSession.get(id) !== this.sessionKeyOf(tab)) return false
     // A page lent to the floating video window comes back to its tab first: it goes from there, not from the floating window.
     this.leader.floatingVideo?.release(id)
+    this.leader.callWindow?.release(id)
     if (page.moveToWindow?.(this.options.windowId) !== true) return false
     this.pages.set(id, page)
     this.pageSession.set(id, this.sessionKeyOf(tab))
@@ -655,6 +657,8 @@ export abstract class BrowserPages extends BrowserTools {
 
   /** A page went in or out of HTML full screen: while one holds the window it fills it (shared/html-fullscreen.ts). */
   private htmlFullscreen(tabId: string, on: boolean): void {
+    // A page lent to the call mini window has no window to fill: it is asked out at once (the window of its tab would go full screen without it).
+    if (on && this.leader.callWindow?.tab() === tabId) return void this.leaveHtmlFullscreen(tabId)
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)
     const changed = step.tab !== this.fullscreenTab
     this.fullscreenTab = step.tab

@@ -4,6 +4,7 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import { activeTab, splitFor } from '@shared/sidebar'
 import type { MenuFacts } from '@shared/menu-state'
+import { callMenu, type CallChoice } from '@shared/call-window'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { t } from '@shared/i18n'
@@ -20,6 +21,16 @@ interface MenuContext {
   /** A private window keeps no list of watched pages. */
   private: boolean
   report: (what: string, message?: string) => (error: unknown) => void
+}
+
+/** File › Mini-fenêtre d'appel: one call opens it directly; several are listed by name, the one that is out ticked (choosing it shows its window). */
+function callFileItems(browser: Browser, calls: MenuFacts['calls']): MenuItemConstructorOptions[] {
+  // `Array.isArray`: the menu tests stand in for the browser with objects that answer anything.
+  const menu = callMenu(Array.isArray(calls) ? calls : [])
+  const choose = (call: CallChoice) => () => (call.out ? browser.floatingVideoTab(call.tabId, 'show') : void browser.openCall(call.tabId))
+  if (menu.kind === 'none') return []
+  if (menu.kind === 'direct') return [{ label: t('call-window.menu'), click: choose(menu.call) }]
+  return [{ label: t('call-window.menu'), submenu: menu.calls.map((call): MenuItemConstructorOptions => ({ label: call.label.replace(/&/g, '&&'), type: 'checkbox', checked: call.out, click: choose(call) })) }]
 }
 
 /** File ›: the QR code of the page, and watching the page for changes. */
@@ -41,6 +52,8 @@ export function webToolsFileItems({ browser, store, acc, page, report, facts, pr
   }
   // Picture in Picture of the page's main video (the largest that can float), the way to float Google Meet's, whose own button fails in Electron. Not in a private window.
   if (!isPrivate) items.push({ label: t('menu.image-dans-l-image'), enabled: page !== null, click: () => { console.info(`[pip] menu click (page ${page === null ? 'none' : 'web page'})`); void browser.floatMainVideo() } })
+  // The calls under way, each whole in its mini window (shared/call-window.ts): absent without one, and in a private window.
+  if (!isPrivate) items.push(...callFileItems(browser, facts.calls))
   if (settings.pageWatch && !isPrivate) {
     // Nor for a private tab of a normal window: its address would be written down, and looked at with the cookies of the profile.
     const watchable = page !== null && activeTab(store.get())?.private !== true

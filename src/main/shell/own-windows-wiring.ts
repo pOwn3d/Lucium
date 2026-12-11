@@ -14,6 +14,9 @@ import type { currentPlatform } from '../platform'
 import type { StateStore, WindowView } from '../store'
 import type { Browser } from './browser'
 import { FloatingVideo } from './floating-video'
+import { keyboardLayout } from './keyboard-layout'
+import { CallWindow } from './call-window'
+import { CALL_WINDOW_MIN } from '@shared/call-window'
 import { LittleArc } from './little'
 import { electronDisplays, PanelScaling } from './panel-scaling'
 import { setTaskManagerOpener } from './resource-ipc'
@@ -39,6 +42,8 @@ export interface OwnWindowsDeps {
   platform: ReturnType<typeof currentPlatform>
   /** Loads a surface of the interface, locked to our own pages (index.ts, `load`). */
   load: (target: WebContents, surface: Surface) => void
+  /** The calls the menus list changed (shell/call-window.ts). */
+  callsChanged: () => void
 }
 
 export interface OwnWindows {
@@ -48,7 +53,7 @@ export interface OwnWindows {
   aboutWindow: TaskManager
 }
 
-export function createOwnWindows({ engine, store, sharedStore, browser, history, windows, trusted, focusMain, webPreferences, platform, load }: OwnWindowsDeps): OwnWindows {
+export function createOwnWindows({ engine, store, sharedStore, browser, history, windows, trusted, focusMain, webPreferences, platform, load, callsChanged }: OwnWindowsDeps): OwnWindows {
   const little = new LittleArc({
     engine,
     store,
@@ -116,9 +121,40 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
       load(view.webContents, { page: 'floating-video' })
       return view
     },
-    workArea: (near) => (near ? screen.getDisplayMatching(near) : screen.getPrimaryDisplay()).workArea
+    workArea: (near) => (near ? screen.getDisplayMatching(near) : screen.getPrimaryDisplay()).workArea,
+    beforeFloat: () => callWindow.release()
   })
   browser.setFloatingVideo(floatingVideo)
+  // The call mini window: the whole page of a tab in a call under a band of the interface (shell/call-window.ts). One floating window at a time.
+  const callWindow = new CallWindow({
+    windows,
+    trusted,
+    platform: process.platform,
+    bindings: () => store.get().settings.keyBindings,
+    layout: keyboardLayout,
+    createWindow: (bounds) => {
+      const cw = new BrowserWindow({
+        ...bounds,
+        minWidth: CALL_WINDOW_MIN.width,
+        minHeight: CALL_WINDOW_MIN.height,
+        frame: false,
+        show: false,
+        resizable: true,
+        minimizable: false,
+        maximizable: false,
+        fullscreenable: false,
+        hasShadow: true,
+        backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors),
+        title: t('call-window.titre-sans-site'),
+        webPreferences
+      })
+      load(cw.webContents, { page: 'call-window' })
+      return cw
+    },
+    workArea: (near) => (near ? screen.getDisplayMatching(near) : screen.getPrimaryDisplay()).workArea,
+    beforeOpen: () => floatingVideo.release()
+  })
+  browser.setCallWindow(callWindow, callsChanged)
   // File › New Mini Window opens the window in its first state: a small window with the command bar alone.
   browser.setLittleBarOpener((from) => little.openBar(from))
   // An error page's « Ouvrir en mini-fenêtre » opens the address in one of these windows.

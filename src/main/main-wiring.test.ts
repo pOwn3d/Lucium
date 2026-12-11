@@ -626,3 +626,14 @@ describe('⌥⌘M held for every application (shell/annotate-wiring.ts, shell/pa
 })
 
 afterEach(() => rmSync(own, { recursive: true, force: true }))
+
+describe('the lock and the call mini window (shell/call-window.ts)', () => {
+  it('asks the browser to give back a call in the mini window at every change of the lock', async () => {
+    await run()
+    const { Browser } = await import('./shell/browser')
+    const release = vi.spyOn(Browser.prototype, 'releaseLockedCall').mockImplementation(() => undefined)
+    const lock = (await import('./lock-service')).getLockService()!
+    ;(lock as unknown as { emit(): void }).emit()
+    expect(release).toHaveBeenCalledTimes(1)
+  })
+})

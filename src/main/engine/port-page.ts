@@ -259,6 +259,8 @@ export interface PageLifecycle {
    * the sweep neither freezes nor frees it. Electron does not say when a capture ends, so the mark lasts until the page goes elsewhere.
    */
   usesCapture?(): boolean
+  /** Whether the user picked something to share with this page since its last navigation (it lasts as `usesCapture` does). */
+  sharesScreen?(): boolean
   /**
    * Closes the page for a sleep, unless it asks to confirm leaving (its `beforeunload` cancels): then it stays as it is and the answer is false. True
    * once it is closed. Without it, the caller destroys the page.

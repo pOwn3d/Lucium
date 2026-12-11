@@ -1,6 +1,10 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The snapshot of the window sent to its interface,
 // and the facts of the menus.
 
+import { callLabel, offersCall, type CallChoice } from '@shared/call-window'
+import { getLockService } from '../lock-service'
+import { tabName } from '@shared/model'
+import { hostOf } from '@shared/url'
 import { Channel } from '@shared/ipc'
 import type { RuntimeState, TabItem } from '@shared/model'
 import { getLanguage } from '@shared/i18n'
@@ -58,8 +62,39 @@ export abstract class BrowserPublish extends BrowserAnnotation {
       saverAsked: batterySaver().askedByHand(),
       sound: soundFact(tab ? this.runtime.tabs[tab.id] : undefined),
       ...this.sidebarFact(),
-      ...this.translateFact(tab)
+      ...this.translateFact(tab),
+      ...this.callsFact()
     }
+  }
+
+  /** The calls File offers a mini window for: nothing without one, so the key of a browser with no call is unchanged. */
+  private callsFact(): Pick<MenuFacts, 'calls'> {
+    const calls = this.callChoices()
+    return calls.length > 0 ? { calls } : {}
+  }
+
+  /** The tabs of the group that are in a call and may go to the mini window (shared/call-window.ts `offersCall`): none from a private window. */
+  callChoices(): CallChoice[] {
+    const lock = getLockService()
+    const out = this.leader.callWindow?.tab()
+    const found: CallChoice[] = []
+    for (const browser of this.leader.group) {
+      for (const [tabId, page] of browser.pages) {
+        if (page.usesCapture?.() !== true) continue
+        const tab = browser.store.get().tabs.find((item) => item.id === tabId)
+        if (!tab) continue
+        const locked = lock?.isAppLocked() === true || lock?.isSpaceLocked(tab.spaceId) === true
+        if (!offersCall({ capturing: true, privateWindow: browser.isPrivate(), privateTab: tab.private === true, locked })) continue
+        found.push({ tabId, label: callLabel(tabName(tab), hostOf(tab.url)), out: tabId === out })
+      }
+    }
+    return found
+  }
+
+  /** What the menu of a tab offers for its call: to take it out, to bring it back, or nothing. */
+  callEntry(tabId: string): 'move' | 'back' | null {
+    if (this.leader.callWindow?.tab() === tabId) return 'back'
+    return this.callChoices().some((call) => call.tabId === tabId) ? 'move' : null
   }
 
   /** What File offers to translate on the page on screen: nothing for a page in the target language (the common case leaves the key as it was). */

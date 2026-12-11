@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { injectBrowserAction } from 'electron-chrome-extensions/browser-action'
 import { Channel, isPrivateSurface, type LuciumApi, type LittleState, type OverlayRequest, type UiSnapshot } from '../shared/ipc'
 import type { FloatingVideoState } from '../shared/floating-video'
+import type { CallWindowState } from '../shared/call-window'
 import type { ResourceReport } from '../shared/resources'
 
 // The focus of the window, kept from the start: the main process tells it once the page has loaded, before the interface listens (main/shell/window-focus.ts).
@@ -146,6 +147,12 @@ const api: LuciumApi = {
     return () => ipcRenderer.removeListener(Channel.floatingVideoState, handler)
   },
   floatingVideoTab: (tabId, command) => ipcRenderer.send(Channel.floatingVideoTab, tabId, command),
+  callWindowAction: (command) => ipcRenderer.send(Channel.callWindowAction, command),
+  onCallWindowState: (listener) => {
+    const handler = (_e: Electron.IpcRendererEvent, state: CallWindowState) => listener(state)
+    ipcRenderer.on(Channel.callWindowState, handler)
+    return () => ipcRenderer.removeListener(Channel.callWindowState, handler)
+  },
   stopTabCapture: (tabId) => ipcRenderer.send(Channel.stopTabCapture, tabId),
   sleepTab: (tabId) => ipcRenderer.send(Channel.sleepTab, tabId),
   thawTab: (tabId) => ipcRenderer.send(Channel.thawTab, tabId),

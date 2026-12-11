@@ -64,3 +64,28 @@ describe('the windows of their own, and the size of the panels', () => {
     expect(windowsWorld.made[0]!.webContents.zoom).toBeLessThan(zoom)
   })
 })
+
+describe('the call mini window and the floating video', () => {
+  it('close one another before opening, so that one floating window is on screen at a time', async () => {
+    const { browser } = await ownWindows()
+    const given = (name: string) => browser.calls.find((call) => call.name === name)!.args[0] as { deps: Record<string, () => void>; release: () => void }
+    const video = given('setFloatingVideo')
+    const call = given('setCallWindow')
+    const videoGone = vi.spyOn(video, 'release')
+    const callGone = vi.spyOn(call, 'release')
+    call.deps['beforeOpen']!()
+    expect(videoGone).toHaveBeenCalledTimes(1)
+    video.deps['beforeFloat']!()
+    expect(callGone).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the keyboard of the call mini window', () => {
+  it('is the layout the windows read, as it changes', async () => {
+    const { browser } = await ownWindows()
+    const { setKeyboardLayout } = await import('./keyboard-layout')
+    const call = browser.calls.find((made) => made.name === 'setCallWindow')!.args[0] as { deps: { layout: () => ((code: string) => string | undefined) | undefined } }
+    setKeyboardLayout({ Equal: '-' })
+    expect(call.deps.layout()?.('Equal')).toBe('-')
+  })
+})
