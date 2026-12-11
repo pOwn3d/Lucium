@@ -19,6 +19,7 @@ import {
   isLegacyManifest,
   legacyManifestLine,
   requestBlockingLine,
+  proxyControlLine,
   extensionRows,
   extensionState,
   extensionsPath,
@@ -292,6 +293,20 @@ describe('what a manifest says', () => {
       expect(requestBlockingLine(blocker)).toBe(frenchSpaces('Cette extension demande à bloquer ou à modifier des requêtes depuis son code (« webRequestBlocking »), ce que seule une extension Manifest V2 peut faire. Lucium lui signale les requêtes, mais n’applique pas ce qu’elle répond : ce filtrage-là n’a aucun effet sur les pages. Ses règles déclaratives, si elle en a, s’appliquent.'))
       setLanguage('en')
       expect(requestBlockingLine(blocker)).toBe('This extension asks to block or change requests from its code (“webRequestBlocking”), which only a Manifest V2 extension may do. Lucium tells it about the requests but does not apply what it answers: that filtering has no effect on the pages. Its declarative rules, if it has any, do apply.')
+      setLanguage('fr')
+    })
+
+    it('says under an extension that asks to drive the proxy that no extension can, in both languages', () => {
+      expect(proxyControlLine(describeManifest(manifest))).toBeNull()
+      expect(proxyControlLine(null)).toBeNull()
+      // A host named like the permission is not the permission.
+      expect(proxyControlLine(describeManifest({ ...manifest, host_permissions: ['https://proxy.example/*'] }))).toBeNull()
+      expect(describeManifest({ ...manifest, optional_permissions: ['proxy'] }).proxyControl).toBe(true)
+      const vpn = describeManifest({ ...manifest, permissions: ['proxy', 'privacy'] })
+      setLanguage('fr')
+      expect(proxyControlLine(vpn)).toContain('un VPN en extension ne peut pas se connecter ici')
+      setLanguage('en')
+      expect(proxyControlLine(vpn)).toContain('a VPN extension cannot connect here')
       setLanguage('fr')
     })
 

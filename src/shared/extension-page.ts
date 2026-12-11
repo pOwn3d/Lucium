@@ -42,6 +42,8 @@ export interface ExtensionFacts {
    * answers is not applied, and the page says so. A Manifest V2 extension's answers are applied (web-request-blocking.ts): no word for it.
    */
   requestBlocking: boolean
+  /** The manifest asks to drive the proxy of the browser (`proxy`), which Lucium lets no extension do: a VPN of this kind cannot connect, and the page says so. */
+  proxyControl: boolean
 }
 
 /**
@@ -99,7 +101,8 @@ export function describeManifest(manifest: unknown, catalogue?: unknown): Extens
     hasWorker: declaresServiceWorker(m),
     sidePanel,
     dataApis: DATA_APIS.filter((api) => asked.has(api)),
-    requestBlocking: declaresRequestBlocking(m) && !mayBlockRequests(m)
+    requestBlocking: declaresRequestBlocking(m) && !mayBlockRequests(m),
+    proxyControl: [m['permissions'], m['optional_permissions']].some((list) => Array.isArray(list) && list.includes('proxy'))
   }
 }
 
@@ -502,6 +505,11 @@ export function dataAccessLine(dataApis: readonly string[], settingOn: boolean):
 /** The warning under an extension that asks to block requests from its code, whose answers are not applied; null for the others. */
 export function requestBlockingLine(facts: Pick<ExtensionFacts, 'requestBlocking'> | null | undefined): string | null {
   return facts?.requestBlocking ? t('extpage.blocage-par-ecouteur-non-applique') : null
+}
+
+/** The warning under an extension that asks to drive the proxy, which Lucium does not provide; null for the others. */
+export function proxyControlLine(facts: Pick<ExtensionFacts, 'proxyControl'> | null | undefined): string | null {
+  return facts?.proxyControl ? t('extpage.proxy-non-pilotable') : null
 }
 
 /** The warning under an extension in Manifest V2, the old format, which Lucium loads from a folder: some of its features may be missing. Null for the others. */
