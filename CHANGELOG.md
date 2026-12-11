@@ -60,6 +60,7 @@ Windows and Linux do not have Touch ID or the macOS keychain (the vault, contact
 - **Reopened tab**: at launch it waits for the extensions, so it no longer stays blank or misses user scripts.
 - **Reopened tab under a VPN extension**: a tab brought back waits for the proxy of its session, so its first request no longer leaves by your own address.
 - **Windows**: shutting down, restarting or signing out while Lucium is open now saves what was still in memory (spaces and tabs, history, search in the content of pages).
+- **Windows seen by extensions**: the list of windows an extension reads now gives the address and title of the tabs opened since, instead of empty ones.
 
 ### Security
 
