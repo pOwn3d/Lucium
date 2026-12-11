@@ -117,7 +117,7 @@ describe('.github/workflows/smoke-macos.yml', () => {
   const ci = code(read('.github/workflows/ci.yml'))
 
   it('starts by hand, on a tag or every night, never on a push to a branch or a pull request (macOS minutes cost ten times the Linux ones)', () => {
-    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n {2}push:\n {4}tags: \['v\*'\]\n {2}schedule:\n {4}- cron: '17 4 \* \* \*'\n/m)
+    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n {4}inputs:\n {6}extensions:\n(?: {8}.*\n)+ {2}push:\n {4}tags: \['v\*'\]\n {2}schedule:\n {4}- cron: '17 4 \* \* \*'\n/m)
     expect(workflow).not.toMatch(/^ {2}(pull_request|pull_request_target):/m)
     expect(workflow).not.toMatch(/branches:/)
     expect(workflow.match(/cron:/g)).toHaveLength(1)
@@ -137,8 +137,8 @@ describe('.github/workflows/smoke-macos.yml', () => {
     expect(workflow).toContain(`        shard: [${machines.join(', ')}]\n`)
     expect(workflow).toContain(`(macOS, Apple silicon, \${{ matrix.shard }} of ${starts.length})`)
     expect(workflow).toContain('      fail-fast: false\n')
-    // GitHub runs 5 macOS jobs at once at most (Free and Pro): the machines of the chain, and the one of the other checks.
-    expect(machines.length + 1).toBeLessThanOrEqual(5)
+    // GitHub runs 5 macOS jobs at once at most (Free and Pro): the machines of the chain, the one of the other checks and the weekly one of the extensions.
+    expect(machines.length + 2).toBeLessThanOrEqual(5)
     expect(workflow).toContain('          SHARD: ${{ matrix.shard }}\n')
     expect(workflow).toContain('scripts/smoke-shards.mjs --skip "$SHARD")"\n')
     const verdict = job(workflow, 'verdict')
@@ -156,7 +156,7 @@ describe('.github/workflows/smoke-macos.yml', () => {
   // "Re-run failed jobs" keeps the artifacts of the first attempt: an upload that does not replace its own fails, and the run stays red.
   it('lets each upload replace what a first attempt of the run left', () => {
     const uploads = workflow.split(/\n(?= {6}- )/).filter((step) => step.includes('actions/upload-artifact@'))
-    expect(uploads).toHaveLength(2)
+    expect(uploads).toHaveLength(3)
     for (const step of uploads) expect(step).toContain('\n          overwrite: true\n')
   })
 
@@ -188,6 +188,19 @@ describe('.github/workflows/smoke-macos.yml', () => {
     const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>
     for (const name of ['compat:compare', 'compat:baseline', 'test:engine', 'test:engine:release', 'test:engine:all']) expect(scripts[name] ?? '', name).not.toMatch(/limits|informational|SMOKE_SKIP/)
     expect(read('scripts/engine-release-run.mjs')).not.toMatch(/limits|informational|SMOKE_SKIP/)
+  })
+
+  it('checks once a week, or on demand, that the most installed extensions start: never on a tag, and a failure is not hidden', () => {
+    const due = job(workflow, 'extensions-due')
+    expect(due).toContain('if [ "$EVENT" = schedule ] && [ "$(date -u +%u)" = 1 ]; then due=true; fi\n')
+    expect(due).toContain('if [ "$EVENT" = workflow_dispatch ] && [ "$ASKED" = true ]; then due=true; fi\n')
+    expect(due.match(/due=true/g)).toHaveLength(2)
+    const check = job(workflow, 'extensions')
+    expect(check).toContain("    if: ${{ needs.extensions-due.outputs.due == 'true' }}\n")
+    expect(check).toContain('        run: node scripts/extension-audit/startup.mjs --engine=lucium --out="$RUNNER_TEMP/extension-startup.json"\n')
+    expect(check.indexOf('run: pnpm build\n')).toBeGreaterThan(0)
+    expect(check.indexOf('run: pnpm build\n')).toBeLessThan(check.indexOf('startup.mjs'))
+    expect(check).not.toMatch(/\|\| true|continue-on-error/)
   })
 
   it('puts the animations back on before the chain: the image of the runner has Reduce motion and Reduce transparency on, a Mac in use does not', () => {
@@ -222,7 +235,7 @@ describe('.github/workflows/smoke-macos.yml', () => {
 
   it('has the setup of ci.yml, the same in each of its jobs: the local action, which holds the one pinned pnpm/setup', () => {
     const calls = (text: string): number => text.match(/^ {6}- uses: \.\/\.github\/actions\/setup\n/gm)?.length ?? 0
-    expect(calls(workflow)).toBe(3)
+    expect(calls(workflow)).toBe(4)
     // "Changed files" is the one job that installs nothing (it asks Git for a list of file names, before any install): the five others each call it.
     const installing = ci.replace(/^ {2}changes:\n(?: {3,}.*\n|\n)*/m, '')
     expect(installing).not.toBe(ci)

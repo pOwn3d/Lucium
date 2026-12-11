@@ -195,6 +195,14 @@ Ce que Lucium fait ou non :
 - **Installation depuis le Chrome Web Store** : elle tient à une version de Chromium annoncée à la page du Store (`docs/architecture.md`, « Être reconnu par le Store »). Si Google change cette page, l'installation peut cesser d'un coup pour tout le monde ; charger un dossier d'extension reste possible. Garder, éteindre par défaut ou retirer ce moyen est une décision du mainteneur.
 - **`chrome.webRequest` et `declarativeNetRequest`** : Electron ne sert ni l'un ni l'autre dans une session que l'application surveille, et Lucium surveille chaque session de pages (garde des fichiers locaux, bloqueur intégré, HTTPS d'abord). Retirer ces relais rendrait ces protections ; Lucium applique donc lui-même les règles, renseigne lui-même les écouteurs et applique ce que répondent les écouteurs bloquants d'un Manifest V2. Ses propres protections passent d'abord.
 
+## Contrôle hebdomadaire de démarrage
+
+Le workflow « Smoke (macOS) » vérifie, dans la nuit du dimanche au lundi (ou à la main, case `extensions` cochée), que les extensions de `scripts/extension-audit/extensions.json` **démarrent** dans Lucium. Elles sont téléchargées du Chrome Web Store au moment du passage et ne sont jamais copiées dans le dépôt. Chacune est chargée seule, sans compte ; elle a démarré si son arrière-plan répond, et répond encore cinq secondes plus tard (45 secondes d'attente au plus, un second essai).
+
+Le passage échoue dès qu'une extension ne démarre pas, n'a pas été essayée ou n'a pas été fournie par le Store : une panne du Store n'est pas un succès. Il ne tourne ni sur une étiquette de version ni dans un passage manuel ordinaire.
+
+Il ne dit rien de plus que le démarrage : ni la fenêtre de l'extension, ni les pages, ni le compte. Ce job n'a **pas encore tourné sur GitHub**. D'après l'audit du 11 décembre 2026 ([etude-extensions.md](etude-extensions.md)), AdBlock et Adblock Plus ne démarrent pas : il reste rouge tant que ce défaut n'est pas corrigé.
+
 ## Ce qui n'est pas vérifié
 
 - Le `manifest.json` réel des vingt extensions (permissions marquées « à vérifier »).
