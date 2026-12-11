@@ -731,3 +731,23 @@ describe('the spaces changed after the lock of one of them (shell/little.ts)', (
     expect(t.ofSpace).not.toHaveBeenCalled()
   })
 })
+
+describe('the lock of a space alone, the windows of the extensions and the annotation', () => {
+  it('tells the engine what the lock hides, has it close those windows, and ends the annotation where it covers', async () => {
+    await run()
+    const { ElectronEngine } = await import('./engine/electron-engine')
+    const { PageAnnotate } = await import('./shell/page-annotate')
+    const extensions = vi.spyOn(ElectronEngine.prototype, 'closeLockedExtensionWindows')
+    const annotation = vi.spyOn(PageAnnotate.prototype, 'closeLocked')
+    const lock = (await import('./lock-service')).getLockService()!
+    vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
+    ;(lock as unknown as { emit(): void }).emit()
+    expect(extensions).toHaveBeenCalledTimes(1)
+    // The engine was told what the lock hides, and not only asked to look.
+    const { extensionWindowHidden: hidden } = extensions.mock.contexts[0] as unknown as { extensionWindowHidden: (profileId: string) => boolean }
+    expect(hidden('a-profile-no-space-has')).toBe(false)
+    vi.spyOn(lock, 'isAppLocked').mockReturnValue(true)
+    expect(hidden('a-profile-no-space-has')).toBe(true)
+    expect(annotation).toHaveBeenCalledTimes(1)
+  })
+})

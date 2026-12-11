@@ -59,7 +59,7 @@ vi.mock('electron', async () => {
   return { BrowserWindow }
 })
 
-const { isAuthContents, runWebAuthFlow } = await import('./web-auth')
+const { closeAuthWindows, isAuthContents, runWebAuthFlow } = await import('./web-auth')
 
 const EXT = 'abcdefghijklmnopabcdefghijklmnop'
 const OTHER = 'ponmlkjihgfedcbaponmlkjihgfedcba'
@@ -218,5 +218,27 @@ describe('how many authorization flows run', () => {
     expect(await outcome).toEqual({ error: AUTH_ERRORS.pageLoadTimedOut })
     expect(win.destroyed).toBe(true)
     expect(isAuthContents(win.webContents as never)).toBe(false)
+  })
+})
+
+describe('the lock and the sign-in windows', () => {
+  it('ends the windows on screen of the sessions it hides, as a window the user closed, and no other', async () => {
+    const hidden = flow()
+    const outcome = runWebAuthFlow({ name: 'another profile' } as never, request({ extensionId: OTHER }))
+    const other = windows.at(-1)!
+    closeAuthWindows((ses) => ses === (session as never))
+    expect(await hidden.outcome).toEqual({ error: AUTH_ERRORS.userRejected })
+    expect(hidden.win.destroyed).toBe(true)
+    expect(other.destroyed).toBe(false)
+    other.emit('closed')
+    await expect(outcome).rejects.toThrow(AUTH_ERRORS.userRejected)
+  })
+
+  it('leaves a flow without a window to its end: nothing of it is on screen', async () => {
+    const silent = flow({ interactive: false })
+    closeAuthWindows(() => true)
+    expect(silent.win.destroyed).toBe(false)
+    silent.win.emit('closed')
+    await silent.outcome
   })
 })

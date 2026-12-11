@@ -11,6 +11,7 @@ import { runInNewContext } from 'node:vm'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { ActiveTabGrants } from '@shared/extension-access'
 import { guardedScript, NO_PAGE_ACCESS, SCRIPT_WORLDS_FROM, ScriptWorlds } from '@shared/active-tab-script'
+import { AUTH_ERRORS } from '@shared/chrome-compat'
 import { constructEngine, emitApp } from './engine-constructed.test-support'
 import { LentAsks } from './lent-asks'
 import { inertEngine, madeSessions, type FakeProfileSession } from '../profile-made.test-support'
@@ -667,6 +668,48 @@ describe('chrome.permissions of a profile', () => {
     const popup = Object.assign(new EventEmitter(), { destroyed: false })
     ;(world.engine['profiles'] as Map<string, { extensions: EventEmitter }>).get('p')!.extensions.emit('browser-action-popup-created', popup)
     expect(kept.get('p')).toBe(popup)
+  })
+
+  /** The popup the library just made for the profile `p`, hanging from the window 7. */
+  const popupOf = (world: ReturnType<typeof profileMade>) => {
+    const popup = Object.assign(new EventEmitter(), { destroyed: false, parent: { id: 7, isDestroyed: () => true }, destroy: vi.fn() })
+    ;(world.engine['profiles'] as Map<string, { extensions: EventEmitter }>).get('p')!.extensions.emit('browser-action-popup-created', popup)
+    return popup
+  }
+
+  it('destroys at once the popup of a button the lock hides, before anything else is made of it', () => {
+    const world = profileMade()
+    const kept = new Map<string, unknown>()
+    const hidden = vi.fn(() => true)
+    Object.assign(world.engine, { popupCount: 0, actionPopups: kept, extensionWindowHidden: hidden })
+    const popup = popupOf(world)
+    expect(hidden).toHaveBeenCalledWith('p', 7)
+    expect(popup.destroy).toHaveBeenCalledTimes(1)
+    expect(kept.size).toBe(0)
+  })
+
+  it('closes an open popup once the lock hides it, and leaves one it does not', () => {
+    const world = profileMade()
+    Object.assign(world.engine, { popupCount: 0, actionPopups: new Map<string, unknown>() })
+    const popup = popupOf(world)
+    const close = (): void => void methods['closeLockedExtensionWindows']!.call(world.engine)
+    Object.assign(world.engine, { extensionWindowHidden: (profileId: string) => profileId !== 'p' })
+    close()
+    expect(popup.destroy).not.toHaveBeenCalled()
+    Object.assign(world.engine, { extensionWindowHidden: (profileId: string, windowId?: number) => profileId === 'p' && windowId === 7 })
+    close()
+    expect(popup.destroy).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens no sign-in window for a profile the lock hides; a flow without a window still runs', async () => {
+    const engine = (await constructEngine()) as unknown as { profiles: Map<string, unknown>; setExtensionWindowLock(hidden: (profileId: string) => boolean): void; webAuthFlow(profileId: string, request: unknown): Promise<string> }
+    engine.profiles.set('p', { session: {} })
+    engine.setExtensionWindowLock((profileId) => profileId === 'p')
+    click()
+    // A flow that got past the lock would fail on its address: nothing is made for this one.
+    const request = { url: 'file:///nowhere', extensionId: EXT, timeoutMs: 1_000, abortOnLoad: true }
+    await expect(engine.webAuthFlow('p', { ...request, interactive: true })).rejects.toThrow(AUTH_ERRORS.interactionRequired)
+    await expect(engine.webAuthFlow('p', { ...request, interactive: false })).rejects.toThrow(AUTH_ERRORS.invalidUrl)
   })
 
   it('is answered by what the person granted in that profile: the four calls of the library go to the grants of the profile', async () => {

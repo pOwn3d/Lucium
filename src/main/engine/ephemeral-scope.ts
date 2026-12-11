@@ -242,6 +242,8 @@ export class EphemeralScope implements EphemeralEngine {
   }
 
   reconsiderTabCaptures(): void {}
+  setExtensionWindowLock(): void {}
+  closeLockedExtensionWindows(): void {}
   activatePage(): void {}
   onExtensionConsole(): void {}
   readonly extensionTools = NO_EXTENSION_TOOLS

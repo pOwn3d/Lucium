@@ -76,3 +76,17 @@ describe('the pages the window puts on screen under a lock', () => {
     expect(onScreen({ spaces: ['another-space'] })).toEqual(['t1'])
   })
 })
+
+describe('whether the lock is over a window', () => {
+  const over = (lock: { app?: boolean; spaces?: string[] }) => {
+    setLockService({ isAppLocked: () => lock.app === true, isSpaceLocked: (id: string) => (lock.spaces ?? []).includes(id) } as never)
+    const fake = fakeBrowser({ store: { get: () => state }, privateLock: null, isWindowLocked: shell['isWindowLocked'], isTabLocked: shell['isTabLocked'] })
+    return shell['isShownSpaceLocked']!.call(fake.self)
+  }
+
+  it('is yes for the space it shows or the application, no for another space', () => {
+    expect(over({ spaces: [state.activeSpaceId] })).toBe(true)
+    expect(over({ app: true })).toBe(true)
+    expect(over({ spaces: ['another-space'] })).toBe(false)
+  })
+})

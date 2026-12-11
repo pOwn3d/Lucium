@@ -118,6 +118,8 @@ export interface PageAnnotateDeps {
    * preview of its drop zones take the accent of that hue. Absent or null: the hue the tokens start from.
    */
   hue?(window: string | null): number | null
+  /** Whether the lock is over the window with this media source id (null: the focused one): the annotation does not run there. */
+  locked?(window: string | null): boolean
   /**
    * The automatic clearing as the settings hold it (shared/annotate-auto-clear.ts `autoClearOf`): 0 while it is off, else its delay in seconds. Read each
    * time a layer is told its config and the bar its state, so that the settings stay the one place it is kept in. Absent: off.
@@ -385,6 +387,8 @@ export class PageAnnotate {
   }
 
   private begin(source: string | null): void {
+    // Nothing is drawn over a lock screen, and no bar opens above it.
+    if (this.deps.locked?.(source)) return
     this.on = true
     this.window = source
     this.autoClearTold = this.autoClearKey()
@@ -447,6 +451,11 @@ export class PageAnnotate {
     this.command = null
     if (command && !command.isDestroyed()) command.close()
     this.deps.changed()
+  }
+
+  /** The lock changed: an annotation in a window the lock now covers ends, its bar with it. */
+  closeLocked(): void {
+    if (this.on && this.deps.locked?.(this.window)) this.stop()
   }
 
   /** Brings the layer on screen to the page now shown, and hides the one that left the screen. Called when the window, the tab or the focus changes. */

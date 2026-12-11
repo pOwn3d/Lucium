@@ -17,6 +17,7 @@ import { app, BrowserWindow, session, webContents as allWebContents, type WebCon
 import { AUTH_ERRORS } from '@shared/chrome-compat'
 import { TAB_URL_MAX } from '@shared/state-clean'
 import { GESTURE_WINDOW_MS } from '@shared/web-auth'
+import { getLockService } from './lock-service'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { noteCheck, recorderOf, requireProbes, sleep, waiterOf } from './smoke-kit'
@@ -557,6 +558,26 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   const ended = await firstFlow
   check('sec2 M5: closing the window ends the flow as a refusal', !ended.ok && ended.error === AUTH_ERRORS.userRejected, JSON.stringify(ended))
   check('sec2 M5: no window is left', await waitFor(() => authWindows().length === 0, 3000))
+
+  // The lock: said to be on for the time of these two checks, without a phrase or a lock screen.
+  const lock = getLockService()!
+  press()
+  await sleep(100)
+  const lockedFlow = call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/hang', 'l1'), interactive: true })
+  await waitFor(() => authWindows().length === 1, 8000)
+  const isAppLocked = lock.isAppLocked
+  lock.isAppLocked = () => true
+  try {
+    engine.closeLockedExtensionWindows()
+    const cut = await lockedFlow
+    check('sec2 M5: the lock closes the sign-in window, and the flow ends as a refusal', !cut.ok && cut.error === AUTH_ERRORS.userRejected && (await waitFor(() => authWindows().length === 0, 3000)), JSON.stringify(cut))
+    press()
+    await sleep(100)
+    const under = await call(driver.id, 'identity.launchWebAuthFlow', { url: authUrl('/hang', 'l2'), interactive: true })
+    check('sec2 M5: no sign-in window opens under the lock', !under.ok && under.error === AUTH_ERRORS.interactionRequired && authWindows().length === 0, JSON.stringify(under))
+  } finally {
+    lock.isAppLocked = isAppLocked
+  }
 
   // ---- tidy up: the tabs the probes opened too (an extension page or a file left open is something the checks after this one look for) ----
   for (const id of opened) browser.dispatch({ type: 'tab/close', id })

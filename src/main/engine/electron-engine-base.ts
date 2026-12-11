@@ -345,7 +345,9 @@ export abstract class ElectronEngineBase {
   protected readonly reservedPaths = new ReservedPaths(PLATFORM_FACTS[platformOf(process.platform)].caseInsensitivePaths)
   protected popupCount = 0
   /** The last popup an extension's button opened, by profile id (the library keeps one at a time for each). */
-  protected readonly actionPopups = new Map<string, AsidePopup & { parent?: BrowserWindow }>()
+  protected readonly actionPopups = new Map<string, AsidePopup & ClosablePopup & { parent?: BrowserWindow }>()
+  /** Which windows of the extensions the lock hides (`setExtensionWindowLock`): none until the shell says. */
+  protected extensionWindowHidden?: (profileId: string, windowId?: number) => boolean
   protected shimHandler: ShimHandler | null = null
   protected actionMenu: ((profileId: string, extensionId: string) => ActionMenuEntry[]) | null = null
   protected readonly extensionWorkers = new Set<ServiceWorkerMain>()

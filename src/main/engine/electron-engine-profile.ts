@@ -7,7 +7,7 @@ import { normalizeWindowUrl, windowBounds, windowUpdate } from '@shared/chrome-c
 import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
 import { workerStarter } from './worker-start'
 import { ExtensionPreloads, LIBRARY_PRELOAD_IDS } from './extension-runtime'
-import { keepPopupInWindow, type AsidePopup } from './action-popup'
+import { keepPopupInWindow, type AsidePopup, type ClosablePopup } from './action-popup'
 import { guardExtensionWindows, keepPopupOnExtension, type ExtensionOpener } from './extension-window-open'
 import { watchUserInput } from './user-input'
 import { isFreshGesture, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
@@ -163,11 +163,17 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     if (notHeld.length > 0) console.warn(`[extensions] electron-chrome-extensions no longer registers ${notHeld.join(', ')} the way src/main/engine/extension-runtime.ts expects: they stay in the session of profile ${profileId} from the start`)
     extensions.on('browser-action-popup-created', (popup) => {
       this.popupCount++
+      // The lock: the window is not on screen yet (the library shows it once its page has a size), and goes now.
+      if (this.extensionWindowHidden?.(profileId, (popup as unknown as { parent?: BrowserWindow }).parent?.id)) {
+        console.warn('[extensions] refused the popup of a button: the lock hides it')
+        popup.destroy()
+        return
+      }
       // The library places the popup from the button alone: a wide popup under a button at an edge of the window would leave the window.
       popup.on('moved', () => keepPopupInWindow(popup))
       scalePopupAnchor(popup)
       this.closePopupOnPageClick(popup)
-      this.actionPopups.set(profileId, popup as unknown as AsidePopup & { parent?: BrowserWindow })
+      this.actionPopups.set(profileId, popup as unknown as AsidePopup & ClosablePopup & { parent?: BrowserWindow })
       this.guardPopupWindows(popup, profileId)
     })
     const router = routerOf(extensions)
