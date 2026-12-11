@@ -18,7 +18,7 @@ vi.mock('electron-chrome-web-store', () => ({}))
 const { ElectronEngine } = await import('./electron-engine')
 const methods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => Promise<void>>
 const iconCopies = { clear: vi.fn() }
-const engine = () => ({ loaded: new Map(), resume: { forgetProfile: vi.fn() }, storeExtensionsOf: () => [], siteIcons: iconCopies })
+const engine = () => ({ loaded: new Map(), resume: { forgetProfile: vi.fn() }, storeExtensionsOf: () => [], siteIcons: iconCopies, containerScopes: new Map(), eraseContainerSessionsOf: methods['eraseContainerSessionsOf'] })
 const ofInterface = () => asked.filter((entry) => entry.session === 'interface').map(({ call, options }) => ({ call, options }))
 
 describe('the session of the interface', () => {
