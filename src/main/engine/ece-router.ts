@@ -424,13 +424,23 @@ const GUARDED_HANDLERS = [
 
 /** `chrome.windows.WINDOW_ID_CURRENT`. */
 const WINDOW_ID_CURRENT = -2
+/** `chrome.windows.WINDOW_ID_NONE`. */
+const WINDOW_ID_NONE = -1
+
+/**
+ * What `windows.getCurrent` and `getLastFocused` answer while the library knows no window of the profile (it learns of a window from its first page). The library answers
+ * `null`, which the API never does: 1Password and Grammarly read a property of the answer as their worker starts, and throw. A window that is none says nothing about the
+ * windows of the application; its number is the one the API has for "no window", and the one the library itself answers `windows.get` with for a window it does not know.
+ */
+const NO_WINDOW = Object.freeze({ id: WINDOW_ID_NONE, focused: false, incognito: false, type: 'normal', state: 'normal', alwaysOnTop: false, tabs: Object.freeze([]) })
 
 /**
  * The properties of a `tabs.create` / `action.openPopup` call without a `windowId` that names "the current window". The library takes the number for a window: it hands it
  * to the browser as it is (the tab opens in the first window) or finds no such window (no popup). Left out, it takes the window the user is in (see `windowFocusOf`).
+ * The number of "no window" is left out too: an extension that read it from `windows.getCurrent` (see `NO_WINDOW`) names the window it is in with it.
  */
 function withoutCurrentWindow(props: Record<string, unknown>): Record<string, unknown> {
-  if (props['windowId'] !== WINDOW_ID_CURRENT) return props
+  if (props['windowId'] !== WINDOW_ID_CURRENT && props['windowId'] !== WINDOW_ID_NONE) return props
   const { windowId: _current, ...rest } = props
   return rest
 }
@@ -537,7 +547,13 @@ export function restrictLibraryApis(router: EceRouter, guard: LibraryGuard): voi
         const url = typeof tabNumber === 'number' ? guard.tabUrl(tabNumber) : undefined
         if (typeof tabNumber === 'number' && url !== undefined && !hasHostAccess(ctx.access, url) && isRecord(details) && typeof details['code'] === 'string') return guard.lentStyle(ctx.extensionId, tabNumber, details['code'])
       }
-      return libraryResult(ctx, name, await original(event, ...callArgs))
+      let result = await original(event, ...callArgs)
+      if ((name === 'windows.getCurrent' || name === 'windows.getLastFocused') && !isRecord(result)) {
+        // The window that had the focus last may have lost its last page: another one the library knows is still a window of the profile.
+        const known = await router.handlers.get('windows.getAll')?.callback(event)
+        result = Array.isArray(known) && isRecord(known[0]) ? known[0] : NO_WINDOW
+      }
+      return libraryResult(ctx, name, result)
     })
   }
 
@@ -571,7 +587,7 @@ export function restrictLibraryApis(router: EceRouter, guard: LibraryGuard): voi
   })
   const lastFocusedWindowId = async (event: Parameters<EceHandler['callback']>[0]): Promise<number | undefined> => {
     const last = await router.handlers.get('windows.getLastFocused')?.callback(event)
-    return isRecord(last) && typeof last['id'] === 'number' ? last['id'] : undefined
+    return isRecord(last) && typeof last['id'] === 'number' && last['id'] !== WINDOW_ID_NONE ? last['id'] : undefined
   }
 
   // `chrome.permissions`: the library answers from a table of its own that grants whatever is asked. The profile answers instead: what the manifest
