@@ -1584,6 +1584,8 @@ export const es: Record<MessageKey, string> = {
   'errpage.verifiez-le-wi-fi-ou-le-cable-reseau': 'Comprueba el Wi-Fi o el cable de red.',
   'errpage.verifiez-les-droits-sur-ce-fichier': 'Comprueba los permisos de este archivo.',
   'errpage.verifiez-les-reglages-du-proxy-de-votre-systeme': 'Comprueba los ajustes de proxy de tu sistema.',
+  'errpage.l-extension-name-pilote-le-proxy': 'El proxy lo controla la extensión {name}, no los ajustes de tu sistema.',
+  'errpage.changez-de-serveur-ou-arretez-le-proxy': 'Elige otro servidor en esa extensión o pulsa «Detener» en el aviso del proxy de la barra lateral.',
   'errpage.verifiez-que-l-adresse-est-correcte': 'Comprueba que la dirección sea correcta.',
   'errpage.verifiez-votre-connexion-internet': 'Comprueba tu conexión a Internet.',
   'errpage.votre-connexion-n-est-pas-privee': 'Tu conexión no es privada',

@@ -15,6 +15,7 @@ import { extensionMenuItems } from './ece-router'
 import { ERROR_SCHEME, displaySite, parseErrorAction } from '@shared/error-pages'
 import { GESTURE_WINDOW_MS, OPEN_GESTURE_WINDOW_MS, APP_SCHEME_MAX, appLinkOf, clickedFrameOpens, externalLinkOf, frameLinkClick, linkAsker, originOfFrame, isPageOpenUrl, isSavableImageUrl, schemeOf, type FocusedFrame, type LinkAsker } from '@shared/external-links'
 import { PageErrors } from './error-pages'
+import { isEncryptedProxy } from './network'
 import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
 import { ElectronOpenedWindow, PopupWindows, type PopupOwner } from './popup-windows'
@@ -430,7 +431,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         return void setImmediate(() => (own !== null && own !== 'cancel' ? callback(own.username, own.password) : callback()))
       }
       const askUser = (): void => {
-        ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url }).then(
+        ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url, ...(info.isProxy && isEncryptedProxy(wc.session, info.host, info.port) ? { encryptedProxy: true } : {}) }).then(
           (credentials) => (credentials ? callback(credentials.username, credentials.password) : callback()),
           (error: unknown) => {
             // Never the credentials: the message of the error alone.

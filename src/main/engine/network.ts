@@ -31,6 +31,21 @@ const CUT_OFF_KEY = 'cut off'
  * (`settled`) before it navigates. A route that cannot be set leaves the session without network (`CUT_OFF`) until the next change of the
  * settings: no request leaves by a route the user did not choose.
  */
+// `host:port` of the HTTPS proxy a session is on: what the person is told about the way to that proxy. The system's proxy is not known here.
+const encryptedProxies = new WeakMap<object, string>()
+
+function noteEncryptedProxy(ses: object, config: AppliedProxy): void {
+  const server = config.mode === 'fixed_servers' ? /^https:\/\/([^;,=/]+)$/.exec(config.proxyRules ?? '')?.[1] : undefined
+  if (server === undefined) encryptedProxies.delete(ses)
+  else encryptedProxies.set(ses, server.toLowerCase())
+}
+
+/** Whether the session reaches the proxy `host:port` over HTTPS, so that a login given to it cannot be read on the way. */
+export function isEncryptedProxy(ses: object, host: string, port: number): boolean {
+  const name = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host
+  return encryptedProxies.get(ses) === `${name}:${port}`.toLowerCase()
+}
+
 export class ProxyApplier {
   private readonly applied = new WeakMap<object, string>()
   private readonly running = new WeakMap<object, Promise<void>>()
@@ -50,6 +65,7 @@ export class ProxyApplier {
       try {
         await ses.setProxy(config)
         this.applied.set(ses, key)
+        noteEncryptedProxy(ses, config)
         // A connection kept alive from before would go on using the old route.
         await ses.closeAllConnections()
       } catch (error) {
@@ -70,6 +86,7 @@ export class ProxyApplier {
     try {
       await ses.setProxy(CUT_OFF)
       this.applied.set(ses, CUT_OFF_KEY)
+      encryptedProxies.delete(ses)
       await ses.closeAllConnections()
       return null
     } catch (error) {

@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
-import { AUTH_WAIT_MS, BLOCKING_WAIT_MS, PENDING_ASKS_MAX, SLOW_PAUSE_MS, SLOW_STRIKES } from '@shared/web-request-blocking'
+import { AUTH_WAIT_MS, BLOCKING_WAIT_MS, PENDING_ASKS_MAX, PILOT_LOGIN_WAIT_MS, SLOW_PAUSE_MS, SLOW_STRIKES } from '@shared/web-request-blocking'
 import { authChallenge, eventDetails, ExtensionNet, insideFolder, NET_LIMITS, ruleGivenUpNote, type ExtensionNetHost, type HookRequest, type WebRequestEvent } from './extension-net'
 
 interface Sent {
@@ -789,12 +789,39 @@ describe('the login of the proxy a VPN extension drives', () => {
     await asked
   })
 
+  it('waits for an extension the profile has not loaded yet, as at the launch', async () => {
+    vi.useFakeTimers()
+    const { net, sent } = world()
+    net.pilot = { id: 'a', name: 'A', server: 'proxy.example:443', bypass: [] }
+    let got: unknown = 'waiting'
+    void net.proxyLogin(login)?.then((answer) => void (got = answer))
+    // Longer than the time a listener has to answer: loading the extension and starting its worker come first.
+    await vi.advanceTimersByTimeAsync(AUTH_WAIT_MS + 1000)
+    expect(got).toBe('waiting')
+    net.add('a', '/ext/a', manifest)
+    listen(net, 'a')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sent.map((each) => each.extensionId)).toEqual(['a'])
+    net.answer('a', 'worker:a', sent[0]?.ask, [{ authCredentials: { username: 'u', password: 'p' } }])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(got).toEqual({ credentials: { username: 'u', password: 'p' } })
+  })
+
+  it('asks nobody to wait for an extension that is loaded without the right to answer', () => {
+    const { net } = piloted()
+    net.add('a', '/ext/a', { ...manifest, permissions: ['webRequest'] })
+    expect(net.proxyLogin(login)).toBeNull()
+  })
+
   it('does not wait for ever', async () => {
     vi.useFakeTimers()
     const { net, warnings } = piloted()
-    const asked = net.proxyLogin(login)!
-    await vi.advanceTimersByTimeAsync(AUTH_WAIT_MS + 1)
-    expect(await asked).toBeNull()
+    let got: unknown = 'waiting'
+    void net.proxyLogin(login)!.then((answer) => void (got = answer))
+    await vi.advanceTimersByTimeAsync(PILOT_LOGIN_WAIT_MS - 1)
+    expect(got).toBe('waiting')
+    await vi.advanceTimersByTimeAsync(2)
+    expect(got).toBeNull()
     expect(warnings).toHaveLength(1)
   })
 

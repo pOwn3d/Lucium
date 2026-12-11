@@ -38,6 +38,7 @@ import { isPilotChallenge, type ProxyPilot } from '@shared/extension-proxy'
 import { requestBodyOf, type UploadPart } from '@shared/extension-request-body'
 import {
   AUTH_WAIT_MS,
+  PILOT_LOGIN_WAIT_MS,
   BLOCKING_WAIT_MS,
   isBlockableEvent,
   mayAnswerLogins,
@@ -262,7 +263,7 @@ export interface NetNeeds {
 export class ExtensionNet {
   /** The extension the person lets drive the proxy of this profile (shared/extension-proxy.ts): the login of its proxy is asked of it alone. */
   pilot: ProxyPilot | undefined
-  /** The logins that wait for the pilot to put its listener (at the launch, its worker may still be starting). */
+  /** The logins that wait for the pilot to put its listener (at the launch, it may not even be loaded yet). */
   private readonly pilotWaits = new Map<string, Array<() => void>>()
   private readonly entries = new Map<string, Entry>()
   /** What the session was last told (the key of `announce`): at first, that nothing is needed. */
@@ -908,13 +909,14 @@ export class ExtensionNet {
     const extras: EventExtras = { statusCode: 407, challenge: { isProxy: true, scheme: login.scheme.toLowerCase(), realm: login.realm, challenger: { host: login.host, port: login.port } }, ...(login.responseHeaders ? { responseHeaders: login.responseHeaders } : {}) }
     const pilot = this.pilot
     if (!pilot || !isPilotChallenge(pilot, login.host, login.port)) return this.blockAuth(request, extras)
-    // The proxy a VPN extension set: its login is that extension's, and no other is told of it.
-    if (!this.entries.get(pilot.id)?.canAnswerLogins) return null
+    // The proxy a VPN extension set: its login is that extension's, and no other is told of it. One that is not loaded yet is waited for.
+    const entry = this.entries.get(pilot.id)
+    if (entry && !entry.canAnswerLogins) return null
     if (this.listensForLogins(pilot.id)) return this.blockAuth(request, extras, pilot.id)
     return this.listenerOf(pilot.id).then((listens) => (listens ? this.blockAuth(request, extras, pilot.id) : null))
   }
 
-  /** Resolves true once the extension puts its listener of the logins, false if it has not within the time a login waits. */
+  /** Resolves true once the extension puts its listener of the logins, false if it has not within `PILOT_LOGIN_WAIT_MS`. */
   private listenerOf(extensionId: string): Promise<boolean> {
     return new Promise((resolve) => {
       const waiting = this.pilotWaits.get(extensionId) ?? []
@@ -926,9 +928,9 @@ export class ExtensionNet {
       const timer = setTimeout(() => {
         const at = waiting.indexOf(wake)
         if (at !== -1) waiting.splice(at, 1)
-        this.host.warn(`${extensionId} drives the proxy and put no listener of chrome.webRequest.onAuthRequired within ${AUTH_WAIT_MS} ms`)
+        this.host.warn(`${extensionId} drives the proxy and put no listener of chrome.webRequest.onAuthRequired within ${PILOT_LOGIN_WAIT_MS} ms`)
         resolve(false)
-      }, AUTH_WAIT_MS)
+      }, PILOT_LOGIN_WAIT_MS)
       waiting.push(wake)
     })
   }

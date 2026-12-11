@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ProxyPilot, ProxyRoute } from '@shared/extension-proxy'
 import type { AuthAnswer } from '@shared/web-request-blocking'
-import { ProxyPilots, PRIME_TIMEOUT_MS, type PilotHost, type PrimingRequest, type ProxyAuthInfo } from './proxy-pilot'
+import { ProxyPilots, PRIME_TIMEOUT_MS, routedBy, type PilotHost, type PrimingRequest, type ProxyAuthInfo } from './proxy-pilot'
 import { WebRtcGate } from './webrtc-gate'
 
 const VPN = 'a'.repeat(32)
@@ -261,5 +261,25 @@ describe('the WebRTC gate', () => {
     const gate = new WebRtcGate()
     gate.want({ ...contents({}), setWebRTCIPHandlingPolicy: () => { throw new Error('gone') } }, 'default_public_interface_only')
     expect(warned).toHaveBeenCalledWith(expect.stringContaining('WebRTC'), 'gone')
+  })
+})
+
+describe('what an error page is told of the proxy of its session', () => {
+  it('names the extension on every session of a routed profile, and nothing once the route is gone', () => {
+    const { pilots, session } = world()
+    const container = {}
+    pilots.cover('default', container)
+    expect(routedBy.get(session)).toBeUndefined()
+    pilots.configure({ default: pilot })
+    expect(routedBy.get(session)).toBe('VPN')
+    expect(routedBy.get(container)).toBe('VPN')
+    const later = {}
+    pilots.cover('default', later)
+    expect(routedBy.get(later)).toBe('VPN')
+    pilots.uncover(later)
+    expect(routedBy.get(later)).toBeUndefined()
+    pilots.configure({ default: { id: VPN, name: 'VPN' } })
+    expect(routedBy.get(session)).toBeUndefined()
+    expect(routedBy.get(container)).toBeUndefined()
   })
 })

@@ -1588,6 +1588,8 @@ export const fr = {
   'errpage.verifiez-le-wi-fi-ou-le-cable-reseau': 'Vérifiez le Wi-Fi ou le câble réseau.',
   'errpage.verifiez-les-droits-sur-ce-fichier': 'Vérifiez les droits sur ce fichier.',
   'errpage.verifiez-les-reglages-du-proxy-de-votre-systeme': 'Vérifiez les réglages du proxy de votre système.',
+  'errpage.l-extension-name-pilote-le-proxy': 'C’est l’extension {name} qui pilote le proxy, pas les réglages de votre système.',
+  'errpage.changez-de-serveur-ou-arretez-le-proxy': 'Choisissez un autre serveur dans cette extension, ou cliquez sur « Arrêter » dans le bandeau du proxy, sur la barre latérale.',
   'errpage.verifiez-que-l-adresse-est-correcte': 'Vérifiez que l’adresse est correcte.',
   'errpage.verifiez-votre-connexion-internet': 'Vérifiez votre connexion Internet.',
   'errpage.votre-connexion-n-est-pas-privee': 'Votre connexion n’est pas privée',

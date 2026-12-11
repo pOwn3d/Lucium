@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makePage, settle } from './electron-page.test-support'
 import { listenerLogins, sessionNets, type ExtensionNet, type ProxyLogin } from './extension-net'
+import { ProxyApplier } from './network'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
@@ -150,5 +151,20 @@ describe('a login asked while a page is shown', () => {
     const answered: unknown[][] = []
     made.wc.emit('login', { preventDefault: () => {} }, { url: 'https://site.example/', isRequestForNavigation: true }, { isProxy: false, host: 'site.example', port: 443, scheme: 'basic', realm: 'x' }, (...args: unknown[]) => void answered.push(args))
     expect(answered).toEqual([[]])
+  })
+})
+
+describe('the question put to the person for a proxy', () => {
+  it('says the way to it is encrypted when the session is on that HTTPS proxy, and not otherwise', async () => {
+    const page = await pageAsking()
+    const asked = { url: 'http://bank.example/', isRequestForNavigation: true, firstAuthAttempt: true }
+    page.wc.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: asked.url })
+    await page.login(asked, { isProxy: true, host: 'proxy.example' })
+    expect(page.authenticate).toHaveBeenLastCalledWith(expect.not.objectContaining({ encryptedProxy: true }))
+    const ses = page.wc.session as { setProxy?: unknown; closeAllConnections?: unknown }
+    Object.assign(ses, { setProxy: async () => {}, closeAllConnections: async () => {} })
+    await new ProxyApplier().apply(ses as never, { mode: 'fixed_servers', proxyRules: 'https://proxy.example:443' }, 'x')
+    await page.login(asked, { isProxy: true, host: 'proxy.example' })
+    expect(page.authenticate).toHaveBeenLastCalledWith(expect.objectContaining({ isProxy: true, encryptedProxy: true }))
   })
 })

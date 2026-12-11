@@ -40,6 +40,13 @@ export const BLOCKING_WAIT_MS = 1000
  */
 export const AUTH_WAIT_MS = 5000
 
+/**
+ * How long the login of the proxy a VPN extension drives waits for that extension to listen. Longer than a listener has to answer: at the launch the
+ * first page does not wait for the installed extensions, so the extension is loaded and its worker started while the login waits. The request stays
+ * on the proxy all along; past this the person is asked.
+ */
+export const PILOT_LOGIN_WAIT_MS = 15_000
+
 /** An extension late this many times in a row is no longer waited for during `SLOW_PAUSE_MS`: a hung extension costs a few requests a second, not every request. */
 export const SLOW_STRIKES = 3
 

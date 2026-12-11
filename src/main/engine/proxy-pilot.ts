@@ -14,6 +14,7 @@ import {
   isWebRtcValue,
   NOT_ALLOWED,
   PILOTED_WEBRTC,
+  pilotShownName,
   PRIME_URL,
   proxyAnswer,
   readProxySet,
@@ -82,6 +83,9 @@ export interface AppLogin {
   callback: (username?: string, password?: string) => void
 }
 
+/** The extension that routes a session now, by the name the banner shows: what the error page of a proxy that fails names. */
+export const routedBy = new WeakMap<object, string>()
+
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 export class ProxyPilots {
@@ -146,6 +150,7 @@ export class ProxyPilots {
     this.covered.set(session, profileId)
     this.ids.set(session, profileId)
     this.holdWebRtc(profileId, session)
+    this.nameRoute(profileId, session)
     void this.prime(profileId)
   }
 
@@ -153,6 +158,7 @@ export class ProxyPilots {
     if (!this.covered.delete(session)) return
     this.ids.delete(session)
     this.primed.delete(session)
+    routedBy.delete(session)
     this.host.forceWebRtc(session, null)
   }
 
@@ -168,10 +174,17 @@ export class ProxyPilots {
     if (profile) profile.net.pilot = pilot
     for (const session of this.sessionsOf(profileId)) {
       this.holdWebRtc(profileId, session)
+      this.nameRoute(profileId, session)
       if (routeOf(pilot) === null) this.primed.delete(session)
     }
     if (profile) this.host.rehook(profile.session)
     void this.prime(profileId)
+  }
+
+  private nameRoute(profileId: string, session: object): void {
+    const pilot = this.pilots.get(profileId)
+    if (pilot && routeOf(pilot) !== null) routedBy.set(session, pilotShownName(pilot.name))
+    else routedBy.delete(session)
   }
 
   private webRtcOf(profileId: string): WebRtcValue | null {
