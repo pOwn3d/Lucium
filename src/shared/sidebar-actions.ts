@@ -210,6 +210,7 @@ export type Action =
   /** What the allowed extension set with `chrome.proxy`, or gave back (`null`): the main process alone says it. */
   | { type: 'extension/set-proxy-route'; profileId: string; extensionId: string; route: { server: string; bypass: string[] } | null }
   | { type: 'extension/set-user-scripts'; profileId: string; extensionId: string; allowed: boolean }
+  | { type: 'extension/set-new-tab'; profileId: string; extensionId: string; allowed: boolean }
   /** `shownElsewhere`: the tabs the other windows show (selected in a space of theirs), spared as the ones on screen here; the main process fills it (Browser.dispatch). */
   | { type: 'today/clear'; spaceId?: string; shownElsewhere?: readonly string[] }
   | { type: 'archive/sweep'; shownElsewhere?: readonly string[] }
@@ -233,6 +234,9 @@ export type Action =
   /** Opens a saved page in a new tab of the current space. The page stays in the list (the Toolkit's list does not remove it either). */
   | { type: 'readlater/open'; id: string }
   | { type: 'readlater/remove'; id: string }
+  /** chrome.readingList: a page an extension of `profileId` saves, and what it changes of one. */
+  | { type: 'readlater/put'; url: string; title: string; read: boolean; profileId: string }
+  | { type: 'readlater/update'; id: string; title?: string; read?: boolean }
   | { type: 'readlater/clear' }
   /**
    * "Me le rappeler" (setting `tabReminders`; with it off every one of these changes nothing): puts the page of a tab away until `dueAt` (a time

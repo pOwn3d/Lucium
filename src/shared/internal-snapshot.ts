@@ -25,14 +25,15 @@ export const INTERNAL_PAGE_SETTINGS = [
   'forceReduceTransparency'
 ] as const satisfies readonly (keyof Settings)[]
 
-/** What the page reads of the settings of the profiles: the extensions allowed to capture the sound of a tab, to run user scripts or to drive the proxy. The proxy of the person, the download folder and the search address of a profile stay in the window. */
+/** What the page reads of the settings of the profiles: the extensions allowed to capture the sound of a tab, to run user scripts or to drive the proxy, and the one the new tab was given to. The proxy of the person, the download folder and the search address of a profile stay in the window. */
 function extensionChoices(profiles: ProfileOverrides): ProfileOverrides {
   const kept: ProfileOverrides = {}
   for (const [id, own] of Object.entries(profiles)) {
     const choices = {
       ...(own.tabCaptureExtensions !== undefined && own.tabCaptureExtensions.length > 0 ? { tabCaptureExtensions: [...own.tabCaptureExtensions] } : {}),
       ...(own.userScriptExtensions !== undefined && own.userScriptExtensions.length > 0 ? { userScriptExtensions: [...own.userScriptExtensions] } : {}),
-      ...(own.proxyPilot ? { proxyPilot: { ...own.proxyPilot } } : {})
+      ...(own.proxyPilot ? { proxyPilot: { ...own.proxyPilot } } : {}),
+      ...(own.newTabExtension !== undefined ? { newTabExtension: own.newTabExtension } : {})
     }
     if (Object.keys(choices).length > 0) kept[id] = choices
   }

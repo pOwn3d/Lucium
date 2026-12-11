@@ -12,6 +12,7 @@ import { importedFavorites } from './favorite-scope'
 import { LIVE_FOLDERS_MAX, isLiveFolder } from './live-folders'
 import { withoutWindowKeys } from './window-tabs'
 import { cleanRetiredProfiles } from './profile-retire'
+import { pruneUsageProfiles } from './command-bar-usage'
 import { PROFILE_NAME_LIMIT, isProfileId, newProfileId, profileLabels, takenProfileIds, validateProfileName } from './profiles'
 import { LOCK_SETTING_KEYS, cleanLockedSpaces } from './lock'
 import { markUsed, revertMissing } from './profile-recovery'
@@ -304,7 +305,7 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
         }
       }
       const theme = isRecord(raw['theme']) ? (raw['theme'] as Partial<SpaceTheme>) : undefined
-      return {
+      const updated: SidebarState = {
         ...state,
         spaces: state.spaces.map((sp) => {
           if (sp.id !== action.id) return sp
@@ -315,6 +316,8 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
           return usable ? { ...merged, iconKind: kind } : merged
         })
       }
+      // The profile the space left may be nobody's now: its ranking goes with it, as a state read again would drop it.
+      return patch.profileId === undefined ? updated : pruneUsageProfiles(updated)
     }
     case 'space/background-position': {
       // The numbers come from the interface (a drag): `withBackgroundPosition` keeps them between 0 and 100 and refuses anything that is not a number.

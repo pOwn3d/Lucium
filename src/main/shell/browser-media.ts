@@ -48,6 +48,8 @@ export abstract class BrowserMedia extends BrowserActions {
    * what the person allowed it to capture goes, so that one that comes back with the same identifier has to be allowed again.
    */
   protected forgetTabCaptureConsent(profileId: string, extensionId: string): void {
+    // The new tab it was given goes with it, for the same reason.
+    if (this.store.get().settings.profiles[profileId]?.newTabExtension === extensionId) this.dispatch({ type: 'extension/set-new-tab', profileId, extensionId, allowed: false })
     if (this.store.get().settings.profiles[profileId]?.tabCaptureExtensions?.includes(extensionId) !== true) return
     this.dispatch({ type: 'extension/set-tab-capture', profileId, extensionId, allowed: false })
   }

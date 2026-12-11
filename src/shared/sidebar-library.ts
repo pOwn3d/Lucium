@@ -1,7 +1,7 @@
 // A family of the reducer of the sidebar (sidebar.ts composes them in `reduceCore`): the archive, the favourites, read later, the bookmarks, the
 // live folders, the sessions.
 
-import { READ_LATER_FOLDERS_LIMIT, type ArchivedTab, type Favorite, type Folder, type Session, type SidebarState, type TabReminder, isListedTab, TAB_NAME_MAX } from './model'
+import { READ_LATER_FOLDERS_LIMIT, READ_LATER_LIMIT, type ArchivedTab, type Favorite, type Folder, type Session, type SidebarState, type TabReminder, isListedTab, TAB_NAME_MAX } from './model'
 import { containerById } from './containers'
 import { SESSIONS_MAX, SESSION_SPACE_EMOJI, appendSessionTabs, autoSessionName, cleanSessionName, restorableTabs, sessionTabsOf } from './sessions'
 import { dueReminders, tabReminderOf, tabReminderOutcome, withReminder } from './tab-reminder'
@@ -16,7 +16,7 @@ import { parseSiteHost } from './site-data'
 import { hostOf, isExtensionPageUrl, isNavigableUrl } from './url'
 import { isInternalPageUrl } from './internal-page'
 import { fillIcons } from './favicon'
-import { ARCHIVE_LIMIT, cleanFaviconUrl, cleanReadLaterFolders, NAME_MAX, TAB_URL_MAX, TITLE_MAX, isLoadableUrl, isRecord, printable } from './state-clean'
+import { ARCHIVE_LIMIT, cleanFaviconUrl, cleanReadLaterFolders, cleanReadLaterItem, NAME_MAX, TAB_URL_MAX, TITLE_MAX, isLoadableUrl, isRecord, printable } from './state-clean'
 import type { Ctx, Action } from './sidebar-actions'
 import { typedName } from './sidebar-state'
 import { sessionSourceTabs, tabOpenedSince } from './sidebar-selectors'
@@ -103,7 +103,7 @@ export function reduceLibrary(state: SidebarState, action: Action, ctx: Ctx, aga
       if (outcome === 'saved') {
         const item = readLaterItemOf(tab, ctx)
         if (!item) return state
-        saved = { ...state, readLater: [item, ...state.readLater] }
+        saved = { ...state, readLater: [{ ...item, profileId: profileOfSpace(state, tab.spaceId) }, ...state.readLater] }
       }
       return tab.pinned ? saved : again.core(saved, { type: 'tab/close', id: tab.id }, ctx)
     }
@@ -135,6 +135,17 @@ export function reduceLibrary(state: SidebarState, action: Action, ctx: Ctx, aga
     case 'readlater/open': {
       const item = state.readLater.find((i) => i.id === action.id)
       return item ? again.reduce(state, { type: 'tab/open', url: item.url }, ctx) : state
+    }
+    case 'readlater/put': {
+      if (state.readLater.length >= READ_LATER_LIMIT || state.readLater.some((i) => i.profileId === action.profileId && i.url === action.url)) return state
+      const item = cleanReadLaterItem({ url: action.url, title: action.title, savedAt: ctx.now, profileId: action.profileId, read: action.read }, ctx.newId())
+      return item ? { ...state, readLater: [item, ...state.readLater] } : state
+    }
+    case 'readlater/update': {
+      const held = state.readLater.find((i) => i.id === action.id)
+      if (!held) return state
+      const next = cleanReadLaterItem({ ...held, ...(action.title !== undefined ? { title: action.title } : {}), ...(action.read !== undefined ? { read: action.read } : {}), updatedAt: ctx.now }, held.id, new Set(state.readLaterFolders.map((f) => f.id)))
+      return next ? { ...state, readLater: state.readLater.map((i) => (i === held ? next : i)) } : state
     }
     case 'readlater/remove':
       return state.readLater.some((i) => i.id === action.id) ? { ...state, readLater: state.readLater.filter((i) => i.id !== action.id) } : state

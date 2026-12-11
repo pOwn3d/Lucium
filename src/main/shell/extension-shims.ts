@@ -7,6 +7,7 @@ import { PRIVATE_PANEL_REFUSAL, type PanelOptions } from '@shared/sidepanel'
 import { managementGetAll, managementSetEnabledRefusal } from '@shared/extension-management'
 import { ActionEnabled } from '@shared/action-state'
 import { recentGesture } from '@shared/web-auth'
+import { readingListEntry } from '@shared/extension-small-apis'
 import { closedSessions, parseMaxResults, sessionToRestore } from '@shared/extension-sessions'
 import { nativeHostDirs } from '@shared/native-messaging'
 import { emptyGroups, forgetTab, getGroup, groupOf, groupTabs, membersOf, queryGroups, ungroupTabs, updateGroup, type GroupQuery, type GroupResult, type GroupState, type TabGroup } from '@shared/tab-groups'
@@ -19,6 +20,7 @@ import type { Browser, HistoryLog } from './browser'
 import { NativeHosts, type PortEvent } from './native-messaging'
 import { registeredManifests } from './native-messaging-registry'
 import { shownState } from './lock-state'
+import { readingList, readingListChanges, searchQuery } from './extension-small-apis'
 import { getLockService } from '../lock-service'
 import { t } from '@shared/i18n'
 
@@ -136,9 +138,31 @@ export class ExtensionShims {
         return this.action(call)
       case 'sessions':
         return this.sessions(call)
+      case 'search':
+        return searchQuery(this.browser, this.store.get(), (tabId) => this.pageForTab(call, tabId), this.currentWindowId(), call)
+      case 'readingList':
+        // The switch of the data of the person covers their saved pages too.
+        if (!this.store.get().settings.extensionDataApis) throw new Error(`chrome.readingList is switched off in Lucium (${t('settings.reglages')} › ${t('settings.cat-tools')}).`)
+        if (call.method === 'listen') return this.watchReadingList()
+        return readingList(this.browser, () => this.store.get(), call)
       default:
         throw new Error(`Unknown shimmed API: ${call.api}`)
     }
+  }
+
+  private watchingReadingList = false
+
+  /** The events of `chrome.readingList`: the list is watched from the first extension that listens. */
+  private watchReadingList(): void {
+    if (this.watchingReadingList) return
+    this.watchingReadingList = true
+    let before = this.store.get()
+    this.store.subscribe((after) => {
+      const was = before
+      before = after
+      if (!after.settings.extensionDataApis || getLockService()?.isAppLocked() === true) return
+      for (const { profileId, event, item } of readingListChanges(was, after)) this.broadcast(profileId, 'readingList', event, [readingListEntry(item)])
+    })
   }
 
   /** chrome.management: the list of the extensions of the caller's own profile, in a sober shape (shared/extension-management.ts). */

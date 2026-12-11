@@ -215,6 +215,9 @@ export class EphemeralScope implements EphemeralEngine {
   mayActOnTab(): boolean {
     return false
   }
+  newTabPageOf(): undefined {
+    return undefined
+  }
   writeClipboard(): Promise<void> {
     return Promise.reject(new Error('Extensions do not run in a private window'))
   }

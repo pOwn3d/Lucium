@@ -350,6 +350,7 @@ describe('the features a profile may override', () => {
     tabCaptureExtensions: null,
     proxyPilot: null,
     userScriptExtensions: null,
+    newTabExtension: null,
     historyOff: 'history-off',
     proxy: 'proxy'
   }

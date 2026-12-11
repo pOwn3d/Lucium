@@ -536,7 +536,10 @@ const GENERATORS: Generators = {
   'extension/set-tab-capture': (g) => ({ type: 'extension/set-tab-capture', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
   'extension/set-proxy-control': (g) => ({ type: 'extension/set-proxy-control', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), name: 'VPN', allowed: g.chance(0.5) }),
   'extension/set-proxy-route': (g) => ({ type: 'extension/set-proxy-route', profileId: g.chance(0.8) ? (Object.keys(g.state.settings.profiles).find((id) => g.state.settings.profiles[id]?.proxyPilot) ?? 'default') : g.pick(PROFILES), extensionId: 'a'.repeat(32), route: g.chance(0.5) ? { server: 'proxy.example:443', bypass: ['<local>'] } : null }),
-  'extension/set-user-scripts': (g) => ({ type: 'extension/set-user-scripts', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) })
+  'extension/set-user-scripts': (g) => ({ type: 'extension/set-user-scripts', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
+  'extension/set-new-tab': (g) => ({ type: 'extension/set-new-tab', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
+  'readlater/put': (g) => ({ type: 'readlater/put', url: g.pick(['https://a.example/', 'https://b.example/', 'file:///x']), title: g.text(), read: g.chance(0.5), profileId: g.pick(PROFILES) }),
+  'readlater/update': (g) => ({ type: 'readlater/update', id: g.idFrom(g.state.readLater.map((i) => i.id)), ...(g.chance(0.5) ? { title: g.text() } : {}), ...(g.chance(0.5) ? { read: g.chance(0.5) } : {}) })
 }
 
 const ACTION_TYPES = Object.keys(GENERATORS) as Array<Action['type']>
@@ -856,7 +859,7 @@ function report(failure: Failure): string {
 const env: Record<string, string | undefined> = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {}
 const SEED = env['PROP_SEED'] !== undefined ? Number(env['PROP_SEED']) : undefined
 const SEEDS = Number(env['PROP_SEEDS'] ?? 60)
-const STEPS = Number(env['PROP_STEPS'] ?? 250)
+const STEPS = Number(env['PROP_STEPS'] ?? 300)
 
 describe('the sidebar reducer, on random sequences of every action', () => {
   it('has a generator for every action of the reducer (the table is typed on the Action union)', () => {

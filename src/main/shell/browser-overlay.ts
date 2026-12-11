@@ -87,6 +87,17 @@ export abstract class BrowserOverlay extends BrowserSite {
     return { panel: 'site', anchor: { x: strip.x, y: strip.y, width: strip.width, height: strip.height } }
   }
 
+  private openExtensionNewTab(request: OverlayRequest): boolean {
+    if (request.panel !== 'commandbar' || request.mode !== 'new' || request.initial !== '' || this.isPrivate() || this.overlayRequest?.panel === 'dialog') return false
+    const state = this.store.get()
+    const profileId = activeProfileId(state)
+    const extensionId = state.settings.profiles[profileId]?.newTabExtension
+    const path = extensionId === undefined ? undefined : this.engine.newTabPageOf(profileId, extensionId)
+    if (path === undefined) return false
+    this.openedBy('extension', () => this.dispatch({ type: 'tab/open', url: `chrome-extension://${extensionId}/${path}`, container: null, allowExtensionPages: true }))
+    return true
+  }
+
   openOverlay(request: OverlayRequest): void {
     this.tooltipWindow.hide()
     // "New Mini Window" asks for the bar in `little` mode: it shows in a window of its own, not over this one.
@@ -96,6 +107,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (this.isPrivate() && !canOpenInPrivate(request.panel)) return
     // Over the lock screen nothing opens: the command bar of a window made while the application is locked (the Dock's New Window) would hide the field of the phrase.
     if (!canOpenWhileLocked(request.panel, getLockService()?.isAppLocked() === true || this.isWindowLocked())) return
+    // The person gave their new tabs to an extension: its page opens in place of the bar.
+    if (request.panel === 'commandbar' && this.openExtensionNewTab(request)) return
     // The editor of a locked space would only collect changes that are refused: the notice says why it does not open.
     if (editsLockedSpace(request, getLockService()?.lockedSpaces() ?? [])) return this.showToast(t('lock.deverrouillez-l-espace-d-abord'))
     // A page is blocked on this box: nothing else takes its place (a shortcut that opens a panel does nothing until the user has answered).

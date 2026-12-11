@@ -87,6 +87,8 @@ export interface EngineExtensionRuntime {
   mayActOnTab(extensionId: string, tabNumber: number): boolean
   /** Puts text and/or HTML on the clipboard of the system (an extension's `document.execCommand('copy')`). Resolves once it is there. */
   writeClipboard(items: { text: string; html: string }): Promise<void>
+  /** The path of the page a loaded extension offers for new tabs (`chrome_url_overrides.newtab`), if it does. */
+  newTabPageOf(profileId: string, extensionId: string): string | undefined
   /** Resolves once the writes to the clipboard asked for so far are done: a paste must not read what a copy just before it has not finished putting there. */
   clipboardSettled(): Promise<void>
   /** `chrome.contextMenus.update`: changes an item the extension made in a profile (the library only creates and removes). Throws when it has no such item. */

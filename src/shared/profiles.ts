@@ -26,6 +26,8 @@ export interface ProfileSettings {
   proxyPilot?: ProxyPilot
   /** Extensions the person allowed to run user scripts in this profile: code of theirs in the pages (shared/extension-user-scripts.ts). Absent: none. */
   userScriptExtensions?: string[]
+  /** The extension whose page a new tab shows in this profile (`chrome_url_overrides`). None by default: the person says so in the details of the extension. */
+  newTabExtension?: string
   /** Visited pages of this profile are not recorded (true) or are, whatever the global setting says (false). */
   historyOff?: boolean
   /** The proxy of this profile, instead of the global one (only used while `proxyEnabled` is on). */
@@ -129,6 +131,17 @@ export function withExtensionTabCapture(profiles: ProfileOverrides, profileId: s
   return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
 }
 
+/** The profile settings with the new tab given to one extension, or taken back from it. One extension at a time: allowing one replaces the other. */
+export function withNewTabExtension(profiles: ProfileOverrides, profileId: string, extensionId: string, allowed: boolean): ProfileOverrides {
+  if (!PROFILE_ID.test(profileId) || !/^[a-p]{32}$/.test(extensionId)) return profiles
+  const own = profiles[profileId] ?? {}
+  if (allowed ? own.newTabExtension === extensionId : own.newTabExtension !== extensionId) return profiles
+  const { newTabExtension: _dropped, ...rest } = own
+  const kept: ProfileSettings = allowed ? { ...rest, newTabExtension: extensionId } : rest
+  const { [profileId]: _old, ...others } = profiles
+  return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
+}
+
 /** One profile with its pilot changed (`null`: none). The profile's entry goes when nothing is left in it. */
 function withPilot(profiles: ProfileOverrides, profileId: string, pilot: ProxyPilot | null): ProfileOverrides {
   const { proxyPilot: _dropped, ...rest } = profiles[profileId] ?? {}
@@ -193,6 +206,8 @@ export function cleanProfileOverrides(input: unknown): ProfileOverrides {
     if (pilot) own.proxyPilot = pilot
     const scripting = cleanDisabledExtensions(value['userScriptExtensions'])
     if (scripting.length > 0) own.userScriptExtensions = scripting
+    const newTab = value['newTabExtension']
+    if (typeof newTab === 'string' && /^[a-p]{32}$/.test(newTab)) own.newTabExtension = newTab
     if (typeof value['historyOff'] === 'boolean') own.historyOff = value['historyOff']
     // "System" is a choice too: it lets a profile ignore a global proxy.
     if (typeof value['proxy'] === 'object' && value['proxy'] !== null) own.proxy = cleanProxySetting(value['proxy'])

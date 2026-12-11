@@ -2,7 +2,7 @@
 // the window the user is in, the hooks of the shell, the clipboard, the chrome.* shims, the relayed events, the facts of a tab.
 
 import { readFile, stat } from 'node:fs/promises'
-import { app, clipboard, ClipboardItem, ipcMain, WebContentsView, type Session, type WebContents, webContents as allWebContents, webFrameMain } from 'electron'
+import { app, clipboard, ClipboardItem, ipcMain, WebContentsView, type Session, type WebContents, webContents as allWebContents, webFrameMain, type WebFrameMain } from 'electron'
 import { isRelayedEvent, lifecycleEvents, relayScript, shimAllowed, shimEventAllowed } from '@shared/chrome-compat'
 import { declaresServiceWorker } from '@shared/extension-page'
 import { accessOf, canCaptureTab, canReadTab, hasHostAccess } from '@shared/extension-access'
@@ -16,6 +16,8 @@ import { LENT_PAYLOAD_MAX, sizeAtMost } from '@shared/lent-tab-runtime'
 import { LentAsks } from './lent-asks'
 import { LentTabs } from './lent-tabs'
 import { openCaptureHelper } from './tab-capture-helper'
+import { ExtensionVoice, openHelperPage } from './extension-voice'
+import { newTabOverride, parseFrameDetails, parseSpeak, partitionKeyOf } from '@shared/extension-small-apis'
 import { captureHelperLoadHeader } from './internal-pages'
 import type { ActionMenuEntry, ShimHandler, TabFacts } from './types'
 import { ElectronUserScripts } from './user-scripts-electron'
@@ -261,6 +263,11 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     const url = this.tabUrl(tabNumber)
     const manifest = this.manifestForTab(extensionId, tabNumber)
     return url !== undefined && manifest !== undefined && canReadTab({ extensionId, access: accessOf(manifest), grants: this.activeTabs }, { id: tabNumber, url })
+  }
+
+  newTabPageOf(profileId: string, extensionId: string): string | undefined {
+    // The table of the loaded extensions only: one that is switched off or removed offers nothing.
+    return newTabOverride(this.manifests.get(`${profileId}:${extensionId}`)) ?? undefined
   }
 
   writeClipboard(items: { text: string; html: string }): Promise<void> {
@@ -615,6 +622,61 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     }
   }
 
+  private voice: ExtensionVoice | null = null
+
+  private extensionVoice(): ExtensionVoice {
+    if (this.voice) return this.voice
+    const voice = new ExtensionVoice({
+      open: openHelperPage,
+      tell: ({ profileId, extensionId, utteranceId }, event) => this.emitShimEvent(extensionId, 'tts', 'event', [utteranceId, event], profileId),
+      warn: (...args) => console.warn(...args)
+    })
+    this.onContextGone((gone) => {
+      if (gone.context === undefined && gone.extensionId !== undefined) voice.forget(gone.extensionId, gone.profileId)
+    })
+    return (this.voice = voice)
+  }
+
+  private ttsCall(profileId: string, extensionId: string, method: string, args: unknown[]): unknown {
+    const voice = this.extensionVoice()
+    switch (method) {
+      case 'speak':
+        return voice.speak({ profileId, extensionId, ...(typeof args[2] === 'string' ? { utteranceId: args[2] } : {}) }, parseSpeak(args[0], args[1]))
+      case 'stop':
+        return voice.stop()
+      case 'pause':
+        return voice.pause()
+      case 'resume':
+        return voice.resume()
+      case 'isSpeaking':
+        return voice.isSpeaking()
+      case 'getVoices':
+        return voice.voices()
+      default:
+        throw new Error(`chrome.tts.${method} is not provided.`)
+    }
+  }
+
+  /** `chrome.cookies.getPartitionKey`: the frame is looked for in the tabs of the extension's own profile, and the extension needs access to its address and to the top one. */
+  private cookiePartitionKey(profileId: string, extensionId: string, raw: unknown): unknown {
+    const { tabId, frameId } = parseFrameDetails(raw)
+    const pages = [...this.pages.values()].flatMap((page) => page.liveContents() ?? []).filter((contents) => this.profileOfTab(contents.id) === profileId && (tabId === undefined || contents.id === tabId))
+    if (tabId !== undefined && pages.length === 0) throw new Error('Invalid `tabId`.')
+    let frame: WebFrameMain | undefined
+    for (const webContents of pages) {
+      // The main frame is number 0 for extensions; any other one goes by the number of its node in the tree of frames.
+      frame = (frameId ?? 0) === 0 ? webContents.mainFrame : webContents.mainFrame.framesInSubtree.find((candidate) => candidate.frameTreeNodeId === frameId && candidate !== webContents.mainFrame)
+      if (frame) break
+    }
+    if (!frame) throw new Error('Invalid `frameId`.')
+    const chain: string[] = []
+    for (let at: WebFrameMain | null = frame; at; at = at.parent) chain.push(at.origin)
+    const partitionKey = partitionKeyOf(chain)
+    const access = accessOf(this.manifests.get(`${profileId}:${extensionId}`))
+    for (const url of [partitionKey.topLevelSite, frame.url]) if (!hasHostAccess(access, url)) throw new Error(`No host permissions for cookies at url: "${url}".`)
+    return { partitionKey }
+  }
+
   /** The id an extension claims must be the one of the context that sent the call. */
   protected async dispatchShim(senderExtensionId: string, profileId: string, claimedId: string, api: string, method: string, args: unknown[], context: string, sender?: WebContents): Promise<unknown> {
     if (senderExtensionId !== claimedId) throw new Error('Extension id mismatch')
@@ -630,6 +692,10 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     // The proxy of the profile, for the extension the person allowed (shared/extension-proxy.ts).
     if (api === 'proxy' || api === 'privacy') return this.proxyPilots.call(profileId, claimedId, api, method, args)
     if (api === 'userScripts') return this.userScripts.service.call(profileId, claimedId, method, args, context)
+    // Speech, the fonts of the computer and the frames of a tab are the engine's to answer (shared/extension-small-apis.ts).
+    if (api === 'fontSettings') return this.extensionVoice().fonts()
+    if (api === 'tts') return this.ttsCall(profileId, claimedId, method, args)
+    if (api === 'cookies') return this.cookiePartitionKey(profileId, claimedId, args[0])
     if (!EXTENSION_LOG) return this.shimHandler({ extensionId: claimedId, profileId, api, method, args, context })
     const at = () => `+${((Date.now() - LOG_START) / 1000).toFixed(1)}s`
     console.log(`${at()} [ext-shim] ${api}.${method} ${JSON.stringify(args).slice(0, 160)}`)

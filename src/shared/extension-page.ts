@@ -6,6 +6,7 @@
 import type { ProfileOverrides } from './profiles'
 import { MANIFEST_LIST_MAX, manifestListsTooLong } from './chrome-compat'
 import { DATA_APIS } from './extension-data'
+import { newTabOverride } from './extension-small-apis'
 import type { GrantedFacts } from './optional-permissions'
 import { cleanText, describeAccess, isExtensionId, resolveMessage, DESCRIPTION_MAX, type ReviewedPermission, type ReviewedSites } from './extension-review'
 import type { ExtensionInfo } from './ipc'
@@ -38,6 +39,8 @@ export interface ExtensionFacts {
   sidePanel: boolean
   /** The APIs of the history, the bookmarks and the browsing data the extension asked for: Lucium gives them read-only, and only while a setting is on (extension-data.ts). */
   dataApis: string[]
+  /** The manifest offers a page for new tabs (`chrome_url_overrides.newtab`): the details show the switch that lets it. */
+  newTabPage: boolean
   /**
    * The manifest asks to block requests from its code (see `declaresRequestBlocking`) and may not: a Manifest V3 extension. What such a listener
    * answers is not applied, and the page says so. A Manifest V2 extension's answers are applied (web-request-blocking.ts): no word for it.
@@ -102,6 +105,7 @@ export function describeManifest(manifest: unknown, catalogue?: unknown): Extens
     hasWorker: declaresServiceWorker(m),
     sidePanel,
     dataApis: DATA_APIS.filter((api) => asked.has(api)),
+    newTabPage: newTabOverride(m) !== null,
     requestBlocking: declaresRequestBlocking(m) && !mayBlockRequests(m),
     proxyControl: [m['permissions'], m['optional_permissions']].some((list) => Array.isArray(list) && list.includes('proxy'))
   }
@@ -140,6 +144,7 @@ export type ExtensionsRequest =
   | { op: 'set-proxy-control'; profileId: string; extensionId: string; allowed: boolean }
   /** « Autoriser les scripts utilisateur » (shared/extension-user-scripts.ts): the person lets an extension run its user scripts in the pages, in this profile, or takes it back. */
   | { op: 'set-user-scripts'; profileId: string; extensionId: string; allowed: boolean }
+  | { op: 'set-new-tab'; profileId: string; extensionId: string; allowed: boolean }
   | { op: 'reload'; profileId: string; extensionId: string }
   /**
    * An extension of the Web Store: asks, then removes it from the profile with its files and its data. `asked`: the interface asked the same
@@ -225,7 +230,8 @@ export function parseExtensionsRequest(raw: unknown): ExtensionsRequest | null {
     }
     case 'set-tab-capture':
     case 'set-proxy-control':
-    case 'set-user-scripts': {
+    case 'set-user-scripts':
+    case 'set-new-tab': {
       const profileId = profile()
       const extensionId = id('extensionId')
       return keys === 'allowed,extensionId,profileId' && profileId !== null && extensionId !== null && typeof raw['allowed'] === 'boolean' ? { op: raw['op'], profileId, extensionId, allowed: raw['allowed'] } : null
