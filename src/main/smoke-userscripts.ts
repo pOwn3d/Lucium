@@ -74,7 +74,8 @@ export async function smokeUserScripts(ctx: SmokeContext, check: CheckFn): Promi
     check('userscripts: the page that drives the probe loads', driver !== undefined)
     if (!driver) return
     const ask = (message: string): Promise<unknown> => driver.executeJavaScript(`new Promise((done) => chrome.runtime.sendMessage(${JSON.stringify(probe.id)}, ${JSON.stringify(message)}, done))`)
-    const seen = (wc: WebContents): Promise<string> => wc.executeJavaScript(`JSON.stringify({ ...document.documentElement.dataset, first: window.scriptFirst })`) as Promise<string>
+    // Only what the scripts of this probe write: the other probes of a run have content scripts of their own.
+    const seen = (wc: WebContents): Promise<string> => wc.executeJavaScript(`JSON.stringify({ iso: document.documentElement.dataset.iso, reply: document.documentElement.dataset.reply, first: window.scriptFirst })`) as Promise<string>
     const allow = (allowed: boolean): void => browser.dispatch({ type: 'extension/set-user-scripts', profileId: profile, extensionId: probe.id, allowed })
 
     const off = await ask('state')

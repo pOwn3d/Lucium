@@ -16,7 +16,6 @@ import { execFileSync } from 'node:child_process'
 import { app, BrowserWindow, session, webContents as allWebContents, type WebContents } from 'electron'
 import { AUTH_ERRORS } from '@shared/chrome-compat'
 import { TAB_URL_MAX } from '@shared/state-clean'
-import { GESTURE_WINDOW_MS } from '@shared/web-auth'
 import { getLockService } from './lock-service'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
@@ -65,7 +64,6 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   const active = named('Sec2 Active Tab Probe')
   // Without its three probes the suite verifies nothing: each missing one is a failed check, not a silent return.
   if (!requireProbes(engine.listExtensions(), ['Sec2 No Permission Probe', 'Sec2 Driver Probe', 'Sec2 Active Tab Probe'], check) || !none || !driver || !active) return
-  const startedAt = Date.now()
   const tabsAtStart = new Set(store.get().tabs.map((t) => t.id))
   // The suites before this one leave tabs to sleep after a split second: the pages that drive the probes must stay.
   const sleepAfter = store.get().settings.sleepAfterMinutes
@@ -521,8 +519,8 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
 
   // ==== the sign-in window ====
   console.log('[sec2] M5')
-  // The window needs a click or a key just before; wait for the last ones of the other tests to be old enough to prove it.
-  await waitFor(() => Date.now() - startedAt > GESTURE_WINDOW_MS + 1500, GESTURE_WINDOW_MS + 3000)
+  // The window needs a click or a key just before. The checks above leave one (the shortcut of M3 is a gesture of the person): it is forgotten here.
+  ;(engine as unknown as { lastUserInput: number }).lastUserInput = 0
   const redirectUri = `https://${driver.id}.chromiumapp.org/cb`
   const authUrl = (path: string, state: string) => `${base}${path}?redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}`
   const authWindows = () => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w.getTitle().startsWith('Connexion'))
