@@ -112,6 +112,7 @@ export class FakePageContents extends EventEmitter {
     goBack: vi.fn(),
     goForward: vi.fn(),
     goToIndex: vi.fn(),
+    restore: vi.fn(async (_history: unknown): Promise<void> => undefined),
     getActiveIndex(): number {
       return this.active
     },

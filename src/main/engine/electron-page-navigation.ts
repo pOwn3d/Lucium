@@ -150,7 +150,7 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
   restoreHistory(history: { entries: Array<{ title: string; url: string }>; index: number }): boolean {
     const kept = restorableHistory(history, isNavigable)
     if (!kept) return false
-    this.webContents.navigationHistory.restore(kept).catch((error: unknown) => {
+    void this.afterNetworkSettled(() => this.webContents.navigationHistory.restore(kept)).catch((error: unknown) => {
       // The pages behind are lost, not the one in front: the page the tab was on is loaded the plain way.
       console.error(`[engine] cannot restore the history of page ${this.id}; loading its address instead:`, error)
       if (!this.gone) this.loadURL(kept.entries[kept.index]!.url)
@@ -162,7 +162,14 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
     if (entries.length === 0 || !entries.every((entry) => isClosedPageUrl(entry.url)) || !Number.isInteger(index) || index < 0 || index >= entries.length) {
       return Promise.reject(new Error('the pages to restore are not a list of web addresses'))
     }
-    return this.webContents.navigationHistory.restore({ entries: entries.map(({ url, title }) => ({ url, title })), index })
+    return this.afterNetworkSettled(() => this.webContents.navigationHistory.restore({ entries: entries.map(({ url, title }) => ({ url, title })), index }))
+  }
+
+  /** Like `loadURL`: a request must not leave by a route the person did not choose, so a restore waits until the session has its proxy. A page closed meanwhile restores nothing. */
+  private afterNetworkSettled(restore: () => Promise<void>): Promise<void> {
+    const pending = this.networkSettled()
+    if (!pending) return restore()
+    return pending.then(() => (this.gone ? undefined : restore()))
   }
   reloadIgnoringCache(): void {
     const here = this.webContents.getURL()
