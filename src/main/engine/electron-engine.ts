@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, session, WebContentsView, type Session } from 'electron'
 import { pageDialogPreferences } from '@shared/page-dialog'
 import { webAutoplayPolicy } from './autoplay'
+import { PROFILE_READY_MAX_MS, profileReady } from './profile-ready'
 import type { AutoplayMode } from '@shared/autoplay'
 import { releaseSessionHooks } from './session-hooks'
 import { sessionDecisions } from './error-pages'
@@ -137,9 +138,20 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     return page
   }
 
+  /** The folders the launch loads once the windows are there (see `holdPagesForExtensions`). */
+  private launchLoads: Promise<void> | null = null
+
+  holdPagesForExtensions(loading: Promise<unknown>): void {
+    const held = profileReady([loading], PROFILE_READY_MAX_MS, 'the launch')
+    this.launchLoads = held
+    void held?.then(() => {
+      if (this.launchLoads === held) this.launchLoads = null
+    })
+  }
+
   /** What a page waits for before it navigates: the proxy change of its session, and the extensions its profile is still loading. Nothing most of the time. */
   private beforeNavigation(ses: Session | undefined, profile: Profile | undefined): Promise<void> | undefined {
-    const pending = [ses ? this.proxies.settled(ses) : undefined, profile?.ready ?? undefined].filter((wait): wait is Promise<void> => wait !== undefined)
+    const pending = [ses ? this.proxies.settled(ses) : undefined, profile?.ready ?? undefined, profile ? (this.launchLoads ?? undefined) : undefined].filter((wait): wait is Promise<void> => wait !== undefined)
     return pending.length === 0 ? undefined : Promise.all(pending).then(() => undefined)
   }
 

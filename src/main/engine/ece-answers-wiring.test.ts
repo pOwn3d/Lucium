@@ -33,7 +33,7 @@ function handlersOfAProfile() {
       relays: { close: vi.fn() },
       contextGone: vi.fn(),
       extensionsChanged: vi.fn(),
-      webStore: { addProfile: vi.fn(), stored: vi.fn(async () => []), suspendForSession: vi.fn() },
+      webStore: { addProfile: vi.fn(), stored: vi.fn(async () => []), hasStored: () => false, suspendForSession: vi.fn() },
       loadFirst: vi.fn(async () => undefined)
     })
   )

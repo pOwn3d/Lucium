@@ -282,9 +282,9 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       (found) => Promise.all(found.map((extension) => this.loadFirst(profileId, ses, extension.path, extension.id))),
       (error: unknown) => console.error(`[engine] cannot list the extensions installed in profile ${profileId}:`, error)
     )
-    // Only a profile that inherits folders makes its first pages wait (the list of the installed ones is read from disk: waiting for it would slow
-    // every first page). An extension loaded while a page is loading can cut that page's first request.
-    if (loads.length > 0) {
+    // The first pages of a profile with extensions wait for them, a few seconds at most: an extension loaded while a page is loading can cut that
+    // page's first request, and a document made before has neither its scripts nor its rules. A profile with none waits for nothing.
+    if (loads.length > 0 || this.webStore.hasStored(profileId)) {
       const ready = profileReady([...loads, stored], PROFILE_READY_MAX_MS, `profile ${profileId}`)
       profile.ready = ready
       void ready?.then(() => {

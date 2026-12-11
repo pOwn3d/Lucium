@@ -30,7 +30,7 @@ import type { ExtensionReviewAsk } from './types'
 import { createStoreFetch, type StoreRequestInfo } from './web-store-network'
 import { updaterSession, type UpdaterExtensions } from './web-store-updates'
 import { createSessionTransport } from './web-store-transport'
-import { STAGING_DIR, STORE_DIR, closeStoreDirectory, extensionDirectory, ownerOnlyDirectory, profileDirectory, storedExtensions, type StoredExtension } from './web-store-files'
+import { STAGING_DIR, STORE_DIR, closeStoreDirectory, extensionDirectory, ownerOnlyDirectory, profileDirectory, storedExtensions, hasStoredExtensions, type StoredExtension } from './web-store-files'
 import { t } from '@shared/i18n'
 import { blockedExtension, blockedInstallMessage, type BlockedExtension } from '@shared/extension-blocklist'
 import { prepareContentPreludeSafely } from './content-prelude'
@@ -229,6 +229,10 @@ export class WebStore {
   stored(profileId: string): Promise<StoredExtension[]> {
     if (this.suspended) return Promise.resolve([])
     return storedExtensions(join(this.host.userData(), STORE_DIR), profileId)
+  }
+
+  hasStored(profileId: string): boolean {
+    return !this.suspended && hasStoredExtensions(join(this.host.userData(), STORE_DIR), profileId)
   }
 
   /** Folders left by an install that never finished are of no use and are never loaded: clear them as the application starts. */

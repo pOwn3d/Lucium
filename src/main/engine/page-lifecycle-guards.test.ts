@@ -11,6 +11,7 @@ import { defaultSettings, type TabItem } from '@shared/model'
 import { fakeBrowser } from '../shell/browser-fake.test-support'
 import { syncHost } from '../shell/sync-host.test-support'
 import { inertEngine, madeSessions } from '../profile-made.test-support'
+import { PROFILE_READY_MAX_MS } from './profile-ready'
 import { engineForPages, FakePageContents, FakePopupWindow, FakeWindow, itemLabelled, madeViews, makePage, settle } from './electron-page.test-support'
 import { played, resetPlayedPlatform } from '../platform/platform.test-support'
 
@@ -532,6 +533,47 @@ describe('the first page of a profile and its extensions', () => {
     await settle()
     expect(done).toBe(true)
     expect(engineMethods['beforeNavigation']!.call({ proxies: { settled: () => undefined } }, {}, undefined)).toBeUndefined()
+  })
+
+  it('is made to wait for the extensions installed from the store too: their user scripts and rules are there from its first document', async () => {
+    madeSessions.clear()
+    let list!: (found: unknown[]) => void
+    const stored = new Promise<unknown[]>((resolve) => (list = resolve))
+    const engine = Object.assign(Object.create(ElectronEngine.prototype) as object, inertEngine({ webStore: { addProfile: () => undefined, stored: () => stored, hasStored: () => true } }))
+    const profile = engineMethods['ensureProfile']!.call(engine, 'p') as { ready: Promise<void> | null }
+    expect(profile.ready).not.toBeNull()
+    let done = false
+    void profile.ready!.then(() => (done = true))
+    await settle()
+    expect(done).toBe(false)
+    list([])
+    await settle()
+    expect(done).toBe(true)
+  })
+
+  it('is made to wait for the folders the launch loads after the windows, for a few seconds at most; a private page is not', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const engine = { proxies: { settled: () => undefined } }
+    const waits = (profile: unknown) => engineMethods['beforeNavigation']!.call(engine, {}, profile) as Promise<void> | undefined
+    let loaded!: () => void
+    engineMethods['holdPagesForExtensions']!.call(engine, new Promise<void>((resolve) => (loaded = resolve)))
+    expect(waits(undefined)).toBeUndefined()
+    let done = false
+    void waits({ ready: null })!.then(() => (done = true))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(done).toBe(false)
+    loaded()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(done).toBe(true)
+    expect(waits({ ready: null })).toBeUndefined()
+    // A folder that never ends loading holds no page for ever.
+    engineMethods['holdPagesForExtensions']!.call(engine, new Promise<void>(() => undefined))
+    done = false
+    void waits({ ready: null })!.then(() => (done = true))
+    await vi.advanceTimersByTimeAsync(PROFILE_READY_MAX_MS)
+    expect(done).toBe(true)
+    vi.useRealTimers()
   })
 
   it('is made to wait only when the profile inherits folders to load (the timing itself is profileReady\'s, tested in profile-ready.test.ts)', async () => {

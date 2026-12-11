@@ -40,6 +40,7 @@ import { openDebugPanelSoon } from './shell/dev-aids'
 import { installAnnotation } from './shell/annotate-wiring'
 import { installExtensionWindowLock } from './shell/extension-window-lock'
 import { installWebApps } from './shell/web-apps-wiring'
+import { holdForLaunchFolders } from './shell/launch-extensions'
 import { createWindowManager, followDockClicks, openExtensionWindows } from './shell/windows-wiring'
 import { installExternalLinks } from './shell/external-links-wiring'
 import { setKeyPlatform, t } from '@shared/i18n'
@@ -702,6 +703,13 @@ async function main(): Promise<void> {
   browser.sweepRetiredProfiles(stateTrusted)
   // An erasure "à la fermeture de Lucium" that the last quit cut short is done now, in the background, as the first pages open.
   if (!smoke) void replayQuitClear(quitClearMarker, launchReplayDeps(() => store.get(), () => browser.clearSitesOnQuit())).catch((error: unknown) => console.error('[quit] cannot look for an erasure cut short at the last quit:', error))
+  // Unpackaged extensions from the environment, and the debug aids below, only outside the built application: the dialog stays the way to add one there.
+  const fromEnv = development.extensions
+  // « Redémarrer sans extensions » (`--no-extensions`): this run loads none, to find the one that breaks it. Nothing is written: the paths stay in the settings,
+  // and the next normal launch loads them again.
+  const extensionPaths = withoutExtensions ? [] : [...new Set([...store.get().settings.extensionPaths, ...fromEnv])]
+  // Before the first page: it waits for these folders (shell/launch-extensions.ts).
+  const loadLaunchFolders = holdForLaunchFolders(engine, extensionPaths, (paths) => browser.loadExtensions(paths, (path, error) => console.error(`[extensions] ${path} failed to load:`, error)))
   browser.start()
 
   if (restoreWindows) {
@@ -725,16 +733,7 @@ async function main(): Promise<void> {
   links.listen()
   // A click on the icon of the Dock brings the last window back, or the main window put away (shell/windows-wiring.ts).
   followDockClicks(windowManager, () => store.get().settings.raiseAllWindows)
-  // Unpackaged extensions from the environment, and the debug aids below, only outside the built application: the dialog stays the way to add one there.
-  const fromEnv = development.extensions
-  const extensionPaths = [...new Set([...store.get().settings.extensionPaths, ...fromEnv])]
-  // « Redémarrer sans extensions » (`--no-extensions`): this run loads none, to find the one that breaks it. Nothing is written: the paths stay in the settings,
-  // and the next normal launch loads them again.
-  if (!withoutExtensions) {
-    await browser.loadExtensions(extensionPaths, (path, error) =>
-      console.error(`[extensions] ${path} failed to load:`, error)
-    )
-  }
+  if (!withoutExtensions) await loadLaunchFolders()
   refreshMenu()
   if (withoutExtensions) browser.showToast(t('app.lucium-est-ouvert-sans-extensions'))
 

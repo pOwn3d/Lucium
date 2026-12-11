@@ -78,6 +78,8 @@ export interface EngineExtensionTools {
    * and the Web Store installs, updates and writes nothing. Told before the first profile is made; nothing saved changes, the next normal launch loads all again.
    */
   disableExtensionsForSession(): void
+  /** Extensions that are still to be loaded at the launch: the first pages wait for `loading` to end, a few seconds at most. */
+  holdPagesForExtensions(loading: Promise<unknown>): void
   /** The shell's answer to the sheet. Resolving false (or never resolving until the sheet is closed) refuses. */
   onExtensionReview(handler: (ask: ExtensionReviewAsk) => Promise<boolean>): void
   /** The set of extensions changed (one was installed, updated, uninstalled, switched on or off): the menu and Settings list them again. */

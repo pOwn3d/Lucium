@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 // Where the extensions installed from the Chrome Web Store live on disk, and how they are told apart: one folder per profile, one per
 // extension, one per version (`<root>/<profile>/<extension id>/<version>_0`, the layout the install library writes). An extension
 // installed in a profile is a folder of that profile only, which is what keeps it from running in the others.
@@ -68,6 +69,16 @@ async function listNames(path: string): Promise<string[]> {
     // A profile that never installed anything has no folder: that is not a failure.
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
     throw error
+  }
+}
+
+/** Whether a profile has an extension installed, read at once: its first pages then wait for the loads. */
+export function hasStoredExtensions(root: string, profileId: string): boolean {
+  try {
+    return readdirSync(profileDirectory(root, profileId)).some(isExtensionId)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn(`[webstore] cannot look for the extensions of profile ${profileId}:`, error)
+    return false
   }
 }
 
