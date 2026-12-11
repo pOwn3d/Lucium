@@ -70,6 +70,7 @@ function profile(options: { blocker?: (request: { url: string }) => unknown; pri
     requestHooks: new WeakMap(),
     extensionNets: new WeakMap(),
     netWakes: new Map(),
+    proxyPilots: { attach: () => undefined, routes: () => false, listening: () => undefined },
     localPageReads: new PendingReads(),
     standInSessions: new WeakSet(),
     standInWords: new WeakMap(),
@@ -420,6 +421,27 @@ describe('the blocking listeners of a Manifest V2 extension in the hooks', () =>
     expect(await asked).toEqual({})
     expect(listenerLogins.take({}, url, Date.now())).toBeNull()
     expect(listenerLogins.take(ses, url, Date.now())).toEqual({ credentials: { username: 'u', password: 'p' } })
+  })
+
+  it('the 407 of a proxy is not asked at the headers: it is asked where the browser asks for the login', () => {
+    const { ses, sent } = classic('onAuthRequired')
+    void answer(ses.hooks.onHeadersReceived, { ...details('http://x.example/', { resourceType: 'mainFrame' }), statusCode: 407, statusLine: 'HTTP/1.1 407 Proxy Authentication Required', responseHeaders: { 'Proxy-Authenticate': ['Basic realm="p"'] } })
+    expect(sent).toEqual([])
+  })
+
+  it('a stopped worker is started with the token of the login, however recently it was sent something', () => {
+    const { engine } = profile()
+    const delivered: unknown[][] = []
+    engine['netWakes'] = new Map()
+    ;(engine as Record<string, unknown>)['deliverToWorker'] = (...args: unknown[]) => (delivered.push(args), Promise.resolve())
+    const send = methods['sendRequestEvent']!
+    send.call(engine, 'default', 'ext', 'onCompleted', { url: 'u' }, true, [])
+    send.call(engine, 'default', 'ext', 'onCompleted', { url: 'u' }, true, [])
+    send.call(engine, 'default', 'ext', 'onAuthRequired', { url: 'u' }, true, [], '1')
+    expect(delivered.map((each) => each.slice(3))).toEqual([
+      ['onCompleted', [{ url: 'u' }]],
+      ['onAuthRequired', [{ url: 'u' }, { ask: '1' }]]
+    ])
   })
 
   it('the background page of the extension, which is not a panel, is sent the event by its id; a page of another extension or profile is not', async () => {

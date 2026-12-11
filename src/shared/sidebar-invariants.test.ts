@@ -533,7 +533,9 @@ const GENERATORS: Generators = {
     return { type: 'view/restore', view, index: g.maybeIndex(), splitIds: g.chance(0.5) ? [g.splitId()] : [] }
   },
   'favicon/fill': (g) => ({ type: 'favicon/fill', entries: Array.from({ length: g.int(3) }, () => ({ kind: g.pick(['favorite', 'tab'] as const), id: g.pick([g.tabId(), g.favoriteId()]), origin: 'https://a.example', faviconUrl: 'https://a.example/i.png' })) }),
-  'extension/set-tab-capture': (g) => ({ type: 'extension/set-tab-capture', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) })
+  'extension/set-tab-capture': (g) => ({ type: 'extension/set-tab-capture', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
+  'extension/set-proxy-control': (g) => ({ type: 'extension/set-proxy-control', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), name: 'VPN', allowed: g.chance(0.5) }),
+  'extension/set-proxy-route': (g) => ({ type: 'extension/set-proxy-route', profileId: g.chance(0.8) ? (Object.keys(g.state.settings.profiles).find((id) => g.state.settings.profiles[id]?.proxyPilot) ?? 'default') : g.pick(PROFILES), extensionId: 'a'.repeat(32), route: g.chance(0.5) ? { server: 'proxy.example:443', bypass: ['<local>'] } : null })
 }
 
 const ACTION_TYPES = Object.keys(GENERATORS) as Array<Action['type']>
@@ -840,7 +842,9 @@ const EVERYDAY: Array<Action['type']> = [
   'container/create', 'container/update', 'container/rule', 'container/permission', 'container/delete', 'tab/set-container', 'space/panel-add', 'space/panel-remove', 'bookmark/add', 'bookmark/tag-rename', 'bookmark/tag-delete', 'bookmark/edit', 'readlater/add', 'readlater/move', 'readlater-folder/create', 'readlater-folder/collapse', 'tabs/reset-pinned', 'tab/back-to-anchor', 'tab/separate', 'tab/replace-anchor', 'livefolder/result', 'livefolder/refresh', 'livefolder/edit', 'livefolder/edit', 'livefolder/create', 'filterlist/add', 'filterlist/enable', 'filterlist/remove', 'favicon/fill', 'tab/forget-origin',
   'session/save', 'session/restore', 'space/reopen', 'livefolder/create', 'permission/forget-visits', 'archive/forget-pages',
   'view/save', 'view/save', 'view/open', 'view/open', 'view/edit', 'view/capture', 'view/capture', 'view/reset', 'view/move', 'view/remove', 'view/restore', 'view/create',
-  'sync/apply', 'sync/apply', 'sync/apply'
+  'sync/apply', 'sync/apply', 'sync/apply',
+  // The route is set only for the extension that holds the profile: both are played often enough to meet.
+  'extension/set-proxy-control', 'extension/set-proxy-control', 'extension/set-proxy-route', 'extension/set-proxy-route'
 ]
 
 function report(failure: Failure): string {

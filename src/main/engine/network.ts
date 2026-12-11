@@ -78,6 +78,11 @@ export class ProxyApplier {
     }
   }
 
+  /** Whether the session was really put on this route (false after a failure, or while another one stands). */
+  isOn(ses: object, config: AppliedProxy): boolean {
+    return this.applied.get(ses) === JSON.stringify(config)
+  }
+
   /** The changes of this session still under way, or undefined when it is settled. */
   settled(ses: object): Promise<void> | undefined {
     const running = this.running.get(ses)

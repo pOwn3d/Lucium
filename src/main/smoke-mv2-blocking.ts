@@ -4,6 +4,8 @@
 // cancel, a redirect, a request header added and one removed, an answer header added and one removed. What it must not apply is checked too: a
 // redirect to a local file, and an answer that comes after the time a request waits (BLOCKING_WAIT_MS). Each check is red when the engine does
 // otherwise. A local server is the only outside world. `LUCIUM_SMOKE_ONLY=mv2-blocking` runs this file alone; LUCIUM_EXTENSIONS is not needed.
+// The same file checks onAuthRequired of a Manifest V3 extension (webRequestAuthProvider) with compat/mv3-auth-probe: a local server that asks for
+// a login (401) must receive its credentials, while its worker runs and once it has stopped for being idle. The login of a proxy is not checked.
 
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -159,6 +161,66 @@ export async function smokeMv2Blocking(ctx: SmokeContext, check: CheckFn): Promi
     server.close()
     server.closeAllConnections()
     // Nothing of the probe stays in the profile of the run, nor in the profiles made after this suite.
+    ;(engine as unknown as { forgetExtensionFolder(path: string): void }).forgetExtensionFolder(folder)
+  }
+  // The logins of a Manifest V3 extension, the one question it may answer.
+  await smokeMv3Auth(ctx, check)
+}
+
+const AUTH_PROBE_FOLDER = 'mv3-auth-probe'
+/** Past the 30 s a worker of Manifest V3 stays up with nothing to do. */
+const IDLE_MS = 45_000
+
+async function smokeMv3Auth(ctx: SmokeContext, check: CheckFn): Promise<void> {
+  const { store, engine, browser } = ctx
+  const profile = activeProfileId(store.get())
+  const folder = join(app.getAppPath(), 'compat', AUTH_PROBE_FOLDER)
+  const startTabs = new Set(store.get().tabs.map((t) => t.id))
+  const expected = `Basic ${Buffer.from('probe:made-up').toString('base64')}`
+  // One realm and one folder per question: the browser would otherwise send the credentials it already has without asking.
+  const server = createServer((req, res) => {
+    const path = new URL(req.url ?? '/', 'http://x').pathname
+    res.setHeader('cache-control', 'no-store')
+    if (path === '/page') {
+      res.setHeader('content-type', 'text/html; charset=utf-8')
+      return void res.end('<title>mv3auth-page</title>')
+    }
+    if (req.headers.authorization === expected) return void res.end('in')
+    res.writeHead(401, { 'www-authenticate': `Basic realm="${path}"` })
+    res.end('out')
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  try {
+    await engine.loadExtension(profile, folder)
+    browser.dispatch({ type: 'tab/open', url: `${base}/page` })
+    const tab = store.get().tabs.at(-1)!
+    const loaded = await waitFor(() => store.get().tabs.find((t) => t.id === tab.id)?.title === 'mv3auth-page')
+    const number = engine.tabNumberOf(tab.id)
+    const page = number === undefined ? undefined : allWebContents.fromId(number)
+    check('mv3 auth: the page that drives the checks loads', loaded && page !== undefined)
+    if (!page) return
+    // A login panel would mean the extension was not heard: it is closed, and the request ends on its 401.
+    const request = async (path: string): Promise<string> => {
+      const asked = settled(page.executeJavaScript(`fetch(${JSON.stringify(base + path)}, { cache: 'no-store' }).then((r) => r.text())`) as Promise<string>, (why) => why, 15_000)
+      let done = false
+      void asked.then(() => void (done = true))
+      await waitFor(() => done || browser.currentPanel() === 'auth', 12_000)
+      if (browser.currentPanel() === 'auth') browser.closeOverlay()
+      return asked
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    const running = await request('/mv3auth/running/a')
+    check('mv3 auth: the server receives the credentials of the extension (webRequestAuthProvider)', running === 'in', `the page got ${JSON.stringify(running)}`)
+    await new Promise((resolve) => setTimeout(resolve, IDLE_MS))
+    const woken = await request('/mv3auth/woken/a')
+    check('mv3 auth: it receives them too once the worker has stopped for being idle', woken === 'in', `after ${IDLE_MS / 1000} s, the page got ${JSON.stringify(woken)}`)
+  } catch (error) {
+    check('mv3 auth: the checks ran to the end', false, String((error as Error)?.stack ?? error))
+  } finally {
+    for (const tab of store.get().tabs) if (!startTabs.has(tab.id)) browser.dispatch({ type: 'tab/close', id: tab.id })
+    server.close()
+    server.closeAllConnections()
     ;(engine as unknown as { forgetExtensionFolder(path: string): void }).forgetExtensionFolder(folder)
   }
 }

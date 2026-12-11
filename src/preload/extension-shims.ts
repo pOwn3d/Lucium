@@ -625,7 +625,8 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     }
   }
 
-  // chrome.privacy and chrome.proxy: Lucium lets no extension change a setting of the browser. The extension library fills `chrome.privacy` with settings whose `get` never answers and
+  // chrome.privacy and chrome.proxy: Lucium lets no extension change a setting of the browser, save the proxy and the WebRTC policy for the one
+  // extension the person allowed in a profile (the main process decides: shared/extension-proxy.ts). The extension library fills `chrome.privacy` with settings whose `get` never answers and
   // whose `onChange` has no `removeListener`, and Electron has `chrome.proxy` with nothing behind it. Surfshark's window stopped on the first ("t.removeListener is not a function")
   // and read the second as another extension holding the proxy. Each setting now answers as the extension platform does for one that no extension can control. A change is refused,
   // not accepted and dropped: a VPN must not believe it holds the traffic. The values are the ones that claim no protection (they are not read from the browser).
@@ -636,19 +637,28 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     ['privacy', 'services.autofillCreditCardEnabled', true],
     ['privacy', 'services.passwordSavingEnabled', true],
     ['privacy', 'websites.hyperlinkAuditingEnabled', true],
-    ['proxy', 'settings', { mode: 'system' }]
+    ['proxy', 'settings', null]
   ]
   for (const [api, path, value] of HELD_SETTINGS) {
     // Both namespaces are only there for an extension that holds the permission of the same name.
     const setting = path.split('.').reduce<any>((owner, name) => owner?.[name], chrome[api])
     if (!setting) continue
+    const asked = api === 'proxy' ? { get: 'get', set: 'set', clear: 'clear' } : path === 'network.webRTCIPHandlingPolicy' ? { get: 'webRtcGet', set: 'webRtcSet', clear: 'webRtcClear' } : null
     const members = {
-      get: promised(async () => ({ value: typeof value === 'object' ? { ...value } : value, levelOfControl: 'not_controllable' })),
-      set: promised(async () => {
-        throw new Error('Lucium does not let an extension change this setting of the browser.')
-      }),
-      // Nothing was ever set by the extension: there is nothing to give back.
-      clear: promised(async () => {}),
+      ...(asked
+        ? {
+            get: promised(() => invoke(api, asked.get, [])),
+            set: promised((details?: unknown) => invoke(api, asked.set, [details])),
+            clear: promised((details?: unknown) => invoke(api, asked.clear, [details]))
+          }
+        : {
+            get: promised(async () => ({ value, levelOfControl: 'not_controllable' })),
+            set: promised(async () => {
+              throw new Error('Lucium does not let an extension change this setting of the browser.')
+            }),
+            // Nothing was ever set by the extension: there is nothing to give back.
+            clear: promised(async () => {})
+          }),
       onChange: event(api, `${path}.onChange`)
     }
     for (const [name, member] of Object.entries(members)) {
@@ -657,6 +667,14 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       } catch (error) {
         console.warn(`[lucium] chrome.${api}.${path}.${name} could not be defined, so a call to it will fail:`, error instanceof Error ? error.message : String(error))
       }
+    }
+  }
+  // What the proxy of a routed profile fails with (`net::ERR_TUNNEL_CONNECTION_FAILED`…), told to the extension that drives it.
+  if (chrome.proxy) {
+    try {
+      Object.defineProperty(chrome.proxy, 'onProxyError', { value: event('proxy', 'onProxyError'), enumerable: true, configurable: true, writable: true })
+    } catch (error) {
+      console.warn('[lucium] chrome.proxy.onProxyError could not be defined:', error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -836,7 +854,8 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
   // chrome.webRequest: for the same reason, the browser never calls the listeners of an extension here. The main process tells this context about the
   // requests its listeners cover (it watches them anyway), and the listeners are called here. A blocking listener of a Manifest V2 extension is
   // asked: the event then carries a token, and what the blocking listeners of this context answer goes back with it (main/engine/extension-net.ts
-  // waits for it a bounded time, and applies it). In a Manifest V3 extension a blocking listener is told only, as it is not allowed to block.
+  // waits for it a bounded time, and applies it). In a Manifest V3 extension a blocking listener is told only, as it is not allowed to block;
+  // one exception, as on the platform: onAuthRequired, for an extension that holds webRequestAuthProvider.
   if (chrome.webRequest && permissions.has('webRequest')) {
     const covers = (pattern: unknown, address: string): boolean => {
       if (pattern === '<all_urls>') return true
@@ -855,12 +874,12 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     type Held = { fn: (details: any, callback?: (response?: unknown) => void) => unknown; filter: { urls: unknown[]; types?: unknown[]; tabId?: unknown }; extra: unknown[] }
     const heldBy: Record<string, Held[]> = {}
     // A worker started for a request is told about it before its script has put its listeners back: the first events wait for them a moment.
-    const early: Array<{ name: string; details: any; at: number }> = []
+    const early: Array<{ name: string; details: any; ask: string | undefined; at: number }> = []
     let fresh = true
     // Said once in this context, not once per listener.
     let warnedBlocking = false
-    // Only a Manifest V2 extension may block, as on the extension platform; its answers are applied.
-    const mayBlock = Number(manifest.manifest_version) === 2 && permissions.has('webRequestBlocking')
+    // Only a Manifest V2 extension may block, as on the extension platform, save for a login with webRequestAuthProvider; those answers are applied.
+    const mayBlock = (name: string): boolean => (Number(manifest.manifest_version) === 2 && permissions.has('webRequestBlocking')) || (name === 'onAuthRequired' && permissions.has('webRequestAuthProvider'))
     const isBlocking = (held: Held): boolean => held.extra.includes('blocking') || held.extra.includes('asyncBlocking')
     // The events on which this context ever held a blocking listener: the main process may ask it about one, and it always answers (an empty
     // answer once the listener is gone), so that the request never waits for it in vain.
@@ -914,7 +933,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       if (api !== 'webRequest') return
       const ask = args[1] && typeof args[1].ask === 'string' ? (args[1].ask as string) : undefined
       if ((heldBy[name] || []).length > 0 || (ask !== undefined && askedOn.has(name))) return tell(name, args[0], ask)
-      early.push({ name, details: args[0], at: Date.now() })
+      early.push({ name, details: args[0], ask, at: Date.now() })
       if (early.length > 50) early.shift()
     })
     for (const name of ['onBeforeRequest', 'onBeforeSendHeaders', 'onSendHeaders', 'onHeadersReceived', 'onAuthRequired', 'onBeforeRedirect', 'onResponseStarted', 'onCompleted', 'onErrorOccurred']) {
@@ -925,9 +944,9 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
           if (!filter || !Array.isArray(filter.urls)) throw new TypeError("The filter of a webRequest listener needs 'urls'.")
           const asked = Array.isArray(extra) ? extra : []
           // As on the extension platform: only an extension that holds the permission may ask to block.
-          if (asked.includes('blocking') && !permissions.has('webRequestBlocking')) throw new Error('You do not have permission to use blocking webRequest listeners. Be sure to declare the webRequestBlocking permission in your manifest.')
+          if (asked.includes('blocking') && !permissions.has('webRequestBlocking') && !(name === 'onAuthRequired' && permissions.has('webRequestAuthProvider'))) throw new Error('You do not have permission to use blocking webRequest listeners. Be sure to declare the webRequestBlocking permission in your manifest.')
           const blocking = asked.includes('blocking') || asked.includes('asyncBlocking')
-          if (blocking && mayBlock) askedOn.add(name)
+          if (blocking && mayBlock(name)) askedOn.add(name)
           else if (blocking && !warnedBlocking) {
             // The listener is taken, so that the extension goes on, but it is only told: without this line its author would look for a bug of theirs.
             warnedBlocking = true
@@ -937,7 +956,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
           invoke('webRequest', 'listen', [name, { urls: filter.urls, types: filter.types, tabId: filter.tabId }, asked, fresh]).catch((error: any) => console.warn(`[lucium] chrome.webRequest.${name}: the browser did not take the listener, so it will hear nothing:`, error && error.message))
           fresh = false
           setTimeout(() => {
-            for (const waited of early.splice(0)) if (Date.now() - waited.at < WAIT_MS) tell(waited.name, waited.details)
+            for (const waited of early.splice(0)) if (Date.now() - waited.at < WAIT_MS) tell(waited.name, waited.details, waited.ask)
           }, 0)
         },
         removeListener: (fn: unknown) => {

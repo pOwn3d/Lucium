@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makePage, settle } from './electron-page.test-support'
-import { listenerLogins } from './extension-net'
+import { listenerLogins, sessionNets, type ExtensionNet, type ProxyLogin } from './extension-net'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
@@ -22,6 +22,8 @@ async function pageAsking(credentials: { username: string; password: string } | 
     const answered: unknown[][] = []
     const event = { preventDefault: vi.fn() }
     made.wc.emit('login', event, details, { isProxy: false, host: new URL(details.url).hostname, port: 443, scheme: 'basic', realm: 'Connexion', ...info }, (...args: unknown[]) => void answered.push(args))
+    // Twice: the answer of an extension for a proxy comes by a promise, and is handed over on the next turn.
+    await settle()
     await settle()
     return { answered, prevented: event.preventDefault.mock.calls.length > 0 }
   }
@@ -102,6 +104,29 @@ describe('a login asked while a page is shown', () => {
     // Nothing is given to a frame of another site the page would not ask for.
     listenerLogins.keep(page.wc.session, 'https://evil.example/401', { credentials: { username: 'from', password: 'the extension' } }, Date.now())
     expect((await page.login({ url: 'https://evil.example/401', isRequestForNavigation: true, firstAuthAttempt: true })).answered).toEqual([[]])
+  })
+
+  it('asks the extensions of its session for the login of a proxy, at the first attempt only, and the user when they say nothing', async () => {
+    const page = await pageAsking()
+    const proxyLogin = vi.fn((_login: ProxyLogin) => Promise.resolve<{ credentials: { username: string; password: string } } | null>({ credentials: { username: 'from', password: 'the extension' } }))
+    sessionNets.set(page.wc.session, { proxyLogin } as unknown as ExtensionNet)
+    const url = 'https://cdn.example/a.png'
+    const proxy = { isProxy: true, host: 'proxy.example', realm: 'p' }
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true }, proxy)).answered).toEqual([['from', 'the extension']])
+    expect(proxyLogin).toHaveBeenCalledWith(expect.objectContaining({ url, host: 'proxy.example', port: 443, realm: 'p', scheme: 'basic', pageUrl: 'https://bank.example/accounts' }))
+    expect(page.authenticate).not.toHaveBeenCalled()
+    // They were wrong: the listeners are not asked again.
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: false }, proxy)).answered).toEqual([['ada', 'the password']])
+    expect(proxyLogin).toHaveBeenCalledTimes(1)
+    proxyLogin.mockResolvedValueOnce(null)
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true }, proxy)).answered).toEqual([['ada', 'the password']])
+    // A server's login is not a proxy's.
+    await page.login({ url: 'https://bank.example/private', isRequestForNavigation: false, firstAuthAttempt: true })
+    expect(proxyLogin).toHaveBeenCalledTimes(2)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    proxyLogin.mockRejectedValueOnce(new Error('broken'))
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true }, proxy)).answered).toEqual([['ada', 'the password']])
+    expect(error).toHaveBeenCalledWith('[engine] cannot ask the extensions for the login of a proxy:', 'broken')
   })
 
   it('is refused when no window answers the questions of the page', async () => {

@@ -2,6 +2,7 @@
 // captures, the WebRTC policy, the colour scheme, an extension's debugger session, the page's `prompt()`, the passwords). Cut out of
 // electron-page.ts as it was.
 
+import { webRtcGate } from './webrtc-gate'
 import { FILL_MARK, fakeFillScript, readFormFieldHints, type FormFieldHint } from '@shared/fake-fill'
 import type { IpcMainEvent } from 'electron'
 import { answerReplyOf, judgeDialog, refusalReplyOf, withoutBoxReplyOf, type DialogReply, type PageDialogKind } from '@shared/page-dialog'
@@ -150,12 +151,8 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
   }
   setWebRtcPolicy(policy: WebRtcPolicy | null): void {
     if (this.gone) return
-    try {
-      this.webContents.setWebRTCIPHandlingPolicy(policy ?? 'default')
-    } catch (error) {
-      // A page that went away between the setting and now has nothing left to protect.
-      console.warn(`[guard] cannot set the WebRTC policy of page ${this.id}:`, error instanceof Error ? error.message : error)
-    }
+    // The gate keeps a VPN extension's policy over this one, and logs a page that went away meanwhile.
+    webRtcGate.want(this.webContents, policy)
   }
   async pickElement(): Promise<string | null> {
     try {

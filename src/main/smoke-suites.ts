@@ -488,8 +488,15 @@ export const SUITES: readonly SuiteEntry[] = [
     name: 'mv2-blocking',
     chain: true,
     what: 'Whether the application applies what the blocking chrome.webRequest listeners of a Manifest V2 extension answer (a cancel, a redirect, a request header added and one removed, an answer header added and one removed), and refuses what it must: a redirect to a local file, an answer that comes after the time a request waits; and whether the Extensions page takes that Manifest V2 folder and warns of its old format.',
-    order: 'It loads compat/mv2-blocking-probe itself (no LUCIUM_EXTENSIONS needed) and takes it out again, so that the suites that count the extensions do not see it; a server of its own and a tab it closes; right after the other extension probes, before the About group is checked.',
+    order: 'It loads compat/mv2-blocking-probe, then compat/mv3-auth-probe, itself (no LUCIUM_EXTENSIONS needed) and takes each out again, so that the suites that count the extensions do not see it; a server of its own and a tab it closes; right after the other extension probes, before the About group is checked.',
     run: async (context) => (await import('./smoke-mv2-blocking')).runMv2BlockingSmoke(context)
+  },
+  {
+    name: 'ext-proxy',
+    chain: true,
+    what: 'A VPN extension that drives the proxy of a profile (compat/proxy-probe, a fake HTTPS proxy on this machine): refused until the person allows it; pages, workers and the extension through the proxy with its login; a wrong password neither looping nor freezing the main process; the exceptions; nothing going direct when the proxy is gone; the cookies kept; the way back.',
+    order: 'It loads compat/proxy-probe itself (no LUCIUM_EXTENSIONS needed) and takes it out again, with the proxy given back and its tabs closed; right after mv2-blocking, with the other extension probes, before the About group is checked.',
+    run: async (context) => (await import('./smoke-ext-proxy')).runExtProxySmoke(context)
   },
   {
     name: 'tabcapture',

@@ -2,6 +2,7 @@ import type { Settings, SidebarState } from './model'
 import type { Action } from './sidebar'
 import { isSearchTemplate } from './url'
 import { cleanProxySetting, type ProxySetting } from './proxy'
+import { cleanPilot, cleanRoute, pilotName, routeOf, type ProxyPilot } from './extension-proxy'
 import { isAbsolutePath } from './platform'
 import { t, tp } from './i18n'
 
@@ -21,6 +22,8 @@ export interface ProfileSettings {
    * extension that asks without being in this list is refused, and the person is told where to switch it on.
    */
   tabCaptureExtensions?: string[]
+  /** The extension the person lets drive the proxy of this profile, and the proxy it set (shared/extension-proxy.ts). Absent by default. */
+  proxyPilot?: ProxyPilot
   /** Visited pages of this profile are not recorded (true) or are, whatever the global setting says (false). */
   historyOff?: boolean
   /** The proxy of this profile, instead of the global one (only used while `proxyEnabled` is on). */
@@ -111,6 +114,45 @@ export function withExtensionTabCapture(profiles: ProfileOverrides, profileId: s
   return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
 }
 
+/** One profile with its pilot changed (`null`: none). The profile's entry goes when nothing is left in it. */
+function withPilot(profiles: ProfileOverrides, profileId: string, pilot: ProxyPilot | null): ProfileOverrides {
+  const { proxyPilot: _dropped, ...rest } = profiles[profileId] ?? {}
+  const kept: ProfileSettings = pilot ? { ...rest, proxyPilot: pilot } : rest
+  const { [profileId]: _old, ...others } = profiles
+  return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
+}
+
+/** The person's switch « Laisser piloter le proxy ». One extension per profile: allowing a second one while another holds the switch changes nothing. Taking it back gives the proxy back. */
+export function withProxyPilot(profiles: ProfileOverrides, profileId: string, extensionId: string, name: string, allowed: boolean): ProfileOverrides {
+  if (!PROFILE_ID.test(profileId) || !/^[a-p]{32}$/.test(extensionId)) return profiles
+  const held = profiles[profileId]?.proxyPilot
+  if (allowed) return held ? profiles : withPilot(profiles, profileId, { id: extensionId, name: pilotName(name, extensionId) })
+  return held?.id === extensionId ? withPilot(profiles, profileId, null) : profiles
+}
+
+/** The proxy the allowed extension set, or gave back (`null`). Of any other extension: nothing changes. */
+export function withProxyRoute(profiles: ProfileOverrides, profileId: string, extensionId: string, route: unknown): ProfileOverrides {
+  const held = PROFILE_ID.test(profileId) ? profiles[profileId]?.proxyPilot : undefined
+  if (!held || held.id !== extensionId) return profiles
+  const clean = route === null ? null : cleanRoute(route)
+  if (route !== null && !clean) return profiles
+  if (JSON.stringify(routeOf(held)) === JSON.stringify(clean)) return profiles
+  return withPilot(profiles, profileId, { id: held.id, name: held.name, ...(clean ?? {}) })
+}
+
+/**
+ * Puts back the pilots a rewrite of the profiles dropped or changed (a patch of the interface, a reset): only the two actions of the pilot move
+ * one. A profile that was deleted keeps none.
+ */
+export function keepPilots(next: ProfileOverrides, before: ProfileOverrides, deleted: readonly string[]): ProfileOverrides {
+  let kept = next
+  for (const id of new Set([...Object.keys(before), ...Object.keys(next)])) {
+    const held = deleted.includes(id) ? undefined : before[id]?.proxyPilot
+    if (JSON.stringify(kept[id]?.proxyPilot) !== JSON.stringify(held)) kept = withPilot(kept, id, held ?? null)
+  }
+  return kept
+}
+
 /**
  * Keeps what a saved or imported file can safely say about profiles: known ids, a search address with a `%s`, an
  * archive delay that is a non-negative number, a download folder that is an absolute path. Empty overrides are dropped.
@@ -132,6 +174,8 @@ export function cleanProfileOverrides(input: unknown): ProfileOverrides {
     if (off.length > 0) own.disabledExtensions = off
     const captures = cleanDisabledExtensions(value['tabCaptureExtensions'])
     if (captures.length > 0) own.tabCaptureExtensions = captures
+    const pilot = cleanPilot(value['proxyPilot'])
+    if (pilot) own.proxyPilot = pilot
     if (typeof value['historyOff'] === 'boolean') own.historyOff = value['historyOff']
     // "System" is a choice too: it lets a profile ignore a global proxy.
     if (typeof value['proxy'] === 'object' && value['proxy'] !== null) own.proxy = cleanProxySetting(value['proxy'])

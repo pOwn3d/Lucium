@@ -2,6 +2,7 @@
 // browser-base.ts, each browser-*.ts adds the methods of one domain on top of the layer below, and this file is the top of the chain (the order:
 // docs/architecture.md).
 
+import { holdsOwnLookups } from '@shared/extension-proxy'
 import { totalmem } from 'node:os'
 import { Notification, app, dialog, session, nativeImage } from 'electron'
 import type { UiSnapshot } from '@shared/ipc'
@@ -144,6 +145,7 @@ export class Browser extends BrowserLayout {
       this.engine.onExtensionNotice((message) => this.noticeWindow().showToast(message))
       this.engine.onTabCapture((event) => this.onTabCapture(event))
       this.engine.onExtensionForgotten((profileId, extensionId) => this.forgetTabCaptureConsent(profileId, extensionId))
+      this.engine.onExtensionProxy((profileId, extensionId, route) => this.holdExtensionProxy(profileId, extensionId, route))
       this.engine.onExtensionsChanged(() => this.publish())
       this.engine.onExtensionMenu((action, profileId, extensionId) => this.extensionActions?.menu(action, profileId, extensionId))
       this.configureExtensions()
@@ -263,7 +265,8 @@ export class Browser extends BrowserLayout {
           const fetchLike = requestFetch(ses, () => proxy.settled())
           const service = new LiveFolderService({
             state: () => ({ enabled: this.store.get().settings.liveFolders, folders: this.store.get().folders }),
-            paused: () => batterySaver().active(),
+            // Held back too while a VPN extension routes a profile (shared/extension-proxy.ts).
+            paused: () => batterySaver().active() || holdsOwnLookups(this.store.get().settings),
             look: (source, signal) => lookAt(fetchLike, source, { signal, ...(this.liveAllowHost ? { allowHost: this.liveAllowHost } : {}) }),
             dispatch: (action) => this.dispatch(action),
             now: () => Date.now(),

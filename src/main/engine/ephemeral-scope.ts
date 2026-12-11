@@ -392,6 +392,7 @@ export class EphemeralScope implements EphemeralEngine {
   }
 
   configureExtensions(): void {}
+  onExtensionProxy(): void {}
   disableExtensionsForSession(): void {}
   onExtensionReview(): void {}
   onExtensionNotice(): void {}

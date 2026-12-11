@@ -6,6 +6,7 @@
 import type { Settings } from './model'
 import { parseSiteHost } from './site-data'
 import { t } from './i18n'
+import { appliedRoute, pilotRoutes } from './extension-proxy'
 
 /** System: the proxy of macOS. Direct: no proxy at all (whatever the system says). Manual: the server below. */
 export const PROXY_MODES = ['system', 'direct', 'manual'] as const
@@ -135,12 +136,18 @@ export interface ProxyPlan {
   profiles: Record<string, AppliedProxy>
 }
 
-/** What the engine applies for these settings; null while the option is off (nothing is configured then). */
+/**
+ * What the engine applies for these settings; null while the option is off and no extension drives the proxy of a profile (nothing is configured
+ * then). The route of a pilot (shared/extension-proxy.ts) stands in for the profile's own and the general one.
+ */
 export function planProxies(settings: Pick<Settings, 'proxyEnabled' | 'proxy' | 'profiles'>): ProxyPlan | null {
-  if (settings.proxyEnabled !== true) return null
+  const enabled = settings.proxyEnabled === true
+  const pilots = pilotRoutes(settings)
+  if (!enabled && pilots.length === 0) return null
   const profiles: Record<string, AppliedProxy> = {}
-  for (const [id, own] of Object.entries(settings.profiles)) if (own.proxy) profiles[id] = appliedProxy(own.proxy)
-  return { global: appliedProxy(settings.proxy), profiles }
+  if (enabled) for (const [id, own] of Object.entries(settings.profiles)) if (own.proxy) profiles[id] = appliedProxy(own.proxy)
+  for (const { profileId, route } of pilots) profiles[profileId] = appliedRoute(route)
+  return { global: enabled ? appliedProxy(settings.proxy) : SYSTEM_APPLIED, profiles }
 }
 
 /** The applied proxy of one session of the plan: a profile's own, else the global one. */

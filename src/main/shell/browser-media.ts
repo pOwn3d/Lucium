@@ -53,6 +53,17 @@ export abstract class BrowserMedia extends BrowserActions {
   }
 
   /**
+   * `chrome.proxy.settings` of the extension the person allowed: the route goes in the settings, which apply it (the action does, in `dispatch`).
+   * A proxy given back is said: the pages of the profile leave by their own road again from then on.
+   */
+  protected holdExtensionProxy(profileId: string, extensionId: string, route: { server: string; bypass: string[] } | null): void {
+    const held = this.store.get().settings.profiles[profileId]?.proxyPilot
+    if (held?.id !== extensionId) return
+    this.dispatch({ type: 'extension/set-proxy-route', profileId, extensionId, route })
+    if (route === null && held.server !== undefined) this.noticeWindow().showToast(t('browser.name-a-rendu-le-proxy', { name: held.name }))
+  }
+
+  /**
    * The mark of a tab an extension captures the sound of (`by`: its name), or none once the capture is over; then `muted` is the state the sound went back to: the
    * speaker of the row follows the real one, which the person may have changed meanwhile.
    */

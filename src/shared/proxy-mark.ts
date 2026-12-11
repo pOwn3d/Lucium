@@ -6,12 +6,13 @@
 import type { Settings, SidebarState, TabItem } from './model'
 import { containerOfTab } from './containers'
 import { appliedProxy, type ProxySetting } from './proxy'
+import { pilotRoutes } from './extension-proxy'
 
 /** Why a tab goes out through the general proxy and not through its profile's: it lives in a container, or in a private context. */
-export type ProxyMarkReason = 'container' | 'private'
+export type ProxyMarkReason = 'container' | 'private' | 'vpn-container' | 'vpn-private'
 
 /** Where the page of a tab is browsed: the session of its profile, a container's session, or a private context's. */
-export type BrowsingContext = 'profile' | ProxyMarkReason
+export type BrowsingContext = 'profile' | 'container' | 'private'
 
 /**
  * The context of a tab. A window that is private (a private window, a guest's) browses every tab in a private context. In a normal window a private tab does,
@@ -49,14 +50,24 @@ export function proxyMarkOf(input: ProxyMarkInput): ProxyMarkReason | null {
 export function proxyMarkedTabs(state: Pick<SidebarState, 'tabs' | 'spaces' | 'settings'>, privateWindow: boolean): Map<string, ProxyMarkReason> {
   const marks = new Map<string, ProxyMarkReason>()
   const { settings } = state
-  if (!settings.proxyEnabled || !Object.values(settings.profiles).some((own) => own.proxy !== undefined)) return marks
+  const piloted = new Set(pilotRoutes(settings).map((each) => each.profileId))
+  const own = settings.proxyEnabled && Object.values(settings.profiles).some((profile) => profile.proxy !== undefined)
+  if (!own && piloted.size === 0) return marks
   const profileOf = new Map(state.spaces.map((space) => [space.id, space.profileId ?? 'default'] as const))
   for (const tab of state.tabs) {
-    const reason = proxyMarkOf({
+    const profileId = profileOf.get(tab.spaceId) ?? 'default'
+    const context = browsingContextOf(settings, tab, privateWindow)
+    // No extension is loaded in a container or a private context, so no VPN extension routes it. A private window has no profile of the user:
+    // it is marked as soon as one profile is routed.
+    if (context !== 'profile' && (piloted.has(profileId) || (privateWindow && piloted.size > 0))) {
+      marks.set(tab.id, `vpn-${context}`)
+      continue
+    }
+    const reason = !own ? null : proxyMarkOf({
       enabled: true,
       general: settings.proxy,
-      profile: settings.profiles[profileOf.get(tab.spaceId) ?? 'default']?.proxy,
-      context: browsingContextOf(settings, tab, privateWindow)
+      profile: settings.profiles[profileId]?.proxy,
+      context
     })
     if (reason !== null) marks.set(tab.id, reason)
   }

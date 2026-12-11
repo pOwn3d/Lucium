@@ -103,6 +103,7 @@ function engineWith(permissions: string[], inWork?: { permissions: string[]; hos
     manifests: new Map([[`default:${EXT}`, manifest], ...(work ? [[`work:${EXT}`, work] as const] : [])]),
     profiles: new Map([['default', { session }], ['work', { session: workSession }]]),
     extensionNets: new WeakMap([[session, net]]),
+    proxyPilots: { attach: () => undefined, routes: () => false, listening: () => undefined, configure: () => undefined },
     loaded: new Map([[`default:${EXT}`, { id: EXT }], ...(work ? [[`work:${EXT}`, { id: EXT }] as const] : [])]),
     known: new Map([[`default:${EXT}`, { path: folder }]]),
     tabMeta: new Map<number, { profileId: string }>([[7, { profileId: 'default' }], [8, { profileId: 'work' }]]),
@@ -128,6 +129,7 @@ function profileMade() {
     inertEngine({
       pages: new Map(),
       extensionNets: new WeakMap(),
+      proxyPilots: { attach: () => undefined, routes: () => false, listening: () => undefined, configure: () => undefined },
       loaded: new Map(),
       manifests: new Map(),
       known: new Map(),

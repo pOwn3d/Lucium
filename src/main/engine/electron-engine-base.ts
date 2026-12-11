@@ -43,6 +43,8 @@ import type { ExtensionNet } from './extension-net'
 import { DownloadResume, describeError } from './download-resume'
 import { WebHardware, type HardwareContents } from './web-hardware'
 import { OwnSessions, ProxyApplier } from './network'
+import type { ProxyPilots } from './proxy-pilot'
+import { webRtcGate } from './webrtc-gate'
 import { OwnRequestSigning } from './own-requests'
 import { ICON_SCHEME } from '@shared/site-icon'
 import type { SiteIconCopies } from './site-icons'
@@ -481,11 +483,18 @@ export abstract class ElectronEngineBase {
     app.on('web-contents-created', (_event, wc) => {
       noteInput(wc)
       this.signIn?.watch(wc)
+      // The WebRTC policy a VPN extension holds a profile to reaches every page of its session, popups and extension pages included (webrtc-gate.ts).
+      webRtcGate.born(wc)
       // Optional call: the stand-ins of web contents that other tests emit here have no type.
       if (wc.getType?.() === 'backgroundPage') this.guardBackgroundPage(wc)
     })
     app.on('browser-window-focus', (_event, win) => this.followFocusedWindow(win.id))
+    // The proxy of a VPN extension asking for a request no page answers for (a worker, a download): proxy-pilot.ts.
+    app.on('login', (event, contents, details, info, callback) => this.proxyPilots.login({ preventDefault: () => event.preventDefault(), contents, details, info, callback }))
   }
+
+  /** The extensions the person lets drive the proxy of a profile (shared/extension-proxy.ts), and what is done for them. */
+  protected abstract readonly proxyPilots: ProxyPilots
 
   /**
    * Who sent a call about the sound of a tab, read from the frame that sent it: the extension is the one whose address the frame has, in the profile of the session

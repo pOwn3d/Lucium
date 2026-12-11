@@ -110,6 +110,7 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     this.tabCaptureAllowed = new Map(Object.entries(config.tabCapture).map(([profileId, ids]) => [profileId, new Set(ids)]))
     this.tabCaptureOn = config.tabCaptureOn
     this.tabCaptures.reconsider()
+    this.proxyPilots.configure(config.proxyPilots ?? {})
     this.webStore.configure({ install: config.webStoreInstall, updates: config.webStoreUpdates })
     // What changed is applied to the profiles that exist: a switched-off extension leaves the session, a switched-on one comes back.
     for (const [key, entry] of this.known) {

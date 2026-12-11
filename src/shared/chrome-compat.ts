@@ -401,7 +401,7 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
       return (permissions.has('declarativeNetRequest') || permissions.has('declarativeNetRequestWithHostAccess')) && NET_RULE_METHODS.has(method)
     case 'webRequest':
       // `answer`: what the blocking listeners of a context answer about a request it was asked about (engine/extension-net.ts).
-      return permissions.has('webRequest') && (method === 'listen' || (method === 'answer' && permissions.has('webRequestBlocking')))
+      return permissions.has('webRequest') && (method === 'listen' || (method === 'answer' && (permissions.has('webRequestBlocking') || permissions.has('webRequestAuthProvider'))))
     // chrome.scripting on a tab lent with a click (shared/active-tab-script.ts): whether this tab was lent is `lentTab`.
     case 'scripting':
       return permissions.has('scripting') && permissions.has('activeTab') && (method === 'executeScript' || method === 'insertCSS' || method === 'removeCSS')
@@ -414,6 +414,11 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     case 'events':
       // An extension asks for its own events, and reports its own: no permission is involved.
       return method === 'subscribe' || method === 'relay'
+    // The proxy of a profile (shared/extension-proxy.ts): the permission opens the call, the person's switch decides what it answers.
+    case 'proxy':
+      return permissions.has('proxy') && (method === 'get' || method === 'set' || method === 'clear')
+    case 'privacy':
+      return permissions.has('privacy') && (method === 'webRtcGet' || method === 'webRtcSet' || method === 'webRtcClear')
     case 'permissions':
       // Every extension may ask what it holds and ask for more: what it is given is the main process's to decide (optional-grants.ts).
       return method === 'request' || method === 'contains' || method === 'getAll' || method === 'remove'
@@ -446,6 +451,8 @@ export function shimEventAllowed(manifest: { permissions?: unknown; host_permiss
       return shimAllowed(manifest, api, event)
     case 'webRequest':
       return shimAllowed(manifest, api, 'listen')
+    case 'proxy':
+      return (event === 'settings.onChange' || event === 'onProxyError') && shimAllowed(manifest, api, 'get')
     default:
       return false
   }

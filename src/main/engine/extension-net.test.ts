@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
-import { BLOCKING_WAIT_MS, PENDING_ASKS_MAX, SLOW_PAUSE_MS, SLOW_STRIKES } from '@shared/web-request-blocking'
+import { AUTH_WAIT_MS, BLOCKING_WAIT_MS, PENDING_ASKS_MAX, SLOW_PAUSE_MS, SLOW_STRIKES } from '@shared/web-request-blocking'
 import { authChallenge, eventDetails, ExtensionNet, insideFolder, NET_LIMITS, ruleGivenUpNote, type ExtensionNetHost, type HookRequest, type WebRequestEvent } from './extension-net'
 
 interface Sent {
@@ -682,5 +682,127 @@ describe('getMatchedRules: the rules that decided a request', () => {
     const { net } = world()
     net.add('a', '/ext/a', manifest())
     expect(() => net.matchedRules('a', { tabId: 'x' })).toThrow('Invalid value')
+  })
+})
+
+describe('the logins a Manifest V3 extension answers (webRequestAuthProvider)', () => {
+  const provider = (more: Record<string, unknown> = {}) => ({ manifest_version: 3, permissions: ['webRequest', 'webRequestAuthProvider'], host_permissions: ['https://x.example/*'], ...more })
+  const challenge = { statusCode: 401, responseHeaders: { 'WWW-Authenticate': ['Basic realm="r"'] } }
+  const asking = (url = 'https://x.example/private') => request(url, { type: 'main_frame', initiator: null })
+  const listening = (manifestOfIt: unknown = provider(), context = 'worker:7') => {
+    const made = world()
+    made.net.add('a', '/ext/a', manifestOfIt)
+    made.net.listen('a', context, 'onAuthRequired', { urls: ['<all_urls>'] }, ['asyncBlocking'], true)
+    return made
+  }
+  const credentials = [{ authCredentials: { username: 'u', password: 'p' } }]
+
+  afterEach(() => vi.useRealTimers())
+
+  it('its credentials are taken', async () => {
+    const { net, sent, warnings } = listening()
+    const asked = net.blockAuth(asking(), challenge)!
+    net.answer('a', 'worker:7', sent[0]?.ask, credentials)
+    expect(await asked).toEqual({ credentials: { username: 'u', password: 'p' } })
+    expect(warnings).toEqual([])
+  })
+
+  it('without the permission it is told only; with it, no other event is blocked; a host it has no access to, and the net of another profile, ask it nothing', () => {
+    const without = listening(provider({ permissions: ['webRequest'] }))
+    expect(without.net.blockAuth(asking(), challenge)).toBeNull()
+    expect(without.sent).toHaveLength(1)
+    const other = listening()
+    other.net.listen('a', 'worker:7', 'onBeforeRequest', { urls: ['<all_urls>'] }, ['blocking'], false)
+    expect(other.net.blockBeforeRequest(asking())).toBeNull()
+    expect(other.net.blockAuth(asking('https://elsewhere.example/'), challenge)).toBeNull()
+    expect(other.net.blockAuth(request('https://x.example/a.js', { initiator: 'https://elsewhere.example' }), challenge)).toBeNull()
+    expect(world().net.blockAuth(asking(), challenge)).toBeNull()
+  })
+
+  it('a stopped worker is started and asked, and answers under the context it had', async () => {
+    const { net, sent } = listening()
+    net.contextGone('worker:7')
+    const asked = net.blockAuth(asking(), challenge)!
+    expect(asked).not.toBeNull()
+    expect(sent[0]).toMatchObject({ wake: true, ask: expect.any(String) })
+    net.answer('a', 'worker:7', sent[0]?.ask, credentials)
+    expect(await asked).toEqual({ credentials: { username: 'u', password: 'p' } })
+  })
+
+  it('a login waits longer than another question, and not for ever', async () => {
+    vi.useFakeTimers()
+    const { net, warnings } = listening()
+    let got: unknown = 'waiting'
+    void net.blockAuth(asking(), challenge)!.then((answer) => void (got = answer))
+    await vi.advanceTimersByTimeAsync(BLOCKING_WAIT_MS + 100)
+    expect(got).toBe('waiting')
+    await vi.advanceTimersByTimeAsync(AUTH_WAIT_MS)
+    expect(got).toBeNull()
+    expect(warnings).toEqual([`a did not answer chrome.webRequest.onAuthRequired within ${AUTH_WAIT_MS} ms: the request went on without its answer`])
+  })
+
+  it('the login of a proxy is asked with the proxy as the challenger, within the access of the extension', async () => {
+    const { net, sent } = listening()
+    const login = { url: 'https://x.example/a.png', isRequestForNavigation: false, pageUrl: 'https://x.example/page', tabId: 4, scheme: 'Basic', realm: 'p', host: 'proxy.example', port: 3128 }
+    const asked = net.proxyLogin(login)!
+    expect(sent[0]?.details).toMatchObject({ isProxy: true, scheme: 'basic', realm: 'p', challenger: { host: 'proxy.example', port: 3128 }, statusCode: 407, url: login.url, type: 'other', tabId: 4 })
+    net.answer('a', 'worker:7', sent[0]?.ask, credentials)
+    expect(await asked).toEqual({ credentials: { username: 'u', password: 'p' } })
+    expect(net.proxyLogin({ ...login, url: 'https://elsewhere.example/' })).toBeNull()
+  })
+})
+
+describe('the login of the proxy a VPN extension drives', () => {
+  const manifest = { manifest_version: 3, permissions: ['webRequest', 'webRequestAuthProvider'], host_permissions: ['<all_urls>'] }
+  const login = { url: 'https://x.example/a', isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: 'Basic', realm: 'p', host: 'proxy.example', port: 443, responseHeaders: { trailer: ['t'] } }
+  const listen = (net: ExtensionNet, id: string) => net.listen(id, `worker:${id}`, 'onAuthRequired', { urls: ['<all_urls>'] }, ['asyncBlocking', 'responseHeaders'], true)
+  const piloted = () => {
+    const made = world()
+    made.net.add('a', '/ext/a', manifest)
+    made.net.add('b', '/ext/b', manifest)
+    made.net.pilot = { id: 'a', name: 'A', server: 'proxy.example:443', bypass: [] }
+    return made
+  }
+
+  afterEach(() => vi.useRealTimers())
+
+  it('is asked of that extension alone, with the headers of the proxy', async () => {
+    const { net, sent } = piloted()
+    listen(net, 'a')
+    listen(net, 'b')
+    const asked = net.proxyLogin(login)!
+    expect(sent.map((each) => each.extensionId)).toEqual(['a'])
+    expect(sent[0]?.details).toMatchObject({ responseHeaders: [{ name: 'trailer', value: 't' }] })
+    net.answer('a', 'worker:a', sent[0]?.ask, [{ authCredentials: { username: 'u', password: 'p' } }])
+    expect(await asked).toEqual({ credentials: { username: 'u', password: 'p' } })
+  })
+
+  it('waits for the listener of a worker that is starting', async () => {
+    const { net, sent } = piloted()
+    listen(net, 'b')
+    const asked = net.proxyLogin(login)!
+    expect(sent).toEqual([])
+    listen(net, 'a')
+    await Promise.resolve()
+    expect(sent.map((each) => each.extensionId)).toEqual(['a'])
+    net.answer('a', 'worker:a', sent[0]?.ask, [{ cancel: true }])
+    await asked
+  })
+
+  it('does not wait for ever', async () => {
+    vi.useFakeTimers()
+    const { net, warnings } = piloted()
+    const asked = net.proxyLogin(login)!
+    await vi.advanceTimersByTimeAsync(AUTH_WAIT_MS + 1)
+    expect(await asked).toBeNull()
+    expect(warnings).toHaveLength(1)
+  })
+
+  it('leaves the other proxies to every extension that answers logins', () => {
+    const { net, sent } = piloted()
+    listen(net, 'a')
+    listen(net, 'b')
+    void net.proxyLogin({ ...login, host: 'mine.example' })
+    expect(sent.map((each) => each.extensionId).sort()).toEqual(['a', 'b'])
   })
 })

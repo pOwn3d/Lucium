@@ -238,7 +238,9 @@ describe('shimAllowed', () => {
     expect(shimEventAllowed(manifest(['declarativeNetRequest'], ['<all_urls>']), 'webRequest', 'onCompleted')).toBe(false)
   })
 
-  it('takes the answer of a blocking listener only from an extension that holds webRequestBlocking', () => {
+  it('takes the answer of a blocking listener only from an extension that holds webRequestBlocking or webRequestAuthProvider', () => {
+    expect(shimAllowed(manifest(['webRequest', 'webRequestAuthProvider']), 'webRequest', 'answer')).toBe(true)
+    expect(shimAllowed(manifest(['webRequestAuthProvider']), 'webRequest', 'answer')).toBe(false)
     expect(shimAllowed(manifest(['webRequest', 'webRequestBlocking']), 'webRequest', 'answer')).toBe(true)
     expect(shimAllowed(manifest(['webRequest']), 'webRequest', 'answer')).toBe(false)
     expect(shimAllowed(manifest(['webRequestBlocking']), 'webRequest', 'answer')).toBe(false)
