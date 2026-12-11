@@ -22,7 +22,7 @@ const methods = ElectronEngine.prototype as unknown as Record<string, (this: unk
 
 const SITE = 'https://site.example'
 /** The web contents of a tab of the window, and of a page nobody sees (a sign-in flow, a page read for a watch). */
-const tab = { id: 41, opener: null, isDestroyed: () => false, once: () => undefined }
+const tab = { id: 41, opener: null, isDestroyed: () => false, once: () => undefined, mainFrame: { framesInSubtree: [] } }
 const hidden = { id: 77, opener: null, isDestroyed: () => false, once: () => undefined }
 
 /** A window that has a panel for the tab, remembers `remembered`, and answers yes to what it is asked. */

@@ -1265,6 +1265,7 @@ export const es: Record<MessageKey, string> = {
   'display-media.ecran-n': 'Pantalla {n}',
   'display-media.le-partage-n-a-pas-pu-demarrer': 'No se pudo iniciar el uso compartido de la pantalla.',
   'display-media.rien-a-partager': 'No se encontró ninguna pantalla ni ventana que compartir.',
+  'display-media.page-arretee': 'Lucium detuvo esta página: pedía ver la pantalla sin dejarte elegir qué compartir.',
   'share-picker.titre': 'Compartir con {site}',
   'share-picker.sous-titre': 'Elige una pantalla o una ventana. Nada sale de tu equipo hasta que lo confirmes.',
   'share-picker.rechercher-un-ecran-ou-une-fenetre': 'Buscar una pantalla o una ventana',

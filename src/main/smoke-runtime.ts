@@ -20,6 +20,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, screen, session, type Session, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
 import { createDisplayMediaHandler } from './engine/display-media'
+import { displayGrants } from './engine/display-grant'
 import { getWindowManager } from './shell/windows'
 import type { Browser } from './shell/browser'
 import type { SmokeContext } from './smoke'
@@ -106,7 +107,14 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
   const stubbed = new Set<Session>()
   const withStub = (ses: Session) => {
     stubbed.add(ses)
-    ses.setDisplayMediaRequestHandler(stub, { useSystemPicker: false })
+    // As the engine's own handler does: a yes that reaches no list ends the page (engine/display-grant.ts).
+    ses.setDisplayMediaRequestHandler(
+      (request, callback) => {
+        displayGrants.reachedList()
+        stub(request, callback)
+      },
+      { useSystemPicker: false }
+    )
   }
 
   const savedBounds = win.getBounds()

@@ -1269,6 +1269,7 @@ export const fr = {
   'display-media.ecran-n': 'Écran {n}',
   'display-media.le-partage-n-a-pas-pu-demarrer': 'Le partage d’écran n’a pas pu démarrer.',
   'display-media.rien-a-partager': 'Aucun écran ni fenêtre à partager n’a été trouvé.',
+  'display-media.page-arretee': 'Lucium a arrêté cette page : elle demandait à voir l’écran sans vous laisser choisir quoi partager.',
   'share-picker.titre': 'Partager avec {site}',
   'share-picker.sous-titre': 'Choisissez un écran ou une fenêtre. Rien ne quitte votre ordinateur avant que vous ayez validé.',
   'share-picker.rechercher-un-ecran-ou-une-fenetre': 'Rechercher un écran ou une fenêtre',
