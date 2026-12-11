@@ -1265,6 +1265,7 @@ export const en: Record<MessageKey, string> = {
   'display-media.ecran-n': 'Screen {n}',
   'display-media.le-partage-n-a-pas-pu-demarrer': 'Screen sharing could not start.',
   'display-media.rien-a-partager': 'No screen or window to share was found.',
+  'display-media.page-arretee': 'Lucium stopped this page: it asked to see the screen without letting you choose what to share.',
   'share-picker.titre': 'Share with {site}',
   'share-picker.sous-titre': 'Choose a screen or a window. Nothing leaves your computer until you confirm.',
   'share-picker.rechercher-un-ecran-ou-une-fenetre': 'Search for a screen or a window',
