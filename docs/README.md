@@ -22,6 +22,7 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 ## Extensions
 
 - [extensions-compatibilite.md](extensions-compatibilite.md) : la compatibilité des extensions les plus répandues.
+- [etude-extensions.md](etude-extensions.md) : ce qui manque face à Chrome pour les extensions, mesuré le 11 décembre 2026.
 - [compat-extension-claude.md](compat-extension-claude.md) : l'extension Claude dans Lucium, un cas réel d'extension à panneau latéral.
 
 ## Construire, mesurer et publier
