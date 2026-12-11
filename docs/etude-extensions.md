@@ -2,7 +2,7 @@
 
 Mesures du 11 décembre 2026. Lucium au commit `bc0f917c` (Electron 45.5.0, Chromium 156.0.8078.109, `electron-chrome-extensions` 4.10.0), dans une VM macOS sans écran. Référence : Chrome for Testing 156.0.8078.80, en mode headless. Aucun compte n'a été utilisé.
 
-La PR #406 (réglages `privacy` et `proxy`) n'est **pas** dans ces mesures.
+La PR #406 (réglages `privacy` et `proxy`) a été fusionnée après elles : elle n'est **pas** dans ces mesures. Le défaut d'AdBlock ci-dessous reste dans le code après cette fusion (même ligne).
 
 ## En bref
 
@@ -115,7 +115,7 @@ Coût : estimation en jours de travail d'agent, non mesurée. Risque : ce que le
 | P1 | Les événements muets (`webNavigation`, `tabs`, `windows`) | Adblock Plus, AdGuard, Bitwarden, Dashlane en écrivent dans leur code ; avec `windows.onFocusChanged` (instable), aussi 1Password, LastPass, DeepL et Loom | 2 j | faible, aux droits d'hôte près |
 | P1 | Les exceptions de démarrage de LastPass, 1Password, Grammarly et le menu de DeepL | 51 M | 1 à 2 j de diagnostic d'abord | inconnu avant diagnostic |
 | P2 | `chrome.userScripts`, derrière un interrupteur par extension, éteint | Tampermonkey (inutilisable), AdGuard, uBlock Origin Lite (≈ 52 M) | 1 j de faisabilité, puis 5 à 8 j | **élevé** : du code arbitraire dans les pages |
-| P2 | `privacy` et `proxy` | VPN, gestionnaires de mots de passe | PR #406 en cours ; proxy réel : 6 à 8 j (estimation d'une étude séparée) | élevé pour le proxy : tout le trafic du profil |
+| P2 | `privacy` et `proxy` | VPN, gestionnaires de mots de passe | réponses : PR #406, non remesurées ; proxy réel : 6 à 8 j (estimation d'une étude séparée) | élevé pour le proxy : tout le trafic du profil |
 | P3 | Petites API absentes : `fontSettings.getFontList`, `search.query`, `tts`, `cookies.getPartitionKey`, `readingList` | Dark Reader, Momentum, DeepL | 0,5 à 1 j chacune | faible ; `search.query` envoie une recherche (à garder visible) |
 | P3 | `chrome_url_overrides` (nouvel onglet) | Momentum et les pages d'accueil | 2 à 3 j | moyen : détournement du nouvel onglet, accord à demander |
 | P4 | `desktopCapture` | Loom et les enregistreurs | à étudier | élevé : voir l'écran |
