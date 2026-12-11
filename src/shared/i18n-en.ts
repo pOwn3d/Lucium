@@ -1789,6 +1789,7 @@ export const en: Record<MessageKey, string> = {
   'extpage.regle-reseau-hors-etapes': 'Network rule {id} of this extension was not applied to a request: comparing its filter with the address took more steps than Lucium gives a rule. The request went through without this rule.',
   'extpage.regle-reseau-adresse-longue': 'Network rule {id} of this extension was not applied to a request: its regular expression is only tried on an address of {limit} characters at most, and this one was longer. The request went through without this rule.',
   'extpage.blocage-par-ecouteur-non-applique': 'This extension asks to block or change requests from its code (“webRequestBlocking”), which only a Manifest V2 extension may do. Lucium tells it about the requests but does not apply what it answers: that filtering has no effect on the pages. Its declarative rules, if it has any, do apply.',
+  'extpage.proxy-non-pilotable': 'This extension asks to drive the browser’s proxy, which Lucium does not allow: a VPN extension cannot connect here, and your pages do not go through it. If it blames another extension, none is at fault: no extension can drive the proxy in Lucium.',
   'extpage.manifest-v2-format-ancien': 'This extension uses Manifest V2, an old format: Lucium loads it, but some of its features may be missing or may not work as expected.',
   'extpage.rien-a-signaler': 'Nothing to report.',
   'extpage.sensible': 'sensitive',

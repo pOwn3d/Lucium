@@ -1793,6 +1793,7 @@ export const fr = {
   'extpage.regle-reseau-hors-etapes': 'La règle réseau {id} de cette extension n’a pas été appliquée à une requête : comparer son filtre à l’adresse demandait plus d’étapes que Lucium n’en accorde à une règle. La requête est passée sans cette règle.',
   'extpage.regle-reseau-adresse-longue': 'La règle réseau {id} de cette extension n’a pas été appliquée à une requête : son expression régulière n’est essayée que sur une adresse de {limit} caractères au plus, et celle-ci était plus longue. La requête est passée sans cette règle.',
   'extpage.blocage-par-ecouteur-non-applique': 'Cette extension demande à bloquer ou à modifier des requêtes depuis son code (« webRequestBlocking »), ce que seule une extension Manifest V2 peut faire. Lucium lui signale les requêtes, mais n’applique pas ce qu’elle répond : ce filtrage-là n’a aucun effet sur les pages. Ses règles déclaratives, si elle en a, s’appliquent.',
+  'extpage.proxy-non-pilotable': 'Cette extension demande à piloter le proxy du navigateur, ce que Lucium ne permet pas : un VPN en extension ne peut pas se connecter ici, et vos pages ne passent pas par lui. Si elle accuse une autre extension, aucune n’est en cause : aucune ne peut piloter le proxy dans Lucium.',
   'extpage.manifest-v2-format-ancien': 'Cette extension est au format Manifest V2, un format ancien : Lucium la charge, mais certaines de ses fonctions peuvent manquer ou ne pas marcher comme prévu.',
   'extpage.rien-a-signaler': 'Rien à signaler.',
   'extpage.sensible': 'sensible',

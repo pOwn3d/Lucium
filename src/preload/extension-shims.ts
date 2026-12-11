@@ -624,6 +624,41 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     }
   }
 
+  // chrome.privacy and chrome.proxy: Lucium lets no extension change a setting of the browser. The extension library fills `chrome.privacy` with settings whose `get` never answers and
+  // whose `onChange` has no `removeListener`, and Electron has `chrome.proxy` with nothing behind it. Surfshark's window stopped on the first ("t.removeListener is not a function")
+  // and read the second as another extension holding the proxy. Each setting now answers as the extension platform does for one that no extension can control. A change is refused,
+  // not accepted and dropped: a VPN must not believe it holds the traffic. The values are the ones that claim no protection (they are not read from the browser).
+  const HELD_SETTINGS: ReadonlyArray<readonly [api: string, path: string, value: unknown]> = [
+    ['privacy', 'network.networkPredictionEnabled', true],
+    ['privacy', 'network.webRTCIPHandlingPolicy', 'default'],
+    ['privacy', 'services.autofillAddressEnabled', true],
+    ['privacy', 'services.autofillCreditCardEnabled', true],
+    ['privacy', 'services.passwordSavingEnabled', true],
+    ['privacy', 'websites.hyperlinkAuditingEnabled', true],
+    ['proxy', 'settings', { mode: 'system' }]
+  ]
+  for (const [api, path, value] of HELD_SETTINGS) {
+    // Both namespaces are only there for an extension that holds the permission of the same name.
+    const setting = path.split('.').reduce<any>((owner, name) => owner?.[name], chrome[api])
+    if (!setting) continue
+    const members = {
+      get: promised(async () => ({ value: typeof value === 'object' ? { ...value } : value, levelOfControl: 'not_controllable' })),
+      set: promised(async () => {
+        throw new Error('Lucium does not let an extension change this setting of the browser.')
+      }),
+      // Nothing was ever set by the extension: there is nothing to give back.
+      clear: promised(async () => {}),
+      onChange: event(api, `${path}.onChange`)
+    }
+    for (const [name, member] of Object.entries(members)) {
+      try {
+        Object.defineProperty(setting, name, { value: member, enumerable: true, configurable: true, writable: true })
+      } catch (error) {
+        console.warn(`[lucium] chrome.${api}.${path}.${name} could not be defined, so a call to it will fail:`, error instanceof Error ? error.message : String(error))
+      }
+    }
+  }
+
   // chrome.runtime.connectNative / sendNativeMessage, in place of the library's (see src/main/engine/ece-router.ts).
   if (permissions.has('nativeMessaging')) {
     const ports: Record<string, { deliver(type: string, payload: any): void }> = {}

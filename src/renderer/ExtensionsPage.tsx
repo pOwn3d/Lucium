@@ -14,6 +14,7 @@ import {
   copyToShow,
   dataAccessLine,
   requestBlockingLine,
+  proxyControlLine,
   extensionRows,
   extensionState,
   filterRows,
@@ -283,6 +284,7 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
   const description = detail?.failure ? <span className="xp-failed">{t('extpage.non-chargee-text', { text: detail.failure })}</span> : facts?.description
   // Said on the card itself, not only under "Détails": the person must not take a content blocker whose rules are skipped for one at work.
   const requestBlocking = requestBlockingLine(facts)
+  const proxyControl = proxyControlLine(facts)
   // The old format is said on the card for the same reason, and outside developer mode too: it is a warning about what the extension does, not a tool.
   const legacy = legacyManifestLine(facts)
   const hasJournal = dev && own.length > 0
@@ -296,6 +298,7 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
           {description ? <p className="xp-desc">{description}</p> : null}
           {legacy !== null && <p className="xp-note">{legacy}</p>}
           {requestBlocking !== null && <p className="xp-note">{requestBlocking}</p>}
+          {proxyControl !== null && <p className="xp-note">{proxyControl}</p>}
           {dev && (
             <div className="xp-facts">
               <span>
@@ -456,6 +459,7 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
                   {dataAccessLine(facts.dataApis, settings.extensionDataApis) !== null && <p>{dataAccessLine(facts.dataApis, settings.extensionDataApis)}</p>}
                   {facts.optionalCount > 0 && <p>{tp('extpage.count-autorisations-facultatives-accordees-a-la-demande', facts.optionalCount)}</p>}
                   {requestBlockingLine(facts) !== null && <p className="xp-note">{requestBlockingLine(facts)}</p>}
+                  {proxyControlLine(facts) !== null && <p className="xp-note">{proxyControlLine(facts)}</p>}
                 </>
               }
             />
