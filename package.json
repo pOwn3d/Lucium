@@ -60,7 +60,7 @@
     "koffi": "3.3.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tldts": "7.6.1"
+    "tldts": "7.6.4"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
