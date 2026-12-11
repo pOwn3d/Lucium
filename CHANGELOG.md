@@ -8,6 +8,79 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.19] - 2026-12-11
+
+Screen sharing now asks for a stricter authorization: please update. And extensions work better: AdBlock and Adblock Plus start, a VPN extension can drive the proxy of a profile if you allow it, and a call mini window keeps your call above the other windows.
+
+Intel Macs (x64) are still a beta, never tried on an Intel Mac; Netflix and Touch ID are not checked there.
+
+Windows and Linux stay an unsigned beta, with no stable automatic update: download the new version by hand. What this version adds has not been tried on a real Windows or Linux machine. If you come from 1.1.16, what the 1.1.17 and 1.1.18 sections below say about your system is new to you too.
+
+Windows and Linux do not have Touch ID or the macOS keychain (the vault, contact details included, opens with its passphrase only), the system translation, the Shortcuts app and AppleScript, two of the import sources of the Mac (the browser that comes with macOS is one), the Dock icon or the glass effect, or the system share menu, and protected video (Netflix) is not expected to play there.
+
+### Added
+
+- **Call mini window**: File › Call mini window, or the menu of the tab, puts the whole page of a call (participants and the site’s own buttons) in a small window above the others; closing it does not hang up. Not in a private window.
+- **Extensions**: an extension can ask for a full copy of a page (`pageCapture`), or to turn JavaScript off and on for a site (`contentSettings`). Lucium asks you every time.
+- **Extension rules that show a button**: an extension can now make its toolbar button active only on the pages it names (`declarativeContent`).
+- **VPN extensions**: you can let an extension drive the proxy of a profile, when you install it (ticked box) or on its card (Allow). Private windows and containers of that profile go through it too, the other profiles do not, and the sidebar says when a proxy is on.
+- **Extensions**: the font list, web search, speech with the voices of your computer, the cookie partition of a page and the read-later list now answer an extension that declares the matching permission.
+- **New tab**: an extension can show its own page on a new tab, once you turn it on in its details.
+- **User scripts**: an extension such as Tampermonkey can run your scripts once you turn on “Allow user scripts” in its details; the switch is off by default, and nothing runs in private windows.
+- **Proxy banner**: fold it to an icon at the bottom of the sidebar, the proxy staying on. A proxy error opens it again.
+
+### Changed
+
+- **Picture in Picture and calls**: a tab that was given the camera, the microphone or the screen no longer floats a video by itself when you leave it, and “Picture in Picture” opens the call mini window for it.
+
+### Fixed
+
+- **AdBlock and Adblock Plus**: both extensions now start.
+- **Extensions and logins**: an extension you allowed to answer login requests (password manager, VPN) now does so when a page or a proxy asks for credentials.
+- **History and favorites followed by extensions**: they are now told of visits, removals and changes.
+- **Older extensions (Manifest V2)**: they learn of their installation, receive their events and the result of the scripts they run.
+- **Side panel of an extension**: it can now close it and know which side it is on.
+- **Tab groups**: a group just made now also tells extensions its title and color.
+- **Answers given to extensions**: duplicating a tab works, and notifications, the toolbar button and the frames of a page answer with the real value instead of an empty or made-up one.
+- **Switching off another extension**: an extension that asks for it is now told no, instead of seeming to succeed.
+- **Tab order seen by extensions**: it is now the order of the sidebar, and extensions are told when a tab moves.
+- **Buttons switched off by their extension**: they are greyed and a click does nothing.
+- **Sign-in asked in an extension's popup or page**: the login the extension gives is now sent to the server.
+- **Back and forward asked by an extension**: they now say when there is no page to go to.
+- **1Password and Grammarly**: these extensions now start without an error when no page is open yet.
+- **VPN extensions**: two sign-ins asked at the same instant no longer leave a page waiting until Lucium asks you.
+- **VPN extensions**: Surfshark no longer stops on “Something went wrong” when you press Connect.
+- **Extensions**: they now hear when the tab on show changes, when the zoom changes, when a window is moved or resized, when you leave Lucium and come back, when a page fails to load, and when only the part after `#` of an address changes.
+- **Space of a mini window**: opened from a favourite or an error page of another window, it now takes the Space of that window; closed after a change of Space, its page is archived in the Space it was made for.
+- **Search in the content of pages**: a page indexed while Lucium is quitting is now saved, even when the system forces it to end (macOS and Linux).
+- **Search in the content of pages**: saving the index no longer freezes Lucium for a moment while you browse.
+- **HTTPS proxy**: signing in to it no longer warns of an unencrypted connection.
+- **VPN extensions**: at launch the sign-in waits for the extension, and a proxy error page names it.
+- **Chrome Web Store**: the button reads “Add to Lucium”, and content scripts are complete from the first install.
+- **Reopened tab**: at launch it waits for the extensions, so it no longer stays blank or misses user scripts.
+- **Reopened tab under a VPN extension**: a tab brought back waits for the proxy of its session, so its first request no longer leaves by your own address.
+- **Windows**: shutting down, restarting or signing out while Lucium is open now saves what was still in memory (spaces and tabs, history, search in the content of pages).
+
+### Security
+
+- **Consents of extensions**: restoring a state file can no longer allow an extension (user scripts, new tab, tab sound capture, proxy), and uninstalling an extension takes back its agreement to drive the proxy without the pages going out directly again.
+- **While a VPN extension is connected**, search engine detection is held back, and the package of an extension installed in that profile is downloaded through the proxy.
+- **Side panels**: an extension can open its panel only just after a click or a key press of yours.
+- **No silent way back**: if the proxy cannot be reached or the extension stops, pages fail instead of using your own address, until you stop it.
+- **Private per profile**: each profile has its private session; with a VPN, a container may keep cookies per profile.
+- **Code in pages**: a user script can read and change everything you see and type on the sites the extension has access to, passwords included; only allow scripts you trust.
+- **Extension windows under the lock**: the popup of an extension button and the sign-in window an extension opens now close when Lucium or their Space locks, and none opens under the lock.
+- **Annotation of a locked Space**: it stops, with its bar, when the Space its window shows locks.
+- **Mini window of a locked Space**: it now closes when its Space locks, and none opens for a locked Space; a link sent by another application then goes to a tab of that Space.
+- **Clearing a profile** also empties its container sessions.
+- **Restoring a file** no longer switches on an extension switched off on this computer.
+- **Screen sharing**: it now asks for a stricter authorization. Update.
+
+### Known limitations
+
+- **Screen capture**: no extension receives a picture of your screen (`desktopCapture`). Screen recorders shipped as extensions do not work.
+- **Frames**: user scripts run in the top frame of a page only, not in the frames it holds.
+
 ## [1.1.18] - 2026-12-08
 
 Your contact details filled on request, a private mode in the command bar, marks and a notebook in Discover Lucium, and fixes, many of them for Windows and Linux.
