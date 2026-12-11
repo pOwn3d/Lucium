@@ -316,6 +316,8 @@ describe('shimAllowed', () => {
     expect(shimAllowed(manifest(['debugger']), 'runtime', 'anythingElse')).toBe(false)
     expect(shimAllowed(manifest(['debugger']), 'fs', 'readFile')).toBe(false)
     expect(shimAllowed(manifest([]), 'tabs', 'discard')).toBe(true)
+    // chrome.tabs.remove needs no permission, nor does closing a tab the extension freed itself.
+    expect(shimAllowed(manifest([]), 'tabs', 'removeAsleep')).toBe(true)
     // Asked after `chrome.tabs.setZoom`, which needs no permission: the call takes and tells nothing.
     expect(shimAllowed(manifest([]), 'tabs', 'zoomChanged')).toBe(true)
   })

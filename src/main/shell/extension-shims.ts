@@ -51,6 +51,12 @@ export class ExtensionShims {
   /** chrome.action.enable / disable, by `${extensionId}:${profileId}`. */
   private readonly actionEnabled = new ActionEnabled()
 
+  /**
+   * The tabs whose page was freed (chrome.tabs.discard, the delay of the sleep, the user), by tab number: the library no longer knows the number and its own
+   * chrome.tabs.remove would do nothing, leaving the tab in the sidebar (`removeAsleep` closes it).
+   */
+  private readonly asleep = new Map<number, { profileId: string; pageId: string }>()
+
   private groups: GroupState = emptyGroups()
   /** The folders that stand for the groups in the sidebar, while that feature is on (see `mirrorGroups`). */
   private folders: GroupFolders | null = null
@@ -131,9 +137,11 @@ export class ExtensionShims {
       if (this.actionEnabled.isEnabled(`${extensionId}:${profileId}`, tabNumber)) return false
       return !rulesShow(this.showRulesOf(extensionId, profileId), tabNumber === undefined ? undefined : engine.tabUrl(tabNumber))
     })
-    engine.onTabClosed((tabNumber) => {
+    engine.onTabClosed((tabNumber, pageId, profileId) => {
       this.actionEnabled.forgetTab(tabNumber)
       this.apply(forgetTab(this.groups, tabNumber), undefined)
+      // The page is gone but the tab is still in the sidebar: it was put to sleep (by the user, the delay or an extension), and its number has to stay good for `tabs.remove`.
+      if (this.store.get().tabs.some((tab) => tab.id === pageId)) this.rememberAsleep(tabNumber, profileId, pageId)
     })
     engine.onDownload((info, _source, profileId) => this.onDownload(info, profileId))
     this.hosts = new NativeHosts({
@@ -650,8 +658,9 @@ export class ExtensionShims {
         this.engine.zoomMayHaveChanged(call.profileId)
         return undefined
       case 'discard':
-        // "Discarding" a tab frees its web view; the tab stays in the sidebar and reloads when selected.
-        this.browser.sleepPage(this.pageForTab(call, args[0]))
+        return this.discard(call)
+      case 'removeAsleep':
+        this.removeAsleep(call)
         return undefined
       case 'group': {
         const options = asObject(args[0])
@@ -678,6 +687,37 @@ export class ExtensionShims {
         return this.captureVisibleTab(call)
       default:
         throw new Error(`chrome.tabs.${method} is not supported`)
+    }
+  }
+
+  /**
+   * "Discarding" a tab frees its web view; the tab stays in the sidebar and reloads when selected. Answers once the page is gone (or was refused: a page on
+   * screen is left alone), so that what the extension does next sees the tab as it is.
+   */
+  private async discard(call: ShimCall): Promise<undefined> {
+    const tabNumber = this.requireTab(call, call.args[0])
+    const pageId = this.pageForTab(call, tabNumber)
+    if (await this.browser.sleepPage(pageId)) this.rememberAsleep(tabNumber, call.profileId, pageId)
+    return undefined
+  }
+
+  /** Keeps the number of a tab whose page went but which stays in the sidebar (the others are let go: a closed tab has nothing to remove). */
+  private rememberAsleep(tabNumber: number, profileId: string, pageId: string): void {
+    const tabs = new Set(this.store.get().tabs.map((tab) => tab.id))
+    for (const [number, entry] of this.asleep) if (!tabs.has(entry.pageId)) this.asleep.delete(number)
+    this.asleep.set(tabNumber, { profileId, pageId })
+  }
+
+  /**
+   * chrome.tabs.remove for the tabs of this profile whose page was freed: the library forgot them with their page, so it cannot close them. A number that
+   * is not one of those is left to the library, and so is a tab that has a page again (its number is a new one then).
+   */
+  private removeAsleep({ profileId, args }: ShimCall): void {
+    for (const id of Array.isArray(args[0]) ? args[0] : [args[0]]) {
+      const entry = typeof id === 'number' ? this.asleep.get(id) : undefined
+      if (!entry || entry.profileId !== profileId) continue
+      this.asleep.delete(id as number)
+      if (!this.browser.pageFor(entry.pageId) && this.store.get().tabs.some((tab) => tab.id === entry.pageId)) this.browser.dispatch({ type: 'tab/close', id: entry.pageId })
     }
   }
 

@@ -500,7 +500,7 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     }
   }
 
-  onTabClosed(listener: (tabNumber: number) => void): void {
+  onTabClosed(listener: (tabNumber: number, pageId: string, profileId: string) => void): void {
     this.tabClosedListeners.push(listener)
   }
 

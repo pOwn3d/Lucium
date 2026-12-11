@@ -758,6 +758,17 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     if (routed && routed.name === 'tabs.onActivated') {
       for (const name of ['onHighlighted', 'onZoomChange']) target[name] = new routed.constructor(`tabs.${name}`)
     }
+    // The library forgets a tab when its page is freed (sleep, chrome.tabs.discard), and then its remove does nothing: the main process closes such a tab first.
+    // The library defines `remove` after the first pass, so it is wrapped here.
+    const libraryRemove = target.remove
+    if (typeof libraryRemove === 'function' && libraryRemove.__luciumAsleep !== true) {
+      const remove: any = promised(async (ids: unknown) => {
+        await invoke('tabs', 'removeAsleep', [ids])
+        return libraryRemove.call(target, ids)
+      })
+      remove.__luciumAsleep = true
+      target.remove = remove
+    }
     const setZoom = target.setZoom
     if (typeof setZoom === 'function') {
       const look = (): void => {

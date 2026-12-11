@@ -132,7 +132,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
       if (this.tabMeta.delete(contentsId)) {
         this.activeTabs.forgetTab(contentsId)
         this.forgetLentStyles(contentsId)
-        for (const listener of this.tabClosedListeners) listener(contentsId)
+        for (const listener of this.tabClosedListeners) listener(contentsId, opts.id, opts.profileId)
       }
     })
     return page
