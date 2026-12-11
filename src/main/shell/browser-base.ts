@@ -425,6 +425,8 @@ export abstract class BrowserBase {
   protected readonly reviewShown = new Map<string, () => void>()
   /** The optional-permission sheet on screen and since when: « Autoriser » answers it after PERMISSION_ARM_MS only. */
   protected reviewArmed: { id: string; at: number } | null = null
+  /** What to call for a yes with « Laisser piloter le proxy » ticked, by request id: only the sheets that offered the box are in it. */
+  protected readonly reviewProxy = new Map<string, () => void>()
   protected reviewCounter = 0
   protected extensionsKey = ''
   /** The folders of Settings › Extensions followed by the engine (extension-folders.ts): made by the main window's browser on its first look at the settings. */

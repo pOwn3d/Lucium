@@ -16,9 +16,9 @@ const shell = methodsOf(Browser.prototype)
 
 const REAL = ['openOverlay', 'closeOverlay', 'setAsideQuestion', 'askPermission', 'putPermission', 'answerPermission', 'answerPermissionFromPanel', 'askAuth', 'putAuth', 'answerAuth', 'askExtensionReview', 'answerExtensionReview', 'answerExtensionReviewFromPanel', 'askPassphrase', 'answerPassphrase', 'askLeave', 'answerLeave', 'whenOnScreen', 'waitsOffScreen', 'parkOffScreenQuestions'] as const
 
-function windowWithQuestions(): { fake: FakeBrowser; call: <T>(name: string, ...args: unknown[]) => T; shown: () => OverlayRequest | null } {
+function windowWithQuestions(pilots: Record<string, { proxyPilot: { id: string; name: string } }> = {}): { fake: FakeBrowser; call: <T>(name: string, ...args: unknown[]) => T; shown: () => OverlayRequest | null } {
   const fake = overlayHost(
-    {},
+    { profiles: pilots },
     {
       ownerOf: () => undefined,
       visibleIds: () => [],
@@ -36,6 +36,7 @@ function windowWithQuestions(): { fake: FakeBrowser; call: <T>(name: string, ...
       reviewAnswers: new Map(),
       reviewCounter: 0,
       reviewShown: new Map(),
+      reviewProxy: new Map(),
       reviewArmed: null,
       passphraseQueue: [],
       passphraseAnswers: new Map(),
@@ -283,9 +284,55 @@ describe('the sheet of a permission an extension asks for', () => {
     expect(await answer).toBe(false)
   })
 
+  const VPN = 'a'.repeat(32)
+  const install = (w: ReturnType<typeof windowWithQuestions>, allowProxy: () => void) => w.call<Promise<boolean>>('askExtensionReview', { profileId: 'default', mode: 'install', extensionId: VPN, review: {}, allowProxy })
+  const offerOf = (request: OverlayRequest | null): unknown => (request as { request: { proxy?: unknown } }).request.proxy
+
+  it('hands the proxy over only for a yes with the box ticked, given once the sheet was seen', async () => {
+    vi.useFakeTimers({ now: 1_000_000 })
+    for (const [allow, ticked, handed] of [[true, true, 1], [true, false, 0], [false, true, 0]] as const) {
+      vi.setSystemTime(1_000_000)
+      const w = windowWithQuestions()
+      const allowProxy = vi.fn()
+      const answer = install(w, allowProxy)
+      expect(offerOf(w.shown())).toEqual({ heldBy: null })
+      const id = idOf(w.shown())
+      w.call('answerExtensionReviewFromPanel', id, true, true)
+      expect(allowProxy).not.toHaveBeenCalled()
+      vi.setSystemTime(1_000_000 + PERMISSION_ARM_MS)
+      w.call('answerExtensionReviewFromPanel', id, allow, ticked)
+      expect(await answer).toBe(allow)
+      expect(allowProxy).toHaveBeenCalledTimes(handed)
+    }
+  })
+
+  it('offers nothing while another extension drives the proxy of the profile, and takes no yes for it', async () => {
+    const w = windowWithQuestions({ default: { proxyPilot: { id: 'b'.repeat(32), name: 'Autre VPN' } } })
+    const allowProxy = vi.fn()
+    const answer = install(w, allowProxy)
+    expect(offerOf(w.shown())).toEqual({ heldBy: 'Autre VPN' })
+    w.call('answerExtensionReviewFromPanel', idOf(w.shown()), true, true)
+    expect(await answer).toBe(true)
+    expect(allowProxy).not.toHaveBeenCalled()
+  })
+
+  it('offers it in the window of the page when another window was asked', async () => {
+    const main = windowWithQuestions()
+    const owner = windowWithQuestions()
+    main.fake.self['ownerOf'] = () => owner.fake.self
+    void main.call('askExtensionReview', { profileId: 'default', mode: 'install', extensionId: VPN, review: {}, pageId: 'page-1', allowProxy: () => undefined })
+    expect(offerOf(owner.shown())).toEqual({ heldBy: null })
+  })
+
+  it('is written to the profile the sheet was about, as the switch of the details writes it', () => {
+    const source = readFileSync(fileURLToPath(new URL('./browser.ts', import.meta.url)), 'utf8')
+    const hook = source.slice(source.indexOf('onExtensionProxyAllowed('))
+    expect(hook.slice(0, 220)).toContain("type: 'extension/set-proxy-control', profileId, extensionId, name, allowed: true")
+  })
+
   it('is what the answer of the interface goes through', () => {
     const source = readFileSync(fileURLToPath(new URL('./ipc.ts', import.meta.url)), 'utf8')
     const handler = source.slice(source.indexOf('(Channel.answerExtensionReview,'))
-    expect(handler.slice(0, 200)).toContain('browser.answerExtensionReviewFromPanel(id, allow)')
+    expect(handler.slice(0, 220)).toContain('browser.answerExtensionReviewFromPanel(id, allow, proxy === true)')
   })
 })

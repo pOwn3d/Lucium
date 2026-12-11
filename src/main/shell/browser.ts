@@ -149,6 +149,8 @@ export class Browser extends BrowserLayout {
         this.forgetUserScriptsConsent(profileId, extensionId)
       })
       this.engine.onExtensionProxy((profileId, extensionId, route) => this.holdExtensionProxy(profileId, extensionId, route))
+      // The yes of the sheet of an installation. The reducer replaces no other extension that drives this proxy.
+      this.engine.onExtensionProxyAllowed((profileId, extensionId, name) => this.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId, name, allowed: true }))
       this.engine.onExtensionsChanged(() => this.publish())
       this.engine.onExtensionMenu((action, profileId, extensionId) => this.extensionActions?.menu(action, profileId, extensionId))
       this.configureExtensions()

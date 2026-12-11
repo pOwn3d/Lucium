@@ -262,15 +262,20 @@ export abstract class BrowserDialogs extends BrowserBase {
   /** The sheet that lists what an extension asks for. It belongs to the window of the store page that asked; closing it without answering refuses. */
   protected askExtensionReview(ask: ExtensionReviewAsk): Promise<boolean> {
     const owner = ask.pageId ? this.ownerOf(ask.pageId) : undefined
-    if (owner && owner !== this) return owner.askExtensionReview({ profileId: ask.profileId, mode: ask.mode, extensionId: ask.extensionId, review: ask.review, ...(ask.icon ? { icon: ask.icon } : {}), ...(ask.shown ? { shown: ask.shown } : {}) })
+    if (owner && owner !== this) return owner.askExtensionReview({ profileId: ask.profileId, mode: ask.mode, extensionId: ask.extensionId, review: ask.review, ...(ask.icon ? { icon: ask.icon } : {}), ...(ask.shown ? { shown: ask.shown } : {}), ...(ask.allowProxy ? { allowProxy: ask.allowProxy } : {}) })
+    // Another extension that drives the proxy of this profile keeps it: the sheet then offers nothing.
+    const pilot = this.store.get().settings.profiles[ask.profileId]?.proxyPilot
+    const proxy = ask.allowProxy && ask.mode === 'install' && pilot?.id !== ask.extensionId ? { heldBy: pilot?.name ?? null } : undefined
     const request: ExtensionReviewRequest = {
       id: `extrev-${++this.reviewCounter}`,
       mode: ask.mode,
       extensionId: ask.extensionId,
       review: ask.review,
       profile: profileLabel(this.store.get().settings, ask.profileId),
-      ...(ask.icon ? { icon: ask.icon } : {})
+      ...(ask.icon ? { icon: ask.icon } : {}),
+      ...(proxy ? { proxy } : {})
     }
+    if (proxy && proxy.heldBy === null) this.reviewProxy.set(request.id, ask.allowProxy!)
     return new Promise((resolve) => {
       this.reviewAnswers.set(request.id, resolve)
       if (ask.shown) this.reviewShown.set(request.id, ask.shown)
@@ -284,18 +289,21 @@ export abstract class BrowserDialogs extends BrowserBase {
    * The answer the sheet sends. A permission an extension asks for comes right after a click or a key of the person, often where « Autoriser »
    * is about to be drawn: a yes that lands as the sheet appears is not an answer, as for a permission of a site. A refusal is taken at once.
    */
-  answerExtensionReviewFromPanel(id: string, allow: boolean): void {
+  answerExtensionReviewFromPanel(id: string, allow: boolean, proxy = false): void {
     const shown = this.reviewArmed
     if (allow && shown?.id === id && Date.now() - shown.at < PERMISSION_ARM_MS) return
-    this.answerExtensionReview(id, allow)
+    this.answerExtensionReview(id, allow, false, proxy)
   }
 
   /** The sheet's answer. The interface is not trusted: only a sheet this window is waiting for is answered, once. */
-  answerExtensionReview(id: string, allow: boolean, fromClose = false): void {
+  answerExtensionReview(id: string, allow: boolean, fromClose = false, proxy = false): void {
     const resolve = this.reviewAnswers.get(id)
     if (!resolve) return
     this.reviewAnswers.delete(id)
     this.reviewShown.delete(id)
+    const allowProxy = this.reviewProxy.get(id)
+    this.reviewProxy.delete(id)
+    if (allow && proxy) allowProxy?.()
     const queued = this.reviewQueue.findIndex((r) => r.id === id)
     if (queued >= 0) this.reviewQueue.splice(queued, 1)
     const current = this.overlayRequest

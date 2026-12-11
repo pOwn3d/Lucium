@@ -39,6 +39,8 @@ export interface ExtensionReviewAsk {
   icon?: string
   /** Called each time the sheet is put on screen: whatever the engine has above the window gets out of its way. */
   shown?(): void
+  /** The extension asks to drive the proxy, so the sheet may offer it: called before the answer when the person accepted with the box ticked. */
+  allowProxy?(): void
 }
 
 /** What the user chose in the menu of an extension's toolbar icon. */
@@ -67,6 +69,8 @@ export interface EngineExtensionTools {
   configureExtensions(config: ExtensionConfig): void
   /** The shell writes in the settings the proxy an allowed extension set or gave back (`chrome.proxy.settings`), and has it applied at once. */
   onExtensionProxy(handler: (profileId: string, extensionId: string, route: ProxyRoute | null) => void): void
+  /** The person allowed, on the sheet of its installation, an extension to drive the proxy of a profile: told before it is loaded. */
+  onExtensionProxyAllowed(handler: (profileId: string, extensionId: string, name: string) => void): void
   /**
    * « Redémarrer sans extensions »: for this run only, no extension is loaded in any profile (neither a folder loaded by hand nor one of the Web Store),
    * and the Web Store installs, updates and writes nothing. Told before the first profile is made; nothing saved changes, the next normal launch loads all again.

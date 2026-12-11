@@ -36,7 +36,7 @@ const api: LuciumApi = {
   downloadAction: (id, command) => ipcRenderer.send(Channel.downloadAction, id, command),
   answerPermission: (id, allow, remember) => ipcRenderer.send(Channel.answerPermission, id, allow, remember),
   answerAuth: (id, credentials) => ipcRenderer.send(Channel.answerAuth, id, credentials),
-  answerExtensionReview: (id, allow) => ipcRenderer.send(Channel.answerExtensionReview, id, allow),
+  answerExtensionReview: (id, allow, proxy) => ipcRenderer.send(Channel.answerExtensionReview, id, allow, proxy === true),
   openWebStore: () => ipcRenderer.send(Channel.openWebStore),
   pathOfDroppedFile: (file) => {
     try {

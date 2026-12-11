@@ -1801,7 +1801,7 @@ export const en: Record<MessageKey, string> = {
   'extpage.regle-reseau-adresse-longue': 'Network rule {id} of this extension was not applied to a request: its regular expression is only tried on an address of {limit} characters at most, and this one was longer. The request went through without this rule.',
   'extpage.blocage-par-ecouteur-non-applique': 'This extension asks to block or change requests from its code (“webRequestBlocking”), which only a Manifest V2 extension may do. Lucium tells it about the requests but does not apply what it answers: that filtering has no effect on the pages. Its declarative rules, if it has any, do apply.',
   'browser.name-a-rendu-le-proxy': '{name} gave the proxy back: the pages of this profile no longer go through it.',
-  'extpage.proxy-a-autoriser': 'This extension asks to control the proxy of the browser: that is allowed in its details, per profile. Until then it cannot connect, and your pages do not go through it.',
+  'extpage.proxy-a-autoriser': 'This extension asks to control the proxy of the browser. Until you allow it for this profile, it cannot connect, and your pages do not go through it.',
   'extpage.laisser-piloter-le-proxy': 'Let it control the proxy',
   'extpage.tout-le-trafic-de-ce-profil-passera': 'All the traffic of this profile will go through the servers this extension chooses, and it will see the sites you visit. Private windows, containers and the other profiles do not go through it, and nothing outside Lucium is protected. While it is connected, Lucium holds back search suggestions, icon lookups and live folders; updates and filter lists keep your own address.',
   'extpage.proxy-en-cours-server': 'Current proxy: {server}',

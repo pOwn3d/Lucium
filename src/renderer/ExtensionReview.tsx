@@ -48,14 +48,19 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
   // The main process ignores a yes to an optional permission for PERMISSION_ARM_MS (browser-dialogs.ts): the button says so meanwhile. It is
   // `aria-disabled`, not `disabled`, so that it keeps the focus the sheet gives it. The wait is counted for each question.
   const [armedFor, setArmedFor] = useState<string | null>(null)
-  const armed = mode !== 'optional' || armedFor === request.id
+  // « Laisser piloter le proxy »: ticked, for each question, until the person takes the tick off. A yes with it waits like an optional permission.
+  const offered = request.proxy?.heldBy === null
+  const [untickedFor, setUntickedFor] = useState<string | null>(null)
+  const proxy = untickedFor !== request.id
+  const armed = (mode !== 'optional' && !offered) || armedFor === request.id
   useEffect(() => {
     const timer = setTimeout(() => setArmedFor(request.id), PERMISSION_ARM_MS)
     return () => clearTimeout(timer)
   }, [request.id])
   const answer = (allow: boolean) => {
     if (allow && !armed) return
-    act.answerExtensionReview(request.id, allow)
+    if (offered) act.answerExtensionReview(request.id, allow, allow && proxy)
+    else act.answerExtensionReview(request.id, allow)
   }
   const cancel = useRef<HTMLButtonElement>(null)
   const confirm = useRef<HTMLButtonElement>(null)
@@ -119,6 +124,16 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
           ))}
           {nothing && <li className="ext-normal">{t('extension-review.aucune-autorisation-particuliere')}</li>}
         </ul>
+        {offered && (
+          <label className="ext-proxy">
+            <input type="checkbox" checked={proxy} onChange={(e) => setUntickedFor(e.target.checked ? null : request.id)} />
+            <span>
+              <b>{t('extpage.laisser-piloter-le-proxy')}</b>
+              <small>{t('extpage.tout-le-trafic-de-ce-profil-passera')}</small>
+            </span>
+          </label>
+        )}
+        {request.proxy && request.proxy.heldBy !== null && <p className="ext-foot ext-proxy-held">{t('extpage.proxy-deja-pilote-par-name', { name: request.proxy.heldBy })}</p>}
         <p className="ext-foot">
           {[
             mode === 'install' ? t('extension-review.elle-sera-installee-dans-le-profil-profile', { profile: request.profile }) : '',

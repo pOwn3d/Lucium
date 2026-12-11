@@ -143,6 +143,10 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     this.reviewHandler = handler
   }
 
+  onExtensionProxyAllowed(handler: (profileId: string, extensionId: string, name: string) => void): void {
+    this.proxyAllowedHandler = handler
+  }
+
   onExtensionNotice(listener: (message: string) => void): void {
     this.noticeListeners.push(listener)
   }

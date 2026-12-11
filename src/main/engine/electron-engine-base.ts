@@ -230,6 +230,7 @@ export abstract class ElectronEngineBase {
   /** The extensions switched off, by profile (see `configureExtensions`). */
   protected disabled = new Map<string, Set<string>>()
   protected reviewHandler: ((ask: ExtensionReviewAsk) => Promise<boolean>) | null = null
+  protected proxyAllowedHandler: ((profileId: string, extensionId: string, name: string) => void) | null = null
   protected readonly noticeListeners: Array<(message: string) => void> = []
   protected readonly changeListeners: Array<() => void> = []
   /** Told when an extension is gone from a profile, or is no longer the one the person chose: what the person allowed it goes (shell/browser-media.ts). */
@@ -268,6 +269,7 @@ export abstract class ElectronEngineBase {
     unload: (profileId, extensionId) => this.unloadExtension(profileId, extensionId),
     prepareLoad: (profileId) => this.prepareExtensions(profileId),
     ask: (ask) => (this.reviewHandler ? this.reviewHandler(ask) : Promise.resolve(false)),
+    allowProxy: (profileId, extensionId, name) => this.proxyAllowedHandler?.(profileId, extensionId, name),
     notify: (message) => this.notice(message),
     requestUninstall: (profileId, extensionId) => this.menuAction('uninstall', profileId, extensionId)
   })

@@ -38,7 +38,7 @@ import {
   type ExtensionsRequest,
   type ExtensionsTarget
 } from '@shared/extension-page'
-import { profileLabel } from '@shared/profiles'
+import { profileLabel, type ProfileOverrides } from '@shared/profiles'
 import { captureOffLine, captureSwitch } from '@shared/tab-capture'
 import { userScriptsSwitch } from '@shared/extension-user-scripts'
 import { api, useSnapshot } from './api'
@@ -271,11 +271,13 @@ interface CardProps {
   act: (request: ExtensionsRequest) => Promise<ExtensionsReply>
   onDetails: () => void
   onClearJournal: () => void
+  /** The settings of the profiles: who drives the proxy of the profile of this card. */
+  profiles: ProfileOverrides
 }
 
 /** One card of the grid: who it is, then "Détails", "Supprimer", "Erreurs" and the switch. The id, the service worker, "Erreurs" and the
  *  reload are the developer's (behind "Mode développeur"). */
-export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJournal }: CardProps) {
+export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJournal, profiles }: CardProps) {
   const { info, detail } = row
   const nameId = useId()
   const errorsId = useId()
@@ -286,7 +288,8 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
   const description = detail?.failure ? <span className="xp-failed">{t('extpage.non-chargee-text', { text: detail.failure })}</span> : facts?.description
   // Said on the card itself, not only under "Détails": the person must not take a content blocker whose rules are skipped for one at work.
   const requestBlocking = requestBlockingLine(facts)
-  const proxyControl = proxyControlLine(facts)
+  const pilot = proxyPilotSwitch(facts, profiles, info.profileId, info.id)
+  const proxyControl = proxyControlLine(facts, pilot.on)
   // The old format is said on the card for the same reason, and outside developer mode too: it is a warning about what the extension does, not a tool.
   const legacy = legacyManifestLine(facts)
   const hasJournal = dev && own.length > 0
@@ -300,7 +303,22 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
           {description ? <p className="xp-desc">{description}</p> : null}
           {legacy !== null && <p className="xp-note">{legacy}</p>}
           {requestBlocking !== null && <p className="xp-note">{requestBlocking}</p>}
-          {proxyControl !== null && <p className="xp-note">{proxyControl}</p>}
+          {proxyControl !== null && (
+            <>
+              <p className="xp-note">{proxyControl}</p>
+              {pilot.heldBy !== null ? (
+                <p className="xp-note">{t('extpage.proxy-deja-pilote-par-name', { name: pilot.heldBy })}</p>
+              ) : (
+                <>
+                  {/* The warning first: nothing is switched on that the person has not read next to the button. */}
+                  <p className="xp-note">{t('extpage.tout-le-trafic-de-ce-profil-passera')}</p>
+                  <button className="tk-btn" aria-describedby={nameId} disabled={busy} onClick={() => void act({ op: 'set-proxy-control', profileId: info.profileId, extensionId: info.id, allowed: true })}>
+                    {t('permissions.autoriser')}
+                  </button>
+                </>
+              )}
+            </>
+          )}
           {dev && (
             <div className="xp-facts">
               <span>
@@ -904,6 +922,7 @@ export function ExtensionsPage() {
             act={act}
             onDetails={() => navigate({ view: 'detail', extensionId: row.info.id, profileId: row.info.profileId })}
             onClearJournal={() => void clearJournal({ extensionId: row.info.id, profileId: row.info.profileId })}
+            profiles={settings.profiles}
           />
         ))}
       </div>

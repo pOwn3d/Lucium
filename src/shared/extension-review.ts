@@ -306,6 +306,11 @@ export const isExtensionId = (value: unknown): value is string => typeof value =
 
 /** What the sheet is asked for. */
 export interface ExtensionReviewRequest {
+  /**
+   * The install of an extension that asks to drive the proxy: the sheet offers « Laisser piloter le proxy », ticked, with its warning. `heldBy`
+   * names the other extension that drives the proxy of this profile: nothing is offered then, the sheet only says so.
+   */
+  proxy?: { heldBy: string | null }
   id: string
   /** `optional`: an installed extension asks for a permission its manifest lists as facultative (`chrome.permissions.request`). */
   mode: 'install' | 'update' | 'optional'

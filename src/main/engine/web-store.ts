@@ -96,6 +96,8 @@ export interface WebStoreHost {
   prepareLoad(profileId: string): void
   /** The shell's sheet. */
   ask(ask: ExtensionReviewAsk): Promise<boolean>
+  /** The person let the extension being installed drive the proxy of the profile. */
+  allowProxy(profileId: string, extensionId: string, name: string): void
   notify(message: string): void
   /** A store page asked to remove an extension: the shell confirms with the user, then calls `uninstall`. */
   requestUninstall(profileId: string, extensionId: string): void
@@ -445,7 +447,10 @@ export class WebStore {
       }
       const contents = webContentsApi.fromFrame(details.frame)
       const pageId = contents ? this.host.pageIdOf(contents) : undefined
-      const allowed = await this.host.ask({ profileId, ...(pageId ? { pageId } : {}), mode: 'install', extensionId: id, review: files.staged.review, ...(files.staged.icon ? { icon: files.staged.icon } : {}) })
+      // The proxy is only offered here, on the first install: an update that adds the permission switches nothing on.
+      let proxy = false
+      const offer = files.staged.review.permissions.some((permission) => permission.id === 'proxy') ? { allowProxy: () => void (proxy = true) } : {}
+      const allowed = await this.host.ask({ profileId, ...(pageId ? { pageId } : {}), mode: 'install', extensionId: id, review: files.staged.review, ...(files.staged.icon ? { icon: files.staged.icon } : {}), ...offer })
       if (!allowed) {
         await rm(staged, { recursive: true, force: true })
         return deny
@@ -458,6 +463,8 @@ export class WebStore {
       await prepareContentPreludeSafely(target)
       // The library loads the extension as soon as this returns: the session must carry the scripts extensions need by then.
       this.host.prepareLoad(profileId)
+      // Once the files are in place, and before the library loads them: its worker finds the proxy its own when it starts.
+      if (proxy) this.host.allowProxy(profileId, id, files.staged.review.name)
       return { action: 'allow' }
     } catch (error) {
       console.error(`[webstore] cannot install ${id} in profile ${profileId}:`, error)

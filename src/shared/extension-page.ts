@@ -520,9 +520,9 @@ export function requestBlockingLine(facts: Pick<ExtensionFacts, 'requestBlocking
   return facts?.requestBlocking ? t('extpage.blocage-par-ecouteur-non-applique') : null
 }
 
-/** The line under an extension that asks to drive the proxy and was not allowed to: where to allow it. Null for the others. */
-export function proxyControlLine(facts: Pick<ExtensionFacts, 'proxyControl'> | null | undefined): string | null {
-  return facts?.proxyControl ? t('extpage.proxy-a-autoriser') : null
+/** The line on the card of an extension that asks to drive the proxy and was not allowed to. Null for the others, and once it is allowed. */
+export function proxyControlLine(facts: Pick<ExtensionFacts, 'proxyControl'> | null | undefined, allowed = false): string | null {
+  return facts?.proxyControl && !allowed ? t('extpage.proxy-a-autoriser') : null
 }
 
 /**

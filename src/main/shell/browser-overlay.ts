@@ -155,7 +155,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (request.panel === 'arcguide' && !this.store.get().settings.arcGuideSeen) this.dispatch({ type: 'settings/update', patch: { arcGuideSeen: true } })
     this.overlayRequest = request
     if (request.panel === 'permission') this.permissionShown = { id: request.request.id, at: Date.now() }
-    if (request.panel === 'extreview' && request.request.mode === 'optional') this.reviewArmed = { id: request.request.id, at: Date.now() }
+    // A yes that also hands over the proxy waits like the yes to a permission: it must have been seen.
+    if (request.panel === 'extreview' && (request.request.mode === 'optional' || request.request.proxy?.heldBy === null)) this.reviewArmed = { id: request.request.id, at: Date.now() }
     // Chromium keeps one zoom for a page address, and the layer of every window is the same page: another window that showed a panel of its own factor
     // since this one did has changed it under this one. The zoom is read again, whatever this window last gave it.
     this.layerZoom = null
