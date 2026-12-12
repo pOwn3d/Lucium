@@ -28,6 +28,8 @@ function rig(kept = new Map<string, string>()) {
   const provided: { facts?: (tab: number) => unknown; disabled?: (extensionId: string, profileId: string, tab: number | undefined) => boolean } = {}
   const urls: Record<number, string> = { 1: 'https://shown.example/', 2: 'https://other.example/' }
   const gone: Array<(what: object) => void> = []
+  const closed: Array<(tab: number, pageId: string, profileId: string) => void> = []
+  const watches: Array<{ tab: number; selectors: string[]; listener: (found: string[]) => void; stopped: boolean }> = []
   const engine = {
     setTabFactsProvider: (provider: never) => void (provided.facts = provider),
     setActionDisabledProvider: (provider: never) => void (provided.disabled = provider),
@@ -35,12 +37,17 @@ function rig(kept = new Map<string, string>()) {
     tabOrderChanged: vi.fn(),
     keptShowRules: (profileId: string, extensionId: string) => kept.get(`${profileId}:${extensionId}`),
     keepShowRules: (profileId: string, extensionId: string, value: string | undefined) => void (value === undefined ? kept.delete(`${profileId}:${extensionId}`) : kept.set(`${profileId}:${extensionId}`, value)),
-    onTabClosed: () => {},
+    onTabClosed: (listener: (tab: number, pageId: string, profileId: string) => void) => void closed.push(listener),
     onDownload: () => {},
     onContextGone: (listener: (what: object) => void) => void gone.push(listener),
     pageIdOfTabNumber: (tab: number) => (tab === 1 ? 'one' : tab === 2 ? 'two' : undefined),
     profileOfTab: (tab: number) => (urls[tab] ? 'default' : undefined),
     tabUrl: (tab: number) => urls[tab],
+    watchPageSelectors: vi.fn((tab: number, selectors: string[], listener: (found: string[]) => void) => {
+      const watch = { tab, selectors, listener, stopped: false }
+      watches.push(watch)
+      return () => void (watch.stopped = true)
+    }),
     emitToExtension: vi.fn()
   }
   const shims = new ExtensionShims({} as never, engine as never, { get: () => state, subscribe: (listener: never) => void subscribers.push(listener) } as never)
@@ -52,7 +59,8 @@ function rig(kept = new Map<string, string>()) {
   const call = (api: string, method: string, args: unknown[] = []) => shims.handle({ extensionId: EXT, profileId: 'default', context: 'worker:1', api, method, args })
   const disabled = (tab: number | undefined): boolean => provided.disabled!(EXT, 'default', tab)
   const unload = (): void => gone.forEach((listener) => listener({ extensionId: EXT, profileId: 'default' }))
-  return { call, set, engine, provided, disabled, broadcast, kept, unload, state: () => state }
+  const close = (tab: number): void => closed.forEach((listener) => listener(tab, 'gone', 'default'))
+  return { call, set, engine, provided, disabled, broadcast, kept, unload, watches, urls, close, state: () => state }
 }
 
 describe('the place of a tab', () => {
@@ -115,6 +123,31 @@ describe('a button switched off', () => {
     kept.clear()
     next.unload()
     await expect(next.call('declarativeContent', 'getRules')).resolves.toEqual([])
+  })
+
+  it('judges css on what the watch of the tab found, and draws the buttons again when that changes', async () => {
+    const r = rig()
+    await r.call('action', 'disable')
+    await r.call('declarativeContent', 'addRules', [[{ conditions: [{ instanceType: 'declarativeContent.PageStateMatcher', pageUrl: { hostEquals: 'shown.example' }, css: ['video'] }], actions: [{ instanceType: 'declarativeContent.ShowAction' }] }]])
+    expect(r.disabled(1)).toBe(true)
+    expect(r.disabled(1)).toBe(true)
+    expect(r.watches.map((watch) => [watch.tab, watch.selectors])).toEqual([[1, ['video']]])
+    r.engine.refreshActions.mockClear()
+    r.watches[0]!.listener(['video'])
+    expect(r.engine.refreshActions).toHaveBeenCalledWith('default')
+    expect(r.disabled(1)).toBe(false)
+    // A tab whose address matches no condition is not watched at all.
+    expect(r.disabled(2)).toBe(true)
+    expect(r.watches).toHaveLength(1)
+    // The tab went elsewhere: the watch ends, and what it says late counts for nothing.
+    r.urls[1] = 'https://elsewhere.example/'
+    expect(r.disabled(1)).toBe(true)
+    expect(r.watches[0]!.stopped).toBe(true)
+    r.watches[0]!.listener(['video'])
+    r.urls[1] = 'https://shown.example/'
+    expect(r.disabled(1)).toBe(true)
+    r.close(1)
+    expect(r.watches[1]!.stopped).toBe(true)
   })
 
   it('is behind the declarativeContent permission', () => {

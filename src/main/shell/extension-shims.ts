@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog } from 'electron'
-import { addShowRules, readKeptShowRules, removeShowRules, rulesShow, type ShowRule } from '@shared/declarative-content'
+import { addShowRules, readKeptShowRules, removeShowRules, rulesShow, SHOW_SELECTORS_MAX, showSelectors, type ShowRule } from '@shared/declarative-content'
+import { ShowSelectorsBook } from './show-selectors-book'
 import { sidebarRanks } from '@shared/tab-order'
 import { AUTH_ERRORS, isAuthPageUrl, isRelayedEvent, safeDownloadName, searchDownloads, toChromeDownload, type ChromeDownloadItem, type DownloadQuery } from '@shared/chrome-compat'
 import { DebuggerGuard, debuggerTargetAllowed } from '@shared/debugger-policy'
@@ -133,12 +134,22 @@ export class ExtensionShims {
     })
     this.followState()
     // Switched off by the extension, and shown by none of its `declarativeContent` rules on this page.
+    this.showSelectorsBook = new ShowSelectorsBook(
+      (tabNumber, selectors, listener) => engine.watchPageSelectors(tabNumber, selectors, listener),
+      (profileId) => engine.refreshActions(profileId)
+    )
     engine.setActionDisabledProvider((extensionId, profileId, tabNumber) => {
       if (this.actionEnabled.isEnabled(`${extensionId}:${profileId}`, tabNumber)) return false
-      return !rulesShow(this.showRulesOf(extensionId, profileId), tabNumber === undefined ? undefined : engine.tabUrl(tabNumber))
+      const rules = this.showRulesOf(extensionId, profileId)
+      if (tabNumber === undefined) return !rulesShow(rules, undefined)
+      const url = engine.tabUrl(tabNumber)
+      // Only a tab of the profile of the extension is watched, and only for the selectors of the conditions its address matches.
+      const found = engine.profileOfTab(tabNumber) === profileId ? this.showSelectorsBook.found(tabNumber, profileId, this.selectorsOf(profileId, url)) : undefined
+      return !rulesShow(rules, url, found)
     })
     engine.onTabClosed((tabNumber, pageId, profileId) => {
       this.actionEnabled.forgetTab(tabNumber)
+      this.showSelectorsBook.forget(tabNumber)
       this.apply(forgetTab(this.groups, tabNumber), undefined)
       // The page is gone but the tab is still in the sidebar: it was put to sleep (by the user, the delay or an extension), and its number has to stay good for `tabs.remove`.
       if (this.store.get().tabs.some((tab) => tab.id === pageId)) this.rememberAsleep(tabNumber, profileId, pageId)
@@ -325,6 +336,13 @@ export class ExtensionShims {
   }
 
   private readonly showRules = new Map<string, ShowRule[]>()
+  private readonly showSelectorsBook: ShowSelectorsBook
+
+  /** One watch per tab serves every extension of the profile whose rules were read: what they all look for. */
+  private selectorsOf(profileId: string, url: string | undefined): string[] {
+    const all = [...this.showRules].flatMap(([key, rules]) => (key.endsWith(`:${profileId}`) ? showSelectors(rules, url) : []))
+    return [...new Set(all)].slice(0, SHOW_SELECTORS_MAX)
+  }
 
   private showRulesOf(extensionId: string, profileId: string): ShowRule[] {
     const key = `${extensionId}:${profileId}`

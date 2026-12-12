@@ -2,13 +2,16 @@
 // over is read and bounded here, and a page's address is judged here. The extension is told nothing of the outcome (`action.isEnabled` does not
 // count the rules, as on the platform).
 //
-// `css` and `isBookmarked` are not judged (they would mean reading the page or the favourites): a condition that holds them is judged by its
-// address alone, so the button can only be active on more pages than on the platform, never on fewer.
+// `css` is judged on what the watch of the page found (shared/declarative-content-watch.ts): the condition holds when the address matches and each of
+// its selectors finds a displayed element. `isBookmarked` is not judged (it would mean reading the favourites): a condition that holds it is judged
+// by the rest, so the button can only be active on more pages than on the platform for it, never on fewer.
 
 import { regexHazard, regexTextLimit } from './regex-guard'
 
 export const SHOW_RULES_MAX = 100
 export const SHOW_CONDITIONS_MAX = 100
+/** The most selectors one page is watched for, whatever the number of rules: past it, a condition that needs another one does not hold. */
+export const SHOW_SELECTORS_MAX = 200
 const TEXT_MAX = 2048
 const KEPT_MAX = 64 * 1024
 
@@ -60,10 +63,35 @@ function readFilter(value: unknown): UrlFilter {
   return filter
 }
 
-function readCondition(value: unknown): ShowCondition {
+/**
+ * Whether a selector is a compound one (no combinator, no list): the only kind the platform takes in a condition. It bounds what a page is asked for
+ * each time it changes. Brackets, parentheses, quotes and escapes are stepped over, not read.
+ */
+export function isCompoundSelector(selector: string): boolean {
+  const text = selector.trim()
+  let depth = 0
+  let quote = ''
+  for (let at = 0; at < text.length; at++) {
+    const char = text[at]!
+    if (char === '\\') {
+      // An escape is one character, or up to six hexadecimal digits and the space that ends them.
+      const hex = /^[0-9a-f]{1,6}\s?/i.exec(text.slice(at + 1))
+      at += hex ? hex[0].length : 1
+    } else if (quote) {
+      if (char === quote) quote = ''
+    } else if (char === '"' || char === "'") quote = char
+    else if (char === '(' || char === '[') depth++
+    else if (char === ')' || char === ']') depth--
+    else if (depth === 0 && /[\s>+~,]/.test(char)) return false
+  }
+  return text !== '' && depth === 0 && quote === ''
+}
+
+function readCondition(value: unknown, added: boolean): ShowCondition {
   if (!isRecord(value) || value['instanceType'] !== 'declarativeContent.PageStateMatcher') throw new Error('A condition must be a PageStateMatcher.')
   const { css, isBookmarked, pageUrl } = value
   if (css !== undefined && (!Array.isArray(css) || css.length > 100 || !css.every(isText))) throw new Error('css must be a list of selectors.')
+  if (added && Array.isArray(css) && !css.every((selector) => isCompoundSelector(selector as string))) throw new Error('Element selectors must be compound selectors.')
   if (isBookmarked !== undefined && typeof isBookmarked !== 'boolean') throw new Error('isBookmarked must be a boolean.')
   return {
     instanceType: 'declarativeContent.PageStateMatcher',
@@ -73,7 +101,7 @@ function readCondition(value: unknown): ShowCondition {
   }
 }
 
-function readRule(value: unknown, newId: () => string): ShowRule {
+function readRule(value: unknown, newId: () => string, added: boolean): ShowRule {
   if (!isRecord(value) || !Array.isArray(value['actions']) || !Array.isArray(value['conditions'])) throw new Error('A rule has conditions and actions.')
   if (!value['actions'].every((action) => isRecord(action) && typeof action['instanceType'] === 'string' && SHOWING.has(action['instanceType']))) {
     throw new Error('Lucium only takes rules that show the action: it puts no script in a page and changes no icon from a rule.')
@@ -83,13 +111,13 @@ function readRule(value: unknown, newId: () => string): ShowRule {
   return {
     id: isText(id) ? id : newId(),
     priority: typeof priority === 'number' ? priority : 100,
-    conditions: value['conditions'].map(readCondition),
+    conditions: value['conditions'].map((condition) => readCondition(condition, added)),
     actions: value['actions'].map((action) => ({ instanceType: (action as { instanceType: string }).instanceType }))
   }
 }
 
 /** `addRules`: the rules held once the new ones are in (a rule of the same id is replaced), and the new ones as they are kept. Throws, taking none. */
-export function addShowRules(held: readonly ShowRule[], added: unknown): { rules: ShowRule[]; taken: ShowRule[] } {
+export function addShowRules(held: readonly ShowRule[], added: unknown, fromExtension = true): { rules: ShowRule[]; taken: ShowRule[] } {
   if (!Array.isArray(added)) throw new Error('The rules must be a list.')
   let serial = 0
   const used = new Set(held.map((rule) => rule.id))
@@ -98,7 +126,7 @@ export function addShowRules(held: readonly ShowRule[], added: unknown): { rules
     while (used.has(`_${serial}_`))
     return `_${serial}_`
   }
-  const taken = added.slice(0, SHOW_RULES_MAX + 1).map((rule) => readRule(rule, newId))
+  const taken = added.slice(0, SHOW_RULES_MAX + 1).map((rule) => readRule(rule, newId, fromExtension))
   const rules = [...held.filter((rule) => !taken.some((next) => next.id === rule.id)), ...taken]
   if (rules.length > SHOW_RULES_MAX || JSON.stringify(rules).length > KEPT_MAX) throw new Error('Too many rules.')
   return { rules, taken }
@@ -110,7 +138,8 @@ export const removeShowRules = (held: readonly ShowRule[], ids: unknown): ShowRu
 export function readKeptShowRules(text: string | undefined, warn: (message: string) => void): ShowRule[] {
   if (text === undefined) return []
   try {
-    return addShowRules([], JSON.parse(text)).rules
+    // Rules kept by a version that did not judge `css` may hold any selector: one that cannot be read finds nothing, the other rules stay.
+    return addShowRules([], JSON.parse(text), false).rules
   } catch (error) {
     warn(`[extensions] the declarativeContent rules kept could not be read: ${error instanceof Error ? error.message : String(error)}`)
     return []
@@ -162,7 +191,15 @@ function matchesUrl(filter: UrlFilter, address: string): boolean {
   return !filter.ports || filter.ports.some((one) => (typeof one === 'number' ? one === port : port >= one[0] && port <= one[1]))
 }
 
-/** Whether the rules show the button on the page at `url` (one rule, by one of its conditions). */
-export function rulesShow(rules: readonly ShowRule[], url: string | undefined): boolean {
-  return url !== undefined && rules.some((rule) => rule.conditions.some((condition) => condition.pageUrl === undefined || matchesUrl(condition.pageUrl, url)))
+const onAddress = (condition: ShowCondition, url: string): boolean => condition.pageUrl === undefined || matchesUrl(condition.pageUrl, url)
+
+/** The selectors the page at `url` is to be watched for: those of the conditions its address matches. Only a page of the web is watched. */
+export function showSelectors(rules: readonly ShowRule[], url: string | undefined): string[] {
+  if (url === undefined || !/^https?:/i.test(url)) return []
+  return [...new Set(rules.flatMap((rule) => rule.conditions.flatMap((condition) => (condition.css?.length && onAddress(condition, url) ? condition.css : []))))]
+}
+
+/** Whether the rules show the button on the page at `url` (one rule, by one of its conditions); `found` holds the selectors that show an element there. */
+export function rulesShow(rules: readonly ShowRule[], url: string | undefined, found: ReadonlySet<string> = new Set()): boolean {
+  return url !== undefined && rules.some((rule) => rule.conditions.some((condition) => onAddress(condition, url) && (condition.css ?? []).every((selector) => found.has(selector))))
 }
