@@ -996,6 +996,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
+  - enabled=true label="Bibliothèque de fichiers" click
   - type="separator"
   - accelerator=undefined enabled=false label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
@@ -1317,6 +1318,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click(brings back)
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click(brings back)
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click(brings back)
+  - enabled=true label="Bibliothèque de fichiers" click(brings back)
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click(brings back)
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click(brings back)
@@ -1641,6 +1643,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator="CmdOrCtrl+Y" enabled=false label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=false label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
+  - enabled=false label="Bibliothèque de fichiers" click
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=false label="Effacer l’historique de navigation…" click
@@ -1978,6 +1981,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
+  - enabled=true label="Bibliothèque de fichiers" click
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
@@ -2315,6 +2319,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
+  - enabled=true label="Bibliothèque de fichiers" click
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
@@ -2633,6 +2638,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
+  - enabled=true label="Bibliothèque de fichiers" click
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click

@@ -22,6 +22,7 @@ export function registerAnnotateIpc(ipcMain: ScopedIpc, guard: (sender: WebConte
     if (!guard(e.sender, Channel.annotateDone)) return { ok: false, message: t('feature.demande-refusee') }
     return finishAnnotation(
       {
+        capturingPrivately: () => browser.capturingPrivately(),
         holdCapture: (png, suffix) => browser.holdCapture(png, suffix),
         openOverlay: (request) => browser.openOverlay(request),
         currentOverlay: () => browser.currentOverlay(),

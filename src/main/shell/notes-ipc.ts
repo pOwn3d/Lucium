@@ -24,6 +24,7 @@ import { notesFile, type NotesFile } from '../notes-store'
 import type { Browser } from './browser'
 import type { ScopedIpc } from './ipc-scope'
 import { settingsPath } from '@shared/settings-path'
+import { noteExport } from './file-library'
 
 export interface NotesDeps {
   /** A private window keeps nothing: every request is refused there. */
@@ -284,6 +285,7 @@ export async function handleNoteFileRequest(raw: unknown, deps: NoteFileDeps): P
   if (path === null) return { ok: true }
   try {
     await deps.writeFile(path, noteFileText(text))
+    noteExport(path)
   } catch (error) {
     console.error('[notes] cannot save the note:', detail(error))
     return fileRefused(t('notes.fichier-impossible', { detail: detail(error) }))

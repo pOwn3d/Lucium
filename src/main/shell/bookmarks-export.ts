@@ -10,6 +10,7 @@ import { bookmarksExportSummary, exportBookmarksHtml, type BookmarksExportOption
 import type { SidebarState } from '@shared/model'
 import { writeFailureReason } from '../importers/read-error'
 import { t } from '@shared/i18n'
+import { noteExport } from './file-library'
 
 // Functions, not constants: the language of the process is set after this module is loaded.
 export const privateExportMessage = (): string => t('bookmarks-export.l-export-des-signets-n-est-pas-disponible')
@@ -38,6 +39,7 @@ export async function exportBookmarks(target: BookmarksExportTarget, options: Bo
   if (saved.canceled || !saved.filePath) return { path: null, message: '' }
   try {
     await writeFile(saved.filePath, html, 'utf8')
+    noteExport(saved.filePath)
   } catch (error) {
     console.error(`[bookmarks] cannot write ${saved.filePath}:`, error)
     return { path: null, message: t('signets.enregistrement-impossible-dans', { file: basename(saved.filePath), reason: writeFailureReason(error) }) }

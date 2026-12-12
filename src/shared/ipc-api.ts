@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { LibraryReply, LibraryRequest } from './file-library'
 import type { LocalSiteAction } from './local-site'
 import type { BlockedHost } from './blocked-hosts'
 import type { OllamaModelList } from './ollama'
@@ -228,6 +229,8 @@ export interface LuciumApi {
   sync(request: SyncRequest): Promise<SyncReply>
   /** The password manager: every request of its panel and of the command bar (see passwords.ts). The reply holds rows and counts, never a password (the generator's text aside). */
   passwords(request: PasswordRequest): Promise<PasswordReply>
+  /** The file library: the rows, and opening or showing one by its id. */
+  fileLibrary(request: LibraryRequest): Promise<LibraryReply>
   /** Moves tabs to another space (a tab dropped on a space of the footer). Crossing profiles asks the user first. */
   moveTabsToSpace(ids: string[], spaceId: string): void
   /** Tab rows of this sidebar start (`start`, with the dragged tabs) or end (`end`) a drag: the other windows are told, to take a drop of them. */

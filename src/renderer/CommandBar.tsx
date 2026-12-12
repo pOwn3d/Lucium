@@ -551,6 +551,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
         }
         if (c.action === 'find') return act.openOverlay({ panel: 'find' })
         if (c.action === 'downloads') return act.openOverlay({ panel: 'downloads' })
+        if (c.action === 'file-library') return act.openOverlay({ panel: 'filelibrary' })
         if (c.action === 'read-later-list') return act.openOverlay({ panel: 'readlater' })
         if (c.action === 'bookmarks-list') return act.openOverlay({ panel: 'bookmarks' })
         if (c.action === 'live-folder-new') return act.openOverlay({ panel: 'livefolder' })

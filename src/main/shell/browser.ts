@@ -363,7 +363,7 @@ export class Browser extends BrowserLayout {
     // A download started by a tab that never showed a page is just a link: the tab goes, in the window it lives in.
     const owner = (sourcePageId ? this.ownerOf(sourcePageId) : undefined) ?? this
     if (isNew && sourcePageId && !owner.committed.has(sourcePageId)) owner.dispatch({ type: 'tab/close', id: sourcePageId })
-    this.downloads = withDownload(this.downloads, download, this.dismissedDownloads, MAX_DOWNLOADS_KEPT)
+    this.downloads = withDownload(this.downloads, this.isPrivate() ? { ...download, private: true } : download, this.dismissedDownloads, MAX_DOWNLOADS_KEPT)
     if (sourcePageId && download.state === 'progressing') this.downloadSources.set(download.id, sourcePageId)
     else this.downloadSources.delete(download.id)
     // The file arrived, and the system could not be told that it comes from the Internet: the user is told it will not be checked at its first opening.

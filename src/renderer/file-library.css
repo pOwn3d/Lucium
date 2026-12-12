@@ -1,0 +1,8 @@
+/* The file library (FileLibrary.tsx): the frame is the list template's (templates/list-panel.css); this is its own. */
+.filelibrary-note { margin: var(--sp-3) var(--sp-2) 0; color: var(--text-2); font-size: var(--t-s); line-height: 1.45; }
+.filelibrary .filelibrary-reveal { display: grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0; }
+/* The extension of the file stands where a favicon would: wide enough for four letters. */
+.filelibrary .lp-ico { width: 34px; font-size: var(--t-xs); }
+/* A narrow window: the search and the buttons of the foot go to a line of their own. */
+.filelibrary .lp-head, .filelibrary .lp-foot { flex-wrap: wrap; }
+.filelibrary .lp-head .tk-search { min-width: 160px; }

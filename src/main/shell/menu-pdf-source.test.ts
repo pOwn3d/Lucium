@@ -64,7 +64,7 @@ describe('the step behind the entry (Browser.savePdfWithSource)', () => {
     const tab = { id: 'tab', spaceId: base.spaces[0]!.id, url, title: 'Page', pinned: false, createdAt: 1, lastActiveAt: 1 }
     const state = { ...base, tabs: [tab], activeTabBySpace: { [base.spaces[0]!.id]: tab.id }, settings: { ...base.settings, pdfWithSource } }
     const printToPdf = vi.fn(async (_options: unknown) => Buffer.from('%PDF'))
-    return { store: { get: () => state }, followPaneFocus: vi.fn(), activePage: vi.fn(() => ({ printToPdf })), showToast: vi.fn(), printToPdf }
+    return { store: { get: () => state }, followPaneFocus: vi.fn(), isPrivate: () => false, activePage: vi.fn(() => ({ printToPdf })), showToast: vi.fn(), printToPdf }
   }
 
   it('prints with the margins and the background of the settings', async () => {

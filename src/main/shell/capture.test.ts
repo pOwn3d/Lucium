@@ -125,6 +125,7 @@ function browser(enabled = true) {
     () => t.panel
   )
   const host: AnnotateHost = {
+    capturingPrivately: () => false,
     holdCapture: (png, suffix) => shelf.hold(png, suffix),
     openOverlay: (request) => {
       t.calls.push(`open:${request.panel}`)
@@ -320,7 +321,7 @@ describe('finishAnnotation', () => {
 describe('captureSelectionOrTell', () => {
   const RECT = { x: 10, y: 10, width: 100, height: 80 }
   /** A browser that holds nothing and takes the capture `region` gives (or fails with `error`). */
-  const browserOf = (region: () => Promise<Buffer | null>) => ({ captureRegion: region, holdCapture: () => null }) as unknown as Parameters<typeof captureSelectionOrTell>[0]
+  const browserOf = (region: () => Promise<Buffer | null>) => ({ captureRegion: region, holdCapture: () => null, capturingPrivately: () => false }) as unknown as Parameters<typeof captureSelectionOrTell>[0]
 
   it('saves the picture and says nothing when it works', async () => {
     const toast = vi.fn()

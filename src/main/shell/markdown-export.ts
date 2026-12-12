@@ -12,6 +12,7 @@ import { createZip } from '@shared/zip'
 import type { Page } from '../engine/types'
 import { t, tp } from '@shared/i18n'
 import { assertTestRun } from '../test-seam'
+import { noteExport } from './file-library'
 
 /** The tab that is exported, and the window that shows what the export has to say. */
 export interface MarkdownTarget {
@@ -109,6 +110,7 @@ async function save(target: MarkdownTarget, result: MdResult): Promise<void> {
   try {
     if (!archive) {
       await writeFile(path, result.markdown, 'utf8')
+      noteExport(path, { private: target.private })
       target.toast(t('browser.enregistre-name', { name: basename(path) }), { label: t('browser.afficher'), run: () => ui.reveal(path) })
       return
     }
@@ -119,6 +121,7 @@ async function save(target: MarkdownTarget, result: MdResult): Promise<void> {
     const entries = [{ name: 'page.md', data: encoder.encode(markdownWithImages(result, local)) }, ...downloaded.files.map((file) => ({ name: file.name, data: file.data }))]
     if (downloaded.failures.length > 0 || result.warnings.length > 0) entries.push({ name: 'bilan.txt', data: encoder.encode(report(downloaded.failures, result.warnings)) })
     await writeFile(path, createZip(entries))
+    noteExport(path, { private: target.private })
     const kept = downloaded.files.length
     const saved = { name: basename(path), kept, total: result.images.length }
     target.toast(result.images.length > 1 ? t('markdown-export.enregistre-name-images', saved) : t('markdown-export.enregistre-name-image', saved), { label: t('browser.afficher'), run: () => ui.reveal(path) })
@@ -219,6 +222,7 @@ export async function savePage(target: MarkdownTarget): Promise<void> {
       for (const failure of downloaded.failures) console.warn('[markdown] image kept as a link:', failure)
     }
     await writeFile(path, markdownWithImages(result, local), 'utf8')
+    noteExport(path, { private: target.private })
     const saved = { name: basename(path), kept, total: result.images.length }
     const message = result.images.length === 0 ? t('browser.enregistre-name', { name: saved.name }) : result.images.length > 1 ? t('markdown-export.enregistre-name-images', saved) : t('markdown-export.enregistre-name-image', saved)
     // The images the walk of the page could not get an address for are not in the file: the user is told how many.

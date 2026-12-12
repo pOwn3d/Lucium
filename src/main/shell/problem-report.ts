@@ -18,6 +18,7 @@ import { errorLog } from '../error-log'
 import { writeFailureReason } from '../importers/read-error'
 import { componentsOf, type Components } from '../engine/widevine'
 import { collectEngineHost } from './engine-status'
+import { noteExport } from './file-library'
 
 /** What the report is made from, as the process gives it. */
 export interface ProblemReportSources {
@@ -68,6 +69,7 @@ export async function saveProblemReport(owner: BrowserWindow | null, report: Sho
   try {
     // 0600: until the user decides to share it, only the user reads it.
     await writeFile(saved.filePath, report.text, { encoding: 'utf8', mode: 0o600 })
+    noteExport(saved.filePath)
   } catch (error) {
     console.error(`[report] cannot write ${file}:`, error)
     return { status: 'failed', message: t('problem-report.enregistrement-impossible-dans-file', { file, reason: writeFailureReason(error) }) }

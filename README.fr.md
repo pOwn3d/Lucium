@@ -115,6 +115,7 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 - La **vue scindée**, de 2 à 4 pages côte à côte, aussi en glissant un onglet sur la page.
 - Le **Coup d'œil** : Maj + clic sur un lien pour l'apercevoir sans quitter la page. Des **mini-fenêtres** pour les liens qui viennent d'autres applications.
 - L'**image dans l'image**, les contrôles multimédias dans la barre latérale, et la capture d'une zone, de la partie visible ou de la page entière.
+- Une **bibliothèque de fichiers** : les téléchargements, les captures et les exports dans une seule liste, à ouvrir ou à afficher dans leur dossier. Elle ne renomme, ne déplace et ne supprime rien. Les captures sont lues dans le dossier Images/Lucium ; les téléchargements et les exports sont ceux faits depuis le lancement ; ce qui vient d'une fenêtre ou d'un onglet privé n'y est pas ajouté depuis ce lancement.
 - Une fenêtre Réglages (⌘,) avec une recherche qui comprend vos mots et des préréglages ([guide des Réglages](docs/reglages.md)), des raccourcis clavier modifiables, des règles qui envoient un site vers un espace, plusieurs fenêtres.
 
 **Les pages**

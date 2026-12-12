@@ -190,6 +190,12 @@ export function discoverActions(inPrivateWindow: boolean): Candidate[] {
   return [{ kind: 'action', id: 'action:discover', label: t('discover.titre'), detail: t('cmd.action'), action: 'discover' }]
 }
 
+/** « Bibliothèque de fichiers »: offered when typed, except in a private window, which does not open the panel. */
+export function fileLibraryActions(inPrivateWindow: boolean): Candidate[] {
+  if (inPrivateWindow) return []
+  return [{ kind: 'action', id: 'action:file-library', label: t('file-library.titre'), detail: t('cmd.action'), action: 'file-library' }]
+}
+
 /** "Rechercher un onglet…": offered when typed, while the function is on; choosing it puts the bar in "Onglets" mode (the shortcut is ⇧⌘A). */
 export function tabSearchActions(state: SidebarState): Candidate[] {
   if (!state.settings.tabSearch) return []

@@ -210,6 +210,11 @@ export function DownloadsPanel() {
           </button>
         )}
       </div>
+      {snapshot?.private !== true && (
+        <button className="link-button dlpop-library" onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+          {t('file-library.titre')}
+        </button>
+      )}
       {downloads.length === 0 && <p className="dlpop-empty">{t('panels.aucun-telechargement-depuis-le-lancement-de-lucium')}</p>}
       <ul className="dlpop-list">
         {downloads.map((raw) => {

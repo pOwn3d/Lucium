@@ -40,6 +40,7 @@ import { keyboardLayout } from './keyboard-layout'
 import { DEFAULT_WINDOW_LOOK_KEY } from '@shared/window-look'
 import type { PanelConfig } from '@shared/sidepanel'
 import type { Action } from '@shared/sidebar'
+import { activeTab } from '@shared/sidebar'
 import { CaptureShelf } from './capture-shelf'
 import { SearchDiscovery } from './search-discovery'
 import type { Bounds, EphemeralEngine, Engine, ExtensionTabHooks, Page, PageEvents, PageKey, RequestBlocker } from '../engine/types'
@@ -720,6 +721,11 @@ export abstract class BrowserBase {
   /** Whether this is a guest window: a stranger's, on the owner's computer. */
   isGuest(): boolean {
     return this.options.guest === true
+  }
+
+  /** Whether what is captured or saved now comes from a private window or tab: the file library never lists it. */
+  capturingPrivately(): boolean {
+    return this.isPrivate() || activeTab(this.store.get())?.private === true
   }
 
   get routeProfile(): string {

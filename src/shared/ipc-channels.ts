@@ -170,6 +170,8 @@ export const Channel = {
   /** The page « Synchronisation » of the Settings (src/main/shell/sync-ipc.ts): one request at a time, each checked by `parseSyncRequest`. */
   syncRequest: 'lucium:sync',
   passwords: 'lucium:passwords',
+  /** The file library: list, open, show (shell/file-library.ts). Ids only, never a path of the interface's own. */
+  fileLibrary: 'lucium:file-library',
   cookieSites: 'lucium:cookie-sites',
   cookieNames: 'lucium:cookie-names',
   cookieRemoveSite: 'lucium:cookie-remove-site',

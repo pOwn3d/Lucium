@@ -621,6 +621,8 @@ export interface DownloadInfo {
   recorded?: boolean
   /** Opened without being kept: the file is in the application's temporary folder and goes when the application quits. */
   temporary?: boolean
+  /** From a private window or tab: the file library never lists it. */
+  private?: boolean
   /** The type the server announced (a short line; the page's word, used only to refuse opening what could run). */
   mimeType?: string
   /** macOS: the finished file could not be marked as downloaded from the Internet, so the system will not check it when it is first opened. */

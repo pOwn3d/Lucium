@@ -54,6 +54,7 @@ import { processMeter } from './process-meter'
 import { registerResourceIpc } from './resource-ipc'
 import { registerLockIpc } from './lock-ipc'
 import { registerSyncIpc } from './sync-ipc'
+import { registerFileLibraryIpc } from './file-library-ipc'
 import { registerPasswordIpc } from './password-ipc'
 import { getLockService } from '../lock-service'
 import { startClearEverything } from './clear-everything'
@@ -91,6 +92,7 @@ import { isDefaultBrowser, makeDefaultBrowser } from './default-browser'
 import { systemDefaultBrowserPorts } from './default-browser-ports'
 import { tabCloseAction } from '@shared/tab-close'
 import { settingsPath } from '@shared/settings-path'
+import { noteExport } from './file-library'
 
 const HISTORY_LIMIT_MAX = 500
 /** The QR panel says by itself when a text is too long for a code; this only bounds what crosses the channel. */
@@ -133,6 +135,8 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'capture':
     case 'sitedata':
     case 'readlater':
+    // The file library takes nothing in its request; a private window is refused (canOpenInPrivate).
+    case 'filelibrary':
     case 'spacecreate':
     // « Découvrir Lucium »: a list the interface opens from Pour commencer, the welcome and the command bar; nothing in the request.
     case 'discover':
@@ -327,6 +331,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
       const { text, encrypted } = await exportText(persistableState(store.root().get()), passphrase)
       // Only the user reads a file that holds a whole browsing session.
       writeFileSync(saved.filePath, text, { mode: 0o600 })
+      noteExport(saved.filePath)
       return { ok: true, path: saved.filePath, encrypted }
     } catch (error) {
       // The message is the cause, never the request: the passphrase is not in any line this logs.
@@ -730,6 +735,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerAnnotateIpc(ipcMain, guard, browser, win)
   registerLockIpc(ipcMain, guard, browser)
   registerSyncIpc(ipcMain, guard, browser)
+  registerFileLibraryIpc(ipcMain, guard, browser)
   registerPasswordIpc(ipcMain, guard, browser)
   registerPrivacyIpc(ipcMain, guard, browser, store, () => void getWindowManager().openPrivate({ commandBar: true }))
   registerHardwareIpc(ipcMain, guard, browser)

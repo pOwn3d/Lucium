@@ -9,6 +9,7 @@ import { historyCsv } from '@shared/history-csv'
 import type { HistoryEntry } from '@shared/model'
 import { t } from '@shared/i18n'
 import { writeFailureReason } from '../importers/read-error'
+import { noteExport } from './file-library'
 
 // Functions, not constants: the language of the process is set after this module is loaded.
 export const privateHistoryExportMessage = (): string => t('history-export.l-export-de-l-historique-n-est-pas-disponible')
@@ -58,6 +59,7 @@ export async function exportHistory(target: HistoryExportTarget): Promise<Histor
   if (saved.canceled || !saved.filePath) return { path: null, message: '' }
   try {
     await writeFile(saved.filePath, historyCsv(entries), 'utf8')
+    noteExport(saved.filePath)
   } catch (error) {
     // The log names the file, never what is in it.
     console.error(`[history] cannot write ${saved.filePath}:`, error)

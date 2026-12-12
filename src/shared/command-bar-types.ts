@@ -65,6 +65,8 @@ export type CommandAction =
   | 'bookmarks-list'
   | 'live-folder-new'
   | 'open-as-app'
+  /** « Bibliothèque de fichiers » : downloads, captures and exports in one read-only panel. Never in a private window. */
+  | 'file-library'
   /** "Rechercher un onglet…": the bar becomes the "Onglets" mode, over the tabs of every space. Only while the function `tabSearch` is on. */
   | 'search-tabs'
   /** "Vue d’ensemble des onglets": the panel of the open tabs as a grid of thumbnails takes the place of the bar. Only while the function `tabGrid` is on. */

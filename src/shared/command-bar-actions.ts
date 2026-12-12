@@ -23,6 +23,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
       return { type: 'folder/create', name: newFolderName() }
     case 'find':
     case 'downloads':
+    case 'file-library':
     case 'edit-space':
     case 'edit-theme':
     case 'settings':

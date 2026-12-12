@@ -216,6 +216,8 @@ export type OverlayRequest =
   | { panel: 'sessions'; focus?: 'save'; tabIds?: string[] }
   /** The list of pages kept to be read later (File › Liste de lecture…). */
   | { panel: 'readlater' }
+  /** The file library: the downloads, captures and exports, read-only (shared/file-library.ts). Never in a private window. */
+  | { panel: 'filelibrary' }
   /** The bookmark library (File › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
   | { panel: 'bookmarks' }
   /** The sheet of a live folder (setting `liveFolders`): the source of a new one, or, with `folderId`, the source and name of one that exists. */

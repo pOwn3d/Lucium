@@ -130,6 +130,7 @@ const api: LuciumApi = {
   lockConfigure: (request) => ipcRenderer.invoke(Channel.lockConfigure, request),
   sync: (request) => ipcRenderer.invoke(Channel.syncRequest, request),
   passwords: (request) => ipcRenderer.invoke(Channel.passwords, request),
+  fileLibrary: (request) => ipcRenderer.invoke(Channel.fileLibrary, request),
   moveTabsToSpace: (ids, spaceId) => ipcRenderer.send(Channel.moveTabsToSpace, ids, spaceId),
   tabDrag: (phase, ids) => ipcRenderer.send(Channel.tabDrag, phase, ids),
   dropWindowTabs: (target) => ipcRenderer.send(Channel.dropWindowTabs, target),
