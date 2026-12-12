@@ -279,13 +279,20 @@ export async function smokePrivacy2(ctx: SmokeContext, check: Check): Promise<vo
     await sleep(700)
     // The rows are in sections of the panel that are folded until they are opened.
     await openSiteSections((script) => evaluate(ui, script))
-    check('autoplay: the site panel has the row', await clickOn(ui, '.scc-setting', 'Lecture automatique'))
+    // The row can sit below the visible part of the scrolling list on a small screen: it is brought into view before each click, or the click lands beside it.
+    const clickAutoplayRow = async (): Promise<boolean> => {
+      await evaluate(ui, `[...document.querySelectorAll('.scc-setting')].find((e) => e.textContent.includes('Lecture automatique'))?.scrollIntoView({ block: 'center' })`)
+      return clickOn(ui, '.scc-setting', 'Lecture automatique')
+    }
+    check('autoplay: the site panel has the row', await clickAutoplayRow())
     check('autoplay: a click on the row makes this site "Autoriser"', await waitFor(() => settings().siteAutoplay['localhost'] === 'allow'), JSON.stringify(settings().siteAutoplay))
     check('autoplay: and the row says so', await waitFor(async () => (await evaluate<string>(ui, `[...document.querySelectorAll('.scc-setting')].find((e) => e.textContent.includes('Lecture automatique'))?.textContent ?? ''`)).includes('Autoriser')))
-    await clickOn(ui, '.scc-setting', 'Lecture automatique')
+    await clickAutoplayRow()
     check('autoplay: a second click makes it "Bloquer le son"', await waitFor(() => settings().siteAutoplay['localhost'] === 'block'), JSON.stringify(settings().siteAutoplay))
-    await clickOn(ui, '.scc-setting', 'Lecture automatique')
-    check('autoplay: a third click gives the site back to the general choice', await waitFor(() => settings().siteAutoplay['localhost'] === undefined), JSON.stringify(settings().siteAutoplay))
+    // "No choice for the site" is also the state of a row that was never clicked: the site must have had a choice, and the click must have been sent.
+    const hadChoice = settings().siteAutoplay['localhost'] === 'block'
+    const clickedAgain = await clickAutoplayRow()
+    check('autoplay: a third click gives the site back to the general choice', hadChoice && clickedAgain && (await waitFor(() => settings().siteAutoplay['localhost'] === undefined)), JSON.stringify({ hadChoice, clickedAgain, now: settings().siteAutoplay }))
     browser.closeOverlay()
 
     // ---- a site that allows, a site that follows the general choice, in new tabs ----
