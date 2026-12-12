@@ -5,6 +5,7 @@
 // by hand (⌃D, `developerHosts`, developer-mode.ts), which show the strip too.
 
 import { isDeveloperUrl } from './developer-mode'
+import type { Settings, SplitView, TabItem, TabRuntime } from './model'
 
 /** Height of the strip and the space between the page card and it, in CSS pixels of the interface. */
 export const LOCAL_STRIP_HEIGHT = 32
@@ -41,6 +42,24 @@ export interface LocalStripInput {
 export function localStripShown({ enabled, url, developerHosts }: LocalStripInput): boolean {
   if (!enabled) return false
   return isLocalSiteUrl(url) || (webUrl(url) !== null && isDeveloperUrl(url, developerHosts))
+}
+
+export interface LocalStripScreen {
+  settings: Pick<Settings, 'localSiteStrip' | 'developerHosts'>
+  splits: readonly Pick<SplitView, 'tabIds'>[]
+  /** The tab on screen. */
+  tab: Pick<TabItem, 'id' | 'url'>
+  runtime: Pick<TabRuntime, 'floating' | 'callOut'> | undefined
+}
+
+/**
+ * Whether the window has a strip under this tab: the one rule of the layout, of the interface and of the door of its buttons. None in a split
+ * view, nor while the page is away in the floating video window or in the call mini window.
+ */
+export function localStripPresent({ settings, splits, tab, runtime }: LocalStripScreen): boolean {
+  if (splits.some((split) => split.tabIds.includes(tab.id))) return false
+  if (runtime?.floating === true || runtime?.callOut !== undefined) return false
+  return localStripShown({ enabled: settings.localSiteStrip, url: tab.url, developerHosts: settings.developerHosts })
 }
 
 /** The address as the strip writes it: whole, port and path included, without a name or a password typed before the host. */

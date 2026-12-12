@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isDeveloperUrl } from './developer-mode'
-import { isLocalSiteAction, isLocalSiteUrl, localStripAddress, localStripShown, LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT, stageAboveStrip } from './local-site'
+import { isLocalSiteAction, isLocalSiteUrl, localStripAddress, localStripPresent, localStripShown, LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT, stageAboveStrip } from './local-site'
 
 describe('a local site', () => {
   it.each([
@@ -65,6 +65,18 @@ describe('the strip of a local site', () => {
       expect(shown(url), url).toBe(true)
       expect(isDeveloperUrl(url, []), url).toBe(false)
     }
+  })
+
+  it('is on screen for a tab on its own only: none in a split view, a floating video or a call mini window', () => {
+    const tab = { id: 'a', url: 'http://localhost:3000/' }
+    const settings = { localSiteStrip: true, developerHosts: [] }
+    const present = (over: Partial<Parameters<typeof localStripPresent>[0]> = {}) => localStripPresent({ settings, splits: [], tab, runtime: undefined, ...over })
+    expect(present()).toBe(true)
+    expect(present({ splits: [{ tabIds: ['b', 'c'] }] })).toBe(true)
+    expect(present({ splits: [{ tabIds: ['b', 'a'] }] })).toBe(false)
+    expect(present({ runtime: { floating: true } })).toBe(false)
+    expect(present({ runtime: { callOut: { onTop: false } } })).toBe(false)
+    expect(present({ settings: { ...settings, localSiteStrip: false } })).toBe(false)
   })
 
   it('writes the whole address with its port, without the name and password before the host', () => {

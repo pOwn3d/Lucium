@@ -302,14 +302,14 @@ export abstract class BrowserCommands extends BrowserOverlay {
     return copyableUrl(url, this.store.get().settings.stripCopiedLinks)
   }
 
-  /** Puts the page's address (or a Markdown link, or a quote with a highlight link) on the clipboard. */
-  async copyUrl(format: CopyUrlFormat): Promise<void> {
+  /** Puts the page's address (or a Markdown link, or a quote with a highlight link) on the clipboard; `address`, to write it in place of the tab's. */
+  async copyUrl(format: CopyUrlFormat, address?: string): Promise<void> {
     this.followPaneFocus()
     const tab = activeTab(this.store.get())
     // The address of a tab the lock hides is not given away by the menu either.
     if (!tab || this.isTabLocked(tab)) return
     const selection = format === 'quote' ? String((await this.activePage()?.evaluate('String(getSelection())')) ?? '') : ''
-    await clipboard.writeText(formatCopiedUrl(format, { url: this.copyable(tab.url), title: tab.title, selection }))
+    await clipboard.writeText(formatCopiedUrl(format, { url: this.copyable(address ?? tab.url), title: tab.title, selection }))
     this.showToast(format === 'markdown' ? t('browser.lien-markdown-copie') : format === 'quote' ? t('browser.citation-copiee') : t('browser.lien-copie'))
   }
 

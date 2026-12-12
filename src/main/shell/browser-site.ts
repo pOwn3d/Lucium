@@ -195,8 +195,10 @@ export abstract class BrowserSite extends BrowserCapture {
     const tab = activeTab(this.store.get())
     const page = tab ? this.pages.get(tab.id) : undefined
     if (!tab || !page || !URL.canParse(tab.url)) return
-    const site = parseSiteHost(new URL(tab.url).host)
-    if (!site) return
+    const host = new URL(tab.url).host
+    const site = parseSiteHost(host)
+    // A name the browser loads and the erasing does not take (`my_app.test`, `localhost.`): said, never a silent nothing.
+    if (!site) throw new Error(`Cannot clear the site data of the host ${host}`)
     const space = this.store.get().spaces.find((s) => s.id === tab.spaceId)
     // A private tab's cookies are in the private context, not in its space's profile.
     const results = await this.engineOf(tab).clearSiteData(space?.profileId ?? 'default', { origins: siteOrigins(site.host), host: site.host, subdomains: false, types: ['cookies', 'localStorage', 'indexedDB', 'serviceWorkers', 'cacheStorage'] })

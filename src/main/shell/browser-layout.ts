@@ -15,7 +15,7 @@ import { PANEL_NEED, panelFactor, panelIsScaled, screenOf } from '@shared/panel-
 import { opensPlayer } from '@shared/media-player'
 import { autoWindowWasClosed, floatingOnReturn } from '@shared/auto-pip'
 import { hostOf } from '@shared/url'
-import { localStripShown, stageAboveStrip } from '@shared/local-site'
+import { localStripPresent, stageAboveStrip } from '@shared/local-site'
 import { visibleTabIds } from '@shared/window-selection'
 import { pageRadius, paneContent, splitLayout, splitPaneStage } from '@shared/split'
 import { runtimeOfTabs } from '@shared/lock'
@@ -253,13 +253,12 @@ export abstract class BrowserLayout extends BrowserPages {
     return this.frame().stage
   }
 
-  /** The room of the page of a tab on its own: the stage, less the strip under a local site (shared/local-site.ts). A split view has none. */
+  /** The room of the page of a tab on its own: the stage, less the strip under it when there is one (shared/local-site.ts, `localStripPresent`). */
   protected pageStage(stage: Bounds = this.stageRect()): Bounds {
     const state = this.store.get()
     const tab = activeTab(state)
-    if (!tab || splitFor(state, tab.id)) return stage
-    const { localSiteStrip: enabled, developerHosts } = state.settings
-    return localStripShown({ enabled, url: tab.url, developerHosts }) ? stageAboveStrip(stage, this.k()) : stage
+    if (!tab) return stage
+    return localStripPresent({ settings: state.settings, splits: state.splits, tab, runtime: this.runtime.tabs[tab.id] }) ? stageAboveStrip(stage, this.k()) : stage
   }
 
   /**
