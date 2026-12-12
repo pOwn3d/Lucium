@@ -436,6 +436,7 @@ function rich(): SidebarState {
     pdfMargins: 'wide',
     pdfBackground: false,
     useReadLaterFolders: true,
+    readLaterOfflineCopy: true,
     readableMode: 'auto',
     siteReadableMode: { 'banque.example': 'original', 'nuit.example': 'light' },
     readableToolbarButton: false,
@@ -774,6 +775,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   pdfMargins: (v) => v === 'normal' || v === 'narrow' || v === 'wide',
   pdfBackground: bool,
   useReadLaterFolders: bool,
+  readLaterOfflineCopy: bool,
   readableMode: (v) => v === 'original' || v === 'dark' || v === 'light' || v === 'auto',
   siteReadableMode: (v) => isRecord(v) && Object.getPrototypeOf(v) === Object.prototype && keysOf(v).length <= SITE_READABLE_MAX && Object.entries(v).every(([host, mode]) => normalizeBlockHost(host) === host && (mode === 'original' || mode === 'dark' || mode === 'light')),
   readableToolbarButton: bool,
@@ -1273,7 +1275,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))

@@ -220,6 +220,7 @@ const api: LuciumApi = {
   spaceImage: (request) => ipcRenderer.invoke(Channel.spaceImage, request),
   spaceBackgroundMedia: (request) => ipcRenderer.invoke(Channel.spaceBackgroundMedia, request),
   webPanel: (request) => ipcRenderer.send(Channel.webPanel, request),
+  offlineCopy: (request) => ipcRenderer.invoke(Channel.offlineCopy, request),
   notes: (request) => ipcRenderer.invoke(Channel.notes, request),
   noteFiles: (request) => ipcRenderer.invoke(Channel.noteFiles, request),
   onSnapshot: (listener) => {

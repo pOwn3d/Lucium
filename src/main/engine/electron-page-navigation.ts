@@ -196,6 +196,10 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
   printToPdf(options: Parameters<Page['printToPdf']>[0]): Promise<Uint8Array> {
     return this.webContents.printToPDF({ ...options, pageSize: 'A4', preferCSSPageSize: false })
   }
+  readArticle(): Promise<{ url: string; article: unknown } | null> {
+    return this.gone ? Promise.resolve(null) : this.reader.article()
+  }
+
   toggleReader(): Promise<ReaderOutcome> {
     return this.gone ? Promise.resolve('unavailable') : this.reader.toggle()
   }

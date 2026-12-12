@@ -337,6 +337,7 @@ export function defaultSettings(): Settings {
     pdfMargins: 'normal',
     pdfBackground: true,
     useReadLaterFolders: false,
+    readLaterOfflineCopy: false,
     readableMode: 'original',
     siteReadableMode: {},
     readableToolbarButton: true,

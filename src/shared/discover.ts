@@ -1489,6 +1489,7 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'open-unsaved': 'keep',
   'pdf-with-source': 'keep',
   'read-later-folders': 'keep',
+  'read-later-offline': 'keep',
   'card-outline': 'focus',
   'back-closes-tab': 'fast',
   'tab-cycle-recent': 'fast',

@@ -138,3 +138,25 @@ describe('the reader and the document under it', () => {
     expect(FakeCover.made[0]!.loaded[0]).toContain('b.example')
   })
 })
+
+describe('the article read for the offline copy of « Lire plus tard »', () => {
+  it('comes with the address it was read at', async () => {
+    const { wc, reader } = page()
+    const read = reader.article()
+    wc.extractions[0]!(ARTICLE)
+    expect(await read).toEqual({ url: 'https://a.example/article', article: ARTICLE })
+  })
+
+  it('is nothing when another document arrived while it was read, and no page that is not of the web is read', async () => {
+    const { wc, reader } = page()
+    const read = reader.article()
+    wc.arrives('https://b.example/')
+    wc.extractions[0]!(ARTICLE)
+    expect(await read).toBeNull()
+    wc.url = 'file:///etc/hosts'
+    const local = reader.article()
+    wc.extractions[1]?.(ARTICLE)
+    expect(await local).toBeNull()
+    expect(wc.extractions).toHaveLength(1)
+  })
+})

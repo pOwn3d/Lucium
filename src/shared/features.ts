@@ -903,6 +903,14 @@ export const FEATURES = [
     cost: ['memory']
   },
   {
+    id: 'read-later-offline',
+    key: 'readLaterOfflineCopy',
+    get label() { return t('features.copie-hors-ligne-de-lire-plus-tard') },
+    group: 'data',
+    get description() { return t('features.garde-le-texte-des-pages-a-lire-plus-tard') },
+    cost: ['disk']
+  },
+  {
     id: 'card-outline',
     key: 'cardOutline',
     get label() { return t('appearance-settings.contour-fin-autour-de-la-page') },

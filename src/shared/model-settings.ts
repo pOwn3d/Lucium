@@ -580,6 +580,8 @@ export interface Settings {
   pdfBackground: boolean
   /** The read-later list can be arranged in named folders. Off: the list is flat as before (pages keep their folder, which is just not shown). */
   useReadLaterFolders: boolean
+  /** « Lire plus tard » also keeps the text of the page on this computer, to read it without a network (shared/offline-copy.ts). */
+  readLaterOfflineCopy: boolean
   /** The readable mode of every site that has no choice of its own: Original (nothing happens, the default), Dark, Light, or Auto (Dark while the interface is dark, Original otherwise). See readable-mode.ts. */
   readableMode: ReadableDefault
   /** The readable mode of a site (host and subdomains), over the default; the nearest domain wins. A file from before holds the forced dark mode's switch, option and exceptions instead: `migrateSettings` (sidebar-state.ts) carries them over. */

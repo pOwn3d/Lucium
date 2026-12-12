@@ -55,6 +55,7 @@ import { refuseClientCertificates, type CertificateTell } from './shell/certific
 import { isPrimaryInstance } from './shell/single-instance'
 import { announcePersistenceNotices, newestCopyAt } from './shell/announce-persistence'
 import { reportPersistenceNotice } from './persistence-notices'
+import { OfflineCopies, followReadLater, setOfflineCopies } from './offline-copies'
 import { copyBeforeRestore, lastSetAsideAt } from './persist'
 import { initScrollMemory } from './scroll-memory-store'
 import { scheduleLaunchSheet, showLaunchSheet } from './shell/launch-sheets'
@@ -248,6 +249,11 @@ async function main(): Promise<void> {
   // The background media nothing refers to any more: not in the smoke runs, which keep their own folders.
   if (!smoke && stateTrusted) sweepBackgroundMedia(app.getPath('userData'), sharedStore.get().spaces, readSessionCopies(app.getPath('userData')))
   else if (!smoke) console.warn('[media] no background is deleted at this launch: the state file was not read, or was written by a later version, or a set-aside copy of it is kept beside it')
+  // The offline copies of « Lire plus tard » follow the list; what a crash left without an entry goes, on a state that was really read.
+  const offlineCopies = new OfflineCopies(join(app.getPath('userData'), 'read-later-copies'))
+  setOfflineCopies(offlineCopies)
+  followReadLater(sharedStore, offlineCopies)
+  if (!smoke && stateTrusted) offlineCopies.sweep(new Set(sharedStore.get().readLater.map((item) => item.id)))
   // The files of functions that no longer exist (the keys of the online providers of the summary).
   removeRetiredFiles(app.getPath('userData'))
   // The copies of another browser's history that an import cut short left in the temporary folder: up to a gigabyte each. Only those untouched

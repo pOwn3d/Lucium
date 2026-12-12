@@ -28,6 +28,8 @@ import { windowsAreIndependent } from '@shared/window-tabs'
 import { bookmarkNotice, bookmarkOutcome } from '@shared/bookmarks'
 import { opensInNewWindow, workViewRemovedUndo, workViewSaved, workViewShown } from '@shared/work-views'
 import { liveCtx } from '../store'
+import { getOfflineCopies } from '../offline-copies'
+import { OfflineCopyTaker } from './offline-copy-taker'
 import { getLockService } from '../lock-service'
 import { sweepSpaceImages } from './space-images-electron'
 import { t } from '@shared/i18n'
@@ -95,6 +97,8 @@ export abstract class BrowserActions extends BrowserNetwork {
       this.showToast(lockRefusalMessage(action))
       return
     }
+    // « Lire plus tard » with an offline copy: the page is read before its tab closes, and the action comes back here with the answer.
+    if (action.type === 'readlater/add' && this.holdForOfflineCopy(action.tabId)) return
     // The interface never decides which spaces « Vider l'archive » spares, nor gives a theme to a locked space: that is set from the lock, or removed.
     action = sparingLockedSpaces(action, lock?.lockedSpaces() ?? [])
     // The archive sweep and « Vider Aujourd'hui » spare what every window of the group shows, not only this one (each window's view has its own
@@ -254,6 +258,15 @@ export abstract class BrowserActions extends BrowserNetwork {
     sweepSpaceImages(this.store.get())
   }
 
+  /** The readings of the pages being saved with their offline copy (one window's own). */
+  private offlineCopies?: OfflineCopyTaker
+
+  private holdForOfflineCopy(tabId: string): boolean {
+    this.offlineCopies ??= new OfflineCopyTaker()
+    const page = this.pages.get(tabId)
+    return this.offlineCopies.hold(this.store.get(), tabId, page && (() => page.readArticle()), () => this.dispatch({ type: 'readlater/add', tabId }))
+  }
+
   /** "Lire plus tard" closes the tab it ran on: the toast says what became of the page, and "Annuler" takes the page out of the list and brings the tab back. */
   private announceReadLater(tabId: string, before: SidebarState): void {
     const tab = before.tabs.find((t) => t.id === tabId)
@@ -271,7 +284,10 @@ export abstract class BrowserActions extends BrowserNetwork {
       : undefined
     // Whatever became of the page, the notice offers the list it went to (or is in); "Annuler" stays the first button when there is one.
     const list = readLaterOffersList(outcome) ? { label: t('read-later.ouvrir-la-liste'), run: () => this.openOverlay({ panel: 'readlater' }) } : undefined
-    this.showToast(readLaterNotice(outcome), undo && list ? { ...undo, second: list } : (undo ?? list))
+    // The copy goes with the entry the page is in: the new one, or the one that already held this address.
+    const entry = saved ?? (outcome === 'already' ? this.store.get().readLater.find((item) => item.url === tab.url) : undefined)
+    const copy = entry ? this.offlineCopies?.keep(this.store.get(), tab, entry.id, getOfflineCopies()) : null
+    this.showToast(copy ? `${readLaterNotice(outcome)} · ${copy}` : readLaterNotice(outcome), undo && list ? { ...undo, second: list } : (undo ?? list))
   }
 
   /** "Ajouter aux signets" keeps the tab open: the toast says what became of the page, and "Annuler" takes it out of the library again. */

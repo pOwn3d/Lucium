@@ -47,6 +47,7 @@ import type { AnnotateDoneRequest, AnnotateReply } from './annotate'
 import type { PasswordReply, PasswordRequest } from './passwords'
 import type { ExtensionsReply, ExtensionsRequest } from './extension-page'
 import type { NotesReply, NotesRequest } from './notes'
+import type { OfflineCopyReply, OfflineCopyRequest } from './offline-copy-ipc'
 import type { SyncReply, SyncRequest } from './sync-ipc'
 import type { NoteFileReply, NoteFileRequest } from './note-files'
 import type { ResourceAction, ResourceActionReply, ResourceReport } from './resources'
@@ -385,6 +386,8 @@ export interface LuciumApi {
   spaceBackgroundMedia(request: SpaceBackgroundMediaRequest): Promise<SpaceBackgroundMediaReply>
   /** Web panels: opens (or closes, if it is the open one) a site of the space on screen beside the page, or adds the page on screen to the list. */
   webPanel(request: WebPanelRequest): void
+  /** The offline copies of « Lire plus tard » (setting `readLaterOfflineCopy`): which entries have one, and the document that shows one. Empty or refused in a private window. */
+  offlineCopy(request: OfflineCopyRequest): Promise<OfflineCopyReply>
   /** A tab row of the sidebar starts (`start`, with the tab) or ends (`end`) a drag: the page shows where a split view would put it. */
   splitDrag(phase: 'start' | 'end', tabId?: string): void
   /** The tab being dragged was dropped on this zone of the page (the veil's answer); the browser makes the split view. */

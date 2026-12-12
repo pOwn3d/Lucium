@@ -93,6 +93,8 @@ export interface PageDocument {
    * has no article (or is not a web page). The page underneath is not touched, and its address and history stay as they were.
    */
   toggleReader(): Promise<'opened' | 'closed' | 'unavailable'>
+  /** The article the reader mode would show, unchecked (it comes from the page: `shared/reader.ts` `cleanArticle`), with the address it was read at; null when there is none. */
+  readArticle(): Promise<{ url: string; article: unknown } | null>
   /** Markdown export: the text selected in the page, as the JSON text of a snapshot (shared/markdown-export.ts); null when nothing is selected. */
   markdownSelection(): Promise<string | null>
   /** Markdown export: the main content of the page, whole, with no picker (`parsePick` reads it); null when the page does not answer. */

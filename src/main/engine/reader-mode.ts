@@ -150,6 +150,18 @@ export class ReaderMode {
     if (!this.wc.isDestroyed()) this.wc.focus()
   }
 
+  /**
+   * The article of the page on screen with the address it was read at, for the offline copy of « Lire plus tard ». Null when the page has
+   * none to give, or changed while it was read.
+   */
+  async article(): Promise<{ url: string; article: unknown } | null> {
+    if (this.wc.isDestroyed() || !canRead(this.wc.getURL())) return null
+    const url = this.wc.getURL()
+    const shown = this.documents
+    const article = await this.extract()
+    return article === null || this.wc.isDestroyed() || shown !== this.documents ? null : { url, article }
+  }
+
   /** ⌘+ ⌘− ⌘0 while reading: the text of the article gets bigger or smaller, for as long as the reader is open. */
   zoom(step: -1 | 0 | 1): boolean {
     const cover = this.cover

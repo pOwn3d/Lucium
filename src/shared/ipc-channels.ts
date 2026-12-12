@@ -181,6 +181,7 @@ export const Channel = {
   spaceImage: 'lucium:space-image',
   spaceBackgroundMedia: 'lucium:space-background-media',
   webPanel: 'lucium:web-panel',
+  offlineCopy: 'lucium:offline-copy',
   splitDrag: 'lucium:split-drag',
   splitDrop: 'lucium:split-drop',
   cycleIndex: 'lucium:cycle-index',
