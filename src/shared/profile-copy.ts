@@ -47,6 +47,8 @@ const LEFT_OUT = new Set([
   'ShaderCache',
   'CacheStorage',
   'ScriptCache',
+  // The offline copies of « Lire plus tard »: the text of pages, which must go when its entry goes. A copy of the profile would keep it.
+  'read-later-copies',
   'blob_storage',
   'Crashpad',
   'SingletonLock',

@@ -236,7 +236,12 @@ export type Action =
    * already in the list is not added again (its tab closes all the same); a list that is full, or a page that is not a web page, changes
    * nothing and leaves the tab open. A pinned tab is saved but stays: closing it would only put it to sleep.
    */
-  | { type: 'readlater/add'; tabId: string }
+  | {
+      type: 'readlater/add'
+      tabId: string
+      /** The entry is made and the tab stays: the shell closes it once the page has been read for its offline copy. */
+      keepOpen?: true
+    }
   /** Opens a saved page in a new tab of the current space. The page stays in the list (the Toolkit's list does not remove it either). */
   | { type: 'readlater/open'; id: string }
   | { type: 'readlater/remove'; id: string }

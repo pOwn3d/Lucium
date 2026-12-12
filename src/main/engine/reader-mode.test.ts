@@ -147,6 +147,29 @@ describe('the article read for the offline copy of « Lire plus tard »', () => 
     expect(await read).toEqual({ url: 'https://a.example/article', article: ARTICLE })
   })
 
+  it('says a page that was read and has no article from one that could not be read', async () => {
+    const { wc, reader } = page()
+    const read = reader.article()
+    wc.extractions[0]!(null)
+    expect(await read).toEqual({ url: 'https://a.example/article', article: null })
+  })
+
+  it('is nothing when the page was loaded again at the same address while it was read', async () => {
+    const { wc, reader } = page()
+    const read = reader.article()
+    wc.arrives('https://a.example/article')
+    wc.extractions[0]!(ARTICLE)
+    expect(await read).toBeNull()
+  })
+
+  it('is nothing when the page changed its address without a new document', async () => {
+    const { wc, reader } = page()
+    const read = reader.article()
+    wc.url = 'https://a.example/other'
+    wc.extractions[0]!(ARTICLE)
+    expect(await read).toBeNull()
+  })
+
   it('is nothing when another document arrived while it was read, and no page that is not of the web is read', async () => {
     const { wc, reader } = page()
     const read = reader.article()

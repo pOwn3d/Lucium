@@ -719,8 +719,10 @@ Réglage `readLaterOfflineCopy` (Réglages › Téléchargements et fichiers), c
 
 - **Ce qui est gardé** : le texte, sans images ni adresses de liens, dans un fichier par entrée (`read-later-copies/<id>.json` dans le dossier de données, lisible par le seul compte de la personne). Les copies ne sont ni dans `state.json`, ni dans ses sauvegardes, ni dans un export, ni synchronisées. Elles ne sont pas chiffrées.
 - **Bornes** (`src/shared/offline-copy.ts`) : 512 Ko par copie, 200 copies, 40 Mo au total. Au-delà, la nouvelle copie est refusée ; aucune ancienne n'est effacée pour elle.
-- **Exclus** : les onglets privés, les fenêtres privées et invitées, et tout espace que le verrou protège, même déverrouillé à ce moment. Protéger un espace efface ses copies.
-- **Effacement** : retirer l'entrée ou vider la liste efface les fichiers (après le délai d'« Annuler »), couper le réglage les efface tous.
+- **La page demandée** : l'entrée est faite tout de suite, avec l'adresse, le titre et l'espace du moment ; l'onglet est fermé après la lecture, sauf s'il est allé ailleurs entre-temps (il reste alors ouvert).
+- **Exclus** : les onglets privés, les fenêtres privées et invitées, et tout espace que le verrou protège, même déverrouillé à ce moment.
+- **Effacement** : retirer l'entrée ou vider la liste (après le délai d'« Annuler »), protéger ou supprimer l'espace d'origine (un espace mis de côté garde ses copies), « Tout effacer », « Nouvelle identité », l'effacement des données ou la suppression du profil d'origine (les sites épargnés aussi, comme pour l'historique ; l'entrée de la liste reste), couper le réglage. Au lancement, un fichier d'état illisible les efface toutes : aucune liste ne les montrerait. « Effacer l'historique de navigation » ne les touche pas : la liste est un choix de la personne.
+- **Pas dans la copie du profil** faite avant une mise à jour (`src/shared/profile-copy.ts`). Un lien mis à la place du dossier n'est pas suivi.
 - **Lecture** : « Lire hors ligne » dans la liste affiche la copie dans un cadre sans script ni navigation, dont la politique interdit tout chargement.
 
 ## Vérifier

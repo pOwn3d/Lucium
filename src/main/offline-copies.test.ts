@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,7 +18,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const copy = (spaceId = 's1', text = 'words') => offlineCopyOf('https://example.org/a', spaceId, { title: 'T', content: `<p>${text}</p>`, textLength: 500 })!
+const copy = (spaceId = 's1', text = 'words', profileId = 'default') => offlineCopyOf('https://example.org/a', { spaceId, profileId }, { title: 'T', content: `<p>${text}</p>`, textLength: 500 })!
 
 describe('the files of the copies', () => {
   it('writes a copy for the owner alone and reads it back', () => {
@@ -116,5 +116,102 @@ describe('the copies follow the list', () => {
     copies.keep('elsewhere', copy('another-space'))
     w.dispatch({ type: 'settings/update', patch: { lockEnabled: true, lockedSpaces: [w.state().activeSpaceId] } })
     expect(copies.ids()).toEqual(['elsewhere'])
+  })
+})
+
+describe('the erasure of many copies at once', () => {
+  it('takes the copies of one profile, those that cannot be read and what a crash left, and keeps the others', () => {
+    copies.keep('mine', copy('s1', 'words', 'travail'))
+    copies.keep('other', copy('s1', 'words', 'default'))
+    writeFileSync(join(copies.dir, 'broken.json'), '{')
+    writeFileSync(join(copies.dir, 'half.json.tmp'), 'text of the page')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const before = copies.generation
+    expect(copies.removeProfile('travail')).toBe(true)
+    expect(readdirSync(copies.dir)).toEqual(['other.json'])
+    expect(copies.generation).toBeGreaterThan(before)
+  })
+
+  it('says so when a copy could not be erased', () => {
+    copies.keep('mine', copy('s1', 'words', 'travail'))
+    vi.spyOn(copies, 'remove').mockReturnValue(false)
+    expect(copies.removeProfile('travail')).toBe(false)
+  })
+
+  it('does not follow a link put in the place of the folder', () => {
+    const elsewhere = join(root, 'elsewhere')
+    mkdirSync(elsewhere)
+    writeFileSync(join(elsewhere, 'theirs.json'), JSON.stringify(copy()))
+    writeFileSync(join(elsewhere, 'theirs.json.tmp'), 'not ours')
+    symlinkSync(elsewhere, copies.dir)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(copies.ids()).toEqual([])
+    expect(copies.read('theirs')).toBeNull()
+    expect(copies.keep('one', copy())).toBe('failed')
+    expect(copies.remove('theirs')).toBe(false)
+    expect(copies.removeProfile('default')).toBe(false)
+    copies.sweep(new Set())
+    expect(readdirSync(elsewhere).sort()).toEqual(['theirs.json', 'theirs.json.tmp'])
+    expect(copies.removeAll()).toBe(true)
+    expect(existsSync(copies.dir)).toBe(false)
+    expect(readdirSync(elsewhere)).toHaveLength(2)
+  })
+})
+
+describe('at launch', () => {
+  const listed = () => {
+    copies.keep('listed', copy())
+    copies.keep('orphan', copy())
+  }
+  const state = (readLaterOfflineCopy: boolean) => {
+    const initial = createInitialState({ now: 1, newId: () => 'id' })
+    return { ...initial, settings: { ...initial.settings, readLaterOfflineCopy }, readLater: [{ id: 'listed', url: 'https://example.org/a', title: 'T', savedAt: 1 }] }
+  }
+
+  it('erases them all when the state could not be read: no list would show them', () => {
+    listed()
+    copies.settle({ readable: false, trusted: false }, state(false))
+    expect(copies.ids()).toEqual([])
+  })
+
+  it('keeps them all for a state that was read but cannot be trusted', () => {
+    listed()
+    copies.settle({ readable: true, trusted: false }, state(false))
+    expect(copies.ids()).toHaveLength(2)
+  })
+
+  it('erases what no entry names, and all of them when the setting is off', () => {
+    listed()
+    copies.settle({ readable: true, trusted: true }, state(true))
+    expect(copies.ids()).toEqual(['listed'])
+    copies.settle({ readable: true, trusted: true }, state(false))
+    expect(copies.ids()).toEqual([])
+  })
+})
+
+describe('the copies of a space', () => {
+  it('go when the space is deleted, its entries staying in the list', () => {
+    const w = followed()
+    w.dispatch({ type: 'space/create', name: 'Autre', emoji: '🧪', hue: 200 })
+    const second = w.state().activeSpaceId
+    w.save('https://example.org/1')
+    copies.keep('elsewhere', copy('kept-space'))
+    w.dispatch({ type: 'space/delete', id: second })
+    expect(w.state().spaces.some((space) => space.id === second)).toBe(false)
+    expect(w.state().readLater).toHaveLength(1)
+    expect(copies.ids()).toEqual(['elsewhere'])
+  })
+
+  it('stay while the space is only put aside, and go when what was put aside is thrown away', () => {
+    const w = followed()
+    w.dispatch({ type: 'space/create', name: 'Autre', emoji: '🧪', hue: 200 })
+    const second = w.state().activeSpaceId
+    const id = w.save('https://example.org/1')
+    w.dispatch({ type: 'tab/open', url: 'https://example.org/2' })
+    w.dispatch({ type: 'space/aside', id: second })
+    expect(w.state().spaces.some((space) => space.id === second)).toBe(false)
+    expect(copies.ids()).toEqual([id])
+    w.dispatch({ type: 'session/delete', id: w.state().sessions.at(-1)!.id })
+    expect(copies.ids()).toEqual([])
   })
 })

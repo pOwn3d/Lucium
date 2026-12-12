@@ -105,7 +105,7 @@ export function reduceLibrary(state: SidebarState, action: Action, ctx: Ctx, aga
         if (!item) return state
         saved = { ...state, readLater: [{ ...item, profileId: profileOfSpace(state, tab.spaceId) }, ...state.readLater] }
       }
-      return tab.pinned ? saved : again.core(saved, { type: 'tab/close', id: tab.id }, ctx)
+      return tab.pinned || action.keepOpen === true ? saved : again.core(saved, { type: 'tab/close', id: tab.id }, ctx)
     }
     // The reminders belong to the setting: with it off none is made, opened or fired (a pending one waits for it to come back).
     case 'reminder/add': {

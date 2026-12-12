@@ -2,17 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { OFFLINE_COPIES_MAX, OFFLINE_COPIES_TOTAL_MAX_BYTES, OFFLINE_COPY_MAX_BYTES, guardedSpaceIds, isCopyId, offlineCopyDocument, offlineCopyOf, offlineCopyRefusal, parseOfflineCopy } from './offline-copy'
 
 const content = '<p>Some <a href="https://tracker.example/x">linked</a> text<img src="https://pixel.example/p.gif" alt="pix"></p><script>alert(1)</script>'
+const origin = { spaceId: 's1', profileId: 'p1' }
 const raw = { title: 'A title', content, textLength: 500, lang: 'en' }
 
 describe('what a copy keeps of a page', () => {
   it('keeps the text and no picture, no address of a link, no script', () => {
-    const copy = offlineCopyOf('https://example.org/a', 's1', raw)!
+    const copy = offlineCopyOf('https://example.org/a', origin, raw)!
     expect(copy.article.content).toBe('<p>Some <a>linked</a> text</p>')
-    expect(copy.spaceId).toBe('s1')
+    expect([copy.spaceId, copy.profileId]).toEqual(['s1', 'p1'])
   })
 
   it('shows it in a document that loads nothing and runs nothing, whatever the file was made to hold', () => {
-    const tampered = JSON.stringify({ url: 'https://example.org/a', spaceId: 's1', article: raw })
+    const tampered = JSON.stringify({ url: 'https://example.org/a', ...origin, article: raw })
     const document = offlineCopyDocument(parseOfflineCopy(tampered)!)
     expect(document).toContain("content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"")
     expect(document).not.toContain('pixel.example')
@@ -22,8 +23,10 @@ describe('what a copy keeps of a page', () => {
   })
 
   it('makes none of a page with no article, or whose address is no web page', () => {
-    expect(offlineCopyOf('https://example.org/a', 's1', { ...raw, textLength: 10 })).toBeNull()
-    expect(offlineCopyOf('file:///etc/passwd', 's1', raw)).toBeNull()
+    expect(offlineCopyOf('https://example.org/a', origin, { ...raw, textLength: 10 })).toBeNull()
+    expect(offlineCopyOf('file:///etc/passwd', origin, raw)).toBeNull()
+    // A copy that does not say where it was read could not be erased with its profile.
+    expect(parseOfflineCopy(JSON.stringify({ url: 'https://example.org/a', spaceId: 's1', article: raw }))).toBeNull()
     expect(parseOfflineCopy('{')).toBeNull()
     expect(parseOfflineCopy('{"url":1}')).toBeNull()
   })

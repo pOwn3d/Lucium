@@ -12,24 +12,28 @@ export const OFFLINE_COPY_MAX_BYTES = 512 * 1024
 export const OFFLINE_COPIES_MAX = 200
 export const OFFLINE_COPIES_TOTAL_MAX_BYTES = 40 * 1024 * 1024
 
-export interface OfflineCopy {
-  url: string
-  /** The space the page was saved from: a copy of a space that gets locked is erased. */
+/** Where a page was read: its copy goes when this space is locked or deleted, and when the data of this profile is erased. */
+export interface CopyOrigin {
   spaceId: string
+  profileId: string
+}
+
+export interface OfflineCopy extends CopyOrigin {
+  url: string
   article: ReaderArticle
 }
 
 /** Why a copy was not kept. */
-export type OfflineCopyRefusal = 'no-article' | 'too-big' | 'full' | 'failed' | 'locked'
+export type OfflineCopyRefusal = 'no-article' | 'unread' | 'too-big' | 'full' | 'failed' | 'locked'
 
 /** An id that can name a file: nothing that walks out of the folder. */
 export const isCopyId = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value)
 
 /** What is kept of what the page gave: the checked article, its markup cleaned and stripped of pictures and of the addresses of links. Null when there is no article. */
-export function offlineCopyOf(url: string, spaceId: string, raw: unknown): OfflineCopy | null {
+export function offlineCopyOf(url: string, origin: CopyOrigin, raw: unknown): OfflineCopy | null {
   const article = cleanArticle(raw)
   if (!article || !isWebAddress(url, READ_LATER_URL_MAX)) return null
-  return { url, spaceId, article: { ...article, content: sanitizeArticleHtml(article.content, true) } }
+  return { url, spaceId: origin.spaceId, profileId: origin.profileId, article: { ...article, content: sanitizeArticleHtml(article.content, true) } }
 }
 
 /** A copy read back from its file: the file is checked like a page, not trusted. */
@@ -41,9 +45,9 @@ export function parseOfflineCopy(text: string): OfflineCopy | null {
     console.error('[offline-copy] a copy is not readable JSON:', error)
     return null
   }
-  const copy = (typeof raw === 'object' && raw !== null ? raw : {}) as { url?: unknown; spaceId?: unknown; article?: unknown }
-  if (typeof copy.url !== 'string' || typeof copy.spaceId !== 'string') return null
-  return offlineCopyOf(copy.url, copy.spaceId, copy.article)
+  const copy = (typeof raw === 'object' && raw !== null ? raw : {}) as { url?: unknown; spaceId?: unknown; profileId?: unknown; article?: unknown }
+  if (typeof copy.url !== 'string' || typeof copy.spaceId !== 'string' || typeof copy.profileId !== 'string') return null
+  return offlineCopyOf(copy.url, { spaceId: copy.spaceId, profileId: copy.profileId }, copy.article)
 }
 
 /** Whether a copy of `bytes` may be added to copies of these sizes (the copy it replaces is not among them). */
