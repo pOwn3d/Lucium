@@ -10,7 +10,7 @@ The “Nouveautés” sheet of the application shows the section of its version,
 
 ## [1.1.20] - 2026-12-12
 
-Copy an address from the command bar, drag a download or a capture out of Lucium, and keep the full address and four tools under the sites you develop. Extensions list their suggestions in the command bar, and the import now brings the spaces of a Gecko-based browser too.
+Copy an address from the command bar, drag a download or a capture out of Lucium, and keep the full address and four tools under the sites you develop. Extensions list their suggestions in the command bar, and the import now brings the spaces of a Gecko-based browser too. Also new: copy, paste and right click given back to a site, a site muted for good, an offline copy in “Read later”, a mobile preview, a file library, and a page opened in another browser.
 
 Intel Macs (x64) are still a beta, never tried on an Intel Mac; Netflix and Touch ID are not checked there.
 
@@ -26,6 +26,17 @@ Windows and Linux do not have Touch ID or the macOS keychain (the vault, contact
 - **Suggestions of an extension keyword**: after its keyword and a space, the command bar now lists what the extension suggests for your text. While the setting is on (off by default), the extension is told of that text as you type, not only on Return, and never from a private window or over a private tab.
 - **Import of spaces from a Gecko-based browser**: for the one that keeps spaces and essentials, its spaces, essentials (as favorites), pinned tabs and folders come in beside bookmarks and history, with a report, and nothing is written in its profile.
 - **Strip for local sites**: under a site in development (localhost, 127.0.0.1, ::1, .local, .test, or a site in Developer Mode), its full address with the port and four buttons: developer tools, reload without the cache, clear site data, copy the address. It can be switched off in Settings › Tabs and windows.
+- **Mobile preview**: View › Mobile Preview shows the page of a tab at the width of a phone (390 × 844), leaving the other tabs as they are; the same entry, or the command bar, gives the whole room back.
+- **File library**: downloads, screenshots and exports in one list, to open or show in their folder (Archive menu, command bar, downloads panel). Private windows do not have it.
+- **Copy, paste and right click per site**: on a site that blocks them, the “Copy, paste and right click” row of the site info and settings panel restores them; off by default, remembered for that site only.
+- **One more browser in the import**: on macOS, a browser built on Chromium that keeps its profiles one folder deeper than the others is now found on its own, under the name of its application, with its bookmarks and history.
+- **Mute a site for good**: "Mute This Site", in the menu of a tab or in the site panel, cuts the sound of its open tabs and of the next ones, until you undo it there or in Settings. Private browsing does not follow that list.
+- **Open in Another Browser**: from the File menu or a tab’s menu, the address of the page goes to another browser installed on your computer, for a site that refuses Lucium; a private tab is asked about first.
+- **Offline copy in “Read later”**: an optional setting keeps the text of the article on your computer, to read it without a network. No copy of a private tab or locked space.
+
+### Changed
+
+- **What’s new window**: redesigned, with a summary of the version and one tab per heading (added, fixed, security…) listing all its changes.
 
 ### Fixed
 
