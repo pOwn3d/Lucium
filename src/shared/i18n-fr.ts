@@ -2584,6 +2584,7 @@ export const fr = {
   'import.zen-fichier-non-lisible': '{name} n’est pas un fichier que cet import sait lire (zen-sessions.jsonlz4 ou places.sqlite).',
   'import.zen-session-introuvable': 'Aucun fichier de session (zen-sessions.jsonlz4) dans ce profil : ouvrez une fois le navigateur à jour, puis recommencez, ou choisissez le fichier.',
   'import.format-de-session-inconnu': 'format de session inconnu : il vient peut-être d’une version que Lucium ne sait pas encore lire.',
+  'zen-summary.bookmark-space': 'En plus : les signets forment un espace à part, « {name} », avec leurs dossiers (non comptés avec les espaces et les dossiers ci-dessus).',
   'zen-summary.skipped.one': '{count} élément ignoré : une page qui n’est pas sur le web, ou un onglet en double dans le fichier.',
   'zen-summary.skipped.other': '{count} éléments ignorés : des pages qui ne sont pas sur le web, ou des onglets en double dans le fichier.',
   'zen-summary.unpinned.one': '{count} onglet ouvert non épinglé n’est pas importé.',

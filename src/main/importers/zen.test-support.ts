@@ -15,6 +15,32 @@ export function mozLz4(content: string | Buffer): Buffer {
   return Buffer.concat([Buffer.from('mozLz40\0', 'latin1'), size, Buffer.from([Math.min(length, 15) << 4, ...more]), data])
 }
 
+/** A valid mozLz4 file of a few hundred kilobytes at most that unfolds into `prefix`, `count` times the byte `fill`, then `suffix`. */
+export function mozLz4Run(prefix: string, fill: string, count: number, suffix: string): Buffer {
+  /** A length in the token's four bits, going on in bytes of 255. */
+  const length = (n: number): { nibble: number; more: number[] } => {
+    if (n < 15) return { nibble: n, more: [] }
+    const rest = n - 15
+    return { nibble: 15, more: [...Array<number>(Math.floor(rest / 255)).fill(255), rest % 255] }
+  }
+  const head = Buffer.from(prefix + fill)
+  const tail = Buffer.from(suffix)
+  const literals = length(head.length)
+  // The byte written last, copied from one back: a match is at least 4 bytes long.
+  const match = length(count - 1 - 4)
+  const closing = length(tail.length)
+  const size = Buffer.alloc(4)
+  size.writeUInt32LE(Buffer.byteLength(prefix) + count + tail.length)
+  return Buffer.concat([
+    Buffer.from('mozLz40\0', 'latin1'),
+    size,
+    Buffer.from([(literals.nibble << 4) | match.nibble, ...literals.more]),
+    head,
+    Buffer.from([1, 0, ...match.more, closing.nibble << 4, ...closing.more]),
+    tail
+  ])
+}
+
 export const zenTab = (id: string, url: string, extra: Record<string, unknown> = {}) => ({
   zenSyncId: id,
   entries: [{ url, title: `Title of ${id}` }],

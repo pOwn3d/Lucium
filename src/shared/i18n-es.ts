@@ -2580,6 +2580,7 @@ export const es: Record<MessageKey, string> = {
   'import.zen-fichier-non-lisible': '{name} no es un archivo que esta importación pueda leer (zen-sessions.jsonlz4 o places.sqlite).',
   'import.zen-session-introuvable': 'No hay ningún archivo de sesión (zen-sessions.jsonlz4) en este perfil: abre una vez el navegador actualizado y vuelve a intentarlo, o elige el archivo.',
   'import.format-de-session-inconnu': 'formato de sesión desconocido: quizá proceda de una versión que Lucium aún no sabe leer.',
+  'zen-summary.bookmark-space': 'Además: los marcadores forman un espacio aparte, «{name}», con sus carpetas (no contadas entre los espacios y carpetas de arriba).',
   'zen-summary.skipped.one': '{count} elemento omitido: una página que no está en la web, o una pestaña repetida en el archivo.',
   'zen-summary.skipped.other': '{count} elementos omitidos: páginas que no están en la web, o pestañas repetidas en el archivo.',
   'zen-summary.unpinned.one': '{count} pestaña abierta sin fijar no se importa.',

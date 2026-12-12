@@ -71,6 +71,12 @@ interface Imported {
  */
 export const MAX_IMPORT_FILE_BYTES = 100 * 1024 * 1024
 
+/**
+ * Biggest session read from a `.jsonlz4` file, compressed or not. A tighter limit than the other files': a few hundred kilobytes of LZ4
+ * can unfold into any size, and parsing 100 MB of nested JSON takes the whole process down (32 MB costs about 1.3 GB while it is parsed).
+ */
+export const MAX_SESSION_BYTES = 32 * 1024 * 1024
+
 /** Biggest `Local State` read for the names of a Chromium browser's profiles: the real one weighs a few kilobytes, and the sheet reads it each time it opens. */
 export const MAX_LOCAL_STATE_BYTES = 16 * 1024 * 1024
 
@@ -642,7 +648,7 @@ export class ImportService {
       return { report: noReport(t(arc ? 'import.arc-fichier-non-lisible' : 'import.zen-fichier-non-lisible', { name: basename(picked) })) }
     }
     const known = this.deps.state()
-    const zen = arc ? undefined : { bookmarks: 0, unpinned: 0, duplicates: 0 }
+    const zen: ArcCounts['zen'] = arc ? undefined : { bookmarks: 0, bookmarkFolders: 0, unpinned: 0, duplicates: 0 }
     const counts: ArcCounts = { asked, spaces: 0, tabs: 0, folders: 0, favorites: 0, splits: 0, present: 0, tabGroups: 0, skipped: 0, overLimit: 0, history: null, missing: [], ...(zen ? { zen } : {}) }
     /** Split views left in the file: the account says so, they are not part of what comes in. */
     let splitsLeft = 0
@@ -677,7 +683,7 @@ export class ImportService {
       if (category === 'sidebar') {
         const converted = await attempt(files[0]!, () => {
           if (arc) return convertArcSidebar(JSON.parse(decodeFileText(readBounded(files[0]!))), this.deps.ctx())
-          const session = convertZenSession(JSON.parse(readMozLz4(readBounded(files[0]!), MAX_IMPORT_FILE_BYTES).toString('utf8')), this.deps.ctx())
+          const session = convertZenSession(JSON.parse(readMozLz4(readBounded(files[0]!, MAX_SESSION_BYTES), MAX_SESSION_BYTES).toString('utf8')), this.deps.ctx())
           if (!session) throw new ImportReadError(t('import.format-de-session-inconnu'))
           zen!.unpinned = session.report.unpinned
           splitsLeft = session.report.splits
@@ -713,7 +719,9 @@ export class ImportService {
         counts.present += imported.tabs.length - tabs.length
         zen!.bookmarks += tabs.length
         zen!.duplicates += imported.duplicates
-        counts.folders += folders.length
+        // The bookmarks make a space of their own, which the other browser's sidebar does not show: counted apart, and announced.
+        zen!.bookmarkFolders += folders.length
+        if (tabs.length > 0) zen!.bookmarkSpace = { name: imported.spaces[0]!.name, added: spaces.length > 0 }
         counts.skipped += imported.skipped
         counts.overLimit += imported.overLimit
         if (spaces.length + tabs.length + folders.length > 0) writes.push((brought) => this.bring(brought, { spaces, tabs, folders, favorites: [] }))
@@ -744,7 +752,7 @@ export class ImportService {
     }
     counts.missing = missing
 
-    const sidebarTotal = () => counts.spaces + counts.tabs + counts.folders + counts.favorites + counts.splits + (zen?.bookmarks ?? 0)
+    const sidebarTotal = () => counts.spaces + counts.tabs + counts.folders + counts.favorites + counts.splits + (zen?.bookmarks ?? 0) + (zen?.bookmarkFolders ?? 0)
     const total = () => sidebarTotal() + (counts.history?.added ?? 0)
     // Only once everything is read: the account of the other browser says what stayed behind, not a count of what came in.
     const summarise = (question: boolean) => arcSummary(zen ? { ...counts, splits: splitsLeft } : counts, question, def.name)
@@ -755,7 +763,7 @@ export class ImportService {
       if (denied) return { report: this.accessRefused() }
       return { report: noReport(problems.join(' ') || t('import.rien-a-importer-depuis-name', { name: def.name }), extra(preview.details)) }
     }
-    const figures = () => ({ bookmarks: counts.tabs + (zen?.bookmarks ?? 0), folders: counts.folders, history: counts.history?.added ?? 0, spaces: counts.spaces, favorites: counts.favorites, splits: counts.splits })
+    const figures = () => ({ bookmarks: counts.tabs + (zen?.bookmarks ?? 0), folders: counts.folders + (zen?.bookmarkFolders ?? 0), history: counts.history?.added ?? 0, spaces: counts.spaces + (zen?.bookmarkSpace?.added ? 1 : 0), favorites: counts.favorites, splits: counts.splits })
     const note = `${problems.length > 0 ? ` ${problems.join(' ')}` : ''}${denied ? ` ${t('import.protege-par-macos')}` : ''}`
     const report: ImportReport = { ...noReport(''), ...extra(preview.details), ok: true, message: `${preview.message}${note}`, ...figures() }
     // Nothing new in the files: there is nothing to confirm, and the preview says so as the import would.
@@ -768,7 +776,7 @@ export class ImportService {
       if (brought.spaces.length + brought.tabs.length + brought.folders.length + brought.favorites.length + brought.splits.length === 0) {
         counts.present += sidebarTotal()
         Object.assign(counts, { spaces: 0, tabs: 0, folders: 0, favorites: 0, splits: 0 })
-        if (zen) zen.bookmarks = 0
+        if (zen) Object.assign(zen, { bookmarks: 0, bookmarkFolders: 0, bookmarkSpace: undefined })
       }
       const summary = summarise(false)
       const undoToken = this.remember(brought)

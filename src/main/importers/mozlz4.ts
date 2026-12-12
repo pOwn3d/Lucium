@@ -17,7 +17,7 @@ export function readMozLz4(data: Buffer, maxBytes: number): Buffer {
   // Another magic number is another version of the container (or an encrypted file): say so rather than "damaged".
   if (data.length < HEADER_SIZE || !data.subarray(0, MAGIC.length).equals(MAGIC)) throw new ImportReadError(t('import.format-de-session-inconnu'))
   const size = data.readUInt32LE(MAGIC.length)
-  if (size > maxBytes) throw new ImportReadError(t('import.fichier-trop-volumineux', { size: Math.round(size / 1024 / 1024), max: maxBytes / 1024 / 1024 }))
+  if (size > maxBytes) throw new ImportReadError(t('import.fichier-trop-volumineux', { size: Math.ceil(size / 1024 / 1024), max: maxBytes / 1024 / 1024 }))
 
   const out = Buffer.alloc(size)
   let ip = HEADER_SIZE

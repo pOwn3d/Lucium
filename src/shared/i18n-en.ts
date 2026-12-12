@@ -2580,6 +2580,7 @@ export const en: Record<MessageKey, string> = {
   'import.zen-fichier-non-lisible': '{name} is not a file this import can read (zen-sessions.jsonlz4 or places.sqlite).',
   'import.zen-session-introuvable': 'No session file (zen-sessions.jsonlz4) in this profile: open the up-to-date browser once and try again, or choose the file.',
   'import.format-de-session-inconnu': 'unknown session format: it may come from a version Lucium cannot read yet.',
+  'zen-summary.bookmark-space': 'On top of that: the bookmarks make a Space of their own, “{name}”, with their folders (not counted among the Spaces and folders above).',
   'zen-summary.skipped.one': '{count} item skipped: a page that is not on the web, or a tab listed twice in the file.',
   'zen-summary.skipped.other': '{count} items skipped: pages that are not on the web, or tabs listed twice in the file.',
   'zen-summary.unpinned.one': '{count} open tab that is not pinned is not imported.',

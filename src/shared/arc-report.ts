@@ -25,8 +25,11 @@ export interface ArcCounts {
   missing: readonly ImportCategory[]
   /** A browser that also has bookmarks and keeps more than pinned tabs in its session file: what its account says on top. Absent for the others. */
   zen?: {
-    /** New pinned tabs made of bookmarks. */
+    /** New pinned tabs made of bookmarks, and their new folders: not part of the counts above, which follow the other browser's sidebar. */
     bookmarks: number
+    bookmarkFolders: number
+    /** The space those tabs go to, and whether this import makes it. */
+    bookmarkSpace?: { name: string; added: boolean }
     /** Open tabs that are not pinned, left where they are. */
     unpinned: number
     /** Bookmarks met twice in a folder, kept once. */
@@ -47,14 +50,16 @@ export function arcSummary(c: ArcCounts, preview = false, source = importSource(
   if (c.zen && c.asked.includes('bookmarks')) {
     parts.push(counted('preview-summary.bookmark', c.zen.bookmarks))
     // Without the spaces (a bookmarks file the person picked), the folders are the bookmarks' own.
-    if (!c.asked.includes('sidebar')) parts.push(counted('import-summary.folder', c.folders))
+    if (!c.asked.includes('sidebar')) parts.push(counted('import-summary.folder', c.zen.bookmarkFolders))
   }
   if (c.history) parts.push(counted('import-summary.history', c.history.added))
-  const nothingNew = c.spaces + c.tabs + c.folders + c.favorites + c.splits + (c.zen?.bookmarks ?? 0) + (c.history?.added ?? 0) === 0
+  const nothingNew = c.spaces + c.tabs + c.folders + c.favorites + c.splits + (c.zen?.bookmarks ?? 0) + (c.zen?.bookmarkFolders ?? 0) + (c.history?.added ?? 0) === 0
   const message =
     nothingNew && c.present > 0 ? t('arc-summary.nothing-new', { source }) : t(preview ? 'arc-summary.preview-headline' : 'arc-summary.headline', { source, parts: parts.join(', ') })
 
   const details: string[] = []
+  const space = c.zen?.bookmarkSpace
+  if (space) details.push(t(space.added ? 'zen-summary.bookmark-space' : 'import.les-nouveaux-signets-rejoignent-l-espace-name', { name: space.name }))
   if (c.present > 0) details.push(counted('arc-summary.present', c.present))
   if (c.tabGroups > 0) details.push(counted('arc-summary.tab-groups', c.tabGroups))
   if (c.skipped > 0) details.push(counted(c.zen ? 'zen-summary.skipped' : 'arc-summary.skipped', c.skipped))
