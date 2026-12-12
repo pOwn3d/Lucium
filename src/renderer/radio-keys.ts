@@ -64,3 +64,8 @@ export function tabListKeys(event: RadioKey): HTMLElement | null {
 export function toolbarKeys(event: RadioKey): HTMLElement | null {
   return arrowKeys(event, ROW_ARROWS, 'button:not(:disabled)', false)
 }
+
+/** `onKeyDown` of a `role="tablist"` drawn as a column (its narrow layout is a row): the four arrows, Home and End, each showing the tab reached. */
+export function sideTabKeys(event: RadioKey): HTMLElement | null {
+  return arrowKeys(event, EVERY_ARROW, '[role="tab"]:not(:disabled)', true)
+}

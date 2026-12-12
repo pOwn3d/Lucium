@@ -836,7 +836,7 @@ export function shows(scenario: FeatureScenario): string {
   if (scenario.evidence === 'command' && scene?.commandBar) return `la barre de commandes, « ${scene.commandBar.text.fr} » tapé`
   const parts: string[] = []
   if (scene?.menu) parts.push(`menu « ${scene.menu.label.fr} »`)
-  if (scene?.newsFrom) parts.push(`tous les points, à partir de « ${scene.newsFrom.fr} »`)
+  if (scene?.newsFrom) parts.push(`la rubrique de « ${scene.newsFrom.fr} », à partir de ce point`)
   if (scene?.sessions) parts.push(`${scene.sessions.length} sessions enregistrées`)
   if (scene?.demoExtension) parts.push(`extension de démonstration « ${scene.demoExtension} » chargée`)
   if (scene?.tabGroup) parts.push(`groupe d’onglets « ${scene.tabGroup.title.fr} » fait par l’extension`)

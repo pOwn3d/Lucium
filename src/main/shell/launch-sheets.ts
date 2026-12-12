@@ -16,7 +16,7 @@ import changelogFr from '../../../CHANGELOG.fr.md?raw'
  */
 export function whatsNewRequest(version: string, fromUpdate: boolean, language: Language = getLanguage()): OverlayRequest {
   const french = language === 'fr' ? whatsNewSheetOf(changelogFr, version, fromUpdate) : null
-  return { panel: 'whatsnew', sheet: french && french.points.length > 0 ? french : whatsNewSheetOf(changelog, version, fromUpdate) }
+  return { panel: 'whatsnew', sheet: french && french.sections.length > 0 ? french : whatsNewSheetOf(changelog, version, fromUpdate) }
 }
 
 export interface LaunchHost {

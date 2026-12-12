@@ -161,7 +161,7 @@ export interface Scene {
   /** Sessions saved first, each under its name, from these pages of the space (the list of the Sessions panel); deleted after the shot. */
   sessions?: ReadonlyArray<{ name: Localized<string>; tabs: readonly string[] }>
   /**
-   * The sheet of the news (opened by `menu`) with every point of the version listed (« Voir tout »), its list scrolled to the point of this title.
+   * The sheet of the news (opened by `menu`) on the tab that holds the point of this title, its list scrolled to it.
    * The first points of a version may name what an image of the site does not show (names.ts): the image shows the points from this one on.
    */
   newsFrom?: Localized<string>

@@ -96,7 +96,7 @@ describe('an update', () => {
   })
 
   it('speaks the language of the interface: the French changelog in French, the English one otherwise, with the same changes', () => {
-    const pointsOf = (version: string, language: 'fr' | 'en') => (whatsNewRequest(version, false, language) as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.points
+    const pointsOf = (version: string, language: 'fr' | 'en') => (whatsNewRequest(version, false, language) as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.sections.flatMap((section) => section.points)
     // The title check is pinned to a released section: it must not move with every version bump of package.json.
     expect(pointsOf('1.0.0', 'fr')[0]?.title).toBe('Nouveau départ sous le nom Lucium')
     expect(pointsOf('1.0.0', 'en')[0]?.title).toBe('A fresh start under the name Lucium')
@@ -109,7 +109,7 @@ describe('an update', () => {
 
   it('shows the section being prepared whole as well, in both languages: a build ahead of its notes reads « [Unreleased] »', () => {
     // A version no section names falls back to « [Unreleased] » (shared/whats-new.ts); without one, there is nothing to read and nothing to check.
-    const ahead = (language: 'fr' | 'en') => (whatsNewRequest('999.0.0', false, language) as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.points
+    const ahead = (language: 'fr' | 'en') => (whatsNewRequest('999.0.0', false, language) as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.sections.flatMap((section) => section.points)
     expect(ahead('fr').length).toBe(ahead('en').length)
     expect([...ahead('fr'), ...ahead('en')].filter((point) => point.text.endsWith('…') || point.title.endsWith('…'))).toEqual([])
   })
@@ -117,7 +117,7 @@ describe('an update', () => {
   it('carries the changelog shipped with the application, for Aide › Nouveautés too (without "Ne plus montrer")', () => {
     const request = whatsNewRequest('0.2.0', false)
     expect(request).toMatchObject({ panel: 'whatsnew', sheet: { version: '0.2.0', fromUpdate: false } })
-    expect((request as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.points.length).toBeGreaterThan(0)
+    expect((request as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.sections.length).toBeGreaterThan(0)
   })
 })
 
