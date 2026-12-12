@@ -20,7 +20,7 @@ Each system leaves an artifact, `engine-run-linux` or `engine-run-windows` (log 
 
 Expected from reading the code, to be confirmed by the first run:
 
-- **Windows**, `main` and `sec2`: the stand-in native messaging host is a shell script (`/bin/sh`), and Windows starts a host from a registry entry and an executable. Its checks cannot pass there as written.
+- **Windows**, the suite `surface` and, inside `main`, its part `sec2` (`main:sec2` in a list of limits): both look for the stand-in native messaging host by cutting `LUCIUM_EXTENSIONS` at `:` (`smoke-extensions.ts`, `smoke-sec2.ts`), while Windows separates its paths with `;`, so the host is not even found. Found, it would still not start: it is a shell script (`/bin/sh`), and Lucium starts a host directly, with no shell. These checks cannot pass there as written.
 - **Both**: the comparison with the reference of the engine lists differences, since it was recorded on a Retina Mac. It is printed and does not decide.
 
 ## What a release is
