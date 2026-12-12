@@ -10,7 +10,7 @@ name: Smoke (macOS)
 #   pnpm test:engine:extwindows  the extensions in three profiles and three windows, which loads probes of its own
 #   pnpm package                 the unsigned .app: it is what users run
 #
-# This is the only workflow that runs the chain. ci.yml holds the checks of every push and pull request, which open no window: the type check,
+# engine-linux-windows.yml runs the chain on the two other systems; this one is the one of macOS, which a release rests on. ci.yml holds the checks of every push and pull request, which open no window: the type check,
 # the lint, the unit tests on Linux and on macOS, and an unsigned build.
 #
 # THREE JOBS of the engine (the weekly check of the extensions, further down, stands apart), so that a run does not last the sum of its parts:
