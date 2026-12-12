@@ -2951,6 +2951,7 @@ export const fr = {
   'file-library.captures-illisibles': 'Le dossier des captures n’a pas pu être lu. Le détail est dans le journal.',
   'file-library.pas-en-fenetre-privee': 'La bibliothèque de fichiers n’est pas disponible dans une fenêtre privée.',
   'file-library.fichier-plus-dans-la-liste': 'Ce fichier n’est plus dans la liste.',
+  'file-library.n-est-plus-un-fichier': '« {filename} » n’est plus un fichier ordinaire (un lien ou un dossier a pris sa place) : rien n’est ouvert ni affiché.',
   'file-library.ne-s-ouvre-pas-d-ici': 'Ce type de fichier ne s’ouvre pas d’ici. Affichez-le dans son dossier.',
   'file-library.dossier-impossible-a-ouvrir': 'Le dossier des captures n’a pas pu être ouvert.',
   'menu.afficher-les-telechargements': 'Afficher les téléchargements',

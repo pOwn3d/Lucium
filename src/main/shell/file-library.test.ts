@@ -44,7 +44,6 @@ function env(patch: Partial<FileLibraryEnv> = {}) {
     platform: 'darwin',
     downloads: [],
     capturesFolder: captures(),
-    exists: existsSync,
     openPath: async (path) => (calls.push(`open ${path}`), ''),
     reveal: (path) => void calls.push(`reveal ${path}`),
     openDownload: async (id) => void calls.push(`download ${id}`),
@@ -101,12 +100,52 @@ describe('what is listed', () => {
   })
 
   it('leaves out a capture made in private, which stays in its folder', async () => {
-    const host = (hidden: boolean) => ({ capturingPrivately: () => hidden, holdCapture: () => null, openOverlay: () => undefined, currentOverlay: () => null, dropCapture: () => undefined })
-    const secret = await deliverCapture(host(true), Buffer.from('a'), '-private')
-    await deliverCapture(host(false), Buffer.from('b'), '-ordinary')
+    const host = { holdCapture: () => null, openOverlay: () => undefined, currentOverlay: () => null, dropCapture: () => undefined }
+    const secret = await deliverCapture(host, Buffer.from('a'), '-private', true)
+    await deliverCapture(host, Buffer.from('b'), '-ordinary', false)
     expect(existsSync(secret!)).toBe(true)
     expect((await names(env().env)).filter((n) => n.includes('private'))).toEqual([])
     expect(await names(env().env)).toHaveLength(1)
+  })
+})
+
+describe('something else put at the place of a file', () => {
+  /** What can take the place of a file after it was written: the system would be handed something that runs. */
+  const swaps: Array<[string, (path: string) => void]> = [
+    ['a link to a program', (path) => symlinkSync(file('evil.command'), path)],
+    ['a link to an application', (path) => (mkdirSync(join(system.dir, 'Some.app'), { recursive: true }), symlinkSync(join(system.dir, 'Some.app'), path))],
+    ['a folder', (path) => void mkdirSync(path)]
+  ]
+
+  it.each(swaps)('is neither listed, opened nor shown: %s', async (_what, swap) => {
+    const exported = file('notes.txt')
+    const got = file('a.pdf')
+    noteExport(exported)
+    const { env: made, calls } = env({ downloads: [download(got)] })
+    expect((await names(made)).sort()).toEqual(['a.pdf', 'notes.txt'])
+    for (const path of [exported, got]) {
+      rmSync(path)
+      swap(path)
+    }
+    for (const id of [`export:${exported}`, `download:${got}`]) {
+      for (const action of ['open', 'reveal'] as const) {
+        const reply = await handleFileLibrary({ action, id }, made)
+        expect([reply.ok, reply.message]).toEqual([false, expect.stringContaining('n’est plus un fichier')])
+      }
+    }
+    expect(await names(made)).toEqual([])
+    expect(calls).toEqual([])
+  })
+
+  it('is said missing, and logged, when it cannot even be looked at', async () => {
+    const path = join(system.dir, `${'x'.repeat(300)}.txt`)
+    noteExport(path)
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { env: made, calls } = env()
+    const reply = await handleFileLibrary({ action: 'reveal', id: `export:${path}` }, made)
+    expect([reply.ok, reply.view.entries, calls]).toEqual([false, [], []])
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('[library] cannot look at'), expect.anything())
+    log.mockRestore()
   })
 })
 

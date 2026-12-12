@@ -40,7 +40,7 @@ import { keyboardLayout } from './keyboard-layout'
 import { DEFAULT_WINDOW_LOOK_KEY } from '@shared/window-look'
 import type { PanelConfig } from '@shared/sidepanel'
 import type { Action } from '@shared/sidebar'
-import { activeTab } from '@shared/sidebar'
+import { activeTab, splitFor } from '@shared/sidebar'
 import { CaptureShelf } from './capture-shelf'
 import { SearchDiscovery } from './search-discovery'
 import type { Bounds, EphemeralEngine, Engine, ExtensionTabHooks, Page, PageEvents, PageKey, RequestBlocker } from '../engine/types'
@@ -723,9 +723,17 @@ export abstract class BrowserBase {
     return this.options.guest === true
   }
 
-  /** Whether what is captured or saved now comes from a private window or tab: the file library never lists it. */
+  /**
+   * Whether what is captured or saved now comes from a private window or tab: the file library never lists it. In a split view any private pane
+   * counts, since a region is taken in the pane under it, which need not be the selected tab.
+   */
   capturingPrivately(): boolean {
-    return this.isPrivate() || activeTab(this.store.get())?.private === true
+    if (this.isPrivate()) return true
+    const state = this.store.get()
+    const active = activeTab(state)
+    if (!active) return false
+    const onScreen = splitFor(state, active.id)?.tabIds ?? [active.id]
+    return state.tabs.some((tab) => tab.private === true && onScreen.includes(tab.id))
   }
 
   get routeProfile(): string {

@@ -15,42 +15,43 @@ import { t } from '@shared/i18n'
  * saved. A test gives its own.
  */
 export interface CaptureHost {
-  holdCapture(png: Buffer, suffix: string): ({ id: string } & PictureSize) | null
+  holdCapture(png: Buffer, suffix: string, isPrivate: boolean): ({ id: string } & PictureSize) | null
   openOverlay(request: OverlayRequest): void
   currentOverlay(): OverlayRequest | null
   dropCapture(id?: string): void
-  /** The window, or the tab on screen, is private: the capture is saved, and never listed in the file library. */
-  capturingPrivately(): boolean
 }
 
 /**
  * Where a fresh capture goes. Without the annotation sheet (the setting is off, or the picture is not one it can take) it is saved and copied
  * at once, as every capture always was: returns the path. With it, the capture is held and the sheet opens: returns null, and nothing is
- * written until the user chooses (see `finishAnnotation`).
+ * written until the user chooses (see `finishAnnotation`). `isPrivate` is read by the caller before the picture is taken: the tab on screen can
+ * change while it is made, or under the sheet.
  */
-export async function deliverCapture(host: CaptureHost, png: Buffer, suffix: string): Promise<string | null> {
-  const held = host.holdCapture(png, suffix)
-  if (!held) return saveCapture(png, suffix, { private: host.capturingPrivately() })
+export async function deliverCapture(host: CaptureHost, png: Buffer, suffix: string, isPrivate: boolean): Promise<string | null> {
+  const held = host.holdCapture(png, suffix, isPrivate)
+  if (!held) return saveCapture(png, suffix, { private: isPrivate })
   host.openOverlay({ panel: 'annotate', id: held.id, width: held.width, height: held.height })
   const open = host.currentOverlay()
   if (open?.panel === 'annotate' && open.id === held.id) return null
   // Another panel kept the place (a page's box is waiting for an answer): the capture is saved as it always was, not lost with the sheet.
   host.dropCapture(held.id)
   console.warn('[capture] the annotation sheet could not open; the capture was saved as it is')
-  return saveCapture(png, suffix, { private: host.capturingPrivately() })
+  return saveCapture(png, suffix, { private: isPrivate })
 }
 
 /** Saves a capture of the active page in Pictures/Lucium, copies it to the clipboard and tells the user. In a split view: the pane the user is in. */
 export async function captureActivePage(browser: Browser, full: boolean): Promise<string | null> {
   browser.followPaneFocus()
+  const isPrivate = browser.capturingPrivately()
   const png = await browser.capture(full)
-  return png ? deliverCapture(browser, png, full ? '-page-entiere' : '') : null
+  return png ? deliverCapture(browser, png, full ? '-page-entiere' : '', isPrivate) : null
 }
 
 /** Same, for a rectangle the user drew over the page. */
 export async function captureSelection(browser: Browser, rect: { x: number; y: number; width: number; height: number }): Promise<string | null> {
+  const isPrivate = browser.capturingPrivately()
   const png = await browser.captureRegion(rect)
-  return png ? deliverCapture(browser, png, '-zone') : null
+  return png ? deliverCapture(browser, png, '-zone', isPrivate) : null
 }
 
 /**
@@ -80,10 +81,11 @@ export function captureFromLayer(browser: Browser, full: boolean): Promise<void>
 /** "Capture in Portrait Mode": the visible part of the page on a tall canvas in the colour of the site. */
 export async function captureActivePagePortrait(browser: Browser): Promise<string | null> {
   browser.followPaneFocus()
+  const isPrivate = browser.capturingPrivately()
   const png = await browser.capture(false)
   if (!png) return null
   const portrait = await renderPortrait(png, await browser.siteColor())
-  return portrait ? deliverCapture(browser, portrait, '-portrait') : null
+  return portrait ? deliverCapture(browser, portrait, '-portrait', isPrivate) : null
 }
 
 /** `copy: false` writes the file only (the annotation sheet has a button for each); `notify: false` stays silent (the share menu follows). */
@@ -180,18 +182,18 @@ export async function finishAnnotation(host: AnnotateHost, raw: unknown): Promis
       await copyCapture(png)
       host.showToast(t('capture.capture-copiee-dans-le-presse-papiers'))
     } else if (action === 'save') {
-      await saveCapture(png, suffix, { copy: false, private: host.capturingPrivately() })
+      await saveCapture(png, suffix, { copy: false, private: held.private })
     } else if (action === 'open' || action === 'drag') {
       // Saved in Images/Lucium, then opened with the application the system gives pictures (Aperçu) or dragged out: the sheet goes first,
       // so that the page under it can take the drop.
-      const path = await saveCapture(png, suffix, { copy: false, notify: false, private: host.capturingPrivately() })
+      const path = await saveCapture(png, suffix, { copy: false, notify: false, private: held.private })
       host.dropCapture(held.id)
       host.closeOverlay()
       if (action === 'open') host.openFile(path)
       else host.dragFile(path)
       return { ok: true }
     } else {
-      const path = await saveCapture(png, suffix, { copy: false, notify: false, private: host.capturingPrivately() })
+      const path = await saveCapture(png, suffix, { copy: false, notify: false, private: held.private })
       // The sheet goes first: the menu opens over the page, not under the dimmed layer.
       host.dropCapture(held.id)
       host.closeOverlay()

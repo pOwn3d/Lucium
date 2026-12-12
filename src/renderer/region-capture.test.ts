@@ -70,6 +70,7 @@ describe('the capture of the whole page asked from the layer', () => {
       closeOverlay: vi.fn(() => void calls.push('close the layer')),
       // A single page on screen: the pane in focus is the selected tab, nothing to select.
       followPaneFocus: vi.fn(),
+      capturingPrivately: () => false,
       capture: vi.fn(async (full: boolean) => {
         calls.push(full ? 'capture the page' : 'capture the screen')
         if (options.fails) throw new Error('the page is gone')

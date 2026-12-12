@@ -2947,6 +2947,7 @@ export const es: Record<MessageKey, string> = {
   'file-library.captures-illisibles': 'No se pudo leer la carpeta de capturas. Los detalles están en el registro.',
   'file-library.pas-en-fenetre-privee': 'La biblioteca de archivos no está disponible en una ventana privada.',
   'file-library.fichier-plus-dans-la-liste': 'Este archivo ya no está en la lista.',
+  'file-library.n-est-plus-un-fichier': '«{filename}» ya no es un archivo normal (un enlace o una carpeta ocupa su lugar): no se abre ni se muestra nada.',
   'file-library.ne-s-ouvre-pas-d-ici': 'Este tipo de archivo no se abre desde aquí. Muéstrelo en su carpeta.',
   'file-library.dossier-impossible-a-ouvrir': 'No se pudo abrir la carpeta de capturas.',
   'menu.afficher-les-telechargements': 'Mostrar descargas',

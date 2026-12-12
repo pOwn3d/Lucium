@@ -1,6 +1,6 @@
 // The channel of the file library: the guard of the other channels, the request checked, then the window that asked lends its downloads.
 
-import { existsSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { shell, type WebContents } from 'electron'
 import { EMPTY_LIBRARY, parseLibraryRequest, type LibraryReply } from '@shared/file-library'
 import { Channel } from '@shared/ipc'
@@ -20,7 +20,6 @@ export function registerFileLibraryIpc(ipcMain: ScopedIpc, guard: (sender: WebCo
       platform: currentPlatform().id,
       downloads: browser.snapshot().downloads,
       capturesFolder: capturesFolder(),
-      exists: existsSync,
       openPath: (path) => shell.openPath(path),
       reveal: (path) => shell.showItemInFolder(path),
       openDownload: (id) => browser.openDownload(id),

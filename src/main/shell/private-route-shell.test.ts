@@ -92,6 +92,17 @@ describe('what a private tab saves', () => {
     Object.assign(fake.self, { isPrivate: () => true, store: { get: () => state } })
     expect(ask()).toBe(true)
   })
+
+  it('is private when any pane of the split on screen is: a region may be taken in that one', () => {
+    const { fake, state } = leaderWith()
+    const tab = (id: string, isPrivate = false) => ({ id, spaceId: state.activeSpaceId, url: 'https://a.example', title: id, ...(isPrivate ? { private: true } : {}) })
+    const shown = { ...state, tabs: [tab('a'), tab('b', true), tab('c', true)], splits: [{ id: 's', tabIds: ['a', 'b'] }], activeTabBySpace: { [state.activeSpaceId]: 'a' } }
+    Object.assign(fake.self, { isPrivate: () => false, store: { get: () => shown } })
+    expect(shell['capturingPrivately']!.call(fake.self)).toBe(true)
+    // A private tab that is not on screen changes nothing.
+    Object.assign(fake.self, { store: { get: () => ({ ...shown, splits: [] }) } })
+    expect(shell['capturingPrivately']!.call(fake.self)).toBe(false)
+  })
 })
 
 describe('the pages of a container', () => {

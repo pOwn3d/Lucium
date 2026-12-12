@@ -10,6 +10,8 @@ export interface HeldCapture extends PictureSize {
   id: string
   png: Buffer
   suffix: string
+  /** Private when the picture was taken: what is on screen when the sheet is closed says nothing of it. */
+  private: boolean
 }
 
 export class CaptureShelf {
@@ -22,10 +24,10 @@ export class CaptureShelf {
   ) {}
 
   /** Keeps a fresh capture and says how big it is; null when the sheet is not for it (the setting is off, or the picture is not one the sheet can take): it goes the way it always went. */
-  hold(png: Buffer, suffix: string): ({ id: string } & PictureSize) | null {
+  hold(png: Buffer, suffix: string, isPrivate: boolean): ({ id: string } & PictureSize) | null {
     const size = annotationSheetFor(png, this.enabled())
     if (!size) return null
-    this.held = { id: randomUUID(), png, suffix, ...size }
+    this.held = { id: randomUUID(), png, suffix, private: isPrivate, ...size }
     return { id: this.held.id, ...size }
   }
 

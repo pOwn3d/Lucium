@@ -100,8 +100,8 @@ describe('the choice of the annotation sheet (annotate-done)', () => {
     await window.ask(Channel.annotateDone, { id: 'held' })
     const host = finishAnnotation.mock.calls[0]![0] as AnnotateHost
     expect(host.heldCapture('held')).toEqual({ id: 'held', png: PNG, suffix: 'page' })
-    expect(host.holdCapture(PNG, 'page')).toBe('new-id')
-    expect(window.browser.holdCapture).toHaveBeenCalledWith(PNG, 'page')
+    expect(host.holdCapture(PNG, 'page', false)).toBe('new-id')
+    expect(window.browser.holdCapture).toHaveBeenCalledWith(PNG, 'page', false)
     host.dropCapture('held')
     expect(window.browser.dropCapture).toHaveBeenCalledWith('held')
     host.closeOverlay()

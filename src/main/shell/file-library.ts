@@ -2,6 +2,7 @@
 // files that come from a private window or tab), reads the captures folder, and opens or shows a file only when its id is in the list it has just
 // built: a path never comes from the interface.
 
+import { lstatSync } from 'node:fs'
 import { lstat, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { addBounded } from '@shared/bounded'
@@ -70,13 +71,28 @@ export async function readCaptures(folder: string): Promise<{ files: CaptureFile
   return { files: files.filter((file) => file !== null).sort((a, b) => b.at - a.at), unreadable: false }
 }
 
+/**
+ * What is at the place of a row now. Only a regular file is listed, opened or shown, and a link is not followed (as for a drag, drag-out.ts): put
+ * at the place of the file, it would hand the system whatever it points to.
+ */
+function atPath(path: string): 'file' | 'other' | 'missing' {
+  try {
+    const found = lstatSync(path, { throwIfNoEntry: false })
+    if (!found) return 'missing'
+    return found.isFile() ? 'file' : 'other'
+  } catch (error) {
+    // No longer readable: there is nothing to hand over, and the log says why.
+    console.warn(`[library] cannot look at ${path}:`, error)
+    return 'missing'
+  }
+}
+
 /** What the library needs from the window that asks and from the system. */
 export interface FileLibraryEnv {
   isPrivate: boolean
   platform: PlatformId
   downloads: readonly DownloadInfo[]
   capturesFolder: string
-  exists(path: string): boolean
   /** The system's way of opening a file: the failure in words, or ''. */
   openPath(path: string): Promise<string>
   reveal(path: string): void
@@ -89,8 +105,8 @@ export interface FileLibraryEnv {
 async function build(env: FileLibraryEnv): Promise<{ all: LibraryEntry[]; view: LibraryView }> {
   const captures = await readCaptures(env.capturesFolder)
   const all = libraryEntries({ downloads: env.downloads, captures: captures.files, exports: exportRecords, privatePaths })
-  // A file removed or moved since it was written is not shown: the list says what can be opened.
-  const present = all.filter((entry) => env.exists(entry.id.slice(entry.kind.length + 1)))
+  // A file removed, moved or replaced since it was written is not shown: the list says what can be opened.
+  const present = all.filter((entry) => atPath(entry.id.slice(entry.kind.length + 1)) === 'file')
   return { all, view: { entries: present.slice(0, LIBRARY_MAX), total: present.length, capturesUnreadable: captures.unreadable } }
 }
 
@@ -109,7 +125,10 @@ export async function handleFileLibrary(request: LibraryRequest, env: FileLibrar
   const entry = all.find((item) => item.id === request.id)
   if (!entry) return refuse(t('file-library.fichier-plus-dans-la-liste'))
   const path = entry.id.slice(entry.kind.length + 1)
-  if (!env.exists(path)) return refuse(missingFileNotice(entry.name))
+  // Looked at again, right before it is handed over (nothing is awaited in between): the rows on screen may be older than the disk.
+  const there = atPath(path)
+  if (there === 'missing') return refuse(missingFileNotice(entry.name))
+  if (there === 'other') return refuse(t('file-library.n-est-plus-un-fichier', { filename: entry.name }))
   if (request.action === 'reveal') {
     env.reveal(path)
     return { ok: true, view }

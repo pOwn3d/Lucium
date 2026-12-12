@@ -2947,6 +2947,7 @@ export const en: Record<MessageKey, string> = {
   'file-library.captures-illisibles': 'The screenshots folder could not be read. The details are in the log.',
   'file-library.pas-en-fenetre-privee': 'The file library is not available in a private window.',
   'file-library.fichier-plus-dans-la-liste': 'This file is no longer in the list.',
+  'file-library.n-est-plus-un-fichier': '“{filename}” is no longer an ordinary file (a link or a folder took its place): nothing is opened or shown.',
   'file-library.ne-s-ouvre-pas-d-ici': 'This type of file is not opened from here. Show it in its folder.',
   'file-library.dossier-impossible-a-ouvrir': 'The screenshots folder could not be opened.',
   'menu.afficher-les-telechargements': 'Show Downloads',
