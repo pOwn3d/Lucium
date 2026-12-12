@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, clipboard, ClipboardItem, Notification, shell } from 'electron'
 import { parseAnnotateDone, type AnnotateActionName, type AnnotateReply, type PictureSize } from '@shared/annotate'
@@ -108,12 +108,14 @@ export async function saveCapture(png: Buffer, suffix: string, { copy = true, no
 
 /**
  * Writes the picture under `base.png`, or the first of `base-1.png`, `base-2.png`… that is free, and says which. Two captures of the same kind
- * in the same second would otherwise have the same name, and the second would replace the first. The name is taken and the file made in one
- * step (`wx`): a link already there, even one that leads nowhere, is a taken name and is never followed.
+ * in the same second would otherwise have the same name, and the second would replace the first. A link already there, even one that leads
+ * nowhere, is a taken name and is never followed: it is looked at as itself (`lstat`) first, because the exclusive creation of Windows goes
+ * through such a link, and `wx` still refuses a file made in between.
  */
 function writeNewPicture(base: string, png: Buffer): string {
   for (let n = 0; ; n++) {
     const path = n === 0 ? `${base}.png` : `${base}-${n}.png`
+    if (lstatSync(path, { throwIfNoEntry: false })) continue
     try {
       writeFileSync(path, png, { flag: 'wx' })
       return path

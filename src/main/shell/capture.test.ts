@@ -21,6 +21,17 @@ vi.mock('electron', () => ({
   shell: { showItemInFolder: vi.fn() }
 }))
 vi.mock('./portrait', () => ({ renderPortrait: vi.fn() }))
+// The exclusive creation of Windows goes through a link that leads nowhere and makes the file at its target. Played here on demand, so that the
+// guard against it is proved on every system.
+const windows = vi.hoisted(() => ({ followsLinks: false }))
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>()
+  const writeFileSync: typeof fs.writeFileSync = (file, data, options) => {
+    const dangling = typeof file === 'string' && fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() === true && !fs.existsSync(file)
+    fs.writeFileSync(windows.followsLinks && dangling ? fs.readlinkSync(file as string) : file, data, options)
+  }
+  return { ...fs, writeFileSync }
+})
 
 import { CaptureShelf } from './capture-shelf'
 import { captureSelectionOrTell, deliverCapture, finishAnnotation, saveCapture, type AnnotateHost } from './capture'
@@ -36,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
+  windows.followsLinks = false
 })
 
 describe('saveCapture', () => {
@@ -47,6 +59,17 @@ describe('saveCapture', () => {
     expect([first, second, third].map((p) => readFileSync(p, 'utf8'))).toEqual(['first', 'second', 'third'])
     expect(first.endsWith('capture-2026-10-24T10-00-00-zone.png')).toBe(true)
     expect(readdirSync(join(pictures.dir, 'Lucium'))).toHaveLength(3)
+  })
+
+  it('never goes through a link that leads nowhere, even where the exclusive creation follows it (Windows)', async () => {
+    const folder = join(pictures.dir, 'Lucium')
+    const outside = join(pictures.dir, 'outside.png')
+    mkdirSync(folder, { recursive: true })
+    symlinkSync(outside, join(folder, 'capture-2026-10-24T10-00-00.png'))
+    windows.followsLinks = true
+    const path = await saveCapture(Buffer.from('x'), '')
+    expect(existsSync(outside)).toBe(false)
+    expect(path).toBe(join(folder, 'capture-2026-10-24T10-00-00-1.png'))
   })
 
   it('names captures of another kind, or of another second, by their own stamp', async () => {
