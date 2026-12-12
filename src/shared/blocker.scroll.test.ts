@@ -4,10 +4,14 @@ import { chromium, type Browser, type BrowserContext, type Page } from '@playwri
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { cookieBannerCss } from './blocker'
 
+// Without this a keyboard scroll is animated: the page has not moved yet when the key returns, and what the measure reads depends on how soon the
+// loaded machine draws the animation. With it the position is final at once, and what scrolls is the same.
+const LAUNCH = { args: ['--disable-smooth-scrolling'] }
+
 async function launch(): Promise<Browser | null> {
   try {
     // Playwright's own headless Chromium when it is installed, else the Chrome of the machine (the CI runners have one).
-    return await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
+    return await chromium.launch(LAUNCH).catch(() => chromium.launch({ ...LAUNCH, channel: 'chrome' }))
   } catch (error) {
     // The CI must measure: only a contributor's machine with no browser may leave these out, and is told so.
     if (process.env.CI) throw error
@@ -61,8 +65,8 @@ function html(quirks: boolean, sheet: string, own: string, body: string): string
   return `${quirks ? '' : '<!doctype html>'}<html><head><style>@layer lucium { ${sheet} }</style><style>${own}</style></head><body>${body}</body></html>`
 }
 
-// Waits for the end marker to hold still for a few frames, after a pause that lets a scroll start (none is needed before the action: the page is only loaded).
-const settle = (pause: number) => `new Promise((done) => setTimeout(() => {
+// Waits for the end marker to hold still for a few frames: after the load, and after an action.
+const SETTLED = `new Promise((done) => {
   let last = NaN, same = 0
   const look = () => {
     const now = document.getElementById('end').getBoundingClientRect().top
@@ -71,9 +75,7 @@ const settle = (pause: number) => `new Promise((done) => setTimeout(() => {
     if (same < 5) requestAnimationFrame(look); else done()
   }
   look()
-}, ${pause}))`
-const LOADED = settle(0)
-const SCROLLED = settle(150)
+})`
 const END_TOP = "document.getElementById('end').getBoundingClientRect().top"
 
 async function measure(context: BrowserContext, document: string): Promise<Result> {
@@ -81,10 +83,10 @@ async function measure(context: BrowserContext, document: string): Promise<Resul
     const page = await context.newPage()
     try {
       await page.setContent(document)
-      await page.evaluate(LOADED)
+      await page.evaluate(SETTLED)
       const from = await page.evaluate<number>(END_TOP)
       await act(page)
-      await page.evaluate(SCROLLED)
+      await page.evaluate(SETTLED)
       return { from, to: await page.evaluate<number>(END_TOP), barTop: await page.evaluate<number>("document.getElementById('bar').getBoundingClientRect().top") }
     } finally {
       await page.close()
@@ -122,7 +124,23 @@ describe.skipIf(!browser)('cookieBannerCss, the scrolling it leaves (headless Ch
   // The whole run of the unit tests loads the machine (a CI runner has a few cores for some fifteen hundred files): a generous limit, the work itself is cut above.
   }, 600_000)
 
-  afterAll(async () => { await browser?.close() })
+  // Closing a browser takes over the 10 s a hook has by default on a loaded Windows runner: the processes end and their profile is removed.
+  afterAll(async () => { await browser?.close() }, 60_000)
+
+  // What the measure rests on: nothing is left to happen when the key returns, so no wait of a fixed length decides what is read.
+  it('reads a keyboard scroll that is already over when the key returns', async () => {
+    const context = await browser!.newContext({ viewport: { width: 800, height: 600 } })
+    const page = await context.newPage()
+    await page.setContent(html(false, '', '', BAR + LONG))
+    await page.evaluate(SETTLED)
+    const from = await page.evaluate<number>(END_TOP)
+    await page.keyboard.press('PageDown')
+    const atOnce = await page.evaluate<number>(END_TOP)
+    await page.evaluate(SETTLED)
+    expect(atOnce).toBeLessThan(from)
+    expect(atOnce).toBe(await page.evaluate<number>(END_TOP))
+    await context.close()
+  })
 
   it('measured every page in both modes', () => {
     expect(measured.size).toBe(PAGES.length * 2)
