@@ -9,6 +9,7 @@ import { failedAfter } from '@shared/tab-state'
 import { sameData } from '@shared/row-equality'
 import type { UnreadReading } from '@shared/tab-messages'
 import { isUnreadOff } from '@shared/unread-sites'
+import { siteMuteRuleOf, siteMuteStep } from '@shared/muted-sites'
 import { notificationClickTab } from '@shared/notification-click'
 import { LEAVE_FULLSCREEN, fullscreenReported, type FullscreenStep } from '@shared/html-fullscreen'
 import { parseCssColor } from '@shared/theme'
@@ -100,6 +101,8 @@ export abstract class BrowserPages extends BrowserTools {
       ...this.runtime,
       tabs: { ...this.runtime.tabs, [tab.id]: { loading: adopt?.taken !== true, audible: false, muted: false, awake: true } }
     }
+    // Before anything is loaded: a tab of a muted site is never heard.
+    this.applySiteMute(tab.id, tab.url)
     const carried = this.carriedHistory.get(tab.id)
     this.carriedHistory.delete(tab.id)
     const history = this.reopened.take(tab)
@@ -336,6 +339,7 @@ export abstract class BrowserPages extends BrowserTools {
     this.forgetTranslation(id)
     this.committed.delete(id)
     this.pageAutoplay.delete(id)
+    this.siteMute.delete(id)
     if (!this.store.get().tabs.some((t) => t.id === id)) this.autoplayRebuiltAt.delete(id)
     this.appliedTheme.delete(id)
     this.appliedDark.delete(id)
@@ -399,6 +403,8 @@ export abstract class BrowserPages extends BrowserTools {
     if (container !== undefined) this.pageContainer.set(id, container)
     const autoplay = owner.pageAutoplay.get(id)
     if (autoplay !== undefined) this.pageAutoplay.set(id, autoplay)
+    const siteMute = owner.siteMute.get(id)
+    if (siteMute !== undefined) this.siteMute.set(id, siteMute)
     const rebuiltAt = owner.autoplayRebuiltAt.get(id)
     if (rebuiltAt !== undefined) setBounded(this.autoplayRebuiltAt, id, rebuiltAt, MEMORY_MAX)
     const zoom = owner.volatileZoom.get(id)
@@ -476,6 +482,30 @@ export abstract class BrowserPages extends BrowserTools {
     this.win.show()
     this.win.focus()
     this.dispatch({ type: 'tab/select', id: target })
+  }
+
+  /**
+   * Cuts or gives back the sound of the page of a tab as the muted sites say for the address it is at (shared/muted-sites.ts). True when the row changed.
+   * A page whose sound an extension captures is held silent by the capture: it is looked at again when the capture ends.
+   */
+  protected applySiteMute(id: string, url = this.store.get().tabs.find((t) => t.id === id)?.url ?? ''): boolean {
+    const page = this.pages.get(id)
+    const current = this.runtime.tabs[id]
+    if (!page || !current || current.capturedBy !== undefined) return false
+    const step = siteMuteStep(this.siteMute.get(id), siteMuteRuleOf(this.store.get().settings.siteMuted, url), current.muted)
+    if (step.held) this.siteMute.set(id, step.held)
+    else this.siteMute.delete(id)
+    if (step.muted === undefined || step.muted === current.muted) return false
+    page.setMuted(step.muted)
+    this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [id]: { ...current, muted: step.muted } } }
+    return true
+  }
+
+  /** The list of muted sites changed: every page of this window is looked at again. */
+  applySiteMutes(): void {
+    let changed = false
+    for (const id of Object.keys(this.runtime.tabs)) changed = this.applySiteMute(id) || changed
+    if (changed) this.publish()
   }
 
   /** What the row of a tab may show of its unread messages: nothing for a site whose count is turned off (the memory of its titles is dropped, so that turning it back on starts from the next title). */
@@ -566,6 +596,8 @@ export abstract class BrowserPages extends BrowserTools {
       const onPage = url !== undefined && isInternalPageUrl(url) && !this.isPrivate()
       this.store.dispatch({ type: 'tab/update', id, patch: { url, title, faviconUrl }, ...(onPage ? { allowInternalPages: true } : {}) })
     }
+    // A page that reached another site takes that site's sound, or gets its own back.
+    if (url !== undefined) this.applySiteMute(id, url)
     // Only a page whose mode is not the one its address wants costs anything (a timer, outside the page's own event: the page is destroyed and made again).
     if (url !== undefined && this.autoplayRebuildWanted(id)) setTimeout(() => this.rebuildForAutoplay(id), 0).unref()
     if (loading === false) {

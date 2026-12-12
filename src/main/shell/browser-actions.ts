@@ -205,6 +205,9 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (action.type === 'javascript/site' && this.store.get().settings.siteJavascriptOff !== state.settings.siteJavascriptOff) this.javascriptChanged(action)
     // The count of a site was turned off (or back on): the row of every tab of the site, in every window, drops the count it shows now, or takes the next title.
     if (action.type === 'unread/site' && this.store.get().settings.siteUnreadOff !== state.settings.siteUnreadOff) for (const browser of this.group) browser.refreshAllUnread()
+    // Muted sites changed (the box, Réglages, an imported or restored state): the open pages of every window follow at once.
+    // Compared by content: replacing the settings makes a new list each time (a host holds no comma).
+    if (String(this.store.get().settings.siteMuted) !== String(state.settings.siteMuted)) for (const browser of this.group) browser.applySiteMutes()
     // A site's readable mode changed (from its panel, the menu or the command bar): the pages of that site, in every window, are looked at again.
     if (action.type === 'readable/site' && this.store.get().settings.siteReadableMode !== state.settings.siteReadableMode) this.refreshDark()
     // A restored session opens its pages in the background: the notice says how many came back (the command bar has no other feedback).
@@ -353,6 +356,7 @@ export abstract class BrowserActions extends BrowserNetwork {
     const patch = changedSettings(this.store.get().settings, this.options.guest === true ? guestInherited(mainSettings) : inheritedSettings(mainSettings))
     if (Object.keys(patch).length === 0) return
     this.store.dispatch({ type: 'settings/update', patch })
+    if ('siteMuted' in patch) this.applySiteMutes()
     if ('readableMode' in patch || 'siteReadableMode' in patch) this.refreshDarkHere()
     if ('windowVibrancy' in patch || 'sidebarOpacity' in patch) this.applyWindowLookHere()
     this.configureBlocker()

@@ -105,7 +105,7 @@ export const SETTINGS_KEYS = {
     'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
     'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions',
     'historyOff', 'historyKeepDays', 'pageContentIndex', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
-    'autoplayPolicy', 'siteAutoplay', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
+    'autoplayPolicy', 'siteAutoplay', 'siteMuted', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
     'lockEnabled', 'lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts', 'passwordContactFill',
     'disabledFilterLists', 'filterUpdateDays', 'customFilterListsEnabled', 'customFilterLists', 'dohCustom', 'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy'
   ],
@@ -299,6 +299,7 @@ export const KEPT_ON_RESET = {
   siteCopyUnblock: 'a list of sites',
   siteAutoplay: 'a list of sites',
   siteUnreadOff: 'a list of sites',
+  siteMuted: 'a list of sites',
   linkRoutes: 'the routes of the links',
   siteSearches: 'the keywords of the site searches',
   pageWatches: 'the pages being watched',

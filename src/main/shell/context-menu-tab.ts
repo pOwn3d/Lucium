@@ -20,6 +20,7 @@ import { branchOf, childrenOf } from '@shared/tab-tree'
 import { clearHostOfUrl, isClearedOnClose } from '@shared/site-clear'
 import { isSiteExcluded } from '@shared/sleep'
 import { isUnreadOff } from '@shared/unread-sites'
+import { siteMuteRuleOf } from '@shared/muted-sites'
 import { autoplayHostOf } from '@shared/autoplay'
 import { hostnameOf } from '@shared/url'
 import { t } from '@shared/i18n'
@@ -151,6 +152,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   // The shortcuts shown at the right of an entry are the user's own (Réglages › Raccourcis). A shortcut acts on the tab on screen, so it is shown only on
   // the entries of that tab: on another tab's menu it would promise something else than what the entry does.
   const unreadOff = isUnreadOff(state.settings.siteUnreadOff, tab.url)
+  const siteMuted = siteMuteRuleOf(state.settings.siteMuted, tab.url) !== null
   const onScreen = activeTab(state)?.id === tab.id
   const key = (id: string): Pick<Item, 'accelerator' | 'registerAccelerator'> => {
     const accelerator = onScreen ? currentPlatform().accelerator(id, state.settings.keyBindings) : undefined
@@ -248,6 +250,10 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
         // "Mute" is greyed out for a page that makes no sound.
         entry('mute', { label: muted ? t('ctx.reactiver-le-son') : t('ctx.couper-le-son'), enabled: awake && (muted || info?.audible === true), ...key('muteTab'), click: () => browser.toggleMute(tab.id) }),
         ...captureMenuItems(info?.capturedBy, () => browser.stopTabCapture(tab.id)),
+        // The sound of the site, in every tab, now and later (the site panel has the same switch). Same limits as the unread count: no site list is kept for a private tab.
+        ...(browser.isPrivate() || tab.private === true || autoplayHostOf(tab.url) === null
+          ? []
+          : ([{ label: t('ctx.couper-le-son-de-ce-site'), type: 'checkbox', checked: siteMuted, click: act({ type: 'mute/site', site: tab.url, muted: !siteMuted, tabId: tab.id }) }] satisfies Item[])),
         ...callMenuItems(browser, tab.id),
         entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined)),
         // The unread count of the site, as the site panel offers it (same action): a private tab or window keeps no site list, and a page without a web host has no site.

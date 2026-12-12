@@ -23,6 +23,9 @@ export abstract class BrowserMedia extends BrowserActions {
     const current = this.runtime.tabs[tabId]
     if (!page || !current) return
     page.setMuted(!current.muted)
+    // The sound of this tab is the person's choice from now on: leaving a muted site no longer changes it.
+    const held = this.siteMute.get(tabId)
+    if (held) this.siteMute.set(tabId, { ...held, lift: false })
     this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: { ...current, muted: !current.muted } } }
     this.publish()
   }
@@ -87,6 +90,8 @@ export abstract class BrowserMedia extends BrowserActions {
     if (!current) return
     const { capturedBy: _was, ...rest } = current
     this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: { ...rest, ...(muted !== undefined ? { muted } : {}), ...(by !== undefined ? { capturedBy: by } : {}) } } }
+    // The list of muted sites may have changed while the capture held the page.
+    if (by === undefined) this.applySiteMute(tabId)
     this.layout()
     this.publish()
   }

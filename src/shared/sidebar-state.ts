@@ -45,6 +45,7 @@ import { cleanSiteZoom } from './site-zoom'
 import { cleanAutoplayPolicy, cleanSiteAutoplay } from './autoplay'
 import { cleanSiteCopyUnblock } from './copy-unblock'
 import { cleanSiteUnreadOff } from './unread-sites'
+import { cleanSiteMuted } from './muted-sites'
 import { cleanSpellCheck } from './spell-check'
 import { cleanClearOnClose } from './site-clear'
 import { cleanClearAllKeep } from './clear-all'
@@ -419,6 +420,7 @@ export function clampSettings(input: Settings): Settings {
     spellCheck: cleanSpellCheck(settings.spellCheck),
     siteAutoplay: cleanSiteAutoplay(settings.siteAutoplay),
     siteUnreadOff: cleanSiteUnreadOff(settings.siteUnreadOff),
+    siteMuted: cleanSiteMuted(settings.siteMuted),
     autoplayPerSite: settings.autoplayPerSite !== false,
     siteDataClearOnCloseEnabled: settings.siteDataClearOnCloseEnabled === true,
     siteDataClearOnClose: cleanClearOnClose(settings.siteDataClearOnClose),

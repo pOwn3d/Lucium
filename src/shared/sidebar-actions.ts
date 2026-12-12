@@ -191,6 +191,7 @@ export type Action =
   /** Copy, paste and right click given back (`on`) or left to the page again for a site (its exact host). Taken from the tab it is made from, as the ones above. */
   | { type: 'copyunblock/site'; site: string; on: boolean; tabId?: string }
   | { type: 'unread/site'; site: string; off: boolean; tabId?: string }
+  | { type: 'mute/site'; site: string; muted: boolean; tabId?: string }
   /** A custom filter list the main process has just installed (its rules are on disk). Never dispatched by the interface. */
   | { type: 'filterlist/add'; list: CustomFilterList }
   /** A custom filter list whose rules the main process has just deleted. Never dispatched by the interface. */

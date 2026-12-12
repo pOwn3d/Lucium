@@ -258,6 +258,7 @@ export function defaultSettings(): Settings {
     spellCheck: 'auto',
     siteAutoplay: {},
     siteUnreadOff: [],
+    siteMuted: [],
     autoplayPerSite: true,
     siteDataClearOnCloseEnabled: false,
     siteDataClearOnClose: [],

@@ -276,6 +276,7 @@ const GENERATORS: Generators = {
   'javascript/site': (g) => ({ type: 'javascript/site', site: g.pick(['a.example', 'b.example']), off: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'copyunblock/site': (g) => ({ type: 'copyunblock/site', site: g.pick(['a.example', 'b.example']), on: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'unread/site': (g) => ({ type: 'unread/site', site: g.pick(['a.example', 'b.example']), off: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
+  'mute/site': (g) => ({ type: 'mute/site', site: g.pick(['a.example', 'b.example']), muted: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'siteclear/site': (g) => ({ type: 'siteclear/site', site: g.pick(['a.example', 'b.example']), on: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'filterlist/add': (g) => {
     const id = `custom-${g.int(4).toString(16).padStart(8, '0')}`

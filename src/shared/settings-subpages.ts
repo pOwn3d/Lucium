@@ -37,7 +37,7 @@ export const SUBPAGES: readonly SettingsSubpageDef[] = [
   { id: 'linkroutes', pane: 'navigation', title: 'settings.choisissez-ou-les-liens-s-ouvrent-dans', intro: 'settings.sub-linkroutes-intro', keys: ['linkRoutes'], at: 'page' },
   { id: 'exceptions', pane: 'protection', title: 'settings.sub-exceptions', intro: 'settings.sub-exceptions-intro', keys: ['blockExceptions', 'popupExceptions', 'fingerprintExceptions', 'thirdPartyCookieExceptions', 'unwrapExceptions', 'safeBrowsingExceptions', 'httpsOnlyExceptions'], at: 'page' },
   { id: 'clearonclose', pane: 'protection', title: 'settings.sub-clearonclose', intro: 'settings.sub-clearonclose-intro', keys: ['siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts'], at: 'page' },
-  { id: 'permissions', pane: 'protection', title: 'settings.sub-permissions', intro: 'settings.sub-permissions-intro', keys: ['siteAutoplay'], at: 'page' },
+  { id: 'permissions', pane: 'protection', title: 'settings.sub-permissions', intro: 'settings.sub-permissions-intro', keys: ['siteAutoplay', 'siteMuted'], at: 'page' },
   // The security check reads the settings, the extensions and the answers to the sites: it holds no setting, and the pane that draws its row says its state (`securityCheckSummary`).
   { id: 'securitycheck', pane: 'protection', title: 'security-check.title', intro: 'security-check.intro', keys: [], at: 'page' },
   { id: 'lockoptions', pane: 'protection', title: 'settings.sub-lockoptions', intro: 'settings.sub-lockoptions-intro', keys: ['lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces'], at: 'page' },
@@ -94,7 +94,7 @@ export function activeFilterListCount(settings: Settings): number {
 /** The sites a permission or an autoplay of their own was remembered for, by host. */
 function rememberedSites(facts: SubpageFacts): number {
   const origins = sitesWithAnswers((facts.sitePermissions ?? {}) as Record<string, Record<string, PermissionDecision>>).map(([origin]) => origin.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/\/.*$/, ''))
-  return distinct(origins, Object.keys(facts.settings.siteAutoplay))
+  return distinct(origins, Object.keys(facts.settings.siteAutoplay), facts.settings.siteMuted)
 }
 
 /** The state the row of a subpage says, right of its name: a count of what the list holds, or what the settings it holds amount to. */

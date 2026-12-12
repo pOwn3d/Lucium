@@ -4,6 +4,7 @@
 
 import { ShareQuestions } from './share-picker'
 import type { LittleOrigin } from '@shared/little'
+import type { SiteMute } from '@shared/muted-sites'
 import type { BrowserWindow, WebContents, WebContentsView } from 'electron'
 import { InternalPages } from './internal-pages'
 import type { ScreenWatch } from './screen-notice'
@@ -334,6 +335,8 @@ export abstract class BrowserBase {
   protected readonly committed = new Set<string>()
   /** The autoplay mode each live page was made with (Electron fixes it at creation), and when a tab's page was last rebuilt for another one. */
   protected readonly pageAutoplay = new Map<string, AutoplayMode>()
+  /** What the list of muted sites did to each page (shared/muted-sites.ts). */
+  protected readonly siteMute = new Map<string, SiteMute>()
   protected readonly autoplayRebuiltAt = new Map<string, number>()
   /** The history of a page being rebuilt, handed to the page that replaces it (consumed by `ensurePage`, at once). */
   protected readonly carriedHistory = new Map<string, ReturnType<Page['navigationEntries']>>()
@@ -806,6 +809,8 @@ export abstract class BrowserBase {
   protected abstract publishHere(): void
   protected abstract refreshUnread(id: string): void
   abstract refreshAllUnread(): void
+  protected abstract applySiteMute(id: string, url?: string): boolean
+  abstract applySiteMutes(): void
   protected abstract sendMissedSnapshot(): void
   protected abstract requestFilter(): RequestBlocker | null
   abstract showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void } }, durationMs?: number, more?: ToastMore): void
