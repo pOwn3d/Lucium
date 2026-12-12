@@ -367,7 +367,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       await ui.executeJavaScript('window.lucium.getSnapshot().then(() => 0)')
     }
     await openPopover()
-    check('drag: the row of a finished file can be dragged', (await countOf(ui, '.dlpop-row.completed[draggable="true"]')) > 0)
+    check('drag: the row of a finished file can be dragged', (await countOf(ui, '.dlpop-row.completed .dlpop-main[draggable="true"]')) > 0)
     await askDrag('dl-unknown')
     await askDrag(join(profileFolder, 'doc.pdf'))
     check('drag: an id that is not of the list, or a path, drags nothing', calls.drag.length === 0 && browser.currentPanel() === 'downloads', JSON.stringify(calls.drag))

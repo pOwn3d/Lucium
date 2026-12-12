@@ -3,7 +3,6 @@ import { join } from 'node:path'
 import { app, clipboard, ClipboardItem, Notification, shell } from 'electron'
 import { parseAnnotateDone, type AnnotateActionName, type AnnotateReply, type PictureSize } from '@shared/annotate'
 import type { OverlayRequest } from '@shared/ipc'
-import { firstFree } from '../persist'
 import type { Browser } from './browser'
 import type { HeldCapture } from './capture-shelf'
 import { noteFailure } from './failure-notice'
@@ -97,9 +96,7 @@ export async function saveCapture(png: Buffer, suffix: string, { copy = true, no
   const dir = join(app.getPath('pictures'), CAPTURE_FOLDER)
   mkdirSync(dir, { recursive: true })
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-  // Two captures of the same kind in the same second would otherwise have the same name, and the second would replace the first.
-  const path = firstFree(join(dir, `capture-${stamp}${suffix}`), '.png')
-  writeFileSync(path, png)
+  const path = writeNewPicture(join(dir, `capture-${stamp}${suffix}`), png)
   if (copy) await copyCapture(png)
   if (notify) {
     const notification = new Notification({ title: t('capture.capture-enregistree'), body: copy ? `${path}\n${t('capture.copiee-dans-le-presse-papiers')}` : path, silent: true })
@@ -107,6 +104,23 @@ export async function saveCapture(png: Buffer, suffix: string, { copy = true, no
     notification.show()
   }
   return path
+}
+
+/**
+ * Writes the picture under `base.png`, or the first of `base-1.png`, `base-2.png`… that is free, and says which. Two captures of the same kind
+ * in the same second would otherwise have the same name, and the second would replace the first. The name is taken and the file made in one
+ * step (`wx`): a link already there, even one that leads nowhere, is a taken name and is never followed.
+ */
+function writeNewPicture(base: string, png: Buffer): string {
+  for (let n = 0; ; n++) {
+    const path = n === 0 ? `${base}.png` : `${base}-${n}.png`
+    try {
+      writeFileSync(path, png, { flag: 'wx' })
+      return path
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    }
+  }
 }
 
 export async function copyCapture(png: Buffer): Promise<void> {

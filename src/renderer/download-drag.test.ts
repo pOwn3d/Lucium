@@ -1,4 +1,4 @@
-// The row of a finished download can be dragged and sends its id, never its path; a row that is still coming cannot.
+// A finished download is dragged by the icon and the name of its row, and sends its id, never its path; its buttons, and a row still coming, cannot.
 // The real popover in a DOM, its bridge recorded (no window).
 // @vitest-environment happy-dom
 import { act, createElement } from 'react'
@@ -20,19 +20,24 @@ describe('dragging a row of the downloads', () => {
     document.body.innerHTML = ''
   })
 
-  it('is offered by the finished rows only, and asks for the file by its id', async () => {
+  it('is offered by the icon and the name of a finished row only, and asks for the file by its id', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     holder.snapshot = { state: createInitialState({ now: 1, newId: () => 'id' }), downloads: [row('done', 'completed'), row('coming', 'progressing'), row('stopped', 'interrupted')] }
     const host = document.body.appendChild(document.createElement('div'))
     const root = createRoot(host)
     await act(async () => root.render(createElement(DownloadsPanel)))
-    const rows = [...host.querySelectorAll<HTMLElement>('li.dlpop-row')]
-    expect(rows.map((li) => [li.className.split(' ')[1], li.getAttribute('draggable')])).toEqual(expect.arrayContaining([['completed', 'true'], ['progressing', 'false'], ['interrupted', 'false']]))
-    const drag = new Event('dragstart', { bubbles: true, cancelable: true })
-    await act(async () => void host.querySelector('li.completed')!.dispatchEvent(drag))
-    // The page's own drag is refused: it would carry text, not the file.
-    expect(drag.defaultPrevented).toBe(true)
-    expect(holder.api.dragDownload.mock.calls).toEqual([['done']])
+    const handles = (state: string) => [...host.querySelectorAll(`li.${state} [draggable="true"]`)].map((el) => el.className)
+    expect([handles('completed'), handles('progressing'), handles('interrupted')]).toEqual([['dlpop-icon', 'dlpop-main'], [], []])
+    // Neither the row nor anything a button is in can be dragged: a click that slips on a button stays a click.
+    expect(host.querySelectorAll('li[draggable="true"], .dlpop-actions [draggable="true"]')).toHaveLength(0)
+    expect(host.querySelectorAll('li.completed .dlpop-actions button')).not.toHaveLength(0)
+    for (const handle of ['.dlpop-icon', '.dlpop-main']) {
+      const drag = new Event('dragstart', { bubbles: true, cancelable: true })
+      await act(async () => void host.querySelector(`li.completed ${handle}`)!.dispatchEvent(drag))
+      // The page's own drag is refused: it would carry text, not the file.
+      expect(drag.defaultPrevented).toBe(true)
+    }
+    expect(holder.api.dragDownload.mock.calls).toEqual([['done'], ['done']])
     await act(async () => root.unmount())
   })
 })

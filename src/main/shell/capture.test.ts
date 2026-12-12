@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync, symlinkSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OverlayRequest } from '@shared/ipc'
@@ -200,6 +200,20 @@ describe('finishAnnotation', () => {
     expect(o.t.shared).toEqual([join(pictures.dir, 'Lucium', 'capture-2026-10-24T10-00-00-zone-annote.png')])
     expect(o.t.calls).toEqual(['drop', 'close', 'drag'])
     expect(clipboardWrite).not.toHaveBeenCalled()
+  })
+
+  it('takes the next name over a file or a link already there, and writes through neither', async () => {
+    const folder = join(pictures.dir, 'Lucium')
+    const outside = join(pictures.dir, 'outside.png')
+    mkdirSync(folder, { recursive: true })
+    // A link that leads nowhere reads as « no such file »: written through, it would make the file outside the folder.
+    symlinkSync(outside, join(folder, 'capture-2026-10-24T10-00-00-zone-annote.png'))
+    writeFileSync(join(folder, 'capture-2026-10-24T10-00-00-zone-annote-1.png'), 'kept')
+    const o = await opened('drag')
+    expect(await finishAnnotation(o.host, o.request)).toEqual({ ok: true })
+    expect(existsSync(outside)).toBe(false)
+    expect(readFileSync(join(folder, 'capture-2026-10-24T10-00-00-zone-annote-1.png'), 'utf8')).toBe('kept')
+    expect(o.t.shared).toEqual([join(folder, 'capture-2026-10-24T10-00-00-zone-annote-2.png')])
   })
 
   it('drags nothing for an id that is not the held one: the interface names a capture, never a file', async () => {
