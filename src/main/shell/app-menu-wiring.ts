@@ -207,7 +207,7 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
     const target = windowManager.focused()
     // The work views of the Dock are those of the window it opens them in, which may not be the one in front (a private window lists none).
     const dockViews = JSON.stringify(dockWorkViews(dockWindow().store.get()))
-    return `${target.id}|${windowManager.isMainAway()}|${menuKey(shownState(target.store.get(), lock.view()), target.kind === 'private' ? [] : extensionsOfProfile(target.store.get()).map((e) => e.id), target.browser.menuFacts(), sessionStart, `${menuDialogs.isRecordingTrace()}|lock:${lock.isAppLocked()}:${lock.isActive()}:${lock.lockedSpaces().join(',')}|${windowManager.namesKey()}|dock:${dockViews}|closed:${windowManager.closedCount()}`)}`
+    return `${target.id}|${windowManager.isMainAway()}|${menuKey(shownState(target.store.get(), lock.view()), target.kind === 'private' ? [] : extensionsOfProfile(target.store.get()).map((e) => e.id), target.browser.menuFacts(), sessionStart, `${menuDialogs.isRecordingTrace()}|lock:${lock.isAppLocked()}:${lock.isActive()}:${lock.lockedSpaces().join(',')}:${target.browser.isWindowLocked()}|${windowManager.namesKey()}|dock:${dockViews}|closed:${windowManager.closedCount()}`)}`
   }
   let shownMenu = menuKeyOfFocused()
   // A rebuild can be asked again while one is running: a native event raised inside `Menu.setApplicationMenu` (Windows resizes the window for the menu bar),

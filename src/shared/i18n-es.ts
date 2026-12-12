@@ -336,6 +336,7 @@ export const es: Record<MessageKey, string> = {
   'menu.ouvrir-dans-un-autre-navigateur': 'Abrir en otro navegador…',
   'other-browser.failed': 'No se pudo abrir la página en {browser}.',
   'other-browser.heading': 'Abrir la página en',
+  'other-browser.locked': 'Bloqueado: no se ha enviado la dirección.',
   'other-browser.none': 'No se ha encontrado ningún otro navegador conocido en este ordenador.',
   'other-browser.not-a-web-page': 'Solo una página web puede abrirse en otro navegador.',
   'other-browser.open': 'Abrir',

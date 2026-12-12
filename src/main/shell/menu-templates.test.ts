@@ -359,3 +359,21 @@ describe('the menus where the system has no share menu', () => {
     expect(contextMenu({ kind: 'favorite', id: f.favorite }, f.state)).not.toMatch(shares)
   })
 })
+
+describe('« Ouvrir dans un autre navigateur… »', () => {
+  const LABEL = 'Ouvrir dans un autre navigateur…'
+  const named = (menu: string): string[] => menu.split('\n').filter((line) => line.includes(LABEL))
+
+  it('is greyed out in the File menu of a locked window', () => {
+    const f = fixture()
+    expect(named(menuBar(f.state, true, {}, { isTabLocked: () => true }))).toEqual([expect.stringContaining('enabled=false')])
+    expect(named(menuBar(f.state, true, {}, { isTabLocked: () => false }))).toEqual([expect.stringContaining('enabled=true')])
+  })
+
+  it('is not offered in a guest window, in the File menu nor on a tab', () => {
+    const f = fixture()
+    const guest = { isGuest: () => true }
+    expect(named(menuBar(f.state, true, {}, guest))).toEqual([])
+    expect(named(contextMenu({ kind: 'tab', id: f.a }, f.state, undefined, guest))).toEqual([])
+  })
+})

@@ -240,7 +240,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
           click: () => writeClipboard(browser, browser.copyable(tab.url), () => undefined)
         }),
         ...(hasShareMenu() ? [entry('share', shareItem(tab.url))] : []),
-        entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })
+        ...(browser.isGuest() ? [] : [entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })])
       ]),
       block(t('ctx.bloc-personnaliser'), [
         entry('icon', { label: t('ctx.changer-l-icone'), click: edit('icon') }),

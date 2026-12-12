@@ -16,6 +16,10 @@ describe('otherBrowserAddress', () => {
     expect(otherBrowserAddress('https://example.org/a b"c?q=d e')).toBe('https://example.org/a%20b%22c?q=d%20e')
   })
 
+  it('refuses a quote that parsing keeps, in the host name', () => {
+    expect(otherBrowserAddress('https://a"b.example.org/')).toBeNull()
+  })
+
   it('leaves out the name and password of the address', () => {
     expect(otherBrowserAddress('https://name:word@example.org/x')).toBe('https://example.org/x')
   })

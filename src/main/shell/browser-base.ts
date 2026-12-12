@@ -712,6 +712,11 @@ export abstract class BrowserBase {
     return this.options.private === true
   }
 
+  /** Whether this is a guest window: a stranger's, on the owner's computer. */
+  isGuest(): boolean {
+    return this.options.guest === true
+  }
+
   get routeProfile(): string {
     return this.options.routeProfile ?? 'default'
   }

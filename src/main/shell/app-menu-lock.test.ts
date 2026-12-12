@@ -77,7 +77,7 @@ function application(startsLocked = false) {
   const little = { count: () => 0, onCountChange: () => {}, showAll: () => {}, closeAll: () => {} }
   const engine = { listExtensions: () => [], onExtensionsChanged: () => {}, info: () => ({ name: 'Electron', version: '45', chromium: '150' }) }
   const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare: null, pageAnnotate: null, aboutWindow: { open: () => {} }, taskManager: { open: () => {} }, sessionStart: 0 } as never)
-  return { lockState, refreshMenu, opened, state }
+  return { lockState, refreshMenu, opened, state, browser }
 }
 
 /** Every label of a menu, its submenus included. */
@@ -119,6 +119,16 @@ describe('the menu of the Dock', () => {
 })
 
 describe('the menu bar', () => {
+  it('is built again when the lock of the window itself falls or lifts: an entry greyed out under it must not stay so', () => {
+    const app = application()
+    for (const locked of [true, false]) {
+      app.browser['isWindowLocked'] = () => locked
+      installed.menu = null
+      app.refreshMenu()
+      expect(installed.menu).not.toBeNull()
+    }
+  })
+
   it('opens a window, or brings the main one back, through newWindow: ⌘N (File › New Window) and the private window', () => {
     const app = application()
     const entry = (label: string): Item => (installed.menu ?? []).flatMap((item) => item.submenu ?? []).find((item) => item.label === label)!

@@ -340,6 +340,7 @@ export const fr = {
   'menu.ouvrir-dans-un-autre-navigateur': 'Ouvrir dans un autre navigateur…',
   'other-browser.failed': 'Impossible d’ouvrir la page dans {browser}.',
   'other-browser.heading': 'Ouvrir la page dans',
+  'other-browser.locked': 'Verrouillé : l’adresse n’a pas été envoyée.',
   'other-browser.none': 'Aucun autre navigateur connu n’a été trouvé sur cet ordinateur.',
   'other-browser.not-a-web-page': 'Seule une page web peut être ouverte dans un autre navigateur.',
   'other-browser.open': 'Ouvrir',

@@ -10,6 +10,7 @@ import { confirmButtons } from '@shared/confirm-box'
 import { t } from '@shared/i18n'
 import { IMPORT_SOURCES } from '@shared/import-sources'
 import { otherBrowserAddress } from '@shared/other-browser'
+import type { TabItem } from '@shared/model'
 import type { PlatformId } from '@shared/platform'
 import { installedAppNames } from '../importers/app-names'
 import { desktopApps, desktopFolders } from '../importers/desktop-names'
@@ -102,21 +103,35 @@ const realDeps: OtherBrowserDeps = {
 /** What this needs of the window's browser. */
 export interface OtherBrowserHost {
   isPrivate(): boolean
+  isGuest(): boolean
+  /** Whether a lock covers the tab: its space, the whole application, or this window (a private window left alone). */
+  isTabLocked(tab: Pick<TabItem, 'spaceId'>): boolean
   showToast(message: string): void
 }
 
 /**
  * Offers the other browsers for the page of `tab`. A private tab (or window) is asked about again once a browser is chosen.
+ * Nothing leaves a locked window or space, nor a guest window: the browser would open in the owner's name, with the owner's sign-ins.
  * Every failure is told to the user and written to the log, without the address.
  */
-export async function openInOtherBrowser(host: OtherBrowserHost, win: BrowserWindow, tab: { url: string; private?: boolean }, deps: OtherBrowserDeps = realDeps): Promise<void> {
+export async function openInOtherBrowser(host: OtherBrowserHost, win: BrowserWindow, tab: Pick<TabItem, 'url' | 'private' | 'spaceId'>, deps: OtherBrowserDeps = realDeps): Promise<void> {
+  if (host.isGuest()) return
+  // Read again each time: the lock can fall while the menu or the question is on screen.
+  const refusedByLock = (): boolean => {
+    const locked = host.isTabLocked(tab)
+    if (locked) host.showToast(t('other-browser.locked'))
+    return locked
+  }
+  if (refusedByLock()) return
   const address = otherBrowserAddress(tab.url)
   if (address === null) return host.showToast(t('other-browser.not-a-web-page'))
   const secret = tab.private === true || host.isPrivate()
 
   const open = async (browser: OtherBrowser): Promise<void> => {
     try {
+      if (refusedByLock()) return
       if (secret && !(await deps.confirmPrivate(win, browser.name))) return
+      if (secret && refusedByLock()) return
       await deps.launch(launchPlan(deps.platform, browser.target, address, deps.home))
     } catch (error) {
       // The message alone: the error of a program that could not be spawned also carries its arguments, which hold the address.

@@ -80,7 +80,10 @@ export function fileMenu({ browser, store, actions, options, state, platform, ac
       { label: t('menu.archiver-l-onglet'), accelerator: acc('closeTab'), ...onTab, click: archiveTab },
       { type: 'separator' },
       ...(platform.facts.shareSheet ? [{ label: t('menu.partager'), accelerator: acc('share'), enabled: page !== null, click: () => sharePage(store, actions.window()) }] : []),
-      { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: tabNow !== undefined && otherBrowserAddress(tabNow.url) !== null, click: withTab((tab) => void openInOtherBrowser(browser, actions.window(), tab)) },
+      // Not in a guest window; greyed out under a lock (a private window left alone covers itself without the menu being locked).
+      ...(browser.isGuest()
+        ? []
+        : [{ label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: tabNow !== undefined && !browser.isTabLocked(tabNow) && otherBrowserAddress(tabNow.url) !== null, click: withTab((tab) => void openInOtherBrowser(browser, actions.window(), tab)) }]),
       ...webToolsFileItems(toolsMenu),
       { label: t('menu.capturer'), accelerator: acc('captureRegion'), ...onTab, click: () => browser.openOverlay({ panel: 'capture' }) },
       // The summary exists in the menu only once the model is ready (Ollama switched on, at an accepted address).
