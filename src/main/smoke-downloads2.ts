@@ -173,7 +173,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 
   // ---- what the engine test replaces: the boxes of the system and the opening of files ----
-  const calls = { save: [] as SaveRequest[], warn: [] as ExecutableRequest[], chooseApp: [] as string[], openFile: [] as string[], openWith: [] as Array<[string, string]> }
+  const calls = { save: [] as SaveRequest[], warn: [] as ExecutableRequest[], chooseApp: [] as string[], openFile: [] as string[], openWith: [] as Array<[string, string]>, drag: [] as string[] }
   /** What the person answers to the warning before a file that can run is saved (true: « Enregistrer »; false: « Annuler »). */
   let warnAnswer = false
   let saveAnswer: (request: SaveRequest) => string | null | Promise<string | null> = () => null
@@ -198,7 +198,9 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     openWith: async (appPath, file) => {
       calls.openWith.push([appPath, file])
       return { ok: true }
-    }
+    },
+    // The system's drag would hold the mouse: what would be dragged is written down (the icon is the real one, asked of the system).
+    startDrag: (_source, file, icon) => void calls.drag.push(icon.isEmpty() ? '' : file)
   })
   const errors: string[] = []
   const realError = console.error
@@ -355,6 +357,35 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     const plainId = await start('/doc.pdf')
     check('ask: with the setting off a file goes straight to the folder of the profile, with no question (Arc)', plainId !== null && (await finished(plainId)) && calls.save.length === 0 && dlById(plainId!)?.path === join(profileFolder, 'doc.pdf') && sha(readFileSync(join(profileFolder, 'doc.pdf'))) === sha(DOC), JSON.stringify(dlById(plainId!)))
     check('ask: ...and the temporary folder was not touched', !existsSync(stagingRoot) || readdirSync(stagingRoot).length === 0)
+
+    // ====================================================================================================================
+    // a finished download dragged out of the popover: the interface names an id, the main process decides the file
+    // ====================================================================================================================
+    /** The message of the interface, then a question on the same window: answered once the message has been read. */
+    const askDrag = async (id: string) => {
+      await ui.executeJavaScript(`window.lucium.dragDownload(${JSON.stringify(id)})`)
+      await ui.executeJavaScript('window.lucium.getSnapshot().then(() => 0)')
+    }
+    await openPopover()
+    check('drag: the row of a finished file can be dragged', (await countOf(ui, '.dlpop-row.completed .dlpop-main[draggable="true"]')) > 0)
+    await askDrag('dl-unknown')
+    await askDrag(join(profileFolder, 'doc.pdf'))
+    check('drag: an id that is not of the list, or a path, drags nothing', calls.drag.length === 0 && browser.currentPanel() === 'downloads', JSON.stringify(calls.drag))
+    await ui.executeJavaScript(`window.lucium.dragDownload(${JSON.stringify(plainId)})`)
+    check('drag: the finished file is dragged, with an icon, and the popover leaves the page to take the drop', (await waitFor(() => calls.drag.length === 1)) && calls.drag[0] === join(profileFolder, 'doc.pdf') && browser.currentPanel() === null, JSON.stringify(calls.drag))
+    const coming = await start('/big.bin')
+    await openPopover()
+    await askDrag(coming!)
+    check('drag: a download still coming is not dragged', calls.drag.length === 1 && browser.currentPanel() === 'downloads', JSON.stringify(dlById(coming!)))
+    browser.cancelDownload(coming!)
+    await finished(coming!)
+    rmSync(join(profileFolder, 'doc.pdf'))
+    symlinkSync(join(tmpdir(), 'lucium-drag-target'), join(profileFolder, 'doc.pdf'))
+    await askDrag(plainId!)
+    check('drag: a link put at the place of the file is not dragged', !(await waitFor(() => calls.drag.length > 1, 500)), JSON.stringify(calls.drag))
+    rmSync(join(profileFolder, 'doc.pdf'))
+    writeFileSync(join(profileFolder, 'doc.pdf'), DOC)
+    browser.closeOverlay()
     // Electron writes no "downloaded from the Internet" mark itself (download-quarantine.ts): a finished file must carry it before anyone opens it.
     if (process.platform === 'darwin' && plainId !== null) {
       const mark = (() => {

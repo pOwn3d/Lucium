@@ -22,6 +22,7 @@ import { newTabOverride, parseFrameDetails, parseSpeak, partitionKeyOf } from '@
 import { captureHelperLoadHeader } from './internal-pages'
 import type { ActionMenuEntry, ShimHandler, TabFacts } from './types'
 import { ElectronUserScripts } from './user-scripts-electron'
+import { watchSelectors } from './show-selectors'
 import { SHIM_EVENT_CHANNEL, EXTENSION_LOG, LOG_START } from './electron-engine-base'
 import { ElectronEngineBase } from './electron-engine-base'
 
@@ -477,6 +478,11 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
 
   keepShowRules(profileId: string, extensionId: string, value: string | undefined): void {
     this.extensionLedger().keepShowRules(profileId, extensionId, value)
+  }
+
+  watchPageSelectors(tabNumber: number, selectors: string[], listener: (found: string[]) => void): () => void {
+    const wc = allWebContents.fromId(tabNumber)
+    return wc && !wc.isDestroyed() && this.tabMeta.has(tabNumber) ? watchSelectors(wc, selectors, listener) : () => {}
   }
 
   setActionDisabledProvider(provider: ((extensionId: string, profileId: string, tabNumber: number | undefined) => boolean) | null): void {

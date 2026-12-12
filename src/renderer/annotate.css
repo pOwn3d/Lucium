@@ -27,3 +27,6 @@
 .annotate-note .annotate-continue { margin: -5px 0 -5px 4px; }
 .annotate-actions { margin-top: 2px; }
 .annotate-actions .annotate-hint { flex: 1; }
+
+/* The thumbnail that drags the picture out of the window. */
+.annotate-drag { width: 48px; height: 32px; flex: none; object-fit: contain; border: 1px solid var(--line); border-radius: 6px; cursor: grab; }

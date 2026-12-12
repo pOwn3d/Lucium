@@ -4,6 +4,7 @@ import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft } fro
 import { sidebarPlacement } from '@shared/window-sidebar'
 import type { OverlayRequest } from '@shared/ipc'
 import { api, followSnapshots, useSnapshot } from './api'
+import { followRequests } from './overlay-requests'
 import { CommandBar } from './CommandBar'
 import { ShortcutHelp } from './ShortcutHelp'
 import { TabSearch } from './TabSearch'
@@ -139,7 +140,7 @@ export function OverlayHost() {
     const unfollow = followSnapshots()
     // `null` is the main process saying that the panel is closed: the layer draws nothing, so the panel is unmounted (its state, its listeners
     // and its timers go, and its clean-up runs) instead of staying there, out of sight, until the next panel.
-    const off = api().onShowOverlay((next) => {
+    const off = followRequests((next) => {
       forgetCloseTimer()
       setRequest(next)
       setVersion((v) => v + 1)

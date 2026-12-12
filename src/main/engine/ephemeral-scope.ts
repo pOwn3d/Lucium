@@ -198,6 +198,9 @@ export class EphemeralScope implements EphemeralEngine {
     return undefined
   }
   keepShowRules(): void {}
+  watchPageSelectors(): () => void {
+    return () => {}
+  }
   setActionDisabledProvider(): void {}
   refreshActions(): void {}
   notifyTabChanged(): void {}

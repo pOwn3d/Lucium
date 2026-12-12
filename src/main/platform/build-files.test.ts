@@ -130,7 +130,8 @@ describe('.github/workflows/linux.yml', () => {
     const header = ' 0x000000000000000c (INIT)               0x400\n 0x000000000000001d (RUNPATH)            Library runpath: [/deps/lib]\n'
     expect(libraries(` 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]\n 0x0000000000000001 (NEEDED)             Shared library: [libz.so]\n${header}`)).toBe('[libpthread.so.0]\n[libz.so]')
     expect(libraries(header)).toBe('')
-  })
+  // Two processes, and nothing else to wait for: on a loaded Windows runner the first start of `awk` (Git's) alone passes the 5 s a test has by default.
+  }, 60_000)
 
   it('fails when the deb carries a file writable by group or others', () => {
     expect(workflow).toContain(`writable="$(awk 'substr($1, 6, 1) == "w" || substr($1, 9, 1) == "w" { print $1, $6 }' "$RUNNER_TEMP/deb-contents.txt")"`)

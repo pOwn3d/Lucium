@@ -204,6 +204,8 @@ body:is(.overlay, .little) .palette .cb-p-keys div { display: flex; align-items:
 body:is(.overlay, .little) .palette .cb-p-keys dt { flex: none; }
 body:is(.overlay, .little) .palette .cb-p-keys kbd { min-width: 28px; }
 body:is(.overlay, .little) .palette .cb-p-keys dd { margin: 0; }
+body:is(.overlay, .little) .palette .cb-p-keys button { min-height: var(--target); margin: 0 calc(-1 * var(--sp-2)); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-s); background: none; color: inherit; font: inherit; text-align: left; }
+body:is(.overlay, .little) .palette .cb-p-keys button:hover { background: var(--tile); color: var(--text); }
 @media (max-width: 760px) {
   body:is(.overlay, .little) .palette.cb-wide:not(.cb-tabs) .cb-body { grid-template-columns: minmax(0, 1fr); }
   body:is(.overlay, .little) .palette .cb-preview { display: none; }

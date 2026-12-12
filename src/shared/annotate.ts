@@ -249,7 +249,7 @@ export function annotationSheetFor(png: Uint8Array, enabled: boolean): PictureSi
   return { width, height }
 }
 
-export const ANNOTATE_ACTIONS = ['copy', 'save', 'share', 'open'] as const
+export const ANNOTATE_ACTIONS = ['copy', 'save', 'share', 'open', 'drag'] as const
 export type AnnotateActionName = (typeof ANNOTATE_ACTIONS)[number]
 
 /** What the sheet sends when the user chooses: the id of the capture it was shown, what to do, and the picture drawn on. */

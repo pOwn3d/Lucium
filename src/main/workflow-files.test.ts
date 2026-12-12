@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { readRunnerLimits } from '../shared/runner-limits'
+import { CHAIN } from './smoke-suites'
 
 // Two workflows checked as text, because what they must never do happens silently once they run on GitHub: the second pass of the secret scan
 // must report without failing and without publishing a secret, and the macOS smoke run must stay manual, on tags, and cheap.
@@ -222,9 +224,9 @@ describe('.github/workflows/smoke-macos.yml', () => {
     expect(job(workflow, 'checks').indexOf('name: Animations on')).toBeLessThan(job(workflow, 'checks').indexOf('pnpm test:engine:webstore'))
   })
 
-  it('is the only workflow that runs the chain: ci.yml has no timer and starts nothing that opens a window', () => {
+  it('shares the chain with engine-linux-windows.yml only: ci.yml has no timer and starts nothing that opens a window', () => {
     expect(ci).not.toMatch(/test:engine|test:e2e|playwright|--smoke|schedule:|cron:/)
-    const others = readdirSync(here('.github/workflows')).filter((file) => file.endsWith('.yml') && file !== 'smoke-macos.yml')
+    const others = readdirSync(here('.github/workflows')).filter((file) => file.endsWith('.yml') && file !== 'smoke-macos.yml' && file !== 'engine-linux-windows.yml')
     for (const file of others) expect(code(read(`.github/workflows/${file}`)), file).not.toMatch(/pnpm test:engine/)
   })
 
@@ -247,5 +249,46 @@ describe('.github/workflows/smoke-macos.yml', () => {
     expect(ci).not.toMatch(/uses: pnpm\/setup/)
     const action = code(read('.github/actions/setup/action.yml'))
     expect(action.match(/uses: pnpm\/setup@[0-9a-f]{40}.*\n {6}with:\n {8}version: [\d.]+\n {8}cache: \$\{\{ inputs\.cache \}\}\n {8}save-cache: .+\n {8}require-lockfile: true\n/g)).toHaveLength(1)
+  })
+})
+
+describe('.github/workflows/engine-linux-windows.yml', () => {
+  const workflow = code(read('.github/workflows/engine-linux-windows.yml'))
+
+  it('starts by hand or once a week, never on a push, a tag or a pull request, with a read-only token and no secret', () => {
+    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n {2}schedule:\n {4}- cron: '\d+ \d+ \* \* \d'\n\npermissions:\n {2}contents: read\n/m)
+    expect(workflow).not.toMatch(/secrets\.|contents: write|pull_request|workflow_run|continue-on-error|codesign|build-drm/)
+  })
+
+  it('runs the chain on Linux and on Windows, one system not stopping the other, and the two suites that run apart', () => {
+    expect(workflow).toContain('      fail-fast: false\n')
+    expect(workflow).toContain('          - system: linux\n            os: ubuntu-24.04\n          - system: windows\n            os: windows-latest\n')
+    expect(workflow).toMatch(/pnpm test:engine 2>&1 \| tee out-engine\/engine\.log\n {10}echo "code=\$\{PIPESTATUS\[0\]\}" >> "\$GITHUB_OUTPUT"\n/)
+    for (const step of ['pnpm test:engine:webstore\n', 'pnpm test:engine:extwindows\n']) expect(workflow).toContain(`run: ${step}`)
+  })
+
+  it('gives Linux a screen, a window manager and a sandbox, which is never switched off', () => {
+    expect(workflow).toMatch(/nohup Xvfb :99 /)
+    expect(workflow).toMatch(/nohup openbox /)
+    expect(workflow.indexOf('linux-ci.sh sandbox-profile')).toBeGreaterThan(0)
+    expect(workflow.indexOf('linux-ci.sh sandbox-profile')).toBeLessThan(workflow.indexOf('pnpm test:engine'))
+    expect(workflow).not.toMatch(/--no-sandbox|ELECTRON_DISABLE_SANDBOX|unrestrict/)
+  })
+
+  it('runs the scripts of package.json with a POSIX shell on Windows, before the first of them', () => {
+    const at = workflow.indexOf("pnpm_config_script_shell=C:\\Program Files\\Git\\bin\\bash.exe' >> \"$GITHUB_ENV\"")
+    expect(at).toBeGreaterThan(0)
+    expect(at).toBeLessThan(workflow.indexOf('pnpm test:engine'))
+  })
+
+  it('judges each system with its own list of limits, each a suite of the chain with its reason', () => {
+    expect(workflow).toContain('      LIMITS: ./compat/runner-limits-${{ matrix.system }}.json\n')
+    expect(workflow).toContain('smoke-runner-verdict.mjs --limits "$LIMITS" --chain-code "$CHAIN_CODE" --again out-engine\n')
+    expect(workflow).toContain('pnpm compat:compare --limits "$LIMITS" --informational\n')
+    const chain = CHAIN.map((suite) => suite.name)
+    for (const system of ['linux', 'windows']) {
+      const file = `compat/runner-limits-${system}.json`
+      for (const name of Object.keys(readRunnerLimits(JSON.parse(read(file)), file))) expect(name.startsWith('main:') || chain.includes(name), `${file}: ${name}`).toBe(true)
+    }
   })
 })

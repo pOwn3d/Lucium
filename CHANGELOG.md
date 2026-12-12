@@ -8,6 +8,31 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.20] - 2026-12-12
+
+Copy an address from the command bar, drag a download or a capture out of Lucium, and keep the full address and four tools under the sites you develop. Extensions list their suggestions in the command bar, and the import now brings the spaces of a Gecko-based browser too.
+
+Intel Macs (x64) are still a beta, never tried on an Intel Mac; Netflix and Touch ID are not checked there.
+
+Windows and Linux stay an unsigned beta, with no stable automatic update: download the new version by hand. What this version adds has not been tried on a real Windows or Linux machine. If you come from 1.1.16, what the 1.1.17 to 1.1.19 sections below say about your system is new to you too.
+
+Windows and Linux do not have Touch ID or the macOS keychain (the vault, contact details included, opens with its passphrase only), the system translation, the Shortcuts app and AppleScript, two of the import sources of the Mac (the browser that comes with macOS is one), the Dock icon or the glass effect, or the system share menu, and protected video (Netflix) is not expected to play there.
+
+### Added
+
+- **Copy an address from the command bar**: on a line that stands for a page (open tab, history, bookmark, read later, archive), ⇧⌘C copies its address, and the preview column offers it as a button.
+- **Open a copy here**: on an open tab, ⌘↩ and a button of the preview column open its address in a new tab of the current space, without going to the tab.
+- **Drag a download or a capture out of Lucium**: a finished download, or the thumbnail of a capture being annotated, can be dragged onto a page, a folder or a mail.
+- **Suggestions of an extension keyword**: after its keyword and a space, the command bar now lists what the extension suggests for your text. While the setting is on (off by default), the extension is told of that text as you type, not only on Return, and never from a private window or over a private tab.
+- **Import of spaces from a Gecko-based browser**: for the one that keeps spaces and essentials, its spaces, essentials (as favorites), pinned tabs and folders come in beside bookmarks and history, with a report, and nothing is written in its profile.
+- **Strip for local sites**: under a site in development (localhost, 127.0.0.1, ::1, .local, .test, or a site in Developer Mode), its full address with the port and four buttons: developer tools, reload without the cache, clear site data, copy the address. It can be switched off in Settings › Tabs and windows.
+
+### Fixed
+
+- **Profile copy before an update**: pages indexed just before the update are now in the copy.
+- **Extension rules on the content of a page**: a button that an extension shows only where a page holds some element (`declarativeContent` with `css`) is now active on those pages only, and follows the page as it changes. The extension is told nothing of the page. Elements inside frames are not looked at.
+- **First-launch guide on a slow machine**: the guide, or the news of an update, is no longer lost when the interface takes longer than usual to be ready.
+
 ## [1.1.19] - 2026-12-11
 
 Screen sharing now asks for a stricter authorization: please update. And extensions work better: AdBlock and Adblock Plus start, a VPN extension can drive the proxy of a profile if you allow it, and a call mini window keeps your call above the other windows.

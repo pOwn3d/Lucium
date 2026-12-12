@@ -6,8 +6,11 @@ import './private'
 import { lockDocumentDrops } from './surface'
 import { api } from './api'
 import { cycleKeyRelay } from './cycle-key-relay'
+import { keepEarlyRequests } from './overlay-requests'
 
 lockDocumentDrops()
+// A panel asked for before the layer is mounted is drawn once it is (overlay-requests.ts).
+keepEarlyRequests()
 
 // The panel of ⌃Tab has the keyboard while it is up, and the shell needs to hear ⌃ go up. The keys are listened to from the moment the panel is
 // asked for, before it has been drawn (a key that comes before the request is kept for it), so that a quick tap is not lost, and only for that

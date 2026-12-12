@@ -336,6 +336,20 @@ export function AnnotateSheet({ id, width, height }: { id: string; width: number
           </p>
         )}
         <div className="row annotate-actions">
+          {image && (
+            <img
+              className="annotate-drag"
+              src={image.src}
+              alt={t('annotate-sheet.faire-glisser-la-capture')}
+              title={t('annotate-sheet.faire-glisser-la-capture')}
+              draggable={busy === null}
+              onDragStart={(event) => {
+                // The system's drag of a file, not the page's drag of a picture: the capture is saved first, like « Partager ».
+                event.preventDefault()
+                void finish('drag')
+              }}
+            />
+          )}
           <span className="muted annotate-hint">{t('annotate-sheet.rien-n-est-enregistre-avant-votre-choix')}</span>
           <button className="button" onClick={abandon}>
             {t('annotate-sheet.abandonner')}

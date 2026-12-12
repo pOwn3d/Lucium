@@ -6,6 +6,23 @@ How a version of Lucium is published: what people download, where it is made, an
 
 **State today.** The 0.2.x versions were published on lucium.app only, from the private repository that came before the public one: they have no tag and no GitHub Release. Tags and Releases start with the public repository. The Release workflow has therefore never run on a tag: the first public version is its first real run. Until then, only its script that reads the sums is run, by the unit tests, on annotations made for them (`src/main/workflow-hygiene.test.ts`); what can be tried on GitHub is [below](#try-the-release-workflow-without-releasing-once-before-the-first-tag).
 
+## Engine checks on Linux and Windows
+
+**Engine (Linux, Windows)** (`engine-linux-windows.yml`) runs the engine suites on the two other systems: by hand, and every Saturday at 02:47 UTC. It blocks nothing and the publication does not read it: read it before a version that ships Linux or Windows packages.
+
+```sh
+gh workflow run engine-linux-windows.yml --ref <branch or tag>
+```
+
+Each system leaves an artifact, `engine-run-linux` or `engine-run-windows` (log and report, kept 7 days). Standard runners are free on a public repository; on a private copy, turn the schedule off.
+
+**Suites that cannot pass on a system** are named with their reason in `compat/runner-limits-linux.json` or `compat/runner-limits-windows.json`; the workflow does not run them. Both lists start empty, because the workflow has not run yet. A name is added after a run has shown the failure and its cause was read, never to turn a run green.
+
+Expected from reading the code, to be confirmed by the first run:
+
+- **Windows**, the suite `surface` and, inside `main`, its part `sec2` (`main:sec2` in a list of limits): both look for the stand-in native messaging host by cutting `LUCIUM_EXTENSIONS` at `:` (`smoke-extensions.ts`, `smoke-sec2.ts`), while Windows separates its paths with `;`, so the host is not even found. Found, it would still not start: it is a shell script (`/bin/sh`), and Lucium starts a host directly, with no shell. These checks cannot pass there as written.
+- **Both**: the comparison with the reference of the engine lists differences, since it was recorded on a Retina Mac. It is printed and does not decide.
+
 ## What a release is
 
 - **The download of reference is the disk image published on lucium.app**: `Lucium-X.Y.Z-arm64.dmg`, signed with the project's Developer ID, notarized by Apple, the ticket stapled ([The disk image](#the-disk-image)). It is what the download page of the site offers, and the only download the project points to.

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import type { LuciumApi, UiSnapshot } from '@shared/ipc'
 import type { HistoryEntry, Settings, SidebarState } from '@shared/model'
+import { activeProfileId } from '@shared/profiles'
 import { createInitialState, reduce } from '@shared/sidebar'
 import { CommandBar } from './CommandBar'
 import { click, installBridge, mount, settle, type, type Mounted } from './dom.test-support'
@@ -21,6 +22,7 @@ let mounted: Mounted | null = null
 let submitUrl: ReturnType<typeof vi.fn>
 let dispatch: ReturnType<typeof vi.fn>
 let suggest: ReturnType<typeof vi.fn>
+let omniboxInput: ReturnType<typeof vi.fn>
 
 interface Shown {
   platform?: Platform
@@ -31,13 +33,14 @@ interface Shown {
   /** Parts of the state the test needs (open tabs, archive, sessions). */
   more?: Partial<SidebarState>
   pages?: HistoryEntry[]
+  extensions?: UiSnapshot['extensions']
 }
 
-async function bar({ platform = 'darwin', settings = {}, privateWindow = false, mode = 'new', initial = '', more = {}, pages = PAGES }: Shown = {}): Promise<HTMLElement> {
+async function bar({ platform = 'darwin', settings = {}, privateWindow = false, mode = 'new', initial = '', more = {}, pages = PAGES, extensions = [] }: Shown = {}): Promise<HTMLElement> {
   const state = createInitialState({ now: 1, newId: () => 'id' })
   const shown = { ...state, ...more, bookmarks: [{ id: 'b1', url: 'https://marque.test/', title: 'Marque', tags: [], addedAt: 1 }], settings: { ...state.settings, language: 'fr' as const, privateTabs: true, bookmarkManager: true, searchSuggestions: true, ...settings } }
-  const snapshot = { state: shown, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [], platform, private: privateWindow } as unknown as UiSnapshot
-  const own: Partial<LuciumApi> = { getSnapshot: async () => snapshot, searchHistory: (async () => pages) as never, submitUrl: submitUrl as never, dispatch: dispatch as never, suggest: suggest as never }
+  const snapshot = { state: shown, runtime: { tabs: {} }, extensions, downloads: [], windows: [], platform, private: privateWindow } as unknown as UiSnapshot
+  const own: Partial<LuciumApi> = { getSnapshot: async () => snapshot, searchHistory: (async () => pages) as never, submitUrl: submitUrl as never, dispatch: dispatch as never, suggest: suggest as never, omniboxInput: omniboxInput as never, omniboxCancel: () => {} }
   installBridge(own)
   mounted = mount(createElement(CommandBar, { mode, initial }))
   await settle()
@@ -63,6 +66,7 @@ beforeEach(() => {
   submitUrl = vi.fn()
   dispatch = vi.fn(async () => undefined)
   suggest = vi.fn(async () => [])
+  omniboxInput = vi.fn(async () => ({ suggestions: [] }))
 })
 afterEach(() => {
   mounted?.unmount()
@@ -285,5 +289,27 @@ describe('the privacy guards of the mode', () => {
     expect(submitUrl).not.toHaveBeenCalled()
     expect(dispatch).not.toHaveBeenCalled()
     expect(said(c)).toBe(t('cmd.prive-ligne-impossible'))
+  })
+})
+
+// The main process does not know the mode: the bar alone keeps what is typed in it from the extension whose keyword it starts with.
+describe('an extension keyword and the mode « Privé »', () => {
+  const ID = 'abcdefghijklmnopabcdefghijklmnop'
+  const keyworded = (): Shown => ({
+    settings: { omniboxKeywords: true },
+    extensions: [{ id: ID, name: 'Probe', version: '1', profileId: activeProfileId(createInitialState({ now: 1, newId: () => 'id' })), enabled: true, omniboxKeyword: 'kxp' }] as UiSnapshot['extensions']
+  })
+
+  it('asks the extension for suggestions while the mode is off', async () => {
+    const c = await bar(keyworded())
+    await write(c, 'kxp secret')
+    expect(omniboxInput.mock.calls).toEqual([[{ extensionId: ID, text: 'secret' }]])
+  })
+
+  it('tells the extension nothing of what is typed in the mode', async () => {
+    const c = await bar(keyworded())
+    await click(privateButton(c)!)
+    await write(c, 'kxp secret')
+    expect(omniboxInput).not.toHaveBeenCalled()
   })
 })

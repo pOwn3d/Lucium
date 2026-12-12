@@ -2,6 +2,9 @@
 // up (each suite used to have its own copy). Only the suites import it, so it lands in a smoke*.js chunk that the package leaves out
 // (electron-builder.yml, test-code-split.test.ts). No Electron here.
 
+import { existsSync } from 'node:fs'
+import { win32 } from 'node:path'
+
 export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** True as soon as `condition` holds, looked at every `stepMs`; after `timeoutMs`, the answer of one last look. */
@@ -633,4 +636,14 @@ export async function clickThePageGets(evaluate: (script: string) => Promise<unk
   const painted = (await evaluate(HAS_PAINTED)) === true
   const done = await clickUntilReceived(click, async () => ((await evaluate('window.__clicks')) as number) > 0, waitFor, tries, timeoutMs)
   return { ...done, painted }
+}
+
+/**
+ * The openssl the suites make their throw-away certificates with. Windows has none on its PATH as a rule, and Git, which the project needs there
+ * anyway, carries one: it is taken when it is where Git installs it. Everywhere else, and as a last resort, the one of the PATH.
+ */
+export function opensslCommand(platform: string = process.platform, env: Readonly<Record<string, string | undefined>> = process.env, exists: (path: string) => boolean = existsSync): string {
+  if (platform !== 'win32') return 'openssl'
+  const ofGit = win32.join(env['ProgramFiles'] ?? 'C:\\Program Files', 'Git', 'usr', 'bin', 'openssl.exe')
+  return exists(ofGit) ? ofGit : 'openssl'
 }

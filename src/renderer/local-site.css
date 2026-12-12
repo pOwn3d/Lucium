@@ -1,0 +1,17 @@
+/* The strip of a local site, in the room under the page card (shared/local-site.ts: 32 px, the shell keeps the pages off it). It rides on the colours of the space. */
+.local-strip {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 2px;
+  padding: 0 var(--sp-1) 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-s); background: var(--tile); color: var(--text-on-tile-2);
+}
+.ls-address { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-s) var(--mono); user-select: text; }
+.ls-button {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--target); height: var(--target); padding: 0 var(--sp-1);
+  border: 0; border-radius: var(--r-s); background: transparent; color: inherit; font: var(--w-semibold) var(--t-s) var(--font);
+}
+.ls-button:hover, .ls-button.asking { background: var(--tile-hover); color: var(--text-on-tile-hover); }
+.ls-button.asking { padding: 0 var(--sp-2); }
+.ls-button:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: -2px; }
+@media (prefers-contrast: more) {
+  .local-strip { border-color: var(--text); }
+}
+:root[data-contrast='more'] .local-strip { border-color: var(--text); }

@@ -120,6 +120,8 @@ export interface EngineExtensionRuntime {
   keepShowRules(profileId: string, extensionId: string, value: string | undefined): void
   /** Whether the toolbar button of an extension is switched off on a tab (`action.disable`, `declarativeContent`): greyed, and deaf to a click. */
   setActionDisabledProvider(provider: ((extensionId: string, profileId: string, tabNumber: number | undefined) => boolean) | null): void
+  /** Tells which of the selectors find a displayed element in the page of a tab, each time that changes (`declarativeContent`); returns what ends the watch. */
+  watchPageSelectors(tabNumber: number, selectors: string[], listener: (found: string[]) => void): () => void
   /** The state of the buttons of a profile changed: the toolbars draw them again. */
   refreshActions(profileId: string): void
   /** The sidebar was reordered: extensions are told what moved (`tabs.onMoved`). */

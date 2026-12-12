@@ -2,7 +2,9 @@
 // application it is opened with. The engine test (smoke-downloads2.ts) puts its own in place and answers without a dialog, as the
 // Markdown export does (see markdown-export.ts).
 
-import { dialog, shell, type BrowserWindow } from 'electron'
+import { app, dialog, shell, type BrowserWindow, type NativeImage, type WebContents } from 'electron'
+import { DEFAULT_APP_ICON } from '@shared/icons'
+import { loadIcon } from './app-icon'
 import { join } from 'node:path'
 import type { ExecutableRequest, SaveRequest } from '../engine/types'
 import { applicationRefusal, openWithApplication, type OpenWithOutcome } from './open-with'
@@ -23,6 +25,10 @@ export interface DownloadUi {
   openWith(app: string, file: string, mimeType?: string): Promise<OpenWithOutcome>
   /** Why an application may not be started on this system, or null. */
   applicationRefusal(app: string): string | null
+  /** The picture that follows the pointer while the file is dragged: the system's own for this file. Never empty (macOS refuses to start a drag with one). */
+  dragIcon(path: string): Promise<NativeImage>
+  /** Starts the system's drag of a file from a view of the window; the engine test records it instead. */
+  startDrag(source: WebContents, file: string, icon: NativeImage): void
 }
 
 /** Where the box that chooses an application starts, and what it lets through. */
@@ -65,7 +71,17 @@ const realUi: DownloadUi = {
   },
   openFile: (path) => shell.openPath(path),
   openWith: (app, file, mimeType) => openWithApplication(app, file, mimeType),
-  applicationRefusal: (app) => applicationRefusal(app)
+  applicationRefusal: (app) => applicationRefusal(app),
+  async dragIcon(path) {
+    try {
+      const icon = await app.getFileIcon(path)
+      if (!icon.isEmpty()) return icon
+    } catch (error) {
+      console.warn(`[downloads] no system icon to drag ${path} with:`, error)
+    }
+    return loadIcon(DEFAULT_APP_ICON, 32)
+  },
+  startDrag: (source, file, icon) => source.startDrag({ file, icon })
 }
 
 let ui: DownloadUi = realUi

@@ -1,9 +1,8 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, clipboard, ClipboardItem, Notification, shell } from 'electron'
-import { parseAnnotateDone, type AnnotateReply, type PictureSize } from '@shared/annotate'
+import { parseAnnotateDone, type AnnotateActionName, type AnnotateReply, type PictureSize } from '@shared/annotate'
 import type { OverlayRequest } from '@shared/ipc'
-import { firstFree } from '../persist'
 import type { Browser } from './browser'
 import type { HeldCapture } from './capture-shelf'
 import { noteFailure } from './failure-notice'
@@ -97,9 +96,7 @@ export async function saveCapture(png: Buffer, suffix: string, { copy = true, no
   const dir = join(app.getPath('pictures'), CAPTURE_FOLDER)
   mkdirSync(dir, { recursive: true })
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-  // Two captures of the same kind in the same second would otherwise have the same name, and the second would replace the first.
-  const path = firstFree(join(dir, `capture-${stamp}${suffix}`), '.png')
-  writeFileSync(path, png)
+  const path = writeNewPicture(join(dir, `capture-${stamp}${suffix}`), png)
   if (copy) await copyCapture(png)
   if (notify) {
     const notification = new Notification({ title: t('capture.capture-enregistree'), body: copy ? `${path}\n${t('capture.copiee-dans-le-presse-papiers')}` : path, silent: true })
@@ -107,6 +104,25 @@ export async function saveCapture(png: Buffer, suffix: string, { copy = true, no
     notification.show()
   }
   return path
+}
+
+/**
+ * Writes the picture under `base.png`, or the first of `base-1.png`, `base-2.png`… that is free, and says which. Two captures of the same kind
+ * in the same second would otherwise have the same name, and the second would replace the first. A link already there, even one that leads
+ * nowhere, is a taken name and is never followed: it is looked at as itself (`lstat`) first, because the exclusive creation of Windows goes
+ * through such a link, and `wx` still refuses a file made in between.
+ */
+function writeNewPicture(base: string, png: Buffer): string {
+  for (let n = 0; ; n++) {
+    const path = n === 0 ? `${base}.png` : `${base}-${n}.png`
+    if (lstatSync(path, { throwIfNoEntry: false })) continue
+    try {
+      writeFileSync(path, png, { flag: 'wx' })
+      return path
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    }
+  }
 }
 
 export async function copyCapture(png: Buffer): Promise<void> {
@@ -124,9 +140,12 @@ export interface AnnotateHost extends CaptureHost {
   shareFile(path: string): void
   /** Opens a file with the application the system gives it (Aperçu for a picture). */
   openFile(path: string): void
+  /** Starts the system's drag of a saved picture: onto a page, the desktop, a mail. */
+  dragFile(path: string): void
 }
 
-const FAILURE: Record<'copy' | 'save' | 'share' | 'open', string> = {
+const FAILURE: Record<AnnotateActionName, string> = {
+  get drag() { return t('capture.la-capture-n-a-pas-pu-etre-glissee') },
   get copy() { return t('capture.la-capture-n-a-pas-pu-etre-copiee') },
   get save() { return t('capture.la-capture-n-a-pas-pu-etre-enregistree') },
   get share() { return t('capture.la-capture-n-a-pas-pu-etre-partagee') },
@@ -134,7 +153,7 @@ const FAILURE: Record<'copy' | 'save' | 'share' | 'open', string> = {
 }
 
 /**
- * The user chose in the sheet: copy, save or share the picture drawn on. The request is checked against the capture the sheet is open for
+ * The user chose in the sheet: copy, save, share, open or drag out the picture drawn on. The request is checked against the capture the sheet is open for
  * (its id, the PNG and its size); the answer says how it went, and the sheet closes only on success, so that a failure does not lose the work.
  * Sharing needs a file, so the picture is saved first (in Pictures/Lucium, like any capture) and the share menu is opened on it.
  */
@@ -156,12 +175,14 @@ export async function finishAnnotation(host: AnnotateHost, raw: unknown): Promis
       host.showToast(t('capture.capture-copiee-dans-le-presse-papiers'))
     } else if (action === 'save') {
       await saveCapture(png, suffix, { copy: false })
-    } else if (action === 'open') {
-      // Saved in Images/Lucium, then opened with the application the system gives pictures (Aperçu): the sheet goes first.
+    } else if (action === 'open' || action === 'drag') {
+      // Saved in Images/Lucium, then opened with the application the system gives pictures (Aperçu) or dragged out: the sheet goes first,
+      // so that the page under it can take the drop.
       const path = await saveCapture(png, suffix, { copy: false, notify: false })
       host.dropCapture(held.id)
       host.closeOverlay()
-      host.openFile(path)
+      if (action === 'open') host.openFile(path)
+      else host.dragFile(path)
       return { ok: true }
     } else {
       const path = await saveCapture(png, suffix, { copy: false, notify: false })

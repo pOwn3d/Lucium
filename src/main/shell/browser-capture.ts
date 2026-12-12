@@ -56,7 +56,7 @@ export abstract class BrowserCapture extends BrowserReload {
     const rect = this.fromCss(drawn)
     const panes: Array<{ id: string; bounds: Bounds }> = split
       ? this.splitPanes(stage, split).map((r, i) => ({ id: split.tabIds[i]!, bounds: { x: stage.x + r.x, y: stage.y + r.y, width: r.width, height: r.height } }))
-      : [{ id: active.id, bounds: stage }]
+      : [{ id: active.id, bounds: this.pageStage(stage) }]
     const cx = rect.x + rect.width / 2
     const cy = rect.y + rect.height / 2
     const pane = panes.find((p) => cx >= p.bounds.x && cx <= p.bounds.x + p.bounds.width && cy >= p.bounds.y && cy <= p.bounds.y + p.bounds.height)

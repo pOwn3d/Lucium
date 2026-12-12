@@ -1,0 +1,141 @@
+name: Engine (Linux, Windows)
+
+# The engine checks of smoke-macos.yml on the two other systems Lucium is distributed for, so that a defect of Linux or of Windows is seen here before a
+# person meets it. It runs, on each system: the chain (`pnpm test:engine`), the failed suites once more alone, the web store suite, the extensions in
+# several windows, and the comparison with the reference of the engine, printed only (that reference was recorded on a Retina Mac).
+#
+# MANUAL (Actions tab > Engine (Linux, Windows) > Run workflow) and WEEKLY, the night from Friday to Saturday. It is not a required check of `main`
+# (maintainers.md), and the publication does not read it: smoke-macos.yml is the workflow a version rests on.
+#
+# The runners are not Macs. A suite that cannot pass on one of them is named, with its reason, in compat/runner-limits-linux.json or
+# compat/runner-limits-windows.json: it is not run there, and only this workflow reads those two files. A name is added after a run has shown the
+# failure and its cause was read, never to turn a run green (docs/community/release-process.md).
+#
+# Linux draws on a virtual screen (Xvfb) with a small window manager, without which nothing takes the focus or goes full screen. The sandbox of
+# Chromium stays on: the Electron of node_modules is given the AppArmor profile the .deb ships (scripts/linux-ci.sh), and no --no-sandbox is passed.
+# Windows: the scripts of package.json are written for a POSIX shell, so pnpm is told to run them with the bash of Git.
+#
+# Standard runners are free on a public repository. On a private copy, turn the schedule off (a Windows minute costs twice a Linux one).
+#
+# Security: no `pull_request` of any kind, a read-only token, no secret, no signature, nothing published.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 2 * * 6'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-linux-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  engine:
+    name: Engine checks (${{ matrix.system }})
+    runs-on: ${{ matrix.os }}
+    # The whole chain on one machine. Each suite has a time limit of its own; this one only bounds the job.
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    strategy:
+      # One system that fails does not stop the other.
+      fail-fast: false
+      matrix:
+        include:
+          - system: linux
+            os: ubuntu-24.04
+          - system: windows
+            os: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      LIMITS: ./compat/runner-limits-${{ matrix.system }}.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # A safety net when the install script of the electron package did not fetch its binary (allowBuilds in pnpm-workspace.yaml).
+      - run: node node_modules/electron/install.js
+      - name: Virtual screen and sandbox (Linux)
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            xvfb x11-utils openbox openssl unzip libgtk-3-0t64 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0t64 libuuid1 libsecret-1-0 \
+            libgbm1 libasound2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libcups2t64 \
+            libatk1.0-0t64 libatk-bridge2.0-0t64 libpango-1.0-0 libcairo2 fonts-liberation
+          nohup Xvfb :99 -screen 0 1920x1200x24 -nolisten tcp >"$RUNNER_TEMP/xvfb.log" 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+          export DISPLAY=:99
+          for _ in $(seq 1 30); do xwininfo -root >/dev/null 2>&1 && break; sleep 1; done
+          xwininfo -root >/dev/null
+          nohup openbox >"$RUNNER_TEMP/openbox.log" 2>&1 &
+          bash scripts/linux-ci.sh sandbox-profile "$(node -p "require('electron')")"
+      # The screen of the runner is 1024 x 768, smaller than the window of the checks. A refusal is said on the run's page: the checks still run.
+      - name: A larger screen (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          try {
+            Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          } catch {
+            Write-Output "::warning::the screen keeps its size: $($_.Exception.Message)"
+          }
+      - name: The bash of Git for the scripts of package.json (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        run: printf '%s\n' 'pnpm_config_script_shell=C:\Program Files\Git\bin\bash.exe' >> "$GITHUB_ENV"
+      - name: Machine
+        run: |
+          uname -a
+          command -v openssl
+          openssl version
+          pnpm exec electron scripts/runner-facts.cjs
+      # The exit code is written down for the verdict: `tee` must not hide it.
+      - name: Engine checks
+        id: chain
+        run: |
+          mkdir -p out-engine
+          LUCIUM_SMOKE_SKIP="$(node -p "Object.keys(require(process.argv[1])).join(',')" "$LIMITS")"
+          export LUCIUM_SMOKE_SKIP
+          set +e
+          pnpm test:engine 2>&1 | tee out-engine/engine.log
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      # A defect fails alone as well; what passes alone is said as flaky and does not stop the run.
+      - name: Failed suites, once more alone
+        if: ${{ !cancelled() && steps.chain.outputs.code }}
+        run: |
+          LUCIUM_SMOKE_SKIP="$(node -p "Object.keys(require(process.argv[1])).join(',')" "$LIMITS")"
+          export LUCIUM_SMOKE_SKIP
+          set +e
+          for suite in $(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke-runner-verdict.mjs --limits "$LIMITS" --print-unexpected); do
+            echo "##### $suite, once more alone"
+            LUCIUM_SMOKE_ONLY="$suite" LUCIUM_SMOKE_REPORT="$PWD/out-engine/again-$suite.json" pnpm test:engine 2>&1 | tee "out-engine/again-$suite.log"
+          done
+      - name: Verdict of the chain
+        if: ${{ !cancelled() && steps.chain.outputs.code }}
+        env:
+          CHAIN_CODE: ${{ steps.chain.outputs.code }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/smoke-runner-verdict.mjs --limits "$LIMITS" --chain-code "$CHAIN_CODE" --again out-engine
+      - name: Web store checks
+        if: ${{ !cancelled() }}
+        run: pnpm test:engine:webstore
+      - name: Extensions in several windows
+        if: ${{ !cancelled() }}
+        run: pnpm test:engine:extwindows
+      - name: Compare with the reference of the engine
+        if: ${{ !cancelled() && steps.chain.outputs.code }}
+        run: pnpm compat:compare --limits "$LIMITS" --informational
+      - name: Keep the log and the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-run-${{ matrix.system }}
+          path: out-engine/
+          overwrite: true
+          if-no-files-found: warn
+          retention-days: 7

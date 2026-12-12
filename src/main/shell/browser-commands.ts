@@ -21,7 +21,9 @@ import { activeTab, backClosesLookup, backClosesTab, stepSpace, stepTab } from '
 import { foldedAncestors } from '@shared/tab-tree'
 import { hostOf, isNavigableUrl, resolveInput } from '@shared/url'
 import { extensionsPageOf } from '@shared/settings-target'
-import { deliverOmnibox, omniboxTarget, type OmniboxRequest } from '@shared/omnibox'
+import { deliverOmnibox, omniboxTarget, type OmniboxAnswer, type OmniboxInputRequest, type OmniboxRequest } from '@shared/omnibox'
+import { typedStaysPrivate } from '@shared/command-bar'
+import { omniboxSessionsOf } from './omnibox-sessions'
 import type { ActionMenuEntry, Page } from '../engine/types'
 import { withPinned } from '@shared/extension-overflow'
 import { askContactFill } from './contact-fill-box'
@@ -300,14 +302,14 @@ export abstract class BrowserCommands extends BrowserOverlay {
     return copyableUrl(url, this.store.get().settings.stripCopiedLinks)
   }
 
-  /** Puts the page's address (or a Markdown link, or a quote with a highlight link) on the clipboard. */
-  async copyUrl(format: CopyUrlFormat): Promise<void> {
+  /** Puts the page's address (or a Markdown link, or a quote with a highlight link) on the clipboard; `address`, to write it in place of the tab's. */
+  async copyUrl(format: CopyUrlFormat, address?: string): Promise<void> {
     this.followPaneFocus()
     const tab = activeTab(this.store.get())
     // The address of a tab the lock hides is not given away by the menu either.
     if (!tab || this.isTabLocked(tab)) return
     const selection = format === 'quote' ? String((await this.activePage()?.evaluate('String(getSelection())')) ?? '') : ''
-    await clipboard.writeText(formatCopiedUrl(format, { url: this.copyable(tab.url), title: tab.title, selection }))
+    await clipboard.writeText(formatCopiedUrl(format, { url: this.copyable(address ?? tab.url), title: tab.title, selection }))
     this.showToast(format === 'markdown' ? t('browser.lien-markdown-copie') : format === 'quote' ? t('browser.citation-copiee') : t('browser.lien-copie'))
   }
 
@@ -379,6 +381,28 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   /**
+   * The suggestions of the extension whose keyword is typed, for the text after it (shared/omnibox.ts). Asked nothing of a private window nor over
+   * a private tab: what is typed there stays on this machine, and out of the extensions.
+   */
+  async omniboxInput({ extensionId, text }: OmniboxInputRequest): Promise<OmniboxAnswer> {
+    const state = this.store.get()
+    const profileId = activeProfileId(state)
+    const nothing = { suggestions: [] }
+    if (typedStaysPrivate(state, this.isPrivate())) return nothing
+    const extension = omniboxTarget(state.settings.omniboxKeywords, false, profileId, this.engine.listExtensions(), { extensionId, text, disposition: 'currentTab' })
+    if (typeof extension === 'string') {
+      console.warn(`[omnibox] no suggestion was asked for: ${extension}`)
+      return nothing
+    }
+    return omniboxSessionsOf(this.engine).input(this.windowId(), extension.id, profileId, text)
+  }
+
+  /** The bar no longer holds a keyword, or closed without Enter. */
+  omniboxCancel(): void {
+    omniboxSessionsOf(this.engine).cancel(this.windowId())
+  }
+
+  /**
    * The command bar hands the text typed after an extension's keyword to that extension (shared/omnibox.ts): its worker is started if it
    * had stopped, told that input started, then given the text and where to open what it finds. The extension must run in the profile of the
    * space the user is in and have declared the keyword; a request for anything else is refused. When the worker does not take it, the user is told.
@@ -388,9 +412,11 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const profileId = activeProfileId(state)
     const extension = omniboxTarget(state.settings.omniboxKeywords, this.isPrivate(), profileId, this.engine.listExtensions(), request)
     if (typeof extension === 'string') return void console.warn(`[omnibox] the text was not sent: ${extension}`)
+    // Before the bar is closed: closing it would tell the extension that the typing was left.
+    const started = omniboxSessionsOf(this.engine).entered(this.windowId(), extension.id, profileId)
     this.closeOverlay()
     const name = extension.name
-    void deliverOmnibox((event, args) => this.engine.deliverToWorker(extension.id, profileId, 'omnibox', event, args), request).catch((error: unknown) => {
+    void deliverOmnibox((event, args) => this.engine.deliverToWorker(extension.id, profileId, 'omnibox', event, args), request, started).catch((error: unknown) => {
       console.warn(`[omnibox] ${name} did not take the text:`, error instanceof Error ? error.message : String(error))
       this.showToast(t('browser.name-n-a-pas-pu-recevoir-le-texte-voir-le', { name }))
     })

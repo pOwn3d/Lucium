@@ -51,11 +51,22 @@ function folder(name: string): string {
   return path
 }
 
+/**
+ * The signing key of this run, made the first time a git configuration names it. Not in a hook of the file: the suites that need one are left out on
+ * Windows, where starting `ssh-keygen` on a loaded runner takes longer than a hook is given, and every other test of the file fell with it.
+ */
+function signingKey(): string {
+  if (keyFile !== '') return keyFile
+  keyFile = join(root, 'signing-key')
+  execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'test', '-f', keyFile])
+  return keyFile
+}
+
 /** An environment whose git reads one configuration file and no other: the identity and the signature are what `settings` says. */
 function environment(settings: { email?: string; sign?: boolean; key?: boolean } = {}, more: Record<string, string> = {}): Env {
   const home = folder('home')
   const lines = ['[user]', '\tname = Someone', `\temail = ${settings.email ?? NOREPLY}`]
-  if (settings.key !== false) lines.push(`\tsigningkey = ${keyFile}.pub`)
+  if (settings.key !== false) lines.push(`\tsigningkey = ${signingKey()}.pub`)
   lines.push('[gpg]', '\tformat = ssh', '[commit]', `\tgpgsign = ${settings.sign === false ? 'false' : 'true'}`, '')
   writeFileSync(join(home, 'gitconfig'), lines.join('\n'))
   return { PATH: process.env.PATH, HOME: home, GIT_CONFIG_GLOBAL: join(home, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', ...more }
@@ -106,8 +117,6 @@ function tree(files: Record<string, string>): string {
 
 beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), 'public-export-test-'))
-  keyFile = join(root, 'signing-key')
-  execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'test', '-f', keyFile])
 })
 
 afterAll(() => {

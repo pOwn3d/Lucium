@@ -806,6 +806,7 @@ export abstract class BrowserBase {
   abstract snapshot(): UiSnapshot
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
   protected abstract stageRect(): Bounds
+  protected abstract pageStage(stage?: Bounds): Bounds
   abstract start(): void
   protected abstract startCycle(direction: 1 | -1, accelerator: string): boolean
   protected abstract stepCycle(direction: 1 | -1): boolean

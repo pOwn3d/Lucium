@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The overlay (command bar, panels), the address
 // submitted, the switcher of ⌃Tab and the drag of a split view.
 
+import { omniboxSessionsOf } from './omnibox-sessions'
 import { nativeImage, screen } from 'electron'
 import { Channel, type CommandBarMode, type OverlayRequest } from '@shared/ipc'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
@@ -199,6 +200,7 @@ export abstract class BrowserOverlay extends BrowserSite {
   closeOverlay(): void {
     const closing = this.overlayRequest
     if (!closing) return
+    if (closing.panel === 'commandbar') omniboxSessionsOf(this.engine).cancel(this.windowId())
     if (isFindPanel(closing.panel)) this.endFind()
     if (closing.panel === 'peek') this.destroyPeek()
     // Dismissing a prompt without answering is a refusal, not a pending request.

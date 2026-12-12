@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type HTMLAttributes } from 'react'
 import { archiveBuckets } from '@shared/archive'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
 import { commandPress, platformOf, revealLabel } from '@shared/platform'
@@ -159,10 +159,10 @@ const ICON_PROPS = { viewBox: '0 0 20 20', width: 16, height: 16, fill: 'none', 
 const DOWNLOAD_GLYPH_HEIGHT = 10
 
 /** A sheet of paper with the file's extension on it. */
-function FileIcon({ filename }: { filename: string }) {
+function FileIcon({ filename, ...drag }: { filename: string } & DragHandle) {
   const extension = fileExtension(filename)
   return (
-    <span className="dlpop-icon" aria-hidden="true">
+    <span className="dlpop-icon" aria-hidden="true" {...drag}>
       <svg viewBox="0 0 28 34" width="28" height="34" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
         <path d="M5 1.750h12.500L26 10.250V30.500a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3.750a2 2 0 0 1 2-2Z" />
         <path d="M17.500 1.750v6.500a2 2 0 0 0 2 2H26" />
@@ -171,6 +171,9 @@ function FileIcon({ filename }: { filename: string }) {
     </span>
   )
 }
+
+/** What makes a part of a row the handle that drags its file out. */
+type DragHandle = Pick<HTMLAttributes<HTMLElement>, 'draggable' | 'onDragStart'>
 
 const NO_DOWNLOADS: DownloadInfo[] = []
 
@@ -213,6 +216,15 @@ export function DownloadsPanel() {
           // Without the settings the popover is the default one: a download is running or it is not (a pause that outlived the setting is lifted by the main process).
           const d = shownDownload(raw, buttons)
           const progress = downloadProgress(d)
+          // A finished file is dragged out by its icon or its name, never by the whole row: a click on a button that slips a few pixels would
+          // drag the file instead. The drag is the system's, which only the main process can start.
+          const drag: DragHandle = {
+            draggable: d.state === 'completed',
+            onDragStart: (e) => {
+              e.preventDefault()
+              act.dragDownload(d.id)
+            }
+          }
           return (
             <li
               key={d.id}
@@ -222,8 +234,8 @@ export function DownloadsPanel() {
                 act.showMenu({ kind: 'download', id: d.id })
               }}
             >
-              <FileIcon filename={d.filename} />
-              <div className="dlpop-main">
+              <FileIcon filename={d.filename} {...drag} />
+              <div className="dlpop-main" {...drag}>
                 <div className="dlpop-name" title={d.filename}>
                   {d.filename}
                 </div>

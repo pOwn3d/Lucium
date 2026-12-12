@@ -1,7 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The extensions loaded at start, the downloads and
 // the files they open, the PDF with its source, picture in picture.
 
-import { app, dialog, shell } from 'electron'
+import { app, dialog, shell, type NativeImage } from 'electron'
 import type { OverlayRequest } from '@shared/ipc'
 import type { DownloadInfo } from '@shared/model'
 import { activeProfileId, profileDownloadDir } from '@shared/profiles'
@@ -10,6 +10,7 @@ import { logOrigin } from '@shared/url'
 import { downloadUi } from './download-ui'
 import { missingFileNotice, partialRemovalNotice, resumeAllowed } from '@shared/downloads-view'
 import { discardPartialFile } from './download-partial'
+import { draggableDownload } from './drag-out'
 import { describeLoadError } from '@shared/extension-page'
 import { applicationName, fileTypeOf, isExecutableDownload, mayOpenWithApplication, openPlan, rememberApplication } from '@shared/open-with'
 import { pdfFileName, pdfPrintOptions } from '@shared/pdf-source'
@@ -64,6 +65,48 @@ export abstract class BrowserDownloads extends BrowserPanels {
     if (!download) return
     if (!existsSync(download.path)) return this.showToast(missingFileNotice(download.filename))
     shell.showItemInFolder(download.path)
+  }
+
+  /**
+   * A row of the downloads dragged out of its popover. The id is all the interface gives: the file is the one of this window's list, judged
+   * before its icon is asked for and again after (it can change meanwhile). Nothing happens for a download that is still coming.
+   */
+  async dragDownload(id: unknown): Promise<void> {
+    const first = this.judgeDrag(id)
+    if (!first) return
+    const icon = await downloadUi().dragIcon(first.path)
+    const download = this.judgeDrag(id)
+    if (!download) return
+    // The popover covers the whole window: it goes before the drag starts, so that the page under it can take the drop.
+    this.closeOverlay()
+    this.startFileDrag(download.path, icon)
+  }
+
+  /** The download to drag, or null with what there is to say about it. Only while the popover that shows the rows is on screen. */
+  private judgeDrag(id: unknown): DownloadInfo | null {
+    if (this.currentPanel() !== 'downloads') return null
+    const verdict = draggableDownload(this.leader.downloads, id)
+    if (verdict.ok) return verdict.download
+    if (verdict.why === 'missing') this.showToast(missingFileNotice(verdict.download.filename))
+    else if (verdict.why === 'not-a-file') {
+      console.warn(`[downloads] ${verdict.download.path} is no longer a file, it is not dragged`)
+      this.showToast(t('browser.filename-n-est-plus-un-fichier', { filename: verdict.download.filename }))
+    }
+    return null
+  }
+
+  /**
+   * The system's drag of a file, from the interface of the window: its view stays in the window, where a layer of panels is taken out. A
+   * failure is said.
+   */
+  startFileDrag(path: string, icon: NativeImage): void {
+    if (this.win.isDestroyed()) return
+    try {
+      downloadUi().startDrag(this.win.webContents, path, icon)
+    } catch (error) {
+      console.error(`[downloads] cannot drag ${path}:`, error)
+      this.showToast(t('browser.impossible-de-faire-glisser-filename', { filename: basename(path) }))
+    }
   }
 
   clearDownload(id: string): void {

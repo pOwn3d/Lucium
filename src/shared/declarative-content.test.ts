@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { addShowRules, readKeptShowRules, removeShowRules, rulesShow, SHOW_RULES_MAX, type ShowRule } from './declarative-content'
+import { addShowRules, isCompoundSelector, readKeptShowRules, removeShowRules, rulesShow, SHOW_RULES_MAX, showSelectors, type ShowRule } from './declarative-content'
 
 const matcher = (pageUrl?: object, over: object = {}) => ({ instanceType: 'declarativeContent.PageStateMatcher', ...(pageUrl ? { pageUrl } : {}), ...over })
 const show = (conditions: object[], over: object = {}) => ({ conditions, actions: [{ instanceType: 'declarativeContent.ShowAction' }], ...over })
@@ -20,12 +20,44 @@ describe('the rules that show the button', () => {
     expect(rulesShow(rules(pageUrl), no)).toBe(false)
   })
 
-  it('judges a condition with css or isBookmarked by its address alone, and shows nothing without a page or a rule', () => {
-    const css = addShowRules([], [show([matcher({ hostEquals: 'a.example' }, { css: ['video'] })])]).rules
-    expect(rulesShow(css, 'https://a.example/')).toBe(true)
-    expect(rulesShow(css, 'https://b.example/')).toBe(false)
-    expect(rulesShow(css, undefined)).toBe(false)
-    expect(rulesShow([], 'https://a.example/')).toBe(false)
+  it('holds a css condition only where the address matches and every selector was found', () => {
+    const css = addShowRules([], [show([matcher({ hostEquals: 'a.example' }, { css: ['video', 'input[type="password"]'] })])]).rules
+    const found = new Set(['video', 'input[type="password"]'])
+    expect(rulesShow(css, 'https://a.example/', found)).toBe(true)
+    expect(rulesShow(css, 'https://a.example/', new Set(['video']))).toBe(false)
+    expect(rulesShow(css, 'https://a.example/')).toBe(false)
+    expect(rulesShow(css, 'https://b.example/', found)).toBe(false)
+    expect(rulesShow(css, undefined, found)).toBe(false)
+    expect(rulesShow([], 'https://a.example/', found)).toBe(false)
+  })
+
+  it('judges a condition with isBookmarked by the rest of it', () => {
+    const bookmarked = addShowRules([], [show([matcher({ hostEquals: 'a.example' }, { isBookmarked: true })])]).rules
+    expect(rulesShow(bookmarked, 'https://a.example/')).toBe(true)
+  })
+
+  it('asks for the selectors of the conditions the address of a page of the web matches, each once', () => {
+    const css = addShowRules([], [show([matcher({ hostEquals: 'a.example' }, { css: ['video', 'img'] }), matcher(undefined, { css: ['img', 'audio'] }), matcher({ hostEquals: 'b.example' }, { css: ['form'] })])]).rules
+    expect(showSelectors(css, 'https://a.example/')).toEqual(['video', 'img', 'audio'])
+    expect(showSelectors(css, 'file:///Users/me/page.html')).toEqual([])
+    expect(showSelectors(css, 'chrome-extension://abc/page.html')).toEqual([])
+    expect(showSelectors(css, undefined)).toEqual([])
+  })
+
+  it.each(['video', ' a.b#c ', 'input[type="password"]', 'a[title="x > y, z"]', 'div:not(.a, .b)', '#a\\ b', '.a\\31 23'])('takes the compound selector %s', (selector) => {
+    expect(isCompoundSelector(selector)).toBe(true)
+  })
+
+  it.each(['div p', 'div > p', 'a + b', 'a ~ b', 'a, b', '', '  ', 'a[href', 'a[title="x]'])('refuses %j, which is not one, when an extension adds it', (selector) => {
+    expect(isCompoundSelector(selector)).toBe(false)
+    expect(() => addShowRules([], [show([matcher(undefined, { css: [selector] })])])).toThrow('compound')
+  })
+
+  it('reads back a kept rule with another kind of selector, and the other rules with it', () => {
+    const warn = vi.fn()
+    const kept = [show([matcher(undefined, { css: ['div p'] })], { id: 'old' }), show([matcher({ hostEquals: 'a.example' })], { id: 'plain' })]
+    expect(readKeptShowRules(JSON.stringify(kept), warn).map((rule) => rule.id)).toEqual(['old', 'plain'])
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('refuses what it does not run, and then takes none of the rules', () => {

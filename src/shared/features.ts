@@ -721,6 +721,14 @@ export const FEATURES = [
     cost: ['listeners']
   },
   {
+    id: 'local-site-strip',
+    key: 'localSiteStrip',
+    get label() { return t('features.bande-des-sites-locaux') },
+    group: 'tabs',
+    get description() { return t('features.sous-un-site-local-localhost') },
+    cost: ['none']
+  },
+  {
     id: 'auto-scroll',
     key: 'autoScroll',
     get label() { return t('features.defilement-automatique-au-clic-du-milieu') },

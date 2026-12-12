@@ -323,6 +323,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   // At the foot of the image, as fn-auto-pip, for the same reason.
   setting('fn-scroll-sync', 'scroll-sync', t('Défilement synchronisé des volets', 'Synchronized Scrolling of Panes'), 'tabs', 'scrollSync', { fold: true, label: t('Défilement synchronisé des volets d’une vue scindée', 'Synchronized scrolling of split view panes'), patch: { scrollSync: true }, on: true, why: behaviour, place: 'bottom' }),
   setting('fn-remember-scroll', 'remember-scroll', t('Retrouver la position de défilement des onglets', 'Restore the scroll position of tabs'), 'tabs', 'rememberScroll', { fold: true, patch: { rememberScroll: true }, on: true, why: behaviour }),
+  setting('fn-local-site-strip', 'local-site-strip', t('Bande des sites locaux', 'Strip for local sites'), 'tabs', 'localSiteStrip', { fold: true, on: true, why: 'ne se voit que sous la page d’un site local, que la démonstration n’ouvre pas' }),
   setting('fn-mouse-gestures', 'mouse-gestures', t('Gestes de souris', 'Mouse gestures'), 'keyboard', 'mouseGestures', { patch: { mouseGestures: true }, on: true, why: behaviour }),
   setting('fn-caret-browsing', 'caret-browsing', t('Navigation au curseur', 'Caret Browsing'), 'keyboard', 'caretBrowsing', { fold: true, why: 'un curseur de saisie qui clignote dans le texte, qu’une image fixe ne montre pas' }),
   setting('fn-space-swipe', 'space-swipe', t('Balayer à deux doigts pour changer d’espace', 'Swipe with two fingers to switch Spaces'), 'keyboard', 'spaceSwipe', { why: needsHardware }),

@@ -324,6 +324,8 @@ export interface Settings {
   siteDataRecents: string[]
   /** Sites (host and subdomains) in Developer Mode (⌃D): their pages reload without the HTTP cache (see developer-mode.ts). */
   developerHosts: string[]
+  /** The strip under the page of a local site (shared/local-site.ts): its address and four buttons. */
+  localSiteStrip: boolean
   /** Open again at launch the extra windows that were open when the application quit. */
   restoreWindows: boolean
   /** Profiles that have had a page: their storage is expected on disk, so one that is gone is a missing profile (see profile-recovery.ts). */

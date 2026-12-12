@@ -19,7 +19,7 @@ import { TAB_URL_MAX } from '@shared/state-clean'
 import { getLockService } from './lock-service'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, recorderOf, requireProbes, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, requireProbes, sleep, waiterOf, opensslCommand } from './smoke-kit'
 import { DROP_WATCH, DROP_WITNESS, dropVerdict } from './smoke-probe-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -43,7 +43,7 @@ const waitFor = waiterOf(10_000, 80)
 function selfSignedCertificate(): { key: string; cert: string } | null {
   const dir = mkdtempSync(join(tmpdir(), 'lucium-sec2-cert-'))
   try {
-    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' })
+    execFileSync(opensslCommand(), ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' })
     return { key: readFileSync(join(dir, 'k.pem'), 'utf8'), cert: readFileSync(join(dir, 'c.pem'), 'utf8') }
   } catch {
     return null

@@ -18,7 +18,7 @@ import { chromeUserAgent } from '@shared/user-agent'
 import type { SmokeContext } from './smoke'
 import { setLeaveAsker } from './engine/unload-guard'
 import { getWindowManager } from './shell/windows'
-import { closeLeftoverPanels, noteCheck, sleep, waiterOf } from './smoke-kit'
+import { closeLeftoverPanels, noteCheck, sleep, waiterOf, opensslCommand } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -57,7 +57,7 @@ interface Rect {
 function selfSignedCertificate(): { key: string; cert: string } | null {
   const dir = mkdtempSync(join(tmpdir(), 'lucium-popups-cert-'))
   try {
-    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' })
+    execFileSync(opensslCommand(), ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' })
     return { key: readFileSync(join(dir, 'k.pem'), 'utf8'), cert: readFileSync(join(dir, 'c.pem'), 'utf8') }
   } catch (error) {
     console.warn('[popups] cannot make a certificate:', error instanceof Error ? error.message : String(error))

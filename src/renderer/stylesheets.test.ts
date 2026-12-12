@@ -60,6 +60,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'docked-sidebar.css': {},
   'tabs-ui.css': {},
   'live-folders.css': {},
+  'local-site.css': {},
   'space-menu.css': {},
   'tidy-panel.css': {},
   'dead-tabs.css': {},

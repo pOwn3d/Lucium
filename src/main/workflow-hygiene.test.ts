@@ -619,6 +619,14 @@ describe('the scheduled watch on the dependencies', () => {
     expect(workflow).not.toMatch(/continue-on-error|\|\| true/)
   })
 
+  it('leaves out of the audit only advisories named one by one, in the workspace file, never a class of them', () => {
+    const [, list = ''] = code(read('pnpm-workspace.yaml')).split('\nauditConfig:\n  ignoreGhsas:\n')
+    const lines = list.split('\n').filter((line) => line.trim() !== '')
+    expect(lines.length).toBeGreaterThan(0)
+    for (const line of lines) expect(line).toMatch(/^ {4}- GHSA(-[2-9cfghjmpqrvwx]{4}){3}$/)
+    expect(code(read('.github/workflows/audit.yml'))).not.toContain('--ignore')
+  })
+
   it('dependency-review.yml fails a pull request that brings in a version with an advisory', () => {
     const workflow = code(read('.github/workflows/dependency-review.yml'))
     expect(block(workflow, 'on')).toMatch(/^on:\n {2}pull_request:\n/)

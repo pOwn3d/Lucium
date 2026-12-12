@@ -225,6 +225,7 @@ export function defaultSettings(): Settings {
     siteDataAnimation: DEFAULT_SITE_DATA_ANIMATION,
     siteDataRecents: [],
     developerHosts: [],
+    localSiteStrip: true,
     restoreWindows: true,
     usedProfiles: [],
     retiredProfileIds: [],

@@ -744,6 +744,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   autoScroll: bool,
   scrollSync: bool,
   rememberScroll: bool,
+  localSiteStrip: bool,
   workViewsEnabled: bool,
   mouseGestures: bool,
   mouseGestureExcludedHosts: hostList(200),

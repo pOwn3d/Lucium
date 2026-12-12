@@ -1468,6 +1468,7 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'json-formatter': 'read',
   'json-viewer': 'read',
   'auto-scroll': 'read',
+  'local-site-strip': 'organise',
   'scroll-sync': 'read',
   'remember-scroll': 'read',
   'work-views': 'organise',

@@ -370,6 +370,9 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
       return permissions.has('userScripts')
     case 'tabGroups':
       return permissions.has('tabGroups')
+    // For an extension that declared a keyword, as the platform defines the API.
+    case 'omnibox':
+      return typeof (manifest?.omnibox as { keyword?: unknown } | undefined)?.keyword === 'string' && (method === 'suggest' || method === 'setDefaultSuggestion')
     case 'debugger':
       return permissions.has('debugger')
     case 'nativeMessaging':

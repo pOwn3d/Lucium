@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync, symlinkSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OverlayRequest } from '@shared/ipc'
@@ -21,6 +21,17 @@ vi.mock('electron', () => ({
   shell: { showItemInFolder: vi.fn() }
 }))
 vi.mock('./portrait', () => ({ renderPortrait: vi.fn() }))
+// The exclusive creation of Windows goes through a link that leads nowhere and makes the file at its target. Played here on demand, so that the
+// guard against it is proved on every system.
+const windows = vi.hoisted(() => ({ followsLinks: false }))
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>()
+  const writeFileSync: typeof fs.writeFileSync = (file, data, options) => {
+    const dangling = typeof file === 'string' && fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() === true && !fs.existsSync(file)
+    fs.writeFileSync(windows.followsLinks && dangling ? fs.readlinkSync(file as string) : file, data, options)
+  }
+  return { ...fs, writeFileSync }
+})
 
 import { CaptureShelf } from './capture-shelf'
 import { captureSelectionOrTell, deliverCapture, finishAnnotation, saveCapture, type AnnotateHost } from './capture'
@@ -36,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
+  windows.followsLinks = false
 })
 
 describe('saveCapture', () => {
@@ -47,6 +59,17 @@ describe('saveCapture', () => {
     expect([first, second, third].map((p) => readFileSync(p, 'utf8'))).toEqual(['first', 'second', 'third'])
     expect(first.endsWith('capture-2026-10-24T10-00-00-zone.png')).toBe(true)
     expect(readdirSync(join(pictures.dir, 'Lucium'))).toHaveLength(3)
+  })
+
+  it('never goes through a link that leads nowhere, even where the exclusive creation follows it (Windows)', async () => {
+    const folder = join(pictures.dir, 'Lucium')
+    const outside = join(pictures.dir, 'outside.png')
+    mkdirSync(folder, { recursive: true })
+    symlinkSync(outside, join(folder, 'capture-2026-10-24T10-00-00.png'))
+    windows.followsLinks = true
+    const path = await saveCapture(Buffer.from('x'), '')
+    expect(existsSync(outside)).toBe(false)
+    expect(path).toBe(join(folder, 'capture-2026-10-24T10-00-00-1.png'))
   })
 
   it('names captures of another kind, or of another second, by their own stamp', async () => {
@@ -125,6 +148,10 @@ function browser(enabled = true) {
     openFile: (path) => {
       t.calls.push('open')
       t.shared.push(path)
+    },
+    dragFile: (path) => {
+      t.calls.push('drag')
+      t.shared.push(path)
     }
   }
   return { t, host, shelf }
@@ -187,6 +214,36 @@ describe('finishAnnotation', () => {
     expect(pictures.notices).toHaveLength(1)
     expect(o.t.calls).toEqual(['drop', 'close'])
     expect(o.shelf.holding()).toBe(false)
+  })
+
+  it('drags out the saved picture, with the sheet gone first so that the page under it can take the drop', async () => {
+    const o = await opened('drag')
+    expect(await finishAnnotation(o.host, o.request)).toEqual({ ok: true })
+    expect(files()).toEqual(['capture-2026-10-24T10-00-00-zone-annote.png'])
+    expect(o.t.shared).toEqual([join(pictures.dir, 'Lucium', 'capture-2026-10-24T10-00-00-zone-annote.png')])
+    expect(o.t.calls).toEqual(['drop', 'close', 'drag'])
+    expect(clipboardWrite).not.toHaveBeenCalled()
+  })
+
+  it('takes the next name over a file or a link already there, and writes through neither', async () => {
+    const folder = join(pictures.dir, 'Lucium')
+    const outside = join(pictures.dir, 'outside.png')
+    mkdirSync(folder, { recursive: true })
+    // A link that leads nowhere reads as « no such file »: written through, it would make the file outside the folder.
+    symlinkSync(outside, join(folder, 'capture-2026-10-24T10-00-00-zone-annote.png'))
+    writeFileSync(join(folder, 'capture-2026-10-24T10-00-00-zone-annote-1.png'), 'kept')
+    const o = await opened('drag')
+    expect(await finishAnnotation(o.host, o.request)).toEqual({ ok: true })
+    expect(existsSync(outside)).toBe(false)
+    expect(readFileSync(join(folder, 'capture-2026-10-24T10-00-00-zone-annote-1.png'), 'utf8')).toBe('kept')
+    expect(o.t.shared).toEqual([join(folder, 'capture-2026-10-24T10-00-00-zone-annote-2.png')])
+  })
+
+  it('drags nothing for an id that is not the held one: the interface names a capture, never a file', async () => {
+    const o = await opened('drag')
+    expect((await finishAnnotation(o.host, { ...o.request, id: '/etc/passwd' })).ok).toBe(false)
+    expect(o.t.shared).toEqual([])
+    expect(() => files()).toThrow()
   })
 
   it('copies without writing a file, says so in the window and closes the sheet', async () => {

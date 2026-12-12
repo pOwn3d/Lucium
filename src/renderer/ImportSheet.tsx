@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CATEGORY_LABELS, canRunImport, canUndoImport, defaultCategories, isImportPreview, type ImportCategory, type ImportReport, type ImportSourceInfo } from '@shared/import-sources'
+import { canRunImport, canUndoImport, categoryLabel, defaultCategories, isImportPreview, type ImportCategory, type ImportReport, type ImportSourceInfo } from '@shared/import-sources'
 import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
 import { api } from './api'
 import { holdOverlay } from './overlay-hold'
@@ -139,7 +139,7 @@ export function ImportSheet() {
             <label key={category} className="import-category">
               <input type="checkbox" checked={ticked.includes(category)} disabled={busy} onChange={() => toggle(category)} />
               <span>
-                {CATEGORY_LABELS[category]}
+                {categoryLabel(source.id, category)}
                 {source.missing?.includes(category) && <em className="import-missing">{t('import-sheet.fichier-a-choisir')}</em>}
               </span>
             </label>
