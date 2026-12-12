@@ -13,7 +13,7 @@ import { formatAccelerator } from './keybindings'
 import { commandPress, type PlatformId } from './platform'
 import { workViewPlace, workViewSummary } from './work-views'
 import { hostOf } from './url'
-import { copyAddressPress, rowAddress } from './command-bar-private'
+import { copyAddressPress, opensAsAddress, rowAddress } from './command-bar-private'
 
 export interface PreviewKey {
   keys: string
@@ -103,7 +103,7 @@ function previewOfKind(candidate: Candidate, ctx: PreviewContext): CandidatePrev
         title: candidate.label,
         address: address(candidate.url),
         chips: [...(space && state.spaces.length > 1 ? [`${space.emoji} ${space.name}`.trim()] : []), ...(tab ? [t('cmd.actif', { when: relativeAgo(tab.lastActiveAt, now) })] : []), ...status],
-        keys: [{ keys: ENTER, label: candidateHint(candidate) }, { keys: newTabPress, label: t('cmd.ouvrir-une-copie-ici'), run: 'open-copy' }],
+        keys: [{ keys: ENTER, label: candidateHint(candidate) }, ...(opensAsAddress(candidate.url) ? [{ keys: newTabPress, label: t('cmd.ouvrir-une-copie-ici'), run: 'open-copy' } as const] : [])],
         thumbTabId: candidate.tabId
       })
     }

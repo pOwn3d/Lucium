@@ -1,4 +1,5 @@
 import type { ExtensionInfo } from './ipc'
+import { opensAsAddress } from './command-bar-private'
 import { settingsPaneLabel } from './settings-catalog'
 import { extensionsPageOf } from './settings-target'
 import { chromePageOf } from './chrome-pages'
@@ -455,6 +456,8 @@ export function suggestionQuery(query: string, where: { staysPrivate: boolean; g
  * come out in an ordinary tab, which is saved and goes to the history), or what ↩ does for a line that has no page (`run`).
  */
 export function newTabOf(candidate: Candidate, state: SidebarState): { how: 'submit' | 'private'; url: string } | { how: 'run' } {
+  // A tab whose address cannot be typed back has no copy: ⌘↩ goes to it, as ↩ does.
+  if (candidate.kind === 'tab' && !opensAsAddress(candidate.url)) return { how: 'run' }
   if (candidate.kind === 'tab') return { how: state.tabs.find((tab) => tab.id === candidate.tabId)?.private === true ? 'private' : 'submit', url: candidate.url }
   if (candidate.kind === 'open' || candidate.kind === 'history') return { how: 'submit', url: candidate.url }
   return { how: 'run' }

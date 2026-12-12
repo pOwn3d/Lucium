@@ -20,7 +20,7 @@ export function privatePageOf(candidate: Candidate, state: Pick<SidebarState, 'a
   if (candidate.kind === 'open' && candidate.search && isNonWebAddress(candidate.label)) return null
   const url = addressOf(candidate, state)
   // The address of a line must be one that opens as it is: anything `resolveInput` would make a search of is refused.
-  return url !== null && isNavigableUrl(url) && resolveInput(url, '%s')?.kind === 'url' ? url : null
+  return url !== null && opensAsAddress(url) ? url : null
 }
 
 /** The kinds of line that stand for a page: one of them with no private page is refused, where a command or a space just does what it does. */
@@ -33,6 +33,12 @@ export const refusedInPrivate = (candidate: Candidate, state: Pick<SidebarState,
 export function rowAddress(candidate: Candidate, state: Pick<SidebarState, 'archive' | 'readLater' | 'bookmarks'>): string | null {
   return candidate.kind === 'open' && candidate.search ? null : addressOf(candidate, state)
 }
+
+/**
+ * Whether an address typed back into the bar opens that very page. The bar's ⌘↩ sends it to `submitUrl`, which makes a web search of anything else: the
+ * Extensions page, a page of an extension, a view-source. Such an address would go whole to the search engine.
+ */
+export const opensAsAddress = (url: string): boolean => isNavigableUrl(url) && resolveInput(url, '%s')?.kind === 'url'
 
 /** The press that copies the address of the highlighted line, drawn for the system. */
 export const copyAddressPress = (platform: PlatformId): string => formatAccelerator('CmdOrCtrl+Shift+C', platform)

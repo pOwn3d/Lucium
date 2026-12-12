@@ -32,11 +32,12 @@ afterEach(() => setLanguage('fr'))
 const ctx = { now: 1, newId: (() => { let n = 0; return () => `id${++n}` })() }
 
 /** A tab on a tracked address in the first space, and the window on a second space. */
-function twoSpaces() {
+function twoSpaces(url = 'https://exemple.org/page?utm_source=x') {
   let state = createInitialState(ctx)
   const first = state.activeSpaceId
-  state = reduce(state, { type: 'tab/open', url: 'https://exemple.org/page?utm_source=x' }, ctx)
-  state = { ...state, tabs: state.tabs.map((tab) => ({ ...tab, title: 'Exemple' })) }
+  state = reduce(state, { type: 'tab/open', url: 'https://exemple.org/page' }, ctx)
+  // Set after the opening: the reducer opens some of these addresses only when the shell or an extension asks for them.
+  state = { ...state, tabs: state.tabs.map((tab) => ({ ...tab, url, title: 'Exemple' })) }
   state = reduce(state, { type: 'space/create', name: 'Autre', emoji: '🧪', hue: 10 }, ctx)
   return { state, first }
 }
@@ -49,8 +50,8 @@ const elementsOf = (node: ReactNode): ReactElement<Record<string, unknown>>[] =>
 }
 
 /** Draws the bar on « exemple » (the open tab leads), sends the key to its field if one is given, and answers the tree and whether the key was taken. */
-function draw(key?: { key: string; shiftKey?: boolean }, initial = 'exemple') {
-  const { state } = twoSpaces()
+function draw(key?: { key: string; shiftKey?: boolean }, initial = 'exemple', url?: string) {
+  const { state } = twoSpaces(url)
   holder.snapshot = { state, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [], platform: 'darwin' } as unknown as UiSnapshot
   let tree: ReactNode = null
   let taken: boolean | undefined
@@ -118,4 +119,17 @@ describe('a line of an open tab in the command bar', () => {
     expect(asked('writeClipboardText')).toEqual([['writeClipboardText', 'https://exemple.org/page']])
     expect(asked('submitUrl')).toEqual([['submitUrl', 'https://exemple.org/page?utm_source=x', 'new']])
   })
+
+  it.each(['lucium-ui://extensions/', `chrome-extension://${'a'.repeat(32)}/options.html?q=secret`, 'view-source:https://exemple.org/a?b=1'])(
+    'offers no copy of %s, and ⌘↩ goes to the tab instead of searching for its address',
+    (url) => {
+      draw({ key: 'Enter' }, 'exemple', url)
+      expect(asked('submitUrl')).toEqual([])
+      expect(asked('dispatch').map((call) => (call[1] as { type: string }).type)).toContain('tab/select')
+      const { markup } = draw(undefined, 'exemple', url)
+      expect(markup).toContain('<kbd>⇧⌘C</kbd> copier l’adresse')
+      expect(markup).not.toContain('<kbd>⌘↵</kbd>')
+      expect(markup).not.toContain('Ouvrir une copie ici')
+    }
+  )
 })

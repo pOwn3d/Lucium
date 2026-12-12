@@ -10,7 +10,7 @@ import { copyableUrl } from '@shared/copy-url'
 import { activeTab } from '@shared/sidebar'
 import { activeProfileId } from '@shared/profiles'
 import { privateEntryButtons } from '@shared/private-window'
-import { copyAddressPress, listedInPrivateMode, rowAddress, opensPrivately, privatePageOf, privatePress, privatePreview, refusedInPrivate } from '@shared/command-bar-private'
+import { copyAddressPress, listedInPrivateMode, opensAsAddress, rowAddress, opensPrivately, privatePageOf, privatePress, privatePreview, refusedInPrivate } from '@shared/command-bar-private'
 import { PrivateModeButton, PrivateModeStrip } from './CommandBarPrivate'
 import { hostOf, isNonWebAddress } from '@shared/url'
 import { api, useSnapshot } from './api'
@@ -662,7 +662,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   const currentAddress = current ? rowAddress(current, snapshot.state) : null
   const copyHint = currentAddress !== null && <span><kbd>{copyAddressPress(platform)}</kbd> {t('cmd.pied-copier-l-adresse')}</span>
   // What ⌘↩ does on the line: on an open tab it opens a second one here, and says so.
-  const newTabHint = <span><kbd>{commandPress('↵', platform)}</kbd> {t(current?.kind === 'tab' ? 'cmd.pied-copie-ici' : 'cmd.pied-nouvel-onglet')}</span>
+  const newTabHint = !(current?.kind === 'tab' && !opensAsAddress(current.url)) && <span><kbd>{commandPress('↵', platform)}</kbd> {t(current?.kind === 'tab' ? 'cmd.pied-copie-ici' : 'cmd.pied-nouvel-onglet')}</span>
   // Whether ↩ on the highlighted line makes a private tab: its hint, its key cap and the foot say so.
   const privateRow = (c: Candidate | undefined): boolean => privateOn && !!c && opensPrivately(c, snapshot.state)
   const hintOf = (c: Candidate): string => (privateRow(c) ? t('cmd.ouvrir-en-prive') : candidateHint(c))
