@@ -29,6 +29,14 @@ const PAGE_LINES = new Set<Candidate['kind']>(['open', 'history', 'tab', 'sugges
 export const refusedInPrivate = (candidate: Candidate, state: Pick<SidebarState, 'archive' | 'readLater' | 'bookmarks'>): boolean =>
   PAGE_LINES.has(candidate.kind) && privatePageOf(candidate, state) === null
 
+/** The address a line stands for, for « Copier l'adresse »: null for a search line (its address is the engine's, not a page the person named) and for a line with no page. */
+export function rowAddress(candidate: Candidate, state: Pick<SidebarState, 'archive' | 'readLater' | 'bookmarks'>): string | null {
+  return candidate.kind === 'open' && candidate.search ? null : addressOf(candidate, state)
+}
+
+/** The press that copies the address of the highlighted line, drawn for the system. */
+export const copyAddressPress = (platform: PlatformId): string => formatAccelerator('CmdOrCtrl+Shift+C', platform)
+
 function addressOf(candidate: Candidate, state: Pick<SidebarState, 'archive' | 'readLater' | 'bookmarks'>): string | null {
   switch (candidate.kind) {
     case 'open':
@@ -74,6 +82,6 @@ export function privatePreview(preview: CandidatePreview, candidate: Candidate, 
     ...preview,
     // An address or a search says « Dans cet onglet » or the like, which is not where it goes any more.
     chips: candidate.kind === 'open' ? [] : preview.chips,
-    keys: [{ keys: '↵', label: t('cmd.ouvrir-en-prive') }, ...preview.keys.filter((key) => key.keys === forget)]
+    keys: [{ keys: '↵', label: t('cmd.ouvrir-en-prive') }, ...preview.keys.filter((key) => key.keys === forget || key.run === 'copy-address')]
   }
 }

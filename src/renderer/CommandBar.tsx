@@ -10,7 +10,7 @@ import { copyableUrl } from '@shared/copy-url'
 import { activeTab } from '@shared/sidebar'
 import { activeProfileId } from '@shared/profiles'
 import { privateEntryButtons } from '@shared/private-window'
-import { listedInPrivateMode, opensPrivately, privatePageOf, privatePress, privatePreview, refusedInPrivate } from '@shared/command-bar-private'
+import { copyAddressPress, listedInPrivateMode, rowAddress, opensPrivately, privatePageOf, privatePress, privatePreview, refusedInPrivate } from '@shared/command-bar-private'
 import { PrivateModeButton, PrivateModeStrip } from './CommandBarPrivate'
 import { hostOf, isNonWebAddress } from '@shared/url'
 import { api, useSnapshot } from './api'
@@ -575,6 +575,11 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
     api().closeOverlay()
   }
 
+  /** ⇧⌘C: the address of the line, as "Copier l'URL" gives it. The bar stays, and says it as « Copier » does. */
+  const copyRowAddress = (address: string) => {
+    void copyFromBar(api(), '', copyableUrl(address, snapshot.state.settings.stripCopiedLinks)).then((notice) => clock.current?.say(notice))
+  }
+
   /** ⇧⌘↩: the page of the line (or the words typed, before any line has come) in a private tab. With no page, nothing opens and the bar says it. */
   const openPrivately = (c: Candidate | undefined) => {
     const page = c ? privatePageOf(c, snapshot.state) : barScope === null && query.trim() ? query : null
@@ -615,6 +620,11 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
       // goes on (to the genres, then to "Copier" and "Coller"); it used to end here and shut the keyboard out of them. Shift+Tab always goes back:
       // it completed a keyword too, so the focus could not leave the field backwards while a site search was on offer.
       if (e.shiftKey || (!acceptSiteSearch(candidates[selected]) && !acceptSiteSearch(candidates.find((c) => c.kind === 'site-search')))) return
+    } else if (e.key.toLowerCase() === 'c' && e.shiftKey && commandHeld(e, platform) && !e.altKey && !(e.metaKey && e.ctrlKey)) {
+      // On a line with no address the press is left alone: the menu's "Copy Address" (the tab on screen) still answers it.
+      const address = candidates[selected] ? rowAddress(candidates[selected]!, snapshot.state) : null
+      if (address === null) return
+      copyRowAddress(address)
     } else if (e.key === 'Enter' && e.shiftKey && commandHeld(e, platform) && canPrivate) {
       // Before ⇧↩ and ⌘↩, which would both take this press and open an ordinary tab.
       openPrivately(candidates[selected])
@@ -649,6 +659,10 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   const current = candidates[selected]
   const plainPreview = !little && layout.preview && current ? candidatePreview(current, { state: snapshot.state, runtime: snapshot.runtime, history, now: Date.now(), mode, picked, platform }) : null
   const preview = plainPreview && current && canPrivate ? privatePreview(plainPreview, current, snapshot.state, privateOn, platform) : plainPreview
+  const currentAddress = current ? rowAddress(current, snapshot.state) : null
+  const copyHint = currentAddress !== null && <span><kbd>{copyAddressPress(platform)}</kbd> {t('cmd.pied-copier-l-adresse')}</span>
+  // What ⌘↩ does on the line: on an open tab it opens a second one here, and says so.
+  const newTabHint = <span><kbd>{commandPress('↵', platform)}</kbd> {t(current?.kind === 'tab' ? 'cmd.pied-copie-ici' : 'cmd.pied-nouvel-onglet')}</span>
   // Whether ↩ on the highlighted line makes a private tab: its hint, its key cap and the foot say so.
   const privateRow = (c: Candidate | undefined): boolean => privateOn && !!c && opensPrivately(c, snapshot.state)
   const hintOf = (c: Candidate): string => (privateRow(c) ? t('cmd.ouvrir-en-prive') : candidateHint(c))
@@ -857,7 +871,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
         )}
         {preview && current && (
           <aside className="cb-preview" aria-label={t('cmd.apercu-de-la-ligne-selectionnee')}>
-            <CommandPreview key={current.id} preview={preview} lead={preview.faviconUrl ? <ResultFavicon src={preview.faviconUrl} fallback={lead(current)} /> : lead(current)} />
+            <CommandPreview key={current.id} preview={preview} onRun={(what) => (what === 'open-copy' ? openInNewTab(current) : currentAddress !== null && copyRowAddress(currentAddress))} lead={preview.faviconUrl ? <ResultFavicon src={preview.faviconUrl} fallback={lead(current)} /> : lead(current)} />
           </aside>
         )}
       </div>
@@ -895,18 +909,22 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
           {mode === 'split' ? (
             <>
               <span><kbd>↵</kbd> {t('cmd.pied-ouvrir-a-droite')}</span>
+              {copyHint}
               <span><kbd>{t('cmd.echap')}</kbd> {t('cmd.pied-annuler')}</span>
             </>
           ) : privateRow(current) || (privateOn && !current) ? (
             <>
               <span><kbd>↑↓</kbd> {t('cmd.pied-parcourir')}</span>
               <span><kbd>↵</kbd> {t('cmd.pied-ouvrir-en-prive')}</span>
+              {copyHint}
               <span><kbd>{t('cmd.echap')}</kbd> {t('cmd.pied-fermer')}</span>
             </>
           ) : addressWithTab ? (
             <>
               <span><kbd>↵</kbd> {t('cmd.pied-nouvel-onglet')}</span>
               <span><kbd>↓</kbd> <kbd>↵</kbd> {t('cmd.pied-rejoindre-l-onglet-deja-ouvert')}</span>
+              {current?.kind === 'tab' && newTabHint}
+              {copyHint}
               {canPrivate && !privateOn && <span><kbd>{privatePress(platform)}</kbd> {t('cmd.pied-en-prive')}</span>}
               <span><kbd>{t('cmd.echap')}</kbd> {t('cmd.pied-fermer')}</span>
             </>
@@ -914,7 +932,8 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
             <>
               <span><kbd>↑↓</kbd> {t('cmd.pied-parcourir')}</span>
               <span><kbd>↵</kbd> {t('cmd.pied-ouvrir')}</span>
-              <span><kbd>{commandPress('↵', platform)}</kbd> {t('cmd.pied-nouvel-onglet')}</span>
+              {newTabHint}
+              {copyHint}
               {canPrivate && !privateOn && <span><kbd>{privatePress(platform)}</kbd> {t('cmd.pied-en-prive')}</span>}
               <span><kbd>{t('cmd.echap')}</kbd> {t('cmd.pied-fermer')}</span>
             </>

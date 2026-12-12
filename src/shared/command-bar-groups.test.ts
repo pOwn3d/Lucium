@@ -225,7 +225,7 @@ describe('the preview of the highlighted line', () => {
     const preview = candidatePreview(tab, { state, history, ...at })
     expect(preview).toMatchObject({ glyph: 'page', title: 'Agenda partagé', address: 'agenda.local/semaine', thumbTabId: expect.any(String) })
     expect(preview.chips.some((c) => c.startsWith('Actif '))).toBe(true)
-    expect(preview.keys.map((k) => k.keys)).toEqual(['↵', '⌘↵'])
+    expect(preview.keys.map((k) => k.keys)).toEqual(['↵', '⌘↵', '⇧⌘C'])
     expect(preview.keys[0]!.label).toBe('Aller à l’onglet')
   })
 
@@ -242,9 +242,9 @@ describe('the preview of the highlighted line', () => {
   it('says where an address will open, and offers ⌘↵ only where ↵ does something else', () => {
     const state = world()
     const address = rankCandidates('exemple.org', state, history).find((c) => c.kind === 'open')!
-    expect(candidatePreview(address, { state, history, ...at, mode: 'new' })).toMatchObject({ chips: ['Dans un nouvel onglet'], keys: [{ keys: '↵', label: 'Ouvrir la page' }] })
+    expect(candidatePreview(address, { state, history, ...at, mode: 'new' })).toMatchObject({ chips: ['Dans un nouvel onglet'], keys: [{ keys: '↵', label: 'Ouvrir la page' }, { keys: '⇧⌘C', label: 'Copier l’adresse' }] })
     expect(candidatePreview(address, { state, history, ...at, mode: 'current' })).toMatchObject({ chips: ['Dans cet onglet'] })
-    expect(candidatePreview(address, { state, history, ...at, mode: 'current' }).keys.map((k) => k.keys)).toEqual(['↵', '⌘↵'])
+    expect(candidatePreview(address, { state, history, ...at, mode: 'current' }).keys.map((k) => k.keys)).toEqual(['↵', '⌘↵', '⇧⌘C'])
     expect(candidatePreview(address, { state, history, ...at, mode: 'split' }).chips).toEqual(['Dans le volet de droite'])
   })
 
@@ -255,10 +255,10 @@ describe('the preview of the highlighted line', () => {
     const page = rankCandidates('agenda', state, history).find((c) => c.kind === 'history')!
     const preview = candidatePreview(page, { state, history, ...at })
     expect(preview.chips).toEqual(['Visité il y a 3 heures', '3 visites'])
-    expect(preview.keys.map((k) => k.keys)).toEqual(['↵', '⇧⌫'])
+    expect(preview.keys.map((k) => k.keys)).toEqual(['↵', '⇧⌫', '⇧⌘C'])
     // A line the typing left highlighted, not chosen with the arrows: ⇧⌫ is the field's key there, and is not listed.
-    expect(candidatePreview(page, { state, history, ...at, picked: false }).keys.map((k) => k.keys)).toEqual(['↵'])
-    expect(candidatePreview(page, { state, history, ...at, picked: true }).keys.map((k) => k.keys)).toEqual(['↵', '⇧⌫'])
+    expect(candidatePreview(page, { state, history, ...at, picked: false }).keys.map((k) => k.keys)).toEqual(['↵', '⇧⌘C'])
+    expect(candidatePreview(page, { state, history, ...at, picked: true }).keys.map((k) => k.keys)).toEqual(['↵', '⇧⌫', '⇧⌘C'])
   })
 
   it('describes the answer of a calculation, an archived page, and a command with its shortcut as the user has it', () => {
