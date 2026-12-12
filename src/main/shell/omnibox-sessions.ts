@@ -8,6 +8,13 @@ export const OMNIBOX_WAIT_MS = 2000
 
 type Deliver = (extensionId: string, profileId: string, event: string, args: unknown[]) => Promise<void>
 
+interface Typing {
+  extensionId: string
+  profileId: string
+  /** Settles once the extension was told that the typing started: nothing else of it is delivered before. */
+  started: Promise<void>
+}
+
 interface Question {
   id: number
   window: number
@@ -15,7 +22,7 @@ interface Question {
 }
 
 export class OmniboxSessions {
-  private readonly typing = new Map<number, { extensionId: string; profileId: string }>()
+  private readonly typing = new Map<number, Typing>()
   private readonly questions = new Map<string, Question>()
   private readonly defaults = new Map<string, string>()
   private serial = 0
@@ -25,10 +32,7 @@ export class OmniboxSessions {
   /** The text typed after the keyword, told to the extension; what it suggests for it. A newer text of the same extension takes its place. */
   async input(window: number, extensionId: string, profileId: string, text: string): Promise<OmniboxAnswer> {
     const key = `${profileId}:${extensionId}`
-    const held = this.typing.get(window)
-    const started = held?.extensionId === extensionId && held.profileId === profileId
-    if (!started) this.cancel(window)
-    this.typing.set(window, { extensionId, profileId })
+    const typing = this.typingOf(window, extensionId, profileId) ?? this.start(window, extensionId, profileId)
     this.questions.get(key)?.end([])
     const id = ++this.serial
     let end!: Question['end']
@@ -42,8 +46,9 @@ export class OmniboxSessions {
     })
     this.questions.set(key, { id, window, end })
     try {
-      if (!started) await this.deliver(extensionId, profileId, 'onInputStarted', [])
-      await this.deliver(extensionId, profileId, 'onInputChanged', [text, id])
+      await typing.started
+      // Left, or typed further, while a worker was starting: this text is no longer asked about.
+      if (this.questions.get(key)?.id === id) await this.deliver(extensionId, profileId, 'onInputChanged', [text, id])
     } catch (error) {
       console.warn(`[omnibox] ${extensionId} could not be told what is typed:`, error instanceof Error ? error.message : String(error))
       end([])
@@ -70,23 +75,36 @@ export class OmniboxSessions {
     const held = this.typing.get(window)
     if (!held) return
     this.end(window)
-    this.deliver(held.extensionId, held.profileId, 'onInputCancelled', []).catch((error: unknown) => console.warn(`[omnibox] ${held.extensionId} could not be told that the typing was left:`, error instanceof Error ? error.message : String(error)))
+    held.started.then(() => this.deliver(held.extensionId, held.profileId, 'onInputCancelled', [])).catch((error: unknown) => console.warn(`[omnibox] ${held.extensionId} could not be told that the typing was left:`, error instanceof Error ? error.message : String(error)))
   }
 
-  /** Enter: the typing is over. Whether this extension had been told it started. */
-  entered(window: number, extensionId: string, profileId: string): boolean {
-    const held = this.typing.get(window)
-    if (held?.extensionId !== extensionId || held.profileId !== profileId) {
-      this.cancel(window)
-      return false
-    }
-    this.end(window)
-    return true
+  /** Enter: the typing is over. When this extension was already told that it started, what settles once it has been. */
+  entered(window: number, extensionId: string, profileId: string): Promise<void> | undefined {
+    const held = this.typingOf(window, extensionId, profileId)
+    if (held) this.end(window)
+    else this.cancel(window)
+    return held?.started
   }
 
   /** The extension was unloaded: what it set goes with it. */
   forget(extensionId: string, profileId: string): void {
     this.defaults.delete(`${profileId}:${extensionId}`)
+  }
+
+  private typingOf(window: number, extensionId: string, profileId: string): Typing | undefined {
+    const held = this.typing.get(window)
+    return held?.extensionId === extensionId && held.profileId === profileId ? held : undefined
+  }
+
+  private start(window: number, extensionId: string, profileId: string): Typing {
+    this.cancel(window)
+    const typing = { extensionId, profileId, started: this.deliver(extensionId, profileId, 'onInputStarted', []) }
+    this.typing.set(window, typing)
+    // Not told: the next text starts over. The failure is said by whoever waits for `started`.
+    typing.started.catch(() => {
+      if (this.typing.get(window) === typing) this.typing.delete(window)
+    })
+    return typing
   }
 
   private end(window: number): void {

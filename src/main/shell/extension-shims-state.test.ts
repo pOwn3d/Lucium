@@ -27,6 +27,7 @@ function rig(kept = new Map<string, string>()) {
   const subscribers: Array<(next: typeof state) => void> = []
   const provided: { facts?: (tab: number) => unknown; disabled?: (extensionId: string, profileId: string, tab: number | undefined) => boolean } = {}
   const urls: Record<number, string> = { 1: 'https://shown.example/', 2: 'https://other.example/' }
+  const profiles: Record<number, string> = {}
   const gone: Array<(what: object) => void> = []
   const closed: Array<(tab: number, pageId: string, profileId: string) => void> = []
   const watches: Array<{ tab: number; selectors: string[]; listener: (found: string[]) => void; stopped: boolean }> = []
@@ -41,7 +42,7 @@ function rig(kept = new Map<string, string>()) {
     onDownload: () => {},
     onContextGone: (listener: (what: object) => void) => void gone.push(listener),
     pageIdOfTabNumber: (tab: number) => (tab === 1 ? 'one' : tab === 2 ? 'two' : undefined),
-    profileOfTab: (tab: number) => (urls[tab] ? 'default' : undefined),
+    profileOfTab: (tab: number) => profiles[tab] ?? (urls[tab] ? 'default' : undefined),
     tabUrl: (tab: number) => urls[tab],
     watchPageSelectors: vi.fn((tab: number, selectors: string[], listener: (found: string[]) => void) => {
       const watch = { tab, selectors, listener, stopped: false }
@@ -60,7 +61,7 @@ function rig(kept = new Map<string, string>()) {
   const disabled = (tab: number | undefined): boolean => provided.disabled!(EXT, 'default', tab)
   const unload = (): void => gone.forEach((listener) => listener({ extensionId: EXT, profileId: 'default' }))
   const close = (tab: number): void => closed.forEach((listener) => listener(tab, 'gone', 'default'))
-  return { call, set, engine, provided, disabled, broadcast, kept, unload, watches, urls, close, state: () => state }
+  return { call, set, engine, provided, disabled, broadcast, kept, unload, watches, urls, profiles, close, state: () => state }
 }
 
 describe('the place of a tab', () => {
@@ -148,6 +149,15 @@ describe('a button switched off', () => {
     expect(r.disabled(1)).toBe(true)
     r.close(1)
     expect(r.watches[1]!.stopped).toBe(true)
+  })
+
+  it('watches no tab of another profile', async () => {
+    const r = rig()
+    r.profiles[1] = 'work'
+    await r.call('action', 'disable')
+    await r.call('declarativeContent', 'addRules', [[{ conditions: [{ instanceType: 'declarativeContent.PageStateMatcher', pageUrl: { hostEquals: 'shown.example' }, css: ['video'] }], actions: [{ instanceType: 'declarativeContent.ShowAction' }] }]])
+    expect(r.disabled(1)).toBe(true)
+    expect(r.watches).toEqual([])
   })
 
   it('is behind the declarativeContent permission', () => {

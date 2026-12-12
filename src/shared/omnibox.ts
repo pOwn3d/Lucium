@@ -64,8 +64,8 @@ export function omniboxTarget(on: boolean, isPrivate: boolean, profileId: string
 }
 
 /** What the extension is told, in this order: input started (unless the typing already was), then entered. Rejects when the worker cannot be reached; `entered` is not sent then. */
-export async function deliverOmnibox(deliver: (event: 'onInputStarted' | 'onInputEntered', args: unknown[]) => Promise<void>, request: OmniboxRequest, started = false): Promise<void> {
-  if (!started) await deliver('onInputStarted', [])
+export async function deliverOmnibox(deliver: (event: 'onInputStarted' | 'onInputEntered', args: unknown[]) => Promise<void>, request: OmniboxRequest, started?: Promise<void>): Promise<void> {
+  await (started ?? deliver('onInputStarted', []))
   await deliver('onInputEntered', [request.text, request.disposition])
 }
 

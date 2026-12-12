@@ -72,10 +72,11 @@ describe('the typing after an extension keyword', () => {
     expect(r.events().filter((event) => event === 'onInputCancelled')).toHaveLength(1)
     void r.sessions.input(1, EXT, 'p', 'a')
     await r.tick()
-    expect(r.sessions.entered(1, EXT, 'p')).toBe(true)
+    expect(r.sessions.entered(1, EXT, 'p')).toBeDefined()
     r.sessions.cancel(1)
+    await r.tick()
     expect(r.events().filter((event) => event === 'onInputCancelled')).toHaveLength(1)
-    expect(r.sessions.entered(1, EXT, 'p')).toBe(false)
+    expect(r.sessions.entered(1, EXT, 'p')).toBeUndefined()
   })
 
   it('keeps the windows apart, and leaves one extension when another keyword is typed', async () => {
@@ -85,7 +86,61 @@ describe('the typing after an extension keyword', () => {
     void r.sessions.input(1, OTHER, 'p', 'c')
     await r.tick()
     expect(r.told.filter(([, event]) => event === 'onInputCancelled').map(([id]) => id)).toEqual([EXT])
-    expect(r.sessions.entered(2, EXT, 'p')).toBe(true)
+    expect(r.sessions.entered(2, EXT, 'p')).toBeDefined()
+  })
+
+  /** A worker that takes its time to start: the first event is delivered only once `start` is called. */
+  function slow() {
+    const told: Array<[string, unknown]> = []
+    let start = (): void => {}
+    const starting = new Promise<void>((resolve) => (start = resolve))
+    const sessions = new OmniboxSessions(async (_extensionId, _profileId, event, args) => {
+      if (event === 'onInputStarted') await starting
+      told.push([event, args[0]])
+    })
+    const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+    return { sessions, told, start, tick }
+  }
+
+  it('tells nothing of a text left before the worker had started', async () => {
+    const r = slow()
+    const answer = r.sessions.input(1, EXT, 'p', 'a')
+    r.sessions.cancel(1)
+    await r.tick()
+    expect(r.told).toEqual([])
+    r.start()
+    await expect(answer).resolves.toEqual({ suggestions: [] })
+    await r.tick()
+    expect(r.told.map(([event]) => event)).toEqual(['onInputStarted', 'onInputCancelled'])
+  })
+
+  it('asks a worker that was starting for the last text only, after the start', async () => {
+    vi.useFakeTimers()
+    const r = slow()
+    void r.sessions.input(1, EXT, 'p', 'a')
+    void r.sessions.input(1, EXT, 'p', 'ab')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(r.told).toEqual([])
+    r.start()
+    await vi.advanceTimersByTimeAsync(OMNIBOX_WAIT_MS)
+    expect(r.told).toEqual([['onInputStarted', undefined], ['onInputChanged', 'ab']])
+  })
+
+  it('tells a worker that was not reached that the typing starts, at the next text', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    let down = true
+    const told: string[] = []
+    const sessions = new OmniboxSessions(async (_extensionId, _profileId, event) => {
+      if (down) throw new Error('no worker')
+      told.push(event)
+    })
+    await sessions.input(1, EXT, 'p', 'a')
+    down = false
+    void sessions.input(1, EXT, 'p', 'ab')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(told).toEqual(['onInputStarted', 'onInputChanged'])
+    sessions.cancel(1)
+    warn.mockRestore()
   })
 
   it('answers with nothing, and says so, when the extension cannot be told', async () => {
