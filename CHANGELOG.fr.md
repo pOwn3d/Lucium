@@ -2,6 +2,31 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.20] - 2026-12-12
+
+Copiez une adresse depuis la barre de commandes, glissez un téléchargement ou une capture hors de Lucium, et gardez sous vos sites en développement leur adresse complète et quatre outils. Les extensions proposent leurs suggestions dans la barre de commandes, et l’import reprend aussi les espaces d’un navigateur basé sur Gecko.
+
+Les Mac Intel (x64) restent en bêta, jamais essayée sur un Mac Intel ; Netflix et Touch ID n’y sont pas vérifiés.
+
+Windows et Linux restent une bêta non signée, sans mise à jour automatique stable : téléchargez la nouvelle version à la main. Les nouveautés de cette version n’y ont pas été essayées sur une vraie machine. Si vous venez de la 1.1.16, ce que les sections 1.1.17 à 1.1.19 ci-dessous disent de votre système est nouveau pour vous aussi.
+
+Windows et Linux n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordonnées comprises, s’ouvre avec sa phrase secrète seulement), ni la traduction du système, ni l’app Raccourcis et AppleScript, ni deux des sources d’import du Mac (dont le navigateur livré avec macOS), ni l’icône du Dock ou l’effet de verre, ni le menu de partage du système, et la vidéo protégée (Netflix) n’y est pas attendue.
+
+### Ajouts
+
+- **Copier une adresse depuis la barre de commandes** : sur une ligne qui mène à une page (onglet ouvert, historique, signet, lire plus tard, archive), ⇧⌘C copie son adresse, et la colonne d’aperçu le propose en bouton.
+- **Ouvrir une copie ici** : sur un onglet ouvert, ⌘↩ et un bouton de la colonne d’aperçu ouvrent son adresse dans un nouvel onglet de l’espace courant, sans aller à l’onglet.
+- **Glisser un téléchargement ou une capture hors de Lucium** : un téléchargement terminé, ou la vignette d’une capture en cours d’annotation, se glisse sur une page, dans un dossier ou un courriel.
+- **Suggestions d’un mot-clé d’extension** : après son mot-clé et un espace, la barre de commandes liste ce que l’extension propose pour votre texte. Quand le réglage est actif (désactivé par défaut), l’extension reçoit ce texte pendant la frappe, et plus seulement à Entrée, jamais depuis une fenêtre privée ni sur un onglet privé.
+- **Import des espaces d’un navigateur basé sur Gecko** : pour celui qui garde des espaces et des essentiels, ses espaces, essentiels (en favoris), onglets épinglés et dossiers arrivent avec les signets et l’historique, avec un compte rendu, et rien n’est écrit dans son profil.
+- **Bande des sites locaux** : sous un site en développement (localhost, 127.0.0.1, ::1, .local, .test, ou un site en mode développeur), son adresse complète avec le port et quatre boutons : outils de développement, recharger sans cache, effacer les données du site, copier l’adresse. Elle se coupe dans Réglages › Onglets et fenêtres.
+
+### Corrections
+
+- **Copie du profil avant une mise à jour** : les pages indexées juste avant la mise à jour sont désormais dans la copie.
+- **Règles d’extension sur le contenu d’une page** : un bouton qu’une extension montre seulement là où la page contient un élément donné (`declarativeContent` avec `css`) n’est plus actif que sur ces pages, et suit la page quand elle change. L’extension n’apprend rien de la page. Les éléments placés dans des cadres ne sont pas regardés.
+- **Guide de premier lancement sur une machine lente** : le guide, ou les nouveautés d’une mise à jour, ne sont plus perdus quand l’interface met plus de temps que d’habitude à être prête.
+
 ## [1.1.19] - 2026-12-11
 
 Le partage d’écran demande désormais une autorisation plus stricte : mettez à jour. Et des extensions qui marchent mieux : AdBlock et Adblock Plus démarrent, une extension VPN peut piloter le proxy d’un profil si vous l’autorisez, et une mini-fenêtre d’appel garde votre visio au premier plan.
