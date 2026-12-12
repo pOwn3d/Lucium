@@ -221,6 +221,12 @@ export function DownloadsPanel() {
                 e.preventDefault()
                 act.showMenu({ kind: 'download', id: d.id })
               }}
+              // A finished file is dragged out as a file: the system's drag, which only the main process can start.
+              draggable={d.state === 'completed'}
+              onDragStart={(e) => {
+                e.preventDefault()
+                act.dragDownload(d.id)
+              }}
             >
               <FileIcon filename={d.filename} />
               <div className="dlpop-main">

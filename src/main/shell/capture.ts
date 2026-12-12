@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, clipboard, ClipboardItem, Notification, shell } from 'electron'
-import { parseAnnotateDone, type AnnotateReply, type PictureSize } from '@shared/annotate'
+import { parseAnnotateDone, type AnnotateActionName, type AnnotateReply, type PictureSize } from '@shared/annotate'
 import type { OverlayRequest } from '@shared/ipc'
 import { firstFree } from '../persist'
 import type { Browser } from './browser'
@@ -124,9 +124,12 @@ export interface AnnotateHost extends CaptureHost {
   shareFile(path: string): void
   /** Opens a file with the application the system gives it (Aperçu for a picture). */
   openFile(path: string): void
+  /** Starts the system's drag of a saved picture: onto a page, the desktop, a mail. */
+  dragFile(path: string): void
 }
 
-const FAILURE: Record<'copy' | 'save' | 'share' | 'open', string> = {
+const FAILURE: Record<AnnotateActionName, string> = {
+  get drag() { return t('capture.la-capture-n-a-pas-pu-etre-glissee') },
   get copy() { return t('capture.la-capture-n-a-pas-pu-etre-copiee') },
   get save() { return t('capture.la-capture-n-a-pas-pu-etre-enregistree') },
   get share() { return t('capture.la-capture-n-a-pas-pu-etre-partagee') },
@@ -134,7 +137,7 @@ const FAILURE: Record<'copy' | 'save' | 'share' | 'open', string> = {
 }
 
 /**
- * The user chose in the sheet: copy, save or share the picture drawn on. The request is checked against the capture the sheet is open for
+ * The user chose in the sheet: copy, save, share, open or drag out the picture drawn on. The request is checked against the capture the sheet is open for
  * (its id, the PNG and its size); the answer says how it went, and the sheet closes only on success, so that a failure does not lose the work.
  * Sharing needs a file, so the picture is saved first (in Pictures/Lucium, like any capture) and the share menu is opened on it.
  */
@@ -156,12 +159,14 @@ export async function finishAnnotation(host: AnnotateHost, raw: unknown): Promis
       host.showToast(t('capture.capture-copiee-dans-le-presse-papiers'))
     } else if (action === 'save') {
       await saveCapture(png, suffix, { copy: false })
-    } else if (action === 'open') {
-      // Saved in Images/Lucium, then opened with the application the system gives pictures (Aperçu): the sheet goes first.
+    } else if (action === 'open' || action === 'drag') {
+      // Saved in Images/Lucium, then opened with the application the system gives pictures (Aperçu) or dragged out: the sheet goes first,
+      // so that the page under it can take the drop.
       const path = await saveCapture(png, suffix, { copy: false, notify: false })
       host.dropCapture(held.id)
       host.closeOverlay()
-      host.openFile(path)
+      if (action === 'open') host.openFile(path)
+      else host.dragFile(path)
       return { ok: true }
     } else {
       const path = await saveCapture(png, suffix, { copy: false, notify: false })

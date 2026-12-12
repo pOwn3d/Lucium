@@ -30,6 +30,7 @@
 
 .dlpop .dlpop-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; }
 .dlpop .dlpop-row:hover { background: var(--tile); }
+.dlpop .dlpop-row[draggable='true'] { cursor: grab; user-select: none; }
 .dlpop .dlpop-icon { position: relative; flex: none; width: 28px; height: 34px; color: var(--text-2); }
 .dlpop .dlpop-ext { position: absolute; left: 3px; right: 3px; bottom: 7px; font-size: 7.5px; font-weight: 700; letter-spacing: 0.02em; text-align: center; color: var(--text); }
 .dlpop .dlpop-main { flex: 1; min-width: 0; line-height: 1.3; }

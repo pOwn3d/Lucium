@@ -34,6 +34,7 @@ const api: LuciumApi = {
   showAppMenu: (anchor) => ipcRenderer.send(Channel.showAppMenu, anchor),
   toggleReadable: (id) => ipcRenderer.send(Channel.toggleReadable, id),
   downloadAction: (id, command) => ipcRenderer.send(Channel.downloadAction, id, command),
+  dragDownload: (id) => ipcRenderer.send(Channel.dragDownload, id),
   answerPermission: (id, allow, remember) => ipcRenderer.send(Channel.answerPermission, id, allow, remember),
   answerAuth: (id, credentials) => ipcRenderer.send(Channel.answerAuth, id, credentials),
   answerExtensionReview: (id, allow, proxy) => ipcRenderer.send(Channel.answerExtensionReview, id, allow, proxy === true),

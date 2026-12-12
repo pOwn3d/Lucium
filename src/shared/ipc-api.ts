@@ -91,6 +91,8 @@ export interface LuciumApi {
   /** A click on the toolbar's button « Contraste de la page »: the page of tab `id` goes dark or light, or back to Original (the main process looks at the page and decides). */
   toggleReadable(id: string): void
   downloadAction(id: string, command: DownloadCommand): void
+  /** Starts the system's drag of a finished download (main revalidates the id and the file). */
+  dragDownload(id: string): void
   answerPermission(id: string, allow: boolean, remember: boolean): void
   /** The sign-in panel's answer: the credentials, or null to cancel. They go to the engine and nowhere else. */
   answerAuth(id: string, credentials: { username: string; password: string } | null): void

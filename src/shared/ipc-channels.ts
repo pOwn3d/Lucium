@@ -40,6 +40,8 @@ export const Channel = {
   showAppMenu: 'lucium:show-app-menu',
   toggleReadable: 'lucium:toggle-readable',
   downloadAction: 'lucium:download-action',
+  /** A finished download dragged out of the window: its id, never a path. */
+  dragDownload: 'lucium:drag-download',
   answerPermission: 'lucium:answer-permission',
   answerAuth: 'lucium:answer-auth',
   answerDialog: 'lucium:answer-dialog',

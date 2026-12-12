@@ -125,6 +125,10 @@ function browser(enabled = true) {
     openFile: (path) => {
       t.calls.push('open')
       t.shared.push(path)
+    },
+    dragFile: (path) => {
+      t.calls.push('drag')
+      t.shared.push(path)
     }
   }
   return { t, host, shelf }
@@ -187,6 +191,22 @@ describe('finishAnnotation', () => {
     expect(pictures.notices).toHaveLength(1)
     expect(o.t.calls).toEqual(['drop', 'close'])
     expect(o.shelf.holding()).toBe(false)
+  })
+
+  it('drags out the saved picture, with the sheet gone first so that the page under it can take the drop', async () => {
+    const o = await opened('drag')
+    expect(await finishAnnotation(o.host, o.request)).toEqual({ ok: true })
+    expect(files()).toEqual(['capture-2026-10-24T10-00-00-zone-annote.png'])
+    expect(o.t.shared).toEqual([join(pictures.dir, 'Lucium', 'capture-2026-10-24T10-00-00-zone-annote.png')])
+    expect(o.t.calls).toEqual(['drop', 'close', 'drag'])
+    expect(clipboardWrite).not.toHaveBeenCalled()
+  })
+
+  it('drags nothing for an id that is not the held one: the interface names a capture, never a file', async () => {
+    const o = await opened('drag')
+    expect((await finishAnnotation(o.host, { ...o.request, id: '/etc/passwd' })).ok).toBe(false)
+    expect(o.t.shared).toEqual([])
+    expect(() => files()).toThrow()
   })
 
   it('copies without writing a file, says so in the window and closes the sheet', async () => {

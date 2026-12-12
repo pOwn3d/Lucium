@@ -1,7 +1,7 @@
 // IPC of the annotation sheet that follows a capture (shared/annotate.ts, shell/capture.ts): the sheet asks for the picture it is open for,
 // and sends back its choice. Registered for each window with the window's own scoped IPC and guard (see registerIpc).
 
-import { BrowserWindow, shell, type WebContents } from 'electron'
+import { BrowserWindow, nativeImage, shell, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
 import type { AnnotateReply } from '@shared/annotate'
 import type { Browser } from './browser'
@@ -30,7 +30,9 @@ export function registerAnnotateIpc(ipcMain: ScopedIpc, guard: (sender: WebConte
         closeOverlay: () => browser.closeOverlay(),
         showToast: (message) => browser.showToast(message),
         shareFile: (path) => popupShareMenu({ filePaths: [path] }, { window: BrowserWindow.fromWebContents(e.sender) ?? win }),
-        openFile: (path) => void shell.openPath(path)
+        openFile: (path) => void shell.openPath(path),
+        // The system's icon of a picture is a generic one: the picture itself, small, follows the pointer.
+        dragFile: (path) => browser.startFileDrag(path, nativeImage.createFromPath(path).resize({ width: 128 }))
       },
       raw
     )

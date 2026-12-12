@@ -399,6 +399,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     else if (path && command === 'open-with') void browser.openDownloadWith(id).catch((error: unknown) => console.error(`[downloads] cannot open ${path} with an application:`, error))
   })
 
+  on<[unknown]>(Channel.dragDownload, (id) => {
+    void browser.dragDownload(id).catch((error: unknown) => console.error('[downloads] cannot drag a download:', error))
+  })
+
   on<[unknown]>(Channel.chooseOpenWith, (type) => {
     void browser.chooseOpenWithApplication(type).catch((error: unknown) => console.error('[downloads] cannot choose an application:', error))
   })
