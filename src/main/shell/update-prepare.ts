@@ -7,7 +7,7 @@ import type { ProfileCopyDeps, ProfileCopyOutcome } from '../profile-copy'
 export interface UpdatePrepareDeps {
   /** `Settings.profileCopyBeforeUpdate`, read at the moment of the installation. */
   copyOn: () => boolean
-  /** Writes what is still in memory (state, history, cookies, storage) to the profile, so that the copy is whole (`flushForCopy`). */
+  /** Writes what is still in memory (state, history, page index, cookies, storage) to the profile, so that the copy is whole (`flushForCopy`). */
   flush: () => Promise<void>
   copy: (deps: ProfileCopyDeps) => Promise<ProfileCopyOutcome>
   files: () => Omit<ProfileCopyDeps, 'log'>
@@ -17,9 +17,10 @@ export interface UpdatePrepareDeps {
 }
 
 export interface CopyFlushDeps {
-  /** The writes of state.json and of the history (store.ts, history.ts): synchronous, false when the file could not be written. */
+  /** The writes of state.json, of the history and of the page index (store.ts, history.ts, page-index.ts): synchronous, false when a file could not be written. */
   state: () => boolean
   history: () => boolean
+  pageIndex: () => boolean
   cookies: () => Promise<void>
   storage: () => void | Promise<void>
   log: (line: string) => void
@@ -29,6 +30,7 @@ export interface CopyFlushDeps {
 export async function flushForCopy(deps: CopyFlushDeps): Promise<void> {
   if (!deps.state()) deps.log('[update] state.json could not be written before the copy of the profile, which may lack the latest changes')
   if (!deps.history()) deps.log('[update] the history could not be written before the copy of the profile, which may lack the latest visits')
+  if (!deps.pageIndex()) deps.log('[update] the page index could not be written before the copy of the profile, which may lack the latest pages')
   await deps.cookies()
   await deps.storage()
 }

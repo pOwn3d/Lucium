@@ -590,6 +590,7 @@ async function main(): Promise<void> {
       flushForCopy({
         state: () => store.flush(),
         history: () => history.flush(),
+        pageIndex: () => pageIndex.flush(),
         cookies: () => electronModule.session.defaultSession.cookies.flushStore(),
         storage: () => electronModule.session.defaultSession.flushStorageData(),
         log: (line) => console.warn(line)
