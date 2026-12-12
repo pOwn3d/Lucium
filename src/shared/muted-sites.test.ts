@@ -79,11 +79,14 @@ describe('the choice in the state', () => {
     expect(run(state, { type: 'mute/site', site: 'a.example', muted: 'yes' as unknown as boolean }).settings.siteMuted).toEqual([])
   })
 
-  it('follows into a private window, which adds nothing to it, and stays out of a guest window', () => {
+  it('does not follow into a private window, which has a list of its own, nor into a guest window', () => {
     const main = run(base(), { type: 'mute/site', site: 'a.example', muted: true })
-    expect(createPrivateState(main, ctx).settings.siteMuted).toEqual(['a.example'])
-    expect(inheritedSettings(main.settings).siteMuted).toEqual(['a.example'])
-    expect(privateAction({ type: 'mute/site', site: 'b.example', muted: true })).toBeNull()
+    const own = createPrivateState(main, ctx)
+    expect(own.settings.siteMuted).toEqual([])
+    expect(inheritedSettings(main.settings)).not.toHaveProperty('siteMuted')
     expect(guestInherited(main.settings)).not.toHaveProperty('siteMuted')
+    const action: Action = { type: 'mute/site', site: 'b.example', muted: true }
+    expect(privateAction(action)).toBe(action)
+    expect(run(own, action).settings.siteMuted).toEqual(['b.example'])
   })
 })

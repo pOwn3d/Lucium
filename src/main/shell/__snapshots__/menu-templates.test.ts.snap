@@ -281,6 +281,7 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
 - label="Changer l’icône…" icon=icon(template) click
 - label="Renommer…" icon=rename(template) click
 - enabled=true label="Couper le son" icon=mute(template) click
+- checked=false label="Couper le son de ce site" type="checkbox" click
 - enabled=true label="Recharger automatiquement" icon=reload(template)
   - checked=false label="Désactivé" type="radio" click
   - type="separator"

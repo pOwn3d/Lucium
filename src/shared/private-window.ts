@@ -43,9 +43,10 @@ export const WINDOW_LOCAL_SETTINGS = ['sidebarVisible', 'sidebarWidth', 'sidePan
 const LOCAL = new Set<string>(WINDOW_LOCAL_SETTINGS)
 /**
  * Never inherited: extensions do not run in a private window, it has no containers (a container is a persistent identity: nothing of it is written
- * from here), and what a page may no longer cancel there (copy, paste, right click) is asked for again in that window.
+ * from here), what a page may no longer cancel there (copy, paste, right click) is asked for again in that window, and the sites muted elsewhere are
+ * heard there until they are muted in that window, which keeps a list of its own.
  */
-const NOT_INHERITED = new Set<string>(['extensionPaths', 'webStoreInstall', 'webStoreUpdates', 'tabContainers', 'containers', 'containerRules', 'siteCopyUnblock'])
+const NOT_INHERITED = new Set<string>(['extensionPaths', 'webStoreInstall', 'webStoreUpdates', 'tabContainers', 'containers', 'containerRules', 'siteCopyUnblock', 'siteMuted'])
 
 /** A record without the entry of the private window's profile id; the same object when it has none. */
 function withoutPrivateId<T>(record: Record<string, T>): Record<string, T> {
@@ -86,7 +87,7 @@ export function createPrivateState(main: SidebarState, ctx: Ctx): SidebarState {
     activeSpaceId: space.id,
     activeTabBySpace: { [space.id]: null },
     // No extension in a private window: the store cannot install into it, and nothing is looked up for it.
-    settings: { ...withoutPrivateProfile(main.settings), sidebarVisible: true, extensionPaths: [], webStoreInstall: false, webStoreUpdates: 'manual', tabContainers: false, containers: [], containerRules: [], siteCopyUnblock: [] }
+    settings: { ...withoutPrivateProfile(main.settings), sidebarVisible: true, extensionPaths: [], webStoreInstall: false, webStoreUpdates: 'manual', tabContainers: false, containers: [], containerRules: [], siteCopyUnblock: [], siteMuted: [] }
   }
 }
 
@@ -137,7 +138,9 @@ const PRIVATE_ACTIONS = new Set<Action['type']>([
   'autoplay/site',
   'javascript/site',
   'copyunblock/site',
-  'unread/site'
+  'unread/site',
+  // The private window's own list: it does not inherit the main window's (see NOT_INHERITED).
+  'mute/site'
 ])
 
 /** The action to run, or null when the private window refuses it (spaces, profiles, pins, folders, favourites, Tweaks, archive, import). */

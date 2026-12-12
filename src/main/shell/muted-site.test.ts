@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SidebarState, TabRuntime } from '@shared/model'
 import { createInitialState, reduce, type Action, type Ctx } from '@shared/sidebar'
+import { createPrivateState } from '@shared/private-window'
 import { fakeBrowser, methodsOf, type FakeBrowser } from './browser-fake.test-support'
 
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
@@ -113,18 +114,54 @@ describe('a page that goes to another address', () => {
   })
 })
 
-describe('a private window', () => {
-  it('applies the change of the main window’s list to its own pages', () => {
-    const settings = createInitialState({ now: 1, newId: () => 'x' }).settings
-    let state = { settings }
-    const applySiteMutes = vi.fn()
-    const fake = fakeBrowser({
-      options: {},
-      store: { get: () => state, dispatch: (action: { patch: object }) => void (state = { settings: { ...state.settings, ...action.patch } }) },
-      applySiteMutes
+describe('private browsing', () => {
+  // A window as above, over a state made for it: the real dispatch and the real inheritance of the main window's settings.
+  function window_(options: { priv: boolean; privateTab: boolean }) {
+    let n = 0
+    const ctx: Ctx = { now: 1, newId: () => `tab-${++n}` }
+    const main = reduce(createInitialState(ctx), { type: 'mute/site', site: 'a.example', muted: true }, ctx)
+    const open: Action = { type: 'tab/open', url: 'https://a.example/', ...(options.privateTab ? { private: true } : {}) }
+    let state: SidebarState = reduce(options.priv ? createPrivateState(main, ctx) : main, open, ctx)
+    const id = state.tabs[0]!.id
+    const setMuted = vi.fn()
+    const fake: FakeBrowser = fakeBrowser({
+      options: { private: options.priv },
+      store: { get: () => state, root: () => ({ get: () => state }), dispatch: (action: Action) => void (state = reduce(state, action, ctx)) },
+      isPrivate: () => options.priv,
+      closedHistoryCtx: () => ctx,
+      pages: new Map([[id, { setMuted }]]),
+      siteMute: new Map(),
+      runtime: { tabs: { [id]: { loading: false, audible: false, muted: false, awake: true } }, canGoBack: false, canGoForward: false }
     })
-    shell['inheritSettings']!.call(fake.self, { ...settings, siteMuted: ['a.example'] })
-    expect(applySiteMutes).toHaveBeenCalledTimes(1)
+    for (const name of ['applySiteMute', 'applySiteMutes', 'dispatch', 'inheritSettings']) fake.self[name] = (...args: unknown[]) => shell[name]!.apply(fake.self, args)
+    fake.self['group'] = new Set([fake.self])
+    const call = (name: string, ...args: unknown[]) => (fake.self[name] as (...a: unknown[]) => unknown)(...args)
+    return { id, main, setMuted, call, list: () => state.settings.siteMuted }
+  }
+
+  it('leaves a private tab of a normal window with its sound, whatever the list says', () => {
+    const w = window_({ priv: false, privateTab: true })
+    expect(w.list()).toEqual(['a.example'])
+    w.call('applySiteMute', w.id, 'https://a.example/')
+    w.call('applySiteMutes')
+    expect(w.setMuted).not.toHaveBeenCalled()
+  })
+
+  it('does not take the main window’s list into a private window, at its opening nor when the main window changes it', () => {
+    const w = window_({ priv: true, privateTab: false })
+    w.call('applySiteMute', w.id)
+    w.call('inheritSettings', { ...w.main.settings, siteMuted: ['a.example', 'b.example'] })
+    expect(w.list()).toEqual([])
+    expect(w.setMuted).not.toHaveBeenCalled()
+  })
+
+  it('lets a private window mute a site for itself and take it back, the main window’s changes leaving its choice alone', () => {
+    const w = window_({ priv: true, privateTab: false })
+    w.call('dispatch', { type: 'mute/site', site: 'a.example', muted: true })
+    w.call('inheritSettings', { ...w.main.settings, siteMuted: [] })
+    expect(w.list()).toEqual(['a.example'])
+    w.call('dispatch', { type: 'mute/site', site: 'a.example', muted: false })
+    expect(w.setMuted.mock.calls).toEqual([[true], [false]])
   })
 })
 

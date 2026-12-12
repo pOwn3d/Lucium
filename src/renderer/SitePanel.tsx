@@ -474,10 +474,9 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   // JavaScript of the site: offered for every web page, but for a private tab (its sites are not kept).
   const javascriptShown = tab.private !== true && javascriptHostOf(tab.url) !== null
   // The unread count of the site: offered for every web page but a private tab's (its sites are not kept).
+  // The sound of the site is offered on the same pages (in a private window, over its own list).
   const unreadShown = tab.private !== true && autoplayHostOf(tab.url) !== null
   const unreadOff = isUnreadOff(state.settings.siteUnreadOff, tab.url)
-  // The sound of the site: offered on the same pages as the unread count (no site list is kept for a private tab, and a private window refuses the change).
-  const soundShown = !snapshot.private && unreadShown
   const soundOff = siteMuteRuleOf(state.settings.siteMuted, tab.url) !== null
   const javascriptOff = isJavascriptOff(state.settings.siteJavascriptOff, tab.url)
   const copyUnblocked = isCopyUnblocked(state.settings.siteCopyUnblock, tab.url)
@@ -508,7 +507,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     denied: decisions.filter((d) => d === 'deny').length,
     clearOnClose: clearable && clearOnClose,
     // What is on for this site. Automatic Picture in Picture is not counted: it is one setting for every site, shown here for its switch.
-    displayOn: [developer, readableShown && shownReadable !== 'original', autoplayShown && ownAutoplay === 'allow', javascriptShown && javascriptOff, javascriptShown && copyUnblocked, unreadShown && unreadOff, soundShown && soundOff].filter(Boolean).length,
+    displayOn: [developer, readableShown && shownReadable !== 'original', autoplayShown && ownAutoplay === 'allow', javascriptShown && javascriptOff, javascriptShown && copyUnblocked, unreadShown && unreadOff, unreadShown && soundOff].filter(Boolean).length,
     boosts: boosts.length,
     boostsOn: boosts.filter((b) => b.enabled).length,
     extensions: profileExtensions.length
@@ -625,7 +624,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
               </span>
             </button>
           )}
-          {soundShown && (
+          {unreadShown && (
             <button className="scc-setting" title={t('site-panel.son-du-site-hint')} role="switch" aria-checked={!soundOff} onClick={() => void act.dispatch({ type: 'mute/site', site: tab.url, muted: !soundOff, tabId: tab.id })}>
               <Disc on={!soundOff}>
                 <RowGlyph path={ROW_GLYPHS.speaker} />

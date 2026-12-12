@@ -278,6 +278,12 @@ describe('the blocks', () => {
     expect(flat(blockOf(menu({ kind: 'tab', id: tab.id }, state).items, 'Personnaliser'))).not.toContain('Couper le son de ce site')
   })
 
+  it('offers the sound of the site in a private window too, which keeps a list of its own', () => {
+    const shown = menu({ kind: 'tab', id: f.a }, f.state, WITH_HEADERS, true)
+    press(find(blockOf(shown.items, 'Personnaliser'), 'Couper le son de ce site'))
+    expect(shown.dispatched).toEqual([{ type: 'mute/site', site: 'https://a.example.org/', muted: true, tabId: f.a }])
+  })
+
   it('has no message-count entry for a private tab', () => {
     const state = run(f.state, { type: 'tab/open', url: 'https://p.example.org/', private: true })
     const tab = state.tabs.find((x) => x.url === 'https://p.example.org/')!

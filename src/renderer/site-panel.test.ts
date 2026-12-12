@@ -271,9 +271,9 @@ describe('the "Son du site" row of the site panel', () => {
     }
   })
 
-  it('is not there for a private tab, a private window or a page with no site', () => {
+  it('is not there for a private tab or a page with no site, and is there in a private window, over its own list', () => {
     expect(row({}, { private: true })).toBeNull()
-    expect(row({}, { window: true })).toBeNull()
+    expect(row({}, { window: true })).toBe(true)
     expect(row({}, { url: 'file:///tmp/a.html' })).toBeNull()
   })
 })

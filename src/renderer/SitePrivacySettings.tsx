@@ -128,7 +128,7 @@ export function SiteMutedList({ snapshot }: { snapshot: UiSnapshot }) {
       )}
       {hosts.map((host) => (
         <Row key={host} label={<code>{host}</code>} hint={t('site-privacy-settings.ses-sous-domaines-suivent')}>
-          <button type="button" className="link-button" aria-label={t('site-privacy-settings.retablir-le-son-de-host', { host })} disabled={snapshot.private === true} onClick={() => void api().dispatch({ type: 'mute/site', site: host, muted: false })}>
+          <button type="button" className="link-button" aria-label={t('site-privacy-settings.retablir-le-son-de-host', { host })} onClick={() => void api().dispatch({ type: 'mute/site', site: host, muted: false })}>
             {t('site-privacy-settings.retablir-le-son')}
           </button>
         </Row>

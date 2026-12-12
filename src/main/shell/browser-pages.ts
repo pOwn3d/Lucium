@@ -488,11 +488,14 @@ export abstract class BrowserPages extends BrowserTools {
    * Cuts or gives back the sound of the page of a tab as the muted sites say for the address it is at (shared/muted-sites.ts). True when the row changed.
    * A page whose sound an extension captures is held silent by the capture: it is looked at again when the capture ends.
    */
-  protected applySiteMute(id: string, url = this.store.get().tabs.find((t) => t.id === id)?.url ?? ''): boolean {
+  protected applySiteMute(id: string, url?: string): boolean {
     const page = this.pages.get(id)
     const current = this.runtime.tabs[id]
     if (!page || !current || current.capturedBy !== undefined) return false
-    const step = siteMuteStep(this.siteMute.get(id), siteMuteRuleOf(this.store.get().settings.siteMuted, url), current.muted)
+    const tab = this.store.get().tabs.find((t) => t.id === id)
+    // A private tab of a normal window follows no list: it has no box to take a site off it. A private window has a list of its own.
+    const rule = tab?.private === true ? null : siteMuteRuleOf(this.store.get().settings.siteMuted, url ?? tab?.url ?? '')
+    const step = siteMuteStep(this.siteMute.get(id), rule, current.muted)
     if (step.held) this.siteMute.set(id, step.held)
     else this.siteMute.delete(id)
     if (step.muted === undefined || step.muted === current.muted) return false

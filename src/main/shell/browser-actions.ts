@@ -356,7 +356,6 @@ export abstract class BrowserActions extends BrowserNetwork {
     const patch = changedSettings(this.store.get().settings, this.options.guest === true ? guestInherited(mainSettings) : inheritedSettings(mainSettings))
     if (Object.keys(patch).length === 0) return
     this.store.dispatch({ type: 'settings/update', patch })
-    if ('siteMuted' in patch) this.applySiteMutes()
     if ('readableMode' in patch || 'siteReadableMode' in patch) this.refreshDarkHere()
     if ('windowVibrancy' in patch || 'sidebarOpacity' in patch) this.applyWindowLookHere()
     this.configureBlocker()

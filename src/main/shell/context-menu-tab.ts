@@ -250,8 +250,8 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
         // "Mute" is greyed out for a page that makes no sound.
         entry('mute', { label: muted ? t('ctx.reactiver-le-son') : t('ctx.couper-le-son'), enabled: awake && (muted || info?.audible === true), ...key('muteTab'), click: () => browser.toggleMute(tab.id) }),
         ...captureMenuItems(info?.capturedBy, () => browser.stopTabCapture(tab.id)),
-        // The sound of the site, in every tab, now and later (the site panel has the same switch). Same limits as the unread count: no site list is kept for a private tab.
-        ...(browser.isPrivate() || tab.private === true || autoplayHostOf(tab.url) === null
+        // The sound of the site, in every tab, now and later (the site panel has the same switch). No site list is kept for a private tab; a private window has its own.
+        ...(tab.private === true || autoplayHostOf(tab.url) === null
           ? []
           : ([{ label: t('ctx.couper-le-son-de-ce-site'), type: 'checkbox', checked: siteMuted, click: act({ type: 'mute/site', site: tab.url, muted: !siteMuted, tabId: tab.id }) }] satisfies Item[])),
         ...callMenuItems(browser, tab.id),
