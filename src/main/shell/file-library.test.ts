@@ -16,7 +16,8 @@ vi.mock('electron', () => ({
     show(): void {}
   },
   shell: { showItemInFolder: vi.fn() },
-  dialog: { showSaveDialog: async () => ({ canceled: false, filePath: system.save }) }
+  // Outside macOS the history export first asks whether plain text is accepted: the answer is "Export".
+  dialog: { showMessageBox: async () => ({ response: 0 }), showSaveDialog: async () => ({ canceled: false, filePath: system.save }) }
 }))
 vi.mock('./portrait', () => ({ renderPortrait: vi.fn() }))
 
@@ -138,7 +139,8 @@ describe('something else put at the place of a file', () => {
   })
 
   it('is said missing, and logged, when it cannot even be looked at', async () => {
-    const path = join(system.dir, `${'x'.repeat(300)}.txt`)
+    // A path the system refuses to look at on every platform (a name that is only too long is "no such file" on Windows).
+    const path = join(system.dir, 'broken\0.txt')
     noteExport(path)
     const log = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const { env: made, calls } = env()

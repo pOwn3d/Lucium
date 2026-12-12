@@ -23,7 +23,8 @@ const copy = (spaceId = 's1', text = 'words', profileId = 'default') => offlineC
 describe('the files of the copies', () => {
   it('writes a copy for the owner alone and reads it back', () => {
     expect(copies.keep('one', copy())).toBeNull()
-    expect(statSync(join(copies.dir, 'one.json')).mode & 0o777).toBe(0o600)
+    // Windows has no POSIX mode: the file is protected by the rights of the user's profile folder.
+    if (process.platform !== 'win32') expect(statSync(join(copies.dir, 'one.json')).mode & 0o777).toBe(0o600)
     expect(copies.read('one')?.article.content).toBe('<p>words</p>')
   })
 
