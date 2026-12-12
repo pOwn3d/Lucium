@@ -1,15 +1,16 @@
 // Which tools a page carries, from the settings and the site it is on: the one place that decides (Browser.toolsFor asks it). All off costs
 // one comparison per setting and hands back the shared frozen "none", so that a page with nothing to carry is compared by identity.
 
+import { isCopyUnblocked } from './copy-unblock'
 import { cleanGestureStep, GESTURE_STEP, gesturesOn } from './gestures'
 import type { Settings } from './model'
 import { NO_PAGE_TOOLS, type PageTools } from './page-tools'
 import { vimKeysOn } from './vim-keys'
 
-type ToolSettings = Pick<Settings, 'autoScroll' | 'mouseGestures' | 'mouseGestureExcludedHosts' | 'mouseGestureStep' | 'scrollSync' | 'rememberScroll' | 'vimKeys' | 'vimKeysExcludedHosts'>
+type ToolSettings = Pick<Settings, 'autoScroll' | 'mouseGestures' | 'mouseGestureExcludedHosts' | 'mouseGestureStep' | 'scrollSync' | 'rememberScroll' | 'vimKeys' | 'vimKeysExcludedHosts' | 'siteCopyUnblock'>
 
 /** Whether any tool may be wanted by some page at all (the settings alone): when not, no page is looked at. */
-export const anyToolWanted = (settings: ToolSettings): boolean => settings.autoScroll || settings.mouseGestures || settings.scrollSync || settings.rememberScroll || settings.vimKeys
+export const anyToolWanted = (settings: ToolSettings): boolean => settings.autoScroll || settings.mouseGestures || settings.scrollSync || settings.rememberScroll || settings.vimKeys || settings.siteCopyUnblock.length > 0
 
 /**
  * The tools of a page at `url`: what the settings switched on, minus the gestures and the Vim keys on a site that is left out of them.
@@ -26,6 +27,7 @@ export function pageToolsFor(settings: ToolSettings, url: string, scrollSyncCarr
     mouseGestures,
     scrollSync: settings.scrollSync && scrollSyncCarried,
     vimKeys: vimKeysOn(settings.vimKeys, settings.vimKeysExcludedHosts, url),
-    scrollMemory: settings.rememberScroll && mayRemember && /^https?:/.test(url)
+    scrollMemory: settings.rememberScroll && mayRemember && /^https?:/.test(url),
+    copyUnblock: isCopyUnblocked(settings.siteCopyUnblock, url)
   }
 }

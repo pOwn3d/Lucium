@@ -422,6 +422,8 @@ export interface Settings {
   clearAllKeepHosts: string[]
   /** Sites (exact host) whose pages load without running any script: the JavaScript row of the site panel (see site-javascript.ts). Empty by default, and then nothing runs for it. */
   siteJavascriptOff: string[]
+  /** Sites (exact hosts) where the page can no longer cancel copy, paste and the right click (copy-unblock.ts). */
+  siteCopyUnblock: string[]
   /** The user's own filter lists can be added and are compiled with the blocker's. Off, none is compiled (their rules stay on disk). */
   customFilterListsEnabled: boolean
   /** The user's own filter lists (a file, or pasted rules); their rules live in the filters folder (see custom-filter-lists.ts). */

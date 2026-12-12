@@ -5,6 +5,7 @@ import { clipboard } from 'electron'
 import { isInternalPageUrl } from '@shared/internal-page'
 import { isViewSourceUrl } from '@shared/url'
 import { AUTOSCROLL_SCRIPTS } from '@shared/autoscroll'
+import { COPY_UNBLOCK_SCRIPTS } from '@shared/copy-unblock'
 import { SELECTOR_FOR } from '@shared/element-selector'
 import { GESTURE_SCRIPTS } from '@shared/gestures'
 import type { PageToolName, ToolScripts } from '@shared/page-tools'
@@ -39,7 +40,7 @@ export const HELD_MENU_FALLBACK_MS = 350
 /** The script's answer to a release counts for the menu that follows it for this long (systems that ask for the menu at the release). */
 export const VERDICT_FRESH_MS = 400
 /** The scripts of each in-page tool. */
-export const TOOL_SCRIPTS: Record<PageToolName, ToolScripts> = { autoScroll: AUTOSCROLL_SCRIPTS, mouseGestures: GESTURE_SCRIPTS, scrollSync: SCROLL_SYNC_SCRIPTS, vimKeys: VIM_KEY_SCRIPTS, scrollMemory: SCROLL_MEMORY_SCRIPTS }
+export const TOOL_SCRIPTS: Record<PageToolName, ToolScripts> = { autoScroll: AUTOSCROLL_SCRIPTS, mouseGestures: GESTURE_SCRIPTS, scrollSync: SCROLL_SYNC_SCRIPTS, vimKeys: VIM_KEY_SCRIPTS, scrollMemory: SCROLL_MEMORY_SCRIPTS, copyUnblock: COPY_UNBLOCK_SCRIPTS }
 
 /** Electron 45's clipboard writes are asynchronous: a failure must be reported, not left as an unhandled rejection. */
 export function copyText(text: string): void {

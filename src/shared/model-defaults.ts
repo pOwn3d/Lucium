@@ -262,6 +262,7 @@ export function defaultSettings(): Settings {
     siteDataClearOnCloseEnabled: false,
     siteDataClearOnClose: [],
     siteJavascriptOff: [],
+    siteCopyUnblock: [],
     siteDataClearOnQuit: false,
     siteDataClearOnQuitAll: false,
     clearAllKeepHosts: [],

@@ -6,6 +6,7 @@ import { unreadableCode } from './boost-css'
 import { knownProfiles, profileOfSpace, profileRecordsHistory, withExtensionEnabled, withExtensionTabCapture, withExtensionUserScripts, keepConsents, withProxyPilot, withProxyForgotten, withProxyMarkFolded, withProxyRoute, withNewTabExtension } from './profiles'
 import { normalizeSleepHost, setSiteExcluded } from './sleep'
 import { setJavascriptOff } from './site-javascript'
+import { withCopyUnblock } from './copy-unblock'
 import { normalizeBlockHost, setBlockingExempt, withSiteBlockMode } from './blocker'
 import { withSiteAutoplay } from './autoplay'
 import { withSiteUnreadOff } from './unread-sites'
@@ -66,6 +67,13 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       // Only a real true turns JavaScript off (the interface is not trusted); anything else puts the site back.
       const next = setJavascriptOff(before, action.site, action.off === true)
       return next.length === before.length && next.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, siteJavascriptOff: next } }
+    }
+    case 'copyunblock/site': {
+      if (fromPrivateTab(state, action.tabId)) return state
+      const before = state.settings.siteCopyUnblock
+      // Only a real true gives the gestures back (the interface is not trusted); anything else puts the site back.
+      const next = withCopyUnblock(before, action.site, action.on === true)
+      return next.length === before.length && next.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, siteCopyUnblock: next } }
     }
     case 'readable/site': {
       if (fromPrivateTab(state, action.tabId)) return state
