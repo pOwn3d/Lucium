@@ -222,8 +222,9 @@ describe('the focus of a split view', () => {
       const { captureActivePage, captureActivePagePortrait } = await import('./capture')
       for (const take of [(browser: unknown) => captureActivePage(browser as never, true), (browser: unknown) => captureActivePagePortrait(browser as never)]) {
         const order: string[] = []
-        await take({ followPaneFocus: () => void order.push('follow'), capture: async () => (order.push('capture'), null) })
-        expect(order).toEqual(['follow', 'capture'])
+        // Privacy is judged once the focus is followed, before the picture: it is the pane the user is in that the file library hears of.
+        await take({ followPaneFocus: () => void order.push('follow'), capturingPrivately: () => (order.push('judge'), false), capture: async () => (order.push('capture'), null) })
+        expect(order).toEqual(['follow', 'judge', 'capture'])
       }
       const followed = vi.fn()
       const taken = vi.fn(async () => Buffer.from('png'))
