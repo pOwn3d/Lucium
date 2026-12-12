@@ -17,7 +17,7 @@ import { activeProfileId } from '@shared/profiles'
 import { profilePartition } from './engine/profile-partition'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, waiterOf, type CheckFn, type CheckRecord } from './smoke-kit'
+import { noteCheck, recorderOf, waiterOf, type CheckFn, type CheckRecord, opensslCommand } from './smoke-kit'
 import { settled } from './smoke-probe-kit'
 
 const PROBE_FOLDER = 'proxy-probe'
@@ -52,7 +52,7 @@ function site(req: IncomingMessage, res: ServerResponse): void {
 function certificate(): { key: string; cert: string } {
   const dir = mkdtempSync(join(tmpdir(), 'lucium-proxy-cert-'))
   try {
-    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:*.proxy.test'], { stdio: 'ignore' })
+    execFileSync(opensslCommand(), ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:*.proxy.test'], { stdio: 'ignore' })
     return { key: readFileSync(join(dir, 'k.pem'), 'utf8'), cert: readFileSync(join(dir, 'c.pem'), 'utf8') }
   } finally {
     rmSync(dir, { recursive: true, force: true })

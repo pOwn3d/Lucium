@@ -22,7 +22,7 @@ import type { SmokeContext } from './smoke'
 import { FaviconResolver } from './shell/favicon-resolver'
 import { requestFetch, type FaviconService } from './shell/favicon-service'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, sleep, waiterOf, opensslCommand } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -169,7 +169,7 @@ export async function smokeFavicons(ctx: SmokeContext, check: Check): Promise<vo
   cleanups.push(() => rmSync(tlsDir, { recursive: true, force: true }))
   let tls: { key: string; cert: string } | null = null
   try {
-    execFileSync('/usr/bin/openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(tlsDir, 'key.pem'), '-out', join(tlsDir, 'cert.pem'), '-days', '1', '-subj', '/CN=127.0.0.1'], { stdio: 'ignore' })
+    execFileSync(opensslCommand(), ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(tlsDir, 'key.pem'), '-out', join(tlsDir, 'cert.pem'), '-days', '1', '-subj', '/CN=127.0.0.1'], { stdio: 'ignore' })
     tls = { key: readFileSync(join(tlsDir, 'key.pem'), 'utf8'), cert: readFileSync(join(tlsDir, 'cert.pem'), 'utf8') }
   } catch (error) {
     check('a certificate for the https test site could be made', false, String(error))

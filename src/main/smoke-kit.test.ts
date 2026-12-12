@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
 import {
+  opensslCommand,
   answerWithin,
   arrowTo,
   beginLedger,
@@ -908,5 +909,26 @@ describe('clickThePageGets', () => {
     const done = clickThePageGets(evaluate, click, waiterOf(100, 5), 3, 20)
     await vi.advanceTimersByTimeAsync(200)
     expect(await done).toEqual({ received: false, sent: 3, painted: false })
+  })
+})
+
+describe('the openssl of the throw-away certificates', () => {
+  const ofGit = 'C:\\Program Files\\Git\\usr\\bin\\openssl.exe'
+
+  it('takes the one of Git on Windows, which has none on its PATH as a rule', () => {
+    expect(opensslCommand('win32', { ProgramFiles: 'C:\\Program Files' }, (path) => path === ofGit)).toBe(ofGit)
+    expect(opensslCommand('win32', {}, (path) => path === ofGit)).toBe(ofGit)
+  })
+
+  it('falls back to the one of the PATH, on Windows without Git and everywhere else', () => {
+    expect(opensslCommand('win32', {}, () => false)).toBe('openssl')
+    for (const platform of ['darwin', 'linux']) expect(opensslCommand(platform, {}, () => true)).toBe('openssl')
+  })
+
+  it('is what every suite that makes a certificate calls', () => {
+    const suites = readdirSync(__dirname).filter((file) => /^smoke.*\.ts$/.test(file) && !file.endsWith('.test.ts'))
+    const sources = suites.map((file) => [file, readFileSync(join(__dirname, file), 'utf8')] as const)
+    for (const [file, source] of sources) expect(source, file).not.toMatch(/execFileSync\('[^']*openssl'/)
+    expect(sources.filter(([, source]) => source.includes('execFileSync(opensslCommand(), ')).length).toBeGreaterThanOrEqual(7)
   })
 })
