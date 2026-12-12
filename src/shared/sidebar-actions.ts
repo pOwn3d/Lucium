@@ -188,7 +188,10 @@ export type Action =
   | { type: 'siteclear/site'; site: string; on: boolean; tabId?: string }
   /** JavaScript off (`off`) or on again for a site (its exact host): its pages load without running a script. Taken from the tab it is made from, as the ones above. */
   | { type: 'javascript/site'; site: string; off: boolean; tabId?: string }
+  /** Copy, paste and right click given back (`on`) or left to the page again for a site (its exact host). Taken from the tab it is made from, as the ones above. */
+  | { type: 'copyunblock/site'; site: string; on: boolean; tabId?: string }
   | { type: 'unread/site'; site: string; off: boolean; tabId?: string }
+  | { type: 'mute/site'; site: string; muted: boolean; tabId?: string }
   /** A custom filter list the main process has just installed (its rules are on disk). Never dispatched by the interface. */
   | { type: 'filterlist/add'; list: CustomFilterList }
   /** A custom filter list whose rules the main process has just deleted. Never dispatched by the interface. */
@@ -234,7 +237,12 @@ export type Action =
    * already in the list is not added again (its tab closes all the same); a list that is full, or a page that is not a web page, changes
    * nothing and leaves the tab open. A pinned tab is saved but stays: closing it would only put it to sleep.
    */
-  | { type: 'readlater/add'; tabId: string }
+  | {
+      type: 'readlater/add'
+      tabId: string
+      /** The entry is made and the tab stays: the shell closes it once the page has been read for its offline copy. */
+      keepOpen?: true
+    }
   /** Opens a saved page in a new tab of the current space. The page stays in the list (the Toolkit's list does not remove it either). */
   | { type: 'readlater/open'; id: string }
   | { type: 'readlater/remove'; id: string }

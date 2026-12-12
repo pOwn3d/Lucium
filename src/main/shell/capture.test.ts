@@ -34,7 +34,9 @@ vi.mock('node:fs', async (original) => {
 })
 
 import { CaptureShelf } from './capture-shelf'
-import { captureSelectionOrTell, deliverCapture, finishAnnotation, saveCapture, type AnnotateHost } from './capture'
+import { captureActivePage, captureActivePagePortrait, captureSelection, captureSelectionOrTell, deliverCapture, finishAnnotation, saveCapture, type AnnotateHost } from './capture'
+import { forgetFileLibrary, handleFileLibrary, type FileLibraryEnv } from './file-library'
+import { renderPortrait } from './portrait'
 import { tempDir } from '../temp-dir'
 
 beforeEach(() => {
@@ -125,7 +127,7 @@ function browser(enabled = true) {
     () => t.panel
   )
   const host: AnnotateHost = {
-    holdCapture: (png, suffix) => shelf.hold(png, suffix),
+    holdCapture: (png, suffix, isPrivate) => shelf.hold(png, suffix, isPrivate),
     openOverlay: (request) => {
       t.calls.push(`open:${request.panel}`)
       if (!t.refuseOverlay) t.panel = request
@@ -162,7 +164,7 @@ const files = () => readdirSync(join(pictures.dir, 'Lucium'))
 describe('deliverCapture', () => {
   it('saves and copies at once when the sheet is off, and opens no panel: the direct flow', async () => {
     const b = browser(false)
-    const path = await deliverCapture(b.host, pngOf(800, 600), '-zone')
+    const path = await deliverCapture(b.host, pngOf(800, 600), '-zone', false)
     expect(path?.endsWith('-zone.png')).toBe(true)
     expect(files()).toHaveLength(1)
     expect(clipboardWrite).toHaveBeenCalledTimes(1)
@@ -171,7 +173,7 @@ describe('deliverCapture', () => {
 
   it('holds the capture and opens the sheet when it is on, and writes nothing yet', async () => {
     const b = browser()
-    expect(await deliverCapture(b.host, pngOf(800, 600), '-zone')).toBeNull()
+    expect(await deliverCapture(b.host, pngOf(800, 600), '-zone', false)).toBeNull()
     expect(b.t.panel).toMatchObject({ panel: 'annotate', width: 800, height: 600 })
     expect(b.shelf.holding()).toBe(true)
     expect(() => files()).toThrow()
@@ -180,7 +182,7 @@ describe('deliverCapture', () => {
 
   it('saves a picture the sheet cannot take as it always was', async () => {
     const b = browser()
-    expect(await deliverCapture(b.host, pngOf(20_000, 20_000), '')).not.toBeNull()
+    expect(await deliverCapture(b.host, pngOf(20_000, 20_000), '', false)).not.toBeNull()
     expect(files()).toHaveLength(1)
     expect(b.t.calls).toEqual([])
   })
@@ -189,7 +191,7 @@ describe('deliverCapture', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const b = browser()
     b.t.refuseOverlay = true
-    expect(await deliverCapture(b.host, pngOf(800, 600), '')).not.toBeNull()
+    expect(await deliverCapture(b.host, pngOf(800, 600), '', false)).not.toBeNull()
     expect(files()).toHaveLength(1)
     expect(b.shelf.holding()).toBe(false)
     expect(warn.mock.calls.join(' ')).toContain('could not open')
@@ -200,7 +202,7 @@ describe('finishAnnotation', () => {
   /** The sheet is open on a capture; `png` is what it sends back. */
   async function opened(action: unknown = 'save', png: Uint8Array = pngOf(800, 600)) {
     const b = browser()
-    await deliverCapture(b.host, pngOf(800, 600), '-zone')
+    await deliverCapture(b.host, pngOf(800, 600), '-zone', false)
     const id = (b.t.panel as { id: string }).id
     b.t.calls.length = 0
     return { ...b, request: { id, action, png } }
@@ -320,7 +322,7 @@ describe('finishAnnotation', () => {
 describe('captureSelectionOrTell', () => {
   const RECT = { x: 10, y: 10, width: 100, height: 80 }
   /** A browser that holds nothing and takes the capture `region` gives (or fails with `error`). */
-  const browserOf = (region: () => Promise<Buffer | null>) => ({ captureRegion: region, holdCapture: () => null }) as unknown as Parameters<typeof captureSelectionOrTell>[0]
+  const browserOf = (region: () => Promise<Buffer | null>) => ({ captureRegion: region, holdCapture: () => null, capturingPrivately: () => false }) as unknown as Parameters<typeof captureSelectionOrTell>[0]
 
   it('saves the picture and says nothing when it works', async () => {
     const toast = vi.fn()
@@ -353,5 +355,60 @@ describe('captureSelectionOrTell', () => {
     pictures.dir = join(blocker, 'not-a-folder')
     await captureSelectionOrTell(browserOf(async () => Buffer.from('png')), RECT, toast)
     expect(toast).toHaveBeenCalledTimes(1)
+  })
+})
+
+// ---------- what was private when the picture was taken ----------
+
+/** The captures the file library lists. */
+async function listed(): Promise<string[]> {
+  const env = { isPrivate: false, downloads: [], capturesFolder: join(pictures.dir, 'Lucium') } as unknown as FileLibraryEnv
+  return (await handleFileLibrary({ action: 'list' }, env)).view.entries.map((entry) => entry.name)
+}
+
+describe('a capture taken on a private tab', () => {
+  beforeEach(() => forgetFileLibrary())
+
+  /** A browser whose private tab is left while the picture is being made: by the time it is there, an ordinary tab is on screen. */
+  function leaving(sheet: boolean) {
+    const made = browser(sheet)
+    let onPrivate = true
+    const picture = async () => {
+      onPrivate = false
+      return pngOf(800, 600)
+    }
+    const whole = Object.assign(made.host, { followPaneFocus: () => undefined, capturingPrivately: () => onPrivate, capture: picture, captureRegion: picture, siteColor: async () => '#000' })
+    return { ...made, browser: whole as unknown as Parameters<typeof captureActivePage>[0] }
+  }
+
+  const ways: Array<[string, (b: Parameters<typeof captureActivePage>[0]) => Promise<unknown>]> = [
+    ['the page', (b) => captureActivePage(b, true)],
+    ['a region', (b) => captureSelection(b, { x: 10, y: 10, width: 100, height: 80 })],
+    ['the portrait', (b) => captureActivePagePortrait(b)]
+  ]
+
+  it.each(ways)('is never listed, though an ordinary tab is on screen when %s is saved', async (_name, take) => {
+    vi.mocked(renderPortrait).mockResolvedValue(pngOf(800, 600))
+    await take(leaving(false).browser)
+    expect(files()).toHaveLength(1)
+    expect(await listed()).toEqual([])
+  })
+
+  it.each(['save', 'open', 'drag', 'share'])('stays private through the sheet: %s after the tab was left', async (action) => {
+    const b = leaving(true)
+    await captureActivePage(b.browser, false)
+    const id = (b.t.panel as { id: string }).id
+    expect(await finishAnnotation(b.host, { id, action, png: pngOf(800, 600) })).toEqual({ ok: true })
+    expect(files()).toHaveLength(1)
+    expect(await listed()).toEqual([])
+  })
+
+  it('stays private when another panel keeps the place of the sheet and it is saved at once', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const b = leaving(true)
+    b.t.refuseOverlay = true
+    await captureActivePage(b.browser, false)
+    expect(files()).toHaveLength(1)
+    expect(await listed()).toEqual([])
   })
 })

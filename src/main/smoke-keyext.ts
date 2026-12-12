@@ -71,6 +71,7 @@ export async function smokeKeyExt(ctx: SmokeContext, check: Check): Promise<void
           `<input id="q" style="position:absolute;top:240px;left:40px;width:200px"></body>`
       )
     }
+    if (url.pathname === '/bloque') return void res.end(`<title>bloque</title><style>body{user-select:none!important}</style><body oncontextmenu="return false">texte<script>document.addEventListener('copy', (e) => e.preventDefault())</script></body>`)
     return void res.end(`<title>${decodeURIComponent(url.pathname.slice(1).replace(/^s\//, '').replace(/-/g, ' '))}</title><style>${PAGE_CSS}</style><body>page</body>`)
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -269,6 +270,16 @@ export async function smokeKeyExt(ctx: SmokeContext, check: Check): Promise<void
     check('vim: switching it off takes the tool out of the page that is open', await waitFor(async () => (await toolsInstalled(vim.wc)).length === 0))
     await press(vim.wc, 'j')
     check('vim: ...and j scrolls nothing any more', (await scrollY(vim.wc)) === 60)
+
+    // ================================================================= copy, paste and right click given back to a site
+    const blocked = await open('/bloque')
+    /** What the page's own handlers leave of the gestures, asked in its world: true when the event was not cancelled. */
+    const gestures = () => inPage<string>(blocked.wc, `JSON.stringify([...['contextmenu', 'copy'].map((type) => document.body.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }))), getComputedStyle(document.body).userSelect])`)
+    check('copy: the page blocks the right click, the copy and the selection to begin with', (await gestures()) === '[false,false,"none"]', await gestures())
+    browser.dispatch({ type: 'copyunblock/site', site: `${base}/bloque`, on: true })
+    check('copy: switched on for the site, the page already open can no longer cancel them', await waitFor(async () => (await gestures()) === '[true,true,"text"]'), await gestures())
+    browser.dispatch({ type: 'copyunblock/site', site: `${base}/bloque`, on: false })
+    check('copy: switched off, the page has them again', await waitFor(async () => (await gestures()) === '[false,false,"none"]'), await gestures())
     closeMine()
 
     // ================================================================= an extension's tab groups in the sidebar

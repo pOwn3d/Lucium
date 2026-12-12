@@ -179,8 +179,9 @@ function keptValue(attribute: string, value: string, allowed: readonly string[])
 }
 
 /** The attributes an element keeps, written back with their values escaped; null when the element is useless without the one it lost (an image with no address). */
-function keptAttributes(name: string, attributes: Tag['attributes']): string | null {
-  const allowed = ATTRIBUTES[name] ?? []
+function keptAttributes(name: string, attributes: Tag['attributes'], offline: boolean): string | null {
+  // Offline, a link goes nowhere: without its address it is its text, and nothing in the copy can ask the network.
+  const allowed = offline && name === 'a' ? [] : (ATTRIBUTES[name] ?? [])
   const seen = new Set<string>()
   let out = ''
   let src: string | null = null
@@ -234,8 +235,11 @@ function skipElement(html: string, from: number, name: string): number {
   return html.length
 }
 
-/** The HTML of an article with only what a reader shows: text, links to web pages, images the policy lets load, tables and lists. */
-export function sanitizeArticleHtml(html: string): string {
+/**
+ * The HTML of an article with only what a reader shows: text, links to web pages, images the policy lets load, tables and lists. With `offline`
+ * (the copies of « Lire plus tard ») no picture and no address of a link is kept.
+ */
+export function sanitizeArticleHtml(html: string, offline = false): string {
   const out: string[] = []
   // The elements still open in the output, and how many of each: a closing tag closes something that is open, or nothing.
   const stack: string[] = []
@@ -287,8 +291,8 @@ export function sanitizeArticleHtml(html: string): string {
       if (!VOID.has(name)) i = skipElement(html, i, name)
       continue
     }
-    if (!KEPT.has(name) || stack.length >= MAX_DEPTH) continue
-    const attributes = keptAttributes(name, tag.attributes)
+    if (!KEPT.has(name) || stack.length >= MAX_DEPTH || (offline && name === 'img')) continue
+    const attributes = keptAttributes(name, tag.attributes, offline)
     if (attributes === null) continue
     out.push(`<${name}${attributes}>`)
     if (!VOID.has(name)) {

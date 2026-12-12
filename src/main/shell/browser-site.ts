@@ -85,17 +85,23 @@ export abstract class BrowserSite extends BrowserCapture {
     return state.settings.boostsEnabled ? state.boosts.filter((b) => b.enabled && matchesHost(b.host, tab.url)) : []
   }
 
+  /** The zoom the page of a tab is given: its Tweak's text size, with the zoom the user chose on top. */
+  protected pageZoomOf(tabId: string): number {
+    const tab = this.store.get().tabs.find((t) => t.id === tabId)
+    return tab ? combineBoosts(this.boostsFor(tab)).zoom * chosenZoomOf(tab, this.store.get().settings.siteZoom, this.volatileZoom.get(tabId)) : 1
+  }
+
   protected applyBoost(tabId: string, runScript: boolean): void {
     const page = this.pages.get(tabId)
     const tab = this.store.get().tabs.find((t) => t.id === tabId)
     if (!page || !tab) return
     const boosts = this.boostsFor(tab)
-    const { css, scripts, zoom } = combineBoosts(boosts)
+    const { css, scripts } = combineBoosts(boosts)
     page.applyCss(css)
     const fonts = bundledFontsOf(boosts)
     if (fonts.length > 0) void this.giveFonts(tabId, page, fonts)
     // The Tweak's text size sets the base; the zoom the user chose (⌘+ ⌘−) comes on top of it: the site's, or the tab's own for a page that has no host.
-    page.setZoom(zoom * chosenZoomOf(tab, this.store.get().settings.siteZoom, this.volatileZoom.get(tabId)))
+    page.setZoom(this.pageZoomOf(tabId))
     if (runScript) for (const script of scripts) page.runScript(script)
   }
 

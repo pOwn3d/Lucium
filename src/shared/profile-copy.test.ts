@@ -59,3 +59,9 @@ describe('profile copy that lacks files', () => {
     expect(isLeftOut('LOCK')).toBe(true)
   })
 })
+
+describe('the offline copies of « Lire plus tard »', () => {
+  it('stay out of the copy of the profile, which would keep the text of a page after its entry is gone', () => {
+    expect(isLeftOut('read-later-copies')).toBe(true)
+  })
+})

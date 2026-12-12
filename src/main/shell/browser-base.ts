@@ -4,6 +4,7 @@
 
 import { ShareQuestions } from './share-picker'
 import type { LittleOrigin } from '@shared/little'
+import type { SiteMute } from '@shared/muted-sites'
 import type { BrowserWindow, WebContents, WebContentsView } from 'electron'
 import { InternalPages } from './internal-pages'
 import type { ScreenWatch } from './screen-notice'
@@ -39,6 +40,7 @@ import { keyboardLayout } from './keyboard-layout'
 import { DEFAULT_WINDOW_LOOK_KEY } from '@shared/window-look'
 import type { PanelConfig } from '@shared/sidepanel'
 import type { Action } from '@shared/sidebar'
+import { activeTab, splitFor } from '@shared/sidebar'
 import { CaptureShelf } from './capture-shelf'
 import { SearchDiscovery } from './search-discovery'
 import type { Bounds, EphemeralEngine, Engine, ExtensionTabHooks, Page, PageEvents, PageKey, RequestBlocker } from '../engine/types'
@@ -334,6 +336,8 @@ export abstract class BrowserBase {
   protected readonly committed = new Set<string>()
   /** The autoplay mode each live page was made with (Electron fixes it at creation), and when a tab's page was last rebuilt for another one. */
   protected readonly pageAutoplay = new Map<string, AutoplayMode>()
+  /** What the list of muted sites did to each page (shared/muted-sites.ts). */
+  protected readonly siteMute = new Map<string, SiteMute>()
   protected readonly autoplayRebuiltAt = new Map<string, number>()
   /** The history of a page being rebuilt, handed to the page that replaces it (consumed by `ensurePage`, at once). */
   protected readonly carriedHistory = new Map<string, ReturnType<Page['navigationEntries']>>()
@@ -495,6 +499,8 @@ export abstract class BrowserBase {
   protected privacyKey = ''
   /** The zoom of a page that has no host to remember it under (a file): it lasts until the page is left. */
   protected readonly volatileZoom = new Map<string, number>()
+  /** The tabs in « Aperçu mobile ». The leader's set answers for every window of the group, so a tab moved to another window keeps it. Never persisted. */
+  protected readonly phoneTabs = new Set<string>()
   protected unsubscribeBlocking: (() => void) | null = null
   /** The stylesheet that hides ads and banners: what each page was last given (a new document starts clean) and the generation of its markup scans. */
   protected readonly blockerCss = new BlockerCss({
@@ -712,6 +718,24 @@ export abstract class BrowserBase {
     return this.options.private === true
   }
 
+  /** Whether this is a guest window: a stranger's, on the owner's computer. */
+  isGuest(): boolean {
+    return this.options.guest === true
+  }
+
+  /**
+   * Whether what is captured or saved now comes from a private window or tab: the file library never lists it. In a split view any private pane
+   * counts, since a region is taken in the pane under it, which need not be the selected tab.
+   */
+  capturingPrivately(): boolean {
+    if (this.isPrivate()) return true
+    const state = this.store.get()
+    const active = activeTab(state)
+    if (!active) return false
+    const onScreen = splitFor(state, active.id)?.tabIds ?? [active.id]
+    return state.tabs.some((tab) => tab.private === true && onScreen.includes(tab.id))
+  }
+
   get routeProfile(): string {
     return this.options.routeProfile ?? 'default'
   }
@@ -799,6 +823,8 @@ export abstract class BrowserBase {
   protected abstract publishHere(): void
   protected abstract refreshUnread(id: string): void
   abstract refreshAllUnread(): void
+  protected abstract applySiteMute(id: string, url?: string): boolean
+  abstract applySiteMutes(): void
   protected abstract sendMissedSnapshot(): void
   protected abstract requestFilter(): RequestBlocker | null
   abstract showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void } }, durationMs?: number, more?: ToastMore): void
@@ -807,6 +833,7 @@ export abstract class BrowserBase {
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
   protected abstract stageRect(): Bounds
   protected abstract pageStage(stage?: Bounds): Bounds
+  protected abstract phoneRoom(tabId: string, pane: Bounds): Bounds
   abstract start(): void
   protected abstract startCycle(direction: 1 | -1, accelerator: string): boolean
   protected abstract stepCycle(direction: 1 | -1): boolean

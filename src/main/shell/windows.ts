@@ -366,7 +366,11 @@ export class WindowManager {
           now: () => Date.now(),
           setTimer: (run, ms) => setTimeout(run, ms),
           clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout),
-          changed: () => browser.windowLockChanged(),
+          // The lock of a window changes neither its store nor the application's lock: the menu, which greys entries under it, is told here.
+          changed: () => {
+            browser.windowLockChanged()
+            this.notify()
+          },
           log: (line) => console.info(line)
         })
     browser.setPrivateLock(privateLock)

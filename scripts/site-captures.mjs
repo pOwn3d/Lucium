@@ -663,26 +663,28 @@ const barRows = (overlay) =>
 const OPEN_TABS_GROUP = /^(Onglets ouverts|Open tabs)$/
 
 /**
- * The sheet of the news with every point of the version listed (« Voir tout », as a person does), its list scrolled to bring the point titled
- * `title` to its top (shots.ts `newsFrom`). A version without that point fails the scene, with the titles it has: the scenario must choose again.
+ * The sheet of the news on the tab that holds the point titled `title`, its list scrolled to bring that point to its top (shots.ts `newsFrom`).
+ * A version without that point fails the scene, with the titles it has: the scenario must choose again.
  */
 async function showNewsFrom(overlay, title) {
-  const { list, title: pointTitle, all } = labels.NEWS_SHEET
-  const more = overlay.locator(all)
-  if ((await more.count()) > 0) {
-    await more.first().click()
-    await until(async () => (await more.count()) === 0, 'tous les points de la feuille des nouveautés')
+  const { tabs, list, title: pointTitle, scroller } = labels.NEWS_SHEET
+  const tab = overlay.locator(tabs)
+  const seen = []
+  let index = -1
+  for (let at = 0; at < (await tab.count()) && index < 0; at += 1) {
+    await tab.nth(at).click()
+    const titles = await overlay.locator(`${list} > li > ${pointTitle}`).allTextContents()
+    index = titles.findIndex((text) => labels.sameText(text, title))
+    seen.push(...titles)
   }
-  const titles = await overlay.locator(`${list} > li > ${pointTitle}`).allTextContents()
-  const index = titles.findIndex((text) => labels.sameText(text, title))
-  if (index < 0) throw new Error(`la feuille des nouveautés n’a pas de point « ${title} » ; elle a ${titles.length} points, dont : ${titles.slice(0, 12).join(' · ')}`)
-  const scrolled = await overlay.evaluate(({ list, index }) => {
-    const ul = document.querySelector(list)
-    const li = ul?.children[index]
-    if (!ul || !li) return false
-    ul.scrollTop += li.getBoundingClientRect().top - ul.getBoundingClientRect().top - parseFloat(getComputedStyle(ul).paddingTop)
+  if (index < 0) throw new Error(`la feuille des nouveautés n’a pas de point « ${title} » ; elle a ${seen.length} points, dont : ${seen.slice(0, 12).join(' · ')}`)
+  const scrolled = await overlay.evaluate(({ list, scroller, index }) => {
+    const box = document.querySelector(scroller)
+    const li = document.querySelector(list)?.children[index]
+    if (!box || !li) return false
+    box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top
     return true
-  }, { list, index })
+  }, { list, scroller, index })
   if (!scrolled) throw new Error(`le point « ${title} » de la feuille des nouveautés a disparu avant d’être montré`)
   await overlay.mouse.move(1, 1)
 }

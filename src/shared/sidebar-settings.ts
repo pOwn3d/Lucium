@@ -6,9 +6,11 @@ import { unreadableCode } from './boost-css'
 import { knownProfiles, profileOfSpace, profileRecordsHistory, withExtensionEnabled, withExtensionTabCapture, withExtensionUserScripts, keepConsents, withProxyPilot, withProxyForgotten, withProxyMarkFolded, withProxyRoute, withNewTabExtension } from './profiles'
 import { normalizeSleepHost, setSiteExcluded } from './sleep'
 import { setJavascriptOff } from './site-javascript'
+import { withCopyUnblock } from './copy-unblock'
 import { normalizeBlockHost, setBlockingExempt, withSiteBlockMode } from './blocker'
 import { withSiteAutoplay } from './autoplay'
 import { withSiteUnreadOff } from './unread-sites'
+import { withSiteMuted } from './muted-sites'
 import { withSiteReadable } from './readable-mode'
 import { setClearedOnClose } from './site-clear'
 import { CUSTOM_LISTS_MAX, cleanCustomFilterLists, withCustomListEnabled } from './custom-filter-lists'
@@ -22,7 +24,7 @@ import { USAGE_KEY_PREFIX, fromPrivateTab, onlyPrivateTabsOn } from './sidebar-h
 import { USAGE_KEY_MAX, usageAfterPick, usageWithPageBack, usageWithoutPages } from './command-bar-usage'
 import { activeTab } from './sidebar-selectors'
 
-/** The actions on the settings and what is decided per site (blocking, sleep, autoplay, readable mode, permissions, filter lists, Tweaks, the side panel) (settings/, blocking/, sleep/, autoplay/, unread/, readable/, siteclear/, extension/, developer/, permission/, filterlist/, boost/, commandbar/, sidepanel/); undefined for the others. */
+/** The actions on the settings and what is decided per site (blocking, sleep, autoplay, readable mode, permissions, filter lists, Tweaks, the side panel) (settings/, blocking/, sleep/, autoplay/, unread/, mute/, readable/, siteclear/, extension/, developer/, permission/, filterlist/, boost/, commandbar/, sidepanel/); undefined for the others. */
 export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): SidebarState | undefined {
   switch (action.type) {
     case 'sleep/exclude-site': {
@@ -60,12 +62,26 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const next = withSiteUnreadOff(before, action.site, action.off === true)
       return next.length === before.length && next.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, siteUnreadOff: next } }
     }
+    case 'mute/site': {
+      if (fromPrivateTab(state, action.tabId)) return state
+      const before = state.settings.siteMuted
+      // Only a real true mutes a site (the interface is not trusted); anything else gives it its sound back.
+      const next = withSiteMuted(before, action.site, action.muted === true)
+      return next.length === before.length && next.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, siteMuted: next } }
+    }
     case 'javascript/site': {
       if (fromPrivateTab(state, action.tabId)) return state
       const before = state.settings.siteJavascriptOff
       // Only a real true turns JavaScript off (the interface is not trusted); anything else puts the site back.
       const next = setJavascriptOff(before, action.site, action.off === true)
       return next.length === before.length && next.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, siteJavascriptOff: next } }
+    }
+    case 'copyunblock/site': {
+      if (fromPrivateTab(state, action.tabId)) return state
+      const before = state.settings.siteCopyUnblock
+      // Only a real true gives the gestures back (the interface is not trusted); anything else puts the site back.
+      const next = withCopyUnblock(before, action.site, action.on === true)
+      return next.length === before.length && next.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, siteCopyUnblock: next } }
     }
     case 'readable/site': {
       if (fromPrivateTab(state, action.tabId)) return state

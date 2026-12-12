@@ -6,6 +6,7 @@ import { FIND_REPLACE_PANEL, PEEK_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, type Overla
 import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
+import { phoneBounds } from '@shared/phone-preview'
 import { DOCK_WIDTH, floatingBox, frameLayout, stageTop, trafficLightsAt, type Frame } from '@shared/frame-layout'
 import { fullscreenAfterSync } from '@shared/html-fullscreen'
 import { resolveAppearance } from '@shared/theme'
@@ -63,6 +64,8 @@ export abstract class BrowserLayout extends BrowserPages {
     this.reopened.forget(tabIds)
     // Only the leader holds the lists of the sleeping tabs, and its state names every tab of the group.
     if (this.leader === this) this.slept.forget(tabIds)
+    // The preview ends with its tab: one brought back (⇧⌘T) comes back at full size.
+    if (this.leader === this) for (const id of this.phoneTabs) if (!tabIds.has(id)) this.phoneTabs.delete(id)
     if (this.leader === this) scrollMemory().forget(tabIds)
     // The last private tab is gone: its session goes with it.
     this.leader.releasePrivateContext()
@@ -253,12 +256,29 @@ export abstract class BrowserLayout extends BrowserPages {
     return this.frame().stage
   }
 
+  /** The room the page of this tab takes of `pane`: all of it, or a phone's in « Aperçu mobile » (shared/phone-preview.ts). */
+  protected phoneRoom(tabId: string, pane: Bounds): Bounds {
+    return this.leader.phoneTabs.has(tabId) ? phoneBounds(pane, this.pageZoomOf(tabId)) : pane
+  }
+
+  /** « Aperçu mobile » of a tab (the one on screen when none is named), on or off; every window of the group lays its pages out again. */
+  togglePhonePreview(tabId?: string): void {
+    const id = tabId ?? activeTab(this.store.get())?.id
+    if (id === undefined || !this.store.root().get().tabs.some((t) => t.id === id)) return
+    if (!this.leader.phoneTabs.delete(id)) this.leader.phoneTabs.add(id)
+    for (const browser of this.group) {
+      browser.layout()
+      browser.publish()
+    }
+  }
+
   /** The room of the page of a tab on its own: the stage, less the strip under it when there is one (shared/local-site.ts, `localStripPresent`). */
   protected pageStage(stage: Bounds = this.stageRect()): Bounds {
     const state = this.store.get()
     const tab = activeTab(state)
     if (!tab) return stage
-    return localStripPresent({ settings: state.settings, splits: state.splits, tab, runtime: this.runtime.tabs[tab.id] }) ? stageAboveStrip(stage, this.k()) : stage
+    const pane = localStripPresent({ settings: state.settings, splits: state.splits, tab, runtime: this.runtime.tabs[tab.id] }) ? stageAboveStrip(stage, this.k()) : stage
+    return this.phoneRoom(tab.id, pane)
   }
 
   /**
@@ -513,7 +533,7 @@ export abstract class BrowserLayout extends BrowserPages {
       split.tabIds.forEach((id, i) => {
         // The focused pane's page leaves room for its ring (drawn by the UI, under the page view, on the pane's own edge).
         const page = this.fromCss(paneContent(panes[i]!, id === active?.id))
-        this.pages.get(id)?.show({ x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }, scaled(pageRadius(id === active?.id), k))
+        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), scaled(pageRadius(id === active?.id), k))
       })
     } else if (this.overlayRequest?.panel === 'splitdrop') {
       // The veil draws a picture of the page where the page was: the page itself is put away until the drag ends.

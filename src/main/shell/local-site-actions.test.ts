@@ -165,8 +165,10 @@ describe('a button of the strip of a local site', () => {
 
 describe('the room of the page under the strip', () => {
   const stage = { x: 0, y: 40, width: 800, height: 600 }
+  // No tab is in « Aperçu mobile » here (phone-preview-wiring.test.ts): the page keeps its whole room.
+  const phoneRoom = (_tabId: string, room: unknown) => room
   const pageStage = (state: SidebarState, tabRuntime: Record<string, unknown> = {}) =>
-    methodsOf(Browser.prototype)['pageStage']!.call(fakeBrowser({ store: { get: () => state }, runtime: { tabs: { [shownTab(state)]: tabRuntime } }, k: () => 1 }).self, stage) as { height: number }
+    methodsOf(Browser.prototype)['pageStage']!.call(fakeBrowser({ store: { get: () => state }, runtime: { tabs: { [shownTab(state)]: tabRuntime } }, k: () => 1, phoneRoom }).self, stage) as { height: number }
 
   it('is shorter by the strip on a local site, and whole elsewhere or switched off', () => {
     expect(pageStage(stateAt('http://localhost:3000/')).height).toBe(562)
@@ -189,7 +191,8 @@ describe('the room of the page under the strip', () => {
       k: () => 1,
       stageRect: () => stage,
       fromCss: (rect: unknown) => rect,
-      pages: new Map([[shownTab(state), { capture }]])
+      pages: new Map([[shownTab(state), { capture }]]),
+      phoneRoom
     })
     fake.self['pageStage'] = methodsOf(Browser.prototype)['pageStage']
     await methodsOf(Browser.prototype)['captureRegion']!.call(fake.self, { x: 0, y: 40, width: 100, height: 600 })

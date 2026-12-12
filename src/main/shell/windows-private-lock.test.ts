@@ -186,6 +186,21 @@ describe('the lock of a private window, as the window manager puts it on', () =>
     expect(browserOf(record).windowLockChanges).toBe(1)
   })
 
+  it('calls onChange when a window locks and when it unlocks, so that the menu is read again', () => {
+    const { manager, shared } = setup()
+    settingsOf(manager, shared, 5)
+    const record = manager.openPrivate()
+    const onChange = vi.fn()
+    manager.onChange(onChange)
+    vi.advanceTimersByTime(4 * MIN)
+    expect(onChange).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(2 * MIN)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    ;(browserOf(record).privateLock as { unlock(): void }).unlock()
+    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(browserOf(record).windowLockChanges).toBe(2)
+  })
+
   it('does not lock a window the person keeps using (a click or a key while it has the focus)', () => {
     const { manager, shared } = setup()
     settingsOf(manager, shared, 5)

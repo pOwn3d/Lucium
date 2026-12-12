@@ -74,7 +74,7 @@ describe('the welcome of the first launch', () => {
 })
 
 describe('the news of an update', () => {
-  const sheet = { version: '1.2.0', featured: 4, fromUpdate: true, points: [{ title: 'Point', text: 'Texte' }] }
+  const sheet = { version: '1.2.0', date: '', intro: '', fromUpdate: true, sections: [{ kind: 'added' as const, name: 'Added', points: [{ title: 'Point', text: 'Texte' }] }] }
   const view = (patch: Partial<Parameters<typeof WhatsNewView>[0]> = {}) => createElement(WhatsNewView, { sheet, onClose: noop, onNever: noop, ...patch })
 
   it('offers « Voir ces fonctions dans Découvrir Lucium », a button that asks for the panel', () => {
@@ -93,6 +93,6 @@ describe('the news of an update', () => {
 
   it('leaves the button out when it has nowhere to lead, and when there is nothing to see', () => {
     expect(renderToStaticMarkup(view())).not.toContain('Découvrir Lucium')
-    expect(renderToStaticMarkup(view({ onDiscover: noop, sheet: { ...sheet, points: [] } }))).not.toContain('Découvrir Lucium')
+    expect(renderToStaticMarkup(view({ onDiscover: noop, sheet: { ...sheet, sections: [] } }))).not.toContain('Découvrir Lucium')
   })
 })

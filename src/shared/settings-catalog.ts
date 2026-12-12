@@ -105,13 +105,13 @@ export const SETTINGS_KEYS = {
     'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
     'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions',
     'historyOff', 'historyKeepDays', 'pageContentIndex', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
-    'autoplayPolicy', 'siteAutoplay', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
+    'autoplayPolicy', 'siteAutoplay', 'siteMuted', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
     'lockEnabled', 'lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts', 'passwordContactFill',
     'disabledFilterLists', 'filterUpdateDays', 'customFilterListsEnabled', 'customFilterLists', 'dohCustom', 'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy'
   ],
   // Téléchargements et lecture · Ouverture des fichiers · Signets (the export) · Icônes des sites · Copies automatiques · Export
   files: [
-    'tidyDownloads', 'downloadStatusChip', 'downloadResume', 'downloadAskWhere', 'warnExecutableDownload', 'useReadLaterFolders',
+    'tidyDownloads', 'downloadStatusChip', 'downloadResume', 'downloadAskWhere', 'warnExecutableDownload', 'useReadLaterFolders', 'readLaterOfflineCopy',
     'openWithMemory', 'openWithApps',
     'resolveFavicons',
     'autoBackup', 'autoBackupMinutes', 'autoBackupKeep'
@@ -261,6 +261,7 @@ export const NO_CONTROL_KEYS = {
   cookieKeepHosts: 'the sites to keep, in the "Cookies par site" panel',
   blockModeSites: 'the blocking mode of a site, in the site panel (its blocking row), kept per site',
   siteJavascriptOff: 'the sites whose JavaScript is off, in the site panel (its JavaScript row), kept per site',
+  siteCopyUnblock: 'the sites where copy, paste and right click are given back, in the site panel (its copy and paste row), kept per site',
   siteUnreadOff: 'the sites whose tabs show no unread count, in the site panel (its Notifications row), kept per site',
   unpinnedExtensions: 'the extension icons taken out of the toolbar, by its own menu',
   updateFeedUrl: 'no control by design: the address of a feed written by hand, read (by `autoUpdate` and the menu) only by a build that carries no address of its own; the address built into a build is not this setting, and installing follows that one only (main/shell/update-source.ts)',
@@ -295,8 +296,10 @@ export const KEPT_ON_RESET = {
   siteDataClearOnClose: 'a list of sites',
   clearAllKeepHosts: 'a list of sites',
   siteJavascriptOff: 'a list of sites',
+  siteCopyUnblock: 'a list of sites',
   siteAutoplay: 'a list of sites',
   siteUnreadOff: 'a list of sites',
+  siteMuted: 'a list of sites',
   linkRoutes: 'the routes of the links',
   siteSearches: 'the keywords of the site searches',
   pageWatches: 'the pages being watched',

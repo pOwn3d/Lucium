@@ -68,6 +68,9 @@ export function readingMinutes(textLength: number): number {
 // The document may load pictures and nothing else: no script, no frame, no form, no font, no connection.
 const POLICY = "default-src 'none'; img-src http: https: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
 
+// The document of an offline copy loads nothing at all, pictures included.
+const OFFLINE_POLICY = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+
 /** A nonce as the engine draws it: only such a value is written into the policy, and so into the document. */
 export const isScriptNonce = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9+/=_-]{16,64}$/.test(value)
 
@@ -109,8 +112,9 @@ export interface ReaderPill {
  * The page that shows an article. `siteName` falls back to the host of `url`. With a `speechNonce` the page also has the buttons that read
  * the article aloud and the one script that drives them (the policy allows that script and no other); with a `pill` it has the pill of the
  * reading settings and its script (same nonce: the policy names one). Without either, it runs no script at all and ends on "Échap pour quitter".
+ * `offline` is the document of a kept copy, shown inside the list: no script, nothing loaded, and no key of the reader mode to name.
  */
-export function readerDocument(article: ReaderArticle, url: string, speechNonce?: string, pill?: ReaderPill): string {
+export function readerDocument(article: ReaderArticle, url: string, speechNonce?: string, pill?: ReaderPill, offline = false): string {
   const speech = isScriptNonce(speechNonce) ? speechNonce : null
   const pilled = pill && isScriptNonce(pill.nonce) ? pill : null
   const nonce = pilled?.nonce ?? speech
@@ -121,11 +125,11 @@ export function readerDocument(article: ReaderArticle, url: string, speechNonce?
   const title = article.title || host || t('menu.mode-lecture')
   const dir = article.dir ? ` dir="${article.dir}"` : ''
   return (
-    `<!doctype html><html lang="${escapeHtml(article.lang ?? 'fr')}"${dir}${pilled ? readerRootAttributes(pilled.prefs) : ''}><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${nonce ? policyWithScript(nonce) : POLICY}">` +
+    `<!doctype html><html lang="${escapeHtml(article.lang ?? 'fr')}"${dir}${pilled ? readerRootAttributes(pilled.prefs) : ''}><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${offline ? OFFLINE_POLICY : nonce ? policyWithScript(nonce) : POLICY}">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">` +
     `<title>${escapeHtml(title)}</title><style>${STYLE}${speech ? READER_SPEECH_STYLE : ''}${pilled ? READER_PILL_STYLE : ''}</style></head><body><main>` +
-    `<header>${site ? `<p class="site">${escapeHtml(site)}</p>` : ''}<h1>${escapeHtml(title)}</h1><p class="meta">${meta}${pilled ? '' : ` · ${escapeHtml(t('reader.echap-pour-quitter'))}`}</p>${speech ? readerSpeechMarkup() : ''}</header>` +
-    `<article>${sanitizeArticleHtml(article.content)}</article></main>${pilled ? readerPillMarkup(pilled.prefs) : ''}` +
+    `<header>${site ? `<p class="site">${escapeHtml(site)}</p>` : ''}<h1>${escapeHtml(title)}</h1><p class="meta">${meta}${pilled || offline ? '' : ` · ${escapeHtml(t('reader.echap-pour-quitter'))}`}</p>${speech ? readerSpeechMarkup() : ''}</header>` +
+    `<article>${sanitizeArticleHtml(article.content, offline)}</article></main>${pilled ? readerPillMarkup(pilled.prefs) : ''}` +
     `${nonce && pilled ? `<script nonce="${nonce}">${readerPillScript(nonce, pilled.prefs, t('reader.lu-a-percent', { percent: '{percent}' }))}</script>` : ''}` +
     `${nonce && speech ? `<script nonce="${nonce}">${readerSpeechScript()}</script>` : ''}</body></html>`
   )

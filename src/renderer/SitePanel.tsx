@@ -9,8 +9,10 @@ import { profileLabel } from '@shared/profiles'
 import { connectionState, hostnameOf } from '@shared/url'
 import { isDeveloperUrl } from '@shared/developer-mode'
 import { MEDIA_PERMISSION, mayRemember, sitePermissionRows } from '@shared/permissions'
+import { isCopyUnblocked } from '@shared/copy-unblock'
 import { isJavascriptOff, javascriptHostOf } from '@shared/site-javascript'
 import { isUnreadOff } from '@shared/unread-sites'
+import { siteMuteRuleOf } from '@shared/muted-sites'
 import { AUTOPLAY_LABELS, autoplayHostOf, autoplayModeFor, siteAutoplayOf, type AutoplayMode } from '@shared/autoplay'
 import { BOOST_NAME_MAX } from '@shared/boost-share'
 import { renamedBoost } from '@shared/boost-rows'
@@ -38,13 +40,15 @@ const TRANSLATE_TILE = { id: 'translate', get title() { return t('translate.tran
 const JSON_TILE = { id: 'json', get title() { return t('json-panel.titre') }, path: 'M7.500 3.500C6 3.500 5.500 4.200 5.500 5.500V8c0 1-.700 1.700-2 2 1.300.300 2 1 2 2v2.500c0 1.300.500 2 2 2M12.500 3.500c1.500 0 2 .700 2 2V8c0 1 .700 1.700 2 2-1.300.300-2 1-2 2v2.500c0 1.300-.500 2-2 2' }
 const QR_TILE = { id: 'qr', get title() { return t('qr-panel.code-qr') }, path: 'M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h2v2h-2zM16 12v5M12 16h2' }
 
-/** Glyphs of the setting rows, drawn in the disc: a hammer, a gear, an eraser, a bell, a moon and a speaker. */
+/** Glyphs of the setting rows, drawn in the disc: a hammer, a gear, an eraser, a bell, a moon, a speaker and two sheets. */
 const ROW_GLYPHS = {
   developer: 'm4 16 7.500-7.500M9 5l3-2 4.500 4.500-2 3-2.500-.500L9.500 7.500z',
   pip: 'M10 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5ZM10 2.500v2M10 15.500v2M2.500 10h2M15.500 10h2M4.700 4.700l1.400 1.400M13.900 13.900l1.400 1.400M4.700 15.300l1.400-1.400M13.900 6.100l1.400-1.400',
   erase: 'M3.500 12.500 10 6l5 5-4.500 4.500H7zM7 15.500h8M8 8l5 5',
+  speaker: 'M3 8.500h2.500L9 5.500v9l-3.500-3H3zM12 7.500a3.500 3.500 0 0 1 0 5M14.500 5.500a6.500 6.500 0 0 1 0 9',
   sound: 'M4 8.500h2.500L10 5.500v9l-3.500-3H4zM13 7.500a3.500 3.500 0 0 1 0 5',
   code: 'M7 6 3 10l4 4M13 6l4 4-4 4M11.500 4l-3 12',
+  copy: 'M7 7h9v9H7zM13 7V4H4v9h3',
   bell: 'M5 14.500h10l-1.500-2V9a3.500 3.500 0 0 0-7 0v3.500zM8.500 16.500a1.500 1.500 0 0 0 3 0',
   moon: 'M16 11.500A6.500 6.500 0 1 1 8.500 4a5.200 5.200 0 0 0 7.500 7.500z'
 } as const
@@ -470,9 +474,12 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   // JavaScript of the site: offered for every web page, but for a private tab (its sites are not kept).
   const javascriptShown = tab.private !== true && javascriptHostOf(tab.url) !== null
   // The unread count of the site: offered for every web page but a private tab's (its sites are not kept).
+  // The sound of the site is offered on the same pages (in a private window, over its own list).
   const unreadShown = tab.private !== true && autoplayHostOf(tab.url) !== null
   const unreadOff = isUnreadOff(state.settings.siteUnreadOff, tab.url)
+  const soundOff = siteMuteRuleOf(state.settings.siteMuted, tab.url) !== null
   const javascriptOff = isJavascriptOff(state.settings.siteJavascriptOff, tab.url)
+  const copyUnblocked = isCopyUnblocked(state.settings.siteCopyUnblock, tab.url)
   const clearOnClose = state.settings.siteDataClearOnCloseEnabled && isClearedOnClose(state.settings.siteDataClearOnClose, tab.url)
   // The readable mode of the site: its own choice, else the default. Nothing is written for a private tab or window (their sites are not kept).
   const ownReadable = siteReadableOf(state.settings.siteReadableMode, tab.url)
@@ -500,7 +507,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     denied: decisions.filter((d) => d === 'deny').length,
     clearOnClose: clearable && clearOnClose,
     // What is on for this site. Automatic Picture in Picture is not counted: it is one setting for every site, shown here for its switch.
-    displayOn: [developer, readableShown && shownReadable !== 'original', autoplayShown && ownAutoplay === 'allow', javascriptShown && javascriptOff, unreadShown && unreadOff].filter(Boolean).length,
+    displayOn: [developer, readableShown && shownReadable !== 'original', autoplayShown && ownAutoplay === 'allow', javascriptShown && javascriptOff, javascriptShown && copyUnblocked, unreadShown && unreadOff, unreadShown && soundOff].filter(Boolean).length,
     boosts: boosts.length,
     boostsOn: boosts.filter((b) => b.enabled).length,
     extensions: profileExtensions.length
@@ -602,6 +609,29 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
               <span className="scc-setting-text">
                 <strong>{t('site-panel.javascript')}</strong>
                 <span>{javascriptOff ? t('site-panel.javascript-bloque') : t('site-panel.javascript-autorise')}</span>
+              </span>
+            </button>
+          )}
+          {/* Offered where the JavaScript row is: a web page whose tab keeps what is chosen for its site. */}
+          {javascriptShown && (
+            <button className="scc-setting" title={t('site-panel.copy-unblock-hint')} role="switch" aria-checked={copyUnblocked} onClick={() => void act.dispatch({ type: 'copyunblock/site', site: tab.url, on: !copyUnblocked, tabId: tab.id })}>
+              <Disc on={copyUnblocked}>
+                <RowGlyph path={ROW_GLYPHS.copy} />
+              </Disc>
+              <span className="scc-setting-text">
+                <strong>{t('site-panel.copy-unblock')}</strong>
+                <span>{copyUnblocked ? t('site-panel.copy-unblock-on') : t('site-panel.copy-unblock-off')}</span>
+              </span>
+            </button>
+          )}
+          {unreadShown && (
+            <button className="scc-setting" title={t('site-panel.son-du-site-hint')} role="switch" aria-checked={!soundOff} onClick={() => void act.dispatch({ type: 'mute/site', site: tab.url, muted: !soundOff, tabId: tab.id })}>
+              <Disc on={!soundOff}>
+                <RowGlyph path={ROW_GLYPHS.speaker} />
+              </Disc>
+              <span className="scc-setting-text">
+                <strong>{t('site-panel.son-du-site')}</strong>
+                <span>{soundOff ? t('site-panel.son-du-site-coupe') : t('site-panel.son-du-site-actif')}</span>
               </span>
             </button>
           )}

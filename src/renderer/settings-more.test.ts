@@ -71,6 +71,9 @@ function hiddenWithoutMention(page: Element): string[] {
   return hidden
 }
 
+// Every case draws the whole settings window: on a loaded Windows runner the longest ones pass 5 s, and a case cut short leaves its window to the next.
+vi.setConfig({ testTimeout: 30_000 })
+
 beforeEach(() => {
   setLanguage('fr')
   installBridge({})

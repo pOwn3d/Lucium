@@ -39,6 +39,7 @@ export const Channel = {
   showMenu: 'lucium:show-menu',
   showAppMenu: 'lucium:show-app-menu',
   toggleReadable: 'lucium:toggle-readable',
+  togglePhonePreview: 'lucium:toggle-phone-preview',
   downloadAction: 'lucium:download-action',
   /** A finished download dragged out of the window: its id, never a path. */
   dragDownload: 'lucium:drag-download',
@@ -169,6 +170,8 @@ export const Channel = {
   /** The page « Synchronisation » of the Settings (src/main/shell/sync-ipc.ts): one request at a time, each checked by `parseSyncRequest`. */
   syncRequest: 'lucium:sync',
   passwords: 'lucium:passwords',
+  /** The file library: list, open, show (shell/file-library.ts). Ids only, never a path of the interface's own. */
+  fileLibrary: 'lucium:file-library',
   cookieSites: 'lucium:cookie-sites',
   cookieNames: 'lucium:cookie-names',
   cookieRemoveSite: 'lucium:cookie-remove-site',
@@ -181,6 +184,7 @@ export const Channel = {
   spaceImage: 'lucium:space-image',
   spaceBackgroundMedia: 'lucium:space-background-media',
   webPanel: 'lucium:web-panel',
+  offlineCopy: 'lucium:offline-copy',
   splitDrag: 'lucium:split-drag',
   splitDrop: 'lucium:split-drop',
   cycleIndex: 'lucium:cycle-index',

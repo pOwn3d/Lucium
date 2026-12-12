@@ -23,6 +23,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
       return { type: 'folder/create', name: newFolderName() }
     case 'find':
     case 'downloads':
+    case 'file-library':
     case 'edit-space':
     case 'edit-theme':
     case 'settings':
@@ -45,6 +46,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
     case 'web-panel-add':
     case 'web-panel-close':
     case 'auto-reload':
+    case 'phone-preview':
     case 'read-later-list':
     case 'import-boost':
     case 'paste-boost':
@@ -60,7 +62,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
     case 'capture':
     case 'capture-full':
     case 'capture-region':
-      return null // opens an overlay panel, handled by the caller
+      return null // opens an overlay panel or asks the main process, handled by the caller
     case 'auto-reload-off':
       return tab?.autoReload ? { type: 'tab/auto-reload', id: tab.id, seconds: null } : null
     case 'readable-dark':

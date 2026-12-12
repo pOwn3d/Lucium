@@ -70,6 +70,13 @@ export function DownloadSettings({ snapshot, update, leading, children }: { snap
           checked={settings.useReadLaterFolders}
           onChange={(useReadLaterFolders) => update({ useReadLaterFolders })}
         />
+        <Check
+          settingKey="readLaterOfflineCopy"
+          label={t('download-settings.garder-une-copie-hors-ligne')}
+          hint={t('download-settings.le-texte-de-la-page-reste-sur-cet-ordinateur')} more={t('download-settings.lire-plus-tard-garde-aussi-le-texte')}
+          checked={settings.readLaterOfflineCopy}
+          onChange={(readLaterOfflineCopy) => update({ readLaterOfflineCopy })}
+        />
       </Group>
 
       <Group title={t('download-settings.ouverture-des-fichiers')}>

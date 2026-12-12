@@ -598,6 +598,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-video-load-pause', 'video-load-pause', t('Pause automatique du fond des espaces', 'Automatic pause of space backgrounds'), 'appearance', 'pauseVideoOnLoad', { fold: true, why: 'la pause se déclenche pendant un appel ou sous forte charge, que la démonstration ne provoque pas : l’image montre la ligne' }),
   setting('fn-extension-overflow', 'extension-overflow', t('Menu des icônes d’extensions en trop', 'Extension icons overflow menu'), 'tools', 'extensionOverflow', { fold: true, why: needsExtension }),
   setting('fn-read-later-folders', 'read-later-folders', t('Dossiers dans Lire plus tard', 'Folders in Read Later'), 'files', 'useReadLaterFolders', { fold: true, label: t('Classer « Lire plus tard » dans des dossiers', 'Sort “Read Later” into folders'), patch: { useReadLaterFolders: true }, on: true, why: 'les dossiers se créent à la main dans la liste' }),
+  setting('fn-read-later-offline', 'read-later-offline', t('Copie hors ligne de « Lire plus tard »', 'Offline copy of “Read Later”'), 'files', 'readLaterOfflineCopy', { fold: true, label: t('Garder une copie hors ligne dans « Lire plus tard »', 'Keep an offline copy in “Read later”'), patch: { readLaterOfflineCopy: true }, on: true, why: 'la copie vient d’une vraie page enregistrée' }),
   command('fn-mode-lisible', undefined, t('Contraste de la page, site par site', 'Page Contrast, site by site'), t(
     'La barre de commandes propose le contraste de la page pour le site à l’écran : sombre, clair ou original',
     'The command bar offers the page contrast for the site on screen: dark, light or original'
@@ -835,7 +836,7 @@ export function shows(scenario: FeatureScenario): string {
   if (scenario.evidence === 'command' && scene?.commandBar) return `la barre de commandes, « ${scene.commandBar.text.fr} » tapé`
   const parts: string[] = []
   if (scene?.menu) parts.push(`menu « ${scene.menu.label.fr} »`)
-  if (scene?.newsFrom) parts.push(`tous les points, à partir de « ${scene.newsFrom.fr} »`)
+  if (scene?.newsFrom) parts.push(`la rubrique de « ${scene.newsFrom.fr} », à partir de ce point`)
   if (scene?.sessions) parts.push(`${scene.sessions.length} sessions enregistrées`)
   if (scene?.demoExtension) parts.push(`extension de démonstration « ${scene.demoExtension} » chargée`)
   if (scene?.tabGroup) parts.push(`groupe d’onglets « ${scene.tabGroup.title.fr} » fait par l’extension`)

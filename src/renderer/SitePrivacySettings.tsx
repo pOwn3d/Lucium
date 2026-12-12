@@ -116,6 +116,27 @@ export function SiteAutoplayList({ snapshot }: { snapshot: UiSnapshot }) {
   )
 }
 
+/** The sites whose sound is cut, each with its button to get it back: the box is checked on a tab or in the site panel, and undone here with no tab open. */
+export function SiteMutedList({ snapshot }: { snapshot: UiSnapshot }) {
+  const hosts = snapshot.state.settings.siteMuted
+  return (
+    <Group keys={['siteMuted']} title={t('site-privacy-settings.son-coupe-site-par-site')}>
+      {hosts.length === 0 && (
+        <div className="pref-row pref-message" role="status">
+          {t('site-privacy-settings.aucun-site-au-son-coupe')}
+        </div>
+      )}
+      {hosts.map((host) => (
+        <Row key={host} label={<code>{host}</code>} hint={t('site-privacy-settings.ses-sous-domaines-suivent')}>
+          <button type="button" className="link-button" aria-label={t('site-privacy-settings.retablir-le-son-de-host', { host })} onClick={() => void api().dispatch({ type: 'mute/site', site: host, muted: false })}>
+            {t('site-privacy-settings.retablir-le-son')}
+          </button>
+        </Row>
+      ))}
+    </Group>
+  )
+}
+
 /**
  * « Effacer les données du site »: what the sheet does around a run (the extension's Réglages, where they fit Lucium). Its other choices (the types,
  * the scopes, the switches) stay in the sheet, remembered from one run to the next. A private window shows the main window's, without letting them change.

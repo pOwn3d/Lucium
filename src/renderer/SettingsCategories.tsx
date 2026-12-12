@@ -44,7 +44,7 @@ import { BlockAdsRow, LaunchRow, ProtectionLevelRow } from './CategoryRows'
 import { FeatureSubpages, FeaturesPage } from './FeaturesPage'
 import { SyncEntry, SyncSettings } from './SyncSettings'
 import { ShortcutsPane } from './SettingsShortcuts'
-import { AutoplaySettings, ClearOnCloseSettings, SiteAutoplayList, SiteDataSettings } from './SitePrivacySettings'
+import { AutoplaySettings, ClearOnCloseSettings, SiteAutoplayList, SiteDataSettings, SiteMutedList } from './SitePrivacySettings'
 import { SpacesSettings } from './SpacesSettings'
 import { SleepSettings, TabsSettings } from './TabsSettings'
 import { TranslateSettings } from './TranslateSettings'
@@ -266,6 +266,7 @@ function SitesCategory({ snapshot, update }: PaneProps) {
         )}
       </Group>
       <SiteAutoplayList snapshot={snapshot} />
+      <SiteMutedList snapshot={snapshot} />
       </Subpage>
     </>
   )

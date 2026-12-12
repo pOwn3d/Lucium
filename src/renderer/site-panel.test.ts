@@ -243,3 +243,37 @@ describe('the "Lecture automatique" row of the site panel', () => {
     expect(row({}, { private: true })).toBeUndefined()
   })
 })
+
+describe('the "Son du site" row of the site panel', () => {
+  const soundButton = (props: Record<string, unknown>) => props['className'] === 'scc-setting' && String(props['title']).startsWith('Le son de ce site')
+  const row = (settings: Partial<SidebarState['settings']>, open: Parameters<typeof snapshotWith>[1] = {}) => {
+    snapshotWith(settings, open)
+    let tree: ReactNode = null
+    const Probe = () => {
+      tree = SitePanel({})
+      return null
+    }
+    renderToStaticMarkup(createElement(Probe))
+    const button = elementsOf(tree).find((element) => element.type === 'button' && soundButton(element.props))
+    return button ? button.props['aria-checked'] : null
+  }
+
+  it('is a switch that is off once the site is muted, its parent domain included', () => {
+    expect(row({})).toBe(true)
+    expect(row({ siteMuted: ['exemple.fr'] })).toBe(false)
+    expect(row({ siteMuted: ['exemple.fr'] }, { url: 'https://blog.exemple.fr/' })).toBe(false)
+  })
+
+  it('mutes the site, then gives it its sound back', () => {
+    for (const [siteMuted, muted] of [[[], true], [['exemple.fr'], false]] as const) {
+      click({ siteMuted: [...siteMuted] }, soundButton, { url: 'https://www.exemple.fr/a' })
+      expect(holder.asked).toMatchObject([{ call: 'dispatch', request: { type: 'mute/site', site: 'https://www.exemple.fr/a', muted } }])
+    }
+  })
+
+  it('is not there for a private tab or a page with no site, and is there in a private window, over its own list', () => {
+    expect(row({}, { private: true })).toBeNull()
+    expect(row({}, { window: true })).toBe(true)
+    expect(row({}, { url: 'file:///tmp/a.html' })).toBeNull()
+  })
+})

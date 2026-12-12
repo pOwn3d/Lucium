@@ -86,7 +86,7 @@ export abstract class BrowserContexts extends BrowserDialogs {
     leader.privateScopes.set(profileId, scope)
     // Nothing is remembered: every question is asked, and the answer is not kept (see `askPermission`). The page ids come without the context's prefix (`scopedPermissionPolicy`).
     scope.setPermissionPolicy({ lookup: () => undefined, ask: (origin, permission, pageId, detail) => leader.askPermission(origin, permission, pageId, detail, true), hasPanel: (pageId) => leader.hasPermissionPanel(pageId), screenShareAllowed: () => leader.store.get().settings.allowScreenShare })
-    scope.onDownload((download, sourcePageId) => leader.noteDownload(download, sourcePageId))
+    scope.onDownload((download, sourcePageId) => leader.noteDownload({ ...download, private: true }, sourcePageId))
     leader.configurePrivateContext(scope)
     return scope
   }

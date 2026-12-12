@@ -115,12 +115,14 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 - **Split view**, from 2 to 4 pages side by side, also by dragging a tab onto the page.
 - **Glance**: Shift-click a link to preview it without leaving the page. **Mini windows** for the links that come from other applications.
 - **Picture in Picture**, media controls in the sidebar, and captures of a region, of the visible area or of the whole page.
+- A **file library**: downloads, screenshots and exports in one list, to open or show in their folder. It renames, moves and deletes nothing. Screenshots are read from the Pictures/Lucium folder; downloads and exports are those made since launch; what comes from a private window or tab is not added to it during that launch.
 - A Settings window (⌘,) with a search that understands your words and presets ([guide to the Settings](docs/reglages.md), in French), keyboard shortcuts you can change, rules that send a site to a space, several windows.
 
 **Pages**
 
 - **Tweaks**: your own CSS and JavaScript for a site, and elements hidden with the Eraser. A Tweak or a theme can be shared as a file or a link, with no server; a script that comes in is stored switched off until you have read and enabled it.
 - **Reader mode**, a built-in **PDF viewer**, a zoom level remembered per site, and **Page Contrast**, which darkens or lightens a site while keeping its hues.
+- **Open in Another Browser** (File menu, or right-click a tab): sends the address of a page to another browser installed on the computer, for a site that refuses Lucium. A private tab is asked about first.
 - **Translation of a page on your Mac**: by the translation of macOS (macOS 26 and later) or by models downloaded on request. No online translation service is involved ([docs/traduction-locale.md](docs/traduction-locale.md), in French).
 - **Tab sleep**: an inactive tab frees its memory after 30 minutes (a setting); "Freeze" keeps a page in memory and stops its activity.
 - Quick notes, a read-later list, named sessions of tabs, and automatic local copies of your spaces and tabs.

@@ -45,6 +45,17 @@ export abstract class BrowserPublish extends BrowserAnnotation {
     return { ...this.runtime, tabs }
   }
 
+  /** The tabs in « Aperçu mobile » are marked in the snapshot: the interface says so beside their page. */
+  protected withPhoneMarks(runtime: RuntimeState): RuntimeState {
+    if (this.leader.phoneTabs.size === 0) return runtime
+    const tabs = { ...runtime.tabs }
+    for (const id of this.leader.phoneTabs) {
+      const info = tabs[id]
+      if (info) tabs[id] = { ...info, phonePreview: true }
+    }
+    return { ...runtime, tabs }
+  }
+
   /** The application menu rebuilds when what it shows of this window's page changes (back, forward, loading, a search in progress). */
   onPublish(listener: () => void): void {
     this.publishListeners.add(listener)
@@ -63,6 +74,7 @@ export abstract class BrowserPublish extends BrowserAnnotation {
       sound: soundFact(tab ? this.runtime.tabs[tab.id] : undefined),
       ...this.sidebarFact(),
       ...this.translateFact(tab),
+      ...(tab && this.leader.phoneTabs.has(tab.id) ? { phonePreview: true as const } : {}),
       ...this.callsFact()
     }
   }

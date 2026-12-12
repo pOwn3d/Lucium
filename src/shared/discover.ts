@@ -941,6 +941,18 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
 
   // ---- Lire et travailler ----
   {
+    id: 'phone-preview',
+    task: 'read',
+    level: 'advanced',
+    name: 'menu.apercu-mobile',
+    summary: 'discover.apercu-mobile-resume',
+    where: 'discover.menu-ou',
+    menus: { menu: ['menu.affichage', 'menu.apercu-mobile'] },
+    keywords: 'apercu mobile telephone taille ecran responsive mobile preview phone size screen width smartphone',
+    isNew: true,
+    try: { kind: 'hint' }
+  },
+  {
     id: 'reader-mode',
     task: 'read',
     level: 'beginner',
@@ -1489,6 +1501,7 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'open-unsaved': 'keep',
   'pdf-with-source': 'keep',
   'read-later-folders': 'keep',
+  'read-later-offline': 'keep',
   'card-outline': 'focus',
   'back-closes-tab': 'fast',
   'tab-cycle-recent': 'fast',

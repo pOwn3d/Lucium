@@ -51,22 +51,45 @@ describe('the welcome of the first launch', () => {
 })
 
 describe('the news of an update', () => {
-  const sheet = (count: number, fromUpdate = true) => ({ version: '0.2.0', featured: 4, fromUpdate, points: Array.from({ length: count }, (_, i) => ({ title: `Point ${i + 1}`, text: `Texte ${i + 1}` })) })
+  const points = (count: number, from = 1) => Array.from({ length: count }, (_, i) => ({ title: `Point ${from + i}`, text: `Texte ${from + i}` }))
+  const sheet = (patch: Partial<Parameters<typeof WhatsNewView>[0]['sheet']> = {}) => ({
+    version: '0.2.0',
+    date: '2026-12-12',
+    intro: 'Le résumé.',
+    sections: [{ kind: 'added' as const, name: 'Added', points: points(6) }, { kind: 'security' as const, name: 'Security', points: points(2, 7) }],
+    fromUpdate: true,
+    ...patch
+  })
   const view = (value: ReturnType<typeof sheet>) => renderToStaticMarkup(createElement(WhatsNewView, { sheet: value, onClose: noop, onNever: noop }))
 
-  it('lists the first points, counts the others in "Voir tout", and offers "Ne plus montrer" only to the sheet an update opened', () => {
-    const markup = view(sheet(7))
+  it('has one tab per heading, named by the interface with its count, and lists every change of the first one under the summary', () => {
+    const markup = view(sheet())
     expect(markup).toContain('Nouveautés de Lucium 0.2.0')
-    expect(markup.match(/<li>/g)).toHaveLength(4)
-    expect(markup).toContain('Voir tout (+3)')
-    expect(markup).toContain('Ne plus montrer')
-    const fromMenu = view(sheet(2, false))
-    expect(fromMenu).not.toContain('Ne plus montrer')
-    expect(fromMenu).not.toContain('Voir tout')
+    expect(markup).toContain('12 décembre 2026')
+    expect(markup.match(/role="tab"/g)).toHaveLength(2)
+    expect(markup).toMatch(/aria-selected="true"[^>]*tabindex="0"[^>]*>Ajouts<span class="news-count">6</)
+    expect(markup).toMatch(/aria-selected="false"[^>]*tabindex="-1"[^>]*>Sécurité<span class="news-count">2</)
+    expect(markup.match(/<li>/g)).toHaveLength(6)
+    expect(markup).toContain('Le résumé.')
+    expect(markup).toMatch(/role="tabpanel" aria-labelledby="news-tab-0"/)
   })
 
-  it('says it when the changelog holds nothing for the version', () => {
-    expect(view(sheet(0))).toContain('Le journal des changements ne dit rien de cette version.')
+  it('names the tabs in the language of the interface, whatever the language of the notes, and keeps a heading it does not know', () => {
+    setLanguage('es')
+    const markup = view(sheet({ sections: [{ kind: 'security', name: 'Security', points: points(1) }, { kind: 'other', name: 'Merci', points: points(1) }] }))
+    expect(markup).toContain('>Seguridad<')
+    expect(markup).toContain('>Merci<')
+  })
+
+  it('offers "Ne plus montrer" only to the sheet an update opened', () => {
+    expect(view(sheet())).toContain('Ne plus montrer')
+    expect(view(sheet({ fromUpdate: false }))).not.toContain('Ne plus montrer')
+  })
+
+  it('says it when the changelog holds nothing for the version, with no tab', () => {
+    const markup = view(sheet({ date: '', intro: '', sections: [] }))
+    expect(markup).toContain('Le journal des changements ne dit rien de cette version.')
+    expect(markup).not.toContain('role="tab')
   })
 })
 

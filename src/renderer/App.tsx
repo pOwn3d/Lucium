@@ -21,6 +21,7 @@ import { startDrag } from './drag'
 import { SidePanelFrame } from './SidePanelFrame'
 import { LocalSiteStrip } from './LocalSiteStrip'
 import { localStripPresent } from '@shared/local-site'
+import { PHONE_PREVIEW } from '@shared/phone-preview'
 import { LockScreen } from './LockScreen'
 import { spaceGlyph } from '@shared/space-icon'
 import { SplitBar, SyncGlyph } from './SplitBar'
@@ -345,6 +346,15 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
         {/* The whole page of the tab is in the call mini window: its place says so, brings the call back or shows the window. */}
         {current && !spaceLocked && !activeSplit && runtime.tabs[current.id]?.callOut !== undefined && (
           <CallAway tabId={current.id} onTop={runtime.tabs[current.id]!.callOut!.onTop} />
+        )}
+        {/* « Aperçu mobile »: the page has the room of a phone in the middle of the card; what it leaves beside it says so and gives the way out. */}
+        {current && !spaceLocked && !activeSplit && runtime.tabs[current.id]?.phonePreview === true && runtime.tabs[current.id]?.floating !== true && runtime.tabs[current.id]?.callOut === undefined && (
+          <div className="phone-note">
+            <p>{t('app.apercu-mobile-taille', { ...PHONE_PREVIEW })}</p>
+            <button type="button" onClick={() => act.togglePhonePreview(current.id)}>
+              {t('app.quitter-l-apercu-mobile')}
+            </button>
+          </div>
         )}
         {/* Under the page of a local site: the shell leaves this room free (shared/local-site.ts). Not where the page is elsewhere. */}
         {current && !spaceLocked && localStripPresent({ settings: state.settings, splits: state.splits, tab: current, runtime: runtime.tabs[current.id] }) && (

@@ -59,6 +59,52 @@ describe('the private tabs of the normal windows', () => {
   })
 })
 
+describe('the downloads of a private tab', () => {
+  it('are marked private, so that the file library never lists them; those of a container are not', () => {
+    const listeners: Array<(download: unknown, pageId: unknown) => void> = []
+    const scope = new Proxy({} as Record<string, unknown>, { get: (_t, prop) => (prop === 'onDownload' ? (listener: (typeof listeners)[number]) => listeners.push(listener) : prop === 'then' ? undefined : () => undefined) })
+    const noted: unknown[] = []
+    const { fake } = leaderWith()
+    Object.assign(fake.self, { noteDownload: (download: unknown) => noted.push(download), privateScopes: new Map(), containerScopes: new Map(), engine: { openEphemeral: () => scope, openContainer: () => scope } })
+    shell['privateContext']!.call(fake.self, 'default')
+    shell['containerContext']!.call(fake.self, 'bank')
+    for (const listener of listeners) listener({ id: 'dl' }, undefined)
+    expect(noted).toEqual([{ id: 'dl', private: true }, { id: 'dl' }])
+  })
+
+  it('are marked private in a private window too', () => {
+    const fake = fakeBrowser({ downloads: [], dismissedDownloads: new Set(), downloadSources: new Map(), isPrivate: () => true })
+    shell['noteDownload']!.call(fake.self, { id: 'dl', state: 'completed' }, undefined)
+    expect((fake.self as unknown as { downloads: unknown[] }).downloads).toEqual([{ id: 'dl', state: 'completed', private: true }])
+  })
+})
+
+describe('what a private tab saves', () => {
+  it('is private: the tab on screen is, or the window', () => {
+    const { fake, own, state } = leaderWith()
+    const ask = () => shell['capturingPrivately']!.call(fake.self)
+    Object.assign(fake.self, { isPrivate: () => false })
+    expect(ask()).toBe(false)
+    const tab = { id: 't', spaceId: state.activeSpaceId, url: 'https://a.example', title: 'A', private: true }
+    own['store'] = { get: () => ({ ...state, tabs: [tab], activeTabBySpace: { [state.activeSpaceId]: 't' } }) }
+    Object.assign(fake.self, { store: own['store'] })
+    expect(ask()).toBe(true)
+    Object.assign(fake.self, { isPrivate: () => true, store: { get: () => state } })
+    expect(ask()).toBe(true)
+  })
+
+  it('is private when any pane of the split on screen is: a region may be taken in that one', () => {
+    const { fake, state } = leaderWith()
+    const tab = (id: string, isPrivate = false) => ({ id, spaceId: state.activeSpaceId, url: 'https://a.example', title: id, ...(isPrivate ? { private: true } : {}) })
+    const shown = { ...state, tabs: [tab('a'), tab('b', true), tab('c', true)], splits: [{ id: 's', tabIds: ['a', 'b'] }], activeTabBySpace: { [state.activeSpaceId]: 'a' } }
+    Object.assign(fake.self, { isPrivate: () => false, store: { get: () => shown } })
+    expect(shell['capturingPrivately']!.call(fake.self)).toBe(true)
+    // A private tab that is not on screen changes nothing.
+    Object.assign(fake.self, { store: { get: () => ({ ...shown, splits: [] }) } })
+    expect(shell['capturingPrivately']!.call(fake.self)).toBe(false)
+  })
+})
+
 describe('the pages of a container', () => {
   it('have the session of their profile while it is driven, and the shared one else', () => {
     const { fake, state } = leaderWith({ profiles: driven })

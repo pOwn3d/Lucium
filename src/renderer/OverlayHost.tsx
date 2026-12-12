@@ -51,6 +51,7 @@ import { TranslatePopover } from './TranslatePopover'
 import { PasswordsPanel } from './PasswordsPanel'
 import { NotesPanel } from './NotesPanel'
 import { ThemeEditor } from './ThemeEditor'
+import { FileLibrary } from './FileLibrary'
 import { ArchivePanel, AuthPrompt, BoostEditor, RegionCapture, DownloadsPanel, FindBar, PeekHeader, PermissionPrompt, PromptDialog, SitePanel } from './Panels'
 import { SpaceCustomize } from './SpaceCustomize'
 import { ShortcutSheet } from './ShortcutSheet'
@@ -62,7 +63,7 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'notes', 'workview', 'tabgrid', 'share', 'json'])
+const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'notes', 'workview', 'tabgrid', 'share', 'json'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
 const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host' }
@@ -252,6 +253,8 @@ export function OverlayHost() {
         return <CookieManager key={version} />
       case 'sessions':
         return <Sessions key={version} focus={request.focus} tabIds={request.tabIds} />
+      case 'filelibrary':
+        return <FileLibrary key={version} />
       case 'readlater':
         return <ReadLater key={version} />
       case 'bookmarks':

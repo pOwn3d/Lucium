@@ -276,10 +276,12 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
 - label="Dupliquer" icon=dup(template) click
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://a.example.org/"]} icon=share(template)
+- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
 - label="Personnaliser" type="header"
 - label="Changer l’icône…" icon=icon(template) click
 - label="Renommer…" icon=rename(template) click
 - enabled=true label="Couper le son" icon=mute(template) click
+- checked=false label="Couper le son de ce site" type="checkbox" click
 - enabled=true label="Recharger automatiquement" icon=reload(template)
   - checked=false label="Désactivé" type="radio" click
   - type="separator"
@@ -321,10 +323,12 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
 - label="Dupliquer" icon=dup(template) click
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://a.example.org/"]} icon=share(template)
+- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
 - label="Personnaliser" type="header"
 - label="Changer l’icône…" icon=icon(template) click
 - label="Renommer…" icon=rename(template) click
 - enabled=true label="Couper le son" icon=mute(template) click
+- checked=false label="Couper le son de ce site" type="checkbox" click
 - enabled=true label="Recharger automatiquement" icon=reload(template)
   - checked=false label="Désactivé" type="radio" click
   - type="separator"
@@ -377,10 +381,12 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - label="Dupliquer" icon=dup(template) click
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://a.example.org/"]} icon=share(template)
+- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
 - label="Personnaliser" type="header"
 - label="Changer l’icône…" icon=icon(template) click
 - label="Renommer…" icon=rename(template) click
 - enabled=true label="Couper le son" icon=mute(template) click
+- checked=false label="Couper le son de ce site" type="checkbox" click
 - enabled=true label="Recharger automatiquement" icon=reload(template)
   - checked=false label="Désactivé" type="radio" click
   - type="separator"
@@ -444,10 +450,12 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - label="Dupliquer" icon=dup(template) click
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://child.example.org/"]} icon=share(template)
+- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
 - type="separator"
 - label="Changer l’icône…" icon=icon(template) click
 - label="Renommer…" icon=rename(template) click
 - enabled=false label="Couper le son" icon=mute(template) click
+- checked=false label="Couper le son de ce site" type="checkbox" click
 - enabled=true label="Recharger automatiquement" icon=reload(template)
   - checked=true label="Désactivé" type="radio" click
   - type="separator"
@@ -512,10 +520,12 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - label="Dupliquer" icon=dup(template) click
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://d.example.org/elsewhere"]} icon=share(template)
+- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
 - label="Personnaliser" type="header"
 - label="Changer l’icône…" icon=icon(template) click
 - label="Renommer…" icon=rename(template) click
 - enabled=false label="Couper le son" icon=mute(template) click
+- checked=false label="Couper le son de ce site" type="checkbox" click
 - enabled=true label="Recharger automatiquement" icon=reload(template)
   - checked=true label="Désactivé" type="radio" click
   - type="separator"
@@ -582,10 +592,12 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - label="Dupliquer" icon=dup(template) click
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://b.example.org/"]} icon=share(template)
+- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
 - label="Personnaliser" type="header"
 - label="Changer l’icône…" icon=icon(template) click
 - label="Renommer…" icon=rename(template) click
 - enabled=false label="Couper le son" icon=mute(template) click
+- checked=false label="Couper le son de ce site" type="checkbox" click
 - enabled=true label="Recharger automatiquement" icon=reload(template)
   - checked=true label="Désactivé" type="radio" click
   - type="separator"
@@ -768,6 +780,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator="CmdOrCtrl+W" enabled=false label="Archiver l’onglet" click
   - type="separator"
   - accelerator=undefined enabled=false label="Partager…" click
+  - enabled=false label="Ouvrir dans un autre navigateur…" click
   - accelerator=undefined enabled=false label="Traduire cette page…" click
   - enabled=false label="Image dans l’image" click
   - accelerator="CmdOrCtrl+Shift+2" enabled=false label="Capturer…" click
@@ -904,6 +917,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator="CmdOrCtrl+-" enabled=false label="Zoom arrière" click
   - type="separator"
   - accelerator=undefined enabled=false label="Mode lecture" click
+  - checked=false enabled=false label="Aperçu mobile" type="checkbox" click
   - type="separator"
   - label="Développeur"
     - accelerator="CmdOrCtrl+Alt+U" enabled=false label="Afficher la source" click
@@ -982,6 +996,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
+  - enabled=true label="Bibliothèque de fichiers" click
   - type="separator"
   - accelerator=undefined enabled=false label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
@@ -1068,6 +1083,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator="CmdOrCtrl+W" enabled=false label="Archiver l’onglet" click(brings back)
   - type="separator"
   - accelerator=undefined enabled=true label="Partager…" click(brings back)
+  - enabled=false label="Ouvrir dans un autre navigateur…" click(brings back)
   - accelerator=undefined enabled=true label="Code QR de cette page" click(brings back)
   - accelerator=undefined label="Traduire en anglais" click(brings back)
   - enabled=true label="Image dans l’image" click(brings back)
@@ -1210,6 +1226,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator="CmdOrCtrl+-" enabled=false label="Zoom arrière" click(brings back)
   - type="separator"
   - accelerator=undefined enabled=true label="Mode lecture" click(brings back)
+  - checked=false enabled=true label="Aperçu mobile" type="checkbox" click(brings back)
   - type="separator"
   - label="Développeur"
     - accelerator="CmdOrCtrl+Alt+U" enabled=true label="Afficher la source" click(brings back)
@@ -1301,6 +1318,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click(brings back)
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click(brings back)
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click(brings back)
+  - enabled=true label="Bibliothèque de fichiers" click(brings back)
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click(brings back)
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click(brings back)
@@ -1400,6 +1418,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
   - type="separator"
   - accelerator=undefined enabled=true label="Partager…" click
+  - enabled=true label="Ouvrir dans un autre navigateur…" click
   - accelerator=undefined enabled=true label="Code QR de cette page" click
   - accelerator=undefined label="Traduire en anglais" click
   - accelerator="CmdOrCtrl+Shift+2" enabled=true label="Capturer…" click
@@ -1542,6 +1561,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator="CmdOrCtrl+-" enabled=true label="Zoom arrière" click
   - type="separator"
   - accelerator=undefined enabled=true label="Mode lecture" click
+  - checked=false enabled=true label="Aperçu mobile" type="checkbox" click
   - type="separator"
   - label="Développeur"
     - accelerator="CmdOrCtrl+Alt+U" enabled=true label="Afficher la source" click
@@ -1623,6 +1643,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator="CmdOrCtrl+Y" enabled=false label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=false label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
+  - enabled=false label="Bibliothèque de fichiers" click
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=false label="Effacer l’historique de navigation…" click
@@ -1722,6 +1743,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
   - type="separator"
   - accelerator=undefined enabled=true label="Partager…" click
+  - enabled=true label="Ouvrir dans un autre navigateur…" click
   - accelerator=undefined enabled=true label="Code QR de cette page" click
   - accelerator=undefined label="Traduire en anglais" click
   - enabled=true label="Image dans l’image" click
@@ -1867,6 +1889,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator="CmdOrCtrl+-" enabled=true label="Zoom arrière" click
   - type="separator"
   - accelerator=undefined enabled=true label="Mode lecture" click
+  - checked=false enabled=true label="Aperçu mobile" type="checkbox" click
   - type="separator"
   - label="Développeur"
     - accelerator="CmdOrCtrl+Alt+U" enabled=true label="Afficher la source" click
@@ -1958,6 +1981,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
+  - enabled=true label="Bibliothèque de fichiers" click
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
@@ -2057,6 +2081,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
   - type="separator"
   - accelerator=undefined enabled=true label="Partager…" click
+  - enabled=true label="Ouvrir dans un autre navigateur…" click
   - accelerator=undefined enabled=true label="Code QR de cette page" click
   - accelerator=undefined label="Traduire en anglais" click
   - enabled=true label="Image dans l’image" click
@@ -2202,6 +2227,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator="CmdOrCtrl+-" enabled=true label="Zoom arrière" click
   - type="separator"
   - accelerator=undefined enabled=true label="Mode lecture" click
+  - checked=false enabled=true label="Aperçu mobile" type="checkbox" click
   - type="separator"
   - label="Développeur"
     - accelerator="CmdOrCtrl+Alt+U" enabled=true label="Afficher la source" click
@@ -2293,6 +2319,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
+  - enabled=true label="Bibliothèque de fichiers" click
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
@@ -2389,6 +2416,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
   - type="separator"
   - accelerator=undefined enabled=true label="Partager…" click
+  - enabled=true label="Ouvrir dans un autre navigateur…" click
   - accelerator=undefined label="Traduire en anglais" click
   - enabled=true label="Image dans l’image" click
   - accelerator="CmdOrCtrl+Shift+2" enabled=true label="Capturer…" click
@@ -2528,6 +2556,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="CmdOrCtrl+-" enabled=true label="Zoom arrière" click
   - type="separator"
   - accelerator=undefined enabled=true label="Mode lecture" click
+  - checked=false enabled=true label="Aperçu mobile" type="checkbox" click
   - type="separator"
   - label="Développeur"
     - accelerator="CmdOrCtrl+Alt+U" enabled=true label="Afficher la source" click
@@ -2609,6 +2638,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
+  - enabled=true label="Bibliothèque de fichiers" click
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click

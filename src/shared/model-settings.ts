@@ -405,6 +405,8 @@ export interface Settings {
   siteAutoplay: Record<string, AutoplayMode>
   /** Sites whose tabs show no unread count and no mark (host without "www.", its subdomains too); the other sites keep them. Kept per site, no global switch (see unread-sites.ts). */
   siteUnreadOff: string[]
+  /** The sites whose tabs are muted, as hosts; their subdomains follow (muted-sites.ts). */
+  siteMuted: string[]
   /**
    * Deprecated, read by nothing: it was « Un réglage pour chaque site », a switch that turned off the per-site choices of autoplay and their row in the
    * site panel. The choices of the sites always apply now; the key stays so that an older state file loads and keeps it.
@@ -422,6 +424,8 @@ export interface Settings {
   clearAllKeepHosts: string[]
   /** Sites (exact host) whose pages load without running any script: the JavaScript row of the site panel (see site-javascript.ts). Empty by default, and then nothing runs for it. */
   siteJavascriptOff: string[]
+  /** Sites (exact hosts) where the page can no longer cancel copy, paste and the right click (copy-unblock.ts). */
+  siteCopyUnblock: string[]
   /** The user's own filter lists can be added and are compiled with the blocker's. Off, none is compiled (their rules stay on disk). */
   customFilterListsEnabled: boolean
   /** The user's own filter lists (a file, or pasted rules); their rules live in the filters folder (see custom-filter-lists.ts). */
@@ -578,6 +582,8 @@ export interface Settings {
   pdfBackground: boolean
   /** The read-later list can be arranged in named folders. Off: the list is flat as before (pages keep their folder, which is just not shown). */
   useReadLaterFolders: boolean
+  /** « Lire plus tard » also keeps the text of the page on this computer, to read it without a network (shared/offline-copy.ts). */
+  readLaterOfflineCopy: boolean
   /** The readable mode of every site that has no choice of its own: Original (nothing happens, the default), Dark, Light, or Auto (Dark while the interface is dark, Original otherwise). See readable-mode.ts. */
   readableMode: ReadableDefault
   /** The readable mode of a site (host and subdomains), over the default; the nearest domain wins. A file from before holds the forced dark mode's switch, option and exceptions instead: `migrateSettings` (sidebar-state.ts) carries them over. */

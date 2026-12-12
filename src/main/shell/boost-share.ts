@@ -18,6 +18,7 @@ import { fileFailureMessage, type BoundedRead } from './bounded-file'
 import { spaceLookRefusal } from '@shared/lock'
 import { t, tp } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
+import { noteExport } from './file-library'
 
 export type ImportChoice = 'install' | 'install-without-script' | 'cancel'
 export type ExportChoice = 'with-script' | 'without-script' | 'cancel'
@@ -211,6 +212,7 @@ export function exportBoostToFile(env: ShareEnvironment, boostId: string): Promi
     if (path === null) return cancelled()
     try {
       await env.writeFile(path, boostFileText(chosen.boost))
+      noteExport(path)
     } catch (error) {
       console.error(`[share] cannot write ${path}:`, error)
       return problem(env, t('boostshare.export-impossible'), notWritten(error))
@@ -248,6 +250,7 @@ export function exportAllBoostsToFile(env: ShareEnvironment): Promise<ShareReply
     if (path === null) return cancelled()
     try {
       await env.writeFile(path, file.text)
+      noteExport(path)
     } catch (error) {
       console.error(`[share] cannot write ${path}:`, error)
       return problem(env, t('boostshare.export-impossible'), notWritten(error))
@@ -354,6 +357,7 @@ export function exportThemeToFile(env: ShareEnvironment, spaceId: string): Promi
     if (path === null) return cancelled()
     try {
       await env.writeFile(path, themeFileText(space.theme, space.name))
+      noteExport(path)
     } catch (error) {
       console.error(`[share] cannot write ${path}:`, error)
       return problem(env, t('boostshare.export-impossible'), notWritten(error))

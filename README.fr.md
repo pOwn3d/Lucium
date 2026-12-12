@@ -115,12 +115,14 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 - La **vue scindée**, de 2 à 4 pages côte à côte, aussi en glissant un onglet sur la page.
 - Le **Coup d'œil** : Maj + clic sur un lien pour l'apercevoir sans quitter la page. Des **mini-fenêtres** pour les liens qui viennent d'autres applications.
 - L'**image dans l'image**, les contrôles multimédias dans la barre latérale, et la capture d'une zone, de la partie visible ou de la page entière.
+- Une **bibliothèque de fichiers** : les téléchargements, les captures et les exports dans une seule liste, à ouvrir ou à afficher dans leur dossier. Elle ne renomme, ne déplace et ne supprime rien. Les captures sont lues dans le dossier Images/Lucium ; les téléchargements et les exports sont ceux faits depuis le lancement ; ce qui vient d'une fenêtre ou d'un onglet privé n'y est pas ajouté depuis ce lancement.
 - Une fenêtre Réglages (⌘,) avec une recherche qui comprend vos mots et des préréglages ([guide des Réglages](docs/reglages.md)), des raccourcis clavier modifiables, des règles qui envoient un site vers un espace, plusieurs fenêtres.
 
 **Les pages**
 
 - Les **Retouches** : votre CSS et votre JavaScript pour un site, et des éléments masqués avec la Gomme. Une Retouche ou un thème se partage par fichier ou par lien, sans serveur ; un script reçu est rangé désactivé tant que vous ne l'avez pas lu et activé.
 - Un **mode lecture**, une **visionneuse PDF** intégrée, un zoom mémorisé par site, et la fonction **Contraste de la page**, qui assombrit ou éclaircit un site en gardant ses teintes.
+- **Ouvrir dans un autre navigateur** (menu Fichier, ou clic droit sur un onglet) : envoie l’adresse d’une page à un autre navigateur installé sur l’ordinateur, pour un site qui refuse Lucium. Depuis un onglet privé, une confirmation est demandée.
 - La **traduction d'une page sur votre Mac** : par la traduction de macOS (macOS 26 et plus récent) ou par des modèles téléchargés à la demande. Aucun service de traduction en ligne n'intervient ([docs/traduction-locale.md](docs/traduction-locale.md)).
 - La **veille des onglets** : un onglet inactif libère sa mémoire après 30 minutes (c'est un réglage) ; « Geler » garde une page en mémoire et arrête son activité.
 - Des notes rapides, une liste de lecture, des sessions d'onglets nommées, et des copies locales automatiques de vos espaces et de vos onglets.

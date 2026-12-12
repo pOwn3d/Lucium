@@ -28,6 +28,8 @@ import { windowsAreIndependent } from '@shared/window-tabs'
 import { bookmarkNotice, bookmarkOutcome } from '@shared/bookmarks'
 import { opensInNewWindow, workViewRemovedUndo, workViewSaved, workViewShown } from '@shared/work-views'
 import { liveCtx } from '../store'
+import { getOfflineCopies } from '../offline-copies'
+import { OfflineCopyTaker } from './offline-copy-taker'
 import { getLockService } from '../lock-service'
 import { sweepSpaceImages } from './space-images-electron'
 import { t } from '@shared/i18n'
@@ -95,6 +97,8 @@ export abstract class BrowserActions extends BrowserNetwork {
       this.showToast(lockRefusalMessage(action))
       return
     }
+    // « Lire plus tard » with an offline copy: the entry is made now, the tab is closed once its page has been read.
+    if (action.type === 'readlater/add' && action.keepOpen !== true && this.saveWithOfflineCopy(action.tabId)) return
     // The interface never decides which spaces « Vider l'archive » spares, nor gives a theme to a locked space: that is set from the lock, or removed.
     action = sparingLockedSpaces(action, lock?.lockedSpaces() ?? [])
     // The archive sweep and « Vider Aujourd'hui » spare what every window of the group shows, not only this one (each window's view has its own
@@ -108,8 +112,12 @@ export abstract class BrowserActions extends BrowserNetwork {
     const everyTab = this.store.root().get()
     if (action.type === 'tab/close') {
       const tab = state.tabs.find((t) => t.id === action.id)
-      // A pinned tab is only put to sleep: drop its view so it reloads from the anchor URL.
-      if (tab?.pinned) this.destroyPage(tab.id)
+      // A pinned tab is only put to sleep: drop its view so it reloads from the anchor URL. Closing it also ends its « Aperçu mobile »: the tab stays
+      // in the state, so nothing else would (an automatic sleep keeps the preview).
+      if (tab?.pinned) {
+        this.destroyPage(tab.id)
+        this.leader.phoneTabs.delete(tab.id)
+      }
     }
     // The pinned tab goes back to its anchor: drop its page so it reloads from there when selected.
     if (action.type === 'tab/separate') this.destroyPage(action.id)
@@ -185,7 +193,7 @@ export abstract class BrowserActions extends BrowserNetwork {
     // A pane that left its split view: the notice names it, and "Annuler" puts the split view back as it was (same panes, same shares).
     const closedPane = paneClosedUndo(state, this.store.get(), action)
     if (closedPane) this.showToast(closedPane.notice, { label: t('menu.annuler'), run: () => this.dispatch(closedPane.undo) })
-    if (action.type === 'readlater/add') this.announceReadLater(action.tabId, state)
+    if (action.type === 'readlater/add' && action.keepOpen !== true) this.announceReadLater(action.tabId, state)
     if (action.type === 'bookmark/add') this.announceBookmark(action.tabId, state)
     if (action.type === 'boost/save' || action.type === 'boost/delete' || action.type === 'boost/import') this.boostsChanged(action, state)
     // The row of the site panel and ⌃D both end here: the notice says what the mode does, since the only marks are a small badge and the reload.
@@ -197,6 +205,9 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (action.type === 'javascript/site' && this.store.get().settings.siteJavascriptOff !== state.settings.siteJavascriptOff) this.javascriptChanged(action)
     // The count of a site was turned off (or back on): the row of every tab of the site, in every window, drops the count it shows now, or takes the next title.
     if (action.type === 'unread/site' && this.store.get().settings.siteUnreadOff !== state.settings.siteUnreadOff) for (const browser of this.group) browser.refreshAllUnread()
+    // Muted sites changed (the box, Réglages, an imported or restored state): the open pages of every window follow at once.
+    // Compared by content: replacing the settings makes a new list each time (a host holds no comma).
+    if (String(this.store.get().settings.siteMuted) !== String(state.settings.siteMuted)) for (const browser of this.group) browser.applySiteMutes()
     // A site's readable mode changed (from its panel, the menu or the command bar): the pages of that site, in every window, are looked at again.
     if (action.type === 'readable/site' && this.store.get().settings.siteReadableMode !== state.settings.siteReadableMode) this.refreshDark()
     // A restored session opens its pages in the background: the notice says how many came back (the command bar has no other feedback).
@@ -254,24 +265,45 @@ export abstract class BrowserActions extends BrowserNetwork {
     sweepSpaceImages(this.store.get())
   }
 
+  /** The pages being saved with their offline copy (one window's own). */
+  private offlineCopies?: OfflineCopyTaker
+
+  private saveWithOfflineCopy(tabId: string): boolean {
+    this.offlineCopies ??= new OfflineCopyTaker()
+    // The page may be held by another window of the group.
+    const page = this.ownerOf(tabId)?.pages.get(tabId)
+    return this.offlineCopies.save(tabId, {
+      state: () => this.store.get(),
+      copies: getOfflineCopies,
+      read: page && (() => page.readArticle()),
+      saveKeepingOpen: () => this.dispatch({ type: 'readlater/add', tabId, keepOpen: true }),
+      closeTab: () => this.dispatch({ type: 'tab/close', id: tabId }),
+      announce: (before, done) => this.announceReadLater(tabId, before, done)
+    })
+  }
+
   /** "Lire plus tard" closes the tab it ran on: the toast says what became of the page, and "Annuler" takes the page out of the list and brings the tab back. */
-  private announceReadLater(tabId: string, before: SidebarState): void {
+  private announceReadLater(tabId: string, before: SidebarState, done?: { entryId: string; copy: string | null; closed: boolean }): void {
     const tab = before.tabs.find((t) => t.id === tabId)
     if (!tab) return
     const outcome = readLaterOutcome(before.readLater, tab)
-    const saved = outcome === 'saved' ? this.store.get().readLater[0] : undefined
+    const saved = outcome === 'saved' ? this.store.get().readLater.find((item) => (done ? item.id === done.entryId : item.url === tab.url)) : undefined
     const undo = saved
       ? {
           label: t('menu.annuler'),
           run: () => {
             this.dispatch({ type: 'readlater/remove', id: saved.id })
-            if (!tab.pinned) this.dispatch({ type: 'tab/open', url: tab.url, spaceId: tab.spaceId })
+            // Only a tab that was closed is brought back.
+            if (!tab.pinned && done?.closed !== false) this.dispatch({ type: 'tab/open', url: tab.url, spaceId: tab.spaceId })
           }
         }
       : undefined
     // Whatever became of the page, the notice offers the list it went to (or is in); "Annuler" stays the first button when there is one.
     const list = readLaterOffersList(outcome) ? { label: t('read-later.ouvrir-la-liste'), run: () => this.openOverlay({ panel: 'readlater' }) } : undefined
-    this.showToast(readLaterNotice(outcome), undo && list ? { ...undo, second: list } : (undo ?? list))
+    // The copy goes with the entry the page is in: the new one, or the one that already held this address.
+    const entry = saved ?? (outcome === 'already' ? this.store.get().readLater.find((item) => item.url === tab.url) : undefined)
+    const copy = done ? done.copy : entry ? this.offlineCopies?.without(this.store.get(), tab, entry.id, getOfflineCopies()) : null
+    this.showToast(copy ? `${readLaterNotice(outcome)} · ${copy}` : readLaterNotice(outcome), undo && list ? { ...undo, second: list } : (undo ?? list))
   }
 
   /** "Ajouter aux signets" keeps the tab open: the toast says what became of the page, and "Annuler" takes it out of the library again. */
@@ -340,6 +372,8 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (!PROFILE_ID.test(profileId)) throw new Error(`Invalid profile id: ${profileId}`)
     await eraseProfile(
       {
+        // The pages read in this profile's session and kept for later go whole, the spared sites too, like the history.
+        eraseOfflineCopies: (id) => getOfflineCopies()?.removeProfile(id) ?? true,
         clearEngine: (id) => this.engine.clearProfileData(id, keepHosts, this.takesSharedContainers(erased)),
         // Through `eraseHistory`, so that the “Récents” list and the sites offered their search (hosts of visited pages) go with the history.
         eraseHistory: (id) => this.eraseHistory(id),
@@ -387,7 +421,15 @@ export abstract class BrowserActions extends BrowserNetwork {
   async deleteProfile(profileId: string): Promise<void> {
     const refusal = profileDeletionRefusal(this.store.get(), profileId)
     if (refusal !== null) throw new Error(`Refused to delete the profile ${JSON.stringify(profileId).slice(0, 40)}: ${refusal}`)
-    await eraseProfile({ clearEngine: (id) => this.engine.deleteProfileData(id), eraseHistory: (id) => this.eraseProfileHistory(id), reloadTabs: () => {} }, profileId)
+    await eraseProfile(
+      {
+        eraseOfflineCopies: (id) => getOfflineCopies()?.removeProfile(id) ?? true,
+        clearEngine: (id) => this.engine.deleteProfileData(id),
+        eraseHistory: (id) => this.eraseProfileHistory(id),
+        reloadTabs: () => {}
+      },
+      profileId
+    )
     this.store.dispatch({ type: 'settings/update', patch: retiredSettings(this.store.get().settings, profileId) })
   }
 

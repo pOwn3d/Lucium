@@ -5,6 +5,7 @@ import { type WebContents } from 'electron'
 import type { SettingsAnchor, SettingsPane, TooltipRequest } from '@shared/ipc'
 import { activeProfileId, isProfileId, knownProfiles, profileOfSpace } from '@shared/profiles'
 import { activeTab, splitFor } from '@shared/sidebar'
+import { paneContent } from '@shared/split'
 import type { HistoryEntry, TabItem } from '@shared/model'
 import { exportableHistory } from '@shared/history-csv'
 import { internalPageUrl, type ExtensionsTarget } from '@shared/extension-page'
@@ -55,7 +56,13 @@ export abstract class BrowserCapture extends BrowserReload {
     // The rectangle was drawn on the zoomed layer of the interface, in its CSS pixels: the pages are placed in points.
     const rect = this.fromCss(drawn)
     const panes: Array<{ id: string; bounds: Bounds }> = split
-      ? this.splitPanes(stage, split).map((r, i) => ({ id: split.tabIds[i]!, bounds: { x: stage.x + r.x, y: stage.y + r.y, width: r.width, height: r.height } }))
+      ? this.splitPanes(stage, split).map((r, i) => {
+          const id = split.tabIds[i]!
+          // In « Aperçu mobile » the page is centred in what the layout gives it, inside the ring of the focused pane: measured from there.
+          const room = this.leader.phoneTabs.has(id) ? this.fromCss(paneContent(this.toCss(r), id === active.id)) : r
+          const bounds = { x: stage.x + room.x, y: stage.y + room.y, width: room.width, height: room.height }
+          return { id, bounds: this.phoneRoom(id, bounds) }
+        })
       : [{ id: active.id, bounds: this.pageStage(stage) }]
     const cx = rect.x + rect.width / 2
     const cy = rect.y + rect.height / 2
@@ -109,8 +116,8 @@ export abstract class BrowserCapture extends BrowserReload {
    * picture is not one the sheet can take), in which case the capture goes the way it always went. The capture lives in memory until the
    * sheet is closed or another panel replaces it; nothing is written before the user chooses.
    */
-  holdCapture(png: Buffer, suffix: string): ({ id: string } & PictureSize) | null {
-    return this.shelf.hold(png, suffix)
+  holdCapture(png: Buffer, suffix: string, isPrivate: boolean): ({ id: string } & PictureSize) | null {
+    return this.shelf.hold(png, suffix, isPrivate)
   }
 
   /** The held capture, only while the sheet that was opened for it is the panel on screen and `id` is its id. */

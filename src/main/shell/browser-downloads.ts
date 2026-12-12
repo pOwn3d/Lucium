@@ -23,6 +23,7 @@ import { MAX_DOWNLOADS_KEPT, MEMORY_MAX } from './browser-base'
 import { BrowserPanels } from './browser-panels'
 import { currentPlatform } from '../platform'
 import type { TranslatePage } from '../translate/controller'
+import { noteExport } from './file-library'
 
 export abstract class BrowserDownloads extends BrowserPanels {
   // ---- extensions ----
@@ -256,6 +257,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
     if (chosen === null) return
     try {
       await writeFile(chosen, await page.printToPdf(options))
+      noteExport(chosen, { private: this.isPrivate() || tab.private === true })
     } catch (error) {
       console.error(`[pdf] cannot save a page of ${logOrigin(tab.url)} to ${chosen}:`, error)
       dialog.showErrorBox(t('browser.enregistrement-impossible'), `${chosen}\n\n${String((error as Error).message ?? error)}`)

@@ -15,7 +15,7 @@ const state = createInitialState({ now: 1, newId: () => 'id' })
 const snapshotIn = (language: 'fr' | 'en') =>
   ({ state: { ...state, settings: { ...state.settings, interfaceTranslated: true, language } }, platform: 'darwin' }) as unknown as UiSnapshot
 
-const NEWS: OverlayRequest = { panel: 'whatsnew', sheet: { version: '1.2.3', fromUpdate: true, points: [{ title: 'One', text: 'two' }], featured: 1 } }
+const NEWS: OverlayRequest = { panel: 'whatsnew', sheet: { version: '1.2.3', date: '', intro: '', fromUpdate: true, sections: [{ kind: 'added', name: 'Added', points: [{ title: 'One', text: 'two' }] }] } }
 
 let mounted: Mounted | null = null
 let show: (request: OverlayRequest | null) => void

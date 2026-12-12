@@ -57,16 +57,21 @@ function nameIn(path: string): string | null {
   }
 }
 
-/** Source id → name, for those of `ids` that have a usable entry in one of these folders. */
-export function desktopAppNames(folders: readonly string[], ids: readonly string[]): Map<string, AppName> {
-  const names = new Map<string, AppName>()
+/** Source id → name of the application and the entry that gives it, for those of `ids` that have a usable entry in one of these folders. */
+export function desktopApps(folders: readonly string[], ids: readonly string[]): Map<string, AppName & { path: string }> {
+  const apps = new Map<string, AppName & { path: string }>()
   for (const id of ids) {
     for (const path of folders.flatMap((folder) => (DESKTOP_FILES[id] ?? []).map((file) => join(folder, file)))) {
       const name = nameIn(path)
       if (name === null) continue
-      names.set(id, { display: name, short: name })
+      apps.set(id, { display: name, short: name, path })
       break
     }
   }
-  return names
+  return apps
+}
+
+/** Source id → name, for those of `ids` that have a usable entry in one of these folders. */
+export function desktopAppNames(folders: readonly string[], ids: readonly string[]): Map<string, AppName> {
+  return new Map([...desktopApps(folders, ids)].map(([id, { display, short }]) => [id, { display, short }]))
 }

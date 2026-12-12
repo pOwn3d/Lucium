@@ -337,4 +337,25 @@ describe('the autoplay of each site (D6)', () => {
     await click([...field.closest('.pref-form')!.querySelectorAll('button')].at(-1)!)
     expect(dispatch.mock.calls.map(([action]) => action)).toContainEqual({ type: 'autoplay/site', site: 'exemple.org', mode: 'allow' })
   })
+
+  it('lists the muted sites on the same subpage, each with its way back', async () => {
+    const page = await open('#protection/permissions', { siteMuted: ['exemple.fr'] })
+    const list = page.querySelector<HTMLElement>('main [data-setting="siteMuted"]')!
+    expect(list.textContent).toContain('exemple.fr')
+    await click(list.querySelector<HTMLButtonElement>(`button[aria-label="${t('site-privacy-settings.retablir-le-son-de-host', { host: 'exemple.fr' })}"]`)!)
+    expect(dispatch.mock.calls.map(([action]) => action)).toContainEqual({ type: 'mute/site', site: 'exemple.fr', muted: false })
+  })
+
+  it('lets a private window take back a site of its own list', async () => {
+    location.hash = '#protection/permissions'
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    mounted = mount(createElement(SettingsView, { snapshot: { ...snapshotWith({ siteMuted: ['exemple.fr'] }), private: true }, initialQuery: '' }))
+    await click(mounted.container.querySelector<HTMLButtonElement>('main [data-setting="siteMuted"] button')!)
+    expect(dispatch.mock.calls.map(([action]) => action)).toContainEqual({ type: 'mute/site', site: 'exemple.fr', muted: false })
+  })
+
+  it('counts a muted site among the remembered ones, once', async () => {
+    const page = await open('#protection', { siteAutoplay: { 'exemple.fr': 'allow' }, siteMuted: ['exemple.fr', 'autre.example'] })
+    expect(entryOf(page, 'permissions')?.querySelector('.subpage-state')?.textContent).toBe('2 sites')
+  })
 })

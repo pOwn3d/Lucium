@@ -15,6 +15,7 @@ const deps = (over: Partial<ProfileEraseDeps> = {}): ProfileEraseDeps & { calls:
   const calls: string[] = []
   return {
     calls,
+    eraseOfflineCopies: (id) => (calls.push(`copies:${id}`), true),
     clearEngine: async (id) => void calls.push(`engine:${id}`),
     eraseHistory: (id) => (calls.push(`history:${id}`), true),
     reloadTabs: (id) => void calls.push(`reload:${id}`),
@@ -52,20 +53,26 @@ describe('erasing a profile', () => {
   it('clears the session and the history of that profile, then reloads its tabs', async () => {
     const d = deps()
     await eraseProfile(d, 'travail')
-    expect(d.calls).toEqual(['engine:travail', 'history:travail', 'reload:travail'])
+    expect(d.calls).toEqual(['copies:travail', 'engine:travail', 'history:travail', 'reload:travail'])
   })
 
   it('still erases the history when the session cannot be cleared, says so, logs it, and leaves the tabs alone', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const d = deps({ clearEngine: () => Promise.reject(new Error('session busy')) })
     await expect(eraseProfile(d, 'travail')).rejects.toThrow('Impossible d’effacer les cookies et le stockage (session busy) de ce profil.')
-    expect(d.calls).toEqual(['history:travail'])
+    expect(d.calls).toEqual(['copies:travail', 'history:travail'])
     expect(error).toHaveBeenCalledWith(expect.stringContaining('travail'), expect.any(Error))
   })
 
   it('still clears the session and reloads when the history cannot be erased, and names the history in the error', async () => {
     const d = deps({ eraseHistory: (id) => (d.calls.push(`history:${id}`), false) })
     await expect(eraseProfile(d, 'travail')).rejects.toThrow('Impossible d’effacer l’historique de ce profil.')
+    expect(d.calls).toEqual(['copies:travail', 'engine:travail', 'history:travail', 'reload:travail'])
+  })
+
+  it('names the offline copies that stayed, after erasing all the rest', async () => {
+    const d = deps({ eraseOfflineCopies: () => false })
+    await expect(eraseProfile(d, 'travail')).rejects.toThrow('Impossible d’effacer les copies hors ligne de ce profil.')
     expect(d.calls).toEqual(['engine:travail', 'history:travail', 'reload:travail'])
   })
 

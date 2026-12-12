@@ -74,6 +74,9 @@ export const IMPORT_SOURCES: readonly ImportSourceDef[] = [
   browser('edge', 'chromium', ['com.microsoft.edgemac'], 'Microsoft Edge', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('vivaldi', 'chromium', ['com.vivaldi.Vivaldi'], 'Vivaldi', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('chromium', 'chromium', ['org.chromium.Chromium'], 'Chromium', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
+  // One level deeper than the others: its profiles are under "User Data" (public sources in docs/fonctions.md). macOS only, no
+  // folder of another system is known (main/platform/paths.ts).
+  browser('dia', 'chromium', ['company.thebrowser.dia'], 'Dia/User Data', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   // Pre-release channels and forks keep their data in a folder of their own, in the same format as the browser they come from.
   browser('chrome-beta', 'chromium', ['com.google.Chrome.beta'], 'Google/Chrome Beta', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('chrome-canary', 'chromium', ['com.google.Chrome.canary'], 'Google/Chrome Canary', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),

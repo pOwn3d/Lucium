@@ -4,7 +4,7 @@ Les changements visibles de Lucium, en français. C'est ce texte que la feuille 
 
 ## [1.1.20] - 2026-12-12
 
-Copiez une adresse depuis la barre de commandes, glissez un téléchargement ou une capture hors de Lucium, et gardez sous vos sites en développement leur adresse complète et quatre outils. Les extensions proposent leurs suggestions dans la barre de commandes, et l’import reprend aussi les espaces d’un navigateur basé sur Gecko.
+Copiez une adresse depuis la barre de commandes, glissez un téléchargement ou une capture hors de Lucium, et gardez sous vos sites en développement leur adresse complète et quatre outils. Les extensions proposent leurs suggestions dans la barre de commandes, et l’import reprend aussi les espaces d’un navigateur basé sur Gecko. Nouveau aussi : le copier-coller et le clic droit rendus à un site, un site rendu muet pour de bon, une copie hors ligne dans « Lire plus tard », un aperçu mobile, une bibliothèque de fichiers et une page ouverte dans un autre navigateur.
 
 Les Mac Intel (x64) restent en bêta, jamais essayée sur un Mac Intel ; Netflix et Touch ID n’y sont pas vérifiés.
 
@@ -20,6 +20,17 @@ Windows et Linux n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordo
 - **Suggestions d’un mot-clé d’extension** : après son mot-clé et un espace, la barre de commandes liste ce que l’extension propose pour votre texte. Quand le réglage est actif (désactivé par défaut), l’extension reçoit ce texte pendant la frappe, et plus seulement à Entrée, jamais depuis une fenêtre privée ni sur un onglet privé.
 - **Import des espaces d’un navigateur basé sur Gecko** : pour celui qui garde des espaces et des essentiels, ses espaces, essentiels (en favoris), onglets épinglés et dossiers arrivent avec les signets et l’historique, avec un compte rendu, et rien n’est écrit dans son profil.
 - **Bande des sites locaux** : sous un site en développement (localhost, 127.0.0.1, ::1, .local, .test, ou un site en mode développeur), son adresse complète avec le port et quatre boutons : outils de développement, recharger sans cache, effacer les données du site, copier l’adresse. Elle se coupe dans Réglages › Onglets et fenêtres.
+- **Aperçu mobile** : Affichage › Aperçu mobile montre la page d’un onglet à la largeur d’un téléphone (390 × 844), sans toucher aux autres onglets ; la même entrée, ou la barre de commandes, la remet en grand.
+- **Bibliothèque de fichiers** : les téléchargements, les captures et les exports dans une seule liste, à ouvrir ou à afficher dans leur dossier (menu Archive, barre de commande, panneau des téléchargements). Les fenêtres privées n’y ont pas accès.
+- **Copier, coller et clic droit par site** : sur un site qui les bloque, la ligne « Copier, coller et clic droit » d’Infos et réglages du site les rétablit ; coupée par défaut, mémorisée pour ce site seul.
+- **Un navigateur de plus à l’import** : sous macOS, un navigateur basé sur Chromium qui range ses profils un dossier plus bas que les autres est maintenant trouvé tout seul, sous le nom de son application, avec ses signets et son historique.
+- **Couper le son d’un site pour de bon** : « Couper le son de ce site », au menu d’un onglet ou dans Infos et réglages du site, rend muets ses onglets ouverts et les suivants, jusqu’à ce que vous reveniez dessus là ou dans les Réglages. La navigation privée ne suit pas cette liste.
+- **Ouvrir dans un autre navigateur** : depuis le menu Fichier ou le menu d’un onglet, l’adresse de la page part vers un autre navigateur installé sur votre ordinateur, pour un site qui refuse Lucium ; depuis un onglet privé, une confirmation est demandée.
+- **Copie hors ligne dans « Lire plus tard »** : en option, le texte de l’article reste sur votre ordinateur, lisible sans réseau. Rien en privé ni en espace verrouillé.
+
+### Changements
+
+- **Fenêtre des nouveautés** : redessinée, avec le résumé de la version et un onglet par rubrique (ajouts, corrections, sécurité…) qui liste tous ses changements.
 
 ### Corrections
 

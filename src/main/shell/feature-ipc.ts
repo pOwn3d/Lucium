@@ -20,6 +20,9 @@ import { getImportService } from '../importers/service'
 import type { ScopedIpc } from './ipc-scope'
 import { registerTranslateIpc } from './translate-ipc'
 import { registerNotesIpc } from './notes-ipc'
+import { handleOfflineCopyRequest } from './offline-copy-ipc'
+import { getOfflineCopies } from '../offline-copies'
+import type { OfflineCopyReply } from '@shared/offline-copy-ipc'
 import type { Browser } from './browser'
 import { runThemeRequest } from './theme-actions'
 import { themeEnvironment } from './theme-environment'
@@ -221,6 +224,13 @@ export function registerFeatureIpc(ipcMain: ScopedIpc, guard: (sender: WebConten
       lockedSpaces: () => getLockService()?.lockedSpaces() ?? []
     }, request)
   })
+
+  // The offline copies of « Lire plus tard ».
+  ipcMain.handle(Channel.offlineCopy, (e, raw: unknown): OfflineCopyReply =>
+    guard(e.sender, Channel.offlineCopy)
+      ? handleOfflineCopyRequest(raw, { state: () => store.get(), isPrivate: () => browser.isPrivate(), copies: getOfflineCopies })
+      : { ok: false, message: t('feature.demande-refusee') }
+  )
 
   // Web panels: a request that is not "open this site of the list" or "add the page on screen" does nothing.
   ipcMain.on(Channel.webPanel, (e, raw: unknown) => {

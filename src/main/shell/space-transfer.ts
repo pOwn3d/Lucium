@@ -12,6 +12,7 @@ import { getLockService } from '../lock-service'
 import { readSpaceTransfer, spaceTransferText } from '../space-transfer-file'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
+import { noteExport } from './file-library'
 
 /** The phrase that seals the file: asked twice in the window's panel, null when the user gives up. */
 async function chooseSealPhrase(browser: Browser): Promise<string | null> {
@@ -64,6 +65,7 @@ export async function exportSpace(browser: Browser, store: StateStore, win: Brow
     if (!made.ok) return void dialog.showErrorBox(t('space-transfer.exportation-impossible'), made.message)
     // The file holds the pages of the space: only the user reads it.
     writeFileSync(saved.filePath, made.text, { mode: 0o600 })
+    noteExport(saved.filePath)
     browser.showToast(t(made.encrypted ? 'space-transfer.espace-name-exporte-dans-path-chiffre' : 'space-transfer.espace-name-exporte-dans-path', { name: made.name, path: saved.filePath }))
   } catch (error) {
     // The cause only, never the request: the phrase is in no line this logs.

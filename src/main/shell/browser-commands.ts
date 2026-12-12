@@ -38,6 +38,7 @@ import { readableFollowsSystem } from '@shared/readable-mode'
 import type { ToastMore } from './browser-base'
 import { BrowserOverlay } from './browser-overlay'
 import { windowSidebarCause } from './sidebar-trace'
+import { noteExport } from './file-library'
 
 export abstract class BrowserCommands extends BrowserOverlay {
   nav(command: NavCommand): void {
@@ -226,7 +227,11 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   async savePage(path: string): Promise<void> {
-    await this.activePage()?.savePage(path)
+    const page = this.activePage()
+    if (!page) return
+    const isPrivate = this.capturingPrivately()
+    await page.savePage(path)
+    noteExport(path, { private: isPrivate })
   }
 
   /**
@@ -253,7 +258,10 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const next = step === 0 ? 1 : stepZoom(current, step)
     if (!host) {
       this.volatileZoom.set(tab.id, next)
-      return this.applyBoost(tab.id, false)
+      this.applyBoost(tab.id, false)
+      // Nothing of the state changed: the phone of « Aperçu mobile », which is as wide as the zoom asks, is placed again here.
+      if (this.leader.phoneTabs.has(tab.id)) this.layout()
+      return
     }
     this.dispatch({ type: 'settings/update', patch: { siteZoom: withSiteZoom(this.store.get().settings.siteZoom, host, next) } })
     this.refreshZoom(host)

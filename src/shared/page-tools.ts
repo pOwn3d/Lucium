@@ -17,15 +17,17 @@ export interface PageTools {
   vimKeys: boolean
   /** The page reports where it stopped scrolling, and goes back to a position it is given (see scroll-memory.ts). */
   scrollMemory: boolean
+  /** The page can no longer cancel copy, paste, selection and the right click (see copy-unblock.ts). */
+  copyUnblock: boolean
   /** The shortest stroke of a gesture in pixels, when it is not the default (see gestures.ts). */
   gestureStep?: number
 }
 
 export type PageToolName = Exclude<keyof PageTools, 'gestureStep'>
 
-export const NO_PAGE_TOOLS: Readonly<PageTools> = Object.freeze({ autoScroll: false, mouseGestures: false, scrollSync: false, vimKeys: false, scrollMemory: false })
+export const NO_PAGE_TOOLS: Readonly<PageTools> = Object.freeze({ autoScroll: false, mouseGestures: false, scrollSync: false, vimKeys: false, scrollMemory: false, copyUnblock: false })
 
-export const TOOL_NAMES = ['autoScroll', 'mouseGestures', 'scrollSync', 'vimKeys', 'scrollMemory'] as const satisfies readonly PageToolName[]
+export const TOOL_NAMES = ['autoScroll', 'mouseGestures', 'scrollSync', 'vimKeys', 'scrollMemory', 'copyUnblock'] as const satisfies readonly PageToolName[]
 
 export const anyPageTool = (tools: PageTools): boolean => TOOL_NAMES.some((name) => tools[name])
 
