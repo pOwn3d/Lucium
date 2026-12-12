@@ -358,6 +358,18 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     check('ask: with the setting off a file goes straight to the folder of the profile, with no question (Arc)', plainId !== null && (await finished(plainId)) && calls.save.length === 0 && dlById(plainId!)?.path === join(profileFolder, 'doc.pdf') && sha(readFileSync(join(profileFolder, 'doc.pdf'))) === sha(DOC), JSON.stringify(dlById(plainId!)))
     check('ask: ...and the temporary folder was not touched', !existsSync(stagingRoot) || readdirSync(stagingRoot).length === 0)
 
+    // Electron writes no "downloaded from the Internet" mark itself (download-quarantine.ts): a finished file must carry it before anyone opens it.
+    if (process.platform === 'darwin' && plainId !== null) {
+      const mark = (() => {
+        try {
+          return execFileSync('/usr/bin/xattr', ['-p', 'com.apple.quarantine', dlById(plainId)!.path], { encoding: 'utf8' })
+        } catch (error) {
+          return `error: ${(error as Error).message}`
+        }
+      })()
+      check('quarantine: a finished download carries the quarantine mark of macOS, written by Lucium', /^0083;[0-9a-f]+;Lucium;[0-9A-F-]{36}\n$/.test(mark), mark)
+    }
+
     // ====================================================================================================================
     // a finished download dragged out of the popover: the interface names an id, the main process decides the file
     // ====================================================================================================================
@@ -386,17 +398,6 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     rmSync(join(profileFolder, 'doc.pdf'))
     writeFileSync(join(profileFolder, 'doc.pdf'), DOC)
     browser.closeOverlay()
-    // Electron writes no "downloaded from the Internet" mark itself (download-quarantine.ts): a finished file must carry it before anyone opens it.
-    if (process.platform === 'darwin' && plainId !== null) {
-      const mark = (() => {
-        try {
-          return execFileSync('/usr/bin/xattr', ['-p', 'com.apple.quarantine', dlById(plainId)!.path], { encoding: 'utf8' })
-        } catch (error) {
-          return `error: ${(error as Error).message}`
-        }
-      })()
-      check('quarantine: a finished download carries the quarantine mark of macOS, written by Lucium', /^0083;[0-9a-f]+;Lucium;[0-9A-F-]{36}\n$/.test(mark), mark)
-    }
     const profileFiles = () => readdirSync(profileFolder).sort().join()
     const filesAtStart = profileFiles()
 

@@ -13390,7 +13390,11 @@
           "ok": true
         },
         {
-          "name": "defaults: the page card starts at the sidebar (x = 323), under the toolbar, 10 px from the right and bottom edges",
+          "name": "defaults: the page card starts at the sidebar (x = 323), under the toolbar, 10 px from the right edge, and leaves at its foot the strip of a local site above the 10 px of the bottom edge",
+          "ok": true
+        },
+        {
+          "name": "defaults: the strip of the local site is drawn in that room, as wide as the page",
           "ok": true
         },
         {
@@ -14514,6 +14518,26 @@
         },
         {
           "name": "ask: ...and the temporary folder was not touched",
+          "ok": true
+        },
+        {
+          "name": "drag: the row of a finished file can be dragged",
+          "ok": true
+        },
+        {
+          "name": "drag: an id that is not of the list, or a path, drags nothing",
+          "ok": true
+        },
+        {
+          "name": "drag: the finished file is dragged, with an icon, and the popover leaves the page to take the drop",
+          "ok": true
+        },
+        {
+          "name": "drag: a download still coming is not dragged",
+          "ok": true
+        },
+        {
+          "name": "drag: a link put at the place of the file is not dragged",
           "ok": true
         },
         {
@@ -17236,6 +17260,18 @@
           "ok": true
         },
         {
+          "name": "copy: the page blocks the right click, the copy and the selection to begin with",
+          "ok": true
+        },
+        {
+          "name": "copy: switched on for the site, the page already open can no longer cancel them",
+          "ok": true
+        },
+        {
+          "name": "copy: switched off, the page has them again",
+          "ok": true
+        },
+        {
           "name": "groups: the Sec2 Driver Probe is loaded (LUCIUM_EXTENSIONS=$PWD/compat/sec-driver-probe:...)",
           "ok": true
         },
@@ -17340,7 +17376,11 @@
           "ok": true
         },
         {
-          "name": "omnibox: on, \"kxp bonjour tout le monde\" leads with the extension and the text",
+          "name": "omnibox: on, \"kxp bonjour tout le monde\" leads with the default suggestion of the extension",
+          "ok": true
+        },
+        {
+          "name": "omnibox: ...followed by what it suggests, as plain text",
           "ok": true
         },
         {
@@ -17360,11 +17400,11 @@
           "ok": true
         },
         {
-          "name": "omnibox: ...started first, entered second, with the text exactly as typed after the keyword",
+          "name": "omnibox: ...started first, entered last, with the text exactly as typed after the keyword",
           "ok": true
         },
         {
-          "name": "omnibox: ...no suggestion was asked for (onInputChanged never fired), nothing was cancelled",
+          "name": "omnibox: ...told the text while it was typed, started once, nothing cancelled",
           "ok": true
         },
         {
@@ -17376,7 +17416,15 @@
           "ok": true
         },
         {
+          "name": "omnibox: choosing a suggestion gives the extension its content",
+          "ok": true
+        },
+        {
           "name": "omnibox: the keyword is read without regard to case",
+          "ok": true
+        },
+        {
+          "name": "omnibox: a bar closed without Enter tells the extension that the typing was left",
           "ok": true
         },
         {
