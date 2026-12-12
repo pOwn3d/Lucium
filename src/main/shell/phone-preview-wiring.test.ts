@@ -97,6 +97,35 @@ describe('« Aperçu mobile » in the window', () => {
     expect(w.shownAt(w.phone)).toEqual(PHONE)
   })
 
+  // ⌘W on a pinned tab keeps the tab in the state and drops its page only: the purge of the closed tabs does not see it.
+  it('ends with a pinned tab that is closed: opened again, it is at full size', () => {
+    const w = twoTabs()
+    w.run({ type: 'tab/pin', id: w.phone })
+    w.select(w.phone)
+    w.call('togglePhonePreview', w.phone)
+    expect(w.shownAt(w.phone)).toEqual(PHONE)
+    Object.assign(w.own['store'] as object, { dispatch: w.run })
+    w.own['destroyPage'] = (id: string) => void w.pages.delete(id)
+    w.call('dispatch', { type: 'tab/close', id: w.phone })
+    expect(w.state().tabs.some((t) => t.id === w.phone)).toBe(true)
+    const again = { show: vi.fn(), raise: vi.fn(), hide: vi.fn(), capture: vi.fn(async () => Buffer.alloc(0)), focus: vi.fn() }
+    w.pages.set(w.phone, again)
+    w.select(w.phone)
+    w.call('layout')
+    expect(again.show.mock.lastCall?.[0]).toEqual(STAGE)
+  })
+
+  // The mention « Aperçu mobile » and its way out are drawn from the snapshot: the toggle publishes one, and the snapshot carries the mark.
+  it('publishes a snapshot that says which tab is in the preview', () => {
+    const w = twoTabs()
+    w.call('togglePhonePreview', w.phone)
+    expect(w.own['publish']).toHaveBeenCalled()
+    const info = { loading: false, audible: false, muted: false, awake: true }
+    Object.assign(w.own, { mediaPlayers: [], toast: null, find: null, runtimeOfGroup: () => ({ tabs: { [w.phone]: info } }), isWindowLocked: () => false, isPrivate: () => true })
+    for (const name of ['withBackCloses', 'withReloadAt', 'withReloadMarks']) w.own[name] = (runtime: unknown) => runtime
+    expect(w.call<{ runtime: RuntimeState }>('snapshot').runtime.tabs[w.phone]).toEqual({ ...info, phonePreview: true })
+  })
+
   it('refuses a tab that does not exist: nothing is kept for it', () => {
     const w = twoTabs()
     w.call('togglePhonePreview', 'no-such-tab')

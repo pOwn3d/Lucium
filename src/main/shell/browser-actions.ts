@@ -112,8 +112,12 @@ export abstract class BrowserActions extends BrowserNetwork {
     const everyTab = this.store.root().get()
     if (action.type === 'tab/close') {
       const tab = state.tabs.find((t) => t.id === action.id)
-      // A pinned tab is only put to sleep: drop its view so it reloads from the anchor URL.
-      if (tab?.pinned) this.destroyPage(tab.id)
+      // A pinned tab is only put to sleep: drop its view so it reloads from the anchor URL. Closing it also ends its « Aperçu mobile »: the tab stays
+      // in the state, so nothing else would (an automatic sleep keeps the preview).
+      if (tab?.pinned) {
+        this.destroyPage(tab.id)
+        this.leader.phoneTabs.delete(tab.id)
+      }
     }
     // The pinned tab goes back to its anchor: drop its page so it reloads from there when selected.
     if (action.type === 'tab/separate') this.destroyPage(action.id)

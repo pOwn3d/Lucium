@@ -1,6 +1,6 @@
 // « Aperçu mobile »: the page of one tab is given the room of a phone, in the middle of its pane. It is the native view that is made smaller,
 // so the page lays itself out for that width (media queries included) through every navigation, with nothing sent to the page and nothing to
-// undo in it. Not `enableDeviceEmulation`: Electron applies it to the widget of the current main frame only, so a new renderer loses it.
+// undo in it. Not `enableDeviceEmulation`: Electron applies it to the widget of the current main frame only, so a new renderer would likely lose it.
 // The pixel density, the touch screen and the identity of the browser stay those of the computer (docs/limites-web.md).
 
 import type { Box } from './frame-layout'
