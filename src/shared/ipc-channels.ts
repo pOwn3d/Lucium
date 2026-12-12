@@ -191,6 +191,8 @@ export const Channel = {
   annotateImage: 'lucium:annotate-image',
   annotateDone: 'lucium:annotate-done',
   omniboxEnter: 'lucium:omnibox-enter',
+  omniboxInput: 'lucium:omnibox-input',
+  omniboxCancel: 'lucium:omnibox-cancel',
   bookmarksTransfer: 'lucium:bookmarks-transfer',
   openAsApp: 'lucium:open-as-app',
   extensionsPage: 'lucium:extensions-page',

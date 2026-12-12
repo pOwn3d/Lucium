@@ -1,7 +1,8 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { gotoTabCommand } from '@shared/little-picker'
-import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBox, barLayout, candidateDispatches, candidateHint, candidatePreview, cardSurface, completedRow, groupCandidates, groupStarts, groupTitle, inScope, littleCandidates, littleGroupStarts, newTabOf, pageColorBehind, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, SCOPE_PREFIX, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type CommandAction } from '@shared/command-bar'
+import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBox, barLayout, candidateDispatches, candidateHint, candidatePreview, cardSurface, completedRow, groupCandidates, groupStarts, groupTitle, inScope, littleCandidates, littleGroupStarts, newTabOf, omniboxRowFor, pageColorBehind, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, SCOPE_PREFIX, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type CommandAction } from '@shared/command-bar'
 import { DISCOVER_REQUEST } from '@shared/discover'
+import type { OmniboxAnswer } from '@shared/omnibox'
 import type { CommandBarMode } from '@shared/ipc'
 import { commandHeld, effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
 import { ariaKeyShortcut, commandPress, platformOf } from '@shared/platform'
@@ -259,6 +260,38 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   }, [query, barScope, staysPrivate, scope])
 
 
+  // The extension whose keyword is typed is asked for its suggestions. Never from a private window or over a private tab, nor inside a genre.
+  const asked = snapshot && !little && !scope && barScope === null && !staysPrivate ? omniboxRowFor(query, snapshot.state, snapshot.extensions) : null
+  const askedExtension = asked?.extensionId ?? null
+  const askedText = asked?.text ?? ''
+  const [proposed, setProposed] = useState<({ extensionId: string } & OmniboxAnswer) | null>(null)
+  useEffect(() => {
+    if (askedExtension === null) return
+    let stale = false
+    const timer = setTimeout(() => {
+      void api()
+        .omniboxInput({ extensionId: askedExtension, text: askedText })
+        .then(
+          (answer) => {
+            if (!stale) setProposed({ extensionId: askedExtension, ...answer })
+          },
+          (error: unknown) => console.warn('[command bar] the extension could not be asked for suggestions:', error instanceof Error ? error.name : typeof error)
+        )
+    }, SUGGEST_DEBOUNCE_MS)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [askedExtension, askedText])
+  // Leaving the keyword (or the bar) is told to the extension; after Enter there is nothing left to tell.
+  useEffect(() => {
+    if (askedExtension === null) return
+    return () => {
+      setProposed(null)
+      api().omniboxCancel()
+    }
+  }, [askedExtension])
+
   const ranked = useMemo(() => {
     if (!snapshot) return []
     if (little && !scope) return littleCandidates(query, snapshot.state, history, suggestions)
@@ -267,14 +300,14 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
       return text ? [{ kind: 'open', id: 'scope', label: text, detail: scope.name, url: scope.url.replace('%s', encodeURIComponent(text)), search: true } satisfies Candidate] : []
     }
     // A bar opened for a new tab (⌘T, new window, split view) opens a new tab with what is typed; the open tabs follow in the list (setting `goToOpenTab` brings back the switch to an open tab).
-    const found = rankCandidates(lookFor, snapshot.state, history, suggestions, snapshot.extensions, { private: snapshot.private === true, windows: snapshot.windows, platform, newTab: privateOn || mode === 'new' || mode === 'split', ...(snapshot.windowSidebar ? { windowSidebar: snapshot.windowSidebar } : {}) })
+    const found = rankCandidates(lookFor, snapshot.state, history, suggestions, snapshot.extensions, { private: snapshot.private === true, windows: snapshot.windows, platform, newTab: privateOn || mode === 'new' || mode === 'split', ...(snapshot.windowSidebar ? { windowSidebar: snapshot.windowSidebar } : {}), ...(proposed && !privateOn ? { omnibox: proposed } : {}) })
     if (barScope === null) return found
     // Narrowed to a genre: its lines only. The history has no line of its own while nothing is typed (the ranking lists it only for a text), so the recent pages are the list.
     if (barScope === 'history' && lookFor.trim() === '') return history.slice(0, HISTORY_RECENT).map((h): Candidate => ({ kind: 'history', id: `history:${h.url}`, label: h.title || h.url, detail: t('cmd.history-host', { host: hostOf(h.url) }), url: h.url }))
     // The bookmarks have the room of a list of their own, not the four lines they get among the other genres.
     if (barScope === 'bookmarks') return bookmarkCandidates(lookFor, snapshot.state, snapshot.private === true, BOOKMARKS_SHOWN)
     return inScope(found, barScope)
-  }, [snapshot, query, lookFor, barScope, history, suggestions, scope, little, mode, platform, privateOn])
+  }, [snapshot, query, lookFor, barScope, history, suggestions, scope, little, mode, platform, privateOn, proposed])
   const offered = useMemo(() => (privateOn ? ranked.filter(listedInPrivateMode) : ranked), [privateOn, ranked])
   // Narrowed to a genre, no letters are completed: the field holds a prefix and a search, not an address.
   const completion = typing && barScope === null ? inlineCompletion(query, offered) : null

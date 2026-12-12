@@ -458,23 +458,33 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
       })
     }
 
-    // chrome.omnibox exists for an extension that declared a keyword. The command bar reaches it with `onInputStarted` then `onInputEntered`
-    // (src/shared/omnibox.ts) and nothing else: suggestions are never asked for, so `onInputChanged` and the rest are there to be listened to and stay silent.
+    // chrome.omnibox exists for an extension that declared a keyword. The command bar reaches it with what is typed after the keyword
+    // (src/shared/omnibox.ts). `onDeleteSuggestion` is there to be listened to and stays silent.
     const omnibox = manifest.omnibox
     if (omnibox && typeof omnibox.keyword === 'string' && omnibox.keyword.trim() !== '') {
+      const changed = event('omnibox', 'onInputChanged', { buffer: true })
+      const wrapped = new Map<(...a: any[]) => void, (...a: unknown[]) => void>()
       define('omnibox', {
         DescriptionStyleType: { URL: 'url', MATCH: 'match', DIM: 'dim' },
         OnInputEnteredDisposition: { CURRENT_TAB: 'currentTab', NEW_FOREGROUND_TAB: 'newForegroundTab', NEW_BACKGROUND_TAB: 'newBackgroundTab' },
-        // Accepted, and shown nowhere: there is no list of suggestions for it to head.
-        setDefaultSuggestion: (_suggestion: unknown, callback?: () => void) => {
-          if (typeof callback === 'function') {
-            callback()
-            return undefined
-          }
-          return Promise.resolve()
-        },
+        setDefaultSuggestion: method('omnibox', 'setDefaultSuggestion'),
         onInputStarted: event('omnibox', 'onInputStarted', { buffer: true }),
-        onInputChanged: event('omnibox', 'onInputChanged'),
+        // The listener is given the text and `suggest`, which answers for that text only.
+        onInputChanged: {
+          addListener: (fn: (text: string, suggest: (suggestions: unknown) => void) => void) => {
+            const listener = (text: unknown, id: unknown): void =>
+              fn(text as string, (suggestions) => void invoke('omnibox', 'suggest', [id, suggestions]).catch((error: any) => console.warn('[lucium] the suggestions could not be handed over:', error && error.message)))
+            wrapped.set(fn, listener)
+            changed.addListener(listener)
+          },
+          removeListener: (fn: (...a: any[]) => void) => {
+            const listener = wrapped.get(fn)
+            if (listener) changed.removeListener(listener)
+            wrapped.delete(fn)
+          },
+          hasListener: (fn: (...a: any[]) => void) => wrapped.has(fn),
+          hasListeners: () => wrapped.size > 0
+        },
         onInputEntered: event('omnibox', 'onInputEntered', { buffer: true }),
         onInputCancelled: event('omnibox', 'onInputCancelled'),
         onDeleteSuggestion: event('omnibox', 'onDeleteSuggestion')

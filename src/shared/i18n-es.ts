@@ -2068,7 +2068,7 @@ export const es: Record<MessageKey, string> = {
   'features.demande-avant-d-enregistrer-un-fichier-qui-peut': 'Pregunta antes de guardar un programa, un script o una imagen de disco; el archivo espera en una carpeta temporal y «Cancelar» no guarda nada.',
   'features.prevenir-d-une-adresse-qui-ressemble-a-un-site': 'Avisa cuando una dirección escrita difiere en una letra de un sitio de tu historial, tus favoritos o tus marcadores; «Continuar» abre el sitio. Se compara en local, no se envía nada.',
   'features.demande-avant-d-envoyer-un-mot-de-passe-sans-chiffrement': 'Pide tu aprobación antes de que un formulario envíe una contraseña a una dirección HTTP pública. Algunos envíos hechos por la propia página no se detectan. Solo se lee la dirección; no se envía nada.',
-  'features.le-mot-cle-d-une-extension-chrome-omnibox-un': 'La palabra clave de una extensión (chrome.omnibox), un espacio, y después el texto y Retorno: la extensión recibe el texto. Sin sugerencias.',
+  'features.le-mot-cle-d-une-extension-chrome-omnibox-un': 'La palabra clave de una extensión (chrome.omnibox), un espacio, y después el texto y Retorno: la extensión propone sugerencias mientras escribes y recibe el texto elegido.',
   'features.le-raccourci-de-nouvelle-mini-fenetre': `El atajo de «Nueva ${little.title}» también funciona cuando otra app está en primer plano.`,
   'features.lecteur-multimedia-dans-la-barre-laterale': 'Reproductor multimedia en la barra lateral',
   'features.les-liens-copies-c-menus-perdent-utm-fbclid-et': 'Los enlaces copiados (⇧⌘C, menús) pierden utm_*, fbclid y similares.',

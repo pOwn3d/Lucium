@@ -7,7 +7,7 @@
 //    pinned in it, the title, the collapsed state, a tab that joins and one that leaves, what the user does to the folder, the files that never
 //    hold it, the setting switched off putting everything back;
 //  - the keyword of an extension in the command bar (Keyext Probe, keyword "kxp"): the API exists for the extension that declared
-//    a keyword only, the row of the bar, Enter telling the extension "started" then "entered" with the text and the place, no suggestion asked for,
+//    a keyword only, the row of the bar and the suggestion of the extension under it, Enter telling the extension "started" then "entered" with the text and the place,
 //    forged requests, the switch off.
 // Needs the probes of compat/ in LUCIUM_EXTENSIONS (the `test:engine` script has them); `LUCIUM_SMOKE_ONLY=keyext` runs only this file.
 // Called from the engine smoke test: `await smokeKeyExt(ctx, check)`.
@@ -20,7 +20,6 @@ import { persistableState, stepTab } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
 import type { SmokeContext } from './smoke'
 import { noteCheck, recorderOf, requireProbes, sleep, waiterOf } from './smoke-kit'
-import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -411,8 +410,10 @@ export async function smokeKeyExt(ctx: SmokeContext, check: Check): Promise<void
 
       set({ omniboxKeywords: true })
       await openBar('kxp bonjour tout le monde')
-      list = await rows()
-      check('omnibox: on, "kxp bonjour tout le monde" leads with the extension and the text', list[0]?.label === frenchSpaces('Keyext Probe : « bonjour tout le monde »') && list[0]?.detail === '— Mot-clé d’extension' && list[0]?.hint === 'Envoyer à l’extension', JSON.stringify(list.slice(0, 2)))
+      // The suggestion arrives once the worker answered.
+      await waitFor(async () => (list = await rows()).length > 1 && list[1]?.label === 'bonjour tout le monde suggéré')
+      check('omnibox: on, "kxp bonjour tout le monde" leads with the default suggestion of the extension', list[0]?.label === 'Probe bonjour tout le monde' && list[0]?.detail === '— Mot-clé d’extension' && list[0]?.hint === 'Envoyer à l’extension', JSON.stringify(list.slice(0, 2)))
+      check('omnibox: ...followed by what it suggests, as plain text', list[1]?.label === 'bonjour tout le monde suggéré', JSON.stringify(list.slice(0, 3)))
       check('omnibox: ...and the web search of the same words is not offered', !list.some((r) => r.search), JSON.stringify(list.slice(0, 3)))
       const tabsBefore = state().tabs.length
       await key('Return')
@@ -423,8 +424,9 @@ export async function smokeKeyExt(ctx: SmokeContext, check: Check): Promise<void
         return pending.some((l) => l.event === 'entered')
       }), JSON.stringify(pending))
       check('omnibox: off, a request sent to the main process anyway reaches no extension', !pending.some((l) => l.text === 'forcé'), JSON.stringify(pending))
-      check('omnibox: ...started first, entered second, with the text exactly as typed after the keyword', pending[0]?.event === 'started' && pending[1]?.event === 'entered' && pending[1]?.text === 'bonjour tout le monde' && pending[1]?.disposition === 'newForegroundTab', JSON.stringify(pending))
-      check('omnibox: ...no suggestion was asked for (onInputChanged never fired), nothing was cancelled', !pending.some((l) => l.event === 'changed' || l.event === 'cancelled'), JSON.stringify(pending))
+      const entered = pending.find((l) => l.event === 'entered')
+      check('omnibox: ...started first, entered last, with the text exactly as typed after the keyword', pending[0]?.event === 'started' && pending.at(-1) === entered && entered?.text === 'bonjour tout le monde' && entered?.disposition === 'newForegroundTab', JSON.stringify(pending))
+      check('omnibox: ...told the text while it was typed, started once, nothing cancelled', pending.some((l) => l.event === 'changed' && l.text === 'bonjour tout le monde') && pending.filter((l) => l.event === 'started').length === 1 && !pending.some((l) => l.event === 'cancelled'), JSON.stringify(pending))
       check('omnibox: ...and no tab was opened by the bar itself', state().tabs.length === tabsBefore)
       pending.length = 0
 
@@ -436,10 +438,25 @@ export async function smokeKeyExt(ctx: SmokeContext, check: Check): Promise<void
       }) && pending.find((l) => l.event === 'entered')?.disposition === 'currentTab' && pending.find((l) => l.event === 'entered')?.text === 'à la page', JSON.stringify(pending))
       pending.length = 0
 
+      await openBar('kxp choisir')
+      await waitFor(async () => (await rows())[1]?.label === 'choisir suggéré')
+      await key('Down')
+      await key('Return')
+      check('omnibox: choosing a suggestion gives the extension its content', await waitFor(async () => {
+        pending.push(...(await logOf()))
+        return pending.some((l) => l.event === 'entered' && l.text === 'choisir !')
+      }), JSON.stringify(pending))
+      pending.length = 0
+
       await openBar('KXP majuscules')
-      list = await rows()
-      check('omnibox: the keyword is read without regard to case', list[0]?.label === frenchSpaces('Keyext Probe : « majuscules »'), JSON.stringify(list.slice(0, 1)))
+      await waitFor(async () => (list = await rows())[0]?.label === 'Probe majuscules')
+      check('omnibox: the keyword is read without regard to case', list[0]?.label === 'Probe majuscules', JSON.stringify(list.slice(0, 1)))
       browser.closeOverlay()
+      check('omnibox: a bar closed without Enter tells the extension that the typing was left', await waitFor(async () => {
+        pending.push(...(await logOf()))
+        return pending.some((l) => l.event === 'cancelled')
+      }), JSON.stringify(pending))
+      pending.length = 0
       await sleep(150)
       await openBar('kxp')
       list = await rows()

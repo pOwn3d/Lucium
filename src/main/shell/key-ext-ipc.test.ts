@@ -53,3 +53,37 @@ describe('the extension keyword IPC', () => {
     expect(t.warn).toHaveBeenCalledTimes(6)
   })
 })
+
+describe('the suggestions IPC', () => {
+  function rig(options: { on?: boolean; trusted?: boolean } = {}) {
+    const handlers = new Map<string, Handler>()
+    const ipc: ScopedIpc = { on: (channel, listener) => void handlers.set(channel, listener as Handler), handle: (channel, listener) => void handlers.set(channel, listener as Handler) }
+    const browser = { omniboxInput: vi.fn(async () => ({ suggestions: [{ content: 'a', description: 'a' }] })), omniboxCancel: vi.fn() }
+    const store = { get: () => ({ settings: { ...defaultSettings(), omniboxKeywords: options.on !== false } }) }
+    registerKeyExtIpc(ipc, () => options.trusted !== false, browser as unknown as Browser, store as never)
+    const call = (channel: string, raw?: unknown) => handlers.get(channel)!({ sender: {} }, raw)
+    return { browser, call }
+  }
+
+  it('hands a well-formed request to the browser, and the end of the typing', async () => {
+    const r = rig()
+    await expect(r.call(Channel.omniboxInput, { extensionId: ID, text: 'r' })).resolves.toEqual({ suggestions: [{ content: 'a', description: 'a' }] })
+    r.call(Channel.omniboxCancel)
+    expect(r.browser.omniboxCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks nothing for an untrusted sender, with the function off, or for a request that makes no sense', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    for (const r of [rig({ trusted: false }), rig({ on: false })]) {
+      await expect(r.call(Channel.omniboxInput, { extensionId: ID, text: 'r' })).resolves.toEqual({ suggestions: [] })
+      expect(r.browser.omniboxInput).not.toHaveBeenCalled()
+    }
+    const untrusted = rig({ trusted: false })
+    untrusted.call(Channel.omniboxCancel)
+    expect(untrusted.browser.omniboxCancel).not.toHaveBeenCalled()
+    const r = rig()
+    await expect(r.call(Channel.omniboxInput, { extensionId: ID, text: 1 })).resolves.toEqual({ suggestions: [] })
+    expect(r.browser.omniboxInput).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+})

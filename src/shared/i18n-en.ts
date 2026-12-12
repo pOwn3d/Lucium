@@ -2068,7 +2068,7 @@ export const en: Record<MessageKey, string> = {
   'features.demande-avant-d-enregistrer-un-fichier-qui-peut': 'Asks before a program, a script or a disk image is saved; the file waits in a temporary folder, and “Cancel” saves nothing.',
   'features.prevenir-d-une-adresse-qui-ressemble-a-un-site': 'Warns when a typed address is one letter away from a site in your history, favourites or bookmarks; “Continue” opens the site. Compared locally, nothing is sent.',
   'features.demande-avant-d-envoyer-un-mot-de-passe-sans-chiffrement': 'Asks for your approval before a form sends a password to a public HTTP address. Some sends made by the page are not seen. Only the address is read; nothing is sent.',
-  'features.le-mot-cle-d-une-extension-chrome-omnibox-un': 'An extension’s keyword (chrome.omnibox), a space, then text and Return: the extension receives the text. No suggestions.',
+  'features.le-mot-cle-d-une-extension-chrome-omnibox-un': 'An extension’s keyword (chrome.omnibox), a space, then text and Return: the extension suggests lines as you type and receives the text you choose.',
   'features.le-raccourci-de-nouvelle-mini-fenetre': `The “New ${little.title}” shortcut also works when another app is in front.`,
   'features.lecteur-multimedia-dans-la-barre-laterale': 'Media player in the sidebar',
   'features.les-liens-copies-c-menus-perdent-utm-fbclid-et': 'Copied links (⇧⌘C, menus) lose utm_*, fbclid and the like.',

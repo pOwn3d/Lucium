@@ -27,7 +27,7 @@ import type { ScriptPreviewReply } from './boost'
 import type { WindowSidebarChange } from './window-sidebar'
 import type { AppIconIssue } from './icons'
 import type { DefaultBrowserOutcome } from './default-browser'
-import type { OmniboxRequest } from './omnibox'
+import type { OmniboxAnswer, OmniboxInputRequest, OmniboxRequest } from './omnibox'
 import type { BackupListing, BackupRestoreResult } from './session-backups'
 import type { LockConfig, LockReply, UnlockRequest } from './lock'
 import type { CookieName, CookieRemoval, CookieSite } from './cookies'
@@ -401,6 +401,10 @@ export interface LuciumApi {
   goToWindow(id: string): void
   /** The command bar hands the text typed after an extension's keyword to that extension (see omnibox.ts). Refused as a whole when the function is off. */
   omniboxEnter(request: OmniboxRequest): void
+  /** The suggestions of the extension for the text typed after its keyword (empty from a private window or over a private tab). */
+  omniboxInput(request: OmniboxInputRequest): Promise<OmniboxAnswer>
+  /** The bar no longer holds a keyword: the extension is told that the typing was left. */
+  omniboxCancel(): void
   /** Puts the page on screen back to 100 % (the mark in the toolbar while it is zoomed): the same as ⌘0. */
   resetZoom(): void
   /**

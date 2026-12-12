@@ -2072,7 +2072,7 @@ export const fr = {
   'features.demande-avant-d-enregistrer-un-fichier-qui-peut': 'Demande avant d’enregistrer un programme, un script ou une image disque ; le fichier attend dans un dossier temporaire, et « Annuler » n’enregistre rien.',
   'features.prevenir-d-une-adresse-qui-ressemble-a-un-site': 'Avertit quand une adresse tapée ressemble, à une lettre près, à un site de votre historique, de vos favoris ou de vos signets ; « Continuer » ouvre le site. Comparaison locale, rien n’est envoyé.',
   'features.demande-avant-d-envoyer-un-mot-de-passe-sans-chiffrement': 'Demande votre accord avant qu’un formulaire n’envoie un mot de passe vers une adresse HTTP publique. Certains envois faits par la page ne sont pas vus. Seule l’adresse est lue ; rien n’est envoyé.',
-  'features.le-mot-cle-d-une-extension-chrome-omnibox-un': 'Le mot-clé d’une extension (chrome.omnibox), un espace puis du texte et Entrée : l’extension reçoit le texte. Sans suggestions.',
+  'features.le-mot-cle-d-une-extension-chrome-omnibox-un': 'Le mot-clé d’une extension (chrome.omnibox), un espace puis du texte et Entrée : l’extension propose des suggestions pendant la frappe et reçoit le texte choisi.',
   'features.le-raccourci-de-nouvelle-mini-fenetre': `Le raccourci de « Nouvelle ${little.s} » marche aussi quand une autre application est au premier plan.`,
   'features.lecteur-multimedia-dans-la-barre-laterale': 'Lecteur multimédia dans la barre latérale',
   'features.les-liens-copies-c-menus-perdent-utm-fbclid-et': 'Les liens copiés (⇧⌘C, menus) perdent utm_*, fbclid et leurs semblables.',

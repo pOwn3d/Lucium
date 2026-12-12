@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { OMNIBOX_DISPOSITIONS, OMNIBOX_TEXT_MAX, deliverOmnibox, omniboxKeywordOf, omniboxTarget, parseOmniboxRequest, splitOmniboxInput } from './omnibox'
-import { omniboxFor, rankCandidates } from './command-bar'
+import { OMNIBOX_DISPOSITIONS, OMNIBOX_SUGGESTIONS_MAX, OMNIBOX_TEXT_MAX, deliverOmnibox, omniboxKeywordOf, omniboxLine, parseOmniboxInput, parseOmniboxSuggestions, omniboxTarget, parseOmniboxRequest, splitOmniboxInput } from './omnibox'
+import { omniboxFor, omniboxRowFor, rankCandidates } from './command-bar'
 import type { ExtensionInfo } from './ipc'
 import type { SidebarState } from './model'
 import { createInitialState, reduce } from './sidebar'
@@ -185,5 +185,38 @@ describe('what the extension is told', () => {
         if (event === 'onInputEntered') throw new Error('gone')
       }, request)
     ).rejects.toThrow('gone')
+  })
+})
+
+describe('the suggestions of an extension', () => {
+  it('reads exactly an id and a short text from the bar', () => {
+    expect(parseOmniboxInput({ extensionId: ID, text: 'a' })).toEqual({ extensionId: ID, text: 'a' })
+    for (const bad of [null, { extensionId: ID }, { extensionId: 'x', text: 'a' }, { extensionId: ID, text: 'a', more: 1 }, { extensionId: ID, text: 'a'.repeat(OMNIBOX_TEXT_MAX + 1) }]) expect(parseOmniboxInput(bad)).toBeNull()
+  })
+
+  it('reads a description as one line of plain text', () => {
+    expect(omniboxLine('<url>a.example</url> <match>re</match>\n<dim/> &lt;b&gt; &amp;amp; \u202etxt')).toBe('a.example re <b> &amp; txt')
+    expect(omniboxLine('<img src=x>')).toBe('<img src=x>')
+  })
+
+  it('keeps a bounded list of entries that have a text to hand back', () => {
+    expect(parseOmniboxSuggestions('no')).toEqual([])
+    expect(parseOmniboxSuggestions([null, { content: '' }, { content: 3 }, { content: 'a', description: '' }, { content: 'a', description: 'twice' }, { content: 'b'.repeat(OMNIBOX_TEXT_MAX + 1) }])).toEqual([{ content: 'a', description: 'a' }])
+    expect(parseOmniboxSuggestions(Array.from({ length: 20 }, (_, i) => ({ content: `c${i}`, description: 'd' })))).toHaveLength(OMNIBOX_SUGGESTIONS_MAX)
+  })
+
+  it('lists them under the line of the extension, headed by its default suggestion, each handing back its own text', () => {
+    const state = stateOf({ omniboxKeywords: true })
+    const proposed = { extensionId: ID, defaultDescription: 'Search %s', suggestions: [{ content: 'react/react', description: 'The React repository' }] }
+    const rows = rankCandidates('xk react', state, [], [], [ext()], { omnibox: proposed }).filter((c) => c.kind === 'omnibox')
+    expect(rows.map((c) => [c.label, c.kind === 'omnibox' && c.text])).toEqual([['Search react', 'react'], ['The React repository', 'react/react']])
+    const another = rankCandidates('xk react', state, [], [], [ext()], { omnibox: { ...proposed, extensionId: OTHER } }).filter((c) => c.kind === 'omnibox')
+    expect(another).toHaveLength(1)
+  })
+
+  it('asks no extension about a text that a keyword of the user answers', () => {
+    const own = stateOf({ omniboxKeywords: true, siteSearches: [{ keyword: 'xk', name: 'Mine', url: 'https://a.example/?q=%s' }] })
+    expect(omniboxRowFor('xk secret', own, [ext()])).toBeNull()
+    expect(omniboxRowFor('xk secret', stateOf({ omniboxKeywords: true }), [ext()])).toMatchObject({ extensionId: ID, text: 'secret' })
   })
 })
