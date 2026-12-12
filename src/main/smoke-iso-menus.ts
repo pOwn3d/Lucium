@@ -347,14 +347,17 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     await sleep(300)
     // What earlier checks archived is not part of this test.
     browser.dispatch({ type: 'archive/clear' })
-    const first = state().tabs.length
+    // The pages of this suite only: the API probe opens a tab of its own and takes it away again whenever its worker starts, which it can do at any
+    // moment of a suite, so a count of every tab may hold one that is gone a moment later.
+    const ours = () => state().tabs.filter((t) => t.url.startsWith(base)).length
+    const first = ours()
     browser.dispatch({ type: 'tab/open', url: `${base}/iso-undo` })
     await waitFor(() => state().tabs.find((t) => t.id === activeId())?.title === 'iso /iso-undo')
     check('Undo is plain "Annuler" while nothing was archived in this session', itemByPath('Édition', 'Annuler') !== undefined)
     choose('Fichier', 'Archiver l’onglet')
     check('after archiving a tab the entry offers to undo that', await waitFor(() => itemByPath('Édition', 'Annuler l’archivage de l’onglet') !== undefined))
     choose('Édition', 'Annuler l’archivage de l’onglet')
-    check('choosing it brings the tab back', await waitFor(() => state().tabs.some((t) => t.url.endsWith('/iso-undo'))) && state().tabs.length === first + 1)
+    check('choosing it brings the tab back', await waitFor(() => state().tabs.some((t) => t.url.endsWith('/iso-undo'))) && ours() === first + 1, JSON.stringify({ first, tabs: state().tabs.map((t) => t.url) }))
     check('…and the entry goes back to "Annuler"', await waitFor(() => itemByPath('Édition', 'Annuler') !== undefined))
     closeTabs((url) => url.endsWith('/iso-undo'))
 
