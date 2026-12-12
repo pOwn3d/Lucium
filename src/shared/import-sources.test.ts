@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { IMPORT_SOURCES, MAX_IMPORTED_LINKS, canRunImport, canUndoImport, defaultCategories, diskAccessMessage, importSource, importSummary, isImportPreview, noReport, parseImportRequest, parseImportToken, previewSummary } from './import-sources'
+import { CATEGORY_LABELS, IMPORT_SOURCES, MAX_IMPORTED_LINKS, canRunImport, canUndoImport, categoryLabel, defaultCategories, diskAccessMessage, importSource, importSummary, isImportPreview, noReport, parseImportRequest, parseImportToken, previewSummary } from './import-sources'
 import { setLanguage } from './i18n'
 import { frenchSpaces } from './french-typography'
 
@@ -147,5 +147,13 @@ describe('the keys of a preview and of an import', () => {
     expect(canUndoImport({ ...noReport(''), ok: true })).toBe(false)
     // A preview is never offered as an import to undo, whatever else the report carries.
     expect(canUndoImport({ ...noReport(''), ok: true, token: 'a-b-c-d-e-f-g-h', undoToken: 'a-b-c-d-e-f-g-h' })).toBe(false)
+  })
+})
+
+describe('the label of a part', () => {
+  it('names what the spaces of Zen hold in its own words, and leaves the other labels alone', () => {
+    expect(categoryLabel('zen', 'sidebar')).toBe('Espaces, essentiels, épinglés et dossiers')
+    expect(categoryLabel('arc', 'sidebar')).toBe(CATEGORY_LABELS.sidebar)
+    expect(categoryLabel('zen', 'history')).toBe(CATEGORY_LABELS.history)
   })
 })

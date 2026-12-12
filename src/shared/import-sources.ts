@@ -82,7 +82,7 @@ export const IMPORT_SOURCES: readonly ImportSourceDef[] = [
   browser('edge-beta', 'chromium', ['com.microsoft.edgemac.Beta'], 'Microsoft Edge Beta', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('edge-dev', 'chromium', ['com.microsoft.edgemac.Dev'], 'Microsoft Edge Dev', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('edge-canary', 'chromium', ['com.microsoft.edgemac.Canary'], 'Microsoft Edge Canary', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
-  browser('zen', 'firefox', ['app.zen-browser.zen'], 'zen/Profiles', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
+  browser('zen', 'firefox', ['app.zen-browser.zen'], 'zen/Profiles', ['sidebar', ...BOTH], 'import-sources.nous-pouvons-importer-zen'),
   browser('librewolf', 'firefox', ['org.mozilla.librewolf', 'io.gitlab.librewolf-community'], 'LibreWolf/Profiles', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('waterfox', 'firefox', ['net.waterfox.waterfox'], 'Waterfox/Profiles', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('floorp', 'firefox', ['one.ablaze.floorp'], 'Floorp/Profiles', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
@@ -96,6 +96,10 @@ export const CATEGORY_LABELS: Record<ImportCategory, string> = {
   get bookmarks() { return t('import-sources.signets') },
   get history() { return t('import-sources.historique') }
 }
+
+/** The label of a part, as this browser names what it holds. */
+export const categoryLabel = (sourceId: string, category: ImportCategory): string =>
+  sourceId === 'zen' && category === 'sidebar' ? t('import-sources.espaces-essentiels-epingles-et-dossiers') : CATEGORY_LABELS[category]
 
 export const importSource = (id: unknown): ImportSourceDef | undefined => IMPORT_SOURCES.find((s) => s.id === id)
 

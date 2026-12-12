@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CATEGORY_LABELS, canUndoImport, defaultCategories, importSource, type ImportCategory, type ImportReport, type ImportSourceInfo } from '@shared/import-sources'
+import { canUndoImport, categoryLabel, defaultCategories, importSource, type ImportCategory, type ImportReport, type ImportSourceInfo } from '@shared/import-sources'
 import { adsBlockingOn } from '@shared/privacy-dashboard'
 import type { Settings } from '@shared/model'
 import { api, useSnapshot } from './api'
@@ -143,7 +143,7 @@ export function FirstLaunchSheet() {
   }
 
   const request = firstLaunchRequest(choices)
-  const what = choices.categories.map((category) => CATEGORY_LABELS[category]).join(', ')
+  const what = choices.categories.map((category) => categoryLabel(choices.source ?? '', category)).join(', ')
 
   if (report) {
     return (
@@ -242,7 +242,7 @@ export function FirstLaunchSheet() {
                 <label key={category} className="first-launch-check">
                   <input type="checkbox" checked={choices.categories.includes(category)} onChange={() => toggle(category)} />
                   <span>
-                    {CATEGORY_LABELS[category]}
+                    {categoryLabel(source.id, category)}
                     {source.missing?.includes(category) && <em className="import-missing">{t('import-sheet.fichier-a-choisir')}</em>}
                   </span>
                 </label>
