@@ -154,7 +154,8 @@ describe('the proof list', () => {
   })
 })
 
-describe('scripts/ios-filter-lists.mjs', () => {
+// Each case starts a Node process that loads the converter: on a loaded Windows runner that alone passes the 5 s of a test.
+describe('scripts/ios-filter-lists.mjs', { timeout: 30_000 }, () => {
   const scratch = mkdtempSync(join(tmpdir(), 'lucium-ios-lists-'))
   afterAll(() => rmSync(scratch, { recursive: true, force: true }))
 
