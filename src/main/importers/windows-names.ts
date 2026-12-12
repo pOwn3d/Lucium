@@ -67,18 +67,29 @@ async function registeredExecutables(exportKey: NonNullable<WindowsNamesPorts['e
   return found
 }
 
-/** Source id → name, for those of `ids` whose registered executable gives one. */
-export async function windowsAppNames(ids: readonly string[], { exportKey = exportRegistryKey, local = (path) => path }: WindowsNamesPorts = {}): Promise<Map<string, AppName>> {
+/** Source id → name and registered executable, for those of `ids` whose executable gives a name. */
+export async function windowsApps(ids: readonly string[], { exportKey = exportRegistryKey, local = (path) => path }: WindowsNamesPorts = {}): Promise<Map<string, AppName & { path: string }>> {
   const executables = await registeredExecutables(exportKey)
-  const names = new Map<string, AppName>()
+  const names = new Map<string, AppName & { path: string }>()
   for (const id of ids) {
     for (const tail of importSource(id)?.windowsExecutables ?? []) {
       const suffix = `\\${tail}`.toLowerCase()
-      const name = executables.filter((path) => path.toLowerCase().endsWith(suffix)).reduce<string | null>((found, path) => found ?? nameIn(local(path)), null)
-      if (name === null) continue
-      names.set(id, { display: name, short: name })
+      let found: { name: string; path: string } | null = null
+      for (const path of executables.filter((path) => path.toLowerCase().endsWith(suffix))) {
+        const name = nameIn(local(path))
+        if (name === null) continue
+        found = { name, path }
+        break
+      }
+      if (found === null) continue
+      names.set(id, { display: found.name, short: found.name, path: found.path })
       break
     }
   }
   return names
+}
+
+/** Source id → name, for those of `ids` whose registered executable gives one. */
+export async function windowsAppNames(ids: readonly string[], ports: WindowsNamesPorts = {}): Promise<Map<string, AppName>> {
+  return new Map([...(await windowsApps(ids, ports))].map(([id, { display, short }]) => [id, { display, short }]))
 }

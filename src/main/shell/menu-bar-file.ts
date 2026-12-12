@@ -15,6 +15,8 @@ import { webToolsFileItems } from './web-tools-menu'
 import { getPasswordService } from './password-service'
 import { captureActivePage, captureActivePagePortrait } from './capture'
 import { sharePage } from './page-commands'
+import { openInOtherBrowser } from './other-browser'
+import { otherBrowserAddress } from '@shared/other-browser'
 import type { MenuBarKit } from './menu-bar-kit'
 
 export function fileMenu({ browser, store, actions, options, state, platform, acc, alone, kept, onTab, page, tabNow, report, dispatch, withTab, archiveTab, toggleOverlay, toolsMenu }: MenuBarKit): MenuItemConstructorOptions {
@@ -78,6 +80,7 @@ export function fileMenu({ browser, store, actions, options, state, platform, ac
       { label: t('menu.archiver-l-onglet'), accelerator: acc('closeTab'), ...onTab, click: archiveTab },
       { type: 'separator' },
       ...(platform.facts.shareSheet ? [{ label: t('menu.partager'), accelerator: acc('share'), enabled: page !== null, click: () => sharePage(store, actions.window()) }] : []),
+      { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: tabNow !== undefined && otherBrowserAddress(tabNow.url) !== null, click: withTab((tab) => void openInOtherBrowser(browser, actions.window(), tab)) },
       ...webToolsFileItems(toolsMenu),
       { label: t('menu.capturer'), accelerator: acc('captureRegion'), ...onTab, click: () => browser.openOverlay({ panel: 'capture' }) },
       // The summary exists in the menu only once the model is ready (Ollama switched on, at an accepted address).

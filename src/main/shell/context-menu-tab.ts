@@ -24,7 +24,9 @@ import { autoplayHostOf } from '@shared/autoplay'
 import { hostnameOf } from '@shared/url'
 import { t } from '@shared/i18n'
 import { workViewSaveRefusal } from '@shared/work-views'
+import { otherBrowserAddress } from '@shared/other-browser'
 import type { StateStore } from '../store'
+import { openInOtherBrowser } from './other-browser'
 import { currentPlatform } from '../platform'
 import type { Browser } from './browser'
 import { autoReloadMenuItem } from './auto-reload-menu'
@@ -237,7 +239,8 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
           registerAccelerator: false,
           click: () => writeClipboard(browser, browser.copyable(tab.url), () => undefined)
         }),
-        ...(hasShareMenu() ? [entry('share', shareItem(tab.url))] : [])
+        ...(hasShareMenu() ? [entry('share', shareItem(tab.url))] : []),
+        entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })
       ]),
       block(t('ctx.bloc-personnaliser'), [
         entry('icon', { label: t('ctx.changer-l-icone'), click: edit('icon') }),
