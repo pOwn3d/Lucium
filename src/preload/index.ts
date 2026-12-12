@@ -121,6 +121,7 @@ const api: LuciumApi = {
   killProcess: (pid) => ipcRenderer.invoke(Channel.killProcess, pid),
   shareSite: () => ipcRenderer.send(Channel.shareSite),
   openDevTools: () => ipcRenderer.send(Channel.openDevTools),
+  localSiteAction: (tabId, action) => ipcRenderer.send(Channel.localSiteAction, tabId, action),
   exportData: (request) => ipcRenderer.invoke(Channel.exportData, request),
   exportBookmarks: (options) => ipcRenderer.invoke(Channel.exportBookmarks, options),
   answerPassphrase: (id, passphrase) => ipcRenderer.send(Channel.answerPassphrase, id, passphrase),

@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { LocalSiteAction } from './local-site'
 import type { BlockedHost } from './blocked-hosts'
 import type { OllamaModelList } from './ollama'
 import type { TranslateRequest, TranslateView } from './translate-local'
@@ -198,6 +199,8 @@ export interface LuciumApi {
   shareSite(): void
   /** Opens the developer tools of the current page. */
   openDevTools(): void
+  /** A button of the strip of a local site, for the tab the strip is under (shared/local-site.ts). */
+  localSiteAction(tabId: string, action: LocalSiteAction): void
   /** Asks the user for a folder; resolves to its path, or null when they cancel. */
   chooseFolder(): Promise<string | null>
   /** Settings › Téléchargements et fichiers › Plus de réglages › Changer… : opens the box that chooses the application remembered for a type of file (an extension without its dot). */

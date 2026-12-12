@@ -92,6 +92,7 @@ export const Channel = {
   chooseOpenWith: 'lucium:choose-open-with',
   shareSite: 'lucium:share-site',
   openDevTools: 'lucium:open-devtools',
+  localSiteAction: 'lucium:local-site-action',
   toastAction: 'lucium:toast-action',
   toastDismiss: 'lucium:toast-dismiss',
   toastHold: 'lucium:toast-hold',

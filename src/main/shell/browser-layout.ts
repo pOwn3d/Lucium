@@ -15,6 +15,7 @@ import { PANEL_NEED, panelFactor, panelIsScaled, screenOf } from '@shared/panel-
 import { opensPlayer } from '@shared/media-player'
 import { autoWindowWasClosed, floatingOnReturn } from '@shared/auto-pip'
 import { hostOf } from '@shared/url'
+import { localStripShown, stageAboveStrip } from '@shared/local-site'
 import { visibleTabIds } from '@shared/window-selection'
 import { pageRadius, paneContent, splitLayout, splitPaneStage } from '@shared/split'
 import { runtimeOfTabs } from '@shared/lock'
@@ -250,6 +251,15 @@ export abstract class BrowserLayout extends BrowserPages {
    */
   protected stageRect(): Bounds {
     return this.frame().stage
+  }
+
+  /** The room of the page of a tab on its own: the stage, less the strip under a local site (shared/local-site.ts). A split view has none. */
+  protected pageStage(stage: Bounds = this.stageRect()): Bounds {
+    const state = this.store.get()
+    const tab = activeTab(state)
+    if (!tab || splitFor(state, tab.id)) return stage
+    const { localSiteStrip: enabled, developerHosts } = state.settings
+    return localStripShown({ enabled, url: tab.url, developerHosts }) ? stageAboveStrip(stage, this.k()) : stage
   }
 
   /**
@@ -510,7 +520,7 @@ export abstract class BrowserLayout extends BrowserPages {
       // The veil draws a picture of the page where the page was: the page itself is put away until the drag ends.
       this.activePage()?.hide()
     } else {
-      this.activePage()?.show(stage)
+      this.activePage()?.show(this.pageStage(stage))
     }
 
     const docked = this.sidePanel?.page ?? this.webPanel?.page

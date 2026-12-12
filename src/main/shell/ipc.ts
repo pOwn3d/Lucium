@@ -26,6 +26,7 @@ import { isPlusAnchor } from '@shared/plus-menu'
 import { isSplitDropZone } from '@shared/split-drop'
 import { parseCycleKey } from '@shared/tab-cycle'
 import { parseKeyLayout } from '@shared/keybindings'
+import { runLocalSiteAction } from './local-site-actions'
 import { setKeyboardLayout } from './keyboard-layout'
 import { activeProfileId, isProfileId, profileSearch } from '@shared/profiles'
 import { typedStaysPrivate } from '@shared/command-bar'
@@ -633,6 +634,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (tab && /^https?:/i.test(tab.url) && hasShareMenu()) popupShareMenu({ urls: [tab.url] }, { window: win })
   })
   on<[]>(Channel.openDevTools, () => browser.devTools('tools'))
+  on<[unknown, unknown]>(Channel.localSiteAction, (tabId, action) => runLocalSiteAction(browser, tabId, action))
 
   on<[]>(Channel.closeSidePanel, () => browser.closeSidePanel())
 
