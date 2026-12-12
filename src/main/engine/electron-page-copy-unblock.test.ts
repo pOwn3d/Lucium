@@ -20,4 +20,17 @@ describe('the selection given back to a page', () => {
     await vi.waitFor(() => expect(wc.removeInsertedCSS).toHaveBeenCalledWith('css-key'))
     expect(wc.insertCSS).toHaveBeenCalledTimes(1)
   })
+
+  // Arriving from a site that is not listed: the shell arms the page at the commit of the navigation, and `dom-ready` installs the tools again.
+  it('leaves no sheet behind when the document is ready after the tool was set, and it is then switched off', async () => {
+    const { page, wc } = await makePage()
+    let inserted = 0
+    wc.insertCSS.mockImplementation(async () => `key${++inserted}`)
+    page.setPageTools({ ...NO_PAGE_TOOLS, copyUnblock: true })
+    await vi.waitFor(() => expect(wc.insertCSS).toHaveBeenCalledTimes(1))
+    wc.emit('dom-ready')
+    await vi.waitFor(() => expect(wc.insertCSS).toHaveBeenCalledTimes(2))
+    page.setPageTools(NO_PAGE_TOOLS)
+    await vi.waitFor(() => expect(wc.removeInsertedCSS.mock.calls).toEqual([['key1'], ['key2']]))
+  })
 })

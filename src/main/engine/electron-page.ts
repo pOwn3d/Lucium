@@ -231,8 +231,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     wc.on('dom-ready', () => {
       // The colour scheme asked of the pages goes on with the navigation (the session stays); a session that was not free earlier is tried again.
       this.colorScheme.refresh()
-      // A new document starts without the CSS we inserted into the previous one.
-      this.cssKeys.clear()
+      // A new document starts without the CSS we inserted into the previous one. The sheet of copy, paste and right click is the exception: the shell
+      // may have armed this document before this event (at the commit of the navigation), so its key stays for `applyCss` to take it out.
+      for (const slot of this.cssKeys.keys()) if (slot !== 'copy') this.cssKeys.delete(slot)
       this.trackInput()
       // A new document has none of the tools: the ones this page is to carry are installed again, for the site it is on now.
       this.installedTools.clear()
