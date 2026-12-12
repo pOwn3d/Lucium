@@ -9,11 +9,16 @@ export const cleanSiteCopyUnblock = cleanSiteJavascriptOff
 export const isCopyUnblocked = isJavascriptOff
 export const withCopyUnblock = setJavascriptOff
 
+/**
+ * Makes the text of the page selectable again. The engine inserts it with the tool: a `<style>` written by the script would be refused by a strict
+ * Content-Security-Policy. The id selectors in `:is()` give the rule a weight a page's own `!important` rule rarely beats.
+ */
+export const COPY_UNBLOCK_CSS = ':is(*, #lucium-copy#unblock) { -webkit-user-select: text !important; user-select: text !important; }'
+
 // The listeners sit on the window, in the capture phase: they hear an event before the handlers of the document and of its elements, and before the
 // window listeners a page adds later. They never cancel anything: they stop the event there, so the browser does what it does by default. A listener
 // the page put on the window in the capture phase before the tool came still runs first.
 // The right button only stops going further (`stopPropagation`): the mouse gestures listen on the same window, in the same world.
-// The id selectors in `:is()` give the rule a weight a page's own `!important` rule rarely beats.
 const installScript = (nonce: string): string => `(function () {
   ${toolPreamble(nonce)}
   if (tools.copyUnblock) return;
@@ -27,14 +32,9 @@ const installScript = (nonce: string): string => `(function () {
   };
   const listeners = [['contextmenu', stop], ['selectstart', stop], ['copy', stop], ['cut', stop], ['paste', stop], ['beforeinput', paste], ['keydown', shortcut], ['mousedown', rightButton], ['mouseup', rightButton]];
   for (const [type, listener] of listeners) addEventListener(type, listener, true);
-  const style = document.createElement('style');
-  style.textContent = ':is(*, #lucium-copy#unblock) { -webkit-user-select: text !important; user-select: text !important; }';
-  const root = document.head || document.documentElement;
-  if (root) root.appendChild(style);
   tools.copyUnblock = {
     off() {
       for (const [type, listener] of listeners) removeEventListener(type, listener, true);
-      style.remove();
     }
   };
 })()`

@@ -29,7 +29,7 @@ export interface PageKey {
 }
 
 /** Independent stylesheets a page can carry: each is replaced without touching the others. */
-export type CssSlot = 'boost' | 'theme' | 'blocker' | 'find' | 'saver' | 'dark'
+export type CssSlot = 'boost' | 'theme' | 'blocker' | 'find' | 'saver' | 'dark' | 'copy'
 
 /** Where the page goes, where it has been, how its last load ended, and what is searched or zoomed in it. */
 export interface PageNavigation {

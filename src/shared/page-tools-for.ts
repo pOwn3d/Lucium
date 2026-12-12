@@ -16,8 +16,9 @@ export const anyToolWanted = (settings: ToolSettings): boolean => settings.autoS
  * The tools of a page at `url`: what the settings switched on, minus the gestures and the Vim keys on a site that is left out of them.
  * `scrollSyncCarried` is whether the page is a pane of a split view that scrolls together (decided by the window, not by a setting).
  * `mayRemember` is false for a private tab or a private window: where it scrolled is never kept.
+ * `privateTab` is true for a private tab of a normal window: the choices of the sites are not its own. A private window has a list of its own.
  */
-export function pageToolsFor(settings: ToolSettings, url: string, scrollSyncCarried: boolean, mayRemember = true): PageTools {
+export function pageToolsFor(settings: ToolSettings, url: string, scrollSyncCarried: boolean, mayRemember = true, privateTab = false): PageTools {
   if (!anyToolWanted(settings)) return NO_PAGE_TOOLS
   const mouseGestures = gesturesOn(settings.mouseGestures, settings.mouseGestureExcludedHosts, url)
   const step = cleanGestureStep(settings.mouseGestureStep)
@@ -28,6 +29,6 @@ export function pageToolsFor(settings: ToolSettings, url: string, scrollSyncCarr
     scrollSync: settings.scrollSync && scrollSyncCarried,
     vimKeys: vimKeysOn(settings.vimKeys, settings.vimKeysExcludedHosts, url),
     scrollMemory: settings.rememberScroll && mayRemember && /^https?:/.test(url),
-    copyUnblock: isCopyUnblocked(settings.siteCopyUnblock, url)
+    copyUnblock: !privateTab && isCopyUnblocked(settings.siteCopyUnblock, url)
   }
 }

@@ -4,6 +4,7 @@
 
 import { randomUUID } from 'node:crypto'
 import type { WebContents } from 'electron'
+import { COPY_UNBLOCK_CSS } from '@shared/copy-unblock'
 import { MEDIA_BRIDGE, mergeProbes, parseSessionActions, type MediaProbe } from '@shared/media-player'
 import { MEDIA_PAUSE, MEDIA_PLAY, MEDIA_PROBE, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, frameRateScript, frameVolumeScript, type PictureInPictureResult } from './media-scripts'
 import type { FloatingStage, PictureInPictureAsker, PictureInPictureOutcome } from './types'
@@ -88,6 +89,7 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
       const restep = name === 'mouseGestures' && wanted && this.installedGestureStep !== this.tools.gestureStep
       if (wanted === this.installedTools.has(name) && !restep) continue
       if (name === 'mouseGestures') this.installedGestureStep = this.tools.gestureStep
+      if (name === 'copyUnblock') this.applyCss(wanted ? COPY_UNBLOCK_CSS : '', 'copy')
       const code = wanted ? TOOL_SCRIPTS[name].install(this.toolNonce, this.tools.gestureStep) : TOOL_SCRIPTS[name].uninstall
       if (wanted) this.installedTools.add(name)
       else this.installedTools.delete(name)

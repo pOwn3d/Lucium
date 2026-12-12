@@ -155,7 +155,7 @@ export abstract class BrowserTools extends BrowserMedia {
     const tab = state.tabs.find((t) => t.id === tabId)
     if (!tab) return NO_PAGE_TOOLS
     // Where a private tab or a private window scrolled is never kept: the tool is not even put in the page.
-    return pageToolsFor(state.settings, tab.url, carriesScrollSync(state.settings.scrollSync, this.syncedSplits, splitFor(state, tabId)?.id), tab.private !== true && !this.isPrivate())
+    return pageToolsFor(state.settings, tab.url, carriesScrollSync(state.settings.scrollSync, this.syncedSplits, splitFor(state, tabId)?.id), tab.private !== true && !this.isPrivate(), tab.private === true)
   }
 
   /** Tells every live page which tools it carries now (a setting changed, a split view was told to scroll together). Nothing at all while the tools are off and were off. */

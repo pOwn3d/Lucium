@@ -41,8 +41,11 @@ export function privateTheme(): SpaceTheme {
 export const WINDOW_LOCAL_SETTINGS = ['sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'showToolbar', 'fullUrlInToolbar', 'suggestionsNoticeSeen', 'siteZoom', 'caretBrowsing'] as const satisfies readonly (keyof Settings)[]
 
 const LOCAL = new Set<string>(WINDOW_LOCAL_SETTINGS)
-/** Never inherited: extensions do not run in a private window, and it has no containers (a container is a persistent identity: nothing of it is written from here). */
-const NOT_INHERITED = new Set<string>(['extensionPaths', 'webStoreInstall', 'webStoreUpdates', 'tabContainers', 'containers', 'containerRules'])
+/**
+ * Never inherited: extensions do not run in a private window, it has no containers (a container is a persistent identity: nothing of it is written
+ * from here), and what a page may no longer cancel there (copy, paste, right click) is asked for again in that window.
+ */
+const NOT_INHERITED = new Set<string>(['extensionPaths', 'webStoreInstall', 'webStoreUpdates', 'tabContainers', 'containers', 'containerRules', 'siteCopyUnblock'])
 
 /** A record without the entry of the private window's profile id; the same object when it has none. */
 function withoutPrivateId<T>(record: Record<string, T>): Record<string, T> {
@@ -83,7 +86,7 @@ export function createPrivateState(main: SidebarState, ctx: Ctx): SidebarState {
     activeSpaceId: space.id,
     activeTabBySpace: { [space.id]: null },
     // No extension in a private window: the store cannot install into it, and nothing is looked up for it.
-    settings: { ...withoutPrivateProfile(main.settings), sidebarVisible: true, extensionPaths: [], webStoreInstall: false, webStoreUpdates: 'manual', tabContainers: false, containers: [], containerRules: [] }
+    settings: { ...withoutPrivateProfile(main.settings), sidebarVisible: true, extensionPaths: [], webStoreInstall: false, webStoreUpdates: 'manual', tabContainers: false, containers: [], containerRules: [], siteCopyUnblock: [] }
   }
 }
 

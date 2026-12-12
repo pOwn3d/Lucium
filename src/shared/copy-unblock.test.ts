@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { COPY_UNBLOCK_SCRIPTS, cleanSiteCopyUnblock, isCopyUnblocked, withCopyUnblock } from './copy-unblock'
 import { pageToolsFor } from './page-tools-for'
-import { privateAction } from './private-window'
+import { changedSettings, createPrivateState, inheritedSettings, privateAction } from './private-window'
 import { createInitialState, reduce } from './sidebar'
 import { clampSettings } from './sidebar-state'
 
@@ -56,6 +56,25 @@ describe('the choice in the state', () => {
     expect(pageToolsFor(settings, 'https://shop.example/', false).copyUnblock).toBe(true)
     expect(pageToolsFor(settings, 'https://news.example/', false).copyUnblock).toBe(false)
     expect(pageToolsFor(start().settings, 'https://shop.example/', false).copyUnblock).toBe(false)
+  })
+})
+
+describe('private browsing', () => {
+  const main = () => reduce(createInitialState(ctx), { type: 'copyunblock/site', site: 'shop.example', on: true }, ctx)
+
+  it('gives a private window a list of its own, empty when it opens, that the main window does not write over', () => {
+    let state = createPrivateState(main(), ctx)
+    expect(state.settings.siteCopyUnblock).toEqual([])
+    state = reduce(state, { type: 'copyunblock/site', site: 'bank.example', on: true }, ctx)
+    const followed = changedSettings(state.settings, inheritedSettings(main().settings))
+    expect(followed).not.toHaveProperty('siteCopyUnblock')
+  })
+
+  it('arms nothing in a private tab of a normal window, whatever the list says', () => {
+    const { settings } = main()
+    expect(pageToolsFor(settings, 'https://shop.example/', false, false, true).copyUnblock).toBe(false)
+    // A private window is not a private tab: nothing is remembered there, and the choice made in that window applies.
+    expect(pageToolsFor(settings, 'https://shop.example/', false, false).copyUnblock).toBe(true)
   })
 })
 
@@ -123,13 +142,12 @@ describe('the script in the page', () => {
     expect([gestures.n, page.n]).toEqual([2, 1])
   })
 
-  it('makes text selectable, and gives everything back to the page when it is taken out', () => {
+  it('gives everything back to the page when it is taken out, and writes nothing in its document', () => {
     run(COPY_UNBLOCK_SCRIPTS.install('n'))
     run(COPY_UNBLOCK_SCRIPTS.install('n'))
-    expect(document.querySelectorAll('style')).toHaveLength(1)
-    expect(document.querySelector('style')!.textContent).toContain('user-select: text !important')
-    run(COPY_UNBLOCK_SCRIPTS.uninstall)
+    // The style sheet is inserted by the engine: one the script wrote would be refused by a strict Content-Security-Policy.
     expect(document.querySelectorAll('style')).toHaveLength(0)
+    run(COPY_UNBLOCK_SCRIPTS.uninstall)
     const page = block(document, 'contextmenu')
     expect(fire(plain('contextmenu')).allowed).toBe(false)
     expect(page.n).toBe(1)
