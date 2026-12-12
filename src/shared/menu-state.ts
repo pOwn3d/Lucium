@@ -31,6 +31,8 @@ export interface MenuFacts {
    * <to> », or « Afficher l'original ». Absent for every other page, so that the key of a page in the target language is unchanged.
    */
   translate?: { state: 'offered' | 'working' | 'translated'; to: string }
+  /** The page on screen is in « Aperçu mobile »: View checks the entry. Absent otherwise. */
+  phonePreview?: true
   /** The tabs in a call that may go to the mini window (shared/call-window.ts): File offers them. Absent without one. */
   calls?: CallChoice[]
 }

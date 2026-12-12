@@ -517,6 +517,8 @@ export interface SidebarState {
 
 /** Volatile per-tab information, never persisted. */
 export interface TabRuntime {
+  /** The tab is in « Aperçu mobile »: its page has the room of a phone (shared/phone-preview.ts). For as long as the tab is open; never persisted. Absent otherwise. */
+  phonePreview?: true
   loading: boolean
   audible: boolean
   muted: boolean

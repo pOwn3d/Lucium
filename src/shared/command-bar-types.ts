@@ -37,6 +37,7 @@ export type CommandAction =
   | 'web-store'
   | 'aside-space'
   | 'lock-now'
+  | 'phone-preview'
   | 'auto-reload'
   | 'auto-reload-off'
   /** "Contraste de la page : sombre / clair / original pour ce site", and "…comme les autres sites" (the site follows the default again): the page contrast of the site on screen. */

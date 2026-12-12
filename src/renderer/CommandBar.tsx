@@ -544,6 +544,11 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
           const tab = activeTab(snapshot.state)
           if (tab) return act.openOverlay({ panel: 'autoreload', tabId: tab.id })
         }
+        if (c.action === 'phone-preview') {
+          const tab = activeTab(snapshot.state)
+          if (tab) act.togglePhonePreview(tab.id)
+          break
+        }
         if (c.action === 'find') return act.openOverlay({ panel: 'find' })
         if (c.action === 'downloads') return act.openOverlay({ panel: 'downloads' })
         if (c.action === 'read-later-list') return act.openOverlay({ panel: 'readlater' })

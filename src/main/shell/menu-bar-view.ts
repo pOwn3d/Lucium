@@ -128,6 +128,7 @@ export function viewMenu({ browser, store, actions, options, state, acc, kept, o
       { label: t('menu.zoom-arriere'), accelerator: acc('zoomOut'), ...onTab, click: () => browser.zoom(-1) },
       { type: 'separator' },
       { label: t('menu.mode-lecture'), accelerator: acc('readerMode'), enabled: page !== null, click: () => void browser.toggleReader().catch(report('reader mode')) },
+      { label: t('menu.apercu-mobile'), type: 'checkbox', checked: facts.phonePreview === true, enabled: page !== null, click: () => browser.togglePhonePreview() },
       { type: 'separator' },
       {
         label: t('menu.developpeur'),

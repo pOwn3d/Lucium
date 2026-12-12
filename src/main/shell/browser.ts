@@ -503,7 +503,7 @@ export class Browser extends BrowserLayout {
     const raw = this.store.get()
     // What the lock hides is not in the state the interface is given (see redactForLock); the state itself is untouched.
     const state = lock ? redactForLock(raw, lock) : raw
-    const runtime = this.withReloadMarks(this.withReloadAt(this.withBackCloses(this.mediaPlayers.length > 0 ? { ...this.runtimeOfGroup(), media: [...this.mediaPlayers] } : this.runtimeOfGroup())))
+    const runtime = this.withPhoneMarks(this.withReloadMarks(this.withReloadAt(this.withBackCloses(this.mediaPlayers.length > 0 ? { ...this.runtimeOfGroup(), media: [...this.mediaPlayers] } : this.runtimeOfGroup()))))
     // Nor is what the snapshot carries beside the state: the lock screen of the application is told nothing of the downloads, extensions or panels.
     return redactSnapshotForLock({
       state,

@@ -384,6 +384,9 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
 
   // The button « Contraste de la page » of the toolbar: a click on it. The tab is the interface's word, so a tab a lock hides is left alone, as for a menu.
+  on<[unknown]>(Channel.togglePhonePreview, (id) => {
+    if (typeof id === 'string' && !browser.namesLockedTarget({ id })) browser.togglePhonePreview(id)
+  })
   on<[string]>(Channel.toggleReadable, (id) => {
     if (typeof id === 'string' && !browser.namesLockedTarget({ id })) toggleReadableSite(browser, store, id)
   })

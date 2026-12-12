@@ -495,6 +495,8 @@ export abstract class BrowserBase {
   protected privacyKey = ''
   /** The zoom of a page that has no host to remember it under (a file): it lasts until the page is left. */
   protected readonly volatileZoom = new Map<string, number>()
+  /** The tabs in « Aperçu mobile ». The leader's set answers for every window of the group, so a tab moved to another window keeps it. Never persisted. */
+  protected readonly phoneTabs = new Set<string>()
   protected unsubscribeBlocking: (() => void) | null = null
   /** The stylesheet that hides ads and banners: what each page was last given (a new document starts clean) and the generation of its markup scans. */
   protected readonly blockerCss = new BlockerCss({
@@ -812,6 +814,7 @@ export abstract class BrowserBase {
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
   protected abstract stageRect(): Bounds
   protected abstract pageStage(stage?: Bounds): Bounds
+  protected abstract phoneRoom(tabId: string, pane: Bounds): Bounds
   abstract start(): void
   protected abstract startCycle(direction: 1 | -1, accelerator: string): boolean
   protected abstract stepCycle(direction: 1 | -1): boolean

@@ -368,10 +368,11 @@ describe('the door of a window that holds a lock of its own (a private window le
 })
 
 describe('the door of a window while a space is locked', () => {
-  /** The three requests that name their target by an id and act outside the reducer: a menu, the readable mode of a tab, a move to another space. */
+  /** The requests that name their target by an id and act outside the reducer: a menu, the readable mode of a tab, a move to another space. */
   const requests: ReadonlyArray<readonly [string, unknown[]]> = [
     [Channel.showMenu, [{ kind: 'nav', id: 'back' }]],
     [Channel.toggleReadable, ['tab-1']],
+    [Channel.togglePhonePreview, ['tab-1']],
     [Channel.moveTabsToSpace, [['tab-1'], 'other-space']]
   ]
   const hides = (hidden: boolean): void => void (browser.self['namesLockedTarget'] = () => hidden)

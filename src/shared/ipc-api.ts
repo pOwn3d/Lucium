@@ -92,6 +92,8 @@ export interface LuciumApi {
   showAppMenu(anchor: { x: number; y: number }): void
   /** A click on the toolbar's button « Contraste de la page »: the page of tab `id` goes dark or light, or back to Original (the main process looks at the page and decides). */
   toggleReadable(id: string): void
+  /** « Aperçu mobile » of tab `id`, on or off: its page takes the room of a phone (shared/phone-preview.ts). */
+  togglePhonePreview(id: string): void
   downloadAction(id: string, command: DownloadCommand): void
   /** Starts the system's drag of a finished download (main revalidates the id and the file). */
   dragDownload(id: string): void

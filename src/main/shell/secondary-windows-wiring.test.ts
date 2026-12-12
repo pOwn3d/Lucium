@@ -47,6 +47,7 @@ function laidOut(state: SidebarState, own: Record<string, unknown> = {}) {
     floatVisible: false,
     overlayRequest: null,
     peek: null,
+    phoneRoom: (_tabId: string, room: unknown) => room,
     ...own
   })
   return { fake, shown, page }

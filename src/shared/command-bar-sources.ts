@@ -67,6 +67,7 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
     { kind: 'action', id: 'action:edit-space', label: t('cmd.modifier-l-espace-nom-icone-couleur-profil'), detail: t('cmd.action'), action: 'edit-space' },
     { kind: 'action', id: 'action:edit-theme', label: t('cmd.modifier-le-theme-de-l-espace'), detail: t('cmd.action'), action: 'edit-theme' },
     { kind: 'action', id: 'action:find', label: t('cmd.rechercher-dans-la-page'), detail: actionDetail('find', state, platform), action: 'find' },
+    { kind: 'action', id: 'action:phone-preview', label: t('cmd.apercu-mobile'), detail: t('cmd.action'), action: 'phone-preview' },
     { kind: 'action', id: 'action:downloads', label: t('cmd.afficher-les-telechargements'), detail: t('cmd.action'), action: 'downloads' },
     { kind: 'action', id: 'action:capture', label: t('cmd.capturer-la-partie-visible'), detail: actionDetail('capture', state, platform), action: 'capture' },
     { kind: 'action', id: 'action:capture-region', label: t('cmd.capturer-une-zone'), detail: actionDetail('capture-region', state, platform), action: 'capture-region' },

@@ -40,6 +40,7 @@ function privateWindow(locked: boolean) {
     withBackCloses: (runtime: unknown) => runtime,
     withReloadAt: (runtime: unknown) => runtime,
     withReloadMarks: (runtime: unknown) => runtime,
+    withPhoneMarks: (runtime: unknown) => runtime,
     isPrivate: () => true,
     isWindowLocked: () => locked,
     // The real answer of a window about its tabs: the lock decides.
