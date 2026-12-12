@@ -100,7 +100,8 @@ const paragraph = (): string => {
   return doc.slice(start, end)
 }
 
-describe('what the engine test switches off', () => {
+// The first case reads every source file of the application: on a loaded Windows runner that passes the 5 s of a test.
+describe('what the engine test switches off', { timeout: 30_000 }, () => {
   it('is listed: every line of the application that reads the switch is one of the readings above, as many times as it is there', () => {
     const firstLine = (reading: Reading): string => reading.code.split('\n')[0]!.trim()
     const unlisted: string[] = []
