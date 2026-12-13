@@ -906,7 +906,8 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
                         type="button"
                         className="cb-open-here"
                         tabIndex={i === selected ? 0 : -1}
-                        {...(i === selected ? { title: `${t('cmd.ouvrir-ici')} (${commandPress('↵', platform)})`, 'aria-keyshortcuts': ariaKeyShortcut('Enter', platform) } : {})}
+                        title={i === selected ? `${t('cmd.ouvrir-ici')} (${commandPress('↵', platform)})` : undefined}
+                        aria-keyshortcuts={i === selected ? ariaKeyShortcut('Enter', platform) : undefined}
                         onMouseDown={(e) => {
                           e.preventDefault()
                           e.stopPropagation()
