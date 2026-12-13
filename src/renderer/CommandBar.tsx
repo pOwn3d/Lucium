@@ -700,8 +700,11 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   const preview = plainPreview && current && canPrivate ? privatePreview(plainPreview, current, snapshot.state, privateOn, platform) : plainPreview
   const currentAddress = current ? rowAddress(current, snapshot.state) : null
   const copyHint = currentAddress !== null && <span><kbd>{copyAddressPress(platform)}</kbd> {t('cmd.pied-copier-l-adresse')}</span>
-  // What ⌘↩ does on the line: on an open tab it opens a second one here, and says so.
-  const newTabHint = !(current?.kind === 'tab' && !opensAsAddress(current.url)) && <span><kbd>{commandPress('↵', platform)}</kbd> {t(current?.kind === 'tab' ? 'cmd.pied-copie-ici' : 'cmd.pied-nouvel-onglet')}</span>
+  // An open tab of another space: its row offers the copy of ⌘↩ as a button, so that going to it (which changes space) is not the only thing seen.
+  const elsewhere = (c: Candidate | undefined): boolean =>
+    !little && c?.kind === 'tab' && opensAsAddress(c.url) && snapshot.state.tabs.find((x) => x.id === c.tabId)?.spaceId !== snapshot.state.activeSpaceId
+  // What ⌘↩ does on the line: on an open tab it opens a second one here, and says so (with the words of the button when the row has it).
+  const newTabHint = !(current?.kind === 'tab' && !opensAsAddress(current.url)) && <span><kbd>{commandPress('↵', platform)}</kbd> {t(elsewhere(current) ? 'cmd.pied-ouvrir-ici' : current?.kind === 'tab' ? 'cmd.pied-copie-ici' : 'cmd.pied-nouvel-onglet')}</span>
   // Whether ↩ on the highlighted line makes a private tab: its hint, its key cap and the foot say so.
   const privateRow = (c: Candidate | undefined): boolean => privateOn && !!c && opensPrivately(c, snapshot.state)
   const hintOf = (c: Candidate): string => (privateRow(c) ? t('cmd.ouvrir-en-prive') : candidateHint(c))
@@ -897,6 +900,22 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
                     )}
                     {c.kind === 'tab' && (little || i !== selected) && <span className="chip">{candidateHint(c)}</span>}
                     {i === selected && !(little && c.kind === 'tab') && hintOf(c) && <span className="hint">{hintOf(c)}</span>}
+                    {elsewhere(c) && (
+                      // The row goes to the tab on mouse down: the button keeps the press for itself. One stop of Tab, on the highlighted row.
+                      <button
+                        type="button"
+                        className="cb-open-here"
+                        tabIndex={i === selected ? 0 : -1}
+                        {...(i === selected ? { title: `${t('cmd.ouvrir-ici')} (${commandPress('↵', platform)})`, 'aria-keyshortcuts': ariaKeyShortcut('Enter', platform) } : {})}
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                        }}
+                        onClick={() => openInNewTab(c)}
+                      >
+                        {t('cmd.ouvrir-ici')}
+                      </button>
+                    )}
                     {i === selected && (
                       <span className="keycap" aria-hidden="true">
                         {goesSomewhere(c) && !privateRow(c) ? KEY_ARROW : KEY_RETURN}
@@ -948,6 +967,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
           {mode === 'split' ? (
             <>
               <span><kbd>↵</kbd> {t('cmd.pied-ouvrir-a-droite')}</span>
+              {elsewhere(current) && newTabHint}
               {copyHint}
               <span><kbd>{t('cmd.echap')}</kbd> {t('cmd.pied-annuler')}</span>
             </>
