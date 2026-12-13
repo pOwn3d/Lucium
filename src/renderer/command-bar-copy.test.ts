@@ -168,6 +168,11 @@ describe('« Ouvrir ici » on the row of a tab of another space', () => {
     expect(asked('goToWindow')).toEqual([])
   })
 
+  it('leaves the drawn key off its row, which keeps the room for the title', () => {
+    expect(row(false).markup).not.toContain('class="keycap"')
+    expect(row(true).markup).toContain('class="keycap"')
+  })
+
   it('is announced by the foot of the split view too', () => {
     expect(row(false, 'exemple', undefined, undefined, 'split').markup).toContain('<kbd>⌘↵</kbd> ouvrir ici')
   })

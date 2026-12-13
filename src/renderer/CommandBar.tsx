@@ -916,7 +916,8 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
                         {t('cmd.ouvrir-ici')}
                       </button>
                     )}
-                    {i === selected && (
+                    {/* The row with the button has no room for the key drawn after it: the title keeps it, and the foot says the keys. */}
+                    {i === selected && !elsewhere(c) && (
                       <span className="keycap" aria-hidden="true">
                         {goesSomewhere(c) && !privateRow(c) ? KEY_ARROW : KEY_RETURN}
                       </span>
