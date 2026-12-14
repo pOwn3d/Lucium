@@ -27,12 +27,20 @@ const keys = await vi.hoisted(async () => {
 })
 vi.mock('../update-feed-keys', () => ({ UPDATE_FEED_PUBLIC_KEYS: [keys.ours.publicKey] }))
 
+// The .rpm's mark is read beside the executable, under /opt, where a test cannot write (platform/linux-install.test.ts has that reading): here the answer is played.
+const installed = vi.hoisted(() => ({ as: null as null | 'rpm' }))
+vi.mock('../platform/linux-install', async (original) => {
+  const real = await original<typeof import('../platform/linux-install')>()
+  return { currentLinuxInstall: () => (installed.as ? { packaging: installed.as } : real.currentLinuxInstall()) }
+})
+
 const { mkdtempSync, rmSync } = await import('node:fs')
 const { tmpdir } = await import('node:os')
 const { join } = await import('node:path')
 const { signFeedText } = await import('../update-feed-signature')
 const { checkForUpdates } = await import('./menu-actions')
 const { debAdviser, setDebAdviser, setUpdateInstaller, showUpdateNotice, updateInstaller } = await import('./app-update')
+const { updatesByPackageOfSnapshot } = await import('./update-source')
 
 const BUILT_IN = 'https://lucium.app/updates/linux-x64/feed.json'
 const FEED = 'https://lucium.app/updates/linux-x64/deb/feed.json'
@@ -63,6 +71,7 @@ let record: { downloads: UpdateOffer[]; copied: string[]; outcome: InstallerDown
 const advise = () => {
   record = { downloads: [], copied: [], outcome: { ok: true, file: '/home/ana/Téléchargements/Lucium-1.2.0-linux-amd64.deb', sha256: SUM } }
   setDebAdviser({
+    format: 'deb',
     arch: 'x64',
     downloads: () => '/home/ana/Téléchargements',
     download: async (offer) => {
@@ -94,6 +103,7 @@ beforeEach(() => {
   setLanguage('fr')
 })
 afterEach(() => {
+  installed.as = null
   setDebAdviser(null)
   setUpdateInstaller(null)
   Object.defineProperty(process, 'platform', real.platform)
@@ -117,7 +127,7 @@ describe('the update of a .deb from the menu: told, with the command, never inst
     expect(box(0).message).toBe(t('app-update.la-version-version-est-disponible', { version: '1.2.0' }))
     expect(box(0).detail).toContain(COMMAND)
     expect(box(0).detail).toContain(SUM)
-    expect(box(0).detail).toContain(t('deb-update.avis-intro', { current: '1.1.5' }))
+    expect(box(0).detail).toContain(t('deb-update.avis-intro', { current: '1.1.5', format: '.deb' }))
     expect(box(0).buttons).toEqual([t('deb-update.telecharger-le-paquet'), t('deb-update.copier-la-commande'), t('menu-actions.plus-tard')])
     expect(box(0).cancelId).toBe(2)
     expect(record.downloads).toEqual([])
@@ -282,5 +292,45 @@ describe('the notice of the background look, for a .deb', () => {
       expect(electron.openExternal).toHaveBeenCalledWith(FILE_URL)
       electron.openExternal.mockClear()
     }
+  })
+})
+
+// The same path for a copy installed by the .rpm: its own feed, its own file name, dnf in the command, and still nothing run.
+describe('the update of a .rpm: told with dnf, from its own feed, never installed', () => {
+  const rpm = 'Lucium-1.2.0-linux-x86_64.rpm'
+  const rpmFeed = 'https://lucium.app/updates/linux-x64/rpm/feed.json'
+
+  it('reads the feed of .rpm and gives the dnf command, without downloading or running anything', async () => {
+    installed.as = 'rpm'
+    setDebAdviser({ format: 'rpm', arch: 'x64', downloads: () => '/home/ana/Téléchargements', download: async () => record.outcome, copy: async (text) => void record.copied.push(text) })
+    electron.fetch.mockReset().mockImplementation(serve(debFile({ kind: 'rpm' }, { url: `https://lucium.app/updates/linux-x64/rpm/${rpm}` })))
+    await menu()
+    await later()
+    expect(electron.fetch.mock.calls[0]![0]).toBe(rpmFeed)
+    expect(box(0).detail).toContain(`sudo dnf install ./${rpm}`)
+    expect(box(0).detail).toContain(t('deb-update.avis-intro', { current: '1.1.5', format: '.rpm' }))
+    expect(box(0).detail).toContain('.rpm')
+    expect(spawned.spawn).not.toHaveBeenCalled()
+    expect(spawned.exec).not.toHaveBeenCalled()
+    expect(spawned.execFile).not.toHaveBeenCalled()
+  })
+  it('leads from the background notice to the box with the dnf command, its button saying so, not to the download page', async () => {
+    installed.as = 'rpm'
+    setDebAdviser({ format: 'rpm', arch: 'x64', downloads: () => '/home/ana/Téléchargements', download: async () => record.outcome, copy: async (text) => void record.copied.push(text) })
+    const url = `https://lucium.app/updates/linux-x64/rpm/${rpm}`
+    const offer: UpdateOffer = { version: '1.2.0', url, notes: '', archive: url, size: 2_000_000, sha256: SUM, kind: 'rpm' }
+    const showToast = vi.fn()
+    showUpdateNotice({ win: {} as never, browser: { showToast } }, { kind: 'page', version: '1.2.0', offer, current: '1.1.5', accepted: vi.fn() }, null)
+    const action = showToast.mock.calls[0]![1] as { label: string; run: () => void }
+    expect(action.label).toBe(t('deb-update.voir-la-commande'))
+    action.run()
+    expect(electron.openExternal).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(electron.showMessageBox).toHaveBeenCalledOnce())
+    expect(box(0).detail).toContain(`sudo dnf install ./${rpm}`)
+  })
+
+  it('says in the snapshot that the package manager installs the updates of a .rpm', () => {
+    installed.as = 'rpm'
+    expect(updatesByPackageOfSnapshot()).toEqual({ updatesByPackage: true })
   })
 })

@@ -149,7 +149,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
 
 /**
  * Whether an update of Lucium is made by hand in this run: macOS and Windows have an update installer that runs after the user's click (Squirrel.Mac, the NSIS
- * installer of the signed feed: main/shell/windows-update.ts). Linux has one only for a copy installed as an AppImage (it replaces itself) or as a .deb (it is told
+ * installer of the signed feed: main/shell/windows-update.ts). Linux has one only for a copy installed as an AppImage (it replaces itself) or as a .deb or a .rpm (it is told
  * the command: shared/linux-install.ts, `packaging`); a copy that is neither (a run from the sources, an unpacked build) has nothing to read or to install over,
  * so the menu says where to download the latest version and the Settings show no switch for a check that cannot act. `platform` is a `process.platform` value (any
  * Unix other than macOS counts as Linux, as in `platformOf`); anything that is not a string (a stand-in snapshot with no platform) is not a system and gets the

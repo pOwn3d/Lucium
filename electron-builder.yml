@@ -234,6 +234,8 @@ linux:
       arch: [x64]
     - target: deb
       arch: [x64]
+    - target: rpm
+      arch: [x64]
   category: Network;WebBrowser
   packageCategory: web
   # The first line of the Debian description (the .deb shows it in the software centre); without it the field is empty.
@@ -299,3 +301,53 @@ deb:
     # loaded at run time (dlopen), so absent from DT_NEEDED and unseen by ldd: without it, installed without the recommended packages, Lucium crashes
     # at start on Ubuntu 22.04 and Debian 12
     - libgl1
+
+# What dnf installs with the .rpm (Fedora): the same libraries as `deb.depends`, under Fedora's names. This list REPLACES the one of electron-builder, which
+# the test src/main/platform/build-files.test.ts holds it to. The "Fedora (x64)" job of .github/workflows/linux.yml installs the package on a bare Fedora.
+rpm:
+  depends:
+    # electron-builder's own list
+    - gtk3
+    - libnotify
+    - nss
+    - libXScrnSaver
+    - (libXtst or libXtst6)
+    - xdg-utils
+    - at-spi2-core
+    - (libuuid or libuuid1)
+    - libsecret
+    # what the binaries link against
+    - alsa-lib
+    - at-spi2-atk
+    - atk
+    - cairo
+    - cups-libs
+    - dbus-libs
+    - expat
+    - glib2
+    - libdrm
+    - libstdc++
+    - libX11
+    - libxcb
+    - libXcomposite
+    - libXdamage
+    - libXext
+    - libXfixes
+    - libxkbcommon
+    - libXrandr
+    - mesa-libgbm
+    - nspr
+    - pango
+    - systemd-libs
+    # libGL.so.1, loaded at run time (dlopen): unseen by ldd, as under `deb`
+    - libglvnd-glx
+  # On an upgrade, rpm runs the old package's removal script after the new one is installed: see the script.
+  afterRemove: build/linux/rpm-after-remove.tpl
+  # What tells a running copy it came from the .rpm, and not from the .deb (src/main/platform/linux-install.ts): both live in /opt/Lucium, and
+  # electron-builder writes no such mark without a `publish` block. fpm takes "source=destination" beside the folder of the application.
+  fpm:
+    # No /usr/lib/.build-id links: they are named after the binaries of Electron, so dnf would refuse this package beside another application built on the same
+    # engine ("file conflicts"), each owning the same link.
+    - --rpm-rpmbuild-define
+    - _build_id_links none
+    - build/linux/package-format-rpm=/opt/Lucium/resources/package-format

@@ -92,7 +92,7 @@ describe('.github/workflows/linux.yml', () => {
     expect(workflow).toMatch(/CSC_IDENTITY_AUTO_DISCOVERY: 'false'/)
     expect(workflow).not.toMatch(/contents: write|pull_request_target|workflow_run/)
     expect(workflow).toMatch(/^permissions:\n {2}contents: read$/m)
-    expect(workflow.match(/^ {4}permissions:\n {6}contents: read$/gm)).toHaveLength(2)
+    expect(workflow.match(/^ {4}permissions:\n {6}contents: read$/gm)).toHaveLength(3)
   })
 
   it('runs on a pull request that touches the code, every night and by hand, and builds nothing for macOS', () => {
@@ -106,16 +106,16 @@ describe('.github/workflows/linux.yml', () => {
 
   it('names its jobs so that none is mistaken for a required check of main, and none is one', () => {
     const names = [...workflow.matchAll(/^ {4}name: (.+)$/gm)].map((match) => match[1]!)
-    expect(names).toEqual(['Linux packages (${{ matrix.arch }})', 'E2E (Linux, xvfb)'])
+    expect(names).toEqual(['Linux packages (${{ matrix.arch }})', 'Fedora (x64)', 'E2E (Linux, xvfb)'])
     for (const name of names) expect(REQUIRED_CHECKS).not.toContain(name)
     // The names ci.yml and pr-conventions.yml give the required checks are still there, written once each.
     const gates = code(read('.github/workflows/ci.yml')) + code(read('.github/workflows/pr-conventions.yml'))
     for (const name of REQUIRED_CHECKS) expect(gates.match(new RegExp(`^ {4}name: ${name.replace(/[()]/g, '\\$&')}$`, 'gm')), name).toHaveLength(1)
   })
 
-  it('makes the AppImage and the deb for x64 and for arm64, unsigned, and keeps them under names that say so', () => {
-    expect(workflow).toMatch(/- arch: x64\n {12}os: ubuntu-24\.04\n {12}flag: --x64\n {10}- arch: arm64\n {12}os: ubuntu-24\.04-arm\n {12}flag: --arm64\n/)
-    expect(workflow).toMatch(/electron-builder --linux AppImage deb "\$ARCH_FLAG" --publish never/)
+  it('makes the AppImage and the deb for x64 and for arm64, the rpm for x64, unsigned, and keeps them under names that say so', () => {
+    expect(workflow).toMatch(/- arch: x64\n {12}os: ubuntu-24\.04\n {12}flag: --x64\n {12}targets: AppImage deb rpm\n {10}- arch: arm64\n {12}os: ubuntu-24\.04-arm\n {12}flag: --arm64\n {12}targets: AppImage deb\n/)
+    expect(workflow).toMatch(/electron-builder --linux "\$\{targets\[@\]\}" "\$ARCH_FLAG" --publish never/)
     expect(workflow).toMatch(/mv "\$file" "\$\{file%\.\*\}-UNSIGNED-check-build\.\$\{file##\*\.\}"/)
     expect(workflow).toMatch(/name: lucium-linux-\$\{\{ matrix\.arch \}\}-UNSIGNED-check-build\n {10}path: dist\/\*-UNSIGNED-check-build\.\*\n {10}if-no-files-found: error\n {10}retention-days: 7\n/)
   })
@@ -297,6 +297,7 @@ describe('electron-builder.yml', () => {
     expect(config).toMatch(/- target: nsis/)
     expect(config).toMatch(/- target: AppImage/)
     expect(config).toMatch(/- target: deb/)
+    expect(config).toMatch(/- target: rpm\n {6}arch: \[x64\]/)
   })
 
   it('gives the Windows build its own icon, an .ico with every size Windows asks for', () => {
@@ -365,6 +366,53 @@ describe('the dependencies of the .deb', () => {
     expect(script).toMatch(/--no-install-recommends "\$deb"/)
     expect(script).toMatch(/grep -q 'not found'/)
     expect(script).toMatch(/exit 1/)
+  })
+})
+
+// The .rpm of Fedora. What dnf resolves can only be seen on a real Fedora (the "Fedora (x64)" job of linux.yml); here the list, the two files the package needs and
+// that job are held as text.
+describe('the .rpm', () => {
+  const block = code(/^rpm:\n((?:(?: .*)?\n)+)/m.exec(code(read('electron-builder.yml')))?.[1] ?? '')
+  const named = [...(/^ {2}depends:\n((?: {4}- .*\n)+)/m.exec(block)?.[1] ?? '').matchAll(/^ {4}- (.+)$/gm)].map((match) => match[1] ?? '')
+
+  it('keeps every dependency electron-builder would have given, and names the Fedora package of every library the binaries link against', () => {
+    const { default: FpmTarget } = createRequire(createRequire(import.meta.url).resolve('electron-builder/package.json'))('app-builder-lib/out/targets/FpmTarget.js') as {
+      default: { prototype: { getDefaultDepends: (target: string) => string[] } }
+    }
+    const defaults = FpmTarget.prototype.getDefaultDepends('rpm')
+    expect(defaults.length).toBeGreaterThan(0)
+    const linked = ['alsa-lib', 'at-spi2-atk', 'at-spi2-core', 'atk', 'cairo', 'cups-libs', 'dbus-libs', 'expat', 'glib2', 'gtk3', 'libdrm', 'libstdc++', 'libX11', 'libxcb', 'libXcomposite', 'libXdamage', 'libXext', 'libXfixes', 'libxkbcommon', 'libXrandr', 'mesa-libgbm', 'nspr', 'nss', 'pango', 'systemd-libs']
+    // libglvnd-glx is loaded with dlopen: no check of the libraries sees it.
+    for (const name of [...defaults, ...linked, 'libglvnd-glx']) expect(named, name).toContain(name)
+  })
+
+  it('marks its copy as a .rpm, at the path the application reads', () => {
+    expect(block).toContain('- build/linux/package-format-rpm=/opt/Lucium/resources/package-format')
+    expect(read('build/linux/package-format-rpm')).toBe('rpm\n')
+  })
+
+  // Two applications on the same Electron own the same /usr/lib/.build-id links, and dnf refuses the second one.
+  it('carries no build-id links, which clash with another application on the same engine', () => {
+    expect(block).toMatch(/- --rpm-rpmbuild-define\n {4}- _build_id_links none\n/)
+    expect(code(read('.github/workflows/linux.yml'))).toContain('/usr/lib/.build-id')
+  })
+
+  // electron-builder's own script removes /usr/bin/lucium whatever rpm says: at an upgrade it runs after the new package is installed.
+  it('does not undo the new package at an upgrade', () => {
+    expect(block).toContain('afterRemove: build/linux/rpm-after-remove.tpl')
+    expect(read('build/linux/rpm-after-remove.tpl')).toMatch(/^if \[ "\$\{1:-0\}" -ge 1 \]; then\n {2}exit 0\nfi$/m)
+  })
+
+  it('is built by the CI on x64, then installed by dnf on a Fedora pinned by digest, started with the sandbox of Chromium on', () => {
+    const workflow = code(read('.github/workflows/linux.yml'))
+    expect(workflow).toMatch(/image: fedora:\d+@sha256:[0-9a-f]{64}|FEDORA_IMAGE: fedora:\d+@sha256:[0-9a-f]{64}/)
+    expect(workflow).toContain('scripts/linux-rpm-check.sh')
+    expect(workflow).not.toMatch(/--privileged|--cap-add/)
+    const script = code(read('scripts/linux-rpm-check.sh'))
+    expect(script).toMatch(/^set -euo pipefail$/m)
+    expect(script).toMatch(/dnf install -y --setopt=install_weak_deps=False "\$rpm"/)
+    expect(script).toMatch(/linux-ci\.sh" smoke "rpm-x64" start \/usr\/bin\/lucium/)
+    expect(script).not.toMatch(/--nodeps|--no-sandbox|--skip-broken/)
   })
 })
 

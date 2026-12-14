@@ -11,15 +11,15 @@
 
 import { platformOf, type PlatformId } from './platform'
 
-/** The sort of file a feed names: the archive Squirrel.Mac installs, the NSIS installer of Windows, an AppImage, a .deb (Linux: told to the person, never installed silently). */
-export type InstallerKind = 'zip' | 'nsis' | 'appimage' | 'deb'
+/** The sort of file a feed names: the archive Squirrel.Mac installs, the NSIS installer of Windows, an AppImage, a .deb or a .rpm (Linux packages: told to the person, never installed silently). */
+export type InstallerKind = 'zip' | 'nsis' | 'appimage' | 'deb' | 'rpm'
 
 /** The system a copy runs on, or a file is for. `arch` is `process.arch`'s word (`arm64`, `x64`). */
 export interface FeedTarget {
   platform: PlatformId
   arch: string
   /**
-   * The one sort of installer this copy takes, when the system has several (Linux: an AppImage takes the feed of AppImages, a .deb the feed of .deb; one feed names one kind,
+   * The one sort of installer this copy takes, when the system has several (Linux: an AppImage takes the feed of AppImages, a .deb or a .rpm the feed of its own; one feed names one kind,
    * the maintainer's decision of 23 November 2026). Absent, the system takes any kind it has.
    */
   kind?: InstallerKind
@@ -30,7 +30,8 @@ export const INSTALLER_KINDS: Readonly<Record<string, readonly InstallerKind[]>>
   'darwin-arm64': ['zip'],
   'darwin-x64': ['zip'],
   'win32-x64': ['nsis'],
-  'linux-x64': ['appimage', 'deb'],
+  // The .rpm is built for x64 only.
+  'linux-x64': ['appimage', 'deb', 'rpm'],
   'linux-arm64': ['appimage', 'deb']
 }
 

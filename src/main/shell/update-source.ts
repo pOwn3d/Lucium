@@ -6,8 +6,8 @@
 // the profile). Squirrel.Mac installs any build signed by the same team: a feed that another party could name could push an older build of ours,
 // so nothing but a built-in address may reach it. The same holds on Windows, where the installer the feed names is run: only the built-in address,
 // signed by a key of the application, ever names one (windows-update.ts). And on Linux, where an AppImage replaces itself with the file the feed names
-// (appimage-update.ts) and a .deb is only told (deb-update.ts): the built-in address of the system is read in the folder of the packaging the copy is
-// (`linuxFeedAddress`: `…/linux-x64/appimage/feed.json` or `…/deb/feed.json`), and a copy that is neither reads none.
+// (appimage-update.ts) and a .deb or a .rpm is only told (app-update.ts, `offerDebUpdate`): the built-in address of the system is read in the folder of the packaging the copy is
+// (`linuxFeedAddress`: `…/linux-x64/appimage/feed.json`, `…/deb/feed.json` or `…/rpm/feed.json`), and a copy that is neither reads none.
 //
 // Two channels (the maintainer's decision of 7 November 2026): a build carries the stable address, and may carry a test one. The `updateChannel`
 // setting (`stable` by default) only chooses between the two sealed addresses, so that a profile file still cannot name an address: `test` is
@@ -76,7 +76,7 @@ export function updateSources(facts: UpdateSourceFacts): UpdateSources {
   // Linux the build is one for both packagings, so the address is the system's and each copy reads the folder of its own (`linuxFeedAddress`); a copy that is
   // neither an AppImage nor a .deb reads no built-in address, so that its check, its menu and its Settings do what they did before the address was there.
   const builtIn = facts.platform === 'linux' ? linuxFeedAddress(channelFeed(facts), facts.packaging) : channelFeed(facts)
-  // Only an AppImage installs from it: a .deb is told, with a command to run as root.
+  // Only an AppImage installs from it: a .deb or a .rpm is told, with a command to run as root.
   const installs = facts.platform === 'darwin' || facts.platform === 'win32' || (facts.platform === 'linux' && facts.packaging === 'appimage')
   const install = facts.builtApp && installs && https(builtIn) ? builtIn : null
   if (install) return { check: install, install }
@@ -126,8 +126,8 @@ export const testChannelOfSnapshot = (): { updateTestChannel?: true } => (testCh
 /** What the snapshot of a window says of the update path of this copy: `updatesByHand` when it has none (the Settings then show a sentence, not a switch). */
 export const updatesByHandOfSnapshot = (): { updatesByHand?: true } => (updatesByHand(process.platform, currentLinuxInstall().packaging) ? { updatesByHand: true } : {})
 
-/** What the snapshot says of a .deb: the package manager installs its updates, so Lucium makes no copy of the profile before one (the Settings say so). */
-export const updatesByPackageOfSnapshot = (): { updatesByPackage?: true } => (process.platform === 'linux' && currentLinuxInstall().packaging === 'deb' ? { updatesByPackage: true } : {})
+/** What the snapshot says of a .deb or a .rpm: the package manager installs its updates, so Lucium makes no copy of the profile before one (the Settings say so). */
+export const updatesByPackageOfSnapshot = (): { updatesByPackage?: true } => (process.platform === 'linux' && ['deb', 'rpm'].includes(currentLinuxInstall().packaging ?? '') ? { updatesByPackage: true } : {})
 
 /** The settings the addresses depend on. */
 export type UpdateSourceSettings = Pick<Settings, 'updateFeedUrl' | 'updateChannel'>

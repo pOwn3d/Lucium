@@ -71,6 +71,7 @@ const WIN = 'win32-x64'
 const EXE = `Lucium-Setup-${VERSION}-x64.exe`
 const APPIMAGE = `Lucium-${VERSION}-linux-x64.AppImage`
 const DEB = `Lucium-${VERSION}-linux-amd64.deb`
+const RPM = `Lucium-${VERSION}-linux-x64-beta-unsigned.rpm`
 const HASH = 'a'.repeat(64)
 const SIZE = 138_108_571
 const COMMIT = '1234567890abcdef1234567890abcdef12345678'
@@ -100,6 +101,13 @@ describe('the systems of a publication', () => {
     expect(installerKindOf(EXE, WIN)).toEqual({ kind: 'nsis' })
     expect(installerKindOf(APPIMAGE, 'linux-x64-appimage')).toEqual({ kind: 'appimage' })
     expect(installerKindOf(DEB, 'linux-arm64-deb')).toEqual({ kind: 'deb' })
+    expect(installerKindOf(RPM, 'linux-x64-rpm')).toEqual({ kind: 'rpm' })
+    expect(installerNameProblem(RPM, VERSION, 'linux-x64-rpm')).toBeNull()
+    expect(baseUrlOf('https://lucium.app/updates/darwin-arm64/', 'linux-x64-rpm')).toBe('https://lucium.app/updates/linux-x64/rpm/')
+    // No .rpm for arm64, and neither of the two packages goes into the feed of the other.
+    expect(installerKindOf(RPM, 'linux-arm64-rpm')).toHaveProperty('problem')
+    expect(installerKindOf(RPM, 'linux-x64-deb')).toHaveProperty('problem')
+    expect(installerKindOf(DEB, 'linux-x64-rpm')).toHaveProperty('problem')
     // One kind per feed: an AppImage is never published into the feed of the .deb, nor the reverse.
     for (const [file, target] of [[EXE, 'linux-x64-appimage'], [APPIMAGE, 'linux-x64-deb'], [DEB, 'linux-x64-appimage'], [APPIMAGE, WIN], [DEB, WIN], [`Lucium-${VERSION}-arm64.zip`, WIN], [`${EXE}.withdrawn`, WIN], ['Lucium.AppImage.exe', 'linux-x64-appimage']] as const) {
       expect(installerKindOf(file, target), `${file} for ${target}`).toMatchObject({ problem: expect.stringContaining('is not an installer of') })

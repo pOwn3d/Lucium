@@ -231,7 +231,7 @@ describe('the two channels: the setting chooses between two addresses sealed int
 describe('Linux reads the feed of its own packaging, when asked', () => {
   const LINUX_STABLE = 'https://lucium.app/updates/linux-x64/feed.json'
   const LINUX_TEST = 'https://test.lucium.app/updates/linux-x64/feed.json'
-  const linux = (packaging: 'appimage' | 'deb' | null, over: Partial<Parameters<typeof updateSources>[0]> = {}) =>
+  const linux = (packaging: 'appimage' | 'deb' | 'rpm' | null, over: Partial<Parameters<typeof updateSources>[0]> = {}) =>
     facts({ builtIn: LINUX_STABLE, builtInTest: LINUX_TEST, platform: 'linux', packaging, ...over })
 
   it('checks the folder of the AppImage for an AppImage, and installs from it, on either channel', () => {
@@ -242,6 +242,10 @@ describe('Linux reads the feed of its own packaging, when asked', () => {
   it('checks the folder of the .deb for a .deb and installs nothing from it: the person is told the command', () => {
     expect(updateSources(linux('deb'))).toEqual({ check: 'https://lucium.app/updates/linux-x64/deb/feed.json', install: null })
     expect(updateSources(linux('deb', { channel: 'test' }))).toEqual({ check: 'https://test.lucium.app/updates/linux-x64/deb/feed.json', install: null })
+  })
+
+  it('checks the folder of the .rpm for a .rpm and installs nothing from it either', () => {
+    expect(updateSources(linux('rpm'))).toEqual({ check: 'https://lucium.app/updates/linux-x64/rpm/feed.json', install: null })
   })
 
   it('reads no built-in address on a copy that is neither, on either channel, in the menu or in the background', () => {

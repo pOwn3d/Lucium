@@ -617,7 +617,7 @@ async function main(): Promise<void> {
           : null
         : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate)
   )
-  setDebAdviser(process.platform === 'linux' && linuxInstall.packaging === 'deb' ? createDebAdviser(sendsGpc) : null)
+  setDebAdviser(process.platform === 'linux' && (linuxInstall.packaging === 'deb' || linuxInstall.packaging === 'rpm') ? createDebAdviser(linuxInstall.packaging, sendsGpc) : null)
   // The AppImage this run replaced is kept as `.previous` until the new one runs: this is the new one, and it is running.
   if (linuxInstall.packaging === 'appimage') void removePreviousAppImage(linuxInstall.file, (line) => console.warn(line))
   // An update downloaded in this run is installed by Squirrel as Lucium ends: the feed is read once more before (shell/update-quit-check.ts),
