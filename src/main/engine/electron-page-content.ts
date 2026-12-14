@@ -21,7 +21,8 @@ import { PAGE_ANNOTATE_WORLD } from '@shared/page-annotate-layer'
 import type { PageColorScheme } from './color-scheme'
 import { innerGuardOf } from './inner-guard'
 import type { Bounds } from './types'
-import { CAPTURE_MAX_HEIGHT, PICK_ELEMENT, fullPageClip, prepareFullCaptureScript, readCaptureSize } from './electron-page-scripts'
+import { CAPTURE_MAX_HEIGHT, CAPTURE_MEASURE_SCRIPT, CAPTURE_WORLD, PICK_ELEMENT, RELEASE_CAPTURE_SCRIPT, fullPageClip, prepareFullCaptureScript, readCaptureSize } from './electron-page-scripts'
+import { fitCaptureWindow, readCaptureBlock, type CaptureBlock } from './capture-fit'
 import { ElectronPageNavigation } from './electron-page-navigation'
 
 export abstract class ElectronPageContent extends ElectronPageNavigation {
@@ -109,32 +110,60 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
     const attachedByUs = !dbg.isAttached()
     if (attachedByUs) dbg.attach('1.3')
     let resized = false
+    let held = false
+    const inCapture = (code: string): Promise<unknown> => wc.executeJavaScriptInIsolatedWorld(CAPTURE_WORLD, [{ code }])
+    const measure = async (): Promise<CaptureBlock | null> => {
+      try {
+        return readCaptureBlock(await inCapture(CAPTURE_MEASURE_SCRIPT))
+      } catch (error) {
+        console.warn(`[capture] page ${this.id} could not be measured again for the full-page capture:`, error instanceof Error ? error.message : error)
+        return null
+      }
+    }
     try {
       // The page may scroll in a container of its own, which the size of the document does not tell: walk it (it loads the lazy images), then make the
       // window as tall as the page needs, so that it draws whole and a fixed header shows once. The window is given back at the end.
       let walked: { width: number; height: number; inner: boolean } | null = null
       try {
-        walked = readCaptureSize(await wc.executeJavaScript(prepareFullCaptureScript(CAPTURE_MAX_HEIGHT)))
+        walked = readCaptureSize(await inCapture(prepareFullCaptureScript(CAPTURE_MAX_HEIGHT)))
       } catch (error) {
         console.warn(`[capture] page ${this.id} could not be walked before the full-page capture:`, error instanceof Error ? error.message : error)
       }
       // Only a container of its own needs it: the document of an ordinary page already says its height, and a taller window would change how 100vh blocks draw.
+      let cut = false
+      let blockHeight = walked?.height ?? 0
       if (walked?.inner) {
-        const height = Math.min(Math.ceil(walked.height), CAPTURE_MAX_HEIGHT)
-        await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width: Math.ceil(walked.width), height, deviceScaleFactor: 0, mobile: false })
-        resized = true
-        // The page lays itself out again in the taller window.
-        await new Promise((done) => setTimeout(done, 250))
+        held = true
+        const width = Math.ceil(walked.width)
+        const resize = async (height: number): Promise<void> => {
+          await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 0, mobile: false })
+          resized = true
+          // The page lays itself out again in the window.
+          await new Promise((done) => setTimeout(done, 250))
+        }
+        const fit = await fitCaptureWindow(Math.min(Math.ceil(walked.height), CAPTURE_MAX_HEIGHT), CAPTURE_MAX_HEIGHT, measure, resize)
+        if (!fit.follows) {
+          // A taller window shows nothing more of this block: it would only add blank under the page.
+          console.warn(`[capture] page ${this.id} has a scrolling block that does not grow with the window: only what it shows is in the picture`)
+          await dbg.sendCommand('Emulation.clearDeviceMetricsOverride')
+          resized = false
+          blockHeight = 0
+          await new Promise((done) => setTimeout(done, 250))
+        } else if (fit.hidden > 0) {
+          cut = fit.height >= CAPTURE_MAX_HEIGHT
+          if (!cut) console.warn(`[capture] page ${this.id} keeps ${Math.ceil(fit.hidden)} px of its scrolling block out of the picture`)
+        }
       }
       const metrics = (await dbg.sendCommand('Page.getLayoutMetrics')) as { cssContentSize?: { width: number; height: number }; contentSize: { width: number; height: number } }
       const size = metrics.cssContentSize ?? metrics.contentSize
       const clip = fullPageClip(size)
-      if (walked && walked.height > CAPTURE_MAX_HEIGHT) onCut?.(CAPTURE_MAX_HEIGHT)
-      else if (size.height > CAPTURE_MAX_HEIGHT) onCut?.(CAPTURE_MAX_HEIGHT)
+      if (cut || blockHeight > CAPTURE_MAX_HEIGHT || size.height > CAPTURE_MAX_HEIGHT) onCut?.(CAPTURE_MAX_HEIGHT)
       const shot = (await dbg.sendCommand('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip })) as { data: string }
       return Buffer.from(shot.data, 'base64')
     } finally {
       if (resized && dbg.isAttached()) await dbg.sendCommand('Emulation.clearDeviceMetricsOverride').catch((error: unknown) => console.warn(`[capture] page ${this.id} kept the window of the capture:`, error instanceof Error ? error.message : error))
+      // After the window is given back: in the taller one the block has no such place to go to.
+      if (held) await inCapture(RELEASE_CAPTURE_SCRIPT).catch((error: unknown) => console.warn(`[capture] page ${this.id} kept the scroll position of the capture:`, error instanceof Error ? error.message : error))
       if (attachedByUs && dbg.isAttached()) dbg.detach()
     }
   }

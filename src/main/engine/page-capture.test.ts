@@ -100,7 +100,7 @@ describe('the capture of a page that scrolls inside', () => {
     const { page, wc } = await makePage()
     const sent: Array<{ method: string; params?: Record<string, unknown> }> = []
     let tall = 800
-    wc.executeJavaScript.mockImplementation(async () => walked)
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async () => walked)
     wc.debugger.sendCommand = async (method: string, params?: unknown) => {
       sent.push({ method, params: params as Record<string, unknown> })
       if (method === 'Emulation.setDeviceMetricsOverride') tall = (params as { height: number }).height
@@ -141,7 +141,7 @@ describe('the capture of a page that scrolls inside', () => {
   it('gives the window back and lets the debugger go when the shot fails', async () => {
     const { page, wc } = await makePage()
     const sent: string[] = []
-    wc.executeJavaScript.mockImplementation(async () => ({ width: 1280, height: 4200, inner: true }))
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async () => ({ width: 1280, height: 4200, inner: true }))
     wc.debugger.sendCommand = async (method: string) => {
       sent.push(method)
       if (method === 'Page.captureScreenshot') throw new Error('shot failed')
