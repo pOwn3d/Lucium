@@ -235,7 +235,7 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
       this.workerProfile.set(worker, profileId)
       const run = `worker:${versionId}`
       const senderId = new URL(worker.scope).host
-      worker.ipc.handle(SHIM_CALL_CHANNEL, (_event, extensionId: string, api: string, method: string, args: unknown[]) =>
+      worker.ipc.handle(SHIM_CALL_CHANNEL, (_event, extensionId: unknown, api: unknown, method: unknown, args: unknown) =>
         this.dispatchShim(senderId, profileId, extensionId, api, method, args, run)
       )
       // Asked synchronously by the preload of the worker, before its first script: whether it is given chrome.userScripts.
