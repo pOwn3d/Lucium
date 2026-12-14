@@ -1,0 +1,200 @@
+// Controls of the new interface (design handoff § 4.1 to 4.4 and 4.14). Every text comes in as a property: the screen that uses a component
+// reads it with t(). The root of each carries `lu`, which gives it the tokens of the new interface (tokens.css).
+
+import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { nextSegment, passphraseState } from '@shared/ui-logic'
+import { tipProps } from '../tooltip'
+import { Icon } from './Icon'
+import './ui.css'
+
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'text' | 'text-danger'
+
+export interface ButtonProps {
+  children: ReactNode
+  variant?: ButtonVariant
+  /** 32 px, for the lock screen and an empty state. */
+  large?: boolean
+  type?: 'button' | 'submit'
+  icon?: string
+  /** The icon gives way to a spinner and the label does not change. */
+  busy?: boolean
+  /** The button stays reachable, so that a tooltip can say why; it does nothing. */
+  disabled?: boolean
+  autoFocus?: boolean
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
+}
+
+/** A button that is off or busy answers nothing, a submit of its form included. */
+const guard = (off: boolean, onClick?: (event: MouseEvent<HTMLButtonElement>) => void) => (event: MouseEvent<HTMLButtonElement>): void => {
+  if (off) event.preventDefault()
+  else onClick?.(event)
+}
+
+export function Button({ children, variant = 'secondary', large, type = 'button', icon, busy, disabled, autoFocus, onClick }: ButtonProps) {
+  return (
+    <button type={type} className={`lu lu-btn ${variant}${large ? ' large' : ''}`} aria-disabled={disabled || undefined} aria-busy={busy || undefined} data-autofocus={autoFocus || undefined} onClick={guard(Boolean(disabled || busy), onClick)}>
+      {busy ? <span className="lu-spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
+      {children}
+    </button>
+  )
+}
+
+export interface IconButtonProps {
+  icon: string
+  /** The name of the action: the accessible name and the tooltip, which are the same. */
+  label: string
+  /** The keycaps of its shortcut, shown in the tooltip. */
+  keys?: string[]
+  disabled?: boolean
+  pressed?: boolean
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
+}
+
+export function IconButton({ icon, label, keys, disabled, pressed, onClick }: IconButtonProps) {
+  return (
+    <button type="button" className="lu lu-icon-btn" aria-label={label} aria-disabled={disabled || undefined} aria-pressed={pressed} {...tipProps(label, keys)} onClick={guard(Boolean(disabled), onClick)}>
+      <Icon name={icon} />
+    </button>
+  )
+}
+
+export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'className' | 'id'> {
+  /** Always there: a placeholder is never the only label. */
+  label: string
+  /** The label is for screen readers only. */
+  hideLabel?: boolean
+  error?: string
+  value: string
+  onChange: (value: string) => void
+}
+
+export function Field({ label, hideLabel, error, onChange, ...input }: FieldProps) {
+  const id = useId()
+  return (
+    <div className="lu lu-field">
+      <label htmlFor={id} className={hideLabel ? 'lu-sr' : undefined}>
+        {label}
+      </label>
+      <input {...input} id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} onChange={(event) => onChange(event.target.value)} />
+      {error && (
+        <p id={`${id}-error`} className="lu-field-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** The search field of a header: 26 px, a magnifier, its label for screen readers. */
+export function SearchField({ label, value, onChange, autoFocus }: { label: string; value: string; onChange: (value: string) => void; autoFocus?: boolean }) {
+  return (
+    <span className="lu lu-search">
+      <Icon name="search" />
+      <input type="search" aria-label={label} placeholder={label} value={value} data-autofocus={autoFocus || undefined} onChange={(event) => onChange(event.target.value)} />
+    </span>
+  )
+}
+
+export interface PassphraseFieldsProps {
+  first: string
+  second: string
+  onFirst: (value: string) => void
+  onSecond: (value: string) => void
+  labels: { first: string; second: string; gauge: string; rule: string; same: string; different: string }
+}
+
+/** The two fields of a new passphrase with the gauge and the two rules read live. The caller keeps its main button off with passphraseState(). */
+export function PassphraseFields({ first, second, onFirst, onSecond, labels }: PassphraseFieldsProps) {
+  const state = passphraseState(first, second)
+  return (
+    <div className="lu lu-passphrase">
+      <Field type="password" autoComplete="new-password" label={labels.first} value={first} onChange={onFirst} data-autofocus />
+      <div className="lu-gauge" role="meter" aria-label={labels.gauge} aria-valuemin={0} aria-valuemax={4} aria-valuenow={state.segments}>
+        {[1, 2, 3, 4].map((segment) => (
+          <span key={segment} className={segment <= state.segments ? 'on' : undefined} />
+        ))}
+      </div>
+      <p className={state.longEnough ? 'lu-rule met' : 'lu-rule'}>
+        {state.longEnough && <Icon name="check" />}
+        {labels.rule}
+      </p>
+      <Field type="password" autoComplete="new-password" label={labels.second} value={second} onChange={onSecond} />
+      <p className={state.identical ? 'lu-rule met' : 'lu-rule'} role="status">
+        {state.identical && <Icon name="check" />}
+        {state.identical === null ? '' : state.identical ? labels.same : labels.different}
+      </p>
+    </div>
+  )
+}
+
+export interface SegmentedProps<T extends string> {
+  /** The name of the group, for screen readers. */
+  label: string
+  /** 2 to 5: beyond that, a drop-down menu. */
+  options: readonly { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+}
+
+export function Segmented<T extends string>({ label, options, value, onChange }: SegmentedProps<T>) {
+  const rail = useRef<HTMLDivElement>(null)
+  // A value no option has still leaves one segment that Tab reaches.
+  const chosen = Math.max(0, options.findIndex((option) => option.value === value))
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const next = nextSegment(chosen, options.length, event.key)
+    if (next === chosen || next < 0) return
+    event.preventDefault()
+    onChange(options[next]!.value)
+    rail.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
+  }
+  return (
+    <div ref={rail} className="lu lu-segmented" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
+      {options.map((option, index) => (
+        <button key={option.value} type="button" role="radio" aria-checked={option.value === value} tabIndex={index === chosen ? 0 : -1} onClick={() => onChange(option.value)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Applies at once, with no "Save" button. */
+export function Switch({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
+  return <button type="button" role="switch" className="lu lu-switch" aria-label={label} aria-checked={checked} aria-disabled={disabled || undefined} onClick={() => !disabled && onChange(!checked)} />
+}
+
+interface ToggleProps {
+  label: string
+  checked: boolean
+  disabled?: boolean
+  onChange: (checked: boolean) => void
+}
+
+export function Checkbox({ label, checked, disabled, onChange }: ToggleProps) {
+  return (
+    <label className="lu lu-check">
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+      {label}
+    </label>
+  )
+}
+
+export function Radio({ name, label, checked, disabled, onChange }: ToggleProps & { name: string }) {
+  return (
+    <label className="lu lu-check">
+      <input type="radio" name={name} checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+      {label}
+    </label>
+  )
+}
+
+export type TagTone = 'neutral' | 'accent' | 'info' | 'attention' | 'danger' | 'succes'
+
+export function Tag({ tone = 'neutral', children }: { tone?: TagTone; children: ReactNode }) {
+  return <span className={`lu lu-tag ${tone}`}>{children}</span>
+}
+
+/** A plain number after a title ("History 13 pages"), never a coloured pill. */
+export function Counter({ children }: { children: ReactNode }) {
+  return <span className="lu lu-counter">{children}</span>
+}

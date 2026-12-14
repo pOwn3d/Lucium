@@ -7,6 +7,7 @@ import tokensCss from './tokens.css?raw'
 
 const sheets = import.meta.glob('./*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 const templateSheets = import.meta.glob('./templates/*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+const uiSheets = import.meta.glob('./ui/*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 /** The sheets that were moved onto the tokens, each with the rules that keep a colour of their own, and why. */
 const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
@@ -153,7 +154,7 @@ function writtenColours(sheet: string, exempt: readonly RegExp[]): string[] {
 const declared = (sheet: string): Set<string> => new Set([...code(sheet).matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1]!))
 const used = (sheet: string): string[] => [...code(sheet).matchAll(/var\((--[a-z0-9-]+)/g)].map((match) => match[1]!)
 
-const everySheet = { ...sheets, ...templateSheets }
+const everySheet = { ...sheets, ...templateSheets, ...uiSheets }
 const everyDeclared = new Set([...Object.values(everySheet).flatMap((sheet) => [...declared(sheet)])])
 
 describe('the migrated stylesheets', () => {
@@ -283,6 +284,29 @@ describe('the sheets of the templates', () => {
   })
 })
 
+describe('the sheets of the new interface (ui/)', () => {
+  // ui-tokens.css holds the colours of the new interface, as tokens.css holds those of today: it is the one sheet of ui/ that writes any.
+  const drawing = Object.entries(uiSheets).filter(([name]) => name !== './ui/ui-tokens.css')
+
+  it('write no colour at all', () => {
+    expect(drawing.map(([name]) => name)).toContain('./ui/ui.css')
+    for (const [name, sheet] of drawing) expect(writtenColours(sheet, []), name).toEqual([])
+  })
+
+  it('refer only to tokens or to their own properties', () => {
+    const tokens = new Set([...declared(tokensCss), ...declared(uiSheets['./ui/ui-tokens.css']!)])
+    for (const [name, sheet] of drawing) {
+      const own = declared(sheet)
+      expect(used(sheet).filter((property) => !tokens.has(property) && !own.has(property)), name).toEqual([])
+    }
+  })
+
+  it('speak the new names only: an old one would keep a colour of the old interface', () => {
+    const old = /var\(--(?:text|muted|hover|active|line|line-strong|tile|tile-hover|tile-active|overlay|scrim|surface-3|on-accent|accent-soft|accent-text|ok|warn|shadow|shadow-s|dur|font|hue)\b/
+    for (const [name, sheet] of drawing) expect(old.exec(code(sheet))?.[0], name).toBeUndefined()
+  })
+})
+
 /** The px of a spacing token of tokens.css. */
 const spacing = new Map([...code(tokensCss).matchAll(/(--sp-\d+):\s*(\d+(?:\.\d+)?)px/g)].map((match) => [match[1]!, Number(match[2])]))
 
@@ -385,7 +409,7 @@ describe('the syntax of every sheet', () => {
   }
 
   it('closes every brace of every sheet and ends each one after a closed rule', () => {
-    const all = Object.entries({ ...sheets, ...templateSheets })
+    const all = Object.entries(everySheet)
     expect(all.length).toBeGreaterThan(40)
     const broken = all.filter(([, css]) => {
       const { depth, minDepth, dangling } = balance(css)

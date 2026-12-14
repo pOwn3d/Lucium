@@ -1,0 +1,140 @@
+// The menu of the new interface (design handoff § 4.5): how it looks and how the keyboard moves in it. What each menu holds, and the view that draws
+// it over a page, are the step of the menus.
+
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { nextMenuEntry } from '@shared/ui-logic'
+import { Icon } from './Icon'
+import './ui.css'
+
+export interface MenuEntry {
+  id: string
+  type?: 'item' | 'checkbox' | 'radio' | 'separator'
+  label?: string
+  icon?: string
+  /** Shown on the right. */
+  shortcut?: string
+  checked?: boolean
+  disabled?: boolean
+  danger?: boolean
+  submenu?: readonly MenuEntry[]
+}
+
+const focusFirst = (menu: Element | null | undefined): void => menu?.querySelector<HTMLElement>(':scope > [data-entry]:not([aria-disabled="true"])')?.focus()
+
+/** A submenu opens after the pointer has rested on its entry this long. */
+export const SUBMENU_DELAY_MS = 150
+
+export interface MenuProps {
+  entries: readonly MenuEntry[]
+  /** The name of the menu, for screen readers. */
+  label: string
+  onChoose: (id: string) => void
+  onClose: () => void
+  /** A submenu: the left arrow closes it. */
+  nested?: boolean
+  /** False for a submenu the pointer opened: the focus stays on the entry under it. */
+  takeFocus?: boolean
+  /** A submenu: the pointer came into it. */
+  onPointerEnter?: () => void
+}
+
+export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = true, onPointerEnter }: MenuProps) {
+  const root = useRef<HTMLDivElement>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const [open, setOpen] = useState<{ id: string; byKey: boolean } | null>(null)
+  const reachable = entries.map((entry) => entry.type !== 'separator' && !entry.disabled)
+  // A group where one entry has an icon or can be checked keeps the column for every entry.
+  const column = entries.some((entry) => entry.icon || entry.type === 'checkbox' || entry.type === 'radio')
+
+  const rows = (): HTMLElement[] => Array.from(root.current?.querySelectorAll<HTMLElement>(':scope > [data-entry]') ?? [])
+  const focusEntry = (index: number): void => rows().find((row) => row.dataset.entry === entries[index]?.id)?.focus()
+
+  const focusOnOpen = useRef(takeFocus)
+  useEffect(() => {
+    // The first entry takes the focus on opening; the focus goes back where it was when the menu leaves with it.
+    const menu = root.current
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    if (focusOnOpen.current) focusFirst(menu)
+    return () => {
+      clearTimeout(timer.current)
+      // The pointer may have moved the focus to another entry meanwhile: it is not taken back from there.
+      const active = document.activeElement
+      if (before?.isConnected && (active === null || active === document.body || menu?.contains(active))) before.focus()
+    }
+  }, [])
+
+  // A submenu the pointer already opened is on screen without the focus: the keys move it in.
+  const openByKey = (id: string): void => {
+    if (open?.id === id) focusFirst(root.current?.querySelector(':scope > [role="menu"]'))
+    else setOpen({ id, byKey: true })
+  }
+
+  const activate = (entry: MenuEntry): void => {
+    if (entry.disabled) return
+    if (entry.submenu) openByKey(entry.id)
+    else onChoose(entry.id)
+  }
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    // A submenu answers its own keys: they must not move the menu under it.
+    event.stopPropagation()
+    const current = entries.findIndex((entry) => entry.id === (event.target as HTMLElement).dataset.entry)
+    const entry = entries[current]
+    if (event.key === 'Escape' || (nested && event.key === 'ArrowLeft')) onClose()
+    else if (event.key === 'ArrowRight' && entry?.submenu && !entry.disabled) openByKey(entry.id)
+    else if (event.key === 'Enter' || event.key === ' ') {
+      if (entry) activate(entry)
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) focusEntry(nextMenuEntry(current, reachable, event.key))
+    else return
+    event.preventDefault()
+  }
+
+  return (
+    <div ref={root} className={nested ? 'lu lu-menu nested' : 'lu lu-menu'} role="menu" aria-label={label} onKeyDown={onKeyDown} onPointerEnter={onPointerEnter}>
+      {entries.map((entry) => {
+        if (entry.type === 'separator') return <div key={entry.id} className="lu-menu-sep" role="separator" />
+        const checkable = entry.type === 'checkbox' || entry.type === 'radio'
+        return (
+          <div
+            key={entry.id}
+            data-entry={entry.id}
+            className={entry.danger ? 'lu-menu-row danger' : 'lu-menu-row'}
+            role={checkable ? `menuitem${entry.type}` : 'menuitem'}
+            aria-checked={checkable ? Boolean(entry.checked) : undefined}
+            aria-disabled={entry.disabled || undefined}
+            aria-haspopup={entry.submenu ? 'menu' : undefined}
+            aria-expanded={entry.submenu ? open?.id === entry.id : undefined}
+            tabIndex={-1}
+            onClick={() => activate(entry)}
+            onPointerEnter={(event) => {
+              clearTimeout(timer.current)
+              if (entry.disabled) return
+              event.currentTarget.focus()
+              timer.current = setTimeout(() => setOpen(entry.submenu ? { id: entry.id, byKey: false } : null), SUBMENU_DELAY_MS)
+            }}
+          >
+            {column && <span className="lu-menu-mark">{checkable ? entry.checked && <Icon name="check" /> : entry.icon && <Icon name={entry.icon} />}</span>}
+            <span className="lu-menu-label">{entry.label}</span>
+            {entry.shortcut && <span className="lu-menu-shortcut">{entry.shortcut}</span>}
+            {entry.submenu && <Icon name="chevron-right" />}
+          </div>
+        )
+      })}
+      {entries.map((entry) =>
+        entry.submenu && open?.id === entry.id ? (
+          <Menu
+            key={`sub-${entry.id}`}
+            nested
+            takeFocus={open.byKey}
+            entries={entry.submenu}
+            label={entry.label ?? ''}
+            onChoose={onChoose}
+            onClose={() => setOpen(null)}
+            // The way into a submenu crosses other entries: reaching it drops what they had started.
+            onPointerEnter={() => clearTimeout(timer.current)}
+          />
+        ) : null
+      )}
+    </div>
+  )
+}

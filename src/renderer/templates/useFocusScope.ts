@@ -34,8 +34,11 @@ export function focusNextIn(root: HTMLElement, active: Element | null, backwards
 export interface FocusScopeOptions {
   /** Tab and Shift+Tab go round the panel instead of leaving it. */
   trap?: boolean
-  /** The part that takes the focus on opening, when nothing inside has it already: `[data-autofocus]` by default, then the first part. */
-  initial?: string
+  /**
+   * The part that takes the focus on opening, when nothing inside has it already: `[data-autofocus]` by default, then the first part. A list is tried
+   * in its order; it must be a constant, or the focus moves again at each render.
+   */
+  initial?: string | readonly string[]
   /** The focus goes back to what had it before the panel opened. */
   restore?: boolean
 }
@@ -46,7 +49,8 @@ export function useFocusScope(ref: RefObject<HTMLElement | null>, { trap = false
     if (!root) return
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (!partHasFocus(root, document.activeElement)) {
-      const target = root.querySelector<HTMLElement>(initial) ?? focusableIn(root)[0] ?? root
+      const wanted = [initial].flat().map((selector) => root.querySelector<HTMLElement>(selector))
+      const target = wanted.find((part) => part !== null) ?? focusableIn(root)[0] ?? root
       if (target === root && !root.hasAttribute('tabindex')) root.tabIndex = -1
       target.focus({ preventScroll: true })
     }

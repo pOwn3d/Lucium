@@ -26,7 +26,7 @@ import { join, relative } from 'node:path'
 import type { Finding } from './settings-text-scan'
 
 /** The folders the scan reads, from the root of the repository. */
-export const CODE_ROOTS: readonly string[] = ['src/main', 'src/shared', 'src/preload', 'src/renderer/components', 'src/renderer/templates']
+export const CODE_ROOTS: readonly string[] = ['src/main', 'src/shared', 'src/preload', 'src/renderer/components', 'src/renderer/templates', 'src/renderer/ui']
 
 /** Whole files no person reads a word of, with the reason. A string names one file; a pattern names a family of them. */
 export const SKIPPED_FILES: ReadonlyArray<readonly [file: string | RegExp, why: string]> = [

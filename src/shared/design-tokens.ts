@@ -20,6 +20,8 @@ export interface TokenContext {
   contrast?: Preference
   /** "Reduce transparency", the same two ways. */
   transparency?: Preference
+  /** Other selectors that apply to the element measured: `.lu`, `.espace-rose`. */
+  scopes?: readonly string[]
 }
 
 // ---------- reading the stylesheet ----------
@@ -107,6 +109,7 @@ function applies(rule: Rule, context: TokenContext): boolean {
     if (!/^\(prefers-(contrast: more|reduced-transparency: reduce)\)$/.test(wanted)) return false
   }
   return rule.selectors.some((selector) => {
+    if (context.scopes?.includes(selector)) return true
     if (selector === ':root' || selector === '.tk-hue' || selector === '.shell' || selector === '.la') return true
     if (selector === ":root[data-contrast='more']") return context.contrast === 'forced'
     // The same variant written by a sheet for the shell of a window (sidebar.css), inside the root that carries the attribute.
