@@ -214,6 +214,17 @@ describe('the suggestions of an extension', () => {
     expect(another).toHaveLength(1)
   })
 
+  it('proposes no line for the extension over a private tab nor in a private window: the search stands for what is typed', () => {
+    const base = stateOf({ omniboxKeywords: true })
+    const tab = { id: 'p', spaceId: base.activeSpaceId, url: 'about:blank', title: '', pinned: false, lastActiveAt: 0, createdAt: 0, private: true }
+    const overPrivateTab = { ...base, tabs: [tab], activeTabBySpace: { [base.activeSpaceId]: 'p' } }
+    for (const [state, options] of [[overPrivateTab, {}], [base, { private: true }]] as const) {
+      const rows = rankCandidates('xk secret', state, [], [], [ext()], options)
+      expect(rows.some((c) => c.kind === 'omnibox')).toBe(false)
+      expect(rows[0]).toMatchObject({ kind: 'open', id: 'open', search: true })
+    }
+  })
+
   it('asks no extension about a text that a keyword of the user answers', () => {
     const own = stateOf({ omniboxKeywords: true, siteSearches: [{ keyword: 'xk', name: 'Mine', url: 'https://a.example/?q=%s' }] })
     expect(omniboxRowFor('xk secret', own, [ext()])).toBeNull()

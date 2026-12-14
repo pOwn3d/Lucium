@@ -51,13 +51,13 @@ export function splitOmniboxInput(input: string): { keyword: string; text: strin
 }
 
 /**
- * The extension a request is for, or the reason it is for none: the function is off, the window is private (no extension runs there), or
+ * The extension a request is for, or the reason it is for none: the function is off, what is typed stays on this machine (a private window, or a private tab on screen), or
  * no extension that is on in this profile declared a keyword and has this id.
  */
 export function omniboxTarget(on: boolean, isPrivate: boolean, profileId: string, extensions: readonly ExtensionInfo[], request: OmniboxRequest): ExtensionInfo | string {
   // The reasons are for the journal (browser-commands.ts writes them with console.warn), in English like the rest of it: the person sees none of them.
   if (!on) return 'extension keywords are off (Settings › Navigation and search)'
-  if (isPrivate) return 'no extension runs in a private window'
+  if (isPrivate) return 'what is typed in a private window or over a private tab is told to no extension'
   const found = extensions.find((e) => e.id === request.extensionId && e.profileId === profileId && e.enabled)
   if (!found) return `${request.extensionId} is not on in this profile`
   return found.omniboxKeyword === undefined ? `${found.name} declared no keyword` : found

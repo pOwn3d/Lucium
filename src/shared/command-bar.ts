@@ -208,8 +208,9 @@ export function rankCandidates(
         : { kind: 'open', id: 'open:bang', label: bang.name, detail: t('cmd.ouvrir-le-site'), url: bang.url }
     )
   }
-  // An extension's keyword comes after the user's own (site searches, "!" keywords) and, when it answers, stands for the search too.
-  const omnibox = site || bang ? null : omniboxFor(query, state, extensions)
+  // An extension's keyword comes after the user's own (site searches, "!" keywords) and, when it answers, stands for the search too. No line for it
+  // where what is typed stays on this machine: the main process would hand it to no extension, and the search keeps its place.
+  const omnibox = site || bang || typedStaysPrivate(state, options.private === true) ? null : omniboxFor(query, state, extensions)
   if (omnibox?.kind === 'omnibox') result.push(...omniboxRows(omnibox, options.omnibox, extensions))
   // `chrome://extensions` is no address to search for: the extensions have a page of their own, and this is the way there.
   const extensionsPage = site || bang || omnibox ? null : extensionsPageOf(q)

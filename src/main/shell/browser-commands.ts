@@ -417,12 +417,12 @@ export abstract class BrowserCommands extends BrowserOverlay {
   /**
    * The command bar hands the text typed after an extension's keyword to that extension (shared/omnibox.ts): its worker is started if it
    * had stopped, told that input started, then given the text and where to open what it finds. The extension must run in the profile of the
-   * space the user is in and have declared the keyword; a request for anything else is refused. When the worker does not take it, the user is told.
+   * space the user is in and have declared the keyword; a request for anything else is refused, as is one from a private window or over a private tab. When the worker does not take it, the user is told.
    */
   omniboxEnter(request: OmniboxRequest): void {
     const state = this.store.get()
     const profileId = activeProfileId(state)
-    const extension = omniboxTarget(state.settings.omniboxKeywords, this.isPrivate(), profileId, this.engine.listExtensions(), request)
+    const extension = omniboxTarget(state.settings.omniboxKeywords, typedStaysPrivate(state, this.isPrivate()), profileId, this.engine.listExtensions(), request)
     if (typeof extension === 'string') return void console.warn(`[omnibox] the text was not sent: ${extension}`)
     // Before the bar is closed: closing it would tell the extension that the typing was left.
     const started = omniboxSessionsOf(this.engine).entered(this.windowId(), extension.id, profileId)
