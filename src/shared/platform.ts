@@ -176,6 +176,11 @@ export const autoUpdateOn = (settings: Pick<Settings, 'autoUpdate' | 'windowsAut
 
 // ---- words ----
 
+/** "Move to Trash" under another name: Windows calls it the Recycle Bin, Linux keeps the freedesktop word. */
+export function trashLabel(platform: PlatformId = 'darwin'): string {
+  return platform === 'win32' ? t('ctx.mettre-a-la-corbeille-windows') : t('ctx.mettre-a-la-corbeille')
+}
+
 /** "Show in the Finder" under another name: what shows a file in its folder is not called the same on each system. */
 export function revealLabel(platform: PlatformId = 'darwin'): string {
   return platform === 'darwin' ? t('panels.afficher-dans-le-finder') : platform === 'win32' ? t('platform.afficher-dans-l-explorateur-de-fichiers') : t('platform.afficher-dans-le-dossier')

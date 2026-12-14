@@ -17,6 +17,8 @@ const picked = (action: 'copy' | 'save', scope: 'blocks' | 'selection', nodes: u
 const WITH_IMAGES = [{ t: 'p', c: ['Un chat ', { t: 'img', a: { src: 'https://img.example.com/cat.png', alt: 'chat' } }, { t: 'img', a: { src: 'https://img.example.com/dog.jpg', alt: 'chien' } }] }]
 
 let dir: string
+/** The line that introduces a raw detail (a message of the system, of Node or of the page), as French shows it. */
+const detail = (reason: string): string => frenchSpaces(`Détail : ${reason}`)
 let page: { focus: ReturnType<typeof vi.fn>; pickMarkdown: ReturnType<typeof vi.fn>; markdownSelection: ReturnType<typeof vi.fn>; markdownPage: ReturnType<typeof vi.fn>; downloadImages: ReturnType<typeof vi.fn> }
 let ui: { [K in keyof MarkdownUi]: ReturnType<typeof vi.fn> }
 let toasts: Array<{ message: string; action?: { label: string; run: () => void } }>
@@ -80,7 +82,7 @@ describe('exportPage', () => {
     expect(ui.fail).toHaveBeenCalledWith('Export impossible', expect.stringContaining('illisible'))
     page.pickMarkdown.mockResolvedValue(JSON.stringify({ error: 'la page a refusé' }))
     await exportPage(target())
-    expect(ui.fail).toHaveBeenLastCalledWith('Export impossible', 'la page a refusé')
+    expect(ui.fail).toHaveBeenLastCalledWith('Export impossible', detail('la page a refusé'))
     expect(clipboard.writeText).not.toHaveBeenCalled()
   })
 
@@ -117,7 +119,7 @@ describe('exportPage', () => {
     clipboard.writeText.mockRejectedValue(new Error('clipboard busy'))
     page.pickMarkdown.mockResolvedValue(picked('copy', 'selection', ['x']))
     await exportPage(target())
-    expect(ui.fail).toHaveBeenCalledWith('Copie impossible', 'clipboard busy')
+    expect(ui.fail).toHaveBeenCalledWith('Copie impossible', detail('clipboard busy'))
     expect(toasts).toEqual([])
     expect(error).toHaveBeenCalledWith('[markdown] cannot write to the clipboard:', expect.any(Error))
   })
@@ -202,7 +204,7 @@ describe('saving', () => {
     ui.chooseSave.mockResolvedValue(path)
     await exportPage(target())
     expect(existsSync(path)).toBe(false)
-    expect(ui.fail).toHaveBeenCalledWith('Enregistrement impossible', expect.stringContaining(path))
+    expect(ui.fail).toHaveBeenCalledWith('Enregistrement impossible', expect.stringContaining(`${path}\n\n${detail('ENOENT')}`))
     expect(toasts).toEqual([])
     expect(error).toHaveBeenCalledWith('[markdown] cannot save the export:', expect.any(Error))
   })
@@ -214,7 +216,7 @@ describe('saving', () => {
     ui.chooseSave.mockResolvedValue(join(dir, 'nowhere', 'a.zip'))
     page.downloadImages.mockResolvedValue({ files: [], failures: [] })
     await exportPage(target())
-    expect(ui.fail).toHaveBeenCalledWith('Enregistrement impossible', expect.any(String))
+    expect(ui.fail).toHaveBeenCalledWith('Enregistrement impossible', expect.stringContaining(`a.zip\n\n${detail('ENOENT')}`))
     expect(toasts.map((t) => t.message)).toEqual(['Téléchargement de 2 images…'])
   })
 })
@@ -375,7 +377,7 @@ describe('savePage', () => {
     expect(ui.fail).toHaveBeenCalledWith('Export impossible', expect.stringContaining('n’a pas renvoyé'))
     page.markdownPage.mockResolvedValue(JSON.stringify({ error: 'boom' }))
     await savePage(target())
-    expect(ui.fail).toHaveBeenLastCalledWith('Export impossible', 'boom')
+    expect(ui.fail).toHaveBeenLastCalledWith('Export impossible', detail('boom'))
     page.markdownPage.mockResolvedValue(whole([]))
     await savePage(target())
     expect(toasts.at(-1)!.message).toBe(frenchSpaces('Rien à enregistrer : la page ne contient aucun texte'))
@@ -384,6 +386,6 @@ describe('savePage', () => {
     ui.chooseSave.mockResolvedValue(join(dir, 'missing', 'x.md'))
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     await savePage(target())
-    expect(ui.fail).toHaveBeenLastCalledWith('Enregistrement impossible', expect.stringContaining('x.md'))
+    expect(ui.fail).toHaveBeenLastCalledWith('Enregistrement impossible', expect.stringContaining(`x.md\n\n${detail('ENOENT')}`))
   })
 })

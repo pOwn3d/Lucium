@@ -160,10 +160,10 @@ describe('the catalogues', () => {
 
   it('give one French text one English wording, whatever the key: only the case of the surface, an article or the final « … » may differ', () => {
     // A French word that says two things has two English words: « Annuler » undoes in a menu and cancels in a box, « Quitter » quits the
-    // application and leaves a mode. Any other French text that comes back under another key is the same thing, and reads the same.
+    // application and leaves a mode; « Mettre à la corbeille » is named after the system in English (Trash, Recycle Bin on Windows). Any other French text that comes back under another key is the same thing, and reads the same.
     const twoMeanings = new Set([
       'Quitter', 'Rechercher', 'Annuler', 'Supprimer', 'Ignorer', 'Actualiser', 'Page précédente', 'Affichage', 'Rétablir', 'Lecture à voix haute',
-      'Précédent', 'Suivant', 'Fine', 'Faible'
+      'Précédent', 'Suivant', 'Fine', 'Faible', 'Mettre à la corbeille'
     ])
     const loose = (text: string): string => text.toLowerCase().replace(/\b(the|a|an|this) /g, '').replace(/…$/, '')
     const keysOf = new Map<string, string[]>()

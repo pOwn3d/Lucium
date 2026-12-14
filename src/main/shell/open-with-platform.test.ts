@@ -1,6 +1,6 @@
 // « Ouvrir avec… » by system: offered on the three, with the application of that system only. A path of another system left in the state is not used.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { t } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
 import type { PlatformId } from '@shared/platform'
 import { createInitialState } from '@shared/sidebar'
@@ -92,6 +92,16 @@ describe.each(['win32', 'linux'] as const)('« Ouvrir avec… » off macOS (%s)'
     expect(dispatch).not.toHaveBeenCalled()
     expect(toast).toHaveBeenCalledWith(t('browser.cette-application-ne-peut-pas-etre-memorisee'))
     expect(warn).toHaveBeenCalled()
+  })
+})
+
+describe.each(['darwin', 'win32', 'linux'] as const)('the trash entry of a download on %s', (platform) => {
+  // English: in French the two labels are the same words, so the wiring of the menu would not show.
+  afterEach(() => setLanguage('fr'))
+
+  it('is named after the system', () => {
+    setLanguage('en')
+    expect(setup(platform).menu().map((item) => item.label)).toContain(platform === 'win32' ? 'Move to Recycle Bin' : 'Move to Trash')
   })
 })
 

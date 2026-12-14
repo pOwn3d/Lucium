@@ -2,8 +2,8 @@
 // A key that names one of them has a `.hors-mac` twin (i18n.ts), or is listed here as never drawn away from macOS.
 
 import { afterEach, describe, expect, it } from 'vitest'
-import { CATALOGUES, OFF_MAC_SUFFIX, createTranslator, placeholdersOf, setKeyPlatform, type MessageKey } from './i18n'
-import type { PlatformId } from './platform'
+import { CATALOGUES, OFF_MAC_SUFFIX, createTranslator, placeholdersOf, setKeyPlatform, setLanguage, type MessageKey } from './i18n'
+import { trashLabel, type PlatformId } from './platform'
 
 afterEach(() => setKeyPlatform(undefined))
 
@@ -95,6 +95,26 @@ describe('the sentences read away from macOS', () => {
         // A variable may be dropped with the part of the sentence that is a Mac's, never added: the caller would not give it.
         expect(placeholdersOf(catalogue[key]!).filter((name) => !placeholdersOf(base!).includes(name)), key).toEqual([])
       }
+    }
+  })
+})
+
+// Windows calls its trash the Recycle Bin, and neither Windows nor Linux has a keychain the person knows by that name. Linux keeps « Trash » (freedesktop).
+const FOREIGN_WORDS = { linux: /keychain|trousseau|llavero/i, win32: /\bTrash\b|keychain|trousseau|llavero/i } as const
+
+describe('the trash and the secure storage, away from macOS', () => {
+  afterEach(() => setLanguage('fr'))
+
+  it.each(['linux', 'win32'] as const)('are called by their names on %s, in the three languages', (platform) => {
+    setKeyPlatform(platform)
+    for (const language of ['fr', 'en', 'es'] as const) {
+      setLanguage(language)
+      const read = createTranslator(language)
+      const named = Object.keys(CATALOGUES['fr']!)
+        .filter((key) => !key.endsWith(OFF_MAC_SUFFIX) && !SAYS_MACOS_ONLY.has(key) && (hasVariant(key) || !neverDrawn(key)))
+        // The entry of the trash is picked by `trashLabel`: what it says is read, not the key that Windows never asks for.
+        .filter((key) => FOREIGN_WORDS[platform].test(key === 'ctx.mettre-a-la-corbeille' ? trashLabel(platform) : read(key as MessageKey)))
+      expect(named, language).toEqual([])
     }
   })
 })

@@ -18,6 +18,7 @@ import {
   revealLabel,
   settingsLink,
   splitPathList,
+  trashLabel,
   autoUpdateKey,
   autoUpdateOn,
   updatesByHand,
@@ -116,6 +117,17 @@ describe('words', () => {
     expect(revealLabel()).toBe('Afficher dans le Finder')
     expect(revealLabel('win32')).not.toContain('Finder')
     expect(revealLabel('linux')).not.toContain('Finder')
+  })
+
+  it('calls the trash the Recycle Bin on Windows only', () => {
+    setLanguage('en')
+    try {
+      expect(trashLabel('win32')).toBe('Move to Recycle Bin')
+      for (const platform of ['darwin', 'linux'] as const) expect(trashLabel(platform)).toBe('Move to Trash')
+      expect(trashLabel()).toBe('Move to Trash')
+    } finally {
+      setLanguage('fr')
+    }
   })
 
   it('links into the system settings on macOS only', () => {

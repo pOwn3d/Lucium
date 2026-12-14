@@ -127,7 +127,7 @@ async function save(target: MarkdownTarget, result: MdResult): Promise<void> {
     target.toast(tp('markdown-export.enregistre-name-images', result.images.length, saved), { label: t('browser.afficher'), run: () => ui.reveal(path) })
   } catch (error) {
     console.error('[markdown] cannot save the export:', error)
-    ui.fail(t('browser.enregistrement-impossible'), `${path}\n\n${String((error as Error).message ?? error)}`)
+    ui.fail(t('browser.enregistrement-impossible'), `${path}\n\n${t('markdown-export.detail', { reason: String((error as Error).message ?? error) })}`)
   }
 }
 
@@ -143,7 +143,7 @@ async function finish(target: MarkdownTarget, pick: MdPick): Promise<void> {
       await clipboard.writeText(result.markdown)
     } catch (error) {
       console.error('[markdown] cannot write to the clipboard:', error)
-      return ui.fail(t('markdown-export.copie-impossible'), String((error as Error).message ?? error))
+      return ui.fail(t('markdown-export.copie-impossible'), t('markdown-export.detail', { reason: String((error as Error).message ?? error) }))
     }
     return target.toast(copiedNotice(result))
   }
@@ -160,7 +160,7 @@ export async function exportPage(target: MarkdownTarget): Promise<void> {
   if (reply === null) return
   const pick = parsePick(reply)
   if (!pick) return ui.fail(t('boostshare.export-impossible'), t('markdown-export.la-page-n-a-pas-renvoye-un-contenu-lisible-trop'))
-  if ('error' in pick) return ui.fail(t('boostshare.export-impossible'), pick.error)
+  if ('error' in pick) return ui.fail(t('boostshare.export-impossible'), t('markdown-export.detail', { reason: pick.error }))
   await finish(target, pick)
 }
 
@@ -200,7 +200,7 @@ export async function savePage(target: MarkdownTarget): Promise<void> {
   if (target.private === true && !(await ui.confirmPrivate(target.win))) return
   const pick = parsePick(await target.page.markdownPage())
   if (!pick) return ui.fail(t('boostshare.export-impossible'), t('markdown-export.la-page-n-a-pas-renvoye-un-contenu-lisible-trop'))
-  if ('error' in pick) return ui.fail(t('boostshare.export-impossible'), pick.error)
+  if ('error' in pick) return ui.fail(t('boostshare.export-impossible'), t('markdown-export.detail', { reason: pick.error }))
   const result = exportMarkdown(pick.snapshot, { url: target.url, title: target.title, withTitle: true, withSource: true })
   if (!result) return ui.fail(t('boostshare.export-impossible'), t('markdown-export.la-page-a-repondu-autre-chose-qu-un-contenu-a'))
   if (!result.markdown) return target.toast(t('markdown-export.rien-a-exporter-page'))
@@ -229,6 +229,6 @@ export async function savePage(target: MarkdownTarget): Promise<void> {
     target.toast(result.missingImages > 0 ? `${message}. ${tp('markdown-export.images-non-recuperees', result.missingImages)}` : message, { label: t('browser.afficher'), run: () => ui.reveal(path) })
   } catch (error) {
     console.error('[markdown] cannot save the page:', error)
-    ui.fail(t('browser.enregistrement-impossible'), `${path}\n\n${String((error as Error).message ?? error)}`)
+    ui.fail(t('browser.enregistrement-impossible'), `${path}\n\n${t('markdown-export.detail', { reason: String((error as Error).message ?? error) })}`)
   }
 }
