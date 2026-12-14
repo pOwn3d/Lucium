@@ -114,6 +114,8 @@ const smoke = isSmokeRun(process.argv)
 // The built application ignores LUCIUM_ANNOTATE, LUCIUM_UPDATE_FEED and the variables of the tests: they are taken out of the environment before anything reads them.
 dropDevelopmentEnv()
 const platform = currentPlatform()
+// Windows shows a notification under the application whose shortcut carries the identifier of the process: said before anything can raise one.
+platform.declareAppUserModelId(app)
 // Outside the engine test (which must fail on it), a promise nobody handled is written to the log instead of opening Electron's alert.
 if (!smoke) logUnhandledRejections()
 // The same for an exception nothing caught; the policy (go on, write it, tell once) is in rejection-log.ts. The notice needs a window: main() sets it.

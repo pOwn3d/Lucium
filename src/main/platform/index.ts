@@ -63,6 +63,14 @@ export interface PlatformSeams {
   readText?: (path: string) => Promise<string>
 }
 
+/** The `appId` of electron-builder.yml, which the NSIS installer writes on the shortcuts of Lucium (platform.test.ts holds the two together). */
+export const APP_USER_MODEL_ID = 'app.lucium.browser'
+
+/** `app`, for the call that names the application to Windows. */
+export interface AppIdentity {
+  setAppUserModelId(id: string): void
+}
+
 const POWER_SUPPLY_DIR = '/sys/class/power_supply'
 
 /** By its full path, so that a `powershell.exe` found earlier on the PATH or in the working folder is never the one that runs. */
@@ -101,6 +109,11 @@ export interface Platform {
   setWindowButtonVisibility(win: Pick<TrafficLightWindow, 'setWindowButtonVisibility'>, visible: boolean): boolean
   /** Takes the menu bar off a window (where each window carries one). False on macOS, where the menu is the application's. */
   removeWindowMenu(win: MenuWindow): boolean
+  /**
+   * Gives the process the identifier of the installer's shortcuts, by which Windows ties a notification to Lucium. To call before `ready`.
+   * False on the other systems, which have no such thing (nothing was called).
+   */
+  declareAppUserModelId(application: AppIdentity): boolean
   /** Touch ID as the lock wants it: the system's on macOS, never available elsewhere. */
   touchId(source: TouchIdSource): TouchIdPort
   /** The charge of the battery, 0 to 100, or null when this system cannot say. */
@@ -174,6 +187,11 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
     removeWindowMenu: (win) => {
       if (facts.globalMenuBar) return false
       win.removeMenu()
+      return true
+    },
+    declareAppUserModelId: (application) => {
+      if (id !== 'win32') return false
+      application.setAppUserModelId(APP_USER_MODEL_ID)
       return true
     },
     touchId: (source) => (facts.touchId ? { available: () => source.canPromptTouchID(), prompt: (reason) => source.promptTouchID(reason) } : NO_TOUCH_ID),
