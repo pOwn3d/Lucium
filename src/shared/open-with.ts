@@ -36,7 +36,9 @@ export const EXECUTABLE_TYPES: ReadonlySet<string> = new Set([
   // savers, plug-ins, Quick Look and Spotlight importers), a saved page that Safari opens with the scripts and the origin of the site it names,
   // signed archives and other images that expand or mount, and loadable code.
   'afploc', 'nfsloc', 'smbloc', 'vncloc', 'mailloc', 'prefpane', 'saver', 'qlgenerator', 'mdimporter', 'plugin', 'bundle', 'component', 'colorpicker', 'wdgt', 'kext', 'appex', 'xpc',
-  'webarchive', 'safariextz', 'xip', 'img', 'toast', 'vhd', 'vhdx', 'dylib', 'so', 'framework', 'jxa'
+  'webarchive', 'safariextz', 'xip', 'img', 'toast', 'vhd', 'vhdx', 'dylib', 'so', 'framework', 'jxa',
+  // On every system: a remote desktop connection (it can start a program on the remote side and share local drives), and Python archives that run.
+  'rdp', 'pyz', 'pyzw'
 ])
 
 const EXECUTABLE_MIME = /^(?:application\/(?:x-(?:sh|csh|shellscript|executable|msdownload|msdos-program|apple-diskimage|mach-binary|java-archive|python-code|perl|ruby|php)|java-archive|vnd\.microsoft\.portable-executable|x-dosexec)|text\/x-(?:shellscript|python|perl|ruby|php))\b/i

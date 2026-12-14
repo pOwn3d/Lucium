@@ -24,6 +24,14 @@ describe('isExecutableDownload', () => {
     expect(isRememberableType('webarchive')).toBe(false)
   })
 
+  it('refuses a remote desktop connection and a Python archive, on the three systems', () => {
+    for (const name of ['serveur.rdp', 'outil.PYZ', 'outil.pyzw']) {
+      expect(isExecutableDownload(name), name).toBe(true)
+      for (const platform of ['darwin', 'win32', 'linux'] as const) expect(mayOpenWithApplication(name, undefined, platform), `${name} on ${platform}`).toBe(false)
+    }
+    for (const type of ['rdp', 'pyz', 'pyzw']) expect(isRememberableType(type), type).toBe(false)
+  })
+
   it('refuses a name with no type: nothing says what opens it', () => {
     expect(isExecutableDownload('configure')).toBe(true)
   })
