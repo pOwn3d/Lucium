@@ -201,12 +201,19 @@ mac:
 win:
   # build/icon.ico: the layers 16, 24, 32, 48, 64, 128 and 256 of the same icon as build/icon.icns (taken from its pieces with iconutil, joined with ImageMagick: docs/plateformes.md).
   icon: build/icon.ico
+  # koffi's binary is one package per processor, as under `mac`: an arm64 build cross-made on an x64 machine needs both installed, and each installer
+  # takes its own and leaves the other out (scripts/after-pack.cjs stops a build where this did not hold).
+  files:
+    - '!**/node_modules/@koromix/koffi-win32-!(${arch}){,/**/*}'
   target:
     - target: nsis
-      arch: [x64]
+      arch: [x64, arm64]
   artifactName: Lucium-Setup-${version}-${arch}.${ext}
   # Unsigned: no certificate is configured, so SmartScreen will warn. Signing needs a certificate the project does not have.
 nsis:
+  # One installer per processor and no third one: by default electron-builder adds to them an installer that carries both (NsisTarget.finishBuild),
+  # twice the size, named without the processor.
+  buildUniversalInstaller: false
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

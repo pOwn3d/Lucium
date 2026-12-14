@@ -67,7 +67,9 @@ jobs:
           - name: Windows
             os: windows-latest
             experimental: true
-            targets: --win nsis --x64
+            # electron-builder.yml: one NSIS installer per processor. The ARM64 one is cross-built here (Electron downloads its arm64 binary,
+            # nothing is compiled) and cannot be run on this runner.
+            targets: --win nsis --x64 --arm64
             artifact: lucium-win-UNSIGNED-check-build
           - name: Linux
             os: ubuntu-latest
@@ -109,6 +111,10 @@ jobs:
       # `--x64` below needs koffi's Intel binary, which a plain install leaves out on an Apple silicon runner (scripts/after-pack.cjs stops without it).
       - name: Fetch koffi's Intel binary (macOS)
         if: ${{ inputs.package && runner.os == 'macOS' }}
+        run: pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64
+      # The same for `--arm64` on an x64 Windows runner (scripts/after-pack.cjs stops without it).
+      - name: Fetch koffi's ARM64 binary (Windows)
+        if: ${{ inputs.package && runner.os == 'Windows' }}
         run: pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64
       - name: Package (unsigned, nothing published)
         if: ${{ inputs.package }}

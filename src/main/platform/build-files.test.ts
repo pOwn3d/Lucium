@@ -22,6 +22,13 @@ describe('.github/workflows/build.yml', () => {
   const raw = read('.github/workflows/build.yml')
   const workflow = code(raw)
 
+  it('cross-builds the two Windows installers, after fetching the koffi binary an x64 runner leaves out', () => {
+    expect(workflow).toMatch(/^ {12}targets: --win nsis --x64 --arm64$/m)
+    const fetch = workflow.indexOf("if: ${{ inputs.package && runner.os == 'Windows' }}\n        run: pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64\n")
+    expect(fetch).toBeGreaterThan(0)
+    expect(fetch).toBeLessThan(workflow.indexOf('electron-builder ${{ matrix.targets }}'))
+  })
+
   it('reads no secret and publishes nothing', () => {
     expect(workflow).not.toMatch(/secrets\./)
     expect(workflow).not.toMatch(/GITHUB_TOKEN|GH_TOKEN|CSC_LINK|CSC_KEY_PASSWORD|APPLE_|WIN_CSC/)
@@ -306,6 +313,14 @@ describe('electron-builder.yml', () => {
     expect([ico.readUInt16LE(0), ico.readUInt16LE(2)]).toEqual([0, 1])
     const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + i * 16] || 256).sort((a, b) => a - b)
     expect(sizes).toEqual([16, 24, 32, 48, 64, 128, 256])
+  })
+
+  it('makes one Windows installer per processor, x64 and arm64, and no installer that carries both', () => {
+    const win = config.slice(config.indexOf('\nwin:'), config.indexOf('\nnsis:'))
+    expect(win).toMatch(/- target: nsis\n {6}arch: \[x64, arm64\]/)
+    expect(config).toMatch(/^nsis:\n {2}buildUniversalInstaller: false$/m)
+    // Without ${arch} in the name, the second installer would overwrite the first.
+    expect(win).toContain('artifactName: Lucium-Setup-${version}-${arch}.${ext}')
   })
 
   it('makes the two macOS archives per processor and nothing universal', () => {
