@@ -10,7 +10,8 @@ type DownloadListener = (event: { preventDefault(): void }, item: unknown, sourc
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub({ app: { getPath: (name: string) => `/tmp/lucium-test-${name}` }, session: { defaultSession: {} } }))
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
 vi.mock('electron-chrome-web-store', () => ({}))
-vi.mock('./download-quarantine', () => ({ earlyQuarantine: () => () => undefined, quarantineDownload: async () => ({ ok: true }) }))
+const quarantine = vi.hoisted(() => vi.fn(async (_path: string, _ports?: unknown): Promise<{ ok: true } | { ok: false; reason: string }> => ({ ok: true })))
+vi.mock('./download-quarantine', () => ({ earlyQuarantine: () => () => undefined, quarantineDownload: quarantine }))
 
 const { ElectronEngine } = await import('./electron-engine')
 const { ReservedPaths } = await import('./download-paths')
@@ -29,6 +30,8 @@ interface Options {
   mime?: string
   confirm?: ((request: { filename: string; host: string }) => Promise<boolean>) | null | undefined
   resumed?: boolean
+  /** A download of a private window or of a container. */
+  inScope?: boolean
 }
 
 function download(options: Options = {}) {
@@ -53,7 +56,8 @@ function download(options: Options = {}) {
       ? { takeExpected: () => ({ id: 'dl-old', path: join(folder, filename), startTime: 1 }), track: () => null }
       : null
   })
-  methods['installDownloads']!.call(engine, ses, 'profile-1')
+  const scope = options.inScope ? { prefix: 'ephemeral:1:', namer: null, downloadListeners: [], downloadPolicy: policy, dirResolver: undefined } : undefined
+  methods['installDownloads']!.call(engine, ses, 'profile-1', scope)
   const handlers: Record<string, (...args: unknown[]) => void> = {}
   const item = {
     getURL: () => 'https://files.example/get?token=secret',
@@ -133,5 +137,25 @@ describe('a download that is not stopped', () => {
     expect(confirm).not.toHaveBeenCalled()
     expect(staging.allocate).not.toHaveBeenCalled()
     expect(item.setSavePath).toHaveBeenCalledWith(join(folder, 'setup.pkg'))
+  })
+})
+
+describe('the mark of a finished download', () => {
+  it.each([
+    { inScope: false, private: false },
+    { inScope: true, private: true }
+  ])('is told where the file came from, and whether that is private (scope: $inScope)', async (row) => {
+    quarantine.mockClear()
+    const { finish } = download({ confirm: async () => true, inScope: row.inScope })
+    await finish()
+    expect(quarantine).toHaveBeenCalledExactlyOnceWith(join(folder, 'setup.pkg'), { source: { url: 'https://files.example/get?token=secret', private: row.private } })
+  })
+
+  it('is logged with its reason when it cannot be written', async () => {
+    quarantine.mockResolvedValueOnce({ ok: false, reason: 'EINVAL: the volume holds no stream' })
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { finish } = download({ confirm: async () => true })
+    await finish()
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('EINVAL: the volume holds no stream'))
   })
 })

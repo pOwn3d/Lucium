@@ -263,13 +263,16 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       // The user refused the place (or the question failed): the download is cancelled, even when Chromium finished it first (see stagedOutcome).
       let placeRefused = false
       const downloadPath = (): string => chosen ?? path
+      // The mark of the system (download-quarantine.ts). On Windows it names the site the file came from, never for a private context or a container.
+      const source = { url: item.getURL(), private: scope !== undefined }
+      const mark = (file: string) => quarantineDownload(file, { source })
       const entry: ActiveDownload = { item, refresh: () => emit(item.getState() === 'interrupted' ? 'interrupted' : 'progressing', true) }
       this.downloads.set(id, entry)
       const startedAt = resumed ? Math.round(resumed.startTime * 1000) : Date.now()
       let lastEmit = 0
       let lastState: DownloadInfo['state'] | null = null
       let finished = false
-      // The finished file could not be marked as downloaded from the Internet (macOS): the row says so (see download-quarantine.ts).
+      // The finished file could not be marked as downloaded from the Internet (macOS, Windows): the row says so (see download-quarantine.ts).
       let unmarked = false
       const emit = (state: DownloadInfo['state'], force: boolean) => {
         const now = Date.now()
@@ -357,7 +360,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
           : Promise.resolve()
       // A change of state (a drop of the connection) is always told: it would be the last word of an interrupted download.
       // The file carries the mark of the system while it is still being written, not only once it is whole (download-quarantine.ts, `earlyQuarantine`).
-      const markEarly = earlyQuarantine(() => path)
+      const markEarly = earlyQuarantine(() => path, mark)
       item.on('updated', (_ev, state) => {
         markEarly(item.getReceivedBytes())
         const next = state === 'interrupted' ? 'interrupted' : 'progressing'
@@ -395,7 +398,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
           }
           // A file that arrived whole carries the mark of the system before anyone can open it (Electron does not put it there itself).
           if (outcome === 'completed') {
-            const marked = await quarantineDownload(downloadPath())
+            const marked = await mark(downloadPath())
             if (!marked.ok) {
               unmarked = true
               console.error(`[downloads] cannot mark ${id} (${basename(downloadPath())}) as downloaded from the Internet: ${marked.reason}`)

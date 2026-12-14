@@ -369,6 +369,16 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       })()
       check('quarantine: a finished download carries the quarantine mark of macOS, written by Lucium', /^0083;[0-9a-f]+;Lucium;[0-9A-F-]{36}\n$/.test(mark), mark)
     }
+    if (process.platform === 'win32' && plainId !== null) {
+      const mark = (() => {
+        try {
+          return readFileSync(`${dlById(plainId)!.path}:Zone.Identifier`, 'utf8')
+        } catch (error) {
+          return `error: ${(error as Error).message}`
+        }
+      })()
+      check('quarantine: a finished download carries the mark of Windows, with the site only of its address', /^\[ZoneTransfer\]\r\nZoneId=3\r\nHostUrl=https?:\/\/[^/?#@]+\/\r\n$/.test(mark), mark)
+    }
 
     // ====================================================================================================================
     // a finished download dragged out of the popover: the interface names an id, the main process decides the file
