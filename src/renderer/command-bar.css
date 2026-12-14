@@ -180,6 +180,12 @@ body:is(.overlay, .little) .palette:not(.cb-little) .results .keycap {
   background: var(--surface-2); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold);
 }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .keycap svg { width: 14px; height: 14px; }
+/* « Ouvrir ici » on the row of a tab of another space: a button, told from the chips beside it by its border. */
+body:is(.overlay, .little) .palette:not(.cb-little) .results .cb-open-here {
+  flex: none; min-height: var(--target); padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-s);
+  background: var(--surface); color: var(--text); font-size: var(--t-xs); font-weight: var(--w-semibold); white-space: nowrap;
+}
+body:is(.overlay, .little) .palette:not(.cb-little) .results .cb-open-here:hover { background: var(--tile-hover); }
 /* The emoji of a space in a rounded tile, as large as the line icons so rows keep their alignment. */
 body:is(.overlay, .little) .palette:not(.cb-little) .space-tile { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--tile-hover); font-size: 12px; line-height: 1; }
 

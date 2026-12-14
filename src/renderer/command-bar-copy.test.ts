@@ -108,7 +108,7 @@ describe('a line of an open tab in the command bar', () => {
 
   it('shows both keys in the foot and in the preview column, whose entries are buttons', () => {
     const { tree, markup } = draw()
-    expect(markup).toContain('<kbd>⌘↵</kbd> copie ici')
+    expect(markup).toContain('<kbd>⌘↵</kbd> ouvrir ici')
     expect(markup).toContain('<kbd>⇧⌘C</kbd> copier l’adresse')
     expect(markup).toMatch(/<kbd>⌘↵<\/kbd>[\s\S]*?<button[^>]*>Ouvrir une copie ici<\/button>/)
     expect(markup).toMatch(/<kbd>⇧⌘C<\/kbd>[\s\S]*?<button[^>]*>Copier l’adresse<\/button>/)
@@ -132,4 +132,67 @@ describe('a line of an open tab in the command bar', () => {
       expect(markup).not.toContain('Ouvrir une copie ici')
     }
   )
+})
+
+/** The bar on a tab of another space, or of the space on screen: the « Ouvrir ici » button of its row, if any. */
+function row(here: boolean, initial = 'exemple', url?: string, little?: { id: string }, mode: 'current' | 'split' = 'current') {
+  const built = twoSpaces(url)
+  const { first } = built
+  let { state } = built
+  // The tab on screen is not listed: another one is put on screen in its space, so that its row is still there.
+  if (here) state = reduce(reduce(state, { type: 'space/select', id: first }, ctx), { type: 'tab/open', url: 'https://autre.example/' }, ctx)
+  // A split view leads with the search: the setting that puts the open tab first brings its row under the selection.
+  if (mode === 'split') state = { ...state, settings: { ...state.settings, goToOpenTab: true } }
+  holder.snapshot = { state, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [], platform: 'darwin' } as unknown as UiSnapshot
+  let tree: ReactNode = null
+  const Probe = () => {
+    tree = CommandBar({ mode, initial, ...(little ? { little } : {}) })
+    return null
+  }
+  renderToStaticMarkup(createElement(Probe))
+  const markup = renderToStaticMarkup(createElement(CommandBar, { mode, initial, ...(little ? { little } : {}) }))
+  return { markup, button: elementsOf(tree as ReactNode).find((element) => element.props['className'] === 'cb-open-here') }
+}
+
+describe('« Ouvrir ici » on the row of a tab of another space', () => {
+  it('opens a copy here on a click, without the row going to the tab', () => {
+    const { button, markup } = row(false)
+    expect(markup).toMatch(/Aller à l’onglet<\/span><button type="button" class="cb-open-here" tabindex="0" title="Ouvrir ici \(⌘↵\)" aria-keyshortcuts="Meta\+Enter">Ouvrir ici<\/button>/)
+    const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() }
+    ;(button!.props['onMouseDown'] as (e: unknown) => void)(event)
+    expect(event.stopPropagation).toHaveBeenCalled()
+    expect(event.preventDefault).toHaveBeenCalled()
+    ;(button!.props['onClick'] as () => void)()
+    expect(asked('submitUrl')).toEqual([['submitUrl', 'https://exemple.org/page?utm_source=x', 'new']])
+    expect(asked('dispatch').map((call) => (call[1] as { type: string }).type)).toEqual([])
+    expect(asked('goToWindow')).toEqual([])
+  })
+
+  it('leaves the drawn key off its row, which keeps the room for the title', () => {
+    expect(row(false).markup).not.toContain('class="keycap"')
+    expect(row(true).markup).toContain('class="keycap"')
+  })
+
+  it('is announced by the foot of the split view too', () => {
+    expect(row(false, 'exemple', undefined, undefined, 'split').markup).toContain('<kbd>⌘↵</kbd> ouvrir ici')
+  })
+
+  it('is absent for a tab of the space on screen, whose foot keeps « copie ici »', () => {
+    const { button, markup } = row(true)
+    expect(button).toBeUndefined()
+    expect(markup).toContain('<kbd>⌘↵</kbd> copie ici')
+    expect(markup).not.toContain('ouvrir ici')
+  })
+
+  it('is absent for a page that has no copy, and in a mini window', () => {
+    expect(row(false, 'exemple', 'view-source:https://exemple.org/').button).toBeUndefined()
+    expect(row(false, 'exemple', undefined, { id: 'w' }).button).toBeUndefined()
+  })
+
+  it.each([['en', 'Open Here', 'open here'], ['es', 'Abrir aquí', 'abrir aquí']] as const)('is worded in %s, on the row and in the foot', (language, button, foot) => {
+    setLanguage(language)
+    const { markup } = row(false)
+    expect(markup).toContain(`>${button}</button>`)
+    expect(markup).toContain(`<kbd>⌘↵</kbd> ${foot}`)
+  })
 })
