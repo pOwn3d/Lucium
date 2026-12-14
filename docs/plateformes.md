@@ -502,6 +502,54 @@ Décision du chef de projet, le 23 novembre 2026 (option A de l'étude de la car
 
 **Non essayé** (AGENTS.md §1 ; l'essai N→N+1 en VM Ubuntu 24.04 est le lot 5) : la relance détachée sur un bureau réel (le défaut de la relance par `app.relaunch` a été vu en VM le 24 nov. ; le rejeu N→N+1 avec l'assistant détaché a réussi en VM le même jour), le comportement sur un dossier monté sans droit de renommage, le bureau (GNOME) face à la boîte et à la notice, le téléchargement dans Téléchargements d'un bureau en français (`app.getPath('downloads')`).
 
+### 8.7 Grille d'essai par système
+
+La version courte de la liste du §8.2, pour une personne qui essaie un fichier publié (ni code ni terminal de développement). Elle ne remplace pas le §8.2. Versions à prendre : la précédente puis la dernière (ici 1.1.19 puis 1.1.20), ce qui essaie l'installation et la mise à jour d'un coup ; comment installer et mettre à jour : §8.5. Résultat : **OK**, **KO** ou **non testé** ; un « non testé » garde sa raison en note, un « KO » cite le numéro de sa carte de défaut. Une machine virtuelle ne compte pas.
+
+#### Windows (PC x64, 10 ou 11)
+
+Machine et version de Windows : à noter. Environ 25 minutes (estimation) : 10 pour les cinq premières lignes, 15 pour les huit fonctions communes du §12, à essayer sur la 1.1.20 une fois la mise à jour faite. Les menus s'ouvrent par le bouton ☰ au début de la barre d'outils (§10) ; un réglage introuvable se cherche par son nom dans les Réglages.
+
+| Point | À faire | Résultat | Date | Personne | Note |
+|---|---|---|---|---|---|
+| Installer | Lancer l'installeur de la 1.1.19 (SmartScreen : §11.2) | non testé | 14/12/2026 | — | essai attendu sur le PC du chef de projet |
+| Naviguer | Ouvrir deux sites, épingler un onglet | non testé | 14/12/2026 | — | essai attendu |
+| Extensions | Ajouter une extension depuis le Chrome Web Store et s'en servir | non testé | 14/12/2026 | — | essai attendu |
+| Vidéo protégée | Rien à faire | non testé | 14/12/2026 | — | le fichier publié est construit sans la variante DRM (`windows.yml`) : pas de module Widevine, la lecture protégée n'est pas attendue |
+| Mise à jour | Quitter, lancer l'installeur de la 1.1.20 par-dessus (§8.5) ; vérifier « À propos », l'onglet épinglé et l'extension | non testé | 14/12/2026 | — | essai attendu |
+| Traduction locale (§12) | Sur une page en anglais, ☰ › Fichier › « Traduire cette page… », accepter le téléchargement du modèle | non testé | 14/12/2026 | — | essai attendu |
+| Synchronisation iPhone (§12) | Réglages › Téléchargements et fichiers › Synchronisation : activer, « Ajouter un iPhone », noter si Windows demande d'ouvrir le pare-feu, puis annuler | non testé | 14/12/2026 | — | essai attendu ; l'appairage réel n'est pas dans cette ligne : l'application iPhone n'est pas publiée |
+| Clés d'accès (§12) | Sur `webauthn.io`, saisir un nom d'essai, « Register » puis « Authenticate » ; noter ce qui s'affiche | non testé | 14/12/2026 | — | essai attendu ; « non prise en charge » n'a été vu que sous Linux, à confirmer sous Windows |
+| Correcteur orthographique (§12) | ☰ › Édition › Orthographe et grammaire › « Vérifier l’orthographe lors de la saisie », taper une faute dans un champ de texte, clic droit dessus | non testé | 14/12/2026 | — | essai attendu |
+| Coffre de mots de passe (§12) | Activer « Gestionnaire de mots de passe » dans les Réglages, puis ☰ › Fichier › « Mots de passe… » : créer le coffre avec une phrase d'essai, ajouter un faux identifiant, quitter, rouvrir | non testé | 14/12/2026 | — | essai attendu |
+| Marque « venu d'Internet » (§12) | Télécharger un fichier, puis dans l'Explorateur : clic droit › Propriétés ; chercher la case « Débloquer » en bas | non testé | 14/12/2026 | — | essai attendu ; la case présente = Windows a la marque |
+| Import Chrome, Firefox, Edge (§12) | ☰ › Lucium › « Importer depuis un autre navigateur… » : un navigateur installé à la fois, jusqu'à l'aperçu | non testé | 14/12/2026 | — | essai attendu ; l'aperçu n'importe rien, ne pas confirmer |
+| Raccourci global (§12) | Depuis une autre application, `Ctrl+Maj+Alt+N` | non testé | 14/12/2026 | — | essai attendu |
+
+#### Linux (bureau réel Ubuntu 24.04, x64, paquet `.deb`)
+
+Machine, bureau et session (X11 ou Wayland) : à noter. Environ 10 minutes.
+
+| Point | À faire | Résultat | Date | Personne | Note |
+|---|---|---|---|---|---|
+| Installer | `sudo apt install ./…deb` de la 1.1.19, puis lancer depuis le menu des applications | non testé | 14/12/2026 | — | aucune personne avec un bureau réel pour l'instant |
+| Naviguer | Ouvrir deux sites, épingler un onglet | non testé | 14/12/2026 | — | même raison |
+| Extensions | Ajouter une extension depuis le Chrome Web Store et s'en servir | non testé | 14/12/2026 | — | même raison |
+| Vidéo protégée | Rien à faire | non testé | 14/12/2026 | — | le paquet publié est construit sans la variante DRM : pas de module Widevine (voir aussi `docs/drm.md` §11) |
+| Mise à jour | Installer le `.deb` de la 1.1.20 par-dessus (§8.5) ; vérifier « À propos », l'onglet épinglé et l'extension | non testé | 14/12/2026 | — | même raison que l'installation |
+
+#### Mac Intel (x64)
+
+Modèle et version de macOS : à noter. Environ 15 minutes. Fichiers : la bêta `darwin-x64` du canal de test (`https://test.lucium.app/updates/darwin-x64/Lucium-<version>-x64.dmg`), absente de la Release GitHub.
+
+| Point | À faire | Résultat | Date | Personne | Note |
+|---|---|---|---|---|---|
+| Installer | Ouvrir l'image de la 1.1.19, glisser Lucium dans Applications, lancer ; noter ce que dit Gatekeeper | non testé | 14/12/2026 | — | aucun Mac Intel disponible, pas de testeur |
+| Naviguer | Ouvrir deux sites, épingler un onglet | non testé | 14/12/2026 | — | même raison |
+| Extensions | Ajouter une extension depuis le Chrome Web Store et s'en servir | non testé | 14/12/2026 | — | même raison |
+| Vidéo protégée | Lire 30 secondes de Netflix | non testé | 14/12/2026 | — | même raison ; jamais vérifié en x64 |
+| Mise à jour | Quitter, remplacer l'application par celle de la 1.1.20 ; vérifier « À propos », l'onglet épinglé et l'extension | non testé | 14/12/2026 | — | même raison |
+
 ## 9. Questions ouvertes
 
 1. **Windows et Linux** : ~~sans testeur régulier de chaque système, la préparation ci-dessus ne devient pas une version~~ *tranchée le 18 novembre 2026 par le chef de projet (« les deux en bêta maintenant »)* : une bêta non signée est publiée (§8.3). Une version qui ne soit plus une bêta attend des essais sur des machines réelles et, pour Windows, une signature (question 8).
