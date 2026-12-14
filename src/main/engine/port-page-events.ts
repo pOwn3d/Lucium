@@ -92,6 +92,11 @@ export interface PageEvents {
    */
   openWindow(url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage?: boolean, chromium?: string, features?: string): void
   /**
+   * The error page asks for a mini window, which browses normally. True when this page is private (its window or its tab): the address then
+   * stays private, and the shell has dealt with it.
+   */
+  keptPrivate?(url: string): boolean
+  /**
    * The page opened an empty window it holds a handle to (`opensScriptWindow`, shared/popup.ts): the tab made for it must be that very window,
    * `Engine.createPage` taking it as `adopt` before this returns, or the engine closes it. A shell that cannot (a mini window, a web app, a
    * panel) leaves this out, and the request is an `openWindow` as any other.

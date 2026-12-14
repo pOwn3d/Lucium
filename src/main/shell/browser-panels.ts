@@ -46,6 +46,11 @@ export abstract class BrowserPanels extends BrowserTranslate {
     // The pages of a preview join the history of its space's profile like a tab's: not those of a private tab or of a container (they leave no trace),
     // and a private window has no history to join (`NO_HISTORY`).
     const history = isolated || container !== '' ? null : this.history.of(space?.profileId ?? 'default', space?.id)
+    // Whatever the previewed page opens becomes a real tab (a private one for the preview of a private page).
+    const openAsTab = (target: string): void => {
+      this.closeOverlay()
+      this.dispatch({ type: 'tab/open', url: target, ...(isolated ? { private: true } : container !== '' ? { container } : {}), ...this.treeParent(activeTab(this.store.get())?.id) })
+    }
     const page = (isolated ? this.privateContext(space?.profileId ?? 'default') : container !== '' ? this.containerContext(containerSessionKey(this.store.get().settings.profiles, container, space?.profileId ?? 'default')) : this.engine).createPage(
       { id, profileId: space?.profileId ?? 'default', windowId: this.options.windowId, autoplay: autoplayModeFor(this.store.get().settings, url) },
       {
@@ -67,10 +72,11 @@ export abstract class BrowserPanels extends BrowserTranslate {
           else if (patch.title !== undefined && patch.loading !== false && !page.showsError()) history?.retitle(this.peek.url, this.peek.title)
           this.publish()
         },
-        // Whatever the previewed page opens becomes a real tab (a private one for the preview of a private page).
-        openWindow: (target) => {
-          this.closeOverlay()
-          this.dispatch({ type: 'tab/open', url: target, ...(isolated ? { private: true } : container !== '' ? { container } : {}), ...this.treeParent(activeTab(this.store.get())?.id) })
+        openWindow: openAsTab,
+        keptPrivate: (target) => {
+          if (!isolated && !this.isPrivate()) return false
+          if (/^https?:\/\//i.test(target)) openAsTab(target)
+          return true
         },
         focused: () => {},
         // A preview hides ads and banners like a tab does: the lists are the user's, not a tab's.

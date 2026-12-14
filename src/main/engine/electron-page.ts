@@ -280,7 +280,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         const handler = this.getToggleBlockHandler(this.id)
         if (handler) handler(url)
       },
-      openMini: (url) => this.getMiniOpener()?.(url, this.id),
+      openMini: (url) => {
+        if (!events.keptPrivate?.(url)) this.getMiniOpener()?.(url, this.id)
+      },
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
       developerSite: (url) => events.developerSite?.(url) === true,

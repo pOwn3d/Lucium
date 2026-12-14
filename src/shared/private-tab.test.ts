@@ -145,7 +145,7 @@ describe('⌘↩ on a line of the command bar', () => {
 })
 
 describe('what the bar asks the search engine suggestions for', () => {
-  const anywhere = { staysPrivate: false, genre: null, siteSearch: false } as const
+  const anywhere = { staysPrivate: false, genre: null, siteSearch: false, omnibox: false } as const
 
   it('is the text typed, trimmed', () => {
     expect(suggestionQuery('  recette de crêpes ', anywhere)).toBe('recette de crêpes')

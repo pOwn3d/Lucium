@@ -347,8 +347,8 @@ export async function engineForPages(profile?: { ready: Promise<void> | null; cu
     tabCaptures: { targetNavigated: vi.fn() },
     tabClosedListeners: []
   }
-  const create = (id: string, windowId?: string, extensionPanel = false) => {
-    const events = fakePageEvents()
+  const create = (id: string, windowId?: string, extensionPanel = false, extra: Record<string, unknown> = {}) => {
+    const events = fakePageEvents(extra)
     const page = methods['createPage']!.call(engine, { id, profileId: profile ? 'default' : 'private', windowId, ...(extensionPanel ? { extensionPanel } : {}) }, events) as {
       loadURL(url: string): void
       moveToWindow(windowId: string | undefined): boolean

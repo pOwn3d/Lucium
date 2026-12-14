@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { gotoTabCommand } from '@shared/little-picker'
-import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBox, barLayout, candidateDispatches, candidateHint, candidatePreview, cardSurface, completedRow, groupCandidates, groupStarts, groupTitle, inScope, littleCandidates, littleGroupStarts, newTabOf, omniboxRowFor, pageColorBehind, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, SCOPE_PREFIX, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type CommandAction } from '@shared/command-bar'
+import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBox, barLayout, candidateDispatches, candidateHint, candidatePreview, cardSurface, completedRow, groupCandidates, groupStarts, groupTitle, inScope, littleCandidates, littleGroupStarts, newTabOf, omniboxFor, omniboxRowFor, pageColorBehind, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, SCOPE_PREFIX, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type CommandAction } from '@shared/command-bar'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import type { OmniboxAnswer } from '@shared/omnibox'
 import type { CommandBarMode } from '@shared/ipc'
@@ -230,11 +230,13 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   const staysPrivate = privateOn || (snapshot ? typedStaysPrivate(snapshot.state, snapshot.private === true) : true)
   // The system the keys of the bar are drawn for, and the one whose main modifier (Command or Ctrl) the keys of the bar read.
   const platform = platformOf(snapshot?.platform)
+  // What is typed for the keyword of an extension is that extension's, not the search engine's (the mini window's bar offers it no row).
+  const toExtension = !little && snapshot !== null && omniboxFor(query, snapshot.state, snapshot.extensions) !== null
   // Web suggestions come from the search engine: ask only for text that is not a URL, and drop outdated answers.
   useEffect(() => {
     let stale = false
     // Nothing goes to the search engine inside a genre, nor while the text is for the search of a site (`suggestionQuery`).
-    const text = suggestionQuery(query, { staysPrivate, genre: barScope, siteSearch: scope !== null })
+    const text = suggestionQuery(query, { staysPrivate, genre: barScope, siteSearch: scope !== null, omnibox: toExtension })
     if (text === null) {
       setSuggestions([])
       return
@@ -257,7 +259,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
       stale = true
       clearTimeout(timer)
     }
-  }, [query, barScope, staysPrivate, scope])
+  }, [query, barScope, staysPrivate, scope, toExtension])
 
 
   // The extension whose keyword is typed is asked for its suggestions. Never from a private window or over a private tab, nor inside a genre.

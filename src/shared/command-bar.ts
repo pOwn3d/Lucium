@@ -464,11 +464,12 @@ export function littleGroupStarts(candidates: readonly Candidate[]): Array<Littl
  * The text the bar asks the search engine suggestions for, or null when nothing is asked. Nothing is asked for what stays on this machine (a private
  * window, a private tab), inside a genre (`@notes` is a tab, not a search), for an address, or for a text too short to mean anything. Nothing either while
  * the text is scoped to the search of a site (the pill): what is typed there is a question for that site, the default engine has no business reading
- * it letter by letter, and the list shows no suggestion of the default engine.
+ * it letter by letter, and the list shows no suggestion of the default engine. Nor while an extension answers to the keyword typed
+ * (`omniboxFor`): what follows is for that extension.
  */
-export function suggestionQuery(query: string, where: { staysPrivate: boolean; genre: BarScope | null; siteSearch: boolean }): string | null {
+export function suggestionQuery(query: string, where: { staysPrivate: boolean; genre: BarScope | null; siteSearch: boolean; omnibox: boolean }): string | null {
   const text = query.trim()
-  if (where.staysPrivate || where.genre !== null || where.siteSearch || text.length < 2 || /\s{2,}/.test(text) || isTypedAddress(text)) return null
+  if (where.staysPrivate || where.genre !== null || where.siteSearch || where.omnibox || text.length < 2 || /\s{2,}/.test(text) || isTypedAddress(text)) return null
   return text
 }
 

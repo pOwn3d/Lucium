@@ -324,7 +324,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     const hidden = privately || knownOnlyPrivately(this.store.get(), resolved.url)
     // Asked for privately: a new private tab, whatever the bar was opened for (the tab on screen is not private).
     if (privately) return this.dispatch({ type: 'tab/open', url: resolved.url, private: true })
-    if (mode === 'little' && !hidden) return this.littleOpener?.(resolved.url, { spaceId: this.store.get().activeSpaceId, from: this.windowBounds() })
+    // A mini window browses normally: what a private window or a private tab typed never goes there, it opens where it was asked.
+    if (mode === 'little' && !hidden && !this.isPrivate()) return this.littleOpener?.(resolved.url, { spaceId: this.store.get().activeSpaceId, from: this.windowBounds() })
     if (mode === 'current' && page) return page.loadURL(resolved.url)
     const beside = mode === 'split' ? activeTab(this.store.get()) : undefined
     const before = this.store.get()

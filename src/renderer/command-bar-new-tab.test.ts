@@ -69,7 +69,7 @@ describe('what the bar sends out', () => {
   // The two rules are tested in src/shared/private-tab.test.ts; the bar must go through them, with the pill of a site search and the tab of the line.
   it('asks suggestions and opens ⌘↩ through the rules that keep a site search and a private tab where they belong', () => {
     const source = readFileSync(new URL('./CommandBar.tsx', import.meta.url), 'utf8')
-    expect(source).toContain('const text = suggestionQuery(query, { staysPrivate, genre: barScope, siteSearch: scope !== null })')
+    expect(source).toContain('const text = suggestionQuery(query, { staysPrivate, genre: barScope, siteSearch: scope !== null, omnibox: toExtension })')
     expect(source).toMatch(/\.suggest\(text\)/)
     expect(source.match(/\.suggest\(/g)).toHaveLength(1)
     expect(source).toContain("const target = snapshot ? newTabOf(c, snapshot.state) : { how: 'run' as const }")

@@ -228,6 +228,12 @@ export abstract class BrowserPages extends BrowserTools {
         else if (where === 'peek') this.openPeek(url, tab.id)
         else this.openTabFromPage(tab, url, disposition, byPage)
       },
+      keptPrivate: (url) => {
+        const now = this.tabNow(tab)
+        if (!this.isPrivate() && now.private !== true) return false
+        if (/^https?:\/\//i.test(url)) this.openTabFromPage(now, url, 'foreground', false)
+        return true
+      },
       openScriptWindow: (window, disposition) => {
         if (current()) this.openScriptWindow(this.tabNow(tab), window, disposition)
       },
