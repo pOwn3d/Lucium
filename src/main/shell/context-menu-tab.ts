@@ -23,7 +23,7 @@ import { isUnreadOff } from '@shared/unread-sites'
 import { siteMuteRuleOf } from '@shared/muted-sites'
 import { autoplayHostOf } from '@shared/autoplay'
 import { hostnameOf } from '@shared/url'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import { workViewSaveRefusal } from '@shared/work-views'
 import { otherBrowserAddress } from '@shared/other-browser'
 import type { StateStore } from '../store'
@@ -76,7 +76,7 @@ function selectionMenuItems(tabs: TabItem[], browser: Browser, store: StateStore
     [
       block(t('ctx.bloc-organiser'), [
         entry('folder', { label: labels.newFolder, click: () => browser.dispatch({ type: 'folder/create-with', tabIds: ids }) }),
-        entry('copy', { label: labels.copyLinks, click: () => writeClipboard(browser, markdownLinks(tabs, state.settings.stripCopiedLinks), () => browser.showToast(tabs.length === 1 ? t('ctx.lien-markdown-copie') : t('ctx.length-liens-markdown-copies', { length: tabs.length }))) }),
+        entry('copy', { label: labels.copyLinks, click: () => writeClipboard(browser, markdownLinks(tabs, state.settings.stripCopiedLinks), () => browser.showToast(tp('ctx.liens-markdown-copies', tabs.length))) }),
         // A session keeps the selection only (File › Sessions…); a private window keeps no session.
         ...(browser.isPrivate() ? [] : [entry('save', { label: t('ctx.enregistrer-comme-session'), click: () => browser.openOverlay({ panel: 'sessions', focus: 'save', tabIds: ids }) })]),
         entry('pin', {

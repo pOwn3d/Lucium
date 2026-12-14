@@ -85,7 +85,7 @@ export function ContainersSettings({ snapshot }: Props) {
   }
   const inContainer = (id: string) => tabs.filter((t) => t.container === id && t.private !== true).length
   // What closing the container does to its open tabs, as the end of the sentence of the box (nothing to say when there is none).
-  const openTabsClosed = (count: number): string => (count === 0 ? '' : count === 1 ? t('containers-settings.et-son-onglet-ouvert-ferme-sans-passer-par') : t('containers-settings.et-ses-count-onglets-ouverts-fermes-sans', { count }))
+  const openTabsClosed = (count: number): string => (count === 0 ? '' : tp('containers-settings.et-onglets-ouverts-fermes', count))
 
   return (
     <>

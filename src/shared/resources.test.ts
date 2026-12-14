@@ -235,7 +235,7 @@ describe('the words after « Libérer maintenant »', () => {
   const outcome = (slept: number, refused: Partial<ReleaseOutcome['refused']> = {}, extra: Partial<ReleaseOutcome> = {}): ReleaseOutcome => ({ level: 'medium', slept, refused: { unsent: 0, confirm: 0, other: 0, slow: 0, ...refused }, ...extra })
 
   it('says all that went, with what was measured once it is known', () => {
-    expect(releaseNotice(outcome(1), null)).toBe('Onglet mis en veille')
+    expect(releaseNotice(outcome(1), null)).toBe('1 onglet mis en veille')
     expect(releaseNotice(outcome(14), null)).toBe('14 onglets mis en veille')
     expect(releaseNotice(outcome(14), 2048)).toBe(frenchSpaces('14 onglets mis en veille, ≈ 2 Go libérés (mesuré).'))
     expect(releaseNotice(outcome(1), 300)).toBe(frenchSpaces('1 onglet mis en veille, ≈ 300 Mo libérés (mesuré).'))

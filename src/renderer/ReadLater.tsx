@@ -387,7 +387,7 @@ export function ReadLater() {
                 undo.remove(CLEARED, t('read-later.liste-videe'), () => void act.dispatch({ type: 'readlater/clear' }))
               }}
             >
-              {list.length === 1 ? t('read-later.retirer-cette-page') : t('read-later.retirer-les-length-pages', { length: list.length })}
+              {tp('read-later.retirer-les-pages', list.length)}
             </button>
           </span>
         ) : (
@@ -403,5 +403,5 @@ export function ReadLater() {
   )
 }
 
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import { iconSource } from '@shared/site-icon'

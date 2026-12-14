@@ -733,7 +733,7 @@ describe('turning the service on', () => {
     expect(existsSync(old.path)).toBe(false)
     expect(existsSync(fresh.path)).toBe(true)
     expect(recordsOnDisk().map((x) => x.id)).toEqual([fresh.rec.id])
-    expect(r.notices).toEqual([frenchSpaces('Un téléchargement interrompu ne peut plus être repris : il a été retiré de la liste de reprise.')])
+    expect(r.notices).toEqual([frenchSpaces('1 téléchargement interrompu ne peut plus être repris : il a été retiré de la liste de reprise.')])
   })
 
   it('does not remove an old file that is no longer the one recorded', () => {

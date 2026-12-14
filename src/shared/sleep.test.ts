@@ -568,7 +568,7 @@ describe('the state', () => {
 
 describe('the notice', () => {
   it('says one tab, or how many', () => {
-    expect(sleepToastMessage(1)).toBe('Onglet mis en veille')
+    expect(sleepToastMessage(1)).toBe('1 onglet mis en veille')
     expect(sleepToastMessage(3)).toBe('3 onglets mis en veille')
   })
 })

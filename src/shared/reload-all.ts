@@ -121,9 +121,9 @@ export function scopedReloadNotice(spaceName: string, notice: string): string {
 /** The toast after the run: how many tabs came back (`woken` of them were asleep), and how many were left alone: the user is typing in them, or their page did not say (`unanswered`). */
 export function reloadAllNotice(reloaded: number, kept: number, woken = 0, unanswered = 0): string {
   const total = reloaded + woken
-  const done = total === 0 ? t('reload-all.aucun-onglet-a-actualiser') : total === 1 ? t('reload-all.1-onglet-actualise') : t('reload-all.total-onglets-actualises', { total })
-  const withSleepers = woken > 0 && reloaded > 0 ? (woken > 1 ? t('reload-all.done-dont-woken-reveilles', { done, woken }) : t('reload-all.done-dont-woken-reveille', { done, woken })) : done
-  const typing = kept === 0 ? '' : kept === 1 ? t('reload-all.1-laisse-tel-quel-saisie-en-cours') : t('reload-all.kept-laisses-tels-quels-saisie-en-cours', { kept })
+  const done = total === 0 ? t('reload-all.aucun-onglet-a-actualiser') : tp('reload-all.onglets-actualises', total)
+  const withSleepers = woken > 0 && reloaded > 0 ? tp('reload-all.dont-reveilles', woken, { done }) : done
+  const typing = kept === 0 ? '' : tp('reload-all.laisses-saisie-en-cours', kept)
   const silent = unanswered === 0 ? '' : tp('reload-all.laisses-sans-reponse', unanswered)
   const left = [typing, silent].filter(Boolean).join(', ')
   if (left === '') return withSleepers
@@ -132,17 +132,17 @@ export function reloadAllNotice(reloaded: number, kept: number, woken = 0, unans
 
 /** The offer that comes with the toast when sleeping tabs were left alone. */
 export function wakeOfferLabel(asleep: number): string {
-  return asleep === 1 ? t('reload-all.actualiser-aussi-l-onglet-en-veille') : t('reload-all.actualiser-aussi-les-asleep-onglets-en-veille', { asleep })
+  return tp('reload-all.actualiser-aussi-en-veille', asleep)
 }
 
 /** The offer that comes with the toast when tabs, once reloaded, show that their site does not answer: it opens the list (renderer/DeadTabsSheet.tsx). */
 export function deadTabsOfferLabel(dead: number): string {
-  return dead === 1 ? t('reload-all.voir-l-onglet') : t('reload-all.voir-les-dead-onglets', { dead })
+  return tp('reload-all.voir-onglets', dead)
 }
 
 /** What the toast says about them, after the notice of the run. */
 export function deadTabsNotice(dead: number): string {
-  return dead === 1 ? t('reload-all.1-site-ne-repond-plus') : t('reload-all.dead-sites-ne-repondent-plus', { dead })
+  return tp('reload-all.sites-ne-repondent-plus', dead)
 }
 
 /** The notice of a run that goes on: at once at the click ("Actualisation de 135 onglets…"), then how far it is. */

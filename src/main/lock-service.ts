@@ -8,7 +8,7 @@
 import { FREE_TRIES, lockPhraseProblem, retryDelayMs, type LockConfig, type LockReply, type LockView, type UnlockRequest } from '@shared/lock'
 import type { Settings } from '@shared/model'
 import type { LockFiles } from './lock-store'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 
 /** Touch ID as the shell has it: whether this Mac can ask, and the prompt itself (it rejects when the user cancels or the fingerprint fails). */
 export interface TouchIdPort {
@@ -189,7 +189,7 @@ export class LockService {
       const delay = retryDelayMs(this.failures)
       this.blockedUntil = delay > 0 ? this.now() + delay : 0
       const tries = Math.max(0, FREE_TRIES - this.failures)
-      return { ok: false, message: delay > 0 ? t('lock-service.phrase-incorrecte-wait', { wait: waitMessage(delay) }) : (tries > 1 ? t('lock-service.phrase-incorrecte-tries-essais-avant-un-delai', { tries }) : t('lock-service.phrase-incorrecte-1-essai-avant-un-delai')), ...(delay > 0 ? { retryInMs: delay } : {}) }
+      return { ok: false, message: delay > 0 ? t('lock-service.phrase-incorrecte-wait', { wait: waitMessage(delay) }) : tp('lock-service.phrase-incorrecte-essais', tries), ...(delay > 0 ? { retryInMs: delay } : {}) }
     }
     this.failures = 0
     this.blockedUntil = 0

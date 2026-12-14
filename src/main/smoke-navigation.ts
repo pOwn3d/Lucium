@@ -223,7 +223,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       }
       const closed1 = await waitFor(() => !tabsHere().some((t) => t.id === b1))
       check('back-closes: a real click on Back closes the tab and shows the origin again', closed1 && activeId() === a, JSON.stringify({ closed1, active: activeId() }))
-      check('back-closes: the closed tab is archived, with the notice that brings it back', archived().some((u) => u.includes('k=blank')) && toast() === 'Onglet archivé', `${toast()} ${JSON.stringify(archived().slice(0, 2))}`)
+      check('back-closes: the closed tab is archived, with the notice that brings it back', archived().some((u) => u.includes('k=blank')) && toast() === '1 onglet archivé', `${toast()} ${JSON.stringify(archived().slice(0, 2))}`)
       check('back-closes: the sidebar lists only the origin again', (await sidebarTabs()).join('|') === 'Origine', (await sidebarTabs()).join('|'))
 
       // 2. rel=noopener: the page cannot reach its opener (window.opener is null) and still goes back

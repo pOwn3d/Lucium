@@ -112,7 +112,7 @@ describe('the questions of a category', () => {
     const settings = settingsWith({ profiles: { work: { autoArchiveHours: 6 } }, profileNames: { work: 'Travail' } })
     const markup = renderToStaticMarkup(createElement(GuideFlow, { scope: 'tabs', settings, onApply: () => undefined, onClose: () => undefined, initialAt: 2 }))
     expect(markup).toContain(t('guide.archivage'))
-    expect(markup).toContain(frenchSpaces('Le profil « Travail » garde son propre réglage (Réglages › Profils).'))
+    expect(markup).toContain(frenchSpaces('1 profil garde son propre réglage : « Travail » (Réglages › Profils).'))
   })
 })
 

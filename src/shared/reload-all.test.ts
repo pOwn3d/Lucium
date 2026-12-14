@@ -102,7 +102,7 @@ describe('the notice with woken tabs', () => {
 
 describe('wakeOfferLabel', () => {
   it('counts the sleeping tabs', () => {
-    expect(wakeOfferLabel(1)).toBe('Actualiser aussi l’onglet en veille')
+    expect(wakeOfferLabel(1)).toBe('Actualiser aussi 1 onglet en veille')
     expect(wakeOfferLabel(8)).toBe('Actualiser aussi les 8 onglets en veille')
   })
 })
@@ -111,7 +111,7 @@ describe('the offer of the tabs whose site does not answer', () => {
   it('says how many, in the singular and the plural', () => {
     expect(deadTabsNotice(1)).toBe('1 site ne répond plus')
     expect(deadTabsNotice(3)).toBe('3 sites ne répondent plus')
-    expect(deadTabsOfferLabel(1)).toBe('Voir l’onglet…')
+    expect(deadTabsOfferLabel(1)).toBe('Voir 1 onglet…')
     expect(deadTabsOfferLabel(3)).toBe('Voir les 3 onglets…')
   })
 })

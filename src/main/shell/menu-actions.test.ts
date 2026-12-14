@@ -121,7 +121,7 @@ describe('Help › Restore Data', () => {
     writeFileSync(chosen, JSON.stringify(reduce(createInitialState(ctx), { type: 'boost/save', boost } as never, ctx)))
     dialogs.showMessageBox.mockClear()
     await restoreData(window)
-    expect(dialogs.showMessageBox.mock.calls[0]![1].detail).toMatch(/JavaScript d’une Retouche est restauré désactivé/)
+    expect(dialogs.showMessageBox.mock.calls[0]![1].detail).toMatch(/JavaScript de 1 Retouche est restauré désactivé/)
   })
 
   it('asks nothing and changes nothing when the user cancels the confirmation', async () => {

@@ -5,7 +5,7 @@ import type { MenuTarget } from '@shared/ipc'
 import { FOLDER_MAX_DEPTH, folderDepth, folderSubtreeIds, sideOfFolder } from '@shared/folders'
 import { markdownLinks } from '@shared/selection'
 import { sidebarOrder } from '@shared/sidebar'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { block, entry, template, writeClipboard, type MenuContext } from './context-menu-kit'
@@ -22,7 +22,7 @@ export function folderMenuItems(target: Extract<MenuTarget, { kind: 'folder' }>,
   // The folder's own tabs and those of the folders inside it, in the order the sidebar shows them.
   const subtree = new Set(folderSubtreeIds(state.folders, folder.id))
   const inside = sidebarOrder(state, folder.spaceId).filter((t) => t.folderId && subtree.has(t.folderId))
-  const copyLinks = (text: string) => writeClipboard(browser, text, () => browser.showToast(inside.length === 1 ? t('browser.lien-copie') : t('ctx.length-liens-copies', { length: inside.length })))
+  const copyLinks = (text: string) => writeClipboard(browser, text, () => browser.showToast(tp('ctx.liens-copies', inside.length)))
   // The menu of a folder, without what is excluded (sharing a folder) or not modelled (moving a folder to another space),
   // then what Lucium adds (archiving), in blocks.
   return template(
@@ -36,7 +36,7 @@ export function folderMenuItems(target: Extract<MenuTarget, { kind: 'folder' }>,
           label: t('ctx.copier-tous-les-liens-en-markdown'),
           enabled: inside.length > 0,
           // A folder copies as a bulleted list, a selection as plain lines.
-          click: () => writeClipboard(browser, inside.map((t) => `- ${markdownLinks([t], state.settings.stripCopiedLinks)}`).join('\n'), () => browser.showToast(inside.length === 1 ? t('ctx.lien-markdown-copie') : t('ctx.length-liens-markdown-copies', { length: inside.length })))
+          click: () => writeClipboard(browser, inside.map((t) => `- ${markdownLinks([t], state.settings.stripCopiedLinks)}`).join('\n'), () => browser.showToast(tp('ctx.liens-markdown-copies', inside.length)))
         })
       ]),
       // A live folder (setting `liveFolders`): looked at again at once, and its source changed in the sheet.
@@ -79,7 +79,7 @@ export function folderMenuItems(target: Extract<MenuTarget, { kind: 'folder' }>,
           label: t('ctx.archiver-le-dossier'),
           click: () => {
             browser.dispatch({ type: 'folder/archive', id: folder.id })
-            browser.showToast(inside.length === 0 ? t('ctx.dossier-supprime') : inside.length === 1 ? t('ctx.dossier-archive-1-onglet') : t('ctx.dossier-archive-length-onglets', { length: inside.length }))
+            browser.showToast(inside.length === 0 ? t('ctx.dossier-supprime') : tp('ctx.dossier-archive', inside.length))
           }
         })
       ]),
