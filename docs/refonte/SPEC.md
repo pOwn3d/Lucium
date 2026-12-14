@@ -290,7 +290,7 @@ Rayon 10, rembourrage 10 px 12 px, texte 13 px `--texte`. Les trois niveaux sont
 ### 5.3 Actions d'une ligne
 - Ordre fixe, de gauche à droite : **vidéo flottante** (si une vidéo joue) · **son** (si l'onglet a joué du son) · **fermer**.
 - Au repos, seule l'icône de son reste visible (c'est l'état, et le bouton) : `sound` en `--espace-glyphe` quand le son joue, `muted` en `--texte-2` quand il est coupé.
-- Boutons 24 px, info-bulles « Vidéo flottante », « Couper le son » / « Rétablir le son », « Fermer l'onglet ».
+- Boutons 24 px, info-bulles « Vidéo flottante », « Couper le son » / « Réactiver le son », « Fermer l'onglet ».
 - VoiceOver : « Direct — Atelier musique, joue du son, bouton », puis rotor Actions : Couper le son, Vidéo flottante, Fermer l'onglet.
 
 ### 5.4 Section « Aujourd'hui »

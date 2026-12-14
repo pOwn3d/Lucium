@@ -41,7 +41,7 @@ Partager                        ›
 Ajouter aux favoris
 Déplacer vers l'espace          ›   (pastille + nom de chaque espace, « Nouvel espace… »)
 ──
-Couper le son                       [si l'onglet joue du son ; « Rétablir le son » s'il est coupé]
+Couper le son                       [si l'onglet joue du son ; « Réactiver le son » s'il est coupé]
 Renommer…
 ──
 Archiver l'onglet               ⌘W

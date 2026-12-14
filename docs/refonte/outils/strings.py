@@ -18,7 +18,7 @@ S = [
 ("sidebar.tab.sleeping.tooltip", "Info-bulle d'un onglet en veille", "En veille : se recharge à l'ouverture", "Asleep: reloads when opened", 44, ""),
 ("sidebar.tab.sleeping.a11y", "VoiceOver, suffixe du titre", "en veille", "asleep", 12, "« Discussions, en veille »"),
 ("sidebar.tab.sound.mute", "Bouton de ligne, libellé et info-bulle", "Couper le son", "Mute", 18, ""),
-("sidebar.tab.sound.unmute", "Bouton de ligne, libellé et info-bulle", "Rétablir le son", "Unmute", 18, ""),
+("sidebar.tab.sound.unmute", "Bouton de ligne, libellé et info-bulle", "Réactiver le son", "Unmute", 18, ""),
 ("sidebar.tab.pip", "Bouton de ligne, libellé et info-bulle", "Vidéo flottante", "Floating video", 18, ""),
 ("sidebar.tab.close", "Bouton de ligne, libellé et info-bulle", "Fermer l'onglet", "Close tab", 18, ""),
 ("sidebar.tab.playing.a11y", "VoiceOver, suffixe du titre", "joue du son", "playing audio", 16, ""),

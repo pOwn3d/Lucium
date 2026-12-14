@@ -1288,7 +1288,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator="CmdOrCtrl+Alt+Up" label="Onglet précédent" click(brings back)
   - accelerator=undefined enabled=false label="Révéler l’onglet dans la barre latérale" click(brings back)
   - accelerator=undefined enabled=false label="Dupliquer l’onglet" click(brings back)
-  - accelerator=undefined enabled=true label="Rétablir le son de l’onglet" click(brings back)
+  - accelerator=undefined enabled=true label="Réactiver le son de l’onglet" click(brings back)
   - accelerator=undefined enabled=false label="Replier le dossier de l’onglet" click(brings back)
   - accelerator=undefined enabled=false label="Replier les onglets enfants" visible=true click(brings back)
   - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click(brings back)
@@ -1613,7 +1613,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator="CmdOrCtrl+Alt+Up" label="Onglet précédent" click
   - accelerator=undefined enabled=true label="Révéler l’onglet dans la barre latérale" click
   - accelerator=undefined enabled=true label="Dupliquer l’onglet" click
-  - accelerator=undefined enabled=true label="Rétablir le son de l’onglet" click
+  - accelerator=undefined enabled=true label="Réactiver le son de l’onglet" click
   - accelerator=undefined enabled=false label="Replier le dossier de l’onglet" click
   - accelerator=undefined enabled=true label="Replier les onglets enfants" visible=true click
   - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click
@@ -1951,7 +1951,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator="CmdOrCtrl+Alt+Up" label="Onglet précédent" click
   - accelerator=undefined enabled=true label="Révéler l’onglet dans la barre latérale" click
   - accelerator=undefined enabled=true label="Dupliquer l’onglet" click
-  - accelerator=undefined enabled=true label="Rétablir le son de l’onglet" click
+  - accelerator=undefined enabled=true label="Réactiver le son de l’onglet" click
   - accelerator=undefined enabled=false label="Replier le dossier de l’onglet" click
   - accelerator=undefined enabled=true label="Replier les onglets enfants" visible=true click
   - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click
@@ -2289,7 +2289,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator="CmdOrCtrl+Alt+Up" label="Onglet précédent" click
   - accelerator=undefined enabled=true label="Révéler l’onglet dans la barre latérale" click
   - accelerator=undefined enabled=true label="Dupliquer l’onglet" click
-  - accelerator=undefined enabled=true label="Rétablir le son de l’onglet" click
+  - accelerator=undefined enabled=true label="Réactiver le son de l’onglet" click
   - accelerator=undefined enabled=true label="Replier le dossier de l’onglet" click
   - accelerator=undefined enabled=false label="Replier les onglets enfants" visible=true click
   - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click
@@ -2608,7 +2608,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="CmdOrCtrl+Alt+Up" label="Onglet précédent" click
   - accelerator=undefined enabled=true label="Révéler l’onglet dans la barre latérale" click
   - accelerator=undefined enabled=true label="Dupliquer l’onglet" click
-  - accelerator=undefined enabled=true label="Rétablir le son de l’onglet" click
+  - accelerator=undefined enabled=true label="Réactiver le son de l’onglet" click
   - accelerator=undefined enabled=false label="Replier le dossier de l’onglet" click
   - accelerator=undefined enabled=false label="Replier les onglets enfants" visible=false click
   - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=false click

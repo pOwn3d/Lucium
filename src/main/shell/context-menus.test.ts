@@ -1028,7 +1028,7 @@ describe('the sound entry of a favourite', () => {
 
   it('gives the sound back once every live page of the favourite is muted', () => {
     const m = sound([pages[0]!], pages)
-    const entry = find(m.items, 'Rétablir le son')
+    const entry = find(m.items, 'Réactiver le son')
     expect(entry.enabled).toBe(true)
     press(entry)
     expect(m.toggled).toEqual([pages[0]])
