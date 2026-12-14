@@ -34,9 +34,11 @@ import {
   mediaVerdict,
   parallelVerdict,
   pdfFormVerdict,
+  pdfPluginScript,
   webGpuScript,
   webGpuVerdict,
-  type FactVerdict
+  type FactVerdict,
+  type PdfPlugin
 } from './smoke-engine-facts-kit'
 
 const waitFor = waiterOf(15_000, 100)
@@ -169,8 +171,18 @@ export async function smokeEngineFacts(ctx: SmokeContext, check: CheckFn, facts:
       const viewer = () => tab.wc.mainFrame.framesInSubtree.find((f) => f.url.startsWith(PDF_VIEWER))
       const loaded = await waitFor(() => viewer() !== undefined, 20_000)
       if (!loaded) return pdfFormVerdict({ viewer: false, saved: null })
-      await waitFor(async () => Number(await viewer()?.executeJavaScript(`document.querySelector('embed') ? document.querySelector('embed').getBoundingClientRect().width : 0`).catch(() => 0)) > 0)
-      const area = (await viewer()!.executeJavaScript(`(() => { const r = document.querySelector('embed').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)) as { x: number; y: number; w: number; h: number }
+      // Asserted, not annotated: the value is set inside the closure below.
+      let plugin = { found: false, seen: 'not asked' } as PdfPlugin
+      await waitFor(async () => {
+        const frame = viewer()
+        // A frame that cannot answer yet is asked again; what it said last is the detail of the verdict.
+        plugin = frame
+          ? await (frame.executeJavaScript(pdfPluginScript()) as Promise<PdfPlugin>).catch((error: unknown): PdfPlugin => ({ found: false, seen: `the script failed: ${String(error)}` }))
+          : { found: false, seen: 'the frame of the viewer is gone' }
+        return plugin.found
+      })
+      if (!plugin.found) return pdfFormVerdict({ viewer: true, saved: null, noEmbed: plugin.seen })
+      const area = plugin
       // The field fills the sheet; the sheet is as wide as the plugin at the default zoom, and two thirds as tall: a click a third of the width down is in it.
       const x = Math.round(area.x + area.w / 2)
       const y = Math.round(area.y + Math.min(area.h / 2, area.w * 0.33))
