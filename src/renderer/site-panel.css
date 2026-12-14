@@ -16,6 +16,10 @@ body.overlay .scc {
   --scc-fill: var(--overlay);
   --scc-tile: var(--surface-3);
   position: relative;
+  /* Never taller than what is left under the backdrop's top padding (51 px), with some air below: the scrolling part gives up the room. */
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 61px);
   width: 340px;
   padding: 9px 9px 10px;
   border: 0;
@@ -135,7 +139,8 @@ body.overlay .scc-site-settings:hover { background: var(--tile-hover); }
 body.overlay .shields-note { margin: -4px 0 10px; }
 
 /* ---- the foldable sections ---- */
-body.overlay .scc-scroll { max-height: calc(100vh - 220px); margin: var(--sp-2) -4px 0; padding: 0 4px; overflow-y: auto; overscroll-behavior: contain; }
+/* It takes what the tiles and the foot leave of the card; scroll-padding keeps the focus ring of a row reached by the keyboard inside it. */
+body.overlay .scc-scroll { min-height: 0; margin: var(--sp-2) -4px 0; padding: 0 4px; scroll-padding-block: 4px; overflow-y: auto; overscroll-behavior: contain; }
 body.overlay .scc-section { border-top: 1px solid var(--line); }
 body.overlay .scc-section-head { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 36px; padding: 6px var(--sp-2); border-radius: var(--r-s); color: var(--text); font-size: var(--t-m); font-weight: var(--w-semibold); text-align: left; }
 body.overlay .scc-section-head:hover { background: var(--tile); }
