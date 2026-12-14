@@ -108,11 +108,14 @@ describe('how the shell uses the shown state', () => {
       windowMethods['followPage']!.call({ namesEnabled: () => false }, record)
       return win.title
     }
-    expect(title()).toContain('Titre w1')
+    expect(title()).toBe('Travail — Titre w1')
     lock(false, ['work'])
-    expect(title()).not.toContain('Titre w1')
+    // Neither the page nor the space the lock hides.
+    expect(title()).toBe('Lucium')
+    lock(true, [])
+    expect(title()).toBe('Lucium')
     lock(false, ['home'])
-    expect(title()).toContain('Titre w1')
+    expect(title()).toBe('Travail — Titre w1')
   })
 
   it('gives the system no title for a private tab: Mission Control and the menu of the Dock show the usual one', () => {
@@ -125,6 +128,52 @@ describe('how the shell uses the shown state', () => {
     expect(titleOf(state)).toContain('Titre w1')
     const hidden = { ...state, tabs: state.tabs.map((tab) => (tab.id === 'w1' ? { ...tab, private: true } : tab)) }
     expect(titleOf(hidden)).not.toContain('Titre w1')
+  })
+
+  it('names the space of a window in the title of a named one, its entry and the move menu, and never that of a private one', () => {
+    const fake = (kind: 'window' | 'private', name?: string) => {
+      const win = { title: 'Lucium', isDestroyed: () => false, getTitle: () => win.title, setTitle: (next: string) => void (win.title = next) }
+      return { id: 'window-1', kind, win, store: { get: sample }, ...(name !== undefined ? { name } : {}) }
+    }
+    const titled = (record: ReturnType<typeof fake>): string => {
+      windowMethods['syncTitles']!.call({ namesEnabled: () => true, titled: new Set(), records: new Map([[record.id, record]]) })
+      return record.win.title
+    }
+    const entryOf = (record: ReturnType<typeof fake>) => (windowMethods['entries']!.call({ focused: () => record, list: () => [record] }) as Array<{ space?: string }>)[0]!
+    const moveTitle = (record: ReturnType<typeof fake>) => windowMethods['titleOf']!.call({ records: new Map([[record.id, record]]) }, record.id)
+
+    const named = fake('window', 'Courses')
+    expect(titled(named)).toBe('Travail — Courses')
+    expect(entryOf(named).space).toBe('Travail')
+    // The move menu has the space in its label already: the title under it goes without.
+    expect(moveTitle(named)).toBe('Courses')
+
+    const plain = fake('window')
+    windowMethods['followPage']!.call({ namesEnabled: () => false }, { ...plain, store: { get: () => ({ ...sample(), tabs: [] }) } })
+    expect(plain.win.title).toBe('Travail — Lucium')
+    // The plain title says nothing of the window, with a space before it or not.
+    expect(moveTitle(plain)).toBeUndefined()
+
+    const secret = fake('private', 'Cadeaux')
+    expect(titled(secret)).toBe('Cadeaux')
+    expect(entryOf(secret).space).toBeUndefined()
+
+    // Names switched off: the usual title comes back, still after the space.
+    const unnamed = fake('window', 'Courses')
+    windowMethods['syncTitles']!.call({ namesEnabled: () => false, titled: new Set([unnamed]), records: new Map([[unnamed.id, unnamed]]) })
+    expect(unnamed.win.title).toBe('Travail — Lucium')
+
+    // The page of the interface puts its own title when it loads: the window takes its title again once it is ready.
+    const followed: unknown[] = []
+    let ready = (): void => undefined
+    const loading = { ...fake('window'), browser: { setWindowNames: () => undefined }, win: { once: (_event: string, listener: () => void) => void (ready = listener) } }
+    windowMethods['hookNames']!.call({ titled: new Set(), syncTitles: () => undefined, followPage: (record: unknown) => followed.push(record) }, loading)
+    ready()
+    expect(followed).toEqual([loading])
+
+    lock(false, ['work'])
+    expect(titled(named)).toBe('Courses')
+    expect(entryOf(named).space).toBeUndefined()
   })
 
   it('opens no panel over the lock screen', () => {

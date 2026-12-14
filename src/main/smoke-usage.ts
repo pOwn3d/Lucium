@@ -21,7 +21,7 @@ import { CloseGuard, type CloseAsker } from './shell/close-guard'
 import { MAIN_WINDOW_ID, getWindowManager, type WindowRecord } from './shell/windows'
 import { arrowTo, noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
-import { anySpace } from './smoke-kit'
+import { anySpace, inSpace } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 type Rect = { x: number; y: number; width: number; height: number }
@@ -367,13 +367,13 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       await waitFor(() => !second.win.webContents.isLoading())
       await waitFor(async () => (await evaluate<string>(second.win.webContents, 'typeof window.lucium')) === 'object')
       check('names: a window has no name until it is given one, and its title is the application’s', second.name === undefined && manager.entries().every((e) => e.name === undefined || e.id === MAIN_WINDOW_ID))
-      check('names: with windows nameable the Window menu offers "Nommer la fenêtre…" and lists the windows, and File’s entry is shown', (await waitFor(() => windowMenuLabels().includes('Nommer la fenêtre…') && windowMenuLabels().includes('Fenêtre 2'))) && menuItem('Nommer la fenêtre…')?.visible === true, windowMenuLabels().join(' | '))
+      check('names: with windows nameable the Window menu offers "Nommer la fenêtre…" and lists the windows, and File’s entry is shown', (await waitFor(() => windowMenuLabels().includes('Nommer la fenêtre…') && windowMenuLabels().includes(inSpace(second, 'Fenêtre 2')))) && menuItem('Nommer la fenêtre…')?.visible === true, windowMenuLabels().join(' | '))
 
       // The name comes from the interface of the window itself, through the preload.
       await evaluate(second.win.webContents, `window.lucium.setWindowName('  Travail  ')`)
       check('names: the interface of a window can name it (spaces trimmed)', await waitFor(() => second.name === 'Travail'), String(second.name))
-      check('names: the title of the window becomes the name (the system’s list of windows shows it)', await waitFor(() => second.win.getTitle() === 'Travail'), second.win.getTitle())
-      check('names: the Window menu lists it by its name', await waitFor(() => windowMenuLabels().includes('Travail')), windowMenuLabels().join(' | '))
+      check('names: the title of the window becomes the name (the system’s list of windows shows it)', await waitFor(() => second.win.getTitle() === inSpace(second, 'Travail')), second.win.getTitle())
+      check('names: the Window menu lists it by its name', await waitFor(() => windowMenuLabels().includes(inSpace(second, 'Travail'))), windowMenuLabels().join(' | '))
       check('names: and the other windows are told, for their command bar', await waitFor(() => (browser.snapshot().windows ?? []).some((w) => w.id === second.id && w.name === 'Travail')), JSON.stringify(browser.snapshot().windows))
       check('names: the window itself is told its own name, and not offered itself', (await waitFor(() => second.browser.snapshot().windowName === 'Travail')) && !(second.browser.snapshot().windows ?? []).some((w) => w.id === second.id))
 
@@ -455,16 +455,16 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       const saved = reread.windows.find((w) => w.name === 'Travail')
       const reopened = manager.openWindow({ commandBar: false, restore: { bounds: saved?.bounds ?? { x: 50, y: 50, width: 900, height: 600 }, selection: selectionOf(state()), name: saved?.name } })
       extraWindows.push(reopened)
-      check('names: after a restart the window comes back with its name, and its title', reopened.name === 'Travail' && (await waitFor(() => reopened.win.getTitle() === 'Travail', 10_000)), `${reopened.name} / ${reopened.win.getTitle()}`)
+      check('names: after a restart the window comes back with its name, and its title', reopened.name === 'Travail' && (await waitFor(() => reopened.win.getTitle() === inSpace(reopened, 'Travail'), 10_000)), `${reopened.name} / ${reopened.win.getTitle()}`)
       const legacy = usableSession({ main: { x: 0, y: 0, width: 900, height: 600 }, windows: [{ bounds: { x: 10, y: 10, width: 900, height: 600 }, spaceId: state().activeSpaceId, tabs: {}, sidebarVisible: true }] }, [{ x: 0, y: 0, width: 4000, height: 3000 }], state())
       check('names: a file written before names existed gives windows with none', legacy.mainName === undefined && legacy.windows.length === 1 && legacy.windows[0]!.name === undefined)
       manager.setName(MAIN_WINDOW_ID, '')
 
       // Off: no entry, no name shown, nothing accepted.
       patch({ nameWindows: false })
-      check('names: with the setting off the Window menu is the system’s own again', await waitFor(() => !windowMenuLabels().includes('Nommer la fenêtre…') && !windowMenuLabels().includes('Travail')), windowMenuLabels().join(' | '))
+      check('names: with the setting off the Window menu is the system’s own again', await waitFor(() => !windowMenuLabels().includes('Nommer la fenêtre…') && !windowMenuLabels().some((label) => label.endsWith('Travail'))), windowMenuLabels().join(' | '))
       check('names: …the windows are not told any name', await waitFor(() => browser.snapshot().windows === undefined && reopened.browser.snapshot().windowName === undefined))
-      check('names: …the title is the usual one again', await waitFor(() => reopened.win.getTitle() === 'Lucium'), reopened.win.getTitle())
+      check('names: …the title is the usual one again', await waitFor(() => reopened.win.getTitle() === inSpace(reopened, 'Lucium')), reopened.win.getTitle())
       warnings.length = 0
       await evaluate(reopened.win.webContents, `window.lucium.setWindowName('Refusé')`)
       // The witness is the line of the log: the main process writes it as it refuses the name (usage-ipc.ts).
@@ -483,7 +483,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       check('names: …not even for the name the window had', !listed.some(aboutNames), JSON.stringify(listed))
       browser.closeOverlay()
       patch({ nameWindows: true })
-      check('names: switched on again, the name that was kept is back', await waitFor(() => reopened.win.getTitle() === 'Travail'))
+      check('names: switched on again, the name that was kept is back', await waitFor(() => reopened.win.getTitle() === inSpace(reopened, 'Travail')))
       reopened.win.close()
       await waitFor(() => reopened.win.isDestroyed())
       extraWindows.splice(extraWindows.indexOf(reopened), 1)

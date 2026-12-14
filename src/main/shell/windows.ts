@@ -9,7 +9,7 @@ import { activeTab } from '@shared/sidebar'
 import { blankSelection, release, selectionOf, visibleTabIds, type Selection } from '@shared/window-selection'
 import { fitToDisplays, sessionOf, type SavedSession } from '@shared/window-session'
 import { canReopen, mayRemember, remember, takeLast, type ClosedWindow, type LockFacts } from '@shared/closed-windows'
-import { cleanWindowName, namedWindows, tabWindowTitle, windowNamesKey, type NamedWindow, type WindowEntry } from '@shared/window-names'
+import { cleanWindowName, namedWindows, spacedWindowTitle, tabWindowTitle, unspacedWindowTitle, windowNamesKey, type NamedWindow, type WindowEntry } from '@shared/window-names'
 import { windowChoices } from '@shared/window-move'
 import type { WindowSidebar } from '@shared/window-sidebar'
 import type { Engine } from '../engine/types'
@@ -50,6 +50,15 @@ export function routeProfileOf(from: Pick<WindowRecord, 'kind' | 'browser' | 'st
 
 /** The title a window has when it carries no name of ours (the page of its interface gives it). */
 const DEFAULT_TITLE = 'Lucium'
+
+/** The name of the space a window shows, for its title and the lists of windows. None for a private or guest window, nor while the lock hides that space. */
+function shownSpaceName(record: WindowRecord): string | undefined {
+  if (record.kind === 'private') return undefined
+  const lock = getLockService()?.view()
+  const { spaces, activeSpaceId } = record.store.get()
+  if (lock && (lock.appLocked || lock.lockedSpaces.includes(activeSpaceId))) return undefined
+  return cleanWindowName(spaces.find((space) => space.id === activeSpaceId)?.name)
+}
 
 /** The window and the two views every window of the application is made of. */
 export interface Chrome {
@@ -514,10 +523,11 @@ export class WindowManager {
     })
   }
 
-  /** The title a window shows (its page, or its name), unless it is the plain one that says nothing about it. */
+  /** The title a window shows (its page, or its name) without its space, unless it is the plain one that says nothing about it. */
   private titleOf(id: string): string | undefined {
     const record = this.records.get(id)
-    const title = record && !record.win.isDestroyed() ? record.win.getTitle() : undefined
+    if (!record || record.win.isDestroyed()) return undefined
+    const title = unspacedWindowTitle(shownSpaceName(record), record.win.getTitle())
     return title === DEFAULT_TITLE ? undefined : title
   }
 
@@ -536,20 +546,25 @@ export class WindowManager {
     record.win.once('ready-to-show', () => {
       this.titled.delete(record)
       this.syncTitles()
+      this.followPage(record)
     })
   }
 
   /** The browser windows as the Window menu lists them, in the order they were opened. */
   entries(): WindowEntry[] {
     const focusedId = this.focused().id
-    return this.list().map((record, index) => ({
-      id: record.id,
-      kind: record.kind,
-      ...(record.guest === true ? { guest: true as const } : {}),
-      position: index + 1,
-      focused: record.id === focusedId,
-      ...(record.name !== undefined ? { name: record.name } : {})
-    }))
+    return this.list().map((record, index) => {
+      const space = shownSpaceName(record)
+      return {
+        id: record.id,
+        kind: record.kind,
+        ...(record.guest === true ? { guest: true as const } : {}),
+        position: index + 1,
+        focused: record.id === focusedId,
+        ...(record.name !== undefined ? { name: record.name } : {}),
+        ...(space !== undefined ? { space } : {})
+      }
+    })
   }
 
   /** What the application menu draws of the names: part of the key it is rebuilt on. Empty while windows cannot be named. */
@@ -593,27 +608,28 @@ export class WindowManager {
 
   /**
    * The title of a window that carries no name is the page it shows, as in every browser: the system's list of windows (the Dock menu, Mission Control)
-   * is how one tells three windows apart. A private or guest window keeps a title that tells nothing about what it shows.
+   * is how one tells three windows apart, after the name of the space the window shows. A private or guest window keeps a title that tells nothing about what it shows.
    */
   private followPage(record: WindowRecord): void {
     if (record.win.isDestroyed() || record.kind === 'private' || (record.name !== undefined && this.namesEnabled())) return
     // The title is the page of the tab on screen, unless the lock hides it: the system's lists of windows (Mission Control, the Dock) would show it over the lock screen.
-    const wanted = tabWindowTitle(activeTab(shownState(record.store.get(), getLockService()?.view())), DEFAULT_TITLE)
+    const wanted = spacedWindowTitle(shownSpaceName(record), tabWindowTitle(activeTab(shownState(record.store.get(), getLockService()?.view())), DEFAULT_TITLE))
     if (record.win.getTitle() !== wanted) record.win.setTitle(wanted)
   }
 
-  /** The title of a named window is its name (the system's own list of windows shows it); a window that lost its name, or all of them when the setting goes off, get the usual title back. */
+  /** The title of a named window is its space and its name (the system's own list of windows shows them); a window that lost its name, or all of them when the setting goes off, get the usual title back. */
   private syncTitles(): void {
     const enabled = this.namesEnabled()
     if (!enabled && this.titled.size === 0) return
     for (const record of this.records.values()) {
       if (record.win.isDestroyed()) continue
-      const wanted = enabled ? record.name : undefined
-      if (wanted !== undefined) {
+      const name = enabled ? record.name : undefined
+      if (name !== undefined) {
+        const wanted = spacedWindowTitle(shownSpaceName(record), name)
         if (!this.titled.has(record) || record.win.getTitle() !== wanted) record.win.setTitle(wanted)
         this.titled.add(record)
       } else if (this.titled.delete(record)) {
-        record.win.setTitle(record.guest === true ? guestLabel() : DEFAULT_TITLE)
+        record.win.setTitle(record.guest === true ? guestLabel() : spacedWindowTitle(shownSpaceName(record), DEFAULT_TITLE))
       }
     }
   }

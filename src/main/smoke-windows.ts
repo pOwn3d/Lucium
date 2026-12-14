@@ -12,7 +12,7 @@ import { activeTab } from '@shared/sidebar'
 import type { SmokeContext } from './smoke'
 import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
-import { closeLeftoverPanels, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { closeLeftoverPanels, inSpace, recorderOf, sleep, waiterOf } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -205,7 +205,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   check('...and the command bar is really drawn there', !!overlayOfNew && (await waitFor(async () => (await overlayOfNew.executeJavaScript(`!!document.querySelector('input')`).catch(() => false)) === true)))
   // The system lists the windows of an application by their title (the Dock): a window with no name is titled by the page it shows.
   ordered.browser.dispatch({ type: 'tab/open', url: `${base}/plain/titled` })
-  check('a window without a name is titled by the page it shows (what the Dock lists)', await waitFor(() => ordered.win.getTitle() === 'plain /plain/titled'), ordered.win.getTitle())
+  check('a window without a name is titled by the page it shows (what the Dock lists)', await waitFor(() => ordered.win.getTitle() === inSpace(ordered, 'plain /plain/titled')), ordered.win.getTitle())
   const newEntry2 = menuItem('Nouvelle fenêtre')
   const windowsBefore = manager.extraWindows().length
   newEntry2?.click()

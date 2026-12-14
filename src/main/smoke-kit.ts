@@ -4,6 +4,8 @@
 
 import { existsSync } from 'node:fs'
 import { win32 } from 'node:path'
+import type { SidebarState } from '@shared/model'
+import { spacedWindowTitle } from '@shared/window-names'
 
 export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -646,4 +648,10 @@ export function opensslCommand(platform: string = process.platform, env: Readonl
   if (platform !== 'win32') return 'openssl'
   const ofGit = win32.join(env['ProgramFiles'] ?? 'C:\\Program Files', 'Git', 'usr', 'bin', 'openssl.exe')
   return exists(ofGit) ? ofGit : 'openssl'
+}
+
+/** What the title of a window, or its line in the list of windows, reads: `title` after the name of the space on screen there. */
+export function inSpace(record: { store: { get(): Pick<SidebarState, 'spaces' | 'activeSpaceId'> } }, title: string): string {
+  const { spaces, activeSpaceId } = record.store.get()
+  return spacedWindowTitle(spaces.find((space) => space.id === activeSpaceId)?.name, title)
 }

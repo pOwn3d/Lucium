@@ -19,8 +19,6 @@ export interface MenuActions {
   importDialog: () => void
   /** Aide › Premier lancement…: the first-launch guide sheet. */
   showFirstLaunch: () => void
-  /** Welcome sheet on first launch. */
-  showWelcome: () => void
   /** Aide › Nouveautés: what the version changed, from the changelog shipped with the application. */
   showWhatsNew: () => void
   /** Lucium › Exporter les signets (HTML)…: the bookmarks file of the pinned tabs, folders and favourites. */

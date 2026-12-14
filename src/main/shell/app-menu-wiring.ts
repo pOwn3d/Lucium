@@ -118,7 +118,6 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
       buildMenu(target.browser, lockedView(target.store, () => lock.view()), {
         importDialog: () => target.browser.openOverlay({ panel: 'import' }),
         showFirstLaunch: () => target.browser.openOverlay({ panel: 'firstlaunch' }),
-        showWelcome: () => target.browser.openOverlay({ panel: 'welcome' }),
         showWhatsNew: () => target.browser.openOverlay(whatsNewRequest(app.getVersion(), false)),
         exportBookmarks: () => void menuDialogs.exportBookmarksFromMenu(target, lock.lockedSpaces()),
         exportHistory: () => void menuDialogs.exportHistoryFromMenu(target),

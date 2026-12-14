@@ -203,7 +203,6 @@ function menuActions(rich: boolean): MenuActions {
   return {
     importDialog: () => {},
     showFirstLaunch: () => {},
-    showWelcome: () => {},
     showWhatsNew: () => {},
     exportBookmarks: () => {},
     exportHistory: () => {},

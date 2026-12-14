@@ -72,6 +72,17 @@ describe('the windows the menu offers', () => {
   })
 })
 
+describe('the space of each window the menu offers', () => {
+  const entries = [entry('main', 'main', 1, { space: 'Perso' }), entry('window-1', 'window', 2, { space: 'Travail' }), entry('window-2', 'window', 3, { space: 'Perso', name: 'Courses' })]
+
+  it('is in its label, with the title under it left as the page gives it', () => {
+    const titles: Record<string, string> = { 'window-1': 'Courrier', 'window-2': 'Courses' }
+    // The title that only repeats the name of the window is not shown a second time.
+    expect(windowChoices(entries, 'main', true, (id) => titles[id])).toEqual([{ id: 'window-1', label: 'Travail — Fenêtre 2', title: 'Courrier' }, { id: 'window-2', label: 'Perso — Courses' }])
+    expect(windowChoices(entries, 'main', false).map((choice) => choice.label)).toEqual(['Travail — Fenêtre 2', 'Perso — Fenêtre 3'])
+  })
+})
+
 describe('what is refused', () => {
   const { s, id } = setup()
   const main = { key: 'main', private: false }
