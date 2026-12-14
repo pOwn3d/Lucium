@@ -1,0 +1,4 @@
+Régénérer après une modification (Python 3, aucune dépendance) :
+  python3 tokens.py ../jetons      jetons + contrôle des contrastes (code de sortie 1 si un contraste échoue)
+  python3 icons.py svg ../icones   icônes SVG (icons.py + icons_more.py)
+  python3 strings.py ../textes     textes FR/EN (signale un texte trop long)
