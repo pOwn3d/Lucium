@@ -10,10 +10,12 @@
 //    with it: the application Electron starts when it is given none. Lucium has its own (app.asar) and never loads that one, so it is
 //    taken out before the signature seals it: the package carries no code that is not Lucium's or its engine's.
 // 4. The modes of a Linux package. The Electron archive carries 0666 and 0777; they are put back to 0644 and 0755 (scripts/linux-modes.cjs).
+// 5. koffi on macOS. The package carries the binary of its own processor and no other, else the build stops (scripts/koffi-package.cjs).
 const { existsSync, mkdirSync, readdirSync, rmSync } = require('node:fs')
 const { dirname, join, resolve } = require('node:path')
 const { noticesDirs, putElectronNotices, shippedNoticeProblems } = require('./notices/shipped-notices.cjs')
 const { normalizeLinuxModes } = require('./linux-modes.cjs')
+const { BUILDER_ARCHES, koffiPackageProblems } = require('./koffi-package.cjs')
 
 /** The Electron distribution the build is made on: the one handed to electron-builder (`electronDist`, the castLabs build), else the package's. */
 function engineDist(context) {
@@ -46,6 +48,9 @@ exports.default = async function afterPack(context) {
 
   if (context.electronPlatformName !== 'darwin') return
   const resources = join(context.appOutDir, `${product}.app`, 'Contents', 'Resources')
+  const arch = BUILDER_ARCHES[context.arch]
+  const koffi = arch ? koffiPackageProblems(resources, arch) : []
+  if (koffi.length > 0) throw new Error(`after-pack: ${koffi.join('; ')} (${context.appOutDir})`)
   const original = join(dirname(require.resolve('electron/package.json')), 'dist', 'Electron.app', 'Contents', 'Resources')
   const languages = existsSync(original) ? readdirSync(original).filter((name) => name.endsWith('.lproj')) : []
   // Without the original folders, the two languages of the application are enough to tell macOS what it speaks.

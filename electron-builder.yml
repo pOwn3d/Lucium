@@ -113,6 +113,10 @@ asarUnpack:
   - out/preload/internal-extensions.js
 mac:
   category: public.app-category.productivity
+  # koffi's binary is one package per processor, and an Intel build needs both installed (arm64 for the tools, x64 for the application): each package
+  # takes its own and leaves the other out, never touching node_modules (scripts/after-pack.cjs stops a build where this did not hold).
+  files:
+    - '!**/node_modules/@koromix/koffi-darwin-!(${arch}){,/**/*}'
   # The Lucium icon (the default version of the fan logo, Clair), written by `pnpm icons:logo` from the drawing of scripts/logo/fan-logo.ts.
   icon: build/icon.icns
   # `dir` is what `pnpm package` builds. The project targets Apple silicon only: building on arm64 must produce an arm64 app, not an x64 bundle.

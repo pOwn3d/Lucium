@@ -106,6 +106,10 @@ jobs:
           # Never look for a signing identity in the keychain of the runner; no certificate is configured anywhere.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: pnpm build:native && pnpm exec electron-builder --mac --dir --arm64 --publish never
+      # `--x64` below needs koffi's Intel binary, which a plain install leaves out on an Apple silicon runner (scripts/after-pack.cjs stops without it).
+      - name: Fetch koffi's Intel binary (macOS)
+        if: ${{ inputs.package && runner.os == 'macOS' }}
+        run: pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64
       - name: Package (unsigned, nothing published)
         if: ${{ inputs.package }}
         env:
