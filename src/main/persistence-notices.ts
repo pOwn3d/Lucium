@@ -58,12 +58,22 @@ export function onPersistenceNotice(listener: Listener): () => void {
 /** The notices still waiting for a listener, emptied (for tests and for a window that wants them all at once). */
 export const takePersistenceNotices = (): PersistenceNotice[] => pending.splice(0)
 
-const isHistory = (file: string): boolean => file.startsWith('history')
 // `history.json` is the history of the default profile and `history-<id>.json` that of another profile: only that one is concerned.
-// Both are names put in a sentence of their own (`{thing}`, `{fresh}`), never a piece of one.
-const thingOf = (file: string): string =>
-  file === 'history.json' ? t('persistence-notices.votre-historique') : isHistory(file) ? t('persistence-notices.l-historique-d-un-de-vos-profils') : t('persistence-notices.vos-espaces-onglets-et-reglages')
-const freshOf = (file: string): string => (isHistory(file) ? t('persistence-notices.un-historique-vide') : t('persistence-notices.des-donnees-neuves'))
+// Each sort of data has its own whole sentences: nothing is put inside a sentence that changes its grammar.
+type DataSort = 'history' | 'profileHistory' | 'state'
+const sortOf = (file: string): DataSort => (file === 'history.json' ? 'history' : file.startsWith('history') ? 'profileHistory' : 'state')
+const unreadableTitle = (file: string): string => {
+  switch (sortOf(file)) {
+    case 'history':
+      return t('persistence-notices.impossible-de-lire-historique')
+    case 'profileHistory':
+      return t('persistence-notices.impossible-de-lire-historique-profil')
+    case 'state':
+      return t('persistence-notices.impossible-de-lire-espaces')
+  }
+}
+// The code only ever joins whole paragraphs: the catalogues hold no line break.
+const paragraphs = (...texts: string[]): string => texts.join('\n\n')
 
 /**
  * The dialog that says it. `newestCopy` is when the newest automatic copy of the session was made (see session-backups.ts), if there is one: when the state
@@ -71,68 +81,60 @@ const freshOf = (file: string): string => (isHistory(file) ? t('persistence-noti
  */
 export function noticeDialog(notice: PersistenceNotice, newestCopy: number | null = null, now = Date.now()): { message: string; detail: string } {
   if (notice.kind === 'backup-failed') {
-    return {
-      message: t('persistence-notices.copies-automatiques-impossibles'),
-      detail:
-        t('persistence-notices.lucium-n-arrive-pas-a-ecrire-une-copie-de', { reason: notice.reason }) +
-        t('persistence-notices.vos-donnees-et-vos-reglages-ne-sont-pas-touches')
-    }
+    return { message: t('persistence-notices.copies-automatiques-impossibles'), detail: t('persistence-notices.copies-impossibles-detail', { reason: notice.reason }) }
   }
   if (notice.kind === 'lock-off') {
-    return { message: t('persistence-notices.le-verrouillage-est-desactive'), detail: `${notice.reason}\n\n${t('persistence-notices.vos-espaces-ne-sont-plus-proteges', { settingsPath: settingsPath('lock') })}` }
+    return { message: t('persistence-notices.le-verrouillage-est-desactive'), detail: paragraphs(notice.reason, t('persistence-notices.vos-espaces-ne-sont-plus-proteges', { settingsPath: settingsPath('lock') })) }
   }
-  const thing = thingOf(notice.file)
   switch (notice.kind) {
-    case 'set-aside':
-      return {
-        message: t('persistence-notices.impossible-de-lire-thing', { thing }),
-        detail:
-          t('persistence-notices.le-fichier-file-est-illisible-reason-il-n-a-pas', { file: notice.file, reason: notice.reason, backup: notice.backup }) +
-          t('persistence-notices.lucium-a-demarre-avec-fresh', { fresh: freshOf(notice.file) }) +
-          '\n\n' +
-          (isHistory(notice.file) ? t('persistence-notices.le-fichier-mis-de-cote-peut-etre-repare-a-la-main') : t('persistence-notices.le-fichier-mis-de-cote-peut-etre-repare-aide')) +
-          t('persistence-notices.lucium-ne-garde-que-les-trois-mises-de-cote') +
-          (newestCopy !== null && !isHistory(notice.file) ? '\n\n' + t('persistence-notices.des-copies-automatiques-de-vos-espaces-et-onglets', { when: copyWhen(newestCopy, now) }) : '')
-      }
-    case 'newer-version':
-      return {
-        message: t('persistence-notices.donnees-d-une-version-plus-recente-d-lucium'),
-        detail:
-          t('persistence-notices.le-fichier-file-thing-a-ete-ecrit-par-une', { file: notice.file, thing, reason: notice.reason, backup: notice.backup }) +
-          t('persistence-notices.cette-version-demarre-avec-fresh', { fresh: freshOf(notice.file) }) +
-          '\n\n' +
-          t('persistence-notices.pour-retrouver-ces-donnees-relancez-la-version') +
-          t('persistence-notices.lucium-ne-garde-que-les-trois-mises-de-cote-2')
-      }
+    case 'set-aside': {
+      const values = { file: notice.file, reason: notice.reason, backup: notice.backup }
+      const body =
+        sortOf(notice.file) === 'state'
+          ? [t('persistence-notices.mis-de-cote-espaces', values), t('persistence-notices.reparer-espaces')]
+          : [t('persistence-notices.mis-de-cote-historique', values), t('persistence-notices.reparer-historique')]
+      if (newestCopy !== null && sortOf(notice.file) === 'state') body.push(t('persistence-notices.des-copies-automatiques-de-vos-espaces-et-onglets', { when: copyWhen(newestCopy, now) }))
+      return { message: unreadableTitle(notice.file), detail: paragraphs(...body) }
+    }
+    case 'newer-version': {
+      const values = { file: notice.file, reason: notice.reason, backup: notice.backup }
+      const sort = sortOf(notice.file)
+      const written =
+        sort === 'history'
+          ? t('persistence-notices.version-plus-recente-historique', values)
+          : sort === 'profileHistory'
+            ? t('persistence-notices.version-plus-recente-historique-profil', values)
+            : t('persistence-notices.version-plus-recente-espaces', values)
+      return { message: t('persistence-notices.donnees-d-une-version-plus-recente-d-lucium'), detail: paragraphs(written, t('persistence-notices.retrouver-les-donnees')) }
+    }
     case 'older-version':
       return {
         message: t('persistence-notices.lucium-running-est-plus-ancien-que-la-version', { running: notice.running }),
-        detail:
-          t('persistence-notices.vos-donnees-ont-ete-enregistrees-par-lucium-writer', { writer: notice.writer, running: notice.running, copy: notice.copy }) +
-          '\n\n' +
-          t('persistence-notices.cette-version-peut-ne-pas-connaitre', { writer: notice.writer }) +
-          t('persistence-notices.lucium-ne-garde-que-les-trois-copies-de-cette-sorte')
+        detail: paragraphs(
+          t('persistence-notices.vos-donnees-ont-ete-enregistrees-par-lucium-writer', { writer: notice.writer, running: notice.running, copy: notice.copy }),
+          t('persistence-notices.cette-version-peut-ne-pas-connaitre', { writer: notice.writer })
+        )
       }
     case 'older-version-kept':
       return {
         message: t('persistence-notices.lucium-running-est-plus-ancien-que-la-version', { running: notice.running }),
-        detail:
-          t('persistence-notices.vos-donnees-ont-ete-enregistrees-par-lucium-writer-sans-copie', { writer: notice.writer, running: notice.running, reason: notice.reason }) +
-          '\n\n' +
+        detail: paragraphs(
+          t('persistence-notices.vos-donnees-ont-ete-enregistrees-par-lucium-writer-sans-copie', { writer: notice.writer, running: notice.running, reason: notice.reason }),
           t('persistence-notices.pour-ne-rien-perdre-cette-version-n-ecrit-rien', { file: notice.file, writer: notice.writer })
+        )
       }
     case 'copy-to-resume':
       return {
         message: t('persistence-notices.une-copie-de-vos-donnees-peut-etre-reprise'),
-        detail: t('persistence-notices.avant-votre-retour-a-une-version-plus-ancienne', { copy: notice.copy }) + '\n\n' + t('persistence-notices.pour-reprendre-cette-copie')
+        detail: paragraphs(t('persistence-notices.avant-votre-retour-a-une-version-plus-ancienne', { copy: notice.copy }), t('persistence-notices.pour-reprendre-cette-copie'))
       }
-    case 'kept-in-place':
+    case 'kept-in-place': {
+      const values = { file: notice.file, reason: notice.reason, moveError: notice.moveError }
       return {
-        message: t('persistence-notices.impossible-de-lire-thing', { thing }),
-        detail:
-          t('persistence-notices.le-fichier-file-est-illisible-reason-et', { file: notice.file, reason: notice.reason, moveError: notice.moveError }) +
-          t('persistence-notices.lucium-demarre-avec-fresh-mais-n-ecrit-rien', { fresh: freshOf(notice.file) })
+        message: unreadableTitle(notice.file),
+        detail: sortOf(notice.file) === 'state' ? t('persistence-notices.laisse-en-place-espaces', values) : t('persistence-notices.laisse-en-place-historique', values)
       }
+    }
     case 'save-failed':
       return {
         message: t('browser.enregistrement-impossible'),

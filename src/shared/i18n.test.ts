@@ -201,12 +201,7 @@ describe('the catalogues', () => {
     ]
     // Sentences that still end with the space of the sentence that follows them: to be assembled by the code, then taken off this list.
     const sentences = [
-      'menu-actions.vous-utilisez-lucium-current-cette-version-n', 'persistence-notices.cette-version-peut-ne-pas-connaitre',
-      'persistence-notices.le-fichier-file-est-illisible-reason-et', 'persistence-notices.le-fichier-file-est-illisible-reason-il-n-a-pas',
-      'persistence-notices.le-fichier-file-thing-a-ete-ecrit-par-une', 'persistence-notices.le-fichier-mis-de-cote-peut-etre-repare-a-la-main',
-      'persistence-notices.le-fichier-mis-de-cote-peut-etre-repare-aide', 'persistence-notices.lucium-n-arrive-pas-a-ecrire-une-copie-de',
-      'persistence-notices.pour-retrouver-ces-donnees-relancez-la-version',
-      'window-close.de-l-espace-space'
+      'menu-actions.vous-utilisez-lucium-current-cette-version-n', 'window-close.de-l-espace-space'
     ]
     const edged = (catalogue: Record<string, string>): string[] => Object.keys(catalogue).filter((key) => catalogue[key] !== catalogue[key]!.trim()).sort()
     expect(edged(fr)).toEqual([...joints, ...sentences].sort())
