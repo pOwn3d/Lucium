@@ -381,7 +381,15 @@ export async function setSettings(page: Page, patch: Record<string, unknown>): P
  */
 export async function dismissWelcome(app: ElectronApplication, page: Page): Promise<void> {
   const overlay = await overlayPage(app)
-  await expect.poll(() => overlay.evaluate(() => document.querySelector('.card.welcome, .card.first-launch, .card.news') !== null), { message: 'the sheet of the first launch', timeout: 15_000 }).toBe(true)
+  const sheet = (): Promise<boolean> => overlay.evaluate(() => document.querySelector('.card.welcome, .card.first-launch, .card.news') !== null)
+  try {
+    await expect.poll(sheet, { message: 'the sheet of the first launch', timeout: 15_000 }).toBe(true)
+  } catch (error) {
+    // Told with the failure: whether the launch noted the guide as shown, whether the layer holds a sheet, whether it is in the window.
+    const read = (value: Promise<unknown>): Promise<unknown> => value.catch((failure: unknown) => `unreadable (${(failure as Error).message})`)
+    const [done, present, shown] = await Promise.all([read(snapshotOf(page).then((snapshot) => snapshot.state.settings['firstLaunchDone'])), read(sheet()), read(overlayShown(app))])
+    throw new Error(`the sheet of the first launch did not come: firstLaunchDone=${String(done)}, sheet=${String(present)}, overlayShown=${String(shown)}`, { cause: error })
+  }
   await page.evaluate(() => (globalThis as unknown as { lucium: { closeOverlay(): void } }).lucium.closeOverlay())
   await expect.poll(() => overlayShown(app), { message: 'the sheet of the first launch closed' }).toBe(false)
 }

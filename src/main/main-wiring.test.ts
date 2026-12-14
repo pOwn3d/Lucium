@@ -197,12 +197,14 @@ describe('the sheet of the launch (shell/launch-sheets.ts)', () => {
 
   /**
    * The first window is shown (`ready-to-show`), the clock of the sheet is the test's: `elapse` is the delay the sheet waits after the layer of the panels has drawn
-   * its first page, `drawn` that page. `loading` is whether the layer is still loading when the window is shown; `windowGone`, a window closed before the delay.
+   * its first page, `drawn` that page. `loading` is whether that page is still to come when the window is shown; `windowGone`, a window closed before the delay.
+   * The layer answers that it loads either way, as Electron may after `did-finish-load`: only the event says that its page is drawn.
    */
   const shown = async (options: { loading?: boolean; windowGone?: boolean } = {}) => {
     const { windows } = await worlds()
     const [window, layer] = windows.made as [(typeof windows.made)[number], (typeof windows.made)[number]]
-    ;(layer.webContents as unknown as { isLoading: () => boolean }).isLoading = () => options.loading === true
+    ;(layer.webContents as unknown as { isLoading: () => boolean }).isLoading = () => true
+    if (!options.loading) layer.webContents.emit('did-finish-load')
     if (options.windowGone) (window as unknown as { isDestroyed: () => boolean }).isDestroyed = () => true
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     window.emit('ready-to-show')
@@ -281,7 +283,8 @@ describe('the sign of a clean exit and « Reprendre où vous en étiez ? » (she
     await run({ dataFolder: folder })
     const { windows } = await worlds()
     const [window, layer] = windows.made as [(typeof windows.made)[number], (typeof windows.made)[number]]
-    ;(layer.webContents as unknown as { isLoading: () => boolean }).isLoading = () => false
+    ;(layer.webContents as unknown as { isLoading: () => boolean }).isLoading = () => true
+    layer.webContents.emit('did-finish-load')
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     window.emit('ready-to-show')
     vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS)

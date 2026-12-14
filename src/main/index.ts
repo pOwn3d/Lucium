@@ -58,7 +58,7 @@ import { reportPersistenceNotice } from './persistence-notices'
 import { OfflineCopies, followReadLater, setOfflineCopies } from './offline-copies'
 import { copyBeforeRestore, lastSetAsideAt } from './persist'
 import { initScrollMemory } from './scroll-memory-store'
-import { scheduleLaunchSheet, showLaunchSheet } from './shell/launch-sheets'
+import { scheduleLaunchSheet, showLaunchSheet, watchFirstLoad } from './shell/launch-sheets'
 import { noteCleanExit, noteLaunch } from './shell/clean-exit'
 import { shownState } from './shell/lock-state'
 import { offerableTabCount } from '@shared/session-restore'
@@ -648,6 +648,8 @@ async function main(): Promise<void> {
   // before any tab is restored (browser.start below): the first navigations of the launch wait for them, two seconds at most.
   engine.learnClientHints(win.webContents)
   load(win.webContents, { page: 'index' })
+  // Watched from before its load: the sheet of the launch waits for this page, which can be drawn before the window is ready to show.
+  const whenOverlayLoaded = watchFirstLoad(overlay.webContents)
   load(overlay.webContents, { page: 'overlay' })
   win.once('ready-to-show', () => {
     // The site-icon checks drive no mouse or key and read the sidebar from the page: their window is transparent and never takes the focus.
@@ -660,13 +662,12 @@ async function main(): Promise<void> {
     if (measuring) console.log(formatMarker({ kind: 'shown', uptimeMs: process.uptime() * 1000 }))
     // A file that could not be read or written at start-up (or since) is told in a dialog on this window; the engine test has no one to answer it.
     if (!smoke) announcePersistenceNotices(win, () => newestCopyAt(backups.list()))
-    // The welcome of the first launch, or the news of an update, once the overlay has drawn its first page (a request sent before that is lost).
+    // The welcome of the first launch, or the news of an update, once the overlay has drawn its first page: it listens for requests by then (renderer/overlay-requests.ts).
     if (!smoke) {
       scheduleLaunchSheet(
         {
           windowGone: () => win.isDestroyed() || overlay.webContents.isDestroyed(),
-          layerLoading: () => overlay.webContents.isLoading(),
-          onceLayerLoaded: (listener) => void overlay.webContents.once('did-finish-load', listener)
+          whenLayerLoaded: whenOverlayLoaded
         },
         () => void showLaunchSheet({ newProfile: loadedState.fresh, settings: () => store.get().settings, update: (patch) => browser.dispatch({ type: 'settings/update', patch }), open: (request) => browser.openOverlay(request), recovery: { abnormal: lastRun.abnormal, offerable: () => offerableTabCount(shownState(store.get(), lock.view())), appLocked: () => lock.isAppLocked() } }, app.getVersion())
       )

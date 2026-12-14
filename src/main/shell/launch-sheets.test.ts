@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OverlayRequest } from '@shared/ipc'
 import { defaultSettings } from '@shared/model'
-import { LAUNCH_SHEET_DELAY_MS, scheduleLaunchSheet, showLaunchSheet, whatsNewRequest } from './launch-sheets'
+import { LAUNCH_SHEET_DELAY_MS, scheduleLaunchSheet, showLaunchSheet, watchFirstLoad, whatsNewRequest } from './launch-sheets'
 
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('../../../package.json', import.meta.url)), 'utf8')) as { version: string }
 
@@ -125,18 +125,27 @@ describe('the timer of the launch sheet', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  /** A window and the layer of its panels, as the timer reads them. `show` stands for the opening of the panel: on a destroyed window, Electron throws. */
-  function target(start: { loading: boolean }) {
-    const state = { gone: false, loading: start.loading, loaded: [] as Array<() => void> }
+  /** The contents of the layer: `did-finish-load` comes once, and they still answer that they load after it. */
+  function layer() {
+    const listeners: Array<() => void> = []
+    return { once: (_event: 'did-finish-load', listener: () => void) => void listeners.push(listener), isLoading: () => true, finishLoad: () => listeners.splice(0).forEach((listener) => listener()) }
+  }
+
+  /** A window and the layer of its panels, watched as index.ts does. `show` stands for the opening of the panel: on a destroyed window, Electron throws. */
+  function target(start: { loaded: boolean }) {
+    const state = { gone: false }
+    const contents = layer()
+    const whenLayerLoaded = watchFirstLoad(contents)
+    if (start.loaded) contents.finishLoad()
     const show = vi.fn(() => {
       if (state.gone) throw new TypeError('Object has been destroyed')
     })
-    scheduleLaunchSheet({ windowGone: () => state.gone, layerLoading: () => state.loading, onceLayerLoaded: (listener) => void state.loaded.push(listener) }, show)
-    return { state, show }
+    scheduleLaunchSheet({ windowGone: () => state.gone, whenLayerLoaded }, show)
+    return { state, show, contents }
   }
 
-  it('shows the sheet once the delay has passed, on a window that is still there', () => {
-    const { show } = target({ loading: false })
+  it('shows the sheet of a layer that had finished loading before the window was ready, once the delay has passed', () => {
+    const { show } = target({ loaded: true })
     vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS - 1)
     expect(show).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)
@@ -144,23 +153,22 @@ describe('the timer of the launch sheet', () => {
   })
 
   it('opens nothing on a window destroyed before the delay has passed, and throws nothing', () => {
-    const { state, show } = target({ loading: false })
+    const { state, show } = target({ loaded: true })
     state.gone = true
     expect(() => vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS)).not.toThrow()
     expect(show).not.toHaveBeenCalled()
   })
 
   it('waits for the layer of the panels to draw its first page, then for the delay; a window destroyed in between gets nothing', () => {
-    const waiting = target({ loading: true })
+    const waiting = target({ loaded: false })
     vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS * 10)
     expect(waiting.show).not.toHaveBeenCalled()
-    expect(waiting.state.loaded).toHaveLength(1)
-    waiting.state.loaded[0]!()
+    waiting.contents.finishLoad()
     vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS)
     expect(waiting.show).toHaveBeenCalledTimes(1)
 
-    const closed = target({ loading: true })
-    closed.state.loaded[0]!()
+    const closed = target({ loaded: false })
+    closed.contents.finishLoad()
     closed.state.gone = true
     expect(() => vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS)).not.toThrow()
     expect(closed.show).not.toHaveBeenCalled()

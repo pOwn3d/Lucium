@@ -83,17 +83,33 @@ function chooseLaunchSheet(host: LaunchHost, version: string): 'welcome' | 'firs
   return 'whatsnew'
 }
 
-/** The sheet waits this long after the layer of the panels has drawn its first page: a request sent before that is lost. */
+/** The sheet comes this long after the layer of the panels has drawn its first page, so that the window is seen first. */
 export const LAUNCH_SHEET_DELAY_MS = 600
+
+/**
+ * Watches the first page of a layer from this call on, which must come before its load starts, and answers how to be told that it is drawn: at once
+ * when it already is. Neither `isLoading()` nor a `did-finish-load` listened to later says it: the event does not come twice, and a layer can be past
+ * it while its contents still answer that they load, which left the sheet waiting for good.
+ */
+export function watchFirstLoad(contents: { once(event: 'did-finish-load', listener: () => void): unknown }): (listener: () => void) => void {
+  let loaded = false
+  const waiting: Array<() => void> = []
+  contents.once('did-finish-load', () => {
+    loaded = true
+    for (const listener of waiting.splice(0)) listener()
+  })
+  return (listener) => {
+    if (loaded) listener()
+    else waiting.push(listener)
+  }
+}
 
 /** What the timer of the launch sheet reads of the window and of the layer of its panels. */
 export interface LaunchSheetTarget {
   /** The window is gone (closed by the user, or by a quit, before the timer ran). */
   windowGone(): boolean
-  /** The layer of the panels has not drawn its first page yet. */
-  layerLoading(): boolean
-  /** Calls back once the layer has drawn its first page. */
-  onceLayerLoaded(listener: () => void): void
+  /** Calls back once the layer has drawn its first page, at once if it already has (`watchFirstLoad`). */
+  whenLayerLoaded(listener: () => void): void
 }
 
 /**
@@ -102,12 +118,10 @@ export interface LaunchSheetTarget {
  * out of the timer, where nothing catches it.
  */
 export function scheduleLaunchSheet(target: LaunchSheetTarget, show: () => void, delayMs = LAUNCH_SHEET_DELAY_MS): void {
-  const later = (): void => {
+  target.whenLayerLoaded(() => {
     setTimeout(() => {
       if (target.windowGone()) return
       show()
     }, delayMs)
-  }
-  if (target.layerLoading()) target.onceLayerLoaded(later)
-  else later()
+  })
 }
