@@ -38,9 +38,15 @@ button:disabled { opacity: 0.35; cursor: default; }
 .floating-away-actions button:hover { background: var(--tile-hover); }
 .floating-away-actions button:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 2px; }
 
-/* « Aperçu mobile »: beside the phone, in what the page leaves of the card; cut away when the card is too narrow to leave anything. */
-.phone-note { width: calc((100% - 390px) / 2); overflow: hidden; box-sizing: border-box; padding: var(--sp-3); color: var(--muted); font-size: var(--t-s); }
-.phone-note button { min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
+/* « Aperçu mobile »: beside the phone, in what the page leaves of the card. `--phone-width` follows the zoom of the page and of the interface
+   (PhoneNote.tsx). A narrow side closes the paddings up; too narrow for the words of the button, the note says nothing at all (the menu
+   and the command bar still leave the preview) rather than show a piece of it. */
+.phone-note { width: max(0px, calc((100% - var(--phone-width, 390px)) / 2)); container-type: inline-size; overflow: hidden; box-sizing: border-box; padding: var(--sp-3) clamp(var(--sp-1), calc((100% - var(--phone-width, 390px)) / 2 - 72px), var(--sp-3)); color: var(--muted); font-size: var(--t-s); }
+.phone-note button { max-width: 100%; min-height: var(--target); padding: var(--sp-1) var(--sp-3); overflow-wrap: anywhere; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
+@container (width < 72px) { .phone-note button { padding-inline: 0; } }
+@container (width < 48px) { .phone-note > * { display: none; } }
+/* In a split view, the room of one pane's page: the note measures itself against it, as against the card. */
+.phone-slot { position: absolute; overflow: hidden; }
 .phone-note button:hover { background: var(--tile-hover); }
 .phone-note button:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 2px; }
 

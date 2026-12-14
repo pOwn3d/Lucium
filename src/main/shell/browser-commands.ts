@@ -259,8 +259,12 @@ export abstract class BrowserCommands extends BrowserOverlay {
     if (!host) {
       this.volatileZoom.set(tab.id, next)
       this.applyBoost(tab.id, false)
-      // Nothing of the state changed: the phone of « Aperçu mobile », which is as wide as the zoom asks, is placed again here.
-      if (this.leader.phoneTabs.has(tab.id)) this.layout()
+      // Nothing of the state changed: the phone of « Aperçu mobile », which is as wide as the zoom asks, is placed again here, and the
+      // note beside it is told the new zoom.
+      if (this.leader.phoneTabs.has(tab.id)) {
+        this.layout()
+        this.publish()
+      }
       return
     }
     this.dispatch({ type: 'settings/update', patch: { siteZoom: withSiteZoom(this.store.get().settings.siteZoom, host, next) } })

@@ -2,7 +2,7 @@ import { CallAway } from './CallAway'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { RuntimeState, Settings, Space, SplitGrid, SplitView, TabItem } from '@shared/model'
 import { getLanguage } from '@shared/i18n'
-import { SPLIT_GAP, balancePair, dividerKeyRatios, dividerValues, gridDividerValues, gridDividers, gridKeyShare, gridRoom, isGridCount, resizeRatios, resizeShare, splitBarRect, splitDividers, splitLayout, splitPaneStage, type GridAxis } from '@shared/split'
+import { SPLIT_GAP, balancePair, dividerKeyRatios, dividerValues, gridDividerValues, gridDividers, gridKeyShare, gridRoom, isGridCount, paneContent, resizeRatios, resizeShare, splitBarRect, splitDividers, splitLayout, splitPaneStage, type GridAxis } from '@shared/split'
 import { TOOLBAR_BAR_HEIGHT, type UiSnapshot } from '@shared/ipc'
 import { DOCK_WIDTH, cardLeftUnderLights, cardRightGap, lightsRoom, toolbarLeading } from '@shared/frame-layout'
 import { sidebarPlacement } from '@shared/window-sidebar'
@@ -21,7 +21,8 @@ import { startDrag } from './drag'
 import { SidePanelFrame } from './SidePanelFrame'
 import { LocalSiteStrip } from './LocalSiteStrip'
 import { localStripPresent } from '@shared/local-site'
-import { PHONE_PREVIEW } from '@shared/phone-preview'
+import { PhoneNote } from './PhoneNote'
+import { phoneNoteZoom } from '@shared/phone-preview'
 import { LockScreen } from './LockScreen'
 import { spaceGlyph } from '@shared/space-icon'
 import { SplitBar, SyncGlyph } from './SplitBar'
@@ -94,7 +95,7 @@ function GridDividers({ split, grid, room, linked }: { split: SplitView; grid: S
  * Drag handles in the gaps between the panes of a split view, and under the panes the layout bar of a split view of two. The panes
  * themselves are native views above this layer; the strip of the bar is the part of the stage they leave free.
  */
-export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVisible, fullUrl, draggable, stageLeft, lights = true, controls = false, zoom, scrollSync, synced, annotate, notesList, keys, readable, translate }: { split: SplitView; tabs: TabItem[]; activeId: string | undefined; space: Space; runtime: RuntimeState; sidebarVisible: boolean; fullUrl: boolean; draggable: boolean; stageLeft: number | null; lights?: boolean; controls?: boolean; zoom: Pick<Settings, 'showZoomIndicator' | 'siteZoom'>; scrollSync: boolean; synced: boolean; annotate: boolean; notesList?: readonly string[]; keys?: ToolbarKeys | undefined; readable?: ReadableMode; translate?: TranslateOffer }) {
+export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVisible, fullUrl, draggable, stageLeft, lights = true, controls = false, zoom, scrollSync, synced, annotate, notesList, keys, readable, translate, uiScale = 100, spaceLocked = false }: { split: SplitView; tabs: TabItem[]; activeId: string | undefined; space: Space; runtime: RuntimeState; sidebarVisible: boolean; fullUrl: boolean; draggable: boolean; stageLeft: number | null; lights?: boolean; controls?: boolean; zoom: Pick<Settings, 'showZoomIndicator' | 'siteZoom'>; scrollSync: boolean; synced: boolean; annotate: boolean; notesList?: readonly string[]; keys?: ToolbarKeys | undefined; readable?: ReadableMode; translate?: TranslateOffer; uiScale?: number; spaceLocked?: boolean }) {
   const act = api()
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -164,6 +165,18 @@ export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVi
       {panes.map((pane, i) => (
         <div key={`ring-${split.tabIds[i]}`} className="pane-ring" style={{ left: pane.x, top: pane.y - TOOLBAR_BAR_HEIGHT, width: pane.width, height: pane.height + TOOLBAR_BAR_HEIGHT, visibility: split.tabIds[i] === activeId ? 'visible' : 'hidden' }} />
       ))}
+      {/* « Aperçu mobile »: each pane in preview says so beside its phone. The box is the one the shell centres that phone in. */}
+      {panes.map((pane, i) => {
+        const id = split.tabIds[i]!
+        const phoneZoom = phoneNoteZoom(runtime.tabs[id], spaceLocked)
+        if (phoneZoom === undefined) return null
+        const page = paneContent(pane, id === activeId)
+        return (
+          <div key={`phone-${id}`} className="phone-slot" style={{ left: page.x, top: page.y, width: page.width, height: page.height }}>
+            <PhoneNote zoom={phoneZoom} uiScale={uiScale} onLeave={() => act.togglePhonePreview(id)} />
+          </div>
+        )
+      })}
       {dividers.map((d, i) => {
         const values = dividerValues(split.ratios, i)
         return (
@@ -326,7 +339,7 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
           <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} canSplit={!!current} sidebarRight={right} leading={leading} menu={controls} underControls={controls} badges={state.settings.tabStateBadges} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} readable={readable} translate={translate} />
         )}
         {activeSplit && (
-          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} space={space} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} zoom={state.settings} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} readable={readable} translate={translate} />
+          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} space={space} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} zoom={state.settings} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} readable={readable} translate={translate} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
         )}
         {spaceLocked && <LockScreen snapshot={snapshot} kind="space" space={space} systemDark={systemDark} />}
         {/* The page of the tab is in Lucium's floating window: its place says so, and brings the video back or the window to the front. */}
@@ -348,13 +361,8 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
           <CallAway tabId={current.id} onTop={runtime.tabs[current.id]!.callOut!.onTop} />
         )}
         {/* « Aperçu mobile »: the page has the room of a phone in the middle of the card; what it leaves beside it says so and gives the way out. */}
-        {current && !spaceLocked && !activeSplit && runtime.tabs[current.id]?.phonePreview === true && runtime.tabs[current.id]?.floating !== true && runtime.tabs[current.id]?.callOut === undefined && (
-          <div className="phone-note">
-            <p>{t('app.apercu-mobile-taille', { ...PHONE_PREVIEW })}</p>
-            <button type="button" onClick={() => act.togglePhonePreview(current.id)}>
-              {t('app.quitter-l-apercu-mobile')}
-            </button>
-          </div>
+        {current && !activeSplit && phoneNoteZoom(runtime.tabs[current.id], spaceLocked) !== undefined && (
+          <PhoneNote zoom={phoneNoteZoom(runtime.tabs[current.id], spaceLocked)!} uiScale={state.settings.uiScale} onLeave={() => act.togglePhonePreview(current.id)} />
         )}
         {/* Under the page of a local site: the shell leaves this room free (shared/local-site.ts). Not where the page is elsewhere. */}
         {current && !spaceLocked && localStripPresent({ settings: state.settings, splits: state.splits, tab: current, runtime: runtime.tabs[current.id] }) && (

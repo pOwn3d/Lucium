@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { phoneBounds } from './phone-preview'
+import { phoneBounds, phoneNoteZoom, phoneRoomWidth } from './phone-preview'
 
 const PANE = { x: 240, y: 50, width: 1000, height: 900 }
 
@@ -16,5 +16,32 @@ describe('the room of a page in the mobile preview', () => {
 
   it('is cut to a pane smaller than a phone, never out of it', () => {
     expect(phoneBounds({ x: 10, y: 20, width: 300, height: 400 }, 1)).toEqual({ x: 10, y: 20, width: 300, height: 400 })
+  })
+})
+
+describe('the width the note beside the phone leaves free', () => {
+  it('is the width of the phone, in the pixels of the interface', () => {
+    expect(phoneRoomWidth(1, 1)).toBe(390)
+    expect(phoneRoomWidth(1.5, 1)).toBe(585)
+    expect(phoneRoomWidth(2, 1)).toBe(780)
+    // An interface zoomed to 150 % counts in larger pixels: the same phone is fewer of them.
+    expect(phoneRoomWidth(1, 1.5)).toBe(260)
+    expect(phoneRoomWidth(1.5, 1.5)).toBe(390)
+  })
+})
+
+describe('when the note beside the phone is drawn', () => {
+  const tab = { loading: false, audible: false, muted: false, awake: true, phonePreview: { zoom: 1.5 } }
+
+  it('is for a tab in preview, with the zoom of its page', () => {
+    expect(phoneNoteZoom(tab, false)).toBe(1.5)
+  })
+
+  it('is not for a tab outside the preview, one whose page is elsewhere, or a locked space', () => {
+    expect(phoneNoteZoom(undefined, false)).toBeUndefined()
+    expect(phoneNoteZoom({ ...tab, phonePreview: undefined } as never, false)).toBeUndefined()
+    expect(phoneNoteZoom({ ...tab, floating: true }, false)).toBeUndefined()
+    expect(phoneNoteZoom({ ...tab, callOut: { onTop: true } }, false)).toBeUndefined()
+    expect(phoneNoteZoom(tab, true)).toBeUndefined()
   })
 })
