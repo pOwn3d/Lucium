@@ -104,6 +104,13 @@ describe('"Quitter ce site ?"', () => {
     expect(markup).not.toContain('ne seront peut-être pas')
   })
 
+  // In English, "Quit" means closing the application: the button of a site says "Leave".
+  it('says "Leave", not "Quit", in English', () => {
+    setLanguage('en')
+    const markup = renderToStaticMarkup(createElement(LeaveSheet, { request: { id: 'leave-1', site: 'example.com' } }))
+    expect(markup).toMatch(/class="button"[^>]*>Leave<kbd>/)
+  })
+
   it('offers « Quitter » with Ctrl+Entrée where there is no Command key', () => {
     system.platform = 'linux'
     try {

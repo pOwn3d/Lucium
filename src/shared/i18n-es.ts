@@ -1488,6 +1488,7 @@ export const es: Record<MessageKey, string> = {
   'engine.ouvrir-en-arriere-plan': 'Abrir en segundo plano',
   'engine.ouvrir-le-lien-dans-un-nouvel-onglet': 'Abrir el enlace en una pestaña nueva',
   'engine.ouvrir-sans-l-enregistrer': 'Abrir sin guardar',
+  'engine.quitter': 'Salir',
   'engine.quitter-ce-site': '¿Salir de este sitio?',
   'engine.redemarrez-lucium-pour-que-les': 'Reinicia Lucium para que las descargas puedan reanudarse tras un reinicio.',
   'engine.extension-non-reactivee': '«{name}» no se pudo volver a activar en este perfil (consulta el registro).',

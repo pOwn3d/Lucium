@@ -1488,6 +1488,7 @@ export const en: Record<MessageKey, string> = {
   'engine.ouvrir-en-arriere-plan': 'Open in Background',
   'engine.ouvrir-le-lien-dans-un-nouvel-onglet': 'Open Link in New Tab',
   'engine.ouvrir-sans-l-enregistrer': 'Open Without Saving',
+  'engine.quitter': 'Leave',
   'engine.quitter-ce-site': 'Leave this site?',
   'engine.redemarrez-lucium-pour-que-les': 'Restart Lucium so downloads can resume after a restart.',
   'engine.extension-non-reactivee': '“{name}” could not be turned back on in this profile (see the log).',

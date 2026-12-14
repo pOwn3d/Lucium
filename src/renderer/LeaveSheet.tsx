@@ -52,7 +52,7 @@ export function LeaveSheet({ request }: { request: LeaveRequest }) {
             <kbd>↩</kbd>
           </button>
           <button type="button" className="button" onClick={() => answer(true)}>
-            {t('app.quitter')}
+            {t('engine.quitter')}
             <kbd>{commandPress('↩', platform)}</kbd>
           </button>
         </div>

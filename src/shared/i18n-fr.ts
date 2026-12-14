@@ -1492,6 +1492,7 @@ export const fr = {
   'engine.ouvrir-en-arriere-plan': 'Ouvrir en arrière-plan',
   'engine.ouvrir-le-lien-dans-un-nouvel-onglet': 'Ouvrir le lien dans un nouvel onglet',
   'engine.ouvrir-sans-l-enregistrer': 'Ouvrir sans l’enregistrer',
+  'engine.quitter': 'Quitter',
   'engine.quitter-ce-site': 'Quitter ce site ?',
   'engine.redemarrez-lucium-pour-que-les': 'Redémarrez Lucium pour que les téléchargements puissent reprendre après un redémarrage.',
   'engine.extension-non-reactivee': '« {name} » n’a pas pu être réactivée dans ce profil (voir le journal).',

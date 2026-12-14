@@ -32,7 +32,7 @@ export type LeaveAsker = (win: BrowserWindow, site: string) => boolean
 export const askWithSheet: LeaveAsker = (win, site) => {
   const choice = dialog.showMessageBoxSync(win, {
     type: 'question',
-    buttons: [t('app.quitter'), t('engine.rester')],
+    buttons: [t('engine.quitter'), t('engine.rester')],
     defaultId: 1,
     cancelId: 1,
     message: t('engine.quitter-ce-site'),
