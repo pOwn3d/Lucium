@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Channel, InternalChannel } from '@shared/ipc'
 import { OPEN_WHILE_LOCKED } from '@shared/lock'
 import { createInitialState } from '@shared/sidebar'
+import { HISTORY_URL_MAX, TAB_URL_MAX } from '@shared/state-clean'
 import { fakeBrowser } from './browser-fake.test-support'
 import { invokeFrom, ipcHost, sendFrom, senderOf } from './ipc-fake.test-support'
 
@@ -267,6 +268,42 @@ describe('the door of a window while the application is locked', () => {
     }
     expect(await message(STRANGER, Channel.searchPageContent, 'x')).not.toEqual(expect.arrayContaining([expect.anything()]))
     expect(browser.names()).not.toContain('searchPageContent')
+  })
+
+  /** One refusal, said in the journal with the channel and the length, and never with the text: it is browsing data. */
+  function expectRefusalLogged(channel: string, length: number): void {
+    expect(vi.mocked(console.warn).mock.calls).toEqual([[`[ipc] ${channel} refused: ${length} characters, more than ${length - 1}`]])
+  }
+  const webAddress = (length: number): string => 'https://a.example/'.padEnd(length, 'z')
+
+  it('searches the history for a query of 500 characters, and refuses a longer one', async () => {
+    await message(UI, Channel.searchHistory, 'z'.repeat(500), 5, 'work')
+    expect(browser.calls).toEqual([{ name: 'searchHistory', args: ['z'.repeat(500), 5, 'work'] }])
+    expect(console.warn).not.toHaveBeenCalled()
+    browser.calls.length = 0
+    expect(await message(UI, Channel.searchHistory, 'z'.repeat(501), 5, 'work')).toEqual([])
+    expect(browser.names()).toEqual([])
+    expectRefusalLogged(Channel.searchHistory, 501)
+  })
+
+  it('forgets a page of an address the history can hold, and refuses a longer one', async () => {
+    await message(UI, Channel.forgetHistory, webAddress(HISTORY_URL_MAX), 'work')
+    expect(browser.calls).toEqual([{ name: 'forgetHistory', args: [webAddress(HISTORY_URL_MAX), 'work', false] }])
+    expect(console.warn).not.toHaveBeenCalled()
+    browser.calls.length = 0
+    await message(UI, Channel.forgetHistory, webAddress(HISTORY_URL_MAX + 1), 'work')
+    expect(browser.names()).toEqual([])
+    expectRefusalLogged(Channel.forgetHistory, HISTORY_URL_MAX + 1)
+  })
+
+  it('submits what the bar sends up to the longest address a tab holds, and refuses a longer text', async () => {
+    await message(UI, Channel.submitUrl, webAddress(TAB_URL_MAX), 'current', false, true)
+    expect(browser.calls).toEqual([{ name: 'submitUrl', args: [webAddress(TAB_URL_MAX), 'current', false, true] }])
+    expect(console.warn).not.toHaveBeenCalled()
+    browser.calls.length = 0
+    await message(UI, Channel.submitUrl, webAddress(TAB_URL_MAX + 1), 'current', false, true)
+    expect(browser.names()).toEqual([])
+    expectRefusalLogged(Channel.submitUrl, TAB_URL_MAX + 1)
   })
 
   it('puts a page back in the history only for a web address and a profile id, and only from the interface', async () => {

@@ -86,7 +86,7 @@ import { LOCAL_FILES_MAX, localFileUrls } from '@shared/local-documents'
 import { DROPPED_LINKS_MAX, droppedLinkUrls } from '@shared/dropped-links'
 import { isHistoryDay } from '@shared/history-days'
 import { isHistoryRange } from '@shared/history-range'
-import { HISTORY_URL_MAX } from '@shared/state-clean'
+import { HISTORY_URL_MAX, TAB_URL_MAX } from '@shared/state-clean'
 import type { DefaultBrowserOutcome } from '@shared/default-browser'
 import { isDefaultBrowser, makeDefaultBrowser } from './default-browser'
 import { systemDefaultBrowserPorts } from './default-browser-ports'
@@ -95,6 +95,8 @@ import { settingsPath } from '@shared/settings-path'
 import { noteExport } from './file-library'
 
 const HISTORY_LIMIT_MAX = 500
+/** The longest text a search of the history takes, over the addresses and titles as over the words of the pages. */
+const HISTORY_QUERY_MAX = 500
 /** The QR panel says by itself when a text is too long for a code; this only bounds what crosses the channel. */
 const QR_TEXT_MAX = 4096
 /** A multiple selection or drag can hold many tabs, not an unbounded list. */
@@ -245,19 +247,26 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     browser.dispatchFromInterface(action as Action)
   })
 
+  // Bounds a text the interface sends. The line names the channel and the length, never the text: it is browsing data.
+  const tooLong = (channel: string, text: string, max: number): boolean => {
+    if (text.length <= max) return false
+    console.warn(`[ipc] ${channel} refused: ${text.length} characters, more than ${max}`)
+    return true
+  }
+
   // `profileId` (optional): the profile the history panel listed, so that what it asks never lands on the profile of another space (see Browser.forgetHistory).
   ipcMain.handle(Channel.searchHistory, (e, query: unknown, limit?: unknown, profileId?: unknown) =>
-    guard(e.sender, Channel.searchHistory) && typeof query === 'string'
+    guard(e.sender, Channel.searchHistory) && typeof query === 'string' && !tooLong(Channel.searchHistory, query, HISTORY_QUERY_MAX)
       ? browser.searchHistory(query, typeof limit === 'number' && Number.isInteger(limit) ? Math.min(Math.max(limit, 1), HISTORY_LIMIT_MAX) : undefined, typeof profileId === 'string' ? profileId : undefined)
       : []
   )
   // The words of the full-text search (the text is bounded and folded by the index); nothing from a window that is not the interface.
   ipcMain.handle(Channel.searchPageContent, (e, query: unknown, profileId?: unknown) =>
-    guard(e.sender, Channel.searchPageContent) && typeof query === 'string' && query.length <= 500 ? browser.searchPageContent(query, typeof profileId === 'string' ? profileId : undefined) : []
+    guard(e.sender, Channel.searchPageContent) && typeof query === 'string' && query.length <= HISTORY_QUERY_MAX ? browser.searchPageContent(query, typeof profileId === 'string' ? profileId : undefined) : []
   )
   ipcMain.handle(Channel.clearPageIndex, (e) => (guard(e.sender, Channel.clearPageIndex) ? browser.clearPageIndex() : false))
   ipcMain.handle(Channel.forgetHistory, (e, url: unknown, profileId?: unknown, undoable?: unknown) => {
-    if (guard(e.sender, Channel.forgetHistory) && typeof url === 'string') browser.forgetHistory(url, typeof profileId === 'string' ? profileId : undefined, undoable === true)
+    if (guard(e.sender, Channel.forgetHistory) && typeof url === 'string' && !tooLong(Channel.forgetHistory, url, HISTORY_URL_MAX)) browser.forgetHistory(url, typeof profileId === 'string' ? profileId : undefined, undoable === true)
   })
   // « Annuler » after a page was forgotten: the address of a web page and the id of a profile, nothing else. The page itself (its title, its visits)
   // is the one the history kept aside: a message cannot write an entry of its own making.
@@ -371,7 +380,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   on<[string, CommandBarMode, boolean | undefined, unknown]>(Channel.submitUrl, (url, mode, instant, privately) => {
     // Anything but « absent » or `false` asks for privacy: a malformed flag must not turn into an ordinary tab, which is saved.
-    if (typeof url === 'string') browser.submitUrl(url, (COMMAND_BAR_MODES as readonly unknown[]).includes(mode) ? mode : 'new', instant === true, privately !== undefined && privately !== false)
+    if (typeof url === 'string' && !tooLong(Channel.submitUrl, url, TAB_URL_MAX)) browser.submitUrl(url, (COMMAND_BAR_MODES as readonly unknown[]).includes(mode) ? mode : 'new', instant === true, privately !== undefined && privately !== false)
   })
 
   on<[string, unknown]>(Channel.find, (text, options) => {
