@@ -124,6 +124,37 @@ struct SpacesTests {
         #expect(state == before, "a refused change changes nothing")
     }
 
+    @Test func aStateThatChangesTheProfileOfASpaceNamesItsTabsButThePrivateOnes() throws {
+        var state = twoSpaces()
+        state.openTab(id: "a", in: "s1", now: 1)
+        state.openTab(id: "b", in: "s1", now: 2)
+        state.openTab(id: "c", in: "s2", now: 3)
+        state.openPrivateTab(id: "p", in: "s1", now: 4)
+        var next = state
+        next.spaces[0].profileId = "home"
+        #expect(state.tabsChangingStore(in: next).sorted() == ["a", "b"])
+    }
+
+    @Test func aStateThatChangesSomethingElseNamesNoTab() throws {
+        var state = twoSpaces()
+        state.openTab(id: "a", in: "s1", now: 1)
+        state.openTab(id: "c", in: "s2", now: 2)
+        var next = state
+        next.spaces[0].name = "Bureau"
+        next.tabs[0].title = "Other"
+        next.openTab(id: "new", in: "s1", now: 3)
+        #expect(state.tabsChangingStore(in: next).isEmpty)
+        #expect(state.tabsChangingStore(in: state).isEmpty)
+    }
+
+    @Test func aTabMovedToASpaceOfAnotherProfileIsNamedToo() throws {
+        var state = twoSpaces()
+        state.openTab(id: "a", in: "s1", now: 1)
+        var next = state
+        next.tabs[0].spaceId = "s2"
+        #expect(state.tabsChangingStore(in: next) == ["a"])
+    }
+
     @Test func thePageOfAFavouriteOfTheProfileThatIsLeftBecomesAnOrdinaryTab() throws {
         var state = twoSpaces()
         try state.addSpace(id: "s3", name: "Other", emoji: "🧩", profileId: "work", hue: 10)

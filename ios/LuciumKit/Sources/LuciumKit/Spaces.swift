@@ -205,6 +205,19 @@ extension BrowserState {
         return tabs.filter { $0.spaceId == id && !$0.isPrivate }.map(\.id)
     }
 
+    /// The same question for a state written from outside (the synchronisation): the tabs, private ones aside, that `next` puts on another profile,
+    /// because their space changed it or because they moved to a space of another one. Asked of the state before the write, which the application
+    /// still needs to keep the state of their pages. A tab that `next` no longer holds is not among them.
+    public func tabsChangingStore(in next: BrowserState) -> [String] {
+        let before = Dictionary(spaces.map { ($0.id, $0.profileId) }, uniquingKeysWith: { first, _ in first })
+        let after = Dictionary(next.spaces.map { ($0.id, $0.profileId) }, uniquingKeysWith: { first, _ in first })
+        let spaceAfter = Dictionary(next.tabs.map { ($0.id, $0.spaceId) }, uniquingKeysWith: { first, _ in first })
+        return tabs.filter { tab in
+            guard !tab.isPrivate, let old = before[tab.spaceId], let new = spaceAfter[tab.id].flatMap({ after[$0] }) else { return false }
+            return old != new
+        }.map(\.id)
+    }
+
     /// A profile that no other space uses is listed only while it has a name: it takes the one of the space that leaves it.
     private mutating func keepListed(profileLeftBy space: Space) {
         guard !spaces.contains(where: { $0.id != space.id && $0.profileId == space.profileId }), profileNames[space.profileId] == nil else { return }
