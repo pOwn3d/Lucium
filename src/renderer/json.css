@@ -1,0 +1,40 @@
+/* The panel of File › Formateur JSON… (JsonPanel.tsx) is in the template of the small editors (templates/Sheet.tsx), widened to hold two zones. */
+.json-panel.sh { width: min(760px, calc(100% - 2 * var(--sp-4))); }
+.json-panel .sh-ctx { max-width: none; }
+.jp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.jp-bar .jp-spacer { flex: 1; }
+.jp-indent { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 0; border: 0; margin: 0; }
+.jp-indent-label { margin-right: var(--sp-2); font-size: var(--t-s); color: var(--text-2); }
+.jp-indent .tk-chip[aria-checked='true']::before { content: ''; width: 5px; height: 9px; margin-right: 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.jp-panes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); min-height: 0; }
+@media (max-width: 640px) { .jp-panes { grid-template-columns: 1fr; } }
+.jp-pane { display: grid; grid-template-rows: auto 1fr; gap: var(--sp-1); min-width: 0; }
+.jp-pane-head { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); font-size: var(--t-s); color: var(--text-2); }
+.jp-pane-head label, .jp-pane-head .jp-name { font-weight: var(--w-semibold); color: var(--text); }
+.jp-meta { font-size: var(--t-s); color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jp-text { height: 260px; min-height: 120px; padding: var(--sp-2) 10px; resize: vertical; font-family: var(--mono); font-size: var(--t-s); line-height: 1.5; white-space: pre; overflow: auto; tab-size: 2; }
+.jp-text[readonly] { background: var(--surface-2); }
+.jp-empty { display: grid; align-content: center; justify-items: center; gap: var(--sp-1); height: 260px; padding: var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-s); background: var(--surface-2); color: var(--text-2); text-align: center; }
+.jp-empty b { color: var(--text); font-weight: var(--w-semibold); }
+.jp-empty p { margin: 0; max-width: 28ch; }
+.jp-empty svg { width: 20px; height: 20px; color: var(--text-2); }
+.jp-note { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); font-size: var(--t-s); line-height: 1.45; color: var(--text); }
+.jp-note > div { min-width: 0; }
+.jp-note svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.jp-note.error { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.jp-note.error svg { color: var(--danger-ink); }
+.jp-note.warn { background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.jp-note.warn svg { color: var(--warn-ink); }
+.jp-note.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.jp-note.ok svg { color: var(--ok-ink); }
+.jp-note.neutral { background: var(--tile); }
+.jp-note.neutral svg { color: var(--text-2); }
+.jp-note b { font-weight: var(--w-semibold); }
+.jp-where { display: block; margin-top: var(--sp-1); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-s); background: var(--surface); border: 1px solid var(--line); font-family: var(--mono); font-size: var(--t-s); white-space: pre; overflow-x: auto; }
+.jp-where .jp-caret { color: var(--danger-ink); font-weight: var(--w-semibold); }
+.jp-copied { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--t-s); font-weight: var(--w-semibold); color: var(--ok-ink); }
+.jp-copied svg { width: 14px; height: 14px; }
+.jp-tools { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
+.json-panel .tk-btn[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+@media (prefers-reduced-motion: no-preference) { .jp-copied { animation: jp-in var(--dur) ease-out; } @keyframes jp-in { from { opacity: 0; } to { opacity: 1; } } }
+@media (forced-colors: active) { .jp-note, .jp-empty { border: 1px solid CanvasText; } }

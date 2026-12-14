@@ -12,8 +12,10 @@ const systemShell = vi.hoisted(() => ({ showItemInFolder: vi.fn(), openPath: vi.
 vi.mock('electron', () => ({ app: { getPath: () => userData.dir, getAppPath: () => process.cwd(), isPackaged: false }, contentTracing: tracing, net: {}, shell: systemShell, dialog: dialogs }))
 
 import { encryptExport } from '../export-crypto'
-import { exportBookmarksFromMenu, gettingStartedFile, isRecordingTrace, openDocumentation, recordTrace, restoreData } from './menu-actions'
+import { exportBookmarksFromMenu, exportHistoryFromMenu, gettingStartedFile, isRecordingTrace, openDocumentation, recordTrace, restoreData } from './menu-actions'
 import { configureNotes } from '../notes-store'
+import { png } from '../note-capture.test-support'
+import { frenchSpaces } from '@shared/french-typography'
 import { tempDir } from '../temp-dir'
 
 const exported = () => JSON.stringify(createInitialState({ now: 1, newId: () => 'exported' }))
@@ -163,6 +165,24 @@ describe('Help › Restore Data, with the quick notes of the export', () => {
     expect(dialogs.showErrorBox).not.toHaveBeenCalled()
   })
 
+  it('puts back the captures of the notes with their images', async () => {
+    const image = png(40)
+    exportWith({ notes: [{ id: 'a', text: 'x', createdAt: 1, updatedAt: 1, captures: ['c1'] }], noteCaptures: { c1: image.toString('base64') } })
+    const { window } = setup(() => true)
+    await restoreData(window)
+    const [restored] = (JSON.parse(readFileSync(notesPath(), 'utf8')) as { notes: Array<{ captures: string[] }> }).notes
+    expect(readFileSync(join(userData.dir, 'notes-captures', `${restored!.captures[0]}.png`)).equals(image)).toBe(true)
+    expect(dialogs.showErrorBox).not.toHaveBeenCalled()
+  })
+
+  it('says so after a restore whose file lacks an image', async () => {
+    exportWith({ notes: [{ id: 'a', text: 'x', createdAt: 1, updatedAt: 1, captures: ['c1'] }] })
+    const { dispatch, window } = setup(() => true)
+    await restoreData(window)
+    expect(dispatch).toHaveBeenCalled()
+    expect(dialogs.showErrorBox).toHaveBeenCalledWith('Restauration terminée, avec des captures manquantes', frenchSpaces('1 capture de note manque : sa note le signale.'))
+  })
+
   it('leaves the notes alone when the file carries none (an export made without notes, a copy of state.json)', async () => {
     for (const extra of [{}, { notes: [] }, { notes: 'pas une liste' }, { notes: [{ id: 'x' }] }]) {
       exportWith(extra)
@@ -273,6 +293,59 @@ describe('Lucium › Exporter les signets (HTML)…', () => {
     await exportBookmarksFromMenu(window, [])
     expect(showToast).not.toHaveBeenCalled()
     expect(dialogs.showErrorBox).toHaveBeenCalledWith('Export des signets impossible', expect.stringContaining('Enregistrement impossible'))
+  })
+})
+
+describe('Fichier › Exporter l’historique…', () => {
+  const pages = [{ url: 'https://a.example/', title: 'Page A', visitCount: 2, lastVisitAt: Date.UTC(2026, 11, 6, 9, 0, 0) }]
+  const historyWindow = (extra: { isPrivate?: boolean; entries?: typeof pages } = {}) => {
+    const showToast = vi.fn()
+    const historyEntries = vi.fn(() => extra.entries ?? pages)
+    const window = { win: {}, browser: { isPrivate: () => extra.isPrivate === true, showToast, historyEntries } } as unknown as Parameters<typeof exportHistoryFromMenu>[0]
+    return { showToast, historyEntries, window }
+  }
+  const target = () => join(userData.dir, 'historique.csv')
+
+  it('asks where the file goes, and writes the CSV only once a file is chosen', async () => {
+    let askedBeforeWriting = false
+    dialogs.showSaveDialog.mockImplementation(async () => {
+      askedBeforeWriting = !existsSync(target())
+      return { canceled: false, filePath: target() }
+    })
+    const { showToast, window } = historyWindow()
+    await exportHistoryFromMenu(window)
+    expect(askedBeforeWriting).toBe(true)
+    expect(dialogs.showSaveDialog).toHaveBeenCalledWith(window.win, expect.objectContaining({ defaultPath: 'lucium-historique.csv' }))
+    expect(readFileSync(target(), 'utf8')).toContain('Page A,https://a.example/,2,2026-12-06T09:00:00.000Z')
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining(target()))
+  })
+
+  it('opens no dialog, reads no history and writes nothing in a private window', async () => {
+    const { historyEntries, showToast, window } = historyWindow({ isPrivate: true })
+    await exportHistoryFromMenu(window)
+    expect(dialogs.showSaveDialog).not.toHaveBeenCalled()
+    expect(historyEntries).not.toHaveBeenCalled()
+    expect(showToast).not.toHaveBeenCalled()
+    expect(dialogs.showErrorBox).toHaveBeenCalledWith('Export de l’historique impossible', expect.stringContaining('fenêtre privée'))
+    expect(readdirSync(userData.dir)).not.toContain('historique.csv')
+  })
+
+  it('writes nothing and says nothing when the user cancels the dialog', async () => {
+    dialogs.showSaveDialog.mockResolvedValue({ canceled: true })
+    const { showToast, window } = historyWindow()
+    await exportHistoryFromMenu(window)
+    expect(showToast).not.toHaveBeenCalled()
+    expect(dialogs.showErrorBox).not.toHaveBeenCalled()
+    expect(readdirSync(userData.dir)).not.toContain('historique.csv')
+  })
+
+  it('tells the user, and logs it, when the save dialog itself fails', async () => {
+    dialogs.showSaveDialog.mockRejectedValue(new Error('boîte de dialogue indisponible'))
+    const { showToast, window } = historyWindow()
+    await exportHistoryFromMenu(window)
+    expect(showToast).not.toHaveBeenCalled()
+    expect(dialogs.showErrorBox).toHaveBeenCalledWith('Export de l’historique impossible', 'boîte de dialogue indisponible')
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('[history]'), expect.any(Error))
   })
 })
 

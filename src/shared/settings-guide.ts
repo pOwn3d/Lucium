@@ -3,6 +3,7 @@
 // (`guidePlan`) and keeps the values that put them back (`undoPatch`). Pure: the Settings window draws it (renderer/GuideSettings.tsx) and writes
 // the patch through `settings/update`, where the reducer cleans it like any other change.
 
+import { systemOffers } from './settings-platform'
 import { LANGUAGE_NAMES, t, tp, type MessageKey } from './i18n'
 import { SETTINGS_PANES, type OverlayRequest, type SettingsPane } from './ipc'
 import { SEARCH_ENGINES, type Settings } from './model'
@@ -98,7 +99,8 @@ export const GUIDE_QUESTIONS: readonly GuideQuestion[] = [
       { id: 'systeme', label: 'guide.langue-systeme', effect: 'guide.langue-systeme-effet', patch: { interfaceTranslated: true, language: 'auto' }, recommended: true, holds: (s) => shownLanguage(s) === 'auto' },
       // As the Language row writes it: French is the interface with the translation off.
       { id: 'francais', label: 'guide.langue-francais', effect: 'guide.langue-francais-effet', patch: { interfaceTranslated: false }, holds: (s) => shownLanguage(s) === 'fr' },
-      { id: 'anglais', label: 'guide.langue-anglais', effect: 'guide.langue-anglais-effet', patch: { interfaceTranslated: true, language: 'en' }, holds: (s) => shownLanguage(s) === 'en' }
+      { id: 'anglais', label: 'guide.langue-anglais', effect: 'guide.langue-anglais-effet', patch: { interfaceTranslated: true, language: 'en' }, holds: (s) => shownLanguage(s) === 'en' },
+      { id: 'espagnol', label: 'guide.langue-espagnol', effect: 'guide.langue-espagnol-effet', patch: { interfaceTranslated: true, language: 'es' }, holds: (s) => shownLanguage(s) === 'es' }
     ]
   },
   // ---- Apparence ----
@@ -479,7 +481,7 @@ export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
     label: 'lang.interface',
     keys: ['interfaceTranslated', 'language'],
     read: shownLanguage,
-    show: choice({ auto: () => t('lang.auto'), fr: () => LANGUAGE_NAMES.fr, en: () => LANGUAGE_NAMES.en })
+    show: choice({ auto: () => t('lang.auto'), fr: () => LANGUAGE_NAMES.fr, en: () => LANGUAGE_NAMES.en, es: () => LANGUAGE_NAMES.es })
   },
   interfaceAppearance: { label: 'settings.apparence', keys: ['interfaceAppearance'], show: choice({ auto: () => t('menu.automatique'), light: () => t('menu.clair'), dark: () => t('menu.sombre') }) },
   websiteAppearance: { label: 'settings.apparence-demandee-aux-sites', keys: ['websiteAppearance'], show: choice({ auto: () => t('menu.automatique'), light: () => t('menu.clair'), dark: () => t('menu.sombre') }) },
@@ -544,9 +546,18 @@ export function rowOfKey(key: GuideKey): string | undefined {
 // ---------- the questions of a flow ----------
 
 /** The questions of a category, or of every category in the order of the window for the complete configuration. */
-export function guideQuestionsOf(scope: SettingsPane | 'all'): GuideQuestion[] {
-  if (scope !== 'all') return GUIDE_QUESTIONS.filter((question) => question.pane === scope)
-  return SETTINGS_PANES.flatMap((pane) => GUIDE_QUESTIONS.filter((question) => question.pane === pane))
+export function guideQuestionsOf(scope: SettingsPane | 'all', platform?: unknown): GuideQuestion[] {
+  const panes: readonly SettingsPane[] = scope === 'all' ? SETTINGS_PANES : [scope]
+  return panes.flatMap((pane) => GUIDE_QUESTIONS.filter((question) => question.pane === pane)).map((question) => askedOn(question, platform))
+}
+
+/** Where the system translates nothing, « macOS first » and « without macOS » are one answer: the second stays, and no longer writes the switch. */
+function askedOn(question: GuideQuestion, platform: unknown): GuideQuestion {
+  if (question.id !== 'traduction' || systemOffers('systemTranslation', platform)) return question
+  const answers = question.answers
+    .filter((answer) => answer.id !== 'macos')
+    .map((answer) => (answer.id === 'modeles' ? { ...answer, patch: { translateLocal: true }, recommended: true as const } : answer))
+  return { ...question, answers }
 }
 
 export const questionById = (id: string): GuideQuestion | undefined => GUIDE_QUESTIONS.find((question) => question.id === id)

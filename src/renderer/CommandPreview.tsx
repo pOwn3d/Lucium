@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import type { CandidatePreview } from '@shared/command-bar'
+import type { CandidatePreview, PreviewKey } from '@shared/command-bar'
 import { api } from './api'
 
 /** The picture of a page is asked for once the highlight has rested on the line for this long: the arrows can run through a list without a request per line. */
@@ -36,7 +36,7 @@ function usePicture(tabId: string | undefined): string | null {
  * its name and address; what is known of it; and the keys that do something on it. It is not announced when the arrows move (the line itself is):
  * a screen reader would otherwise read it out for every row passed.
  */
-export function CommandPreview({ preview, lead }: { preview: CandidatePreview; lead: ReactNode }) {
+export function CommandPreview({ preview, lead, onRun }: { preview: CandidatePreview; lead: ReactNode; onRun?: (run: NonNullable<PreviewKey['run']>) => void }) {
   const found = usePicture(preview.thumbTabId)
   // A picture the page cannot draw (a damaged or empty capture) is not shown as a broken image: the line's own glyph stands in, as for a tab without a picture.
   const [brokenPicture, setBrokenPicture] = useState<string | null>(null)
@@ -64,7 +64,15 @@ export function CommandPreview({ preview, lead }: { preview: CandidatePreview; l
               <dt>
                 <kbd>{key.keys}</kbd>
               </dt>
-              <dd>{key.label}</dd>
+              <dd>
+                {key.run && onRun ? (
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => onRun(key.run!)}>
+                    {key.label}
+                  </button>
+                ) : (
+                  key.label
+                )}
+              </dd>
             </div>
           ))}
         </dl>

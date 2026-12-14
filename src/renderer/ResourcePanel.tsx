@@ -3,20 +3,61 @@
 // no listener, no request. Open, the main process sends its figures every 2 s (one measure for every panel open, in any window), and Escape, a
 // press outside it or the window losing the focus closes it.
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { t } from '@shared/i18n'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { t, tp } from '@shared/i18n'
 import { stepProcessRow } from '@shared/processes'
-import { formatMemory, formatPercent, gaugeTip, heldReport, isHot, meterShare, resourceActionDone, type MemoryGauge, type ResourceAction, type ResourceActionReply, type ResourceReport, type ResourceTab } from '@shared/resources'
-import { sleepToastMessage } from '@shared/sleep'
+import {
+  RELEASE_MEASURE_MS,
+  RELEASE_UNDO_MS,
+  formatMemory,
+  formatPercent,
+  gaugeTip,
+  hasMoreTabs,
+  heldReport,
+  isHot,
+  measuredGain,
+  meterShare,
+  othersGpuLine,
+  othersHint,
+  releaseFigures,
+  releaseLevelHint,
+  releaseLevelName,
+  releaseNotice,
+  releaseSitesWarning,
+  resourceActionDone,
+  undoNotice,
+  viewOf,
+  type MemoryGauge,
+  type ReleasePreview,
+  type ResourceAction,
+  type ResourceActionReply,
+  type ResourceReport,
+  type ResourceSort,
+  type ResourceTab,
+  type ResourceView
+} from '@shared/resources'
+import { RELEASE_LEVELS, type ReleaseLevel } from '@shared/sleep'
+import { DEFAULT_SECTIONS, allFolded, setAllSections, toggleDetails, toggleSection, warningShown, type ResourceSection, type ResourceSections } from '@shared/resource-sections'
 import { api } from './api'
+import { dismissRelease, patchRelease, releaseMemory, startRelease, subscribeRelease } from './resource-release-memory'
 import { useSystemReducedMotion } from './reduced-motion'
+import { sectionsMemory, subscribeSections, updateSections } from './resource-sections-memory'
 import { Favicon } from './SidebarRows'
-import { CloseGlyph, MoonGlyph } from './sidebar-icons'
+import { ChevronGlyph, CloseGlyph, MoonGlyph } from './sidebar-icons'
 import './resource-panel.css'
 
 /** How long the panel takes to go (`rp-out` in resource-panel.css): it leaves the page once it has. */
 export const PANEL_CLOSE_MS = 140
 const PANEL_ID = 'resource-panel'
+/** The ranking the person chose last, kept while the window lives (a panel closed and opened again starts from it). */
+let rememberedSort: ResourceSort = 'memory'
+/** Whether the person opened the longer list (« Voir plus »), kept the same way. */
+let rememberedMore = false
+const ROWS_ID = 'resource-panel-rows'
+const TABS_BODY_ID = 'rp-tabs-body'
+const OTHERS_BODY_ID = 'rp-others-body'
+const RELEASE_BODY_ID = 'rp-release-body'
+const DETAILS_ID = 'rp-release-details'
 
 export interface FooterResourcesProps {
   /** Setting `resourceGauge`. */
@@ -109,6 +150,22 @@ export function ask(action: ResourceAction): Promise<ResourceActionReply> {
 export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose: (refocus?: boolean) => void }) {
   const [report, setReport] = useState<ResourceReport | null>(null)
   const [notice, setNotice] = useState('')
+  const [sort, setSortState] = useState<ResourceSort>(rememberedSort)
+  const setSort = (next: ResourceSort): void => {
+    rememberedSort = next
+    setSortState(next)
+  }
+  const [more, setMoreState] = useState(rememberedMore)
+  const setMore = (next: boolean): void => {
+    rememberedMore = next
+    setMoreState(next)
+  }
+  // « Libérer maintenant »: the strength that runs (its buttons wait meanwhile), and the last run, which « Annuler » can still take back. Kept outside the
+  // panel (resource-release-memory.ts): a run goes on when the panel is closed, and the sentence that says how it ended is there when it opens again.
+  const { running, done, failed: runFailed } = useSyncExternalStore(subscribeRelease, releaseMemory)
+  // Which blocks are folded: kept outside the panel too (resource-sections-memory.ts), so that it opens as it was left.
+  const sections = useSyncExternalStore(subscribeSections, sectionsMemory)
+  const latest = useRef<ResourceReport | null>(null)
   const panel = useRef<HTMLDivElement>(null)
   // A row that went (put to sleep, closed) gives the focus to the row that takes its place, once the figures without it come.
   const refocus = useRef<{ tabId: string; row: number; column: Column } | null>(null)
@@ -132,13 +189,32 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
   const cell = (row: number, column: Column): HTMLElement | null | undefined => panel.current?.querySelector<HTMLElement>(`[data-row="${row}"] [data-col="${column}"]`)
   useEffect(() => {
     const wanted = refocus.current
-    if (!wanted || !report || report.tabs.some((tab) => tab.tabId === wanted.tabId)) return
+    const shown = report ? viewOf(report, sort, more).tabs : []
+    if (!wanted || !report || shown.some((tab) => tab.tabId === wanted.tabId)) return
     refocus.current = null
-    const rows = report.tabs.length
-    ;(rows === 0 ? panel.current?.querySelector<HTMLElement>('.rp-sleep-all:not(:disabled), .rp-link') : cell(Math.min(wanted.row, rows - 1), wanted.column))?.focus()
-  }, [report])
+    const rows = shown.length
+    ;(rows === 0 ? panel.current?.querySelector<HTMLElement>('.rp-level:not(:disabled), .rp-link') : cell(Math.min(wanted.row, rows - 1), wanted.column))?.focus()
+  }, [report, sort, more])
 
-  const tabs = report?.tabs ?? []
+  latest.current = report
+  // What the run really freed is measured a few seconds after it (the processes need a moment to go); « Annuler » is offered for a while. Both count from
+  // the moment the run ended, so a panel opened later neither measures a figure that has nothing to do with the run nor offers « Annuler » for longer.
+  const ran = done?.outcome
+  const ranAt = done?.at ?? 0
+  useEffect(() => {
+    if (!ran || ran.slept === 0) return
+    const elapsed = Math.max(0, Date.now() - ranAt)
+    const timers: Array<ReturnType<typeof setTimeout>> = []
+    const measure = (): void => {
+      const before = releaseMemory().done?.before ?? null
+      patchRelease(ran, { freedMb: before !== null && latest.current ? measuredGain(before, latest.current.memoryMb) : null })
+    }
+    if (elapsed < RELEASE_MEASURE_MS) timers.push(setTimeout(measure, RELEASE_MEASURE_MS - elapsed))
+    if (elapsed >= RELEASE_UNDO_MS) patchRelease(ran, { undoable: false })
+    else timers.push(setTimeout(() => patchRelease(ran, { undoable: false }), RELEASE_UNDO_MS - elapsed))
+    return () => timers.forEach(clearTimeout)
+  }, [ran, ranAt])
+  const tabs = report ? viewOf(report, sort, more).tabs : []
   const keys = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -158,15 +234,16 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
    * ☾ and ✕ of a row. What was done is said once the main process answered that it was: said at the click, a screen reader heard « Onglet mis
    * en veille » for a tab that was refused or a request that was lost. A tab left as it is keeps its row, and nothing waits for it to go.
    */
-  const actOn = (tab: ResourceTab, row: number, column: 1 | 2, kind: 'sleep' | 'close', done: string, failed: string): void => {
+  const actOn = (tab: ResourceTab, row: number, column: 1 | 2, kind: 'sleep' | 'close', said: string, refused: string): void => {
     refocus.current = { tabId: tab.tabId, row, column }
     acted.current.add(tab.tabId)
     setNotice('')
+    dismissRelease()
     void ask({ kind, tabId: tab.tabId }).then((reply) => {
-      if (resourceActionDone(reply)) return setNotice(done)
+      if (resourceActionDone(reply)) return setNotice(said)
       if (refocus.current?.tabId === tab.tabId) refocus.current = null
       acted.current.delete(tab.tabId)
-      setNotice(failed)
+      setNotice(refused)
     })
   }
   const sleep = (tab: ResourceTab, row: number): void => actOn(tab, row, 1, 'sleep', t('taskmanager.onglet-mis-en-veille'), t('resources.veille-impossible'))
@@ -176,18 +253,36 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
     void ask({ kind: 'show', tabId: tab.tabId })
     onClose()
   }
-  const sleepHidden = (): void => {
-    void ask({ kind: 'sleep-hidden' }).then((reply) => setNotice(reply && 'slept' in reply && reply.slept > 0 ? sleepToastMessage(reply.slept) : t('resources.rien-a-endormir')))
+  /** One run at a time: the buttons wait, and a second click is ignored. Closing the panel does not stop the run (the main process finishes it). */
+  const release = (preview: ReleasePreview): void => {
+    if (running) return
+    setNotice('')
+    startRelease(preview, latest.current?.memoryMb ?? null, ask)
+  }
+  /** « Annuler »: the tabs of the last run load again from their address, in the background. */
+  const undo = (): void => {
+    dismissRelease()
+    void ask({ kind: 'undo-level' }).then((reply) => setNotice(reply && 'woken' in reply ? undoNotice(reply.woken) : t('resources.annulation-impossible')))
   }
   return (
     <div id={PANEL_ID} ref={panel} className={`rp-panel ${closing ? 'closing' : ''}`} role="dialog" aria-label={t('resources.ressources')} tabIndex={-1} onKeyDown={keys}>
       <ResourcePanelBody
         report={report}
-        notice={notice}
+        sort={sort}
+        onSort={setSort}
+        more={more}
+        onMore={setMore}
+        sections={sections}
+        onSections={updateSections}
+        notice={done ? releaseNotice(done.outcome, done.freedMb) : running ? tp('resources.liberer-en-cours', running.count) : runFailed ? t('resources.liberer-impossible') : notice}
         onShow={show}
         onSleep={sleep}
         onClose={close}
-        onSleepHidden={sleepHidden}
+        running={running}
+        undoable={done?.undoable === true}
+        onDismiss={done ? dismissRelease : undefined}
+        onRelease={release}
+        onUndo={undo}
         onHold={hold}
         onTaskManager={() => {
           void ask({ kind: 'task-manager' })
@@ -201,20 +296,37 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
 export interface ResourcePanelBodyProps {
   /** Null until the first figures come. */
   report: ResourceReport | null
+  /** The ranking of the rows, and the way to change it. */
+  sort?: ResourceSort
+  onSort?(sort: ResourceSort): void
+  /** The longer list (up to ten rows) is shown, and the way to change it. */
+  more?: boolean
+  onMore?(more: boolean): void
+  /** Which blocks are folded away, and the way to change it (absent: every block is open and nothing can be folded). */
+  sections?: ResourceSections
+  onSections?(change: (now: ResourceSections) => ResourceSections): void
   /** What the last button did. */
   notice: string
   onShow(tab: ResourceTab): void
   onSleep(tab: ResourceTab, row: number): void
   onClose(tab: ResourceTab, row: number): void
-  onSleepHidden(): void
+  /** The strength that runs, or null: its buttons wait. */
+  running?: { level: ReleaseLevel; count: number } | null
+  /** « Annuler » is offered (the last run freed tabs a short while ago). */
+  undoable?: boolean
+  /** The run's sentence can be closed (it stays until it is, or until a new run replaces it). */
+  onDismiss?(): void
+  onRelease(preview: ReleasePreview): void
+  onUndo?(): void
   onTaskManager(): void
   /** The pointer comes on the rows, or leaves them: while it is there, the rows keep their places. */
   onHold?(held: boolean): void
 }
 
 /** What the panel draws from its figures: the totals, the share of the Mac's memory, the heaviest tabs, the notice and the two buttons of the foot. */
-export function ResourcePanelBody({ report, notice, onShow, onSleep, onClose, onSleepHidden, onTaskManager, onHold }: ResourcePanelBodyProps) {
-  const tabs = report?.tabs ?? []
+export function ResourcePanelBody({ report, sort = 'memory', onSort, more = false, onMore, sections = DEFAULT_SECTIONS, onSections, notice, running = null, undoable = false, onDismiss, onShow, onSleep, onClose, onRelease, onUndo, onTaskManager, onHold }: ResourcePanelBodyProps) {
+  const view = report ? viewOf(report, sort, more) : null
+  const tabs = view?.tabs ?? []
   const summary = report ? `${formatMemory(report.memoryMb)} · ${t('resources.d-un-coeur', { cpu: formatPercent(report.cpu) })}` : ''
   return (
     <>
@@ -231,35 +343,229 @@ export function ResourcePanelBody({ report, notice, onShow, onSleep, onClose, on
           <span className="rp-percent">{t('resources.pourcent', { n: report.gauge.percent })}</span>
         </div>
       )}
+      {report && onSort && (
+        <div className="rp-sortbar">
+          <SortToggle sort={sort} onSort={onSort} />
+          {onSections && (
+            <button type="button" className="rp-foldall" onClick={() => onSections((now) => setAllSections(now, allFolded(now)))}>
+              {allFolded(sections) ? t('resources.tout-deplier') : t('resources.tout-replier')}
+            </button>
+          )}
+        </div>
+      )}
       {!report ? (
         <p className="rp-empty">{t('resources.mesure')}</p>
-      ) : tabs.length === 0 ? (
-        <p className="rp-empty">{t('resources.aucun-onglet-eveille')}</p>
       ) : (
-        <ul className="rp-rows" aria-label={t('resources.onglets-qui-consomment-le-plus')} onPointerEnter={() => onHold?.(true)} onPointerLeave={() => onHold?.(false)}>
-          {tabs.map((tab, row) => (
-            <ResourceRow key={tab.tabId} tab={tab} row={row} tabs={tabs} onShow={() => onShow(tab)} onSleep={() => onSleep(tab, row)} onClose={() => onClose(tab, row)} />
-          ))}
-        </ul>
+        <section className="rp-section">
+          <SectionTitle
+            section="tabs"
+            bodyId={TABS_BODY_ID}
+            title={t('resources.onglets-titre')}
+            open={sections.open.tabs}
+            onToggle={onSections}
+            aside={sections.open.tabs ? undefined : tp('resources.onglets-resume', tabs.length, { memory: formatMemory(tabs.reduce((total, tab) => total + tab.memoryMb, 0)) })}
+          />
+          <div id={TABS_BODY_ID} hidden={!sections.open.tabs}>
+            {sections.open.tabs && (
+              <>
+                {tabs.length === 0 ? (
+                  <p className="rp-empty">{t('resources.aucun-onglet-eveille')}</p>
+                ) : (
+                  <ul id={ROWS_ID} className="rp-rows" aria-label={sort === 'cpu' ? t('resources.onglets-qui-utilisent-le-plus-le-processeur') : t('resources.onglets-qui-consomment-le-plus')} onPointerEnter={() => onHold?.(true)} onPointerLeave={() => onHold?.(false)}>
+                    {tabs.map((tab, row) => (
+                      <ResourceRow key={tab.tabId} tab={tab} row={row} tabs={tabs} by={sort} onShow={() => onShow(tab)} onSleep={() => onSleep(tab, row)} onClose={() => onClose(tab, row)} />
+                    ))}
+                  </ul>
+                )}
+                {onMore && (more || hasMoreTabs(report)) && <MoreToggle more={more} hidden={view ? Math.max(0, report.more.tabs.length - report.tabs.length) : 0} onMore={onMore} />}
+              </>
+            )}
+          </div>
+        </section>
       )}
-      <p className="rp-notice" role="status" aria-live="polite">
-        {notice}
-      </p>
+      {view && <OtherRow others={view.others} open={sections.open.others} onToggle={onSections ? () => onSections((now) => toggleSection(now, 'others')) : undefined} />}
+      <ReleaseLevels
+        levels={report?.levels ?? null}
+        running={running}
+        onRelease={onRelease}
+        open={sections.open.release}
+        details={sections.details}
+        onToggle={onSections ? () => onSections((now) => toggleSection(now, 'release')) : undefined}
+        onDetails={onSections ? () => onSections(toggleDetails) : undefined}
+      />
+      <div className="rp-result">
+        <p className="rp-notice" role="status" aria-live="polite">
+          {notice}
+        </p>
+        {undoable && (
+          <button type="button" className="rp-undo" title={t('resources.annuler-hint')} onClick={onUndo}>
+            {t('resources.annuler')}
+          </button>
+        )}
+        {onDismiss && (
+          <button type="button" className="rp-dismiss" aria-label={t('resources.masquer-resultat')} title={t('resources.masquer-resultat')} onClick={onDismiss}>
+            <CloseGlyph />
+          </button>
+        )}
+      </div>
       <div className="rp-foot">
         <button type="button" className="rp-link" onClick={onTaskManager}>
           {t('resources.gestionnaire-complet')}
-        </button>
-        <button type="button" className="rp-sleep-all" title={t('resources.tout-endormir-hint')} disabled={!report || report.hidden === 0} onClick={onSleepHidden}>
-          <MoonGlyph />
-          {t('resources.tout-endormir')}
         </button>
       </div>
     </>
   )
 }
 
+/** The title of a block that can be folded: a button with a chevron, so that the keyboard (Enter, Space) and a screen reader get the state from `aria-expanded`. */
+function SectionTitle({ section, bodyId, title, open, onToggle, aside }: { section: ResourceSection; bodyId: string; title: string; open: boolean; onToggle: ResourcePanelBodyProps['onSections']; aside?: string | undefined }) {
+  return (
+    <h3 className="rp-section-title">
+      <button type="button" className="rp-fold" data-section={section} aria-expanded={open} aria-controls={bodyId} disabled={!onToggle} onClick={() => onToggle?.((now) => toggleSection(now, section))}>
+        <ChevronGlyph folded={!open} />
+        <span className="rp-fold-name">{title}</span>
+        {aside && <span className="rp-fold-aside">{aside}</span>}
+      </button>
+    </h3>
+  )
+}
+
+/** « Trier par: Mémoire | Processeur »: two buttons, the one pressed is the ranking of the rows. */
+export function SortToggle({ sort, onSort }: { sort: ResourceSort; onSort(sort: ResourceSort): void }) {
+  return (
+    <div className="rp-sort" role="group" aria-label={t('resources.trier-par')}>
+      <span aria-hidden="true">{t('resources.trier-par')}</span>
+      {(['memory', 'cpu'] as const).map((one) => (
+        <button key={one} type="button" data-sort={one} aria-pressed={sort === one} onClick={() => onSort(one)}>
+          {one === 'cpu' ? t('resources.tri-processeur') : t('resources.tri-memoire')}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** « Voir plus / Voir moins »: the list goes from five rows to ten, so that the tabs that use the processor below the first five are named. */
+export function MoreToggle({ more, hidden, onMore }: { more: boolean; hidden: number; onMore(more: boolean): void }) {
+  return (
+    <button type="button" className="rp-more" aria-expanded={more} aria-controls={ROWS_ID} onClick={() => onMore(!more)}>
+      {more ? t('resources.voir-moins') : tp('resources.voir-plus', hidden)}
+    </button>
+  )
+}
+
+/**
+ * What the rows leave out: the graphic process, the interface of the windows, the extensions and the tabs that are not listed, so that the rows add up to the
+ * figures of the head. The graphic process, which decodes the video behind a space, is named on its own line.
+ */
+export function OtherRow({ others, open = true, onToggle }: { others: ResourceView['others']; open?: boolean; onToggle?: (() => void) | undefined }) {
+  const gpu = othersGpuLine(others)
+  return (
+    <div className="rp-others" data-testid="rp-others">
+      <span className="rp-icon" aria-hidden="true" />
+      <span className="rp-text">
+        <button type="button" className="rp-fold" data-section="others" aria-expanded={open} aria-controls={OTHERS_BODY_ID} disabled={!onToggle} onClick={onToggle}>
+          <ChevronGlyph folded={!open} />
+          <span className="rp-name">{t('resources.autres-processus')}</span>
+        </button>
+        <span id={OTHERS_BODY_ID} className="rp-sub-group" hidden={!open}>
+          <span className="rp-sub">{othersHint(others)}</span>
+          {gpu && <span className="rp-sub">{gpu}</span>}
+        </span>
+      </span>
+      <span className="rp-num">
+        <span>{formatMemory(others.memoryMb)}</span>
+        <span>{formatPercent(others.cpu)}</span>
+      </span>
+    </div>
+  )
+}
+
+const WARN_ID = 'rp-release-warn'
+
+/**
+ * « Libérer maintenant »: the three strengths one under the other, each with what it takes (the tabs, and the memory of the processes that would go),
+ * as the panel measured it; the warning of the strongest one stays on screen, not only on a hover. A strength with nothing to take is greyed; while a
+ * run goes the buttons are `aria-disabled` rather than `disabled`, so that the one that was pressed keeps the keyboard focus.
+ */
+export function ReleaseLevels({ levels, running, onRelease, open = true, details = false, onToggle, onDetails }: { levels: readonly ReleasePreview[] | null; running: { level: ReleaseLevel } | null; onRelease(preview: ReleasePreview): void; open?: boolean; details?: boolean; onToggle?: (() => void) | undefined; onDetails?: (() => void) | undefined }) {
+  // The pointer or the focus is on « Fort »: its warning shows then, even with « Détails » closed (it is about what the click is going to do). The two
+  // are kept apart, so that leaving with the pointer does not hide the warning of a button that still has the keyboard focus (and the reverse).
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const engaged = hovered || focused
+  const high = levels?.find((preview) => preview.level === 'high')
+  const warning = high ? releaseSitesWarning(high) : null
+  const nothing = levels !== null && levels.every((preview) => preview.count === 0)
+  // The strong button goes away with the body when the section folds, and a button that unmounts sends no blur nor leave: forget both here.
+  useEffect(() => {
+    if (!open) {
+      setHovered(false)
+      setFocused(false)
+    }
+  }, [open])
+  const warnVisible = warningShown({ details, engaged, running: running?.level === 'high' })
+  return (
+    <section className="rp-release" aria-labelledby="rp-release-title" aria-busy={running !== null}>
+      <h3 id="rp-release-title" className="rp-release-title">
+        <button type="button" className="rp-fold" data-section="release" aria-expanded={open} aria-controls={RELEASE_BODY_ID} disabled={!onToggle} onClick={onToggle}>
+          <ChevronGlyph folded={!open} />
+          <span className="rp-fold-name">{t('resources.liberer-titre')}</span>
+        </button>
+      </h3>
+      <div id={RELEASE_BODY_ID} hidden={!open}>
+        {open && (
+          <>
+            <div className="rp-levels" role="group" aria-labelledby="rp-release-title">
+              {RELEASE_LEVELS.map((level) => {
+                const preview = levels?.find((one) => one.level === level)
+                const empty = preview === undefined || preview.count === 0
+                const strong = level === 'high'
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    className={`rp-level ${running?.level === level ? 'running' : ''}`}
+                    data-level={level}
+                    disabled={empty}
+                    aria-disabled={running !== null || undefined}
+                    aria-describedby={strong && warning ? WARN_ID : undefined}
+                    onPointerEnter={strong ? () => setHovered(true) : undefined}
+                    // A finger has no hover: its « leave » comes right after the lift and before the click, which would hide the warning at the moment of acting.
+                    onPointerLeave={strong ? (event) => event.pointerType !== 'touch' && setHovered(false) : undefined}
+                    onFocus={strong ? () => setFocused(true) : undefined}
+                    onBlur={strong ? () => setFocused(false) : undefined}
+                    onClick={() => preview && !running && onRelease(preview)}
+                  >
+                    <span className="rp-level-text">
+                      <b>{releaseLevelName(level)}</b>
+                      <span>{releaseLevelHint(level)}</span>
+                    </span>
+                    <span className="rp-level-figures">{preview ? releaseFigures(preview) : t('resources.mesure')}</span>
+                  </button>
+                )
+              })}
+            </div>
+            {warning && (
+              <p id={WARN_ID} className="rp-warn" hidden={!warnVisible}>
+                {warning}
+              </p>
+            )}
+            {nothing && <p className="rp-empty">{t('resources.rien-a-endormir')}</p>}
+            <button type="button" className="rp-details" aria-expanded={details} aria-controls={DETAILS_ID} disabled={!onDetails} onClick={onDetails}>
+              {t('resources.details')}
+            </button>
+            <p id={DETAILS_ID} className="rp-protected" hidden={!details}>
+              {t('resources.liberer-protege')}
+            </p>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
 /** One tab: its icon, its name and where it is, a meter against the heaviest of the list, its figures, then ☾ and ✕. */
-export function ResourceRow({ tab, row, tabs, onShow, onSleep, onClose }: { tab: ResourceTab; row: number; tabs: readonly ResourceTab[]; onShow(): void; onSleep(): void; onClose(): void }) {
+export function ResourceRow({ tab, row, tabs, by = 'memory', onShow, onSleep, onClose }: { tab: ResourceTab; row: number; tabs: readonly ResourceTab[]; by?: ResourceSort; onShow(): void; onSleep(): void; onClose(): void }) {
   const memory = formatMemory(tab.memoryMb)
   const cpu = formatPercent(tab.cpu)
   const named = [t('resources.afficher-name', { name: tab.name }), memory, cpu, ...(tab.where ? [tab.where] : [])].join(' · ')
@@ -273,7 +579,7 @@ export function ResourceRow({ tab, row, tabs, onShow, onSleep, onClose }: { tab:
             {tab.where && <span className="rp-where">{tab.where}</span>}
           </span>
           <span className="rp-meter" aria-hidden="true">
-            <i className={isHot(tab) ? 'hot' : ''} style={{ '--w': meterShare(tab, tabs) } as CSSProperties} />
+            <i className={isHot(tab) ? 'hot' : ''} style={{ '--w': meterShare(tab, tabs, by) } as CSSProperties} />
           </span>
         </span>
         <span className="rp-num" aria-hidden="true">

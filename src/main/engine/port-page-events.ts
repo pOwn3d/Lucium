@@ -8,6 +8,23 @@ import type { PromptAnswer, PromptRequest } from '@shared/page-dialog'
 import type { KeyInput } from '@shared/little-bar'
 import type { PageTools, ToolMessage } from '@shared/page-tools'
 import type { Submission } from '@shared/passwords'
+import type { ShareChoice } from '@shared/display-media'
+
+/** What the user answered in the picker of what to share: the source picked, and whether the box for the sound of the computer was left ticked. */
+export interface ShareAnswer {
+  id: string
+  audio: boolean
+}
+
+/** What the engine hands the shell to ask the user what to share (see `PageEvents.askShare`). `site` is the host of the page; the pictures are drawn on request. */
+export interface SharePageAsk {
+  site: string
+  choices: ShareChoice[]
+  lastId: string | null
+  audioRequested: boolean
+  platform: string
+  thumbnails(ids: string[]): Promise<Record<string, string>>
+}
 
 export interface PageUpdate {
   url?: string
@@ -54,8 +71,16 @@ export interface PageMenuOptions {
 
 export const NO_MENU_OPTIONS: Readonly<PageMenuOptions> = Object.freeze({ qrCode: false, readAloud: false })
 
+/** A window a page opened that waits for its tab: the engine's own, the shell only hands it back to `Engine.createPage`. */
+export interface OpenedWindow {
+  /** Whether a page was made of it. */
+  readonly taken: boolean
+}
+
 export interface PageEvents {
   update(patch: PageUpdate): void
+  /** The page was just given the camera, the microphone or a screen to share (`Page.usesCapture`, `Page.sharesScreen`). */
+  captureChanged?(): void
   /** The page asked for the screen and the user chose a window (`picked`, its media source id). The window may be another window of Lucium than the one of the page. Only wired by the page annotation. */
   ownWindowShared?(picked: string): void
   /**
@@ -66,6 +91,12 @@ export interface PageEvents {
    * (`details.features`): a sign-in window that asks for a size stays out of the mini window a plain `target="_blank"` link opens.
    */
   openWindow(url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage?: boolean, chromium?: string, features?: string): void
+  /**
+   * The page opened an empty window it holds a handle to (`opensScriptWindow`, shared/popup.ts): the tab made for it must be that very window,
+   * `Engine.createPage` taking it as `adopt` before this returns, or the engine closes it. A shell that cannot (a mini window, a web app, a
+   * panel) leaves this out, and the request is an `openWindow` as any other.
+   */
+  openScriptWindow?(window: OpenedWindow, disposition: 'foreground' | 'background'): void
   /**
    * The user pressed the mouse or a key inside this page, or in a cover of ours laid over it (the reader, the page of a crash): it becomes the focused pane of a
    * split view. A click in a frame of another site is not told (its process draws it); a key is, whichever frame has the keyboard (see `Page.hasFocus`).
@@ -99,8 +130,13 @@ export interface PageEvents {
   summarize?(length: SummaryLength): void
   /** "Remplir avec de fausses données" on an editable field at (x, y) of the page. */
   fakeFill?(x: number, y: number): void
+  /** « Remplir avec mes coordonnées » on a field, offered only while `canFillContact` says so (the setting on, the vault open). */
+  contactFill?(pageUrl: string): void
+  canFillContact?(): boolean
   /** « Traduire en <langue> » (or « Afficher l'original » on a translated page) on the page itself: done at once, without the panel. */
   translatePage?(): void
+  /** « Traduire la sélection »: the text selected and the window point (DIP) the menu was asked at. */
+  translateSelection?(text: string, at: { x: number; y: number }): void
   /** The language the page's own language is compared to (the target of the translation): only a page in another one publishes its language. */
   translateTarget?(): string
   /** "Créer un raccourci pour ce site": opens the sheet that makes a direct shortcut for the page's site. */
@@ -124,6 +160,11 @@ export interface PageEvents {
    */
   askLeave?(site: string): Promise<boolean>
   /**
+   * The page asked to share a screen or a window (getDisplayMedia) and the engine listed the sources: shows the picker of Lucium over the window of the page and
+   * resolves with what the user answered, or null when they gave up. Only wired for the pages of tabs: without it the engine shows its menu (engine/display-media.ts).
+   */
+  askShare?(ask: SharePageAsk): Promise<ShareAnswer | null>
+  /**
    * The user submitted a form with a password in the main frame of this page (the page bridge, only loaded while the password manager is on).
    * `frameUrl` is the address the browser holds for the frame: the page does not name its origin. Only wired for the pages of tabs.
    */
@@ -138,6 +179,10 @@ export interface PageEvents {
   screenShareBlocked?(notice: string, openSettings?: boolean): void
   /** A tool running in the page reported something (a gesture drawn, the page scrolled): already checked against the page's secret and the allowed shapes. */
   toolMessage?(message: ToolMessage): void
+  /** The site's own Picture in Picture button put a video of the page in the system's window (not a request of Lucium's): the shell may take it into Lucium's floating window instead. */
+  sitePictureInPicture?(): void
+  /** The user clicked a notification the page showed. Absent (a page that is no tab): nothing comes to the front. */
+  notificationClicked?(): void
   /** Which web tools the page carries, asked when a new document is ready (the site of the page may be one the gestures are left out of). */
   pageTools?(): PageTools
   /** Which entries the page's menu adds (see `PageMenuOptions`); absent: none. */

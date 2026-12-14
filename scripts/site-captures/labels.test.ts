@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { en } from '../../src/shared/i18n-en'
 import { fr } from '../../src/shared/i18n-fr'
 import { frenchSpaces } from '../../src/shared/french-typography'
-import { COMMAND_GROUP, IMPORT_ROWS, NEWS_SHEET, PDF_VIEWER, READER_MENU, sameText } from './labels'
+import { INTERNAL_ORIGIN } from '../../src/shared/internal-page'
+import { COMMAND_GROUP, EXTENSIONS_PAGE, EXTENSIONS_SECTION, IMPORT_ROWS, NEWS_SHEET, PDF_VIEWER, READER_MENU, sameText } from './labels'
 
 const source = (path: string) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), 'utf8')
 
@@ -30,20 +31,24 @@ describe('the texts the script looks for on screen', () => {
     expect(sameText(frenchSpaces(fr['cmd.contraste-de-la-page-clair-pour-ce-site']), pick)).toBe(false)
   })
 
-  it('know the sheet of the news: its list, the title of a point, and « Voir tout » apart from the two other buttons of its foot', () => {
+  it('know the sheet of the news: its tabs, its list, the title of a point and the part that scrolls', () => {
     const sheet = source('src/renderer/WhatsNewSheet.tsx')
-    const classes = (selector: string) => [...selector.replace(/:not\([^)]*\)/g, '').matchAll(/\.([\w-]+)/g)].map((match) => match[1] ?? '')
-    for (const name of [...classes(NEWS_SHEET.list), ...classes(NEWS_SHEET.all)]) expect(sheet, name).toMatch(new RegExp(`className="(?:[^"]* )?${name}(?: [^"]*)?"`))
+    for (const selector of [NEWS_SHEET.list, NEWS_SHEET.scroller]) {
+      for (const [, name] of selector.matchAll(/\.([\w-]+)/g)) expect(sheet, name).toMatch(new RegExp(`className="(?:[^"]* )?${name}(?: [^"]*)?"`))
+    }
+    expect(NEWS_SHEET.tabs).toContain('[role="tab"]')
+    expect(sheet).toContain('role="tab"')
     expect(sheet).toContain(`<${NEWS_SHEET.title}>{point.title}</${NEWS_SHEET.title}>`)
-    // « Voir tout » is the plain button; « Fermer » and « Ne plus montrer » carry the classes the selector leaves out.
-    expect(sheet).toMatch(/className="button" onClick=\{\(\) => setAll\(true\)\}/)
-    expect(sheet).toContain('className="button primary" onClick={onClose}')
-    expect(sheet).toContain('className="button news-never" onClick={onNever}')
-    expect(NEWS_SHEET.all).toContain(':not(.primary):not(.news-never)')
   })
 
   it('are the ones of the item of the menu that opens the reader mode, in both languages', () => {
     expect(READER_MENU).toEqual([fr['menu.mode-lecture'], en['menu.mode-lecture']])
+  })
+
+  it('are the ones of the section of the extensions of the site panel and of the Extensions page', () => {
+    expect(EXTENSIONS_SECTION).toEqual({ fr: fr['settings.extensions'], en: en['settings.extensions'] })
+    expect(source('src/shared/site-sections.ts')).toContain("return t('settings.extensions')")
+    expect(EXTENSIONS_PAGE).toBe(`${INTERNAL_ORIGIN}/`)
   })
 
   it('know the address of the PDF viewer of the engine', () => {

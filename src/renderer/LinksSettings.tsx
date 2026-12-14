@@ -83,7 +83,7 @@ export function LittleShortcutRow({ snapshot, update }: PaneProps) {
     <Check
       settingKey="littleArcShortcut"
       label={t('settings.raccourci-de-la-mini-fenetre-dans-toutes-les-applications')}
-      hint={accelerator ? t('settings.little-shortcut-on', { shortcut }) : t('settings.la-commande-nouvelle-mini-fenetre-n-a-pas-de-raccourci')}
+      hint={accelerator ? t(snapshot.littleShortcutTaken ? 'settings.little-shortcut-taken' : 'settings.little-shortcut-on', { shortcut }) : t('settings.la-commande-nouvelle-mini-fenetre-n-a-pas-de-raccourci')}
       checked={settings.littleArcShortcut}
       disabled={!accelerator}
       onChange={(littleArcShortcut) => update({ littleArcShortcut })}
@@ -91,6 +91,21 @@ export function LittleShortcutRow({ snapshot, update }: PaneProps) {
   )
 }
 ;(LittleShortcutRow as DrawsRows).rows = ['littleArcShortcut']
+
+/** ⌥⌘M, the page annotation from any application: under the row of the mini window. */
+export function AnnotateShortcutRow({ snapshot, update }: PaneProps) {
+  return (
+    <Check
+      settingKey="annotateGlobalShortcut"
+      label={t('settings.annoter-depuis-toute-application')}
+      hint={t(snapshot.annotateGlobalTaken ? 'settings.annotate-shortcut-taken' : 'settings.m-annote-la-page-meme-depuis-une-autre')}
+      more={t('settings.annoter-depuis-toute-application-aide')}
+      checked={snapshot.state.settings.annotateGlobalShortcut}
+      onChange={(annotateGlobalShortcut) => update({ annotateGlobalShortcut })}
+    />
+  )
+}
+;(AnnotateShortcutRow as DrawsRows).rows = ['annotateGlobalShortcut']
 
 export function LinksSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state

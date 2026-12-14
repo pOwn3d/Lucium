@@ -7,3 +7,8 @@ import { useSnapshot } from './api'
 export function usePlatform(): PlatformId {
   return platformOf(useSnapshot()?.platform)
 }
+
+/** The platform a view is drawn for: that of the snapshot, macOS while none has come (as every function of shared/platform.ts called without one). */
+export function useDrawnPlatform(): PlatformId {
+  return platformOf(useSnapshot()?.platform ?? 'darwin')
+}

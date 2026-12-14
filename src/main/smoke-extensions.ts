@@ -216,10 +216,12 @@ export async function smokeSurface({ browser, store, engine, little, win }: Smok
   step('tabs.create opens tabs in the window asked for', 'tabs.create', (v) => v.a === 'number' && v.b === true)
   step('tabs.create accepts chrome://newtab, the address an agent opens its tabs with', 'tabs.createNewTabUrl', (v) => v.id === 'number')
   step('tab groups are real: a tab reports its group, a query by group returns only that group, a title and a color stick', 'tabGroups.group', (v) => v.title === 'Probe' && v.color === 'orange' && v.windowOk && v.queried === 1 && v.members && v.getGroupId && v.probePageUngrouped && v.noneIsMinusOne === -1)
-  step('ungrouping empties the group, which then disappears, and its events fire', 'tabGroups.ungroup', (v) => v.memberGroupId === -1 && v.remaining === 1 && v.groupGoneWhenEmpty && /(^|,)onCreated,onUpdated,onRemoved$/.test(String(v.events)))
+  // Chrome follows the creation of a group with an onUpdated (its title and colour); the probe's own update is the second one.
+  step('ungrouping empties the group, which then disappears, and its events fire', 'tabGroups.ungroup', (v) => v.memberGroupId === -1 && v.remaining === 1 && v.groupGoneWhenEmpty && /(^|,)onCreated,onUpdated,onUpdated,onRemoved$/.test(String(v.events)))
   step('tabs.captureVisibleTab returns the visible tab, in png and in jpeg', 'tabs.captureVisibleTab', (v) => v.prefix === 'data:image/png;base64,' && v.width > 200 && v.height > 200 && v.jpegPrefix === 'data:image/jpeg;base64,')
   step('webNavigation reports a navigation and its frames', 'tabs.navigate', (v) => /onBeforeNavigate/.test(v.events) && /onCommitted/.test(v.events) && /onCompleted/.test(v.events) && v.frames === 1)
   step('windows.create opens a popup, windows.update moves and resizes it, windows.remove closes it', 'windows.createRemove', (v) => v.id === 'number' && v.width === 700 && v.height === 500 && v.left === 40 && v.top === 50)
+  step('tabs.duplicate, webNavigation, chrome.action and chrome.notifications answer as the platform does', 'answers', (v) => v.duplicated === 'number' && v.noPlaceholder === true && v.action.badge === '1' && JSON.stringify(v.action.color) === '[204,51,0,255]' && v.action.popup === '' && v.action.enabled === true && JSON.stringify(v.notifications) === '{"listed":true,"updated":true,"still":true,"cleared":true,"again":false}')
   step('tabs.goBack and goForward move through the history of a tab', 'tabs.history', (v) => v === 'back and forward')
   step('tabs.update answers with the tab while its page is still loading, and the load it ends is no error of the extension', 'tabs.updateWhileLoading', (v) => v.answered === true)
   check('and the popup window is gone', await waitFor(() => little.count() === 0, 4000), String(little.count()))

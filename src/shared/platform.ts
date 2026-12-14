@@ -7,8 +7,11 @@
 // Importable by the interface as well as the main process: no Node and no Electron types.
 
 import { AUTOMATION_SCHEME } from './automation-url'
+import { localFileUrl, localFileUrlOfAddress } from './local-documents'
 import { DISK_ACCESS_SETTINGS_URL } from './import-sources'
 import { t } from './i18n'
+import type { LinuxPackaging } from './linux-install'
+import type { Settings } from './model'
 
 export type PlatformId = 'darwin' | 'win32' | 'linux'
 
@@ -23,6 +26,12 @@ export function platformOf(value: unknown): PlatformId {
 export interface PlatformFacts {
   /** Close, minimise and zoom buttons drawn by the system over a window whose title bar is hidden, placed by the application. */
   trafficLights: boolean
+  /**
+   * The three buttons of the system laid over the right end of a window whose title bar the page draws (`titleBarOverlay`: minimise, maximise, close, at
+   * the right, the page leaving the room). Written for Windows. Linux has the option too, but the side of the buttons follows the desktop (a layout
+   * with them at the left exists), which nobody has looked at here: it is off there until a Linux window has been seen with it.
+   */
+  controlsOverlay: boolean
   /** The translucent material behind a window (`BrowserWindow.setVibrancy`). */
   vibrancy: boolean
   /** The Dock (`app.dock`): its icon can be changed. */
@@ -31,8 +40,8 @@ export interface PlatformFacts {
   touchId: boolean
   /** One menu bar for the whole application, outside the windows (the app menu, Services, Hide). Elsewhere each window carries its own bar. */
   globalMenuBar: boolean
-  /** "Open with…" hands a file to an application bundle (`open -a`). */
-  openWithBundle: boolean
+  /** The system translates pages itself (Apple's Translation framework, main/translate/engines.ts). */
+  systemTranslation: boolean
   /** Links into the system settings (`x-apple.systempreferences:`). */
   settingsLinks: boolean
   /** The system share sheet (`role: 'shareMenu'`). */
@@ -44,8 +53,10 @@ export interface PlatformFacts {
   /** The browsers whose data this system can import, besides the file-based ones. */
   importSafari: boolean
   importArc: boolean
-  /** Where the charge of the battery can be read from: `pmset` (macOS), `/sys/class/power_supply` (Linux), nowhere known (Windows). */
-  batteryPercent: 'pmset' | 'sysfs' | 'none'
+  /** Where the charge of the battery can be read from: `pmset` (macOS), `/sys/class/power_supply` (Linux), the WMI class `Win32_Battery` (Windows). */
+  batteryPercent: 'pmset' | 'sysfs' | 'wmi'
+  /** Two paths that differ only by their case are one file (macOS and Windows volumes by default). On Linux they are two. */
+  caseInsensitivePaths: boolean
   /** Ctrl+Alt is the AltGr key of many layouts (French, German, Spanish…): a Ctrl+Alt+letter shortcut fires while a character is typed. */
   ctrlAltIsAltGr: boolean
   /** The key that carries the shortcuts: ⌘ on macOS, Ctrl elsewhere. */
@@ -66,11 +77,12 @@ export interface PlatformFacts {
 export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
   darwin: {
     trafficLights: true,
+    controlsOverlay: false,
     vibrancy: true,
     dock: true,
     touchId: true,
     globalMenuBar: true,
-    openWithBundle: true,
+    systemTranslation: true,
     settingsLinks: true,
     shareSheet: true,
     openUrlEvent: true,
@@ -78,6 +90,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     importSafari: true,
     importArc: true,
     batteryPercent: 'pmset',
+    caseInsensitivePaths: true,
     ctrlAltIsAltGr: false,
     commandKey: 'meta',
     nativeHosts: 'folders',
@@ -87,11 +100,12 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
   },
   win32: {
     trafficLights: false,
+    controlsOverlay: true,
     vibrancy: false,
     dock: false,
     touchId: false,
     globalMenuBar: false,
-    openWithBundle: false,
+    systemTranslation: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -99,7 +113,8 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     importSafari: false,
     // Where the data to import lives on Windows is not known here (and nobody may look at a user's installation to find out): the import is not offered.
     importArc: false,
-    batteryPercent: 'none',
+    batteryPercent: 'wmi',
+    caseInsensitivePaths: true,
     ctrlAltIsAltGr: true,
     commandKey: 'control',
     nativeHosts: 'registry',
@@ -109,11 +124,12 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
   },
   linux: {
     trafficLights: false,
+    controlsOverlay: false,
     vibrancy: false,
     dock: false,
     touchId: false,
     globalMenuBar: false,
-    openWithBundle: false,
+    systemTranslation: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -121,6 +137,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     importSafari: false,
     importArc: false,
     batteryPercent: 'sysfs',
+    caseInsensitivePaths: false,
     ctrlAltIsAltGr: false,
     commandKey: 'control',
     nativeHosts: 'folders',
@@ -130,11 +147,43 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
   }
 }
 
+/**
+ * Whether an update of Lucium is made by hand in this run: macOS and Windows have an update installer that runs after the user's click (Squirrel.Mac, the NSIS
+ * installer of the signed feed: main/shell/windows-update.ts). Linux has one only for a copy installed as an AppImage (it replaces itself) or as a .deb (it is told
+ * the command: shared/linux-install.ts, `packaging`); a copy that is neither (a run from the sources, an unpacked build) has nothing to read or to install over,
+ * so the menu says where to download the latest version and the Settings show no switch for a check that cannot act. `platform` is a `process.platform` value (any
+ * Unix other than macOS counts as Linux, as in `platformOf`); anything that is not a string (a stand-in snapshot with no platform) is not a system and gets the
+ * macOS behaviour. `packaging` is what the running copy is (`linuxInstallOf`); left out, a Linux copy is taken for one that is neither.
+ */
+export function updatesByHand(platform: unknown, packaging?: LinuxPackaging | null): boolean {
+  return typeof platform === 'string' && platformOf(platform) === 'linux' && !packaging
+}
+
+/**
+ * The setting that switches the daily look for an update on, on this system: Windows and Linux, which read a feed of their own, have one, `windowsAutoUpdate` (the
+ * name it was born with; it is the switch of both), off by default for everyone; macOS reads `autoUpdate`. Not a fact of the table above: a fact says what a system
+ * offers, this says which switch is the person's. Anything that is not a string gets the macOS behaviour, as in `updatesByHand`.
+ */
+export function autoUpdateKey(platform: unknown): 'autoUpdate' | 'windowsAutoUpdate' {
+  return typeof platform === 'string' && platformOf(platform) !== 'darwin' ? 'windowsAutoUpdate' : 'autoUpdate'
+}
+
+/**
+ * Whether the person has switched the look for an update by itself on, on this system. Strictly `true`: a value that is not a boolean (a file written by hand) is off,
+ * and on Windows and Linux the old `autoUpdate` says nothing, whatever it holds.
+ */
+export const autoUpdateOn = (settings: Pick<Settings, 'autoUpdate' | 'windowsAutoUpdate'>, platform: unknown): boolean => settings[autoUpdateKey(platform)] === true
+
 // ---- words ----
 
 /** "Show in the Finder" under another name: what shows a file in its folder is not called the same on each system. */
 export function revealLabel(platform: PlatformId = 'darwin'): string {
   return platform === 'darwin' ? t('panels.afficher-dans-le-finder') : platform === 'win32' ? t('platform.afficher-dans-l-explorateur-de-fichiers') : t('platform.afficher-dans-le-dossier')
+}
+
+/** The same on the button of the mini window's bubble, one line in a 380 px card: off macOS the name of `revealLabel` is too long for it. */
+export function bubbleRevealLabel(platform: PlatformId = 'darwin'): string {
+  return platform === 'darwin' ? revealLabel(platform) : platform === 'win32' ? t('platform.dans-l-explorateur') : t('platform.dans-le-dossier')
 }
 
 /**
@@ -187,10 +236,15 @@ export function isAbsolutePath(path: string, platform: PlatformId = 'darwin'): b
 /**
  * The web addresses in a command line, and the commands by address (`lucium://open?url=…`, shared/automation-url.ts), which reach the application the
  * way a link does. Elsewhere than macOS, a link another application opens arrives there (a first launch, or the second instance that hands it over);
- * macOS delivers it through an event instead.
+ * macOS delivers it through an event instead. `fileAddresses` also reads a `file:` address, which only a system other than macOS hands over that way.
  */
-export function linksFromArgv(argv: readonly string[]): string[] {
-  return argv.filter((arg) => /^https?:\/\//i.test(arg) || arg.slice(0, AUTOMATION_SCHEME.length + 2).toLowerCase() === `${AUTOMATION_SCHEME}//`)
+export function linksFromArgv(argv: readonly string[], fileAddresses = false): string[] {
+  return argv.flatMap((arg) => {
+    if (/^https?:\/\//i.test(arg) || arg.slice(0, AUTOMATION_SCHEME.length + 2).toLowerCase() === `${AUTOMATION_SCHEME}//`) return [arg]
+    // A file the system opens with Lucium (a double-click on Windows, « Ouvrir avec » on Linux) arrives as its path: it opens as a `file:` address, of the types a tab shows only.
+    const file = localFileUrl(arg) ?? (fileAddresses ? localFileUrlOfAddress(arg) : null)
+    return file === null ? [] : [file]
+  })
 }
 
 // ---- shortcuts ----
@@ -236,7 +290,7 @@ export const NON_MAC_DEFAULTS: Readonly<Record<string, string>> = {
  *    Chrome and Firefox; the tabs are a list down the sidebar, so « down » is the tab after.
  *  - Spaces: Alt is already what picks a space off macOS (Alt+1…9, above), so Alt+Page Down / Alt+Page Up go to the next and previous one. Not
  *    Alt+arrows: those are Back and Forward in the browsers.
- * Windows keeps the macOS shortcuts for these six: its Ctrl+Alt question (the AltGr key) is open, docs/plateformes.md §9.
+ * Windows keeps the macOS shortcuts for these six: AltGr types nothing with an arrow (`WINDOWS_DEFAULTS` explains the letters).
  */
 export const LINUX_DEFAULTS: Readonly<Record<string, string>> = {
   nextTab: 'CmdOrCtrl+PageDown',
@@ -247,10 +301,35 @@ export const LINUX_DEFAULTS: Readonly<Record<string, string>> = {
   previousSpace: 'Alt+PageUp'
 }
 
+/**
+ * What the default shortcut of a command becomes on Windows, over `NON_MAC_DEFAULTS`. Ctrl+Alt is the AltGr key of many layouts (French, German,
+ * Spanish…): Windows reports AltGr+N as Ctrl+Alt+N, so a Ctrl+Alt+letter shortcut fires while a character is typed (decision of the project lead,
+ * 17 November 2026; docs/plateformes.md §9). Ctrl+Shift+Alt+letter is the same press with Shift added, which AltGr does not carry. macOS and
+ * Linux keep Ctrl+Alt (⌥⌘ is not AltGr there).
+ *  - The three commands that were already Ctrl+Shift+Alt+letter (`captureFull`, `copyUrlMarkdown`, `clearSiteDataNow`) are not listed: they stand.
+ *  - `captureVisible` and `inspectElement` would become Ctrl+Shift+Alt+S and Ctrl+Shift+Alt+C, which `captureFull` and `copyUrlMarkdown` already
+ *    hold: a press runs one command, so these two have no default on Windows ('' = the user can give one in Settings) and the others keep theirs.
+ *  - The four commands on the arrows (`nextTab`, `previousTab`, `nextSpace`, `previousSpace`) are not listed: AltGr types nothing with an arrow, and
+ *    Ctrl+Shift+Alt+arrows already move the tab (`moveTabUp`, `moveTabDown`).
+ * These are proposals, as the rest of this file: no Windows keyboard was available. `platform.test.ts` holds what can be checked here, that no
+ * default is Ctrl+Alt without Shift on a key that types a character, and that no two commands share a press.
+ */
+export const WINDOWS_DEFAULTS: Readonly<Record<string, string>> = {
+  newLittleArc: 'CmdOrCtrl+Alt+Shift+N',
+  captureVisible: '',
+  findReplace: 'CmdOrCtrl+Alt+Shift+F',
+  viewSource: 'CmdOrCtrl+Alt+Shift+U',
+  devTools: 'CmdOrCtrl+Alt+Shift+I',
+  inspectElement: '',
+  jsConsole: 'CmdOrCtrl+Alt+Shift+J',
+  archive: 'CmdOrCtrl+Alt+Shift+A'
+}
+
 /** The default shortcut of a command on this system, given the macOS one (`standard`, '' for none). */
 export function defaultAcceleratorFor(platform: PlatformId, commandId: string, standard: string): string {
   if (platform === 'darwin') return standard
   if (platform === 'linux' && Object.hasOwn(LINUX_DEFAULTS, commandId)) return LINUX_DEFAULTS[commandId]!
+  if (platform === 'win32' && Object.hasOwn(WINDOWS_DEFAULTS, commandId)) return WINDOWS_DEFAULTS[commandId]!
   return Object.hasOwn(NON_MAC_DEFAULTS, commandId) ? NON_MAC_DEFAULTS[commandId]! : standard
 }
 

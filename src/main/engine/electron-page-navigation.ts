@@ -2,10 +2,12 @@
 // printing, reader mode, the Markdown export, the PDF viewer, the developer tools, focus, zoom, find). Cut out of electron-page.ts as it was.
 
 import { foreignLanguageOf } from '@shared/translate-quick'
+import { savePageFormat } from '@shared/save-page'
 import { isPdfViewerUrl } from '@shared/pdf-viewer'
 import { isInternalPageUrl, isInternalScheme } from '@shared/internal-page'
 import { getLanguage } from '@shared/i18n'
 import { FIND_HIGHLIGHT_CSS, type FindOptions } from '@shared/ipc'
+import { findPattern, usesOwnEngine } from '@shared/regex-find'
 import { physicalKey } from '@shared/keybindings'
 import { isClosedPageUrl } from '@shared/closed-history'
 import type { LoadFailure } from '@shared/dead-tabs'
@@ -23,6 +25,8 @@ import { ElectronPageBase } from './electron-page-base'
 import { internalLoadHeaders } from './internal-pages'
 
 export abstract class ElectronPageNavigation extends ElectronPageBase {
+  /** The Back / Forward list as the page had it when its close started (`keepHistory`): null while the page is open or if it was not read. */
+  private leftHistory: { entries: Array<{ title: string; url: string }>; index: number } | null = null
   /** Lets go of the session an extension holds on the page (ElectronPageContent): the page goes where it may not follow. */
   abstract debugDetach(): void
   /**
@@ -113,8 +117,30 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
     this.webContents.reload()
   }
   navigationEntries(): { entries: Array<{ title: string; url: string }>; index: number } {
+    if (!this.gone) return this.readHistory()
+    // Electron takes `view.webContents` away when the close is over: a sleep keeps the list after `release()` (browser-sleep.ts), so what the page had
+    // when it was let go is what it answers. A page that left nothing cannot answer, and the caller is told so.
+    if (this.leftHistory) return this.leftHistory
+    throw new Error(`page ${this.id} is gone and left no list of its pages`)
+  }
+  private readHistory(): { entries: Array<{ title: string; url: string }>; index: number } {
     const history = this.webContents.navigationHistory
     return { entries: history.getAllEntries().map((e) => ({ title: e.title, url: e.url })), index: history.getActiveIndex() }
+  }
+  /** Reads the list of pages just before the close starts (`release`, `destroy`), while the web contents is still there to be asked. */
+  protected keepHistory(): void {
+    if (this.gone) return
+    try {
+      this.leftHistory = this.readHistory()
+    } catch (error) {
+      // The close goes on without the list: the tab wakes at its address alone, as before the list was kept.
+      console.warn(`[engine] the pages of page ${this.id} could not be read before it closed:`, (error as Error).message)
+      this.leftHistory = null
+    }
+  }
+  /** A close that did not happen (the page kept itself awake): the list is read live again, and the one kept would be out of date. */
+  protected forgetKeptHistory(): void {
+    this.leftHistory = null
   }
   goToIndex(index: number): void {
     this.leave.intend(() => this.goToIndex(index))
@@ -124,7 +150,7 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
   restoreHistory(history: { entries: Array<{ title: string; url: string }>; index: number }): boolean {
     const kept = restorableHistory(history, isNavigable)
     if (!kept) return false
-    this.webContents.navigationHistory.restore(kept).catch((error: unknown) => {
+    void this.afterNetworkSettled(() => this.webContents.navigationHistory.restore(kept)).catch((error: unknown) => {
       // The pages behind are lost, not the one in front: the page the tab was on is loaded the plain way.
       console.error(`[engine] cannot restore the history of page ${this.id}; loading its address instead:`, error)
       if (!this.gone) this.loadURL(kept.entries[kept.index]!.url)
@@ -136,7 +162,14 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
     if (entries.length === 0 || !entries.every((entry) => isClosedPageUrl(entry.url)) || !Number.isInteger(index) || index < 0 || index >= entries.length) {
       return Promise.reject(new Error('the pages to restore are not a list of web addresses'))
     }
-    return this.webContents.navigationHistory.restore({ entries: entries.map(({ url, title }) => ({ url, title })), index })
+    return this.afterNetworkSettled(() => this.webContents.navigationHistory.restore({ entries: entries.map(({ url, title }) => ({ url, title })), index }))
+  }
+
+  /** Like `loadURL`: a request must not leave by a route the person did not choose, so a restore waits until the session has its proxy. A page closed meanwhile restores nothing. */
+  private afterNetworkSettled(restore: () => Promise<void>): Promise<void> {
+    const pending = this.networkSettled()
+    if (!pending) return restore()
+    return pending.then(() => (this.gone ? undefined : restore()))
   }
   reloadIgnoringCache(): void {
     const here = this.webContents.getURL()
@@ -158,16 +191,23 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
     })
   }
   savePage(path: string): Promise<void> {
-    return this.webContents.savePage(path, 'HTMLComplete')
+    return this.webContents.savePage(path, savePageFormat(path))
   }
   printToPdf(options: Parameters<Page['printToPdf']>[0]): Promise<Uint8Array> {
     return this.webContents.printToPDF({ ...options, pageSize: 'A4', preferCSSPageSize: false })
   }
+  readArticle(): Promise<{ url: string; article: unknown } | null> {
+    return this.gone ? Promise.resolve(null) : this.reader.article()
+  }
+
   toggleReader(): Promise<ReaderOutcome> {
     return this.gone ? Promise.resolve('unavailable') : this.reader.toggle()
   }
   markdownSelection(): Promise<string | null> {
     return this.gone ? Promise.resolve(null) : this.markdown.selection()
+  }
+  markdownPage(): Promise<string | null> {
+    return this.gone ? Promise.resolve(null) : this.markdown.page()
   }
   pickMarkdown(): Promise<string | null> {
     return this.gone ? Promise.resolve(null) : this.markdown.pick()
@@ -260,9 +300,12 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
   showsError(): boolean {
     return this.errors.showsErrorPage()
   }
+  crashed(): boolean {
+    return !this.gone && this.webContents.isCrashed()
+  }
   find(text: string, options: FindOptions): void {
     if (!text) return this.stopFind()
-    if (options.regex) {
+    if (usesOwnEngine(options)) {
       // Chromium's own search paints a selection of its own: end it before the regular expression takes over.
       if (!this.regexFinder?.active) this.webContents.stopFindInPage('clearSelection')
       this.regexFinder ??= new RegexFinder({
@@ -270,7 +313,7 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
         setCss: (css) => this.applyCss(css, 'find'),
         report: (result) => this.events.found(result)
       })
-      this.regexFinder.find(text, { next: options.next, forward: options.forward, matchCase: options.matchCase })
+      this.regexFinder.find(findPattern(text, options), { next: options.next, forward: options.forward, matchCase: options.matchCase, wholeWord: options.wholeWord, literal: options.regex !== true })
       return
     }
     this.regexFinder?.stop()

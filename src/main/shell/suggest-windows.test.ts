@@ -83,6 +83,13 @@ describe('the search suggestions of a window', () => {
     expect(asked()).toEqual([GOOGLE.suggest!.replace('%s', 'arbal')])
   })
 
+  it('are not asked while a VPN extension routes a profile: what is typed would leave by the address of the person', async () => {
+    views.main = stateOn('home')
+    views.main.settings.profiles = { pro: { proxyPilot: { id: 'a'.repeat(32), name: 'VPN', server: 'proxy.example:443', bypass: [] } } }
+    expect(await suggest(OVERLAY_OF_MAIN)).toEqual([])
+    expect(asked()).toEqual([])
+  })
+
   it('follow the space a window is on when it changes: the second window back on the general space asks the general engine', async () => {
     views.second = stateOn('home', { searchUrlTemplate: GOOGLE.url })
     await suggest(SECOND_WINDOW)

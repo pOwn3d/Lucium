@@ -100,6 +100,19 @@ describe('the actions of the site panel', () => {
   })
 })
 
+describe('the JSON formatter action of the site panel', () => {
+  it('is there only while the function is on', () => {
+    expect(page({ jsonFormatter: false })).not.toContain('>Formateur JSON<')
+    expect(page({ jsonFormatter: true })).toContain('>Formateur JSON<')
+    expect(page({ jsonFormatter: true, translateLocal: false, qrCode: false }).match(/class="scc-tile"/g)).toHaveLength(5)
+  })
+
+  it('opens the same panel as File › Formateur JSON…', () => {
+    click({ jsonFormatter: true }, (props) => props['className'] === 'scc-tile' && props['aria-label'] === 'Formateur JSON')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'json' } }])
+  })
+})
+
 describe('"Réglages du site…" in the foot of the site panel', () => {
   it('is there, and leaves for the group of Réglages that holds the settings about sites', () => {
     expect(page()).toMatch(/class="scc-site-settings"[^>]*>Réglages du site…<\/button>/)
@@ -228,5 +241,39 @@ describe('the "Lecture automatique" row of the site panel', () => {
 
   it('is not offered for a private tab, whose sites are not kept', () => {
     expect(row({}, { private: true })).toBeUndefined()
+  })
+})
+
+describe('the "Son du site" row of the site panel', () => {
+  const soundButton = (props: Record<string, unknown>) => props['className'] === 'scc-setting' && String(props['title']).startsWith('Le son de ce site')
+  const row = (settings: Partial<SidebarState['settings']>, open: Parameters<typeof snapshotWith>[1] = {}) => {
+    snapshotWith(settings, open)
+    let tree: ReactNode = null
+    const Probe = () => {
+      tree = SitePanel({})
+      return null
+    }
+    renderToStaticMarkup(createElement(Probe))
+    const button = elementsOf(tree).find((element) => element.type === 'button' && soundButton(element.props))
+    return button ? button.props['aria-checked'] : null
+  }
+
+  it('is a switch that is off once the site is muted, its parent domain included', () => {
+    expect(row({})).toBe(true)
+    expect(row({ siteMuted: ['exemple.fr'] })).toBe(false)
+    expect(row({ siteMuted: ['exemple.fr'] }, { url: 'https://blog.exemple.fr/' })).toBe(false)
+  })
+
+  it('mutes the site, then gives it its sound back', () => {
+    for (const [siteMuted, muted] of [[[], true], [['exemple.fr'], false]] as const) {
+      click({ siteMuted: [...siteMuted] }, soundButton, { url: 'https://www.exemple.fr/a' })
+      expect(holder.asked).toMatchObject([{ call: 'dispatch', request: { type: 'mute/site', site: 'https://www.exemple.fr/a', muted } }])
+    }
+  })
+
+  it('is not there for a private tab or a page with no site, and is there in a private window, over its own list', () => {
+    expect(row({}, { private: true })).toBeNull()
+    expect(row({}, { window: true })).toBe(true)
+    expect(row({}, { url: 'file:///tmp/a.html' })).toBeNull()
   })
 })

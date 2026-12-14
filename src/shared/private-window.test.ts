@@ -8,6 +8,7 @@ import {
   createPrivateState,
   inheritedSettings,
   privateAction,
+  privateEntryButtons,
   privateTheme,
   scrubPrivateState,
   withoutPrivateProfile
@@ -64,6 +65,16 @@ describe('createPrivateState', () => {
   })
 })
 
+describe('caret browsing of a private window', () => {
+  it('starts as in the main window, is switched in the window itself, and a later change of the main window does not take it back', () => {
+    const main = createInitialState(ctx)
+    const on = createPrivateState({ ...main, settings: { ...main.settings, caretBrowsing: true } }, ctx)
+    expect(on.settings.caretBrowsing).toBe(true)
+    expect(privateAction({ type: 'settings/update', patch: { caretBrowsing: false } })).toEqual({ type: 'settings/update', patch: { caretBrowsing: false } })
+    expect(inheritedSettings(main.settings)).not.toHaveProperty('caretBrowsing')
+  })
+})
+
 describe('inheritedSettings', () => {
   it('leaves out what describes one window, and the extensions', () => {
     const inherited = inheritedSettings(createInitialState(ctx).settings)
@@ -112,6 +123,35 @@ describe('a profile of the user that has the id of the private window (made befo
     withoutPrivateProfile(settings)
     expect(Object.keys(settings.profiles)).toEqual(['private', 'work'])
     expect(withoutPrivateProfile({ profiles: { constructor: {} } }).profiles).toEqual({ constructor: {} })
+  })
+})
+
+describe('the search engine of the private window', () => {
+  const mainWith = (privateSearchUrlTemplate: string) => {
+    const state = createInitialState(ctx)
+    return { ...state, settings: { ...state.settings, searchUrlTemplate: 'https://default.example/?q=%s', searchSuggestions: true, privateSearchUrlTemplate } }
+  }
+
+  it('follows the engine of the other windows until one is picked for it', () => {
+    const state = createPrivateState(mainWith(''), ctx)
+    expect(profileSearch(state.settings, state.spaces[0]!.profileId)).toEqual({ url: 'https://default.example/?q=%s', suggestions: true })
+  })
+
+  it('uses the engine picked for it, in a new window and under an open one, and the suggestions setting is still the main one', () => {
+    const picked = 'https://private.example/?q=%s'
+    const state = createPrivateState(mainWith(picked), ctx)
+    expect(profileSearch(state.settings, state.spaces[0]!.profileId)).toEqual({ url: picked, suggestions: true })
+    const open = createPrivateState(mainWith(''), ctx)
+    const changes = changedSettings(open.settings, inheritedSettings(mainWith(picked).settings))
+    expect(changes.privateSearchUrlTemplate).toBe(picked)
+    expect(profileSearch({ ...open.settings, ...changes }, open.spaces[0]!.profileId).url).toBe(picked)
+  })
+
+  it('leaves the other profiles on the engine of the main window, and does not let a private window change it', () => {
+    const settings = mainWith('https://private.example/?q=%s').settings
+    expect(profileSearch(settings, 'default').url).toBe('https://default.example/?q=%s')
+    expect(profileSearch(settings, 'work').url).toBe('https://default.example/?q=%s')
+    expect(privateAction({ type: 'settings/update', patch: { privateSearchUrlTemplate: 'https://x.example/?q=%s' } })).toBeNull()
   })
 })
 
@@ -192,6 +232,9 @@ describe('privateAction', () => {
       { type: 'archive/restore-last' },
       { type: 'archive/add', url: 'https://a.fr/', title: 'A', source: 'manual' },
       { type: 'archive/sweep' },
+      // A private window keeps no visit and forgets no answer: the days are the main window's.
+      { type: 'permission/visit', origin: 'https://a.fr', day: 20_000 },
+      { type: 'permission/sweep', day: 20_000 },
       { type: 'import/merge', spaces: [], tabs: [], folders: [], favorites: [] },
       { type: 'import/revert', spaces: [], tabs: [], folders: [], favorites: [], splits: [], boosts: [] }
     ] satisfies Action[]) {
@@ -295,5 +338,20 @@ describe('the panel of the local translation in a private window', () => {
     for (const patch of [{ translateLocal: true }, { translateModelsDir: '/x' }, { translateTarget: 'de' }, { interfaceTranslated: true }, { language: 'en' }] as const) {
       expect(privateAction({ type: 'settings/update', patch })).toBeNull()
     }
+  })
+})
+
+describe('the one-click private entries of the sidebar', () => {
+  it('offers the window and the tab in a normal window', () => {
+    expect(privateEntryButtons({ privateTabs: true }, false)).toEqual({ window: true, tab: true })
+  })
+
+  it('offers no private tab while the setting is off, but still the window', () => {
+    expect(privateEntryButtons({ privateTabs: false }, false)).toEqual({ window: true, tab: false })
+  })
+
+  it('offers nothing in a private window, whatever the setting', () => {
+    expect(privateEntryButtons({ privateTabs: true }, true)).toEqual({ window: false, tab: false })
+    expect(privateEntryButtons({ privateTabs: false }, true)).toEqual({ window: false, tab: false })
   })
 })

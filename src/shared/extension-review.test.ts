@@ -261,8 +261,11 @@ describe('addedAccess, pattern by pattern', () => {
     expect(added(['https://example.com/*'], ['*://example.com/*'])).toEqual(['*://example.com/*'])
     expect(added(['https://example.com/*'], ['http://example.com/*'])).toEqual(['http://example.com/*'])
     expect(added(['*://example.com/*'], ['https://example.com/*', 'http://example.com/a'])).toEqual([])
-    expect(added(['https://example.com/app/*'], ['https://example.com/*'])).toEqual(['https://example.com/*'])
-    expect(added(['https://example.com/*'], ['https://example.com/app/*'])).toEqual([])
+    // The platform does not use the path of a host permission: it is not a way for one to be wider. The path of a content script is.
+    expect(added(['https://example.com/app/*'], ['https://example.com/*'])).toEqual([])
+    const script = (match: string) => manifest({ content_scripts: [{ matches: [match], js: ['a.js'] }] })
+    expect(addedAccess(script('https://example.com/app/*'), script('https://example.com/*'))?.sites.patterns).toEqual(['https://example.com/*'])
+    expect(addedAccess(script('https://example.com/*'), script('https://example.com/app/*'))).toBeNull()
     expect(added(['https://example.com:8443/*'], ['https://example.com/*'])).toEqual(['https://example.com/*'])
     expect(added(['https://example.com/*'], ['https://example.com:8443/*'])).toEqual([])
   })

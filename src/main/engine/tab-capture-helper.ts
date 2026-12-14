@@ -6,9 +6,10 @@
 // `about:blank` window is not, so that it has `navigator.mediaDevices` at all.
 
 import { join } from 'node:path'
-import { BrowserWindow, type Session } from 'electron'
+import { BrowserWindow, session as sessions, type Session } from 'electron'
 import { CAPTURE_HELPER_URL } from '@shared/capture-helper-page'
 import { HELPER_SCRIPT } from '@shared/tab-capture-pcm'
+import type { HelperPage } from './extension-voice'
 import type { CaptureHelper } from './tab-capture'
 
 export interface HelperHooks {
@@ -62,6 +63,35 @@ export function openCaptureHelper(session: Session, hooks: HelperHooks, loadHead
     },
     close(): void {
       over = true
+      if (!window.isDestroyed()) window.destroy()
+    }
+  }
+}
+
+const HELPER_ADDRESS = 'https://extension-helper.invalid/'
+
+/** The page that speaks and lists the fonts for the extensions (extension-voice.ts): never shown, in a session of its own that reaches no server. */
+export async function openHelperPage(): Promise<HelperPage> {
+  const own = sessions.fromPartition('lucium-extension-helper', { cache: false })
+  // Every request of this session is answered here with an empty page: nothing leaves the computer through it.
+  if (!own.protocol.isProtocolHandled('https')) own.protocol.handle('https', () => new Response('<!doctype html><meta charset="utf-8">', { headers: { 'content-type': 'text/html' } }))
+  own.setPermissionCheckHandler((_contents, permission) => (permission as string) === 'local-fonts')
+  own.setPermissionRequestHandler((_contents, permission, answer) => answer((permission as string) === 'local-fonts'))
+  const window = new BrowserWindow({ show: false, width: 100, height: 100, skipTaskbar: true, webPreferences: { session: own, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, nodeIntegrationInWorker: false, webviewTag: false, spellcheck: false, backgroundThrottling: false } })
+  const contents = window.webContents
+  contents.on('will-navigate', (event) => event.preventDefault())
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  try {
+    await window.loadURL(HELPER_ADDRESS)
+  } catch (error) {
+    window.destroy()
+    throw error
+  }
+  return {
+    run: (script) => contents.executeJavaScript(script, true),
+    onMessage: (listener) => void contents.on('console-message', (event) => listener(event.message)),
+    onGone: (listener) => void contents.once('render-process-gone', listener),
+    close: () => {
       if (!window.isDestroyed()) window.destroy()
     }
   }

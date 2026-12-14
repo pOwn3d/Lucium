@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest'
+import { CALL_BAND_HEIGHT, CALL_WARNING_HEIGHT, callKey, callLabel, callMenu, callPageBounds, callWindowBounds, offersCall, onTopHolds, parseCallCommand, type CallKey, CALL_COMMANDS } from './call-window'
+import { COMMANDS, keyLayoutOf } from './keybindings'
+
+const call = { capturing: true, privateWindow: false, privateTab: false, locked: false }
+const area = { x: 0, y: 25, width: 1440, height: 875 }
+const key = (over: Partial<CallKey> = {}): CallKey => ({ type: 'keyDown', key: 'w', meta: true, control: false, shift: false, alt: false, ...over })
+
+describe('the tabs offered as calls', () => {
+  it('is a tab given the camera, the microphone or the screen, never private nor locked', () => {
+    expect(offersCall(call)).toBe(true)
+    for (const over of [{ capturing: false }, { privateWindow: true }, { privateTab: true }, { locked: true }]) expect(offersCall({ ...call, ...over }), JSON.stringify(over)).toBe(false)
+  })
+
+  it('is named by its title and its site, a long title cut, whichever is there when the other is empty', () => {
+    expect(callLabel('Point  d’équipe', 'meet.google.com')).toBe('Point d’équipe — meet.google.com')
+    expect(callLabel('x'.repeat(200), 'zoom.us')).toBe(`${'x'.repeat(59)}… — zoom.us`)
+    expect(callLabel('', 'zoom.us')).toBe('zoom.us')
+    expect(callLabel('Salle', '')).toBe('Salle')
+  })
+
+  it('is offered directly alone, by a list when there are several, not at all without one', () => {
+    const a = { tabId: 'a', label: 'A', out: false }
+    const b = { tabId: 'b', label: 'B', out: true }
+    expect(callMenu([])).toEqual({ kind: 'none' })
+    expect(callMenu([a])).toEqual({ kind: 'direct', call: a })
+    expect(callMenu([a, b])).toEqual({ kind: 'list', calls: [a, b] })
+  })
+})
+
+describe('where the call mini window and its page go', () => {
+  it('opens at 480 × 360 in the bottom right of the screen, 16 points from the edges', () => {
+    expect(callWindowBounds(area, null)).toEqual({ x: 944, y: 524, width: 480, height: 360 })
+  })
+
+  it('opens where it was last, brought back inside the screen and never under its minimum size', () => {
+    expect(callWindowBounds(area, { x: 100, y: 200, width: 600, height: 400 })).toEqual({ x: 100, y: 200, width: 600, height: 400 })
+    expect(callWindowBounds(area, { x: 5000, y: -300, width: 100, height: 100 })).toEqual({ x: 1080, y: 25, width: 360, height: 270 })
+  })
+
+  it('places the page under the band, and under the warning while there is one', () => {
+    expect(callPageBounds(480, 360, false)).toEqual({ x: 0, y: CALL_BAND_HEIGHT, width: 480, height: 324 })
+    expect(callPageBounds(480, 360, true)).toEqual({ x: 0, y: CALL_BAND_HEIGHT + CALL_WARNING_HEIGHT, width: 480, height: 280 })
+    expect(callPageBounds(480, 10, true).height).toBe(0)
+  })
+})
+
+describe('what the band and the keys may ask', () => {
+  it('takes the commands of the band and nothing else', () => {
+    for (const kind of ['back', 'close', 'dismiss-warning', 'ready']) expect(parseCallCommand({ kind, extra: 1 })).toEqual({ kind })
+    for (const raw of [null, 'close', {}, { kind: 'toggle' }, { kind: 3 }]) expect(parseCallCommand(raw), JSON.stringify(raw)).toBeNull()
+  })
+
+  it('keeps ⌘W (Ctrl+W elsewhere) and F6, and leaves everything else to the page', () => {
+    expect(callKey(key(), 'darwin')).toBe('close')
+    expect(callKey(key({ meta: false, control: true }), 'win32')).toBe('close')
+    expect(callKey(key({ meta: false, control: true }), 'darwin')).toBeNull()
+    expect(callKey(key(), 'linux')).toBeNull()
+    expect(callKey(key({ shift: true }), 'darwin')).toBeNull()
+    expect(callKey(key({ type: 'keyUp' }), 'darwin')).toBeNull()
+    expect(callKey(key({ meta: false, key: 'F6' }), 'darwin')).toBe('switch')
+    expect(callKey(key({ meta: false, key: 'Escape' }), 'darwin')).toBeNull()
+  })
+
+  it('knows Wayland does not hold a window above the others', () => {
+    expect(onTopHolds('linux', 'wayland')).toBe(false)
+    expect(onTopHolds('linux', 'x11')).toBe(true)
+    expect(onTopHolds('darwin', undefined)).toBe(true)
+  })
+})
+
+describe('the shortcuts of the menus that would hang up, pressed in the mini window', () => {
+  const press = (key: string, extra: Partial<{ meta: boolean; control: boolean; shift: boolean; alt: boolean }> = {}) => ({ type: 'keyDown', key, code: '', meta: true, control: false, shift: false, alt: false, ...extra })
+
+  it('closes the mini window on the shortcut the user gave « Archiver l’onglet », and still on ⌘W', () => {
+    expect(callKey(press('e'), 'darwin', { closeTab: 'CmdOrCtrl+E' })).toBe('close')
+    expect(callKey(press('w'), 'darwin', { closeTab: 'CmdOrCtrl+E' })).toBe('close')
+    expect(callKey(press('e'), 'darwin')).toBeNull()
+  })
+
+  it('keeps reload, back and forward from the tab behind, with the shortcuts in force', () => {
+    expect(callKey(press('r'), 'darwin')).toBe('swallow')
+    expect(callKey(press('R', { shift: true }), 'darwin')).toBe('swallow')
+    expect(callKey(press('['), 'darwin')).toBe('swallow')
+    expect(callKey(press(']'), 'darwin')).toBe('swallow')
+    // The second press of « Précédent » is an arrow, which Electron names by its `code`.
+    expect(callKey({ ...press('ArrowLeft', { control: true }), code: 'ArrowLeft' }, 'darwin')).toBe('swallow')
+    expect(callKey(press('r', { meta: false, control: true }), 'win32')).toBe('swallow')
+    expect(callKey(press('j'), 'darwin', { reload: 'CmdOrCtrl+J' })).toBe('swallow')
+    expect(callKey(press('r'), 'darwin', { reload: 'CmdOrCtrl+J' })).toBeNull()
+  })
+
+  it('keeps « Vider les onglets du jour » and the clearing of the site’s data, which unload the tab too', () => {
+    expect(callKey(press('K', { shift: true }), 'darwin')).toBe('swallow')
+    expect(callKey(press('X', { shift: true }), 'darwin')).toBe('swallow')
+  })
+
+  it('leaves the other keys to the page', () => {
+    for (const key of ['c', 'v', 'd', 'e', 'f']) expect(callKey(press(key), 'darwin')).toBeNull()
+    expect(callKey(press('r', { meta: false }), 'darwin')).toBeNull()
+  })
+})
+
+describe('every command of the menus has its class for the mini window', () => {
+  const classed = [...CALL_COMMANDS.close, ...CALL_COMMANDS.swallow, ...CALL_COMMANDS.pass]
+
+  // A new command fails here until someone has said what it does to the tab of a call: `swallow` or `close` when it unloads, closes or moves it.
+  it('is in exactly one of the three lists, and the lists name no other command', () => {
+    expect(COMMANDS.map((command) => command.id).filter((id) => !classed.includes(id))).toEqual([])
+    expect(classed.filter((id, at) => classed.indexOf(id) !== at)).toEqual([])
+    expect(classed.filter((id) => !COMMANDS.some((command) => command.id === id))).toEqual([])
+  })
+
+  it('keeps every command that closes, unloads or moves a tab, whatever shortcut it is given', () => {
+    const press = { type: 'keyDown', key: 'y', code: 'KeyY', meta: true, control: true, shift: false, alt: true }
+    for (const kept of ['close', 'swallow'] as const) {
+      for (const id of CALL_COMMANDS[kept]) expect(callKey(press, 'darwin', { [id]: 'CmdOrCtrl+Ctrl+Alt+Y' }), id).toBe(kept)
+    }
+    expect(CALL_COMMANDS.close).toContain('closeTab')
+    for (const id of ['closeSplitPane', 'resetPinned', 'clearToday', 'reload', 'back', 'readLater', 'asideSpace', 'moveTabNextSpace', 'moveTabPreviousSpace', 'newIdentity']) expect(CALL_COMMANDS.swallow).toContain(id)
+  })
+
+  it('keeps « Fermer ce volet scindé » on its default keys, ⌃⇧-', () => {
+    expect(callKey({ type: 'keyDown', key: '_', code: 'Minus', meta: false, control: true, shift: true, alt: false }, 'darwin')).toBe('swallow')
+  })
+
+  it('never keeps « Verrouiller maintenant » from the menus', () => {
+    expect(callKey({ type: 'keyDown', key: 'l', code: 'KeyL', meta: true, control: true, shift: false, alt: false }, 'darwin', { lockNow: 'CmdOrCtrl+Ctrl+L' })).toBeNull()
+  })
+})
+
+describe('« Fermer ce volet scindé » (⌃⇧-) on the keyboards where « - » is not where a US keyboard has it', () => {
+  const press = (code: string, key: string) => ({ type: 'keyDown', key, code, meta: false, control: true, shift: true, alt: false })
+  // The key of « - » and what Shift gives on it: French Mac, French PC, German.
+  const keyboards = [
+    { name: 'French Mac', code: 'Equal', shifted: '_' },
+    { name: 'French PC', code: 'Digit6', shifted: '6' },
+    { name: 'German', code: 'Slash', shifted: '_' }
+  ]
+
+  it('is kept once the layout was read', () => {
+    for (const { name, code, shifted } of keyboards) expect(callKey(press(code, shifted), 'darwin', undefined, keyLayoutOf({ [code]: '-' })), name).toBe('swallow')
+    // The place a US keyboard gives « - » to is another key there: it is not taken for it.
+    expect(callKey(press('Minus', '°'), 'darwin', undefined, keyLayoutOf({ Minus: ')' }))).toBeNull()
+  })
+
+  it('is kept too while no layout was read: in doubt the press does not reach the menus', () => {
+    for (const { name, code, shifted } of keyboards) expect(callKey(press(code, shifted), 'darwin'), name).toBe('swallow')
+  })
+
+  it('keeps nothing more of the other presses while no layout was read', () => {
+    expect(callKey({ ...press('ArrowRight', 'ArrowRight') }, 'darwin')).toBeNull()
+    expect(callKey(press('KeyV', 'V'), 'darwin')).toBeNull()
+    // No command that hangs up is on a punctuation key with ⌘⇧: a capture (⌘⇧2) goes to its menu.
+    expect(callKey({ ...press('Digit2', '@'), control: false, meta: true }, 'darwin')).toBeNull()
+  })
+})

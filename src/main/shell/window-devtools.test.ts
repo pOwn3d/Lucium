@@ -7,6 +7,12 @@ import type { PageEvents } from '../engine/types'
 // open the tools of THAT page (through the menu bar they would open those of a tab of the main window), and a failure is said in a box.
 const dialog = vi.hoisted(() => ({ showMessageBox: vi.fn(async () => ({ response: 0 })) }))
 vi.mock('electron', () => ({ BrowserWindow: class {}, clipboard: {}, dialog, ipcMain: { on: vi.fn() }, screen: {} }))
+// These are the keys of a Mac, whatever system runs the test (Windows and Linux: little-keys-off-mac.test.ts).
+const system = vi.hoisted(() => ({ id: 'darwin' as 'darwin' | 'win32' | 'linux' }))
+vi.mock('../platform', async (original) => {
+  const actual = await original<typeof import('../platform')>()
+  return { ...actual, currentPlatform: () => actual.createPlatform(system.id) }
+})
 
 const { LittleArc } = await import('./little')
 const { WebAppWindows } = await import('./web-apps')

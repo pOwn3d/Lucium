@@ -1,6 +1,7 @@
 // IPC handler for space background media operations (upload, delete, read)
 import { t } from '@shared/i18n'
 import { spaceLookRefusal } from '@shared/lock'
+import { shipsBuiltinBackgrounds } from '@shared/builtin-backgrounds'
 import { MediaStorage, mimeTypeOfMedia } from '../media-storage'
 import type { SidebarState } from '@shared/model'
 import type { SpaceBackgroundMediaRequest, SpaceBackgroundMediaReply } from '@shared/space-background-media'
@@ -10,6 +11,8 @@ export interface MediaRequestEnv {
   userDataPath: string
   /** The folder of the videos Lucium comes with (resources/backgrounds), or null where it has none. */
   builtinDir?: string | null
+  /** `process.platform`: on a system without the videos Lucium comes with, none is read, whatever `builtinDir` holds. */
+  platform: string
   /** The spaces locked at this moment: their background does not change. Without it none is. */
   lockedSpaces?: () => readonly string[]
 }
@@ -18,7 +21,7 @@ export async function runSpaceBackgroundMediaRequest(
   env: MediaRequestEnv,
   request: SpaceBackgroundMediaRequest
 ): Promise<SpaceBackgroundMediaReply> {
-  const storage = new MediaStorage(env.userDataPath, env.builtinDir ?? null)
+  const storage = new MediaStorage(env.userDataPath, shipsBuiltinBackgrounds(env.platform) ? env.builtinDir ?? null : null)
 
   if (request.op === 'upload') {
     // The space is checked before anything is written: a refused request leaves no file behind.

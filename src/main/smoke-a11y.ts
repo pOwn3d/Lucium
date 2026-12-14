@@ -16,6 +16,7 @@ import { writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { BrowserWindow as ElectronWindow, Menu, nativeTheme, systemPreferences, type MenuItem, type WebContents, type WebContentsView } from 'electron'
+import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
 import { MIN_TARGET_PX, auditAxTree, composite, contrastRatio, parseColor, requiredContrast, type AxFinding, type AxNode, type Rgba } from '@shared/a11y-audit'
 import { PAGE_MARGIN, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
 import type { OverlayRequest } from '@shared/ipc'
@@ -317,7 +318,7 @@ const BARE_PAGE = '<!doctype html><title>bare</title><body>nu</body>'
 const HOSTILE_PAGE = '<!doctype html><title>hostile</title><body style="margin:0;background:#fff">hostile<script>document.elementFromPoint = () => { throw new Error("no") }</script>'
 
 export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> {
-  const { browser, store, win, overlayView } = ctx
+  const { browser, store, win, overlayView, little } = ctx
   const chrome = win.webContents
   const ui = overlayView.webContents
   const state = () => store.get()
@@ -574,8 +575,10 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       const c = content()
       return r ? { top: r.y, left: r.x, right: c.width - (r.x + r.width), bottom: c.height - (r.y + r.height) } : null
     }
+    // The page of these checks is on a local site: it leaves the room of the strip at its foot (shared/local-site.ts).
+    const foot = LOCAL_STRIP_HEIGHT + LOCAL_STRIP_GAP
     const at = margins()
-    check('a11y window: by default the page is inset 10 px from the right and the bottom', !!at && at.right === PAGE_MARGIN && at.bottom === PAGE_MARGIN, JSON.stringify(at))
+    check('a11y window: by default the page is inset 10 px from the right and the bottom', !!at && at.right === PAGE_MARGIN && at.bottom === PAGE_MARGIN + foot, JSON.stringify(at))
     const barHeight = at ? at.top - PAGE_MARGIN : 0
     check('a11y window: …and the bar above it starts 10 px from the top', barHeight === TOOLBAR_BAR_HEIGHT || barHeight === TOOLBAR_BAR_HEIGHT + 1, String(barHeight))
     const sidebarLeft = at?.left ?? 0
@@ -583,7 +586,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       patch({ windowBorder: border })
       await sleep(350)
       const m = margins()
-      check(`a11y window: a border of ${border} px puts the page ${border} px from the right, the bottom and (under the bar) the top`, !!m && m.right === border && m.bottom === border && m.top === border + barHeight && m.left === sidebarLeft, JSON.stringify(m))
+      check(`a11y window: a border of ${border} px puts the page ${border} px from the right, the bottom and (under the bar) the top`, !!m && m.right === border && m.bottom === border + foot && m.top === border + barHeight && m.left === sidebarLeft, JSON.stringify(m))
       const css = await evaluate<{ stageTop: number; stageRight: number; var: string }>(chrome, `(() => { const s = document.querySelector('.stage'); const r = s.getBoundingClientRect(); return { stageTop: r.top, stageRight: innerWidth - r.right, var: document.querySelector('.shell').style.getPropertyValue('--window-border') } })()`)
       check(`a11y window: …and the interface agrees (the stage is at the same place)`, css.stageTop === border + TOOLBAR_BAR_HEIGHT && css.stageRight === border && css.var === (border === PAGE_MARGIN ? '' : `${border}px`), JSON.stringify(css))
     }
@@ -595,7 +598,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     patch({ sidebarVisible: true, windowBorder: PAGE_MARGIN })
     await sleep(350)
     const back = margins()
-    check('a11y window: back to 10 px, the page is where it was', !!back && back.right === PAGE_MARGIN && back.bottom === PAGE_MARGIN && back.top === PAGE_MARGIN + barHeight, JSON.stringify(back))
+    check('a11y window: back to 10 px, the page is where it was', !!back && back.right === PAGE_MARGIN && back.bottom === PAGE_MARGIN + foot && back.top === PAGE_MARGIN + barHeight, JSON.stringify(back))
     check('a11y window: …and the interface carries no variable or class of the look (its markup is the one of before)', await evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return !s.classList.contains('translucent') && !s.classList.contains('outlined') && s.style.getPropertyValue('--window-border') === '' && s.style.getPropertyValue('--window-alpha') === '' })()`))
 
     check('a11y window: the window starts with the default look (no material, opaque)', browser.currentWindowLook() === 'none|opaque', browser.currentWindowLook())
@@ -610,8 +613,10 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y window: …and the pixels of the sidebar are really translucent (the material can show through)', alpha < 255, `alpha ${alpha}`)
     patch({ windowVibrancy: 'none' })
     check('a11y window: the material off, the window is opaque again', await waitFor(async () => browser.currentWindowLook() === 'none|opaque' && (await evaluate<boolean>(chrome, `!document.querySelector('.shell').classList.contains('translucent')`)), 4000), browser.currentWindowLook())
-    const opaque = await chrome.capturePage({ x: 20, y: 400, width: 1, height: 1 })
-    check('a11y window: …and the pixel of the sidebar is opaque', ([...opaque.toBitmap()][3] ?? 0) === 255)
+    // The class is gone before the next frame is painted, and a capture taken at once may still hand back the translucent one.
+    let opaqueAlpha = 0
+    const painted = await waitFor(async () => (opaqueAlpha = [...(await chrome.capturePage({ x: 20, y: 400, width: 1, height: 1 })).toBitmap()][3] ?? 0) === 255, 4000)
+    check('a11y window: …and the pixel of the sidebar is opaque', painted, `alpha ${opaqueAlpha}`)
     patch({ sidebarOpacity: 100, cardOutline: true })
     check('a11y window: the hairline around the page is drawn only when asked for', await waitFor(() => evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return s.classList.contains('outlined') && getComputedStyle(document.querySelector('.stage'), '::before').boxShadow.includes('255') })()`), 4000))
     patch({ cardOutline: false })
@@ -742,6 +747,8 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     await overlay('archive', { panel: 'archive' }, 'button, div')
     await overlay('history', { panel: 'history' }, 'input, button')
     await overlay('spaces', { panel: 'spaces' }, 'button')
+    // « Découvrir Lucium »: written with the panel and not run (AGENTS.md §1); its row of docs/accessibilite.md says so.
+    await overlay('discover', { panel: 'discover' }, 'input, button')
     await overlay('site control centre', { panel: 'site' }, '.scc-tile')
     await overlay('space editor', { panel: 'space', spaceId }, 'input, button')
     if (favoriteId) await overlay('favourite', { panel: 'favorite', favoriteId }, 'input')
@@ -828,6 +835,34 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       await surface('task manager', task.webContents)
       task.close()
     }
+
+    // The mini window (its bar, then a page with its header, then the space picker) and the Glance: not read by the first versions of this audit.
+    const littleContents = () => ElectronWindow.getAllWindows().map((w) => w.webContents).find((wc) => !wc.isDestroyed() && wc.getURL().includes('littlearc'))
+    little.openBar()
+    if (await waitFor(async () => !!littleContents() && (await evaluate<boolean>(littleContents()!, `document.querySelector('.palette, input') !== null`)), 5000)) {
+      await surface('mini window bar', littleContents()!)
+    } else check('a11y audit: the bar of the mini window opened', false)
+    little.closeAll()
+    await waitFor(() => little.count() === 0, 4000)
+    const littleId = little.open(`${base}/light`)
+    if (littleId && (await waitFor(async () => !!littleContents() && (await evaluate<boolean>(littleContents()!, `document.querySelector('.la-header') !== null`)), 5000))) {
+      await surface('mini window page', littleContents()!)
+      // The space picker is its own view over the window, opened by the header; read when the window offers it.
+      little.command(littleId, 'move-menu')
+      const picker = await waitFor(() => ElectronWindow.getAllWindows().some((w) => w.contentView.children.some((v) => (v as WebContentsView).webContents?.getURL().includes('picker=1'))), 2500)
+      if (picker) {
+        const view = ElectronWindow.getAllWindows().flatMap((w) => w.contentView.children as WebContentsView[]).find((v) => v.webContents?.getURL().includes('picker=1'))
+        if (view) await surface('mini window space picker', view.webContents)
+      } else dump['miniWindowPicker'] = 'the picker did not open: not read'
+    } else check('a11y audit: the page of the mini window opened', false)
+    little.closeAll()
+    await waitFor(() => little.count() === 0, 4000)
+    browser.openPeek(`${base}/light`)
+    if (await waitFor(async () => (await evaluate<number>(ui, `document.querySelectorAll('#root .pk-btn').length`)) > 0, 6000)) {
+      await surface('Glance', ui)
+    } else check('a11y audit: the Glance opened', false)
+    browser.peekAction('close')
+    await waitFor(async () => browser.snapshot().peek === null, 3000)
 
     // ---- what the rules say of all of them ----
     dump['reports'] = reports

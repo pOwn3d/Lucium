@@ -11,6 +11,7 @@ import { runInNewContext } from 'node:vm'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { ActiveTabGrants } from '@shared/extension-access'
 import { guardedScript, NO_PAGE_ACCESS, SCRIPT_WORLDS_FROM, ScriptWorlds } from '@shared/active-tab-script'
+import { AUTH_ERRORS } from '@shared/chrome-compat'
 import { constructEngine, emitApp } from './engine-constructed.test-support'
 import { LentAsks } from './lent-asks'
 import { inertEngine, madeSessions, type FakeProfileSession } from '../profile-made.test-support'
@@ -100,8 +101,11 @@ function engineWith(permissions: string[], inWork?: { permissions: string[]; hos
   const work = inWork ? { manifest_version: 3, permissions: inWork.permissions, host_permissions: inWork.hosts ?? [] } : undefined
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     manifests: new Map([[`default:${EXT}`, manifest], ...(work ? [[`work:${EXT}`, work] as const] : [])]),
+    lifecycleHeld: new Map(),
+    lifecycleWaiting: new Map(),
     profiles: new Map([['default', { session }], ['work', { session: workSession }]]),
     extensionNets: new WeakMap([[session, net]]),
+    proxyPilots: { attach: () => undefined, routes: () => false, listening: () => undefined, configure: () => undefined },
     loaded: new Map([[`default:${EXT}`, { id: EXT }], ...(work ? [[`work:${EXT}`, { id: EXT }] as const] : [])]),
     known: new Map([[`default:${EXT}`, { path: folder }]]),
     tabMeta: new Map<number, { profileId: string }>([[7, { profileId: 'default' }], [8, { profileId: 'work' }]]),
@@ -127,14 +131,18 @@ function profileMade() {
     inertEngine({
       pages: new Map(),
       extensionNets: new WeakMap(),
+      proxyPilots: { attach: () => undefined, routes: () => false, listening: () => undefined, configure: () => undefined },
       loaded: new Map(),
       manifests: new Map(),
       known: new Map(),
       // The constructor does not run on this engine: the lists it makes are made here.
       forgottenListeners: [],
+      lifecycleHeld: new Map(),
+      lifecycleWaiting: new Map(),
+      userScripts: { sync: vi.fn(), service: { workerGone: vi.fn(), forget: vi.fn() } },
       extensionPaths: new Set(),
       optionalGrants,
-      extensionLedger: () => ({ idOfPath: () => undefined, rememberPath: vi.fn(), netChoices: () => undefined, keepNetChoices: vi.fn() }),
+      extensionLedger: () => ({ idOfPath: () => undefined, rememberPath: vi.fn(), netChoices: () => undefined, keepNetChoices: vi.fn(), keepShowRules: vi.fn() }),
       announceLifecycle: vi.fn(),
       isDisabled: () => false,
       // The scripts of the extension runtime are put in the session by their own steps (extension-runtime.test.ts); here the runtime is already on.
@@ -262,6 +270,15 @@ describe('the calls of the shims about the request rules', () => {
     expect([...net.needs().events]).toEqual(['onCompleted'])
     await expect(call('declarativeNetRequest', 'updateEnabledRulesets', [{ enableRulesetIds: ['ghost'] }])).rejects.toThrow('Invalid ruleset id: ghost.')
     expect(handled).toEqual([])
+  })
+
+  it('answer getMatchedRules from the rules that decided a request, only to an extension that holds declarativeNetRequestFeedback', async () => {
+    const { net, call } = engineWith(['declarativeNetRequest', 'declarativeNetRequestFeedback'])
+    await call('declarativeNetRequest', 'mirror', [{ session: [{ id: 1, action: { type: 'block' }, condition: { urlFilter: '/ads/' } }], dynamic: [] }])
+    net.beforeRequest({ id: 1, url: 'https://x.example/ads/a.js', method: 'GET', type: 'script', initiator: 'https://page.example', tabId: 3, documents: [{ url: 'https://page.example/', top: true }], frameId: 0, parentFrameId: -1, timeStamp: 9 })
+    expect(await call('declarativeNetRequest', 'getMatchedRules', [{}])).toEqual({ rulesMatchedInfo: [{ rule: { ruleId: 1, rulesetId: '_session' }, tabId: 3, timeStamp: 9 }] })
+    const without = engineWith(['declarativeNetRequest'])
+    await expect(without.call('declarativeNetRequest', 'getMatchedRules', [{}])).rejects.toThrow('no permission to use chrome.declarativeNetRequest.getMatchedRules')
   })
 
   it('are refused to an extension that does not hold the permission', async () => {
@@ -633,7 +650,7 @@ describe('an extension that two profiles hold in two versions', () => {
     const [plain, declared] = [worker('default'), worker('work')]
     const frame = (ses: object) => ({ isDestroyed: () => false, getURL: () => `chrome-extension://${EXT}/panel.html`, session: ses, send: vi.fn() })
     const [plainPanel, declaredPanel] = [frame(session), frame(workSession)]
-    Object.assign(engine, { extensionWorkers: new Set([plain, declared]), workerProfile: new WeakMap([[plain, 'default'], [declared, 'work']]), extensionFrames: new Set([plainPanel, declaredPanel]) })
+    Object.assign(engine, { extensionWorkers: new Set([plain, declared]), workerProfile: new WeakMap([[plain, 'default'], [declared, 'work']]), extensionFrames: new Set([plainPanel, declaredPanel]), backgroundPages: new Set() })
     methods['emitShimEvent']!.call(engine, EXT, 'downloads', 'onCreated', [{ id: 1 }])
     methods['emitShimEvent']!.call(engine, EXT, 'downloads', 'onChanged', [{ id: 1 }], 'default')
     expect(plain.send).not.toHaveBeenCalled()
@@ -651,6 +668,57 @@ describe('an extension that two profiles hold in two versions', () => {
 })
 
 describe('chrome.permissions of a profile', () => {
+  it('knows the popup a button of the profile opened, to move it out of the way of the sheet', () => {
+    const world = profileMade()
+    const kept = new Map<string, unknown>()
+    Object.assign(world.engine, { popupCount: 0, actionPopups: kept })
+    const popup = Object.assign(new EventEmitter(), { destroyed: false })
+    ;(world.engine['profiles'] as Map<string, { extensions: EventEmitter }>).get('p')!.extensions.emit('browser-action-popup-created', popup)
+    expect(kept.get('p')).toBe(popup)
+  })
+
+  /** The popup the library just made for the profile `p`, hanging from the window 7. */
+  const popupOf = (world: ReturnType<typeof profileMade>) => {
+    const popup = Object.assign(new EventEmitter(), { destroyed: false, parent: { id: 7, isDestroyed: () => true }, destroy: vi.fn() })
+    ;(world.engine['profiles'] as Map<string, { extensions: EventEmitter }>).get('p')!.extensions.emit('browser-action-popup-created', popup)
+    return popup
+  }
+
+  it('destroys at once the popup of a button the lock hides, before anything else is made of it', () => {
+    const world = profileMade()
+    const kept = new Map<string, unknown>()
+    const hidden = vi.fn(() => true)
+    Object.assign(world.engine, { popupCount: 0, actionPopups: kept, extensionWindowHidden: hidden })
+    const popup = popupOf(world)
+    expect(hidden).toHaveBeenCalledWith('p', 7)
+    expect(popup.destroy).toHaveBeenCalledTimes(1)
+    expect(kept.size).toBe(0)
+  })
+
+  it('closes an open popup once the lock hides it, and leaves one it does not', () => {
+    const world = profileMade()
+    Object.assign(world.engine, { popupCount: 0, actionPopups: new Map<string, unknown>() })
+    const popup = popupOf(world)
+    const close = (): void => void methods['closeLockedExtensionWindows']!.call(world.engine)
+    Object.assign(world.engine, { extensionWindowHidden: (profileId: string) => profileId !== 'p' })
+    close()
+    expect(popup.destroy).not.toHaveBeenCalled()
+    Object.assign(world.engine, { extensionWindowHidden: (profileId: string, windowId?: number) => profileId === 'p' && windowId === 7 })
+    close()
+    expect(popup.destroy).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens no sign-in window for a profile the lock hides; a flow without a window still runs', async () => {
+    const engine = (await constructEngine()) as unknown as { profiles: Map<string, unknown>; setExtensionWindowLock(hidden: (profileId: string) => boolean): void; webAuthFlow(profileId: string, request: unknown): Promise<string> }
+    engine.profiles.set('p', { session: {} })
+    engine.setExtensionWindowLock((profileId) => profileId === 'p')
+    click()
+    // A flow that got past the lock would fail on its address: nothing is made for this one.
+    const request = { url: 'file:///nowhere', extensionId: EXT, timeoutMs: 1_000, abortOnLoad: true }
+    await expect(engine.webAuthFlow('p', { ...request, interactive: true })).rejects.toThrow(AUTH_ERRORS.interactionRequired)
+    await expect(engine.webAuthFlow('p', { ...request, interactive: false })).rejects.toThrow(AUTH_ERRORS.invalidUrl)
+  })
+
   it('is answered by what the person granted in that profile: the four calls of the library go to the grants of the profile', async () => {
     const optional = { request: vi.fn(async () => true), contains: vi.fn(() => true), getAll: vi.fn(() => ({ permissions: [], origins: [] })), remove: vi.fn(() => true) }
     const engine = { optionalGrants: optional, profileOfTab: () => undefined, loaded: new Map(), manifests: new Map(), activeTabs: new ActiveTabGrants() }
@@ -667,12 +735,13 @@ describe('chrome.permissions of a profile', () => {
   })
 
   /** The engine as `main()` makes it, with an extension of the profile `p` that lists `bookmarks` as facultative, a ledger in memory, and a sheet the person agrees to. */
+  const forgotShowRules = vi.fn()
   async function engineWithOptional(optional = ['bookmarks']) {
     const engine = (await constructEngine()) as unknown as Record<string, unknown> & { optionalGrants: { request(profile: string, id: string, request: unknown, sender: unknown): Promise<boolean> }; onExtensionReview(handler: () => Promise<boolean>): void }
     const manifest = { manifest_version: 3, name: 'Tab Stash', version: '1.0', optional_permissions: optional }
     const kept: { value: string | undefined } = { value: undefined }
     Object.assign(engine, {
-      ledger: { optionalGrant: () => kept.value, keepOptionalGrant: (_profile: string, _id: string, value: string | undefined) => void (kept.value = value) },
+      ledger: { optionalGrant: () => kept.value, keepOptionalGrant: (_profile: string, _id: string, value: string | undefined) => void (kept.value = value), keepShowRules: forgotShowRules },
       webStore: { uninstall: async () => undefined }
     })
     ;(engine['known'] as Map<string, unknown>).set(`p:${EXT}`, { info: { id: EXT, name: 'Tab Stash', version: '1.0', profileId: 'p' }, path: folder, manifest })
@@ -726,6 +795,32 @@ describe('chrome.permissions of a profile', () => {
     })
   })
 
+  it('sends the sheet to the window of the popup that covers it, has the popup step aside while it is up, and brings it back', async () => {
+    const { engine } = await engineWithOptional()
+    const asks: Array<{ pageId?: string; shown?: () => void }> = []
+    let answer: (allow: boolean) => void = () => undefined
+    ;(engine as unknown as { onExtensionReview(handler: (ask: { pageId?: string; shown?: () => void }) => Promise<boolean>): void }).onExtensionReview((ask) => {
+      asks.push(ask)
+      return new Promise((resolve) => (answer = resolve))
+    })
+    let visible = true
+    const window = Object.assign(new EventEmitter(), { isDestroyed: () => false, isVisible: () => visible, getBounds: () => ({ x: 0, y: 0, width: 300, height: 400 }), setBounds: () => undefined, hide: () => void (visible = false), show: () => void (visible = true) })
+    // The window the popup hangs from holds the page of a tab, in front of the interface.
+    const parent = { isDestroyed: () => false, focus: () => undefined, contentView: { children: [{ webContents: { id: 1, isDestroyed: () => false } }, { webContents: { id: 41, isDestroyed: () => false } }] } }
+    ;(engine['pageByContents'] as Map<number, string>).set(41, 'page-of-the-popup-window')
+    ;(engine['actionPopups'] as Map<string, unknown>).set('p', { destroyed: false, maybeClose: () => undefined, browserWindow: window, parent })
+    click()
+    const asked = engine.optionalGrants.request('p', EXT, { permissions: ['bookmarks'] }, undefined)
+    expect(asks.map((ask) => ask.pageId)).toEqual(['page-of-the-popup-window'])
+    // Not before the sheet is on screen: it may wait behind another panel.
+    expect(visible).toBe(true)
+    asks[0]!.shown!()
+    expect(visible).toBe(false)
+    answer(false)
+    expect(await asked).toBe(false)
+    expect(visible).toBe(true)
+  })
+
   it('asks only after a click or a key, and forgets the grants of an extension that is uninstalled', async () => {
     const { engine, kept, permissionsNow } = await engineWithOptional()
     await expect(engine.optionalGrants.request('p', EXT, { permissions: ['bookmarks'] }, undefined)).rejects.toThrow('This function must be called during a user gesture')
@@ -735,6 +830,7 @@ describe('chrome.permissions of a profile', () => {
     expect(kept.value).toBeDefined()
     await (engine as unknown as { uninstallExtension(profile: string, id: string): Promise<void> }).uninstallExtension('p', EXT)
     expect(kept.value).toBeUndefined()
+    expect(forgotShowRules).toHaveBeenCalledWith('p', EXT, undefined)
   })
 
   it('holds every folder it loads to the bound of the review sheet', async () => {

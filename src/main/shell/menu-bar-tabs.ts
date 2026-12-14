@@ -9,15 +9,18 @@ import { tabStep } from '@shared/tab-step'
 import { spaceGlyph } from '@shared/space-icon'
 import { asideRefusal, asideSessions } from '@shared/sessions'
 import { newFolderRefusal } from '@shared/lock'
+import { spaceTransferRefusal } from '@shared/space-transfer'
 import { t } from '@shared/i18n'
 import { moveTabsToSpace } from './context-menus'
-import { asideSpace } from './space-aside'
+import { asideSpace, withEveryWindowsTabs } from './space-aside'
+import { exportSpace, importSpace } from './space-transfer'
 import { webPanelMenuItems } from './web-panel-menu'
 import type { MenuBarKit } from './menu-bar-kit'
 
 export function spacesMenu({ browser, store, actions, options, state, acc, kept, withSecondKey }: MenuBarKit): MenuItemConstructorOptions {
   const profiles = [...new Set(['default', ...state().spaces.map((sp) => sp.profileId)])]
   const currentSpace = state().spaces.find((sp) => sp.id === state().activeSpaceId)
+  const transferRefusal = spaceTransferRefusal(withEveryWindowsTabs(store), state().activeSpaceId, options.lockedSpaces ?? [])
   const profileName = (id: string) => state().settings.profileNames[id] ?? (id === 'default' ? t('menu.profil-par-defaut') : id)
 
   const spaceItems: MenuItemConstructorOptions[] = state().spaces.slice(0, 9).flatMap((space, i) =>
@@ -72,6 +75,10 @@ export function spacesMenu({ browser, store, actions, options, state, acc, kept,
                 .slice(0, 20)
                 .map((session): MenuItemConstructorOptions => ({ label: `${spaceGlyph(session.space!.space)} ${session.name}`, click: () => browser.dispatch({ type: 'space/reopen', id: session.id }) }))
       },
+      // One space with its tabs to another Mac, as a file (no cookies, no passwords): see space-transfer.ts.
+      // Greyed out, with the reason under the pointer, while the space on screen is locked (it would leave in the clear) or too large.
+      { label: t('space-transfer.exporter-cet-espace'), enabled: options.private !== true && transferRefusal === null, ...(transferRefusal === null ? {} : { toolTip: transferRefusal }), click: () => void exportSpace(browser, store, actions.window(), state().activeSpaceId) },
+      { label: t('space-transfer.importer-un-espace'), enabled: options.private !== true, click: () => void importSpace(browser, store, actions.window()) },
       // Locks the application again, and the spaces that are set to be locked.
       ...(actions.lockNow && options.private !== true
         ? ([{ type: 'separator' }, { label: t('menu.verrouiller-maintenant'), accelerator: acc('lockNow'), click: actions.lockNow }] satisfies MenuItemConstructorOptions[])
@@ -89,6 +96,7 @@ export function tabsMenu({ browser, store, actions, options, state, acc, kept, o
   const newFolder: Pick<MenuItemConstructorOptions, 'toolTip'> = folderRefusal === null ? {} : { toolTip: folderRefusal }
   // Optional: the "Onglets" mode of the command bar (⌘⇧A) and the sheet of the shortcuts (⌘/). Their entries are hidden and their keys dead while the function is off.
   const tabSearchOn = state().settings.tabSearch
+  const tabGridOn = state().settings.tabGrid
   // Tabs menu: the folder the tab on screen sits in, and the spaces before and after the current one (null with a single space).
   const tabFolder = tabNow?.folderId ? state().folders.find((f) => f.id === tabNow.folderId) : undefined
   const nextSpace = stepSpace(state(), 1)
@@ -119,6 +127,7 @@ export function tabsMenu({ browser, store, actions, options, state, acc, kept, o
       // The same shortcut as File › New Tab: shown here, registered once.
       { label: t('menu.nouvel-onglet'), accelerator: acc('newTab'), registerAccelerator: false, click: () => browser.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' }) },
       { label: t('menu.rechercher-un-onglet'), accelerator: acc('tabSearch'), visible: tabSearchOn, enabled: tabSearchOn, click: toggleOverlay({ panel: 'commandbar', mode: 'tabs', initial: '' }) },
+      { label: t('menu.vue-d-ensemble-des-onglets'), accelerator: acc('tabGrid'), visible: tabGridOn, enabled: tabGridOn, click: toggleOverlay({ panel: 'tabgrid' }) },
       {
         label: tabNow?.pinned ? t('menu.desepingler-l-onglet') : t('menu.epingler-l-onglet'),
         accelerator: acc('pin'),
@@ -178,9 +187,12 @@ export function archiveMenu({ browser, actions, state, acc, kept, onTab, facts, 
       { label: t('menu.afficher-l-historique'), accelerator: acc('history'), ...kept, click: () => browser.openOverlay({ panel: 'history' }) },
       { label: t('menu.afficher-l-archive'), accelerator: acc('archive'), ...kept, click: () => browser.openOverlay({ panel: 'archive' }) },
       { label: t('menu.afficher-les-telechargements'), accelerator: acc('downloads'), click: () => browser.openOverlay({ panel: 'downloads' }) },
+      { label: t('menu.bibliotheque-de-fichiers'), ...kept, click: () => browser.openOverlay({ panel: 'filelibrary' }) },
       { type: 'separator' },
       { label: t('menu.vider-l-archive'), accelerator: acc('clearArchive'), enabled: state().archive.length > 0, click: actions.clearArchive },
       { label: t('menu.effacer-l-historique-de-navigation'), accelerator: acc('clearHistory'), ...kept, click: actions.clearHistory },
+      { label: t('menu.tout-effacer'), accelerator: acc('clearEverything'), ...kept, click: actions.clearEverything },
+      { label: t('menu.nouvelle-identite'), accelerator: acc('newIdentity'), ...kept, click: actions.newIdentity },
       ...withSecondKey('clearSiteData', { label: t('menu.effacer-les-donnees-du-site'), accelerator: acc('clearSiteData'), ...onTab, click: () => browser.openOverlay({ panel: 'sitedata' }) }),
       { label: t('menu.effacer-les-donnees-du-site-maintenant'), accelerator: acc('clearSiteDataNow'), ...onTab, click: () => void browser.quickClearSite().catch(report('clear site data')) }
     ]

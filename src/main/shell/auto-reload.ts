@@ -12,8 +12,8 @@ export interface AutoReloadTarget {
   page: object
   loading: boolean
   reload(): void
-  /** Whether the user is in the middle of a field of the page. */
-  isEditing(): Promise<boolean>
+  /** Whether the user is in the middle of a field of the page; null when the page did not say. */
+  isEditing(): Promise<boolean | null>
 }
 
 export interface AutoReloadHost {
@@ -125,8 +125,8 @@ export class AutoReloader {
   }
 
   /** The answer of a page, or a rejection when it has not come after `ms`: a page that never answers must not hold the sweep, and so every other tab, for ever. */
-  private within(question: Promise<boolean>, ms: number): Promise<boolean> {
-    return new Promise<boolean>((resolve, reject) => {
+  private within(question: Promise<boolean | null>, ms: number): Promise<boolean | null> {
+    return new Promise<boolean | null>((resolve, reject) => {
       const timer = this.clock.setTimeout(() => reject(new Error(`no answer within ${ms} ms`)), ms)
       question.then(
         (answer) => {
@@ -147,13 +147,13 @@ export class AutoReloader {
     if (this.clock.now() < countdown.at) return false
     let verdict = autoReloadVerdict(target.tab, { awake: true, loading: target.loading, now: this.clock.now(), dueAt: countdown.at })
     if (!verdict.reload && verdict.reason === 'unchecked') {
-      let editing: boolean
+      let editing: boolean | null
       try {
         editing = await this.within(target.isEditing(), AUTO_RELOAD_PROBE_TIMEOUT_MS)
       } catch (error) {
-        // A page that cannot answer is not one being typed in: it is reloaded (a hung page is what a reload cures), and the failure is logged.
-        console.warn(`[auto-reload] page ${id} could not be asked whether a field is being typed in:`, (error as Error).message)
-        editing = false
+        // A page that cannot answer may hold a typed text: it is left as it is and asked again, and the failure is logged.
+        console.warn(`[auto-reload] page ${id} could not be asked whether a field is being typed in, it is not reloaded:`, (error as Error).message)
+        editing = null
       }
       // Whatever happened while the page answered (closed, slept, loaded again, interval changed) is looked at again by the next sweep.
       const again = this.host.targets().find((t) => t.tab.id === id)

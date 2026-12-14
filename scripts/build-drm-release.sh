@@ -5,6 +5,9 @@
 #
 #   scripts/build-drm-release.sh                    builds, signs, checks and installs /Applications/Lucium.app (only when Lucium is closed;
 #                                                   never forced)
+#   scripts/build-drm-release.sh --arch x64          builds the Intel application (x86_64) instead of the Apple silicon one (--arch arm64, the default): dist-drm/mac-x64/,
+#                                                   dist-drm/Lucium-<version>-x64.zip; never installed here (it stops before /Applications, as with --no-install), refused
+#                                                   with --original-fuses, and its feed addresses must be the ones of darwin-x64. Nothing of it is built by the tests
 #   scripts/build-drm-release.sh --no-install       builds, signs and checks, then stops before /Applications
 #   scripts/build-drm-release.sh --notarize         also sends the signed app to Apple's notary service with the keychain profile named in
 #                                                   LUCIUM_NOTARY_PROFILE (made once by `xcrun notarytool store-credentials`, docs/drm.md),
@@ -46,6 +49,7 @@ PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
 NO_INSTALL=0
+ARCH=arm64
 FUSES=--castlabs-fuses
 NOTARIZE=0
 UPDATE_FEED=""
@@ -54,6 +58,11 @@ while [ $# -gt 0 ]; do
   arg="$1"
   case "$arg" in
     --no-install) NO_INSTALL=1 ;;
+    --arch)
+      if [ $# -lt 2 ]; then echo "❌ --arch needs a processor: --arch arm64 or --arch x64"; exit 2; fi
+      ARCH="$2"
+      shift ;;
+    --arch=*) ARCH="${arg#--arch=}" ;;
     --notarize) NOTARIZE=1 ;;
     --original-fuses) FUSES=--no-fuses ;;
     --update-feed)
@@ -66,10 +75,23 @@ while [ $# -gt 0 ]; do
       TEST_FEED="$2"
       shift ;;
     --test-feed=*) TEST_FEED="${arg#--test-feed=}" ;;
-    *) echo "❌ Unknown option: $arg (known: --no-install, --notarize, --original-fuses, --update-feed <https address>, --test-feed <https address>)"; exit 2 ;;
+    *) echo "❌ Unknown option: $arg (known: --no-install, --arch <arm64|x64>, --notarize, --original-fuses, --update-feed <https address>, --test-feed <https address>)"; exit 2 ;;
   esac
   shift
 done
+# The processor of the build: one archive per processor, no universal binary. An Intel build is made here but never installed here, and it has no
+# "way back" build (--original-fuses is the way back on this Mac, which is Apple silicon).
+if [ "$ARCH" != "arm64" ] && [ "$ARCH" != "x64" ]; then
+  echo "❌ --arch is arm64 or x64 (got: $ARCH): one archive per processor, no universal binary"
+  exit 2
+fi
+if [ "$ARCH" = "x64" ]; then
+  if [ "$FUSES" != "--castlabs-fuses" ]; then
+    echo "❌ --arch x64 cannot be combined with --original-fuses: that build is the way back on this Mac, which runs Apple silicon"
+    exit 2
+  fi
+  NO_INSTALL=1
+fi
 # The update feeds, checked before the two minutes of the build. Built into every copy installed from this build, for as long as it stays installed:
 # one plain https address each (no space, quote, query or fragment), and castLabs' fuses only, so that an update never brings a build that no longer
 # reads the encrypted cookies (docs/drm.md, « Chiffrement des cookies »).
@@ -106,6 +128,16 @@ if [ -n "$TEST_FEED" ]; then
     exit 2
   fi
 fi
+# An Intel build follows the feed of the Intel Macs: an address of another folder would send it the archive of the other processor (the copy refuses a feed
+# made for the other one too, src/shared/update-target.ts; this stops it before the build).
+if [ "$ARCH" = "x64" ]; then
+  for FEED in "$UPDATE_FEED" "$TEST_FEED"; do
+    if [ -n "$FEED" ] && [[ "$FEED" != */updates/darwin-x64/* ]]; then
+      echo "❌ --arch x64 builds in the address of the Intel feed (…/updates/darwin-x64/feed.json), not: $FEED"
+      exit 2
+    fi
+  done
+fi
 # electron-vite writes MAIN_VITE_* into the main process, from this environment or from the .env files Vite reads for a build (.env, .env.local,
 # .env.production, .env.production.local): the addresses come from --update-feed and --test-feed or from nowhere, never from the shell or a forgotten
 # file. The pattern has no boundary after the name, so that MAIN_VITE_UPDATE_FEED_TEST is refused as MAIN_VITE_UPDATE_FEED is.
@@ -130,7 +162,7 @@ if [ -e node_modules/.package-lock.json ]; then
   exit 2
 fi
 
-APP="dist-drm/mac-arm64/Lucium.app"
+APP="dist-drm/mac-$ARCH/Lucium.app"
 
 # The key of the update feed. A copy believes a feed only when a public key built into it signed that feed (src/main/update-feed-keys.ts): a build
 # that follows a feed (--update-feed) or that is handed out (--notarize) without one would refuse every update for as long as it stays installed.
@@ -239,7 +271,7 @@ echo "📦 Step 1: Building and signing the DRM variant..."
 # --vmp: EVS signature then `evs-vmp verify-pkg`. --apple: Developer ID signature piece by piece without --deep (the keychain helper of Touch ID keeps
 # its own, made by native/vault-keychain/build.sh with LUCIUM_KEYCHAIN_PROFILE), then `codesign --verify --deep --strict`, the helper's signature,
 # the entitlements and `evs-vmp verify-pkg` again, on the final package. Any failure ends package-drm.mjs with an error, and this script before installing.
-FLAGS=("$FUSES" --as-lucium --vmp)
+FLAGS=("$FUSES" --as-lucium --vmp --arch "$ARCH")
 if [ -n "$SIGN_IDENTITY" ]; then FLAGS+=(--apple); fi
 # What goes to Apple is signed with a timestamp on every piece, or not built: without one Apple refuses it, after the build, EVS and the upload.
 if [ "$NOTARIZE" = 1 ]; then FLAGS+=(--timestamp-required); fi
@@ -337,7 +369,7 @@ if [ "$NOTARIZE" = 1 ]; then
   EVS="${LUCIUM_EVS_BIN:-$HOME/Library/Application Support/lucium-drm-tools/evs-venv/bin}/evs-vmp"
   if [ -t 0 ]; then "$EVS" verify-pkg "$(dirname "$APP")"; else "$EVS" -n verify-pkg "$(dirname "$APP")"; fi
   VERSION="$(node -p "require('./package.json').version")"
-  ARCHIVE="dist-drm/Lucium-$VERSION-arm64.zip"
+  ARCHIVE="dist-drm/Lucium-$VERSION-$ARCH.zip"
   rm -f "$ARCHIVE"
   ditto -c -k --sequesterRsrc --keepParent "$APP" "$ARCHIVE"
   # Its SHA-256, in a file beside it, as make-dmg.mjs writes the one of the disk image: the line the annotation of the tag carries. Run inside
@@ -346,12 +378,14 @@ if [ "$NOTARIZE" = 1 ]; then
   echo "✅ Notarized, stapled and checked: $ARCHIVE is the file to hand out (its SHA-256: $ARCHIVE.sha256)"
   # The build record, beside the archive: its SHA-256 and the commit asked before the build. Unquoted on purpose: the two words of `start`.
   # shellcheck disable=SC2086
-  node scripts/build-record.mjs write "$ARCHIVE" $BUILD_START
+  node scripts/build-record.mjs write "$ARCHIVE" $BUILD_START --arch "$ARCH"
+  FEED_TARGET=""
+  if [ "$ARCH" = "x64" ]; then FEED_TARGET=" --target darwin-x64"; fi
   if [ -n "$UPDATE_FEED" ]; then
     # The release file Squirrel reads, written from this very archive (its SHA-256 and size): published after the archive, never before. One file per
     # channel the version goes to (the archive is published in the folder of each).
-    echo "   The release file of the stable feed: node scripts/make-update-feed.mjs $ARCHIVE ${UPDATE_FEED%/*}/ > dist-drm/feed.json"
-    if [ -n "$TEST_FEED" ]; then echo "   The release file of the test feed: node scripts/make-update-feed.mjs $ARCHIVE ${TEST_FEED%/*}/ > dist-drm/feed-test.json"; fi
+    echo "   The release file of the stable feed: node scripts/make-update-feed.mjs $ARCHIVE ${UPDATE_FEED%/*}/$FEED_TARGET > dist-drm/feed.json"
+    if [ -n "$TEST_FEED" ]; then echo "   The release file of the test feed: node scripts/make-update-feed.mjs $ARCHIVE ${TEST_FEED%/*}/$FEED_TARGET > dist-drm/feed-test.json"; fi
   fi
 fi
 

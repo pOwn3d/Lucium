@@ -6,7 +6,7 @@ import { BAR_METRICS, BAR_SNAP_DISTANCE, barBounds, dropZones, type BarContent }
 import { DEFAULT_BAR_POSITION, type BarPosition } from '@shared/annotate-bar-position'
 import type { Bounds, PageKey } from '../engine/types'
 import { drawn, hostOf, stroke, stubWindow, type StubWindow } from '../../shared/page-annotate-test-support'
-import { PageAnnotate, notifyAnnotateRequest, notifyOwnWindowShare, notifyPageDocument, type PageAnnotateDeps, type PageAnnotateTarget } from './page-annotate'
+import { PageAnnotate, annotateShortcutOfSnapshot, notifyAnnotateRequest, notifyOwnWindowShare, notifyPageDocument, type PageAnnotateDeps, type PageAnnotateTarget } from './page-annotate'
 import { ghostCall, ghostPage, tokenDeclaration } from './annotate-bar-ghost'
 import { setLockService } from '../lock-service'
 import type { AutoClear } from '@shared/annotate-auto-clear'
@@ -258,6 +258,7 @@ beforeEach(() => {
     load,
     preload: '/preload/page-annotate-command.js',
     language: () => 'fr',
+    platform: 'darwin',
     changed,
     placement: () => {
       placementCalls++
@@ -767,6 +768,31 @@ describe('the shortcut ⌥⌘M', () => {
     expect(electron.unregister).not.toHaveBeenCalledWith(PAGE_TOGGLE_SHORTCUT)
   })
 
+  // Guard: a refusal reaches the Settings (through the snapshot) until the setting is switched off or the system grants the keys.
+  it('tells the snapshot that the system refused it, until the setting goes off or the keys are granted', () => {
+    expect(annotateShortcutOfSnapshot()).toEqual({})
+    electron.taken.value = true
+    globalToggle = true
+    annotate.syncToggleShortcut()
+    annotate.syncToggleShortcut()
+    expect(annotateShortcutOfSnapshot()).toEqual({ annotateGlobalTaken: true })
+    globalToggle = false
+    annotate.syncToggleShortcut()
+    expect(annotateShortcutOfSnapshot()).toEqual({})
+    electron.taken.value = false
+    globalToggle = true
+    annotate.syncToggleShortcut()
+    expect(annotateShortcutOfSnapshot()).toEqual({})
+  })
+
+  it('forgets the refusal when the controller is disposed', () => {
+    electron.taken.value = true
+    globalToggle = true
+    annotate.syncToggleShortcut()
+    annotate.dispose()
+    expect(annotateShortcutOfSnapshot()).toEqual({})
+  })
+
   it('is not released at the disposal when it was never held (another application may have it)', () => {
     annotate.dispose()
     expect(electron.unregister).not.toHaveBeenCalledWith(PAGE_TOGGLE_SHORTCUT)
@@ -781,7 +807,7 @@ describe('starting the annotation', () => {
     await flush()
     expect(annotate.isOn()).toBe(true)
     expect(hostOf(page.win).style['pointerEvents']).toBe('auto')
-    expect(load).toHaveBeenCalledWith(expect.anything(), { lang: 'fr' })
+    expect(load).toHaveBeenCalledWith(expect.anything(), { lang: 'fr', platform: 'darwin' })
     expect(electron.register).toHaveBeenCalledWith(PAGE_SHORTCUT, expect.any(Function))
     expect(changed).toHaveBeenCalled()
   })
@@ -1488,6 +1514,20 @@ describe('the keys of the page', () => {
     expect(drawn(a.win)).toBe(0)
     stroke(a.win, [10, 10], [200, 200])
     a.keys.listener!(press('Backspace', { meta: true, alt: true, shift: true }))
+    await flush()
+    expect(drawn(a.win)).toBe(0)
+  })
+
+  it.each(['linux', 'win32'] as const)('on %s, Ctrl+Alt+Backspace clears, as the bar names it, and the bar is told the system', async (platform) => {
+    annotate.dispose()
+    annotate = new PageAnnotate({ ...deps, platform })
+    const a = fakePage('a')
+    target = asTarget(a)
+    annotate.start()
+    await flush()
+    expect(load).toHaveBeenLastCalledWith(expect.anything(), { lang: 'fr', platform })
+    stroke(a.win, [10, 10], [200, 200])
+    a.keys.listener!(press('Backspace', { control: true, alt: true }))
     await flush()
     expect(drawn(a.win)).toBe(0)
   })
@@ -2283,5 +2323,24 @@ describe('the position of the bar', () => {
       await flush()
       expect(electron.windows[0]!.bounds.at(-1)).toEqual(barBounds({ kind: 'edge', edge: 'bottom' }, none, WINDOW, AREA))
     })
+  })
+})
+
+describe('the lock of the space of the annotated window', () => {
+  // Guard: the bar floats above its window: left there, it would stay over the lock screen of a space locked alone.
+  it('ends the annotation of a window the lock covers, and starts none there', async () => {
+    let locked = false
+    annotate.dispose()
+    annotate = new PageAnnotate({ ...deps, locked: () => locked })
+    target = asTarget(fakePage('a'))
+    annotate.start()
+    await flush()
+    annotate.closeLocked()
+    expect(annotate.isOn()).toBe(true)
+    locked = true
+    annotate.closeLocked()
+    expect(annotate.isOn()).toBe(false)
+    annotate.start()
+    expect(annotate.isOn()).toBe(false)
   })
 })

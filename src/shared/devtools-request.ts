@@ -7,7 +7,8 @@
 // build and in the installed application: both exist as soon as the window reports `devtools-opened`, but only do something a little later
 // (see `devToolsScript`).
 
-import { COMMANDS, effectiveAccelerator, type KeyBindings } from './keybindings'
+import { COMMANDS, effectiveAccelerator, samePress, type KeyBindings } from './keybindings'
+import type { PlatformId } from './platform'
 import { t } from './i18n'
 
 /** What a command asks of the tools. `tools`: just show them, on the panel they were last on (⌥⌘I, F12). */
@@ -100,14 +101,18 @@ export interface DevToolsKey {
 }
 
 /** What the key asks of the tools, or null: ⌥⌘I, ⌥⌘J and ⌥⌘C (or the keys the user gave them) and F12. */
-export function devToolsRequestForKey(input: DevToolsKey, bindings: KeyBindings | undefined): DevToolsRequest | null {
+export function devToolsRequestForKey(input: DevToolsKey, bindings: KeyBindings | undefined, platform: PlatformId = 'darwin'): DevToolsRequest | null {
   const letter = input.alt && input.code && /^Key[A-Z]$/.test(input.code) ? input.code.slice(3) : input.key.length === 1 ? input.key.toUpperCase() : input.key
+  const mac = platform === 'darwin'
+  // Away from macOS the Windows or Super key belongs to the system (Ctrl is the command key there: `samePress` reads it so).
+  if (!mac && input.meta) return null
   const modifiers = input.control && input.meta ? 'Ctrl+CmdOrCtrl' : input.meta ? 'CmdOrCtrl' : input.control ? 'Ctrl' : ''
   const pressed = [modifiers, input.alt ? 'Alt' : '', input.shift ? 'Shift' : '', letter].filter(Boolean).join('+')
   const is = (command: string): boolean => {
-    const accelerator = effectiveAccelerator(command, bindings)
+    const accelerator = effectiveAccelerator(command, bindings, platform)
+    if (accelerator === undefined) return false
     // The same keys in whatever order the accelerator spells them.
-    return accelerator !== undefined && accelerator.split('+').sort().join('+') === pressed.split('+').sort().join('+')
+    return mac ? accelerator.split('+').sort().join('+') === pressed.split('+').sort().join('+') : samePress(accelerator, pressed, platform)
   }
   if (is('devTools')) return 'tools'
   if (is('inspectElement')) return 'inspect'

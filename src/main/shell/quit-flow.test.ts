@@ -3,7 +3,7 @@
 
 import { SYSTEM_QUIT_DEADLINE_MS } from '@shared/quit-decision'
 import { EventEmitter } from 'node:events'
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -11,16 +11,19 @@ import type { SidebarState } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 import { QUIT_CLEAR_TIMEOUT_MS, installQuitFlow, prepareQuitForUpdate, type QuitFlowDeps } from './quit-flow'
 import { UpdateInstaller } from './app-update'
+import { PageIndexBook } from '../page-index'
 
 vi.mock('electron', () => ({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, shell: {} }))
 
 type Handler = (event: { preventDefault(): void; defaultPrevented: boolean }) => void
 
-function setup(options: { warn?: boolean; clearOnQuit?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]> } = {}) {
+function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean } = {}) {
   const calls: string[] = []
   const handlers: Record<string, Handler[]> = { 'before-quit': [], 'will-quit': [] }
+  const windowsMade: Array<(event: unknown, window: EventEmitter) => void> = []
+  const mainWindow = new EventEmitter()
   const app = {
-    on: (name: string, handler: Handler) => handlers[name]!.push(handler),
+    on: (name: string, handler: Handler) => (name === 'browser-window-created' ? windowsMade.push(handler as never) : handlers[name]!.push(handler)),
     quit: () => calls.push('app.quit'),
     exit: (code: number) => calls.push(`app.exit ${code}`)
   }
@@ -34,16 +37,22 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; smoke?: boolean
   const proc = { on: (signal: string, listener: () => void) => signals.set(signal, listener), off: (signal: string) => signals.delete(signal) }
   const power = { on: vi.fn(), off: vi.fn() }
   let state: SidebarState = createInitialState({ now: 1, newId: () => 'x' })
-  state = { ...state, settings: { ...state.settings, warnBeforeQuitting: options.warn ?? true, siteDataClearOnCloseEnabled: true, siteDataClearOnClose: options.clearOnQuit ? ['shop.example'] : [], siteDataClearOnQuit: options.clearOnQuit ?? false } }
+  state = { ...state, settings: { ...state.settings, warnBeforeQuitting: options.warn ?? true, siteDataClearOnCloseEnabled: true, siteDataClearOnClose: options.clearOnQuit ? ['shop.example'] : [], siteDataClearOnQuit: (options.clearOnQuit ?? false) || (options.clearAll ?? false), siteDataClearOnQuitAll: options.clearAll ?? false } }
   const store = { get: () => state, flush: () => calls.push('store.flush'), dispatch: vi.fn() }
   const win = { isDestroyed: () => false, isVisible: () => true, isMinimized: () => false }
   const windowManager = {
     list: () => [{ id: 'main', win, browser: { snapshot: () => ({ downloads: [] }) } }],
-    privateWindows: () => [],
+    privateWindows: () => (options.privateTabs ? [{ store: { get: () => ({ tabs: Array.from({ length: options.privateTabs! }, (_, i) => ({ id: `p${i}`, kind: 'private' })) }) } }] : []),
     focused: () => ({ id: 'main' }),
     markQuitting: () => calls.push('markQuitting')
   }
-  const dialog = { showMessageBox: vi.fn(async () => options.answer ?? { response: 1, checkboxChecked: false }) }
+  const dialog = {
+    showMessageBox: vi.fn(async (..._args: unknown[]) => {
+      if (options.noAnswer) throw new Error('no box')
+      return options.answer ?? { response: 1, checkboxChecked: false }
+    })
+  }
+  const restart = { pending: () => options.restart === true, question: vi.fn() }
   let confirmed = false
   const marker = join(mkdtempSync(join(tmpdir(), 'quit-flow-')), 'clear-on-quit.pending')
   const clear = vi.fn(options.clear ?? (async () => []))
@@ -54,12 +63,21 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; smoke?: boolean
     power,
     store,
     history: { flush: () => calls.push('history.flush') },
+    pageIndex: options.pageIndex ?? { flush: () => calls.push('pageIndex.flush') },
     engine: { flushDownloadResume: () => calls.push('engine.flushDownloadResume'), flushStrictTransport: () => calls.push('engine.flushStrictTransport') },
     windowManager,
     browser: { clearSitesOnQuit: clear },
     smoke: options.smoke ?? false,
+    ...(options.restart !== undefined ? { restart } : {}),
     quitClearMarker: marker,
-    copyOnExit: () => calls.push('copyOnExit'),
+    mainWindow,
+    saveWindows: () => calls.push('saveWindows'),
+    saveScrollPositions: () => calls.push('saveScrollPositions'),
+    copyOnExit: () => {
+      calls.push('copyOnExit')
+      if (options.copyFails) throw new Error('disk full')
+    },
+    markCleanExit: () => calls.push('markCleanExit'),
     confirmed: () => confirmed,
     confirm: () => {
       confirmed = true
@@ -67,7 +85,12 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; smoke?: boolean
     }
   } as unknown as QuitFlowDeps
   const systemQuit = installQuitFlow(deps)
-  return { calls, handlers, emit, signals, power, store, dialog, marker, clear, systemQuit, deps, isConfirmed: () => confirmed }
+  const makeWindow = (): EventEmitter => {
+    const made = new EventEmitter()
+    for (const listener of windowsMade) listener({}, made)
+    return made
+  }
+  return { calls, handlers, emit, mainWindow, makeWindow, signals, power, store, dialog, restart, marker, clear, systemQuit, deps, isConfirmed: () => confirmed }
 }
 
 afterEach(() => {
@@ -89,7 +112,45 @@ describe('the quit main() installs', () => {
     const t = setup()
     expect(t.handlers['will-quit']).toHaveLength(2)
     t.emit('will-quit')
-    expect(t.calls).toEqual(['store.flush', 'history.flush', 'engine.flushStrictTransport'])
+    // The sign of a clean exit goes last: a crash before the writes are done leaves it, and the next launch offers « Reprendre où vous en étiez ? ».
+    expect(t.calls).toEqual(['store.flush', 'history.flush', 'pageIndex.flush', 'engine.flushStrictTransport', 'markCleanExit'])
+  })
+
+  it('writes everything within the end of a Windows session, which has no before-quit nor will-quit, and neither quits nor asks', () => {
+    const t = setup({ clearOnQuit: true })
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    t.mainWindow.emit('session-end', { reasons: ['shutdown'] })
+    expect(t.calls).toEqual(['store.flush', 'history.flush', 'pageIndex.flush', 'engine.flushDownloadResume', 'engine.flushStrictTransport', 'saveWindows', 'saveScrollPositions', 'copyOnExit', 'markCleanExit'])
+    // The erasure "à la fermeture" is not run (the process is ended on return): the next launch does it.
+    expect(existsSync(t.marker)).toBe(true)
+    expect(t.clear).not.toHaveBeenCalled()
+    expect(t.dialog.showMessageBox).not.toHaveBeenCalled()
+    // Nothing holds the shutdown of the system.
+    expect(t.mainWindow.listenerCount('query-session-end')).toBe(0)
+    t.systemQuit.stop()
+  })
+
+  it('writes once when every window says the Windows session ends, a window made later included', () => {
+    const t = setup()
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const other = t.makeWindow()
+    // The main window may be gone: a window made later is enough.
+    other.emit('session-end', { reasons: ['logoff'] })
+    expect(t.calls).toContain('store.flush')
+    t.mainWindow.emit('session-end', { reasons: ['logoff'] })
+    expect(t.calls.filter((call) => call === 'store.flush')).toHaveLength(1)
+    expect(existsSync(t.marker)).toBe(false)
+    t.systemQuit.stop()
+  })
+
+  it('ends the run cleanly even when the copy of the session fails at the end of a Windows session, and says it', () => {
+    const t = setup({ copyFails: true })
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    t.mainWindow.emit('session-end', { reasons: ['shutdown'] })
+    expect(t.calls.at(-1)).toBe('markCleanExit')
+    expect(said).toHaveBeenCalledWith('[quit] the copy of the session could not be made before the Windows session ended:', 'disk full')
+    t.systemQuit.stop()
   })
 
   it('a quit of the system that does not finish in time saves again, makes the copy of the session, and ends the process', () => {
@@ -98,14 +159,14 @@ describe('the quit main() installs', () => {
     t.signals.get('SIGTERM')!()
     t.calls.length = 0
     vi.advanceTimersByTime(SYSTEM_QUIT_DEADLINE_MS)
-    expect(t.calls).toEqual(['store.flush', 'history.flush', 'engine.flushDownloadResume', 'engine.flushStrictTransport', 'copyOnExit', 'app.exit 0'])
+    expect(t.calls).toEqual(['store.flush', 'history.flush', 'pageIndex.flush', 'engine.flushDownloadResume', 'engine.flushStrictTransport', 'copyOnExit', 'markCleanExit', 'app.exit 0'])
     t.systemQuit.stop()
   })
 
   it('a signal of the system saves everything and quits without any question', () => {
     const t = setup()
     t.signals.get('SIGTERM')!()
-    expect(t.calls).toEqual(['store.flush', 'history.flush', 'engine.flushDownloadResume', 'engine.flushStrictTransport', 'app.quit'])
+    expect(t.calls).toEqual(['store.flush', 'history.flush', 'pageIndex.flush', 'engine.flushDownloadResume', 'engine.flushStrictTransport', 'app.quit'])
     expect(t.emit('before-quit')).toBe(false)
     expect(t.dialog.showMessageBox).not.toHaveBeenCalled()
     expect(t.calls.at(-1)).toBe('markQuitting')
@@ -159,6 +220,26 @@ describe('the quit main() installs', () => {
     expect(t.clear).toHaveBeenCalledTimes(1)
   })
 
+  it('« tous les sites » mode: holds the quit for the erasure even with an empty list, writes the marker and removes it once whole', async () => {
+    let finish: (failed: string[]) => void = () => undefined
+    const t = setup({ warn: false, clearAll: true, clear: () => new Promise((resolve) => (finish = resolve)) })
+    expect(t.emit('before-quit')).toBe(true)
+    expect(t.clear).toHaveBeenCalledTimes(1)
+    expect(existsSync(t.marker)).toBe(true)
+    finish([])
+    await vi.waitFor(() => expect(t.calls).toContain('app.quit'))
+    expect(existsSync(t.marker)).toBe(false)
+  })
+
+  it('« tous les sites » mode: an incomplete erasure leaves the marker for the next launch', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const t = setup({ warn: false, clearAll: true, clear: async () => ['profile:default'] })
+    t.emit('before-quit')
+    await vi.waitFor(() => expect(t.calls).toContain('app.quit'))
+    expect(existsSync(t.marker)).toBe(true)
+    expect(error).toHaveBeenCalledWith('[quit] the data of some sites was not erased before quitting:', 'profile:default')
+  })
+
   it('quits all the same when the erasure fails, says so, and leaves the marker for the next launch', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const t = setup({ warn: false, clearOnQuit: true, clear: async () => Promise.reject(new Error('boom')) })
@@ -196,6 +277,51 @@ describe('the quit main() installs', () => {
   })
 })
 
+describe('the index of the pages at a quit the system asks for', () => {
+  const page = { url: 'https://example.org/late', title: 'Late', text: 'A page that gave its text while the quit was under way. '.repeat(5), at: 1 }
+  const folder = () => mkdtempSync(join(tmpdir(), 'quit-index-'))
+  const onDisk = (dir: string) => new PageIndexBook(dir).of('default').size()
+
+  it('writes a page indexed after before-quit when the quit does not finish and the process is ended', () => {
+    vi.useFakeTimers()
+    const dir = folder()
+    const book = new PageIndexBook(dir)
+    const t = setup({ pageIndex: book })
+    t.signals.get('SIGTERM')!()
+    // main() flushes the index on before-quit; a page still alive behind a stuck quit may be indexed after that, and app.exit emits nothing more.
+    book.of('default').add(page)
+    vi.advanceTimersByTime(SYSTEM_QUIT_DEADLINE_MS)
+    expect(t.calls).toContain('app.exit 0')
+    expect(onDisk(dir)).toBe(1)
+  })
+
+  it('writes a page indexed while the windows closed, on will-quit', () => {
+    const dir = folder()
+    const book = new PageIndexBook(dir)
+    const t = setup({ pageIndex: book })
+    book.of('default').add(page)
+    t.emit('will-quit')
+    expect(onDisk(dir)).toBe(1)
+  })
+
+  it('ends the process all the same when the index cannot be written, and says so in the log', () => {
+    vi.useFakeTimers()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const dir = folder()
+    const book = new PageIndexBook(dir)
+    const t = setup({ pageIndex: book })
+    book.of('default').add(page)
+    // A folder where the file goes: the write cannot be put in place.
+    mkdirSync(join(dir, 'page-index.json'))
+    t.signals.get('SIGTERM')!()
+    vi.advanceTimersByTime(SYSTEM_QUIT_DEADLINE_MS)
+    expect(t.calls).toContain('app.quit')
+    expect(t.calls).toContain('app.exit 0')
+    expect(error).toHaveBeenCalledWith('[page-index] page-index.json could not be written:', expect.any(Error))
+  })
+})
+
 describe('the quit of « Installer et relancer » (autoUpdater.quitAndInstall)', () => {
   it('confirms the quit, marks the windows as closing for it and writes the state, before the windows close', () => {
     const t = setup({ warn: true })
@@ -230,5 +356,45 @@ describe('the quit of « Installer et relancer » (autoUpdater.quitAndInstall)',
     await vi.advanceTimersByTimeAsync(1)
     expect(t.clear).toHaveBeenCalledOnce()
     expect(t.calls).toContain('app.quit')
+  })
+})
+
+describe('the restart asked from the notice of software rendering', () => {
+  const warned = (t: ReturnType<typeof setup>) => t.dialog.showMessageBox.mock.calls[0]!.at(-1) as { detail: string; checkboxLabel?: string }
+
+  it('asks before closing private tabs even with the question of ⌘Q switched off, with no « do not ask » box, and gives the restart up on « Annuler »', async () => {
+    const t = setup({ warn: false, privateTabs: 2, restart: true })
+    expect(t.emit('before-quit')).toBe(true)
+    await vi.waitFor(() => expect(t.restart.question.mock.calls).toEqual([['shown'], ['cancelled']]))
+    expect(warned(t).detail).toContain('privé')
+    expect(warned(t).checkboxLabel).toBeUndefined()
+    expect(t.calls).not.toContain('app.quit')
+  })
+
+  it('without a restart, the setting switched off still asks nothing about private tabs (⌘Q is unchanged)', () => {
+    const t = setup({ warn: false, privateTabs: 2, restart: false })
+    expect(t.emit('before-quit')).toBe(false)
+    expect(t.dialog.showMessageBox).not.toHaveBeenCalled()
+  })
+
+  it('a restart with no private tab follows the setting', () => {
+    const t = setup({ warn: false, restart: true })
+    expect(t.emit('before-quit')).toBe(false)
+    expect(t.restart.question).not.toHaveBeenCalled()
+  })
+
+  it('says « go » when the question is answered with « Quitter », before the quit goes on', async () => {
+    const t = setup({ restart: true, answer: { response: 0 } })
+    t.emit('before-quit')
+    await vi.waitFor(() => expect(t.calls).toContain('app.quit'))
+    expect(t.restart.question.mock.calls).toEqual([['shown'], ['go']])
+  })
+
+  it('gives the restart up when the question could not be shown, and writes why', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const t = setup({ restart: true, noAnswer: true })
+    t.emit('before-quit')
+    await vi.waitFor(() => expect(t.restart.question.mock.calls).toEqual([['shown'], ['cancelled']]))
+    expect(error).toHaveBeenCalledWith('[quit] the confirmation could not be shown:', expect.any(Error))
   })
 })

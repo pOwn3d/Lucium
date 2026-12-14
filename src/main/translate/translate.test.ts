@@ -717,7 +717,7 @@ describe('the models: lookup, download, folder', () => {
     data: [
       ['model', FILES.model],
       ['vocab', FILES.vocab]
-    ].map(([fileType, data]) => v2Record({ fromLang: 'fr', toLang: 'en', fileType, version: '3.1', name: `${fileType}.fren.bin` }, data!, `main-workspace/translations-models/${fileType}.bin`))
+    ].map(([fileType, data]) => v2Record({ sourceLanguage: 'fr', targetLanguage: 'en', fileType, version: '3.1', name: `${fileType}.fren.bin` }, data!, `main-workspace/translations-models/${fileType}.bin`))
   })
   const routes = () => ({ [catalogueUrl('fr', 'en')]: JSON.stringify(catalogue()), [url('model.bin')]: ZST(FILES.model), [url('vocab.bin')]: ZST(FILES.vocab) })
 
@@ -1006,7 +1006,7 @@ describe('the Bergamot engine in the panel: its binary, the glossary as fallback
     data: [
       ['model', FILES.model],
       ['vocab', FILES.vocab]
-    ].map(([fileType, data]) => v2Record({ fromLang: 'fr', toLang: 'en', fileType, version: '3.1', name: `${fileType}.fren.bin` }, data!, `main-workspace/translations-models/${fileType}.bin`))
+    ].map(([fileType, data]) => v2Record({ sourceLanguage: 'fr', targetLanguage: 'en', fileType, version: '3.1', name: `${fileType}.fren.bin` }, data!, `main-workspace/translations-models/${fileType}.bin`))
   })
   const engineList = () => ({ data: [v2Record({ name: 'bergamot-translator', version: '4.0', release: 'v0.6.0' }, WASM, 'main-workspace/translations-wasm/engine.zst')] })
   const routes = () => ({

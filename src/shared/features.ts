@@ -14,8 +14,9 @@ import { adsBlockingOn, adsBlockingPatch } from './blocker'
 import { interfaceMayDispatch } from './ipc-policy'
 import { defaultSettings, type Settings } from './model'
 import { getLanguage, t, type MessageKey } from './i18n'
-import { foldAccentsAndQuotes } from './fold'
 import { settingsPath } from './settings-path'
+import { MIN_FONT_SIZE_ON } from './min-font-size'
+import { UNUSED_PERMISSION_DAYS_DEFAULT } from './unused-permissions'
 
 /** What a feature costs while it is active. `none` stands alone: nothing runs for it except a check when its event happens. */
 export type FeatureCost = 'none' | 'timer' | 'listeners' | 'network' | 'memory' | 'process' | 'disk'
@@ -208,11 +209,75 @@ export const FEATURES = [
     cost: ['listeners']
   },
   {
+    id: 'third-party-cookies',
+    key: 'blockThirdPartyCookies',
+    get label() { return t('privacy-settings.bloquer-les-cookies-tiers') },
+    group: 'privacy',
+    get description() { return t('features.ne-laisse-ni-partir-ni-rester-les-cookies-des', { settingsPath: settingsPath('thirdPartyCookies') }) },
+    cost: ['listeners']
+  },
+  {
+    id: 'safe-browsing',
+    key: 'safeBrowsing',
+    get label() { return t('privacy-settings.prevenir-avant-d-ouvrir-un-site-dangereux') },
+    group: 'privacy',
+    get description() { return t('features.compare-chaque-page-a-une-liste-de-sites', { settingsPath: settingsPath('safeBrowsing') }) },
+    cost: ['listeners', 'memory']
+  },
+  {
+    id: 'block-pings',
+    key: 'blockPings',
+    get label() { return t('privacy-settings.bloquer-les-pings-de-suivi') },
+    group: 'privacy',
+    get description() { return t('features.coupe-les-pings-de-suivi') },
+    cost: ['listeners']
+  },
+  {
+    id: 'trim-referer',
+    key: 'trimReferer',
+    get label() { return t('privacy-settings.rogner-le-referer') },
+    group: 'privacy',
+    get description() { return t('features.ne-donne-que-l-origine-de-la-page', { settingsPath: settingsPath('trimReferer') }) },
+    cost: ['listeners']
+  },
+  {
+    id: 'https-only',
+    key: 'httpsOnly',
+    get label() { return t('privacy-settings.https-seul') },
+    group: 'privacy',
+    get description() { return t('features.n-ouvre-que-du-https', { settingsPath: settingsPath('httpsOnly') }) },
+    cost: ['listeners']
+  },
+  {
+    id: 'typo-guard',
+    key: 'typoGuard',
+    get label() { return t('privacy-settings.faute-de-frappe-d-adresse') },
+    group: 'privacy',
+    get description() { return t('features.prevenir-d-une-adresse-qui-ressemble-a-un-site') },
+    cost: ['listeners']
+  },
+  {
+    id: 'warn-insecure-form',
+    key: 'warnInsecureForm',
+    get label() { return t('privacy-settings.mot-de-passe-http') },
+    group: 'privacy',
+    get description() { return t('features.demande-avant-d-envoyer-un-mot-de-passe-sans-chiffrement') },
+    cost: ['listeners']
+  },
+  {
     id: 'strip-tracking',
     key: 'stripTrackingParams',
     get label() { return t('privacy-settings.retirer-les-parametres-de-suivi-des-adresses') },
     group: 'privacy',
     get description() { return t('features.enleve-utm-fbclid-gclid-des-adresses-avant-de') },
+    cost: ['listeners']
+  },
+  {
+    id: 'bypass-redirects',
+    key: 'unwrapRedirects',
+    get label() { return t('privacy-settings.contourner-les-redirections-de-suivi-et-les-pages-amp') },
+    group: 'privacy',
+    get description() { return t('features.ouvre-l-adresse-finale-d-un-lien-de-suivi-ou-d-une', { settingsPath: settingsPath('redirectBypass') }) },
     cost: ['listeners']
   },
   {
@@ -340,6 +405,8 @@ export const FEATURES = [
     get label() { return t('features.apercus-au-survol-des-onglets') },
     group: 'interface',
     get description() { return t('features.une-carte-montre-le-titre-l-adresse-et-une') },
+    // The pictures of the pages are also what the tab overview shows: they are taken while either of the two is on.
+    runsWhen: (settings) => settings.hoverCards || settings.tabGrid,
     cost: ['timer', 'listeners', 'memory']
   },
   {
@@ -382,6 +449,16 @@ export const FEATURES = [
     get label() { return t('features.rechercher-les-mises-a-jour-automatiquement') },
     group: 'system',
     get description() { return t('features.lit-le-fichier-des-versions-a-l-adresse-des-mises-a-jour') },
+    cost: ['network', 'timer']
+  },
+  {
+    // The same look, for Windows alone (shared/platform.ts, `autoUpdateKey`): its own switch, off by default for everyone. The application gates this one on Windows and
+    // `auto-update` everywhere else, so the one that is not the system's commands nothing.
+    id: 'auto-update-windows',
+    key: 'windowsAutoUpdate',
+    get label() { return t('features.rechercher-les-mises-a-jour-automatiquement-windows') },
+    group: 'system',
+    get description() { return t('features.lit-le-fichier-des-versions-signe-de-windows') },
     cost: ['network', 'timer']
   },
   {
@@ -458,6 +535,15 @@ export const FEATURES = [
     group: 'interface',
     get description() { return t('features.un-anneau-montre-la-part-de-la-memoire-du-mac') },
     // The ring is read at the beat of the sleep sweep (app.getAppMetrics, and sysctl for the pressure of macOS); the 2 s refresh exists only while its panel is open.
+    cost: ['timer', 'process']
+  },
+  {
+    id: 'video-load-pause',
+    key: 'pauseVideoOnLoad',
+    get label() { return t('features.pause-automatique-de-la-video-de-fond') },
+    group: 'interface',
+    get description() { return t('features.la-video-derriere-un-espace-s-arrete-pendant-un-appel') },
+    // A reading every 15 s (app.getAppMetrics, the memory pressure of macOS through sysctl, and a look at the pages that hold the camera, the microphone or the screen); nothing while it is off.
     cost: ['timer', 'process']
   },
   {
@@ -619,6 +705,30 @@ export const FEATURES = [
     cost: ['none']
   },
   {
+    id: 'json-formatter',
+    key: 'jsonFormatter',
+    get label() { return t('features.formateur-json') },
+    group: 'links',
+    get description() { return t('features.collez-du-json-pour-le-valider-le-mettre-en') },
+    cost: ['none']
+  },
+  {
+    id: 'json-viewer',
+    key: 'jsonViewer',
+    get label() { return t('features.visionneuse-json') },
+    group: 'links',
+    get description() { return t('features.une-page-json-reponse-d-une-api-fichier-json') },
+    cost: ['listeners']
+  },
+  {
+    id: 'local-site-strip',
+    key: 'localSiteStrip',
+    get label() { return t('features.bande-des-sites-locaux') },
+    group: 'tabs',
+    get description() { return t('features.sous-un-site-local-localhost') },
+    cost: ['none']
+  },
+  {
     id: 'auto-scroll',
     key: 'autoScroll',
     get label() { return t('features.defilement-automatique-au-clic-du-milieu') },
@@ -633,6 +743,15 @@ export const FEATURES = [
     group: 'tabs',
     get description() { return t('features.les-volets-d-une-vue-scindee-defilent-ensemble') },
     cost: ['listeners']
+  },
+  {
+    id: 'remember-scroll',
+    key: 'rememberScroll',
+    get label() { return t('features.retrouver-la-position-de-defilement-des-onglets') },
+    group: 'tabs',
+    get description() { return t('features.un-onglet-revient-la-ou-sa-page-etait-defilee') },
+    // A script in each page (one scroll listener, one timer armed after a scroll) and a small file written a few seconds after a change.
+    cost: ['listeners', 'timer', 'disk']
   },
   {
     id: 'work-views',
@@ -651,6 +770,14 @@ export const FEATURES = [
     cost: ['listeners']
   },
   {
+    id: 'caret-browsing',
+    key: 'caretBrowsing',
+    get label() { return t('menu.navigation-au-curseur') },
+    group: 'tabs',
+    get description() { return t('features.un-curseur-dans-le-texte-des-pages') },
+    cost: ['none']
+  },
+  {
     id: 'space-swipe',
     key: 'spaceSwipe',
     get label() { return t('settings.balayer-pour-changer-d-espace') },
@@ -659,12 +786,40 @@ export const FEATURES = [
     cost: ['listeners']
   },
   {
+    // Off by default (0): the history is kept until the person forgets it. On, a timer looks once an hour for the pages older than the delay.
+    id: 'history-purge',
+    kind: 'threshold',
+    key: 'historyKeepDays',
+    onValue: 30,
+    get label() { return t('features.garder-l-historique-seulement-un-temps') },
+    group: 'privacy',
+    get description() { return t('features.oublie-les-pages-visitees-il-y-a-plus-de') },
+    cost: ['timer']
+  },
+  {
+    id: 'page-content-index',
+    key: 'pageContentIndex',
+    get label() { return t('features.recherche-dans-le-contenu-des-pages-visitees') },
+    group: 'privacy',
+    get description() { return t('features.garde-en-local-le-texte-des-pages-lues-pour') },
+    cost: ['disk', 'listeners']
+  },
+  {
     id: 'page-watch',
     key: 'pageWatch',
     get label() { return t('web-tools-settings.surveiller-des-pages') },
     group: 'tabs',
     get description() { return t('features.relit-des-pages-de-temps-en-temps-10-au-plus-et') },
     cost: ['timer', 'network', 'process']
+  },
+  {
+    id: 'focus-mode',
+    key: 'focusMode',
+    get label() { return t('focus.label') },
+    group: 'tabs',
+    get description() { return t('focus.description', { settingsPath: settingsPath('focusSites') }) },
+    // While it is on, the request filter hears each request: one check of the address against a short list, only for the main frame of a page.
+    cost: ['listeners']
   },
   {
     id: 'read-aloud',
@@ -708,6 +863,14 @@ export const FEATURES = [
     cost: ['disk']
   },
   {
+    id: 'warn-executable-download',
+    key: 'warnExecutableDownload',
+    get label() { return t('download-settings.prevenir-avant-un-fichier-executable') },
+    group: 'data',
+    get description() { return t('features.demande-avant-d-enregistrer-un-fichier-qui-peut') },
+    cost: ['none']
+  },
+  {
     id: 'open-with',
     key: 'openWithMemory',
     get label() { return t('features.memoriser-l-application-d-ouverture-par-type') },
@@ -738,6 +901,14 @@ export const FEATURES = [
     group: 'interface',
     get description() { return t('features.range-la-liste-lire-plus-tard-dans-des-dossiers') },
     cost: ['memory']
+  },
+  {
+    id: 'read-later-offline',
+    key: 'readLaterOfflineCopy',
+    get label() { return t('features.copie-hors-ligne-de-lire-plus-tard') },
+    group: 'data',
+    get description() { return t('features.garde-le-texte-des-pages-a-lire-plus-tard') },
+    cost: ['disk']
   },
   {
     id: 'card-outline',
@@ -785,6 +956,16 @@ export const FEATURES = [
     get label() { return t('features.repere-du-niveau-de-zoom') },
     group: 'interface',
     get description() { return t('features.affiche-125-dans-la-barre-d-outils-quand-la') },
+    cost: ['none']
+  },
+  {
+    id: 'minimum-font-size',
+    kind: 'threshold',
+    key: 'minimumFontSize',
+    onValue: MIN_FONT_SIZE_ON,
+    get label() { return t('features.taille-minimale-du-texte-des-pages') },
+    group: 'interface',
+    get description() { return t('features.aucun-texte-de-page-n-est-dessine-plus-petit', { settingsPath: settingsPath('minimumFontSize') }) },
     cost: ['none']
   },
   {
@@ -845,11 +1026,28 @@ export const FEATURES = [
     cost: ['none']
   },
   {
+    id: 'tab-grid',
+    key: 'tabGrid',
+    get label() { return t('features.vue-d-ensemble-des-onglets') },
+    group: 'tabs',
+    get description() { return t('features.tous-les-onglets-en-grille-de-vignettes-avec-recherche') },
+    cost: ['memory']
+  },
+  {
     id: 'shortcut-help',
     key: 'shortcutHelp',
     get label() { return t('features.aide-des-raccourcis') },
     group: 'interface',
     get description() { return t('features.une-feuille-qui-liste-les-raccourcis-par-contexte') },
+    cost: ['none']
+  },
+  {
+    id: 'discover-marks',
+    key: 'discoverMarks',
+    get label() { return t('features.reperes-de-decouverte') },
+    group: 'interface',
+    get description() { return t('features.reperes-de-decouverte-aide') },
+    // Read only while « Découvrir Lucium » is open: no timer, no listener. Off: no mark is written or drawn.
     cost: ['none']
   },
   {
@@ -909,6 +1107,17 @@ export const FEATURES = [
     cost: ['listeners']
   },
   {
+    id: 'forget-unused-permissions',
+    kind: 'threshold',
+    key: 'forgetUnusedPermissionsDays',
+    onValue: UNUSED_PERMISSION_DAYS_DEFAULT,
+    get label() { return t('features.oublier-les-autorisations-des-sites-non-visites') },
+    group: 'privacy',
+    get description() { return t('features.un-site-que-vous-n-avez-pas-visite-depuis-le-delai-choisi-perd', { settingsPath: settingsPath('forgetUnusedPermissions') }) },
+    // One pass at launch and one a day, in the main window only; the table of visits is written once a day per site at most.
+    cost: ['timer']
+  },
+  {
     id: 'annotate-capture',
     key: 'annotateCapture',
     get label() { return t('features.annoter-les-captures-avant-de-les-enregistrer') },
@@ -939,6 +1148,15 @@ export const FEATURES = [
     group: 'links',
     get description() { return t('features.une-fenetre-ouverte-apres-la-premiere-montre') },
     cost: ['none']
+  },
+  {
+    id: 'tab-reminders',
+    key: 'tabReminders',
+    get label() { return t('features.rappel-d-onglet') },
+    group: 'tabs',
+    get description() { return t('features.un-onglet-quitte-la-colonne-et-revient-a-l') },
+    // One timer, armed for the earliest pending reminder only: none while nothing waits (main/shell/tab-reminders.ts).
+    cost: ['timer']
   },
   {
     id: 'bookmarks',
@@ -991,6 +1209,15 @@ export const FEATURES = [
     // A check when a page asks for the window. Once a tab has had one, its page keeps our listener in the place of Electron's internal one, which
     // forwards everything else; an open window listens to its page (engine/document-pip-windows.ts). Off, nothing is installed and nothing is checked.
     cost: ['listeners']
+  },
+  {
+    id: 'dock-badge',
+    key: 'dockUnreadBadge',
+    get label() { return t('features.pastille-des-pages-non-lues') },
+    group: 'links',
+    get description() { return t('features.sur-macos-l-icone-de-lucium-dans-le-dock-compte') },
+    // A count of the tabs each time the windows are told of a change (shell/dock-badge.ts): no timer and no listener of its own.
+    cost: ['none']
   }
 ] as const satisfies readonly Feature[]
 
@@ -1005,8 +1232,12 @@ export type FeatureId = RegisteredFeature['id']
 // `blockTrackers` is named beside the boolean keys: it is typed optional (a state file of an older version may not carry it), so the keys of
 // the plain booleans do not hold it.
 export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTrackers', string>> = {
+  profileCopyBeforeUpdate: 'option de l’installation d’une mise à jour par Lucium (pas le .deb) : une copie datée du profil, bornée (2 Go, les deux plus récentes gardées), est faite à l’instant de l’installation seulement ; rien ne tourne entre-temps, rien n’est envoyé, et coupée, rien n’est copié',
+  sitePictureInPictureInLucium: 'option de l’image dans l’image (`media-player`, `auto-pip`) : le bouton du site ouvre la fenêtre flottante de Lucium plutôt que celle du système ; un test quand le pont multimédia entend le bouton, rien ne tourne de plus ni de moins, et sans le pont (fonction `media-player` coupée) le bouton garde la fenêtre du système',
+  pdfBackground: 'option de « Enregistrer en PDF avec l’adresse » (`pdf-with-source`) : imprime ou non le fond des pages, sans rien coûter de plus ; sans effet quand la fonction est coupée',
   translateSystemEngine: 'option de la traduction locale (`translate-local`) : choisit si macOS traduit d’abord les paires installées, sans rien coûter de plus ; coupée, la fonction passe par Bergamot ou un glossaire',
-  translateSystemNoticeSeen: 'mémoire de l’avis de la traduction de macOS déjà donné (Apple peut compter son usage), pas une fonction : il ne paraît qu’une fois, la première fois que macOS traduit une page en un clic',
+  softwareNoticeMuted: 'mémoire du « Ne plus me le dire » de l’avis de rendu sans carte graphique (macOS) : la détection n’écoute que le moteur, sans minuterie répétée, et la ligne de « État de Lucium » reste ; on le reprend sur cette ligne',
+  translateSystemNoticeSeen: 'mémoire de l’avis de la traduction de macOS déjà donné (Apple peut compter son usage), pas une fonction : il ne paraît qu’une fois, la première fois que macOS traduit une page en un clic ou une sélection',
   aiSummary: 'sous-réglage du résumé de page (Réglages › IA) : l’entrée de menu et le résumé s’éteignent avec lui, sans fonction propre',
   annotateGlobalShortcut: 'option de l’annotation de la page : ⌥⌘M tenu pour tout le système au lieu du seul menu Fichier ; coupée par défaut, rien n’est tenu hors de Lucium',
   annotateAutoClear: 'option de l’annotation de la page : les traits d’une page s’effacent seuls après quelques secondes sans activité ; coupée par défaut, aucun minuteur ne tourne, et allumée, un minuteur par page annotée tant qu’elle a des traits',
@@ -1014,10 +1245,14 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   spaceImages: "deprecated: the picture of a space is now chosen in « Personnaliser l'espace » (Émoji / Lettre / Image); the key stays so that an older state file loads",
   reloadAllWakes: 'option de la commande « Actualiser tous les onglets » (menu Affichage, raccourci, barre de commande) : les boutons de la barre latérale réveillent toujours les onglets en veille ; sans effet seule',
   notesListButton: 'option des notes rapides (`notes`) : le bouton « Toutes les notes » de la barre d’outils, qui ouvre le panneau sur « Toutes » même quand la page affichée a des notes (Fichier › Notes, ⇧⌘E, l’ouvre sur celles de la page quand elle en a) ; sans effet quand les notes sont coupées, absent d’une fenêtre privée',
+  notesSiteReminder: 'option des notes rapides (`notes`) : un avis quand une page d’un site qui a des notes s’ouvre ; allumée par défaut, le fichier des notes est alors lu à la fin du chargement de la page affichée tant que le site n’a pas été rappelé ; coupée, ou les notes coupées, rien n’est lu',
   readableToolbarButton: 'option du contraste de la page (réglages `readableMode`, `siteReadableMode`) : le bouton « Contraste de la page » de la barre d’outils, qui montre le mode du site affiché et ouvre le menu qui le change ; absent d’une page qui n’est pas web, d’un PDF, d’un onglet privé et d’une fenêtre privée',
   autoplayPerSite: 'deprecated: « Un réglage pour chaque site » of the autoplay is gone, the choice of a site always applies and the site panel always offers it; nothing reads the key, which stays so that an older state file loads',
   siteDataClearOnQuit: 'option de « Effacer les données d’un site à la fermeture » (clear-on-close)',
+  siteDataClearOnQuitAll: 'option de « Effacer les données d’un site à la fermeture » (clear-on-close) : tous les sites à la fermeture de Lucium',
   lockApp: 'option du verrouillage (lock) : verrouille aussi au lancement et à la sortie de veille',
+  passwordTouchIdOnFill: 'option du gestionnaire de mots de passe (`password-manager`) : la phrase ou l’empreinte du trousseau est redemandée avant chaque remplissage ; éteinte par défaut, rien ne tourne de plus ou de moins ; sans effet quand le gestionnaire est coupé',
+  passwordContactFill: 'option du gestionnaire de mots de passe (`password-manager`) : les coordonnées gardées dans le coffre peuvent être écrites dans un formulaire à la demande ; éteinte par défaut, rien ne tourne de plus ; sans effet quand le gestionnaire est coupé',
   lockTouchId: 'option du verrouillage (lock) : Touch ID quand il est disponible',
   modifiedClickBackground: 'mode d’ouverture des liens (⌘-clic, clic du milieu), pas une fonction : le réglage choisit seulement si l’onglet s’ouvre au premier plan',
   blankLinkBackground: 'mode d’ouverture des liens (target="_blank"), pas une fonction : le réglage choisit seulement si l’onglet s’ouvre au premier plan',
@@ -1031,13 +1266,16 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   showAdvancedSettings: 'ancien niveau de la fenêtre Réglages (Essentiel / Tous les réglages), retiré, pas une fonction : plus rien ne le lit, la clé reste pour qu’un ancien fichier d’état se charge',
   suggestionsNoticeSeen: 'mémoire d’une note déjà lue, pas une fonction',
   firstLaunchDone: 'mémoire de la feuille de premier lancement déjà montrée, pas une fonction',
+  discoverTip: 'interrupteur de l’astuce du jour de « Découvrir Lucium » (`discover-tips.ts`), pas une fonction : une carte en tête de la page, activée par défaut, que la carte éteint d’un clic (« Ne plus afficher ») et que la case de la page rallume ; rien ne tourne, rien n’est compté ni envoyé',
   annotateBarHintSeen: 'mémoire de l’astuce montrée une fois au-dessus de la poignée de la barre d’annotation, pas une fonction',
   arcGuideSeen: 'mémoire du guide « Vous venez d’Arc ? » déjà montré, pas une fonction : il ne s’ouvre seul qu’après un import depuis Arc, une fois',
   forceHighContrast: 'préférence d’accessibilité (contraste), pas une fonction : une classe posée sur la racine des documents',
   forceReduceMotion: 'préférence d’accessibilité (mouvement), pas une fonction : une classe posée sur la racine des documents',
   forceReduceTransparency: 'préférence d’accessibilité (transparence), pas une fonction : une classe posée sur la racine des documents',
+  focusScheduleOn: 'option du mode concentration (focus-mode) : la plage horaire hebdomadaire, en plus du minuteur',
   blockCosmetic: 'option de « Bloquer les publicités et les traqueurs » (block-ads), sans effet quand celui-ci est désactivé',
   blockTrackers: 'option de « Bloquer les publicités et les traqueurs » (block-ads), gardée comme alias explicite pour les traqueurs',
+  raiseAllWindows: 'option des fenêtres (macOS) : un clic sur le Dock ou ⌘⇥ ramène toutes les fenêtres de Lucium au premier plan ; allumée par défaut, comme avant ; coupée, seule la dernière fenêtre utilisée revient, et rien ne tourne de plus ou de moins (deux écouteurs de l’application, lus à chaque événement)',
   sleepSkipAudible: 'option de la mise en veille (sleep)',
   sleepSkipPinned: 'option de la mise en veille (sleep)',
   sleepNotify: 'option de la mise en veille (sleep)',
@@ -1137,11 +1375,6 @@ export function defaultFeaturesPatch(): Partial<Settings> {
   return patch
 }
 
-/** The features whose state is not the default one: what "Rétablir les valeurs par défaut" would change. */
-export function changedFeatures(settings: Settings): FeatureId[] {
-  return FEATURES.filter((feature) => featureWritable(feature.id) && isFeatureOn(settings, feature.id) !== featureDefault(feature.id)).map((feature) => feature.id)
-}
-
 /** The costs in the order a sentence says them: what reaches out of the Mac first, then what it keeps, then what merely runs. */
 const COST_ORDER: ReadonlyArray<Exclude<FeatureCost, 'none'>> = ['network', 'memory', 'process', 'disk', 'timer', 'listeners']
 
@@ -1178,6 +1411,7 @@ const SUMMARIES: Readonly<Partial<Record<FeatureId, MessageKey>>> = {
   'independent-windows': 'features.chaque-nouvelle-fenetre-a-ses-propres',
   pwa: 'features.ouvre-un-site-dans-sa-propre-fenetre-avec',
   'document-pip': 'features.une-petite-fenetre-d-appel-video-qui-reste',
+  'dock-badge': 'features.le-nombre-de-pages-non-lues-sur-l-icone-du-dock',
   containers: 'features.un-onglet-peut-vivre-a-part-avec-ses-propres',
   'private-tabs': 'features.un-onglet-dont-rien-n-est-garde-ni',
   'guest-profile': 'features.une-fenetre-sans-historique-ni-cookies',
@@ -1189,10 +1423,12 @@ const SUMMARIES: Readonly<Partial<Record<FeatureId, MessageKey>>> = {
   'open-unsaved': 'features.ouvre-le-fichier-d-un-lien-sans-le-garder',
   'find-regex': 'features.cherchez-dans-la-page-avec-une-expression',
   'shortcut-help': 'features.une-feuille-liste-les-raccourcis-clavier-en-bref',
+  'discover-marks': 'features.reperes-de-decouverte-en-bref',
   applescript: 'features.des-scripts-et-l-application-raccourcis',
   'compact-mode': 'features.une-commande-cache-d-un-coup-la-barre',
   'media-player': 'features.une-barre-au-pied-de-la-barre-laterale',
   'resource-gauge': 'features.un-anneau-au-pied-de-la-barre-laterale',
+  'video-load-pause': 'features.la-video-de-fond-s-arrete-pendant-un-appel',
   'tab-state-badges': 'features.chaque-onglet-montre-s-il-charge-dort-joue',
   'download-status-chip': 'features.l-avancement-d-un-telechargement-s-affiche',
   'whats-new': 'features.apres-une-mise-a-jour-une-feuille-liste-ce'
@@ -1216,23 +1452,3 @@ export function firstSentence(text: string): string {
   return end ? text.slice(0, end.index + 1) : text
 }
 
-const fold = foldAccentsAndQuotes
-
-export interface FeatureSection {
-  group: FeatureGroup
-  label: string
-  features: RegisteredFeature[]
-}
-
-/**
- * The features for the pane, by group in the pane's order. A query keeps the features whose label, description or id contains every word of
- * it (accents and case ignored); a group with none left is dropped.
- */
-export function groupedFeatures(query = ''): FeatureSection[] {
-  const words = fold(query).split(/\s+/).filter(Boolean)
-  const matches = (feature: Feature): boolean => {
-    const haystack = fold(`${feature.label} ${feature.description} ${feature.id}`)
-    return words.every((word) => haystack.includes(word))
-  }
-  return FEATURE_GROUPS.map(({ id, label }) => ({ group: id, label, features: FEATURES.filter((feature) => feature.group === id && matches(feature)) })).filter((section) => section.features.length > 0)
-}

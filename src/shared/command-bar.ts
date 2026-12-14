@@ -1,4 +1,5 @@
 import type { ExtensionInfo } from './ipc'
+import { opensAsAddress } from './command-bar-private'
 import { settingsPaneLabel } from './settings-catalog'
 import { extensionsPageOf } from './settings-target'
 import { chromePageOf } from './chrome-pages'
@@ -8,7 +9,7 @@ import { allBangs, bangSearchFor, bangSite } from './bangs'
 import { calculatorRow } from './calc'
 import { USAGE_KEY_PREFIX, activeTab } from './sidebar'
 import { usageOnScreen } from './command-bar-usage'
-import { splitOmniboxInput } from './omnibox'
+import { splitOmniboxInput, type OmniboxAnswer } from './omnibox'
 import { hostOf, isTypedAddress, resolveInput } from './url'
 import { takesTerm } from './site-search'
 import type { NamedWindow } from './window-names'
@@ -17,14 +18,14 @@ import type { PlatformId } from './platform'
 import { t } from './i18n'
 import { COMMAND_BAR_CARD } from './command-bar-surface'
 import type { Candidate } from './command-bar-types'
-import { onePerSplit, MAX_TABS, tabCandidate, actionCandidates, jotCandidate, spaceCandidates, MAX_ARCHIVED, readLaterCandidates, bookmarkCandidates, MAX_BANG_HINTS, MAX_SUGGESTIONS, MAX_HISTORY, searchOnlyActions, tabSearchActions, autoReloadActions, readLaterActions, containerActions, MAX_CONTAINER_ACTIONS, libraryActions, notesActions, webStoreActions, privacyActions, passwordActions, markdownActions, readableActions, shareActions, sessionActions, sessionCandidates, workViewCandidates, asideActions, lockActions, layoutActions, windowSidebarActions, webPanelCandidates, moveCandidates, paneCandidates, extensionCandidates, windowCandidates } from './command-bar-sources'
+import { onePerSplit, MAX_TABS, tabCandidate, actionCandidates, jotCandidate, spaceCandidates, MAX_ARCHIVED, readLaterCandidates, bookmarkCandidates, MAX_BANG_HINTS, MAX_SUGGESTIONS, MAX_HISTORY, searchOnlyActions, discoverActions, fileLibraryActions, tabSearchActions, tabGridActions, autoReloadActions, readLaterActions, containerActions, MAX_CONTAINER_ACTIONS, libraryActions, notesActions, webStoreActions, privacyActions, passwordActions, markdownActions, readableActions, shareActions, sessionActions, sessionCandidates, workViewCandidates, asideActions, lockActions, layoutActions, windowSidebarActions, webPanelCandidates, moveCandidates, paneCandidates, extensionCandidates, windowCandidates } from './command-bar-sources'
 import { matchScore, fold, foldedQuery, nameScore, scoreFolded } from './command-bar-match'
 import type { BarScope } from './command-bar-groups'
 
 // Moved to modules of their own, still importable from here.
 export { type CommandAction, type Candidate } from './command-bar-types'
 export { foldedText, foldedQuery, matchScore, scoreFolded } from './command-bar-match'
-export { windowSidebarActions, windowSidebarChangeOf, jotCandidate } from './command-bar-sources'
+export { windowSidebarActions, windowSidebarChangeOf, jotCandidate, bookmarkCandidates } from './command-bar-sources'
 export { actionToDispatch, candidateDispatches } from './command-bar-actions'
 export { candidateHint, actionShortcut, actionDetail } from './command-bar-shortcuts'
 export { type CandidateGroup, candidateGroup, groupCandidates, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, splitScope, inScope } from './command-bar-groups'
@@ -60,6 +61,25 @@ export function omniboxFor(query: string, state: SidebarState, extensions: reado
     extensionId: found.id,
     text: typed.text
   }
+}
+
+/**
+ * The row of the extension whose keyword is typed, when its keyword is the one that answers: the user's own (site searches, "!" keywords) come
+ * first, and what is typed for them is told to no extension.
+ */
+export function omniboxRowFor(query: string, state: SidebarState, extensions: readonly ExtensionInfo[]): Extract<Candidate, { kind: 'omnibox' }> | null {
+  const q = query.trim()
+  if (siteSearchFor(q, state) || bangSearchFor(q, state)) return null
+  const row = omniboxFor(query, state, extensions)
+  return row?.kind === 'omnibox' ? row : null
+}
+
+/** What an extension proposed for what is typed, as lines of the bar: its default suggestion heads the list in place of the bar's line. */
+function omniboxRows(row: Extract<Candidate, { kind: 'omnibox' }>, proposed: ({ extensionId: string } & OmniboxAnswer) | undefined, extensions: readonly ExtensionInfo[]): Candidate[] {
+  if (proposed?.extensionId !== row.extensionId) return [row]
+  const name = extensions.find((e) => e.id === row.extensionId)?.name ?? row.detail
+  const head = proposed.defaultDescription ? { ...row, label: proposed.defaultDescription.split('%s').join(row.text.trim()) } : row
+  return [head, ...proposed.suggestions.map((s): Candidate => ({ kind: 'omnibox', id: `${row.id}:${s.content}`, label: s.description, detail: name, extensionId: row.extensionId, text: s.content }))]
 }
 
 /** `yt lofi` → the YouTube search for "lofi". Null when the first word is not a known keyword. */
@@ -147,7 +167,7 @@ export function rankCandidates(
   history: HistoryEntry[] = [],
   suggestions: string[] = [],
   extensions: readonly ExtensionInfo[] = [],
-  options: { private?: boolean; windows?: readonly NamedWindow[]; newTab?: boolean; windowSidebar?: WindowSidebar; platform?: PlatformId } = {}
+  options: { private?: boolean; windows?: readonly NamedWindow[]; newTab?: boolean; windowSidebar?: WindowSidebar; platform?: PlatformId; omnibox?: { extensionId: string } & OmniboxAnswer } = {}
 ): Candidate[] {
   const q = query.trim()
   const { suggestHistory, suggestTabs, suggestArchive, suggestReadLater } = state.settings
@@ -190,7 +210,7 @@ export function rankCandidates(
   }
   // An extension's keyword comes after the user's own (site searches, "!" keywords) and, when it answers, stands for the search too.
   const omnibox = site || bang ? null : omniboxFor(query, state, extensions)
-  if (omnibox) result.push(omnibox)
+  if (omnibox?.kind === 'omnibox') result.push(...omniboxRows(omnibox, options.omnibox, extensions))
   // `chrome://extensions` is no address to search for: the extensions have a page of their own, and this is the way there.
   const extensionsPage = site || bang || omnibox ? null : extensionsPageOf(q)
   if (extensionsPage) result.push({ kind: 'extpage', id: 'extpage', label: t('cmd.page-extensions'), detail: '', target: extensionsPage })
@@ -290,7 +310,10 @@ export function rankCandidates(
   )
   result.push(...actionCandidates(state, options.platform).filter((c) => matchScore(c.label, q) > 0))
   result.push(...searchOnlyActions(state, options.platform).filter((c) => nameScore(c.label, q) > 0))
+  result.push(...discoverActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
+  result.push(...fileLibraryActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
   result.push(...tabSearchActions(state).filter((c) => nameScore(c.label, q) > 0))
+  result.push(...tabGridActions(state).filter((c) => nameScore(c.label, q) > 0))
   result.push(...autoReloadActions(state).filter((c) => nameScore(c.label, q) > 0))
   result.push(...readLaterActions(state, options.private === true).filter((c) => nameScore(c.label, q) > 0))
   result.push(...containerActions(state, options.private === true).filter((c) => nameScore(c.label, q) > 0).slice(0, MAX_CONTAINER_ACTIONS))
@@ -453,6 +476,8 @@ export function suggestionQuery(query: string, where: { staysPrivate: boolean; g
  * come out in an ordinary tab, which is saved and goes to the history), or what ↩ does for a line that has no page (`run`).
  */
 export function newTabOf(candidate: Candidate, state: SidebarState): { how: 'submit' | 'private'; url: string } | { how: 'run' } {
+  // A tab whose address cannot be typed back has no copy: ⌘↩ goes to it, as ↩ does.
+  if (candidate.kind === 'tab' && !opensAsAddress(candidate.url)) return { how: 'run' }
   if (candidate.kind === 'tab') return { how: state.tabs.find((tab) => tab.id === candidate.tabId)?.private === true ? 'private' : 'submit', url: candidate.url }
   if (candidate.kind === 'open' || candidate.kind === 'history') return { how: 'submit', url: candidate.url }
   return { how: 'run' }

@@ -1,8 +1,9 @@
 // The actions of the sidebar reducer (shared/sidebar.ts) and the context it runs in. Types only: every reader of an action imports them from
 // `@shared/sidebar`, which re-exports them.
 
-import type { ArchiveSource, ClosedHistory, Favorite, Boost, BoostInput, BlockMode, Folder, PermissionDecision, Settings, SplitArrangement, SplitGrid, SplitOrientation, SplitView, SidebarState, Space, TabItem, WorkView, WorkViewTarget } from './model'
+import type { ArchiveSource, AsideSpace, ClosedHistory, Favorite, Boost, BoostInput, BlockMode, Folder, PermissionDecision, Settings, SplitArrangement, SplitGrid, SplitOrientation, SplitView, SidebarState, Space, TabItem, WorkView, WorkViewTarget } from './model'
 import type { JoinZone } from './split-grid'
+import type { SyncPatch } from './sidebar-sync'
 import type { SharedBoost } from './boost-share'
 import type { SessionTarget } from './sessions'
 import type { SessionCopyData } from './session-backups'
@@ -185,6 +186,12 @@ export type Action =
   | { type: 'readable/site'; site: string; mode: ReadableMode | null; tabId?: string }
   /** A site whose data is erased when its last tab closes (`on`), or no longer is. Refused in a private window (its session is thrown away anyway). */
   | { type: 'siteclear/site'; site: string; on: boolean; tabId?: string }
+  /** JavaScript off (`off`) or on again for a site (its exact host): its pages load without running a script. Taken from the tab it is made from, as the ones above. */
+  | { type: 'javascript/site'; site: string; off: boolean; tabId?: string }
+  /** Copy, paste and right click given back (`on`) or left to the page again for a site (its exact host). Taken from the tab it is made from, as the ones above. */
+  | { type: 'copyunblock/site'; site: string; on: boolean; tabId?: string }
+  | { type: 'unread/site'; site: string; off: boolean; tabId?: string }
+  | { type: 'mute/site'; site: string; muted: boolean; tabId?: string }
   /** A custom filter list the main process has just installed (its rules are on disk). Never dispatched by the interface. */
   | { type: 'filterlist/add'; list: CustomFilterList }
   /** A custom filter list whose rules the main process has just deleted. Never dispatched by the interface. */
@@ -201,6 +208,16 @@ export type Action =
   | { type: 'extension/set-enabled'; profileId: string; extensionId: string; enabled: boolean }
   /** An extension may capture the sound of a tab in one profile (`allowed`), or may not: off by default, and each profile keeps its own choice. */
   | { type: 'extension/set-tab-capture'; profileId: string; extensionId: string; allowed: boolean }
+  /** « Laisser piloter le proxy » (shared/extension-proxy.ts). The interface may only take it back (shared/ipc-policy.ts). */
+  | { type: 'extension/set-proxy-control'; profileId: string; extensionId: string; name?: string; allowed: boolean }
+  /** What the allowed extension set with `chrome.proxy`, or gave back (`null`): the main process alone says it. */
+  /** The extension that drives the proxy was uninstalled. */
+  | { type: 'extension/forget-proxy-control'; profileId: string; extensionId: string }
+  /** The banner of the proxy, folded to an icon of the footer or opened again (a proxy that fails opens it). */
+  | { type: 'extension/fold-proxy-mark'; profileId: string; folded: boolean }
+  | { type: 'extension/set-proxy-route'; profileId: string; extensionId: string; route: { server: string; bypass: string[] } | null }
+  | { type: 'extension/set-user-scripts'; profileId: string; extensionId: string; allowed: boolean }
+  | { type: 'extension/set-new-tab'; profileId: string; extensionId: string; allowed: boolean }
   /** `shownElsewhere`: the tabs the other windows show (selected in a space of theirs), spared as the ones on screen here; the main process fills it (Browser.dispatch). */
   | { type: 'today/clear'; spaceId?: string; shownElsewhere?: readonly string[] }
   | { type: 'archive/sweep'; shownElsewhere?: readonly string[] }
@@ -220,11 +237,31 @@ export type Action =
    * already in the list is not added again (its tab closes all the same); a list that is full, or a page that is not a web page, changes
    * nothing and leaves the tab open. A pinned tab is saved but stays: closing it would only put it to sleep.
    */
-  | { type: 'readlater/add'; tabId: string }
+  | {
+      type: 'readlater/add'
+      tabId: string
+      /** The entry is made and the tab stays: the shell closes it once the page has been read for its offline copy. */
+      keepOpen?: true
+    }
   /** Opens a saved page in a new tab of the current space. The page stays in the list (the Toolkit's list does not remove it either). */
   | { type: 'readlater/open'; id: string }
   | { type: 'readlater/remove'; id: string }
+  /** chrome.readingList: a page an extension of `profileId` saves, and what it changes of one. */
+  | { type: 'readlater/put'; url: string; title: string; read: boolean; profileId: string }
+  | { type: 'readlater/update'; id: string; title?: string; read?: boolean }
   | { type: 'readlater/clear' }
+  /**
+   * "Me le rappeler" (setting `tabReminders`; with it off every one of these changes nothing): puts the page of a tab away until `dueAt` (a time
+   * in the future) and closes the tab (a pinned tab stays). A page already waiting has its time moved; a full list, a page that is not a web
+   * page, a private tab or a time that is not ahead changes nothing and leaves the tab open.
+   */
+  | { type: 'reminder/add'; tabId: string; dueAt: number }
+  /** Forgets a reminder (the tab does not come back). */
+  | { type: 'reminder/cancel'; id: string }
+  /** Brings a reminder back now, as a tab of its space. */
+  | { type: 'reminder/open'; id: string }
+  /** Brings back every reminder whose time has come, in the background, one tab each (the main process sends it when its timer fires, after the notifications). */
+  | { type: 'reminder/fire' }
   /** Creates a folder in the read-later list (with the setting `useReadLaterFolders` on, up to `READ_LATER_FOLDERS_LIMIT`). A blank name gives "Dossier". */
   | { type: 'readlater-folder/create'; name: string }
   | { type: 'readlater-folder/rename'; id: string; name: string }
@@ -364,6 +401,8 @@ export type Action =
   | { type: 'view/remove'; id: string }
   /** The « Annuler » of a removal (main process only): the view comes back at `index` of the list, and the split views `splitIds` it had open are its again. */
   | { type: 'view/restore'; view: WorkView; index: number; splitIds: string[] }
+  /** What a synchronisation session writes into the state (sidebar-sync.ts): sent by the main process only. */
+  | { type: 'sync/apply'; patch: SyncPatch }
   /**
    * `draft`: the editor is still open on a site whose Tweaks run a script. The Tweak is stored like any other save, so that what was typed outlives
    * the window; only the reload of the pages that run the script waits for the save without `draft` the editor sends as it closes.
@@ -383,6 +422,12 @@ export type Action =
   | { type: 'commandbar/put-back'; profileId: string; url: string; count: number }
   | { type: 'sidepanel/behavior'; extensionId: string; openOnActionClick: boolean }
   | { type: 'permission/set'; origin: string; permission: string; decision: PermissionDecision | null }
+  /** A page of `origin` was visited on `day` (days since 1970, UTC): written only for a site that holds an answer, and once a day at most (unused-permissions.ts). */
+  | { type: 'permission/visit'; origin: string; day: number }
+  /** Forgets the days of last visit of `host` (and its subdomains when asked), or all of them without a host: sent with « Effacer l'historique » (the main process only). */
+  | { type: 'permission/forget-visits'; host?: string; subdomains?: boolean }
+  /** Takes back the answers of the sites not visited for `forgetUnusedPermissionsDays` days as of `day`; nothing while that setting is 0. */
+  | { type: 'permission/sweep'; day: number }
   /**
    * Adds a favourite to the profile of `spaceId` (the space the user is in when omitted), at `toIndex` of that profile's favourites (the end when omitted).
    * An address the profile has already changes nothing; another profile may have it too.
@@ -441,6 +486,11 @@ export type Action =
   | { type: 'space/aside'; id: string }
   /** Rouvrir: the space of the session `id` (a space put aside) comes back as it was and is shown; the session is spent. */
   | { type: 'space/reopen'; id: string }
+  /**
+   * Espaces › Importer un espace… : the space a transfer file holds (space-transfer.ts) is added after the others, with its folders, tabs, split views and
+   * archive, and shown. Every id the state already has is made anew. Main process only: the file is read and cleaned there.
+   */
+  | { type: 'space/import'; aside: AsideSpace }
   /**
    * A copy of the session (see session-backups.ts) replaces the spaces, tabs, folders, split views, archive and what is on screen; the
    * favourites, Tweaks, sessions and settings stay as they are. Main process only: it makes a copy of what it replaces first.

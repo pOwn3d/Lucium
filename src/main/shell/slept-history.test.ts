@@ -126,6 +126,7 @@ describe('the page of a tab, around a sleep', () => {
       pageAutoplay: new Map(),
       carriedHistory: new Map(),
       creating: new Set(),
+      opening: null,
       idleSince: new Map(),
       frozen: new Set(),
       fullscreenTab: null,

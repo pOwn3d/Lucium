@@ -1,8 +1,9 @@
 // The browsers Lucium can import from, what each one can give, and the sentences the import sheet shows (a sheet that asks which
 // browser, which profile, and what to bring along). Lucium writes no other browser's name: the sheet shows the name each application's
-// bundle gives itself on this Mac (main/importers/app-names.ts), and the generic label below when the application is not there.
+// bundle gives itself on this Mac (main/importers/app-names.ts; on Linux and Windows: desktop-names.ts, windows-names.ts), and the generic
+// label below when the application is not there.
 
-import { getLanguage, t, tp, type MessageKey, type PluralBase, type Vars } from './i18n'
+import { formatLocale, t, tp, type MessageKey, type PluralBase, type Vars } from './i18n'
 
 export type ImportKind = 'arc' | 'chromium' | 'safari' | 'firefox' | 'html' | 'other'
 /** A sidebar of spaces (spaces, tabs, folders, favourites, split views), bookmarks, the pages visited, and Tweaks. Passwords and cookies are not imported (see docs). */
@@ -18,6 +19,8 @@ export interface ImportSourceDef {
    * browser can share a data folder (the release and the developer edition of a Gecko-based browser), so the first one installed names it.
    */
   bundleIds?: readonly string[]
+  /** Windows: how the path of its registered executable ends, in order of preference: how its name is read there. */
+  windowsExecutables?: readonly string[]
   /** The folder of its data under ~/Library/Application Support. The browser of macOS lives in ~/Library/Safari. */
   support?: string
   categories: ImportCategory[]
@@ -35,6 +38,17 @@ const GENERIC_NAMES: Record<Exclude<ImportKind, 'html' | 'other'>, MessageKey> =
   firefox: 'import-sources.navigateur-gecko'
 }
 
+/** Only the sources Windows has a data folder for (main/platform/paths.ts). */
+const WINDOWS_EXECUTABLES: Readonly<Record<string, readonly string[]>> = {
+  chrome: ['Google\\Chrome\\Application\\chrome.exe'],
+  edge: ['Microsoft\\Edge\\Application\\msedge.exe'],
+  brave: ['Brave-Browser\\Application\\brave.exe'],
+  vivaldi: ['Vivaldi\\Application\\vivaldi.exe'],
+  chromium: ['Chromium\\Application\\chrome.exe'],
+  // The developer and nightly editions share the profiles folder: they name it only when the ordinary one is not installed.
+  firefox: ['Mozilla Firefox\\firefox.exe', 'firefox.exe']
+}
+
 /** A browser the sheet can read where its data is: the generic label, the sentence, and how it is found. */
 const browser = (id: string, kind: keyof typeof GENERIC_NAMES, bundleIds: readonly string[], support: string | undefined, categories: ImportCategory[], blurb: MessageKey): ImportSourceDef => ({
   id,
@@ -43,6 +57,7 @@ const browser = (id: string, kind: keyof typeof GENERIC_NAMES, bundleIds: readon
   },
   kind,
   bundleIds,
+  ...(WINDOWS_EXECUTABLES[id] ? { windowsExecutables: WINDOWS_EXECUTABLES[id] } : {}),
   ...(support !== undefined ? { support } : {}),
   categories,
   blurb: (name) => t(blurb, { browser: name })
@@ -59,6 +74,9 @@ export const IMPORT_SOURCES: readonly ImportSourceDef[] = [
   browser('edge', 'chromium', ['com.microsoft.edgemac'], 'Microsoft Edge', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('vivaldi', 'chromium', ['com.vivaldi.Vivaldi'], 'Vivaldi', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('chromium', 'chromium', ['org.chromium.Chromium'], 'Chromium', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
+  // One level deeper than the others: its profiles are under "User Data" (public sources in docs/fonctions.md). macOS only, no
+  // folder of another system is known (main/platform/paths.ts).
+  browser('dia', 'chromium', ['company.thebrowser.dia'], 'Dia/User Data', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   // Pre-release channels and forks keep their data in a folder of their own, in the same format as the browser they come from.
   browser('chrome-beta', 'chromium', ['com.google.Chrome.beta'], 'Google/Chrome Beta', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('chrome-canary', 'chromium', ['com.google.Chrome.canary'], 'Google/Chrome Canary', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
@@ -67,7 +85,7 @@ export const IMPORT_SOURCES: readonly ImportSourceDef[] = [
   browser('edge-beta', 'chromium', ['com.microsoft.edgemac.Beta'], 'Microsoft Edge Beta', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('edge-dev', 'chromium', ['com.microsoft.edgemac.Dev'], 'Microsoft Edge Dev', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('edge-canary', 'chromium', ['com.microsoft.edgemac.Canary'], 'Microsoft Edge Canary', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
-  browser('zen', 'firefox', ['app.zen-browser.zen'], 'zen/Profiles', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
+  browser('zen', 'firefox', ['app.zen-browser.zen'], 'zen/Profiles', ['sidebar', ...BOTH], 'import-sources.nous-pouvons-importer-zen'),
   browser('librewolf', 'firefox', ['org.mozilla.librewolf', 'io.gitlab.librewolf-community'], 'LibreWolf/Profiles', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('waterfox', 'firefox', ['net.waterfox.waterfox'], 'Waterfox/Profiles', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
   browser('floorp', 'firefox', ['one.ablaze.floorp'], 'Floorp/Profiles', [...BOTH], 'import-sources.nous-pouvons-importer-vos-signets-et-votre'),
@@ -81,6 +99,10 @@ export const CATEGORY_LABELS: Record<ImportCategory, string> = {
   get bookmarks() { return t('import-sources.signets') },
   get history() { return t('import-sources.historique') }
 }
+
+/** The label of a part, as this browser names what it holds. */
+export const categoryLabel = (sourceId: string, category: ImportCategory): string =>
+  sourceId === 'zen' && category === 'sidebar' ? t('import-sources.espaces-essentiels-epingles-et-dossiers') : CATEGORY_LABELS[category]
 
 export const importSource = (id: unknown): ImportSourceDef | undefined => IMPORT_SOURCES.find((s) => s.id === id)
 
@@ -154,7 +176,7 @@ export const MAX_IMPORTED_FAVORITES = 48
 export const noReport = (message: string, extra: Partial<ImportReport> = {}): ImportReport => ({ ok: false, message, bookmarks: 0, folders: 0, history: 0, skipped: 0, ...extra })
 
 /** A count the way the language of the interface writes it: "2 000" in French, "2,000" in English. */
-export const countText = (n: number): string => n.toLocaleString(getLanguage() === 'en' ? 'en-US' : 'fr-FR')
+export const countText = (n: number): string => n.toLocaleString(formatLocale('en-US'))
 
 /** A count in a sentence of the catalogue: the plural form comes from the rules of the language (French counts zero as singular), the number is written as above. */
 export const counted = (key: PluralBase, n: number, vars?: Vars): string => tp(key, n, { ...vars, count: countText(n) })
@@ -200,7 +222,7 @@ export function parseImportToken(raw: unknown): string | null {
 /** Opens the "Full Disk Access" pane of System Settings. */
 export const DISK_ACCESS_SETTINGS_URL = 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles'
 
-/** The sentence shown when macOS refuses the data. A function: the language is read when it is asked for, not when the module loads. */
+/** The sentence shown when the system refuses the data (off macOS the catalogue has its own, `.hors-mac`). A function: the language is read when it is asked for, not when the module loads. */
 export const diskAccessMessage = (): string => t('import-sources.disk-access')
 
 const CATEGORIES: readonly ImportCategory[] = ['sidebar', 'bookmarks', 'history']

@@ -5,6 +5,8 @@ import { t } from '@shared/i18n'
 import { forgetTranslations } from './translation-traces'
 
 export interface ProfileEraseDeps {
+  /** The offline copies of the pages read in the profile's session; answers whether nothing of them is left on disk. */
+  eraseOfflineCopies(profileId: string): boolean
   /** Cookies, storage and cache of the profile's session. */
   clearEngine(profileId: string): Promise<void>
   /** The visit history of the profile and its file; answers whether nothing of it is left on disk. */
@@ -21,6 +23,8 @@ export interface ProfileEraseDeps {
 export async function eraseProfile(deps: ProfileEraseDeps, profileId: string): Promise<void> {
   // The texts of the pages translated in this session are browsing traces too (translation-traces.ts): they go first, whatever happens next.
   forgetTranslations()
+  // The text of the pages kept for later is on the disk: it goes before anything that can fail.
+  const copiesKept = !deps.eraseOfflineCopies(profileId)
   // Why the session was not cleared, if it was not.
   let sessionKept: string | null = null
   try {
@@ -35,6 +39,7 @@ export async function eraseProfile(deps: ProfileEraseDeps, profileId: string): P
   if (sessionKept !== null && historyKept) throw new Error(t('profile-erase.impossible-d-effacer-les-cookies-et-le-stockage-reason-et-l-historique', { reason: sessionKept }))
   if (sessionKept !== null) throw new Error(t('profile-erase.impossible-d-effacer-les-cookies-et-le-stockage-reason', { reason: sessionKept }))
   if (historyKept) throw new Error(t('profile-erase.impossible-d-effacer-l-historique-de-ce-profil'))
+  if (copiesKept) throw new Error(t('profile-erase.impossible-d-effacer-les-copies-hors-ligne'))
 }
 
 /**
@@ -69,6 +74,8 @@ export interface BrowsingHistoryDeps {
   offeredSearchSites(): readonly string[]
   /** Empties that list in the settings: a site visited again is offered its search once more. */
   forgetOfferedSearchSites(): void
+  /** Forgets the days of last visit kept for « Oublier les autorisations des sites non visités »: a trace of the sites visited, like the history. */
+  forgetSiteVisits(): void
 }
 
 /**
@@ -85,6 +92,7 @@ export function eraseBrowsingHistory(deps: BrowsingHistoryDeps, profileId: strin
   } finally {
     if (deps.recentSites().length > 0) deps.forgetRecentSites()
     if (deps.offeredSearchSites().length > 0) deps.forgetOfferedSearchSites()
+    deps.forgetSiteVisits()
     // The texts of the pages translated in this session say what was read as the history does (translation-traces.ts).
     forgetTranslations()
   }

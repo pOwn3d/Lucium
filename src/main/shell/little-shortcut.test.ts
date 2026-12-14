@@ -66,6 +66,34 @@ describe('LittleShortcut', () => {
     warn.mockRestore()
   })
 
+  it('says the combination is taken by another application, and takes it back when it is free', () => {
+    const taken = ['CmdOrCtrl+Alt+N']
+    const report = vi.fn()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const shortcut = new LittleShortcut(() => undefined, fakeHost(taken), report)
+    shortcut.sync(true, 'CmdOrCtrl+Alt+N')
+    expect(report).toHaveBeenLastCalledWith(true)
+    taken.length = 0
+    shortcut.sync(true, 'CmdOrCtrl+Alt+N')
+    expect(report).toHaveBeenLastCalledWith(false)
+    warn.mockRestore()
+  })
+
+  it.each([
+    ['the setting goes off', (s: InstanceType<typeof LittleShortcut>) => s.sync(false, 'CmdOrCtrl+Alt+N')],
+    ['the command has no shortcut', (s: InstanceType<typeof LittleShortcut>) => s.sync(true, undefined)],
+    ['the command is given a free one', (s: InstanceType<typeof LittleShortcut>) => s.sync(true, 'CmdOrCtrl+Alt+L')],
+    ['it is stopped', (s: InstanceType<typeof LittleShortcut>) => s.stop()]
+  ])('no longer says taken once %s', (_, change) => {
+    const report = vi.fn()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const shortcut = new LittleShortcut(() => undefined, fakeHost(['CmdOrCtrl+Alt+N']), report)
+    shortcut.sync(true, 'CmdOrCtrl+Alt+N')
+    change(shortcut)
+    expect(report).toHaveBeenLastCalledWith(false)
+    warn.mockRestore()
+  })
+
   it('lets go of everything on stop', () => {
     const host = fakeHost()
     const shortcut = new LittleShortcut(() => undefined, host)

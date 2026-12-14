@@ -1,12 +1,430 @@
 # Journal des changements
 
-Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne ajoutée là-bas est ajoutée ici, avec le même titre en gras suivi de deux-points.
+Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
-## [Unreleased]
+## [1.1.20] - 2026-12-12
+
+Copiez une adresse depuis la barre de commandes, glissez un téléchargement ou une capture hors de Lucium, et gardez sous vos sites en développement leur adresse complète et quatre outils. Les extensions proposent leurs suggestions dans la barre de commandes, et l’import reprend aussi les espaces d’un navigateur basé sur Gecko. Nouveau aussi : le copier-coller et le clic droit rendus à un site, un site rendu muet pour de bon, une copie hors ligne dans « Lire plus tard », un aperçu mobile, une bibliothèque de fichiers et une page ouverte dans un autre navigateur.
+
+Les Mac Intel (x64) restent en bêta, jamais essayée sur un Mac Intel ; Netflix et Touch ID n’y sont pas vérifiés.
+
+Windows et Linux restent une bêta non signée, sans mise à jour automatique stable : téléchargez la nouvelle version à la main. Les nouveautés de cette version n’y ont pas été essayées sur une vraie machine. Si vous venez de la 1.1.16, ce que les sections 1.1.17 à 1.1.19 ci-dessous disent de votre système est nouveau pour vous aussi.
+
+Windows et Linux n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordonnées comprises, s’ouvre avec sa phrase secrète seulement), ni la traduction du système, ni l’app Raccourcis et AppleScript, ni deux des sources d’import du Mac (dont le navigateur livré avec macOS), ni l’icône du Dock ou l’effet de verre, ni le menu de partage du système, et la vidéo protégée (Netflix) n’y est pas attendue.
+
+### Ajouts
+
+- **Copier une adresse depuis la barre de commandes** : sur une ligne qui mène à une page (onglet ouvert, historique, signet, lire plus tard, archive), ⇧⌘C copie son adresse, et la colonne d’aperçu le propose en bouton.
+- **Ouvrir une copie ici** : sur un onglet ouvert, ⌘↩ et un bouton de la colonne d’aperçu ouvrent son adresse dans un nouvel onglet de l’espace courant, sans aller à l’onglet.
+- **Glisser un téléchargement ou une capture hors de Lucium** : un téléchargement terminé, ou la vignette d’une capture en cours d’annotation, se glisse sur une page, dans un dossier ou un courriel.
+- **Suggestions d’un mot-clé d’extension** : après son mot-clé et un espace, la barre de commandes liste ce que l’extension propose pour votre texte. Quand le réglage est actif (désactivé par défaut), l’extension reçoit ce texte pendant la frappe, et plus seulement à Entrée, jamais depuis une fenêtre privée ni sur un onglet privé.
+- **Import des espaces d’un navigateur basé sur Gecko** : pour celui qui garde des espaces et des essentiels, ses espaces, essentiels (en favoris), onglets épinglés et dossiers arrivent avec les signets et l’historique, avec un compte rendu, et rien n’est écrit dans son profil.
+- **Bande des sites locaux** : sous un site en développement (localhost, 127.0.0.1, ::1, .local, .test, ou un site en mode développeur), son adresse complète avec le port et quatre boutons : outils de développement, recharger sans cache, effacer les données du site, copier l’adresse. Elle se coupe dans Réglages › Onglets et fenêtres.
+- **Aperçu mobile** : Affichage › Aperçu mobile montre la page d’un onglet à la largeur d’un téléphone (390 × 844), sans toucher aux autres onglets ; la même entrée, ou la barre de commandes, la remet en grand.
+- **Bibliothèque de fichiers** : les téléchargements, les captures et les exports dans une seule liste, à ouvrir ou à afficher dans leur dossier (menu Archive, barre de commande, panneau des téléchargements). Les fenêtres privées n’y ont pas accès.
+- **Copier, coller et clic droit par site** : sur un site qui les bloque, la ligne « Copier, coller et clic droit » d’Infos et réglages du site les rétablit ; coupée par défaut, mémorisée pour ce site seul.
+- **Un navigateur de plus à l’import** : sous macOS, un navigateur basé sur Chromium qui range ses profils un dossier plus bas que les autres est maintenant trouvé tout seul, sous le nom de son application, avec ses signets et son historique.
+- **Couper le son d’un site pour de bon** : « Couper le son de ce site », au menu d’un onglet ou dans Infos et réglages du site, rend muets ses onglets ouverts et les suivants, jusqu’à ce que vous reveniez dessus là ou dans les Réglages. La navigation privée ne suit pas cette liste.
+- **Ouvrir dans un autre navigateur** : depuis le menu Fichier ou le menu d’un onglet, l’adresse de la page part vers un autre navigateur installé sur votre ordinateur, pour un site qui refuse Lucium ; depuis un onglet privé, une confirmation est demandée.
+- **Copie hors ligne dans « Lire plus tard »** : en option, le texte de l’article reste sur votre ordinateur, lisible sans réseau. Rien en privé ni en espace verrouillé.
+
+### Changements
+
+- **Fenêtre des nouveautés** : redessinée, avec le résumé de la version et un onglet par rubrique (ajouts, corrections, sécurité…) qui liste tous ses changements.
 
 ### Corrections
 
+- **Copie du profil avant une mise à jour** : les pages indexées juste avant la mise à jour sont désormais dans la copie.
+- **Règles d’extension sur le contenu d’une page** : un bouton qu’une extension montre seulement là où la page contient un élément donné (`declarativeContent` avec `css`) n’est plus actif que sur ces pages, et suit la page quand elle change. L’extension n’apprend rien de la page. Les éléments placés dans des cadres ne sont pas regardés.
+- **Guide de premier lancement sur une machine lente** : le guide, ou les nouveautés d’une mise à jour, ne sont plus perdus quand l’interface met plus de temps que d’habitude à être prête.
+
+## [1.1.19] - 2026-12-11
+
+Le partage d’écran demande désormais une autorisation plus stricte : mettez à jour. Et des extensions qui marchent mieux : AdBlock et Adblock Plus démarrent, une extension VPN peut piloter le proxy d’un profil si vous l’autorisez, et une mini-fenêtre d’appel garde votre visio au premier plan.
+
+Les Mac Intel (x64) restent en bêta, jamais essayée sur un Mac Intel ; Netflix et Touch ID n’y sont pas vérifiés.
+
+Windows et Linux restent une bêta non signée, sans mise à jour automatique stable : téléchargez la nouvelle version à la main. Les nouveautés de cette version n’y ont pas été essayées sur une vraie machine. Si vous venez de la 1.1.16, ce que les sections 1.1.17 et 1.1.18 ci-dessous disent de votre système est nouveau pour vous aussi.
+
+Windows et Linux n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordonnées comprises, s’ouvre avec sa phrase secrète seulement), ni la traduction du système, ni l’app Raccourcis et AppleScript, ni deux des sources d’import du Mac (dont le navigateur livré avec macOS), ni l’icône du Dock ou l’effet de verre, ni le menu de partage du système, et la vidéo protégée (Netflix) n’y est pas attendue.
+
+### Ajouts
+
+- **Mini-fenêtre d’appel** : Fichier › Mini-fenêtre d’appel, ou le menu de l’onglet, met la page entière d’une visio (participants et boutons du site) dans une petite fenêtre au premier plan ; la fermer ne raccroche pas. Pas en fenêtre privée.
+- **Extensions** : une extension peut demander une copie complète d’une page (`pageCapture`) ou couper et rétablir JavaScript sur un site (`contentSettings`). Lucium vous pose la question à chaque fois.
+- **Règles d’une extension qui montrent son bouton** : une extension peut maintenant n’activer son bouton que sur les pages qu’elle nomme (`declarativeContent`).
+- **Extensions VPN** : vous pouvez laisser une extension piloter le proxy d’un profil, à l’installation (case cochée) ou sur sa carte (Autoriser). Les fenêtres privées et les conteneurs de ce profil y passent aussi, pas les autres profils, et la barre latérale le dit tant qu’un proxy est actif.
+- **Extensions** : la liste des polices, la recherche sur le web, la lecture à voix haute avec les voix de votre ordinateur, la partition de cookies d'une page et la liste « Lire plus tard » répondent désormais à une extension qui déclare la permission correspondante.
+- **Nouvel onglet** : une extension peut afficher sa page sur un nouvel onglet, une fois que vous l'avez autorisée dans ses détails.
+- **Scripts utilisateur** : une extension comme Tampermonkey peut exécuter vos scripts si vous activez « Autoriser les scripts utilisateur » dans ses détails ; l’interrupteur est éteint par défaut, et rien ne s’exécute en navigation privée.
+- **Bandeau du proxy** : réduisez-le en une icône en bas de la barre latérale, le proxy restant actif. Une erreur du proxy le rouvre.
+
+### Changements
+
+- **Image dans l’image et visios** : un onglet qui a reçu la caméra, le micro ou l’écran ne fait plus flotter de vidéo tout seul quand vous le quittez, et « Image dans l’image » ouvre pour lui la mini-fenêtre d’appel.
+
+### Corrections
+
+- **AdBlock et Adblock Plus** : les deux extensions démarrent.
+- **Extensions et identifiants** : une extension à qui vous avez accordé de répondre aux demandes d'identifiants (gestionnaire de mots de passe, VPN) le fait maintenant quand une page ou un proxy les demande.
+- **Historique et favoris suivis par les extensions** : elles sont maintenant averties des visites, des suppressions et des changements.
+- **Extensions anciennes (Manifest V2)** : elles apprennent leur installation, reçoivent leurs événements et le résultat des scripts qu’elles lancent.
+- **Panneau latéral d’une extension** : elle peut maintenant le fermer et savoir de quel côté il est.
+- **Groupes d’onglets** : un groupe créé annonce aussi son titre et sa couleur aux extensions.
+- **Réponses données aux extensions** : dupliquer un onglet fonctionne, et les notifications, le bouton de la barre et les cadres d’une page répondent avec la vraie valeur au lieu d’une valeur vide ou inventée.
+- **Désactiver une autre extension** : une extension qui le demande s’entend maintenant répondre non, au lieu de paraître réussir.
+- **Ordre des onglets vu par les extensions** : c’est maintenant celui de la barre latérale, et les extensions sont averties quand un onglet bouge.
+- **Boutons désactivés par leur extension** : ils sont grisés et un clic ne fait rien.
+- **Connexion demandée dans la fenêtre ou une page d’une extension** : les identifiants que donne l’extension sont maintenant envoyés au serveur.
+- **Précédent et suivant demandés par une extension** : ils disent maintenant quand il n’y a pas de page où aller.
+- **1Password et Grammarly** : ces extensions démarrent sans erreur quand aucune page n’est encore ouverte.
+- **Extensions VPN** : deux connexions demandées au même instant ne laissent plus une page attendre jusqu’à ce que Lucium vous interroge.
+- **Extensions VPN** : Surfshark ne s’arrête plus sur « Something went wrong » quand vous appuyez sur Connexion.
+- **Extensions** : elles sont maintenant prévenues quand l’onglet affiché change, quand le zoom change, quand une fenêtre est déplacée ou redimensionnée, quand vous quittez Lucium puis y revenez, quand une page ne se charge pas et quand seule la partie après `#` d’une adresse change.
+- **Espace d’une mini-fenêtre** : ouverte depuis un favori ou une page d’erreur d’une autre fenêtre, elle prend désormais l’espace de cette fenêtre ; fermée après un changement d’espace, sa page est archivée dans l’espace pour lequel elle a été ouverte.
+- **Recherche dans le contenu des pages** : une page indexée pendant que Lucium se ferme est désormais enregistrée, même quand le système force la fermeture (macOS et Linux).
+- **Recherche dans le contenu des pages** : l’enregistrement de l’index ne fige plus Lucium un instant pendant la navigation.
+- **Proxy HTTPS** : s’y connecter n’annonce plus à tort une connexion non chiffrée.
+- **Extensions VPN** : au lancement, la connexion attend l’extension, et la page d’erreur du proxy la nomme.
+- **Chrome Web Store** : le bouton dit « Ajouter à Lucium », et les scripts de page sont complets dès l’installation.
+- **Onglet rouvert** : au lancement il attend les extensions, il ne reste plus blanc ni sans scripts utilisateur.
+- **Onglet rouvert sous une extension VPN** : un onglet remis en place attend le proxy de sa session, sa première requête ne part donc plus par votre propre adresse.
+- **Windows** : éteindre, redémarrer ou fermer la session avec Lucium ouvert enregistre désormais ce qui était encore en mémoire (espaces et onglets, historique, recherche dans le contenu des pages).
+- **Fenêtres vues par les extensions** : la liste des fenêtres qu’une extension lit donne maintenant l’adresse et le titre des onglets ouverts depuis, au lieu de valeurs vides.
+- **Fermer un onglet depuis une extension** : une extension peut maintenant fermer un onglet dont la page a été mise en veille ; il ne reste plus dans la barre latérale.
+
+### Sécurité
+
+- **Accords des extensions** : restaurer un fichier d’état ne peut plus autoriser une extension (scripts utilisateur, nouvel onglet, capture du son, proxy), et désinstaller une extension retire l’accord de piloter le proxy sans que les pages repassent en direct.
+- **Pendant qu’un VPN en extension est connecté**, la détection des moteurs de recherche est suspendue, et le paquet d’une extension installée dans ce profil est téléchargé par le proxy.
+- **Panneaux latéraux** : une extension ne peut ouvrir son panneau que juste après un clic ou une touche de votre part.
+- **Aucun retour silencieux** : si le proxy est injoignable ou que l’extension s’arrête, les pages échouent au lieu d’utiliser votre adresse, jusqu’à ce que vous l’arrêtiez.
+- **Privé par profil** : chaque profil a sa session privée ; avec un VPN, un conteneur peut avoir ses cookies par profil.
+- **Code dans les pages** : un script utilisateur peut lire et modifier tout ce que vous voyez et saisissez sur les sites auxquels l’extension a accès, mots de passe compris ; n’autorisez que des scripts de confiance.
+- **Fenêtres des extensions au verrouillage** : la fenêtre d’un bouton d’extension et la fenêtre de connexion qu’une extension ouvre se ferment désormais quand Lucium ou leur espace se verrouille, et aucune ne s’ouvre sous le verrou.
+- **Annotation d’un espace verrouillé** : elle s’arrête, avec sa barre, quand l’espace montré par sa fenêtre se verrouille.
+- **Mini-fenêtre d’un espace verrouillé** : elle se ferme désormais quand son espace se verrouille, et aucune ne s’ouvre pour un espace verrouillé ; un lien envoyé par une autre application va alors dans un onglet de cet espace.
+- **Effacer un profil** vide aussi ses sessions de conteneur.
+- **Restaurer un fichier** ne réactive plus une extension désactivée sur cet ordinateur.
+- **Partage d’écran** : il demande désormais une autorisation plus stricte. Mettez à jour.
+
+### Limites connues
+
+- **Capture de l’écran** : aucune extension ne reçoit d’image de votre écran (`desktopCapture`). Les enregistreurs d’écran en extension ne fonctionnent pas.
+- **Cadres** : les scripts utilisateur ne s’exécutent que dans le cadre principal d’une page, pas dans les cadres qu’elle contient.
+
+## [1.1.18] - 2026-12-08
+
+Vos coordonnées remplies à la demande, un mode privé dans la barre de commandes, des repères et un carnet dans Découvrir Lucium, et des corrections, dont beaucoup pour Windows et Linux.
+
+Pour le Mac, cette version apporte aussi deux choses que les versions Mac 1.1.17 n’avaient pas : l’avis du raccourci de mini-fenêtre pris ailleurs, et la liste, dans une copie du profil, des fichiers que le système a refusé de lire.
+
+Les Mac Intel (x64) restent en bêta, jamais essayée sur un Mac Intel ; Netflix et Touch ID n’y sont pas vérifiés.
+
+Au 8 décembre 2026, la bêta Windows et Linux 1.1.17 n’avait pas été proposée au téléchargement ni à la mise à jour : si vous venez de la 1.1.16, ce que la section 1.1.17 ci-dessous dit de votre système est nouveau pour vous aussi.
+
+Windows et Linux restent une bêta non signée. Ils n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordonnées comprises, s’ouvre avec sa phrase secrète seulement), ni la traduction du système, ni l’app Raccourcis et AppleScript, ni deux des sources d’import du Mac (dont le navigateur livré avec macOS), ni l’icône du Dock ou l’effet de verre, ni le menu de partage du système, et la vidéo protégée (Netflix) n’y est pas attendue. Ce que cette version ajoute n’a pas été essayé sur une vraie machine Windows ou Linux.
+
+### Ajouts
+
+- **Remplir vos coordonnées** : éteint par défaut (Réglages › Vie privée et sécurité › Mots de passe) ; gestionnaire requis. Une fiche (nom, adresse, téléphone, courriel) chiffrée dans son coffre, écrite au clic droit dans les champs visibles et déclarés, après accord. Effaçable. Une ancienne version qui réécrit le coffre la perd.
+- **Mode privé dans la barre de commandes** (macOS, Windows, Linux) : un bouton « Privé » ouvre ce que vous tapez dans un onglet privé, et ⇧⌘↵ (Ctrl+Maj+Entrée) la ligne choisie. Activé, rien n’est enregistré ni envoyé aux suggestions. Absent d’une fenêtre privée, d’une mini-fenêtre, de la vue scindée, ou si les onglets privés sont interdits.
+- **Repères et carnet de découverte** (désactivés par défaut) : dans Découvrir Lucium, les cartes peuvent dire « Essayée » ou « Connue », deux filtres les trient, et un carnet de 30 fiches en six familles se remplit au fil de l’eau, avec un titre par famille. Seule la liste de ces cartes est gardée, sur cet ordinateur, sans date.
+
+### Changements
+
+- **Première recherche dans le contenu des pages plus rapide** : avec « Rechercher dans le contenu des pages », la première recherche après un lancement fige beaucoup moins Lucium quand l’index est gros. Les résultats sont les mêmes.
+
+### Corrections
+
+- **Raccourci d’annotation pris ailleurs** : quand le système refuse ⌥⌘M (Ctrl+Alt+M sous Windows et Linux) pour toute application, Réglages › Clavier et souris le dit maintenant au lieu d’annoncer qu’il annote la page. Le réglage reste activé.
+- **Touches affichées par les menus du clic droit** (Windows et Linux en bêta) : les menus d’un onglet et de la barre latérale montrent les raccourcis de votre système, et non plus une touche de macOS qui n’y faisait rien, ou autre chose. Non essayé sur machine réelle.
+- **Import refusé par le système** (bêta Windows et Linux) : la feuille ne parle plus de macOS et ne propose plus les Réglages Système ; elle dit que l’accès au dossier est refusé et propose de choisir le fichier.
+- **Noms des navigateurs à l’import** (bêta Windows) : la feuille montre désormais chaque navigateur sous le nom que son programme se donne, au lieu d’un libellé générique. Non essayé sur une vraie machine.
+- **Extensions qui complètent `browser`** : une extension comme Wanteeed ne s’arrête plus au démarrage sur « Cannot read properties of undefined (reading 'onClicked') ». Ce qu’elle ajoute à `browser` est désormais gardé.
+- **Barre d’annotation sous Windows et Linux** (bêta) : elle nomme les touches de votre système, Ctrl+Alt+Retour arrière efface désormais la page (avec Maj, toutes les pages), et l’astuce du premier usage a plus de place.
+- **Versions d’essai et dérivés à l’import** (Windows, Linux en bêta) : les versions bêta, nightly, dev et canary des navigateurs, et plusieurs dérivés, sont proposés quand leur profil est trouvé ; sous Linux, sous leur propre nom quand leur entrée de menu est trouvée. Non essayé sur une vraie machine.
+- **Message d’import en petite fenêtre** : la raison d’un import refusé n’est plus cachée sous les boutons.
+- **Onglet privé en apparence claire** : le titre d’un onglet privé d’une fenêtre normale, surtout l’onglet actif, est de nouveau lisible.
+- **Recherche des Réglages** : la rangée du raccourci de la mini-fenêtre ne s’écrit plus un mot par ligne par-dessus son lien.
+- **Saisie dans une page lente à répondre** : Lucium ne recharge plus de lui-même une page qui n’a pas dit si une saisie y est en cours (« Actualiser tous les onglets » et actualisation automatique). L’onglet reste tel quel, et la notification d’« Actualiser tous les onglets » le compte.
+
+## [1.1.17] - 2026-12-07
+
+Une interface en espagnol, une copie de votre profil avant une mise à jour, la navigation privée depuis la barre latérale, un export CSV de l’historique, un redémarrage sans extensions et une première bêta pour les Mac Intel.
+
+Les versions Mac sont construites depuis l’étiquette `v1.1.17`. La bêta Windows et Linux du même numéro est construite ensuite, depuis l’étiquette `winlinux-1.1.17` : elle contient en plus ce qu’ajoutent les lignes marquées Windows ou Linux, et deux choses que les versions Mac 1.1.17 n’ont pas : l’avis du raccourci de mini-fenêtre pris ailleurs, et la liste, dans une copie du profil, des fichiers que le système a refusé de lire.
+
+### Ajouts
+
+- **Ouvrir des fichiers avec Lucium** (Windows, Linux en bêta) : « Ouvrir avec » le propose pour HTML, PDF et images. Le .deb Linux déclare aussi les adresses lucium:// (refusées tant que le réglage est éteint). L’AppImage n’enregistre rien seule.
+- **« Ouvrir avec… » sous Windows et Linux** (non essayé sur machine réelle) : un téléchargement s’ouvre avec un .exe ou une application .desktop installée. Refusés : fichiers exécutables, cmd, PowerShell et autres interpréteurs, .exe téléchargés, entrées liées, gio absent.
+- **Pastille des pages non lues** (Windows, Linux) : le réglage y agit maintenant : un point sur le bouton de la barre des tâches sous Windows, le nombre sur les docks Linux compatibles Unity.
+- **Dessin sans la carte graphique** (Windows, Linux) : Lucium le dit là aussi, une fois par lancement, avec « Relancer Lucium » — jamais de lui-même.
+- **Copie du profil avant une mise à jour** (sauf .deb) : avant que Lucium installe une mise à jour, il garde ici une copie datée de vos données (deux gardées, sans caches, 2 Go au plus). Prise app ouverte : cookies et stockages de sites peut-être incomplets ; fichiers refusés listés. Voir Réglages › À propos.
+- **Navigation privée en un clic** : le menu du « + » de la barre latérale propose « Nouvelle fenêtre privée » (⇧⌘N) et « Nouvel onglet privé ». Absents d’une fenêtre privée ; l’onglet suit « Autoriser les onglets privés ». Rien n’est enregistré.
+- **Interface en espagnol** : Réglages › Pour commencer › Langue propose maintenant Español (espagnol neutre, « tú »), et « Automatique » le choisit quand le Mac est en espagnol. Le catalogue a été écrit et relu par des agents, pas encore par un locuteur natif : les corrections de formulation sont bienvenues (voir docs/community/translations.md).
+- **Export de l’historique** : Fichier › Exporter l’historique… écrit les pages visitées du profil de la fenêtre (titre, adresse, nombre de visites, dernière visite) dans un fichier CSV choisi, en clair. Absent en navigation privée ; les pages vues seulement dans un espace verrouillé sont laissées.
+- **Redémarrage sans extensions** : Aide › Dépannage › Redémarrer sans extensions ouvre Lucium pour une session sans charger d’extension, pour savoir si l’une d’elles pose problème. Vos extensions et leurs réglages restent intacts.
+- **Mac Intel, bêta** (x64) : une première version séparée pour les Mac Intel. Elle n’a pas été essayée sur un vrai Mac Intel, et la vidéo protégée (Netflix) n’y est pas vérifiée.
+
+### Changements
+
+- **Écarts entre systèmes** : la version Mac sort d’abord, Windows et Linux suivent sous le même numéro. Mac Intel : bêta, Netflix et Touch ID non vérifiés. Windows et Linux : bêta non signée, sans Touch ID, vidéo protégée non attendue.
+- **Bouton lune retiré** : le bouton ajouté en 1.1.16 à côté de l’anneau mémoire de la barre latérale disparaît ; le panneau ouvert par l’anneau propose la même action.
+- **Contraste élevé et cibles de clic** : en couleurs forcées, les principales surfaces ont maintenant un contour et les éléments choisis une marque ; plusieurs petites commandes font au moins 24 × 24 pixels.
+
+### Corrections
+
+- **Vidéo de la barre latérale restée en pause** : une vidéo de fond mise en pause à cause de la charge repart après deux minutes sous le seuil haut, même quand de nombreux onglets occupent le navigateur.
+- **Barres qui ne suivaient plus la page** : avec « Bloquer les bannières de cookies » et des listes pas prêtes, les en-têtes collants et la barre de la visionneuse JSON partaient avec le défilement, et le clavier ne défilait plus sur certaines pages anciennes. Seule une page à bannière connue est désormais débloquée.
+- **Avertissement de l’export de l’historique** : sous Windows et Linux, Lucium dit maintenant, avant de demander où enregistrer, que le fichier CSV contient titres et adresses des pages en clair, sans chiffrement, et laisse annuler. macOS le disait déjà.
+- **Les modèles de traduction se téléchargent de nouveau** : le catalogue public des modèles de traduction a renommé les champs qui désignent les langues, et Lucium répondait n’avoir de modèle pour aucune paire. Il lit désormais les nouveaux noms.
+- **Plus de réglages sans effet** (Windows, Linux) : verre, Dock, Touch ID, traduction système et icône ne sont plus proposés. « Touch ID à chaque remplissage » resté coché ne bloque plus : le coffre reste protégé par sa phrase.
+- **Économie de batterie** (Windows) : la charge de la batterie est maintenant lue, le mode peut donc s’enclencher seul quand elle est faible.
+- **Téléchargements** (Linux) : deux fichiers dont les noms ne diffèrent que par la casse ne reçoivent plus de « (1) » inutile.
+- **AppImage Linux, redémarrage** : « Redémarrer sans extensions » fermait Lucium sans le rouvrir. Il redémarre maintenant, avec les mêmes options.
+- **Noms des navigateurs à l’import** (Linux) : la feuille d’import et son compte rendu donnent à chaque navigateur le nom que lui donne le système (son fichier `.desktop`), au lieu d’un libellé générique comme « Navigateur basé sur Chromium (2) ». Sans ce fichier, le libellé reste.
+- **Raccourci de la mini-fenêtre pris ailleurs** : quand une autre application détient les touches du raccourci global, Réglages › Clavier et souris le dit maintenant au lieu d’annoncer qu’il ouvre une mini-fenêtre. Le réglage reste activé.
+- **Raccourcis sous Windows et Linux** : les mini-fenêtres et applications web répondent à Ctrl+O, Ctrl+R et aux autres touches Ctrl, outils de développement compris. Réglages › Raccourcis voit les conflits avec les défauts du système. Un raccourci d’onglet récent saisi avec Ctrl fonctionne.
+
+## [1.1.16] - 2026-12-05
+
+Correctif de sécurité : le moteur Chromium ferme CVE-2026-125350, une faille déjà exploitée. Aussi : notes liées à un site, vitesse de lecture, gestes en plus et de nombreuses corrections.
+
+### Ajouts
+
+- **Notes liées à un site, avec des captures** : une note peut être liée à un site, avec un avis à l’ouverture de ses pages (désactivable), et tenir jusqu’à cinq captures. Tout reste sur l’ordinateur, jamais en privé. Une version antérieure de Lucium met de côté le nouveau fichier des notes.
+- **Notifications des pages** : un clic sur la notification d’une page amène maintenant son onglet devant (jamais pour un onglet privé ou verrouillé).
+- **Pastille du Dock** : sur macOS, éteinte par défaut, le nombre de pages non lues sur l’icône de Lucium.
+- **iPhone comme webcam** : sur macOS, Lucium déclare maintenant la caméra de continuité.
+- **Vitesse de lecture** : le lecteur multimédia de la barre latérale règle la vitesse d’un onglet, de 0,5× à 2×.
+- **Gestes de souris en plus** : chacune des six formes peut recevoir une autre action, dont fermer les autres onglets du jour, épingler l’onglet et rechercher dans la page ; la longueur minimale d’un trait se règle de 12 à 64 pixels.
+- **Navigation au curseur** : un curseur dans le texte des pages, déplacé au clavier ; éteinte par défaut, activée par F7 ou dans les Réglages, sans redémarrage.
+- **Libérer maintenant en un clic** : un bouton à côté de l’anneau mémoire de la barre latérale met en veille les onglets cachés au niveau Moyen et ouvre le panneau avec le résultat et « Annuler ».
+- **Menu d’une sélection** : « Copier le lien vers la sélection » copie un lien qui ouvre la page sur le texte choisi ; « Traduire la sélection » le traduit sur cet ordinateur, dans une bulle, sans toucher à la page.
+- **Enregistrer une page** : « Enregistrer la page sous… » peut écrire un seul fichier MHTML ; « Enregistrer en PDF avec l’adresse » a des réglages de marges et de fond.
+- **Rendu sans la carte graphique** : sous macOS, Lucium dit quand le moteur a abandonné l’accélération graphique (il peut alors être lent), une fois par lancement, avec « Relancer Lucium » — jamais de lui-même. « État de Lucium » et son rapport montrent l’état.
+- **Cinq nouvelles vidéos de Lucium** : taverne en pixel art, île flottante, route synthwave, chambre sous la pluie et voilier au couchant rejoignent le panneau Fond d’un espace, sous macOS et Linux.
+
+### Changements
+
+- **Logo et icônes** : le dessin du logo et les icônes qui en sont tirées sont désormais sous GPL-3.0-or-later ; le nom et le logo restent réservés, comme marques, aux builds officielles (`TRADEMARKS.fr.md`).
+- **Windows, vidéos de fond** : la version Windows ne contient plus les vidéos de Lucium pour le fond d’un espace (elles ne sont sous aucune licence libre). Un espace réglé sur l’une d’elles montre sa couleur ; vos images et vidéos marchent comme avant. macOS et Linux ne changent pas.
+
+### Corrections
+
+- **Feuille d’autorisation d’une extension, « Autoriser »** : quand une extension installée demande une autorisation de plus, le bouton est maintenant grisé pendant la demi-seconde où un oui n’est pas pris, au lieu de paraître actif.
+- **Fenêtre d’une extension partie sur le web** : quand la fenêtre de l’icône d’une extension se rendait elle-même à une adresse web, la page s’y affichait, sans barre d’adresse. La fenêtre reste désormais sur les pages de son extension ; après un clic, l’adresse web s’ouvre en onglet. La page cachée que Lucium garde pour une extension ne peut pas la quitter non plus.
+- **Extensions bloquées au premier écran** : une extension qui redemandait des sites déjà accordés (certaines extensions VPN) essuyait un refus et sa fenêtre se fermait. Comme sur la plateforme des extensions, le chemin écrit dans une permission de site ne compte plus.
+- **Extensions et capture d’onglet** : comme sur la plateforme des extensions, une extension ne peut capturer un onglet qu’avec `<all_urls>` ou après un clic (`activeTab`) ; un accès à tous les sites écrit autrement (`https://*/*`, `*://*/*`) ne suffit plus. Une extension qui a déjà tous les sites et demande `<all_urls>` fait maintenant apparaître la question.
+- **Extensions, accès accordé auparavant** : Une autorisation `<all_urls>` accordée auparavant au titre d’un tel motif n’est plus tenue après la mise à jour ; la page de l’extension le signale.
+- **Fenêtres ouvertes par une extension** : un lien ou un `window.open` dans la fenêtre de l’icône d’une extension (ou dans la page d’arrière-plan d’une extension ancienne) ouvrait une fenêtre nue, sans barre d’adresse. Un lien web, ou une page de cette extension, s’ouvre désormais en onglet après un clic ; le reste est refusé.
+- **« Quitter » qui ne quittait pas** : sur une page qui demande confirmation, une réponse donnée avant que la page ait fini de refuser pouvait vous y laisser ; la navigation demandée part désormais une fois la page prête.
+- **Liens ouverts par une fenêtre vide** : sur certaines boutiques, un clic sur un produit ouvrait un onglet vide aussitôt refermé, et rien d’autre. La page reçoit désormais la fenêtre qu’elle ouvre, et l’onglet reste jusqu’à ce que la page l’envoie à son adresse.
+- **Autorisation demandée depuis la fenêtre d’une extension** : la feuille s’ouvrait sous cette fenêtre, qui cachait « Autoriser ». La fenêtre s’efface désormais le temps de répondre puis revient avec la réponse, et « Autoriser » ne compte pas pendant la première demi-seconde.
+- **Windows et Linux, « Rechercher les mises à jour… » sans rien de publié** : au lieu de « La vérification a échoué : Réponse 404 », Lucium dit qu’aucune mise à jour n’est publiée pour cette installation et propose la page Télécharger.
+- **Windows, données qui ne s’enregistraient pas** : quand un autre programme (un antivirus, par exemple) tenait un instant ouvert un fichier de Lucium, l’enregistrement échouait et c’était annoncé ; il attend désormais que le fichier soit libéré.
+- **Réglages modifiés sur un profil neuf** : l’avis sur la taille des panneaux ne compte plus comme un réglage que vous avez changé, et « Rétablir les valeurs par défaut » ne le fait plus revenir.
+- **« Annuler » sur l’alerte de mot de passe en http** : sur une page qui envoie ses champs par son script à la validation du formulaire, le mot de passe partait malgré « Annuler ». Un envoi refusé n’atteint plus ni le script de la page ni la proposition d’enregistrer le mot de passe. Les envois que la page fait sans valider le formulaire ne sont toujours pas vus.
+- **Page blanche avant le Chrome Web Store ou YouTube** : avec « Bloquer les bannières de cookies », la page de consentement affichée d’abord était masquée et le site demandé restait inaccessible. Le formulaire s’affiche désormais et vous y répondez vous-même ; sous Windows, Linux et macOS.
+- **Dépendances du `.deb` Linux** : sur un Ubuntu ou un Debian minimal, `apt` installait le paquet et Lucium ne démarrait pas (`libasound.so.2` absente). Le paquet déclare désormais les bibliothèques dont il a besoin.
+- **Visionneuse JSON, sélection en « Brut »** : « Tout sélectionner » ne prend plus que le texte JSON, sans les libellés de la barre ni du pied, et le vide sous la barre a disparu.
+- **Visionneuse JSON, « Brut »** : la barre reste en haut, au-dessus du texte ; sur une longue réponse, il n’est plus nécessaire de descendre jusqu’en bas pour revenir à « Formaté ».
+- **Langue des feuilles après une mise à jour** : avec l’interface en anglais, « Nouveautés » (titre, texte et boutons) et d’autres feuilles, comme « Quitter ce site ? », pouvaient s’ouvrir en français tant qu’aucun autre panneau n’avait été ouvert.
+- **Windows et Linux, téléchargements et partage** : le bouton qui montre un fichier téléchargé ne parle plus du « Finder » (libellé court dans la bulle de la mini-fenêtre, où « Téléchargé » n’est plus tronqué), et les entrées « Partager », qui ne fonctionnent que sur macOS, ne sont plus proposées.
+- **Windows et Linux, textes qui parlaient du Mac** : les textes nommant le Mac, le Dock, le Finder, les Réglages Système, Touch ID ou la traduction système conviennent à votre système, les réglages propres à macOS le disent, et le bilan de sécurité n’y juge plus bon « Touch ID avant chaque remplissage ».
+- **Fermer la fenêtre principale (Windows et Linux)** : « Quitter Lucium ? » est maintenant demandé si « Avertir avant de quitter » est actif, et toujours pendant un téléchargement, au lieu de quitter aussitôt avec toutes les fenêtres.
+
+### Sécurité
+
+- **Moteur Chromium mis à jour** : Electron 45.5.0 (Chromium 156.0.8078.109) corrige CVE-2026-125350, une faille déjà exploitée sur le web, avec d’autres correctifs de sécurité de Chromium. Les correctifs parus en amont après cette version n’y sont pas encore.
+
+## [1.1.15] - 2026-12-04
+
+Cette version ajoute un formateur et une visionneuse JSON (en option) et un nouveau sélecteur de partage d’écran, corrige les zones de dépôt de la vue scindée qui pouvaient ne pas s’ouvrir, et fait lire à l’alerte de mot de passe en http l’adresse où part le formulaire. Elle remplace la 1.1.14, restée sur le canal de test.
+
+### Ajouts
+
+- **Un sélecteur « Partager… » plus complet pour le partage d’écran** : une feuille remplace le menu (gardé sous Linux Wayland) : aperçus (écrans, premières fenêtres), recherche, flèches et Entrée, fenêtre de la réunion en dernier, dernier choix présélectionné. Fenêtres privées jamais proposées.
+- **Formateur JSON** : une fonction en option (coupée par défaut) ajoute Fichier › Formateur JSON… et un bouton au panneau du site : validez, indentez ou compactez un JSON, puis copiez-le. Tout reste sur cet ordinateur, rien n’est gardé. Les nombres restent tels quels ; une erreur montre sa ligne et sa colonne.
+- **Visionneuse JSON** : une fonction en option (coupée par défaut) affiche une page JSON (réponse d’une API, fichier `.json`) en arbre repliable, avec recherche et copie d’une valeur ou de son chemin. L’adresse ne change pas ; « Brut » redonne le texte.
+
+### Corrections
+
+- **Alerte de mot de passe en http** : son script manquait de la 1.1.6 à la 1.1.13 ; la 1.1.14 jugeait un formulaire envoyé par son bouton ou Entrée sur l’adresse de sa page : depuis une page https ou un fichier local, aucune question. Le script est livré et lit où part le formulaire.
+- **Choix dans la barre de commande** : la ligne choisie avec les flèches reste surlignée quand les suggestions de recherche arrivent en retard ; Entrée n’ouvre plus la suggestion venue à sa place.
+- **Glisser-déposer de la vue scindée** : les zones de dépôt s’ouvrent même quand la photo d’une page lourde tarde ; le voile attend 300 ms au plus, puis s’ouvre avec une carte unie, et un refus est journalisé avec sa raison.
+- **Visionneuse JSON sur les pages d’API** : elle s’affiche sur les réponses `application/json`, qui restaient en texte brut avec la case « Impression élégante » de Chromium. La case est masquée en vue formatée et revient avec « Brut ».
+
+## [1.1.14] - 2026-12-04
+
+Publiée sur le canal de test seulement, jamais sur le canal stable. Ses changements arrivent pour tous avec la 1.1.15 et y sont listés, avec le correctif de l’alerte de mot de passe en http, que la 1.1.14 jugeait sur l’adresse de la page pour un formulaire envoyé par son bouton ou Entrée.
+
+## [1.1.13] - 2026-12-03
+
+Publiée sur le canal de test seulement, jamais sur le canal stable. Ses changements arrivent pour tous avec la 1.1.15 et y sont listés, avec les correctifs de l’alerte de mot de passe en http qui lui manquaient.
+
+## [1.1.12] - 2026-12-02
+
+Publiée sur le canal de test seulement, jamais sur le canal stable. Ses changements arrivent pour tous avec la 1.1.15 et y sont listés, avec le correctif de la visionneuse JSON sur les pages d’API qui lui manquait.
+
+## [1.1.11] - 2026-11-27
+
+Cette version ajoute un réglage pour masquer le compteur de messages d’un site, corrige la fenêtre qui restait à l’écran quand on en sortait le dernier onglet, et met à jour les outils de développement et de construction.
+
+### Ajouts
+
+- **Compteur de messages par site** : une ligne « Compteur de messages » dans le panneau du site masque le nombre de non-lus et la marque sur les onglets de ce site, quand son titre les donne mal. Les autres sites le gardent ; un clic le rétablit. La même case est dans le menu du clic droit d’un onglet, section Personnaliser.
+
+### Corrections
+
+- **Glisser le dernier onglet d’une fenêtre** : la fenêtre d’origine se ferme au lieu de garder son ancienne page à l’écran. Une fenêtre qui garde un onglet reste ouverte, comme la fenêtre principale.
+
+## [1.1.10] - 2026-11-25
+
+Cette version complète le panneau Ressources (trois forces pour « Libérer maintenant », autres processus, tri par processeur, pause automatique du fond vidéo, sections repliables) et corrige l’installeur Windows laissé après la mise à jour et l’AppImage Linux qui ne se relançait pas.
+
+### Ajouts
+
+- **Ressources : autres processus et tri par processeur** : le panneau ajoute une ligne « Autres processus » (graphique, interface, onglets non listés) pour que les lignes retombent sur le total, et un tri Mémoire ou Processeur.
+- **Pause automatique du fond vidéo** : la vidéo d’un espace s’arrête seule pendant un appel (caméra, micro ou écran) ou quand le Mac est très sollicité, avec un message, et reprend à la fin. Réglage dans Apparence, activé par défaut.
+- **Libérer la mémoire en trois forces** : le panneau Ressources propose Faible, Moyen et Fort, avec les onglets pris et la mémoire libérée. Fort prend aussi les épinglés et les sites gardés éveillés. « Annuler » pendant 15 secondes. Appels, téléchargements et texte non envoyé sont toujours épargnés.
+- **Ressources : plus d’onglets, et un délai par onglet** : le panneau peut lister jusqu’à dix onglets (« Voir plus ») pour trouver ce qui use le processeur, et « Libérer maintenant » n’attend plus une page qui ne répond pas : cet onglet reste éveillé et l’exécution continue.
+- **Libérer maintenant tient le coup sur un Mac chargé** : les onglets sont interrogés puis mis en veille par groupes de quatre, avec 9 secondes par étape au lieu de 3 pour tout. Le résultat (« N sur M mis en veille » et les raisons) reste affiché à la réouverture du panneau, jusqu’à ce que vous le masquiez.
+- **Ressources : sections repliables** : dans le panneau, la liste d’onglets, « Autres processus » et « Libérer maintenant » se replient d’un chevron, ou tous d’un coup ; les textes longs sont derrière « Détails », sauf l’avertissement de Fort, visible dès que vous le visez. Gardé tant que la fenêtre vit.
+
+### Corrections
+
+- **Windows, installeur laissé après la mise à jour** : l’installeur de 134 Mo restait dans le dossier temporaire. Le nouveau Lucium le retire maintenant à son démarrage.
+- **AppImage Linux, relance après une mise à jour** : après « Installer et relancer », Lucium se fermait sans revenir, car le nouvel AppImage mourait quand le runtime de l’ancien se terminait. Il est maintenant lancé par un assistant détaché qui attend la fin de l’ancienne copie.
+
+## [1.1.9] - 2026-11-24
+
+Cette version fait de « amener toutes les fenêtres au premier plan » un réglage (activé par défaut), ouvre le fichier nommé au lancement sous Windows et Linux, et corrige l’AppImage arm64 qui demandait une bibliothèque que personne n’avait.
+
+### Corrections
+
+- **Windows et Linux, ouvrir un fichier depuis l’extérieur de Lucium** : un fichier nommé au lancement (double-clic, « Ouvrir avec ») s’ouvre dans un onglet, et les chemins réseau (`\\serveur\partage`) sont refusés ; Lucium dit aussi quand il ne peut pas savoir s’il est le navigateur par défaut, au lieu de deviner.
+- **L’AppImage Linux démarre sans paquet en plus** : l’AppImage arm64 affichait « error while loading shared libraries: libz.so » et rien d’autre sur un Ubuntu sans le paquet zlib1g-dev. Elle est maintenant empaquetée avec un runtime statique, qui ne demande aucune bibliothèque au système.
+
+### Ajouts
+
+- **Amener toutes les fenêtres au premier plan, désormais un réglage** : sur macOS, « Amener toutes les fenêtres au premier plan » (Réglages › Onglets et fenêtres, Autres réglages des fenêtres) est activé par défaut, comme en 1.1.8 ; désactivé, un clic sur le Dock ou ⌘⇥ ne ramène que la dernière fenêtre utilisée.
+
+## [1.1.8] - 2026-11-23
+
+Cette version ramène toutes les fenêtres de Lucium devant quand on passe à l'application, améliore la fenêtre flottante d'une vidéo (plus de barre de défilement, et on la déplace par la vidéo) et apporte la mise à jour de Windows par Lucium lui-même, éteinte par défaut.
+
+### Ajouts
+
+- **Windows, mises à jour par Lucium** : « Rechercher les mises à jour… » lit le flux signé de Windows ; après votre clic, Lucium télécharge l’installeur, ne le garde que si sa taille et son SHA-256 sont ceux du flux signé, et le lance en silence après un second clic. Rien ne se lance sans vos clics.
+- **Windows, recherche automatique (éteinte par défaut)** : un interrupteur à part dans Réglages › À propos et mises à jour, éteint pour tout le monde ; allumé, Lucium demande chaque jour à lucium.app s’il existe une version plus récente. Rien n’est téléchargé sans votre clic.
+- **Linux, mises à jour par Lucium** : un AppImage télécharge son successeur à côté de lui après votre clic, ne le garde que si sa taille et son SHA-256 sont les bons, et se remplace après un second clic ; un .deb reçoit la commande exacte, sans être installé. Recherche automatique éteinte par défaut.
+
+### Corrections
+
+- **Clic sur le Dock ou passage à Lucium : toutes les fenêtres au premier plan** : sur macOS, un clic sur l'icône du Dock ramène toutes les fenêtres devant, minimisées comprises ; passer à Lucium par ⌘⇥ ou un clic remonte aussi les fenêtres affichées, sans prendre le focus.
+- **Image dans l'image, plus de barre de défilement, et la fenêtre se déplace par sa vidéo** : la fenêtre flottante d'une vidéo YouTube ou Netflix n'affiche plus la barre de défilement de la page, qui ne défile plus. On la déplace en saisissant n'importe quelle partie de la vidéo, plus seulement sa bande du haut.
+
+## [1.1.7] - 2026-11-23
+
+Cette version corrige la fenêtre flottante d'une vidéo : elle ne montre plus qu'une barre, celle de Lucium, et plus les contrôles du lecteur du site.
+
+### Corrections
+
+- **Image dans l'image, une seule barre** : dans la fenêtre flottante d'une vidéo (un direct Twitch, par exemple), il ne reste que la barre de Lucium : pause, volume, direct ou position, et retour à l'onglet. Les contrôles du site et l'en-tête sont masqués.
+- **Image dans l'image, plus de fenêtre noire sur une grande page Twitch** : quand la vidéo occupait presque toute la fenêtre (Twitch connecté, chat replié), la fenêtre flottante pouvait rester noire et l'onglet, une fois la vidéo rendue, n'affichait plus le lecteur. Le lecteur est désormais seulement la boîte autour de la vidéo, jamais la page qui l'entoure.
+
+## [1.1.6] - 2026-11-23
+
+Cette version apporte une navigation plus sûre et plus privée (navigation sûre, protection du réseau, cookies tiers, interrupteur JavaScript par site, avertissements avant un risque), de nouvelles façons de travailler (rappels d’onglets, mode concentration, recherche dans le contenu des pages visitées, vue d’ensemble des onglets, un espace exporté vers un autre Mac) et un panneau Découvrir Lucium avec un conseil du jour.
+
+### Ajouts
+
+- **Toujours au premier plan** : Affichage › Toujours au premier plan garde la fenêtre au-dessus de celles des autres applications, pour la garder en vue pendant qu’on travaille ailleurs. Le choix est propre à chaque fenêtre, décoché à chaque lancement ; rien ne tourne tant qu’il est coupé.
+- **Rouvrir la dernière fenêtre fermée** : Fichier › Rouvrir la dernière fenêtre fermée ramène la dernière fenêtre fermée, au même endroit, avec son nom et l’onglet qu’elle montrait. Les dix dernières sont gardées en mémoire seulement, perdues à la sortie. Jamais les fenêtres privées ou invité ; rien ne s’ouvre application verrouillée.
+- **Reprendre où vous en étiez ?** : Après un arrêt anormal de Lucium (plantage, coupure de courant), une feuille au lancement suivant liste les onglets du jour : décochez ceux dont vous ne voulez plus, ils vont à l’archive (« Annuler » les ramène). Onglets épinglés et privés non proposés ; jamais après une sortie normale.
+- **Verrou des fenêtres privées** : Réglages › Vie privée et sécurité › Options du verrouillage › « Verrouiller les fenêtres privées après » : Jamais, 1, 5, 15, 30 minutes. Une fenêtre privée laissée seule (ni clic ni touche, ou en arrière-plan) se couvre de l’écran de verrouillage et demande la phrase ou Touch ID. Exige une phrase de verrouillage.
+- **Options de ligne de commande pour les fenêtres** : Avec « Commandes par adresse » activé, `--new-window` ouvre une fenêtre avec la barre de commandes et `--private-window` une fenêtre privée, depuis un second lancement du programme ou le premier. Réglage coupé, elles sont ignorées ; une application verrouillée n’ouvre aucune fenêtre.
+- **Contournement des redirections de suivi et des pages AMP** : Réglages › Vie privée et sécurité › Plus de réglages › « Contourner les redirections de suivi et les pages AMP », désactivé par défaut. Un lien qui passe par un redirecteur de suivi ou une page AMP ouvre l’adresse du site, par un calcul local ; aucune requête. Une liste de sites garde leurs liens tels quels.
+- **Effacer l’historique d’une période, ou ne le garder qu’un temps** : Historique (⌘Y) › « Effacer une période… » (dernière heure, aujourd’hui, 7 jours, 4 semaines, tout), annulable quelques secondes. Réglages › Vie privée et sécurité › Historique et données › « Garder l’historique » (7, 30, 90 jours, un an) oublie les pages anciennes. Coupé par défaut ; tout reste sur ce Mac.
+- **Vue d’ensemble des onglets** : Onglets › Vue d’ensemble des onglets (⇧⌘O) ouvre une grille de vignettes des onglets ouverts, avec recherche, fermeture et déplacement vers un autre espace. Désactivée par défaut.
+- **Navigation sûre** : Réglages › Vie privée et sécurité › Navigation sûre. Avant d’ouvrir une page, Lucium compare son hôte à une liste de sites d’hameçonnage et de logiciels malveillants livrée avec l’application, et prévient d’abord. Désactivée par défaut ; la comparaison se fait sur votre Mac, rien n’est envoyé ni téléchargé.
+- **Astuce du jour et « Parcours de découverte »** : en tête de Découvrir Lucium, une astuce par jour (jamais deux fois le même jour, désactivable d’un clic) et quatre étapes à cocher pour bien commencer. Tout reste sur ce Mac ; rien n’est compté ni envoyé.
+- **Tout effacer en un geste** : Archive › Tout effacer… et la barre de commandes effacent cookies, stockage, cache et historique du profil (ou de tous), sauf les sites listés ; « Nouvelle identité… » ferme aussi ses onglets et ouvre une fenêtre. Option : effacer tous les sites à la fermeture. Les conteneurs restent.
+- **API d’extensions et liste de blocage** : `chrome.management.getAll`, `chrome.sessions` (onglets fermés, jamais privés ; coupé avec l’interrupteur des données), `getMatchedRules`, corps de requête. Une extension listée est refusée et éteinte, sans réseau ; liste livrée vide.
+- **Découvrir Lucium** : Aide › Découvrir Lucium, la barre de commandes et un bouton de « Pour commencer », de la bienvenue et des nouveautés ouvrent un panneau qui montre toutes les fonctions de Lucium, par tâche, avec où les trouver, leur raccourci, « Essayer » et « Régler ». Rien n’est compté ni envoyé.
+- **Démos animées dans Découvrir Lucium** : huit cartes (rappels, mode concentration, Markdown, codes à usage unique, vue scindée, captures…) montrent une courte scène qui boucle, avec un texte et un bouton de pause. Elle reste fixe si vous demandez moins de mouvement. Rien n’est téléchargé.
+- **Plus de cartes dans Découvrir Lucium** : fenêtre invité, mettre un espace de côté, nommer la fenêtre, lecture à voix haute, et les commandes de tous les jours (rouvrir le dernier onglet fermé, couper le son, épingler ou dupliquer un onglet, enregistrer en PDF, imprimer, zoom), chacune avec son chemin de menu exact.
+- **Un espace vers un autre Mac** : Espaces › Exporter cet espace… enregistre un espace avec ses onglets, ses dossiers et son archive dans un fichier, chiffré par une phrase secrète si vous le voulez ; Espaces › Importer un espace… l’ajoute sur un autre Mac, sans serveur. Ni cookies, ni mots de passe.
+- **Position de défilement retrouvée après un redémarrage** : Réglages › Onglets et fenêtres › « Retrouver la position de défilement des onglets », désactivé par défaut. Un onglet revient là où sa page était défilée. Seuls un nombre par onglet et son adresse sont gardés, sur votre Mac ; jamais la page, rien pour les onglets privés.
+- **Rappel d’onglet** : clic droit sur un onglet › Me le rappeler › Ce soir, Demain matin ou Dans une semaine. L’onglet revient à l’heure dite, dans son espace, avec une notification. Fichier › Rappels d’onglets les liste. Désactivable dans Réglages › Fonctions en option.
+- **Recherche dans le contenu des pages visitées** : garde en local le texte des pages lues pour retrouver une page par une phrase, dans l’Historique (Réglages › Vie privée et sécurité › Plus de réglages). Désactivée par défaut ; rien n’est gardé quand l’historique est coupé ; jamais en navigation privée ni mots de passe ; rien n’est envoyé.
+- **Mode concentration** : Réglages › Fonctions en option › Mode concentration garde une liste de sites fermés pendant un minuteur (25 minutes par défaut) ou une plage horaire de la semaine. Un site bloqué affiche une page claire, avec « Faire une pause de 15 minutes » pour en sortir. Désactivé par défaut ; rien ne quitte votre Mac.
+- **Préfixes signets et historique dans la barre de commandes** : tapez `*` ou `^` seul ou suivi d’une espace (`* recette`), ou `@bookmarks` / `@history`, pour ne chercher que dans vos signets ou dans l’historique. Une recherche comme `*.example.com` ou `^2`, et un mot-clé de moteur perso qui commence par `*` ou `^`, restent ce qu’ils étaient. Sans texte, la barre les liste. Tout reste sur ce Mac.
+- **Protection du réseau** : trois nouveaux réglages, tous éteints. Bloquer les pings de suivi, ne donner aux autres sites que l’origine de la page (sans chemin), et n’ouvrir que des sites en HTTPS, avec une page d’avertissement et « Continuer en HTTP ».
+- **Avertissements avant un risque** : trois réglages, activés par défaut, décidés sur votre Mac. Une boîte avant d’enregistrer un programme ou un script, une page d’avertissement pour une adresse tapée à une lettre d’un site connu, et une question avant d’envoyer un mot de passe vers une adresse `http:`.
+- **Bloquer les cookies tiers** : Réglages › Vie privée et sécurité › Cookies tiers. Un contenu d’un autre site que l’onglet ne reçoit plus vos cookies et ne peut plus en déposer, WebSocket compris. Désactivé par défaut, avec une liste de sites où ils restent acceptés. `document.cookie` des scripts n’est pas touché.
+- **Interrupteur JavaScript par site** : une ligne « JavaScript » du panneau du site coupe les scripts d’un site. La page se recharge sans aucun script, et un avis ou la ligne les rétablit en un clic. Coupé pour aucun site par défaut ; les pages de Lucium ne sont jamais concernées.
+- **Enregistrer la page en Markdown** : Fichier › Enregistrer la page en Markdown… et la barre de commandes enregistrent le contenu principal de la page en un clic : un fichier `.md` et un dossier `<nom>-images/` à côté. Un onglet privé demande d’abord ; un dossier existant n’est jamais réutilisé (`-2`) .
+- **L’export Markdown charge les images paresseuses** : la page est d’abord parcourue de haut en bas, comme « Page entière » (80 pas au plus, position rendue), pour que les images chargées au défilement soient récupérées ; le message dit combien n’avaient toujours pas d’adresse.
+- **Les rappels gardent le conteneur** : un onglet mis de côté avec « Me le rappeler » revient dans le conteneur où il était, tant que ce conteneur existe.
+- **Codes à usage unique (TOTP) dans le coffre de mots de passe** : un identifiant peut garder la clé de ses codes de double authentification (clé en base32 ou adresse `otpauth://`). Le panneau montre le code avec son compte à rebours et le copie, effacé après 30 secondes. La clé reste chiffrée dans le coffre et n’est jamais journalisée. RFC 6238, rien n’est rempli dans une page.
+- **Soin du coffre** : mots de passe faibles et réutilisés signalés ; « Copier le mot de passe » s’efface après 30 secondes et au verrouillage ; Touch ID possible à chaque remplissage ; « Ne plus proposer pour ce site » écarte des sites. Une entrée se remplit aussi sur son jumeau `www.`. Rien ne quitte ton Mac.
+- **Recherche dans la page : casse, mots entiers, accents** : avec « Recherche avancée dans la page » activée, la barre de recherche a quatre boutons : casse, mots entiers, accents et expression régulière. Mots entiers écarte « chat » dans « chatte » ; accents distingue e et é. Désactivée, la barre ne change pas.
+- **Moteur de recherche des fenêtres privées** : Réglages › Navigation › « Moteur des fenêtres privées ». Vide par défaut, les fenêtres privées suivent le moteur des autres fenêtres. Choisi, elles seules l’utilisent ; ce que vous tapez n’est toujours pas envoyé pour des suggestions, et aucune requête n’est ajoutée.
+- **Oublier les autorisations des sites non visités** : Réglages › Vie privée et sécurité, éteint par défaut. Les réponses (caméra, micro…) d’un site non visité depuis 30 à 365 jours sont reprises, et une notice nomme les sites. Un jour de visite par site est gardé, jamais en privé ; effacer l’historique l’efface.
+- **Hôtes bloqués sur cette page** : le panneau du site liste, page par page, les hôtes arrêtés par le bloqueur (100 au plus). La liste reste en mémoire, se vide à chaque navigation et n’existe jamais pour un onglet privé.
+- **Avis de sécurité urgent** : quand le fichier de versions signé annonce qu’une version corrige une faille, la notice de mise à jour le dit et ignore son plafond de trois affichages. Aucune requête de plus ; la fréquence des recherches ne change pas.
+- **Vérification de sécurité** : Réglages › Vie privée et sécurité › Vérification de sécurité relit, sans rien modifier, vos extensions, autorisations retenues, protections, mises à jour et coffre, avec un raccourci vers chaque réglage. Seuls des décomptes s’affichent ; rien n’est mesuré ni envoyé.
+
+### Changements
+
+- **Image dans l’image dans la fenêtre de Lucium, aussi depuis le site** : le bouton d’un site (Twitch, YouTube…) et l’image automatique ouvrent la fenêtre flottante de Lucium, plus celle du système. Un direct affiche « EN DIRECT », sans ligne de progression ni ±10 s. Un interrupteur de Réglages › Onglets et fenêtres le coupe pour le bouton du site.
+- **Demande de permission, « Autoriser cette fois »** : « Se souvenir pour ce site » décochée, le bouton se lit « Autoriser cette fois ». Ce oui était déjà gardé pour l’onglet seul et oublié avec sa page, jamais écrit ni envoyé. Les onglets privés gardent « Autoriser ».
+
+### Corrections
+
+- **Direct à durée finie** : un direct dont le lecteur annonce une durée finie qui grandit (Twitch) est reconnu comme direct dans la fenêtre flottante de Lucium : les boutons ±10 s sont masqués.
+- **Classement de la barre de commandes d’un profil perdu** : quand les espaces d’un profil manquant reviennent au profil par défaut, le classement de la barre de commandes de ce profil disparaît avec lui, comme il le faisait déjà au lancement suivant.
+- **Capture de la page entière qui fait défiler la page** : « Page entière » parcourt désormais la page de haut en bas avant la capture : un site qui défile dans un panneau à lui est capturé en entier, les images paresseuses sont chargées et un en-tête fixe n’apparaît qu’une fois. Une page plus haute que 16 000 pixels est coupée là, et Lucium le dit.
+
+## [1.1.5] - 2026-11-20
+
+Votre iPhone peut maintenant se synchroniser avec votre Mac, directement et sans serveur, et leurs onglets du jour peuvent être partagés. Sous Windows, la fenêtre dessine sa propre barre de titre, et Windows et Linux disent qu’ils se mettent à jour à la main.
+
+### Ajouts
+
+- **Synchronisation avec votre iPhone** : Réglages › Téléchargements et fichiers › Synchronisation appaire un iPhone par code QR ou à saisir, avec Autoriser ou Refuser sur le Mac. Désactivée par défaut. Une fois appairé, l’iPhone se synchronise seul, chaque minute ou à votre rythme, suppressions comprises. Cookies et mots de passe ne sont jamais envoyés.
+- **Onglets du jour partagés avec votre iPhone** : une catégorie « Onglets du jour » de la page Synchronisation, désactivée par défaut et à cocher sur les deux appareils. Ouvrir ou fermer un onglet du jour sur l’un fait de même sur l’autre à l’échange suivant. Adresses et titres sont envoyés, jamais cookies ni connexions.
+
+### Changements
+
+- **Windows et Linux, mises à jour à la main** : ces versions ne portent pas d’adresse de mises à jour et n’installent rien, et Lucium le dit maintenant. « Rechercher les mises à jour… » et la fenêtre À propos proposent la page de téléchargement de lucium.app, et les Réglages affichent une phrase à la place de l’interrupteur automatique. macOS ne change pas
+- **Windows, une seule barre** : les fenêtres du navigateur et celles d’un site ouvert comme application dessinent leur propre barre de titre. Les trois boutons de Windows sont posés sur la barre d’outils, aux couleurs du thème, et un bouton ☰ à son début ouvre le menu. La mini-fenêtre et les Réglages gardent la barre de Windows.
+
+### Corrections
+
+- **Linux, AppImage sur Ubuntu 24.04** : lancée depuis le gestionnaire de fichiers, l’AppImage n’ouvrait rien : Ubuntu restreint ce dont le bac à sable a besoin, et Lucium, qui ne s’en passe jamais, ne le disait que dans un terminal. Elle affiche maintenant une boîte qui dit pourquoi et conseille le paquet .deb. Le bac à sable reste toujours actif
+- **Barre de menus, réouverture d’un onglet fermé** : « Rouvrir le dernier onglet fermé » pouvait rester grisé après l’archivage d’un onglet, quand le menu devait changer pendant sa construction. Un changement demandé pendant une reconstruction est maintenant noté, et le menu est relu une fois en place.
+
+## [1.1.4] - 2026-11-18
+
+Un onglet mis en veille se réveille avec ses pages Précédent et Suivant, une extension faite de pages seules ouvre sa fenêtre tout de suite, et le cadrage d’une vidéo de fond en hauteur garde son cadre sur la vidéo. La permission additionnelle pour l’App Store est ajoutée à la licence.
+
+### Ajouts
+
+- **Licence, App Store** : une seconde permission additionnelle (GPL version 3, article 7) permet au mainteneur de distribuer l’application iPhone et iPad par l’App Store d’Apple et TestFlight, ses sources restant complètes sous GPL. Texte : `ADDITIONAL-PERMISSION-APP-STORE.txt` et `NOTICE`. L’application n’est pas encore publiée.
+
+### Corrections
+
+- **Onglets en veille, Précédent et Suivant** : un onglet mis en veille pour libérer sa mémoire ne gardait que son adresse et se réveillait sans la liste des pages parcourues. La liste était lue une fois la page déjà fermée. Elle est maintenant lue juste avant la fermeture, et l’onglet se réveille avec ses pages Précédent et Suivant.
+- **Windows, liens sous un nom de fichier** : les fichiers que Lucium écrit (état, historique, coffre, téléchargements) et un téléchargement qui reprend ne sont plus ouverts à travers un lien laissé sous leur nom. Windows ne peut pas faire refuser un lien à `open` : le nom est maintenant regardé d’abord.
+- **Navigateur par défaut, Windows** : les Réglages ne disent plus que Lucium est le navigateur par défaut quand Windows ouvre les liens dans un autre. L’état est celui que Windows garde pour http et https, relu à votre retour, et « Définir comme navigateur par défaut » ouvre les Paramètres de Windows sur Lucium, où le choix vous revient.
 - **Dictionnaires du correcteur, Windows et Linux** : Chromium ne télécharge plus, au premier lancement et correcteur éteint, le dictionnaire de la langue du système depuis son CDN. Une session démarre sans langue : rien n’est téléchargé avant que vous activiez l’orthographe dans le menu Édition.
+- **Fond vidéo, cadrage** : dans « Personnaliser l’espace… », l’image fixe de « Cadrage de la vidéo » était étirée à la largeur du panneau pour une vidéo plus haute que large (les neuf vidéos fournies sont en 9:16), et son cadre sortait de la vidéo. L’image garde maintenant la forme de la vidéo.
+- **Extensions sans service worker** : un clic sur l’icône d’une extension faite de pages seules (une fenêtre contextuelle, pas de worker en arrière-plan) ouvre sa fenêtre tout de suite et non après 10 secondes, et Lucium n’écrit plus d’échec de démarrage pour elle. Il lit le manifeste, qui dit qu’il n’y a aucun worker à attendre.
 
 ## [1.1.3] - 2026-11-17
 

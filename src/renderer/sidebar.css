@@ -55,8 +55,8 @@
 }
 .sidebar button, .sidebar input, .sidebar .scroll, .sidebar .tab, .sidebar .hover-card { -webkit-app-region: no-drag; }
 
-/* Title bar corner: the traffic lights, then the button of the sidebar (32 x 32 at x = 77). */
-.sidebar .toolbar { display: flex; gap: 2px; padding: 0 9px 0 77px; height: 36px; align-items: flex-start; flex: none; }
+/* Title bar corner: the traffic lights, then the button of the sidebar (32 x 32 at x = 77). Without traffic lights (every system but macOS) the room for them is 0 (window-controls.css). */
+.sidebar .toolbar { display: flex; gap: 2px; padding: 0 9px 0 calc(9px + var(--lights-room, 68px)); height: 36px; align-items: flex-start; flex: none; }
 .sidebar .toolbar > * { margin-top: 7px; }
 .sidebar .nav-buttons { display: flex; gap: 1px; margin-left: auto; }
 .sidebar .sidebar-toggle, .sidebar .sidebar-reload-all { width: 32px; height: 32px; margin-top: 7px; color: var(--sb-glyph); }
@@ -179,7 +179,14 @@
   position: absolute; left: -4px; top: -4px; width: 11px; height: 11px; border-radius: 50%; display: grid; place-items: center;
   background: var(--surface); color: var(--warn); box-shadow: 0 0 0 1.5px var(--line-strong);
 }
-.sidebar .tab.private-tab { background: color-mix(in srgb, var(--surface) 62%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+.sidebar .tab.private-tab { background: color-mix(in srgb, var(--surface) 80%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+/* Its inks are the light ones in both appearances, as its ground is dark in both. The roles of the space (and `--text`) cannot be read here: the window writes them as
+   fixed colours on the shell for the theme it draws (shared/theme.ts), and `tk-dark` does not change them: near-black on the dark row in the light appearance. */
+.sidebar .tab.private-tab {
+  --text-on-space: var(--tone-on-dark); --text-on-space-2: var(--tone-on-dark-2); --sb-text: var(--tone-on-dark); --sb-text-hover: var(--tone-on-dark);
+  --sb-dim: var(--tone-on-dark-2); --sb-dim-hover: var(--tone-on-dark-2); --sb-faint: var(--tone-on-dark-2); --sb-glyph: var(--tone-on-dark-2);
+  color: var(--tone-on-dark);
+}
 /* The row of a private tab of a normal window is hatched. */
 .sidebar .tab.private-tab:not(.active):not(.selected) { background-image: repeating-linear-gradient(135deg, var(--line) 0 6px, transparent 6px 12px); }
 
@@ -189,7 +196,7 @@
 .sidebar .private-closeall { width: calc(100% - 10px); min-height: 32px; margin: 8px 5px 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--tile); color: var(--text-on-space); font-size: var(--t-s); font-variant-numeric: tabular-nums; }
 .sidebar .private-closeall:hover { background: var(--tile-hover); }
 .sidebar .private-closeall:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
-.sidebar .tab.private-tab:hover { background: color-mix(in srgb, var(--surface) 78%, transparent); }
+.sidebar .tab.private-tab:hover { background: color-mix(in srgb, var(--surface) 90%, transparent); }
 .sidebar .tab.private-tab.active, .sidebar .tab.private-tab.selected { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .sidebar .tab.private-tab .tab-title { color: var(--text-on-space); }
 
@@ -302,6 +309,16 @@
 
 /* ---- toasts: a short notice above the footer ---- */
 .sidebar .toast-region { display: contents; }
+/* The proxy a VPN extension holds the profile to (ProxyPilotMark.tsx). */
+.sidebar .sb-proxy { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 9px 6px 8px; padding: 5px 6px 5px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--tile); color: var(--text-on-space); font-size: var(--t-s); }
+.sidebar .sb-proxy-words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sidebar .sb-proxy-stop { flex: none; padding: 3px 8px; border-radius: 6px; color: var(--text-on-space); font-weight: var(--w-semibold); }
+.sidebar .sb-proxy-stop:hover { background: var(--tile-hover); }
+.sidebar .sb-proxy-stop:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.sidebar .sb-proxy-fold { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--text-on-space); }
+.sidebar .sb-proxy-fold:hover { background: var(--tile-hover); }
+.sidebar .sb-proxy-fold:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.sidebar .footer-side.footer-proxy { color: var(--text-on-space); }
 .sidebar .toast { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 9px 6px 8px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--overlay); color: var(--text); border: 1px solid var(--line); font-size: 13px; font-weight: var(--w-semibold); box-shadow: var(--shadow); animation: toast-in 0.16s ease-out; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 /* A notice: the text takes the room, the action and the ✕ keep theirs; the line along the bottom is the time left (it stops with the pointer or the focus, as the timer does). */

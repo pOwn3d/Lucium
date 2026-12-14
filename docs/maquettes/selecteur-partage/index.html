@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — sélecteur de partage d’écran</title>
+<link rel="stylesheet" href="../../../src/renderer/tokens.css">
+<style>
+/* Static mockup: every colour comes from a role of tokens.css, none is written here. Placeholders are drawn with tile / surface roles. */
+body { margin: 0; background: var(--surface-2); color: var(--text); font: var(--t-m)/1.45 var(--font); padding: var(--sp-5); }
+h1 { font-size: var(--t-2xl); margin: 0 0 var(--sp-2); }
+h2 { font-size: var(--t-xl); margin: var(--sp-5) 0 var(--sp-3); }
+.note { color: var(--text-2); max-width: 78ch; margin: 0 0 var(--sp-3); }
+.limit { border-left: 3px solid var(--warn); padding: var(--sp-2) var(--sp-3); background: var(--surface); color: var(--text); border-radius: var(--r-s); max-width: 78ch; margin: 0 0 var(--sp-2); }
+.limit b { color: var(--warn-ink); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: var(--sp-5); align-items: start; }
+.stage { background: var(--surface-2); color: var(--text); border: 1px dashed var(--line-strong); border-radius: var(--r-xl); padding: var(--sp-4); }
+.stage > .tag { font-size: var(--t-xs); color: var(--text-muted); margin: 0 0 var(--sp-2); text-transform: uppercase; letter-spacing: .04em; }
+/* the page behind the sheet (the meeting) */
+.behind { height: 36px; border-radius: var(--r-m) var(--r-m) 0 0; background: var(--space-a); }
+
+/* ---- the sheet, same frame as .leave in leave-sheet.css ---- */
+.pick { box-sizing: border-box; width: 100%; max-width: 640px; margin: 0 auto; padding: var(--sp-4); border-radius: var(--r-l);
+  background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); box-shadow: var(--shadow); }
+.pick h3 { margin: 0 0 2px; font-size: var(--t-l); font-weight: var(--w-semibold); }
+.pick .sub { margin: 0 0 var(--sp-3); color: var(--text-2); font-size: var(--t-s); }
+.search { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: 0 var(--sp-3); border-radius: var(--r-s); background: var(--surface-3); border: 1px solid var(--line); margin-bottom: var(--sp-3); }
+.search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; min-height: 32px; }
+.search input::placeholder { color: var(--text-2); }
+.search:focus-within, .item:focus-visible, .btn:focus-visible, .chk input:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.search input:focus-visible { outline: none; }
+.sec { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--t-s); font-weight: var(--w-semibold); color: var(--text-2); display: flex; gap: var(--sp-2); align-items: baseline; }
+.sec span { font-weight: var(--w-regular); color: var(--text-muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--sp-2); list-style: none; padding: 0; margin: 0; }
+.scroll { max-height: 360px; overflow: auto; padding: 4px; margin: -4px; }
+.item { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); background: var(--tile); border: 1px solid transparent; border-radius: var(--r-m); padding: var(--sp-2); cursor: pointer; }
+.item:hover { background: var(--tile-hover); }
+.item[aria-selected='true'] { background: var(--accent-soft); border-color: var(--accent); }
+.thumb { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-s); background: var(--surface-3); border: 1px solid var(--line); overflow: hidden; display: grid; place-items: center; }
+.thumb i { position: absolute; left: 8%; right: 8%; height: 6px; border-radius: 3px; background: var(--tile-active); }
+.thumb i:nth-child(1) { top: 14%; right: 40%; } .thumb i:nth-child(2) { top: 32%; } .thumb i:nth-child(3) { top: 46%; right: 20%; } .thumb i:nth-child(4) { top: 60%; right: 55%; }
+.thumb.none { color: var(--text-2); font-size: var(--t-xs); text-align: center; padding: var(--sp-2); }
+.thumb.load { background: linear-gradient(90deg, var(--surface-3), var(--tile-hover), var(--surface-3)); background-size: 200% 100%; animation: sh 1.4s linear infinite; }
+@keyframes sh { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .thumb.load { animation: none; } }
+.meta { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); min-width: 0; }
+.ico { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-text); font-size: var(--t-xs); font-weight: var(--w-semibold); }
+.ico.generic { background: var(--surface-3); color: var(--text-2); }
+.name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); }
+.sub2 { display: block; color: var(--text-muted); font-size: var(--t-xs); }
+.badge { flex: none; font-size: var(--t-xs); padding: 1px 6px; border-radius: 999px; background: var(--info); color: var(--on-accent); }
+.badge.last { background: var(--accent); }
+.badge.here { background: var(--surface-3); color: var(--text); border: 1px solid var(--line-strong); }
+.meeting { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.foot { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-4); flex-wrap: wrap; }
+.chk { display: inline-flex; gap: var(--sp-2); align-items: center; color: var(--text); font-size: var(--t-s); min-height: var(--target); }
+.chk input { width: 16px; height: 16px; accent-color: var(--accent); }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: 0 var(--sp-4); border-radius: var(--r-s); font: inherit; border: 1px solid var(--line-strong); background: var(--surface-3); color: var(--text); cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.btn[disabled] { opacity: .55; cursor: not-allowed; }
+kbd { font: var(--t-xs)/1 var(--font); padding: 2px 5px; border-radius: 4px; background: var(--tile-hover); color: inherit; }
+.primary kbd { background: color-mix(in srgb, var(--on-accent) 22%, transparent); }
+.keys { margin: var(--sp-3) 0 0; color: var(--text-muted); font-size: var(--t-xs); display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.empty { text-align: center; padding: var(--sp-5) var(--sp-4); color: var(--text-2); }
+.empty strong { display: block; color: var(--text); font-size: var(--t-l); margin-bottom: var(--sp-2); }
+.empty .btn { margin-top: var(--sp-3); }
+.perm { display: flex; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-m); background: var(--surface-2); border: 1px solid var(--warn); color: var(--text); margin-bottom: var(--sp-3); }
+.perm b { color: var(--warn-ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+table { border-collapse: collapse; background: var(--surface); width: 100%; max-width: 980px; font-size: var(--t-s); }
+th, td { border: 1px solid var(--line); padding: var(--sp-2) var(--sp-3); text-align: left; vertical-align: top; }
+code { font-family: var(--mono); font-size: var(--t-s); }
+</style>
+</head>
+<body>
+<h1>Sélecteur de partage d’écran — maquette</h1>
+<p class="note">Feuille de l’interface Lucium accrochée à la fenêtre qui demande le partage (même cadre que <code>.leave</code>, <code>leave-sheet.css</code>) ; elle remplace le menu natif <code>chooseShare</code>. Maquette statique : aucune application lancée, miniatures dessinées avec des rôles de <code>tokens.css</code> (les vraies viennent de <code>desktopCapturer</code>). Contraintes complètes : <code>contraintes.md</code>.</p>
+<div class="limit"><b>Limites dites en toutes lettres.</b> Icône d’app sur macOS : <b>non prouvée</b> (repli : pictogramme générique). Son du système sur macOS : <b>non prouvé</b> (pas de case sur Mac tant qu’un essai ne l’a pas montré ; Windows : écran entier seulement). Linux Wayland : <b>inchangé</b>, le portail du système garde sa propre boîte, cette feuille n’existe pas. Pas d’onglets dans la liste. « Récent » = ordre de la pile des fenêtres.</div>
+
+<h2>1. Écran principal — clair et sombre</h2>
+<div class="pair">
+
+<div class="stage tk-hue tk-light"><p class="tag">Clair · macOS/Windows · la page a demandé du son</p><div class="behind"></div>
+<section class="pick" role="dialog" aria-modal="true" aria-labelledby="t1" aria-describedby="s1">
+  <h3 id="t1">Partager avec meet.google.com</h3>
+  <p class="sub" id="s1">Choisissez un écran ou une fenêtre. Rien ne quitte votre Mac avant que vous ayez validé.</p>
+  <label class="search"><span class="sr">Rechercher un écran ou une fenêtre</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+    <input type="search" placeholder="Rechercher…" aria-controls="l1"></label>
+  <div class="scroll" id="l1">
+  <h4 class="sec">Écrans <span>2</span></h4>
+  <ul class="grid" role="listbox" aria-label="Écrans">
+    <li role="presentation"><button class="item" role="option" aria-selected="true"><div class="thumb"><i></i><i></i><i></i><i></i></div><div class="meta"><span class="name">Écran intégré<span class="sub2">1 512 × 982</span></span><span class="badge last">Dernier choix</span></div></button></li>
+    <li role="presentation"><button class="item" role="option" aria-selected="false"><div class="thumb"><i></i><i></i><i></i></div><div class="meta"><span class="name">DELL U2723QE<span class="sub2">3 840 × 2 160</span></span></div></button></li>
+  </ul>
+  <h4 class="sec">Fenêtres <span>5</span></h4>
+  <ul class="grid" role="listbox" aria-label="Fenêtres">
+    <li role="presentation"><button class="item" role="option" aria-selected="false"><div class="thumb"><i></i><i></i><i></i></div><div class="meta"><span class="ico">K</span><span class="name">Keynote — Q4 plan.key</span></div></button></li>
+    <li role="presentation"><button class="item" role="option" aria-selected="false"><div class="thumb"><i></i><i></i></div><div class="meta"><span class="ico generic" aria-hidden="true">▣</span><span class="name">Terminal — zsh</span></div></button></li>
+    <li role="presentation"><button class="item" role="option" aria-selected="false"><div class="thumb none">Pas d’aperçu (fenêtre réduite)</div><div class="meta"><span class="ico generic" aria-hidden="true">▣</span><span class="name">Notes — Idées</span></div></button></li>
+    <li role="presentation"><button class="item" role="option" aria-selected="false"><div class="thumb"><i></i><i></i><i></i><i></i></div><div class="meta"><span class="ico">F</span><span class="name" title="Figma — Une très longue description de fichier qui dépasse la largeur">Figma — Une très longue description de fichier qui dépasse la largeur</span></div></button></li>
+  </ul>
+  <div class="meeting"><h4 class="sec" style="margin-top:0">Cette fenêtre</h4>
+  <ul class="grid" role="listbox" aria-label="Fenêtre de la réunion">
+    <li role="presentation"><button class="item" role="option" aria-selected="false"><div class="thumb"><i></i><i></i><i></i></div><div class="meta"><span class="ico">L</span><span class="name">Réunion — Google Meet<span class="sub2">Partager Lucium lui-même, c’est possible</span></span><span class="badge here">Réunion en cours</span></div></button></li>
+  </ul></div>
+  </div>
+  <div class="foot">
+    <label class="chk"><input type="checkbox" checked> Partager aussi le son de l’ordinateur</label>
+    <span class="sp"></span>
+    <button class="btn">Annuler <kbd>Échap</kbd></button>
+    <button class="btn primary">Partager <kbd>↵</kbd></button>
+  </div>
+  <p class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> parcourir</span><span><kbd>↵</kbd> partager</span><span><kbd>Échap</kbd> annuler</span><span>taper ou <kbd>⌘F</kbd> : rechercher</span></p>
+</section></div>
+
+<div class="stage tk-hue tk-dark"><p class="tag">Sombre · même écran, sans case son (macOS : non prouvé)</p><div class="behind"></div>
+<section class="pick" role="dialog" aria-modal="true" aria-labelledby="t2">
+  <h3 id="t2">Partager avec meet.google.com</h3>
+  <p class="sub">Choisissez un écran ou une fenêtre. Rien ne quitte votre Mac avant que vous ayez validé.</p>
+  <label class="search"><span class="sr">Rechercher un écran ou une fenêtre</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input type="search" value="fig"></label>
+  <h4 class="sec">Fenêtres <span>1 sur 5</span></h4>
+  <ul class="grid" role="listbox" aria-label="Fenêtres">
+    <li role="presentation"><button class="item" role="option" aria-selected="true"><div class="thumb"><i></i><i></i><i></i><i></i></div><div class="meta"><span class="ico">F</span><span class="name">Figma — Maquette app</span></div></button></li>
+  </ul>
+  <div class="foot"><span class="sp"></span><button class="btn">Annuler <kbd>Échap</kbd></button><button class="btn primary">Partager <kbd>↵</kbd></button></div>
+</section></div>
+</div>
+
+<h2>2. Chargement des miniatures (liste d’abord, images ensuite)</h2>
+<div class="pair"><div class="stage tk-hue tk-light"><p class="tag">Clair · taille 0 puis miniatures des 12 premières</p>
+<section class="pick" role="dialog" aria-modal="true" aria-labelledby="t3" aria-busy="true">
+  <h3 id="t3">Partager avec meet.google.com</h3>
+  <label class="search"><span class="sr">Rechercher</span><input type="search" placeholder="Rechercher…"></label>
+  <h4 class="sec">Écrans <span>2</span></h4>
+  <ul class="grid"><li><button class="item" aria-selected="true"><div class="thumb load"></div><div class="meta"><span class="name">Écran intégré</span></div></button></li>
+  <li><button class="item"><div class="thumb load"></div><div class="meta"><span class="name">DELL U2723QE</span></div></button></li></ul>
+  <h4 class="sec">Fenêtres <span>…</span></h4>
+  <ul class="grid"><li><button class="item"><div class="thumb load"></div><div class="meta"><span class="ico generic" aria-hidden="true">▣</span><span class="name">Keynote — Q4 plan.key</span></div></button></li></ul>
+  <p class="keys" role="status">Chargement des aperçus… Vous pouvez déjà choisir.</p>
+  <div class="foot"><span class="sp"></span><button class="btn">Annuler <kbd>Échap</kbd></button><button class="btn primary">Partager <kbd>↵</kbd></button></div>
+</section></div>
+
+<div class="stage tk-hue tk-dark"><p class="tag">Sombre · aucun résultat à la recherche</p>
+<section class="pick" role="dialog" aria-modal="true" aria-labelledby="t4">
+  <h3 id="t4">Partager avec meet.google.com</h3>
+  <label class="search"><span class="sr">Rechercher</span><input type="search" value="zzz"></label>
+  <div class="empty" role="status"><strong>Aucun résultat pour « zzz »</strong>Essayez un autre mot, ou effacez la recherche.<br><button class="btn">Effacer la recherche</button></div>
+  <div class="foot"><span class="sp"></span><button class="btn">Annuler <kbd>Échap</kbd></button><button class="btn primary" disabled>Partager <kbd>↵</kbd></button></div>
+</section></div></div>
+
+<h2>3. Aucune source · autorisation macOS refusée</h2>
+<div class="pair">
+<div class="stage tk-hue tk-light"><p class="tag">Clair · autorisation « Enregistrement de l’écran » refusée (macOS)</p>
+<section class="pick" role="alertdialog" aria-modal="true" aria-labelledby="t5" aria-describedby="d5">
+  <h3 id="t5">Lucium n’a pas accès à l’écran</h3>
+  <div class="perm" id="d5"><span aria-hidden="true">⚠︎</span><div><b>Autorisation requise.</b> macOS bloque l’aperçu des écrans et les titres des fenêtres des autres applications tant que « Enregistrement de l’écran » n’est pas accordé à Lucium. Aucune miniature n’est affichée.</div></div>
+  <ul class="grid"><li><button class="item" aria-selected="true"><div class="thumb none">Pas d’aperçu</div><div class="meta"><span class="name">Écran entier</span></div></button></li>
+  <li><button class="item"><div class="thumb none">Pas d’aperçu</div><div class="meta"><span class="ico">L</span><span class="name">Cette fenêtre</span><span class="badge here">Réunion en cours</span></div></button></li></ul>
+  <div class="foot"><button class="btn">Ouvrir les réglages de macOS</button><span class="sp"></span><button class="btn">Annuler <kbd>Échap</kbd></button><button class="btn primary">Partager <kbd>↵</kbd></button></div>
+</section></div>
+
+<div class="stage tk-hue tk-dark"><p class="tag">Sombre · aucune source (ni écran ni fenêtre)</p>
+<section class="pick" role="dialog" aria-modal="true" aria-labelledby="t6">
+  <h3 id="t6">Partager avec meet.google.com</h3>
+  <div class="empty" role="status"><strong>Rien à partager pour l’instant</strong>Lucium n’a trouvé aucun écran ni aucune fenêtre. Rouvrez une fenêtre puis réessayez.<br><button class="btn">Actualiser</button></div>
+  <div class="foot"><span class="sp"></span><button class="btn">Annuler <kbd>Échap</kbd></button></div>
+</section></div></div>
+
+<h2>4. Fenêtres privées exclues · Linux Wayland</h2>
+<p class="note">Les fenêtres privées de Lucium n’apparaissent jamais dans la liste, et la feuille ne dit pas qu’elles existent (pas de ligne grisée) : seule une phrase d’aide sous la liste l’explique, sans nombre. Sous Linux Wayland, aucune maquette : le portail du système affiche sa propre boîte (comportement actuel inchangé).</p>
+<div class="stage tk-hue tk-light"><p class="tag">Clair · pied de feuille</p>
+<section class="pick"><p class="keys" style="margin:0">Les fenêtres privées de Lucium ne peuvent pas être partagées.</p></section></div>
+
+<h2>5. Textes proposés — clés <code>sharepicker.*</code> (FR et EN, mêmes clés)</h2>
+<table>
+<tr><th>Clé</th><th>FR</th><th>EN</th></tr>
+<tr><td>sharepicker.title</td><td>Partager avec {site}</td><td>Share with {site}</td></tr>
+<tr><td>sharepicker.subtitle</td><td>Choisissez un écran ou une fenêtre. Rien ne quitte votre Mac avant que vous ayez validé.</td><td>Choose a screen or a window. Nothing leaves your Mac until you confirm.</td></tr>
+<tr><td>sharepicker.search</td><td>Rechercher…</td><td>Search…</td></tr>
+<tr><td>sharepicker.screens</td><td>Écrans</td><td>Screens</td></tr>
+<tr><td>sharepicker.windows</td><td>Fenêtres</td><td>Windows</td></tr>
+<tr><td>sharepicker.thisWindow</td><td>Cette fenêtre</td><td>This window</td></tr>
+<tr><td>sharepicker.meeting</td><td>Réunion en cours</td><td>Current meeting</td></tr>
+<tr><td>sharepicker.last</td><td>Dernier choix</td><td>Last choice</td></tr>
+<tr><td>sharepicker.noPreview</td><td>Pas d’aperçu</td><td>No preview</td></tr>
+<tr><td>sharepicker.noPreviewMinimized</td><td>Pas d’aperçu (fenêtre réduite)</td><td>No preview (minimized window)</td></tr>
+<tr><td>sharepicker.loading</td><td>Chargement des aperçus… Vous pouvez déjà choisir.</td><td>Loading previews… You can already choose.</td></tr>
+<tr><td>sharepicker.audio</td><td>Partager aussi le son de l’ordinateur</td><td>Also share computer audio</td></tr>
+<tr><td>sharepicker.share</td><td>Partager</td><td>Share</td></tr>
+<tr><td>sharepicker.cancel</td><td>Annuler</td><td>Cancel</td></tr>
+<tr><td>sharepicker.keysMove / keysShare / keysCancel / keysSearch</td><td>parcourir · partager · annuler · taper ou ⌘F : rechercher</td><td>browse · share · cancel · type or ⌘F to search</td></tr>
+<tr><td>sharepicker.noResults</td><td>Aucun résultat pour « {query} »</td><td>No results for “{query}”</td></tr>
+<tr><td>sharepicker.noResultsHelp</td><td>Essayez un autre mot, ou effacez la recherche.</td><td>Try another word, or clear the search.</td></tr>
+<tr><td>sharepicker.clearSearch</td><td>Effacer la recherche</td><td>Clear search</td></tr>
+<tr><td>sharepicker.emptyTitle / emptyHelp / refresh</td><td>Rien à partager pour l’instant · Lucium n’a trouvé aucun écran ni aucune fenêtre. Rouvrez une fenêtre puis réessayez. · Actualiser</td><td>Nothing to share yet · Lucium found no screen or window. Open a window and try again. · Refresh</td></tr>
+<tr><td>sharepicker.deniedTitle / deniedHelp / openSettings</td><td>Lucium n’a pas accès à l’écran · macOS bloque l’aperçu des écrans et les titres des fenêtres des autres applications tant que « Enregistrement de l’écran » n’est pas accordé à Lucium. · Ouvrir les réglages de macOS</td><td>Lucium cannot access the screen · macOS blocks screen previews and other apps’ window titles until “Screen Recording” is granted to Lucium. · Open macOS settings</td></tr>
+<tr><td>sharepicker.fullScreen</td><td>Écran entier</td><td>Entire screen</td></tr>
+<tr><td>sharepicker.privateNote</td><td>Les fenêtres privées de Lucium ne peuvent pas être partagées.</td><td>Lucium’s private windows cannot be shared.</td></tr>
+<tr><td>sharepicker.count.one / .other (pluriel, résultats)</td><td>{n} fenêtre · {n} fenêtres</td><td>{n} window · {n} windows</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,118 @@
+# The Xcode project of the iOS application, described in a few lines (docs/ios.md). `xcodegen generate` writes Lucium.xcodeproj,
+# which is not committed: a project file is a generated artefact that breaks every merge. XcodeGen (MIT) is a development tool,
+# never shipped with the application.
+name: Lucium
+options:
+  bundleIdPrefix: app.lucium
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    # Same number as the Mac (package.json); src/shared/ios-store-listing.test.ts holds the two together.
+    MARKETING_VERSION: "1.1.20"
+    CURRENT_PROJECT_VERSION: "1"
+    # No signature anywhere in the repository: the team and the profiles are given on the command line at archive time (docs/ios.md).
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+packages:
+  LuciumKit:
+    path: LuciumKit
+targets:
+  Lucium:
+    type: application
+    platform: iOS
+    sources:
+      - path: Lucium
+        excludes: ["Info.plist"]
+      # The embedded filter lists (scripts/ios-filter-lists.mjs writes them; not committed). Without them the application runs with its short
+      # built-in list; a build that is handed out has them, and the archive step refuses one that does not (docs/ios.md).
+      - path: Lucium/FilterLists
+        optional: true
+        buildPhase: resources
+      # The page guard (scripts/ios-guard.mjs writes it from the Mac's own sources; unlike the lists it is ours, small, and committed): the runtime that
+      # runs the scriptlets and the style sheets of a page, and the rules of our own that go with it.
+      - path: Lucium/Guard
+        buildPhase: resources
+      # The texts of the project's own licence, shown whole on the licences screen: copies of the files at the root of the repository.
+      - path: ../LICENSE
+        buildPhase: resources
+      - path: ../NOTICE
+        buildPhase: resources
+      - path: ../ADDITIONAL-PERMISSION-APP-STORE.txt
+        buildPhase: resources
+    dependencies:
+      - package: LuciumKit
+    settings:
+      base:
+        # Provisional: the identifier cannot change once a build has been uploaded (docs/ios.md, "Signature et TestFlight").
+        PRODUCT_BUNDLE_IDENTIFIER: app.lucium.browser.ios
+        PRODUCT_NAME: Lucium
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        # Merged with the generated keys: what a build setting cannot express (App Transport Security for web content; the folder of the downloads
+        # shows in the Files app).
+        INFOPLIST_FILE: Lucium/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Lucium
+        # The sentence the system shows when Face ID is first asked for. Its text is in InfoPlist.xcstrings (French and English); this is the fallback.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Lucium uses Face ID to unlock the application and the spaces you chose to lock."
+        # The sentences the system shows when the camera and the local network are first asked for (the synchronisation with the Mac, docs/synchronisation.md). Their
+        # texts are in InfoPlist.xcstrings (French and English); these are the fallbacks. No Bonjour service is declared: nothing is discovered, the Mac is reached by
+        # its .local name and its last addresses.
+        INFOPLIST_KEY_NSCameraUsageDescription: "Lucium uses the camera only to read the QR code the Mac shows for pairing. No photo is taken or kept."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Lucium connects to your Mac, over your local network or a VPN you manage, to pair with it and synchronize your spaces. No Lucium server is involved."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_EMIT_LOC_STRINGS: YES
+  LuciumTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: LuciumTests
+    dependencies:
+      - target: Lucium
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lucium.browser.ios.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Lucium.app/Lucium"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+  LuciumUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: LuciumUITests
+    dependencies:
+      - target: Lucium
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lucium.browser.ios.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Lucium
+schemes:
+  Lucium:
+    build:
+      targets:
+        Lucium: all
+        LuciumTests: [test]
+    test:
+      targets:
+        - LuciumTests
+  # The tests that drive the application like a person (a real keyboard, real taps). Their own scheme: the heavy ones stay out of `Lucium`'s test run.
+  LuciumUI:
+    build:
+      targets:
+        Lucium: all
+        LuciumUITests: [test]
+    test:
+      targets:
+        - LuciumUITests

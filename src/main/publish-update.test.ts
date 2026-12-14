@@ -157,6 +157,8 @@ const OTHER_COMMIT = 'fedcba0987654321fedcba0987654321fedcba09'
 const NOW = new Date('2026-11-12T12:00:00Z')
 const EXE = { sha256: 'e'.repeat(64), size: 91_024 }
 const EXE_FILE = `${INPUT.app}/Contents/MacOS/Lucium`
+// The executable of the Intel build, which the simulated world reads as the same bytes as the zipped one.
+const EXE_FILE_X64 = '/repo/dist-drm/mac-x64/Lucium.app/Contents/MacOS/Lucium'
 const IMAGE_RECORD = JSON.stringify(imageRecordOf({ version: VERSION, image: { sha256: DMG_HASH, size: DMG_SIZE }, executable: EXE }))
 const BUILD_RECORD: gate.BuildRecord = { version: VERSION, commit: COMMIT, clean: true, builtAt: '2026-11-10T08:00:00.000Z', archive: { name: ZIP, sha256: HASH, size: SIZE } }
 const ENGINE_RUN: gate.EngineRunRecord = {
@@ -317,12 +319,12 @@ describe('the file of the servers', () => {
 
 describe('the arguments', () => {
   it('default to the test channel, a real run and nothing else', () => {
-    expect(parsePublishArgs([])).toEqual({ ok: true, options: { archive: null, channel: 'test', dryRun: false, help: false, app: null, installedApp: null, sshKey: null, buildLog: null, config: null, noDmg: false, journal: null, buildRecord: null, engineRun: null, noEngineRun: null, attestation: null, minTestHours: null, securityFix: null, withdraw: null, to: null } })
+    expect(parsePublishArgs([])).toEqual({ ok: true, options: { archive: null, channel: 'test', dryRun: false, help: false, app: null, installedApp: null, sshKey: null, buildLog: null, config: null, noDmg: false, journal: null, buildRecord: null, engineRun: null, noEngineRun: null, attestation: null, minTestHours: null, securityFix: null, withdraw: null, to: null, platform: null, sha256: null } })
   })
 
   it('read the archive, the flag and the options with a value (separate or after "=")', () => {
     const parsed = parsePublishArgs(['dist-drm/a.zip', '--dry-run', '--channel', 'stable', '--ssh-key=/k', '--app', '/a.app', '--installed-app', '/i.app', '--build-log', '/log', '--config', '/c.json'])
-    expect(parsed).toEqual({ ok: true, options: { archive: 'dist-drm/a.zip', channel: 'stable', dryRun: true, help: false, app: '/a.app', installedApp: '/i.app', sshKey: '/k', buildLog: '/log', config: '/c.json', noDmg: false, journal: null, buildRecord: null, engineRun: null, noEngineRun: null, attestation: null, minTestHours: null, securityFix: null, withdraw: null, to: null } })
+    expect(parsed).toEqual({ ok: true, options: { archive: 'dist-drm/a.zip', channel: 'stable', dryRun: true, help: false, app: '/a.app', installedApp: '/i.app', sshKey: '/k', buildLog: '/log', config: '/c.json', noDmg: false, journal: null, buildRecord: null, engineRun: null, noEngineRun: null, attestation: null, minTestHours: null, securityFix: null, withdraw: null, to: null, platform: null, sha256: null } })
     expect(parsePublishArgs(['--config=/d.json'])).toMatchObject({ ok: true, options: { config: '/d.json' } })
     expect(parsePublishArgs(['--help'])).toMatchObject({ ok: true, options: { help: true } })
   })
@@ -599,8 +601,12 @@ describe('the commands of the disk image', () => {
 describe('the checks', () => {
   it('want the archive the build writes, of the version being published', () => {
     expect(archiveNameProblem(ZIP, VERSION)).toBeNull()
+    // The processor is in the name: the Intel archive is published as the Intel build only, and the Apple silicon one never as Intel.
+    expect(archiveNameProblem('Lucium-1.0.2-x64.zip', VERSION, 'x64')).toBeNull()
+    expect(archiveNameProblem('Lucium-1.0.2-x64.zip', VERSION)).toMatch(/is the archive of the x64 build, and this publication is for arm64/)
+    expect(archiveNameProblem(ZIP, VERSION, 'x64')).toMatch(/is the archive of the arm64 build, and this publication is for x64/)
     expect(archiveNameProblem('Lucium-1.0.1-arm64.zip', VERSION)).toMatch(/for 1\.0\.1 and package\.json says 1\.0\.2/)
-    for (const name of ['Lucium.zip', 'Lucium-1.0.2-x64.zip', 'Lucium-1.0.2-arm64.zip.sha256', 'Lucium 1.0.2-arm64.zip', 'x; rm -rf ~', 'Lucium-1.0.2-arm64.zip\n']) {
+    for (const name of ['Lucium.zip', 'Lucium-1.0.2-universal.zip', 'Lucium-1.0.2-arm64.zip.sha256', 'Lucium 1.0.2-arm64.zip', 'x; rm -rf ~', 'Lucium-1.0.2-arm64.zip\n']) {
       expect(archiveNameProblem(name, VERSION), name).toMatch(/is not named Lucium-<version>-arm64\.zip/)
     }
   })
@@ -725,6 +731,7 @@ type Kind =
   | 'zipinfo'
   | 'git-tag'
   | 'git-tag-verify'
+  | 'git-notes'
   | 'stapler-dmg'
   | 'make-feed'
   | 'make-staging'
@@ -748,7 +755,7 @@ function kindOf(command: Command): Kind {
   if (command.program === '/usr/bin/plutil') return 'plutil'
   if (command.program === '/usr/bin/unzip') return 'unzip-exe'
   if (command.program === '/usr/bin/zipinfo') return 'zipinfo'
-  if (command.program === 'git') return command.args.includes('rev-parse') ? 'git-tag' : 'git-tag-verify'
+  if (command.program === 'git') return command.args.includes('ls-tree') ? 'git-notes' : command.args.includes('rev-parse') ? 'git-tag' : 'git-tag-verify'
   if (command.program === 'xcrun') return script.endsWith('.dmg') ? 'stapler-dmg' : 'stapler'
   if (command.program === 'node') return 'make-feed'
   if (command.program === 'scp') return 'scp'
@@ -831,6 +838,8 @@ function world(change: World = {}) {
     // No tag of the version, as for every version that came before the public repository.
     'git-tag': done('', 1),
     'git-tag-verify': done('', 1, 'error: no signature found'),
+    // The commit of the version holds the README of changelog.d/ and no note.
+    'git-notes': done('changelog.d/README.md\0'),
     'make-feed': done(feedText()),
     'make-staging': done(`${STAGING}\n`),
     scp: done(),
@@ -898,7 +907,7 @@ function world(change: World = {}) {
     },
     sha256File: async (file) => {
       const path = posix(file)
-      if (path === EXE_FILE) return EXE
+      if (path === EXE_FILE || path === EXE_FILE_X64) return EXE
       if (path === DMG_FILE) {
         if (change.unreadableDmg) throw new Error('EACCES: permission denied')
         return change.dmgWeight ?? { sha256: DMG_HASH, size: DMG_SIZE }
@@ -911,11 +920,11 @@ function world(change: World = {}) {
   return { deps, ran, said, written, read, asked, appended, journal: () => appended.map((line) => JSON.parse(line.text) as gate.JournalEntry), kinds: () => ran.map(kindOf) }
 }
 
-const LOCAL: Kind[] = ['plutil', 'stapler', 'unzip-exe', 'zipinfo', 'git-tag', 'make-feed']
+const LOCAL: Kind[] = ['plutil', 'stapler', 'unzip-exe', 'zipinfo', 'git-tag', 'git-notes', 'make-feed']
 // The feed in place is read twice: before anything is sent (what the channel offers decides whether this archive may go), then before it is replaced.
 const FULL_RUN: Kind[] = [...LOCAL, 'read-feed', 'make-staging', 'scp', 'remote-hash', 'install-archive', 'download-archive', 'read-feed', 'install-feed', 'fetch-feed', 'cleanup']
 // With the disk image: its ticket is checked with the build, and it goes after the archive (checked online) and before the feed.
-const LOCAL_DMG: Kind[] = ['plutil', 'stapler', 'unzip-exe', 'zipinfo', 'git-tag', 'stapler-dmg', 'make-feed']
+const LOCAL_DMG: Kind[] = ['plutil', 'stapler', 'unzip-exe', 'zipinfo', 'git-tag', 'git-notes', 'stapler-dmg', 'make-feed']
 const FULL_RUN_DMG: Kind[] = [...LOCAL_DMG, 'read-feed', 'make-staging', 'scp', 'remote-hash', 'remote-hash-dmg', 'install-archive', 'download-archive', 'install-dmg', 'install-sum', 'download-dmg', 'fetch-sum', 'read-feed', 'install-feed', 'fetch-feed', 'cleanup']
 
 describe('the publication', () => {
@@ -938,6 +947,14 @@ describe('the publication', () => {
       expect(printed).toContain(`$ ${commandLine(command)}   (dry run: not run)`)
     }
     expect(printed).toMatch(/Dry run done: nothing was sent to the server and nothing was written/)
+  })
+
+  it('refuses, for the Intel Mac, the archive of the Apple silicon build, and the reverse: the processor is in the name', async () => {
+    const w = world()
+    const intel = await publish({ ...INPUT, arch: 'x64', dryRun: true }, w.deps)
+    expect(intel).toMatchObject({ ok: false })
+    expect(w.said.join('\n') + JSON.stringify(intel)).toMatch(/is the archive of the arm64 build, and this publication is for x64/)
+    expect(w.ran.filter((command) => NETWORK.has(command.program))).toEqual([])
   })
 
   it('still makes the local checks in a dry run, and fails on them', async () => {
@@ -972,6 +989,7 @@ describe('the publication', () => {
       ['the ssh key is missing', { missing: [INPUT.sshKey] }, {}, /ssh key .* does not exist/],
       ['scripts/make-update-feed.mjs refuses', { results: { 'make-feed': done('', 1, '❌ the app in the archive is 1.0.1') } }, {}, /make-update-feed\.mjs refused:\s+❌ the app in the archive is 1\.0\.1/],
       ['the feed written has another hash than the archive', { results: { 'make-feed': done(feedText({ sha256: OTHER_HASH })) } }, {}, /does not describe the archive[\s\S]*the SHA-256 is/],
+      ['the feed written is dated after the clock of this machine', { results: { 'make-feed': done(feedText({ pub_date: '2026-11-12T12:05:00Z' })) } }, {}, /the feed to write is dated 2026-11-12T12:05:00Z, after the clock of this machine \(2026-11-12T12:00:00Z\)/],
       ['the archive cannot be read to be weighed', { unreadable: true }, {}, /cannot read .*Lucium-1\.0\.2-arm64\.zip: EACCES: permission denied/],
       // The record of the build is the one of the archive that is weighed: only the feed is wrong.
       ['the feed written has another size than the archive', { weight: { sha256: HASH, size: SIZE + 1 }, buildRecord: JSON.stringify({ ...BUILD_RECORD, archive: { ...BUILD_RECORD.archive, size: SIZE + 1 } }) }, {}, /does not describe the archive[\s\S]*the size is/]
@@ -1478,7 +1496,7 @@ describe('the publication', () => {
   })
 
   describe('what the channel offers now, read before anything is sent', () => {
-    const offering = (version: string, change: { sha256?: string; size?: number } = {}): string =>
+    const offering = (version: string, change: { sha256?: string; size?: number; pub_date?: string } = {}): string =>
       JSON.stringify({ currentRelease: version, releases: [{ version, updateTo: { version, url: ARCHIVE_URL.replace(VERSION, version), sha256: HASH, size: SIZE, ...change } }] })
     const nothingSent = (w: ReturnType<typeof world>): void => {
       expect(w.kinds()).toEqual([...LOCAL, 'read-feed'])
@@ -1510,6 +1528,20 @@ describe('the publication', () => {
       expect(result).toMatchObject({ ok: false, step: 'Read what the channel offers now', published: 'nothing' })
       expect(result.ok ? '' : result.problem).toMatch(/cannot read the feed in place on the server, so nothing is sent: ssh: connection refused/)
       nothingSent(w)
+    })
+
+    it('sends nothing when the feed in place is dated after the feed written: no copy that read it would take this one (shared/update-feed-date.ts)', async () => {
+      const w = world({ results: { 'read-feed': done(offering('1.0.1', { pub_date: '2026-12-01T00:00:00Z' })) } })
+      const result = await publish(INPUT, w.deps)
+      expect(result).toMatchObject({ ok: false, step: 'Read what the channel offers now', published: 'nothing' })
+      expect(result.ok ? '' : result.problem).toMatch(/the feed to write is dated 2026-11-07T09:00:00Z, before the feed in place \(2026-12-01T00:00:00Z\)/)
+      nothingSent(w)
+    })
+
+    it('lets through a feed in place dated the same day as the feed written, or earlier', async () => {
+      for (const date of ['2026-11-07T09:00:00Z', '2026-11-06T09:00:00Z']) {
+        expect(await publish(INPUT, world({ results: { 'read-feed': done(offering('1.0.1', { pub_date: date, sha256: OTHER_HASH })) } }).deps), date).toEqual({ ok: true, dryRun: false })
+      }
     })
 
     it('lets through a lower version in place, the same archive published again, a channel without a feed, and a feed nobody can read', async () => {
@@ -1642,6 +1674,9 @@ describe('the conditions of a publication', () => {
       ['CHANGELOG.md still says Unreleased', { changelog: CHANGELOG.replace('2026-11-10', 'Unreleased') }, 'Check the changelogs', /CHANGELOG\.md: the heading of 1\.0\.2 is "## \[1\.0\.2\] - Unreleased"/],
       ['CHANGELOG.fr.md still says Unreleased', { changelogFr: CHANGELOG.replace('2026-11-10', 'Unreleased') }, 'Check the changelogs', /CHANGELOG\.fr\.md: the heading of 1\.0\.2 is/],
       ['a changelog has no section for the version', { changelogFr: '# Journal\n' }, 'Check the changelogs', /CHANGELOG\.fr\.md has no section "## \[1\.0\.2\]"/],
+      ['a release note was not assembled', { results: { 'git-notes': done('changelog.d/README.md\0changelog.d/en/x.md\0changelog.d/fr/x.md\0') } }, 'Check the changelogs', /not in the changelogs: changelog\.d\/en\/x\.md, changelog\.d\/fr\/x\.md\. Assemble them/],
+      ['a note was left misplaced', { results: { 'git-notes': done('changelog.d/x.md\0') } }, 'Check the changelogs', /not in the changelogs: changelog\.d\/x\.md\./],
+      ['Git cannot list the notes', { results: { 'git-notes': done('', 128, 'fatal: not a tree object') } }, 'Check the changelogs', /cannot ask Git for the release notes of the commit 1234567890abcdef.*fatal: not a tree object/],
       ['the engine suites left no record', { engineRun: null }, 'Check the engine suites', /release-run\.json does not exist: pnpm test:engine:release .*--no-engine-run "<reason>"/],
       ['the record of the suites is not one', { engineRun: '[]' }, 'Check the engine suites', /is not the record of an engine run: it is not a JSON object/],
       ['the suites ran on another commit', { engineRun: JSON.stringify({ ...ENGINE_RUN, commit: OTHER_COMMIT }) }, 'Check the engine suites', /the suites ran on fedcba098765, the archive was built from 1234567890ab/],
@@ -1677,7 +1712,8 @@ describe('the conditions of a publication', () => {
     expect(signed.journal()[0]?.tag).toEqual({ name: 'v1.0.2', signatureVerified: true })
     expect(signed.ran.filter((command) => command.program === 'git').map((command) => command.args)).toEqual([
       ['-C', '/repo', 'rev-parse', '-q', '--verify', 'refs/tags/v1.0.2^{commit}'],
-      ['-C', '/repo', 'tag', '-v', 'v1.0.2']
+      ['-C', '/repo', 'tag', '-v', 'v1.0.2'],
+      ['-C', '/repo', 'ls-tree', '-r', '-z', '--name-only', COMMIT, '--', 'changelog.d']
     ])
     const unsigned = world({ results: { 'git-tag': done(`${COMMIT}\n`) } })
     expect(await publish(INPUT, unsigned.deps)).toEqual({ ok: true, dryRun: false })
@@ -1692,6 +1728,89 @@ describe('the conditions of a publication', () => {
     expect(w.said.join('\n')).toContain(`!!  --no-engine-run: published without the record of the engine suites. Reason, kept in the journal: ${reason}`)
     expect(w.journal()[0]?.engineRun).toEqual({ waived: reason })
     expect(w.read).not.toContain(INPUT.engineRun)
+  })
+})
+
+// The Intel Mac (card 1211): the Mac's own flow with `arch: 'x64'`. The simulated world is that of the Apple silicon build; what changes is the archive (its name, its
+// record, its folder, its feed address) and the lane of the journal. Played with injected commands, so the same on every host and every processor.
+describe('the publication of the Intel Mac', () => {
+  const X64_ZIP = `Lucium-${VERSION}-x64.zip`
+  const X64_CHANNEL: Channel = { ...CHANNEL, baseUrl: 'https://test.lucium.app/updates/darwin-x64/' }
+  const X64_STABLE: Channel = { ...STABLE, baseUrl: 'https://lucium.app/updates/darwin-x64/' }
+  const intelInput: PublishInput = {
+    ...INPUT,
+    arch: 'x64',
+    archive: `/repo/dist-drm/${X64_ZIP}`,
+    app: '/repo/dist-drm/mac-x64/Lucium.app',
+    channel: X64_CHANNEL,
+    // The record and the attestation keep the paths of the simulated world; their x64 names are those of mac-arch-names.test.ts and of resolveInput.
+    dmg: false
+  }
+  const intelFeed = (stable = false): string => feedText({ url: `https://${stable ? 'lucium.app' : 'test.lucium.app'}/updates/darwin-x64/${X64_ZIP}` }, { page: stable ? 'https://lucium.app/telecharger/' : 'https://test.lucium.app/telecharger/', platform: 'darwin', arch: 'x64', kind: 'zip' })
+  const record = JSON.stringify({ ...BUILD_RECORD, archive: { name: X64_ZIP, sha256: HASH, size: SIZE } })
+  const intelWorld = (change: World = {}, stable = false) => {
+    const feed = intelFeed(stable)
+    return world({ buildRecord: record, ...change, results: { 'make-feed': done(feed), 'fetch-feed': done(signedFeed(feed)), ...change.results } })
+  }
+  const X64_ENTRY: gate.JournalEntry = { ...TEST_ENTRY, archive: { name: X64_ZIP, sha256: HASH, size: SIZE }, platform: 'darwin-x64' }
+
+  it('goes to the folder and the feed of the Intel Mac, and the line of the journal says so', async () => {
+    const w = intelWorld()
+    expect(await publish(intelInput, w.deps)).toEqual({ ok: true, dryRun: false })
+    expect(w.kinds()).toEqual(FULL_RUN)
+    expect(w.ran.find((command) => command.program === 'node')?.args).toEqual([asJoined('/repo/scripts/make-update-feed.mjs'), intelInput.archive, 'https://test.lucium.app/updates/darwin-x64/', '--target', 'darwin-x64', '--kind', 'zip'])
+    expect(w.journal()).toMatchObject([{ channel: 'test', outcome: 'published', platform: 'darwin-x64', archive: { name: X64_ZIP } }])
+    expect(w.journal()[0]).not.toHaveProperty('kind')
+  })
+
+  it('leaves the Apple silicon line as it was: no platform in it', async () => {
+    const w = world()
+    await publish(INPUT, w.deps)
+    expect(w.journal()[0]).not.toHaveProperty('platform')
+  })
+
+  it('carries into its feed the versions withdrawn from its own lane, and not those withdrawn from the Apple silicon one', async () => {
+    const withdrawn = (version: string, platform?: string) => gate.withdrawalLine({ at: '2026-11-10T11:00:00.000Z', type: gate.WITHDRAWAL, version, channel: 'test', outcome: 'withdrawn', offers: 'nothing', to: null, ...(platform ? { platform } : {}) })
+    const online = signedFeed(feedWithWithdrawn(intelFeed(), ['1.0.0']))
+    const w = intelWorld({ journal: withdrawn('1.0.0', 'darwin-x64') + withdrawn('0.9.0'), results: { 'fetch-feed': done(online) } })
+    expect(await publish(intelInput, w.deps)).toEqual({ ok: true, dryRun: false })
+    expect(w.written[FEED_FILE]).toBe(online)
+  })
+
+  describe('on the stable channel', () => {
+    const stableInput: PublishInput = { ...intelInput, channelName: 'stable', channel: X64_STABLE }
+    const attested = JSON.stringify({ ...ATTESTATION, platform: 'darwin-x64' })
+
+    it('reads the lane of the Intel Mac: its own test publication and its own attestation let it in, and the line keeps both', async () => {
+      const w = intelWorld({ journal: gate.journalLine(X64_ENTRY), attestation: attested }, true)
+      expect(await publish(stableInput, w.deps)).toEqual({ ok: true, dryRun: false })
+      expect(w.journal()[0]).toMatchObject({ channel: 'stable', platform: 'darwin-x64', stable: { attestedBy: 'The maintainer' } })
+    })
+
+    it('does not take the Apple silicon test publication for its own, so that a version tried on one processor is never promoted on the other', async () => {
+      const w = intelWorld({ journal: gate.journalLine({ ...TEST_ENTRY, archive: { name: X64_ZIP, sha256: HASH, size: SIZE } }), attestation: attested }, true)
+      const result = await publish(stableInput, w.deps)
+      expect(result).toMatchObject({ ok: false, published: 'nothing' })
+      expect(result.ok ? '' : result.problem).toMatch(/the journal has no publication of 1\.0\.2 on the test channel/)
+      expect(w.appended).toEqual([])
+    })
+
+    it('asks for the Mac’s checks and names its lane in the attestation: one without the platform, or with the Apple silicon one, is refused', async () => {
+      for (const wrong of [{ ...ATTESTATION }, { ...ATTESTATION, platform: 'darwin-arm64' }, { ...ATTESTATION, platform: 'darwin-x64', checks: { installsOnARealMachine: true, updateFromPreviousVersion: true } }]) {
+        const w = intelWorld({ journal: gate.journalLine(X64_ENTRY), attestation: JSON.stringify(wrong) }, true)
+        expect(await publish(stableInput, w.deps)).toMatchObject({ ok: false, published: 'nothing' })
+        expect(w.appended).toEqual([])
+      }
+    })
+
+    it('refuses a version withdrawn from the test channel of its own lane, and not one withdrawn from the other', async () => {
+      const withdrawn = (platform?: string) => gate.withdrawalLine({ at: '2026-11-10T11:00:00.000Z', type: gate.WITHDRAWAL, version: VERSION, channel: 'test', outcome: 'withdrawn', offers: 'earlier version', to: '1.0.1', ...(platform ? { platform } : {}) })
+      const own = intelWorld({ journal: gate.journalLine(X64_ENTRY) + withdrawn('darwin-x64'), attestation: attested }, true)
+      const refused = await publish(stableInput, own.deps)
+      expect(refused.ok ? '' : refused.problem).toMatch(/1\.0\.2 was withdrawn from the test channel/)
+      const other = intelWorld({ journal: gate.journalLine(X64_ENTRY) + withdrawn(), attestation: attested }, true)
+      expect(await publish(stableInput, other.deps)).toEqual({ ok: true, dryRun: false })
+    })
   })
 })
 

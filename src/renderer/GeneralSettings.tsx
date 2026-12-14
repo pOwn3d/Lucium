@@ -6,9 +6,11 @@ import { useEffect, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP } from '@shared/ui-scale'
+import { autoUpdateKey } from '@shared/platform'
 import { api } from './api'
 import { FeatureSwitch } from './FeaturesSettings'
-import { Check, Group, ROW_ICONS, Row, RowIcon, type DrawsRows } from './settings-parts'
+import { MIN_FONT_SIZES } from '@shared/min-font-size'
+import { Check, Choice, Group, ROW_ICONS, Row, RowIcon, type DrawsRows } from './settings-parts'
 import { t } from '@shared/i18n'
 
 interface PaneProps {
@@ -21,18 +23,24 @@ interface PaneProps {
  * is drawn; until it answers, the row says nothing of it.
  */
 export function DefaultBrowserRow() {
-  const [isDefault, setIsDefault] = useState<boolean | null>(null)
+  // undefined: not asked yet; null: the system gave no answer to trust.
+  const [isDefault, setIsDefault] = useState<boolean | null | undefined>(undefined)
   // What is said when Lucium could not be made the default browser.
   const [defaultNote, setDefaultNote] = useState('')
   useEffect(() => {
     let live = true
-    void api()
-      .defaultBrowser()
-      .then((value) => live && setIsDefault(value))
-      // The answer stays unknown and the button is not drawn: the log says why.
-      .catch((error: unknown) => console.warn('[settings] whether Lucium is the default browser could not be read:', error))
+    const ask = (): void =>
+      void api()
+        .defaultBrowser()
+        .then((value) => live && setIsDefault(value))
+        // The answer stays unknown and the button is not drawn: the log says why.
+        .catch((error: unknown) => console.warn('[settings] whether Lucium is the default browser could not be read:', error))
+    ask()
+    // Windows leaves the choice to its own Settings: ask again when the user comes back from there.
+    window.addEventListener('focus', ask)
     return () => {
       live = false
+      window.removeEventListener('focus', ask)
     }
   }, [])
 
@@ -40,8 +48,9 @@ export function DefaultBrowserRow() {
     setDefaultNote('')
     void api()
       .setDefaultBrowser()
-      .then((done) => {
-        if (!done) setDefaultNote(t('general-settings.navigateur-par-defaut-echec'))
+      .then((outcome) => {
+        if (outcome === 'failed') setDefaultNote(t('general-settings.navigateur-par-defaut-echec'))
+        else if (outcome === 'system-settings') setDefaultNote(t('general-settings.navigateur-par-defaut-parametres'))
         return api().defaultBrowser().then(setIsDefault)
       })
       .catch((error: unknown) => {
@@ -50,35 +59,58 @@ export function DefaultBrowserRow() {
       })
   }
 
-  const hint = isDefault === null ? undefined : isDefault ? t('settings.home-lucium-est-par-defaut') : t('settings.lucium-n-est-pas-votre-navigateur-par')
+  const hint = isDefault === undefined ? undefined : isDefault === null ? t('settings.navigateur-par-defaut-inconnu') : isDefault ? t('settings.home-lucium-est-par-defaut') : t('settings.lucium-n-est-pas-votre-navigateur-par')
   return (
-    <Row label={t('settings.home-navigateur-par-defaut')} hint={hint} searchKey="defaultBrowser">
-      {isDefault === false && (
-        <button className="button" onClick={makeDefault}>
-          {t('settings.definir-lucium-par-defaut')}
-        </button>
-      )}
-      {defaultNote !== '' && (
-        <span className="pref-hint" role="status" data-role="default-browser-note">
+    <>
+      <Row label={t('settings.home-navigateur-par-defaut')} hint={hint} searchKey="defaultBrowser">
+        {(isDefault === false || isDefault === null) && (
+          <button className="button" onClick={makeDefault}>
+            {t('settings.definir-lucium-par-defaut')}
+          </button>
+        )}
+      </Row>
+      {/* A row of its own under the button: a sentence in the control column would squeeze the label (seen on Windows). It goes once Lucium is the default. */}
+      {defaultNote !== '' && isDefault !== true && (
+        <div className="pref-row pref-message" role="status" data-role="default-browser-note">
           {defaultNote}
-        </span>
+        </div>
       )}
-    </Row>
+    </>
   )
 }
 
-/** The updates (« À propos et mises à jour »): the automatic check, the test channel of a build that carries one, the news after an update. */
+/**
+ * The updates (« À propos et mises à jour »): the automatic check (on macOS; on Windows and Linux its own switch, off by default; on a Linux copy that is neither an AppImage nor a .deb, a sentence
+ * instead), the test channel of a build that carries one, the news after an update.
+ */
 export function UpdatesSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   return (
     <Group title={t('settings.section-mises-a-jour')}>
-      <Check
-        settingKey="autoUpdate"
-        label={t('features.rechercher-les-mises-a-jour-automatiquement')}
-        hint={t('settings.lucium-verifie-chaque-jour-s-il-existe-une')} more={t('settings.lucium-cherche-une-nouvelle-version-au')}
-        checked={settings.autoUpdate}
-        onChange={(autoUpdate) => update({ autoUpdate })}
-      />
+      {snapshot.updatesByHand === true ? (
+        // A Linux copy that is neither an AppImage nor a .deb (a run from the sources) reads no update address and installs nothing: a switch for a check that reads nothing would only mislead. The row says how an update is made instead.
+        <div className="pref-row pref-message" role="status" data-role="updates-by-hand">
+          {t('settings.cette-version-ne-se-met-pas-a-jour-toute-seule')}
+        </div>
+      ) : autoUpdateKey(snapshot.platform) === 'windowsAutoUpdate' ? (
+        // Windows and Linux have a switch of their own, off by default for everyone: `autoUpdate` (on in every profile of the 1.1.5, never chosen) commands nothing there. The help says what is sent.
+        <Check
+          settingKey="windowsAutoUpdate"
+          label={t('features.rechercher-les-mises-a-jour-automatiquement')}
+          hint={t(snapshot.platform === 'win32' ? 'settings.windows-recherche-automatique-eteinte-par-defaut' : 'settings.linux-recherche-automatique-eteinte-par-defaut')}
+          more={t(snapshot.platform === 'win32' ? 'settings.windows-recherche-automatique-ce-qui-est-envoye' : 'settings.linux-recherche-automatique-ce-qui-est-envoye')}
+          checked={settings.windowsAutoUpdate}
+          onChange={(windowsAutoUpdate) => update({ windowsAutoUpdate })}
+        />
+      ) : (
+        <Check
+          settingKey="autoUpdate"
+          label={t('features.rechercher-les-mises-a-jour-automatiquement')}
+          hint={t('settings.lucium-verifie-chaque-jour-s-il-existe-une')} more={t('settings.lucium-cherche-une-nouvelle-version-au')}
+          checked={settings.autoUpdate}
+          onChange={(autoUpdate) => update({ autoUpdate })}
+        />
+      )}
       {/* The choice exists only in a build that carries a test address: the setting picks between the two sealed addresses, never names one. */}
       {snapshot.updateTestChannel === true && (
         <Check
@@ -90,6 +122,22 @@ export function UpdatesSettings({ snapshot, update }: PaneProps) {
         />
       )}
       <FeatureSwitch id="whats-new" snapshot={snapshot} update={update} />
+      {/* Where Lucium installs the update itself (macOS, Windows, an AppImage). A .deb is installed by the package manager: a sentence says no copy is made. A copy with no update path has the sentence above. */}
+      {snapshot.updatesByPackage === true && (
+        <div className="pref-row pref-message" role="status" data-role="no-profile-copy">
+          {t('settings.pas-de-copie-du-profil-avec-le-paquet-deb')}
+        </div>
+      )}
+      {snapshot.updatesByPackage !== true && snapshot.updatesByHand !== true && (
+        <Check
+          settingKey="profileCopyBeforeUpdate"
+          label={t('settings.copier-le-profil-avant-une-mise-a-jour')}
+          hint={t('settings.une-copie-datee-de-vos-donnees-reste-sur-ce-mac')}
+          more={t('settings.copie-du-profil-ou-et-comment-restaurer')}
+          checked={settings.profileCopyBeforeUpdate}
+          onChange={(profileCopyBeforeUpdate) => update({ profileCopyBeforeUpdate })}
+        />
+      )}
     </Group>
   )
 }
@@ -159,6 +207,14 @@ export function AccessibilitySettings({ snapshot, update }: PaneProps) {
   return (
     <Group title={t('settings.accessibilite')} footnote={t('settings.un-reglage-coche-s-ajoute-a-ce-que-demande-le')}>
       <UiScaleRow snapshot={snapshot} update={update} />
+      <Row settingKey="minimumFontSize" label={t('settings.taille-minimale-du-texte-des-pages')} hint={t('settings.aucun-texte-de-page-n-est-dessine-plus-petit')} more={t('settings.les-onglets-deja-ouverts-gardent-la-taille-qu-ils')}>
+        <Choice
+          value={settings.minimumFontSize}
+          choices={MIN_FONT_SIZES.map((px): [number, string] => [px, px === 0 ? t('settings.minimum-desactive') : t('settings.minimum-px', { px })])}
+          onChange={(minimumFontSize) => update({ minimumFontSize })}
+          label={t('settings.taille-minimale-du-texte-des-pages')}
+        />
+      </Row>
       <Check
         settingKey="forceReduceMotion"
         label={t('settings.toujours-reduire-les-animations')}

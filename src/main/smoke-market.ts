@@ -15,17 +15,21 @@ import { BrowserWindow as ElectronWindow, Menu, nativeImage, net, webContents as
 import { isKillablePid } from '@shared/processes'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf, opensslCommand } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 import { frenchSpaces } from '@shared/french-typography'
 import { anySpace } from './smoke-kit'
 import { feedAnswer, feedFetchInit, updateOutcome } from '@shared/update-check'
 import { feedSignatureCheck } from './shell/update-signature'
+import type { FeedTarget } from '@shared/update-target'
 import { newFeedKeyPair, signFeedText } from './update-feed-signature'
 import { t } from '@shared/i18n'
 import { strictTransportHosts } from './engine/strict-transport'
 import { STRICT_TRANSPORT_FILE, strictTransportStore } from './engine/strict-transport-store'
 import { strictHostsFile } from './smoke-probe-kit'
+
+/** The feeds of this check are the release files of macOS, which carry no `platform` (shared/update-target.ts): they are read as macOS reads them, on whatever system the check runs. */
+const MAC_TARGET: FeedTarget = { platform: 'darwin', arch: 'arm64' }
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 interface Rect {
@@ -99,7 +103,7 @@ const shutdown = (server: Server): Promise<void> =>
 function selfSignedCertificate(): { key: string; cert: string } | null {
   const dir = mkdtempSync(join(tmpdir(), 'lucium-cert-'))
   try {
-    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' })
+    execFileSync(opensslCommand(), ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' })
     return { key: readFileSync(join(dir, 'k.pem'), 'utf8'), cert: readFileSync(join(dir, 'c.pem'), 'utf8') }
   } catch {
     return null
@@ -506,12 +510,12 @@ async function smokePrivacy(ctx: SmokeContext, check: Check): Promise<void> {
         return feedAnswer(address, await net.fetch(address, feedFetchInit(AbortSignal.timeout(10_000))), feedSignatureCheck(address, [pair.publicKey], (line) => refusals.push(line)))
       }
       const believed = await read('/feed-signed.json')
-      check('a feed signed by a key of the application is believed, and offers its version', believed.ok && updateOutcome('0.0.1', 'https://updates.example/feed.json', believed).kind === 'withdrawn', JSON.stringify(believed))
+      check('a feed signed by a key of the application is believed, and offers its version', believed.ok && updateOutcome('0.0.1', 'https://updates.example/feed.json', believed, MAC_TARGET).kind === 'withdrawn', JSON.stringify(believed))
       check('...and nothing was written to the log for it', refusals.length === 0, refusals.join(' | '))
       for (const [path, why] of [['/feed-unsigned.json', 'no signature'], ['/feed-stranger.json', 'a key the application does not carry'], ['/feed-changed.json', 'a byte changed after the signature']] as const) {
         refusals.length = 0
         const answer = await read(path)
-        const outcome = updateOutcome('0.0.1', 'https://updates.example/feed.json', answer)
+        const outcome = updateOutcome('0.0.1', 'https://updates.example/feed.json', answer, MAC_TARGET)
         check(`a feed with ${why} is refused: no update offered, no version said withdrawn`, !answer.ok && outcome.kind === 'failed', JSON.stringify(outcome))
         check('...with one line in the log that names the address', refusals.length === 1 && refusals[0]?.includes(path) === true, refusals.join(' | '))
       }
@@ -1074,8 +1078,8 @@ async function smokePrivacySettings({ browser, store }: SmokeContext, check: Che
   const parts = `[...document.querySelectorAll('h3')].filter((e) => e.textContent.startsWith('Pistage et HTTPS')).map((h) => h.closest('section')).filter(Boolean)`
   const boxes = `${parts}.flatMap((g) => [...g.querySelectorAll('input[role=switch]')])`
   check('a group "Pistage et HTTPS" is there, apart from the blocker', await waitFor(async () => (await evaluate<number>(ui, `${parts}.length`)) > 0))
-  // https first, Global Privacy Control, the tracking parameters, and (added since) the tracking parameters of copied links: four switches, all off by default.
-  check('...with four switches, all off', await evaluate<boolean>(ui, `(() => { const all = ${boxes}; return all.length === 4 && all.every((b) => !b.checked) })()`), await evaluate<string>(ui, `JSON.stringify(${boxes}.map((b) => [b.getAttribute('aria-label'), b.checked]))`))
+  // https first, Global Privacy Control, the tracking parameters, and (added since) the tracking parameters of copied links, then (added since) the bypass of tracking redirects and AMP pages: five switches, all off by default.
+  check('...with five switches, all off', await evaluate<boolean>(ui, `(() => { const all = ${boxes}; return all.length === 5 && all.every((b) => !b.checked) })()`), await evaluate<string>(ui, `JSON.stringify(${boxes}.map((b) => [b.getAttribute('aria-label'), b.checked]))`))
   check('...named for what they do', await evaluate<boolean>(ui, `(() => { const t = ${parts}.map((g) => g.textContent).join(' '); return t.includes('HTTPS d’abord') && t.includes('signal GPC') && t.includes('paramètres de suivi') })()`))
   const toggle = async (label: string) => {
     const locate = () => evaluate<Rect | null>(ui, `(() => { const row = ${parts}.flatMap((g) => [...g.querySelectorAll('label')]).find((l) => l.textContent.includes(${JSON.stringify(label)})); if (!row) return null; row.scrollIntoView({ block: 'center' }); const r = (row.closest('.pref-row') ?? row).querySelector('input').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
@@ -1089,8 +1093,8 @@ async function smokePrivacySettings({ browser, store }: SmokeContext, check: Che
   check('a click on the first switch turns HTTPS first on', (await toggle('HTTPS d’abord')) && (await waitFor(() => settings().httpsUpgrade === true)), JSON.stringify(settings().httpsUpgrade))
   check('a click on the second turns Global Privacy Control on', (await toggle('signal GPC')) && (await waitFor(() => settings().sendGpc === true)), JSON.stringify(settings().sendGpc))
   check('a click on the third turns the removal of tracking parameters on', (await toggle('paramètres de suivi des adresses')) && (await waitFor(() => settings().stripTrackingParams === true)), JSON.stringify(settings().stripTrackingParams))
-  // The three switched on show it; the fourth of the group (the tracking parameters of copied links, whose name also says « paramètres de suivi ») stays off.
-  check('the switches show the state', await evaluate<boolean>(ui, `(() => { const all = ${boxes}; const own = all.filter((b) => ['HTTPS', 'signal GPC', 'paramètres de suivi des adresses'].some((word) => (b.getAttribute('aria-label') ?? '').includes(word))); return all.length === 4 && own.length === 3 && own.every((b) => b.checked) && all.filter((b) => !own.includes(b)).every((b) => !b.checked) })()`), await evaluate<string>(ui, `JSON.stringify(${boxes}.map((b) => [b.getAttribute('aria-label'), b.checked]))`))
+  // The three switched on show it; the two others of the group (the tracking parameters of copied links, whose name also says « paramètres de suivi », and the bypass of redirects) stay off.
+  check('the switches show the state', await evaluate<boolean>(ui, `(() => { const all = ${boxes}; const own = all.filter((b) => ['HTTPS', 'signal GPC', 'paramètres de suivi des adresses'].some((word) => (b.getAttribute('aria-label') ?? '').includes(word))); return all.length === 5 && own.length === 3 && own.every((b) => b.checked) && all.filter((b) => !own.includes(b)).every((b) => !b.checked) })()`), await evaluate<string>(ui, `JSON.stringify(${boxes}.map((b) => [b.getAttribute('aria-label'), b.checked]))`))
   browser.dispatch({ type: 'settings/update', patch: { httpsUpgrade: false, sendGpc: false, stripTrackingParams: false } })
   settingsWindow()?.close()
 }

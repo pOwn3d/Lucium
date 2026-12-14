@@ -5,6 +5,8 @@ import {
   plusGroups,
   plusEntryRefusal,
   plusMenuPlacement,
+  plusMenuRoom,
+  PLUS_NARROW_ROOM,
   plusShortcut,
   stepPlusSelection,
   type PlusAnchor,
@@ -28,6 +30,10 @@ const GLYPHS: Record<PlusEntryId, string[]> = {
   boost: ['M12.600 11.700 18.500 5.800a1.500 1.500 0 0 0 0-2.100l-.2-.2a1.500 1.500 0 0 0-2.100 0L10.300 9.400', 'M9.800 9.900l2.300 2.300c-.4 2.800-2.500 5.100-6 5.100-.8 0-1.500-.1-2.100-.3 1-.6 1.400-1.500 1.400-2.400.1-1.900 1.300-3.800 4.400-4.700Z'],
   // Two panes, the wide one with a mark of a tile: a work view, made from nothing.
   workview: ['M4.500 4.500h7v13h-7a1.500 1.500 0 0 1-1.500-1.500V6a1.500 1.500 0 0 1 1.500-1.500Z', 'M14.500 4.500h3A1.500 1.500 0 0 1 19 6v10a1.500 1.500 0 0 1-1.500 1.500h-3Z', 'M6 8.500h3.500M6 11h3.500'],
+  // A window frame with the mask (two lenses under a brim) in it.
+  privateWindow: ['M5.500 3.500h11A2.500 2.500 0 0 1 19 6v10a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 3 16V6a2.500 2.500 0 0 1 2.500-2.500Z', 'M6.500 10h9M7.300 10l.6 3h1.500l.6-1.200h1.800l.6 1.200h1.500l.6-3'],
+  // A tab with the same mask.
+  privateTab: ['M2.500 6.800a2 2 0 0 1 2-2h3.700l2 2.300h7.300a2 2 0 0 1 2 2v7.100a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z', 'M6.500 11.500h9M7.300 11.500l.6 2.800h1.500l.6-1.100h1.800l.6 1.100h1.500l.6-2.800'],
   // A frame cut by a vertical line, with a plus in the new half.
   split: ['M5.500 3.500h11A2.500 2.500 0 0 1 19 6v10a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 3 16V6a2.500 2.500 0 0 1 2.500-2.500Z', 'M9.500 3.500v15', 'M14.200 8.800v4.400M12 11h4.400']
 }
@@ -52,7 +58,7 @@ export function PlusMenu({ anchor }: { anchor: PlusAnchor }) {
   const [picked, setPicked] = useState<number | null>(null)
   const state = snapshot?.state
   const tab = state ? activeTab(state) : undefined
-  const context = { tabUrl: tab?.url ?? null, spaceLocked: state !== undefined && snapshot?.lock?.lockedSpaces.includes(state.activeSpaceId) === true, workViews: state?.settings.workViewsEnabled === true }
+  const context = { tabUrl: tab?.url ?? null, spaceLocked: state !== undefined && snapshot?.lock?.lockedSpaces.includes(state.activeSpaceId) === true, workViews: state?.settings.workViewsEnabled === true, privateTabs: state?.settings.privateTabs === true, privateWindow: snapshot?.private === true }
   const groups = plusGroups(context)
   const entries = groups.flat()
   const enabled = entries.map((entry) => plusEntryEnabled(entry.id, context))
@@ -77,6 +83,12 @@ export function PlusMenu({ anchor }: { anchor: PlusAnchor }) {
         return act.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })
       case 'workview':
         return act.openOverlay({ panel: 'workview', full: true })
+      case 'privateWindow':
+        act.closeOverlay()
+        return act.newPrivateWindow()
+      case 'privateTab':
+        act.closeOverlay()
+        return act.newPrivateTab()
     }
   }
 
@@ -100,11 +112,11 @@ export function PlusMenu({ anchor }: { anchor: PlusAnchor }) {
   const space = state.spaces.find((s) => s.id === state.activeSpaceId)
   const placement = plusMenuPlacement(anchor, { height: window.innerHeight })
   // The card is almost black and takes a hint of the space's colour (#020303 on a green space).
-  const style = { right: `calc(100% - ${placement.rightEdge}px)`, bottom: placement.bottom, '--hue': String(space ? themeHue(space.theme) : 220) } as CSSProperties
+  const style = { right: `calc(100% - ${placement.rightEdge}px)`, bottom: placement.bottom, '--hue': String(space ? themeHue(space.theme) : 220), '--plus-room': `${plusMenuRoom(placement)}px` } as CSSProperties
 
   let index = -1
   return (
-    <div className="plus-menu" role="menu" aria-label={t('sidebar.nouveau-2')} style={style}>
+    <div className={`plus-menu ${plusMenuRoom(placement) < PLUS_NARROW_ROOM ? 'narrow' : ''}`} role="menu" aria-label={t('sidebar.nouveau-2')} style={style}>
       {groups.map((group, g) => (
         <Fragment key={g}>
           {g > 0 && <div className="plus-separator" role="separator" />}

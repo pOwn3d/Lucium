@@ -32,7 +32,7 @@ const retake = (container: Element): HTMLButtonElement => container.querySelecto
 
 beforeEach(() => {
   openOverlay = vi.fn<(request: OverlayRequest) => void>()
-  ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = { openOverlay, closeOverlay: vi.fn(), annotateImage: () => new Promise(() => undefined) }
+  ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = { openOverlay, closeOverlay: vi.fn(), annotateImage: () => new Promise(() => undefined), onSnapshot: () => () => undefined, getSnapshot: () => new Promise(() => undefined) }
 })
 
 afterEach(() => {

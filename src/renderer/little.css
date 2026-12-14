@@ -23,7 +23,7 @@ body.little { background: var(--fixed-17171c); }
 
 /* The header of the mini window: 40 px, the page's icon, title and address, "Ouvrir dans <espace>" and the pin "Garder ouvert". The
    room on the left is the traffic lights'. The whole header drags the window; what can be clicked does not. */
-.la-header { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 80px; -webkit-app-region: drag; }
+.la-header { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 calc(8px + var(--lights-room, 72px)); -webkit-app-region: drag; }
 .la-header button { -webkit-app-region: no-drag; color: inherit; }
 
 .la-field { position: relative; flex: 1; min-width: 96px; height: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 3px 0 8px; border-radius: 10px; background: var(--la-field); }
@@ -82,7 +82,7 @@ body.little-picker { background: transparent; }
 .lp { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--fixed-060627); border: 1px solid var(--fixed-111330); color: var(--fixed-e0e0f0); box-shadow: 0 12px 40px var(--fixed-000000-50); }
 .lp-search { position: relative; flex: none; display: flex; align-items: center; box-sizing: border-box; padding-left: 15px; }
 .lp-lens { flex: none; color: var(--fixed-8b8c9a); }
-.lp-input { width: 160px; height: 16px; margin-left: 16px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--fixed-e0e0f0); font: 500 13px/16px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; caret-color: var(--fixed-5d78ff); user-select: text; }
+.lp-input { width: 160px; height: 24px; margin-left: 16px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--fixed-e0e0f0); font: 500 13px/16px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; caret-color: var(--fixed-5d78ff); user-select: text; }
 .lp-input::placeholder { color: var(--fixed-7f8095); }
 .lp-fold { position: absolute; right: 7px; top: 7px; width: 28px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--fixed-171635); color: var(--fixed-9a9bb0); }
 .lp-fold:hover { color: var(--fixed-e8f2e4); }
@@ -112,10 +112,10 @@ body.little-tray { background: transparent; }
 .lt-btn:focus-visible { outline: 2px solid var(--fixed-ffffff-60); outline-offset: -2px; }
 
 /* The action bubble above the rows of the tray (Settings › Navigation › Plus de réglages): the navy of the window's "Open in" pill, the blue of its command bar. 44 px + 6 px of gap, as in shared/little-bubble.ts. */
-.lt-bubble { display: flex; align-items: center; gap: 8px; height: 44px; margin-bottom: 6px; box-sizing: border-box; padding: 0 6px 0 12px; border-radius: 8px; background: var(--fixed-060627); color: var(--fixed-e8f2e4); }
+.lt-bubble { display: flex; align-items: center; gap: 6px; height: 44px; margin-bottom: 6px; box-sizing: border-box; padding: 0 6px 0 12px; border-radius: 8px; background: var(--fixed-060627); color: var(--fixed-e8f2e4); }
 .lt-bubble-done { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--fixed-4049d7); color: var(--fixed-ffffff); }
 .lt-bubble-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.lt-bubble-btn { flex: none; height: 28px; padding: 0 10px; border-radius: 6px; background: var(--fixed-1d1d3b); color: var(--fixed-e8f2e4); font: 600 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+.lt-bubble-btn { flex: none; height: 28px; padding: 0 8px; border-radius: 6px; background: var(--fixed-1d1d3b); color: var(--fixed-e8f2e4); font: 600 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
 .lt-bubble-btn:hover { background: var(--fixed-2a2a52); }
 .lt-bubble-btn.primary { background: var(--fixed-4049d7); color: var(--fixed-ffffff); }
 .lt-bubble-btn.primary:hover { background: var(--fixed-4d57e6); }
@@ -125,7 +125,7 @@ body.little-tray { background: transparent; }
 .wa { position: fixed; inset: 0; background: var(--fixed-17171c); color: var(--fixed-d9d8dc); --la-glyph: var(--fixed-787681); --la-hover: var(--fixed-ffffff-08); --la-fg: var(--fixed-d9d8dc); font: 500 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
 @media (prefers-color-scheme: light) { .wa { background: var(--fixed-f1f1f4); color: var(--fixed-2a2a31); --la-glyph: var(--fixed-6a6a74); --la-hover: var(--fixed-000000-08); --la-fg: var(--fixed-2a2a31); } }
 /* The room on the left is the traffic lights'. The header drags the window; what can be clicked does not. */
-.wa-header { box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 78px; -webkit-app-region: drag; }
+.wa-header { box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 calc(10px + var(--lights-room, 68px)); -webkit-app-region: drag; }
 .wa-header button { -webkit-app-region: no-drag; color: inherit; }
 .wa-id { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .wa-icon { flex: none; width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }

@@ -1,15 +1,15 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type HTMLAttributes } from 'react'
 import { archiveBuckets } from '@shared/archive'
-import { FIND_PANEL, PEEK_HEADER_HEIGHT } from '@shared/ipc'
-import { commandPress, platformOf } from '@shared/platform'
+import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
+import { commandPress, platformOf, revealLabel } from '@shared/platform'
 import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent } from '@shared/peek'
-import { REGEX_ERROR_DETAILS, findCounterText } from '@shared/regex-find'
+import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
 import { activeTab } from '@shared/sidebar'
 import { spaceGlyph } from '@shared/space-icon'
 import { resolveAppearance, themeHue } from '@shared/theme'
 import { hostnameOf } from '@shared/url'
-import { PERMISSION_ANCHOR, PERMISSION_ARM_MS, appLinkSchemeOf, mayRemember, permissionPhrase } from '@shared/permissions'
+import { PERMISSION_ANCHOR, PERMISSION_ARM_MS, allowLabel, appLinkSchemeOf, mayRemember, permissionPhrase } from '@shared/permissions'
 import { type ArchiveSource, type DownloadInfo, type PermissionRequest, type Space } from '@shared/model'
 import { speedOf, withSpeed } from '@shared/download-speed'
 import { canPauseDownload, downloadProgress, downloadStatus, fileExtension, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
@@ -37,6 +37,9 @@ const spaceGlyphOf = (space: Space | undefined): string => (space ? spaceGlyph(s
 
 const GLYPH = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
+/** What the whole-words button shows: two letters, underlined, whatever the language. */
+const WORD_FACE = 'ab'
+
 /** The find-in-page panel (300 x 32): magnifier, field, "n/m" counter, previous and next, close. */
 export function FindBar() {
   const snapshot = useSnapshot()
@@ -57,11 +60,22 @@ export function FindBar() {
   const find = snapshot?.find
   const searching = text !== ''
   const matches = find?.matches ?? 0
-  // The ".*" button exists only when Settings ask for it; the panel otherwise keeps its default layout.
-  const regexAvailable = snapshot?.state.settings.findRegex === true
-  const [regex, setRegex] = useState(false)
-  const regexOn = regexAvailable && regex
-  const optionsFor = (more: { next?: boolean; forward?: boolean }) => (regexOn ? { ...more, regex: true } : more)
+  // The buttons (case, whole words, accents, ".*") exist only when Settings ask for them; the panel otherwise keeps its default layout.
+  const available = snapshot?.state.settings.findRegex === true
+  const panel = findPanelFor({ findRegex: available })
+  const [toggles, setToggles] = useState<FindToggles>(NO_FIND_TOGGLES)
+  const optionsFor = (more: FindOptions) => findRequest(toggles, available, more)
+  const toggle = (key: FindToggle) => {
+    const next = { ...toggles, [key]: !toggles[key] }
+    setToggles(next)
+    if (searching) api().find(text, findRequest(next, available))
+  }
+  const FIND_BUTTONS: Array<{ key: FindToggle; label: string; face: React.ReactNode }> = [
+    { key: 'matchCase', label: t('panels.respecter-la-casse'), face: 'Aa' },
+    { key: 'wholeWord', label: t('panels.mots-entiers'), face: <u>{WORD_FACE}</u> },
+    { key: 'accents', label: t('panels.distinguer-les-accents'), face: 'é' },
+    { key: 'regex', label: t('panels.expression-reguliere'), face: '.*' }
+  ]
   const step = (forward: boolean) => api().find(text, optionsFor({ next: true, forward }))
   // The arrows must not take the focus from the field: Return keeps stepping after a click on them.
   const keepFocus = (e: React.MouseEvent) => e.preventDefault()
@@ -72,7 +86,7 @@ export function FindBar() {
         className="fb"
         role="search"
         aria-label={t('cmd.rechercher-dans-la-page')}
-        style={{ '--fb-shadow': `${FIND_PANEL.shadow}px`, width: FIND_PANEL.width, height: FIND_PANEL.height } as React.CSSProperties}
+        style={{ '--fb-shadow': `${panel.shadow}px`, width: panel.width, height: panel.height } as React.CSSProperties}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             e.preventDefault()
@@ -104,21 +118,12 @@ export function FindBar() {
             if (searching) step(!e.shiftKey)
           }}
         />
-        {regexAvailable && (
-          <button
-            className="fb-toggle"
-            title={t('panels.expression-reguliere')}
-            aria-label={t('panels.expression-reguliere')}
-            aria-pressed={regexOn}
-            onMouseDown={keepFocus}
-            onClick={() => {
-              setRegex(!regex)
-              if (searching) api().find(text, !regex ? { regex: true } : {})
-            }}
-          >
-            .*
-          </button>
-        )}
+        {available &&
+          FIND_BUTTONS.map(({ key, label, face }) => (
+            <button key={key} className="fb-toggle" data-find-toggle={key} title={label} aria-label={label} aria-pressed={toggles[key]} onMouseDown={keepFocus} onClick={() => toggle(key)}>
+              {face}
+            </button>
+          ))}
         {searching && (
           <>
             <span className={find?.error ? 'fb-count fb-error' : 'fb-count'} aria-live="polite" title={find?.error ? REGEX_ERROR_DETAILS[find.error] : undefined}>
@@ -154,10 +159,10 @@ const ICON_PROPS = { viewBox: '0 0 20 20', width: 16, height: 16, fill: 'none', 
 const DOWNLOAD_GLYPH_HEIGHT = 10
 
 /** A sheet of paper with the file's extension on it. */
-function FileIcon({ filename }: { filename: string }) {
+function FileIcon({ filename, ...drag }: { filename: string } & DragHandle) {
   const extension = fileExtension(filename)
   return (
-    <span className="dlpop-icon" aria-hidden="true">
+    <span className="dlpop-icon" aria-hidden="true" {...drag}>
       <svg viewBox="0 0 28 34" width="28" height="34" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
         <path d="M5 1.750h12.500L26 10.250V30.500a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3.750a2 2 0 0 1 2-2Z" />
         <path d="M17.500 1.750v6.500a2 2 0 0 0 2 2H26" />
@@ -166,6 +171,9 @@ function FileIcon({ filename }: { filename: string }) {
     </span>
   )
 }
+
+/** What makes a part of a row the handle that drags its file out. */
+type DragHandle = Pick<HTMLAttributes<HTMLElement>, 'draggable' | 'onDragStart'>
 
 const NO_DOWNLOADS: DownloadInfo[] = []
 
@@ -188,6 +196,7 @@ export function DownloadsPanel() {
   // Extra: the buttons that pause and resume exist only with the setting on.
   const buttons = { pause: snapshot?.state.settings.downloadPause === true, resumeRecorded: snapshot?.state.settings.downloadResume === true }
   const pausable = buttons.pause
+  const reveal = revealLabel(platformOf(snapshot?.platform ?? 'darwin'))
   // The same dark glass as the site control center, over the page behind.
   const tab = snapshot ? activeTab(snapshot.state) : undefined
   const surface = popoverSurface(pageColorBehind(tab ? (snapshot?.runtime.tabs[tab.id]?.color ?? null) : undefined))
@@ -201,12 +210,26 @@ export function DownloadsPanel() {
           </button>
         )}
       </div>
+      {snapshot?.private !== true && (
+        <button className="link-button dlpop-library" onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+          {t('file-library.titre')}
+        </button>
+      )}
       {downloads.length === 0 && <p className="dlpop-empty">{t('panels.aucun-telechargement-depuis-le-lancement-de-lucium')}</p>}
       <ul className="dlpop-list">
         {downloads.map((raw) => {
           // Without the settings the popover is the default one: a download is running or it is not (a pause that outlived the setting is lifted by the main process).
           const d = shownDownload(raw, buttons)
           const progress = downloadProgress(d)
+          // A finished file is dragged out by its icon or its name, never by the whole row: a click on a button that slips a few pixels would
+          // drag the file instead. The drag is the system's, which only the main process can start.
+          const drag: DragHandle = {
+            draggable: d.state === 'completed',
+            onDragStart: (e) => {
+              e.preventDefault()
+              act.dragDownload(d.id)
+            }
+          }
           return (
             <li
               key={d.id}
@@ -216,8 +239,8 @@ export function DownloadsPanel() {
                 act.showMenu({ kind: 'download', id: d.id })
               }}
             >
-              <FileIcon filename={d.filename} />
-              <div className="dlpop-main">
+              <FileIcon filename={d.filename} {...drag} />
+              <div className="dlpop-main" {...drag}>
                 <div className="dlpop-name" title={d.filename}>
                   {d.filename}
                 </div>
@@ -227,7 +250,7 @@ export function DownloadsPanel() {
               <div className="dlpop-actions">
                 {d.state === 'completed' && (
                   <>
-                    <button className="dlpop-button" title={t('panels.afficher-dans-le-finder')} aria-label={t('panels.afficher-dans-le-finder')} onClick={() => act.downloadAction(d.id, 'reveal')}>
+                    <button className="dlpop-button" title={reveal} aria-label={reveal} onClick={() => act.downloadAction(d.id, 'reveal')}>
                       <svg {...ICON_PROPS}>
                         <circle cx="9" cy="9" r="5" />
                         <path d="m13 13 4 4" />
@@ -329,7 +352,7 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
         lead={look.lead?.()}
         remember={canRemember ? { label: rememberLabel, checked: remember, onChange: setRemember } : undefined}
         dismiss={{ label: t('permissions.refuser'), onClick: () => answer(false) }}
-        accept={{ label: t('permissions.autoriser'), onClick: () => answer(true), disabled: !armed }}
+        accept={{ label: allowLabel(canRemember, remember), onClick: () => answer(true), disabled: !armed }}
       />
     </AnchoredBubble>
   )
@@ -667,7 +690,7 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
 
 // ---------- Archive ----------
 
-const archiveSources = (): Array<[ArchiveSource | 'all', string]> => [['all', t('history-days.tout')], ['auto', t('menu.automatique')], ['manual', t('panels.manuel')], ['little', t('panels.little-source')]]
+const archiveSources = (): Array<[ArchiveSource | 'all', string]> => [['all', t('history-days.tout')], ['auto', t('menu.automatique')], ['manual', t('panels.manuel')], ['little', t('panels.little-source')], ['sync', t('panels.sync-source')]]
 
 /** The archive, on the template of the panels of a list (templates/ListPanel.tsx): a filter, the origin chips, the pages by day, "Fermer". */
 export function ArchivePanel() {

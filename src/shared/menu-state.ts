@@ -1,4 +1,5 @@
 import type { SidebarState } from './model'
+import type { CallChoice } from './call-window'
 import { activeTab, splitFor } from './sidebar'
 import { isDeveloperUrl } from './developer-mode'
 import { siteReadableOf } from './readable-mode'
@@ -30,6 +31,10 @@ export interface MenuFacts {
    * <to> », or « Afficher l'original ». Absent for every other page, so that the key of a page in the target language is unchanged.
    */
   translate?: { state: 'offered' | 'working' | 'translated'; to: string }
+  /** The page on screen is in « Aperçu mobile »: View checks the entry. Absent otherwise. */
+  phonePreview?: true
+  /** The tabs in a call that may go to the mini window (shared/call-window.ts): File offers them. Absent without one. */
+  calls?: CallChoice[]
 }
 
 export const NO_FACTS: MenuFacts = { canGoBack: false, canGoForward: false, loading: false, finding: false, sound: 'silent' }
@@ -63,12 +68,15 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     // View › Appearance: the appearance of Lucium and the one asked of the sites, two groups of radio items.
     appearance: [state.settings.interfaceAppearance, state.settings.websiteAppearance],
     toolbar: state.settings.showToolbar,
+    // Edit › Caret Browsing is checked from its setting, which Settings changes too.
+    caretBrowsing: state.settings.caretBrowsing,
     // Extensions › Ouvrir le Chrome Web Store is greyed out while installing from it is switched off.
     webStore: state.settings.webStoreInstall,
     // File › Enregistrer en PDF avec l’adresse… exists only with its setting on.
     pdfSource: state.settings.pdfWithSource,
     // Onglets › Rechercher un onglet (⇧⌘A) and Aide › Raccourcis (⌘/) exist only with their function on: a change rebuilds the menu at once.
     tabSearch: state.settings.tabSearch,
+    tabGrid: state.settings.tabGrid,
     shortcutHelp: state.settings.shortcutHelp,
     sidebar: state.settings.sidebarVisible,
     // View › Pour les nouvelles fenêtres: the side of the new windows (the side of this window is in the facts).
@@ -113,11 +121,14 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     ...(state.settings.privateTabs ? {} : { noPrivateTabs: true }),
     ...(state.settings.cookieManager ? {} : { noCookieManager: true }),
     // The web tools that add menu entries: their entries come and go with their switches.
-    tools: [state.settings.qrCode, state.settings.pageWatch, state.settings.scrollSync, state.settings.batterySaver, state.settings.translateLocal],
+    tools: [state.settings.qrCode, state.settings.jsonFormatter, state.settings.pageWatch, state.settings.scrollSync, state.settings.batterySaver, state.settings.translateLocal],
     // File › Mots de passe… and › Remplir…: visible only while the password manager is on. Absent otherwise, so the key of a browser that never uses it is unchanged.
     ...(state.settings.passwordManager ? { passwordManager: true } : {}),
     // The library functions (bookmarks, live folders, sites as applications): their entries come and go with their switches.
     library: [state.settings.bookmarkManager, state.settings.liveFolders, state.settings.webAppWindows],
+    // File › Rappels d’onglets lists what waits (the ids stand for their titles and times, which never change); absent with the function off or nothing waiting.
+    ...(state.settings.tabReminders && state.tabReminders.length > 0 ? { reminders: state.tabReminders.map((r) => r.id) } : {}),
+    ...(state.settings.tabReminders ? {} : { noReminders: true }),
     // File › Notes… comes and goes with its switch. On by default, so the key says so only when it is off.
     ...(state.settings.notes ? {} : { noNotes: true }),
     // File › Résumer la page… comes once the local model is ready; File › Annoter cette page binds ⌥⌘M in the menu unless the shortcut is system-wide.

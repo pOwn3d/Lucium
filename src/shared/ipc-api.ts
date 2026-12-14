@@ -1,9 +1,14 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { LibraryReply, LibraryRequest } from './file-library'
+import type { LocalSiteAction } from './local-site'
+import type { BlockedHost } from './blocked-hosts'
 import type { OllamaModelList } from './ollama'
 import type { TranslateRequest, TranslateView } from './translate-local'
 import type { HistoryEntry } from './model'
+import type { PageMatch } from './page-index'
+import type { HistoryRange } from './history-range'
 import type { Action } from './sidebar'
 import type { AddFilterListResult } from './custom-filter-lists'
 import type { SiteDataBatchRequest, SiteDataSiteResult } from './site-data'
@@ -15,6 +20,7 @@ import type { PromptAnswer } from './page-dialog'
 import type { ProblemReportSave } from './problem-report'
 import type { MediaRequest } from './media-player'
 import type { FloatingVideoCommand, FloatingVideoState } from './floating-video'
+import type { CallWindowCommand, CallWindowState } from './call-window'
 import type { AboutEngine, AboutTarget } from './about'
 import type { EngineHost } from './engine-status'
 import type { ThemeReply, ThemeRequest } from './theme-code'
@@ -22,7 +28,8 @@ import type { BoostShareRequest, ShareReply } from './boost-share'
 import type { ScriptPreviewReply } from './boost'
 import type { WindowSidebarChange } from './window-sidebar'
 import type { AppIconIssue } from './icons'
-import type { OmniboxRequest } from './omnibox'
+import type { DefaultBrowserOutcome } from './default-browser'
+import type { OmniboxAnswer, OmniboxInputRequest, OmniboxRequest } from './omnibox'
 import type { BackupListing, BackupRestoreResult } from './session-backups'
 import type { LockConfig, LockReply, UnlockRequest } from './lock'
 import type { CookieName, CookieRemoval, CookieSite } from './cookies'
@@ -41,6 +48,8 @@ import type { AnnotateDoneRequest, AnnotateReply } from './annotate'
 import type { PasswordReply, PasswordRequest } from './passwords'
 import type { ExtensionsReply, ExtensionsRequest } from './extension-page'
 import type { NotesReply, NotesRequest } from './notes'
+import type { OfflineCopyReply, OfflineCopyRequest } from './offline-copy-ipc'
+import type { SyncReply, SyncRequest } from './sync-ipc'
 import type { NoteFileReply, NoteFileRequest } from './note-files'
 import type { ResourceAction, ResourceActionReply, ResourceReport } from './resources'
 import type { UiSnapshot, NavCommand, OverlayRequest, CommandBarMode, FindOptions, MenuTarget, DownloadCommand, LittleCommand, LittleState, ProcessRow, ExportRequest, ExportReply, TabResources, TooltipRequest, PeekAction } from './ipc'
@@ -52,8 +61,8 @@ export interface LuciumApi {
   nav(command: NavCommand): void
   openOverlay(request: OverlayRequest): void
   closeOverlay(): void
-  /** `instant` opens the first result of each comma-separated search instead of the results page (⇧↩). */
-  submitUrl(url: string, mode: CommandBarMode, instant?: boolean): void
+  /** `instant` opens the first result of each comma-separated search instead of the results page (⇧↩). `privately`: in a private tab of this window, or not at all. */
+  submitUrl(url: string, mode: CommandBarMode, instant?: boolean, privately?: boolean): void
   loadExtension(): Promise<void>
   find(text: string, options?: FindOptions): void
   /** The history of the profile of the space on screen. `profileId` (the history panel): the profile the caller lists; no page when it is no longer the one on screen. */
@@ -70,15 +79,30 @@ export interface LuciumApi {
   putBackHistory(url: string, profileId: string): Promise<boolean>
   /** Removes from the history of `profileId` every page last visited from `from` (included) to `to` (excluded), the bounds of one day. Answers how many went. */
   forgetHistoryDay(from: number, to: number, profileId: string): Promise<number>
+  /** « Effacer l'historique » over a span named by a word (the last hour, today, 7 days, 4 weeks, all): the main process works the bounds out. Answers how many pages went. */
+  forgetHistoryRange(range: HistoryRange, profileId: string): Promise<number>
+  /** The pages whose text holds the words (the full-text index of the profile on screen; nothing while the setting is off or in a private window). */
+  searchPageContent(query: string, profileId?: string): Promise<PageMatch[]>
+  /** Erases the full-text index of every profile; answers whether nothing is left. */
+  clearPageIndex(): Promise<boolean>
   showMenu(target: MenuTarget): void
+  /**
+   * The button ☰ of the toolbar (Windows, where the window has no menu bar): opens the menu of the application, at `anchor` (the lower left corner of the button,
+   * in CSS pixels of the window). The main process reads the point again and opens nothing for one outside the window.
+   */
+  showAppMenu(anchor: { x: number; y: number }): void
   /** A click on the toolbar's button « Contraste de la page »: the page of tab `id` goes dark or light, or back to Original (the main process looks at the page and decides). */
   toggleReadable(id: string): void
+  /** « Aperçu mobile » of tab `id`, on or off: its page takes the room of a phone (shared/phone-preview.ts). */
+  togglePhonePreview(id: string): void
   downloadAction(id: string, command: DownloadCommand): void
+  /** Starts the system's drag of a finished download (main revalidates the id and the file). */
+  dragDownload(id: string): void
   answerPermission(id: string, allow: boolean, remember: boolean): void
   /** The sign-in panel's answer: the credentials, or null to cancel. They go to the engine and nowhere else. */
   answerAuth(id: string, credentials: { username: string; password: string } | null): void
   /** The extension sheet's answer: install (or update), or refuse. The renderer is not trusted: only the pending request of that id is answered. */
-  answerExtensionReview(id: string, allow: boolean): void
+  answerExtensionReview(id: string, allow: boolean, proxy?: boolean): void
   /** Opens the Chrome Web Store in a tab of the main window (when installing from it is allowed). */
   openWebStore(): void
   /** The path on disk of a file dropped on the window: the page is no longer given it by Electron. An empty text when there is none. */
@@ -98,6 +122,10 @@ export interface LuciumApi {
   answerDialog(id: string, answer: PromptAnswer): void
   /** The answer of "Quitter ce site ?": true leaves the page, false stays. Only the question of the window is answered, once. */
   answerLeave(id: string, leave: boolean): void
+  /** The answer of the picker of what to share: the source picked and whether the box for the sound was ticked. Only the question of the window is answered, once, for a source that was offered. Closing the sheet without answering refuses the share. */
+  answerShare(id: string, picked: string, audio: boolean): void
+  /** The pictures (small `data:` JPEGs, by source id) of the sources the picker asked for, drawn once after its list is shown; `{}` when the system cannot draw them. */
+  shareThumbnails(id: string, ids: string[]): Promise<Record<string, string>>
   /** The pointer entered (true) or left (false) the floating sidebar zone. */
   hotEdge(inside: boolean): void
   /** Mini window controls (the header is its own UI surface). */
@@ -136,6 +164,8 @@ export interface LuciumApi {
   clearSites(request: SiteDataBatchRequest): Promise<SiteDataSiteResult[]>
   /** Clears the site of the current page with the choices the panel remembers, and tells how it went (the shortcut without the panel). */
   clearSiteNow(): void
+  /** « Tout effacer » (`everything`) or « Nouvelle identité » (`identity`) from the command bar: the main process asks for confirmation, then erases. */
+  clearEverything(kind: 'everything' | 'identity'): void
   /**
    * Reloads the tabs of every space ("Actualiser tous les onglets"); the toast tells how many. `everything`: the button of the sidebar, which wakes
    * the sleeping tabs too whatever the setting `reloadAllWakes` says; without it (the command bar), the setting decides.
@@ -143,10 +173,10 @@ export interface LuciumApi {
   reloadAllTabs(everything?: boolean): void
   /** Reloads the tabs of the space on screen only (the button next to the one that reloads the tabs of every space). */
   reloadSpaceTabs(): void
-  /** Whether Lucium is the system's default web browser. */
-  defaultBrowser(): Promise<boolean>
-  /** Asks the system to make Lucium the default web browser; resolves to whether it accepted. */
-  setDefaultBrowser(): Promise<boolean>
+  /** Whether Lucium is the default browser; `null` when the system gave no answer to trust. */
+  defaultBrowser(): Promise<boolean | null>
+  /** Asks the system to make Lucium the default web browser: `done`, `system-settings` (Windows: Settings was opened, the choice is the user's) or `failed`. */
+  setDefaultBrowser(): Promise<DefaultBrowserOutcome>
   /** Why the Dock does not show the icon chosen in Settings › Icône (its picture is missing from the application); null when it does. */
   appIconIssue(): Promise<AppIconIssue | null>
   /** Erases cookies, storage and cache of a profile and reloads its open tabs. */
@@ -173,6 +203,8 @@ export interface LuciumApi {
   shareSite(): void
   /** Opens the developer tools of the current page. */
   openDevTools(): void
+  /** A button of the strip of a local site, for the tab the strip is under (shared/local-site.ts). */
+  localSiteAction(tabId: string, action: LocalSiteAction): void
   /** Asks the user for a folder; resolves to its path, or null when they cancel. */
   chooseFolder(): Promise<string | null>
   /** Settings › Téléchargements et fichiers › Plus de réglages › Changer… : opens the box that chooses the application remembered for a type of file (an extension without its dot). */
@@ -193,8 +225,12 @@ export interface LuciumApi {
   lockUnlock(request: UnlockRequest): Promise<LockReply>
   /** Changes the lock: its phrase, switching it off, the application lock, Touch ID, the locked spaces, locking now. */
   lockConfigure(request: LockConfig): Promise<LockReply>
+  /** The page « Synchronisation » of the Settings: the switch, the window, the pairing sheet, the devices (see sync-ipc.ts). The reply is the state to draw; it holds no key. */
+  sync(request: SyncRequest): Promise<SyncReply>
   /** The password manager: every request of its panel and of the command bar (see passwords.ts). The reply holds rows and counts, never a password (the generator's text aside). */
   passwords(request: PasswordRequest): Promise<PasswordReply>
+  /** The file library: the rows, and opening or showing one by its id. */
+  fileLibrary(request: LibraryRequest): Promise<LibraryReply>
   /** Moves tabs to another space (a tab dropped on a space of the footer). Crossing profiles asks the user first. */
   moveTabsToSpace(ids: string[], spaceId: string): void
   /** Tab rows of this sidebar start (`start`, with the dragged tabs) or end (`end`) a drag: the other windows are told, to take a drop of them. */
@@ -223,6 +259,10 @@ export interface LuciumApi {
   onFloatingVideoState(listener: (state: FloatingVideoState) => void): () => void
   /** The mark of a floating tab in the sidebar (`show`: its window comes to the front) or the place of its page (`back`: the video comes back to the tab). */
   floatingVideoTab(tabId: string, command: 'show' | 'back'): void
+  /** The band of the call mini window: one of its buttons (shared/call-window.ts). Only that window's own surface is listened to. */
+  callWindowAction(command: CallWindowCommand): void
+  /** What the band of the call mini window shows, as the main process sends it. */
+  onCallWindowState(listener: (state: CallWindowState) => void): () => void
   /** The mark of a tab an extension captures the sound of (the row, the bar): stops the capture. The main process checks the tab and what runs. */
   stopTabCapture(tabId: string): void
   /** Puts a tab to sleep now (the hover card's « Mettre en veille »): its page is dropped, as the delay of the settings would do. */
@@ -233,6 +273,8 @@ export interface LuciumApi {
   setTabAddress(tabId: string, input: string): void
   /** How many requests the blocker cancelled on a tab since it last navigated. */
   blockedCount(tabId: string): Promise<number>
+  /** The hosts the blocker cancelled requests for on a tab since it last navigated, the most blocked first; none for a private tab (the detail of the site panel). */
+  blockedHosts(tabId: string): Promise<BlockedHost[]>
   /** How many requests the blocker cancelled on every page since the application started (or since the last reset). */
   sessionBlockedCount(): Promise<number>
   /** Tests the connection to Ollama at `url`, an address of this Mac (any other is refused); the request is made by the main process. */
@@ -304,8 +346,8 @@ export interface LuciumApi {
   readClipboardText(): Promise<ClipboardTextReply>
   /** The command bar's "Copier": puts a text of 1 to 65,536 characters on the clipboard, without a notice (the button says it). False when the text was refused or could not be written. */
   writeClipboardText(text: string): Promise<boolean>
-  /** The command bar's "Exporter la page en Markdown": the bar closes, and the page shows the picker (see shell/markdown-export.ts). */
-  markdownExport(): void
+  /** The command bar's "Exporter la page en Markdown" (`'pick'`: the picker) or "Enregistrer la page en Markdown" (`'save'`: the whole page, saved): the bar closes first (see shell/markdown-export.ts). */
+  markdownExport(mode: 'pick' | 'save'): void
   /** The theme editor's code fields and the theme files: copy a code or a colour, paste one into the space, apply a theme to every space, save the theme as a file or take one from a file. */
   themeCode(request: ThemeRequest): Promise<ThemeReply>
   /** Sharing a Tweak: bring one in from a file or the clipboard, send one out as a file or a link. The shell shows the dialogs and says how it went. */
@@ -334,6 +376,8 @@ export interface LuciumApi {
   webHardware(request: HardwareRequest): Promise<HardwareReply>
   /** File › Nouvel onglet privé: a blank private tab with the command bar over it. */
   newPrivateTab(): void
+  /** The sidebar's « Nouvelle fenêtre privée » button: the same window as File › Nouvelle fenêtre privée. Refused from a private window. */
+  newPrivateWindow(): void
   /** The user-script manager of Settings › Fonctions en option: the list, a script's code, a file to pick, adding, switching on, removing. The answer carries the list as it is now. */
   userScripts(request: UserScriptRequest): Promise<UserScriptReply>
   /** The Extensions page's one request (extension-page.ts); the answer says what was done, or why not. */
@@ -347,6 +391,8 @@ export interface LuciumApi {
   spaceBackgroundMedia(request: SpaceBackgroundMediaRequest): Promise<SpaceBackgroundMediaReply>
   /** Web panels: opens (or closes, if it is the open one) a site of the space on screen beside the page, or adds the page on screen to the list. */
   webPanel(request: WebPanelRequest): void
+  /** The offline copies of « Lire plus tard » (setting `readLaterOfflineCopy`): which entries have one, and the document that shows one. Empty or refused in a private window. */
+  offlineCopy(request: OfflineCopyRequest): Promise<OfflineCopyReply>
   /** A tab row of the sidebar starts (`start`, with the tab) or ends (`end`) a drag: the page shows where a split view would put it. */
   splitDrag(phase: 'start' | 'end', tabId?: string): void
   /** The tab being dragged was dropped on this zone of the page (the veil's answer); the browser makes the split view. */
@@ -368,6 +414,10 @@ export interface LuciumApi {
   goToWindow(id: string): void
   /** The command bar hands the text typed after an extension's keyword to that extension (see omnibox.ts). Refused as a whole when the function is off. */
   omniboxEnter(request: OmniboxRequest): void
+  /** The suggestions of the extension for the text typed after its keyword (empty from a private window or over a private tab). */
+  omniboxInput(request: OmniboxInputRequest): Promise<OmniboxAnswer>
+  /** The bar no longer holds a keyword: the extension is told that the typing was left. */
+  omniboxCancel(): void
   /** Puts the page on screen back to 100 % (the mark in the toolbar while it is zoomed): the same as ⌘0. */
   resetZoom(): void
   /**

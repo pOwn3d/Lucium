@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings, type Settings } from '@shared/model'
 import type { DropOutcome, DroppedNotice, InstallerState, UpdateNotice } from '@shared/auto-update'
 import type { FeedAnswer } from '@shared/update-check'
+import type { FeedTarget } from '@shared/update-target'
 
 vi.mock('electron', () => ({ app: { getVersion: () => '0.2.1', isPackaged: false, on: vi.fn(), off: vi.fn() }, autoUpdater: {}, BrowserWindow: {}, dialog: {}, net: {}, shell: {} }))
 
@@ -32,7 +33,7 @@ function profile(over: Partial<Settings> = {}) {
 }
 
 /** One launch of Lucium on that profile: a fresh updater, with a feed, a window that may or may not show the notice, and an installer. */
-function launch(p: ReturnType<typeof profile>, options: { answer?: () => FeedAnswer; window?: () => boolean; installer?: InstallerState | null } = {}) {
+function launch(p: ReturnType<typeof profile>, options: { answer?: () => FeedAnswer; window?: () => boolean; installer?: InstallerState | null; target?: FeedTarget; platform?: string; feed?: (settings: Settings) => string | null } = {}) {
   const shown: UpdateNotice[] = []
   const told: DroppedNotice[] = []
   const fetchFeed = vi.fn(async () => (options.answer ?? (() => releaseFile('0.2.2')))())
@@ -40,7 +41,11 @@ function launch(p: ReturnType<typeof profile>, options: { answer?: () => FeedAns
   const updater = new AutoUpdater({
     settings: p.settings,
     version: '0.2.1',
-    feed: (settings) => (settings.autoUpdate ? FEED : null),
+    // The feed of this test is a release file of macOS (no `platform`): it is read as one, on whatever system the test runs.
+    target: options.target ?? { platform: 'darwin', arch: 'arm64' },
+    // Fixed like the target: the switch read is the one of this system (autoUpdate on macOS and Linux, windowsAutoUpdate on Windows), not the CI runner's.
+    platform: options.platform ?? 'darwin',
+    feed: options.feed ?? ((settings) => (settings.autoUpdate ? FEED : null)),
     fetchFeed,
     notify: (notice) => {
       if (options.window && !options.window()) return false
@@ -74,6 +79,15 @@ const installer = (state: Partial<Record<'canInstall' | 'isDownloading' | 'isRea
 })
 
 describe('the background look', () => {
+  it('offers nothing from a release file that is for another system than the one it runs on', async () => {
+    // The file of macOS, with no `platform`, is for a Mac: a Windows or a Linux copy that was served it (whatever its signature) takes nothing from it.
+    for (const target of [{ platform: 'win32', arch: 'x64' }, { platform: 'linux', arch: 'x64' }] as const) {
+      const { updater, shown } = launch(profile(), { target })
+      expect(await updater.check(), target.platform).toMatchObject({ kind: 'failed' })
+      expect(shown, target.platform).toEqual([])
+    }
+  })
+
   it('offers a newer version in a notice, once, and counts the showing in the profile', async () => {
     const p = profile()
     const run = launch(p, { installer: installer() })
@@ -88,6 +102,36 @@ describe('the background look', () => {
     expect(await run.updater.check()).toBeNull()
     expect(run.fetchFeed).not.toHaveBeenCalled()
     expect(run.shown).toEqual([])
+  })
+
+  // The notice is shown only while the switch of THIS system is on (`autoUpdateOn`): the feed of these tests answers whatever the switches say, so that the
+  // guard of the notice itself is what is tried.
+  it('on Windows, shows the notice of an offer found only while its own switch is on: the old autoUpdate, true without having been chosen, shows nothing', async () => {
+    const off = launch(profile({ autoUpdate: true, windowsAutoUpdate: false }), { platform: 'win32', feed: () => FEED, installer: installer() })
+    expect((await off.updater.check())?.kind).toBe('available')
+    expect(off.shown).toEqual([])
+    expect(off.updater.offer()).toBe(false)
+    const on = launch(profile({ autoUpdate: false, windowsAutoUpdate: true }), { platform: 'win32', feed: () => FEED, installer: installer() })
+    expect((await on.updater.check())?.kind).toBe('available')
+    expect(on.shown.map((n) => n.version)).toEqual(['0.2.2'])
+  })
+
+  it('on macOS, shows the notice with autoUpdate on and never for the switch of Windows and Linux alone', async () => {
+    const own = launch(profile({ autoUpdate: true, windowsAutoUpdate: false }), { platform: 'darwin', feed: () => FEED, installer: installer() })
+    expect((await own.updater.check())?.kind).toBe('available')
+    expect(own.shown.map((n) => n.version)).toEqual(['0.2.2'])
+    const windowsOnly = launch(profile({ autoUpdate: false, windowsAutoUpdate: true }), { platform: 'darwin', feed: () => FEED, installer: installer() })
+    expect((await windowsOnly.updater.check())?.kind).toBe('available')
+    expect(windowsOnly.shown).toEqual([])
+  })
+
+  it('on Linux, shows the notice with its own switch on and never for the old autoUpdate alone', async () => {
+    const old = launch(profile({ autoUpdate: true, windowsAutoUpdate: false }), { platform: 'linux', feed: () => FEED, installer: installer() })
+    expect((await old.updater.check())?.kind).toBe('available')
+    expect(old.shown).toEqual([])
+    const own = launch(profile({ autoUpdate: false, windowsAutoUpdate: true }), { platform: 'linux', feed: () => FEED, installer: installer() })
+    expect((await own.updater.check())?.kind).toBe('available')
+    expect(own.shown.map((n) => n.version)).toEqual(['0.2.2'])
   })
 
   it('shows nothing when the look fails, and offers the version at the next look that succeeds', async () => {
@@ -354,5 +398,64 @@ describe('an update already downloaded, then withdrawn from the feed', () => {
     await run.updater.check()
     expect(run.shown.map((n) => [n.kind, n.version, n.dropped])).toEqual([['install', '0.2.3', { version: '0.2.2', failed: false }]])
     expect(p.settings().updateNotices).toEqual({ version: '0.2.3', shown: 1 })
+  })
+})
+
+describe('an update that fixes a flaw the feed says is urgent', () => {
+  const urgentFile = (version: string, security: unknown = version): FeedAnswer => {
+    const file = releaseFile(version)
+    return { ok: true, json: { ...(file as { json: object }).json, security } }
+  }
+
+  it('is shown whatever the count: the cap of three showings does not hold it back', async () => {
+    const p = profile()
+    for (let n = 1; n <= 5; n++) {
+      const run = launch(p, { answer: () => urgentFile('0.2.2') })
+      await run.updater.check()
+      expect(run.shown, `launch ${n}`).toHaveLength(1)
+      expect(run.shown[0]!.urgent, `launch ${n}`).toBe(true)
+      run.updater.stop()
+    }
+    // The showings of an urgent notice are not counted: the ordinary rule starts from where it was when the flaw is no longer news.
+    expect(p.settings().updateNotices.shown).toBe(0)
+  })
+
+  it('is shown even when the version was already passed over three times', async () => {
+    const p = profile({ updateNotices: { version: '0.2.2', shown: 3 } })
+    const run = launch(p, { answer: () => urgentFile('0.2.2') })
+    await run.updater.check()
+    expect(run.shown).toHaveLength(1)
+    // ... and the count the ordinary notice had is left as it was.
+    expect(p.settings().updateNotices).toEqual({ version: '0.2.2', shown: 3 })
+  })
+
+  it('reaches the words of the notice: the sidebar toast says the flaw, not the ordinary sentence', async () => {
+    const { readFileSync } = await import('node:fs')
+    expect(readFileSync(new URL('./app-update.ts', import.meta.url), 'utf8')).toContain('notice.withdrawn === true, notice.dropped, notice.urgent === true)')
+  })
+
+  it('is not shown again in the same run before 24 h: urgent is not a nag', async () => {
+    const p = profile()
+    const run = launch(p, { answer: () => urgentFile('0.2.2') })
+    await run.updater.check()
+    await run.updater.check()
+    run.focus()
+    expect(run.shown).toHaveLength(1)
+  })
+
+  it('is the ordinary notice, held by the cap, when the feed does not say so, or says it for a version the offer does not reach', async () => {
+    for (const answer of [releaseFile('0.2.2'), urgentFile('0.2.2', 'soon'), urgentFile('0.2.2', '0.2.3')]) {
+      const p = profile({ updateNotices: { version: '0.2.2', shown: 3 } })
+      const run = launch(p, { answer: () => answer })
+      await run.updater.check()
+      expect(run.shown, JSON.stringify((answer as { json: unknown }).json)).toEqual([])
+    }
+  })
+
+  it('does not mark the notice urgent when the running version already has the fix', async () => {
+    const run = launch(profile(), { answer: () => urgentFile('0.2.2', '0.2.1') })
+    await run.updater.check()
+    expect(run.shown).toHaveLength(1)
+    expect(run.shown[0]!.urgent).toBeUndefined()
   })
 })

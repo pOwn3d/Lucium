@@ -17,7 +17,9 @@ body.overlay .plus-menu {
   box-sizing: border-box;
   /* 209 px for English labels; the card takes the width of its longest row, which French labels and shortcuts make a little wider. */
   width: max-content;
-  min-width: 209px;
+  min-width: min(209px, var(--plus-room, 209px));
+  /* A narrow sidebar (200 px): the card stops 8 px short of the window's edge and its long labels are cut with « … ». */
+  max-width: var(--plus-room, none);
   padding: 8px;
   border-radius: 12px;
   background: var(--plus-fill);
@@ -52,6 +54,10 @@ body.overlay .plus-icon { flex: none; display: grid; place-items: center; width:
 body.overlay .plus-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.overlay .plus-key { flex: none; margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--text-3); }
 body.overlay .plus-row[aria-disabled='true'] .plus-key { color: var(--text-3); }
+
+/* Narrow (a 200 px sidebar): the shortcuts go, and a long label takes two lines inside the 40 px row instead of being cut. */
+body.overlay .plus-menu.narrow .plus-key { display: none; }
+body.overlay .plus-menu.narrow .plus-label { white-space: normal; line-height: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 body.overlay .plus-separator { height: 1px; margin: 8px 3.5px; background: var(--plus-line); }
 

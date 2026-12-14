@@ -4,7 +4,7 @@
  *  - folded: 307 x 33 at 8 px from each edge (323 px sidebar), corners 12 px, navy #060627, a 1 px edge of white at 5 % that is drawn
  *    on the bottom, the right and the corners only; five 24 x 24 buttons at 5 px from the top: the site at 10 px from the left, the volume
  *    at 10 px from the right, previous / play / next centred (58 px between their centres);
- *  - unfolded by the pointer: a 33 px row of title above (13 px, white 80 %, at 14 px; the picture in picture and the cross at the right);
+ *  - unfolded by the pointer: a 33 px row of title above (13 px, white 80 %, at 14 px; the speed, the picture in picture and the cross at the right);
  *    with the volume slider open: a third row below, a 6 px track and a 20 x 16 thumb, 8 px from the edges;
  *  - pictograms white 66 %; a hovered button has a white 8 % square of 24 px, corners 6 px;
  *  - the bar pushes the list of tabs up (it is a row of the sidebar's column, not an overlay), 8 px below it.
@@ -53,11 +53,12 @@
 .media-player .mp-volume-button { right: 10px; }
 .media-player .mp-transport { position: absolute; top: 0; left: 50%; display: flex; gap: 34px; transform: translateX(-50%); }
 .media-player .mp-transport .mp-button { position: static; margin-top: 5px; }
+.media-player .mp-rate { right: 58px; width: 40px; font-size: 11px; font-variant-numeric: tabular-nums; }
 .media-player .mp-pip { right: 34px; }
 .media-player .mp-close { right: 10px; }
 
 /* ---- the title ---- */
-.media-player .mp-title { position: absolute; left: 14px; right: 64px; top: 8px; line-height: 16px; color: var(--fixed-ffffff-80); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-player .mp-title { position: absolute; left: 14px; right: 104px; top: 8px; line-height: 16px; color: var(--fixed-ffffff-80); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- the volume slider ---- */
 .media-player .mp-slider { position: absolute; left: 8px; right: 8px; top: 9px; height: 16px; outline: none; touch-action: none; cursor: default; }

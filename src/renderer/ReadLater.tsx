@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { READ_LATER_FOLDER_NAME_MAX, type ReadLaterFolder, type ReadLaterItem } from '@shared/model'
 import { filterReadLater, readLaterAge, readLaterGroups, readLaterStep } from '@shared/read-later'
 import { hostOf } from '@shared/url'
@@ -56,7 +56,55 @@ export function ReadLater() {
   const shown = useMemo(() => filterReadLater(list ?? [], filter), [list, filter])
   const groups = useMemo(() => readLaterGroups(shown, useFolders ? (folders ?? []) : []), [shown, folders, useFolders])
   const act = api()
+  // The entries that have an offline copy, and the copy being read. Asked again when the list changes.
+  const offline = snapshot?.state.settings.readLaterOfflineCopy === true
+  const [copies, setCopies] = useState<ReadonlySet<string>>(new Set())
+  const [reading, setReading] = useState<{ id: string; title: string; document: string } | null>(null)
+  const [unreadable, setUnreadable] = useState<string | null>(null)
+  useEffect(() => {
+    if (!offline) return setCopies(new Set())
+    let current = true
+    api()
+      .offlineCopy({ kind: 'list' })
+      .then((reply) => {
+        if (current && reply.ok && 'ids' in reply) setCopies(new Set(reply.ids))
+      })
+      .catch((error: unknown) => console.error('[offline-copy] cannot list the copies:', error))
+    return () => {
+      current = false
+    }
+  }, [offline, saved])
   if (!snapshot || !list || !folders) return null
+
+  const readOffline = (item: ReadLaterItem) => {
+    setUnreadable(null)
+    act
+      .offlineCopy({ kind: 'read', id: item.id })
+      .then((reply) => {
+        if (reply.ok && 'document' in reply) setReading({ id: item.id, title: item.title, document: reply.document })
+        else if (!reply.ok) setUnreadable(reply.message)
+      })
+      .catch((error: unknown) => {
+        console.error('[offline-copy] cannot read a copy:', error)
+        setUnreadable(t('read-later.cette-copie-ne-peut-pas-etre-lue'))
+      })
+  }
+
+  // A copy whose entry is gone (removed from another window) or whose setting went off is no longer shown.
+  if (reading && offline && list.some((item) => item.id === reading.id)) {
+    return (
+      <div className="card readlater reading" role="dialog" aria-label={t('read-later.copie-hors-ligne-de-title', { title: reading.title })}>
+        <div className="row between readlater-reading-head">
+          <button type="button" className="link-button" autoFocus data-action="back" onClick={() => setReading(null)}>
+            {t('read-later.retour-a-la-liste')}
+          </button>
+          <span className="muted">{t('read-later.texte-seul-sans-images-ni-liens')}</span>
+        </div>
+        {/* No script, no navigation, no network: an empty sandbox, and the document's own policy. */}
+        <iframe className="readlater-copy" sandbox="" srcDoc={reading.document} title={t('read-later.copie-hors-ligne-de-title', { title: reading.title })} />
+      </div>
+    )
+  }
 
   const open = (id: string) => {
     void act.dispatch({ type: 'readlater/open', id })
@@ -145,6 +193,11 @@ export function ReadLater() {
       )}
       {useFolders && !filtering && stepButton(item, group, 'up')}
       {useFolders && !filtering && stepButton(item, group, 'down')}
+      {copies.has(item.id) && (
+        <button className="readlater-button" data-action="read-offline" aria-label={t('read-later.lire-hors-ligne-name', { name: item.title })} onClick={() => readOffline(item)}>
+          {t('read-later.lire-hors-ligne')}
+        </button>
+      )}
       <button className="readlater-button" data-action="open" aria-label={t('read-later.ouvrir-name', { name: item.title })} onClick={() => open(item.id)}>
         {t('read-later.ouvrir')}
       </button>
@@ -294,6 +347,7 @@ export function ReadLater() {
       {list.length === 0 && folders.length === 0 && (
         <p className="muted readlater-empty">{t('read-later.aucune-page-enregistree')}</p>
       )}
+      {unreadable && <p className="muted readlater-empty" role="alert">{unreadable}</p>}
       {list.length > 0 && shown.length === 0 && <p className="muted readlater-empty">{t('manage-panels.aucun-resultat')}</p>}
       <ul className="readlater-list">
         {useFolders ? (

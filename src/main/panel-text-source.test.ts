@@ -21,6 +21,7 @@ const PENDING: Readonly<Record<string, string>> = {}
 /** Texts written in the code on purpose, by file: names no language translates, keys, class names, samples of code. */
 const KEPT: ReadonlyArray<readonly [file: string, text: string | RegExp, why: string]> = [
   ['BoostEditor.tsx', 'Aa', 'the glyph of the typeface button'],
+  ['CommandBar.tsx', 'Enter', 'the key of « Ouvrir ici », as `ariaKeyShortcut` reads it for `aria-keyshortcuts`'],
   ['FindReplace.tsx', 'Aa', 'the glyph of the « match case » button'],
   ['EngineStatus.tsx', /^(Lucium|Electron|Chromium|Widevine)$/, 'names of the application, of the engine and of its parts'],
   ['LockScreen.tsx', 'Touch ID', 'the name of the function, the same in every language'],
@@ -32,7 +33,9 @@ const KEPT: ReadonlyArray<readonly [file: string, text: string | RegExp, why: st
   ['ThemeEditor.tsx', /^(ArrowDown|ArrowUp|Home|End)$/, 'keys'],
   ['NoteTextEditor.tsx', /^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End|PageUp|PageDown)$/, 'the keys that move the caret, kept by the field'],
   ['NotesPanel.tsx', 'Files', 'the type of a drag that carries files'],
+  ['JsonPanel.tsx', /^CmdOrCtrl\+[AC]$/, 'keys in the accelerator notation, drawn for the system by formatAccelerator'],
   ['ProxyEditor.tsx', 'socks5://127.0.0.1:1080', 'a sample address'],
+  ['DiscoverDemo.tsx', 'page.md', 'a file name drawn in a demo scene, not a word of the interface'],
   ['littlearc.tsx', /^la(-[a-z-]+)?( …| la-[a-z-]+)?$/, 'class names of the small window']
 ]
 

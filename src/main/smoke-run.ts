@@ -64,8 +64,8 @@ async function runEntry(entry: SuiteEntry, smokeContext: SmokeContext, fromEnv: 
 }
 
 /** LUCIUM_SMOKE_REPORT=<file> keeps the report of the run there, for `pnpm compat:compare`. Answers false when it could not be written. */
-function writeReport(smokeContext: SmokeContext, outcomes: readonly SuiteOutcome[]): boolean {
-  return saveReport(process.env['LUCIUM_SMOKE_REPORT'], runReportOf(smokeContext.engine.info(), outcomes), (file, text) => {
+function writeReport(smokeContext: SmokeContext, outcomes: readonly SuiteOutcome[], stopped: string | null): boolean {
+  return saveReport(process.env['LUCIUM_SMOKE_REPORT'], runReportOf(smokeContext.engine.info(), outcomes, stopped), (file, text) => {
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, text)
   })
@@ -116,7 +116,7 @@ export async function runSmokeSuites(smokeContext: SmokeContext, fromEnv: string
   const made: SuiteOutcome[] = []
   const leaving = (): void => {
     console.error(`[smoke] the process is ending before the end of the run, after ${made.length} of its ${entries.length} suites`)
-    writeReport(smokeContext, made)
+    writeReport(smokeContext, made, stop.reason() ?? 'the process ended before the end of the run')
   }
   process.once('exit', leaving)
   const outcomes = await runChain(
@@ -135,6 +135,6 @@ export async function runSmokeSuites(smokeContext: SmokeContext, fromEnv: string
   const stopped = stop.reason()
   for (const line of summaryOf(outcomes, stopped === null ? undefined : { reason: stopped, suites: entries.length })) console.log(line)
   // A report that could not be written fails the run: the comparison would read an older one.
-  const written = writeReport(smokeContext, outcomes)
+  const written = writeReport(smokeContext, outcomes, stopped)
   app.exit(written ? exitCodeOf(outcomes, stopped !== null) : 1)
 }

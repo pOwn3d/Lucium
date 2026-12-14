@@ -1,6 +1,7 @@
 // Checks the application that is handed out, as it is on disk, without opening a window: `pnpm verify:app <path of Lucium.app>`.
 //
 //   pnpm verify:app dist-drm/mac-arm64/Lucium.app                        the app the build made, before it is published
+//   pnpm verify:app dist-drm/mac-x64/Lucium.app --arch x64 --no-launch   an Intel build (the launch would run it under Rosetta: ask first, AGENTS.md)
 //   pnpm verify:app /Volumes/Lucium\ 1.0.0/Lucium.app --no-launch        the app of the disk image downloaded from the site
 //   pnpm verify:app <Lucium.app> --team <id>                             the build of another team (a modified version)
 //   pnpm verify:app /Applications/Lucium.app --no-launch --any-team      an installed copy, read only, whoever signed it
@@ -13,7 +14,7 @@
 //     (src/main/drm-engine-guard.ts), and the fuses of castLabs' set, read in the binary;
 //   - app.asar: the hash of its header is the one Info.plist seals, every unpacked file is there, and no file of the tests is in the package;
 //     the scripts left outside it (the preloads of the pages) are the ones its header keeps the SHA-256 of, none is there that it does not list,
-//     and no preload weighs more than 64 kB; the public keys of the update feed (src/main/update-feed-keys.ts) are in it. While that file
+//     every preload the application reads from app.asar.unpacked is left outside, and no preload weighs more than 64 kB; the public keys of the update feed (src/main/update-feed-keys.ts) are in it. While that file
 //     holds no key, or a list a build may not carry, this check fails and says what to run: no app is a build to hand out then;
 //   - the licence texts in Contents/Resources;
 //   - the entitlements of the app and of each helper, the exact set of its plist (src/main/mac-sign-order.ts); the helper of the system's
@@ -31,6 +32,8 @@
 //   --any-team        instead of a team: the team is read from the signature and only its consistency is checked (every piece, the requirement
 //                     and the profile name the same one). A look at a copy, NOT the check of a build to hand out; the output says so.
 //   --version <x.y.z> the version the app must carry (default: the one of package.json)
+//   --arch arm64|x64  the processor every binary of the app must be of, read with lipo (an Intel build: --arch x64); without it the processor is not checked and the
+//                     output says so. Not a launch: lipo only reads
 //
 // It reads the bundle, runs codesign, spctl, stapler and plutil on it, and writes nothing in it. It reads no keychain and no secret.
 // Exit code: 0 every check passed, 1 a check failed (each is a line "FAIL"), 2 the arguments are wrong.
@@ -114,6 +117,7 @@ const result = await verifyApp(
     fuseNames: FUSE_NAMES,
     feedKeys: { keys: UPDATE_FEED_PUBLIC_KEYS, problems: publicKeyProblems(UPDATE_FEED_PUBLIC_KEYS) },
     fuses: Object.fromEntries(Object.entries(castlabsReleaseFuses().changed).map(([fuse, enabled]) => [wireName(fuse), enabled])),
+    arch: parsed.options.arch,
     launch: !parsed.options.noLaunch,
     launchTimeoutMs: 20_000
   },
@@ -125,4 +129,5 @@ if (result.problems > 0) {
   process.exit(1)
 }
 console.log(result.launched ? `\nAll ${passed} checks passed.` : `\nThe ${passed} checks that read the bundle passed. The refused switches were not checked: the app was not started.`)
+if (parsed.options.arch === null) console.log('The processor of the binaries was not checked (--arch arm64|x64 reads it with lipo).')
 if (team === null) console.log('The signer was not compared with an expected team (--any-team): this says nothing of who built this copy.')

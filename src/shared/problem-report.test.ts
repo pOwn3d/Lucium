@@ -200,7 +200,7 @@ describe('the name of the file', () => {
 
 describe('the page of the site', () => {
   it('is the community page, in the language of the interface, on the site and over https', () => {
-    expect(PROBLEM_SITE_URLS).toEqual({ fr: 'https://lucium.app/communaute/', en: 'https://lucium.app/en/community/' })
+    expect(PROBLEM_SITE_URLS).toEqual({ fr: 'https://lucium.app/communaute/', en: 'https://lucium.app/en/community/', es: 'https://lucium.app/en/community/' })
     for (const url of Object.values(PROBLEM_SITE_URLS)) expect(new URL(url).protocol).toBe('https:')
   })
 

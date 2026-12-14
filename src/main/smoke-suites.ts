@@ -117,6 +117,12 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-markdown')).runMarkdownSmoke(context)
   },
   {
+    name: 'json-view',
+    chain: true,
+    what: 'The checks of the JSON viewer over HTTP (the document Chromium makes for JSON, its own pretty-print box, raw mode, strict policy, HTML pages left alone).',
+    run: async (context) => (await import('./smoke-json-view')).runJsonViewSmoke(context)
+  },
+  {
     name: 'annotate',
     chain: true,
     what: 'The checks of the layer of the page annotation in its own world: a page that watches itself reads neither the strokes nor the text; pen, eraser, text and capture.',
@@ -148,6 +154,13 @@ export const SUITES: readonly SuiteEntry[] = [
     what: 'The checks of the floating window of a call (document Picture-in-Picture, feature document-pip: off, without a click, the window, its button, what ends it) and the probe of what Electron hands over for it: run it again at each upgrade of Electron.',
     order: 'Right after the popups: the other kind of window a page opens, on a server of its own; it switches its feature on and puts it back, and closes the tabs and windows it opened.',
     run: async (context) => (await import('./smoke-docpip')).runDocPipSmoke(context)
+  },
+  {
+    name: 'callwindow',
+    chain: true,
+    what: 'The checks of the call mini window (the whole page of a tab lent to a small window: no reload, a real click, ⌘W, back to the tab, a screen share, a navigation).',
+    order: 'Right after docpip: the other floating window of a call, on a server of its own; it leaves its tabs behind and closes its window.',
+    run: async (context) => (await import('./smoke-callwindow')).runCallWindowSmoke(context)
   },
   {
     name: 'sessionsplus',
@@ -430,11 +443,25 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-notes')).runNotesSmoke(context)
   },
   {
+    name: 'sync',
+    chain: false,
+    what: 'The synchronisation with the iPhone in a real engine: safeStorage seals the key, the identity and its hand-written certificate are read, TLS 1.3 with ALPN between two such certificates, the door opens only with the window and answers a paired device, refuses a stranger, closes with the window, and a pairing goes through end to end.',
+    order: 'Written and never run by its author (AGENTS.md §1: a run opens windows): it stays out of the chain until a maintainer has run it with LUCIUM_SMOKE_ONLY=sync and seen it green. It works in a data folder of its own and on the loopback, and leaves no port open.',
+    run: async (context) => (await import('./smoke-sync')).runSyncSmoke(context)
+  },
+  {
     name: 'work-views',
     chain: true,
     what: 'The checks of the work views: a split view of two local pages saved as a view from its menu and its sheet, the tile after the favourites, a real click that opens the view and a second one that opens nothing more, the removal and its « Annuler », the menu of the Dock, the row of the + and the switch.',
     order: 'A space, a server and a view of its own, all taken away at the end, the switch put back; before the About group is checked.',
     run: async (context) => (await import('./smoke-work-views')).runWorkViewsSmoke(context)
+  },
+  {
+    name: 'discover',
+    chain: false,
+    what: 'The checks of « Découvrir Lucium » in a real application: Aide › Découvrir Lucium right after « Premiers pas » opens the panel with the focus in its search, one card for each chosen function (each named by its heading, each shortcut a named group), a typed search narrows them, Escape empties it then closes the panel, Tab goes from the search to a chip with a visible ring, « Essayer » of the command bar card gives way to the bar, « Régler » of the protection card opens the Settings, and the contour of the search field and of a chip is 3 : 1 in the light and the dark scheme. Reports LUCIUM_SMOKE_DISCOVER.',
+    order: 'Written with the panel and never run by its author (AGENTS.md §1: a run opens windows): it stays out of the chain until a maintainer has run it with LUCIUM_SMOKE_ONLY=discover and seen it green. It opens panels and puts the colour scheme back as it was; it presses no button that writes a file or opens a tab.',
+    run: async (context) => (await import('./smoke-discover')).runDiscoverSmoke(context)
   },
   {
     name: 'probes-web',
@@ -461,8 +488,15 @@ export const SUITES: readonly SuiteEntry[] = [
     name: 'mv2-blocking',
     chain: true,
     what: 'Whether the application applies what the blocking chrome.webRequest listeners of a Manifest V2 extension answer (a cancel, a redirect, a request header added and one removed, an answer header added and one removed), and refuses what it must: a redirect to a local file, an answer that comes after the time a request waits; and whether the Extensions page takes that Manifest V2 folder and warns of its old format.',
-    order: 'It loads compat/mv2-blocking-probe itself (no LUCIUM_EXTENSIONS needed) and takes it out again, so that the suites that count the extensions do not see it; a server of its own and a tab it closes; right after the other extension probes, before the About group is checked.',
+    order: 'It loads compat/mv2-blocking-probe, then compat/mv3-auth-probe, itself (no LUCIUM_EXTENSIONS needed) and takes each out again, so that the suites that count the extensions do not see it; a server of its own and a tab it closes; right after the other extension probes, before the About group is checked.',
     run: async (context) => (await import('./smoke-mv2-blocking')).runMv2BlockingSmoke(context)
+  },
+  {
+    name: 'ext-proxy',
+    chain: true,
+    what: 'A VPN extension that drives the proxy of a profile (compat/proxy-probe, a fake HTTPS proxy on this machine): refused until the person allows it; pages, workers and the extension through the proxy with its login; a wrong password neither looping nor freezing the main process; the exceptions; nothing going direct when the proxy is gone; the cookies kept; the way back.',
+    order: 'It loads compat/proxy-probe itself (no LUCIUM_EXTENSIONS needed) and takes it out again, with the proxy given back and its tabs closed; right after mv2-blocking, with the other extension probes, before the About group is checked.',
+    run: async (context) => (await import('./smoke-ext-proxy')).runExtProxySmoke(context)
   },
   {
     name: 'tabcapture',
@@ -491,6 +525,13 @@ export const SUITES: readonly SuiteEntry[] = [
     what: 'The security checks that open a private window (the rest of `sec1` runs inside the principal suite).',
     order: 'The security checks that open a private window (the main part runs inside the principal suite): after the suites that look for "ephemeral-1".',
     run: async (context) => (await import('./smoke-sec1')).runSec1Smoke(context, 'late')
+  },
+  {
+    name: 'userscripts',
+    chain: false,
+    what: 'chrome.userScripts with a probe written in a throw-away folder: off by default, the extension started again when the switch changes, the scripts of a tab before the page’s own in both worlds, a message answered by the worker, nothing once switched off. Never run when it was written. Tampermonkey and the private window are checked by hand (smoke-userscripts.ts).',
+    order: 'On demand only (LUCIUM_SMOKE_ONLY=userscripts), until it has been seen to pass.',
+    run: async (context) => (await import('./smoke-userscripts')).runUserScriptsSmoke(context)
   },
   {
     name: 'surface-real',
@@ -575,6 +616,13 @@ export const SUITES: readonly SuiteEntry[] = [
     what: 'Checks the Client Hints that the pages send against what they read: Sec-CH-UA, -Mobile and -Platform on every request, the navigations included, with the values Chromium gives the image, the script and the image of the other site, the brands, the system and the mobile flag of navigator.userAgentData, none of the four a page asks for with Accept-CH, no brand of a product. In a tab of the normal profile under Standard and under Renforcée, in a private window and in a window of a second profile. It writes one line, LUCIUM_SMOKE_CLIENT_HINTS, with everything it saw (a local server, nothing leaves this Mac).',
     order: 'Not in the chain yet: the checks of the decision of 13 November (the navigations carry the three hints Chromium puts on the rest) ran once, 41 of 44, the very first navigation of the launch leaving before the hints were read; the wait that fixes it has not run yet. It changes the protection level and opens a private window and a window of a second profile, all put back. Run it alone, with LUCIUM_SMOKE_ONLY=client-hints and no extension loaded.',
     run: async (context) => (await import('./smoke-client-hints')).runClientHintsSmoke(context)
+  },
+  {
+    name: 'engine-facts',
+    chain: false,
+    what: 'Measures six things the list of missing functions called « à confirmer »: the media keys (a page’s media session, the features of the keys and of the Control Center), WebGPU (adapter and device), the device mode (emulation of a phone: size, density, touch), a PDF form (a value typed in the viewer, found in the saved file), Encrypted Client Hello (one page of a third party, only with LUCIUM_SMOKE_ECH=1) and parallel downloads (whether Chromium fetches a file in parts). A check is green when the measure could be made; the finding is its detail and the line LUCIUM_SMOKE_ENGINE_FACTS.',
+    order: 'Not in the chain, and not run yet: it is a measurement, not a guard, and a person writes what it found in docs/limites-web.md. It opens tabs, switches the emulation of a device on and off, downloads one 12 MiB file into a folder of its own and sets the downloads folder of the profile, all put back. Run it alone, with LUCIUM_SMOKE_ONLY=engine-facts (the single stream of the downloads is not forced for it, which is what the last measure needs).',
+    run: async (context) => (await import('./smoke-engine-facts')).runEngineFactsSmoke(context)
   },
   {
     name: 'webstore-live',

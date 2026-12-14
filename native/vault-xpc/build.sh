@@ -7,6 +7,7 @@
 #
 #   native/vault-xpc/build.sh                      universal (arm64 + x86_64), signed ad hoc
 #   native/vault-xpc/build.sh --arch arm64         Apple silicon only
+#   native/vault-xpc/build.sh --arch x64           Intel (x86_64) only
 #
 # Signed with LUCIUM_SIGN_IDENTITY when it is set, with the hardened runtime and no entitlement; the signature of the application signs it
 # again as one of its pieces (same identity, same team: the hardened runtime of the main process loads it without disable-library-validation).
@@ -29,7 +30,8 @@ done
 case "$arch" in
   universal) targets="arm64 x86_64" ;;
   arm64) targets="arm64" ;;
-  *) echo "build.sh: --arch is arm64 or universal" >&2; exit 2 ;;
+  x64) targets="x86_64" ;;
+  *) echo "build.sh: --arch is arm64, x64 or universal" >&2; exit 2 ;;
 esac
 
 fail() { echo "build.sh: $*" >&2; exit 1; }

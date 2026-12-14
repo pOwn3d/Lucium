@@ -2,14 +2,18 @@
 // events, their adoption by another window, their end, and what follows a change of a page.
 
 
+import { containerSessionKey } from '@shared/private-route'
 import { shell } from 'electron'
 import type { ClosedHistory, SidebarState, TabItem } from '@shared/model'
 import { failedAfter } from '@shared/tab-state'
 import { sameData } from '@shared/row-equality'
 import type { UnreadReading } from '@shared/tab-messages'
+import { isUnreadOff } from '@shared/unread-sites'
+import { siteMuteRuleOf, siteMuteStep } from '@shared/muted-sites'
+import { notificationClickTab } from '@shared/notification-click'
 import { LEAVE_FULLSCREEN, fullscreenReported, type FullscreenStep } from '@shared/html-fullscreen'
 import { parseCssColor } from '@shared/theme'
-import { profileOfSpace } from '@shared/profiles'
+import { profileOfSpace, profileRecordsHistory } from '@shared/profiles'
 import { linkWindowDestination } from '@shared/little-modifier'
 import { isOwnSite } from '@shared/party'
 import { httpsFallbackNotice } from '@shared/privacy'
@@ -17,13 +21,15 @@ import { SCREEN_RECORDING_SETTINGS_URL, screenSettingsLabel } from '@shared/disp
 import { READ_THEME_COLORS_SCRIPT, pickThemeColor, type ThemeColorMeta } from '@shared/toolbar'
 import { markUsed } from '@shared/profile-recovery'
 import { activeTab, splitFor } from '@shared/sidebar'
+import { notesFile } from '../notes-store'
+import { remindSiteNotes } from './site-note-reminder'
 import { paneTakesFocus } from '@shared/split'
 import { hostOf, isNavigableUrl, resolveInput } from '@shared/url'
 import { isInternalPageUrl } from '@shared/internal-page'
 import { SAVER_CSS } from '@shared/battery-saver'
 import { CERTIFICATE_NOTICE_MS, clientCertificateNotice } from './certificates'
 import { isDeveloperUrl } from '@shared/developer-mode'
-import type { Page, PageEvents, PageUpdate } from '../engine/types'
+import type { Page, OpenedWindow, PageEvents, PageUpdate } from '../engine/types'
 import { autoplayModeFor, mustRebuildForAutoplay } from '@shared/autoplay'
 import { batterySaver } from './battery-saver'
 import { relayEvents } from './tab-transfer'
@@ -34,8 +40,27 @@ import { getLanguage, t } from '@shared/i18n'
 import { targetLanguage } from '@shared/translate-local'
 import { FULLSCREEN_LEAVE_TIMEOUT_MS, MEMORY_MAX, pageRelays, type ProfileHistoryLog } from './browser-base'
 import { BrowserTools } from './browser-tools'
+import { dayOf, visitOrigin } from '@shared/unused-permissions'
+import { getPageIndex } from '../page-index'
+import { PAGE_INDEX_SCRIPT, PAGE_INDEX_SETTLE_MS, indexableUrl } from '@shared/page-index'
 
 export abstract class BrowserPages extends BrowserTools {
+  /** The window a page opened, while the tab for it is being made; `before` are the tabs that were there, none of which is that one. */
+  private opening: { window: OpenedWindow; before: ReadonlySet<string> } | null = null
+
+  /** The tab of an empty window a page opened and holds: its page is made of that window at once, even behind (see PageEvents.openScriptWindow). */
+  private openScriptWindow(from: TabItem, window: OpenedWindow, disposition: 'foreground' | 'background'): void {
+    const before = new Set(this.store.get().tabs.map((item) => item.id))
+    this.opening = { window, before }
+    try {
+      this.openTabFromPage(from, 'about:blank', disposition, true, true)
+      const made = this.store.get().tabs.find((item) => !before.has(item.id))
+      if (made) this.ensurePage(made)
+    } finally {
+      this.opening = null
+    }
+  }
+
   protected ensurePage(tab: TabItem): Page {
     const existing = this.pages.get(tab.id)
     if (existing) return existing
@@ -44,17 +69,19 @@ export abstract class BrowserPages extends BrowserTools {
     const isolated = tab.private === true && !this.isPrivate()
     // A tab in a container has its page in the container's session, whatever space it sits in (the space's profile is left alone, as for a private tab).
     const container = this.containerKeyOf(tab)
+    const adopt = this.opening && !this.opening.before.has(tab.id) ? this.opening.window : undefined
+    if (adopt) this.opening = null
     this.creating.add(tab.id)
     let page: Page
     let made: Page | undefined
     try {
       const autoplay = autoplayModeFor(this.store.get().settings, tab.url)
-      const engine = isolated ? this.privateContext() : container !== '' ? this.containerContext(container) : this.engine
+      const engine = isolated ? this.privateContext(space?.profileId ?? 'default') : container !== '' ? this.containerContext(containerSessionKey(this.store.get().settings.profiles, container, space?.profileId ?? 'default')) : this.engine
       // The events of a page that was destroyed (and perhaps made again under the same id) come late: they say nothing about the tab any more (see `pageEvents`).
       const current = (): boolean => made === undefined || this.pages.get(tab.id) === made
       // Relayed: the page may go to another window as it is, and its events with it (see `adoptPage`).
       const relay = relayEvents(this.pageEvents(tab, current))
-      page = engine.createPage({ id: tab.id, profileId: space?.profileId ?? 'default', windowId: this.options.windowId, autoplay }, relay.events)
+      page = engine.createPage({ id: tab.id, profileId: space?.profileId ?? 'default', windowId: this.options.windowId, autoplay, ...(adopt ? { adopt } : {}) }, relay.events)
       made = page
       pageRelays.set(page, relay.retarget)
       this.pages.set(tab.id, page)
@@ -72,8 +99,10 @@ export abstract class BrowserPages extends BrowserTools {
     this.idleSince.set(tab.id, Date.now())
     this.runtime = {
       ...this.runtime,
-      tabs: { ...this.runtime.tabs, [tab.id]: { loading: true, audible: false, muted: false, awake: true } }
+      tabs: { ...this.runtime.tabs, [tab.id]: { loading: adopt?.taken !== true, audible: false, muted: false, awake: true } }
     }
+    // Before anything is loaded: a tab of a muted site is never heard.
+    this.applySiteMute(tab.id, tab.url)
     const carried = this.carriedHistory.get(tab.id)
     this.carriedHistory.delete(tab.id)
     const history = this.reopened.take(tab)
@@ -81,7 +110,9 @@ export abstract class BrowserPages extends BrowserTools {
     const slept = this.leader.slept.take(tab, this.sessionKeyOf(tab))
     // A page rebuilt for the autoplay rule goes back to where it was; a reopened tab goes back through the pages it had, and so does a tab that
     // wakes from a sleep that freed its page; otherwise the address.
-    if (carried && page.restoreHistory(carried)) {
+    if (adopt?.taken) {
+      // The page already holds the window its opener writes into: loading anything here would take it from under the opener.
+    } else if (carried && page.restoreHistory(carried)) {
       // the rebuilt page keeps its own pages
     } else if (history ?? slept) this.restoreHistory(tab, page, (history ?? slept)!)
     else page.loadURL(tab.url)
@@ -154,6 +185,7 @@ export abstract class BrowserPages extends BrowserTools {
       authenticate: (challenge) => this.authenticate(tab.id, challenge),
       promptDialog: (request, signal) => this.askPrompt(tab.id, request, signal),
       askLeave: (site) => this.askLeave(tab.id, site),
+      askShare: (ask) => this.askShare(tab.id, ask),
       // A form with a password was submitted (the page bridge exists only while the password manager is on, and never in a private context).
       passwordSubmitted: (frameUrl, submission) => getPasswordService()?.submitted(this.passwordWindow(), { privateTab: tab.private === true, frameUrl, untrustedCertificate: this.runtime.tabs[tab.id]?.untrustedCertificate === true }, submission),
       externalLinkFailed: (scheme) => this.showToast(t('browser.aucune-application-n-a-pu-ouvrir-ce-lien-scheme', { scheme })),
@@ -196,6 +228,9 @@ export abstract class BrowserPages extends BrowserTools {
         else if (where === 'peek') this.openPeek(url, tab.id)
         else this.openTabFromPage(tab, url, disposition, byPage)
       },
+      openScriptWindow: (window, disposition) => {
+        if (current()) this.openScriptWindow(this.tabNow(tab), window, disposition)
+      },
       // "Copier l'adresse du lien" in the page's menu: the same cleaning as the other ways to copy an address.
       copyLink: (url) => this.copyable(url),
       focused: () => {
@@ -206,6 +241,7 @@ export abstract class BrowserPages extends BrowserTools {
       },
       // The page's sharing took a window: if it is a window of Lucium, that window is the shared one (see annotateSharedWindow).
       ownWindowShared: (picked: string) => this.annotateSharedWindow(picked),
+      captureChanged: () => this.onCaptureChanged(),
       domReady: () => {
         const page = this.pages.get(tab.id)
         if (current() && page) notifyPageDocument(tab.id, page)
@@ -213,6 +249,7 @@ export abstract class BrowserPages extends BrowserTools {
         this.blankTabs.closeOpenedBy(tab.id)
         // A new document starts at the zoom the tab has: its site's, or the tab's own for a page that has no host (kept until the page goes, `dropPageState`).
         this.applyBoost(tab.id, true)
+        this.restoreScrollOnce(tab.id)
         this.applyUserScripts(tab.id)
         this.applyThemeToPage(tab.id, true)
         this.appliedDark.delete(tab.id)
@@ -242,12 +279,17 @@ export abstract class BrowserPages extends BrowserTools {
       summarize: (length) => this.openSummaryTab(length),
       // « Traduire en <langue> » / « Afficher l'original »: done at once, without the panel.
       translatePage: () => this.translateTabNow(tab.id),
+      translateSelection: (text, at) => void this.translateSelection(tab.id, text, at).catch((error: unknown) => console.error('[translate] the bubble of the selection failed:', error)),
       translateTarget: () => targetLanguage(this.store.get().settings, getLanguage()),
+      contactFill: (pageUrl) => void this.fillContactForm(tab.id, pageUrl).catch((error: unknown) => console.error('[passwords] the contact details could not be filled:', error instanceof Error ? error.name : typeof error)),
+      canFillContact: () => getPasswordService()?.contactOffered(this.passwordWindow(), tab.private === true) === true,
       fakeFill: (x, y) => void this.fillFakeForm(tab.id, x, y).catch((error: unknown) => console.warn('[fake-fill] the form could not be filled:', error)),
       // The shortcut is for the site the tab shows now, not the one its page was created on.
       ...(tab.private === true ? {} : { createShortcut: () => this.openOverlay({ panel: 'shortcut', url: this.tabNow(tab).url, title: this.tabNow(tab).title }) }),
       canOpenUnsaved: () => this.store.get().settings.openUnsaved,
       toolMessage: (message) => this.onToolMessage(tab.id, message),
+      notificationClicked: () => this.showNotificationTab(tab.id),
+      sitePictureInPicture: () => void this.takeSitePictureInPicture(tab.id).catch((error: unknown) => console.error('[pip] the site\'s Picture in Picture could not be taken into Lucium\'s window:', error instanceof Error ? error.message : String(error))),
       pageTools: () => this.toolsFor(tab.id),
       menuOptions: () => this.menuOptionsFor(tab.id),
       // The language of a page is read only while the translation is on: switched off, nothing runs in the pages for it.
@@ -285,9 +327,11 @@ export abstract class BrowserPages extends BrowserTools {
     this.privatePages.delete(id)
     this.pageContainer.delete(id)
     this.pageSession.delete(id)
+    this.scrollRestored.delete(id)
     this.cancelAuthOf(id)
     this.cancelDialogsOf(id)
     this.cancelLeaveOf(id)
+    this.cancelShareOf(id)
     this.cancelPermissionsOf(id)
     this.volatileZoom.delete(id)
     this.idleSince.delete(id)
@@ -295,6 +339,7 @@ export abstract class BrowserPages extends BrowserTools {
     this.forgetTranslation(id)
     this.committed.delete(id)
     this.pageAutoplay.delete(id)
+    this.siteMute.delete(id)
     if (!this.store.get().tabs.some((t) => t.id === id)) this.autoplayRebuiltAt.delete(id)
     this.appliedTheme.delete(id)
     this.appliedDark.delete(id)
@@ -328,9 +373,10 @@ export abstract class BrowserPages extends BrowserTools {
 
   /** The session the page of a tab is made in: the private context (a private tab of a normal window), its container's, or the profile of its space. */
   private sessionKeyOf(tab: TabItem): string {
-    if (tab.private === true && !this.isPrivate()) return 'private'
+    const profile = this.store.get().spaces.find((s) => s.id === tab.spaceId)?.profileId ?? 'default'
+    if (tab.private === true && !this.isPrivate()) return `private:${profile}`
     const container = this.containerKeyOf(tab)
-    return container !== '' ? `container:${container}` : `profile:${this.store.get().spaces.find((s) => s.id === tab.spaceId)?.profileId ?? 'default'}`
+    return container !== '' ? `container:${containerSessionKey(this.store.get().settings.profiles, container, profile)}` : `profile:${profile}`
   }
 
   /**
@@ -348,6 +394,7 @@ export abstract class BrowserPages extends BrowserTools {
     if (owner.engine !== this.engine || owner.isPrivate() || this.isPrivate() || owner.pageSession.get(id) !== this.sessionKeyOf(tab)) return false
     // A page lent to the floating video window comes back to its tab first: it goes from there, not from the floating window.
     this.leader.floatingVideo?.release(id)
+    this.leader.callWindow?.release(id)
     if (page.moveToWindow?.(this.options.windowId) !== true) return false
     this.pages.set(id, page)
     this.pageSession.set(id, this.sessionKeyOf(tab))
@@ -356,6 +403,8 @@ export abstract class BrowserPages extends BrowserTools {
     if (container !== undefined) this.pageContainer.set(id, container)
     const autoplay = owner.pageAutoplay.get(id)
     if (autoplay !== undefined) this.pageAutoplay.set(id, autoplay)
+    const siteMute = owner.siteMute.get(id)
+    if (siteMute !== undefined) this.siteMute.set(id, siteMute)
     const rebuiltAt = owner.autoplayRebuiltAt.get(id)
     if (rebuiltAt !== undefined) setBounded(this.autoplayRebuiltAt, id, rebuiltAt, MEMORY_MAX)
     const zoom = owner.volatileZoom.get(id)
@@ -388,16 +437,115 @@ export abstract class BrowserPages extends BrowserTools {
     return tab.private !== true && this.containerKeyOf(tab) === '' ? this.history.of(profileOfSpace(this.store.get(), tab.spaceId), tab.spaceId) : null
   }
 
+  /**
+   * Whether the text of the pages of this space may be kept: the setting is on, and the profile of the space keeps its history (`profileRecordsHistory`, as `HistoryBook` does:
+   * `historyOf` still answers a store when the history is off, only its `record` is silent). Text of pages must not outlive a history that was switched off.
+   */
+  private indexingOn(spaceId: string): boolean {
+    const state = this.store.get()
+    return state.settings.pageContentIndex && profileRecordsHistory(state.settings, profileOfSpace(state, spaceId))
+  }
+
+  /**
+   * The text of a page just loaded goes to the full-text index (page-index.ts) a moment later, once its scripts have drawn it, if the setting is still on and the
+   * tab still shows the same page. Only a tab whose visit the history keeps gets here (`historyOf`): not a private tab, not a container's.
+   * A page the script refuses (a password field) or that fails to answer is not indexed; a failure is logged with the host of the page only.
+   */
+  private scheduleIndexing(id: string, tab: TabItem): void {
+    const { url, spaceId } = tab
+    if (!indexableUrl(url)) return
+    setTimeout(() => {
+      const now = this.store.get()
+      const current = now.tabs.find((candidate) => candidate.id === id)
+      const book = getPageIndex()
+      const page = this.pages.get(id)
+      if (!this.indexingOn(spaceId) || book === null || page?.runPageIndex === undefined || !current || current.url !== url || current.private === true || page.showsError()) return
+      const profileId = profileOfSpace(now, spaceId)
+      void page.runPageIndex(PAGE_INDEX_SCRIPT).then(
+        (answer) => {
+          // Read again after the wait: the setting may have gone off, and the page may have changed under the script.
+          if (typeof answer !== 'string' || !this.indexingOn(spaceId)) return
+          const after = this.store.get().tabs.find((candidate) => candidate.id === id)
+          if (after?.url !== url) return
+          book.of(profileId).add({ url, title: after.title, text: answer, at: Date.now() })
+        },
+        (error: unknown) => console.warn(`[page-index] the text of a page of ${hostOf(url)} could not be read:`, error)
+      )
+    }, PAGE_INDEX_SETTLE_MS).unref()
+  }
+
+  /** A click on a notification of a tab's page: this window comes to the front and shows the tab, in its space. Nothing for a private or locked tab. */
+  protected showNotificationTab(tabId: string): void {
+    const target = notificationClickTab(this.store.get(), tabId, { privateWindow: this.isPrivate(), isLocked: (tab) => this.isTabLocked(tab) })
+    if (target === null || this.win.isDestroyed()) return
+    if (this.win.isMinimized()) this.win.restore()
+    this.win.show()
+    this.win.focus()
+    this.dispatch({ type: 'tab/select', id: target })
+  }
+
+  /**
+   * Cuts or gives back the sound of the page of a tab as the muted sites say for the address it is at (shared/muted-sites.ts). True when the row changed.
+   * A page whose sound an extension captures is held silent by the capture: it is looked at again when the capture ends.
+   */
+  protected applySiteMute(id: string, url?: string): boolean {
+    const page = this.pages.get(id)
+    const current = this.runtime.tabs[id]
+    if (!page || !current || current.capturedBy !== undefined) return false
+    const tab = this.store.get().tabs.find((t) => t.id === id)
+    // A private tab of a normal window follows no list: it has no box to take a site off it. A private window has a list of its own.
+    const rule = tab?.private === true ? null : siteMuteRuleOf(this.store.get().settings.siteMuted, url ?? tab?.url ?? '')
+    const step = siteMuteStep(this.siteMute.get(id), rule, current.muted)
+    if (step.held) this.siteMute.set(id, step.held)
+    else this.siteMute.delete(id)
+    if (step.muted === undefined || step.muted === current.muted) return false
+    page.setMuted(step.muted)
+    this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [id]: { ...current, muted: step.muted } } }
+    return true
+  }
+
+  /** The list of muted sites changed: every page of this window is looked at again. */
+  applySiteMutes(): void {
+    let changed = false
+    for (const id of Object.keys(this.runtime.tabs)) changed = this.applySiteMute(id) || changed
+    if (changed) this.publish()
+  }
+
+  /** What the row of a tab may show of its unread messages: nothing for a site whose count is turned off (the memory of its titles is dropped, so that turning it back on starts from the next title). */
+  private shownUnread(id: string): UnreadReading | undefined {
+    const url = this.store.get().tabs.find((t) => t.id === id)?.url ?? ''
+    if (isUnreadOff(this.store.get().settings.siteUnreadOff, url)) {
+      this.unread.forget(id)
+      return undefined
+    }
+    return this.unread.current(id)
+  }
+
+  /** The list of sites without a count changed: every row is looked at again, so that a count already on screen goes now. */
+  refreshAllUnread(): void {
+    for (const id of Object.keys(this.runtime.tabs)) this.refreshUnread(id)
+  }
+
   /** What the row of a tab shows of its unread messages changed with no title to say it (a held badge ran out, or the tab came on screen): the windows are told. */
   protected refreshUnread(id: string): void {
     const entry = this.runtime.tabs[id]
     if (!entry) return
     const { unread: _count, unreadMark: _mark, ...rest } = entry
-    const shown = this.unread.current(id)
+    const shown = this.shownUnread(id)
     const next = { ...rest, ...(shown?.count !== undefined ? { unread: shown.count } : {}), ...(shown?.mark !== undefined ? { unreadMark: shown.mark } : {}) }
     if (sameData(entry, next)) return
     this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [id]: next } }
     this.publish()
+  }
+
+  /** A title arrived: what it says is read for a site that shows counts; a site without one keeps no memory of its titles. */
+  private readTitleUnread(id: string, title: string): UnreadReading | undefined {
+    const url = this.store.get().tabs.find((t) => t.id === id)?.url ?? ''
+    if (isUnreadOff(this.store.get().settings.siteUnreadOff, url)) {
+      this.unread.forget(id)
+      return undefined
+    }
+    return this.unread.title(id, title, url)
   }
 
   private onPageUpdate(id: string, patch: PageUpdate): void {
@@ -411,6 +559,27 @@ export abstract class BrowserPages extends BrowserTools {
     } finally {
       if (background) leader.backgroundEvents--
     }
+  }
+
+  /** The site of a page the tab committed was visited today: the reducer keeps the day for a site that holds an answer, and only if it is a new day. */
+  private noteSiteVisit(url: string): void {
+    const origin = visitOrigin(url)
+    if (origin !== null) this.store.dispatch({ type: 'permission/visit', origin, day: dayOf(Date.now()) })
+  }
+
+  /** The sites this window has already reminded of their notes. */
+  private readonly remindedNoteSites = new Set<string>()
+
+  private remindNotesOfSite(tab: TabItem): void {
+    remindSiteNotes(tab, {
+      settings: this.store.get().settings,
+      privateWindow: this.isPrivate(),
+      read: () => notesFile()?.read() ?? [],
+      busy: this.toast !== null,
+      reminded: this.remindedNoteSites,
+      show: (message, action) => this.showToast(message, action),
+      openNotes: () => this.openOverlay({ panel: 'notes' })
+    })
   }
 
   private handlePageUpdate(id: string, patch: PageUpdate): void {
@@ -430,6 +599,8 @@ export abstract class BrowserPages extends BrowserTools {
       const onPage = url !== undefined && isInternalPageUrl(url) && !this.isPrivate()
       this.store.dispatch({ type: 'tab/update', id, patch: { url, title, faviconUrl }, ...(onPage ? { allowInternalPages: true } : {}) })
     }
+    // A page that reached another site takes that site's sound, or gets its own back.
+    if (url !== undefined) this.applySiteMute(id, url)
     // Only a page whose mode is not the one its address wants costs anything (a timer, outside the page's own event: the page is destroyed and made again).
     if (url !== undefined && this.autoplayRebuildWanted(id)) setTimeout(() => this.rebuildForAutoplay(id), 0).unref()
     if (loading === false) {
@@ -437,7 +608,14 @@ export abstract class BrowserPages extends BrowserTools {
       // The page belongs to the history of the profile of its space, whichever space is shown. A private tab leaves no trace in it.
       // A tab in a container leaves none either: the profile's history would tell what was browsed in another identity.
       // Neither does a load that came to no page: a frame that loaded inside the page (`visit` false), a download, or one of our error pages (the site does not answer).
-      if (tab && patch.visit !== false && this.pages.get(id)?.showsError() !== true) this.historyOf(tab)?.record(tab.url, tab.title)
+      if (tab && patch.visit !== false && this.pages.get(id)?.showsError() !== true) {
+        const log = this.historyOf(tab)
+        log?.record(tab.url, tab.title)
+        // A site that holds an answer was visited today (the reducer writes it once a day at most, and only while the feature is on).
+        if (log !== null && this.store.get().settings.forgetUnusedPermissionsDays > 0) this.noteSiteVisit(tab.url)
+        if (log !== null && this.indexingOn(tab.spaceId)) this.scheduleIndexing(id, tab)
+        if (id === this.shownTabId) this.remindNotesOfSite(tab)
+      }
       // The colour is read by a script in the page, which only the bar above a page on screen shows: a page that loaded off screen has it
       // read when it comes on screen (sync), not at each load of a tab in the background.
       if (this.visible.has(id)) void this.refreshPageColor(id)
@@ -468,7 +646,7 @@ export abstract class BrowserPages extends BrowserTools {
     // that blinks its title does not make the badge blink: what a title said is held for a moment (shell/unread-watch.ts).
     const known = this.runtime.tabs[id]
     const unread: UnreadReading | undefined =
-      title === undefined ? (known?.unread !== undefined ? { count: known.unread } : known?.unreadMark !== undefined ? { mark: known.unreadMark } : undefined) : this.unread.title(id, title, this.store.get().tabs.find((t) => t.id === id)?.url ?? '')
+      title === undefined ? (known?.unread !== undefined ? { count: known.unread } : known?.unreadMark !== undefined ? { mark: known.unreadMark } : undefined) : this.readTitleUnread(id, title)
     // A certificate let through for the page's site (« Non sécurisé »): the page tells it with each address it commits, and when something it loads came over one.
     const untrusted = patch.untrustedCertificate ?? wasUntrusted === true
     this.runtime = {
@@ -516,6 +694,8 @@ export abstract class BrowserPages extends BrowserTools {
 
   /** A page went in or out of HTML full screen: while one holds the window it fills it (shared/html-fullscreen.ts). */
   private htmlFullscreen(tabId: string, on: boolean): void {
+    // A page lent to the call mini window has no window to fill: it is asked out at once (the window of its tab would go full screen without it).
+    if (on && this.leader.callWindow?.tab() === tabId) return void this.leaveHtmlFullscreen(tabId)
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)
     const changed = step.tab !== this.fullscreenTab
     this.fullscreenTab = step.tab

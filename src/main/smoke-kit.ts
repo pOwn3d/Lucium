@@ -2,6 +2,9 @@
 // up (each suite used to have its own copy). Only the suites import it, so it lands in a smoke*.js chunk that the package leaves out
 // (electron-builder.yml, test-code-split.test.ts). No Electron here.
 
+import { existsSync } from 'node:fs'
+import { win32 } from 'node:path'
+
 export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** True as soon as `condition` holds, looked at every `stepMs`; after `timeoutMs`, the answer of one last look. */
@@ -14,9 +17,63 @@ export async function pollUntil(condition: () => boolean | Promise<boolean>, tim
   return condition()
 }
 
+/**
+ * What `read` answers once it has answered the same, and not null, twice `stepMs` apart: where a row is once its list has stopped moving.
+ * After `timeoutMs`, the last answer, so that the check still says what it saw.
+ */
+export async function steadyValue<T>(read: () => Promise<T | null>, timeoutMs: number, stepMs: number): Promise<T | null> {
+  let last: T | null = null
+  await pollUntil(async () => {
+    const next = await read()
+    const steady = next !== null && JSON.stringify(next) === JSON.stringify(last)
+    last = next
+    return steady
+  }, timeoutMs, stepMs)
+  return last
+}
+
+/**
+ * Presses the key that goes down a list until `highlighted` answers `target`, at most `presses` times: where a line is cannot be counted once and
+ * trusted, since lines may still come in above it. Answers whether the highlight is on it.
+ */
+export async function arrowTo(highlighted: () => Promise<string>, down: () => Promise<void>, target: string, presses: number): Promise<boolean> {
+  for (let i = 0; i < presses; i++) {
+    if ((await highlighted()) === target) return true
+    await down()
+  }
+  return (await highlighted()) === target
+}
+
+/**
+ * Whether the request of every page of `pages` (its name at the server, its tab) has reached the server since a mark and its load is over. A suite waits
+ * for this before it marks the server again: a request of the run before that was still on its way would count for the next one.
+ */
+export function reloadsLanded(pages: ReadonlyArray<readonly [name: string, tabId: string]>, since: (name: string) => number, loaded: (tabId: string) => boolean): boolean {
+  return pages.every(([name, tabId]) => since(name) >= 1 && loaded(tabId))
+}
+
 /** The `waitFor` of a suite: `pollUntil` with the time it gives a condition by default and how often it looks (each suite keeps its own). */
 export function waiterOf(defaultTimeoutMs: number, stepMs: number): (condition: () => boolean | Promise<boolean>, timeoutMs?: number) => Promise<boolean> {
   return (condition, timeoutMs = defaultTimeoutMs) => pollUntil(condition, timeoutMs, stepMs)
+}
+
+/**
+ * What a question put to a page came back with, or `{ answered: false }` when nothing came within `timeoutMs`. A page that never answers (a full screen
+ * that never ends, on a runner whose window does not leave it) must not hold the suite until its own time limit, and the checks after the question must
+ * still be made. A rejection of the question is not an absence of answer: it goes on to the caller.
+ */
+export async function answerWithin<T>(pending: Promise<T>, timeoutMs: number): Promise<{ answered: true; value: T } | { answered: false }> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      pending.then((value) => ({ answered: true as const, value })),
+      new Promise<{ answered: false }>((resolve) => {
+        timer = setTimeout(() => resolve({ answered: false }), timeoutMs)
+      })
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /**
@@ -418,12 +475,13 @@ export function summaryOf(outcomes: readonly SuiteOutcome[], stop?: { reason: st
  * The report of a run, as `pnpm compat:compare` reads it (shared/compat-report.ts): the engine, every suite with its checks (name and result, without
  * the details, which change from run to run), and the facts the suites reported.
  */
-export function runReportOf(engine: { name: string; version: string; chromium: string }, outcomes: readonly SuiteOutcome[]): Record<string, unknown> {
+export function runReportOf(engine: { name: string; version: string; chromium: string }, outcomes: readonly SuiteOutcome[], stopped: string | null = null): Record<string, unknown> {
   const facts: Record<string, unknown> = Object.assign({}, ...outcomes.map((outcome) => outcome.facts))
   const suites = Object.fromEntries(
     outcomes.map((outcome) => [outcome.name, { code: outcome.code, checks: outcome.records.map(({ name, ok, skipped }) => (skipped ? { name, ok, skipped } : { name, ok })) }])
   )
-  return { engine, suites, ...facts }
+  // `stopped`: the run did not reach its end. The engine run of a release runs nothing again then (release-gate.ts `readChainReport`).
+  return { engine, suites, ...facts, ...(stopped === null ? {} : { stopped }) }
 }
 
 /**
@@ -485,10 +543,12 @@ export const exitCodeOf = (outcomes: readonly SuiteOutcome[], stopped = false): 
  * What the checks assume of the settings, whatever the Mac they run on (the size of the panels, which depends on the screens, is pinned by the run):
  * - the interface is in French: the checks read the menus, the titles of the windows and the texts of the panels in French, and the default, « auto »,
  *   follows the language of the system, so a Mac or a CI runner in English showed « Settings » where the checks look for « Réglages »;
- * - the appearance is dark: the colours the checks expect are those of the dark appearance, and « Automatique » would follow the Mac.
+ * - the appearance is dark: the colours the checks expect are those of the dark appearance, and « Automatique » would follow the Mac;
+ * - the warning before a file that can run is off: it is on by default, and the files the suites download are `.bin` (a type that counts as a program), so
+ *   each of them would wait for a box nobody answers (« progressing », 0 bytes). The suite that checks the warning (smoke-downloads2.ts) turns it on and answers the box.
  * The rows of a page of the Settings that wait in its fold « Plus de réglages » are reached by opening it (`OPEN_MORE_SETTINGS`).
  */
-export const PINNED_SETTINGS = { interfaceTranslated: true, language: 'fr', interfaceAppearance: 'dark' } as const
+export const PINNED_SETTINGS = { interfaceTranslated: true, language: 'fr', interfaceAppearance: 'dark', warnExecutableDownload: false } as const
 
 /**
  * The script that opens « Plus de réglages » on the page of the Settings shown, so that every row of the page can be reached and clicked (the window keeps
@@ -516,4 +576,74 @@ export function anySpace(pattern: RegExp): RegExp {
     source += char === ' ' && !inClass ? '[ \\u00a0\\u202f]' : char
   }
   return new RegExp(source, pattern.flags)
+}
+
+/**
+ * Whether the requests for the page that takes 2 s, reloaded every 5 s, tell a countdown that starts once the page has loaded: two or three
+ * reloads, each about 7 s after the one before. A gap under 6.5 s is a countdown started with the load; from 10 s (two intervals) on, a reload was
+ * missed or the countdown is not the one asked for.
+ */
+export function slowPageReloadedOnTime(times: readonly number[]): boolean {
+  return times.length >= 2 && times.length <= 3 && times.slice(1).every((time, i) => time - times[i]! >= 6500 && time - times[i]! < 10_000)
+}
+
+type Waiter = ReturnType<typeof waiterOf>
+
+/**
+ * The veil of a dragged tab, ready to be played with: opened by the shell AND drawn by the layer. The shell says it is open as soon as it has asked
+ * for it; a drag event sent to the layer before it has drawn the veil reaches nothing, and the drop that follows finds no zone armed.
+ */
+export function veilReady(panel: () => string | null, drawn: () => Promise<boolean>, waitFor: Waiter, timeoutMs = 4000): Promise<boolean> {
+  return waitFor(async () => panel() === 'splitdrop' && (await drawn()), timeoutMs)
+}
+
+/**
+ * Whether the request a click started has been answered: first taken (`asked`: the main process got it, so the button is already busy), then the
+ * button free again. A fixed wait is not enough for an answer that starts a process of its own, and a button read before the click is taken is free too.
+ */
+export function requestAnswered(asked: () => boolean, busy: () => Promise<boolean>, waitFor: Waiter, timeoutMs = 8000): Promise<boolean> {
+  return waitFor(async () => asked() && !(await busy()), timeoutMs)
+}
+
+/** Asked of a document: whether it has painted anything yet. Said in the detail of a click that had to be sent again. */
+export const HAS_PAINTED = `performance.getEntriesByName('first-contentful-paint').length > 0`
+
+/**
+ * A click that the document is seen to have got. Chromium throws away a press sent to a document whose rendering it still holds back
+ * (blink, `WidgetInputHandlerManager::DispatchEvent`: nobody clicks what they cannot see), and neither the title nor `readyState` says when
+ * that ends. So the click is sent again, but only while `received` says the document has had nothing of it: once it has, what follows is the
+ * product's answer, and a second click would hide it.
+ */
+export async function clickUntilReceived(click: () => Promise<unknown>, received: () => Promise<boolean>, waitFor: Waiter, tries = 4, timeoutMs = 2000): Promise<{ received: boolean; sent: number }> {
+  let sent = 0
+  while (sent < tries) {
+    await click()
+    sent++
+    if (await waitFor(received, timeoutMs)) return { received: true, sent }
+  }
+  return { received: false, sent }
+}
+
+/** Asked of a document before it is clicked: counts the clicks it gets from now on. */
+export const COUNT_CLICKS = `window.__clicks = 0; addEventListener('click', () => window.__clicks++, true); 0`
+
+/**
+ * `clickUntilReceived` for a click that a page must get: the page counts it itself, so a click it threw away is sent again, and a check that
+ * fails afterwards is about what the browser did with a click the page had. `painted`: whether the document had painted before the first one.
+ */
+export async function clickThePageGets(evaluate: (script: string) => Promise<unknown>, click: () => Promise<unknown>, waitFor: Waiter, tries?: number, timeoutMs?: number): Promise<{ received: boolean; sent: number; painted: boolean }> {
+  await evaluate(COUNT_CLICKS)
+  const painted = (await evaluate(HAS_PAINTED)) === true
+  const done = await clickUntilReceived(click, async () => ((await evaluate('window.__clicks')) as number) > 0, waitFor, tries, timeoutMs)
+  return { ...done, painted }
+}
+
+/**
+ * The openssl the suites make their throw-away certificates with. Windows has none on its PATH as a rule, and Git, which the project needs there
+ * anyway, carries one: it is taken when it is where Git installs it. Everywhere else, and as a last resort, the one of the PATH.
+ */
+export function opensslCommand(platform: string = process.platform, env: Readonly<Record<string, string | undefined>> = process.env, exists: (path: string) => boolean = existsSync): string {
+  if (platform !== 'win32') return 'openssl'
+  const ofGit = win32.join(env['ProgramFiles'] ?? 'C:\\Program Files', 'Git', 'usr', 'bin', 'openssl.exe')
+  return exists(ofGit) ? ofGit : 'openssl'
 }

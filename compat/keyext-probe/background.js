@@ -1,10 +1,13 @@
 // A driver for the engine test (`smokeKeyExt`): it keeps what the command bar tells it through chrome.omnibox, and a local page reads the log.
-// `started` and `entered` are the events of the API; `changed` must never be written (no suggestions are asked for).
+// `started`, `changed`, `entered` and `cancelled` are the events of the API; it suggests one line for each text it is told.
 // It also answers the question of the site access of extensions: what chrome.permissions says after its own host permission was taken back.
 const log = []
 
 chrome.omnibox.onInputStarted.addListener(() => log.push({ event: 'started' }))
-chrome.omnibox.onInputChanged.addListener((text) => log.push({ event: 'changed', text }))
+chrome.omnibox.onInputChanged.addListener((text, suggest) => {
+  log.push({ event: 'changed', text })
+  suggest([{ content: `${text} !`, description: `<match>${text}</match> suggéré` }])
+})
 chrome.omnibox.onInputEntered.addListener((text, disposition) => log.push({ event: 'entered', text, disposition }))
 chrome.omnibox.onInputCancelled.addListener(() => log.push({ event: 'cancelled' }))
 chrome.omnibox.setDefaultSuggestion({ description: 'Probe %s' })

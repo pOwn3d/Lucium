@@ -1,0 +1,14 @@
+# Read by gitleaks from the folder it scans: the secret scan of scripts/export-public.mjs, on the tree of the public repository.
+# The default rules stay on. One false alarm is allowed here because JSON holds no comment, so its lines cannot carry the
+# `gitleaks:allow (reason)` used in the sources.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Pairing test vectors: one invented 16-byte secret, played by the Mac and iOS tests (a real one is drawn at random at each pairing)"
+targetRules = ["generic-api-key"]
+# All three must hold: this one file, a `secret` or `secretHex` field, a value of exactly 32 hexadecimal digits.
+condition = "AND"
+paths = ['''^ios/Contracts/sync-pairing-vectors\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"(?:secret|secretHex)": "[0-9a-f]{32}",?\s*$''']

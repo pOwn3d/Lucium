@@ -2,8 +2,9 @@
 // browser-base.ts, each browser-*.ts adds the methods of one domain on top of the layer below, and this file is the top of the chain (the order:
 // docs/architecture.md).
 
+import { holdsOwnLookups } from '@shared/extension-proxy'
 import { totalmem } from 'node:os'
-import { dialog, session } from 'electron'
+import { Notification, app, dialog, session, nativeImage } from 'electron'
 import type { UiSnapshot } from '@shared/ipc'
 import type { DownloadInfo, PeekState, SidebarState } from '@shared/model'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
@@ -16,18 +17,24 @@ import { parseDropTarget } from '@shared/dnd'
 import { DRAG_TTL_MS, tabsToDrag } from '@shared/tab-drag'
 import { MAIN_WINDOW_KEY, tabsOfEverySpace } from '@shared/window-tabs'
 import { redactForLock, redactSnapshotForLock, runtimeOfTabs } from '@shared/lock'
+import { lockedWindowView } from '@shared/private-lock'
 import { isBlockingExempt } from '@shared/blocker'
 import { extensionTabPage } from '@shared/chrome-pages'
 import { rememberedDecision } from '@shared/permissions'
 import type { ExtensionTabHooks } from '../engine/types'
 import { ExtensionShims } from './extension-shims'
 import { gateAutoArchive } from './auto-archive'
+import { gateHistoryPurge } from './history-purge'
+import { gateTabReminders } from './tab-reminders'
+import { forgottenNotice, gateUnusedPermissions } from './unused-permissions'
 import { AutoReloader } from './auto-reload'
 import { showSystemNotice } from './system-notice'
 import { batterySaver } from './battery-saver'
 import { scrollBarsOfSnapshot, systemScrollBars } from './system-scroll-bars'
+import { littleShortcutOfSnapshot } from './little-shortcut'
+import { annotateShortcutOfSnapshot } from './page-annotate'
 import { runTransfer, type TransferResult, type TransferSide } from './tab-transfer'
-import { tabIsLive } from '@shared/tab-transfer'
+import { leavesWindowEmpty, tabIsLive } from '@shared/tab-transfer'
 import { NEW_WINDOW, windowMoveRefusal, type WindowChoice } from '@shared/window-move'
 import { sendToWindow } from './window-move'
 import { PageWatcher } from './page-watch'
@@ -37,6 +44,10 @@ import { FaviconService, requestFetch } from './favicon-service'
 import { siteIconOwner } from '@shared/site-icon'
 import { LiveFolderService } from './live-folders'
 import { ResourceWatch } from './resource-watch'
+import { gateVideoLoad } from './video-load-guard'
+import { badgeWriter, DockBadge, DOT_SIZE, unreadDotBitmap } from './dock-badge'
+import { platformOf } from '@shared/platform'
+import { unreadPageCount } from '@shared/dock-badge'
 import { memoryPressure } from './sleep-pressure'
 import { processMeter } from './process-meter'
 import { lookAt } from './live-fetch'
@@ -46,11 +57,12 @@ import { gateWebHardware } from './hardware-gate'
 import { getLockService } from '../lock-service'
 import { getPasswordService } from './password-service'
 import { annotateToolbarFlag } from '@shared/page-annotate'
-import { testChannelOfSnapshot } from './update-source'
+import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot } from './update-source'
 import { t } from '@shared/i18n'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { MAX_DOWNLOADS_KEPT, MEMORY_MAX, SLEEP_SWEEP_MS, type WindowMoves } from './browser-base'
 import { BrowserLayout } from './browser-layout'
+import { safeListsStatus } from '../safe-lists'
 
 export { NO_HISTORY, type BrowserOptions, type HistoryLog, type ProfileHistoryLog, type WindowMoves } from './browser-base'
 
@@ -132,7 +144,15 @@ export class Browser extends BrowserLayout {
       this.engine.onExtensionReview((ask) => this.askExtensionReview(ask))
       this.engine.onExtensionNotice((message) => this.noticeWindow().showToast(message))
       this.engine.onTabCapture((event) => this.onTabCapture(event))
-      this.engine.onExtensionForgotten((profileId, extensionId) => this.forgetTabCaptureConsent(profileId, extensionId))
+      this.engine.onExtensionForgotten((profileId, extensionId) => {
+        this.forgetTabCaptureConsent(profileId, extensionId)
+        this.forgetUserScriptsConsent(profileId, extensionId)
+        this.forgetProxyConsent(profileId, extensionId)
+      })
+      this.engine.onExtensionProxy((profileId, extensionId, route) => this.holdExtensionProxy(profileId, extensionId, route))
+      // The yes of the sheet of an installation. The reducer replaces no other extension that drives this proxy.
+      this.engine.onProxyFailure((profileId) => this.dispatch({ type: 'extension/fold-proxy-mark', profileId, folded: false }))
+      this.engine.onExtensionProxyAllowed((profileId, extensionId, name) => this.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId, name, allowed: true }))
       this.engine.onExtensionsChanged(() => this.publish())
       this.engine.onExtensionMenu((action, profileId, extensionId) => this.extensionActions?.menu(action, profileId, extensionId))
       this.configureExtensions()
@@ -159,7 +179,9 @@ export class Browser extends BrowserLayout {
     }
     this.configureBlocker()
     this.configureAutoplay()
+    this.configureMinimumFontSize()
     this.configureMediaBridge()
+    this.configureJsonViewer()
     // A window saved with a material or a translucent background gets it now; with the default look this does nothing.
     this.applyWindowLookHere()
     // A window that is a second view of the main one has its pages refreshed by the main window's browser.
@@ -250,7 +272,8 @@ export class Browser extends BrowserLayout {
           const fetchLike = requestFetch(ses, () => proxy.settled())
           const service = new LiveFolderService({
             state: () => ({ enabled: this.store.get().settings.liveFolders, folders: this.store.get().folders }),
-            paused: () => batterySaver().active(),
+            // Held back too while a VPN extension routes a profile (shared/extension-proxy.ts).
+            paused: () => batterySaver().active() || holdsOwnLookups(this.store.get().settings),
             look: (source, signal) => lookAt(fetchLike, source, { signal, ...(this.liveAllowHost ? { allowHost: this.liveAllowHost } : {}) }),
             dispatch: (action) => this.dispatch(action),
             now: () => Date.now(),
@@ -294,8 +317,41 @@ export class Browser extends BrowserLayout {
     })
     // The ring of the resources at the foot of the sidebar and its panel (docs/fonctions.md, `resource-gauge`), for the whole group: the main window's only.
     if (!this.isPrivate() && !this.isSecondary()) this.gates.gate('resource-gauge', { start: () => this.startResourceWatch() })
+    // The video behind a space stops by itself during a call or under a heavy load (docs/fonctions.md, `video-load-pause`), for the whole group: the main window's only.
+    if (!this.isPrivate() && !this.isSecondary()) this.startVideoLoadGate()
+    // The unread pages on the icon of Lucium (shell/dock-badge.ts), for the whole group: the main window's only, and nothing of a private window.
+    if (!this.isPrivate() && !this.isSecondary()) this.gates.gate('dock-badge', { start: () => this.startDockBadge() })
     // A private window has no archive to sweep into; the main window sweeps the shared one. No timer and no pass while archiving is off everywhere.
     if (!this.isPrivate() && !this.isSecondary()) gateAutoArchive(this.gates, () => this.dispatch({ type: 'archive/sweep' }))
+    // The purge of the old pages of the history (« Garder l'historique : N jours »): the main window only, every profile at once; nothing runs while the delay is 0.
+    if (!this.isPrivate() && !this.isSecondary()) gateHistoryPurge(this.gates, () => void this.purgeHistory(Date.now()))
+    // "Rappel d'onglet": one timer for the earliest reminder, in the main window only (a private window keeps none). The notification is local and names the page.
+    if (!this.isPrivate() && !this.isSecondary()) {
+      gateTabReminders(this.gates, {
+        store: this.store,
+        now: () => Date.now(),
+        setTimer: (run, ms) => setTimeout(run, ms),
+        clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout),
+        notify: (reminder) => {
+          if (!Notification.isSupported()) return
+          new Notification({ title: t('reminder.onglet-rappele'), body: reminder.title, silent: false }).show()
+        },
+        fire: () => this.dispatch({ type: 'reminder/fire' })
+      })
+    }
+    // "Oublier les autorisations des sites non visités": a pass at launch and one a day, in the main window only (a private window keeps no answer on the disk).
+    if (!this.isPrivate() && !this.isSecondary()) {
+      gateUnusedPermissions(this.gates, {
+        store: this.store,
+        now: () => Date.now(),
+        setTimer: (run, ms) => setTimeout(run, ms),
+        clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout),
+        dispatch: (action) => this.dispatch(action),
+        notify: (forgotten) => {
+          this.showToast(forgottenNotice(forgotten, this.store.get().settings.forgetUnusedPermissionsDays), undefined, 12_000)
+        }
+      })
+    }
     // The launch loads what the windows show (this sync, and the sync of each window restored) and the tabs the user keeps alive, not every tab
     // at once: index.ts calls `wakeAtLaunch` of the main window once the windows are restored, so that what they show is known.
     this.sync()
@@ -307,7 +363,7 @@ export class Browser extends BrowserLayout {
     // A download started by a tab that never showed a page is just a link: the tab goes, in the window it lives in.
     const owner = (sourcePageId ? this.ownerOf(sourcePageId) : undefined) ?? this
     if (isNew && sourcePageId && !owner.committed.has(sourcePageId)) owner.dispatch({ type: 'tab/close', id: sourcePageId })
-    this.downloads = withDownload(this.downloads, download, this.dismissedDownloads, MAX_DOWNLOADS_KEPT)
+    this.downloads = withDownload(this.downloads, this.isPrivate() ? { ...download, private: true } : download, this.dismissedDownloads, MAX_DOWNLOADS_KEPT)
     if (sourcePageId && download.state === 'progressing') this.downloadSources.set(download.id, sourcePageId)
     else this.downloadSources.delete(download.id)
     // The file arrived, and the system could not be told that it comes from the Internet: the user is told it will not be checked at its first opening.
@@ -316,6 +372,12 @@ export class Browser extends BrowserLayout {
   }
 
   /** Opens a tab for an extension in this window (a blank page without an address) and gives it a page at once. */
+  /** A new window for an extension of a profile (`chrome.search.query` with `NEW_WINDOW`), as `chrome.windows.create` makes it. */
+  openWindowForExtension(url: string, profileId: string): Promise<number> {
+    if (!this.extensionWindows) return Promise.reject(new Error('chrome.windows.create is not available'))
+    return this.extensionWindows.create({ url, type: 'normal', focused: true, profileId })
+  }
+
   async openTabForExtension(url: string | undefined, active: boolean, profileId?: string): Promise<string> {
     // The page of an extension that is loaded here (an options page, a panel opened in a tab) may be opened by an extension.
     const extensionPage = url !== undefined && this.engine.listExtensions().some((e) => url.startsWith(`chrome-extension://${e.id}/`))
@@ -411,6 +473,8 @@ export class Browser extends BrowserLayout {
     this.pageContainer.clear()
     this.forgetTabDrag()
     this.group.delete(this)
+    // Closing a window publishes nothing by itself: its pages leave the number on the Dock icon here (the main window has already dropped its badge).
+    this.leader.dockBadge?.refresh()
     this.releasePrivateContext(true)
     // A prompt nobody can answer any more is a refusal; the page waiting for it must not hang.
     for (const answer of this.permissionAnswers.values()) answer(false)
@@ -420,22 +484,26 @@ export class Browser extends BrowserLayout {
     this.authAnswers.clear()
     for (const answer of this.reviewAnswers.values()) answer(false)
     this.reviewAnswers.clear()
+    this.reviewShown.clear()
     for (const { resolve } of this.dialogAnswers.values()) resolve(PROMPT_CANCELLED)
     this.dialogAnswers.clear()
     // Closing the window never waits for "Quitter ce site ?": nobody is left to answer it.
     for (const { resolve } of this.leaveAnswers.values()) resolve(false)
     this.leaveAnswers.clear()
+    // Nor the picker of what to share: the page is refused.
+    this.shareQuestions.cancelAll()
     this.dialogQueue.length = 0
     for (const answer of this.passphraseAnswers.values()) answer(null)
     this.passphraseAnswers.clear()
   }
 
   snapshot(): UiSnapshot {
-    const lock = getLockService()?.view()
+    // A private window that holds its own lock is shown the lock screen of the application (shared/private-lock.ts): its state is redacted like the application's.
+    const lock = this.isWindowLocked() ? lockedWindowView(getLockService()?.view()) : getLockService()?.view()
     const raw = this.store.get()
     // What the lock hides is not in the state the interface is given (see redactForLock); the state itself is untouched.
     const state = lock ? redactForLock(raw, lock) : raw
-    const runtime = this.withReloadMarks(this.withReloadAt(this.withBackCloses(this.mediaPlayers.length > 0 ? { ...this.runtimeOfGroup(), media: [...this.mediaPlayers] } : this.runtimeOfGroup())))
+    const runtime = this.withPhoneMarks(this.withReloadMarks(this.withReloadAt(this.withBackCloses(this.mediaPlayers.length > 0 ? { ...this.runtimeOfGroup(), media: [...this.mediaPlayers] } : this.runtimeOfGroup()))))
     // Nor is what the snapshot carries beside the state: the lock screen of the application is told nothing of the downloads, extensions or panels.
     return redactSnapshotForLock({
       state,
@@ -452,10 +520,15 @@ export class Browser extends BrowserLayout {
       // The page annotation (on by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only): the toolbar shows its button only then.
       ...annotateToolbarFlag(process.env),
       ...this.saverOfSnapshot(),
+      ...this.videoPauseOfSnapshot(),
       // The system always shows the scroll bars: the lists that hide theirs draw them (shared/scroll-bars.ts).
       ...scrollBarsOfSnapshot(),
       // The build carries a test update channel (a second sealed address): the Settings offer the choice only then.
       ...testChannelOfSnapshot(),
+      ...updatesByHandOfSnapshot(),
+      ...updatesByPackageOfSnapshot(),
+      ...littleShortcutOfSnapshot(),
+      ...annotateShortcutOfSnapshot(),
       sidePanel: this.sidePanel ? { extensionId: this.sidePanel.extensionId, name: this.sidePanel.name } : null,
       ...this.webPanelOfSnapshot(),
       toast: this.toast
@@ -472,7 +545,8 @@ export class Browser extends BrowserLayout {
       platform: process.platform,
       ...(this.floatVisible && this.floatPhase ? { floating: this.floatPhase } : {}),
       ...(this.overlayRequest?.panel === 'plus' ? { plusOpen: true } : {}),
-      ...(this.isPrivate() ? { private: true, ...(this.options.guest === true ? { guest: true } : {}) } : { blocking: blockingService().status() }),
+      ...(this.isPrivate() ? { private: true, ...(this.routeProfile !== 'default' ? { routeProfile: this.routeProfile } : {}), ...(this.options.guest === true ? { guest: true } : {}) } : { blocking: blockingService().status() }),
+      ...(this.isPrivate() || !state.settings.safeBrowsing ? {} : { safeLists: safeListsStatus() }),
       ...(lock ? { lock } : {}),
       ...this.foreignDragOfSnapshot(),
       // With windows of their own, the tabs of every window in each space (« Gérer les espaces »).
@@ -506,6 +580,47 @@ export class Browser extends BrowserLayout {
       // A window that is closing (the application quits) is told nothing.
       if (!this.win.isDestroyed()) this.publish()
     }
+  }
+
+  /**
+   * The gate of 'video-load-pause' (shell/video-load-guard.ts): every 15 s the guard looks at the pages of the group that hold the camera, the microphone or
+   * the screen, at the processors and at the memory pressure, and the snapshot carries why the video is held still (the sidebars hold it, as for the
+   * battery saver). A notice says it once for each pause, and the video plays again by itself.
+   */
+  private startDockBadge(): () => void {
+    const badge = new DockBadge({
+      count: () =>
+        unreadPageCount(
+          [...this.group].map((browser) => ({ tabs: browser.store.get().tabs, runtime: browser.runtime.tabs, privateWindow: browser.isPrivate(), isLocked: (tab) => browser.isTabLocked(tab) }))
+        ),
+      write: badgeWriter({
+        platform: platformOf(process.platform),
+        setBadgeCount: (count) => app.setBadgeCount(count),
+        window: this.win,
+        dot: () => nativeImage.createFromBitmap(unreadDotBitmap(), { width: DOT_SIZE, height: DOT_SIZE, scaleFactor: 2 }),
+        description: () => t('dock-badge.pages-non-lues')
+      })
+    })
+    this.dockBadge = badge
+    badge.refresh()
+    return () => {
+      badge.stop()
+      this.dockBadge = null
+    }
+  }
+
+  private startVideoLoadGate(): void {
+    gateVideoLoad(this.gates, {
+      measure: processMeter(),
+      capturing: () => [...this.group].some((browser) => [...browser.pages.values()].some((page) => page.usesCapture?.() === true)),
+      pressure: () => memoryPressure().then((level) => level !== 'normal'),
+      paused: () => getLockService()?.isAppLocked() === true,
+      onChange: (reason) => {
+        this.videoPause = reason
+        if (reason && !this.win.isDestroyed()) this.showToast(t(reason === 'capture' ? 'video-load-pause.appel' : 'video-load-pause.charge'))
+        if (!this.win.isDestroyed()) this.publish()
+      }
+    })
   }
 
   /** The watch of the resource panel for this window's group: the main window's, while 'resource-gauge' is on; null in a private window. */
@@ -607,6 +722,9 @@ export class Browser extends BrowserLayout {
       for (const id of ids) this.carriedHistory.delete(id)
       // A drop does not bring a window to the front: the tabs that landed here are the ones the user works with now (the keys go to the window in front).
       if (result === 'moved' && !this.win.isDestroyed()) this.win.focus()
+      // The window the last tab left has nothing to show and would keep its old page: it closes (never after a refused or failed move, never the main window).
+      // Next tick: the drag that started in that window is still ending.
+      if (leavesWindowEmpty(result, this.store.root().get(), source.windowKey())) setImmediate(() => !source.win.isDestroyed() && source.win.close())
     }
     this.publish()
   }

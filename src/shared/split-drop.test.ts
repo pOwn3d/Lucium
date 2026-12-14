@@ -21,6 +21,7 @@ import {
   nextZone,
   planDrop,
   veilFor,
+  veilRefusal,
   type DropState,
   type DropZone,
   type JoinHost,
@@ -227,6 +228,18 @@ describe('when a drag opens the veil', () => {
     expect(veilFor(other, b, idle)).toBeNull()
     expect(veilFor(other, a, idle)).not.toBeNull()
     expect(veilFor(other, a, idle)).toEqual({ kind: 'page' })
+  })
+
+  it('says why it does not open (the log of a drag that offered no zone)', () => {
+    const { ctx, state, a, b } = twoTabs()
+    expect(veilRefusal(state, b, idle)).toBeNull()
+    expect(veilRefusal({ ...state, settings: { ...state.settings, dragToSplit: false } }, b, idle)).toBe('setting-off')
+    expect(veilRefusal({ ...state, settings: { ...state.settings, sidebarVisible: false } }, b, idle)).toBe('sidebar-hidden')
+    expect(veilRefusal(state, b, { ...idle, overlayOpen: true })).toBe('panel-open')
+    expect(veilRefusal(state, b, { ...idle, hasPage: false })).toBe('no-page')
+    expect(veilRefusal(state, 'nothing', idle)).toBe('unknown-tab')
+    expect(veilRefusal({ ...state, activeTabBySpace: {} }, b, idle)).toBe('nothing-on-screen')
+    expect(veilRefusal(reduce(state, { type: 'split/create', tabId: a, withTabId: b }, ctx), b, idle)).toBe('already-in-a-split-view')
   })
 
   it('does not open for a tab of another space', () => {

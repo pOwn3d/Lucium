@@ -2,7 +2,8 @@
 // the user out) is not ⌘Q: nobody is there to answer "Quitter Lucium ?", and a window of that question open on a shutdown keeps the Mac from
 // shutting down (macOS ends by showing "Lucium empêche l'arrêt"). This module tells the rest of the application that the system is the one asking,
 // saves what must survive, and makes sure the process ends: after SYSTEM_QUIT_DEADLINE_MS it is ended whatever holds the quit (a stuck window, an erasure).
-// Only Node's signal and timer types are used here: Electron's `powerMonitor` and `app` are handed in.
+// Windows asks differently: `watchSessionEnd`, at the end of this file.
+// Only Node's signal and timer types are used here: Electron's `powerMonitor`, `app` and windows are handed in.
 
 import { SYSTEM_QUIT_DEADLINE_MS } from '@shared/quit-decision'
 
@@ -14,7 +15,7 @@ export interface SystemQuitDeps {
   proc: { on(signal: NodeJS.Signals, listener: () => void): unknown; off(signal: NodeJS.Signals, listener: () => void): unknown }
   /** `powerMonitor`: its `shutdown` event is the Mac's (and Linux's) announcement of a shutdown, a restart or a logout. */
   power: { on(event: 'shutdown', listener: () => void): unknown; off(event: 'shutdown', listener: () => void): unknown }
-  /** Saves what is kept in memory (state, history, downloads) and asks the application to quit. */
+  /** Saves what is kept in memory (state, history, page index, downloads) and asks the application to quit. */
   quit: () => void
   /** Ends the process at once (`app.exit`), after saving again: the quit did not finish in time or could not start. */
   exit: () => void
@@ -22,17 +23,21 @@ export interface SystemQuitDeps {
   log?: (line: string) => void
 }
 
-/** What a quit writes before the process ends: the state, the history, the records of the downloads in progress, the hosts held to strict transport security. */
+/** What a quit writes before the process ends: the state, the history, the index of the pages, the records of the downloads in progress, the hosts held to strict transport security. */
 export interface QuitSaves {
   store: { flush(): void }
   history: { flush(): void }
+  /** A failed write is logged there and does not throw (page-index.ts): the saves that follow run and the process still ends. */
+  pageIndex: { flush(): void }
   engine: { flushDownloadResume(): void; flushStrictTransport(): void }
 }
 
-/** Writes what is kept in memory: the state, the history, the records of the downloads in progress, then the hosts held to strict transport security. */
-export function saveBeforeQuit({ store, history, engine }: QuitSaves): void {
+/** Writes what is kept in memory: the state, the history, the index of the pages, the records of the downloads in progress, then the hosts held to strict transport security. */
+export function saveBeforeQuit({ store, history, pageIndex, engine }: QuitSaves): void {
   store.flush()
   history.flush()
+  // `before-quit` writes it too, but a page may be indexed after that, and the forced exit emits no event.
+  pageIndex.flush()
   engine.flushDownloadResume()
   engine.flushStrictTransport()
 }
@@ -117,4 +122,28 @@ export class SystemQuit {
     this.deps.log?.(`[quit] ending the process now: ${why}`)
     this.deps.exit()
   }
+}
+
+/** A window as the end of a Windows session reaches it: `session-end` is an event of the windows, none of `app` nor of `powerMonitor`. */
+export interface SessionEndWindow {
+  on(event: 'session-end', listener: () => void): unknown
+}
+
+/**
+ * The end of a Windows session (shutdown, restart, logout): Electron emits no `before-quit`, no `will-quit` and no `shutdown` of `powerMonitor`
+ * there, only `session-end` on every window, and the system ends the process as soon as the listeners return. So `save` writes within the call,
+ * once for all the windows, and neither holds the shutdown (`query-session-end` is left alone) nor asks the application to quit.
+ * The windows made later are listened to as well: the main one may be gone while another still keeps the application running.
+ */
+export function watchSessionEnd(app: { on(event: 'browser-window-created', listener: (event: unknown, window: SessionEndWindow) => void): unknown }, mainWindow: SessionEndWindow, save: () => void): void {
+  let saved = false
+  const listen = (window: SessionEndWindow): void => {
+    window.on('session-end', () => {
+      if (saved) return
+      saved = true
+      save()
+    })
+  }
+  listen(mainWindow)
+  app.on('browser-window-created', (_event, window) => listen(window))
 }

@@ -1,7 +1,7 @@
 // "Import from Another Browser…": finds what the other browsers on this Mac hold, and brings the chosen parts in (bookmarks as a new
 // space, history merged into the history, a sidebar of spaces). Everything the renderer sends is checked against what this file found:
 // it never names a path, only a browser, one of that browser's profiles and the categories. Each browser is shown by the name its
-// application gives itself on this Mac (app-names.ts), never by a name written here.
+// application gives itself on this Mac (app-names.ts; on Linux, its `.desktop` entry: desktop-names.ts; on Windows, its executable: windows-names.ts), never by a name written here.
 
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -33,6 +33,7 @@ import { browserDataDir, importAvailable, type PathEnv } from '../platform/paths
 import { installedAppNames, type AppName } from './app-names'
 import { convertArcSidebar } from './arc'
 import { convertChromeBookmarks } from './chrome'
+import { desktopAppNames } from './desktop-names'
 import { convertFirefoxBookmarks } from './firefox'
 import { convertNetscapeBookmarks } from './netscape'
 import type { BookmarkImport } from './bookmark-tree'
@@ -40,12 +41,14 @@ import { toHistoryEntries } from './history'
 import { ImportReadError, readFailureMessage } from './read-error'
 import { decodeFileText } from './text-encoding'
 import { convertSafariBookmarks } from './safari'
+import { readMozLz4 } from './mozlz4'
+import { convertZenSession } from './zen'
 import { readChromiumHistory, readFirefoxBookmarks, readFirefoxHistory, readSafariHistory } from './sqlite'
 import { NAME_MAX, printable } from '@shared/state-clean'
-import { getLanguage, t, tp, type PluralBase } from '@shared/i18n'
+import { formatLocale, t, tp, type PluralBase } from '@shared/i18n'
 
 /** A count in a sentence of the report: written with the grouping of the interface's language (plural forms come from the catalogue). */
-const counted = (key: PluralBase, n: number): string => tp(key, n, { count: n.toLocaleString(getLanguage() === 'en' ? 'en-US' : 'fr-FR') })
+const counted = (key: PluralBase, n: number): string => tp(key, n, { count: n.toLocaleString(formatLocale('en-US')) })
 
 /** What a browser's bookmarks (or a sidebar of spaces) turn into, ready for `import/merge`. */
 interface Imported {
@@ -68,8 +71,18 @@ interface Imported {
  */
 export const MAX_IMPORT_FILE_BYTES = 100 * 1024 * 1024
 
+/**
+ * Biggest session read from a `.jsonlz4` file, compressed or not. A tighter limit than the other files': a few hundred kilobytes of LZ4
+ * can unfold into any size, and parsing 100 MB of nested JSON takes the whole process down (32 MB costs about 1.3 GB while it is parsed).
+ */
+export const MAX_SESSION_BYTES = 32 * 1024 * 1024
+
 /** Biggest `Local State` read for the names of a Chromium browser's profiles: the real one weighs a few kilobytes, and the sheet reads it each time it opens. */
 export const MAX_LOCAL_STATE_BYTES = 16 * 1024 * 1024
+
+/** The session file of a profile of the browser that keeps spaces (see zen.ts), and the names its backups have. */
+const ZEN_SESSION_FILE = 'zen-sessions.jsonlz4'
+const ZEN_SESSION_NAMES = /^(zen-sessions(-[\d-]+)?\.jsonlz4|clean\.jsonlz4|recovery\.baklz4)$/
 
 /** Longest profile name listed in the sheet: the real ones are a few words. */
 const PROFILE_NAME_MAX = 80
@@ -108,6 +121,10 @@ export interface ImportDeps {
    * its generic label (the tests, and a system that has no such folders).
    */
   applications?: readonly string[]
+  /** Linux: the folders of `.desktop` entries that name the browsers. Without them every browser keeps its generic label. */
+  desktopFolders?: readonly string[]
+  /** Windows: reads the names from the registered executables (windows-names.ts). Without it every browser keeps its generic label. */
+  windowsApps?: (ids: readonly string[]) => Promise<Map<string, AppName>>
   /** How many of these pages the history would add or change, without touching it: the preview's count. Without it the preview counts the pages it read. */
   countHistory?: (entries: HistoryEntry[]) => number
   /** Like `mergeHistory`, and gives the way back: what lets the import be taken back. Without it the pages stay when the rest is undone. */
@@ -196,6 +213,8 @@ export class ImportService {
   private pending: { token: string; at: number; apply: () => ImportReport } | null = null
   /** The latest import, which can be taken back. */
   private last: (Brought & { token: string; at: number }) | null = null
+  /** Windows: what `loadAppNames` last read. */
+  private windowsNames = new Map<string, AppName>()
   /** The name the sheet shows for each browser, by id, as the latest list gave it: the sentences of an import say the same name. */
   private shown = new Map<string, string>()
   /**
@@ -261,6 +280,16 @@ export class ImportService {
     return this.pending !== null || this.last !== null
   }
 
+  /** Windows names its browsers through another program (reg.exe): the names are read before the list, which then answers at once. */
+  async loadAppNames(): Promise<void> {
+    if (this.deps.platform !== 'win32' || !this.deps.windowsApps) return
+    try {
+      this.windowsNames = await this.deps.windowsApps(IMPORT_SOURCES.map((def) => def.id))
+    } catch (error) {
+      console.warn('[import] cannot read the names of the browsers:', error)
+    }
+  }
+
   listSources(): ImportSourceInfo[] {
     this.release(true)
     const listed = IMPORT_SOURCES.filter((def) => importAvailable(def.id, this.deps.platform)).flatMap((def) => {
@@ -283,8 +312,10 @@ export class ImportService {
     })
   }
 
-  /** The names of each of these browsers' applications on this Mac, by browser id: only those whose application was found. */
+  /** The names of each of these browsers' applications on this computer, by browser id: only those whose application was found. */
   private appNames(defs: readonly ImportSourceDef[]): Map<string, AppName> {
+    if (this.deps.platform === 'linux') return desktopAppNames(this.deps.desktopFolders ?? [], defs.map((def) => def.id))
+    if (this.deps.platform === 'win32') return this.windowsNames
     const folders = this.deps.applications ?? []
     const wanted = new Set(defs.flatMap((def) => def.bundleIds ?? []))
     const byBundle = folders.length > 0 ? installedAppNames(folders, wanted) : new Map<string, AppName>()
@@ -468,6 +499,12 @@ export class ImportService {
     return taken.length === 0 ? null : taken.reduce((total, entry) => addImported(total, entry.imported), NOTHING_IMPORTED)
   }
 
+  /** The system refused the data. Full Disk Access exists on macOS only: elsewhere the way forward is to pick the file. */
+  private accessRefused(): ImportReport {
+    const mac = (this.deps.platform ?? 'darwin') === 'darwin'
+    return noReport(diskAccessMessage(), mac ? { needsDiskAccess: true } : { canPick: true })
+  }
+
   /** Reads everything the request asks for and checks it. Nothing is written; `apply` of the plan does it. */
   private async prepare(request: ImportRequest): Promise<Plan> {
     const entry = importSource(request.source)
@@ -494,6 +531,7 @@ export class ImportService {
     if (request.pick || listed.pickOnly) {
       const expected =
         listed.kind === 'safari' ? t('import.expected-safari')
+        : listed.id === 'zen' && categories.includes('sidebar') ? t('import.expected-zen')
         : listed.kind === 'firefox' ? 'places.sqlite'
         : listed.kind === 'html' ? t('import.expected-html')
         : listed.kind === 'other' ? t('import.expected-other')
@@ -510,7 +548,10 @@ export class ImportService {
       if (!kind) return { report: noReport(t('import.fichier-non-lisible', { name: basename(picked!), formats: t('import.formats-lisibles') })) }
       def = { ...listed, kind }
     }
-    if (def.kind === 'arc') return this.prepareArc(def, categories, picked)
+    // A sidebar of spaces is read with what comes along with it, in one import that one "Annuler" takes back.
+    if (def.kind === 'arc' || categories.includes('sidebar')) {
+      return this.prepareSidebar(def, categories, picked, { profile, profileName, spaceName: this.spaceNameOf(entry) })
+    }
 
     // A file the user picked holds one kind of data: the sentences speak of that, not of what else was ticked.
     const shown = picked ? categories.filter((category) => this.matches(def, category, picked!)) : categories
@@ -558,7 +599,7 @@ export class ImportService {
     const gain = entries.length > 0 ? this.historyGain(entries) : 0
     const extra = { skipped: skipped.skipped, overLimit: skipped.overLimit, ...(skipped.duplicates > 0 ? { duplicates: skipped.duplicates } : {}) }
     const nothing = links === 0 && gain === 0
-    if (denied && nothing) return { report: noReport(diskAccessMessage(), { needsDiskAccess: true }) }
+    if (denied && nothing) return { report: this.accessRefused() }
     // Everything the file holds is there already: not a failure, and nothing to confirm.
     if (nothing && present > 0 && problems.length === 0) return { report: { ...noReport(t('import.rien-de-nouveau-depuis-name-ces-signets-sont-deja', { name: def.name }), extra), ok: true, details: [tp('import.deja-importes', present)] } }
     if (nothing && categories.includes('bookmarks') && problems.length === 0 && !(categories.includes('history') && entries.length > 0)) return { report: noReport(t('import.aucun-signet-web-a-importer-depuis-name', { name: def.name }), extra) }
@@ -599,14 +640,18 @@ export class ImportService {
    * whole and checked before anything is written (a file that cannot be read or has nothing usable changes nothing). The
    * things the sidebar brings carry ids made from the file's own, so a second run finds them already there and leaves them alone: the report says how many.
    */
-  private async prepareArc(def: ImportSourceDef, categories: ImportCategory[], picked: string | null): Promise<Plan> {
-    if (picked && !categories.some((category) => this.arcKindOf(picked) === category)) {
-      return { report: noReport(t('import.arc-fichier-non-lisible', { name: basename(picked) })) }
+  private async prepareSidebar(def: ImportSourceDef, categories: ImportCategory[], picked: string | null, from: { profile: string | undefined; profileName: string | undefined; spaceName: string }): Promise<Plan> {
+    const arc = def.kind === 'arc'
+    // A file the user picked is one part of the data; the others that were ticked are neither looked for nor reported.
+    const asked = picked ? categories.filter((category) => this.matches(def, category, picked)) : categories
+    if (picked && asked.length === 0) {
+      return { report: noReport(t(arc ? 'import.arc-fichier-non-lisible' : 'import.zen-fichier-non-lisible', { name: basename(picked) })) }
     }
     const known = this.deps.state()
-    // A file the user picked is one part of the data; the others that were ticked are neither looked for nor reported.
-    const asked = picked ? categories.filter((category) => this.arcKindOf(picked) === category) : categories
-    const counts: ArcCounts = { asked, spaces: 0, tabs: 0, folders: 0, favorites: 0, splits: 0, present: 0, tabGroups: 0, skipped: 0, overLimit: 0, history: null, missing: [] }
+    const zen: ArcCounts['zen'] = arc ? undefined : { bookmarks: 0, bookmarkFolders: 0, unpinned: 0, duplicates: 0 }
+    const counts: ArcCounts = { asked, spaces: 0, tabs: 0, folders: 0, favorites: 0, splits: 0, present: 0, tabGroups: 0, skipped: 0, overLimit: 0, history: null, missing: [], ...(zen ? { zen } : {}) }
+    /** Split views left in the file: the account says so, they are not part of what comes in. */
+    let splitsLeft = 0
     const missing: ImportCategory[] = []
     const problems: string[] = []
     let denied = false
@@ -629,13 +674,21 @@ export class ImportService {
     const historyFiles: HistoryEntry[][] = []
 
     for (const category of asked) {
-      const files = picked ? [picked] : this.arcFiles(category)
+      const files = picked ? [picked] : arc ? this.arcFiles(category) : this.zenFiles(def, from.profile, category)
       if (files.length === 0) {
         missing.push(category)
+        if (!arc) problems.push(t('import.zen-session-introuvable'))
         continue
       }
       if (category === 'sidebar') {
-        const converted = await attempt(files[0]!, () => convertArcSidebar(JSON.parse(decodeFileText(readBounded(files[0]!))), this.deps.ctx()))
+        const converted = await attempt(files[0]!, () => {
+          if (arc) return convertArcSidebar(JSON.parse(decodeFileText(readBounded(files[0]!))), this.deps.ctx())
+          const session = convertZenSession(JSON.parse(readMozLz4(readBounded(files[0]!, MAX_SESSION_BYTES), MAX_SESSION_BYTES).toString('utf8')), this.deps.ctx())
+          if (!session) throw new ImportReadError(t('import.format-de-session-inconnu'))
+          zen!.unpinned = session.report.unpinned
+          splitsLeft = session.report.splits
+          return { ...session, splits: [] }
+        })
         if (!converted) continue
         if (converted.spaces.length === 0) {
           problems.push(t('import.arc-aucun-espace', { name: basename(files[0]!) }))
@@ -647,13 +700,36 @@ export class ImportService {
         const splits = newOnes(converted.splits, idsOf(known.splits))
         const favorites = importedFavorites(known, converted.favorites, spaces)
         counts.present += converted.spaces.length - spaces.length + (converted.tabs.length - tabs.length) + (converted.folders.length - folders.length) + (converted.splits.length - splits.length) + (converted.favorites.length - favorites.length)
-        Object.assign(counts, { spaces: spaces.length, tabs: tabs.length, folders: folders.length, favorites: favorites.length, splits: splits.length, tabGroups: converted.report.tabGroups, skipped: converted.report.skipped, overLimit: converted.report.overLimit })
+        counts.spaces += spaces.length
+        counts.tabs += tabs.length
+        counts.folders += folders.length
+        counts.favorites += favorites.length
+        counts.splits += splits.length
+        counts.tabGroups += converted.report.tabGroups
+        counts.skipped += converted.report.skipped
+        counts.overLimit += converted.report.overLimit
         if (spaces.length + tabs.length + folders.length + favorites.length + splits.length > 0) writes.push((brought) => this.bring(brought, { spaces, tabs, folders, favorites, splits }))
+      } else if (category === 'bookmarks') {
+        const imported = await attempt(files[0]!, () => this.bookmarksOf(def, from.spaceName, files[0]!, picked ? undefined : from.profile, picked ? undefined : from.profileName))
+        if (!imported) continue
+        if (imported.unrecognized) problems.push(`${nameOf(files[0]!)} ${t('import.format-inattendu-name', { name: def.name })}`)
+        const spaces = newOnes(imported.spaces, idsOf(known.spaces))
+        const tabs = newOnes(imported.tabs, idsOf(known.tabs))
+        const folders = newOnes(imported.folders, idsOf(known.folders))
+        counts.present += imported.tabs.length - tabs.length
+        zen!.bookmarks += tabs.length
+        zen!.duplicates += imported.duplicates
+        // The bookmarks make a space of their own, which the other browser's sidebar does not show: counted apart, and announced.
+        zen!.bookmarkFolders += folders.length
+        if (tabs.length > 0) zen!.bookmarkSpace = { name: imported.spaces[0]!.name, added: spaces.length > 0 }
+        counts.skipped += imported.skipped
+        counts.overLimit += imported.overLimit
+        if (spaces.length + tabs.length + folders.length > 0) writes.push((brought) => this.bring(brought, { spaces, tabs, folders, favorites: [] }))
       } else {
         let read = 0
         let readable = 0
         for (const file of files) {
-          const rows = await attempt(file, () => this.historyRows({ ...def, kind: 'chromium' }, file))
+          const rows = await attempt(file, () => this.historyRows(arc ? { ...def, kind: 'chromium' } : def, file))
           if (!rows) continue
           readable++
           read += rows.length
@@ -676,15 +752,18 @@ export class ImportService {
     }
     counts.missing = missing
 
-    const total = () => counts.spaces + counts.tabs + counts.folders + counts.favorites + counts.splits + (counts.history?.added ?? 0)
+    const sidebarTotal = () => counts.spaces + counts.tabs + counts.folders + counts.favorites + counts.splits + (zen?.bookmarks ?? 0) + (zen?.bookmarkFolders ?? 0)
+    const total = () => sidebarTotal() + (counts.history?.added ?? 0)
+    // Only once everything is read: the account of the other browser says what stayed behind, not a count of what came in.
+    const summarise = (question: boolean) => arcSummary(zen ? { ...counts, splits: splitsLeft } : counts, question, def.name)
     const extra = (details: string[]) => ({ skipped: counts.skipped, overLimit: counts.overLimit, details, ...(missing.length > 0 ? { canPick: true } : {}) })
     // The question of a preview is only asked when something will be written.
-    const preview = arcSummary(counts, total() > 0, def.name)
+    const preview = summarise(total() > 0)
     if (total() === 0 && counts.present === 0 && !counts.history) {
-      if (denied) return { report: noReport(diskAccessMessage(), { needsDiskAccess: true }) }
+      if (denied) return { report: this.accessRefused() }
       return { report: noReport(problems.join(' ') || t('import.rien-a-importer-depuis-name', { name: def.name }), extra(preview.details)) }
     }
-    const figures = () => ({ bookmarks: counts.tabs, folders: counts.folders, history: counts.history?.added ?? 0, spaces: counts.spaces, favorites: counts.favorites, splits: counts.splits })
+    const figures = () => ({ bookmarks: counts.tabs + (zen?.bookmarks ?? 0), folders: counts.folders + (zen?.bookmarkFolders ?? 0), history: counts.history?.added ?? 0, spaces: counts.spaces + (zen?.bookmarkSpace?.added ? 1 : 0), favorites: counts.favorites, splits: counts.splits })
     const note = `${problems.length > 0 ? ` ${problems.join(' ')}` : ''}${denied ? ` ${t('import.protege-par-macos')}` : ''}`
     const report: ImportReport = { ...noReport(''), ...extra(preview.details), ok: true, message: `${preview.message}${note}`, ...figures() }
     // Nothing new in the files: there is nothing to confirm, and the preview says so as the import would.
@@ -695,16 +774,24 @@ export class ImportService {
       for (const write of writes) write(brought)
       // What the preview counted as new may have been brought in the meantime by another import: then it is there already, and the report says so.
       if (brought.spaces.length + brought.tabs.length + brought.folders.length + brought.favorites.length + brought.splits.length === 0) {
-        counts.present += counts.spaces + counts.tabs + counts.folders + counts.favorites + counts.splits
+        counts.present += sidebarTotal()
         Object.assign(counts, { spaces: 0, tabs: 0, folders: 0, favorites: 0, splits: 0 })
+        if (zen) Object.assign(zen, { bookmarks: 0, bookmarkFolders: 0, bookmarkSpace: undefined })
       }
-      const summary = arcSummary(counts, false, def.name)
+      const summary = summarise(false)
       const undoToken = this.remember(brought)
       // Only an import that brought something: one that found everything there already has nothing to take back, nor to explain.
-      if (undoToken) this.arcImports.push({ token: undoToken, imported: { spaces: counts.spaces, tabs: counts.tabs, folders: counts.folders, favorites: counts.favorites, splits: counts.splits } })
+      if (undoToken && arc) this.arcImports.push({ token: undoToken, imported: { spaces: counts.spaces, tabs: counts.tabs, folders: counts.folders, favorites: counts.favorites, splits: counts.splits } })
       return { ...noReport(''), ...extra(summary.details), ok: true, ...(undoToken ? { undoToken } : {}), message: `${summary.message}${note}`, ...figures() }
     }
     return { report, apply }
+  }
+
+  /** Where one part is in a profile of the browser that keeps its spaces in a session file; none when that file is not there. */
+  private zenFiles(def: ImportSourceDef, profile: string | undefined, category: ImportCategory): string[] {
+    if (category !== 'sidebar') return [this.fileFor(def, profile, category)]
+    const path = join(this.supportDir(def) ?? '', profile ?? '', ZEN_SESSION_FILE)
+    return existsSync(path) ? [path] : []
   }
 
   /** Which part of the sidebar browser's data a file the user picked is, from its name. */
@@ -720,7 +807,7 @@ export class ImportService {
       case 'arc':
         return this.arcKindOf(path) === category
       case 'firefox':
-        return name === 'places.sqlite'
+        return category === 'sidebar' ? def.id === 'zen' && ZEN_SESSION_NAMES.test(name) : name === 'places.sqlite'
       case 'html':
         return category === 'bookmarks' && /\.html?$/i.test(name)
       case 'safari':

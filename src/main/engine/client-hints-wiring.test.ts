@@ -56,6 +56,7 @@ function fakeSession(persistent: boolean) {
 function engineWith(hints: typeof HINTS | null, privacy: Record<string, unknown> | null = null, signIn: SignInAgents | null = null): Record<string, unknown> {
   return Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     navigationHints: () => hints,
+    jsonViewer: { enabled: false },
     signIn,
     signInSessions: new WeakSet(),
     requestBlocker: null,
@@ -73,6 +74,7 @@ function engineWith(hints: typeof HINTS | null, privacy: Record<string, unknown>
     requestHooks: new WeakMap(),
     extensionNets: new WeakMap(),
     netWakes: new Map(),
+    proxyPilots: { attach: () => undefined, cover: () => undefined, uncover: () => undefined, routes: () => false, listening: () => undefined, configure: () => undefined },
     localPageReads: new PendingReads(),
     standInSessions: new WeakSet(),
     standInWords: new WeakMap(),

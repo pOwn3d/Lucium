@@ -25,8 +25,13 @@ export interface MenuActions {
   showWhatsNew: () => void
   /** Lucium › Exporter les signets (HTML)…: the bookmarks file of the pinned tabs, folders and favourites. */
   exportBookmarks: () => void
+  /** Fichier › Exporter l'historique…: the pages of the profile in this window, as a CSV file the person names. */
+  exportHistory: () => void
   loadExtension: () => void
   clearHistory: () => void
+  /** Archive › Tout effacer… and Nouvelle identité…: the question, then the erasure (clear-everything.ts). */
+  clearEverything: () => void
+  newIdentity: () => void
   setDefaultBrowser: () => void
   /** Whether Lucium already is the system's browser (the entry is greyed out then). */
   isDefaultBrowser: () => boolean
@@ -34,6 +39,8 @@ export interface MenuActions {
   clearArchive: () => void
   showDataFolder: () => void
   copyInfo: () => void
+  /** Aide › Dépannage › Redémarrer sans extensions: restarts Lucium with `--no-extensions`, for that session only (nothing saved is changed). */
+  restartWithoutExtensions: () => void
   openTaskManager: () => void
   /** Lucium › À propos de Lucium: the small window of the About. */
   showAbout: () => void
@@ -71,6 +78,12 @@ export interface MenuActions {
   setWindowName: (id: string, name: string) => void
   /** The window the menu acts on. */
   window: () => BrowserWindow
+  /** Affichage › Toujours au premier plan: whether the window the menu acts on is kept above the other applications' windows, and keeping it there or not. */
+  isKeptOnTop: () => boolean
+  keepOnTop: () => void
+  /** File › Rouvrir la dernière fenêtre fermée: whether a window closed in this session can come back, and bringing it back. */
+  canReopenWindow: () => boolean
+  reopenWindow: () => void
   /** When this session began: only what was archived since is something Edit › Undo can bring back. */
   sessionStart: number
 }
@@ -101,7 +114,7 @@ export function menuBarKit(browser: Browser, store: StateStore, actions: MenuAct
   const kept = { enabled: options.private !== true }
   // Two commands the user left on one shortcut: a single entry carries it, the one chosen last (the other shows no key). Two entries with one
   // accelerator would leave it to the order of the menus which of them answers.
-  const bindings = withoutConflicts(state().settings.keyBindings ?? {})
+  const bindings = withoutConflicts(state().settings.keyBindings ?? {}, [], platform.id)
   const acc = (id: string) => platform.accelerator(id, bindings)
   // The entry of a command, and a copy of it for its second key when it has one in force: the menu bar does not show the copy (hidden
   // items still answer their key on macOS), and it is greyed out with the entry.
@@ -115,7 +128,7 @@ export function menuBarKit(browser: Browser, store: StateStore, actions: MenuAct
   // A window put away shows no tab.
   const tabNow = options.away ? undefined : activeTab(state())
   // The clicks that do not bring a window put away back: they open a window of their own (or go to one), or stand apart from the window.
-  const standalone = new Set<unknown>([actions.showAbout, actions.newWindow, actions.blankWindow, actions.privateWindow, actions.guestWindow, actions.shareWindow, actions.closeWindow, actions.openTaskManager, actions.showDataFolder, actions.copyInfo, actions.recordTrace, actions.lockNow])
+  const standalone = new Set<unknown>([actions.showAbout, actions.newWindow, actions.blankWindow, actions.privateWindow, actions.guestWindow, actions.reopenWindow, actions.shareWindow, actions.closeWindow, actions.openTaskManager, actions.showDataFolder, actions.copyInfo, actions.restartWithoutExtensions, actions.recordTrace, actions.lockNow])
   const alone = <F extends MenuClick>(click: F): F => (standalone.add(click), click)
   // The entries that act on the tab on screen are greyed out without one (an empty space, a locked one), and their shortcuts do nothing.
   const onTab = { enabled: tabNow !== undefined }

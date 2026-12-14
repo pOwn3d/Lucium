@@ -14,7 +14,8 @@ function unusedKeys(keys: readonly string[], sources: string): string[] {
   for (const [, name] of sources.matchAll(/'(?=([\w.-]+)')/g)) quoted.add(name!)
   // A key written with another character than the ones above is looked for as it is.
   const isRead = (name: string): boolean => (/^[\w.-]+$/.test(name) ? quoted.has(name) : sources.includes(`'${name}'`))
-  return keys.filter((key) => !isRead(key.replace(/\.(one|other)$/, '')))
+  // A `.hors-mac` twin is read in place of its key on Linux and Windows (shared/i18n.ts): it is read when its key is.
+  return keys.filter((key) => !isRead(key.replace(/\.hors-mac$/, '').replace(/\.(one|other)$/, '')))
 }
 
 // The French catalogue is the list of the texts the interface reads: a key that no source file reads is a text nobody sees, and a sign that a conversion left a literal behind.

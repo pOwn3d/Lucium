@@ -37,18 +37,23 @@ import { HoverCard, useHoverCard, type CardAction } from './HoverCard'
 import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice, backgroundVideoOnView, veilIsDark, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
 import { useSystemReducedMotion } from './reduced-motion'
 import { BackgroundVideoControls } from './BackgroundVideoControls'
+import { videoHeldStill } from '@shared/video-load-pause'
+import { drawnBackground } from '@shared/builtin-backgrounds'
 import { DRAG_FAVORITE_TYPE, DRAG_FOLDER_TYPE, DRAG_TYPE, locateInFavorites, locateInFolders, locateInList, setDragGhost } from './sidebar-dnd'
 import { ArchiveBoxGlyph, ChevronDownGlyph, PlusGlyph, ReadLaterGlyph, TidyGlyph } from './sidebar-icons'
 import { FooterDownloads } from './DownloadStatus'
 import { FooterResources } from './ResourcePanel'
 import { MediaPlayers } from './MediaPlayer'
+import { AppMenuButton } from './AppMenuButton'
 import { SpaceMark } from './SpaceMark'
+import { useControlsOverlay } from './window-controls'
 import { LiveItems } from './LiveRows'
 import { WorkViewTiles } from './WorkViewTiles'
 import { Favicon, FolderBlock, Section, SidebarUiContext, SplitRow, TabRow, markClass, useStableUi, type SidebarUi } from './SidebarRows'
 import { getLanguage, t, tp } from '@shared/i18n'
 import { reloadButtonBusy, reloadButtonBusyLabel, type ReloadRunView } from '@shared/reload-all'
 import { proxyMarkedTabs } from '@shared/proxy-mark'
+import { ProxyPilotChip, ProxyPilotMark } from './ProxyPilotMark'
 import './sidebar.css'
 import './sidebar-interactions.css'
 import './sidebar-states.css'
@@ -343,6 +348,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const splitTabIds = new Set(state.splits.flatMap((sp) => sp.tabIds))
   const sidebarVisible = state.settings.sidebarVisible
   const showToolbar = state.settings.showToolbar
+  // Windows: the window has no menu bar, and with the toolbar hidden the button ☰ lives in the first row of the sidebar.
+  const controls = useControlsOverlay()
   const isMac = snapshot.platform === 'darwin'
   // The keys of ⌃⌘S (« Coller ou déplier la barre latérale »), as the user set them, for the bubble of « Plier la barre ».
   const platform = platformOf(snapshot.platform)
@@ -526,7 +533,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     return () => clearTimeout(timer)
   }, [folderToOpen, act])
 
-  const proxyMarks = proxyMarkedTabs(state, snapshot.private === true)
+  const proxyMarks = proxyMarkedTabs(state, snapshot.private === true, snapshot.routeProfile)
   const ui: SidebarUi = {
     selected: new Set(live.ids),
     dragging: new Set(drag?.kind === 'tabs' ? drag.ids : drag?.kind === 'folder' ? [`folder:${drag.id}`] : []),
@@ -661,7 +668,9 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const spaceIndex = Math.max(0, state.spaces.findIndex((s) => s.id === space.id))
 
   // The text of the tabs over a media background: set on the sidebar itself, so that no stylesheet rule can keep the theme's colours.
-  const bg = space.background
+  // A video this system does not have is not there at all: no layer, no look made for it, no button to play it.
+  const bg = drawnBackground(space.background, platform)
+  const shownSpace = bg === space.background ? space : { ...space, background: bg }
   const textTone = bg && bg.type !== 'color' ? (bg.textColor ? undefined : bg.tone && bg.tone !== 'auto' ? bg.tone : bg.veilColor ? (veilIsDark(bg.veilColor) ? 'light' : 'dark') : undefined) : undefined
   // The rows read --sb-text and friends, which the shell (an ancestor) has already resolved: they are set here, on the sidebar itself.
   const ink = bg?.textColor ? [bg.textColor, bg.textColor] : textTone === 'light' ? ['var(--tone-on-dark)', 'var(--tone-on-dark-2)'] : textTone === 'dark' ? ['var(--tone-on-light)', 'var(--tone-on-light-2)'] : null
@@ -672,7 +681,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   return (
     <SidebarUiContext.Provider value={rowsUi}>
       <aside
-        className={`sidebar ${FLOATING ? 'floating' : ''} ${space.background?.textHalo ? 'text-halo' : ''} ${ink ? 'custom-text' : ''}`}
+        className={`sidebar ${FLOATING ? 'floating' : ''} ${bg?.textHalo ? 'text-halo' : ''} ${ink ? 'custom-text' : ''}`}
         style={style}
         // The floating copy keeps itself open while the pointer is in its view, not only on its panel (App.tsx, `FloatingShell`): the panel is inset from the
         // window's edge and slides in under a pointer resting there, which would have left it and hidden the copy over and over.
@@ -684,8 +693,10 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           act.showMenu({ kind: 'space', id: space.id, sidebar: true })
         }}
       >
-        <SpaceBackgroundLayer space={space} className="sidebar-background" forceReduceMotion={state.settings.forceReduceMotion} saving={snapshot.batterySaverOn === true} />
+        <SpaceBackgroundLayer space={shownSpace} className="sidebar-background" forceReduceMotion={state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} />
         <div className="toolbar">
+          {/* Windows, with the toolbar of the pages hidden: the button ☰ is not in a toolbar, so it starts this row (the menu bar is not there either). */}
+          {controls && !showToolbar && <AppMenuButton className="icon sidebar-menu" />}
           <button
             className="icon sidebar-toggle"
             title={tip(t('sidebar.masquer-la-barre-laterale'), key('toggleSidebar'))}
@@ -931,7 +942,10 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         <MediaPlayers state={state} runtime={runtime} />
 
         {/* A video behind the space: Pause / Lire, and whether it goes on behind another window (or stands still for the battery saver). */}
-        <BackgroundVideoControls space={space} reduceMotion={systemReduceMotion || state.settings.forceReduceMotion} saving={snapshot.batterySaverOn === true} />
+        <BackgroundVideoControls space={shownSpace} reduceMotion={systemReduceMotion || state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />
+
+        {/* A VPN extension routes the profile of this space: said as long as it does. A private window has its tabs marked instead. */}
+        {!snapshot.private && <ProxyPilotMark settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onFold={() => void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: true })} onStop={(extensionId) => void act.dispatch({ type: 'extension/set-proxy-control', profileId: space.profileId, extensionId, allowed: false })} />}
 
         {/* The region is always there: a screen reader announces a change inside a live region, not one that arrives with its text. */}
         <div className="toast-region" role="status" aria-live="polite" aria-atomic="true">
@@ -948,6 +962,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
               <ReadLaterGlyph />
             </button>
           )}
+          {!snapshot.private && <ProxyPilotChip settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onOpen={() => void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: false })} />}
           <FooterDownloads
             enabled={state.settings.downloadStatusChip}
             downloads={downloads}

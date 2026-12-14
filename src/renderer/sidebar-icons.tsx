@@ -122,15 +122,22 @@ export function DeveloperBadge() {
   )
 }
 
+/** The pair of glasses of everything private. */
+export function PrivateGlyph({ size }: { size: number }) {
+  return (
+    <svg viewBox="0 0 12 12" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="3.4" cy="7.4" r="2" />
+      <circle cx="8.6" cy="7.4" r="2" />
+      <path d="M5.4 7.2h1.2M1.4 7 2 3.6h2M10.6 7 10 3.6H8" />
+    </svg>
+  )
+}
+
 /** The mark of a private tab: a small dark badge with a pair of glasses (the look of the private window), on the corner of the icon. */
 export function PrivateBadge() {
   return (
     <span className="private-badge tk-dark" title={t('sidebar.onglet-prive-rien-n-est-enregistre')} role="img" aria-label={t('sidebar.onglet-prive')}>
-      <svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="3.4" cy="7.4" r="2" />
-        <circle cx="8.6" cy="7.4" r="2" />
-        <path d="M5.4 7.2h1.2M1.4 7 2 3.6h2M10.6 7 10 3.6H8" />
-      </svg>
+      <PrivateGlyph size={9} />
     </span>
   )
 }
@@ -140,12 +147,18 @@ export function ContainerBadge({ name, color }: { name: string; color: string })
   return <span className="container-badge" style={{ background: containerHex(color) }} title={t('sidebar-icons.conteneur-name', { name })} role="img" aria-label={t('sidebar-icons.conteneur-name', { name })} />
 }
 
+const PROXY_BADGE_WORDS = {
+  container: 'sidebar-icons.proxy-du-profil-conteneur',
+  private: 'sidebar-icons.proxy-du-profil-prive',
+  'vpn-private': 'sidebar-icons.sans-vpn-prive'
+} as const
+
 /**
  * The mark of a tab that does not go through the proxy of its profile (shared/proxy-mark.ts): a small round badge with an arrow that goes around a bar, on the
  * top-left corner of the icon. The words say why (a container or a private tab leaves by the general proxy); the colour is a role of the tokens, never the only signal.
  */
 export function ProxyBadge({ reason }: { reason: ProxyMarkReason }) {
-  const words = t(reason === 'container' ? 'sidebar-icons.proxy-du-profil-conteneur' : 'sidebar-icons.proxy-du-profil-prive')
+  const words = t(PROXY_BADGE_WORDS[reason])
   return (
     <span className="proxy-badge" title={words} role="img" aria-label={words}>
       <svg viewBox="0 0 12 12" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -228,6 +241,15 @@ export function TidyGlyph({ small = false }: { small?: boolean }) {
 }
 
 /** The arrow of a download in the chip and in the bubbles. */
+/** A shield: the proxy of the profile, once its banner is folded. */
+export function ShieldGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 1.8 13.2 3.8v3.9c0 3.1-2.1 5.3-5.2 6.5-3.1-1.2-5.2-3.4-5.2-6.5V3.8z" />
+    </svg>
+  )
+}
+
 export function ArrowDownGlyph({ size = 14 }: { size?: number }) {
   return (
     <svg viewBox="0 0 16 16" width={size} height={size} {...base} strokeWidth="1.5">

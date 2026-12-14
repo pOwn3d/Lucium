@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FillPlan } from '@shared/login-form'
 import { defaultSettings } from '@shared/model'
 import { generatorOptionsOf } from '@shared/password-generator'
-import { PASSWORD_LIMITS, type PasswordReply, type PasswordRequest } from '@shared/passwords'
+import { PASSWORD_LIMITS, parsePasswordRequest, type PasswordReply, type PasswordRequest } from '@shared/passwords'
 import { PasswordVault, writePrivateFile } from '../password-vault'
 import { VAULT_FORMAT, newSealKeys, seal } from '../vault-crypto'
-import { t, tp } from '@shared/i18n'
+import { setKeyPlatform, t, tp } from '@shared/i18n'
+import { SLEEP_HOSTS_MAX } from '@shared/sleep'
 import type { PowerEvent } from '../lock-service'
 import { PasswordService, type PasswordFiles, type PasswordTarget, type PasswordWindow } from './password-service'
 import { frenchSpaces } from '@shared/french-typography'
@@ -111,7 +112,7 @@ function setup(patch: Partial<ReturnType<typeof defaultSettings>> = { passwordMa
   const vault = new PasswordVault({ path, params: PARAMS })
   const power = new FakePower()
   const files = new FakeFiles()
-  const service = new PasswordService({ settings: () => settings, vault, power, files, randomInt: () => 0, now: () => Date.now() + skew })
+  const service = new PasswordService({ settings: () => settings, vault, power, files, randomInt: () => 0, now: () => Date.now() + skew, updateSettings: (change) => void Object.assign(settings, change) })
   return { service, vault, power, files, settings, path }
 }
 
@@ -126,7 +127,7 @@ function relaunch(s: Setup): Setup {
 
 const ask = (s: Setup, window: FakeWindow, request: PasswordRequest): Promise<PasswordReply> => s.service.handle(request, window)
 /** The answer of the panel to the offer it shows now (an offer that is gone has no number: the panel would send the one it last drew). */
-const answerTo = (s: Setup, window: FakeWindow, op: 'confirm' | 'dismiss'): PasswordRequest => ({ kind: 'capture', op, offer: s.service.view(window).capture?.offer ?? 1 })
+const answerTo = (s: Setup, window: FakeWindow, op: 'confirm' | 'dismiss' | 'never'): PasswordRequest => ({ kind: 'capture', op, offer: s.service.view(window).capture?.offer ?? 1 })
 async function withVault(s: Setup, logins: Array<[string, string, string]> = [[SITE, USER, SECRET]]): Promise<void> {
   await s.vault.create(PHRASE)
   for (const [origin, username, password] of logins) await s.vault.save({ origin, username, password })
@@ -274,6 +275,15 @@ describe('filling', () => {
     expect(window.fills).toEqual([{ origin: SITE, username: USER, password: SECRET }])
   })
 
+  it('fills the `www.` twin of the entry’s site with the origin of the page, and the entry of the twin into the apex', async () => {
+    const s = setup()
+    await withVault(s)
+    const www = new FakeWindow('https://www.example.com/login')
+    expect((await ask(s, www, { kind: 'fill', id: idOf(s, SITE) })).ok).toBe(true)
+    expect(www.fills).toEqual([{ origin: 'https://www.example.com', username: USER, password: SECRET }])
+    expect(s.service.view(www).page?.matching).toEqual([idOf(s, SITE)])
+  })
+
   it('never fills a page whose origin is not the entry’s, in any way an address can differ', async () => {
     const s = setup()
     await withVault(s)
@@ -281,7 +291,7 @@ describe('filling', () => {
     const near = [
       'http://example.com/login',
       'https://example.com:8443/login',
-      'https://www.example.com/login',
+      'https://www.example.com:8443/login',
       'https://example.com.evil.test/login',
       'https://evil-example.com/login',
       'https://sub.example.com/login',
@@ -616,6 +626,92 @@ describe('time and power', () => {
   })
 })
 
+describe('the sites that never offer to save', () => {
+  const submit = (s: Setup, window: FakeWindow, frameUrl: string) => s.service.submitted(window, { privateTab: false, frameUrl }, { username: USER, password: SECRET })
+
+  it('are not offered a login: the listed host, its www. and its subdomains, and no other site', async () => {
+    const s = setup({ passwordManager: true, passwordNeverSaveHosts: ['example.com'] })
+    await withVault(s, [])
+    for (const url of ['https://example.com/login', 'https://www.example.com/login', 'https://sub.example.com/login']) {
+      const window = new FakeWindow()
+      submit(s, window, url)
+      expect(window.toasts, url).toHaveLength(0)
+      expect(s.service.view(window).capture, url).toBeNull()
+    }
+    for (const url of ['https://example.org/login', 'https://notexample.com/login']) {
+      const window = new FakeWindow()
+      submit(s, window, url)
+      expect(window.toasts, url).toHaveLength(1)
+    }
+  })
+
+  it('still fill: the list is about offering to save, not about the logins already in the vault', async () => {
+    const s = setup({ passwordManager: true, passwordNeverSaveHosts: ['example.com'] })
+    await withVault(s)
+    const window = new FakeWindow()
+    expect((await ask(s, window, { kind: 'fill', id: idOf(s, SITE) })).ok).toBe(true)
+    expect(window.fills).toHaveLength(1)
+  })
+
+  it('gain the site of an offer when « ne plus proposer » is answered, forget the login and take its notice away', async () => {
+    const s = setup()
+    await withVault(s, [])
+    const window = new FakeWindow()
+    submit(s, window, `${SITE}/login`)
+    const reply = await ask(s, window, answerTo(s, window, 'never'))
+    expect(reply.ok).toBe(true)
+    expect(s.settings.passwordNeverSaveHosts).toEqual(['example.com'])
+    expect(s.service.view(window).capture).toBeNull()
+    expect(window.dismissed).toHaveLength(1)
+    expect(s.vault.count()).toBe(0)
+    const later = new FakeWindow()
+    submit(s, later, `${SITE}/other`)
+    expect(later.toasts).toHaveLength(0)
+    expect(everything(reply)).not.toContain(SECRET)
+  })
+
+  it('are not added for an offer that is gone or was replaced: the answer was for another login', async () => {
+    const s = setup()
+    await withVault(s, [])
+    const window = new FakeWindow()
+    submit(s, window, `${SITE}/login`)
+    const stale = s.service.view(window).capture!.offer
+    skew += 5000
+    s.service.submitted(window, { privateTab: false, frameUrl: 'https://other.example/login' }, { username: USER, password: SECRET })
+    expect((await ask(s, window, { kind: 'capture', op: 'never', offer: stale })).ok).toBe(false)
+    expect((await ask(s, window, { kind: 'capture', op: 'never', offer: 999 })).ok).toBe(false)
+    expect(s.settings.passwordNeverSaveHosts).toEqual([])
+    expect(s.service.view(window).capture?.host).toBe('other.example')
+  })
+
+  it('refuse, and keep the offer, when the list is full: no « done » for a site that will be offered again', async () => {
+    const s = setup()
+    await withVault(s, [])
+    s.settings.passwordNeverSaveHosts = Array.from({ length: SLEEP_HOSTS_MAX }, (_, index) => `site${index}.test`)
+    const window = new FakeWindow()
+    submit(s, window, `${SITE}/login`)
+    const reply = await ask(s, window, answerTo(s, window, 'never'))
+    expect(reply.ok).toBe(false)
+    expect(reply.message).toBe(t('pwd.ne-plus-proposer-pleine'))
+    expect(s.settings.passwordNeverSaveHosts).toHaveLength(SLEEP_HOSTS_MAX)
+    expect(s.settings.passwordNeverSaveHosts).not.toContain('example.com')
+    expect(s.service.view(window).capture).not.toBeNull()
+  })
+
+  it('say so, and add nothing, when the settings cannot be written', async () => {
+    const s = setup()
+    await withVault(s, [])
+    const bare = new PasswordService({ settings: () => s.settings, vault: s.vault, power: s.power, files: s.files })
+    const window = new FakeWindow()
+    bare.submitted(window, { privateTab: false, frameUrl: `${SITE}/login` }, { username: USER, password: SECRET })
+    const reply = await bare.handle({ kind: 'capture', op: 'never', offer: bare.view(window).capture!.offer }, window)
+    expect(reply.ok).toBe(false)
+    expect(reply.message).toBe(t('pwd.ne-plus-proposer-impossible'))
+    expect(s.settings.passwordNeverSaveHosts).toEqual([])
+    expect(bare.view(window).capture).not.toBeNull()
+  })
+})
+
 describe('a login seen on a page', () => {
   const submit = (s: Setup, window: FakeWindow, patch: Partial<{ username: string; password: string; frameUrl: string; privateTab: boolean }> = {}) =>
     s.service.submitted(window, { privateTab: patch.privateTab ?? false, frameUrl: patch.frameUrl ?? `${SITE}/login` }, { username: patch.username ?? USER, password: patch.password ?? SECRET })
@@ -929,5 +1025,100 @@ describe('files', () => {
     expect(reply.ok).toBe(false)
     expect(reply.message).toMatch(/n’a pas pu être écrit/)
     writeFileSync(join(dir, 'ok'), '')
+  })
+})
+
+describe('the requests of the contact details', () => {
+  const ME = { givenName: 'Jeanne', familyName: 'Exemple', street: '1 rue des Essais', postalCode: '00000', city: 'Testville', country: 'France', phone: '', email: 'jeanne-zyx@example.org' }
+  const open = async (patch: Parameters<typeof setup>[0]) => {
+    const s = setup(patch)
+    const window = new FakeWindow()
+    await s.service.handle({ kind: 'create', phrase: PHRASE }, window)
+    return { ...s, window, ask: (request: PasswordRequest) => s.service.handle(request, window) }
+  }
+
+  it('write nothing with the setting off, and the view says nothing of them', async () => {
+    const s = await open({ passwordManager: true })
+    const reply = await s.ask({ kind: 'contact-set', details: ME })
+    expect(reply).toMatchObject({ ok: false, message: t('contact.reglage-eteint') })
+    expect(s.vault.contact()).toBeNull()
+    expect(reply.view.contact).toBeUndefined()
+    expect((await s.ask({ kind: 'contact-get' })).ok).toBe(false)
+  })
+
+  it('save, give back and erase with the setting on, erasing also once it is off', async () => {
+    const s = await open({ passwordManager: true, passwordContactFill: true })
+    expect((await s.ask({ kind: 'contact-set', details: ME })).view.contact).toEqual({ enabled: true, saved: true })
+    expect((await s.ask({ kind: 'contact-get' })).details).toEqual(ME)
+    s.settings.passwordContactFill = false
+    expect((await s.ask({ kind: 'contact-get' })).details).toBeUndefined()
+    const cleared = await s.ask({ kind: 'contact-clear' })
+    expect(cleared).toMatchObject({ ok: true, message: t('contact.effacees') })
+    expect(s.vault.contact()).toBeNull()
+  })
+
+  it('need an open vault', async () => {
+    const s = await open({ passwordManager: true, passwordContactFill: true })
+    await s.ask({ kind: 'contact-set', details: ME })
+    await s.ask({ kind: 'lock' })
+    for (const request of [{ kind: 'contact-set', details: ME }, { kind: 'contact-get' }, { kind: 'contact-clear' }] as PasswordRequest[]) {
+      const reply = await s.ask(request)
+      expect(reply, request.kind).toMatchObject({ ok: false, message: t('pwd.le-coffre-est-verrouille') })
+      expect(reply.details).toBeUndefined()
+      expect(reply.view.contact).toBeUndefined()
+    }
+  })
+
+  it('do not give the details to the panel without the fingerprint a fill would ask', async () => {
+    const s = await open({ passwordManager: true, passwordContactFill: true })
+    await s.ask({ kind: 'contact-set', details: ME })
+    s.settings.passwordTouchIdOnFill = true
+    const reply = await s.ask({ kind: 'contact-get' })
+    expect(reply.ok).toBe(false)
+    expect(reply.details).toBeUndefined()
+  })
+
+  it('name the field that is refused, and put no value in the reply nor in a log', async () => {
+    const s = await open({ passwordManager: true, passwordContactFill: true })
+    const bad = await s.ask({ kind: 'contact-set', details: { ...ME, email: 'jeanne-zyx' } })
+    expect(bad.message).toBe(t('contact.champ-invalide', { field: t('contact.courriel') }))
+    vi.spyOn(s.vault, 'setContact').mockRejectedValueOnce(new Error(`failed for ${ME.email}`))
+    const failed = await s.ask({ kind: 'contact-set', details: ME })
+    expect(failed.ok).toBe(false)
+    for (const text of [bad.message, failed.message, ...logged]) expect(text).not.toContain('jeanne-zyx')
+  })
+
+  it('say that an erasing failed, and keep the details', async () => {
+    const s = await open({ passwordManager: true, passwordContactFill: true })
+    await s.ask({ kind: 'contact-set', details: ME })
+    vi.spyOn(s.vault, 'clearContact').mockRejectedValueOnce(new Error(`failed for ${ME.email}`))
+    const reply = await s.ask({ kind: 'contact-clear' })
+    expect(reply).toMatchObject({ ok: false, message: t('pwd.l-operation-a-echoue'), view: { contact: { saved: true } } })
+    expect(logged.join(' ')).toContain('removing the contact details failed')
+    expect(logged.join(' ')).not.toContain('jeanne-zyx')
+  })
+
+  it('take only the eight fields from the interface', () => {
+    expect(parsePasswordRequest({ kind: 'contact-set', details: ME })).toEqual({ kind: 'contact-set', details: ME })
+    expect(parsePasswordRequest({ kind: 'contact-set', details: { ...ME, extra: '' } })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'contact-set', details: { ...ME, street: 'x'.repeat(2000) } })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'contact-set', details: ME, extra: 1 })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'contact-get', id: 'x' })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'contact-clear' })).toEqual({ kind: 'contact-clear' })
+  })
+})
+
+describe.each(['linux', 'win32'] as const)('a wrong master phrase on %s', (platform) => {
+  afterEach(() => setKeyPlatform(undefined))
+
+  it('is said on the page, and the vault stays locked', async () => {
+    setKeyPlatform(platform)
+    const s = setup()
+    await withVault(s)
+    s.service.lock()
+    const reply = await ask(s, new FakeWindow(), { kind: 'unlock', phrase: 'a wrong phrase, long enough' })
+    expect(reply.ok).toBe(false)
+    expect(reply.message).toBe('Phrase secrète incorrecte.')
+    expect(s.vault.isUnlocked()).toBe(false)
   })
 })

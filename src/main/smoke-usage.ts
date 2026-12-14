@@ -10,6 +10,7 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { BrowserWindow, Menu, webContents as allWebContents, type MenuItem, type WebContents } from 'electron'
+import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
 import { COMMANDS } from '@shared/keybindings'
 import type { Settings } from '@shared/model'
 import { activeTab } from '@shared/sidebar'
@@ -18,7 +19,7 @@ import { selectionOf } from '@shared/window-selection'
 import type { SmokeContext } from './smoke'
 import { CloseGuard, type CloseAsker } from './shell/close-guard'
 import { MAIN_WINDOW_ID, getWindowManager, type WindowRecord } from './shell/windows'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { arrowTo, noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { anySpace } from './smoke-kit'
 
@@ -403,15 +404,19 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       const rows = () => ui.executeJavaScript(`[...document.querySelectorAll('.results li[role="option"]')].map((li) => li.querySelector('.label')?.textContent ?? '')`) as Promise<string[]>
       let listed = await rows()
       check('names: typing a name in the command bar offers "Aller à la fenêtre « Travail »"', listed.includes(frenchSpaces('Aller à la fenêtre « Travail »')), JSON.stringify(listed))
-      const at = listed.indexOf(frenchSpaces('Aller à la fenêtre « Travail »'))
-      for (let i = 0; i < at; i++) {
+      // The suggestions of the search engine come in when they come, above this line: the arrows go down until it is the highlighted one, and the bar
+      // keeps it highlighted from then on (command-bar-held.ts), so what is under Enter is read, not counted.
+      const highlighted = () => ui.executeJavaScript(`document.querySelector('.results li[role="option"].selected .label')?.textContent ?? ''`) as Promise<string>
+      const down = async () => {
         ui.sendInputEvent({ type: 'keyDown', keyCode: 'Down' })
         ui.sendInputEvent({ type: 'keyUp', keyCode: 'Down' })
         await sleep(40)
       }
+      const onIt = await arrowTo(highlighted, down, frenchSpaces('Aller à la fenêtre « Travail »'), 20)
+      const underEnter = await highlighted()
       ui.sendInputEvent({ type: 'keyDown', keyCode: 'Return' })
       ui.sendInputEvent({ type: 'keyUp', keyCode: 'Return' })
-      check('names: Enter brings that window to the front (the shell is asked to), and the bar closes', (await waitFor(() => focusCalls.includes(second.id))) && (await waitFor(() => browser.currentPanel() === null)), `${focusCalls.join(',')} panel=${browser.currentPanel()}`)
+      check('names: Enter brings that window to the front (the shell is asked to), and the bar closes', onIt && (await waitFor(() => focusCalls.includes(second.id))) && (await waitFor(() => browser.currentPanel() === null)), `${focusCalls.join(',')} panel=${browser.currentPanel()} highlighted=${underEnter}`)
       manager.focusWindow = realFocus
       await sleep(200)
       browser.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })
@@ -614,7 +619,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
         check(`size: ${percent} % zooms the interface surfaces (window and layer) by ${k}`, Math.abs(win.webContents.getZoomFactor() - k) < 0.001 && Math.abs(ui.getZoomFactor() - k) < 0.001, JSON.stringify(zooms()))
         const v = m.view
         const s = m.stage
-        const err = v && s ? [v.x - s.x * k, v.y - s.y * k, v.width - s.width * k, v.height - s.height * k].map((n) => Math.round(n * 10) / 10) : null
+        const err = v && s ? [v.x - s.x * k, v.y - s.y * k, v.width - s.width * k, v.height - (s.height - LOCAL_STRIP_HEIGHT - LOCAL_STRIP_GAP) * k].map((n) => Math.round(n * 10) / 10) : null
         check(`size: ${percent} % the page card sits where the zoomed interface draws it (to within 2 or 3 points)`, !!err && err.every((n, i) => Math.abs(n) <= (i === 1 || i === 3 ? 3 : 2)), JSON.stringify({ err, view: v, stage: s }))
         check(`size: ${percent} % the sidebar is ${percent} % as wide, and the card starts at its edge`, !!m.sidebar && !!v && Math.abs(m.sidebar.width * k - 323 * k) <= 1 && Math.abs(v.x - Math.round(323 * k)) <= 1, JSON.stringify({ sidebar: m.sidebar, x: v?.x }))
         const lights = browser.trafficLights().position

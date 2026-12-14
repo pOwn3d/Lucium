@@ -29,6 +29,14 @@ describe('authRequestOf', () => {
     // A proxy is reached in the clear unless it says otherwise, whatever the page uses.
     expect(authRequestOf('a', challenge({ isProxy: true, host: 'proxy.example', port: 3128 })).secure).toBe(false)
   })
+
+  it('a proxy reached over HTTPS is secure, whatever the page uses: the login goes to the proxy inside that connection', () => {
+    const proxy = challenge({ isProxy: true, host: 'proxy.example', port: 443, url: 'http://x.example/', encryptedProxy: true })
+    expect(authRequestOf('a', proxy).secure).toBe(true)
+    expect(authText(authRequestOf('a', proxy)).warning).toBeUndefined()
+    // It says nothing of a server's own question.
+    expect(authRequestOf('a', challenge({ url: 'http://x.example/', port: 80, encryptedProxy: true })).secure).toBe(false)
+  })
 })
 
 describe('authText', () => {

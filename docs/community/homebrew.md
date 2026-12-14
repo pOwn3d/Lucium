@@ -2,7 +2,7 @@
 
 How Lucium is offered through Homebrew, and how the maintainer keeps the cask up to date. En français : [docs/homebrew.md](../homebrew.md).
 
-**State today: nothing is published.** The tap does not exist yet. It will be created once version 1.0.0 is published on the stable channel; until it exists, no page of the project tells anyone to install Lucium with Homebrew. What is in this repository is ready for that day: the generator of the cask, its tests, and the model of the tap.
+**The tap is published**: [`pOwn3d/homebrew-lucium`](https://github.com/pOwn3d/homebrew-lucium). On 2026-12-05 its cask is that of version 1.1.15, the version of the stable channel, and the download pages of lucium.app give the command that installs it. The READMEs of this repository do not give it yet.
 
 ## Our own tap, not `homebrew/cask` (for now)
 
@@ -14,8 +14,8 @@ brew install --cask pOwn3d/lucium/lucium
 
 Not from Homebrew's own repository, `homebrew/cask`, because Lucium does not meet its conditions yet ([Acceptable Casks](https://docs.brew.sh/Acceptable-Casks) and [Package Acceptance Policy](https://docs.brew.sh/Package-Acceptance-Policy), as the documentation and the code of `brew audit --new` installed with Homebrew 7.0.13 say them):
 
-- **Notability.** A project submitted by its own author needs at least 90 forks, 90 watchers or 225 stars on GitHub (30, 30 or 75 when someone else submits it). The public repository does not exist yet.
-- **Age.** A code repository less than 30 days old is normally not accepted, and `brew audit --new` refuses a homepage whose domain was registered less than 30 days ago.
+- **Notability.** A project submitted by its own author needs at least 90 forks, 90 watchers or 225 stars on GitHub (30, 30 or 75 when someone else submits it). The public repository, `pOwn3d/Lucium`, is far from it: no star, fork or watcher on 2026-12-05.
+- **Age.** The public repository was created on 2026-11-11. A code repository less than 30 days old is normally not accepted, and `brew audit --new` refuses a homepage whose domain was registered less than 30 days ago.
 - **What it already meets**: a download published by the project on its own site, signed with a Developer ID and notarized, which passes Gatekeeper; a working `livecheck` (required for a new cask); no cask of `homebrew/cask` is named `lucium` (Homebrew's list of casks on this Mac, 2026-11-11).
 
 When the public repository has the audience and the age, the cask can be proposed to `homebrew/cask`. Its maintainers decide; the tap stays until then, and afterwards the tap's cask can be deprecated in favor of the official one.
@@ -77,7 +77,7 @@ The code is `src/main/homebrew-cask.ts`, with its tests beside it (`homebrew-cas
 After step 17 of [release-process.md](release-process.md#steps-for-a-release) (the disk image is on lucium.app and checked):
 
 1. `node scripts/make-cask.mjs --tap <checkout of pOwn3d/homebrew-lucium>`;
-2. in the tap: `brew style --cask Casks/lucium.rb`, then `git commit -m "chore(cask): lucium X.Y.Z"` and `git push`;
+2. in the tap: `brew style Casks/lucium.rb`, then `git commit -m "chore(cask): lucium X.Y.Z"` and `git push`;
 3. on a Mac: `brew update`, then `brew upgrade --cask --greedy pOwn3d/lucium/lucium` (or `brew install --cask pOwn3d/lucium/lucium` the first time), and launch Lucium once.
 
 `brew audit --cask --strict --online pOwn3d/lucium/lucium` adds what only the network can check: the image answers at its address, the minimum macOS read in the application matches `depends_on`, livecheck finds the version of the cask. It needs the tap and the cask trusted on that Mac. The first `brew style` or `brew audit` installs the Ruby gems Homebrew uses for them (RuboCop and others, from rubygems.org, into Homebrew's own folder).
@@ -86,9 +86,11 @@ After step 17 of [release-process.md](release-process.md#steps-for-a-release) (t
 
 ## First time: creating the tap
 
+The tap exists: these steps only serve to make it again.
+
 1. Create the public repository `pOwn3d/homebrew-lucium` on GitHub, empty. The name must start with `homebrew-`: `brew` finds `pOwn3d/lucium` there.
 2. Copy into it the model of this repository, [`packaging/homebrew-tap/`](../../packaging/homebrew-tap/) (its `README.md` and the folder `Casks/`), and the `LICENSE` of Lucium.
-3. `node scripts/make-cask.mjs --tap <that checkout>`, `brew style --cask Casks/lucium.rb`, commit, push.
+3. `node scripts/make-cask.mjs --tap <that checkout>`, `brew style Casks/lucium.rb`, commit, push.
 4. On a Mac: `brew install --cask pOwn3d/lucium/lucium`, launch Lucium, then `brew uninstall --cask lucium`.
 5. Only then add the line `brew install --cask pOwn3d/lucium/lucium` to the READMEs and to the download pages of the site.
 

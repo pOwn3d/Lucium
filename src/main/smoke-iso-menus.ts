@@ -18,10 +18,13 @@ import { PORTRAIT_CANVAS } from '@shared/portrait'
 import { usableSession } from '@shared/window-session'
 import { getImportService, ImportService, setImportService } from './importers/service'
 import { checkForUpdates, isRecordingTrace, recordTrace, restoreData } from './shell/menu-actions'
+import { isDefaultBrowserNow } from './shell/default-browser'
+import { systemDefaultBrowserPorts } from './shell/default-browser-ports'
 import { recoverMissingProfiles } from './shell/recover-profiles'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
 import { sleep, waiterOf } from './smoke-kit'
+import { NO_MENU_ENTRY, SHORTCUT_CHECK_FEATURES } from './shortcut-check-list'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -210,13 +213,11 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     const MODIFIER_SETS = ['Ctrl+Alt+Shift', 'Ctrl+Alt', 'Ctrl+Shift', 'Alt+Shift', 'Cmd+Ctrl+Alt+Shift', 'Cmd+Ctrl+Alt', 'Cmd+Ctrl+Shift']
     if (COMMANDS.length > MODIFIER_SETS.length * 24) throw new Error(`${COMMANDS.length} commands: add a modifier set to the shortcut test`)
     const unique = COMMANDS.map((command, i) => [command.id, `${MODIFIER_SETS[Math.floor(i / 24)]}+F${(i % 24) + 1}`] as const)
-    // Some entries exist only while their feature is on: they are switched on for the check. Three commands have no menu entry by design:
-    // ⌃Tab and ⇧⌃Tab are taken from the key events (a menu accelerator never sees ⌃ released), "Verrouiller maintenant" exists only with a lock set.
-    const withFeatures = { qrCode: true, pageWatch: true, scrollSync: true, batterySaver: true, pdfWithSource: true, compactMode: true, tabTree: true, translateLocal: true }
+    // Some entries exist only while their feature is on: they are switched on for the check (shortcut-check-list.ts).
+    const withFeatures = SHORTCUT_CHECK_FEATURES
     const featuresBefore = Object.fromEntries(Object.keys(withFeatures).map((key) => [key, (state().settings as unknown as Record<string, boolean>)[key]]))
     browser.dispatch({ type: 'settings/update', patch: { keyBindings: Object.fromEntries(unique), ...withFeatures } })
     const shown = new Set(walk(menu().items).map((i) => String(i.accelerator ?? '')))
-    const NO_MENU_ENTRY = new Set(['recentTab', 'recentTabBack', 'lockNow'])
     const unhosted = unique.filter(([id, accelerator]) => !NO_MENU_ENTRY.has(id) && !shown.has(accelerator)).map(([id]) => id)
     check('every command of the shortcut list is the shortcut of a menu entry (Settings › Shortcuts changes the menu)', unhosted.length === 0, unhosted.join(', '))
     browser.dispatch({ type: 'settings/update', patch: { keyBindings: {}, ...featuresBefore } })
@@ -264,7 +265,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     browser.dispatch({ type: 'tab/pin', id: activeId() })
     check('…Unpin when the tab is pinned', await waitFor(() => itemByPath('Onglets', 'Désépingler l’onglet') !== undefined))
     browser.dispatch({ type: 'tab/unpin', id: activeId() })
-    const wasDefault = ['http', 'https'].every((scheme) => app.isDefaultProtocolClient(scheme))
+    const wasDefault = isDefaultBrowserNow(systemDefaultBrowserPorts())
     check('"Définir comme navigateur par défaut" is greyed out when Lucium already is the default', enabled('Lucium', 'Définir comme navigateur par défaut') === !wasDefault)
 
     // ======================= Share =======================
@@ -346,14 +347,17 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     await sleep(300)
     // What earlier checks archived is not part of this test.
     browser.dispatch({ type: 'archive/clear' })
-    const first = state().tabs.length
+    // The pages of this suite only: the API probe opens a tab of its own and takes it away again whenever its worker starts, which it can do at any
+    // moment of a suite, so a count of every tab may hold one that is gone a moment later.
+    const ours = () => state().tabs.filter((t) => t.url.startsWith(base)).length
+    const first = ours()
     browser.dispatch({ type: 'tab/open', url: `${base}/iso-undo` })
     await waitFor(() => state().tabs.find((t) => t.id === activeId())?.title === 'iso /iso-undo')
     check('Undo is plain "Annuler" while nothing was archived in this session', itemByPath('Édition', 'Annuler') !== undefined)
     choose('Fichier', 'Archiver l’onglet')
     check('after archiving a tab the entry offers to undo that', await waitFor(() => itemByPath('Édition', 'Annuler l’archivage de l’onglet') !== undefined))
     choose('Édition', 'Annuler l’archivage de l’onglet')
-    check('choosing it brings the tab back', await waitFor(() => state().tabs.some((t) => t.url.endsWith('/iso-undo'))) && state().tabs.length === first + 1)
+    check('choosing it brings the tab back', await waitFor(() => state().tabs.some((t) => t.url.endsWith('/iso-undo'))) && ours() === first + 1, JSON.stringify({ first, tabs: state().tabs.map((t) => t.url) }))
     check('…and the entry goes back to "Annuler"', await waitFor(() => itemByPath('Édition', 'Annuler') !== undefined))
     closeTabs((url) => url.endsWith('/iso-undo'))
 

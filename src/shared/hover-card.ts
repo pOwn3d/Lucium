@@ -2,7 +2,7 @@
 
 import type { TabResources } from './ipc'
 import type { TabItem, TabRuntime } from './model'
-import { getLanguage, t } from './i18n'
+import { hasDecimalComma, t } from './i18n'
 
 /** The address as people read it: the host (kept whole, `www.` included) and what follows it, without the scheme or a bare trailing slash. */
 export function splitAddress(url: string): { host: string; rest: string } {
@@ -32,7 +32,7 @@ export const RESOURCES_REFRESH_MS = 3000
 export type ResourcesReading = { state: 'waiting' } | { state: 'read'; resources: TabResources | null; measures: number }
 
 /** One decimal, with the decimal mark of the language of the interface ("1,5" in French, "1.5" in English). */
-const oneDecimal = (value: number): string => (getLanguage() === 'fr' ? value.toFixed(1).replace('.', ',') : value.toFixed(1))
+const oneDecimal = (value: number): string => (hasDecimalComma() ? value.toFixed(1).replace('.', ',') : value.toFixed(1))
 
 /** 142 Mo, then 1,2 Go from a gigabyte on (in English 142 MB, 1.2 GB). */
 export function formatMemory(memoryMb: number): string {

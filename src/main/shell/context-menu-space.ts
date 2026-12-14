@@ -3,7 +3,6 @@
 
 import { dialog, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget, SpaceEditorFocus } from '@shared/ipc'
-import { effectiveAccelerator } from '@shared/keybindings'
 import type { SidebarState } from '@shared/model'
 import { asideRefusal } from '@shared/sessions'
 import { parseThemeCode, type ThemeFileRequest } from '@shared/theme-code'
@@ -13,11 +12,13 @@ import { t, tp } from '@shared/i18n'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { asideSpace, withEveryWindowsTabs } from './space-aside'
+import { exportSpace, importSpace } from './space-transfer'
 import { applyThemeToAll, copySpaceTheme, pasteTheme } from './theme-actions'
 import { themeEnvironment } from './theme-environment'
 import { runThemeFileRequest } from './boost-share'
 import { shareEnvironment } from './share-environment'
 import { getLockService } from '../lock-service'
+import { currentPlatform } from '../platform'
 import { webPanelMenuItems } from './web-panel-menu'
 import { block, entry, template, type Block, type Item, type MenuContext } from './context-menu-kit'
 
@@ -43,7 +44,7 @@ function spaceLockItems(spaceId: string, state: SidebarState, browser: Browser):
  */
 export function windowSidebarBlock(browser: Browser, state: SidebarState): Block {
   const placement = sidebarPlacement(state.settings, browser.windowSidebar())
-  const accelerator = effectiveAccelerator('dockSidebar', state.settings.keyBindings)
+  const accelerator = currentPlatform().accelerator('dockSidebar', state.settings.keyBindings)
   return block(t('ctx.bloc-barre-de-cette-fenetre'), [
     entry('panel', {
       label: placement.docked ? t('ctx.deplier-la-barre') : t('ctx.replier-la-barre-icones-seules'),
@@ -84,7 +85,7 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
   const free = getLockService()?.isSpaceLocked(space.id) !== true
   const whyLocked: Pick<Item, 'toolTip'> = free ? {} : { toolTip: t('lock.deverrouillez-l-espace-d-abord') }
   const key = (id: string, always = false): Pick<Item, 'accelerator' | 'registerAccelerator'> => {
-    const accelerator = onScreen || always ? effectiveAccelerator(id, state.settings.keyBindings) : undefined
+    const accelerator = onScreen || always ? currentPlatform().accelerator(id, state.settings.keyBindings) : undefined
     return accelerator ? { accelerator, registerAccelerator: false } : {}
   }
   return template(
@@ -149,6 +150,9 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
         ...webPanelMenuItems(browser, state, space).map((item) => entry('panel', item)),
         // Closes the pages and keeps the space (theme, settings, tabs) as a session, to open again later: the reversible way to get a space out of the way.
         entry('aside', { label: t('menu.mettre-l-espace-de-cote'), enabled: asideRefusal(withEveryWindowsTabs(store), space.id) === null, ...key('asideSpace'), click: () => asideSpace(browser, store, win, space.id) }),
+        // The space with its tabs, folders and archive in a file for another Mac (no cookies, no passwords); a locked space does not leave.
+        entry('export', { label: t('space-transfer.exporter-cet-espace'), enabled: free && !browser.isPrivate(), ...whyLocked, click: () => void exportSpace(browser, store, win, space.id) }),
+        entry('import', { label: t('space-transfer.importer-un-espace'), enabled: !browser.isPrivate(), click: () => void importSpace(browser, store, win) }),
         ...spaceLockItems(space.id, state, browser).map((item) => entry('lock', item)),
         entry('grid', { label: t('menu.gerer-les-espaces'), ...key('manageSpaces', true), click: () => browser.openOverlay({ panel: 'spaces' }) })
       ]),

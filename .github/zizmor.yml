@@ -1,0 +1,8 @@
+# Read by zizmor (.github/workflows/zizmor.yml). A rule switched off here carries its reason.
+rules:
+  # Asks for `uses: $/.github/actions/setup` instead of `uses: ./.github/actions/setup`. With `./` the action is read from the checked-out
+  # tree: every caller here has just checked out the commit of the run and nothing else, so both forms load the same file. `$/` is recent
+  # syntax (July 2026) that has not been tried on these workflows, Windows, Linux and release-adjacent builds included. To revisit if a job
+  # ever checks out another ref or writes into .github/actions before calling a local action.
+  self-repository:
+    disable: true

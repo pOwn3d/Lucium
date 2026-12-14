@@ -87,14 +87,14 @@ describe('what grows with a long session has a ceiling', () => {
 
   it('does not keep the extension workers that are gone, nor the profile of a worker that is', () => {
     const workers = new EventEmitter()
-    const made = new Map<number, { scope: string; destroyed: boolean; isDestroyed(): boolean; ipc: { handle: () => void } }>()
+    const made = new Map<number, { scope: string; destroyed: boolean; isDestroyed(): boolean; ipc: { handle: () => void; on: () => void } }>()
     const worker = (versionId: number) => {
-      const it = { scope: `chrome-extension://ext${versionId}/`, destroyed: false, isDestroyed: () => it.destroyed, ipc: { handle: vi.fn() } }
+      const it = { scope: `chrome-extension://ext${versionId}/`, destroyed: false, isDestroyed: () => it.destroyed, ipc: { handle: vi.fn(), on: vi.fn() } }
       made.set(versionId, it)
       return it
     }
     const ses = { registerPreloadScript: vi.fn(), serviceWorkers: Object.assign(workers, { getWorkerFromVersionID: (id: number) => made.get(id) ?? worker(id) }) }
-    const engine = { extensionWorkers: new Set(), workerProfile: new WeakMap(), contextGone: vi.fn(), dispatchShim: vi.fn(), registerFrameShims: vi.fn() }
+    const engine = { extensionWorkers: new Set(), workerProfile: new WeakMap(), contextGone: vi.fn(), dispatchShim: vi.fn(), userScripts: { sync: vi.fn(), service: { workerGone: vi.fn() } }, registerFrameShims: vi.fn() }
     engineMethods['installShims']!.call(engine, ses, 'p')
     const start = (versionId: number) => workers.emit('running-status-changed', { runningStatus: 'starting', versionId })
     for (let n = 0; n < 600; n++) start(n)
@@ -118,7 +118,7 @@ describe('the shims of the extension contexts, as the engine puts them in a sess
     }
     return { scripts, ses: { registerPreloadScript, serviceWorkers: new EventEmitter() } }
   }
-  const engine = () => ({ extensionWorkers: new Set(), workerProfile: new WeakMap(), contextGone: vi.fn(), dispatchShim: vi.fn(), registerFrameShims: engineMethods['registerFrameShims'] })
+  const engine = () => ({ extensionWorkers: new Set(), workerProfile: new WeakMap(), contextGone: vi.fn(), dispatchShim: vi.fn(), userScripts: { sync: vi.fn(), service: { workerGone: vi.fn() } }, registerFrameShims: engineMethods['registerFrameShims'] })
 
   it('run in every service worker (the script tells an extension worker by itself) and, for the frames, in the pages of extensions only: a web page does not read them', () => {
     const { scripts, ses } = session()

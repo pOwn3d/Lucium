@@ -7,7 +7,9 @@ name: Linux
 #   Linux packages (arm64)   (on Ubuntu 24.04 that is where its AppArmor profile is loaded) and started, the AppImage is started, and a start that
 #                            would need `--no-sandbox` is shown to be refused. The arm64 leg is the architecture of a Linux virtual machine on a Mac.
 #   E2E (Linux, xvfb)        the Playwright suite of tests/e2e (the same run as `pnpm test:e2e`) against Electron's Linux binary and the built
-#                            interface, on a virtual screen.
+#                            interface, on a virtual screen. Chromium's sandbox is on there too: Playwright adds `--no-sandbox` to every launch of
+#                            Electron on Linux unless `chromiumSandbox: true` is given (tests/e2e/launch.ts), and without the sandbox Electron's
+#                            renderers run no preload script in a service worker, so no extension worker had the APIs the shims and the library give.
 #
 # The packages are kept as artifacts for seven days, named `lucium-linux-<arch>-UNSIGNED-check-build` and every file inside
 # `…-UNSIGNED-check-build.<ext>`, the way build.yml names its check builds: nobody must take one for a download of Lucium. Unsigned, the fuses and
@@ -26,8 +28,12 @@ name: Linux
 #     installs the package with apt and starts it, which fails when the profile does not load;
 #   - the E2E suite starts an Electron binary that no profile names: the step "Sandbox" loads the same profile for that binary (scripts/linux-ci.sh);
 #   - an AppImage cannot carry a profile. electron-builder's AppRun adds `--no-sandbox` when `unshare -Ur true` fails, and Lucium refuses that switch
-#     (REFUSED_SWITCHES): started on a machine that restricts user namespaces, it must end with code 1 and say why (the step "AppImage, as the
-#     machine has it"); once the restriction is lifted for the machine, it must start, sandbox on (the step after it). No step passes --no-sandbox.
+#     (REFUSED_SWITCHES): started on a machine that restricts user namespaces, it must say why, on the standard error and in a box on the screen
+#     (src/main/launch-refusal.ts: before `ready` Electron shows no box on Linux, so a person who double-clicked the AppImage saw nothing; the box is
+#     drawn by zenity, started detached, and the application ends at once, so that no process keeps running with the launcher's --no-sandbox); the step
+#     "AppImage, as the machine has it" finds the box on the virtual screen, checks that the application ended by itself with code 1 and left no process,
+#     and closes the box. Once the restriction is
+#     lifted for the machine, it must start, sandbox on (the step after it). No step passes --no-sandbox.
 # `scripts/linux-ci.sh smoke` fails when a process of the application carries --no-sandbox, and when a renderer has no seccomp filter.
 #
 # When it runs: on a pull request that touches the code, the packaging or the tests (not on a documentation-only one), every night at 03:30 UTC
@@ -103,12 +109,20 @@ jobs:
           node --version
           pnpm --version
           bash scripts/linux-ci.sh sandbox-state
-      # The virtual screen, the tools that look at it, and what an AppImage needs to mount itself (libfuse2 is not on Ubuntu 24.04 by default).
+      # The virtual screen, the tools that look at it, what an AppImage needs to mount itself (libfuse2 is not on Ubuntu 24.04 by default), and zenity, which draws
+      # the box of a refused launch (src/main/launch-refusal.ts) as it does on an Ubuntu desktop, where it is installed.
       - name: System packages
         run: |
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb x11-utils libfuse2t64
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb x11-utils libfuse2t64 zenity
+      # The addresses of the update feeds of this system and architecture, built into app.asar (public: no secret). One build serves the AppImage and the .deb: the
+      # address is the system's, and a copy adds the folder of its own packaging to it (src/shared/linux-install.ts, `linuxFeedAddress`), then reads it only on request
+      # or, if the person switched it on, once a day (src/main/shell/update-source.ts).
+      # Never from a .env file (electron.vite.config.ts refuses one): only from this step.
       - name: Build
+        env:
+          MAIN_VITE_UPDATE_FEED: https://lucium.app/updates/linux-${{ matrix.arch }}/feed.json
+          MAIN_VITE_UPDATE_FEED_TEST: https://test.lucium.app/updates/linux-${{ matrix.arch }}/feed.json
         run: pnpm build
       - name: Package (unsigned, nothing published)
         env:
@@ -143,7 +157,19 @@ jobs:
           if [ -n "$writable" ]; then echo "$writable" | head -n 20; echo "::error::the .deb carries files writable by group or others"; exit 1; fi
           # The test files stay out of the package (electron-builder.yml, `files`).
           if grep -q 'out/main/smoke' "$RUNNER_TEMP/deb-contents.txt"; then echo "::error::the package carries an engine test"; exit 1; fi
+          # What the desktop entry offers Lucium for (electron-builder.yml, linux.mimeTypes), read in the entry the package installs.
+          dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/share/applications/lucium.desktop > "$RUNNER_TEMP/lucium.desktop"
+          cat "$RUNNER_TEMP/lucium.desktop"
+          for type in x-scheme-handler/http x-scheme-handler/https x-scheme-handler/lucium text/html application/xhtml+xml application/pdf image/png image/jpeg image/gif image/webp image/svg+xml; do
+            grep -E '^MimeType=' "$RUNNER_TEMP/lucium.desktop" | grep -qF "$type;" || { echo "::error::the desktop entry lacks $type"; exit 1; }
+          done
+          grep -qE '^Exec=.* %U$' "$RUNNER_TEMP/lucium.desktop" || { echo "::error::the desktop entry passes no file or address"; exit 1; }
           file dist/*-UNSIGNED-check-build.AppImage
+          # The AppImage starts with a runtime (the ELF in front of the squashfs). The legacy one listed `libz.so` (no version: only zlib1g-dev has it) on arm64, and
+          # a machine without it printed "error while loading shared libraries" and showed nothing. This runner has zlib1g-dev, so starting the file below cannot
+          # see that: the list of libraries the runtime asks for is read here, and the static runtime (electron-builder toolsets.appimage) asks for none.
+          needed="$(readelf -d dist/*-UNSIGNED-check-build.AppImage | awk '/\(NEEDED\)/ { print $NF }')"
+          if [ -n "$needed" ]; then echo "$needed"; echo "::error::the AppImage runtime asks for shared libraries of the system"; exit 1; fi
           sha256sum dist/*-UNSIGNED-check-build.*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -151,6 +177,18 @@ jobs:
           path: dist/*-UNSIGNED-check-build.*
           if-no-files-found: error
           retention-days: 7
+      # The runner already has the libraries of Chromium, so the install below cannot see a dependency the package forgets: here the .deb is installed by
+      # apt on bare images of the systems it is meant for, and every library its binaries ask for must be there (scripts/linux-deb-libs.sh).
+      - name: The .deb, on bare systems
+        run: |
+          set -euo pipefail
+          deb="$(ls "$PWD"/dist/*-UNSIGNED-check-build.deb)"
+          dpkg-deb --field "$deb" Depends
+          for image in ubuntu:22.04 ubuntu:24.04 debian:12 debian:13; do
+            echo "::group::$image"
+            docker run --rm -v "$deb:/tmp/lucium.deb:ro" -v "$PWD/scripts/linux-deb-libs.sh:/tmp/linux-deb-libs.sh:ro" "$image" bash /tmp/linux-deb-libs.sh /tmp/lucium.deb
+            echo "::endgroup::"
+          done
       # Installed the way a user installs it: apt resolves the libraries the package depends on, and the post-install script loads the AppArmor
       # profile (Ubuntu 24.04). The application is then started from /usr/bin, with no switch, as a user who is not root.
       - name: The .deb, installed and started
@@ -219,7 +257,8 @@ jobs:
       - name: Build
         run: pnpm build
       # The Electron binary of node_modules is not named by any AppArmor profile: on Ubuntu 24.04 it could not create the user namespace of its
-      # sandbox. It is given the profile the .deb ships, and nothing else is loosened (see the comment at the top of this file).
+      # sandbox. It is given the profile the .deb ships, and nothing else is loosened (see the comment at the top of this file). The tests start
+      # that binary with the sandbox on (`chromiumSandbox: true`, tests/e2e/launch.ts; smoke.spec.ts reads its command line).
       - name: Sandbox
         run: bash scripts/linux-ci.sh sandbox-profile "$(node -p "require('electron')")"
       # `pnpm test:e2e` is `electron-vite build && playwright test`: the build is the step above. A runner draws no reference picture

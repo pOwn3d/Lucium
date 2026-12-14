@@ -18,6 +18,11 @@ const LENGTH_INSTRUCTION: Readonly<Record<Language, Record<SummaryLength, string
     short: 'in two or three sentences',
     normal: 'in five sentences at most',
     long: 'in detail, with subheadings and lists when that helps reading'
+  },
+  es: {
+    short: 'en dos o tres frases',
+    normal: 'en cinco frases como máximo',
+    long: 'con detalle, con subtítulos y listas cuando ayuden a leer'
   }
 }
 
@@ -39,6 +44,8 @@ export function addressForSummary(url: string): string {
 
 /** The instruction the model gets with the page text: the summary is written in the language of the interface. */
 export const summaryPrompt = (text: string, url: string, length: SummaryLength = 'normal', language: Language = getLanguage()): string =>
-  language === 'en'
+  language === 'es'
+    ? `Resume en español ${LENGTH_INSTRUCTION.es[length]} el texto de esta página web (${url}). Da la respuesta en Markdown: un título breve si ayuda, los puntos en una lista con viñetas, las ideas clave en **negrita**. Da solo el resumen.\n\n${text}`
+    : language === 'en'
     ? `Summarize in English ${LENGTH_INSTRUCTION.en[length]} the text of this web page (${url}). Format the answer in Markdown: a short title if it helps, the points as a bulleted list, the key ideas in **bold**. Give only the summary.\n\n${text}`
     : `Résume en français ${LENGTH_INSTRUCTION.fr[length]} le texte de cette page web (${url}). Mets la réponse en markdown : un court titre si cela aide, les points en liste à puces, les notions clés en **gras**. Ne donne que le résumé.\n\n${text}`

@@ -7,6 +7,7 @@
 #   native/vault-keychain/build.sh                     universal (arm64 + x86_64), signed ad hoc: it runs, but admits no caller (no team to require)
 #                                                      and the keychain would refuse it (errSecMissingEntitlement): Lucium then says Touch ID is unavailable
 #   native/vault-keychain/build.sh --arch arm64        Apple silicon only
+#   native/vault-keychain/build.sh --arch x64          Intel (x86_64) only
 #
 # Signed for distribution when LUCIUM_SIGN_IDENTITY is set (the "Developer ID Application: … (TEAMID)" identity package-drm.mjs and
 # `pnpm package:signed` use), with:
@@ -35,7 +36,8 @@ done
 case "$arch" in
   universal) targets="arm64 x86_64" ;;
   arm64) targets="arm64" ;;
-  *) echo "build.sh: --arch is arm64 or universal" >&2; exit 2 ;;
+  x64) targets="x86_64" ;;
+  *) echo "build.sh: --arch is arm64, x64 or universal" >&2; exit 2 ;;
 esac
 
 fail() { echo "build.sh: $*" >&2; exit 1; }

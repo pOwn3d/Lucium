@@ -25,3 +25,7 @@
 .ext-patterns { grid-column: 1 / -1; font: 11px/14px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-3); overflow-wrap: anywhere; user-select: text; }
 .ext-foot { margin: 12px 0 0; font-size: 12px; line-height: 16px; color: var(--text-3); }
 .ext-foot:empty { display: none; }
+.ext-proxy { display: flex; gap: 9px; align-items: flex-start; margin: 12px 0 0; font-size: 13px; line-height: 17px; color: var(--text); }
+.ext-proxy input { flex: none; margin: 1px 0 0; accent-color: var(--accent); }
+.ext-proxy span { display: grid; gap: 2px; }
+.ext-proxy small { font-size: 12px; line-height: 16px; color: var(--text-2); }

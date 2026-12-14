@@ -3,8 +3,8 @@
 // This file is the single source of the drawing; scripts/logo/make-icons.mjs renders every icon of the application and of the site from it.
 // Pure, and loaded by Node with type stripping: no runtime import, no enum, no parameter property.
 //
-// Copyright © 2026 ConsilioWeb. All rights reserved. This file is NOT under the GPL of the rest of the repository: the logo is reserved for the
-// official builds. A modified version that is handed out puts its own drawing here; what else is allowed is in TRADEMARKS.md.
+// Copyright © 2026 ConsilioWeb. SPDX-License-Identifier: GPL-3.0-or-later. The licence is about the copyright of this drawing: the name and the logo as
+// marks stay reserved for the official builds, so a modified version that is handed out puts its own drawing here (TRADEMARKS.md).
 
 /** One colour version of the logo. `id` is the id of the choice in Settings › Icône (shared/icons.ts) and the name of its PNG in resources/app-icons. */
 export interface FanTheme {

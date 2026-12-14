@@ -5,22 +5,26 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, contentTracing, dialog, net, shell, type BrowserWindow } from 'electron'
 import { importSource } from '@shared/import-sources'
-import type { PlatformId } from '@shared/platform'
+import { updatesByHand, type PlatformId } from '@shared/platform'
 import { browserDataDir, type PathEnv } from '../platform/paths'
 import { exportBookmarks } from './bookmarks-export'
+import { exportHistory } from './history-export'
 import { restoredState } from '@shared/sidebar'
-import { feedAnswer, feedFetchInit, updateOutcome, withdrawnVersions, type FeedAnswer } from '@shared/update-check'
+import { downloadPageUrl, feedAnswer, feedFetchInit, updateOutcome, withdrawnVersions, type FeedAnswer } from '@shared/update-check'
 import { UPDATE_NOTICE_MS, droppedUpdateText } from '@shared/auto-update'
 import { unreachableFeedReason } from '@shared/update-install'
 import { feedSignatureCheck } from './update-signature'
-import { currentUpdateSources } from './update-source'
-import { offerInstall, offerWithdrawn, updateInstaller } from './app-update'
+import { withFeedFreshness } from './update-fresh'
+import { currentUnpublishedWhenMissing, currentUpdateSources } from './update-source'
+import { currentFeedTarget } from './update-target'
+import { currentLinuxInstall } from '../platform/linux-install'
+import { debAdviser, offerDebUpdate, offerInstall, offerWithdrawn, updateInstaller } from './app-update'
 import type { Settings } from '@shared/model'
 import type { Browser } from './browser'
 import { backUpBeforeRestore } from '../persist'
 import type { StateStore } from '../store'
 import { isBuiltApp } from '../runtime'
-import { exportedNotes, finishRestore, openExportFile } from '../export-file'
+import { exportedCaptures, exportedNotes, finishRestore, openExportFile } from '../export-file'
 import { notesFile } from '../notes-store'
 import { getLockService } from '../lock-service'
 import { restoreRefusal } from '@shared/lock'
@@ -42,7 +46,7 @@ export interface CheckOptions {
 }
 
 /** Reads the feed: what it answered, or why it did not (no answer at all, or a body that is not a release file). */
-async function readFeed(feed: string): Promise<FeedAnswer> {
+async function fetchFeed(feed: string): Promise<FeedAnswer> {
   let response: Response
   try {
     response = await net.fetch(feed, feedFetchInit(AbortSignal.timeout(FEED_TIMEOUT_MS)))
@@ -56,6 +60,39 @@ async function readFeed(feed: string): Promise<FeedAnswer> {
     console.warn('[update] the feed is not JSON:', error)
     return { ok: false, reason: t('update-install.le-flux-de-mises-a-jour-est-invalide') }
   }
+}
+
+/** The same, and only a feed that is not older than the last one accepted for this address (update-fresh.ts). */
+const readFeed = withFeedFreshness(fetchFeed)
+
+/**
+ * A Linux copy that is neither an AppImage nor a .deb (`updatesByHand`: a run from the sources, an unpacked build): it reads no update address (update-source.ts) and has no installer, so there is nothing to read and nothing to configure. The box says so
+ * in plain words, without the name of a setting nobody has, and offers the download page of the site, where the latest version is.
+ */
+async function offerManualUpdates(win: BrowserWindow, current: string): Promise<void> {
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'info',
+    message: t('menu-actions.les-mises-a-jour-se-font-a-la-main'),
+    detail: t('menu-actions.vous-utilisez-lucium-current-telechargez-la-derniere', { current }),
+    buttons: [t('menu-actions.ouvrir-la-page-telecharger'), t('app-update.fermer')],
+    defaultId: 0,
+    cancelId: 1
+  })
+  if (response === 0) await shell.openExternal(downloadPageUrl(getLanguage()))
+}
+
+/** The feed built into this Windows or Linux build answers 404 (`unpublishedWhenMissing`): said in plain words, with the download page, not as a failure. */
+async function offerUnpublishedUpdates(win: BrowserWindow, current: string, feed: string): Promise<void> {
+  console.warn('[update] no release file at the built-in address (404):', feed)
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'info',
+    message: t('menu-actions.aucune-mise-a-jour-publiee'),
+    detail: t('menu-actions.aucun-fichier-de-mise-a-jour-pour-cette-installation', { current }),
+    buttons: [t('menu-actions.ouvrir-la-page-telecharger'), t('app-update.fermer')],
+    defaultId: 0,
+    cancelId: 1
+  })
+  if (response === 0) await shell.openExternal(downloadPageUrl(getLanguage()))
 }
 
 /**
@@ -78,9 +115,11 @@ export async function checkForUpdates({ win, browser }: FocusedWindow, settings:
     const dropped = await updateInstaller()?.dropWithdrawn(withdrawnVersions(answer.json))
     if (dropped && dropped.kind !== 'kept') browser?.showToast(droppedUpdateText({ version: dropped.version, failed: dropped.kind === 'failed' }), undefined, UPDATE_NOTICE_MS)
   }
-  const outcome = updateOutcome(current, feed, answer)
+  if (answer && !answer.ok && answer.status === 404 && currentUnpublishedWhenMissing(settings, feed)) return offerUnpublishedUpdates(win, current, feed)
+  const outcome = updateOutcome(current, feed, answer, currentFeedTarget())
   switch (outcome.kind) {
     case 'not-configured':
+      if (updatesByHand(process.platform, currentLinuxInstall().packaging)) return offerManualUpdates(win, current)
       await dialog.showMessageBox(win, {
         type: 'info',
         message: t('menu-actions.la-verification-des-mises-a-jour-n-est-pas'),
@@ -99,6 +138,9 @@ export async function checkForUpdates({ win, browser }: FocusedWindow, settings:
       // Installed from the built-in feed only, like any update (sources.install); offerWithdrawn keeps an older version for the download page.
       return offerWithdrawn({ win, browser }, outcome, sources.install !== null ? updateInstaller() : null)
     case 'available': {
+      // A .deb is told, with the command, and never installed (app-update.ts, offerDebUpdate); the feed it reads is the feed of .deb, so its offer is one.
+      const deb = debAdviser()
+      if (deb && outcome.offer.kind === 'deb') return offerDebUpdate({ win, browser }, outcome.offer, outcome.current, deb)
       // Installed only from the built-in feed (sources.install), and only when the feed names the archive Squirrel downloads.
       const installer = sources.install !== null && outcome.offer.archive ? updateInstaller() : null
       if (installer?.canInstall()) return offerInstall({ win, browser }, outcome.offer, outcome.current, installer)
@@ -142,6 +184,23 @@ export async function exportBookmarksFromMenu({ win, browser, store }: FocusedWi
     // The save dialog itself failed: the menu has no caller to hand the error to, so the user is told here, and the log keeps it.
     console.error('[bookmarks] the export failed:', error)
     dialog.showErrorBox(t('menu-actions.export-des-signets-impossible'), String((error as Error).message ?? error))
+  }
+}
+
+/**
+ * Fichier → Exporter l'historique… : the pages of this window's profile in a CSV file the person names. The save dialog is the only question; the
+ * sentence that says what was written is a notice of the window, and a failure to write is a dialog, as for the bookmarks. Nothing is read or
+ * written before the person has chosen a file.
+ */
+export async function exportHistoryFromMenu({ win, browser }: Pick<FocusedWindow, 'win' | 'browser'>): Promise<void> {
+  try {
+    const outcome = await exportHistory({ win, isPrivate: browser.isPrivate(), entries: () => browser.historyEntries() })
+    if (outcome.path !== null) browser.showToast(outcome.message)
+    else if (outcome.message) dialog.showErrorBox(t('menu-actions.export-de-l-historique-impossible'), outcome.message)
+  } catch (error) {
+    // The save dialog itself failed: the menu has no caller to hand the error to, so the user is told here, and the log keeps it.
+    console.error('[history] the export failed:', error)
+    dialog.showErrorBox(t('menu-actions.export-de-l-historique-impossible'), String((error as Error).message ?? error))
   }
 }
 
@@ -232,9 +291,11 @@ export async function restoreData({ win, browser, store }: FocusedWindow): Promi
       notes: notesFile(),
       applyState: () => browser.dispatch({ type: 'state/restore', state })
     },
-    notes
+    notes,
+    exportedCaptures(saved, notes ?? [])
   )
   if (!done.ok) dialog.showErrorBox(t('menu-actions.restauration-impossible'), done.message)
+  else if (done.warning !== undefined) dialog.showErrorBox(t('notes.restauration-incomplete'), done.warning)
 }
 
 let recording = false

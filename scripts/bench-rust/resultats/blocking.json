@@ -1,0 +1,392 @@
+{
+  "case": "blocking",
+  "date": "2026-12-10T09:46:50.070Z",
+  "n": 11,
+  "machine": {
+    "cpu": "Apple M4 Max",
+    "cores": 14,
+    "memoryGb": 36
+  },
+  "electron": "45.5.0",
+  "v8": "15.6.75.63-electron.46fec525e2404bf6",
+  "sizes": {
+    "build": {
+      "date": "2026-12-10T09:58:04.026Z",
+      "load": {
+        "min": 7.013,
+        "max": 7.792,
+        "discarded": 1
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "library": {
+              "median": 21.76,
+              "p25": 20.557,
+              "p75": 36.966
+            },
+            "build": {
+              "median": 457.603,
+              "p25": 453.356,
+              "p75": 461.159
+            },
+            "serialize": {
+              "median": 17.444,
+              "p25": 17.22,
+              "p75": 18.459
+            }
+          },
+          "info": {
+            "serializedBytes": 10261310
+          }
+        },
+        "js-compact": {
+          "metrics": {
+            "library": {
+              "median": 19.938,
+              "p25": 19.004,
+              "p75": 20.375
+            },
+            "build": {
+              "median": 663.732,
+              "p25": 656.216,
+              "p75": 677.716
+            },
+            "serialize": {
+              "median": 1.418,
+              "p25": 1.168,
+              "p75": 1.486
+            }
+          },
+          "info": {
+            "serializedBytes": 8175286
+          }
+        },
+        "rust": {
+          "metrics": {
+            "library": {
+              "median": 1.093,
+              "p25": 1.082,
+              "p75": 1.211
+            },
+            "build": {
+              "median": 83.488,
+              "p25": 82.314,
+              "p75": 88.308
+            },
+            "serialize": {
+              "median": 2.767,
+              "p25": 2.477,
+              "p75": 2.982
+            }
+          },
+          "info": {
+            "serializedBytes": 11377570
+          }
+        },
+        "wasm": {
+          "metrics": {
+            "library": {
+              "median": 2.192,
+              "p25": 2.15,
+              "p75": 2.557
+            },
+            "build": {
+              "median": 152.019,
+              "p25": 150.054,
+              "p75": 153.549
+            },
+            "serialize": {
+              "median": 2.471,
+              "p25": 2.438,
+              "p75": 2.62
+            }
+          },
+          "info": {
+            "serializedBytes": 11377426
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "n/a"
+        ],
+        "js-compact": [
+          "n/a"
+        ],
+        "rust": [
+          "n/a"
+        ],
+        "wasm": [
+          "n/a"
+        ]
+      },
+      "identical": true
+    },
+    "run": {
+      "date": "2026-12-10T09:58:23.958Z",
+      "load": {
+        "min": 6.534,
+        "max": 7.192,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "load": {
+              "median": 37.28,
+              "p25": 36.24,
+              "p75": 38.485
+            },
+            "firstPass": {
+              "median": 83.246,
+              "p25": 81.057,
+              "p75": 85.159
+            },
+            "firstPer150": {
+              "median": 3.8,
+              "p25": 3.7,
+              "p75": 3.887
+            },
+            "warmPer150": {
+              "median": 2.04,
+              "p25": 1.967,
+              "p75": 2.089
+            },
+            "cosmeticPerPage": {
+              "median": 0.382,
+              "p25": 0.378,
+              "p75": 0.387
+            }
+          },
+          "info": {
+            "requests": 3286,
+            "pages": 30,
+            "blocked": 531,
+            "bytes": 10261310
+          }
+        },
+        "js-compact": {
+          "metrics": {
+            "load": {
+              "median": 21.531,
+              "p25": 21.129,
+              "p75": 22.293
+            },
+            "firstPass": {
+              "median": 88.216,
+              "p25": 84.918,
+              "p75": 88.891
+            },
+            "firstPer150": {
+              "median": 4.027,
+              "p25": 3.876,
+              "p75": 4.058
+            },
+            "warmPer150": {
+              "median": 2.017,
+              "p25": 1.956,
+              "p75": 2.088
+            },
+            "cosmeticPerPage": {
+              "median": 0.338,
+              "p25": 0.331,
+              "p75": 0.35
+            }
+          },
+          "info": {
+            "requests": 3286,
+            "pages": 30,
+            "blocked": 531,
+            "bytes": 8175286
+          }
+        },
+        "rust": {
+          "metrics": {
+            "load": {
+              "median": 3.457,
+              "p25": 3.365,
+              "p75": 3.545
+            },
+            "firstPass": {
+              "median": 32.991,
+              "p25": 32.464,
+              "p75": 34.237
+            },
+            "firstPer150": {
+              "median": 1.506,
+              "p25": 1.482,
+              "p75": 1.563
+            },
+            "warmPer150": {
+              "median": 1.058,
+              "p25": 1.035,
+              "p75": 1.067
+            },
+            "cosmeticPerPage": {
+              "median": 0.345,
+              "p25": 0.342,
+              "p75": 0.352
+            }
+          },
+          "info": {
+            "requests": 3286,
+            "pages": 30,
+            "blocked": 531,
+            "bytes": 11377570
+          }
+        },
+        "wasm": {
+          "metrics": {
+            "load": {
+              "median": 7.904,
+              "p25": 7.816,
+              "p75": 8.278
+            },
+            "firstPass": {
+              "median": 92.331,
+              "p25": 91.625,
+              "p75": 95.958
+            },
+            "firstPer150": {
+              "median": 4.215,
+              "p25": 4.182,
+              "p75": 4.38
+            },
+            "warmPer150": {
+              "median": 1.516,
+              "p25": 1.505,
+              "p75": 1.543
+            }
+          },
+          "info": {
+            "requests": 3286,
+            "pages": 30,
+            "blocked": 531,
+            "bytes": 11377426
+          }
+        }
+      },
+      "digests": {
+        "js": [
+          "ac55b0d2b3c81652"
+        ],
+        "js-compact": [
+          "ac55b0d2b3c81652"
+        ],
+        "rust": [
+          "94e20227fc930afb"
+        ],
+        "wasm": [
+          "94e20227fc930afb"
+        ]
+      },
+      "identical": false
+    },
+    "memory": {
+      "date": "2026-12-10T09:58:39.011Z",
+      "load": {
+        "min": 6.411,
+        "max": 6.618,
+        "discarded": 0
+      },
+      "variants": {
+        "js": {
+          "metrics": {
+            "loadedMb": {
+              "median": 9.344,
+              "p25": 9.047,
+              "p75": 9.438
+            },
+            "usedMb": {
+              "median": 38.219,
+              "p25": 38.047,
+              "p75": 38.461
+            },
+            "jsHeapMb": {
+              "median": 3.705,
+              "p25": 3.704,
+              "p75": 3.712
+            }
+          },
+          "info": {}
+        },
+        "js-compact": {
+          "metrics": {
+            "loadedMb": {
+              "median": 3.797,
+              "p25": 3.719,
+              "p75": 3.859
+            },
+            "usedMb": {
+              "median": 39.875,
+              "p25": 39.711,
+              "p75": 40.102
+            },
+            "jsHeapMb": {
+              "median": 5.412,
+              "p25": 5.389,
+              "p75": 5.413
+            }
+          },
+          "info": {}
+        },
+        "rust": {
+          "metrics": {
+            "loadedMb": {
+              "median": 10.109,
+              "p25": 10.063,
+              "p75": 10.117
+            },
+            "usedMb": {
+              "median": 17.984,
+              "p25": 17.922,
+              "p75": 18.055
+            },
+            "jsHeapMb": {
+              "median": -2.011,
+              "p25": -2.011,
+              "p75": -2.011
+            }
+          },
+          "info": {}
+        },
+        "wasm": {
+          "metrics": {
+            "loadedMb": {
+              "median": 24.781,
+              "p25": 24.758,
+              "p75": 24.797
+            },
+            "usedMb": {
+              "median": 68.938,
+              "p25": 67.602,
+              "p75": 70.664
+            },
+            "jsHeapMb": {
+              "median": -1.841,
+              "p25": -1.841,
+              "p75": -1.841
+            }
+          },
+          "info": {}
+        }
+      },
+      "digests": {
+        "js": [
+          "n/a"
+        ],
+        "js-compact": [
+          "n/a"
+        ],
+        "rust": [
+          "n/a"
+        ],
+        "wasm": [
+          "n/a"
+        ]
+      },
+      "identical": true
+    }
+  }
+}

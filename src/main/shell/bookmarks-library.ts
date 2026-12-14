@@ -18,6 +18,7 @@ import { decodeFileText } from '../importers/text-encoding'
 import { fileFailureMessage, readBoundedText } from './bounded-file'
 import { t } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
+import { noteExport } from './file-library'
 
 /** The largest bookmarks file read: browsers write a few hundred kilobytes for tens of thousands of bookmarks. */
 export const BOOKMARKS_FILE_MAX_BYTES = 8 * 1024 * 1024
@@ -103,6 +104,7 @@ async function exportLibrary(target: LibraryTarget): Promise<BookmarksTransferRe
   if (saved.canceled || !saved.filePath) return { ok: false, message: '' }
   try {
     await writeFile(saved.filePath, html, 'utf8')
+    noteExport(saved.filePath)
   } catch (error) {
     console.error(`[bookmarks] cannot write ${saved.filePath}:`, error)
     return { ok: false, message: t('signets.enregistrement-impossible-dans', { file: basename(saved.filePath), reason: writeFailureReason(error) }) }

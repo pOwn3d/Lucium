@@ -34,12 +34,19 @@ export function privateTheme(): SpaceTheme {
   }
 }
 
-/** Settings that describe one window (its layout): the private window keeps its own. Everything else follows the main window. */
-export const WINDOW_LOCAL_SETTINGS = ['sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'showToolbar', 'fullUrlInToolbar', 'suggestionsNoticeSeen', 'siteZoom'] as const satisfies readonly (keyof Settings)[]
+/**
+ * Settings that belong to one window (its layout, and caret browsing, switched by F7 where the person is): a private or guest window keeps its own.
+ * Everything else follows the main window.
+ */
+export const WINDOW_LOCAL_SETTINGS = ['sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'showToolbar', 'fullUrlInToolbar', 'suggestionsNoticeSeen', 'siteZoom', 'caretBrowsing'] as const satisfies readonly (keyof Settings)[]
 
 const LOCAL = new Set<string>(WINDOW_LOCAL_SETTINGS)
-/** Never inherited: extensions do not run in a private window, and it has no containers (a container is a persistent identity: nothing of it is written from here). */
-const NOT_INHERITED = new Set<string>(['extensionPaths', 'webStoreInstall', 'webStoreUpdates', 'tabContainers', 'containers', 'containerRules'])
+/**
+ * Never inherited: extensions do not run in a private window, it has no containers (a container is a persistent identity: nothing of it is written
+ * from here), what a page may no longer cancel there (copy, paste, right click) is asked for again in that window, and the sites muted elsewhere are
+ * heard there until they are muted in that window, which keeps a list of its own.
+ */
+const NOT_INHERITED = new Set<string>(['extensionPaths', 'webStoreInstall', 'webStoreUpdates', 'tabContainers', 'containers', 'containerRules', 'siteCopyUnblock', 'siteMuted'])
 
 /** A record without the entry of the private window's profile id; the same object when it has none. */
 function withoutPrivateId<T>(record: Record<string, T>): Record<string, T> {
@@ -80,7 +87,7 @@ export function createPrivateState(main: SidebarState, ctx: Ctx): SidebarState {
     activeSpaceId: space.id,
     activeTabBySpace: { [space.id]: null },
     // No extension in a private window: the store cannot install into it, and nothing is looked up for it.
-    settings: { ...withoutPrivateProfile(main.settings), sidebarVisible: true, extensionPaths: [], webStoreInstall: false, webStoreUpdates: 'manual', tabContainers: false, containers: [], containerRules: [] }
+    settings: { ...withoutPrivateProfile(main.settings), sidebarVisible: true, extensionPaths: [], webStoreInstall: false, webStoreUpdates: 'manual', tabContainers: false, containers: [], containerRules: [], siteCopyUnblock: [], siteMuted: [] }
   }
 }
 
@@ -128,7 +135,12 @@ const PRIVATE_ACTIONS = new Set<Action['type']>([
   // The private store is never written to disk: an exception made here lasts as long as the window.
   'blocking/exempt-site',
   // Same for a site's autoplay choice. "Effacer à la fermeture" (siteclear/site) is not here: a private session is thrown away whole, so there is nothing to list.
-  'autoplay/site'
+  'autoplay/site',
+  'javascript/site',
+  'copyunblock/site',
+  'unread/site',
+  // The private window's own list: it does not inherit the main window's (see NOT_INHERITED).
+  'mute/site'
 ])
 
 /** The action to run, or null when the private window refuses it (spaces, profiles, pins, folders, favourites, Tweaks, archive, import). */
@@ -148,9 +160,17 @@ export function privateAction(action: Action): Action | null {
   return PRIVATE_ACTIONS.has(action.type) ? action : null
 }
 
-const PRIVATE_PANELS = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'find', 'findreplace', 'downloads', 'settings', 'extensions', 'capture', 'annotate', 'site', 'sitedata', 'tab', 'autoreload', 'permission', 'auth', 'dialog', 'leave', 'peek', 'qr', 'windowname', 'splitdrop', 'tabcycle', 'translate', 'translatepop'])
+const PRIVATE_PANELS = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'find', 'findreplace', 'downloads', 'settings', 'extensions', 'capture', 'annotate', 'site', 'sitedata', 'tab', 'autoreload', 'permission', 'auth', 'dialog', 'leave', 'share', 'peek', 'qr', 'windowname', 'splitdrop', 'tabcycle', 'tabgrid', 'translate', 'translatepop', 'translateselection', 'json'])
 
 /** Panels that make sense in a private window; the rest (archive, history, spaces, themes, Tweaks) are about data it does not keep. */
 export function canOpenInPrivate(panel: OverlayRequest['panel']): boolean {
   return PRIVATE_PANELS.has(panel)
+}
+
+/**
+ * The two one-click entries of the sidebar's footer. The window one is for a normal window only (a private window is already that); the tab one is
+ * for a normal window too, and only while « Autoriser les onglets privés » is on (the same two conditions as File › Nouvel onglet privé).
+ */
+export function privateEntryButtons(settings: Pick<Settings, 'privateTabs'>, privateWindow: boolean): { window: boolean; tab: boolean } {
+  return { window: !privateWindow, tab: !privateWindow && settings.privateTabs }
 }

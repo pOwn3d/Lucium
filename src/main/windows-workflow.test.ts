@@ -67,8 +67,17 @@ describe('.github/workflows/windows.yml', () => {
     }
     expect(installer).toMatch(/'\/S', '\/currentuser', "\/D=\$dir"/)
     expect(installer).toMatch(/'\/S', "_\?=\$dir"/)
+    // The file associations: each ProgID of the script is read after the install and after the uninstall.
+    for (const progId of ['LuciumHTML', 'LuciumPDF', 'LuciumImage']) expect(installer.split(progId).length - 1, progId).toBeGreaterThanOrEqual(2)
     // Each check throws, so that a missing key fails the step.
     expect(installer.match(/throw /g)?.length).toBeGreaterThanOrEqual(8)
+  })
+
+  it('writes the temporary files of both test jobs in the folder of the runner (D:), not on the slow drive of the system', () => {
+    // TEMP and TMP are what `os.tmpdir()` reads on Windows: the data folders of the tests and of the application under test are made there.
+    for (const id of ['unit', 'e2e']) expect(job(id), id).toMatch(/ {8}env:\n {10}TEMP: \$\{\{ runner\.temp \}\}\n {10}TMP: \$\{\{ runner\.temp \}\}\n/)
+    expect(job('unit')).toMatch(/pnpm test\n {8}env:/)
+    expect(job('e2e')).toMatch(/run: pnpm exec playwright test\n {8}env:/)
   })
 
   it('runs the whole Playwright suite, with no list of tests left out here', () => {

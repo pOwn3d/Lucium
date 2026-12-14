@@ -1,9 +1,19 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The engine set up for the window: downloads, the
 // blocker and its stylesheets, autoplay, the media bridge, the network and privacy options, the filter lists.
 
+import type { SidebarState } from '@shared/model'
 import { blockingService } from '../blocking'
 import { tidyFilename } from '@shared/tidy'
+import type { BlockedHost } from '@shared/blocked-hosts'
 import { adsBlockingOn, blockerIsOn } from '@shared/blocker'
+import { pingBlockedFor } from '@shared/ping-block'
+import { focusBlock, focusIsConfigured, pauseFocusPatch } from '@shared/focus-mode'
+import { focusGate } from '../engine/focus-gate'
+import { safeGate } from '../engine/safe-gate'
+import { cleanSafeBrowsingExceptions, hostToCheck, safeVerdict, type SafeVerdict } from '@shared/safe-browsing'
+import { allowSafeHost, releaseSafeLists, safeAllowedHosts, safeLists } from '../safe-lists'
+import { typoGate } from '../engine/typo-gate'
+import { askInsecureForm } from './insecure-form-box'
 import { anyPrivacy, privacyOptionsOf } from '@shared/privacy'
 import { planHostResolver } from '@shared/dns'
 import { planProxies } from '@shared/proxy'
@@ -11,7 +21,13 @@ import type { Page, RequestBlocker } from '../engine/types'
 import { addCustomListFromFile, addCustomListFromText, removeCustomListById, type CustomListsEnvironment } from './custom-lists'
 import type { AddFilterListResult } from '@shared/custom-filter-lists'
 import { t } from '@shared/i18n'
+import type { Settings } from '@shared/model'
 import { BrowserPublish } from './browser-publish'
+
+/** The list an address is on, read from a window's settings at each request (the exceptions change without a new filter). Null while the feature is off. */
+function safeVerdictOf(settings: Pick<Settings, 'safeBrowsing' | 'safeBrowsingExceptions'>, url: string): SafeVerdict | null {
+  return settings.safeBrowsing ? safeVerdict(url, safeLists(), settings.safeBrowsingExceptions, safeAllowedHosts()) : null
+}
 
 export abstract class BrowserNetwork extends BrowserPublish {
   /** Hosts that count as ad networks on top of the built-in list. Only the engine test uses it, to block a local host. */
@@ -44,13 +60,16 @@ export abstract class BrowserNetwork extends BrowserPublish {
       return this.refreshBlockerCss()
     }
     this.engine.setDownloadNamer(tidyDownloads ? (name) => tidyFilename(name) : null)
+    this.configureFocus()
+    this.configureSafeBrowsing()
+    this.configureFormGuard()
     this.configureDownloads()
     this.configurePrivacy()
     this.guard.configure()
     this.configureNetwork()
-    if (this.privateScope) this.configurePrivateContext(this.privateScope)
+    for (const scope of this.privateScopes.values()) this.configurePrivateContext(scope)
     for (const scope of this.containerScopes.values()) this.configurePrivateContext(scope)
-    const key = [adsOn, blockCookieBanners, blockCosmetic, disabledFilterLists.join(','), filterUpdateDays, blockExceptions.join(','), this.extraBlockedHosts.join(','), customFilterLists.map((l) => `${l.id}:${l.enabled}`).join(',')].join('|')
+    const key = [adsOn, blockCookieBanners, blockCosmetic, disabledFilterLists.join(','), filterUpdateDays, blockExceptions.join(','), this.extraBlockedHosts.join(','), customFilterLists.map((l) => `${l.id}:${l.enabled}`).join(','), focusIsConfigured(this.store.get().settings), this.store.get().settings.safeBrowsing, this.store.get().settings.blockPings, this.store.get().settings.typoGuard].join('|')
     if (key === this.blockerKey) return
     this.blockerKey = key
     // The lists belong to the application, not to a window: the main window drives them, a private window only gets its own request filter.
@@ -69,21 +88,121 @@ export abstract class BrowserNetwork extends BrowserPublish {
     if (!this.isPrivate()) this.engine.setDefaultAutoplay(this.store.get().settings.autoplayPolicy)
   }
 
+  /** The minimum text size the pages made from now on get (Settings › Apparence › Accessibilité); the main window's setting holds for every window, a private one included. */
+  protected configureMinimumFontSize(): void {
+    if (this.isSecondary() && this.leader !== this) return this.leader.configureMinimumFontSize()
+    this.engine.setMinimumFontSize(this.store.get().settings.minimumFontSize)
+  }
+
   /** The media player's script is in the pages only while the player is on (Settings › Fonctions); the main window's setting holds for every session. */
   protected configureMediaBridge(): void {
     if (this.isSecondary() && this.leader !== this) return this.leader.configureMediaBridge()
     if (!this.isPrivate()) this.engine.setMediaBridge(this.store.get().settings.mediaPlayer)
   }
 
-  /** The request filter of the blocker settings (null while neither ad and tracker blocking nor banner blocking is on: `blockerIsOn`). */
+  /** The JSON viewer (Settings › Fonctions en option) is bound to the pages of every session while it is on; the main window's setting holds for every window. */
+  protected configureJsonViewer(): void {
+    if (this.isSecondary() && this.leader !== this) return this.leader.configureJsonViewer()
+    if (!this.isPrivate()) this.engine.setJsonViewer(this.store.get().settings.jsonViewer)
+  }
+
+  /**
+   * The request filter: the focus mode first (it closes the main frame of a listed site while it is active, shared/focus-mode.ts), then the tracking
+   * pings (shared/ping-block.ts: cancelled and counted with the blocker's counter of the page), then the blocker settings. Null while neither the focus
+   * mode (switched on, with a site) nor the pings nor the lookalike guard nor ad and tracker blocking nor banner blocking is on: a request is then not even heard.
+   */
   protected requestFilter(): RequestBlocker | null {
-    return blockerIsOn(this.store.get().settings) ? (request) => blockingService().verdict(request, this.store.get().settings, this.extraBlockedHosts) : null
+    const filtering = blockerIsOn(this.store.get().settings)
+    const focusing = focusIsConfigured(this.store.get().settings)
+    const safe = this.store.get().settings.safeBrowsing
+    const pinging = this.store.get().settings.blockPings === true
+    const typing = this.store.get().settings.typoGuard === true
+    if (!filtering && !focusing && !safe && !pinging && !typing) return null
+    return (request) => {
+      if (focusing && request.resourceType === 'mainFrame' && focusBlock(this.store.get().settings, request.url, Date.now()) !== null) return true
+      if (safe && request.resourceType === 'mainFrame' && safeVerdictOf(this.store.get().settings, request.url) !== null) return true
+      // A typed address that looks like a site of the person: its first load stops (the engine then shows the warning page, which has the way on).
+      if (typing && request.resourceType === 'mainFrame' && typoGate.holds(request.url)) return true
+      if (pinging) {
+        // The lists reset the counter of a page at its navigation; with them off nobody else would.
+        if (!filtering && request.resourceType === 'mainFrame' && request.pageId) blockingService().resetPageCount(request.pageId)
+        if (pingBlockedFor({ url: request.url, resourceType: request.resourceType, pageUrl: request.pageUrl }, this.store.get().settings)) {
+          blockingService().noteStopped(request.pageId)
+          return true
+        }
+      }
+      return filtering ? blockingService().verdict(request, this.store.get().settings, this.extraBlockedHosts) : false
+    }
+  }
+
+  /** What the warning page of the engine asks of safe browsing. Present while the feature is on; off, the lists are let go of and nothing is read. */
+  private configureSafeBrowsing(): void {
+    if (!this.store.get().settings.safeBrowsing) {
+      safeGate.set(null)
+      releaseSafeLists()
+      return
+    }
+    // Read now, so that Settings can say at once whether a list is missing (and not at the first page).
+    safeLists()
+    safeGate.set({
+      verdict: (url) => safeVerdictOf(this.store.get().settings, url),
+      allow: (url) => {
+        const host = new URL(url).hostname.toLowerCase().replace(/\.$/, '')
+        allowSafeHost(host)
+      },
+      except: (url) => {
+        const host = hostToCheck(url)
+        if (host === null) return
+        // A site a private window or tab is on is not written to the saved settings: it opens for this run only (as the exceptions of the blocker do).
+        if ([...this.group].some((b) => b.isPrivate() || b.store.get().tabs.some((tab) => tab.private === true && hostToCheck(tab.url) === host))) return allowSafeHost(host)
+        const exceptions = this.store.get().settings.safeBrowsingExceptions
+        if (!exceptions.includes(host)) this.dispatch({ type: 'settings/update', patch: { safeBrowsingExceptions: cleanSafeBrowsingExceptions([...exceptions, host]) } })
+      }
+    })
+  }
+
+  /**
+   * The form guard (a form with a password sent to an `http:` address): the engine loads its preload into every session and asks this window's box before
+   * the form goes, while the setting is on; off, the engine registers nothing and hears nothing. The box is put over the window that holds the page.
+   */
+  private configureFormGuard(): void {
+    this.engine.setInsecureFormGuard(
+      this.store.get().settings.warnInsecureForm
+        ? ({ host, pageId }) => askInsecureForm((pageId === undefined ? undefined : this.ownerOf(pageId)?.win) ?? this.win, host)
+        : null
+    )
+  }
+
+  /** What the block page of the engine asks of the focus mode: whether an address is closed now, and the pause. Present while the feature is on. */
+  private configureFocus(): void {
+    if (!focusIsConfigured(this.store.get().settings)) return focusGate.set(null)
+    focusGate.set({
+      block: (url) => {
+        const hit = focusBlock(this.store.get().settings, url, Date.now())
+        if (hit === null) return null
+        return { until: hit.state.until, slotEnd: hit.state.until === null ? this.store.get().settings.focusTo : null }
+      },
+      pause: () => this.dispatch({ type: 'settings/update', patch: pauseFocusPatch(Date.now()) })
+    })
   }
 
   /**
    * Gives the engine the encrypted DNS and the proxies the settings ask for, when they change. Both start as "nothing configured" and stay
    * so while their switch is off: with the options off this does nothing at all, at the start or later.
    */
+  private routedProfiles: SidebarState['settings']['profiles'] | null = null
+
+  /**
+   * Called before the pages are rebuilt (`sync`): the session a private tab or a container gets depends on who drives the proxy of a profile, so
+   * the engine must have that route before such a page is made.
+   */
+  protected followRoutes(): void {
+    const { profiles } = this.store.get().settings
+    if (profiles === this.routedProfiles || this.isSecondary()) return
+    this.routedProfiles = profiles
+    this.configureNetwork()
+  }
+
   private configureNetwork(): void {
     if (this.isPrivate()) return
     const settings = this.store.get().settings
@@ -155,6 +274,16 @@ export abstract class BrowserNetwork extends BrowserPublish {
   /** Requests blocked on a tab of this window since it last navigated. */
   blockedCount(tabId: string): number {
     return this.store.get().tabs.some((t) => t.id === tabId) ? blockingService().blockedCount(tabId) : 0
+  }
+
+  /**
+   * The hosts blocked on a tab of this window since it last navigated. None for a private tab, nor in a private window: what a private page talked to
+   * is not listed, as nothing else of it is kept; and none for a tab this window does not hold.
+   */
+  blockedHosts(tabId: string): BlockedHost[] {
+    if (this.isPrivate()) return []
+    const tab = this.store.get().tabs.find((t) => t.id === tabId)
+    return tab !== undefined && tab.private !== true ? blockingService().blockedHosts(tabId) : []
   }
 
   sessionBlockedByKind(): { ads: number; banners: number } {

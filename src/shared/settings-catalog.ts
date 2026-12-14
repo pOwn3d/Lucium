@@ -8,6 +8,7 @@
 //
 // Pure: nothing here reads the window. The labels are keys of the catalogues, read when the window draws (the language of the moment).
 
+import { settingShown } from './settings-platform'
 import type { FeatureId } from './features'
 import { t, type MessageKey } from './i18n'
 import { isSettingsAnchor, SETTINGS_PAGES, type SettingsAnchor, type SettingsPage, type SettingsPane } from './ipc'
@@ -74,9 +75,9 @@ export const SETTINGS_KEYS = {
   home: ['language', 'interfaceTranslated'],
   // Accessibilité · Interface · Taille des fenêtres et des panneaux · Barre latérale · Fenêtre · Sites web
   appearance: [
-    'uiScale', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
+    'uiScale', 'minimumFontSize', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
     'hoverCards', 'interfaceAppearance', 'showZoomIndicator', 'fullUrlInToolbar', 'readableToolbarButton',
-    'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge',
+    'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad',
     'windowVibrancy', 'sidebarOpacity', 'windowBorder', 'cardOutline',
     'websiteAppearance', 'readableMode', 'siteReadableMode', 'allowThemeToSites'
   ],
@@ -85,13 +86,13 @@ export const SETTINGS_KEYS = {
     'sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes', 'sleepMode', 'sleepSkipAudible', 'sleepSkipPinned', 'sleepNotify', 'loadAllTabsAtLaunch', 'sleepExcludedHosts', 'sleepExcludedKeepAll',
     'autoArchiveHours', 'tidyPinnedTitles', 'reopenHistory', 'backClosesOpenedTab',
     'tabStateBadges', 'tidyFoldersPosition',
-    'dragToSplit', 'scrollSync', 'autoPictureInPicture',
-    'restoreWindows', 'dragWindowFromToolbar', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
+    'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'sitePictureInPictureInLucium',
+    'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
   ],
   // Moteur de recherche · Propositions de la barre de commandes · Apparence · Recherches rapides · Recherche dans un site · Mots-clés des extensions
   // · Mini-fenêtre et Coup d’œil · Ouverture des liens
   navigation: [
-    'searchUrlTemplate', 'searchSuggestions', 'suggestHistory', 'suggestTabs', 'goToOpenTab', 'suggestArchive', 'suggestReadLater',
+    'searchUrlTemplate', 'privateSearchUrlTemplate', 'searchSuggestions', 'suggestHistory', 'suggestTabs', 'goToOpenTab', 'suggestArchive', 'suggestReadLater',
     'commandBarSize', 'commandBarShape', 'searchBangs', 'commandBarCalc', 'searchDiscovery', 'siteSearches', 'omniboxKeywords',
     'externalLinksInLittleArc', 'littleArcArchiveHours', 'littleArcNewTabLinks', 'littleArcModifier', 'littleDownloadBubble',
     'peekWithShift', 'peekOnExternalLinks', 'modifiedClickBackground', 'blankLinkBackground', 'linkRoutes'
@@ -100,16 +101,17 @@ export const SETTINGS_KEYS = {
   // · Listes de filtres · DNS chiffré · Proxy
   protection: [
     'blockAds', 'blockCookieBanners', 'blockMode', 'blockCosmetic', 'blockExceptions', 'popupExceptions',
-    'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks',
+    'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions',
+    'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
     'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions',
-    'historyOff', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit',
-    'autoplayPolicy', 'siteAutoplay', 'allowScreenShare', 'webHardware',
-    'lockEnabled', 'lockApp', 'lockTouchId', 'lockedSpaces', 'passwordManager',
+    'historyOff', 'historyKeepDays', 'pageContentIndex', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
+    'autoplayPolicy', 'siteAutoplay', 'siteMuted', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
+    'lockEnabled', 'lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts', 'passwordContactFill',
     'disabledFilterLists', 'filterUpdateDays', 'customFilterListsEnabled', 'customFilterLists', 'dohCustom', 'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy'
   ],
   // Téléchargements et lecture · Ouverture des fichiers · Signets (the export) · Icônes des sites · Copies automatiques · Export
   files: [
-    'tidyDownloads', 'downloadStatusChip', 'downloadResume', 'downloadAskWhere', 'useReadLaterFolders',
+    'tidyDownloads', 'downloadStatusChip', 'downloadResume', 'downloadAskWhere', 'warnExecutableDownload', 'useReadLaterFolders', 'readLaterOfflineCopy',
     'openWithMemory', 'openWithApps',
     'resolveFavicons',
     'autoBackup', 'autoBackupMinutes', 'autoBackupKeep'
@@ -123,7 +125,7 @@ export const SETTINGS_KEYS = {
   ],
   // Raccourcis dans toutes les applications (⌥⌘N, ⌥⌘M) · Gestes de souris · Défilement · Pavé tactile · Touches Vim · Raccourcis clavier
   keyboard: [
-    'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'autoScroll', 'spaceSwipe', 'vimKeys', 'vimKeysExcludedHosts',
+    'littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'mouseGestureExcludedHosts', 'mouseGestureStep', 'mouseGestureActions', 'autoScroll', 'spaceSwipe', 'caretBrowsing', 'vimKeys', 'vimKeysExcludedHosts',
     'keyBindings', 'tabCycleRecent'
   ],
   // Vos profils · Le profil choisi (its own values of the settings of `PER_PROFILE_KEYS`, its history, its proxy, its data)
@@ -131,19 +133,20 @@ export const SETTINGS_KEYS = {
   // The catalogue of the features to add (`FEATURE_THEMES`), theme by theme: the switch of each feature, then what goes with it (its options, its list,
   // the settings of the page annotation and of the summary by a local model, which are no feature of the registry).
   features: [
-    'tabTree', 'tabSearch', 'tabGroupFolders', 'showReloadAllButton', 'reloadAllWakes', 'showTabMemory', 'workViewsEnabled',
-    'webPanels', 'nameWindows', 'independentWindows', 'webAppWindows', 'documentPictureInPicture',
+    'tabTree', 'tabReminders', 'tabSearch', 'tabGrid', 'tabGroupFolders', 'showReloadAllButton', 'reloadAllWakes', 'showTabMemory', 'workViewsEnabled',
+    'webPanels', 'nameWindows', 'independentWindows', 'webAppWindows', 'documentPictureInPicture', 'dockUnreadBadge',
     'tabContainers', 'privateTabs', 'guestProfile', 'containers', 'containerRules',
-    'bookmarkManager', 'liveFolders', 'notes', 'notesListButton',
-    'userScripts', 'qrCode', 'readAloud', 'pageWatch', 'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'pageWatches', 'ollamaConfig', 'aiSummary',
-    'downloadPause', 'openUnsaved', 'pdfWithSource',
+    'bookmarkManager', 'liveFolders', 'notes', 'notesListButton', 'notesSiteReminder',
+    'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'pageWatches', 'focusMode', 'focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'ollamaConfig', 'aiSummary',
+    'downloadPause', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
     'findRegex',
     'cookieManager',
     'shortcutHelp',
+    'discoverMarks',
     'urlAutomation'
   ],
   // Mises à jour · Icône du Dock · À propos · État de Lucium
-  about: ['autoUpdate', 'updateChannel', 'whatsNewSheet', 'appIcon']
+  about: ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'appIcon']
 } as const satisfies Record<SettingsPage, readonly SettingKey[]>
 
 /**
@@ -177,21 +180,22 @@ export const HOME_MIRROR_KEYS = [
  * is a preference, switched in its category. A theme's title is a key of the catalogues.
  */
 export interface FeatureTheme {
-  id: 'tabs' | 'windows' | 'separate' | 'bookmarks' | 'pages' | 'files' | 'search' | 'privacy' | 'keyboard' | 'automation'
+  id: 'tabs' | 'windows' | 'separate' | 'bookmarks' | 'pages' | 'files' | 'search' | 'privacy' | 'keyboard' | 'discover' | 'automation'
   title: MessageKey
   features: readonly FeatureId[]
 }
 
 export const FEATURE_THEMES: readonly FeatureTheme[] = [
-  { id: 'tabs', title: 'settings.fonctions-theme-onglets', features: ['tab-tree', 'tab-search', 'tab-groups-ext', 'reload-all-button', 'tab-memory', 'work-views'] },
-  { id: 'windows', title: 'settings.fonctions-theme-fenetres', features: ['web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip'] },
+  { id: 'tabs', title: 'settings.fonctions-theme-onglets', features: ['tab-tree', 'tab-reminders', 'tab-search', 'tab-grid', 'tab-groups-ext', 'reload-all-button', 'tab-memory', 'work-views'] },
+  { id: 'windows', title: 'settings.fonctions-theme-fenetres', features: ['web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip', 'dock-badge'] },
   { id: 'separate', title: 'settings.fonctions-theme-separer', features: ['containers', 'private-tabs', 'guest-profile'] },
   { id: 'bookmarks', title: 'settings.fonctions-theme-signets', features: ['bookmarks', 'live-folders', 'notes'] },
-  { id: 'pages', title: 'settings.fonctions-theme-pages-web', features: ['user-scripts', 'qr-code', 'read-aloud', 'page-watch', 'annotate-capture'] },
+  { id: 'pages', title: 'settings.fonctions-theme-pages-web', features: ['user-scripts', 'qr-code', 'json-formatter', 'json-viewer', 'read-aloud', 'page-watch', 'focus-mode', 'annotate-capture'] },
   { id: 'files', title: 'settings.fonctions-theme-fichiers', features: ['download-pause', 'open-unsaved', 'pdf-with-source'] },
   { id: 'search', title: 'settings.fonctions-theme-recherche', features: ['find-regex'] },
   { id: 'privacy', title: 'settings.fonctions-theme-vie-privee', features: ['cookie-manager'] },
   { id: 'keyboard', title: 'settings.fonctions-theme-clavier', features: ['shortcut-help'] },
+  { id: 'discover', title: 'settings.fonctions-theme-decouverte', features: ['discover-marks'] },
   { id: 'automation', title: 'settings.fonctions-theme-automatisation', features: ['applescript'] }
 ]
 
@@ -209,6 +213,7 @@ export const FEATURE_ONLY_SWITCHES = {
   'media-player': 'appearance',
   'favorite-names': 'appearance',
   'resource-gauge': 'appearance',
+  'video-load-pause': 'appearance',
   'tab-state-badges': 'tabs',
   'download-status-chip': 'files',
   'whats-new': 'about'
@@ -224,6 +229,10 @@ export const NO_CONTROL_KEYS = {
   showAdvancedSettings: 'deprecated: the level of the window (Essentiel / Tous les réglages) is gone, each page folds its other rows in one « Plus de réglages » that names them; nothing reads the key, which stays so that an older state file loads and keeps it',
   sidebarVisible: 'the state of the window: View > Hide Sidebar (⌘S) and the command bar toggle it',
   sidebarWidth: 'the state of the window: the width is dragged on the edge of the sidebar',
+  discoverTip: 'the switch of the tip of the day of « Découvrir Lucium »: on by default, turned off in one click from the card (« Ne plus afficher ») and back on by the box of the page; it has no row here, the page that shows the tip holds its switch',
+  discoverTipDay: 'a memory: the day the tip of the day was put away, so that it is not drawn twice the same day',
+  discoverPath: 'a memory: the ticked steps of the path « Parcours de découverte » of the page « Découvrir Lucium » (« Recommencer » empties it)',
+  discoverSeen: 'a memory: the cards of « Découvrir Lucium » tried or known, written only while `discoverMarks` is on (« Oublier mes repères » empties it)',
   annotateBarHintSeen: 'a flag: the hint above the grip of the annotation bar (« drag the grip to place the bar ») was dismissed, so it is shown once',
   annotateBar: 'the state of the annotation bar: its grip drags it, and the menu of the grip (right click) sets its edge or floats it; remembered between uses',
   sidePanelWidth: 'the state of the window: the width is dragged on the edge of the side panel',
@@ -235,9 +244,11 @@ export const NO_CONTROL_KEYS = {
   welcomeDone: 'a memory: the old welcome sheet was shown once, so a fresh profile is not mistaken for a new one',
   firstLaunchDone: 'flag: the first-launch guide was shown (Help › First Launch opens it again)',
   arcGuideSeen: 'flag: the guide for people coming from Arc was shown (Help › Coming from Arc? opens it again)',
-  translateSystemNoticeSeen: 'a memory: the one-time notice of macOS\'s translation (Apple may count its use) was given, the first time macOS translated a page in one click',
+  translateSystemNoticeSeen: 'a memory: the one-time notice of macOS\'s translation (Apple may count its use) was given, the first time macOS translated a page in one click, or a selection',
   lastSeenVersion: 'a memory: the version the last launch ran, to tell an update (the sheet of the news is a feature, `whatsNewSheet`)',
   searchDiscoverySeen: 'a memory: the sites already offered their search',
+  focusUntil: 'a memory: when the timer of the focus mode ends, written by its Start and Stop buttons and by the block page',
+  focusSnoozeUntil: 'a memory: until when the focus mode was paused from its block page',
   usedProfiles: 'a memory: the profiles that have had a page, to tell a missing storage',
   retiredProfileIds: 'a memory: the ids of the deleted profiles, given to no new profile until the next launch removes their folders (written by the main process only)',
   siteDataTypes: 'the choices of the panel "Effacer les données du site", kept for its next use',
@@ -249,9 +260,13 @@ export const NO_CONTROL_KEYS = {
   developerHosts: 'the Developer Mode of a site, in the site panel (⌃D): reloads without the cache, and its invalid certificate goes through unasked (« Non sécurisé »)',
   cookieKeepHosts: 'the sites to keep, in the "Cookies par site" panel',
   blockModeSites: 'the blocking mode of a site, in the site panel (its blocking row), kept per site',
+  siteJavascriptOff: 'the sites whose JavaScript is off, in the site panel (its JavaScript row), kept per site',
+  siteCopyUnblock: 'the sites where copy, paste and right click are given back, in the site panel (its copy and paste row), kept per site',
+  siteUnreadOff: 'the sites whose tabs show no unread count, in the site panel (its Notifications row), kept per site',
   unpinnedExtensions: 'the extension icons taken out of the toolbar, by its own menu',
   updateFeedUrl: 'no control by design: the address of a feed written by hand, read (by `autoUpdate` and the menu) only by a build that carries no address of its own; the address built into a build is not this setting, and installing follows that one only (main/shell/update-source.ts)',
   updateNotices: 'a memory: the last version the notice of an update offered and how many times, so that a version passed over three times is no longer offered by itself, and a downloaded update dropped at the quit, told at the next launch (shared/auto-update.ts)',
+  softwareNoticeMuted: 'a memory: « Ne plus me le dire » on the notice of software rendering; taken back in Settings › État de Lucium, on the row of the graphics acceleration',
   protectionBaseline: 'a memory: the protection the profile began with (Standard for a profile made before « Renforcée » was the default), which « modified » and « Rétablir » compare the protection with; written once, when the profile is made or its file first read',
   blockTrackers: 'the alias of `blockAds`, which the blocker reads with it: the switch « Bloquer les publicités et les traqueurs » shows and writes both (decision of 2026-11-03: no second switch with the same label)'
 } as const satisfies Partial<Record<SettingKey, string>>
@@ -269,15 +284,28 @@ export const KEPT_ON_RESET = {
   blockModeSites: 'a list of sites',
   popupExceptions: 'a list of sites',
   fingerprintExceptions: 'a list of sites',
+  thirdPartyCookieExceptions: 'a list of sites',
+  unwrapExceptions: 'a list of sites',
+  safeBrowsingExceptions: 'a list of sites',
+  httpsOnlyExceptions: 'a list of sites',
   mouseGestureExcludedHosts: 'a list of sites',
   vimKeysExcludedHosts: 'a list of sites',
   translateNeverSites: 'a list of sites',
+  passwordNeverSaveHosts: 'a list of sites',
   translateAlways: 'a list of languages',
   siteDataClearOnClose: 'a list of sites',
+  clearAllKeepHosts: 'a list of sites',
+  siteJavascriptOff: 'a list of sites',
+  siteCopyUnblock: 'a list of sites',
   siteAutoplay: 'a list of sites',
+  siteUnreadOff: 'a list of sites',
+  siteMuted: 'a list of sites',
   linkRoutes: 'the routes of the links',
   siteSearches: 'the keywords of the site searches',
   pageWatches: 'the pages being watched',
+  focusSites: 'a list of sites',
+  focusUntil: 'a memory: when the timer of the focus mode ends, written by its Start button and by the block page',
+  focusSnoozeUntil: 'a memory: until when the focus mode was paused from its block page',
   extensionPaths: 'the folders of the unpacked extensions',
   customFilterLists: 'the lists the user brought',
   dohCustomUrl: 'an address typed',
@@ -295,7 +323,8 @@ export const KEPT_ON_RESET = {
   lockEnabled: 'the lock changes through its own handler, after the passphrase',
   lockApp: 'the lock changes through its own handler, after the passphrase',
   lockedSpaces: 'the lock changes through its own handler, after the passphrase',
-  lockTouchId: 'the lock changes through its own handler, after the passphrase'
+  lockTouchId: 'the lock changes through its own handler, after the passphrase',
+  lockPrivateIdle: 'the lock changes through its own handler, after the passphrase'
 } as const satisfies Partial<Record<SettingKey, string>>
 
 const KEPT: ReadonlySet<string> = new Set(Object.keys(KEPT_ON_RESET))
@@ -316,9 +345,12 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 /**
  * What a reset writes for a key: its default. The local model of the summary is one setting that holds a switch, two sliders, and an address and a
  * model name that were typed: the switch and the sliders go back, what was typed stays, as for every other address typed (`KEPT_ON_RESET`).
+ * The sizes of the panels also hold what the application writes by itself, the screens whose notice was shown: a reset keeps that (the notice must not
+ * come back), so a screen that was only noticed counts as no change.
  */
 function resetValue(settings: Settings, defaults: Settings, key: SettingKey): unknown {
   if (key === 'ollamaConfig') return { ...defaults.ollamaConfig, url: settings.ollamaConfig.url, model: settings.ollamaConfig.model }
+  if (key === 'panelSizes') return Object.fromEntries(Object.entries(settings.panelSizes).flatMap(([screen, entry]) => (entry.noticed ? [[screen, { ...entry, percent: null }]] : [])))
   return defaults[key]
 }
 
@@ -339,15 +371,15 @@ const shownForAnotherProfile = (key: string, profileId: string | undefined): boo
 
 /**
  * The keys of a category a reset would change: resettable, and not at their default value. `profileId`: the profile of the space on screen, whose own
- * values the rows of `PER_PROFILE_KEYS` show (left out when it is not the default profile).
+ * values the rows of `PER_PROFILE_KEYS` show (left out when it is not the default profile). `platform`: a setting with no row on this system is not counted.
  */
-export function modifiedKeys(pane: SettingsPane, settings: Settings, profileId?: string): SettingKey[] {
+export function modifiedKeys(pane: SettingsPane, settings: Settings, profileId?: string, platform?: unknown): SettingKey[] {
   const defaults = referenceSettings(settings)
-  return (SETTINGS_KEYS[pageOf(pane)] as readonly SettingKey[]).filter((key) => isResettable(key) && !shownForAnotherProfile(key, profileId) && !same(settings[key], resetValue(settings, defaults, key)))
+  return (SETTINGS_KEYS[pageOf(pane)] as readonly SettingKey[]).filter((key) => settingShown(key, platform) && isResettable(key) && !shownForAnotherProfile(key, profileId) && !same(settings[key], resetValue(settings, defaults, key)))
 }
 
 /** Every key of every category that is not at its default (« Réglages modifiés »), in the order of the categories. */
-export const allModifiedKeys = (settings: Settings, profileId?: string): SettingKey[] => SETTINGS_PAGES.flatMap((pane) => modifiedKeys(pane, settings, profileId))
+export const allModifiedKeys = (settings: Settings, profileId?: string, platform?: unknown): SettingKey[] => SETTINGS_PAGES.flatMap((pane) => modifiedKeys(pane, settings, profileId, platform))
 
 export interface ResetPlan {
   /** The settings to write: each changed key at its default. */
@@ -383,7 +415,7 @@ export function resetPlanOf(keys: readonly SettingKey[], settings: Settings): Re
  * "Rétablir les valeurs par défaut" of a category: the keys that differ from their default go back to it, and the same keys with their old values are kept
  * for the "Annuler" of the notice. Null when there is nothing to put back. `profileId`: the profile of the space on screen (`modifiedKeys`).
  */
-export const categoryResetPlan = (pane: SettingsPane, settings: Settings, profileId?: string): ResetPlan | null => resetPlanOf(modifiedKeys(pane, settings, profileId), settings)
+export const categoryResetPlan = (pane: SettingsPane, settings: Settings, profileId?: string, platform?: unknown): ResetPlan | null => resetPlanOf(modifiedKeys(pane, settings, profileId, platform), settings)
 
 // ---------- the old addresses ----------
 

@@ -12,6 +12,7 @@ import { screen, type WebContents } from 'electron'
 import { AUTO_PIP_MIN_PLAYED_SECONDS } from '@shared/auto-pip'
 import { MEDIA_TEXT } from '@shared/media-player'
 import { PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER } from './engine/media-scripts'
+import { silentWav } from './smoke-engine-facts-kit'
 import type { SmokeContext } from './smoke'
 import { noteCheck, sleep, waiterOf } from './smoke-kit'
 
@@ -44,7 +45,8 @@ window.makeAudio = async () => { const x = new Audio(); x.srcObject = dest.strea
 </script></body>`
 
 /** A video with a tone (a canvas and an oscillator in one stream): a page whose media can float in Picture in Picture. */
-const videoPage = `<title>Vidéo</title><body style="margin:0"><video id="v" width="320" height="180"></video><script>
+const videoPage = `<title>Vidéo</title><body style="margin:0"><div id="player" style="position:relative;width:320px;height:180px"><video id="v" width="320" height="180"></video>
+<div id="controls" style="position:absolute;left:0;right:0;bottom:0;height:40px;background:rgba(0,0,0,.6)"><button id="site-pause">Pause</button><input id="site-volume" type="range"></div></div><script>
 const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 180; const g = canvas.getContext('2d')
 setInterval(() => { g.fillStyle = 'hsl(' + (Date.now() / 20 % 360) + ',70%,50%)'; g.fillRect(0, 0, 320, 180) }, 50)
 const ctx = new AudioContext(); const dest = ctx.createMediaStreamDestination(); const osc = ctx.createOscillator(); const gain = ctx.createGain()
@@ -229,6 +231,22 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   const pip = await button(musicTab, 'mp-pip')
   const close = await button(musicTab, 'mp-close')
   check('media: the picture-in-picture and close buttons are visible inside the bar, side by side', inside(pip, open) && inside(close, open) && pip!.x + pip!.w <= close!.x + 0.5, `${fmt(pip)} ${fmt(close)}`)
+
+  // ======== the playback speed: a press goes one step up, held against the page, given back at 1 ========
+  const speed = await button(musicTab, 'mp-rate')
+  check('media: the speed button sits inside the bar, before the picture in picture', inside(speed, open) && speed!.x + speed!.w <= pip!.x + 0.5, `${fmt(speed)} ${fmt(pip)}`)
+  // The speed is read on a file added for it: Chromium ignores `playbackRate` on a MediaStream, which is what the tone of this page is.
+  await inPage(musicTab, `new Promise((resolve, reject) => { const x = new Audio(${JSON.stringify(silentWav())}); x.id = 'speed-file'; x.onloadedmetadata = () => resolve(true); x.onerror = () => reject(new Error('the silent file could not be read')); document.body.appendChild(x) })`)
+  /** The speed the file really has, read from an isolated world: in the page's own, the bridge answers the page with what the page wrote. */
+  const heardRate = () => contentsOf(musicTab).executeJavaScriptInIsolatedWorld(4_200_099, [{ code: `document.getElementById('speed-file').playbackRate` }]) as Promise<number>
+  await clickOn(speed!, 300)
+  check('media: one press plays the tab at 1.25', await waitFor(async () => runtime().tabs[musicTab]?.rate === 1.25 && (await heardRate()) === 1.25), `${runtime().tabs[musicTab]?.rate} / ${await heardRate()}`)
+  await inPage(musicTab, 'document.getElementById("speed-file").playbackRate = 1')
+  check('media: a page that writes its own speed does not take it back', (await heardRate()) === 1.25, String(await heardRate()))
+  for (let press = 0; press < 5; press++) await clickOn((await button(musicTab, 'mp-rate'))!, 150)
+  check('media: five more presses go round to the page\'s own speed', await waitFor(async () => runtime().tabs[musicTab]?.rate === undefined && (await heardRate()) === 1), `${runtime().tabs[musicTab]?.rate} / ${await heardRate()}`)
+  await inPage(musicTab, 'document.getElementById("speed-file").remove()')
+  await hoverOn((await button(musicTab, 'mp-toggle'))!)
 
   // ======== bubbles: after about 1.5 s ========
   await park()
@@ -501,10 +519,14 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   }
   check('media: pressing it floats the video: the tab goes to Lucium\'s floating window', floating, JSON.stringify(runtime().tabs[videoTab]))
   check('media: and the floating window takes over: the player goes', await waitFor(async () => (await rect(bar(videoTab))) === null, 2000), JSON.stringify(runtime().media))
+  // The bar of controls the site draws over its video (as Twitch does) is hidden in the floating window: Lucium's own bar is the only one.
+  const siteControls = `getComputedStyle(document.getElementById('controls')).display`
+  check('media: in the floating window the controls of the site are not shown (only Lucium\'s bar is)', await waitFor(async () => (await inPage<string>(videoTab, siteControls)) === 'none', 2000), String(await inPage<string>(videoTab, siteControls)))
   await select(videoTab)
   check('media: choosing the tab again brings the floating window forward and leaves the video in it (the place of its page offers to bring it back)', lent(), JSON.stringify(runtime().tabs[videoTab]))
   browser.floatingVideoTab(videoTab, 'back')
   check('media: « Revenir à l’onglet » gives the video back to the tab', await waitFor(() => !lent(), 4000), JSON.stringify(runtime().tabs[videoTab]))
+  check('media: and the controls of the site are shown again in the tab', await waitFor(async () => (await inPage<string>(videoTab, siteControls)) !== 'none', 2000), String(await inPage<string>(videoTab, siteControls)))
   // The page puts its video back in place by a script of its own (unstageFloatingVideo), a moment after the window went.
   await sleep(800)
   const FACTS = `(() => { const b = v.getBoundingClientRect(); let played = 0; for (let i = 0; i < v.played.length; i++) played += v.played.end(i) - v.played.start(i); return { playing: !v.paused, ended: v.ended, ready: v.readyState, frames: v.videoWidth + 'x' + v.videoHeight, box: b.width + 'x' + b.height, muted: v.muted, volume: v.volume, tracks: v.audioTracks ? v.audioTracks.length : null, decoded: v.webkitAudioDecodedByteCount, played, time: v.currentTime, stream: !!v.srcObject, inPip: !!document.pictureInPictureElement, top: v.matches(':popover-open, :modal, :fullscreen') } })()`
@@ -516,11 +538,14 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   browser.dispatch({ type: 'settings/update', patch: { autoPictureInPicture: true } })
   await select(quietTab)
   const justLeft = await inPage<unknown>(videoTab, FACTS).catch((error: unknown) => String(error))
-  const floatedByItself = await waitFor(async () => (await inPage<boolean>(videoTab, '!!document.pictureInPictureElement')) === true, 5000)
+  // The rule floats the video in Lucium's own window (the tab is lent to it, as for the button above); the system's window is only the fallback
+  // for a page Lucium cannot lend, which this page is not: the system's window opening here would be a regression, not a pass.
+  const floatedByItself = await waitFor(lent, 5000)
   await sleep(1200)
+  const inSystemWindow = await inPage<boolean>(videoTab, '!!document.pictureInPictureElement').catch(() => null)
   // When it did not float: what the rule says of the page now, and what the page answers when asked to float the same way (its reason).
   const why = floatedByItself ? null : { canEnter: await contentsOf(videoTab).executeJavaScript(PIP_AUTO_CAN_ENTER).catch((error: unknown) => String(error)), enter: await contentsOf(videoTab).executeJavaScript(PIP_AUTO_ENTER, true).catch((error: unknown) => String(error)) }
-  check('media: with Picture in Picture on, leaving a playing video floats it, and no player opens', floatedByItself && !(runtime().media ?? []).includes(videoTab), `floating ${floatedByItself} / ${JSON.stringify(runtime().media)} / before ${JSON.stringify(before)} / just left ${JSON.stringify(justLeft)} / ${JSON.stringify(why)}`)
+  check('media: with Picture in Picture on, leaving a playing video floats it, and no player opens', floatedByItself && inSystemWindow === false && !(runtime().media ?? []).includes(videoTab), `floating ${floatedByItself} / system window ${inSystemWindow} / ${JSON.stringify(runtime().media)} / before ${JSON.stringify(before)} / just left ${JSON.stringify(justLeft)} / ${JSON.stringify(why)}`)
   await select(videoTab)
   await hush(videoTab)
   await sleep(300)

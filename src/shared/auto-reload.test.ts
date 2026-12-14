@@ -164,6 +164,10 @@ describe('autoReloadVerdict', () => {
     expect(reason(autoReloadVerdict(tab, unasked))).toBe('unchecked')
   })
 
+  it('does not reload a page that did not say whether it is being typed in', () => {
+    expect(reason(autoReloadVerdict(tab, facts({ editing: null })))).toBe('unanswered')
+  })
+
   it('never cuts a typing short', () => {
     expect(reason(autoReloadVerdict(tab, facts({ editing: true })))).toBe('editing')
   })
@@ -194,6 +198,7 @@ describe('the countdowns', () => {
     expect(recheckAt('editing', 300, 10_000)).toBe(15_000)
     expect(recheckAt('loading', 300, 10_000)).toBe(15_000)
     expect(recheckAt('unchecked', 300, 10_000)).toBe(15_000)
+    expect(recheckAt('unanswered', 300, 10_000)).toBe(15_000)
     expect(recheckAt('not-reloadable', 300, 10_000)).toBe(310_000)
     expect(recheckAt('no-page', 300, 10_000)).toBeNull()
     expect(recheckAt('off', 300, 10_000)).toBeNull()

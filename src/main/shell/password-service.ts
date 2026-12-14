@@ -10,15 +10,24 @@
 //    only after `fillVerdict` said the page's origin is exactly the entry's;
 //  - the interface is told rows and counts, never a password (the one exception is the text of the generator, which it asked for);
 //  - a login seen on a page is kept in memory for three minutes and written only after the user said so;
+//  - the contact details are used only while their own setting is on, into a page that would take a password (never private, never an invalid
+//    certificate, https only), after the same fingerprint as a fill; they can be erased while that setting is off;
 //  - no identifier, password, phrase or address is ever in a log line: the logs say what failed, as a kind;
+//  - the key of an entry's one-time codes (TOTP) stays in this process: the interface is given the digits it asked for and the seconds they last,
+//    never the key; a code copied is put on the clipboard from here and taken off it after a delay, and at once when the vault locks;
 //  - Touch ID (vault-keychain.ts) opens the vault only with the key the keychain released after a fingerprint, never with a key kept here;
 //    whatever goes wrong with it, the phrase is asked (password-touch-id.test.ts).
 
 import { randomInt } from 'node:crypto'
+import { checkedContact, type ContactDetails, type ContactProblem, type ContactField } from '@shared/contact'
+import { contactFieldLabel } from '@shared/contact-labels'
+import { contactPlan, type FormFieldHint } from '@shared/fake-fill'
 import { generatePassword } from '@shared/password-generator'
 import { CSV_LIMITS, CSV_MESSAGES, describeReport, parseLoginCsv } from '@shared/password-csv'
 import { FILL_FAILURE_MESSAGES, parseFillOutcome, type FillOutcome, type FillPlan } from '@shared/login-form'
 import { siteOf } from '@shared/party'
+import { isSiteExcluded, setSiteExcluded } from '@shared/sleep'
+import { parseTotpInput } from '@shared/totp'
 import {
   NEW_LOGIN_MESSAGES,
   NO_PASSWORDS_VIEW,
@@ -42,6 +51,7 @@ import type { PowerPort } from '../lock-service'
 import { PasswordVault, VaultError, openExport } from '../password-vault'
 import { SEALED_FILE_MAX, vaultErrorMessage } from '../vault-crypto'
 import { KeychainError, type VaultKeychainPort } from '../vault-keychain'
+import { totpAt } from '../totp'
 import { getLanguage, t, tp } from '@shared/i18n'
 
 /** The tab on screen of the window that asked: what the fill needs to know of it, and the one way to write into it. */
@@ -54,6 +64,19 @@ export interface PasswordTarget {
   untrustedCertificate?: boolean
   /** Runs the fill in the main frame of the page, and only there. Rejects when the page is gone. */
   fill(plan: FillPlan): Promise<unknown>
+}
+
+/** The page a right click asked to fill with the contact details: what is known of its tab, and the two ways into it. */
+export interface ContactTarget {
+  url: string | null
+  privateTab: boolean
+  untrustedCertificate?: boolean
+  /** The fields of the form of the clicked field, each usable only when the person can see it. */
+  read(): Promise<FormFieldHint[]>
+  /** Asks the person, outside the page, whether `host` may receive the details named. */
+  confirm(host: string, fields: string): Promise<boolean>
+  /** Writes into the fields still seen, while the page is still on `origin`; answers the indexes written. */
+  fill(values: Array<{ index: number; value: string }>, origin: string): Promise<number[]>
 }
 
 /** A browser window, as the service uses it. */
@@ -76,6 +99,15 @@ export interface PasswordFiles {
   writePrivate(path: string, text: string): void
 }
 
+/** The system clipboard, as the service uses it (the application's own is Electron's, whose text calls answer by promise). */
+export interface ClipboardPort {
+  readText(): Promise<string>
+  clear(): void
+  writeText(text: string): Promise<void>
+  /** Writes a secret marked as concealed (`org.nspasteboard.ConcealedType`), so that clipboard managers do not keep it. Absent, a password is never copied. */
+  writeSecret?(text: string): Promise<void>
+}
+
 export interface PasswordDeps {
   settings: () => Settings
   vault: PasswordVault
@@ -87,6 +119,17 @@ export interface PasswordDeps {
   autoLockMs?: number
   /** The key of the vault behind Touch ID (macOS); absent, Touch ID is never offered and the phrase is the only way in. */
   keychain?: VaultKeychainPort
+  /**
+   * Whether this system has Touch ID at all (PlatformFacts.touchId), never whether it answers now (`keychain.available()`). Left out: it does, so that
+   * a missing wiring refuses instead of letting a fill through.
+   */
+  systemHasTouchId?: boolean
+  /** Where a copied one-time code goes; absent, a code is never copied (it can still be read in the panel). */
+  clipboard?: ClipboardPort
+  /** How long a copied code stays on the clipboard; the default is `PASSWORD_LIMITS.clipboardClearMs`. */
+  clipboardClearMs?: number
+  /** Writes a change into the settings (the list of the sites that never offer to save). Absent, « ne plus proposer » says it cannot. */
+  updateSettings?: (patch: Partial<Settings>) => void
 }
 
 interface Pending {
@@ -116,6 +159,8 @@ export class PasswordService {
   private readonly pending = new Map<PasswordWindow, Pending>()
   private readonly lastOffer = new WeakMap<PasswordWindow, number>()
   private offers = 0
+  /** The code or password this service put on the clipboard, until it is taken off. */
+  private copied: { code: string; timer: NodeJS.Timeout } | null = null
   private readonly onPower = (): void => this.lock()
 
   constructor(private readonly deps: PasswordDeps) {}
@@ -159,6 +204,7 @@ export class PasswordService {
     this.deps.vault.lock()
     this.disarm()
     this.forgetCaptures()
+    void this.clearCopiedCode()
   }
 
   /**
@@ -199,6 +245,17 @@ export class PasswordService {
     return kind === 'same' ? null : { kind, host: hostLabel(seen.origin), username: seen.username, offer: seen.offer }
   }
 
+  private contactOn(): boolean {
+    return this.deps.settings().passwordContactFill === true
+  }
+
+  private contactView(): Pick<PasswordsView, 'contact'> {
+    if (!this.deps.vault.isUnlocked()) return {}
+    const enabled = this.contactOn()
+    const saved = this.deps.vault.contact() !== null
+    return enabled || saved ? { contact: { enabled, saved } } : {}
+  }
+
   view(window: PasswordWindow): PasswordsView {
     if (!this.on() || window.isPrivate()) return NO_PASSWORDS_VIEW
     const unlocked = this.deps.vault.isUnlocked()
@@ -209,7 +266,8 @@ export class PasswordService {
       page: this.pageOf(window),
       capture: this.captureOf(window),
       retryInMs: this.deps.vault.retryInMs(),
-      touchId: { available: this.deps.keychain?.available() ?? false, enabled: this.deps.keychain?.enabled() ?? false, installed: this.deps.keychain?.installed() ?? false }
+      touchId: { available: this.deps.keychain?.available() ?? false, enabled: this.deps.keychain?.enabled() ?? false, installed: this.deps.keychain?.installed() ?? false },
+      ...this.contactView()
     }
   }
 
@@ -263,7 +321,7 @@ export class PasswordService {
       case 'fill-active':
         return this.fillActive(window)
       case 'capture':
-        return request.op === 'confirm' ? this.confirmCapture(window, request.offer) : this.dismissCapture(window, request.offer)
+        return request.op === 'confirm' ? this.confirmCapture(window, request.offer) : request.op === 'never' ? this.neverOffer(window, request.offer) : this.dismissCapture(window, request.offer)
       case 'import-csv':
         return this.importCsv(window, files)
       case 'export':
@@ -276,6 +334,22 @@ export class PasswordService {
         return this.touchIdOn(request.phrase, window)
       case 'touch-id-off':
         return this.touchIdOff(window)
+      case 'totp-set':
+        return this.totpSet(request.id, request.secret, window)
+      case 'totp-remove':
+        return this.totpRemove(request.id, window)
+      case 'totp-code':
+        return this.totpCode(request.id, request.auto === true, window)
+      case 'totp-copy':
+        return this.totpCopy(request.id, window)
+      case 'copy-password':
+        return this.copyPassword(request.id, window)
+      case 'contact-get':
+        return this.contactGet(window)
+      case 'contact-set':
+        return this.contactSet(request.details, window)
+      case 'contact-clear':
+        return this.contactClear(window)
     }
   }
 
@@ -340,6 +414,7 @@ export class PasswordService {
     }
     this.disarm()
     this.forgetCaptures()
+    void this.clearCopiedCode()
     // The vault is gone, and so is its key in the keychain.
     if (this.deps.keychain?.enabled()) await this.forgetTouchId('the vault was deleted')
     return this.reply(window, true, t('pwd.coffre-supprime'))
@@ -399,7 +474,8 @@ export class PasswordService {
   /** What an opening says: the logins this version left out are counted, so that the user knows a copy of the file was kept. */
   private unlockedMessage(): string {
     const dropped = this.deps.vault.droppedAtOpening()
-    return dropped > 0 ? tp('pwd.coffre-deverrouille-identifiants-ecartes', dropped) : t('pwd.coffre-deverrouille')
+    const message = dropped > 0 ? tp('pwd.coffre-deverrouille-identifiants-ecartes', dropped) : t('pwd.coffre-deverrouille')
+    return this.deps.vault.contactLeftOutAtOpening() ? `${message} ${t('contact.ecartees-a-l-ouverture')}` : message
   }
 
   /** The sentence for a Touch ID that did not open the vault, after turning it off when its key is gone or stale. Logs a kind. */
@@ -497,6 +573,238 @@ export class PasswordService {
     }
   }
 
+  // ---------- one-time codes ----------
+
+  /** Adds, or replaces, the key of the one-time codes of an entry. The text is a secret: the refusal says what is wrong with it, never what it was. */
+  private async totpSet(id: string, text: string, window: PasswordWindow): Promise<PasswordReply> {
+    if (!this.deps.vault.isUnlocked()) return this.reply(window, false, t('pwd.le-coffre-est-verrouille'))
+    const parsed = parseTotpInput(text)
+    if (!parsed.ok) return this.reply(window, false, parsed.problem === 'unsupported' ? t('pwd.totp-non-pris-en-charge') : t('pwd.totp-cle-invalide'))
+    try {
+      const done = await this.deps.vault.setTotp(id, parsed.config)
+      this.touch()
+      return this.reply(window, done, done ? t('pwd.totp-enregistre') : t('pwd.cet-identifiant-n-existe-plus'))
+    } catch (error) {
+      return this.reply(window, false, this.failure('saving a one-time code key', error))
+    }
+  }
+
+  private async totpRemove(id: string, window: PasswordWindow): Promise<PasswordReply> {
+    if (!this.deps.vault.isUnlocked()) return this.reply(window, false, t('pwd.le-coffre-est-verrouille'))
+    try {
+      const done = await this.deps.vault.removeTotp(id)
+      this.touch()
+      return this.reply(window, done, done ? t('pwd.totp-retire') : t('pwd.totp-absent'))
+    } catch (error) {
+      return this.reply(window, false, this.failure('removing a one-time code key', error))
+    }
+  }
+
+  /** The code of now for an entry, or the sentence for why there is none. */
+  private codeOf(id: string): { code: string; secondsLeft: number; msLeft: number; period: number } | string {
+    const config = this.deps.vault.totpOf(id)
+    if (config === null) return t('pwd.totp-absent')
+    try {
+      return { ...totpAt(config, this.now()), period: config.period }
+    } catch (error) {
+      return this.failure('computing a one-time code', error)
+    }
+  }
+
+  private totpCode(id: string, auto: boolean, window: PasswordWindow): PasswordReply {
+    if (!this.deps.vault.isUnlocked()) return this.reply(window, false, t('pwd.le-coffre-est-verrouille'))
+    const made = this.codeOf(id)
+    if (typeof made === 'string') return this.reply(window, false, made)
+    // The panel asks again by itself when a code ends: that is a clock, not a person, and must not keep the vault open for ever.
+    if (!auto) this.touch()
+    return this.reply(window, true, undefined, { totp: { id, ...made } })
+  }
+
+  /** Puts the code of now on the clipboard, from this process; it comes off after `clipboardClearMs`, and when the vault locks. */
+  private async totpCopy(id: string, window: PasswordWindow): Promise<PasswordReply> {
+    if (!this.deps.vault.isUnlocked()) return this.reply(window, false, t('pwd.le-coffre-est-verrouille'))
+    const clipboard = this.deps.clipboard
+    if (!clipboard) return this.reply(window, false, t('pwd.totp-presse-papiers-indisponible'))
+    const made = this.codeOf(id)
+    if (typeof made === 'string') return this.reply(window, false, made)
+    return this.copyToClipboard(made.code, (text) => clipboard.writeText(text), window, { copied: (seconds) => t('pwd.totp-copie', { seconds }), failed: t('pwd.totp-copie-impossible'), what: 'a one-time code' })
+  }
+
+  /**
+   * Puts the password of an entry on the clipboard, concealed, from this process. It is the one place a password leaves the process other than a
+   * fill, so it asks the same fingerprint as a fill when « Touch ID à chaque remplissage » is on. It comes off after `clipboardClearMs`, and when the vault locks.
+   */
+  private async copyPassword(id: string, window: PasswordWindow): Promise<PasswordReply> {
+    if (!this.deps.vault.isUnlocked()) return this.reply(window, false, t('pwd.le-coffre-est-verrouille'))
+    const clipboard = this.deps.clipboard
+    if (!clipboard?.writeSecret) return this.reply(window, false, t('pwd.totp-presse-papiers-indisponible'))
+    const entry = this.deps.vault.secret(id)
+    if (!entry) return this.reply(window, false, t('pwd.cet-identifiant-n-existe-plus'))
+    const refused = await this.fingerprintBeforeFill()
+    if (refused !== null) return this.reply(window, false, refused)
+    if (!this.deps.vault.isUnlocked()) return this.reply(window, false, t('pwd.le-coffre-est-verrouille'))
+    const writeSecret = clipboard.writeSecret.bind(clipboard)
+    return this.copyToClipboard(entry.password, writeSecret, window, { copied: (seconds) => t('pwd.mdp-copie', { seconds }), failed: t('pwd.mdp-copie-impossible'), what: 'a password' })
+  }
+
+  /** The text goes to the clipboard through `write`; one copy at a time is tracked, and taken off after the delay or at the lock. Logs `what` failed, never the text. */
+  private async copyToClipboard(text: string, write: (text: string) => Promise<void>, window: PasswordWindow, say: { copied: (seconds: number) => string; failed: string; what: string }): Promise<PasswordReply> {
+    // A text that was copied before is replaced, not left for its timer to wipe the new one. The new one is noted before the write is
+    // awaited: a vault that locks meanwhile finds it and takes it off.
+    this.forgetCopiedCode()
+    const delay = this.deps.clipboardClearMs ?? PASSWORD_LIMITS.clipboardClearMs
+    const timer = setTimeout(() => void this.clearCopiedCode(), delay)
+    timer.unref?.()
+    const mine = { code: text, timer }
+    this.copied = mine
+    try {
+      await write(text)
+    } catch (error) {
+      console.error(`[passwords] ${say.what} could not be copied:`, error instanceof Error ? error.name : typeof error)
+      if (this.copied === mine) this.forgetCopiedCode()
+      return this.reply(window, false, say.failed)
+    }
+    // The vault locked while the text was being written: it is already on the clipboard, so it comes off at once.
+    if (!this.deps.vault.isUnlocked()) {
+      await this.takeOffClipboard(mine.code)
+      return this.reply(window, false, t('pwd.le-coffre-est-verrouille'))
+    }
+    this.touch()
+    return this.reply(window, true, say.copied(Math.ceil(delay / 1000)))
+  }
+
+  private forgetCopiedCode(): void {
+    if (this.copied) clearTimeout(this.copied.timer)
+    this.copied = null
+  }
+
+  /**
+   * Takes the copied code off the clipboard, only if it is still what is there: something the user copied since is theirs. A clipboard that
+   * cannot be read or cleared is logged as a kind (the code is not said), and the code is no longer the code after its own period.
+   */
+  private async clearCopiedCode(): Promise<void> {
+    const copied = this.copied
+    if (!copied) return
+    this.forgetCopiedCode()
+    await this.takeOffClipboard(copied.code)
+  }
+
+  private async takeOffClipboard(code: string): Promise<void> {
+    const clipboard = this.deps.clipboard
+    try {
+      if (clipboard && (await clipboard.readText()) === code) clipboard.clear()
+    } catch (error) {
+      console.error('[passwords] the copied one-time code could not be taken off the clipboard:', error instanceof Error ? error.name : typeof error)
+    }
+  }
+
+  // ---------- contact details ----------
+
+  /** Why the contact details are not to be touched now, or null. */
+  private contactRefusal(): string | null {
+    if (!this.on()) return t('pwd.le-gestionnaire-de-mots-de-passe-est-desactive')
+    if (!this.contactOn()) return t('contact.reglage-eteint')
+    return this.deps.vault.isUnlocked() ? null : t('pwd.le-coffre-est-verrouille')
+  }
+
+  private async contactGet(window: PasswordWindow): Promise<PasswordReply> {
+    const refusal = this.contactRefusal()
+    if (refusal !== null) return this.reply(window, false, refusal)
+    const refused = await this.fingerprintBeforeFill()
+    if (refused !== null) return this.reply(window, false, refused)
+    // The vault may have locked, or the setting gone off, while the fingerprint was awaited.
+    const since = this.contactRefusal()
+    if (since !== null) return this.reply(window, false, since)
+    this.touch()
+    const details = this.deps.vault.contact()
+    return this.reply(window, true, undefined, details ? { details } : {})
+  }
+
+  private async contactSet(details: ContactDetails, window: PasswordWindow): Promise<PasswordReply> {
+    const refusal = this.contactRefusal()
+    if (refusal !== null) return this.reply(window, false, refusal)
+    const checked = checkedContact(details)
+    if (!checked.ok) return this.reply(window, false, contactProblemMessage(checked.problem))
+    try {
+      await this.deps.vault.setContact(checked.contact)
+      this.touch()
+      return this.reply(window, true, t('contact.enregistrees'))
+    } catch (error) {
+      return this.reply(window, false, this.failure('saving the contact details', error))
+    }
+  }
+
+  private async contactClear(window: PasswordWindow): Promise<PasswordReply> {
+    if (!this.deps.vault.isUnlocked()) return this.reply(window, false, t('pwd.le-coffre-est-verrouille'))
+    try {
+      const removed = await this.deps.vault.clearContact()
+      this.touch()
+      return this.reply(window, removed, removed ? t('contact.effacees') : t('contact.aucune'))
+    } catch (error) {
+      return this.reply(window, false, this.failure('removing the contact details', error))
+    }
+  }
+
+  /** Whether the menu of a field offers « Remplir avec mes coordonnées »: the setting on and the vault open, never in private. */
+  contactOffered(window: PasswordWindow, privateTab: boolean): boolean {
+    return this.on() && this.contactOn() && !window.isPrivate() && !privateTab && this.deps.vault.isUnlocked()
+  }
+
+  /**
+   * « Remplir avec mes coordonnées ». The fingerprint comes first and the fields are read after it. Then the person is asked, by a box the
+   * page does not draw, to agree to the details named: no check of what a page shows can be trusted alone (a field can be made to pass for
+   * a line). Nothing the page or the vault was at before a wait is trusted. Names are shown, never a value.
+   */
+  async fillContact(window: PasswordWindow, clickedUrl: string, target: () => ContactTarget | null): Promise<void> {
+    const say = (message: string): void => void window.toast(message)
+    const verdictNow = (): { origin: string; page: ContactTarget } | string => {
+      const refusal = this.contactRefusal()
+      if (refusal !== null) return refusal
+      const page = target()
+      if (!page) return t('pwd.aucune-page-a-remplir')
+      const verdict = fillVerdict({ featureOn: true, privateTab: window.isPrivate() || page.privateTab, untrustedCertificate: page.untrustedCertificate === true, vaultUnlocked: true, pageUrl: page.url, entryOrigin: eligibleOriginOf(page.url) ?? '' })
+      return verdict.ok ? { origin: verdict.origin, page } : verdict.message
+    }
+    const first = verdictNow()
+    if (typeof first === 'string') return say(first)
+    // The page left for another site while its menu was open: the click was not for the one on screen now.
+    if (first.origin !== eligibleOriginOf(clickedUrl)) return say(t('contact.page-changee'))
+    if (!this.deps.vault.contact()) return say(t('contact.aucune'))
+    const refused = await this.fingerprintBeforeFill()
+    if (refused !== null) return say(refused)
+    const now = verdictNow()
+    if (typeof now === 'string') return say(now)
+    // The page left for another site while the fingerprint was awaited: the click was not for that one.
+    if (now.origin !== first.origin) return say(t('contact.page-changee'))
+    // What would be written with the vault and the settings as they are now; null when the details are not to be touched.
+    const planFor = (hints: FormFieldHint[]) => {
+      const contact = this.contactRefusal() === null ? this.deps.vault.contact() : null
+      return contact ? contactPlan(hints, contact) : null
+    }
+    const names = (fields: Iterable<ContactField[]>): string => [...new Set([...fields].flat())].map(contactFieldLabel).join(', ')
+    let used = ''
+    try {
+      const hints = await now.page.read()
+      const plan = planFor(hints)
+      if (plan && plan.values.length > 0) {
+        if (!(await now.page.confirm(new URL(now.origin).host, names(plan.used.values())))) return
+        // The box may have stayed open a long time: everything is asked again.
+        const after = verdictNow()
+        if (typeof after === 'string') return say(after)
+        if (after.origin !== now.origin) return say(t('contact.page-changee'))
+        if (JSON.stringify(planFor(hints)?.values) !== JSON.stringify(plan.values)) return say(t('contact.modifiees'))
+        const written = await after.page.fill(plan.values, after.origin)
+        // Only what was written is named.
+        used = names(written.map((index) => plan.used.get(index) ?? []))
+      }
+    } catch (error) {
+      console.error('[passwords] the contact details could not be written into the page:', error instanceof Error ? error.name : typeof error)
+      return say(t('pwd.la-page-n-a-pas-pu-etre-remplie-elle-a-peut'))
+    }
+    this.touch()
+    say(used !== '' ? t('contact.remplies', { fields: used }) : t('contact.aucun-champ'))
+  }
+
   // ---------- filling ----------
 
   /** "Chercher dans le coffre" for the page on screen, then fill when there is one choice. The menu, the shortcut and the command bar come here. */
@@ -546,6 +854,32 @@ export class PasswordService {
       : t('pwd.aucun-mot-de-passe-enregistre-pour-page', { page: hostLabel(pageOrigin) })
   }
 
+  /**
+   * « Touch ID à chaque remplissage » (settings.passwordTouchIdOnFill): the fingerprint is asked of the keychain (`load`, never `promptTouchID`, which
+   * answers yes or no and protects nothing) before the page is touched. Null when the fill may go on, else the sentence for why not. With the setting
+   * on and Touch ID not usable, nothing is filled: a setting that quietly did nothing would be worse than a refusal the user can read and undo.
+   * A system with no Touch ID at all (Windows, Linux) never had a fingerprint to ask and shows no such setting: it is not read there, the value is
+   * kept, and the vault stays behind its phrase, its lock and the check of the origin.
+   */
+  private async fingerprintBeforeFill(): Promise<string | null> {
+    if (this.deps.systemHasTouchId === false || this.deps.settings().passwordTouchIdOnFill !== true) return null
+    const keychain = this.deps.keychain
+    if (!keychain || !keychain.enabled()) return t('pwd-touch.remplissage-sans-touch-id')
+    if (!keychain.available()) return this.touchIdUnavailable()
+    if (this.touching) return t('pwd-touch.deja-en-cours')
+    this.touching = true
+    let key: Buffer | null = null
+    try {
+      key = await keychain.load(getLanguage(), this.deps.vault.saltOnDisk())
+    } catch (error) {
+      return await this.touchIdFailure(error)
+    } finally {
+      key?.fill(0)
+      this.touching = false
+    }
+    return null
+  }
+
   /** The only way a password goes to a page: one entry, into the page on screen, after the verdict on its origin. */
   async fillEntry(window: PasswordWindow, id: string, announce: boolean): Promise<PasswordReply> {
     const say = (message: string): PasswordReply => {
@@ -571,6 +905,10 @@ export class PasswordService {
       return say(verdict.message)
     }
     if (!entry || !target) return say(t('pwd.cet-identifiant-n-existe-plus'))
+    const refused = await this.fingerprintBeforeFill()
+    if (refused !== null) return say(refused)
+    // The vault locked while the fingerprint was awaited (idle timer, sleep): the password in hand is not to be used any more.
+    if (!this.deps.vault.isUnlocked()) return say(t('pwd.le-coffre-est-verrouille'))
     this.touch()
     let outcome: FillOutcome | null
     try {
@@ -610,6 +948,8 @@ export class PasswordService {
     if (cameOverUntrustedCertificate(from.frameUrl, from.untrustedCertificate)) return
     const origin = eligibleOriginOf(from.frameUrl)
     if (origin === null) return
+    // A site the user asked never to be offered a save for (« Ne plus proposer »): nothing is kept, no notice. A login already in the vault still fills.
+    if (isSiteExcluded(origin, this.deps.settings().passwordNeverSaveHosts)) return
     // A page that submits forms in a loop is not given a stream of notices.
     const at = this.now()
     const last = this.lastOffer.get(window)
@@ -641,6 +981,21 @@ export class PasswordService {
     } catch (error) {
       return this.reply(window, false, this.failure('saving the login of a page', error))
     }
+  }
+
+  /** « Ne plus proposer pour ce site »: the host of the offer joins the list of the settings, and the login is forgotten. For the offer that was shown, like the other answers. */
+  private neverOffer(window: PasswordWindow, offer: number): PasswordReply {
+    const seen = this.pending.get(window)
+    if (!seen || seen.offer !== offer) return this.reply(window, false, t('pwd.il-n-y-a-plus-rien-a-enregistrer'))
+    const update = this.deps.updateSettings
+    if (!update) return this.reply(window, false, t('pwd.ne-plus-proposer-impossible'))
+    const host = new URL(seen.origin).hostname
+    const hosts = setSiteExcluded(this.deps.settings().passwordNeverSaveHosts, host, true)
+    // A full list drops the new host: say so instead of answering « done » for a site that will be offered again.
+    if (!hosts.includes(host) && !hosts.some((entry) => host.endsWith(`.${entry}`))) return this.reply(window, false, t('pwd.ne-plus-proposer-pleine'))
+    update({ passwordNeverSaveHosts: hosts })
+    this.forgetCapture(window)
+    return this.reply(window, true, t('pwd.ne-plus-proposer-fait', { host: hostLabel(seen.origin) }))
   }
 
   private dismissCapture(window: PasswordWindow, offer: number): PasswordReply {
@@ -701,6 +1056,8 @@ export class PasswordService {
     }
   }
 }
+
+const contactProblemMessage = (problem: ContactProblem): string => (problem === 'empty' ? t('contact.vide') : t('contact.champ-invalide', { field: contactFieldLabel(problem) }))
 
 /** "Réessayez dans N s." for a phrase refused because of the wait after the wrong ones (at least a second: the wait is not over). */
 function waitMessage(ms: number): string {

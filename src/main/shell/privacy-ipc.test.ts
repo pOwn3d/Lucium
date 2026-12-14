@@ -24,7 +24,7 @@ function setup(options: { private?: boolean; cookieManager?: boolean; trusted?: 
   } as unknown as Browser
   const store = { get: () => ({ settings: { ...defaultSettings(), cookieManager: options.cookieManager !== false } }) }
   const guard = vi.fn(() => options.trusted !== false)
-  registerPrivacyIpc(ipc, guard, browser, store as never)
+  registerPrivacyIpc(ipc, guard, browser, store as never, () => void calls.push('private window'))
   const call = (channel: string, ...args: unknown[]) => handlers.get(channel)!({ sender: {} }, ...args)
   return { call, calls, guard }
 }
@@ -88,5 +88,19 @@ describe('the proxy test and the private tab', () => {
     const refused = setup({ trusted: false })
     refused.call(Channel.newPrivateTab)
     expect(refused.calls).toEqual([])
+  })
+
+  it('opens a private window from a normal window and a trusted sender', () => {
+    const ok = setup()
+    ok.call(Channel.newPrivateWindow)
+    expect(ok.calls).toEqual(['private window'])
+  })
+
+  it('refuses a private window asked from a private window, and from a sender that is not trusted', () => {
+    const inPrivate = setup({ private: true })
+    inPrivate.call(Channel.newPrivateWindow)
+    const untrusted = setup({ trusted: false })
+    untrusted.call(Channel.newPrivateWindow)
+    expect([...inPrivate.calls, ...untrusted.calls]).toEqual([])
   })
 })

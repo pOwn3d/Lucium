@@ -18,7 +18,7 @@ import { MAX_DB_BYTES } from './importers/sqlite'
 import type { SmokeContext } from './smoke'
 import { fakeApplications, TEST_BROWSERS } from './importers/app-bundles.test-support'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, sleep, steadyValue, waiterOf } from './smoke-kit'
 import { anySpace } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -131,6 +131,21 @@ export async function smokeImport2(ctx: SmokeContext, check: Check): Promise<voi
     return false
   }
   const shape = () => JSON.stringify({ spaces: state().spaces.map((s) => s.id), tabs: state().tabs.map((t) => t.id), folders: state().folders.map((f) => f.id), favorites: state().favorites.map((f) => f.id), active: state().activeSpaceId })
+  /** What differs from `before`, for the detail of a failed check: the identifiers added and removed, by kind. */
+  const changed = (before: string): string => {
+    const was = JSON.parse(before) as Record<string, string[] | string>
+    const is = JSON.parse(shape()) as Record<string, string[] | string>
+    return Object.entries(is)
+      .flatMap(([kind, now]) => {
+        const then = was[kind]
+        if (!Array.isArray(now) || !Array.isArray(then)) return now === then ? [] : [`${kind}: ${String(then)} → ${String(now)}`]
+        const added = now.filter((id) => !then.includes(id))
+        const removed = then.filter((id) => !now.includes(id))
+        if (added.length + removed.length > 0) return [`${kind}: +${added.join(',') || '-'} -${removed.join(',') || '-'}`]
+        return JSON.stringify(now) === JSON.stringify(then) ? [] : [`${kind}: same, in another order`]
+      })
+      .join(' ; ') || 'sidebar unchanged'
+  }
   const importedSpaces = () => state().spaces.filter((s) => s.name === 'Chrome')
   const mineHistory = () => history.search('smoke-import2', 50)
 
@@ -145,6 +160,9 @@ export async function smokeImport2(ctx: SmokeContext, check: Check): Promise<voi
     check('import2: the profile of the Firefox fork is named after its folder', JSON.stringify(listed.find((s) => s.id === 'zen')?.profiles) === JSON.stringify([{ id: ZEN_PROFILE, name: 'Default (release)' }]), JSON.stringify(listed.find((s) => s.id === 'zen')?.profiles))
 
     // ======================= the preview writes nothing =======================
+    // What the suites before left to happen (a tab that closes late, a timed sweep) must not pass for a write of the import: the sidebar is read
+    // once it has been still for a second.
+    await steadyValue(async () => shape(), 10_000, 1000)
     const before = shape()
     const historyBefore = history.size()
     const opened = await openSheet()
@@ -154,7 +172,7 @@ export async function smokeImport2(ctx: SmokeContext, check: Check): Promise<voi
     check('import2: "Importer" shows a preview with the counts, the duplicate and what is not a web page', await click('.button.primary', 'Importer') && (await waitFor(async () => anySpace(/^Prêt à importer depuis Google Chrome : 2 signets \(onglets épinglés\) dans 1 dossier, 2 pages d’historique\. 1 élément ignoré/).test(await reportText()), 15_000)), await reportText())
     check('import2: …with the duplicate named in the details', /1 signet en double/.test(await sheetText('.import-details li')), await sheetText('.import-details li'))
     check('import2: …and the frame loaded in a page left out of the history count (2 pages, not 3)', /2 adresses web lues/.test(await sheetText('.import-details li')), await sheetText('.import-details li'))
-    check('import2: …and nothing is written: no space, tab, folder, page of history', shape() === before && history.size() === historyBefore && importedSpaces().length === 0 && mineHistory().length === 0)
+    check('import2: …and nothing is written: no space, tab, folder, page of history', shape() === before && history.size() === historyBefore && importedSpaces().length === 0 && mineHistory().length === 0, changed(before))
     const previewButtons = await buttons()
     check('import2: …the sheet offers to confirm, to go back, or to give up', ['Confirmer l’import', 'Retour', 'Annuler'].every((l) => previewButtons.includes(l)) && !previewButtons.includes('Annuler l’import'), previewButtons)
 
@@ -176,7 +194,7 @@ export async function smokeImport2(ctx: SmokeContext, check: Check): Promise<voi
     check('import2: the two pages are in the history, the frame and the internal page are not', mineHistory().length === 2 && mineHistory().find((e) => e.url.endsWith('page-un'))?.visitCount === 4, JSON.stringify(mineHistory().map((e) => e.url)))
     const doneButtons = await buttons()
     check('import2: the sheet now offers to take the import back, and to finish', doneButtons.includes('Annuler l’import') && doneButtons.includes('Terminé') && !doneButtons.includes('Confirmer'), doneButtons)
-    check('import2: "Annuler l’import" takes everything back: the sidebar is what it was and the pages are out of the history', (await click('.button', 'Annuler l’import')) && (await waitFor(async () => anySpace(/^Import annulé : 2 onglets épinglés et 1 dossier, 2 pages d’historique retirés\./).test(await reportText()), 15_000)) && shape() === before && history.size() === historyBefore && mineHistory().length === 0, `${await reportText()} ${shape() === before} ${history.size()}/${historyBefore}`)
+    check('import2: "Annuler l’import" takes everything back: the sidebar is what it was and the pages are out of the history', (await click('.button', 'Annuler l’import')) && (await waitFor(async () => anySpace(/^Import annulé : 2 onglets épinglés et 1 dossier, 2 pages d’historique retirés\./).test(await reportText()), 15_000)) && shape() === before && history.size() === historyBefore && mineHistory().length === 0, `${await reportText()} ${changed(before)} ${history.size()}/${historyBefore}`)
     check('import2: …and the button is gone once it has been used', !(await buttons()).includes('Annuler l’import'))
     browser.closeOverlay()
 
@@ -216,7 +234,7 @@ export async function smokeImport2(ctx: SmokeContext, check: Check): Promise<voi
     chosenFile = join(home, `${SUPPORT}/Google/Chrome/Default/Bookmarks`)
     const other = await service.preview({ source: 'other', categories: ['bookmarks'] })
     check('import2: “Autre navigateur” reads a Chromium bookmarks file chosen by the user', other.ok && other.bookmarks === 2 && typeof other.token === 'string', other.message)
-    check('import2: …and previewing writes nothing', importedSpaces().length === 0 && shape() === before)
+    check('import2: …and previewing writes nothing', importedSpaces().length === 0 && shape() === before, changed(before))
 
     // ======================= the bridge =======================
     const answer = (script: string) => evaluate<{ ok: boolean; message: string }>(ui, script)

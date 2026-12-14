@@ -15,7 +15,7 @@ import { NEUTRAL_TINT } from '@shared/model'
 import { AnnotateSheet } from './AnnotateSheet'
 import { BoostEditor, CodeView } from './BoostEditor'
 import { TabEditor } from './ManagePanels'
-import { radioGroupKeys, tabListKeys, toolbarKeys } from './radio-keys'
+import { radioGroupKeys, sideTabKeys, tabListKeys, toolbarKeys } from './radio-keys'
 import { CategoryContent } from './SettingsCategories'
 import { FoldPassContext } from './settings-context'
 import { SpaceCustomize } from './SpaceCustomize'
@@ -177,5 +177,18 @@ describe('the groups of radios drawn as buttons', () => {
     for (const name of ['Icône de l’application', 'Voile', 'Forme du voile', 'Couleur du texte', 'Couleur précise du texte', 'Icône de l’onglet', 'Harmonie']) expect(names, name).toContain(name)
     expect(groups.length).toBeGreaterThanOrEqual(8)
     expect(groups.filter((element) => element.props['onKeyDown'] !== radioGroupKeys).map((element) => element.props['aria-label'])).toEqual([])
+  })
+})
+
+describe('an arrow in a column of tabs', () => {
+  it('shows the next or the previous tab with ↑ and ↓ as with ← and →, and leaves every other key alone', () => {
+    const { radios: tabs, press, asked } = group(3, [], sideTabKeys)
+    expect(press('ArrowDown', 0)).toEqual({ reached: 1, taken: true })
+    expect(press('ArrowUp', 0).reached).toBe(2)
+    expect(press('ArrowRight', 1).reached).toBe(2)
+    expect(press('End', 0).reached).toBe(2)
+    expect(press('Tab', 0)).toEqual({ reached: null, taken: false })
+    expect(tabs[1]!.click).toHaveBeenCalledTimes(1)
+    expect(asked[0]).toBe('[role="tab"]:not(:disabled)')
   })
 })

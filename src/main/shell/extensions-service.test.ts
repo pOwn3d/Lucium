@@ -121,6 +121,18 @@ describe('the Extensions page service', () => {
     })
   })
 
+  describe('the new tab', () => {
+    it('is given to an extension of that profile only, and taken back', async () => {
+      const t = setup()
+      expect(await t.service.handle({ op: 'set-new-tab', profileId: 'work', extensionId: A, allowed: true })).toMatchObject({ ok: false })
+      expect(t.env.dispatch).not.toHaveBeenCalled()
+      expect(await t.service.handle({ op: 'set-new-tab', profileId: 'default', extensionId: A, allowed: true })).toEqual({ ok: true })
+      expect(t.state().settings.profiles['default']?.newTabExtension).toBe(A)
+      expect(await t.service.handle({ op: 'set-new-tab', profileId: 'default', extensionId: A, allowed: false })).toEqual({ ok: true })
+      expect(t.state().settings.profiles['default']?.newTabExtension).toBeUndefined()
+    })
+  })
+
   describe('reload', () => {
     it('reloads the extension from its folder and says so', async () => {
       const t = setup()

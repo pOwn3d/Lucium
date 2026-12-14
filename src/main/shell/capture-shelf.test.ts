@@ -20,7 +20,7 @@ function setup(enabled = true) {
   )
   /** Holds a capture and shows its sheet, as the capture flow does. */
   const hold = (suffix = '-zone') => {
-    const held = shelf.hold(pngOf(800, 600), suffix)
+    const held = shelf.hold(pngOf(800, 600), suffix, false)
     if (held) state.panel = { panel: 'annotate', id: held.id, width: held.width, height: held.height }
     return held
   }
@@ -30,15 +30,15 @@ function setup(enabled = true) {
 describe('CaptureShelf', () => {
   it('holds nothing while the function is off: the capture goes the way it always went', () => {
     const t = setup(false)
-    expect(t.shelf.hold(pngOf(800, 600), '')).toBeNull()
+    expect(t.shelf.hold(pngOf(800, 600), '', false)).toBeNull()
     expect(t.shelf.holding()).toBe(false)
   })
 
   it('holds nothing of a picture the sheet cannot take, and keeps the capture it already had', () => {
     const t = setup()
     const first = t.hold()!
-    expect(t.shelf.hold(Buffer.from('not a png, only text that is long enough to have a header'), '')).toBeNull()
-    expect(t.shelf.hold(pngOf(20_000, 20_000), '')).toBeNull()
+    expect(t.shelf.hold(Buffer.from('not a png, only text that is long enough to have a header'), '', false)).toBeNull()
+    expect(t.shelf.hold(pngOf(20_000, 20_000), '', false)).toBeNull()
     expect(t.shelf.get(first.id)?.png).toEqual(pngOf(800, 600))
   })
 
@@ -66,7 +66,7 @@ describe('CaptureShelf', () => {
     const t = setup()
     const first = t.hold()!
     // A second capture is held but its sheet is not on screen: the first sheet is still the panel.
-    const second = t.shelf.hold(pngOf(800, 600), '')!
+    const second = t.shelf.hold(pngOf(800, 600), '', false)!
     expect(t.shelf.get(first.id)).toBeNull()
     expect(t.shelf.get(second.id)).toBeNull()
   })

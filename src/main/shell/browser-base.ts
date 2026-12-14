@@ -2,7 +2,9 @@
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
 
+import { ShareQuestions } from './share-picker'
 import type { LittleOrigin } from '@shared/little'
+import type { SiteMute } from '@shared/muted-sites'
 import type { BrowserWindow, WebContents, WebContentsView } from 'electron'
 import { InternalPages } from './internal-pages'
 import type { ScreenWatch } from './screen-notice'
@@ -10,6 +12,8 @@ import type { OnDemandView } from './on-demand-view'
 import type { OverlayRequest, PassphraseRequest, SettingsAnchor, SettingsPane, ToastProgress, ToastState, UiSnapshot } from '@shared/ipc'
 import type { DeadTabEntry, LoadFailure } from '@shared/dead-tabs'
 import type { ReloadPace, ReloadPhase } from '@shared/reload-all'
+import type { ReleaseOutcome } from '@shared/resources'
+import type { VideoPauseReason } from '@shared/video-load-pause'
 import type { DownloadInfo, FindState, HistoryEntry, PermissionRequest, RuntimeState, SplitView, TabItem } from '@shared/model'
 import type { AuthRequest, Credentials } from '@shared/http-auth'
 import type { DialogRequest, PromptAnswer } from '@shared/page-dialog'
@@ -17,6 +21,7 @@ import { AutoPipMemory } from '@shared/auto-pip'
 import { NoticeLog } from '@shared/notice-log'
 import { BlankTabWatch } from './blank-tab-watch'
 import { UnreadWatch } from './unread-watch'
+import type { DockBadge } from './dock-badge'
 import type { NamedWindow } from '@shared/window-names'
 import { NO_WINDOW_SIDEBAR, sidebarPlacement, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
 import { SidebarTrace, sidebarFacts, type SidebarFacts } from './sidebar-trace'
@@ -30,10 +35,12 @@ import { TabDragLedger } from '@shared/tab-drag'
 import type { DropWithNewTab } from '@shared/split-drop'
 import { decideCycleKey, type CycleCard } from '@shared/tab-cycle'
 import { effectiveAccelerator, physicalKey } from '@shared/keybindings'
+import { currentPlatform } from '../platform'
 import { keyboardLayout } from './keyboard-layout'
 import { DEFAULT_WINDOW_LOOK_KEY } from '@shared/window-look'
 import type { PanelConfig } from '@shared/sidepanel'
 import type { Action } from '@shared/sidebar'
+import { activeTab, splitFor } from '@shared/sidebar'
 import { CaptureShelf } from './capture-shelf'
 import { SearchDiscovery } from './search-discovery'
 import type { Bounds, EphemeralEngine, Engine, ExtensionTabHooks, Page, PageEvents, PageKey, RequestBlocker } from '../engine/types'
@@ -51,10 +58,12 @@ import { LIVE_GAP_MS } from '@shared/live-folders'
 import { FeatureGates } from './feature-gate'
 import type { ThumbnailSource } from './thumbnails'
 import type { FloatingVideo } from './floating-video'
+import type { CallWindow } from './call-window'
 import type { StateStore } from '../store'
 import type { PasswordWindow } from './password-service'
 import { ReopenLedger } from './reopen-ledger'
 import { SleptHistory } from './slept-history'
+import type { HistoryChange } from '../history'
 import { ToastClock } from '@shared/toast'
 import type { Browser } from './browser'
 
@@ -116,6 +125,11 @@ export const SIDEBAR_SLIDE_STEP_MS = 16
 export const SPLIT_DRAG_GRACE_MS = 150
 /** The picture of the page the veil reduces: a JPEG, so that the message to the overlay stays light. */
 export const VEIL_JPEG_QUALITY = 78
+/**
+ * How long the veil waits for the picture of a page. A page that is busy, or a Mac under load, can take seconds to give one (or never give it): the drag
+ * is over by then, and no drop zone was offered. Past this the veil opens with a plain card, as it does when the picture fails.
+ */
+export const VEIL_PICTURE_WAIT_MS = 300
 
 /** What a tab being dragged from the sidebar is doing to the page (see `beginSplitDrag`). */
 export interface SplitDrag {
@@ -171,6 +185,8 @@ export interface HistoryLog {
   erase(profileId: string): boolean
   /** The profiles that have a history. */
   profiles(): string[]
+  /** Tells what changes in the histories from now on (`chrome.history`'s events). Absent: nothing is kept, so nothing changes. */
+  watch?(watcher: (profileId: string, change: HistoryChange) => void): void
 }
 
 export const NO_PROFILE_HISTORY: ProfileHistoryLog = { record: () => {}, retitle: () => false, search: () => [], get: () => undefined, between: () => [], remove: () => false, removeKept: () => false, putBack: () => false, removeBetween: () => 0, removeSite: () => 0, hosts: () => [], size: () => 0 }
@@ -193,6 +209,8 @@ export interface BrowserOptions {
   private?: boolean
   /** A guest window: private underneath (this flag comes with `private`), but with its own look, name and settings (shared/guest-window.ts). */
   guest?: boolean
+  /** A private window: the profile it was opened from, whose proxy it follows while an extension routes it. */
+  routeProfile?: string
   /**
    * A window opened after the main one (File › New Window) shows the same tabs through its own `Browser`. The engine hooks
    * (extensions, permission prompts, downloads, request filter) stay the main window's; this id places its pages in its window.
@@ -299,6 +317,13 @@ export abstract class BrowserBase {
   /** Running downloads by id, with the tab that started them: such a tab is not put to sleep. Kept by the leader, for the whole group. */
   protected readonly downloadSources = new Map<string, string>()
   protected sweeping: Promise<string[]> | null = null
+  /** The run of « Libérer maintenant » going on (browser-sleep.ts, `releaseLevel`): another request does not start a second one. Kept by the leader. */
+  protected releasing: Promise<ReleaseOutcome> | null = null
+  /**
+   * The tabs the last run of « Libérer maintenant » put to sleep, each with the window that held its page: what « Annuler » wakes again. Volatile,
+   * kept by the leader, replaced by the next run that frees a tab and emptied by « Annuler ».
+   */
+  protected releaseBatch: Array<{ id: string; window: BrowserBase }> = []
   /** The countdowns of the tabs that reload themselves (made at `start`). */
   protected autoReloader: AutoReloader | null = null
   /** Set while pages are made for tabs that are not on screen (`wakeInBackground`, `wakeAndReload`): the extension runtime calls each new page "active", which must not select its tab. */
@@ -311,6 +336,8 @@ export abstract class BrowserBase {
   protected readonly committed = new Set<string>()
   /** The autoplay mode each live page was made with (Electron fixes it at creation), and when a tab's page was last rebuilt for another one. */
   protected readonly pageAutoplay = new Map<string, AutoplayMode>()
+  /** What the list of muted sites did to each page (shared/muted-sites.ts). */
+  protected readonly siteMute = new Map<string, SiteMute>()
   protected readonly autoplayRebuiltAt = new Map<string, number>()
   /** The history of a page being rebuilt, handed to the page that replaces it (consumed by `ensurePage`, at once). */
   protected readonly carriedHistory = new Map<string, ReturnType<Page['navigationEntries']>>()
@@ -403,6 +430,12 @@ export abstract class BrowserBase {
   /** Extension sheets (before an install or an update from the Web Store): shown one at a time, after what is on screen. */
   protected readonly reviewQueue: ExtensionReviewRequest[] = []
   protected readonly reviewAnswers = new Map<string, (allow: boolean) => void>()
+  /** What to call when the sheet of a review is put on screen (ExtensionReviewAsk.shown), by request id. */
+  protected readonly reviewShown = new Map<string, () => void>()
+  /** The optional-permission sheet on screen and since when: « Autoriser » answers it after PERMISSION_ARM_MS only. */
+  protected reviewArmed: { id: string; at: number } | null = null
+  /** What to call for a yes with « Laisser piloter le proxy » ticked, by request id: only the sheets that offered the box are in it. */
+  protected readonly reviewProxy = new Map<string, () => void>()
   protected reviewCounter = 0
   protected extensionsKey = ''
   /** The folders of Settings › Extensions followed by the engine (extension-folders.ts): made by the main window's browser on its first look at the settings. */
@@ -454,6 +487,8 @@ export abstract class BrowserBase {
   /** The questions "Quitter ce site ?" waiting for an answer, by id, with the page that asked (see `askLeave`). */
   protected readonly leaveAnswers = new Map<string, { pageId: string; resolve: (leave: boolean) => void }>()
   protected leaveCounter = 0
+  /** The questions « Partager avec … » waiting for the sheet (see `askShare`, share-picker.ts). */
+  protected readonly shareQuestions = new ShareQuestions()
   protected settingsOpener: ((pane?: SettingsPane, anchor?: SettingsAnchor) => void) | null = null
   /** Extra UI windows (Settings) that receive the same snapshots as the main window. */
   protected readonly surfaces = new Map<number, WebContents>()
@@ -464,6 +499,8 @@ export abstract class BrowserBase {
   protected privacyKey = ''
   /** The zoom of a page that has no host to remember it under (a file): it lasts until the page is left. */
   protected readonly volatileZoom = new Map<string, number>()
+  /** The tabs in « Aperçu mobile ». The leader's set answers for every window of the group, so a tab moved to another window keeps it. Never persisted. */
+  protected readonly phoneTabs = new Set<string>()
   protected unsubscribeBlocking: (() => void) | null = null
   /** The stylesheet that hides ads and banners: what each page was last given (a new document starts clean) and the generation of its markup scans. */
   protected readonly blockerCss = new BlockerCss({
@@ -493,12 +530,18 @@ export abstract class BrowserBase {
   protected readonly autoPip = new AutoPipMemory()
   /** Lucium's floating video window (shell/floating-video.ts): one video floats at a time, for the whole group. Held by the leader; absent in a test. */
   protected floatingVideo: FloatingVideo | null = null
+  /** The call mini window (shell/call-window.ts): the whole page of one tab in a call, for the whole group. Held by the leader; absent in a test. */
+  protected callWindow: CallWindow | null = null
+  /** Told when the calls the menu bar lists may have changed (a capture given, a call that left or came back): no state of the sidebar says it. */
+  protected callsListener: (() => void) | null = null
   /** The notices of this window, kept for « Notifications récentes » (shared/notice-log.ts). */
   protected readonly noticeLog = new NoticeLog()
   /** The pages a reopened tab goes back through when its page is made (see `restoreClosedHistory`); lost with the tab, or with the application. */
   protected readonly reopened = new ReopenLedger()
   /** The Back / Forward lists of the tabs whose page was let go for a sleep, given back to their next page (slept-history.ts). Held by the leader, for the whole group; in memory only. */
   protected readonly slept = new SleptHistory()
+  /** The tabs whose page already went back to its remembered scroll position (scroll-memory): once per page, whatever the document it loads after. Dropped with the page (`dropPageState`). */
+  protected readonly scrollRestored = new Set<string>()
   /** Unsubscribes from the lock (only while the lock is on). */
   protected unsubscribeLock: (() => void) | null = null
   /** Passphrases the main process asked for (the encrypted export being restored): one at a time, after what is on screen. */
@@ -517,6 +560,8 @@ export abstract class BrowserBase {
   /** A tab dragged from the sidebar over the page, while the veil is (about to be) shown. */
   protected splitDrag: SplitDrag | null = null
   protected splitDragCounter = 0
+  /** The picture's time before the veil opens without it. Only the engine checks change it: a virtual machine can take longer than a person's Mac. */
+  veilPictureWaitMs = VEIL_PICTURE_WAIT_MS
   /** A tab dropped on itself: the command bar picks the page of the other pane, which then takes this side. */
   protected pendingSplit: DropWithNewTab | null = null
   /** The tabs being dragged out of a window of the group, for the other windows to take a drop of them (held by the leader, see `beginTabDrag`). */
@@ -524,11 +569,8 @@ export abstract class BrowserBase {
   protected tabDragExpiry: NodeJS.Timeout | null = null
   /** Finds the site icon of the favourites and tabs that have none. Only the main window runs it: a private or second window shows the same state. */
   protected faviconService: FaviconService | null = null
-  /**
-   * The throw-away context the private tabs of every normal window share (cookies, storage and logins kept in memory only), opened with the
-   * first of them and erased when the last one is gone. Held by the leader.
-   */
-  protected privateScope: EphemeralEngine | null = null
+  /** The private contexts of the private tabs of the normal windows, one per profile (shared/private-route.ts), held by the leader. */
+  protected readonly privateScopes = new Map<string, EphemeralEngine>()
   /** The pages of this window that live in the private context (tabs and previews): it is erased once none is left anywhere. */
   protected readonly privatePages = new Set<string>()
   /**
@@ -556,6 +598,10 @@ export abstract class BrowserBase {
   protected liveFolderService: LiveFolderService | null = null
   /** The figures of the resource gauge at the foot of the sidebar, for the whole group: made while 'resource-gauge' is on, by the main window only (see the gate in `start`). */
   protected resourceWatch: ResourceWatch | null = null
+  /** The number of unread pages on the Dock icon (`dockUnreadBadge`): the main window's only, null while the setting is off. */
+  protected dockBadge: DockBadge | null = null
+  /** Why the video behind the spaces is held still by itself, for the whole group (shell/video-load-guard.ts): set on the main window, read through `leader`. */
+  protected videoPause: VideoPauseReason | null = null
   protected liveGapMs = LIVE_GAP_MS
   protected liveAllowHost: ((host: string) => boolean) | null = null
   protected liveStartDelay: number | null = null
@@ -576,16 +622,19 @@ export abstract class BrowserBase {
     if (this.cycleKey(key)) event.preventDefault()
   }
   /** A key press in a page or in the interface. Answers true when ⌃Tab took it (neither the page nor the menu bar sees it). Rules: `decideCycleKey`. */
-  protected readonly cycleKey = (key: PageKey): boolean => {
+  protected readonly cycleKey = (key: PageKey): boolean => this.takeCycleKey(key)
+  /** `cycleKey` as a method: a test can run it on a stand-in. */
+  protected takeCycleKey(key: PageKey): boolean {
     const settings = this.store.get().settings
     const decision = decideCycleKey(
       {
         enabled: settings.tabCycleRecent,
         holding: this.cycle?.hold ?? null,
         otherPanelOpen: this.overlayRequest !== null,
-        forward: effectiveAccelerator('recentTab', settings.keyBindings),
-        back: effectiveAccelerator('recentTabBack', settings.keyBindings),
-        layout: keyboardLayout()
+        forward: effectiveAccelerator('recentTab', settings.keyBindings, currentPlatform().id),
+        back: effectiveAccelerator('recentTabBack', settings.keyBindings, currentPlatform().id),
+        layout: keyboardLayout(),
+        platform: currentPlatform().id
       },
       key
     )
@@ -614,6 +663,8 @@ export abstract class BrowserBase {
   protected floatingShown = false
   /** The traffic lights last given to the window (`syncTrafficLights`): visibility and position, as one key. */
   protected trafficLightsGiven = ''
+  /** The buttons laid over the window's right end last given to it (`syncControlsOverlay`, Windows), as one key. */
+  protected controlsOverlayGiven = ''
   /** A snapshot was published while the layer of panels was closed, and not sent to it (`publishHere`): it gets the state when a panel opens. */
   protected overlayMissed = false
 
@@ -640,10 +691,15 @@ export abstract class BrowserBase {
   protected guardOfPage(tabId: string): PageGuard | null {
     // The private context and the containers' belong to the leader of the window group, whichever window the tab is in.
     const leader = this.leader
-    if (this.privatePages.has(tabId)) return leader.privateScope ? (leader.scopeGuards.get(leader.privateScope) ?? null) : null
+    // The session a page was made in names its context (`sessionKeyOf`).
+    const made = this.pageSession.get(tabId)
+    if (this.privatePages.has(tabId)) {
+      const own = leader.privateScopes.get(made?.slice('private:'.length) ?? 'default')
+      return own ? (leader.scopeGuards.get(own) ?? null) : null
+    }
     const container = this.pageContainer.get(tabId)
     if (container === undefined) return this.guard
-    const scope = leader.containerScopes.get(container)
+    const scope = leader.containerScopes.get(made?.slice('container:'.length) ?? container)
     return scope ? (leader.scopeGuards.get(scope) ?? null) : null
   }
 
@@ -660,6 +716,28 @@ export abstract class BrowserBase {
   /** Whether this is a private window (see `BrowserOptions`). */
   isPrivate(): boolean {
     return this.options.private === true
+  }
+
+  /** Whether this is a guest window: a stranger's, on the owner's computer. */
+  isGuest(): boolean {
+    return this.options.guest === true
+  }
+
+  /**
+   * Whether what is captured or saved now comes from a private window or tab: the file library never lists it. In a split view any private pane
+   * counts, since a region is taken in the pane under it, which need not be the selected tab.
+   */
+  capturingPrivately(): boolean {
+    if (this.isPrivate()) return true
+    const state = this.store.get()
+    const active = activeTab(state)
+    if (!active) return false
+    const onScreen = splitFor(state, active.id)?.tabIds ?? [active.id]
+    return state.tabs.some((tab) => tab.private === true && onScreen.includes(tab.id))
+  }
+
+  get routeProfile(): string {
+    return this.options.routeProfile ?? 'default'
   }
 
   /** Whether this window was opened after the main one, over the same tabs. */
@@ -721,13 +799,18 @@ export abstract class BrowserBase {
   /** Docks the extension's panel (browser-panels.ts); throws when it has no panel to show. */
   abstract openSidePanel(extensionId: string, tabKey: string | undefined): void
   protected abstract destroyPage(id: string, forSleep?: boolean): void
+  protected abstract followRoutes(): void
+  protected abstract takesSharedContainers(erased: readonly string[]): boolean
   protected abstract destroyPeek(): void
+  protected abstract leaveHtmlFullscreen(tabId: string): Promise<void>
   abstract dispatch(action: Action): void
   protected abstract endCycle(commit: boolean): void
   protected abstract ensurePage(tab: TabItem): Page
   abstract evaluateInPage(js: string): Promise<unknown>
   protected abstract fromCss(b: Bounds): Bounds
   abstract isTabLocked(tab: Pick<TabItem, 'spaceId'>): boolean
+  /** Whether this window is covered by its own lock (a private window left alone, shell/private-lock.ts). */
+  abstract isWindowLocked(): boolean
   protected abstract k(): number
   protected abstract layout(): void
   /** Loads a folder of extension in every profile (browser-downloads.ts); the sentence of the first failure, or null when it loaded. */
@@ -739,6 +822,9 @@ export abstract class BrowserBase {
   protected abstract publish(): void
   protected abstract publishHere(): void
   protected abstract refreshUnread(id: string): void
+  abstract refreshAllUnread(): void
+  protected abstract applySiteMute(id: string, url?: string): boolean
+  abstract applySiteMutes(): void
   protected abstract sendMissedSnapshot(): void
   protected abstract requestFilter(): RequestBlocker | null
   abstract showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void } }, durationMs?: number, more?: ToastMore): void
@@ -746,6 +832,8 @@ export abstract class BrowserBase {
   abstract snapshot(): UiSnapshot
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
   protected abstract stageRect(): Bounds
+  protected abstract pageStage(stage?: Bounds): Bounds
+  protected abstract phoneRoom(tabId: string, pane: Bounds): Bounds
   abstract start(): void
   protected abstract startCycle(direction: 1 | -1, accelerator: string): boolean
   protected abstract stepCycle(direction: 1 | -1): boolean

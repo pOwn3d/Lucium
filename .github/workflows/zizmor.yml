@@ -1,0 +1,54 @@
+name: zizmor
+
+# zizmor (https://docs.zizmor.sh) reads the workflows, the local actions and dependabot.yml and fails when it has a finding, for example: an
+# action that is not pinned, text of a pull request expanded into a script, a checkout with no `persist-credentials` line. A run that passes
+# does not say that the rights of the jobs are right: a right written by hand can pass (`contents: write` on a job, `persist-credentials: true`),
+# and so can a job with no `permissions` block of its own. It comes in addition to src/main/workflow-hygiene.test.ts (the rules of this
+# project) and CodeQL (language `actions`). It is not a required check of main (docs/community/maintainers.md).
+#
+# Versions: the action is pinned to a commit and `version` names one release of zizmor, whose wheel the action downloads from PyPI and checks
+# against the hashes it carries for that release. Dependabot moves the action and not `version`: move it by hand, and run the new release on
+# the tree first.
+#
+# What leaves the runner: nothing goes to a third-party service. The results are annotations of the run (`advanced-security: false`: no SARIF
+# upload, so no write permission). The online audits are on: they ask the GitHub API about the actions the workflows name (does the commit
+# belong to that repository, does it match the version in the comment, is there an advisory on it), with the token of the run, read-only.
+#
+# The rules that are switched off, each with its reason, are in .github/zizmor.yml.
+#
+# Weekly too: an advisory can be published on an action that no pull request touches.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '13 5 * * 4'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: zizmor-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          online-audits: true
+          advanced-security: false
+          annotations: true
+          # A file that cannot be read fails the run instead of being left out with a warning.
+          strict-collection: true

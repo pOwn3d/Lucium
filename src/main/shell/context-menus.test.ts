@@ -31,6 +31,8 @@ vi.mock('electron', () => {
 })
 
 import { menuItems, moveTabsToSpace, type MenuContext } from './context-menus'
+// The menus and the share menu of macOS on every runner.
+vi.mock('../platform', async (original) => (await import('../platform/platform.test-support')).playedPlatform(await original()))
 import { frenchSpaces } from '@shared/french-typography'
 import { setLockService } from '../lock-service'
 
@@ -108,7 +110,7 @@ const find = (items: Item[], label: string): Item => {
 }
 const press = (item: Item): void => (item.click as unknown as () => void)()
 
-/** What every menu offered before it was set in blocks (labels, then those of the submenus, in the order they were shown). */
+/** What every menu offered before it was set in blocks (labels, then those of the submenus, in the order they were shown), and the entries added to a tab's menu since. */
 const BEFORE: Record<string, string[]> = {
   'space': [
     'Changer l’icône de l’espace…', 'Renommer l’espace…', 'Modifier la couleur du thème…', 'Définir le profil', '  Profil par défaut', '  Nouveau profil…',
@@ -118,41 +120,41 @@ const BEFORE: Record<string, string[]> = {
     'Supprimer l’espace…'
   ],
   'tab-normal': [
-    'Copier le lien', 'Partager', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Archiver l’onglet',
+    'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Archiver l’onglet',
     'Archiver les autres onglets', 'Archiver les onglets en dessous', 'Archiver les onglets au-dessus', 'Épingler', 'Ajouter aux favoris',
     'Déplacer vers le haut', 'Déplacer vers le bas', 'Déplacer vers l’espace', '  🎨 Autre', 'Déplacer vers la fenêtre', '  Nouvelle fenêtre', 'Retirer de la vue scindée', 'Empiler les volets (vertical)', 'Enregistrer comme vue de travail…', 'Ajouter un onglet à la vue scindée',
     '  d.example.org', '  a.example.org', '  child.example.org', 'Recharger automatiquement', '  Désactivé', frenchSpaces('  5 s'), frenchSpaces('  10 s'), frenchSpaces('  30 s'), frenchSpaces('  1 min'), frenchSpaces('  2 min'),
-    frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Mettre en veille', 'Geler (garde la page en mémoire)', 'Ne jamais mettre cet onglet en veille',
-    'Garder un onglet de ce site éveillé', 'Effacer les données du site à la fermeture', 'Lire plus tard', 'Ouvrir dans un conteneur', '  Travail',
+    frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Masquer le compteur de messages de ce site', 'Couper le son de ce site', 'Mettre en veille', 'Geler (garde la page en mémoire)', 'Ne jamais mettre cet onglet en veille',
+    'Garder un onglet de ce site éveillé', 'Effacer les données du site à la fermeture', 'Lire plus tard', 'Me le rappeler', '  Ce soir', '  Demain matin', '  Dans une semaine', 'Ouvrir dans un conteneur', '  Travail',
     '  Sans conteneur', 'Toujours ouvrir b.example.org dans', '  Travail', '  Aucun conteneur (retirer la règle)', 'Ajouter aux signets',
     'Ouvrir comme application', 'Fermer l’onglet', 'Fermer les autres onglets du jour'
   ],
   'tab-parent': [
-    'Copier le lien', 'Partager', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Archiver l’onglet',
+    'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Archiver l’onglet',
     'Archiver les autres onglets', 'Archiver les onglets en dessous', 'Replier les onglets enfants', 'Archiver l’onglet et ses onglets enfants', 'Épingler',
     'Ajouter aux favoris', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Déplacer vers l’espace', '  🎨 Autre', 'Déplacer vers la fenêtre', '  Nouvelle fenêtre', 'Vue scindée avec…', '  d.example.org', '  child.example.org', 'Recharger automatiquement',
-    '  Désactivé', frenchSpaces('  5 s'), frenchSpaces('  10 s'), frenchSpaces('  30 s'), frenchSpaces('  1 min'), frenchSpaces('  2 min'), frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Mettre en veille',
+    '  Désactivé', frenchSpaces('  5 s'), frenchSpaces('  10 s'), frenchSpaces('  30 s'), frenchSpaces('  1 min'), frenchSpaces('  2 min'), frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Masquer le compteur de messages de ce site', 'Couper le son de ce site', 'Mettre en veille',
     'Geler (garde la page en mémoire)', 'Ne jamais mettre cet onglet en veille', 'Garder un onglet de ce site éveillé',
-    'Effacer les données du site à la fermeture', 'Lire plus tard', 'Ouvrir dans un conteneur', '  Travail', '  Sans conteneur',
+    'Effacer les données du site à la fermeture', 'Lire plus tard', 'Me le rappeler', '  Ce soir', '  Demain matin', '  Dans une semaine', 'Ouvrir dans un conteneur', '  Travail', '  Sans conteneur',
     'Toujours ouvrir a.example.org dans', '  Travail', '  Aucun conteneur (retirer la règle)', 'Ajouter aux signets', 'Ouvrir comme application',
     'Fermer l’onglet', 'Fermer les autres onglets du jour'
   ],
   'tab-child': [
-    'Copier le lien', 'Partager', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Archiver l’onglet',
+    'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Archiver l’onglet',
     'Archiver les autres onglets', 'Archiver les onglets en dessous', 'Archiver les onglets au-dessus', 'Sortir l’onglet de son parent', 'Épingler',
     'Ajouter aux favoris', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Déplacer vers l’espace', '  🎨 Autre', 'Déplacer vers la fenêtre', '  Nouvelle fenêtre', 'Vue scindée avec…', '  d.example.org', '  a.example.org', 'Recharger automatiquement',
-    '  Désactivé', frenchSpaces('  5 s'), frenchSpaces('  10 s'), frenchSpaces('  30 s'), frenchSpaces('  1 min'), frenchSpaces('  2 min'), frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Mettre en veille',
+    '  Désactivé', frenchSpaces('  5 s'), frenchSpaces('  10 s'), frenchSpaces('  30 s'), frenchSpaces('  1 min'), frenchSpaces('  2 min'), frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Masquer le compteur de messages de ce site', 'Couper le son de ce site', 'Mettre en veille',
     'Geler (garde la page en mémoire)', 'Ne jamais mettre cet onglet en veille', 'Garder un onglet de ce site éveillé',
-    'Effacer les données du site à la fermeture', 'Lire plus tard', 'Ouvrir dans un conteneur', '  Travail', '  Sans conteneur',
+    'Effacer les données du site à la fermeture', 'Lire plus tard', 'Me le rappeler', '  Ce soir', '  Demain matin', '  Dans une semaine', 'Ouvrir dans un conteneur', '  Travail', '  Sans conteneur',
     'Toujours ouvrir child.example.org dans', '  Travail', '  Aucun conteneur (retirer la règle)', 'Ajouter aux signets', 'Ouvrir comme application',
     'Fermer l’onglet', 'Fermer les autres onglets du jour'
   ],
   'tab-pinned': [
-    'Copier le lien', 'Partager', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Mettre en veille', 'Désépingler',
+    'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Changer l’icône…', 'Renommer…', 'Couper le son', 'Ajouter une vue scindée', 'Dupliquer', 'Mettre en veille', 'Désépingler',
     'Revenir à l’adresse épinglée', 'Remplacer l’adresse épinglée par la page actuelle', 'Séparer de l’onglet épinglé', 'Ajouter aux favoris',
     'Déplacer vers le haut', 'Déplacer vers le bas', 'Déplacer vers l’espace', '  🎨 Autre', 'Déplacer vers la fenêtre', '  Nouvelle fenêtre', 'Vue scindée avec…', '  a.example.org', '  child.example.org', 'Recharger automatiquement', '  Désactivé', frenchSpaces('  5 s'),
-    frenchSpaces('  10 s'), frenchSpaces('  30 s'), frenchSpaces('  1 min'), frenchSpaces('  2 min'), frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Geler (garde la page en mémoire)',
-    'Ne jamais mettre cet onglet en veille', 'Garder un onglet de ce site éveillé', 'Effacer les données du site à la fermeture', 'Lire plus tard',
+    frenchSpaces('  10 s'), frenchSpaces('  30 s'), frenchSpaces('  1 min'), frenchSpaces('  2 min'), frenchSpaces('  5 min'), frenchSpaces('  10 min'), '  Personnalisé…', 'Masquer le compteur de messages de ce site', 'Couper le son de ce site', 'Geler (garde la page en mémoire)',
+    'Ne jamais mettre cet onglet en veille', 'Garder un onglet de ce site éveillé', 'Effacer les données du site à la fermeture', 'Lire plus tard', 'Me le rappeler', '  Ce soir', '  Demain matin', '  Dans une semaine',
     'Ouvrir dans un conteneur', '  Travail', '  Sans conteneur', 'Toujours ouvrir d.example.org dans', '  Travail', '  Aucun conteneur (retirer la règle)',
     'Ajouter aux signets', 'Ouvrir comme application', 'Fermer l’onglet', 'Fermer les autres onglets du jour'
   ],
@@ -203,7 +205,7 @@ describe('the entries of the menus', () => {
 
   it('space: the same entries, but one "Personnaliser l’espace…" in place of the icon and the theme colour', () => {
     const { items } = menu({ kind: 'space', id: f.space }, f.state)
-    const expected = [...BEFORE['space']!.filter((label) => label !== 'Changer l’icône de l’espace…' && label !== 'Modifier la couleur du thème…'), 'Personnaliser l’espace…']
+    const expected = [...BEFORE['space']!.filter((label) => label !== 'Changer l’icône de l’espace…' && label !== 'Modifier la couleur du thème…'), 'Personnaliser l’espace…', 'Exporter cet espace…', 'Importer un espace…']
     expect(sorted(flat(items))).toEqual(sorted(expected))
     expect(flat(items)).not.toContain('Changer l’icône de l’espace…')
     expect(flat(items)).not.toContain('Modifier la couleur du thème…')
@@ -241,6 +243,54 @@ describe('the blocks', () => {
     expect(flat(blockOf(items, 'Archiver et fermer')).slice(-2)).toEqual(['Fermer l’onglet', 'Fermer les autres onglets du jour'])
   })
 
+  it('offers the message count of the site in Personnaliser, checked once the site is on the list, and sends the same action as the site panel', () => {
+    const LABEL = 'Masquer le compteur de messages de ce site'
+    const shown = menu({ kind: 'tab', id: f.a }, f.state)
+    const row = find(blockOf(shown.items, 'Personnaliser'), LABEL)
+    expect(row.type).toBe('checkbox')
+    expect(row.checked).toBe(false)
+    press(row)
+    expect(shown.dispatched).toEqual([{ type: 'unread/site', site: 'https://a.example.org/', off: true, tabId: f.a }])
+    const hidden = menu({ kind: 'tab', id: f.a }, run(f.state, { type: 'unread/site', site: 'https://a.example.org/', off: true }))
+    const back = find(blockOf(hidden.items, 'Personnaliser'), LABEL)
+    expect(back.checked).toBe(true)
+    press(back)
+    expect(hidden.dispatched).toEqual([{ type: 'unread/site', site: 'https://a.example.org/', off: false, tabId: f.a }])
+  })
+
+  it('offers to cut the sound of the site in Personnaliser, silent tab or not, checked once the site is on the list', () => {
+    const LABEL = 'Couper le son de ce site'
+    const shown = menu({ kind: 'tab', id: f.a }, f.state)
+    const row = find(blockOf(shown.items, 'Personnaliser'), LABEL)
+    expect([row.type, row.checked, row.enabled]).toEqual(['checkbox', false, undefined])
+    press(row)
+    expect(shown.dispatched).toEqual([{ type: 'mute/site', site: 'https://a.example.org/', muted: true, tabId: f.a }])
+    const muted = menu({ kind: 'tab', id: f.a }, run(f.state, { type: 'mute/site', site: 'https://a.example.org/', muted: true }))
+    const back = find(blockOf(muted.items, 'Personnaliser'), LABEL)
+    expect(back.checked).toBe(true)
+    press(back)
+    expect(muted.dispatched).toEqual([{ type: 'mute/site', site: 'https://a.example.org/', muted: false, tabId: f.a }])
+  })
+
+  it('has no site-sound entry for a private tab', () => {
+    const state = run(f.state, { type: 'tab/open', url: 'https://p.example.org/', private: true })
+    const tab = state.tabs.find((x) => x.url === 'https://p.example.org/')!
+    expect(flat(blockOf(menu({ kind: 'tab', id: tab.id }, state).items, 'Personnaliser'))).not.toContain('Couper le son de ce site')
+  })
+
+  it('offers the sound of the site in a private window too, which keeps a list of its own', () => {
+    const shown = menu({ kind: 'tab', id: f.a }, f.state, WITH_HEADERS, true)
+    press(find(blockOf(shown.items, 'Personnaliser'), 'Couper le son de ce site'))
+    expect(shown.dispatched).toEqual([{ type: 'mute/site', site: 'https://a.example.org/', muted: true, tabId: f.a }])
+  })
+
+  it('has no message-count entry for a private tab', () => {
+    const state = run(f.state, { type: 'tab/open', url: 'https://p.example.org/', private: true })
+    const tab = state.tabs.find((x) => x.url === 'https://p.example.org/')!
+    expect(tab.private).toBe(true)
+    expect(flat(blockOf(menu({ kind: 'tab', id: tab.id }, state).items, 'Personnaliser'))).not.toContain('Masquer le compteur de messages de ce site')
+  })
+
   it('names what the list of sites keeps awake: one tab of the site, or every one when Réglages keeps them all', () => {
     const all = { ...f.state, settings: { ...f.state.settings, sleepExcludedKeepAll: true } }
     expect(flat(blockOf(menu({ kind: 'tab', id: f.a }, f.state).items, 'Veille')).at(-1)).toBe('Garder un onglet de ce site éveillé')
@@ -275,6 +325,12 @@ describe('the blocks', () => {
     expect(menu({ kind: 'space', id: f.space }, f.state, WITH_HEADERS, true).items).toEqual([])
     const labels = flat(menu({ kind: 'tab', id: f.a }, f.state, WITH_HEADERS, true).items)
     for (const gone of ['Lire plus tard', 'Ajouter aux signets', 'Ouvrir comme application', 'Ne jamais mettre cet onglet en veille']) expect(labels).not.toContain(gone)
+  })
+
+  it('has no « Me le rappeler » in the menu of a tab while the setting is off, and has it back once it is on', () => {
+    const off = run(f.state, { type: 'settings/update', patch: { tabReminders: false } })
+    expect(flat(menu({ kind: 'tab', id: f.a }, off).items)).not.toContain('Me le rappeler')
+    expect(flat(menu({ kind: 'tab', id: f.a }, f.state).items)).toContain('Me le rappeler')
   })
 
   it('shows a title as a section header only where the system can (macOS 14), and by itself decides from the system it runs on', () => {

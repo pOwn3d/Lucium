@@ -1,13 +1,17 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The wiring of a profile: its session, the
 // extension library and its router, and the user agent the pages present.
 
-import { app, BrowserWindow, MenuItem, session, type Session, type WebContents } from 'electron'
+import { randomUUID } from 'node:crypto'
+import { app, BrowserWindow, MenuItem, session, type Session, type WebContents, webFrameMain } from 'electron'
 import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { normalizeWindowUrl, windowBounds, windowUpdate } from '@shared/chrome-compat'
-import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
+import { LIBRARY_NATIVE_MESSAGING, addActionMenuItems, answerActionGetters, answerHistorySteps, answerNotifications, emitSilentEvents, extendActionMenu, installWorkerStart, keepActionIcon, keepActiveTabPerWindow, keepTabOrder, keepWindowDetailsFresh, redrawActionsOnNavigation, restrictLibraryApis, revokeHandlers, routerOf, windowFocusOf, wrapHandler, type LibraryGuard } from './ece-router'
 import { workerStarter } from './worker-start'
 import { ExtensionPreloads, LIBRARY_PRELOAD_IDS } from './extension-runtime'
-import { keepPopupInWindow } from './action-popup'
+import { keepPopupInWindow, type AsidePopup, type ClosablePopup } from './action-popup'
+import { guardExtensionWindows, keepPopupOnExtension, type ExtensionOpener } from './extension-window-open'
+import { watchUserInput } from './user-input'
+import { isFreshGesture, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
 import { chromeUserAgent } from '@shared/user-agent'
 import { googleSignInIdentity } from '@shared/google-sign-in'
 import { SignInAgents } from './google-sign-in-agent'
@@ -44,6 +48,8 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       manifestOf: (extensionId) => (this.loaded.has(`${profileId}:${extensionId}`) ? this.manifests.get(`${profileId}:${extensionId}`) : undefined),
       extensionIds: () => [...this.loaded.entries()].filter(([key]) => key.startsWith(`${profileId}:`)).map(([, info]) => info.id),
       activated: (extensionId, tabNumber) => {
+        // Also reached from the Extensions menu of the bar of menus, which no page hears as an input: it is the person all the same (sidePanel.open).
+        this.lastUserInput = Date.now()
         const tab = tabNumber ?? this.lastActivated.get(profileId)
         if (tab !== undefined && this.profileOfTab(tab) === profileId) this.grantActiveTab(extensionId, tab)
       },
@@ -52,6 +58,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       // `chrome://extensions` and the other pages of the browser an extension asks a tab for open here, in the page of Lucium that stands for them (shared/chrome-pages.ts).
       openChromePage: (_extensionId, address) => this.hooks?.openChromePage?.(address) ?? false,
       ownsWindow: (windowId) => this.windowOfProfile(profileId, windowId) !== undefined,
+      actionDisabled: (extensionId, tabNumber) => this.actionDisabled?.(extensionId, profileId, tabNumber) === true,
       // The style sheet of a tab lent with a click goes the way chrome.scripting.insertCSS does, which has the document confirm the origin (the library's own call asks nothing of it).
       lentStyle: (extensionId, tabNumber, css) => this.scriptLentTab(profileId, extensionId, 'insertCSS', { target: { tabId: tabNumber }, css }, true),
       // The Extensions page shows the line under the extension: without it the person only sees an extension that says it was refused.
@@ -127,7 +134,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
         const id = this.pageIdOf(wc)
         if (id) this.requireHooks().removeTab(id)
       },
-      // What the library cannot know about a tab: the groups extensions put tabs in, and whether it is pinned.
+      // What the library cannot know about a tab: the groups extensions put tabs in, and whether it is pinned. Its place is keepTabOrder's.
       assignTabDetails: (details, wc) => {
         const facts = this.tabFacts?.(wc.id)
         if (!facts) return
@@ -160,10 +167,18 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     if (notHeld.length > 0) console.warn(`[extensions] electron-chrome-extensions no longer registers ${notHeld.join(', ')} the way src/main/engine/extension-runtime.ts expects: they stay in the session of profile ${profileId} from the start`)
     extensions.on('browser-action-popup-created', (popup) => {
       this.popupCount++
+      // The lock: the window is not on screen yet (the library shows it once its page has a size), and goes now.
+      if (this.extensionWindowHidden?.(profileId, (popup as unknown as { parent?: BrowserWindow }).parent?.id)) {
+        console.warn('[extensions] refused the popup of a button: the lock hides it')
+        popup.destroy()
+        return
+      }
       // The library places the popup from the button alone: a wide popup under a button at an edge of the window would leave the window.
       popup.on('moved', () => keepPopupInWindow(popup))
       scalePopupAnchor(popup)
       this.closePopupOnPageClick(popup)
+      this.actionPopups.set(profileId, popup as unknown as AsidePopup & ClosablePopup & { parent?: BrowserWindow })
+      this.guardPopupWindows(popup, profileId)
     })
     const router = routerOf(extensions)
     // One tab on show per window: the library's cache says one for the whole profile (see keepActiveTabPerWindow).
@@ -205,8 +220,19 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     })
     // A drawn icon (setIcon with an image) is kept, and a call with nothing to draw no longer wipes the icon (see keepActionIcon).
     keepActionIcon(router)
+    // Before restrictLibraryApis, so that its rules stay in front of these answers.
+    answerActionGetters(router)
+    answerNotifications(extensions, () => randomUUID())
+    // The tabs of a window as they are now, not as they were when it was last measured.
+    keepWindowDetailsFresh(extensions)
+    // The order of the sidebar, for `tab.index`, `tabs.query` and `tabs.onMoved`.
+    const order = keepTabOrder(extensions, router, (tabId) => this.tabFacts?.(tabId))
+    answerHistorySteps(extensions, router)
     // After the wrappers above: these are the outermost, so that what the extension sees is what they let through.
     restrictLibraryApis(router, this.libraryRules(profileId))
+    // The events the library never sends, filtered like the others (see emitSilentEvents).
+    const silent = emitSilentEvents(extensions, router, { frameOf: (processId, routingId) => webFrameMain.fromId(processId, routingId) ?? undefined })
+    const actions = redrawActionsOnNavigation(extensions)
     // Whoever loads or unloads an extension of this session (the engine, the Web Store library, a switch in Settings) ends up here.
     ses.extensions.on('extension-loaded', (_event, extension) => {
       // Every way of loading goes through `prepareExtensions` first; this only catches one that does not, a little late for a worker already running.
@@ -214,8 +240,8 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
         console.warn(`[extensions] ${extension.name} was loaded in profile ${profileId} without the runtime being prepared: its scripts are put in now`)
         runtime.activate()
       }
-      if (this.isDisabled(profileId, extension.id)) {
-        // Switched off in this profile (a folder loaded for the first time): it does not stay.
+      if (this.turnedOff(profileId, extension.id, extension.name)) {
+        // Switched off in this profile (a folder loaded for the first time), or on the block list: it does not stay.
         this.known.set(`${profileId}:${extension.id}`, { info: { ...this.placeholder(profileId, extension.id, extension.path), name: extension.name, version: extension.version }, path: extension.path, manifest: extension.manifest })
         ses.extensions.removeExtension(extension.id)
         this.extensionsChanged()
@@ -245,20 +271,22 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     // The entries Lucium adds to the menu of an icon are asked for each time the menu opens: the pins may have changed since.
     addActionMenuItems(extensions, (extensionId) => (this.actionMenu?.(profileId, extensionId) ?? []).map((entry) => new MenuItem({ label: entry.label, click: () => entry.click() })))
     const focus = windowFocusOf(extensions)
-    const profile: Profile = { session: ses, extensions, router, runtime, ready: null, followWindow: (windowId) => focus.follow(windowId) }
+    const profile: Profile = { session: ses, extensions, router, runtime, ready: null, followWindow: (windowId) => focus.follow(windowId), zoomMayHaveChanged: () => silent.zoomMayHaveChanged(), tabOrderChanged: () => order.changed(), tabMovedTo: (tab, window) => order.movedTo(tab, window), refreshActions: () => actions.redraw() }
     this.profiles.set(profileId, profile)
     this.webStore.addProfile(profileId, ses)
 
     // A profile created after startup must get the same extensions as the others: the folders loaded by hand, and those installed in it.
+    // A session without extensions (`--no-extensions`) makes the profile with none: nothing is listed on disk either.
     const loads: Array<Promise<unknown>> = []
+    if (this.extensionsOffForSession) return profile
     for (const path of this.extensionPaths) loads.push(this.loadFirst(profileId, ses, path, this.extensionLedger().idOfPath(path)))
     const stored = this.webStore.stored(profileId).then(
       (found) => Promise.all(found.map((extension) => this.loadFirst(profileId, ses, extension.path, extension.id))),
       (error: unknown) => console.error(`[engine] cannot list the extensions installed in profile ${profileId}:`, error)
     )
-    // Only a profile that inherits folders makes its first pages wait (the list of the installed ones is read from disk: waiting for it would slow
-    // every first page). An extension loaded while a page is loading can cut that page's first request.
-    if (loads.length > 0) {
+    // The first pages of a profile with extensions wait for them, a few seconds at most: an extension loaded while a page is loading can cut that
+    // page's first request, and a document made before has neither its scripts nor its rules. A profile with none waits for nothing.
+    if (loads.length > 0 || this.webStore.hasStored(profileId)) {
       const ready = profileReady([...loads, stored], PROFILE_READY_MAX_MS, `profile ${profileId}`)
       profile.ready = ready
       void ready?.then(() => {
@@ -266,6 +294,39 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
       })
     }
     return profile
+  }
+
+  /**
+   * The popup of an icon is a window of the library, not a tab: a link or a `window.open` in it opens a tab of the window the icon is in, in the
+   * profile of the extension, after a click in the popup (the rule of a page: one click, one opening). So does a web address the popup would
+   * itself go to: it has no address bar, and stays on the pages of its extension. See extension-window-open.ts.
+   */
+  protected guardPopupWindows(popup: { browserWindow?: BrowserWindow; parent?: { id: number }; extensionId: string }, profileId: string): void {
+    const contents = popup.browserWindow?.webContents
+    if (!contents) return
+    // Read now: the popup forgets its window as it closes, and a page may open its link and close itself in the same breath.
+    const windowId = popup.parent?.id
+    // The last click made in this popup, dated by the engine's own reading of it (`lastUserInput`, whose listener was set first): a second reading
+    // of the clock could be a millisecond later, and the click the background page used would look like a newer one.
+    let ownClick = 0
+    watchUserInput(contents, () => {
+      ownClick = this.lastUserInput
+    })
+    const opener: ExtensionOpener = {
+      from: 'the popup of an extension',
+      extensionId: () => popup.extensionId,
+      // The same click is the one a background page would answer to (`lastUserInput`): taken by either, it is spent for both. A click of the popup
+      // no newer than one already spent is gone, and the opening spends every click made until now.
+      gesture: () => {
+        if (ownClick <= this.spentInput || !isFreshGesture(ownClick, Date.now(), OPEN_GESTURE_WINDOW_MS)) return false
+        this.spentInput = this.lastUserInput
+        return true
+      },
+      openTab: (url, active) => this.requireHooks().createTab(url, active, windowId, profileId),
+      failed: () => this.notice(t('engine.impossible-d-ouvrir-un-onglet-dans-cette-fenetre-pour'))
+    }
+    guardExtensionWindows(contents, opener)
+    keepPopupOnExtension(contents, opener)
   }
 
   /**

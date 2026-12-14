@@ -1,5 +1,5 @@
 // The veil measured from a file of the user's (auto-veil.ts): the part of the picture that is measured, the figures of its frames, the look they give,
-// the floor of contrast for every brightness, the safe look when nothing could be measured, and the nine videos of Lucium as the calibration.
+// the floor of contrast for every brightness, the safe look when nothing could be measured, and the videos Lucium comes with as the calibration.
 
 import { describe, expect, it } from 'vitest'
 import {
@@ -195,9 +195,9 @@ describe('the look of a measured file', () => {
   })
 })
 
-describe('the calibration on the nine videos of Lucium', () => {
-  // Mean luma, 95th and 5th percentiles of relative luminance, and the strength the maintainer validated by eye (builtin-backgrounds.ts). Measured on
-  // 2026-11-12 with ffmpeg, 8 frames of each video from 5 % to 95 % of its length, brought down to 72 × 128, the left 60 % of each:
+describe('the calibration on the videos of Lucium', () => {
+  // Mean luma, 95th and 5th percentiles of relative luminance, and the strength of builtin-backgrounds.ts (validated by eye for the first nine only). Measured on
+  // 2026-11-12 (the last five on 2026-12-05) with ffmpeg, 8 frames of each video from 5 % to 95 % of its length, brought down to 72 × 128, the left 60 % of each:
   //   ffmpeg -ss <time> -i lucium-<id>.mp4 -frames:v 1 -vf scale=72:128:flags=area -f rawvideo -pix_fmt rgb24 -
   // then, on every pixel, luma = 0.299 R + 0.587 G + 0.114 B and the WCAG relative luminance, whose percentiles are taken over all the frames.
   const EIGHT_FRAMES: Record<BuiltinBackgroundId, [meanY: number, p95: number, p05: number]> = {
@@ -209,7 +209,12 @@ describe('the calibration on the nine videos of Lucium', () => {
     'ville-cyberpunk': [45.2, 0.1, 0.0052],
     'fonds-marins': [27.7, 0.133, 0.0008],
     'serre-lucioles': [22.7, 0.044, 0.0012],
-    'hublot-spatial': [14.3, 0.036, 0.0006]
+    'hublot-spatial': [14.3, 0.036, 0.0006],
+    taverne: [39.7, 0.064, 0.0073],
+    'ile-flottante': [130.6, 0.351, 0.112],
+    'route-synthwave': [23.1, 0.116, 0.0032],
+    'chambre-pluie': [38.4, 0.078, 0.0042],
+    'bateau-pirate': [102.1, 0.281, 0.052]
   }
   // The same, measured the way the panel does (the five frames of `frameTimes`, the part `measuredRegion` keeps, 38 pixels wide):
   //   ffmpeg -ss <time> -i lucium-<id>.mp4 -frames:v 1 -vf "crop=<0.45 × height>:<height>:<centred>:0,scale=64:<height>:flags=area" ...
@@ -223,7 +228,12 @@ describe('the calibration on the nine videos of Lucium', () => {
     'ville-cyberpunk': [47.5, 0.099, 0.0063],
     'fonds-marins': [31.1, 0.155, 0.0009],
     'serre-lucioles': [23.5, 0.047, 0.0013],
-    'hublot-spatial': [15.3, 0.043, 0.0008]
+    'hublot-spatial': [15.3, 0.043, 0.0008],
+    taverne: [38.1, 0.053, 0.0076],
+    'ile-flottante': [130.3, 0.355, 0.1104],
+    'route-synthwave': [23.8, 0.131, 0.0032],
+    'chambre-pluie': [40.8, 0.088, 0.0045],
+    'bateau-pirate': [101.9, 0.287, 0.0491]
   }
   // The mean luma of the left 60 % of the picture of each video, from which builtin-backgrounds.ts made its strengths (LEFT_LUMA there).
   const LEFT_LUMA: Record<BuiltinBackgroundId, number> = {
@@ -235,7 +245,12 @@ describe('the calibration on the nine videos of Lucium', () => {
     montagnes: 41.2,
     'ville-cyberpunk': 46.8,
     'fonds-marins': 28.6,
-    'hublot-spatial': 13.8
+    'hublot-spatial': 13.8,
+    taverne: 41.1,
+    'ile-flottante': 131.9,
+    'route-synthwave': 18.3,
+    'chambre-pluie': 40,
+    'bateau-pirate': 103.2
   }
 
   it('gives each video the look it comes with, the dark veil on the text side, at one step of the slider at most from its strength', () => {

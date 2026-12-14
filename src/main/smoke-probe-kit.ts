@@ -10,7 +10,8 @@
 import { createHash } from 'node:crypto'
 import { MANIFEST_LIST_MAX } from '@shared/chrome-compat'
 import { isPrivateNetworkAddress } from '@shared/ollama'
-import { skippedBecause } from './smoke-kit'
+import { PERMISSION_ARM_MS } from '@shared/permissions'
+import { skippedBecause, sleep } from './smoke-kit'
 
 // ---------------------------------------------------------------- what a page read ----------------------------------------------------------------
 
@@ -811,3 +812,20 @@ export function judgeHints(requests: readonly SeenRequest[], page: PageRead | nu
 /** The line the suite writes at its end: the tag, then everything it saw as one line of JSON (JSON.stringify never writes a line break). */
 export const CLIENT_HINTS_TAG = 'LUCIUM_SMOKE_CLIENT_HINTS'
 export const clientHintsLine = (report: unknown): string => `${CLIENT_HINTS_TAG} ${JSON.stringify(report)}`
+
+/** The time given to a click of the sheet to reach the main process and be judged there. */
+const SHEET_ANSWER_MS = 100
+
+/**
+ * « Autoriser » on the sheet of an optional permission, as a person gives it. The shell ignores a yes that lands as the sheet appears
+ * (PERMISSION_ARM_MS): one is given at once, which must leave the sheet on screen, then another once that time is over.
+ * `early` sends the yes on the channel of the sheet, past its button: the button is greyed and sends nothing during that time, so a click
+ * would not show what the shell does. `yes` clicks the button once it is armed. Both say whether they could.
+ */
+export async function yesOnSheet(sheet: { early(): Promise<boolean>; yes(): Promise<boolean>; onScreen(): boolean }, wait: (ms: number) => Promise<unknown> = sleep): Promise<{ earlyIgnored: boolean; clicked: boolean }> {
+  const early = await sheet.early()
+  await wait(SHEET_ANSWER_MS)
+  const earlyIgnored = early && sheet.onScreen()
+  await wait(PERMISSION_ARM_MS)
+  return { earlyIgnored, clicked: await sheet.yes() }
+}

@@ -2,6 +2,7 @@
 // log. Read when Settings › Général asks (and for nobody else); the pure part is here so that it is tested without Electron.
 
 import type { EngineHost } from '@shared/engine-status'
+import type { GraphicsState } from '@shared/rendering'
 import type { Components } from '../engine/widevine'
 
 export interface HostSources {
@@ -13,6 +14,8 @@ export interface HostSources {
   /** `app.getAppMetrics()`: the working set of each process, in kilobytes. */
   metrics: readonly { memory: { workingSetSize: number } }[]
   log: readonly string[]
+  /** shell/rendering-watch.ts; absent or null where it is not watched. */
+  graphics?: GraphicsState | null
 }
 
 /** The version of the Widevine module the castLabs build installed, or null when there is none (or the module cannot say). */
@@ -39,6 +42,7 @@ export function collectEngineHost(sources: HostSources): EngineHost {
     widevine: widevineVersion(sources.components),
     processes: sources.metrics.length,
     memoryMb: Math.round(sources.metrics.reduce((sum, metric) => sum + metric.memory.workingSetSize, 0) / 1024),
+    graphics: sources.graphics ?? null,
     log: [...sources.log]
   }
 }

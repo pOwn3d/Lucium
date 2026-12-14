@@ -67,8 +67,21 @@ describe('error page: open in a mini window', () => {
     // No opener yet: nothing happens, and nothing throws.
     await click()
     const opener = vi.fn()
-    ;(ElectronEngine.prototype as unknown as Record<string, (this: unknown, opener: (url: string) => void) => void>)['setMiniWindowOpener']!.call(world.engine, opener)
+    ;(ElectronEngine.prototype as unknown as Record<string, (this: unknown, opener: (url: string, pageId: string) => void) => void>)['setMiniWindowOpener']!.call(world.engine, opener)
     await click()
-    expect(opener).toHaveBeenCalledExactlyOnceWith('https://absent.example/page')
+    expect(opener).toHaveBeenCalledExactlyOnceWith('https://absent.example/page', 't1')
+  })
+})
+
+describe('error page: a proxy an extension drives', () => {
+  it('names that extension, with nothing of its name read as markup', async () => {
+    const { routedBy } = await import('./proxy-pilot')
+    const wc = new FakeContents()
+    new PageErrors(wc as never, fakeHost() as never)
+    routedBy.set(wc.session, '<b>VPN</b>')
+    wc.fail('https://absent.example/', -130, 'ERR_PROXY_CONNECTION_FAILED')
+    const written = wc.scripts.at(-1) ?? ''
+    expect(written).toContain('&lt;b&gt;VPN&lt;/b&gt;')
+    expect(written).not.toContain('<b>VPN')
   })
 })

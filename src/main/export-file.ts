@@ -5,20 +5,25 @@
 import { statSync, readFileSync } from 'node:fs'
 import type { SidebarState } from '@shared/model'
 import { exportableState } from '@shared/lock'
-import { cleanStoredNotes, type Note } from '@shared/notes'
-import { EXPORT_FILE_MAX, ExportCryptoError, checkEnvelope, decryptExport, encryptExport, exportErrorMessage, isEncryptedExport, type EncryptOptions } from './export-crypto'
-import { notesForExport } from './notes-store'
-import { t } from '@shared/i18n'
+import { cleanStoredNotes, isCapturePng, NOTE_CAPTURE_MAX_BYTES, NOTE_CAPTURES_TOTAL_MAX, type Note } from '@shared/notes'
+import { isRecord } from '@shared/record'
+import { EXPORT_FILE_MAX, ExportCryptoError, checkEnvelope, decryptExport, encryptExport, fromBase64, exportErrorMessage, isEncryptedExport, type EncryptOptions } from './export-crypto'
+import { capturesForExport, notesForExport } from './notes-store'
+import { t, tp } from '@shared/i18n'
 
 /**
  * The text of the file for the state: sealed with the passphrase when there is one, plain JSON as before otherwise. The quick notes (notes.json, not part
- * of the state) go with it under `notes` while their function is on and there are some; a restore puts them back (`exportedNotes`, `finishRestore`).
+ * of the state) go with it under `notes` while their function is on and there are some, and the images of their captures under `noteCaptures`; a restore
+ * puts them back (`exportedNotes`, `exportedCaptures`, `finishRestore`).
  */
-export async function exportText(state: SidebarState, passphrase: string | null, options?: EncryptOptions, notes: readonly Note[] | null = notesForExport(state.settings.notes)): Promise<{ text: string; encrypted: boolean }> {
+export async function exportText(state: SidebarState, passphrase: string | null, options?: EncryptOptions, notes: readonly Note[] | null = notesForExport(state.settings.notes), captures: Record<string, string> = capturesForExport(notes)): Promise<{ text: string; encrypted: boolean }> {
   const exported = exportableState(state)
-  const json = `${JSON.stringify(notes && notes.length > 0 ? { ...exported, notes } : exported, null, 2)}\n`
-  if (passphrase === null) return { text: json, encrypted: false }
-  return { text: await encryptExport(json, passphrase, options), encrypted: true }
+  const carried = notes && notes.length > 0 ? { notes, ...(Object.keys(captures).length > 0 ? { noteCaptures: captures } : {}) } : {}
+  const json = `${JSON.stringify({ ...exported, ...carried }, null, 2)}\n`
+  const text = passphrase === null ? json : await encryptExport(json, passphrase, options)
+  // A restore reads no larger file (`openExportFile`): rather than write one nobody could bring back, say so.
+  if (Buffer.byteLength(text, 'utf8') > EXPORT_FILE_MAX) throw new Error(t('export-file.exportation-trop-volumineuse', { max: EXPORT_FILE_MAX / (1024 * 1024) }))
+  return { text, encrypted: passphrase !== null }
 }
 
 /** What the interface may send with an export request: nothing, or `{ passphrase }` (a text; an empty one means "no encryption"). */
@@ -44,6 +49,24 @@ export function exportedNotes(value: unknown): Note[] | null {
   return notes.length > 0 ? notes : null
 }
 
+/**
+ * The images a file chosen for restoring carries for these notes: only those a note names, each a PNG within the bounds of a capture, all within the
+ * bound of all captures. Anything else is left out, and then counts as missing.
+ */
+export function exportedCaptures(value: unknown, notes: readonly Note[]): Map<string, Buffer> {
+  const images = new Map<string, Buffer>()
+  const raw = isRecord(value) ? value['noteCaptures'] : undefined
+  if (!isRecord(raw)) return images
+  let total = 0
+  for (const id of notes.flatMap((note) => note.captures ?? [])) {
+    const png = Object.hasOwn(raw, id) ? fromBase64(raw[id], { atMost: NOTE_CAPTURE_MAX_BYTES }) : null
+    if (!png || !isCapturePng(png) || total + png.length > NOTE_CAPTURES_TOTAL_MAX) continue
+    total += png.length
+    images.set(id, png)
+  }
+  return images
+}
+
 /** What the end of a confirmed restore needs (Help › Restaurer les données…, shell/menu-actions.ts). */
 export interface RestoreSteps {
   /** Why nothing may be restored now (a space is locked: lock.ts `restoreRefusal`), or null. Asked last, when the user has already confirmed: the lock may have come since the menu was opened. */
@@ -51,7 +74,7 @@ export interface RestoreSteps {
   /** The copy of state.json beside it (persist.ts `backUpBeforeRestore`): null when made, or the reason it could not be. */
   backUpState: () => string | null
   /** The file of the notes (notes-store.ts), or null when it is not configured. */
-  notes: { restore(notes: readonly Note[]): string | null } | null
+  notes: { restore(notes: readonly Note[], captures: ReadonlyMap<string, Uint8Array>): string | null; missingCaptures(): number } | null
   /** Replaces the state (`state/restore`). */
   applyState: () => void
 }
@@ -61,7 +84,7 @@ export interface RestoreSteps {
  * Nothing is restored when a copy or the notes fail: the data about to be replaced would exist nowhere else, and the user is told why. The notes are
  * written before the state so that a failure leaves both as they were (the write of notes.json is atomic).
  */
-export function finishRestore(steps: RestoreSteps, notes: readonly Note[] | null): { ok: true } | { ok: false; message: string } {
+export function finishRestore(steps: RestoreSteps, notes: readonly Note[] | null, captures: ReadonlyMap<string, Uint8Array> = new Map()): { ok: true; warning?: string } | { ok: false; message: string } {
   const refusal = steps.refusal()
   if (refusal !== null) {
     console.warn('[restore] refused while a space is locked; nothing restored')
@@ -73,13 +96,19 @@ export function finishRestore(steps: RestoreSteps, notes: readonly Note[] | null
     return { ok: false, message: `${t('export-file.copie-avant-restauration-impossible', { detail: failure })}\n\n${t('export-file.rien-n-a-ete-restaure')}` }
   }
   if (notes !== null) {
-    const notesFailure = steps.notes ? steps.notes.restore(notes) : t('notes.les-notes-ne-sont-pas-disponibles')
+    const notesFailure = steps.notes ? steps.notes.restore(notes, captures) : t('notes.les-notes-ne-sont-pas-disponibles')
     if (notesFailure !== null) {
       console.error('[restore] the notes of the file were not restored; nothing restored')
       return { ok: false, message: `${t('export-file.notes-non-restaurees', { detail: notesFailure })}\n\n${t('export-file.rien-n-a-ete-restaure')}` }
     }
   }
   steps.applyState()
+  // A capture the file did not carry, and that is not on this machine either, is never passed over in silence.
+  const missing = notes !== null && steps.notes ? steps.notes.missingCaptures() : 0
+  if (missing > 0) {
+    console.warn(`[restore] ${missing} capture(s) of the notes are missing`)
+    return { ok: true, warning: tp('notes.captures-non-restaurees', missing) }
+  }
   return { ok: true }
 }
 

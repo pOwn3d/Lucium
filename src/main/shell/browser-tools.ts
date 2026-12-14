@@ -15,6 +15,7 @@ import { SAVER_CSS, saverNotice } from '@shared/battery-saver'
 import { gestureAction, type GestureAction } from '@shared/gestures'
 import { NO_PAGE_TOOLS, type PageTools, type ToolMessage } from '@shared/page-tools'
 import { anyToolWanted, pageToolsFor } from '@shared/page-tools-for'
+import { scrollMemory } from '../scroll-memory-store'
 import { carriesScrollSync, syncTargets } from '@shared/scroll-sync'
 import { isSiteExcluded, setSiteExcluded } from '@shared/sleep'
 import { summaryAvailable } from '@shared/ollama'
@@ -63,6 +64,12 @@ export abstract class BrowserTools extends BrowserMedia {
   /** What the snapshot says of the mode: the sidebar pauses the video behind a space while it is on (`applySaver` publishes each change). */
   protected saverOfSnapshot(): Pick<UiSnapshot, 'batterySaverOn'> {
     return batterySaver().active() ? { batterySaverOn: true } : {}
+  }
+
+  /** Why the video behind a space is held still by itself (a call, a load: shell/video-load-guard.ts), for every window of the group; nothing while it plays. */
+  protected videoPauseOfSnapshot(): Pick<UiSnapshot, 'videoLoadPause'> {
+    const reason = this.leader.videoPause
+    return reason ? { videoLoadPause: reason } : {}
   }
 
   /** View › Mode économie de batterie: on whatever the charge, or off again. A notice says so. */
@@ -147,7 +154,8 @@ export abstract class BrowserTools extends BrowserMedia {
     if (!anyToolWanted(state.settings)) return NO_PAGE_TOOLS
     const tab = state.tabs.find((t) => t.id === tabId)
     if (!tab) return NO_PAGE_TOOLS
-    return pageToolsFor(state.settings, tab.url, carriesScrollSync(state.settings.scrollSync, this.syncedSplits, splitFor(state, tabId)?.id))
+    // Where a private tab or a private window scrolled is never kept: the tool is not even put in the page.
+    return pageToolsFor(state.settings, tab.url, carriesScrollSync(state.settings.scrollSync, this.syncedSplits, splitFor(state, tabId)?.id), tab.private !== true && !this.isPrivate(), tab.private === true)
   }
 
   /** Tells every live page which tools it carries now (a setting changed, a split view was told to scroll together). Nothing at all while the tools are off and were off. */
@@ -162,16 +170,18 @@ export abstract class BrowserTools extends BrowserMedia {
   }
 
   /** A link of a page opens in a tab of the page's space. What the page asked for (front or behind) gives way to the user's settings; a choice made in a menu is kept as it is. */
-  protected openTabFromPage(from: TabItem, url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage: boolean): void {
+  protected openTabFromPage(from: TabItem, url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage: boolean, held = false): void {
     // The space and the container the opener is in now: the caller may hold the tab as it was when its page was created.
     const tab = this.tabNow(from)
     const mode = openTabMode(disposition, byPage, this.store.get().settings)
     // The new tab remembers where it came from, for Back (only while the setting asks for it: otherwise nothing is kept). What a private tab opens is private too.
     const openerId = this.store.get().settings.backClosesOpenedTab ? tab.id : undefined
     // An empty tab a page opened (about:blank) is an empty tab that remembers this tab, and goes if it stays empty and unused (shell/blank-tab-watch.ts).
-    this.blankTabs.applyFromTab(tab.id, url, byPage, () =>
+    const open = (): void =>
       this.openedBy(byPage ? 'page' : 'shell', () => this.dispatch({ type: 'tab/open', url, spaceId: tab.spaceId, background: mode === 'background', ...(tab.private === true ? { private: true } : this.inheritedContainer(tab, url)), ...(openerId !== undefined ? { openerId } : {}), ...this.treeParent(tab.id) }))
-    )
+    // An empty window the page holds (`held`) is not an abandoned empty tab: the page is about to send it somewhere, and closes it itself.
+    if (held) open()
+    else this.blankTabs.applyFromTab(tab.id, url, byPage, open)
   }
 
   /** A Vim-style key (shared/vim-keys.ts) asked for what only the application can do. Only the page the user is on obeys: a pane or a tab behind it does nothing. */
@@ -201,14 +211,33 @@ export abstract class BrowserTools extends BrowserMedia {
   protected onToolMessage(tabId: string, message: ToolMessage): void {
     if (message.tool === 'vim') return this.runVimKey(tabId, message)
     if (message.tool === 'gesture') {
-      const action = gestureAction(message.path)
+      const action = gestureAction(message.path, this.store.get().settings.mouseGestureActions)
       if (action) this.runGesture(tabId, action)
       return
     }
+    if (message.tool === 'scrollpos') return this.keepScrollPosition(tabId, message.y)
     if (message.tool !== 'scroll') return
     const split = splitFor(this.store.get(), tabId)
     if (!split || !this.syncedSplits.has(split.id)) return
     for (const id of syncTargets(split.tabIds, tabId, true)) this.pages.get(id)?.toolCommand({ tool: 'scrollSync', x: message.x, y: message.y })
+  }
+
+  /** The page of a tab stopped scrolling: its position is kept for the next time the tab's page is made (shared/scroll-memory.ts). */
+  private keepScrollPosition(tabId: string, y: number): void {
+    const state = this.store.get()
+    const tab = state.tabs.find((t) => t.id === tabId)
+    if (!tab || !state.settings.rememberScroll || tab.private === true || this.isPrivate()) return
+    scrollMemory().remember(tabId, tab.url, y)
+  }
+
+  /** A new document of the tab's page is ready: the first one a page gets goes back to where the tab was left, once, at the same address. */
+  protected restoreScrollOnce(tabId: string): void {
+    const state = this.store.get()
+    const tab = state.tabs.find((t) => t.id === tabId)
+    if (!tab || !state.settings.rememberScroll || tab.private === true || this.isPrivate() || this.scrollRestored.has(tabId)) return
+    this.scrollRestored.add(tabId)
+    const y = scrollMemory().positionFor(tabId, tab.url)
+    if (y !== undefined) this.pages.get(tabId)?.toolCommand({ tool: 'scrollMemory', y })
   }
 
   private runGesture(tabId: string, action: GestureAction): void {
@@ -230,6 +259,14 @@ export abstract class BrowserTools extends BrowserMedia {
         return this.dispatch(tab.pinned ? { type: 'tab/close', id: tabId } : { type: 'tab/archive', id: tabId })
       case 'reopen-tab':
         if (state.archive.length > 0) this.dispatch({ type: 'archive/restore-last' })
+        return
+      case 'close-others':
+        return this.dispatch({ type: 'tab/close-others', id: tabId })
+      case 'pin':
+        // The reducer leaves a pinned or a private tab as it is.
+        return this.dispatch({ type: 'tab/pin', id: tabId })
+      case 'find':
+        return this.openOverlay({ panel: 'find' })
     }
   }
 
@@ -264,6 +301,19 @@ export abstract class BrowserTools extends BrowserMedia {
     const excluded = isSiteExcluded(url!, settings.mouseGestureExcludedHosts)
     this.dispatch({ type: 'settings/update', patch: { mouseGestureExcludedHosts: setSiteExcluded(settings.mouseGestureExcludedHosts, host, !excluded) } })
     this.showToast(excluded ? t('browser.gestes-de-souris-actives-sur-host', { host }) : t('browser.gestes-de-souris-desactives-sur-host', { host }))
+  }
+
+  /** Gives every live page the caret browsing the settings ask for; a page that already has it is left alone. */
+  protected refreshCaretBrowsing(): void {
+    const on = this.store.get().settings.caretBrowsing
+    for (const page of this.pages.values()) page.setCaretBrowsing?.(on)
+  }
+
+  /** Edit › Caret Browsing and F7: on or off, and a notice says which (F7 is easily pressed by mistake). */
+  toggleCaretBrowsing(): void {
+    const on = !this.store.get().settings.caretBrowsing
+    this.dispatch({ type: 'settings/update', patch: { caretBrowsing: on } })
+    this.showToast(t(on ? 'browser.navigation-au-curseur-activee' : 'browser.navigation-au-curseur-desactivee'))
   }
 
   /** Whether the panes of a split view scroll together. */

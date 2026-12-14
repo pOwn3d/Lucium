@@ -8,7 +8,7 @@ const input = (over: Partial<StatusInput> = {}): StatusInput => ({
   appVersion: '0.1.0',
   engine: { version: '45.0.0', chromium: '156.0.8078.48' },
   platform: 'darwin',
-  host: { electron: '45.0.0', node: '24.1.0', v8: '14.6', arch: 'arm64', osRelease: '27.2.0', variant: 'standard', widevine: null, processes: 11, memoryMb: 988 },
+  host: { electron: '45.0.0', node: '24.1.0', v8: '14.6', arch: 'arm64', osRelease: '27.2.0', variant: 'standard', widevine: null, processes: 11, memoryMb: 988, graphics: null },
   lists: { installed: 3, rules: 142364, updatedAt: Date.UTC(2026, 9, 25) },
   extensions: [{ profileId: 'default' }, { profileId: 'default' }, { profileId: 'work' }],
   boosts: 4,
@@ -64,5 +64,15 @@ describe('the lists of the blocker in three numbers', () => {
   it('counts the lists that are installed, their rules, and the latest update', () => {
     expect(summarizeLists([{ installed: true, rules: 100, updatedAt: 5 }, { installed: true, rules: 20, updatedAt: 9 }, { installed: false, rules: 999, updatedAt: 99 }])).toEqual({ installed: 2, rules: 120, updatedAt: 9 })
     expect(summarizeLists(undefined)).toEqual({ installed: 0, rules: 0, updatedAt: null })
+  })
+})
+
+describe('the graphics acceleration in the report', () => {
+  it('is a line of the report where it is watched, in words, and absent where it is not', () => {
+    const base = input()
+    expect(buildReport({ ...base, host: { ...base.host, graphics: 'software' } })).toContain(frenchSpaces('Accélération graphique : Inactive : dessin sans la carte graphique'))
+    expect(buildReport({ ...base, host: { ...base.host, graphics: 'accelerated' } })).toContain(frenchSpaces('Accélération graphique : Active'))
+    expect(buildReport({ ...base, host: { ...base.host, graphics: 'unknown' } })).toContain(frenchSpaces('Accélération graphique : Pas encore connue'))
+    expect(buildReport(base)).not.toContain('Accélération graphique')
   })
 })

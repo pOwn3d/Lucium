@@ -4,14 +4,17 @@
 
 import { join } from 'node:path'
 import { app, BrowserWindow, clipboard, dialog, Menu, shell, type MenuItemConstructorOptions } from 'electron'
+import { savePageFilters } from '@shared/save-page'
 import type { SidebarState } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import { applyLanguage, t, tp } from '@shared/i18n'
 import { menuKey } from '@shared/menu-state'
 import { dockWorkViews } from '@shared/work-views'
 import { clearHistoryPrompt } from '@shared/history-scope'
-import { schemesToRegister } from '@shared/default-browser'
-import { isBuiltApp } from '../runtime'
+import type { ClearAllKind } from '@shared/clear-all'
+import { askAndClear, setClearEverythingStarter } from './clear-everything'
+import { defaultBrowserNotice, isDefaultBrowserNow, makeDefaultBrowser } from './default-browser'
+import { systemDefaultBrowserPorts } from './default-browser-ports'
 import { loadExtensionFromDialog } from './ipc'
 import { buildMenu } from './menu'
 import { applyAboutPanel } from './about'
@@ -28,6 +31,7 @@ import type { Browser } from './browser'
 import type { WindowShare } from './window-share'
 import type { PageAnnotate } from './page-annotate'
 import type { TaskManager } from './task-manager'
+import { isKeptOnTop, toggleKeptOnTop } from './always-on-top'
 
 export interface AppMenuDeps {
   engine: ElectronEngine
@@ -43,11 +47,13 @@ export interface AppMenuDeps {
   taskManager: TaskManager
   /** When the session started (the menu Historique lists what was opened since). */
   sessionStart: number
+  /** Aide › Dépannage › Redémarrer sans extensions (main/index.ts, where the restart of the quit flow lives). */
+  restartWithoutExtensions: () => void
 }
 
 /** Installs the menu bar and the menu of the Dock, and keeps them up to date; answers the function that rebuilds them when what they show changed. */
 export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } {
-  const { engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart } = deps
+  const { engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart, restartWithoutExtensions } = deps
   // The menu acts on the window that has the focus, so it is built from that window's browser and state.
   // The Extensions menu lists what runs in the profile of the space the focused window is on: an extension of another profile has no icon here.
   const extensionsOfProfile = (state: SidebarState) => engine.listExtensions().filter((e) => e.profileId === activeProfileId(state))
@@ -85,6 +91,20 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
       ])
     )
   }
+  // « Tout effacer » and « Nouvelle identité »: the window in front asks, the menu and the command bar (through IPC) start it the same way.
+  const startClear = (kind: ClearAllKind): void => {
+    const target = windowManager.focused()
+    void askAndClear(kind, {
+      state: () => target.store.get(),
+      // A private window and a guest window keep nothing of a profile: there is nothing to erase.
+      isPrivate: () => target.browser.isPrivate() || target.guest === true,
+      ask: async (options) => (await dialog.showMessageBox(target.win, options)).response,
+      run: (what, scope) => (what === 'identity' ? target.browser.newIdentity(scope) : target.browser.clearEverything(scope)),
+      openWindow: () => void windowManager.newWindow({ commandBar: true }),
+      notify: (message) => target.browser.showToast(message)
+    }).catch((error: unknown) => console.error('[clear] cannot ask to clear everything:', error))
+  }
+  setClearEverythingStarter(startClear)
   const installMenu = (): void => {
     // The labels of every menu are read in the language of the settings (shared/i18n.ts); menuKey rebuilds the menu when they change it.
     applyLanguage(windowManager.focused().store.get().settings, app.getLocale())
@@ -101,17 +121,22 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
         showWelcome: () => target.browser.openOverlay({ panel: 'welcome' }),
         showWhatsNew: () => target.browser.openOverlay(whatsNewRequest(app.getVersion(), false)),
         exportBookmarks: () => void menuDialogs.exportBookmarksFromMenu(target, lock.lockedSpaces()),
+        exportHistory: () => void menuDialogs.exportHistoryFromMenu(target),
         checkForUpdates: () => void menuDialogs.checkForUpdates(target, target.store.get().settings),
         showPrivacyPolicy: () => menuDialogs.showPrivacyPolicy(target),
         restoreData: () => void menuDialogs.restoreData(target),
         recordTrace: () => void menuDialogs.recordTrace(target, () => installMenu()),
         isRecordingTrace: menuDialogs.isRecordingTrace,
         openDocumentation: (what) => void menuDialogs.openDocumentation(what),
-        isDefaultBrowser: () => ['http', 'https'].every((scheme) => app.isDefaultProtocolClient(scheme)),
+        isDefaultBrowser: () => isDefaultBrowserNow(systemDefaultBrowserPorts()),
         windows: () => windowManager.entries(),
         focusWindow: (id) => void windowManager.focusWindow(id),
         setWindowName: (id, name) => void windowManager.setName(id, name),
         window: () => target.win,
+        isKeptOnTop: () => isKeptOnTop(target.win),
+        keepOnTop: () => void toggleKeptOnTop(target.win),
+        canReopenWindow: () => windowManager.canReopenClosed(),
+        reopenWindow: () => void windowManager.reopenClosed(),
         sessionStart,
         loadExtension: () => void loadExtensionFromDialog(browser, store, target.win),
         extensions: () => (target.kind === 'private' ? [] : extensionsOfProfile(target.store.get())),
@@ -129,17 +154,8 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
           if (front) front.close()
           else if (!windowManager.isMainAway()) windowManager.focused().win.close()
         },
-        setDefaultBrowser: () => {
-          const schemes = schemesToRegister(isBuiltApp())
-          const ok = schemes.length > 0 && schemes.map((scheme) => app.setAsDefaultProtocolClient(scheme)).every(Boolean)
-          dialog.showMessageBoxSync(target.win, {
-            type: ok ? 'info' : 'warning',
-            message: ok ? t('app.lucium-est-propose-comme-navigateur-par') : t('app.impossible-de-s-enregistrer-comme-navigateur'),
-            detail: ok
-              ? t('app.macos-peut-demander-une-confirmation')
-              : t('app.ouvrez-l-application-installee-puis-reessayez')
-          })
-        },
+        setDefaultBrowser: () =>
+          void makeDefaultBrowser(systemDefaultBrowserPorts()).then((outcome) => dialog.showMessageBoxSync(target.win, defaultBrowserNotice(outcome))),
         clearHistory: () => {
           // The history of the profile of the space shown in the window the menu acts on: the other profiles keep theirs.
           const { profileId, pages } = target.browser.historyScope()
@@ -147,6 +163,8 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
           const answer = dialog.showMessageBoxSync(target.win, { type: 'warning', buttons: [t('app.effacer'), t('confirm-box.annuler')], defaultId: 1, cancelId: 1, message: prompt.message, detail: prompt.detail })
           if (answer === 0) target.browser.eraseHistory(profileId)
         },
+        clearEverything: () => startClear('everything'),
+        newIdentity: () => startClear('identity'),
         clearArchive: () => {
           // The count is of what « Vider l'archive » removes: the entries of a locked space stay, and are not counted.
           const count = shownState(store.get(), lock.view()).archive.length
@@ -165,13 +183,14 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
           const title = current.activePageTitle()
           if (title === null) return
           void dialog
-            .showSaveDialog(owner, { title: t('app.enregistrer-la-page-sous'), defaultPath: `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'page'}.html` })
+            .showSaveDialog(owner, { title: t('app.enregistrer-la-page-sous'), defaultPath: `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'page'}.html`, filters: savePageFilters() })
             .then(({ canceled, filePath }) => (canceled || !filePath ? undefined : current.savePage(filePath)))
             .catch((error: unknown) => dialog.showErrorBox(t('app.enregistrement-impossible'), String((error as Error).message ?? error)))
         },
         // The task manager lists the tabs of every window: a guest window does not open it (nor the Settings, see windows.ts).
         showAbout: () => aboutWindow.open(),
         openTaskManager: () => (target.guest === true ? target.browser.showToast(t('app.le-gestionnaire-de-taches-n-est-pas-disponible')) : taskManager.open()),
+        restartWithoutExtensions,
         showDataFolder: () => shell.showItemInFolder(join(app.getPath('userData'), 'state.json')),
         copyInfo: () => {
           const info = engine.info()
@@ -188,15 +207,41 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
     const target = windowManager.focused()
     // The work views of the Dock are those of the window it opens them in, which may not be the one in front (a private window lists none).
     const dockViews = JSON.stringify(dockWorkViews(dockWindow().store.get()))
-    return `${target.id}|${windowManager.isMainAway()}|${menuKey(shownState(target.store.get(), lock.view()), target.kind === 'private' ? [] : extensionsOfProfile(target.store.get()).map((e) => e.id), target.browser.menuFacts(), sessionStart, `${menuDialogs.isRecordingTrace()}|lock:${lock.isAppLocked()}:${lock.isActive()}:${lock.lockedSpaces().join(',')}|${windowManager.namesKey()}|dock:${dockViews}`)}`
+    return `${target.id}|${windowManager.isMainAway()}|${menuKey(shownState(target.store.get(), lock.view()), target.kind === 'private' ? [] : extensionsOfProfile(target.store.get()).map((e) => e.id), target.browser.menuFacts(), sessionStart, `${menuDialogs.isRecordingTrace()}|lock:${lock.isAppLocked()}:${lock.isActive()}:${lock.lockedSpaces().join(',')}:${target.browser.isWindowLocked()}|${windowManager.namesKey()}|dock:${dockViews}|closed:${windowManager.closedCount()}`)}`
   }
   let shownMenu = menuKeyOfFocused()
+  // A rebuild can be asked again while one is running: a native event raised inside `Menu.setApplicationMenu` (Windows resizes the window for the menu bar),
+  // a listener that changes the state while the template is read, a call made from outside the main thread's own turn. A nested rebuild would install the
+  // newer menu, and the first one would then install its older template over it with the newer key recorded as shown: the entry « Rouvrir le dernier onglet
+  // fermé » stayed greyed out after ⌘W until another change of the key. So a call made meanwhile is only noted, and the key is read again once the menu is in.
+  let rebuilding = false
+  let askedAgain = false
+  const REBUILD_PASSES_MAX = 5
   const refreshMenu = (): void => {
-    const key = menuKeyOfFocused()
-    if (key === shownMenu) return
-    shownMenu = key
-    installMenu()
-    installDockMenu()
+    if (rebuilding) {
+      askedAgain = true
+      return
+    }
+    rebuilding = true
+    try {
+      for (let pass = 1; ; pass++) {
+        askedAgain = false
+        const key = menuKeyOfFocused()
+        if (key === shownMenu) return
+        shownMenu = key
+        installMenu()
+        installDockMenu()
+        if (!askedAgain) return
+        if (pass === REBUILD_PASSES_MAX) {
+          // The state keeps changing under every build: stop here, and let the next change (or call) find the menu behind and build it again.
+          console.warn(`[menu] the menu changed again during each of its ${REBUILD_PASSES_MAX} rebuilds; it is built again at the next change`)
+          shownMenu = ''
+          return
+        }
+      }
+    } finally {
+      rebuilding = false
+    }
   }
   store.subscribe(refreshMenu)
   windowManager.onChange(refreshMenu)

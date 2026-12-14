@@ -13,7 +13,7 @@
 //        - the build record beside the archive (dist-drm/Lucium-<version>-arm64.build.json, written by scripts/build-drm-release.sh --notarize)
 //          names this archive by its SHA-256 and the commit it was built from, the working tree clean; a tag v<version>, when there is one,
 //          names that commit;
-//        - CHANGELOG.md and CHANGELOG.fr.md carry the date of the version, not « Unreleased »;
+//        - CHANGELOG.md and CHANGELOG.fr.md carry the date of the version, not « Unreleased », and the commit holds no note in changelog.d/;
 //        - the record of the engine run (out-engine/release-run.json, written by `pnpm test:engine:release`) shows that the suites passed on
 //          that commit;
 //        - for the channel "stable": the journal holds a complete publication of this very archive on the channel "test", one day old or more,
@@ -38,6 +38,16 @@
 //  10. adds one line to the journal: the date, the version, the channel, the commit, the SHA-256 and size of the archive and of the disk image,
 //      the tag, the engine run, and for "stable" what let the version in. A publication that stopped half way adds a line that says what the server
 //      holds; it never counts as a passage through a channel.
+//
+// The installers of Windows and Linux go through the same script (docs/community/release-process.md, « Publishing the installers of Windows and Linux »):
+//
+//   node scripts/publish-update.mjs Lucium-Setup-1.1.7-x64.exe --platform win32-x64 --sha256 <sum of the CI run> --dry-run
+//
+//   --platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-arm64-appimage|linux-arm64-deb   the file is the installer of that system, copied from the CI run on the tag (winlinux-<version> when it exists, else v<version>);
+//                          its extension is the kind's (.exe, .AppImage, .deb: Linux has one feed and one folder per kind); its folder of the server is "folders" of the channel in the file of the servers; the Mac's options
+//                          (--app, --installed-app, --build-log, --build-record, --no-dmg) are refused with it
+//   --sha256 <sum>         with --platform: the SHA-256 the CI run logged; the file must have it, and without it nothing is published
+//   (with --withdraw: --platform names the system whose channel the version is taken out of)
 //
 // Withdrawing a version that must no longer be offered (docs/community/release-process.md, "Withdrawing a version"). It publishes nothing:
 //

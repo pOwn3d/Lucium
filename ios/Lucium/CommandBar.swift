@@ -1,0 +1,280 @@
+import LuciumKit
+import SwiftUI
+
+/// The command bar (mockup `Commandes`): a full screen opened by the address pill. What is typed finds the open tabs (of every space, each with
+/// its space), the commands, the favourites of the profile, and ends with what Enter does: open the address, or search with the engine of the
+/// profile. The sources are the ones the Mac's bar has that the iPhone has too (docs/ios.md, §4.1), and the history of this phone (§ "Historique").
+struct CommandBar: View {
+    @Bindable var model: BrowserModel
+    @State private var text: String
+    @State private var filter: Filter?
+    @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    enum Filter { case commands, tabs, history }
+
+    /// `text` and `filter` are what the bar opens with: nothing, for the person; something, for the tests that look at a screen.
+    init(model: BrowserModel, text: String = "", filter: Filter? = nil) {
+        self.model = model
+        _text = State(initialValue: text)
+        _filter = State(initialValue: filter)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // The band of the status bar takes the colour of the space, as on the drawing.
+            Color.clear.frame(height: 0).background { SpaceGradient(colors: model.colors(of: model.activeSpace)).ignoresSafeArea(edges: .top) }
+            field
+            chips
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) { results }
+                    .padding(.horizontal, Gap.s)
+                    .padding(.bottom, Gap.xl)
+            }
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .background(Color(.systemBackground))
+        .onAppear { focused = true }
+    }
+
+    // MARK: Field and filters
+
+    private var field: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: Gap.s) {
+                IconView(.search, size: 18).foregroundStyle(.secondary)
+                TextField("bar.address.placeholder", text: $text)
+                    .font(.body)
+                    .focused($focused)
+                    .keyboardType(.webSearch)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.go)
+                    .onSubmit { model.open(text) }
+                    .accessibilityLabel(Text("bar.address.placeholder"))
+            }
+            .padding(.horizontal, Gap.m)
+            .frame(height: 48)
+            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(.accentFill, lineWidth: Stroke.ring) }
+            Button("command.cancel") { model.commandBarShown = false }
+                .frame(minHeight: 44)
+        }
+        .padding(.leading, Gap.l)
+        .padding(.trailing, Gap.m)
+        .padding(.top, Gap.xs)
+    }
+
+    private var chips: some View {
+        HStack(spacing: Gap.s) {
+            chip(.commands, icon: .commands, title: "command.filter.commands")
+            chip(.tabs, icon: .tabs, title: "command.filter.tabs")
+            // The chip leads somewhere only while the profile keeps pages (or has some): otherwise it is not drawn.
+            if model.historyAvailable || filter == .history { chip(.history, icon: .history, title: "command.filter.history") }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Gap.l)
+        .padding(.top, Gap.m)
+        .padding(.bottom, Gap.xs)
+    }
+
+    private func chip(_ value: Filter, icon: Icon, title: LocalizedStringKey) -> some View {
+        let on = filter == value
+        return Button { filter = on ? nil : value } label: {
+            HStack(spacing: 6) {
+                IconView(icon, size: 15)
+                Text(title).font(.footnote)
+            }
+            .foregroundStyle(on ? AnyShapeStyle(.accentText) : AnyShapeStyle(.secondary))
+            .padding(.horizontal, Gap.m)
+            .frame(height: 36)
+            .background(on ? AnyShapeStyle(.accentFill.opacity(0.14)) : AnyShapeStyle(Color(.systemBackground)), in: Capsule())
+            .overlay { Capsule().strokeBorder(on ? AnyShapeStyle(.accentFill) : AnyShapeStyle(Color.primary.opacity(0.1)), lineWidth: Stroke.hairline) }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    // MARK: Results
+
+    /// What the lists say for the text typed, read through the model (which knows what the lock hides) and put in order by `CommandBarLayout`.
+    private var content: CommandBarContent { model.commandBarContent(for: text, filter: filter) }
+
+    @ViewBuilder private var results: some View {
+        let content = content
+        ForEach(content.sections) { section in
+            switch section {
+            case .enter(let resolved): enterRow(resolved, query: content.query)
+            case .tabs:
+                header("command.section.tabs")
+                ForEach(content.tabs) { tab in tabRow(tab) }
+            case .commands:
+                header("command.section.commands")
+                ForEach(content.commands) { item in commandRow(item) }
+            case .favorites:
+                header("command.section.favorites")
+                ForEach(content.favorites) { favorite in favoriteRow(favorite) }
+            case .history:
+                header("command.section.history")
+                ForEach(content.history) { entry in historyRow(entry) }
+            }
+        }
+    }
+
+    /// The line the Go key runs, first in the list and drawn as the one that is chosen (the tint of a chosen row), as the Mac's bar does.
+    @ViewBuilder private func enterRow(_ resolved: ResolvedInput, query: String) -> some View {
+        switch resolved {
+        case .url(let address):
+            header("command.section.open")
+            row(icon: AnyView(plainTile(.link)), title: Text(verbatim: AddressResolver.host(of: address).isEmpty ? address : AddressResolver.host(of: address)),
+                detail: Text(verbatim: address), selected: false, chosen: true) { model.open(query) }
+        case .search:
+            header("command.section.search")
+            row(icon: AnyView(plainTile(.search)), title: Text(verbatim: "« \(query) »"), detail: Text(verbatim: model.searchEngineName), selected: false, chosen: true) { model.open(query) }
+        }
+    }
+
+    private func header(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .font(.caption.weight(.semibold))
+            .tracking(0.6)
+            .textCase(.uppercase)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, Gap.m)
+            .padding(.top, Gap.m)
+            .padding(.bottom, Gap.xs)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func tabRow(_ tab: TabItem) -> some View {
+        let space = model.spaces.first { $0.id == tab.spaceId }
+        let shown = model.isShown(tab) && tab.spaceId == model.activeSpace.id
+        return row(icon: AnyView(SiteTile(address: tab.url, size: 28)),
+                   title: Text(verbatim: tab.title.isEmpty ? AddressResolver.host(of: tab.url) : tab.title),
+                   detail: Text(verbatim: AddressResolver.host(of: tab.url)), selected: shown,
+                   trailing: space.map { AnyView(spaceChip($0)) }) { model.show(tab) }
+    }
+
+    private func favoriteRow(_ favorite: Favorite) -> some View {
+        row(icon: AnyView(SiteTile(address: favorite.url, size: 28)), title: Text(verbatim: favorite.title),
+            detail: Text(verbatim: AddressResolver.host(of: favorite.url)), selected: model.isShown(favorite),
+            trailing: AnyView(IconView(.chevron, size: 18).foregroundStyle(.accentText))) { model.openFavorite(favorite) }
+    }
+
+    /// A page of the history. A long press (or the VoiceOver action) forgets it; the row opens it in the tab on screen, as the Go key does.
+    private func historyRow(_ entry: HistoryEntry) -> some View {
+        let name = entry.title.isEmpty ? AddressResolver.host(of: entry.url) : entry.title
+        return row(icon: AnyView(SiteTile(address: entry.url, size: 28)), title: Text(verbatim: name),
+                   detail: Text(verbatim: AddressResolver.host(of: entry.url)), selected: false) { model.open(entry.url) }
+            .contextMenu { Button("command.history.forget", role: .destructive) { model.forgetHistoryEntry(entry) } }
+            .accessibilityAction(named: Text("command.history.forget")) { model.forgetHistoryEntry(entry) }
+    }
+
+    private func commandRow(_ item: CommandItem) -> some View {
+        row(icon: AnyView(plainTile(item.icon)), title: Text(verbatim: item.title), detail: nil, selected: false) {
+            model.commandBarShown = false
+            item.run(model)
+        }
+    }
+
+    private func plainTile(_ icon: Icon) -> some View {
+        IconView(icon, size: 16).foregroundStyle(.secondary).frame(width: 28, height: 28)
+            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+    }
+
+    /// The space a tab is in: its pastille (the emoji on the colours of its theme), the name beside.
+    private func spaceChip(_ space: Space) -> some View { SpaceChip(space: space, colors: model.colors(of: space)) }
+
+    private func row(icon: AnyView, title: Text, detail: Text?, selected: Bool, chosen: Bool = false, trailing: AnyView? = nil, action: @escaping () -> Void) -> some View {
+        // At the largest sizes of text a row gives its words the whole width: the chip of the space goes under them, and a title may take lines.
+        let large = typeSize.isAccessibilitySize
+        return Button(action: action) {
+            HStack(alignment: large ? .top : .center, spacing: Gap.m) {
+                icon
+                VStack(alignment: .leading, spacing: Gap.hair) {
+                    title.font(.body).lineLimit(large ? 4 : 1)
+                    if let detail { detail.font(.footnote).foregroundStyle(.secondary).lineLimit(large ? 3 : 1) }
+                    if large, let trailing { trailing.padding(.top, Gap.xs) }
+                }
+                Spacer(minLength: 8)
+                if !large { trailing }
+            }
+            .padding(.horizontal, Gap.m)
+            .frame(minHeight: 56)
+            .background(selected || chosen ? AnyShapeStyle(.accentFill.opacity(0.14)) : AnyShapeStyle(Color.clear), in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// A command of the bar: a title in the language of the interface, an icon, and what it does. Which ones are offered depends on the page on screen.
+struct CommandItem: Identifiable {
+    let id: String
+    let title: String
+    let icon: Icon
+    let run: @MainActor (BrowserModel) -> Void
+
+    @MainActor static func available(in model: BrowserModel) -> [CommandItem] {
+        // A locked space has nothing to do from here, not even a new tab (the sheet of tabs does the same).
+        if model.activeSpaceCovered { return [] }
+        var items = [CommandItem(id: "new-tab", title: String(localized: "command.new-tab"), icon: .plus) { $0.newTab() }]
+        if let tab = model.activeTab, !tab.isBlank {
+            items.append(CommandItem(id: "reload", title: String(localized: "command.reload"), icon: .reload) { $0.reloadOrStop() })
+            items.append(tab.pinned
+                ? CommandItem(id: "unpin", title: String(localized: "command.unpin"), icon: .pin) { $0.unpin(tab) }
+                : CommandItem(id: "pin", title: String(localized: "command.pin"), icon: .pin) { $0.pin(tab) })
+            if !tab.isPrivate, !model.isFavorite(tab) { items.append(CommandItem(id: "favorite", title: String(localized: "command.add-favorite"), icon: .star) { $0.addFavorite(tab) }) }
+            items.append(CommandItem(id: "archive", title: String(localized: "command.archive"), icon: .archive) { $0.archive(tab) })
+        }
+        if let tab = model.activeTab { items.append(CommandItem(id: "close", title: String(localized: "command.close-tab"), icon: .close) { $0.close(tab) }) }
+        if model.todayTabs.contains(where: { !model.isShown($0) }) {
+            items.append(CommandItem(id: "archive-all", title: String(localized: "tabs.archive-all"), icon: .archive) { $0.archiveToday() })
+        }
+        return items
+    }
+}
+
+/// What the command bar lists for a text typed: the tabs, commands and favourites that answer, the line the Go key runs, and the order of it all.
+struct CommandBarContent {
+    var query: String
+    var tabs: [TabItem]
+    var commands: [CommandItem]
+    var favorites: [Favorite]
+    var history: [HistoryEntry] = []
+    var enter: ResolvedInput?
+
+    var sections: [CommandBarSection] {
+        CommandBarLayout.sections(enter: enter, hasTabs: !tabs.isEmpty, hasCommands: !commands.isEmpty, hasFavorites: !favorites.isEmpty, hasHistory: !history.isEmpty)
+    }
+}
+
+extension BrowserModel {
+    /// The lists of the command bar for `text`, under a `filter` or not. Every list goes through the model, which knows what the lock hides: the tabs of
+    /// a locked space are never offered, nor its favourites.
+    func commandBarContent(for text: String, filter: CommandBar.Filter?) -> CommandBarContent {
+        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tabs = filter == .commands || filter == .history ? [] : commandTabs(matching: text)
+        let favorites = filter == nil ? commandFavorites(matching: text) : []
+        // Among the other answers the history shows a few lines for what is typed (the Mac lists four); under its own chip it lists the recent pages.
+        let history: [HistoryEntry]
+        switch filter {
+        case .history?: history = historyEntries(matching: text, limit: 50)
+        case nil: history = query.isEmpty ? [] : historyEntries(matching: text, limit: 4)
+        default: history = []
+        }
+        var commands: [CommandItem] = []
+        if filter != .tabs, filter != .history {
+            let all = CommandItem.available(in: self)
+            if filter == .commands {
+                commands = query.isEmpty ? all : all.filter { Match.score($0.title, query: query) > 0 }
+            } else if !query.isEmpty {
+                // Among the other answers, a command shows only when what is typed names it (a word start or more).
+                commands = all.filter { Match.score($0.title, query: query) >= 50 }
+            }
+        }
+        let enter = filter == nil && !query.isEmpty ? AddressResolver.resolve(query, searchTemplate: state.searchTemplate(forSpace: activeSpace.id)) : nil
+        return CommandBarContent(query: query, tabs: tabs, commands: commands, favorites: favorites, history: history, enter: enter)
+    }
+}

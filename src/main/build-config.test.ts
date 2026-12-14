@@ -46,3 +46,11 @@ describe('the build of the main process', () => {
     expect(scripts['test:engine']).toMatch(/^LUCIUM_KEEP_NAMES=1 electron-vite build && /)
   })
 })
+
+describe('the Info.plist of the macOS build', () => {
+  it('declares Continuity Camera with a boolean true, so that an iPhone is offered as one', () => {
+    const builder = readFileSync(join(__dirname, '../../electron-builder.yml'), 'utf8')
+    const extendInfo = /^ {2}extendInfo:\n((?:(?: {4}.*)?\n)+)/m.exec(builder)?.[1] ?? ''
+    expect(extendInfo).toMatch(/^ {4}NSCameraUseContinuityCameraDeviceType: true$/m)
+  })
+})

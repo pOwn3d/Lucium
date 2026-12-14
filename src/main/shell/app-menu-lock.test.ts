@@ -18,10 +18,13 @@ interface Item {
 
 /** What Electron was last given: the application menu and the menu of the Dock, as their templates. */
 const installed = vi.hoisted(() => ({ menu: null as Item[] | null, dock: null as Item[] | null }))
+/** The options of each save box asked for; the person gives up. */
+const saveBoxes = vi.hoisted(() => [] as unknown[])
 
 vi.mock('electron', async () => {
   const base = (await import('./ipc-fake.test-support')).fakeElectron() as Record<string, unknown>
   const own: Record<string, unknown> = {
+    dialog: { showSaveDialog: async (_win: unknown, options: unknown) => (saveBoxes.push(options), { canceled: true }) },
     Menu: { buildFromTemplate: (template: Item[]) => template, setApplicationMenu: (menu: Item[]) => void (installed.menu = menu) },
     app: {
       dock: { setMenu: (menu: Item[]) => void (installed.dock = menu) },
@@ -50,12 +53,15 @@ function application(startsLocked = false) {
   const opened: string[] = []
   const stateListeners: Array<() => void> = []
   const store = { get: () => state, subscribe: (listener: () => void) => (stateListeners.push(listener), () => {}) }
-  const browser = new Proxy({ menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
-  const target = { id: 'main', kind: 'main', win: {}, store, browser }
+  const browser = new Proxy({ activePageTitle: () => 'Une page', menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
+  const target = { id: 'main', kind: 'main', win: { isDestroyed: () => false, isAlwaysOnTop: () => false }, store, browser }
   const windowManager = {
     focused: () => target,
     isMainAway: () => false,
     namesKey: () => '',
+    closedCount: () => 0,
+    canReopenClosed: () => false,
+    reopenClosed: () => null,
     entries: () => [],
     onChange: () => () => {},
     newWindow: () => void opened.push('window'),
@@ -71,7 +77,7 @@ function application(startsLocked = false) {
   const little = { count: () => 0, onCountChange: () => {}, showAll: () => {}, closeAll: () => {} }
   const engine = { listExtensions: () => [], onExtensionsChanged: () => {}, info: () => ({ name: 'Electron', version: '45', chromium: '150' }) }
   const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare: null, pageAnnotate: null, aboutWindow: { open: () => {} }, taskManager: { open: () => {} }, sessionStart: 0 } as never)
-  return { lockState, refreshMenu, opened, state }
+  return { lockState, refreshMenu, opened, state, browser }
 }
 
 /** Every label of a menu, its submenus included. */
@@ -113,6 +119,16 @@ describe('the menu of the Dock', () => {
 })
 
 describe('the menu bar', () => {
+  it('is built again when the lock of the window itself falls or lifts: an entry greyed out under it must not stay so', () => {
+    const app = application()
+    for (const locked of [true, false]) {
+      app.browser['isWindowLocked'] = () => locked
+      installed.menu = null
+      app.refreshMenu()
+      expect(installed.menu).not.toBeNull()
+    }
+  })
+
   it('opens a window, or brings the main one back, through newWindow: ⌘N (File › New Window) and the private window', () => {
     const app = application()
     const entry = (label: string): Item => (installed.menu ?? []).flatMap((item) => item.submenu ?? []).find((item) => item.label === label)!
@@ -161,6 +177,18 @@ describe('the menu bar', () => {
     expect(newFolder()?.enabled).toBe(true)
   })
 
+  it('greys out « Exporter cet espace… » while the space on screen is locked, with the reason, and gives it back once it is unlocked', () => {
+    const app = application()
+    const exportEntry = (): Item | undefined => (installed.menu ?? []).flatMap((item) => item.submenu ?? []).find((item) => item.label === t('space-transfer.exporter-cet-espace'))
+    expect(exportEntry()?.enabled).toBe(true)
+    app.lockState.spaces = [app.state.activeSpaceId]
+    app.refreshMenu()
+    expect(exportEntry()).toMatchObject({ enabled: false, toolTip: t('lock.deverrouillez-l-espace-d-abord') })
+    app.lockState.spaces = []
+    app.refreshMenu()
+    expect(exportEntry()?.enabled).toBe(true)
+  })
+
   // The menu is built from the state the interface is given, not from the real one (shell/lock-state.ts), and rebuilt when a space is locked or unlocked.
   it('is built from what the lock shows: the archive of a locked space is not there for « Rouvrir le dernier onglet fermé »', () => {
     const app = application()
@@ -206,5 +234,14 @@ describe('the menu bar', () => {
     app.state.archive.length = 0
     app.refreshMenu()
     expect(installed.menu).not.toBeNull()
+  })
+})
+
+describe('File › « Enregistrer la page sous… »', () => {
+  it('offers the complete HTML page first, then MHTML, in its save box', () => {
+    application()
+    const entry = (installed.menu ?? []).flatMap((item) => item.submenu ?? []).find((item) => item.label === t('menu.enregistrer-la-page-sous'))!
+    entry.click!()
+    expect(saveBoxes).toEqual([expect.objectContaining({ defaultPath: 'Une page.html', filters: [expect.objectContaining({ extensions: ['html', 'htm'] }), expect.objectContaining({ extensions: ['mhtml', 'mht'] })] })])
   })
 })

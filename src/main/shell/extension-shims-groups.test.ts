@@ -36,6 +36,11 @@ function rig() {
   const emitted: Array<{ api: string; event: string; args: unknown[] }> = []
   const engine = {
     setTabFactsProvider: () => {},
+    setActionDisabledProvider: () => {},
+    refreshActions: () => {},
+    tabOrderChanged: () => {},
+    keptShowRules: () => undefined,
+    keepShowRules: () => {},
     onTabClosed: (listener: (tabNumber: number) => void) => void closed.push(listener),
     onDownload: () => {},
     onContextGone: () => {},
@@ -48,7 +53,7 @@ function rig() {
     emitShimEvent: (_id: string, api: string, event: string, args: unknown[]) => void emitted.push({ api, event, args })
   }
   const browser = { dispatch, windowId: () => 1, browserOfWindow: () => null }
-  const store = { get: () => state }
+  const store = { get: () => state, subscribe: () => () => {} }
   const shims = new ExtensionShims(browser as never, engine as never, store as never)
   const call = (api: string, method: string, ...args: unknown[]) => shims.handle({ extensionId: EXT, profileId: 'default', context: 'worker:1', api, method, args })
   return {
@@ -77,6 +82,14 @@ const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 afterEach(() => {
   vi.restoreAllMocks()
   counter = 0
+})
+
+describe('chrome.tabGroups.onUpdated', () => {
+  it('follows the creation of a group, as on the platform', async () => {
+    const r = rig()
+    await r.call('tabs', 'group', { tabIds: [r.open('https://a.example/').number] })
+    expect(r.emitted.filter((one) => one.api === 'tabGroups').map((one) => one.event)).toEqual(['onCreated', 'onUpdated'])
+  })
 })
 
 describe('the groups of extensions as folders, through the shims', () => {

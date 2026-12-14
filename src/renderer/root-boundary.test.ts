@@ -97,7 +97,7 @@ describe('the surfaces (Contract: read from the source)', () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
   it('mount every entry of the interface inside the boundary', () => {
-    for (const entry of ['main', 'overlay', 'littlearc', 'floating-video', 'settings', 'taskmanager', 'about', 'extensions']) {
+    for (const entry of ['main', 'overlay', 'littlearc', 'floating-video', 'call-window', 'settings', 'taskmanager', 'about', 'extensions']) {
       const source = read(`./${entry}.tsx`)
       expect(source, entry).toContain('mountRoot(')
       expect(source, entry).not.toContain('createRoot(')

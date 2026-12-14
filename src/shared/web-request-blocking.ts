@@ -34,6 +34,26 @@ export const isBlockableEvent = (event: string): event is BlockableEvent => (BLO
  */
 export const BLOCKING_WAIT_MS = 1000
 
+/**
+ * The same for a login. Longer: the worker of a Manifest V3 extension may have to be started first, and reads its credentials from its storage.
+ * Only a request whose server (or proxy) asked for a login waits, and past it the user is asked.
+ */
+export const AUTH_WAIT_MS = 5000
+
+/**
+ * How long the login of the proxy a VPN extension drives waits for that extension to listen. Longer than a listener has to answer: the first page
+ * waits for the extensions of its profile only a few seconds, and an extension loaded from a folder after the windows, or a slow worker, may come later.
+ * The request stays on the proxy all along; past this the person is asked.
+ */
+export const PILOT_LOGIN_WAIT_MS = 15_000
+
+/**
+ * A worker that has just registered its login listener may not hear the first question sent in that very instant: while the question of the proxy a
+ * VPN extension drives is unanswered it is put again, with the same token, this often and this many times (what comes back after the first answer is ignored).
+ */
+export const PILOT_RESEND_MS = 1500
+export const PILOT_RESENDS = 2
+
 /** An extension late this many times in a row is no longer waited for during `SLOW_PAUSE_MS`: a hung extension costs a few requests a second, not every request. */
 export const SLOW_STRIKES = 3
 
@@ -67,6 +87,15 @@ export const FORBIDDEN_RESPONSE_HEADERS: ReadonlySet<string> = new Set(['content
 export function mayBlockRequests(manifest: unknown): boolean {
   if (!isRecord(manifest) || manifest['manifest_version'] !== 2) return false
   return Array.isArray(manifest['permissions']) && manifest['permissions'].includes('webRequestBlocking')
+}
+
+/**
+ * Whether an extension may answer onAuthRequired: `webRequestAuthProvider` (how a Manifest V3 extension does it), or the right to block of a
+ * Manifest V2. Read from the manifest the person reviewed at the installation; the access to the host is checked at each request.
+ */
+export function mayAnswerLogins(manifest: unknown): boolean {
+  if (mayBlockRequests(manifest)) return true
+  return isRecord(manifest) && Array.isArray(manifest['permissions']) && manifest['permissions'].includes('webRequestAuthProvider')
 }
 
 // ---------------------------------------------------------------- an answer, read ----------------------------------------------------------------

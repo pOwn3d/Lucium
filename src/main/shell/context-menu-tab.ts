@@ -2,9 +2,9 @@
 // click landed in one.
 
 import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
+import { reminderPresetItems } from './reminder-menu'
 import type { MenuTarget } from '@shared/ipc'
 import { isPlusAnchor } from '@shared/plus-menu'
-import { effectiveAccelerator } from '@shared/keybindings'
 import { tabName, type SidebarState, type TabItem } from '@shared/model'
 import { isReadLaterUrl } from '@shared/read-later'
 import { isBookmarkUrl } from '@shared/bookmarks'
@@ -19,20 +19,34 @@ import { NEW_WINDOW } from '@shared/window-move'
 import { branchOf, childrenOf } from '@shared/tab-tree'
 import { clearHostOfUrl, isClearedOnClose } from '@shared/site-clear'
 import { isSiteExcluded } from '@shared/sleep'
+import { isUnreadOff } from '@shared/unread-sites'
+import { siteMuteRuleOf } from '@shared/muted-sites'
+import { autoplayHostOf } from '@shared/autoplay'
 import { hostnameOf } from '@shared/url'
 import { t } from '@shared/i18n'
 import { workViewSaveRefusal } from '@shared/work-views'
+import { otherBrowserAddress } from '@shared/other-browser'
 import type { StateStore } from '../store'
+import { openInOtherBrowser } from './other-browser'
+import { currentPlatform } from '../platform'
 import type { Browser } from './browser'
 import { autoReloadMenuItem } from './auto-reload-menu'
 import { containerMenuItems } from './container-menu'
 import { block, entry, moveTabsToSpace, shareItem, template, writeClipboard, type Item, type MenuContext } from './context-menu-kit'
 import { saveAsWorkView } from './context-menu-split'
 import { stopLabel } from '@shared/tab-capture'
+import { hasShareMenu } from './share-menu'
 
 /** « Arrêter la capture du son » for a tab an extension captures the sound of; nothing for any other. */
 export function captureMenuItems(capturedBy: string | undefined, stop: () => void): Item[] {
   return capturedBy === undefined ? [] : [entry('mute', { label: stopLabel(), click: stop })]
+}
+
+/** « Mettre l'appel en mini-fenêtre » for a tab in a call, « Ramener l'appel dans l'onglet » for the one that is out; nothing for any other. */
+export function callMenuItems(browser: Browser, tabId: string): Item[] {
+  const offer = browser.callEntry(tabId)
+  if (offer === 'move') return [entry('app', { label: t('call-window.mettre'), click: () => void browser.openCall(tabId) })]
+  return offer === 'back' ? [entry('app', { label: t('call-window.ramener'), click: () => browser.floatingVideoTab(tabId, 'back') })] : []
 }
 
 /** The entries of "Déplacer vers la fenêtre": one per other normal window (what it shows under its name), then a new window. */
@@ -137,9 +151,11 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   const erasedAtClose = state.settings.siteDataClearOnCloseEnabled && isClearedOnClose(state.settings.siteDataClearOnClose, tab.url)
   // The shortcuts shown at the right of an entry are the user's own (Réglages › Raccourcis). A shortcut acts on the tab on screen, so it is shown only on
   // the entries of that tab: on another tab's menu it would promise something else than what the entry does.
+  const unreadOff = isUnreadOff(state.settings.siteUnreadOff, tab.url)
+  const siteMuted = siteMuteRuleOf(state.settings.siteMuted, tab.url) !== null
   const onScreen = activeTab(state)?.id === tab.id
   const key = (id: string): Pick<Item, 'accelerator' | 'registerAccelerator'> => {
-    const accelerator = onScreen ? effectiveAccelerator(id, state.settings.keyBindings) : undefined
+    const accelerator = onScreen ? currentPlatform().accelerator(id, state.settings.keyBindings) : undefined
     return accelerator ? { accelerator, registerAccelerator: false } : {}
   }
   // A page on screen cannot be put to sleep. A pinned tab already has its own "Mettre en veille" (it is also its close).
@@ -221,11 +237,12 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
         entry('dup', { label: t('ctx.dupliquer'), ...key('duplicateTab'), click: act({ type: 'tab/duplicate', id: tab.id }) }),
         entry('copy', {
           label: t('ctx.copier-le-lien'),
-          accelerator: effectiveAccelerator('copyUrl', state.settings.keyBindings),
+          accelerator: currentPlatform().accelerator('copyUrl', state.settings.keyBindings),
           registerAccelerator: false,
           click: () => writeClipboard(browser, browser.copyable(tab.url), () => undefined)
         }),
-        entry('share', shareItem(tab.url))
+        ...(hasShareMenu() ? [entry('share', shareItem(tab.url))] : []),
+        ...(browser.isGuest() ? [] : [entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })])
       ]),
       block(t('ctx.bloc-personnaliser'), [
         entry('icon', { label: t('ctx.changer-l-icone'), click: edit('icon') }),
@@ -233,7 +250,16 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
         // "Mute" is greyed out for a page that makes no sound.
         entry('mute', { label: muted ? t('ctx.reactiver-le-son') : t('ctx.couper-le-son'), enabled: awake && (muted || info?.audible === true), ...key('muteTab'), click: () => browser.toggleMute(tab.id) }),
         ...captureMenuItems(info?.capturedBy, () => browser.stopTabCapture(tab.id)),
-        entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined))
+        // The sound of the site, in every tab, now and later (the site panel has the same switch). No site list is kept for a private tab; a private window has its own.
+        ...(tab.private === true || autoplayHostOf(tab.url) === null
+          ? []
+          : ([{ label: t('ctx.couper-le-son-de-ce-site'), type: 'checkbox', checked: siteMuted, click: act({ type: 'mute/site', site: tab.url, muted: !siteMuted, tabId: tab.id }) }] satisfies Item[])),
+        ...callMenuItems(browser, tab.id),
+        entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined)),
+        // The unread count of the site, as the site panel offers it (same action): a private tab or window keeps no site list, and a page without a web host has no site.
+        ...(browser.isPrivate() || tab.private === true || autoplayHostOf(tab.url) === null
+          ? []
+          : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[]))
       ]),
       block(t('ctx.bloc-organiser'), [
         entry('pin', { label: tab.pinned ? t('ctx.desepingler') : t('ctx.epingler'), ...key('pin'), click: act({ type: tab.pinned ? 'tab/unpin' : 'tab/pin', id: tab.id }) }),
@@ -267,6 +293,8 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
         ...treeItems,
         // Read later: keeps the page in the read-later list and closes the tab (a pinned tab stays). A private window keeps no list.
         ...(browser.isPrivate() ? [] : [entry('clock', { label: t('menu.lire-plus-tard'), enabled: isReadLaterUrl(tab.url), ...key('readLater'), click: act({ type: 'readlater/add', tabId: tab.id }) })]),
+        // Remind me: the tab leaves the column and comes back at the chosen time (setting `tabReminders`); a private window keeps none.
+        ...(!browser.isPrivate() && state.settings.tabReminders ? [entry('clock', { label: t('reminder.me-le-rappeler'), enabled: isReadLaterUrl(tab.url), submenu: reminderPresetItems(browser, store, tab.id) })] : []),
         // Optional: only while the function is on (a setting), and never in a private window, which keeps no bookmark and has no application windows.
         ...(!browser.isPrivate() && state.settings.bookmarkManager ? [entry('bookmark', { label: t('menu.ajouter-aux-signets'), enabled: isBookmarkUrl(tab.url), ...key('bookmarkAdd'), click: act({ type: 'bookmark/add', tabId: tab.id }) })] : []),
         ...(!browser.isPrivate() && state.settings.webAppWindows ? [entry('app', { label: t('menu.ouvrir-comme-application'), enabled: isBookmarkUrl(tab.url), ...key('openAsApp'), click: () => browser.openAsApp(tab.id) })] : []),

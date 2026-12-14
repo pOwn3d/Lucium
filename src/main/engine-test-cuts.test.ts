@@ -32,7 +32,7 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/index.ts', code: "const measuring = smoke && process.env['LUCIUM_SMOKE_ONLY'] === 'perf'", doc: 'la suite `perf` les démarre' },
   { file: 'src/main/index.ts', code: 'if (smoke) {\n  const skipped', doc: 'remplacés par une ligne de journal), et le trousseau de macOS' },
   { file: 'src/main/index.ts', code: 'isPrimaryInstance(smoke, () => app.requestSingleInstanceLock(), process.argv)', doc: "le verrou d'instance unique" },
-  { file: 'src/main/index.ts', code: 'if (smoke || refused.length > 0) app.exit(1)', doc: 'la passe refuse de démarrer' },
+  { file: 'src/main/index.ts', code: 'if (smoke) app.exit(1)', doc: 'la passe refuse de démarrer' },
   { file: 'src/main/index.ts', code: 'if (!smoke) void installWidevine(', doc: "l'installation de Widevine" },
   { file: 'src/main/index.ts', code: 'let quitConfirmed = smoke', doc: 'la question avant de quitter' },
   { file: 'src/main/index.ts', code: "if (smoke) app.setPath('downloads',", doc: 'les téléchargements vont dans le dossier de données de la passe' },
@@ -41,11 +41,13 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/index.ts', code: 'profileRecordsHistory(sharedStore.get().settings, profileId), !smoke)', doc: "l'historique est écrit d'un bloc" },
   { file: 'src/main/index.ts', code: 'const restoreWindows = !smoke && ', doc: 'la restauration des fenêtres au lancement' },
   { file: 'src/main/index.ts', code: 'touchId: smoke ? NO_TOUCH_ID :', doc: 'Touch ID (pour le verrou' },
+  { file: 'src/main/index.ts', code: '...smokeWindowOptions(smoke),', doc: "la fenêtre principale qui peut dépasser l'écran" },
   { file: 'src/main/index.ts', code: 'installPasswordVault({ sharedStore, gates, engine, lock, win, platform, smoke })', plumbing: 'hands the switch to password-wiring.ts, listed below' },
   { file: 'src/main/index.ts', code: 'if (!smoke || measuring) gateWindowMemory(', doc: 'seuil mémoire des fenêtres' },
   { file: 'src/main/index.ts', code: 'if (!smoke || measuring) {\n    gateBackups(gates, backups)', doc: 'copies de la session (et la copie à la fermeture)' },
   { file: 'src/main/index.ts', code: 'if (!smoke || measuring)\n    gateAutoUpdate(', doc: 'mise à jour automatique' },
   { file: 'src/main/index.ts', code: 'if (!smoke) {\n    const littleShortcut = new LittleShortcut(', doc: 'le raccourci global de la mini-fenêtre' },
+  { file: 'src/main/index.ts', code: "!smoke && process.env['LUCIUM_E2E'] !== '1'\n      ? installSoftwareRendering({", doc: "l'avis de rendu sans carte graphique" },
   { file: 'src/main/index.ts', code: '    smoke,\n    quitClearMarker,', plumbing: 'hands the switch to quit-flow.ts, listed below' },
   { file: 'src/main/index.ts', code: "if (smoke && ['favicons', 'favicons-measure'].includes(", plumbing: 'the window of two suites that read no mouse nor key is made transparent: what they check is the same' },
   { file: 'src/main/index.ts', code: 'if (!smoke) announcePersistenceNotices(', doc: 'les notices de persistance' },
@@ -98,7 +100,8 @@ const paragraph = (): string => {
   return doc.slice(start, end)
 }
 
-describe('what the engine test switches off', () => {
+// The first case reads every source file of the application: on a loaded Windows runner that passes the 5 s of a test.
+describe('what the engine test switches off', { timeout: 30_000 }, () => {
   it('is listed: every line of the application that reads the switch is one of the readings above, as many times as it is there', () => {
     const firstLine = (reading: Reading): string => reading.code.split('\n')[0]!.trim()
     const unlisted: string[] = []

@@ -1,24 +1,29 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Where everything goes on screen: the sync of the
 // views with the state, the stage, the split view, the overlay, the traffic lights, the sliding sidebar.
 
-import { screen, type View } from 'electron'
-import { FIND_PANEL, FIND_REPLACE_PANEL, PEEK_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, type OverlayRequest } from '@shared/ipc'
+import { Menu, screen, type View } from 'electron'
+import { FIND_REPLACE_PANEL, PEEK_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, type OverlayRequest } from '@shared/ipc'
 import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
+import { phoneBounds } from '@shared/phone-preview'
 import { DOCK_WIDTH, floatingBox, frameLayout, stageTop, trafficLightsAt, type Frame } from '@shared/frame-layout'
 import { fullscreenAfterSync } from '@shared/html-fullscreen'
 import { resolveAppearance } from '@shared/theme'
+import { findPanelFor } from '@shared/regex-find'
 import { findLayerBounds, scaled, uiFactor } from '@shared/ui-scale'
 import { PANEL_NEED, panelFactor, panelIsScaled, screenOf } from '@shared/panel-scale'
 import { opensPlayer } from '@shared/media-player'
+import { autoWindowWasClosed, floatingOnReturn } from '@shared/auto-pip'
 import { hostOf } from '@shared/url'
+import { localStripPresent, stageAboveStrip } from '@shared/local-site'
 import { visibleTabIds } from '@shared/window-selection'
 import { pageRadius, paneContent, splitLayout, splitPaneStage } from '@shared/split'
 import { runtimeOfTabs } from '@shared/lock'
 import { withSleepingEntries } from '@shared/sleep'
 import { CYCLE_PANEL, cyclePanelWidth } from '@shared/tab-cycle'
 import { toolbarIsLight } from '@shared/toolbar'
+import { appMenuAnchor, controlsOverlay } from '@shared/window-controls'
 import { pageMargin } from '@shared/window-look'
 import { activeTab, splitFor } from '@shared/sidebar'
 import { PERMISSION_LAYER } from '@shared/permissions'
@@ -26,9 +31,11 @@ import type { Bounds } from '../engine/types'
 import { prefersReducedMotion } from './motion'
 import { batterySaver } from './battery-saver'
 import { currentPlatform } from '../platform'
+import { popupApplicationMenu } from './app-menu-popup'
 import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH } from './browser-base'
 import { BrowserPages } from './browser-pages'
 import { FullscreenNotice } from './fullscreen-notice'
+import { scrollMemory } from '../scroll-memory-store'
 
 export abstract class BrowserLayout extends BrowserPages {
   /** The site and Escape, said for a few seconds over a page that took the window in full screen (shared/fullscreen-notice.ts). */
@@ -42,6 +49,7 @@ export abstract class BrowserLayout extends BrowserPages {
   /** Reconciles live web views with the persisted state. Idempotent. */
   protected sync(): void {
     this.configureExtensions()
+    this.followRoutes()
     const state = this.store.get()
     // The page the active tab has now: if this sync leaves it another one (rebuilt), the extension runtime is told (see the end).
     const activeId = activeTab(state)?.id
@@ -56,6 +64,9 @@ export abstract class BrowserLayout extends BrowserPages {
     this.reopened.forget(tabIds)
     // Only the leader holds the lists of the sleeping tabs, and its state names every tab of the group.
     if (this.leader === this) this.slept.forget(tabIds)
+    // The preview ends with its tab: one brought back (⇧⌘T) comes back at full size.
+    if (this.leader === this) for (const id of this.phoneTabs) if (!tabIds.has(id)) this.phoneTabs.delete(id)
+    if (this.leader === this) scrollMemory().forget(tabIds)
     // The last private tab is gone: its session goes with it.
     this.leader.releasePrivateContext()
     this.syncCycleWatch()
@@ -78,16 +89,19 @@ export abstract class BrowserLayout extends BrowserPages {
       const left = this.pages.get(previous)
       // A page that never loaded anything has no video to float (and no render frame to ask yet). A tab whose video is in Lucium's floating window
       // has its picture already: neither the system's nor the media player is opened for it.
-      if (left && this.committed.has(previous) && !nextVisible.has(previous) && this.leader.floatingVideo?.floatingTab() !== previous) {
+      const callOut = this.leader.callWindow?.tab() ?? null
+      if (left && this.committed.has(previous) && !nextVisible.has(previous) && this.leader.floatingVideo?.floatingTab() !== previous && callOut !== previous) {
         // A video being watched floats (shared/auto-pip.ts), unless its site had its floating window closed too often this session; the player
         // is for the rest that makes sound (a sound alone, a video the page keeps from floating, a small one, or the setting off).
         const wantsPlayer = state.settings.mediaPlayer && opensPlayer(this.runtime.tabs[previous])
         const site = hostOf(state.tabs.find((t) => t.id === previous)?.url ?? '')
-        if (state.settings.autoPictureInPicture && this.leader.autoPip.allows(site)) {
-          void left.setPictureInPicture(true, 'tab-switch').then(
+        // A tab in a call floats nothing by itself: its largest video is most likely the user's own camera. Nor does any tab while a call is in the mini
+        // window, which the automatic picture would send back to its tab (one floating window at a time).
+        if (state.settings.autoPictureInPicture && this.leader.autoPip.allows(site) && left.usesCapture?.() !== true && callOut === null) {
+          void this.floatWatchedVideo(previous, left).then(
             (entered) => {
               if (entered) this.leader.autoPip.floated(previous, site)
-              else if (wantsPlayer) this.openMediaPlayer(previous)
+              else if (wantsPlayer && !this.visible.has(previous)) this.openMediaPlayer(previous)
             },
             (error: unknown) => {
               console.error('[pip] cannot enter Picture in Picture:', error)
@@ -151,16 +165,23 @@ export abstract class BrowserLayout extends BrowserPages {
     if (this.overlayRequest?.panel === 'theme' && this.overlayRequest.spaceId !== state.activeSpaceId) this.closeOverlay()
     this.layout()
     if (active && changed) {
-      // Its video floats in Lucium's window: choosing the tab brings that window back in front (the place of its page offers to bring the video back).
-      if (this.leader.floatingVideo?.floatingTab() === active.id) this.leader.floatingVideo.show()
+      // A window the automatic picture opened for this tab: the site it was for, if one was open, which is forgotten from now on.
+      const floatedSite = this.leader.autoPip.returning(active.id)
+      const floatingHere = this.leader.floatingVideo?.floatingTab() === active.id
+      // Its video floats in Lucium's window: the one the automatic picture opened goes back to the tab, as the system's window does (it is no
+      // closing: the site is not told); one asked for by hand comes back in front (the place of its page offers to bring the video back).
+      const onReturn = floatingOnReturn(floatedSite, floatingHere)
+      if (onReturn === 'release') this.leader.floatingVideo?.release(active.id)
+      else if (onReturn === 'show') this.leader.floatingVideo?.show()
+      // Its call is in the mini window: that window comes back in front (the place of the page offers to bring the call back).
+      if (this.leader.callWindow?.tab() === active.id) this.leader.callWindow.show(false)
       const page = this.pages.get(active.id)
       if (page) {
         this.engine.activatePage(active.id)
         if (this.committed.has(active.id)) {
           // A window the automatic picture opened for this tab that no longer floats was closed while the tab was away: the site is told so.
-          const floatedSite = this.leader.autoPip.returning(active.id)
           void page.setPictureInPicture(false).then(
-            (wasFloating) => (floatedSite !== null && !wasFloating ? this.leader.autoPip.closed(floatedSite) : undefined),
+            (wasFloating) => (floatedSite !== null && autoWindowWasClosed(floatedSite, floatingHere, wasFloating) ? this.leader.autoPip.closed(floatedSite) : undefined),
             (error: unknown) => console.error('[pip] cannot leave Picture in Picture:', error)
           )
         }
@@ -173,6 +194,7 @@ export abstract class BrowserLayout extends BrowserPages {
     this.pruneMediaPlayers()
     this.autoReloader?.refresh()
     this.refreshPageTools()
+    this.refreshCaretBrowsing()
     // The saver's setting is the main window's; every window reacts to the mode through the subscription made at `start`.
     if (!this.isPrivate() && !this.isSecondary()) batterySaver().configure(state.settings.batterySaver)
     this.pageWatcher?.refresh()
@@ -234,6 +256,31 @@ export abstract class BrowserLayout extends BrowserPages {
     return this.frame().stage
   }
 
+  /** The room the page of this tab takes of `pane`: all of it, or a phone's in « Aperçu mobile » (shared/phone-preview.ts). */
+  protected phoneRoom(tabId: string, pane: Bounds): Bounds {
+    return this.leader.phoneTabs.has(tabId) ? phoneBounds(pane, this.pageZoomOf(tabId)) : pane
+  }
+
+  /** « Aperçu mobile » of a tab (the one on screen when none is named), on or off; every window of the group lays its pages out again. */
+  togglePhonePreview(tabId?: string): void {
+    const id = tabId ?? activeTab(this.store.get())?.id
+    if (id === undefined || !this.store.root().get().tabs.some((t) => t.id === id)) return
+    if (!this.leader.phoneTabs.delete(id)) this.leader.phoneTabs.add(id)
+    for (const browser of this.group) {
+      browser.layout()
+      browser.publish()
+    }
+  }
+
+  /** The room of the page of a tab on its own: the stage, less the strip under it when there is one (shared/local-site.ts, `localStripPresent`). */
+  protected pageStage(stage: Bounds = this.stageRect()): Bounds {
+    const state = this.store.get()
+    const tab = activeTab(state)
+    if (!tab) return stage
+    const pane = localStripPresent({ settings: state.settings, splits: state.splits, tab, runtime: this.runtime.tabs[tab.id] }) ? stageAboveStrip(stage, this.k()) : stage
+    return this.phoneRoom(tab.id, pane)
+  }
+
   /**
    * The page card and the docked panel (shared/frame-layout.ts: the sidebar at the left, or the window mirrored). The side is this window's (its own choice,
    * else the setting), and a docked sidebar gives the card everything but its column.
@@ -253,7 +300,7 @@ export abstract class BrowserLayout extends BrowserPages {
       sideInset: this.cardLeft(sidebarVisible, scaled(docked ? DOCK_WIDTH : sidebarVisible ? sidebarWidth : margin, k)),
       sidebarRight,
       panelWidth: dock === null ? null : scaled(dock, k),
-      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin }), k),
+      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay }), k),
       margin: scaled(margin, k)
     })
   }
@@ -342,7 +389,7 @@ export abstract class BrowserLayout extends BrowserPages {
     // The sizes of the panels are in CSS pixels of the interface; the layer is placed in points.
     const f = (n: number) => scaled(n, this.k())
     // The panel's own size and offsets, plus a transparent margin for its shadow.
-    if (request.panel === 'find') return findLayerBounds(stage, FIND_PANEL, this.k())
+    if (request.panel === 'find') return findLayerBounds(stage, findPanelFor(this.store.get().settings), this.k())
     if (request.panel === 'findreplace') return findLayerBounds(stage, FIND_REPLACE_PANEL, this.k())
     if (request.panel === 'theme') {
       // Beside the sidebar, so that it shows the theme live: at the card's left edge, or its right edge when the sidebar is at the right.
@@ -396,6 +443,48 @@ export abstract class BrowserLayout extends BrowserPages {
   }
 
   /**
+   * The system's buttons over the right end of the window (Windows) follow what is behind them: the ink of their symbols reads on the bar of the page on
+   * screen, on a split view's dark strips, or on the space itself when the toolbar is hidden or the sidebar is at the right (they are over it), and their
+   * height covers the toolbar's row and the border above it. Told to the window only when it changes: the layout runs at every change of the state.
+   */
+  private syncControlsOverlay(): void {
+    const platform = currentPlatform()
+    if (!platform.facts.controlsOverlay) return
+    const state = this.store.get()
+    const active = activeTab(state)
+    const space = state.spaces.find((s) => s.id === (active?.spaceId ?? state.activeSpaceId))
+    // With the sidebar shown at the right the buttons are over its first row, on the space itself, not over the toolbar of the page card.
+    const { right, docked } = this.placement()
+    const overSidebar = right && state.settings.sidebarVisible && !docked
+    const overlay = controlsOverlay({
+      kind: 'browser',
+      margin: pageMargin(state.settings),
+      scale: this.k(),
+      toolbar: state.settings.showToolbar && !overSidebar,
+      split: !!active && !!splitFor(state, active.id),
+      pageColor: active ? this.runtime.tabs[active.id]?.color : undefined,
+      appearance: space ? resolveAppearance(space.theme, this.systemDark) : 'dark',
+      privateBar: this.isPrivate()
+    })
+    const key = `${overlay.symbolColor} ${overlay.height}`
+    if (key === this.controlsOverlayGiven) return
+    if (platform.syncControlsOverlay(this.win, overlay)) this.controlsOverlayGiven = key
+  }
+
+  /**
+   * The button ☰ of the toolbar: the menu of the application, popped up where the interface says (CSS pixels of the window, read again here: a point outside the
+   * window opens nothing). Answers whether a menu opened.
+   */
+  popupAppMenu(anchor: unknown): boolean {
+    if (this.win.isDestroyed()) return false
+    const bounds = this.win.getContentBounds()
+    const at = appMenuAnchor(anchor, this.toCss({ x: 0, y: 0, width: bounds.width, height: bounds.height }))
+    if (!at) return false
+    const point = this.fromCss({ x: at.x, y: at.y, width: 0, height: 0 })
+    return popupApplicationMenu(Menu.getApplicationMenu(), this.win, { x: Math.round(point.x), y: Math.round(point.y) })
+  }
+
+  /**
    * Puts these views on top of the window's, in this order, unless they already are: `addChildView` reorders the native views even when nothing
    * moves, and the layout runs at every change of the state. A view added since (a page shown, a cover) is above them, and they go back on top.
    */
@@ -444,13 +533,13 @@ export abstract class BrowserLayout extends BrowserPages {
       split.tabIds.forEach((id, i) => {
         // The focused pane's page leaves room for its ring (drawn by the UI, under the page view, on the pane's own edge).
         const page = this.fromCss(paneContent(panes[i]!, id === active?.id))
-        this.pages.get(id)?.show({ x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }, scaled(pageRadius(id === active?.id), k))
+        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), scaled(pageRadius(id === active?.id), k))
       })
     } else if (this.overlayRequest?.panel === 'splitdrop') {
       // The veil draws a picture of the page where the page was: the page itself is put away until the drag ends.
       this.activePage()?.hide()
     } else {
-      this.activePage()?.show(stage)
+      this.activePage()?.show(this.pageStage(stage))
     }
 
     const docked = this.sidePanel?.page ?? this.webPanel?.page
@@ -464,6 +553,7 @@ export abstract class BrowserLayout extends BrowserPages {
       this.floatPhase = null
     }
     this.syncTrafficLights()
+    this.syncControlsOverlay()
     // The view of the floating sidebar lives while the sidebar is hidden, loaded before the pointer reaches the edge; it goes a few minutes after the sidebar is back.
     this.floating.want(!settings.sidebarVisible)
     const floatingView = this.floating.current()

@@ -3,6 +3,7 @@
 // list), so each input is checked and none of it is ever run: a type that can execute is never opened by a remembered application
 // or from the temporary folder, whatever the name says.
 
+import { PLATFORM_IDS, type PlatformId } from './platform'
 import { isRecord } from './state-clean'
 
 /** The applications kept: one per type, and a type is an extension, so the list cannot grow past the extensions people meet. */
@@ -51,15 +52,45 @@ export function isExecutableDownload(filename: unknown, mimeType?: unknown): boo
   return typeof mimeType === 'string' && EXECUTABLE_MIME.test(mimeType.trim())
 }
 
+/**
+ * What Windows and Linux open as code or install, on top of the list above. Kept apart so that macOS refuses exactly what it did.
+ */
+const OFF_MAC_EXECUTABLE_TYPES: ReadonlySet<string> = new Set([
+  'chm', 'hlp', 'scf', 'msc', 'wsh', 'wsc', 'sct', 'ps2', 'psc1', 'ps1xml', 'application', 'msix', 'msixbundle', 'appx', 'appxbundle', 'appinstaller',
+  'xll', 'wll', 'diagcab', 'iqy', 'website', 'theme', 'themepack', 'deb', 'rpm', 'snap', 'flatpak', 'flatpakref', 'flatpakrepo'
+])
+
+/** Whether a download may be handed to a chosen application on this system. */
+export function mayOpenWithApplication(filename: unknown, mimeType?: unknown, platform: PlatformId = 'darwin'): boolean {
+  if (isExecutableDownload(filename, mimeType)) return false
+  return platform === 'darwin' || !OFF_MAC_EXECUTABLE_TYPES.has(fileTypeOf(filename) ?? '')
+}
+
 /** A type worth keeping an application for: a plain extension that is not one of the executable ones. */
 export const isRememberableType = (type: unknown): type is string => typeof type === 'string' && /^[a-z0-9]{1,12}$/.test(type) && !EXECUTABLE_TYPES.has(type)
 
-/** An application a file is opened with: an absolute path to a bundle named `….app`, without a `..` step or a control character. */
-export function isApplicationPath(path: unknown): path is string {
+/**
+ * A Windows program: on a lettered drive (never a network or device path), `….exe`, and no step that Windows would read as another one
+ * (`..`, a trailing dot or space, a `:` that names a hidden stream).
+ */
+function isWindowsProgramPath(path: string): boolean {
+  if (!/^[a-z]:\\/i.test(path)) return false
+  const steps = path.slice(3).split('\\')
+  if (steps.some((step) => step === '' || /[<>:"/|?*]/.test(step) || /[. ]$/.test(step))) return false
+  return /^.+\.exe$/i.test(steps[steps.length - 1]!)
+}
+
+/**
+ * An application a file is opened with, as each system names one: an absolute path, without a `..` step or a control character, to a
+ * bundle `….app` (macOS), a program `….exe` (Windows) or a desktop entry `….desktop` (Linux).
+ */
+export function isApplicationPath(path: unknown, platform: PlatformId = 'darwin'): path is string {
   if (typeof path !== 'string' || path.length === 0 || path.length > OPEN_WITH_PATH_MAX) return false
-  if (!path.startsWith('/') || /\p{Cc}/u.test(path)) return false
+  if (/\p{Cc}/u.test(path)) return false
+  if (platform === 'win32') return isWindowsProgramPath(path)
+  if (!path.startsWith('/')) return false
   if (path.split('/').some((part) => part === '..' || part === '.')) return false
-  return /\/[^/]+\.app$/i.test(path)
+  return platform === 'darwin' ? /\/[^/]+\.app$/i.test(path) : /\/[^/]+\.desktop$/.test(path)
 }
 
 /** The list of a file: types that may be remembered, each with an application path that is one; at most `OPEN_WITH_MAX`. */
@@ -69,19 +100,25 @@ export function cleanOpenWithApps(raw: unknown): Record<string, string> {
   let count = 0
   for (const [type, app] of Object.entries(raw)) {
     if (count >= OPEN_WITH_MAX) break
-    if (!isRememberableType(type) || !isApplicationPath(app)) continue
-    out[type] = app
+    // The shape of any of the three systems is kept: what a system may start is asked again where it is used.
+    if (!isRememberableType(type) || !PLATFORM_IDS.some((platform) => isApplicationPath(app, platform))) continue
+    out[type] = app as string
     count++
   }
   return out
 }
 
-/** "/Applications/Aperçu.app" → "Aperçu". */
-export const applicationName = (path: string): string => path.replace(/\/+$/, '').split('/').pop()!.replace(/\.app$/i, '')
+/** "/Applications/Aperçu.app" → "Aperçu", "C:\\Outils\\Lecteur.exe" → "Lecteur". A backslash separates in a Windows path only. */
+export const applicationName = (path: string): string =>
+  path
+    .replace(/\/+$/, '')
+    .split(/^[a-z]:\\/i.test(path) ? '\\' : '/')
+    .pop()!
+    .replace(/\.(?:app|exe|desktop)$/i, '')
 
 /** The list with a type given an application; the list as it was when the type or the application is not acceptable or the list is full. */
-export function rememberApplication(list: Readonly<Record<string, string>>, type: string | null, app: unknown): Record<string, string> {
-  if (!isRememberableType(type) || !isApplicationPath(app)) return { ...list }
+export function rememberApplication(list: Readonly<Record<string, string>>, type: string | null, app: unknown, platform: PlatformId = 'darwin'): Record<string, string> {
+  if (!isRememberableType(type) || !mayOpenWithApplication(`x.${type}`, undefined, platform) || !isApplicationPath(app, platform)) return { ...list }
   if (!Object.hasOwn(list, type) && Object.keys(list).length >= OPEN_WITH_MAX) return { ...list }
   return { ...list, [type]: app }
 }
@@ -100,9 +137,9 @@ export function mayOnlyForget(current: Readonly<Record<string, string>>, next: u
 export type OpenPlan = { kind: 'system' } | { kind: 'application'; app: string }
 
 /** The remembered application for this file, when the setting is on and the file may be handed to one; else the system's own way. */
-export function openPlan(settings: { openWithMemory: boolean; openWithApps: Readonly<Record<string, string>> }, filename: string, mimeType?: string): OpenPlan {
-  if (!settings.openWithMemory || isExecutableDownload(filename, mimeType)) return { kind: 'system' }
+export function openPlan(settings: { openWithMemory: boolean; openWithApps: Readonly<Record<string, string>> }, filename: string, mimeType?: string, platform: PlatformId = 'darwin'): OpenPlan {
+  if (!settings.openWithMemory || !mayOpenWithApplication(filename, mimeType, platform)) return { kind: 'system' }
   const type = fileTypeOf(filename)
   const app = type !== null && Object.hasOwn(settings.openWithApps, type) ? settings.openWithApps[type] : undefined
-  return isApplicationPath(app) ? { kind: 'application', app } : { kind: 'system' }
+  return isApplicationPath(app, platform) ? { kind: 'application', app } : { kind: 'system' }
 }

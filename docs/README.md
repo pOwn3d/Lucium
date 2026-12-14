@@ -6,6 +6,7 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 
 - [reglages.md](reglages.md) : la fenêtre des Réglages en une page (« Pour commencer », la recherche, les préréglages, « Plus de réglages », « Réglages modifiés », les sous-pages, « Fonctions en option »).
 - [fonctions.md](fonctions.md) : chaque fonction optionnelle, son réglage, sa valeur par défaut, ce qu'elle coûte et ce que libère sa désactivation.
+- [synchronisation.md](synchronisation.md) : la synchronisation Mac ↔ iPhone sur le réseau local (phase 2 de la version iOS, [ios.md](ios.md) §13) : appairage par QR, TLS 1.3 épinglé, messages, fusion à trois voies, ce qui ne se synchronise jamais ; **spécification, rien n'est implémenté**.
 - [recherche.md](recherche.md) : la barre de commandes (sources des propositions, mots-clés « ! », calculatrice) et la recherche dans la page.
 - [gestionnaire-mots-de-passe.md](gestionnaire-mots-de-passe.md) : le coffre de mots de passe local, son modèle de menace et ses choix.
 - [traduction-locale.md](traduction-locale.md) : la traduction des pages sur la machine et l'interface traduite.
@@ -21,6 +22,7 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 ## Extensions
 
 - [extensions-compatibilite.md](extensions-compatibilite.md) : la compatibilité des extensions les plus répandues.
+- [etude-extensions.md](etude-extensions.md) : ce qui manque face à Chrome pour les extensions, mesuré le 11 décembre 2026.
 - [compat-extension-claude.md](compat-extension-claude.md) : l'extension Claude dans Lucium, un cas réel d'extension à panneau latéral.
 
 ## Construire, mesurer et publier
@@ -29,7 +31,8 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 - [mise-a-jour-chromium.md](mise-a-jour-chromium.md) : la procédure de mise à jour d'Electron et de Chromium.
 - [drm.md](drm.md) : construire et signer la variante DRM (Widevine).
 - [plateformes.md](plateformes.md) : Windows, Linux, Mac Intel et Homebrew.
-- [homebrew.md](homebrew.md) : le cask Homebrew, son générateur (`scripts/make-cask.mjs`) et le tap du projet, à créer à la 1.0.
+- [signature-windows-candidature.md](signature-windows-candidature.md) : signature de l'installeur Windows par la SignPath Foundation, textes prêts (rien n'est signé).
+- [homebrew.md](homebrew.md) : le cask Homebrew, son générateur (`scripts/make-cask.mjs`) et le tap du projet, `pOwn3d/homebrew-lucium`.
 - [performance.md](performance.md) : la mesure de la mémoire et du processeur (`pnpm perf`).
 - [comparatif-navigateurs.md](comparatif-navigateurs.md) : le banc de comparaison avec d'autres navigateurs (`pnpm bench:browsers`).
 - [licences-tierces.md](licences-tierces.md) : les licences des composants tiers.

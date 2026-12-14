@@ -9,7 +9,7 @@ import type { NavCommand } from '@shared/ipc'
 import type { RuntimeState, TabItem } from '@shared/model'
 import type { NamedWindow } from '@shared/window-names'
 import { changeWindowSidebar, cleanWindowSidebar, NO_WINDOW_SIDEBAR, type WindowSidebar, type WindowSidebarChange } from '@shared/window-sidebar'
-import { pagePaletteCss, parseCssColor, resolveAppearance } from '@shared/theme'
+import { parseCssColor, sitePaletteCss } from '@shared/theme'
 import { activeProfileId, profileOfSpace } from '@shared/profiles'
 import { guestWording } from '@shared/guest-window'
 import { chosenZoomOf, stepZoom, withSiteZoom, zoomSiteOf } from '@shared/site-zoom'
@@ -21,13 +21,16 @@ import { activeTab, backClosesLookup, backClosesTab, stepSpace, stepTab } from '
 import { foldedAncestors } from '@shared/tab-tree'
 import { hostOf, isNavigableUrl, resolveInput } from '@shared/url'
 import { extensionsPageOf } from '@shared/settings-target'
-import { deliverOmnibox, omniboxTarget, type OmniboxRequest } from '@shared/omnibox'
+import { deliverOmnibox, omniboxTarget, type OmniboxAnswer, type OmniboxInputRequest, type OmniboxRequest } from '@shared/omnibox'
+import { typedStaysPrivate } from '@shared/command-bar'
+import { omniboxSessionsOf } from './omnibox-sessions'
 import type { ActionMenuEntry, Page } from '../engine/types'
 import { withPinned } from '@shared/extension-overflow'
+import { askContactFill } from './contact-fill-box'
 import { runDevTools } from './devtools-command'
-import { copySelection, exportPage, type MarkdownTarget } from './markdown-export'
+import { copySelection, exportPage, savePage, type MarkdownTarget } from './markdown-export'
 import { LIVE_START_DELAY_MS } from '@shared/live-folders'
-import type { PasswordWindow } from './password-service'
+import { getPasswordService, type PasswordWindow } from './password-service'
 import { t } from '@shared/i18n'
 import { devToolsTarget, type DevToolsRequest } from '@shared/devtools-request'
 import { toastDurationMs } from '@shared/toast'
@@ -35,6 +38,7 @@ import { readableFollowsSystem } from '@shared/readable-mode'
 import type { ToastMore } from './browser-base'
 import { BrowserOverlay } from './browser-overlay'
 import { windowSidebarCause } from './sidebar-trace'
+import { noteExport } from './file-library'
 
 export abstract class BrowserCommands extends BrowserOverlay {
   nav(command: NavCommand): void {
@@ -223,7 +227,11 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   async savePage(path: string): Promise<void> {
-    await this.activePage()?.savePage(path)
+    const page = this.activePage()
+    if (!page) return
+    const isPrivate = this.capturingPrivately()
+    await page.savePage(path)
+    noteExport(path, { private: isPrivate })
   }
 
   /**
@@ -250,7 +258,10 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const next = step === 0 ? 1 : stepZoom(current, step)
     if (!host) {
       this.volatileZoom.set(tab.id, next)
-      return this.applyBoost(tab.id, false)
+      this.applyBoost(tab.id, false)
+      // Nothing of the state changed: the phone of « Aperçu mobile », which is as wide as the zoom asks, is placed again here.
+      if (this.leader.phoneTabs.has(tab.id)) this.layout()
+      return
     }
     this.dispatch({ type: 'settings/update', patch: { siteZoom: withSiteZoom(this.store.get().settings.siteZoom, host, next) } })
     this.refreshZoom(host)
@@ -299,14 +310,14 @@ export abstract class BrowserCommands extends BrowserOverlay {
     return copyableUrl(url, this.store.get().settings.stripCopiedLinks)
   }
 
-  /** Puts the page's address (or a Markdown link, or a quote with a highlight link) on the clipboard. */
-  async copyUrl(format: CopyUrlFormat): Promise<void> {
+  /** Puts the page's address (or a Markdown link, or a quote with a highlight link) on the clipboard; `address`, to write it in place of the tab's. */
+  async copyUrl(format: CopyUrlFormat, address?: string): Promise<void> {
     this.followPaneFocus()
     const tab = activeTab(this.store.get())
     // The address of a tab the lock hides is not given away by the menu either.
     if (!tab || this.isTabLocked(tab)) return
     const selection = format === 'quote' ? String((await this.activePage()?.evaluate('String(getSelection())')) ?? '') : ''
-    await clipboard.writeText(formatCopiedUrl(format, { url: this.copyable(tab.url), title: tab.title, selection }))
+    await clipboard.writeText(formatCopiedUrl(format, { url: this.copyable(address ?? tab.url), title: tab.title, selection }))
     this.showToast(format === 'markdown' ? t('browser.lien-markdown-copie') : format === 'quote' ? t('browser.citation-copiee') : t('browser.lien-copie'))
   }
 
@@ -324,6 +335,14 @@ export abstract class BrowserCommands extends BrowserOverlay {
     if (tab && page) await exportPage(this.markdownTarget(tab, page))
   }
 
+  /** File › Save the page as Markdown… (and the command bar): the whole main content, a .md and its images folder, no picker (see shell/markdown-export.ts). */
+  async saveMarkdownPage(): Promise<void> {
+    this.followPaneFocus()
+    const tab = activeTab(this.store.get())
+    const page = this.activePage()
+    if (tab && page) await savePage(this.markdownTarget(tab, page))
+  }
+
   /** "Copy as Markdown" in the page menu of a tab: the text it has selected, to the clipboard. */
   async copySelectionAsMarkdown(tabId: string): Promise<void> {
     const tab = this.store.get().tabs.find((t) => t.id === tabId)
@@ -332,7 +351,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   private markdownTarget(tab: TabItem, page: Page): MarkdownTarget {
-    return { page, win: this.win, url: tab.url, title: tab.title, toast: (message, action) => this.showToast(message, action) }
+    return { page, win: this.win, url: tab.url, title: tab.title, private: tab.private === true || this.isPrivate(), toast: (message, action) => this.showToast(message, action) }
   }
 
   /** Clicks an extension's icon in the sidebar toolbar, which opens its popup (the sidebar is shown first if it was hidden). */
@@ -370,6 +389,28 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   /**
+   * The suggestions of the extension whose keyword is typed, for the text after it (shared/omnibox.ts). Asked nothing of a private window nor over
+   * a private tab: what is typed there stays on this machine, and out of the extensions.
+   */
+  async omniboxInput({ extensionId, text }: OmniboxInputRequest): Promise<OmniboxAnswer> {
+    const state = this.store.get()
+    const profileId = activeProfileId(state)
+    const nothing = { suggestions: [] }
+    if (typedStaysPrivate(state, this.isPrivate())) return nothing
+    const extension = omniboxTarget(state.settings.omniboxKeywords, false, profileId, this.engine.listExtensions(), { extensionId, text, disposition: 'currentTab' })
+    if (typeof extension === 'string') {
+      console.warn(`[omnibox] no suggestion was asked for: ${extension}`)
+      return nothing
+    }
+    return omniboxSessionsOf(this.engine).input(this.windowId(), extension.id, profileId, text)
+  }
+
+  /** The bar no longer holds a keyword, or closed without Enter. */
+  omniboxCancel(): void {
+    omniboxSessionsOf(this.engine).cancel(this.windowId())
+  }
+
+  /**
    * The command bar hands the text typed after an extension's keyword to that extension (shared/omnibox.ts): its worker is started if it
    * had stopped, told that input started, then given the text and where to open what it finds. The extension must run in the profile of the
    * space the user is in and have declared the keyword; a request for anything else is refused. When the worker does not take it, the user is told.
@@ -379,9 +420,11 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const profileId = activeProfileId(state)
     const extension = omniboxTarget(state.settings.omniboxKeywords, this.isPrivate(), profileId, this.engine.listExtensions(), request)
     if (typeof extension === 'string') return void console.warn(`[omnibox] the text was not sent: ${extension}`)
+    // Before the bar is closed: closing it would tell the extension that the typing was left.
+    const started = omniboxSessionsOf(this.engine).entered(this.windowId(), extension.id, profileId)
     this.closeOverlay()
     const name = extension.name
-    void deliverOmnibox((event, args) => this.engine.deliverToWorker(extension.id, profileId, 'omnibox', event, args), request).catch((error: unknown) => {
+    void deliverOmnibox((event, args) => this.engine.deliverToWorker(extension.id, profileId, 'omnibox', event, args), request, started).catch((error: unknown) => {
       console.warn(`[omnibox] ${name} did not take the text:`, error instanceof Error ? error.message : String(error))
       this.showToast(t('browser.name-n-a-pas-pu-recevoir-le-texte-voir-le', { name }))
     })
@@ -438,6 +481,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const resolved = resolveInput(input, this.searchTemplateFor(tab ? profileOfSpace(this.store.get(), tab.spaceId) : activeProfileId(this.store.get())))
     if (!resolved) return this.showToast(t('browser.adresse-non-reconnue'))
     if (!isNavigableUrl(resolved.url)) return this.showToast(t('browser.adresse-invalide'))
+    this.expectTypoWarning(resolved, tab ? profileOfSpace(this.store.get(), tab.spaceId) : activeProfileId(this.store.get()))
     const page = this.pages.get(tabId)
     // A tab that has no page in this window (asleep, or shown by another window) cannot be sent anywhere from here: the editor has closed as
     // after a save, so the person is told that the address did not change.
@@ -456,8 +500,34 @@ export abstract class BrowserCommands extends BrowserOverlay {
     await page.fillFormFields(plan)
   }
 
-  openLittle(url: string): void {
-    if (/^https?:\/\//i.test(url)) this.littleOpener?.(url, { from: this.windowBounds() })
+  /** "Remplir avec mes coordonnées": the details of the vault into the form of the clicked field. Every decision is the password service's. */
+  protected async fillContactForm(tabId: string, clickedUrl: string): Promise<void> {
+    await getPasswordService()?.fillContact(this.passwordWindow(), clickedUrl, () => {
+      const tab = this.store.get().tabs.find((item) => item.id === tabId)
+      const page = this.pages.get(tabId)
+      if (!tab || !page?.readContactFields || !page.fillContactFields || this.isTabLocked(tab)) return null
+      return {
+        url: tab.url,
+        privateTab: tab.private === true,
+        untrustedCertificate: this.runtime.tabs[tabId]?.untrustedCertificate === true,
+        read: () => page.readContactFields!(),
+        confirm: (host, fields) => askContactFill(this.win, host, fields),
+        fill: (values, origin) => page.fillContactFields!(values, origin)
+      }
+    })
+  }
+
+  /**
+   * `url` in a mini window of the space it comes from: that of the tab `pageId` (the button of its error page), else the one on screen. A page of
+   * another window is that window's request; a window that opens no mini window (a private one) leaves it to this one.
+   */
+  openLittle(url: string, pageId?: string): void {
+    const owner = pageId === undefined ? undefined : this.ownerOf(pageId)
+    if (owner && owner !== this && owner.littleOpener) return owner.openLittle(url, pageId)
+    if (!/^https?:\/\//i.test(url)) return
+    const state = this.store.get()
+    const spaceId = state.tabs.find((tab) => tab.id === pageId)?.spaceId ?? state.activeSpaceId
+    this.littleOpener?.(url, { spaceId, from: this.windowBounds() })
   }
 
   /** The page history of the current tab on one side of the current page, nearest first: what the back or forward long press lists. */
@@ -554,10 +624,9 @@ export abstract class BrowserCommands extends BrowserOverlay {
   /** The palette variables a page gets when "allow websites to get your theme data" is on. */
   private themeCssFor(tabId: string): string {
     const state = this.store.get()
-    if (!state.settings.allowThemeToSites) return ''
     const tab = state.tabs.find((t) => t.id === tabId)
     const space = tab && state.spaces.find((sp) => sp.id === tab.spaceId)
-    return space ? pagePaletteCss(space.theme, resolveAppearance(space.theme, this.systemDark)) : ''
+    return sitePaletteCss(state.settings.allowThemeToSites, space?.theme, this.systemDark)
   }
 
   protected applyThemeToPage(tabId: string, force = false): void {

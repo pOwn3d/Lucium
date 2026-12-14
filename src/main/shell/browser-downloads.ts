@@ -1,7 +1,8 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The extensions loaded at start, the downloads and
 // the files they open, the PDF with its source, picture in picture.
 
-import { app, dialog, shell } from 'electron'
+import { app, dialog, shell, type NativeImage } from 'electron'
+import type { OverlayRequest } from '@shared/ipc'
 import type { DownloadInfo } from '@shared/model'
 import { activeProfileId, profileDownloadDir } from '@shared/profiles'
 import { activeTab } from '@shared/sidebar'
@@ -9,8 +10,9 @@ import { logOrigin } from '@shared/url'
 import { downloadUi } from './download-ui'
 import { missingFileNotice, partialRemovalNotice, resumeAllowed } from '@shared/downloads-view'
 import { discardPartialFile } from './download-partial'
+import { draggableDownload } from './drag-out'
 import { describeLoadError } from '@shared/extension-page'
-import { applicationName, fileTypeOf, isExecutableDownload, openPlan, rememberApplication } from '@shared/open-with'
+import { applicationName, fileTypeOf, isExecutableDownload, mayOpenWithApplication, openPlan, rememberApplication } from '@shared/open-with'
 import { pdfFileName, pdfPrintOptions } from '@shared/pdf-source'
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
@@ -21,6 +23,7 @@ import { MAX_DOWNLOADS_KEPT, MEMORY_MAX } from './browser-base'
 import { BrowserPanels } from './browser-panels'
 import { currentPlatform } from '../platform'
 import type { TranslatePage } from '../translate/controller'
+import { noteExport } from './file-library'
 
 export abstract class BrowserDownloads extends BrowserPanels {
   // ---- extensions ----
@@ -63,6 +66,48 @@ export abstract class BrowserDownloads extends BrowserPanels {
     if (!download) return
     if (!existsSync(download.path)) return this.showToast(missingFileNotice(download.filename))
     shell.showItemInFolder(download.path)
+  }
+
+  /**
+   * A row of the downloads dragged out of its popover. The id is all the interface gives: the file is the one of this window's list, judged
+   * before its icon is asked for and again after (it can change meanwhile). Nothing happens for a download that is still coming.
+   */
+  async dragDownload(id: unknown): Promise<void> {
+    const first = this.judgeDrag(id)
+    if (!first) return
+    const icon = await downloadUi().dragIcon(first.path)
+    const download = this.judgeDrag(id)
+    if (!download) return
+    // The popover covers the whole window: it goes before the drag starts, so that the page under it can take the drop.
+    this.closeOverlay()
+    this.startFileDrag(download.path, icon)
+  }
+
+  /** The download to drag, or null with what there is to say about it. Only while the popover that shows the rows is on screen. */
+  private judgeDrag(id: unknown): DownloadInfo | null {
+    if (this.currentPanel() !== 'downloads') return null
+    const verdict = draggableDownload(this.leader.downloads, id)
+    if (verdict.ok) return verdict.download
+    if (verdict.why === 'missing') this.showToast(missingFileNotice(verdict.download.filename))
+    else if (verdict.why === 'not-a-file') {
+      console.warn(`[downloads] ${verdict.download.path} is no longer a file, it is not dragged`)
+      this.showToast(t('browser.filename-n-est-plus-un-fichier', { filename: verdict.download.filename }))
+    }
+    return null
+  }
+
+  /**
+   * The system's drag of a file, from the interface of the window: its view stays in the window, where a layer of panels is taken out. A
+   * failure is said.
+   */
+  startFileDrag(path: string, icon: NativeImage): void {
+    if (this.win.isDestroyed()) return
+    try {
+      downloadUi().startDrag(this.win.webContents, path, icon)
+    } catch (error) {
+      console.error(`[downloads] cannot drag ${path}:`, error)
+      this.showToast(t('browser.impossible-de-faire-glisser-filename', { filename: basename(path) }))
+    }
   }
 
   clearDownload(id: string): void {
@@ -125,12 +170,12 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const download = this.leader.downloads.find((d) => d.id === id)
     if (!download || download.state !== 'completed') return
     if (!existsSync(download.path)) return this.showToast(missingFileNotice(download.filename))
-    const plan = openPlan(this.store.get().settings, download.filename, download.mimeType)
+    const plan = openPlan(this.store.get().settings, download.filename, download.mimeType, currentPlatform().id)
     if (plan.kind === 'application') {
       const outcome = await downloadUi().openWith(plan.app, download.path, download.mimeType)
       if (outcome.ok) return
       console.error(`[downloads] cannot open ${download.path} with ${plan.app}: ${outcome.reason}`)
-      this.showToast(t('browser.impossible-d-ouvrir-avec-app-ouverture-avec-le-systeme', { app: applicationName(plan.app) }))
+      this.showToast(outcome.code === 'no-gio' ? t('browser.gio-absent') : t('browser.impossible-d-ouvrir-avec-app-ouverture-avec-le-systeme', { app: applicationName(plan.app) }))
     }
     const failure = await downloadUi().openFile(download.path)
     if (failure) {
@@ -147,7 +192,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const settings = this.store.get().settings
     const download = this.leader.downloads.find((d) => d.id === id)
     if (!settings.openWithMemory || !download || download.state !== 'completed') return
-    if (isExecutableDownload(download.filename, download.mimeType)) {
+    if (!mayOpenWithApplication(download.filename, download.mimeType, currentPlatform().id)) {
       this.showToast(t('browser.ce-type-de-fichier-ne-s-ouvre-pas-avec-une'))
       return
     }
@@ -156,12 +201,12 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const outcome = await downloadUi().openWith(app, download.path, download.mimeType)
     if (!outcome.ok) {
       console.error(`[downloads] cannot open ${download.path} with ${app}: ${outcome.reason}`)
-      this.showToast(t('browser.impossible-d-ouvrir-filename-avec-app', { filename: download.filename, app: applicationName(app) }))
+      this.showToast(outcome.code === 'no-gio' ? t('browser.gio-absent') : t('browser.impossible-d-ouvrir-filename-avec-app', { filename: download.filename, app: applicationName(app) }))
       return
     }
     const type = fileTypeOf(download.filename)
     if (this.isPrivate() || type === null) return
-    const apps = rememberApplication(settings.openWithApps, type, app)
+    const apps = rememberApplication(settings.openWithApps, type, app, currentPlatform().id)
     if (apps[type] === app) this.dispatch({ type: 'settings/update', patch: { openWithApps: apps } })
   }
 
@@ -171,8 +216,12 @@ export abstract class BrowserDownloads extends BrowserPanels {
     if (this.isPrivate() || !settings.openWithMemory || typeof type !== 'string' || !Object.hasOwn(settings.openWithApps, type)) return
     const app = await downloadUi().chooseApplication(this.win, `.${type}`)
     if (app === null) return
-    const apps = rememberApplication(settings.openWithApps, type, app)
-    if (apps[type] === app) this.dispatch({ type: 'settings/update', patch: { openWithApps: apps } })
+    const { id } = currentPlatform()
+    // Nothing is opened here, so off macOS what could never be started is refused now (macOS keeps its check at the opening).
+    const refused = id === 'darwin' ? null : downloadUi().applicationRefusal(app)
+    if (refused !== null) console.warn(`[downloads] cannot remember ${app}: ${refused}`)
+    const apps = refused === null ? rememberApplication(settings.openWithApps, type, app, id) : settings.openWithApps
+    if (refused === null && apps[type] === app) this.dispatch({ type: 'settings/update', patch: { openWithApps: apps } })
     else this.showToast(t('browser.cette-application-ne-peut-pas-etre-memorisee'))
   }
 
@@ -181,7 +230,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const settings = this.store.get().settings
     // Never a type that can run: the engine already kept such a file as a normal download, this is the second look.
     if (isExecutableDownload(download.filename, download.mimeType)) return
-    const plan = openPlan(settings, download.filename, download.mimeType)
+    const plan = openPlan(settings, download.filename, download.mimeType, currentPlatform().id)
     if (plan.kind === 'application') {
       const outcome = await downloadUi().openWith(plan.app, download.path, download.mimeType)
       if (outcome.ok) return
@@ -201,19 +250,36 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const tab = activeTab(this.store.get())
     const page = this.activePage()
     if (!tab || !page) return
-    const options = pdfPrintOptions(tab.url, new Date())
+    const options = pdfPrintOptions(tab.url, new Date(), this.store.get().settings)
     if (options === null) return this.showToast(t('browser.seules-les-pages-web-peuvent-etre-enregistrees'))
     const folder = profileDownloadDir(this.store.get().settings, activeProfileId(this.store.get())) ?? app.getPath('downloads')
     const chosen = await downloadUi().chooseSave(this.win, { filename: pdfFileName(tab.title, { platform: currentPlatform().id, folder }), folder, url: tab.url })
     if (chosen === null) return
     try {
       await writeFile(chosen, await page.printToPdf(options))
+      noteExport(chosen, { private: this.isPrivate() || tab.private === true })
     } catch (error) {
       console.error(`[pdf] cannot save a page of ${logOrigin(tab.url)} to ${chosen}:`, error)
       dialog.showErrorBox(t('browser.enregistrement-impossible'), `${chosen}\n\n${String((error as Error).message ?? error)}`)
       return
     }
     this.showToast(t('browser.enregistre-name', { name: basename(chosen) }), { label: t('browser.afficher'), run: () => shell.showItemInFolder(chosen) })
+  }
+
+  /**
+   * « Traduire la sélection » (the page's menu): a bubble at the place of the click says the translation is under way, then shows it or why there is none.
+   * A bubble closed or replaced meanwhile is not opened again.
+   */
+  async translateSelection(tabId: string, text: string, at: { x: number; y: number }): Promise<void> {
+    const translator = this.translatorAccess?.get() ?? null
+    const page = this.translatePageOf(tabId)
+    if (!translator || !page) return
+    const anchor = this.toCss({ x: Math.round(at.x), y: Math.round(at.y), width: 1, height: 1 })
+    const working: OverlayRequest = { panel: 'translateselection', anchor }
+    this.openOverlay(working)
+    const result = await translator.translateSelection(page, text)
+    if (this.currentOverlay() !== working) return
+    this.openOverlay(result.ok ? { panel: 'translateselection', anchor, text: result.text } : { panel: 'translateselection', anchor, error: result.message })
   }
 
   /** Tab ids that currently own a live web view, in any window. */

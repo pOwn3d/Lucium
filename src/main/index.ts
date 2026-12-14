@@ -13,6 +13,7 @@ import { showSystemNotice } from './shell/system-notice'
 import { systemScrollBars, systemScrollBarsSource } from './shell/system-scroll-bars'
 import { applySingleStream } from './engine/single-stream'
 import { HistoryBook } from './history'
+import { PageIndexBook, eraseIndexWhenSwitchedOff, setPageIndex } from './page-index'
 import { Browser } from './shell/browser'
 import { containersNamedBeforeRestore, mayDeleteBackgroundMedia, readSessionCopies, sweepBackgroundMedia } from './shell/background-media-sweep'
 import { removeRetiredFiles } from './retired-files'
@@ -22,14 +23,14 @@ import { currentPlatform } from './platform'
 import { createAutoUpdater, gateAutoUpdate, withdrawnInFeed } from './shell/auto-update'
 import { cleanUpdateNotices, noticeWindowAllowed } from '@shared/auto-update'
 import { FeatureGates } from './shell/feature-gate'
-import { LittleShortcut, gateLittleShortcut } from './shell/little-shortcut'
-import { effectiveAccelerator } from '@shared/keybindings'
+import { LittleShortcut, gateLittleShortcut, reportLittleShortcutTaken } from './shell/little-shortcut'
 import { PRIVILEGED_SCHEMES } from '@shared/privileged-schemes'
 import { persistableState } from '@shared/sidebar'
 import { profileRecordsHistory } from '@shared/profiles'
 import { SessionWriter, gateWindowMemory, readSession } from './shell/session'
 import { recoverMissingProfiles } from './shell/recover-profiles'
 import { selectionOfSaved, sessionWindowCount } from '@shared/window-session'
+import { privateWindowNumbers } from '@shared/window-share'
 import { registerIpc } from './shell/ipc'
 import { installAppMenus } from './shell/app-menu-wiring'
 import { createOwnWindows } from './shell/own-windows-wiring'
@@ -37,11 +38,14 @@ import { installPasswordVault } from './shell/password-wiring'
 import { installImportService } from './shell/import-wiring'
 import { openDebugPanelSoon } from './shell/dev-aids'
 import { installAnnotation } from './shell/annotate-wiring'
+import { installExtensionWindowLock } from './shell/extension-window-lock'
 import { installWebApps } from './shell/web-apps-wiring'
+import { holdForLaunchFolders } from './shell/launch-extensions'
 import { createWindowManager, followDockClicks, openExtensionWindows } from './shell/windows-wiring'
 import { installExternalLinks } from './shell/external-links-wiring'
 import { setKeyPlatform, t } from '@shared/i18n'
 import { platformOf } from '@shared/platform'
+import { firstControlsOverlay } from '@shared/window-controls'
 import { WaitingLinks } from '@shared/waiting-links'
 import { followSpellChecking, holdSpellDictionaries } from './shell/page-commands'
 import { MAIN_WINDOW_ID } from './shell/windows'
@@ -51,8 +55,13 @@ import { refuseClientCertificates, type CertificateTell } from './shell/certific
 import { isPrimaryInstance } from './shell/single-instance'
 import { announcePersistenceNotices, newestCopyAt } from './shell/announce-persistence'
 import { reportPersistenceNotice } from './persistence-notices'
+import { OfflineCopies, followReadLater, setOfflineCopies } from './offline-copies'
 import { copyBeforeRestore, lastSetAsideAt } from './persist'
+import { initScrollMemory } from './scroll-memory-store'
 import { scheduleLaunchSheet, showLaunchSheet } from './shell/launch-sheets'
+import { noteCleanExit, noteLaunch } from './shell/clean-exit'
+import { shownState } from './shell/lock-state'
+import { offerableTabCount } from '@shared/session-restore'
 import { SessionBackups, gateBackups, setSessionBackups } from './shell/backups'
 import { configureUserScripts } from './userscripts'
 import { configureNotes } from './notes-store'
@@ -60,18 +69,32 @@ import { BackupFiles } from './backup-store'
 import { logUncaughtExceptions, logUnhandledRejections } from './rejection-log'
 import { LockService, NO_TOUCH_ID, setLockService, type PowerEvent } from './lock-service'
 import { LockStore } from './lock-store'
+import { STATE_VERSION } from '@shared/model'
+import { setSyncService } from './sync/registry'
+import { createSyncService } from './sync/sync-wiring'
 import { restoreRefusal } from '@shared/lock'
 import { createBlockHandlerFollower } from './block-handlers'
 import { lastWindowClosedStep } from './window-lifecycle'
 import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
-import { createUpdateInstaller, setUpdateInstaller, updateInstaller } from './shell/app-update'
+import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
+import { installSoftwareRendering, SoftwareRestart } from './shell/software-rendering'
+import { noExtensionsFromArgv } from '@shared/launch-flags'
+import { createUpdatePreparation, flushForCopy } from './shell/update-prepare'
+import { copyProfile, copiesDirBeside } from './profile-copy'
+import { PROFILE_COPIES_DIR } from '@shared/profile-copy'
+import { createUpdateInstaller, installerAtQuit, setDebAdviser, setUpdateInstaller, updateInstaller } from './shell/app-update'
+import { createWindowsUpdateInstaller, sweepInstallerLeftoverAtLaunch } from './shell/windows-update-real'
+import { createAppImageUpdateInstaller } from './shell/appimage-update'
+import { createDebAdviser } from './shell/deb-update-real'
+import { currentLinuxInstall } from './platform/linux-install'
+import { removePreviousAppImage } from './update-appimage-file'
 import { installPrepareBeforeQuit, installUpdateQuitCheck } from './shell/update-quit-check'
 import { currentUpdateSources } from './shell/update-source'
-import { dropDevelopmentEnv, isBuiltApp, isSmokeRun, readDevelopmentEnv, refusalMessage, refusedSwitches } from './runtime'
+import { dropDevelopmentEnv, isBuiltApp, isSmokeRun, readDevelopmentEnv, refusalMessage, refusedSwitches, smokeWindowOptions } from './runtime'
+import { refuseLaunch } from './launch-refusal'
 import { formatMarker } from '@shared/perf-core'
 import { readState, StateStore, WindowView } from './store'
-import { sitesToClearOnQuit } from '@shared/site-clear'
-import { QUIT_CLEAR_MARKER, replayQuitClear } from './shell/quit-clear'
+import { QUIT_CLEAR_MARKER, launchReplayDeps, replayQuitClear } from './shell/quit-clear'
 import { settingsPath } from '@shared/settings-path'
 import { selectionOf } from '@shared/window-selection'
 import { TRAFFIC_LIGHTS } from '@shared/ipc'
@@ -79,10 +102,12 @@ import { localFileUrl } from '@shared/local-documents'
 
 // The built application starts with none of the switches that hand the profile to the command line (the engine test, the DevTools protocol, the
 // ones that weaken TLS or the keychain: runtime.ts): the launch says which one and ends here, before the instance lock and before anything is read.
+// It ends at once, except for an AppImage whose AppRun added `--no-sandbox` on a screen: a person who double-clicked it has no terminal to read the line
+// in, and Electron opens no box before `ready`, so the end waits for a box of the system (launch-refusal.ts) and nothing else of the launch runs.
 const refused = refusedSwitches(process.argv)
 if (refused.length > 0) {
   console.error(refusalMessage(refused))
-  app.exit(1)
+  refuseLaunch(refused)
 }
 // The engine test: from the sources only (runtime.ts).
 const smoke = isSmokeRun(process.argv)
@@ -154,8 +179,9 @@ app.on('open-file', (event, path) => {
 // A refused launch asks for no lock: it must not take the place of the application, nor hand anything to the one that runs.
 const primaryInstance = refused.length === 0 && isPrimaryInstance(smoke, () => app.requestSingleInstanceLock(), process.argv)
 if (!primaryInstance) {
-  if (smoke || refused.length > 0) app.exit(1)
-  else app.quit()
+  // A refused launch is already on its way out (`refuseLaunch`, above, which may be waiting for its box): it is neither ended twice nor quit as a second instance.
+  if (smoke) app.exit(1)
+  else if (refused.length === 0) app.quit()
 }
 
 // No client certificate of the keychain is presented to a server that asks, and a notice in the window of the page says so (see
@@ -196,11 +222,14 @@ async function main(): Promise<void> {
   installErrorLog()
   // The keys named inside the sentences (menus, dialogs) are those of the system this process runs on (shared/key-words.ts).
   setKeyPlatform(platformOf(process.platform))
+  // The engine can give the graphics card up and say nothing, on every system (shell/rendering-watch.ts). Listening before `ready`, so that no news is missed.
+  const renderingWatch = new RenderingWatch({ app, log: (line) => console.error(line) }).start()
+  setRenderingWatch(renderingWatch)
   await app.whenReady()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
   // such module and nothing happens. A test run contacts nobody.
   if (!smoke) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
-  // Quitting is confirmed once (setting "Warn before quitting"); closing the last window already is a decision to quit.
+  // Quitting is confirmed once (setting "Warn before quitting"). Closing the main window outside macOS is a quit like any other (window-lifecycle.ts).
   let quitConfirmed = smoke
 
   // The engine test must never write into the real Downloads folder.
@@ -211,6 +240,8 @@ async function main(): Promise<void> {
   // is written (store.ts, `keepStateOfOtherVersion`).
   const loadedState = readState(statePath, app.getVersion())
   const sharedStore = new StateStore(loadedState.state, statePath, undefined, { appVersion: app.getVersion() })
+  // The sign of a clean exit (shell/clean-exit.ts): still there from the last run means that run ended abnormally. The engine test runs in a data folder of its own (and opens no launch sheet).
+  const lastRun = noteLaunch(app.getPath('userData'))
   // What the state no longer names is deleted at this launch only when the state was read, was not written by a later version (which may name what
   // this one does not know), and no set-aside copy of it is kept beside it: otherwise what it named would be taken for unused. The same answer holds
   // for the background media here and the folders of deleted containers below.
@@ -218,16 +249,31 @@ async function main(): Promise<void> {
   // The background media nothing refers to any more: not in the smoke runs, which keep their own folders.
   if (!smoke && stateTrusted) sweepBackgroundMedia(app.getPath('userData'), sharedStore.get().spaces, readSessionCopies(app.getPath('userData')))
   else if (!smoke) console.warn('[media] no background is deleted at this launch: the state file was not read, or was written by a later version, or a set-aside copy of it is kept beside it')
+  // The offline copies of « Lire plus tard » follow the list; what was left behind goes at this launch (offline-copies.ts `settle`).
+  const offlineCopies = new OfflineCopies(join(app.getPath('userData'), 'read-later-copies'))
+  setOfflineCopies(offlineCopies)
+  followReadLater(sharedStore, offlineCopies)
+  offlineCopies.settle({ readable: loadedState.readable, trusted: stateTrusted }, sharedStore.get())
   // The files of functions that no longer exist (the keys of the online providers of the summary).
   removeRetiredFiles(app.getPath('userData'))
   // The copies of another browser's history that an import cut short left in the temporary folder: up to a gigabyte each. Only those untouched
   // for an hour go, so that the copy of an import running in another instance is spared (importers/sqlite.ts). A little later, not before the window shows.
   sweepStaleCopiesSoon(tmpdir())
+  // The installer of a Windows update that was run is left in the temporary folder by the run that quit for it: this launch takes it away.
+  if (process.platform === 'win32') void sweepInstallerLeftoverAtLaunch()
   // The main window is the first view of the shared state (its tabs, spaces and settings); File › New Window adds others.
   const views = new Set<WindowView>()
   const store = new WindowView(sharedStore, selectionOf(sharedStore.get()), views, true)
   // One history per profile; history.json, the file of the single history of earlier versions, is the default profile's (see HistoryBook).
+  // Where each tab's page was scrolled to (Réglages › Onglets › Retrouver la position de défilement): a small file, read only when the function is on.
+  const scrollPositions = initScrollMemory(join(app.getPath('userData'), 'scroll.json'))
+  app.on('will-quit', () => scrollPositions.flush())
   const history = new HistoryBook(app.getPath('userData'), (profileId) => profileRecordsHistory(sharedStore.get().settings, profileId), !smoke)
+  // The full-text index of the pages visited (page-index.ts): written only while « Rechercher dans le contenu des pages » is on, and erased as soon as it goes off
+  // (not at launch: a state that could not be read starts from the defaults, and must not take the index with it).
+  const pageIndex = new PageIndexBook(app.getPath('userData'))
+  setPageIndex(pageIndex)
+  eraseIndexWhenSwitchedOff(sharedStore, pageIndex)
   const preload = join(__dirname, '../preload/index.js')
   const webPreferences = { preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
 
@@ -243,7 +289,9 @@ async function main(): Promise<void> {
     minHeight: 480,
     show: false,
     backgroundColor: '#17171c',
-    ...platform.windowFrame(TRAFFIC_LIGHTS),
+    ...smokeWindowOptions(smoke),
+    // Windows: the system's three buttons over the right end of the toolbar (the page draws the rest of the title bar); the layout follows what is behind them.
+    ...platform.windowFrame(TRAFFIC_LIGHTS, firstControlsOverlay(sharedStore.get().settings, { dark: nativeTheme.shouldUseDarkColors })),
     webPreferences
   })
   const overlay = new WebContentsView({ webPreferences })
@@ -262,6 +310,10 @@ async function main(): Promise<void> {
     if (!target) throw new Error(`Unknown window: ${id}`)
     return target
   })
+  // « Redémarrer sans extensions » (`--no-extensions`): the engine makes every profile of this run with no extension, and the Web Store stays idle. Told before the
+  // first profile is made; nothing is written, so the next normal launch loads everything again.
+  const withoutExtensions = noExtensionsFromArgv(process.argv, process.platform === 'win32')
+  if (withoutExtensions) engine.disableExtensionsForSession()
   // What a previous session left in the temporary folder of downloads (files opened without keeping, files that waited for a place) goes now, and again when the application quits.
   engine.sweepDownloadStaging()
   app.on('will-quit', () => engine.sweepDownloadStaging())
@@ -282,8 +334,8 @@ async function main(): Promise<void> {
 
   // Brings the main window to the front, back from being put away when it was closed on macOS (WindowManager.revealMain; `windowManager` exists by the first call).
   const focusMain = (): void => void windowManager.revealMain()
-  // The windows of their own: the mini windows, the floating video, Réglages, Extensions, the task manager, À propos (shell/own-windows-wiring.ts).
-  const { little, settings, taskManager, aboutWindow } = createOwnWindows({ engine, store, sharedStore, browser, history, windows, trusted, focusMain, webPreferences, platform, load })
+  // The windows of their own: the mini windows, the floating video, the call mini window, Réglages, Extensions, the task manager, À propos (shell/own-windows-wiring.ts).
+  const { little, settings, taskManager, aboutWindow } = createOwnWindows({ engine, store, sharedStore, browser, history, windows, trusted, focusMain, webPreferences, platform, load, callsChanged: () => refreshMenu() })
 
   // The annotated window share and the annotation directly on the page (docs/design/annotation-partage-fenetre.md), and what follows their settings
   // (shell/annotate-wiring.ts). The window manager and the menu, made below, are read when they are needed.
@@ -292,6 +344,8 @@ async function main(): Promise<void> {
   // Every window that shows a browser: the main one, and the private ones opened from it (File › New Private Window); made in shell/windows-wiring.ts.
   const windowManager = createWindowManager({ engine, sharedStore, views, history, windows, webPreferences, platform, load, floatingSidebar, settings, little })
   windowManager.registerMain(win, browser, store)
+  // The picker of what to share never offers a private window of Lucium (read each time a share is asked, the windows come and go).
+  engine.setShareExclusions(() => privateWindowNumbers(windowManager.privateWindows().map(({ win: privateWin }) => privateWin)))
   // The first exception nothing caught is told in the window the user works in, with the way to its lines (Settings › À propos et mises à jour › Plus de réglages › État de Lucium).
   tellUncaughtException = () => {
     const { browser: front } = windowManager.focused()
@@ -313,6 +367,23 @@ async function main(): Promise<void> {
   setLockService(lock)
   lock.start()
   app.on('will-quit', () => lock.stop())
+  // Settings › Téléchargements et fichiers › Synchronisation: the service holds a switch that is OFF and opens nothing until the person turns it on. Switched on and with an
+  // iPhone paired, the Mac listens for as long as Lucium is unlocked (docs/synchronisation.md §6.1): a lock closes the door and an unlock opens it; the quit closes it.
+  const sync = createSyncService({
+    userData: app.getPath('userData'),
+    isLocked: () => lock.isAppLocked(),
+    // The exchange of the data (docs/synchronisation.md §8): the state of the normal windows, written through the browser so that what it closes or opens follows.
+    session: {
+      host: { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked() },
+      subscribe: (listener) => sharedStore.subscribe(() => listener()),
+      appVersion: app.getVersion(),
+      stateVersion: STATE_VERSION
+    }
+  })
+  setSyncService(sync)
+  sync.start()
+  lock.subscribe(() => void sync.lockChanged().catch((error: unknown) => console.error('[sync] the door could not be set as it should be when the application locked or unlocked:', error)))
+  app.on('will-quit', () => void sync.dispose().catch((error: unknown) => console.error('[sync] the door could not be closed at the quit:', error)))
   // What costs something while it runs (timers, listeners, requests) is tied to its setting by these gates and stops with it (docs/fonctions.md).
   const gates = new FeatureGates(store)
   // Settings › Vie privée et sécurité › Mots de passe: the vault, its Touch ID, the gate of the page bridge, and what closes it (shell/password-wiring.ts). Its will-quit handler is installed here.
@@ -348,6 +419,19 @@ async function main(): Promise<void> {
   }
   // Settings › Fonctions › "Ouvrir un site comme application": the gate of the manager of the application windows (shell/web-apps-wiring.ts).
   const webApps = installWebApps({ gates, engine, store, browser, windows, trusted, focusMain, webPreferences, load })
+  // The window a notice nobody asked for may show in: the focused normal one; none while locked or sharing.
+  const frontNoticeWindow = () => {
+    // The window that has the focus now, read from the system: `browser-window-focus` comes before WindowManager has noted the new window.
+    // None (Lucium in the background), or one that is no browser window (Réglages, À propos, a mini window): the notice waits.
+    const focused = BrowserWindow.getFocusedWindow()
+    const front = focused ? windowManager.recordOf(focused) : undefined
+    const allowed = noticeWindowAllowed({
+      locked: lock.isAppLocked(),
+      sharing: annotateShare?.isSharing() === true || pageAnnotate?.isPresenting() === true,
+      front: front ? { kind: front.kind, alive: !front.win.isDestroyed(), focused: true } : null
+    })
+    return allowed && front ? { win: front.win, browser: front.browser } : null
+  }
   // Settings › General › "Rechercher les mises à jour automatiquement": a background look for a newer version at the address built into the build,
   // said in a notice of the sidebar. The notice shows only in the normal window the user works in, while it has the focus: never in a private
   // window, during a share of a window, or behind the lock (it waits for the next focus).
@@ -358,18 +442,7 @@ async function main(): Promise<void> {
         settings: () => store.get().settings,
         // Straight to the state: the main window may be closed while another one stays open.
         update: (patch) => store.dispatch({ type: 'settings/update', patch }),
-        noticeWindow: () => {
-          // The window that has the focus now, read from the system: `browser-window-focus` comes before WindowManager has noted the new window.
-          // None (Lucium in the background), or one that is no browser window (Réglages, À propos, a mini window): the notice waits.
-          const focused = BrowserWindow.getFocusedWindow()
-          const front = focused ? windowManager.recordOf(focused) : undefined
-          const allowed = noticeWindowAllowed({
-            locked: lock.isAppLocked(),
-            sharing: annotateShare?.isSharing() === true || pageAnnotate?.isPresenting() === true,
-            front: front ? { kind: front.kind, alive: !front.win.isDestroyed(), focused: true } : null
-          })
-          return allowed && front ? { win: front.win, browser: front.browser } : null
-        }
+        noticeWindow: frontNoticeWindow
       })
     )
   // Settings › Links › "Mini window shortcut in all apps" (⌥⌘N): the command's shortcut is a system-wide one while the setting is on.
@@ -381,13 +454,15 @@ async function main(): Promise<void> {
       if (!windowManager.isMainAway() && !windowManager.revealMain()) return
       app.focus({ steal: true })
       browser.openOverlay({ panel: 'commandbar', mode: 'little', initial: '' })
-    })
+    }, undefined, reportLittleShortcutTaken)
     // Held, and the state followed for a change of its keys, only while the setting is on.
-    gateLittleShortcut(gates, littleShortcut, store, () => effectiveAccelerator('newLittleArc', store.get().settings.keyBindings))
+    gateLittleShortcut(gates, littleShortcut, store, () => platform.accelerator('newLittleArc', store.get().settings.keyBindings))
     app.on('will-quit', () => littleShortcut.stop())
   }
   // chrome.windows.create: a popup is a small window of one page (the mini window's), anything else is a window of the browser (shell/windows-wiring.ts).
   openExtensionWindows({ browser, windows, little, windowManager })
+  // The popup of an extension's button and its sign-in window close with the lock, and none opens under it.
+  installExtensionWindowLock({ engine, lock, store: sharedStore, windowManager })
 
   // The development variables (runtime.ts), read once: ignored in the built application.
   const development = readDevelopmentEnv(platform.splitPathList)
@@ -397,20 +472,29 @@ async function main(): Promise<void> {
   // Edit › Spelling: the choice of the last launch is applied from the start, and a click on the entry is kept in the settings of the main window.
   followSpellChecking(store.get().settings.spellCheck, (choice) => browser.dispatch({ type: 'settings/update', patch: { spellCheck: choice } }))
   const sessionStart = Date.now()
+  // Set once the restart of the quit flow exists, further down; the menu only reads it on a click.
+  let restartWithoutExtensions: () => void = () => {}
 
   // The menu bar and the menu of the Dock, built from the window that has the focus and rebuilt when what they show changed (shell/app-menu-wiring.ts).
-  const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart })
-  // The lock changed: the menu follows, and a locked application closes the windows that are not part of the locked ones (a window of settings, the task
-  // manager, the mini windows show page names and live pages) and keeps the links other applications sent for when it is unlocked.
+  const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart, restartWithoutExtensions: () => restartWithoutExtensions() })
+  // The lock changed: the menu follows, and a locked application closes the windows that are not part of the locked ones (a window of settings and the task
+  // manager show page names) and keeps the links other applications sent for when it is unlocked.
   lock.subscribe(() => {
+    // A call in the mini window shows a live page: it goes back behind the lock that hides it.
+    browser.releaseLockedCall()
     if (lock.isAppLocked()) {
       settings.close()
       taskManager.close()
       aboutWindow.close()
       annotateShare?.close()
       pageAnnotate?.stop()
-      for (const state of little.states()) little.close(state.id)
     } else flushDeferredLinks()
+    // The popup of an extension's button and its sign-in window are live pages too.
+    engine.closeLockedExtensionWindows()
+    // The annotation of a window whose space alone is locked ends too (the application's lock ended it above).
+    pageAnnotate?.closeLocked()
+    // The mini windows show a live page too: those of what is locked (one space, or all) close.
+    little.closeLocked()
     // The windows of "Ouvrir comme application" show live pages of the space they came from: they close with its lock, and their pages with them.
     webApps()?.closeLocked((spaceId) => lock.isAppLocked() || lock.isSpaceLocked(spaceId))
     refreshMenu()
@@ -430,9 +514,35 @@ async function main(): Promise<void> {
     app.on('will-quit', () => systemScrollBars().stop())
   }
 
+  // An installer that was downloaded and not run goes with the application (Windows runs it on a click only; the installer is made further down, and read when the quit comes).
+  app.on('will-quit', () => updateInstaller()?.leave())
   // The quit: the watch of a quit the system asks for, the last writes of will-quit, the question before quitting and the erasure of the sites
   // "à la fermeture de Lucium" (shell/quit-flow.ts). Installed here, after every other will-quit handler of main(): its last write runs after them.
   const quitClearMarker = join(app.getPath('userData'), QUIT_CLEAR_MARKER)
+  // A run found drawing in software says it once, with « Relancer Lucium » (shell/software-rendering.ts). Not in the engine test nor the end-to-end tests,
+  // whose machines may have no graphics card. The restart is armed at `will-quit`, only for a quit that followed the click.
+  const softwareRestart =
+    !smoke && process.env['LUCIUM_E2E'] !== '1'
+      ? installSoftwareRendering({
+          app,
+          argv: process.argv,
+          watch: renderingWatch,
+          settings: () => store.get().settings,
+          mute: () => store.dispatch({ type: 'settings/update', patch: { softwareNoticeMuted: true } }),
+          noticeWindow: () => frontNoticeWindow()?.browser ?? null,
+          system: () => systemQuit.isActive(),
+          updateWaiting: () => installerAtQuit()?.isReady() === true || installerAtQuit()?.isInstalling() === true,
+          log: (line) => console.error(line)
+        })
+      : undefined
+  // Aide › Dépannage › « Redémarrer sans extensions »: the same restart as above (it goes the way of ⌘Q), asked with `--no-extensions`. It exists outside the
+  // engine and end-to-end tests too, and in a run that draws well, where the notice above does not.
+  const quitRestart =
+    softwareRestart ??
+    new SoftwareRestart({ app, args: process.argv.slice(1), system: () => systemQuit.isActive(), updateWaiting: () => installerAtQuit()?.isReady() === true || installerAtQuit()?.isInstalling() === true, log: (line) => console.error(line) })
+  restartWithoutExtensions = () => {
+    if (!quitRestart.request({ withoutExtensions: true })) windowManager.focused().browser.showToast(t('rendering.une-mise-a-jour-est-prete'))
+  }
   const systemQuit = installQuitFlow({
     app,
     dialog,
@@ -440,41 +550,79 @@ async function main(): Promise<void> {
     power: powerMonitor,
     store,
     history,
+    pageIndex,
     engine,
     windowManager,
     browser,
     smoke,
     quitClearMarker,
+    restart: quitRestart,
+    mainWindow: win,
+    // As the gate above: windows.json is written only while the windows are remembered.
+    saveWindows: () => {
+      if (sharedStore.get().settings.restoreWindows) sessionWriter.flush()
+    },
+    saveScrollPositions: () => scrollPositions.flush(),
     copyOnExit: () => void backups.backUp('quit'),
+    markCleanExit: () => noteCleanExit(app.getPath('userData')),
     confirmed: () => quitConfirmed,
     confirm: () => {
       quitConfirmed = true
     }
   })
-  // Lucium › Rechercher les mises à jour… › Installer et relancer: the installer of the built-in feed of the channel the setting follows (shell/app-update.ts,
-  // null outside a built application that has one, and asked again at each download). Nothing of Electron's autoUpdater is touched before the user asks; its `before-quit-for-update` lets the quit through.
+  // Lucium › Rechercher les mises à jour… › Installer et relancer: the installer of the built-in feed of the channel the setting follows (null outside a built
+  // application that has one, and asked again at each download). macOS: Squirrel.Mac through Electron's autoUpdater (shell/app-update.ts), which touches nothing before the user
+  // asks and whose `before-quit-for-update` lets the quit through. Windows: the NSIS installer the signed feed names, downloaded and checked on the click, run silently on the
+  // next one (shell/windows-update.ts). Linux: an AppImage downloads its successor beside itself and swaps it in on the second click (shell/appimage-update.ts); a .deb is only told
+  // the command, as installing a package asks for root (shell/deb-update-real.ts); any other copy installs nothing.
+  const prepareQuit = (): void =>
+    prepareQuitForUpdate({
+      store,
+      history,
+      engine,
+      windowManager,
+      confirm: () => {
+        quitConfirmed = true
+      }
+    })
+  const installFeed = (): string | null => currentUpdateSources(store.get().settings).install
+  const linuxInstall = currentLinuxInstall()
+  const sendsGpc = (): boolean => store.get().settings.sendGpc === true
+  // Before Lucium installs an update (every system but a .deb, which the package manager installs): a dated copy of the profile (when the setting is on), then,
+  // on macOS, the custom icon comes off the bundle.
+  const prepareForUpdate = createUpdatePreparation({
+    copyOn: () => store.get().settings.profileCopyBeforeUpdate === true,
+    flush: () =>
+      flushForCopy({
+        state: () => store.flush(),
+        history: () => history.flush(),
+        pageIndex: () => pageIndex.flush(),
+        cookies: () => electronModule.session.defaultSession.cookies.flushStore(),
+        storage: () => electronModule.session.defaultSession.flushStorageData(),
+        log: (line) => console.warn(line)
+      }),
+    copy: copyProfile,
+    files: () => ({ dataDir: app.getPath('userData'), copiesDir: copiesDirBeside(app.getPath('userData'), PROFILE_COPIES_DIR), version: app.getVersion() }),
+    takeIconOff: process.platform === 'darwin' ? takeAppIconOffForUpdate : async () => {},
+    log: (line) => console.warn(line)
+  })
   setUpdateInstaller(
-    createUpdateInstaller(
-      () => currentUpdateSources(store.get().settings).install,
-      () =>
-        prepareQuitForUpdate({
-          store,
-          history,
-          engine,
-          windowManager,
-          confirm: () => {
-            quitConfirmed = true
-          }
-        }),
-      () => store.get().settings.sendGpc === true,
-      takeAppIconOffForUpdate
-    )
+    process.platform === 'win32'
+      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
+      : process.platform === 'linux'
+        ? linuxInstall.packaging === 'appimage'
+          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
+          : null
+        : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate)
   )
+  setDebAdviser(process.platform === 'linux' && linuxInstall.packaging === 'deb' ? createDebAdviser(sendsGpc) : null)
+  // The AppImage this run replaced is kept as `.previous` until the new one runs: this is the new one, and it is running.
+  if (linuxInstall.packaging === 'appimage') void removePreviousAppImage(linuxInstall.file, (line) => console.warn(line))
   // An update downloaded in this run is installed by Squirrel as Lucium ends: the feed is read once more before (shell/update-quit-check.ts),
   // and a version it now lists as withdrawn is dropped, then told at the next launch. After the handlers of the quit flow, which it waits for.
   installUpdateQuitCheck({
     app,
-    installer: updateInstaller,
+    installer: installerAtQuit,
     allowed: () => store.get().settings.autoUpdate,
     withdrawn: () => withdrawnInFeed(currentUpdateSources(store.get().settings).install),
     remember: (dropped) => store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...cleanUpdateNotices(store.get().settings.updateNotices), dropped } } }),
@@ -487,7 +635,7 @@ async function main(): Promise<void> {
   // The update that waits is installed as Lucium ends: the custom icon comes off the bundle first (shell/update-quit-check.ts), after the look above.
   installPrepareBeforeQuit({
     app,
-    installer: updateInstaller,
+    installer: installerAtQuit,
     system: () => systemQuit.isActive(),
     confirm: () => {
       quitConfirmed = true
@@ -520,7 +668,7 @@ async function main(): Promise<void> {
           layerLoading: () => overlay.webContents.isLoading(),
           onceLayerLoaded: (listener) => void overlay.webContents.once('did-finish-load', listener)
         },
-        () => void showLaunchSheet({ newProfile: loadedState.fresh, settings: () => store.get().settings, update: (patch) => browser.dispatch({ type: 'settings/update', patch }), open: (request) => browser.openOverlay(request) }, app.getVersion())
+        () => void showLaunchSheet({ newProfile: loadedState.fresh, settings: () => store.get().settings, update: (patch) => browser.dispatch({ type: 'settings/update', patch }), open: (request) => browser.openOverlay(request), recovery: { abnormal: lastRun.abnormal, offerable: () => offerableTabCount(shownState(store.get(), lock.view())), appLocked: () => lock.isAppLocked() } }, app.getVersion())
       )
     }
   })
@@ -532,6 +680,7 @@ async function main(): Promise<void> {
   app.on('before-quit', () => {
     store.flush()
     history.flush()
+    pageIndex.flush()
     // The downloads in progress leave their records up to date (nothing happens while the resumption of downloads is off).
     engine.flushDownloadResume()
     // The hosts held to strict transport security whose write still waited (a site first visited in the last second).
@@ -540,6 +689,7 @@ async function main(): Promise<void> {
   app.on('window-all-closed', () => {
     // macOS keeps the application running with no window (as its other applications do): ⌘Q quits it, and a click on the Dock reopens a window.
     if (lastWindowClosedStep(process.platform) === 'keep-running') return
+    // No window is left to hang the question from, or to come back to on "Cancel": closing the main window asked it before (window-lifecycle.ts).
     quitConfirmed = true
     app.quit()
   })
@@ -559,7 +709,14 @@ async function main(): Promise<void> {
   // ids are free again (shared/profile-retire.ts). Not when the state was not read at this launch.
   browser.sweepRetiredProfiles(stateTrusted)
   // An erasure "à la fermeture de Lucium" that the last quit cut short is done now, in the background, as the first pages open.
-  if (!smoke) void replayQuitClear(quitClearMarker, { enabled: () => sitesToClearOnQuit(store.get(), { private: false }).length > 0, clear: () => browser.clearSitesOnQuit() }).catch((error: unknown) => console.error('[quit] cannot look for an erasure cut short at the last quit:', error))
+  if (!smoke) void replayQuitClear(quitClearMarker, launchReplayDeps(() => store.get(), () => browser.clearSitesOnQuit())).catch((error: unknown) => console.error('[quit] cannot look for an erasure cut short at the last quit:', error))
+  // Unpackaged extensions from the environment, and the debug aids below, only outside the built application: the dialog stays the way to add one there.
+  const fromEnv = development.extensions
+  // « Redémarrer sans extensions » (`--no-extensions`): this run loads none, to find the one that breaks it. Nothing is written: the paths stay in the settings,
+  // and the next normal launch loads them again.
+  const extensionPaths = withoutExtensions ? [] : [...new Set([...store.get().settings.extensionPaths, ...fromEnv])]
+  // Before the first page: it waits for these folders (shell/launch-extensions.ts).
+  const loadLaunchFolders = holdForLaunchFolders(engine, extensionPaths, (paths) => browser.loadExtensions(paths, (path, error) => console.error(`[extensions] ${path} failed to load:`, error)))
   browser.start()
 
   if (restoreWindows) {
@@ -582,14 +739,10 @@ async function main(): Promise<void> {
   openExternalUrl = links.openExternalUrl
   links.listen()
   // A click on the icon of the Dock brings the last window back, or the main window put away (shell/windows-wiring.ts).
-  followDockClicks(windowManager)
-  // Unpackaged extensions from the environment, and the debug aids below, only outside the built application: the dialog stays the way to add one there.
-  const fromEnv = development.extensions
-  const extensionPaths = [...new Set([...store.get().settings.extensionPaths, ...fromEnv])]
-  await browser.loadExtensions(extensionPaths, (path, error) =>
-    console.error(`[extensions] ${path} failed to load:`, error)
-  )
+  followDockClicks(windowManager, () => store.get().settings.raiseAllWindows)
+  if (!withoutExtensions) await loadLaunchFolders()
   refreshMenu()
+  if (withoutExtensions) browser.showToast(t('app.lucium-est-ouvert-sans-extensions'))
 
   // Dev aid for visual checks of the dark and light appearances without touching the system setting (LUCIUM_DEBUG_APPEARANCE=dark|light).
   const forced = development.appearance

@@ -20,31 +20,43 @@ import { cleanProfileOverrides, isProfileId } from './profiles'
 import { isSearchTemplate } from './url'
 import { normalizeSiteDataPrefs } from './site-data'
 import { cleanSiteDataAnimation } from './site-data-overlay'
-import { cleanSleepSettings } from './sleep'
+import { cleanSleepHosts, cleanSleepSettings } from './sleep'
+import { cleanDiscoverDay, cleanDiscoverPath } from './discover-tips'
+import { cleanDiscoverSeen } from './discover-marks'
 import { cleanBlockingSettings } from './blocker'
 import { cleanFingerprintSettings } from './fingerprint'
 import { cleanPrivacySettings } from './privacy'
+import { cleanSafeBrowsingSettings } from './safe-browsing'
 import { cleanDohSettings } from './dns'
 import { cleanProxySetting } from './proxy'
 import { cleanKeepHosts } from './cookies'
 import { cleanBackupSettings } from './backup-settings'
+import { cleanPrivateIdle } from './private-lock'
 import { cleanLockedSpaces } from './lock'
 import { cleanExtensionBarSettings } from './extension-overflow'
 import { cleanWebToolsSettings } from './web-tools'
 import { cleanKeyExtSettings } from './key-ext-settings'
+import { cleanFocusSettings } from './focus-mode'
 import { withoutGroupFolders } from './group-folders'
 import { cleanUiScale } from './ui-scale'
+import { cleanMinimumFontSize } from './min-font-size'
 import { cleanPanelSizes } from './panel-scale'
 import { cleanSiteZoom } from './site-zoom'
 import { cleanAutoplayPolicy, cleanSiteAutoplay } from './autoplay'
+import { cleanSiteCopyUnblock } from './copy-unblock'
+import { cleanSiteUnreadOff } from './unread-sites'
+import { cleanSiteMuted } from './muted-sites'
 import { cleanSpellCheck } from './spell-check'
 import { cleanClearOnClose } from './site-clear'
+import { cleanClearAllKeep } from './clear-all'
+import { cleanSiteJavascriptOff } from './site-javascript'
 import { cleanCustomFilterLists } from './custom-filter-lists'
 import { cleanDeveloperHosts } from './developer-mode'
 import { cleanReadableSettings, readableFromForcedDark, type ForcedDarkSettings } from './readable-mode'
 import { cleanLanguageSetting } from './i18n'
 import { cleanTranslateSettings } from './translate-local'
 import { cleanQuickTranslateSettings } from './translate-quick'
+import { cleanPdfLayout } from './pdf-source'
 import { cleanVersion } from './whats-new'
 import { cleanUpdateNotices } from './auto-update'
 import { cleanWindowLook } from './window-look'
@@ -52,7 +64,9 @@ import { cleanUsedProfiles } from './profile-recovery'
 import { cleanRetiredProfiles } from './profile-retire'
 import { settleTree } from './tab-tree'
 import { normalizeFolders } from './folders'
-import { cleanArchive, cleanCommandBarUsage, cleanDelay, cleanExtensionPaths, cleanFavorites, cleanFolders, cleanLinkRoutes, cleanReadLater, cleanReadLaterFolders, cleanSearchDiscoverySeen, cleanSidePanelBehavior, cleanSiteDataRecents, cleanSiteSearches, cleanSitePermissions, cleanSpaces, cleanSplits, SITE_SEARCHES_MAX, cleanTabs, coerceSettings, isRecord, printable } from './state-clean'
+import { cleanKeepDays } from './history-range'
+import { cleanSiteVisits, cleanUnusedPermissionDays } from './unused-permissions'
+import { cleanTabReminders, cleanArchive, cleanCommandBarUsage, cleanDelay, cleanExtensionPaths, cleanFavorites, cleanFolders, cleanLinkRoutes, cleanReadLater, cleanReadLaterFolders, cleanSearchDiscoverySeen, cleanSidePanelBehavior, cleanSiteDataRecents, cleanSiteSearches, cleanSitePermissions, cleanSpaces, cleanSplits, SITE_SEARCHES_MAX, cleanTabs, coerceSettings, isRecord, printable } from './state-clean'
 import { clampOr } from './clamp'
 import { cleanBarPosition } from './annotate-bar-position'
 import { cleanAutoClearSeconds } from './annotate-auto-clear'
@@ -72,10 +86,12 @@ export function createInitialState(ctx: Ctx): SidebarState {
     archive: [],
     readLater: [],
     readLaterFolders: [],
+    tabReminders: [],
     bookmarks: [],
     activeSpaceId: space.id,
     activeTabBySpace: { [space.id]: null },
     sitePermissions: {},
+    siteVisits: {},
     commandBarUsage: {},
     sidePanelBehavior: {},
     splits: [],
@@ -181,6 +197,7 @@ export function normalize(state: SidebarState): SidebarState {
   const active = raw['activeSpaceId']
   const revision = revisionOf(raw['revision'])
   const settings = clampSettings(migrateSettings(mergeSettings(raw['settings']), revision))
+  const sitePermissions = cleanSitePermissions(raw['sitePermissions'])
   const readLaterFolders = cleanReadLaterFolders(raw['readLaterFolders'])
   // The favourites of a file from before they were kept per profile are given to each profile in use (and the pages they have in spaces follow).
   const scoped = scopeFavorites(cleanFavorites(raw['favorites']), tabs, spaces)
@@ -195,13 +212,15 @@ export function normalize(state: SidebarState): SidebarState {
     archive: cleanArchive(raw['archive'], spaceIds),
     readLaterFolders,
     readLater: cleanReadLater(raw['readLater'], new Set(readLaterFolders.map((f) => f.id))),
+    tabReminders: cleanTabReminders(raw['tabReminders'], spaceIds),
     bookmarks: cleanBookmarks(raw['bookmarks']),
     // Files written by an older build lack the newer fields: they get their defaults.
     // A space that is gone is no longer locked.
     settings: settings.lockedSpaces.every((id) => spaceIds.has(id)) ? settings : { ...settings, lockedSpaces: cleanLockedSpaces(settings.lockedSpaces, spaceIds) },
     activeSpaceId: typeof active === 'string' && spaceIds.has(active) ? active : spaces[0]!.id,
     activeTabBySpace,
-    sitePermissions: cleanSitePermissions(raw['sitePermissions']),
+    sitePermissions,
+    siteVisits: cleanSiteVisits(raw['siteVisits'], sitePermissions),
     sidePanelBehavior: cleanSidePanelBehavior(raw['sidePanelBehavior']),
     // One ranking per profile; the single list of an older file is left out, and so is the ranking of a profile that is gone (`pruneUsageProfiles`).
     commandBarUsage: cleanCommandBarUsage(raw['commandBarUsage'], USAGE_LIMIT),
@@ -373,6 +392,7 @@ export function clampSettings(input: Settings): Settings {
     containers,
     containerRules: cleanContainerRules(settings.containerRules, containers),
     searchUrlTemplate: isSearchTemplate(settings.searchUrlTemplate) ? settings.searchUrlTemplate : defaults.searchUrlTemplate,
+    privateSearchUrlTemplate: isSearchTemplate(settings.privateSearchUrlTemplate) ? settings.privateSearchUrlTemplate : defaults.privateSearchUrlTemplate,
     siteSearches: cleanSavedSiteSearches(settings.siteSearches),
     linkRoutes: cleanLinkRoutes(settings.linkRoutes),
     keyBindings: cleanBindings(settings.keyBindings),
@@ -383,10 +403,14 @@ export function clampSettings(input: Settings): Settings {
     siteDataAnimation: cleanSiteDataAnimation(settings.siteDataAnimation),
     siteDataRecents: cleanSiteDataRecents(settings.siteDataRecents),
     searchDiscoverySeen: cleanSearchDiscoverySeen(settings.searchDiscoverySeen),
+    discoverTipDay: cleanDiscoverDay(settings.discoverTipDay),
+    discoverPath: cleanDiscoverPath(settings.discoverPath),
+    discoverSeen: cleanDiscoverSeen(settings.discoverSeen),
     ...cleanSleepSettings(settings),
     ...cleanBlockingSettings(settings),
     ...cleanFingerprintSettings(settings),
     ...cleanPrivacySettings(settings),
+    ...cleanSafeBrowsingSettings(settings),
     ...cleanDohSettings(settings),
     proxy: cleanProxySetting(settings.proxy),
     cookieKeepHosts: cleanKeepHosts(settings.cookieKeepHosts),
@@ -395,28 +419,41 @@ export function clampSettings(input: Settings): Settings {
     autoplayPolicy: cleanAutoplayPolicy(settings.autoplayPolicy),
     spellCheck: cleanSpellCheck(settings.spellCheck),
     siteAutoplay: cleanSiteAutoplay(settings.siteAutoplay),
+    siteUnreadOff: cleanSiteUnreadOff(settings.siteUnreadOff),
+    siteMuted: cleanSiteMuted(settings.siteMuted),
     autoplayPerSite: settings.autoplayPerSite !== false,
     siteDataClearOnCloseEnabled: settings.siteDataClearOnCloseEnabled === true,
     siteDataClearOnClose: cleanClearOnClose(settings.siteDataClearOnClose),
+    siteJavascriptOff: cleanSiteJavascriptOff(settings.siteJavascriptOff),
+    siteCopyUnblock: cleanSiteCopyUnblock(settings.siteCopyUnblock),
     siteDataClearOnQuit: settings.siteDataClearOnQuit === true,
+    siteDataClearOnQuitAll: settings.siteDataClearOnQuitAll === true,
+    clearAllKeepHosts: cleanClearAllKeep(settings.clearAllKeepHosts),
     customFilterListsEnabled: settings.customFilterListsEnabled !== false,
     customFilterLists: cleanCustomFilterLists(settings.customFilterLists),
     ...cleanBackupSettings(settings),
     lockedSpaces: cleanLockedSpaces(settings.lockedSpaces),
+    lockPrivateIdle: cleanPrivateIdle(settings.lockPrivateIdle),
     interfaceTranslated: settings.interfaceTranslated === true,
     language: cleanLanguageSetting(settings.language),
     ...cleanTranslateSettings(settings),
     ...cleanQuickTranslateSettings(settings),
+    ...cleanPdfLayout(settings),
     lastSeenVersion: cleanVersion(settings.lastSeenVersion),
     ...cleanExtensionBarSettings(settings),
     ...cleanWebToolsSettings(settings),
     ...cleanKeyExtSettings(settings),
+    passwordTouchIdOnFill: settings.passwordTouchIdOnFill === true,
+    passwordContactFill: settings.passwordContactFill === true,
+    passwordNeverSaveHosts: cleanSleepHosts(settings.passwordNeverSaveHosts),
+    ...cleanFocusSettings(settings),
     openWithApps: cleanOpenWithApps(settings.openWithApps),
     annotateBar: cleanBarPosition(settings.annotateBar),
     annotateAutoClearSeconds: cleanAutoClearSeconds(settings.annotateAutoClearSeconds),
     ...cleanReadableSettings(settings),
     ...cleanWindowLook(settings),
     uiScale: cleanUiScale(settings.uiScale),
+    minimumFontSize: cleanMinimumFontSize(settings.minimumFontSize),
     panelSizes: cleanPanelSizes(settings.panelSizes),
     // The old level of the Settings window, which nothing reads any more: kept as the file says it (a damaged value is false), never rewritten otherwise.
     showAdvancedSettings: settings.showAdvancedSettings === true,
@@ -432,9 +469,13 @@ export function clampSettings(input: Settings): Settings {
     updateFeedUrl: /^https:\/\/\S+$/i.test(settings.updateFeedUrl.trim()) && !/\p{Cc}/u.test(settings.updateFeedUrl) ? settings.updateFeedUrl.trim().slice(0, 500) : '',
     // A word that is not « test » is the stable channel: a damaged file never puts a person on the channel that may carry defects.
     updateChannel: settings.updateChannel === 'test' ? 'test' : 'stable',
+    // Strictly `true`: a damaged value, a file without the field (every profile of the 1.1.5, whatever its `autoUpdate`) and an old switch left on all give OFF; no migration turns it on.
+    windowsAutoUpdate: settings.windowsAutoUpdate === true,
     updateNotices: cleanUpdateNotices(settings.updateNotices),
     autoArchiveHours: cleanDelay(settings.autoArchiveHours, defaults.autoArchiveHours),
+    historyKeepDays: cleanKeepDays(settings.historyKeepDays),
     littleArcArchiveHours: cleanDelay(settings.littleArcArchiveHours, defaults.littleArcArchiveHours),
+    forgetUnusedPermissionsDays: cleanUnusedPermissionDays(settings.forgetUnusedPermissionsDays),
     interfaceAppearance: settings.interfaceAppearance === 'light' || settings.interfaceAppearance === 'dark' ? settings.interfaceAppearance : 'auto',
     websiteAppearance: settings.websiteAppearance === 'light' || settings.websiteAppearance === 'dark' ? settings.websiteAppearance : 'auto',
     // A word that is not one of the sizes or shapes of the command bar's card gives back the card it always had.

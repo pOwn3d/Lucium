@@ -46,7 +46,7 @@ let keyLength = 64
 let servicePrefix = "app.lucium.browser."
 /// The words the system shows after "Lucium" (CFBundleDisplayName of Info.plist) in its Touch ID prompt, by language: the same as the catalogue of the application
 /// ('pwd-touch.raison' of src/shared/i18n-fr.ts and i18n-en.ts, compared by the test). Only `reason: "open-vault"` exists.
-let prompts = ["fr": "ouvrir le coffre de mots de passe", "en": "open the password vault"]
+let prompts = ["fr": "ouvrir le coffre de mots de passe", "en": "open the password vault", "es": "abrir la bóveda de contraseñas"]
 /// The identifiers of the applications the service answers: Lucium (the normal build, and the DRM one built under its name) and "Lucium DRM"
 /// built beside it (scripts/package-drm.mjs without --as-lucium). The same as native/shared/caller.swift (compared by the test).
 let luciumIdentifiers = ["app.lucium.browser", "app.lucium.browser.drm"]

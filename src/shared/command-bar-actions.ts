@@ -23,17 +23,22 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
       return { type: 'folder/create', name: newFolderName() }
     case 'find':
     case 'downloads':
+    case 'file-library':
     case 'edit-space':
     case 'edit-theme':
     case 'settings':
     case 'edit-shortcuts':
     case 'clear-site-data':
     case 'export-markdown':
+    case 'save-markdown':
     case 'save-session':
     case 'sessions':
     case 'clear-site-now':
+    case 'clear-everything':
+    case 'new-identity':
     case 'reload-all':
     case 'recent-notices':
+    case 'discover':
     case 'web-store':
     case 'name-window':
     case 'aside-space':
@@ -41,6 +46,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
     case 'web-panel-add':
     case 'web-panel-close':
     case 'auto-reload':
+    case 'phone-preview':
     case 'read-later-list':
     case 'import-boost':
     case 'paste-boost':
@@ -56,7 +62,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
     case 'capture':
     case 'capture-full':
     case 'capture-region':
-      return null // opens an overlay panel, handled by the caller
+      return null // opens an overlay panel or asks the main process, handled by the caller
     case 'auto-reload-off':
       return tab?.autoReload ? { type: 'tab/auto-reload', id: tab.id, seconds: null } : null
     case 'readable-dark':
@@ -74,6 +80,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
       return null
     // The bar changes mode instead of dispatching anything (CommandBar.tsx).
     case 'search-tabs':
+    case 'tab-grid':
       return null
     case 'toggle-tab-branch':
       return tab && state.settings.tabTree ? { type: 'tab/tree-collapse', id: tab.id } : null

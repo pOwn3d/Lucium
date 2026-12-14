@@ -9,7 +9,10 @@ import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import type { ExtensionInfo } from '@shared/ipc'
 import type { DownloadInfo } from '@shared/model'
 import { PAGE_DIALOG, type PageDialogKind } from '@shared/page-dialog'
+import { NOTIFICATION_CLICK } from '@shared/notification-click'
 import { PERMISSION_STATE } from '@shared/permission-state'
+import { answerServerLogin } from './http-login'
+import { listenerLogins } from './extension-net'
 import { TabAnswers } from './tab-answers'
 import { normalizeTabUrl } from '@shared/chrome-compat'
 import { ActiveTabGrants } from '@shared/extension-access'
@@ -33,29 +36,36 @@ import { DocumentPipWindows } from './document-pip-windows'
 import { DEFAULT_AUTOPLAY, type AutoplayMode } from '@shared/autoplay'
 import { anchorInPoints, type AnchorRect } from './popup-anchor'
 import { ReservedPaths } from './download-paths'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { DownloadStaging, UnsavedRequests } from './download-staging'
 import { RequestedDownloads } from './requested-downloads'
 import { ExtensionRelays } from './extension-relays'
+import { guardRelayPage } from './extension-window-open'
 import type { ExtensionNet } from './extension-net'
 import { DownloadResume, describeError } from './download-resume'
 import { WebHardware, type HardwareContents } from './web-hardware'
 import { OwnSessions, ProxyApplier } from './network'
+import type { ProxyPilots } from './proxy-pilot'
+import { webRtcGate } from './webrtc-gate'
 import { OwnRequestSigning } from './own-requests'
 import { ICON_SCHEME } from '@shared/site-icon'
 import type { SiteIconCopies } from './site-icons'
 import { watchUserInput } from './user-input'
+import { guardExtensionWindows } from './extension-window-open'
+import { isFreshGesture, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
 import type { OptionalGrants } from './optional-grants'
 import type { ProxyPlan } from '@shared/proxy'
 import { HttpsUpgrades } from './https-upgrade'
 import type { PrivacyOptions } from '@shared/privacy'
 import { PendingReads } from './local-file-guard'
-import { type ActionMenuEntry, type DownloadPolicy, type ExtensionLogEntry, type ExtensionMenuAction, type ExtensionReviewAsk, type ExtensionTabHooks, type InnerGuardProvider, type PageGuardProvider, type PermissionPolicy, type RequestBlocker, type ResponsePolicy, type ShimHandler, type TabFacts, NO_DOWNLOAD_POLICY } from './types'
+import { type ActionMenuEntry, type DownloadPolicy, type ExtensionLogEntry, type ExtensionMenuAction, type ExtensionReviewAsk, type ExtensionTabHooks, type InnerGuardProvider, type InsecureFormAsk, type PageGuardProvider, type PermissionPolicy, type RequestBlocker, type ResponsePolicy, type ShimHandler, type TabFacts, NO_DOWNLOAD_POLICY } from './types'
 import { ElectronPage } from './electron-page'
 import { EphemeralScope } from './ephemeral-scope'
 import { refuseAlteredScripts, type PlainFs } from './unpacked-integrity'
 import { t } from '@shared/i18n'
 import type { HardwareChoice } from './web-hardware'
-import type { ClosablePopup } from './action-popup'
+import type { AsidePopup, ClosablePopup } from './action-popup'
+import { JsonViewer } from './json-viewer'
 
 export const SHIM_CALL_CHANNEL = 'lucium-shim'
 
@@ -101,6 +111,11 @@ export function chromeAppPath(): string {
   return join(__dirname, '../preload/chrome-app.js').replace('app.asar', 'app.asar.unpacked')
 }
 
+/** The form guard (a form with a password sent to an `http:` address) is a frame preload too, loaded only while its setting is on. */
+export function formGuardPath(): string {
+  return join(__dirname, '../preload/form-guard.js').replace('app.asar', 'app.asar.unpacked')
+}
+
 /** The password bridge (submitted sign-in forms) is a frame preload too, loaded only while the password manager is on. */
 export function passwordBridgePath(): string {
   return join(__dirname, '../preload/password-bridge.js').replace('app.asar', 'app.asar.unpacked')
@@ -126,6 +141,14 @@ export interface Profile {
   ready: Promise<void> | null
   /** Tells the extension runtime of this profile which window the user is in (see `windowFocusOf`). */
   followWindow(windowId: number): void
+  /** The zoom of a tab of this profile may have changed without the application doing it (`chrome.tabs.setZoom`): see `emitSilentEvents`. */
+  zoomMayHaveChanged(): void
+  /** The sidebar was reordered (see `keepTabOrder`). */
+  tabOrderChanged(): void
+  /** The state of a toolbar button changed (see `redrawActionsOnNavigation`). */
+  refreshActions(): void
+  /** A tab of this profile went to another window of the application. */
+  tabMovedTo(tab: WebContents, window: BrowserWindow): void
 }
 
 /**
@@ -135,6 +158,8 @@ export interface Profile {
 export interface Scope {
   /** Stands where a profile id would: pages created for it go to this scope's session. Not a valid profile id, so it cannot clash with one. */
   readonly key: string
+  /** The profile this context is of: it takes that profile's proxy while an extension routes it. */
+  readonly routeProfile: string
   /** Prefixed to every page id of the scope, so ids chosen by the shell ("peek-1") cannot clash with another window's. */
   readonly prefix: string
   readonly windowId: string
@@ -189,7 +214,7 @@ export abstract class ElectronEngineBase {
   /** Page id by web contents id, so the request filter finds the page of a request without walking `pages`. */
   protected readonly pageByContents = new Map<number, string>()
   protected readonly blockExceptionHandlers = new Map<string, (url: string) => void>()
-  protected miniOpener: ((url: string) => void) | undefined
+  protected miniOpener: ((url: string, pageId: string) => void) | undefined
   protected popupPolicy: ((url: string) => boolean) | undefined
   protected readonly profiles = new Map<string, Profile>()
   /** WebHID, WebUSB and Web Serial for the profiles' sessions; owns nothing while the setting is off (see web-hardware.ts). */
@@ -215,12 +240,15 @@ export abstract class ElectronEngineBase {
   /** The extensions switched off, by profile (see `configureExtensions`). */
   protected disabled = new Map<string, Set<string>>()
   protected reviewHandler: ((ask: ExtensionReviewAsk) => Promise<boolean>) | null = null
+  protected proxyAllowedHandler: ((profileId: string, extensionId: string, name: string) => void) | null = null
   protected readonly noticeListeners: Array<(message: string) => void> = []
   protected readonly changeListeners: Array<() => void> = []
   /** Told when an extension is gone from a profile, or is no longer the one the person chose: what the person allowed it goes (shell/browser-media.ts). */
   protected readonly forgottenListeners: Array<(profileId: string, extensionId: string) => void> = []
   protected readonly menuListeners: Array<(action: ExtensionMenuAction, profileId: string, extensionId: string) => void> = []
   protected readonly extensionPaths = new Set<string>()
+  /** `--no-extensions`: no extension is loaded in a profile made from now on (see `disableExtensionsForSession`). */
+  protected extensionsOffForSession = false
   /** The reload, the journal and the details of the Extensions page: nothing runs or listens in it until the page opens (extension-dev.ts). */
   readonly extensionTools: ExtensionDev = new ExtensionDev({
     sources: () => [...this.profiles.entries()].map(([profileId, profile]) => ({ profileId, session: profile.session })),
@@ -251,6 +279,8 @@ export abstract class ElectronEngineBase {
     unload: (profileId, extensionId) => this.unloadExtension(profileId, extensionId),
     prepareLoad: (profileId) => this.prepareExtensions(profileId),
     ask: (ask) => (this.reviewHandler ? this.reviewHandler(ask) : Promise.resolve(false)),
+    routed: (profileId) => this.proxyPilots.of(profileId)?.server !== undefined,
+    allowProxy: (profileId, extensionId, name) => this.proxyAllowedHandler?.(profileId, extensionId, name),
     notify: (message) => this.notice(message),
     requestUninstall: (profileId, extensionId) => this.menuAction('uninstall', profileId, extensionId)
   })
@@ -259,7 +289,7 @@ export abstract class ElectronEngineBase {
    * a call may do is read from the version of the profile it comes from, not from the one that was loaded last. It is the manifest the access rules
    * read: what the person granted the extension in that profile, on its request, is added to it (optional-grants.ts). `known` keeps the one of the files.
    */
-  protected readonly manifests = new Map<string, { permissions?: unknown; host_permissions?: unknown; omnibox?: unknown }>()
+  protected readonly manifests = new Map<string, { permissions?: unknown; host_permissions?: unknown; omnibox?: unknown; background?: unknown }>()
   /** The isolated world of the scripts each extension runs in a tab the user lent it. */
   protected readonly scriptWorlds = new ScriptWorlds()
   protected readonly downloads = new Map<string, ActiveDownload>()
@@ -312,8 +342,10 @@ export abstract class ElectronEngineBase {
   protected readonly upgrades = new HttpsUpgrades()
   /** What a web contents the shell does not create itself gets (a popup): the general choice of the user, Chromium's policy until the shell says. */
   protected defaultAutoplay: AutoplayMode = DEFAULT_AUTOPLAY
+  /** The smallest text size the pages made from now on are drawn at; 0 is off (Electron's own default; shared/min-font-size.ts). */
+  protected minimumFontSize = 0
   /** The popup windows pages opened: real windows, in the session of the page that opened them (see popup-windows.ts). */
-  protected readonly popups = new PopupWindows(this.upgrades, () => this.defaultAutoplay, (pageId) => this.blockExceptionHandlers.get(pageId))
+  protected readonly popups = new PopupWindows(this.upgrades, () => this.defaultAutoplay, (pageId) => this.blockExceptionHandlers.get(pageId), () => this.minimumFontSize)
   /** The windows of document Picture-in-Picture (the floating window of a call), off until the shell switches the feature on. */
   protected readonly documentPip = new DocumentPipWindows()
   protected downloadNamer: ((filename: string, url: string) => string) | null = null
@@ -327,35 +359,74 @@ export abstract class ElectronEngineBase {
   /** Resuming downloads after a restart (setting `downloadResume`): null while the setting is off, and then nothing is read, written or recorded. */
   protected resume: DownloadResume | null = null
   /** The paths promised to downloads that are still running: two downloads of one name must not pick the same file. */
-  protected readonly reservedPaths = new ReservedPaths()
+  protected readonly reservedPaths = new ReservedPaths(PLATFORM_FACTS[platformOf(process.platform)].caseInsensitivePaths)
   protected popupCount = 0
+  /** The last popup an extension's button opened, by profile id (the library keeps one at a time for each). */
+  protected readonly actionPopups = new Map<string, AsidePopup & ClosablePopup & { parent?: BrowserWindow }>()
+  /** Which windows of the extensions the lock hides (`setExtensionWindowLock`): none until the shell says. */
+  protected extensionWindowHidden?: (profileId: string, windowId?: number) => boolean
   protected shimHandler: ShimHandler | null = null
   protected actionMenu: ((profileId: string, extensionId: string) => ActionMenuEntry[]) | null = null
   protected readonly extensionWorkers = new Set<ServiceWorkerMain>()
   /** The profile each extension worker runs in. */
   protected readonly workerProfile = new WeakMap<ServiceWorkerMain, string>()
   protected readonly extensionFrames = new Set<WebContents>()
+  /** The background pages of the Manifest V2 extensions, which the events of Lucium's own APIs reach too. */
+  protected readonly backgroundPages = new Set<WebContents>()
   /** The profile and window of each tab, by the tab number extensions know it by (web contents id). Panels and private pages are not tabs. */
   protected readonly tabMeta = new Map<number, { profileId: string; win: BrowserWindow }>()
   protected tabFacts: ((tabNumber: number) => TabFacts) | null = null
+  protected actionDisabled: ((extensionId: string, profileId: string, tabNumber: number | undefined) => boolean) | null = null
   /** Hidden pages of extensions that report the events Electron does not deliver to their worker. */
   protected readonly relays = new ExtensionRelays<WebContentsView>({
-    create: (profileId) => {
+    create: (profileId, extensionId) => {
       const profile = this.profiles.get(profileId)
-      return profile ? new WebContentsView({ webPreferences: { session: profile.session, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false } }) : null
+      if (!profile) return null
+      const view = new WebContentsView({ webPreferences: { session: profile.session, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false } })
+      guardRelayPage(view.webContents, extensionId)
+      return view
     },
     // Any file of the extension is a document with the extension's APIs; its manifest is one that always exists.
     load: (view, extensionId) => void view.webContents.loadURL(`chrome-extension://${extensionId}/manifest.json`).catch((error: unknown) => console.warn(`[engine] the relay page of ${extensionId} did not load:`, error)),
     register: (view, extensionId, name) => this.registerRelay(view, extensionId, name)
   })
   protected ledger: ExtensionLedger | null = null
-  protected readonly tabClosedListeners: Array<(tabNumber: number) => void> = []
+  protected readonly tabClosedListeners: Array<(tabNumber: number, pageId: string, profileId: string) => void> = []
   /** The tabs the user handed to extensions by invoking them (see ActiveTabGrants). */
   protected readonly activeTabs = new ActiveTabGrants()
   /** The tab each profile is on, for an extension invoked without naming a tab. */
   protected readonly lastActivated = new Map<string, number>()
   /** When the user last clicked or pressed a key anywhere in the application: what lets an extension put a sign-in window in front of them. */
   protected lastUserInput = 0
+
+  lastUserInputAt(): number {
+    return this.lastUserInput
+  }
+  /** The click an extension window last opened a tab with, the popup of an icon or a background page: one click, one opening for both. */
+  protected spentInput = 0
+
+  /**
+   * The background page of a Manifest V2 extension has no input of its own: what explains its `window.open` is a click made elsewhere (on the icon of
+   * the extension, in a page). It gets a tab in its profile, never a window. See extension-window-open.ts.
+   */
+  private guardBackgroundPage(wc: WebContents): void {
+    guardExtensionWindows(wc, {
+      from: 'the background page of an extension',
+      extensionId: () => extensionOfUrl(wc.getURL()) ?? '',
+      gesture: () => {
+        const at = this.lastUserInput
+        if (at === this.spentInput || !isFreshGesture(at, Date.now(), OPEN_GESTURE_WINDOW_MS)) return false
+        this.spentInput = at
+        return true
+      },
+      openTab: async (url, active) => {
+        const profileId = this.profileOfSession(wc.session)
+        if (profileId === undefined) throw new Error('no profile holds this background page')
+        return this.requireHooks().createTab(url, active, undefined, profileId)
+      },
+      failed: () => this.notice(t('engine.impossible-d-ouvrir-un-onglet-dans-cette-fenetre-pour'))
+    })
+  }
   protected readonly contextGoneListeners: Array<(gone: { context?: string; extensionId?: string; profileId?: string }) => void> = []
   protected readonly watchedFrames = new WeakSet<WebContents>()
   protected heldWorkers = 0
@@ -365,6 +436,14 @@ export abstract class ElectronEngineBase {
   protected readonly downloadListeners: Array<(download: DownloadInfo, sourcePageId: string | undefined, profileId: string) => void> = []
 
   /** `getWindow(id)` resolves a window by the opaque id the shell gave it; no id means the main window. */
+  /** The native numbers of the windows the picker of what to share never offers (the private windows of Lucium): read each time a share is asked. */
+  protected shareExclusions: () => ReadonlySet<string> = () => new Set()
+
+  /** Tells the engine which windows are private (shell/index.ts): the picker of what to share leaves them out, whatever the page asks. */
+  setShareExclusions(read: () => ReadonlySet<string>): void {
+    this.shareExclusions = read
+  }
+
   constructor(protected readonly getWindow: (windowId?: string) => BrowserWindow) {
     // Before any page exists: the preloads the package leaves outside app.asar are the ones it was sealed with, or nothing starts (unpacked-integrity.ts).
     refuseAlteredScripts({
@@ -386,6 +465,7 @@ export abstract class ElectronEngineBase {
     ipcMain.on(PAGE_DIALOG.alert, (event: IpcMainEvent, raw: unknown) => this.pageDialog('alert', event, raw))
     ipcMain.on(PAGE_DIALOG.confirm, (event: IpcMainEvent, raw: unknown) => this.pageDialog('confirm', event, raw))
     ipcMain.on(PAGE_DIALOG.prompt, (event: IpcMainEvent, raw: unknown) => this.pageDialog('prompt', event, raw))
+    ipcMain.on(NOTIFICATION_CLICK, (event: IpcMainEvent) => this.notificationClick(event))
     // What a page reads of a permission nobody answered (src/preload/permission-state.ts): the page is waiting here too, and every message is answered.
     ipcMain.on(PERMISSION_STATE.undecided, (event: IpcMainEvent, raw: unknown) => this.permissionUndecided(event, raw))
     // Calls from extension *pages* (service workers are handled per worker, see installShims).
@@ -421,9 +501,31 @@ export abstract class ElectronEngineBase {
     app.on('web-contents-created', (_event, wc) => {
       noteInput(wc)
       this.signIn?.watch(wc)
+      // The WebRTC policy a VPN extension holds a profile to reaches every page of its session, popups and extension pages included (webrtc-gate.ts).
+      webRtcGate.born(wc)
+      // Optional call: the stand-ins of web contents that other tests emit here have no type.
+      if (wc.getType?.() === 'backgroundPage') {
+        this.backgroundPages.add(wc)
+        this.guardBackgroundPage(wc)
+      }
     })
     app.on('browser-window-focus', (_event, win) => this.followFocusedWindow(win.id))
+    // The proxy of a VPN extension asking for a request no page answers for (a worker, a download): proxy-pilot.ts.
+    // A server's login for a window that is not a tab is answered by the extensions of its session, or left to be refused (http-login.ts).
+    app.on('login', (event, contents, details, info, callback) => {
+      const question = { preventDefault: () => event.preventDefault(), contents, details, info, callback }
+      if (!answerServerLogin(question, (ses, url) => listenerLogins.take(ses, url, Date.now()))) this.proxyPilots.login(question)
+    })
+    // A blur with no focus after it: the person left Lucium. The wait lets the window that takes the focus next have it.
+    app.on('browser-window-blur', () => {
+      setTimeout(() => {
+        if (BrowserWindow.getFocusedWindow() === null) this.leaveFocusedWindow()
+      }, 100)
+    })
   }
+
+  /** The extensions the person lets drive the proxy of a profile (shared/extension-proxy.ts), and what is done for them. */
+  protected abstract readonly proxyPilots: ProxyPilots
 
   /**
    * Who sent a call about the sound of a tab, read from the frame that sent it: the extension is the one whose address the frame has, in the profile of the session
@@ -461,6 +563,8 @@ export abstract class ElectronEngineBase {
   /** The last write to the clipboard that was asked for (see `clipboardSettled`). */
   protected clipboardWrites: Promise<void> = Promise.resolve()
 
+  /** The JSON viewer (json-viewer.ts): it listens to the answers of the sessions and to the pages only while its setting is on. */
+  protected readonly jsonViewer = new JsonViewer()
   /** The media bridge (src/preload/media-bridge.ts) in the sessions: there while the media player is on, in no session while it is off. */
   protected readonly mediaBridge = new SwitchedPreload<Session>({ id: 'lucium-media-bridge', type: 'frame', path: mediaBridgePath, excludeMatches: SIGN_IN_PRELOAD_EXCLUDES }, true)
   /**
@@ -487,6 +591,11 @@ export abstract class ElectronEngineBase {
   protected passwordBridgeOn = false
   protected readonly onPasswordSubmitted = (event: IpcMainEvent, raw: unknown): void => this.pageOfContents(event.sender)?.passwordSubmitted(event, raw)
 
+  /** The question the form guard asks the shell, null while its setting is off (then no session carries the preload and the channel has no listener). */
+  protected insecureFormAsk: InsecureFormAsk | null = null
+  /** The sessions that load the form guard into their pages now. */
+  protected readonly formGuardSessions = new WeakSet<Session>()
+
   /** The listener of the page guard's channel (one function, so that `syncGuardListener` can take it off again). */
   protected readonly onGuardPlan = (event: IpcMainEvent, claimed?: unknown): void => this.answerGuardPlan(event, claimed)
 
@@ -504,6 +613,7 @@ export abstract class ElectronEngineBase {
   protected abstract ensureProfile(profileId: string): Profile
   protected abstract extensionLedger(): ExtensionLedger
   protected abstract followFocusedWindow(windowId: number): void
+  protected abstract leaveFocusedWindow(): void
   protected abstract forgetExtensionFolder(path: string): void
   protected abstract installDisplayMedia(ses: Session): void
   protected abstract installDownloads(ses: Session, profileId: string, scope?: Scope): void
@@ -512,6 +622,8 @@ export abstract class ElectronEngineBase {
   protected abstract loadInto(profileId: string, ses: Session, path: string): Promise<ExtensionInfo>
   protected abstract menuAction(action: ExtensionMenuAction, profileId: string, extensionId: string): void
   protected abstract notice(message: string): void
+  /** A notification of a page was clicked (electron-engine-preloads.ts). */
+  protected abstract notificationClick(event: IpcMainEvent): void
   protected abstract pageDialog(kind: PageDialogKind, event: IpcMainEvent, raw: unknown): void
   protected abstract pageIdOf(webContents: WebContents): string | undefined
   protected abstract pageOfContents(contents: WebContents): ElectronPage | undefined

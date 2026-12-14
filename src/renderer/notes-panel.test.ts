@@ -112,7 +112,8 @@ describe('the notes panel', () => {
     expect(markup).toContain(`<span id="${described[1]}">16 / 4000 caractères</span>`)
     expect(markup).not.toContain('<textarea')
     expect(markup).toContain('<legend>Liée à</legend>')
-    expect([...markup.matchAll(/type="radio"/g)]).toHaveLength(3)
+    // The page, its site, the space, none.
+    expect([...markup.matchAll(/type="radio"/g)]).toHaveLength(4)
     expect(markup).toMatch(/<input type="radio"[^>]*checked=""[^>]*\/><span>Page\u00a0: example.org<\/span>/)
     // The field is the look of the note: there is no preview beside it any more.
     expect(markup).not.toContain('aria-label="Aperçu"')
@@ -357,5 +358,32 @@ describe('sharing, downloading, copying and importing a note', () => {
     expect(menuKeyAction('Escape', -1, 0)).toEqual({ close: true, refocus: true })
     expect(menuKeyAction('Tab', 0, 3)).toEqual({ close: true, refocus: false })
     expect(menuKeyAction('a', 0, 3)).toBeNull()
+  })
+})
+
+describe('the captures of a note in the editor', () => {
+  const captures = { taking: false, take: noop, remove: noop, read: async () => null }
+  const editing = (held: string[], over: Partial<NotesViewProps> = {}) =>
+    view({ notes: [{ id: 'c', text: 'Avec captures', createdAt: 1, updatedAt: 1, ...(held.length > 0 ? { captures: held } : {}) }], draft: { id: 'c', text: 'Avec captures', link: null }, captures, ...over })
+  const take = (markup: string) => /<button[^>]*>(?:Capturer la page|Capture en cours…)<\/button>/.exec(markup)![0]
+
+  it('offers to capture the page, and lists the captures held, each with its removal', () => {
+    const markup = editing(['x', 'y'])
+    expect(take(markup)).not.toContain('disabled')
+    expect(markup).toContain('aria-label="Retirer la capture 2"')
+    expect(unnamedButtons(markup)).toEqual([])
+  })
+
+  it('says why it cannot: five captures already, or a page that cannot be captured', () => {
+    const full = editing(['1', '2', '3', '4', '5'])
+    expect(take(full)).toContain('disabled')
+    expect(full).toContain(frenchSpaces('Cette note a déjà 5 captures'))
+    const noPage = editing([], { context: { pageUrl: null, spaceId: 's1' } })
+    expect(take(noPage)).toContain('disabled')
+    expect(noPage).toContain(frenchSpaces('Seule une page web d’un onglet non privé peut être capturée.'))
+  })
+
+  it('shows a capture being taken', () => {
+    expect(take(editing([], { captures: { ...captures, taking: true } }))).toMatch(/disabled="" aria-busy="true"/)
   })
 })

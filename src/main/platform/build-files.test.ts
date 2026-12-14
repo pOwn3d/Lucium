@@ -1,12 +1,19 @@
+import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY_URL } from '@shared/about'
+import { localFileUrl } from '@shared/local-documents'
+import { WINDOWS_DEFAULT_APPS_URL, WINDOWS_URL_PROGID } from '@shared/default-browser'
 import { posix } from '../windows.test-support'
 
 // The files that build Lucium for the other systems are drafts that nobody has run. What they must never do is checked here as text, because the
 // two things that would hurt (publishing something, signing with something that is not the project's) happen silently once a workflow runs.
 const read = (relative: string): string => readFileSync(fileURLToPath(new URL(`../../../${relative}`, import.meta.url)), 'utf8')
+
+/** The names of the seven checks the rules of `main` require (ci.yml and pr-conventions.yml): no other workflow may give one of its jobs such a name. */
+const REQUIRED_CHECKS = ['Type check', 'Lint', 'Unit tests (Linux)', 'Unit tests (macOS)', 'Build (macOS, unsigned)', 'DCO', 'PR title']
 
 /** The lines of a YAML file that are not comments, so that a comment saying "no secret" cannot be mistaken for a use. */
 const code = (text: string): string => text.split('\n').filter((line) => !line.trimStart().startsWith('#')).join('\n')
@@ -63,12 +70,14 @@ describe('.github/workflows/build.yml', () => {
 describe('.github/workflows/linux.yml', () => {
   const workflow = code(read('.github/workflows/linux.yml'))
   const script = code(read('scripts/linux-ci.sh'))
-  const REQUIRED_CHECKS = ['Type check', 'Lint', 'Unit tests (Linux)', 'Unit tests (macOS)', 'Build (macOS, unsigned)', 'DCO', 'PR title']
 
   it('never switches the sandbox of Chromium off: no switch, no variable, in the workflow, its script and the launcher of the E2E tests', () => {
     const off = /--no-sandbox|--disable-setuid-sandbox|--disable-gpu-sandbox|--disable-seccomp-filter-sandbox|ELECTRON_DISABLE_SANDBOX|\bno-sandbox\b/
     expect(workflow).not.toMatch(off)
     expect(code(read('tests/e2e/launch.ts').replaceAll('//', '#'))).not.toMatch(off)
+    // Not passing the switch is not enough: Playwright adds `--no-sandbox` to every launch of Electron on Linux unless `chromiumSandbox` is set, and without
+    // the sandbox no extension worker runs a preload script (tests/e2e/launch.ts). The launcher says it, and tests/e2e/smoke.spec.ts reads the command line.
+    expect(code(read('tests/e2e/launch.ts').replaceAll('//', '#'))).toMatch(/chromiumSandbox: true/)
     // The script talks about the switch to find it in a process and to say that it is refused, never to pass it.
     for (const line of script.split('\n').filter((candidate) => off.test(candidate))) expect(line).toMatch(/grep|fail |refused/)
     // And what proves the sandbox is on: a renderer without a seccomp filter fails the smoke test.
@@ -111,6 +120,19 @@ describe('.github/workflows/linux.yml', () => {
     expect(workflow).toMatch(/name: lucium-linux-\$\{\{ matrix\.arch \}\}-UNSIGNED-check-build\n {10}path: dist\/\*-UNSIGNED-check-build\.\*\n {10}if-no-files-found: error\n {10}retention-days: 7\n/)
   })
 
+  // Beta 1.1.7: the arm64 AppImage printed "error while loading shared libraries: libz.so" on an Ubuntu without zlib1g-dev, because its runtime lists the
+  // library without a version. The runner has the package, so starting the file passes: only the list of libraries can show it.
+  it('fails when the runtime of the AppImage asks for a library of the system', () => {
+    const step = /needed="\$\(readelf -d dist\/\*-UNSIGNED-check-build\.AppImage \| awk '([^']+)'\)"\n\s+if \[ -n "\$needed" \]; then [^\n]*exit 1; fi\n\s+sha256sum /.exec(workflow)
+    expect(step, 'the step that reads the libraries of the runtime').not.toBeNull()
+    // The program is the one the runner runs, applied to what `readelf -d` prints: the legacy arm64 runtime, then a static one (no NEEDED line).
+    const libraries = (readelf: string): string => execFileSync('awk', [step![1]!], { input: readelf, encoding: 'utf8' }).trim()
+    const header = ' 0x000000000000000c (INIT)               0x400\n 0x000000000000001d (RUNPATH)            Library runpath: [/deps/lib]\n'
+    expect(libraries(` 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]\n 0x0000000000000001 (NEEDED)             Shared library: [libz.so]\n${header}`)).toBe('[libpthread.so.0]\n[libz.so]')
+    expect(libraries(header)).toBe('')
+  // Two processes, and nothing else to wait for: on a loaded Windows runner the first start of `awk` (Git's) alone passes the 5 s a test has by default.
+  }, 60_000)
+
   it('fails when the deb carries a file writable by group or others', () => {
     expect(workflow).toContain(`writable="$(awk 'substr($1, 6, 1) == "w" || substr($1, 9, 1) == "w" { print $1, $6 }' "$RUNNER_TEMP/deb-contents.txt")"`)
     expect(workflow).toMatch(/if \[ -n "\$writable" \]; then [^\n]*exit 1; fi/)
@@ -139,12 +161,102 @@ describe('.github/workflows/linux.yml', () => {
   })
 })
 
+// The iOS check (ios.yml): `scripts/ios-check.sh` on a macOS runner, for a change of ios/ only. What it must never do is checked as text: run when nothing of ios/
+// changed, cost anything on a private repository, sign or send something to Apple, hold a secret or a cache, use a tool that nobody pinned, open a window,
+// or take the name of a required check.
+describe('.github/workflows/ios.yml', () => {
+  const workflow = code(read('.github/workflows/ios.yml'))
+  const script = code(read('scripts/ios-check.sh'))
+
+  it('runs on a pull request that touches ios/, the script or the workflow, and by hand: never on a timer, a push or a fork with more rights', () => {
+    expect(workflow).toMatch(/^on:\n {2}pull_request:\n {4}paths:\n {6}- 'ios\/\*\*'\n {6}- 'scripts\/ios-check\.sh'\n {6}- '\.github\/workflows\/ios\.yml'\n {2}workflow_dispatch:\n\n/m)
+    expect(workflow).not.toMatch(/^ {2}(push|schedule):|pull_request_target|workflow_run|paths-ignore|branches:/m)
+  })
+
+  it('has a read-only token, no secret, no signature, nothing sent to Apple and nothing kept', () => {
+    expect(workflow).toMatch(/^permissions: \{\}$/m)
+    expect(workflow.match(/^ {4}permissions:\n {6}contents: read$/gm)).toHaveLength(1)
+    expect(workflow).not.toMatch(/secrets\.|GITHUB_TOKEN|GH_TOKEN|CSC_|APPLE_|write/)
+    expect(workflow).not.toMatch(/xcodebuild archive|-exportArchive|altool|notarytool|testflight|allowProvisioningUpdates|DEVELOPMENT_TEAM|\.p12|\.p8|\.mobileprovision/i)
+    // The project is built by the script with an ad hoc signature of the simulator only (identity `-`, "Sign to Run Locally": no certificate, no team, no profile;
+    // the simulator's keychain answers errSecMissingEntitlement to an application with no signature at all, and the synchronisation keeps its key there,
+    // docs/synchronisation.md section 3.3). Any other identity is refused. Nothing of the run is uploaded or cached (workflow-hygiene.test.ts: no pnpm cache outside ci.yml).
+    expect(script).toMatch(/CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- /)
+    expect(script).not.toMatch(/CODE_SIGN_IDENTITY=(?!- )/)
+    expect(script).not.toMatch(/\barchive\b|-exportArchive|altool|notarytool|DEVELOPMENT_TEAM|PROVISIONING_PROFILE|\bcodesign\b/)
+    expect(workflow).not.toMatch(/upload-artifact|actions\/cache|\bcache:|\.\/\.github\/actions\/setup/)
+  })
+
+  it('is skipped while the repository is private, on a runner that is pinned: macOS minutes are free on a public repository only', () => {
+    expect(workflow).toContain("    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}\n")
+    expect(workflow.match(/^\s+if:.*$/gm)).toHaveLength(1)
+    expect(workflow.match(/^ {4}runs-on: .*$/gm)).toEqual(['    runs-on: macos-26'])
+    expect(workflow).not.toMatch(/macos-latest|continue-on-error|\|\| true|\|\| :|set \+e/)
+    expect(workflow).toMatch(/^ {4}timeout-minutes: \d+$/m)
+  })
+
+  it('pins the Xcode it tests with, and checks the SHA-256 of XcodeGen before it runs it (no `brew install`, no version that moves)', () => {
+    expect(workflow).toMatch(/^ {6}DEVELOPER_DIR: \/Applications\/Xcode_\d+\.\d+\.app\/Contents\/Developer$/m)
+    expect(workflow).toMatch(/^ {6}XCODEGEN_VERSION: '\d+\.\d+\.\d+'$/m)
+    expect(workflow).toMatch(/^ {6}XCODEGEN_SHA256: [0-9a-f]{64}$/m)
+    expect(workflow).toContain('"https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"')
+    expect(workflow).toContain('echo "${XCODEGEN_SHA256}  $dir/xcodegen.zip" | shasum -a 256 -c -')
+    // The check comes before the archive is unpacked or its binary put on the PATH, and `set -e` makes a wrong sum stop the step.
+    const step = workflow.slice(workflow.indexOf('- name: XcodeGen'))
+    expect(step.indexOf('shasum -a 256 -c')).toBeGreaterThan(step.indexOf('curl '))
+    expect(step.indexOf('shasum -a 256 -c')).toBeLessThan(step.indexOf('unzip '))
+    expect(step.indexOf('unzip ')).toBeLessThan(step.indexOf('>> "$GITHUB_PATH"'))
+    expect(step).toContain('set -euo pipefail')
+    expect(workflow).not.toMatch(/brew (install|upgrade|update)|npx |latest/)
+  })
+
+  it('runs the script a maintainer runs on a Mac, and the simulator it boots is the one the workflow looks for', () => {
+    expect(workflow).toMatch(/\n {6}- name: Tests \(LuciumKit, then the application on a simulator\)\n {8}run: bash scripts\/ios-check\.sh\n$/)
+    // The defaults of the script and what the "Simulator" step looks for are the same runtime and device: one cannot change without the other.
+    for (const fact of ['com.apple.CoreSimulator.SimRuntime.iOS-26-5']) {
+      expect(script, fact).toContain(fact)
+      expect(workflow, fact).toContain(fact)
+    }
+    expect(script).toContain('com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro')
+    expect(workflow).toContain("xcrun simctl list devicetypes | grep -F 'iPhone 17 Pro'")
+    expect(workflow).toMatch(/if ! xcrun simctl list runtimes \| grep -F 'com\.apple\.CoreSimulator\.SimRuntime\.iOS-26-5' \| grep -vq unavailable; then\n[^\n]*::error[^\n]*\n\s+exit 1\n\s+fi\n/)
+  })
+
+  it('opens no window: the simulator is booted by simctl, never through Simulator.app or `open`, and is shut down and deleted when the script ends', () => {
+    expect(workflow).not.toMatch(/Simulator\.app|\bopen -|osascript|screencapture/)
+    expect(script).not.toMatch(/Simulator\.app|\bopen -|osascript/)
+    expect(script).toMatch(/xcrun simctl boot "\$udid"/)
+    expect(script).toMatch(/trap cleanup EXIT/)
+    expect(script).toMatch(/xcrun simctl shutdown "\$udid"/)
+    expect(script).toMatch(/xcrun simctl delete "\$udid"/)
+  })
+
+  it('names its job so that none is mistaken for a required check of main, and none is one; the maintainers guide describes it', () => {
+    const names = [...workflow.matchAll(/^ {4}name: (.+)$/gm)].map((match) => match[1]!)
+    expect(names).toEqual(['iOS (build and tests, simulator)'])
+    for (const name of names) expect(REQUIRED_CHECKS).not.toContain(name)
+    expect(read('docs/community/maintainers.md')).toContain('`ios.yml`')
+  })
+})
+
 describe('electron-builder.yml', () => {
   const config = code(read('electron-builder.yml'))
 
   it('gives the Linux package a synopsis: the .deb description starts with it, and an empty one is shown as nothing', () => {
     const linux = config.slice(config.indexOf('\nlinux:'))
     expect(linux).toMatch(/^ {2}synopsis: \S.*\S$/m)
+  })
+
+  // Beta 1.1.7: the legacy toolset (the default) gives the arm64 AppImage a runtime that needs `libz.so`, so it did not start on an Ubuntu 24.04 without
+  // zlib1g-dev. The static runtime lists no library, and its version is one electron-builder knows a checksum for (it refuses a download it cannot verify).
+  it('packs the AppImage with the static runtime, not the legacy one that asks the system for libz.so', () => {
+    const version = /^toolsets:\n {2}appimage: '(\d+\.\d+\.\d+)'$/m.exec(config)?.[1]
+    expect(version, 'toolsets.appimage').toBeDefined()
+    expect(version).not.toBe('0.0.0')
+    const builderToolsets = createRequire(createRequire(import.meta.url).resolve('electron-builder/package.json'))('app-builder-lib/out/toolsets/linux.js') as {
+      appimageChecksums: Record<string, Record<string, string>>
+    }
+    expect(Object.keys(builderToolsets.appimageChecksums[version!] ?? {})).toEqual(['appimage-tools-runtime-20251108.tar.gz'])
   })
 
   it('keeps what the macOS build had: unsigned, the directory target first, the fuses', () => {
@@ -203,6 +315,76 @@ describe('electron-builder.yml', () => {
   })
 })
 
+// The .deb of 1.1.15 installed on a bare Ubuntu and did not start (libasound.so.2): `deb.depends` was not set, and electron-builder's own list does not
+// name it. What apt resolves can only be seen on the .deb of the CI (scripts/linux-deb-libs.sh); here the list and that step are held as text.
+describe('the dependencies of the .deb', () => {
+  const block = /^deb:\n {2}depends:\n((?: {4}.*\n)+)/m.exec(read('electron-builder.yml'))?.[1] ?? ''
+  const depends = [...block.matchAll(/^ {4}- (.+)$/gm)].map((match) => match[1] ?? '')
+  const alternatives = depends.map((entry) => entry.split(' | '))
+  const named = new Set(alternatives.flat())
+
+  it('keeps every dependency electron-builder would have given, since the list replaces its own', () => {
+    const { default: FpmTarget } = createRequire(createRequire(import.meta.url).resolve('electron-builder/package.json'))('app-builder-lib/out/targets/FpmTarget.js') as {
+      default: { prototype: { getDefaultDepends: (target: string) => string[] } }
+    }
+    const defaults = FpmTarget.prototype.getDefaultDepends('deb')
+    expect(defaults.length).toBeGreaterThan(0)
+    for (const name of defaults) expect(named, name).toContain(name)
+  })
+
+  // The package of each library in DT_NEEDED of the binaries of the 1.1.15 .deb (the C library and libgcc, there on every system, left out), and libdrm2.
+  it('names the package of every library the binaries link against', () => {
+    const linked = [
+      'libasound2', 'libatk-bridge2.0-0', 'libatk1.0-0', 'libatspi2.0-0', 'libcairo2', 'libcups2', 'libdbus-1-3', 'libdrm2', 'libexpat1', 'libgbm1', 'libglib2.0-0', 'libgtk-3-0', 'libnspr4',
+      'libnss3', 'libpango-1.0-0', 'libstdc++6', 'libudev1', 'libx11-6', 'libxcb1', 'libxcomposite1', 'libxdamage1', 'libxext6', 'libxfixes3', 'libxkbcommon0', 'libxrandr2'
+    ]
+    for (const name of linked) expect(named, name).toContain(name)
+  })
+
+  // Loaded with dlopen: not in DT_NEEDED, so neither ldd nor the CI step on bare systems sees it. This test is its only guard. Without it, and without
+  // the recommended packages, Lucium crashed at start on Ubuntu 22.04 and Debian 12.
+  it('names the libraries loaded at run time', () => {
+    expect(named).toContain('libgl1')
+  })
+
+  // libasound2 is a virtual package on Ubuntu 24.04: for the dependency of a .deb, apt takes another provider (liboss4-salsa-asound2), so the real
+  // name has to come first.
+  it('offers the t64 name first and the old name second for every library Ubuntu 24.04 and Debian 13 renamed', () => {
+    for (const name of ['libasound2', 'libatk-bridge2.0-0', 'libatk1.0-0', 'libatspi2.0-0', 'libcups2', 'libglib2.0-0', 'libgtk-3-0']) {
+      expect(alternatives, name).toContainEqual([`${name}t64`, name])
+    }
+  })
+
+  it('is tried by the CI on bare Ubuntu 22.04 and 24.04 and Debian 12 and 13, before the runner installs it', () => {
+    const workflow = code(read('.github/workflows/linux.yml'))
+    expect(workflow).toMatch(/for image in ubuntu:22\.04 ubuntu:24\.04 debian:12 debian:13; do/)
+    expect(workflow).toMatch(/docker run --rm .*"\$image" bash \/tmp\/linux-deb-libs\.sh \/tmp\/lucium\.deb/)
+    expect(workflow.indexOf('linux-deb-libs.sh')).toBeLessThan(workflow.indexOf('apt-get install -y ./dist/'))
+    const script = code(read('scripts/linux-deb-libs.sh'))
+    expect(script).toMatch(/^set -euo pipefail$/m)
+    expect(script).toMatch(/--no-install-recommends "\$deb"/)
+    expect(script).toMatch(/grep -q 'not found'/)
+    expect(script).toMatch(/exit 1/)
+  })
+})
+
+describe('the desktop entry of the Linux packages', () => {
+  const linux = /^linux:\n([\s\S]*?)(?=^[a-z])/m.exec(code(read('electron-builder.yml')))?.[1] ?? ''
+  const types = [...(/^ {2}mimeTypes:\n((?: {4}- .*\n)+)/m.exec(linux)?.[1] ?? '').matchAll(/- (\S+)/g)].map((match) => match[1])
+
+  it('declares the web, the commands by address and the files macOS declares', () => {
+    expect(types.toSorted()).toEqual([
+      'application/pdf', 'application/xhtml+xml', 'image/gif', 'image/jpeg', 'image/png', 'image/svg+xml', 'image/webp', 'text/html',
+      'x-scheme-handler/http', 'x-scheme-handler/https', 'x-scheme-handler/lucium'
+    ])
+  })
+
+  it('is read back from the built .deb by the Linux workflow', () => {
+    const workflow = code(read('.github/workflows/linux.yml'))
+    for (const type of types) expect(workflow, type).toContain(type)
+  })
+})
+
 describe('build/installer.nsh', () => {
   const raw = read('build/installer.nsh')
   const script = raw.split('\n').filter((line) => !line.trimStart().startsWith(';')).join('\n')
@@ -222,6 +404,15 @@ describe('build/installer.nsh', () => {
     expect(install).toContain(`'"$INSTDIR\\\${APP_EXECUTABLE_FILENAME}" -- "%1"'`.replace('\\\$', '\\$'))
   })
 
+  // The application reads the user's choice by this ProgID and opens Settings on this name (shared/default-browser.ts): if the installer wrote another
+  // one, Lucium would never see itself chosen, and the button would open Settings on no entry.
+  it('registers the ProgID and the name the application looks for in the default apps of Windows', () => {
+    expect(script).toContain(`!define LUCIUM_URL_PROGID "${WINDOWS_URL_PROGID}"`)
+    const productName = (JSON.parse(read('package.json')) as { productName: string }).productName
+    expect(WINDOWS_DEFAULT_APPS_URL.endsWith(`registeredAppUser=${productName}`)).toBe(true)
+    expect(macro('customInstall')).toContain('Software\\RegisteredApplications" "${PRODUCT_NAME}"')
+  })
+
   it('writes under the root of the install (SHELL_CONTEXT), never straight into HKLM or HKCU, and never under HKCR', () => {
     expect(script).not.toMatch(/\b(HKLM|HKCU|HKCR|HKEY_[A-Z_]+)\b/)
     const writes = script.split('\n').filter((line) => /^\s*(WriteReg|DeleteReg)/.test(line))
@@ -238,8 +429,41 @@ describe('build/installer.nsh', () => {
     const deleted = keysOf(removed, 'DeleteRegKey')
     expect(written.length).toBeGreaterThan(10)
     // Every key written is the deleted key or lies under one; the one value in a key that is not ours (RegisteredApplications) is deleted by name.
-    for (const key of written.filter((key) => key !== 'Software\\RegisteredApplications')) expect(deleted.some((gone) => key === gone || key.startsWith(`${gone}\\`)), key).toBe(true)
+    const shared = (key: string): boolean => key === 'Software\\RegisteredApplications' || key.endsWith('\\OpenWithProgids')
+    for (const key of written.filter((key) => !shared(key))) expect(deleted.some((gone) => key === gone || key.startsWith(`${gone}\\`)), key).toBe(true)
     expect(removed).toContain('DeleteRegValue SHELL_CONTEXT "Software\\RegisteredApplications" "${PRODUCT_NAME}"')
+  })
+
+  // The kinds macOS declares (CFBundleDocumentTypes): Windows offers Lucium for the same files.
+  const FILES: Readonly<Record<string, readonly string[]>> = {
+    LuciumHTML: ['htm', 'html', 'xhtml', 'xht'],
+    LuciumPDF: ['pdf'],
+    LuciumImage: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
+  }
+
+  it('offers Lucium for the HTML, PDF and picture files a tab shows, with the path after "--"', () => {
+    const install = macro('customInstall')
+    for (const [progId, extensions] of Object.entries(FILES)) {
+      expect(install).toContain(`"Software\\Classes\\${progId}\\shell\\open\\command" "" '"$INSTDIR\\\${APP_EXECUTABLE_FILENAME}" -- "%1"'`)
+      for (const extension of extensions) {
+        expect(install, extension).toContain(`"Software\\Classes\\.${extension}\\OpenWithProgids" "${progId}" ""`)
+        expect(install, extension).toContain(`Capabilities\\FileAssociations" ".${extension}" "${progId}"`)
+        // What Explorer would hand over is a path Lucium opens.
+        expect(localFileUrl(`C:\\Users\\jane\\a.${extension}`), extension).not.toBeNull()
+      }
+    }
+    expect(install.match(/\\OpenWithProgids"/g)).toHaveLength(Object.values(FILES).flat().length)
+    expect(install).toContain('SHChangeNotify')
+  })
+
+  it('never takes a file type over, and takes back only its own value from a shared key', () => {
+    // Writing the default value of `.pdf`, or deleting its key, would change or lose what other applications put there.
+    expect(script).not.toMatch(/(?:WriteReg\w+|DeleteRegKey)[^\n]*"Software\\Classes\\\.\w+"/)
+    expect(script).not.toMatch(/DeleteRegKey[^\n]*OpenWithProgids/)
+    const removed = macro('customUnInstall')
+    for (const [progId, extensions] of Object.entries(FILES)) {
+      for (const extension of extensions) expect(removed, extension).toContain(`DeleteRegValue SHELL_CONTEXT "Software\\Classes\\.${extension}\\OpenWithProgids" "${progId}"`)
+    }
   })
 
   it('runs no program, opens no window and reads no secret', () => {

@@ -7,7 +7,10 @@ import {
   mediaLabels,
   mergeProbes,
   opensPlayer,
+  nextPlaybackRate,
   parseMediaRequest,
+  parsePlaybackRate,
+  PLAYBACK_RATES,
   parseSessionActions,
   parseVolume,
   prunePlayers,
@@ -145,6 +148,29 @@ describe('the volume slider', () => {
   it('fits three rows: 33 px each, 99 px with the slider open', () => {
     expect(MEDIA_PLAYER.row * 3).toBe(99)
     expect(MEDIA_PLAYER.foldFromSliderMs).toBeGreaterThan(MEDIA_PLAYER.unfoldMs)
+  })
+})
+
+describe('the playback speed', () => {
+  it('goes from 0.5 to 2 by the listed steps, 1 included', () => {
+    expect(PLAYBACK_RATES).toEqual([0.5, 0.75, 1, 1.25, 1.5, 2])
+    for (const rate of PLAYBACK_RATES) expect(parsePlaybackRate(rate)).toBe(rate)
+  })
+
+  it('refuses anything outside the list', () => {
+    for (const raw of [0.25, 0.49, 1.1, 2.5, 16, -1, NaN, Infinity, '1.5', null, undefined]) expect(parsePlaybackRate(raw)).toBeNull()
+  })
+
+  it('goes one step up at a press and back to the slowest after the fastest', () => {
+    expect(nextPlaybackRate(1)).toBe(1.25)
+    expect(nextPlaybackRate(1.5)).toBe(2)
+    expect(nextPlaybackRate(2)).toBe(0.5)
+  })
+
+  it('is taken from the bar only as a listed speed', () => {
+    expect(parseMediaRequest({ tabId: 't1', command: 'rate', rate: 1.25 })).toEqual({ tabId: 't1', command: 'rate', rate: 1.25 })
+    expect(parseMediaRequest({ tabId: 't1', command: 'rate', rate: 3 })).toBeNull()
+    expect(parseMediaRequest({ tabId: 't1', command: 'rate' })).toBeNull()
   })
 })
 

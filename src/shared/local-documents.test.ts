@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isNavigableUrl } from './url'
-import { LOCAL_FILES_MAX, LOCAL_PATH_MAX, localFileUrl, localFileUrls } from './local-documents'
+import { LOCAL_FILES_MAX, LOCAL_PATH_MAX, localFileUrl, localFileUrlOfAddress, localFileUrls } from './local-documents'
 
 describe('localFileUrl', () => {
   it('gives the file address of a page, a document, a picture, a text, a sound or a video', () => {
@@ -8,6 +8,13 @@ describe('localFileUrl', () => {
     for (const name of ['a.htm', 'a.xhtml', 'a.xht', 'a.pdf', 'a.svg', 'a.png', 'a.jpg', 'a.jpeg', 'a.gif', 'a.webp', 'a.avif', 'a.txt', 'a.md', 'a.json', 'a.mp4', 'a.webm', 'a.mp3', 'a.wav']) {
       expect(localFileUrl(`/tmp/${name}`), name).toBe(`file:///tmp/${name}`)
     }
+  })
+
+  it('gives the file address of a Windows path, with the drive letter kept and the backslashes turned into slashes', () => {
+    expect(localFileUrl('C:\\Users\\jane\\essai.html')).toBe('file:///C:/Users/jane/essai.html')
+    expect(localFileUrl('d:/a b/#1.html')).toBe('file:///d:/a%20b/%231.html')
+    expect(localFileUrl('C:\\Users\\jane\\setup.exe')).toBeNull()
+    expect(localFileUrl('C:essai.html')).toBeNull()
   })
 
   it('reads the type whatever its case, and from the last dot only', () => {
@@ -33,11 +40,26 @@ describe('localFileUrl', () => {
   })
 
   it('refuses what is not an absolute path of a file: a relative path, an address, an empty text, a NUL, a path too long, a value that is not a text', () => {
-    for (const path of ['a.html', './a.html', '../a.html', 'file:///tmp/a.html', 'https://example.com/a.html', '', '/tmp/a\0.html']) {
+    for (const path of ['a.html', './a.html', '../a.html', 'file:///tmp/a.html', 'https://example.com/a.html', '', '/tmp/a\0.html', '//server/share/a.html', '\\\\server\\share\\a.html']) {
       expect(localFileUrl(path), JSON.stringify(path)).toBeNull()
     }
     expect(localFileUrl(`/${'a'.repeat(LOCAL_PATH_MAX)}.html`)).toBeNull()
     for (const value of [undefined, null, 1, {}, ['/tmp/a.html']]) expect(localFileUrl(value)).toBeNull()
+  })
+})
+
+describe('localFileUrlOfAddress', () => {
+  it('reads the file address of this computer, on Linux and on Windows, and keeps the anchor of a page', () => {
+    expect(localFileUrlOfAddress('file:///home/jane/ma%20page.html')).toBe('file:///home/jane/ma%20page.html')
+    expect(localFileUrlOfAddress('file://localhost/home/jane/a.pdf')).toBe('file:///home/jane/a.pdf')
+    expect(localFileUrlOfAddress('file:///C:/Users/jane/a.png')).toBe('file:///C:/Users/jane/a.png')
+    expect(localFileUrlOfAddress('file:///home/jane/a.html#part')).toBe('file:///home/jane/a.html#part')
+  })
+
+  it('refuses a network share, a type a tab does not show, a broken escape and what is not a file address', () => {
+    for (const address of ['file://server/share/a.html', 'file:////server/share/a.html', 'file:///etc/passwd', 'file:///tmp/a.exe', 'file:///tmp/a%00.html', 'file:///tmp/%E0%A4%A.html', 'https://example.org/a.html', '/tmp/a.html']) {
+      expect(localFileUrlOfAddress(address), address).toBeNull()
+    }
   })
 })
 

@@ -119,6 +119,7 @@ test('each category looks as expected (visual)', async ({}, testInfo) => {
       lastRow: (document.querySelector('main.settings-content')?.lastElementChild?.getBoundingClientRect().bottom ?? 0) + globalThis.scrollY
     }))
     expect(reach.lastRow, `the end of the page « ${id} » is inside the picture (document ${reach.document} px)`).toBeLessThanOrEqual(reach.document)
-    await expect(settings).toHaveScreenshot(`settings-${id}.png`, { fullPage: true, maxDiffPixels: MOST_DIFFERENT_PIXELS })
+    // Soft: a page that differs must not hide the ones after it (a run reports every page to draw again, not one a night).
+    await expect.soft(settings).toHaveScreenshot(`settings-${id}.png`, { fullPage: true, maxDiffPixels: MOST_DIFFERENT_PIXELS })
   }
 })

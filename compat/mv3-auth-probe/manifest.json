@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Lucium MV3 Auth Probe",
+  "version": "0.1.0",
+  "description": "A Manifest V3 extension that holds webRequestAuthProvider and gives made-up credentials to two paths of a local server only, to check that the engine hands them to the server, also once the worker has stopped (smokeMv3Auth, in smoke-mv2-blocking.ts).",
+  "background": { "service_worker": "background.js" },
+  "permissions": ["webRequest", "webRequestAuthProvider"],
+  "host_permissions": ["http://127.0.0.1/*"]
+}

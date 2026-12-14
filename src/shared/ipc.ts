@@ -5,6 +5,7 @@ import type { PlusAnchor } from './plus-menu'
 import type { AuthRequest } from './http-auth'
 import type { DialogRequest } from './page-dialog'
 import type { LeaveRequest } from './leave-sheet'
+import type { SharePickerRequest } from './display-media'
 import type { ArcImported } from './arc-guide'
 import type { WhatsNewSheet } from './whats-new'
 import type { NoticeEntry } from './notice-log'
@@ -19,10 +20,11 @@ import type { DeadTabEntry } from './dead-tabs'
 import type { ReloadRunView } from './reload-all'
 import type { ExtensionsTarget } from './extension-page'
 import type { MemoryGauge } from './resources'
+import type { VideoPauseReason } from './video-load-pause'
 
 // Moved to modules of their own, still importable from here.
 export { Channel, InternalChannel } from './ipc-channels'
-export { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, PAGE_MARGIN, FLOAT_LEAVE_MS, TRAFFIC_LIGHTS, FLOATING_INSET, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, PEEK_HEADER_HEIGHT, FIND_PANEL, FIND_REPLACE_PANEL, FIND_HIGHLIGHT_CSS, REGEX_HIGHLIGHT_CSS, TOOLTIP } from './ipc-layout'
+export { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, PAGE_MARGIN, FLOAT_LEAVE_MS, TRAFFIC_LIGHTS, FLOATING_INSET, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, PEEK_HEADER_HEIGHT, FIND_PANEL, FIND_PANEL_WIDE, FIND_REPLACE_PANEL, FIND_HIGHLIGHT_CSS, REGEX_HIGHLIGHT_CSS, TOOLTIP } from './ipc-layout'
 export { type InternalPageApi, type LuciumApi, type PageSummaryReply } from './ipc-api'
 
 /** Query parameter that marks the UI surfaces of a private window: the preload and the renderer read it. */
@@ -68,7 +70,7 @@ export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', '
  */
 export const SETTINGS_SUBPAGES = [
   'contrast', 'awake', 'containers', 'sitesearches', 'linkroutes', 'exceptions', 'clearonclose', 'permissions', 'lockoptions', 'filterlists', 'network',
-  'extensionfolders', 'translatelists', 'userscripts', 'pagewatches', 'shortcuts', 'siteexclusions'
+  'extensionfolders', 'translatelists', 'userscripts', 'pagewatches', 'focus', 'shortcuts', 'gestureshapes', 'siteexclusions', 'sync', 'securitycheck'
 ] as const
 export type SettingsSubpage = (typeof SETTINGS_SUBPAGES)[number]
 
@@ -214,6 +216,8 @@ export type OverlayRequest =
   | { panel: 'sessions'; focus?: 'save'; tabIds?: string[] }
   /** The list of pages kept to be read later (File › Liste de lecture…). */
   | { panel: 'readlater' }
+  /** The file library: the downloads, captures and exports, read-only (shared/file-library.ts). Never in a private window. */
+  | { panel: 'filelibrary' }
   /** The bookmark library (File › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
   | { panel: 'bookmarks' }
   /** The sheet of a live folder (setting `liveFolders`): the source of a new one, or, with `folderId`, the source and name of one that exists. */
@@ -240,6 +244,8 @@ export type OverlayRequest =
   | { panel: 'dialog'; request: DialogRequest }
   /** "Quitter ce site ?": a page on screen holds the navigation the shell started (`beforeunload`). Main-only; the panel answers with `answerLeave`, and closing it without answering is staying. */
   | { panel: 'leave'; request: LeaveRequest }
+  /** « Partager avec … »: what to share, asked by a page that calls getDisplayMedia (shared/display-media.ts). Main-only; the panel answers with `answerShare`, and closing it without answering refuses the share. */
+  | { panel: 'share'; request: SharePickerRequest }
   /** The sheet of the first launch: import, appearance, default browser. Main-only (the first launch, Aide › Premier lancement…). */
   | { panel: 'welcome' }
   /** The sheet of the first launch guide: three-step flow (data detection, appearance, protection summary). Opened on fresh profile or via Aide › Premier lancement…. */
@@ -248,6 +254,10 @@ export type OverlayRequest =
   | { panel: 'whatsnew'; sheet: WhatsNewSheet }
   /** « Vous venez d’Arc ? »: where the things known from Arc are in Lucium. Main-only (the end of an import from Arc, Aide › Vous venez d’Arc ?); `imported` is what that import brought. */
   | { panel: 'arcguide'; imported?: ArcImported }
+  /** « Découvrir Lucium » (Aide, the command bar, the welcome sheets): what Lucium can do by task, with where to find it, its shortcut and a button that tries it (shared/discover.ts). The interface may ask for it. */
+  | { panel: 'discover' }
+  /** « Reprendre où vous en étiez ? »: the tabs kept after an abnormal exit, to untick the ones that should not come back. Main-only (the launch that follows the exit, shell/launch-sheets.ts). */
+  | { panel: 'restore' }
   /** « Signaler un problème » (Aide): the report in plain text, read before anything leaves the Mac. Main-only (the menu); the sheet asks `problemReport` for the text. */
   | { panel: 'problemreport' }
   /** « Notifications récentes »: the interface asks with no list; the main process fills it (browser-overlay.ts). */
@@ -258,8 +268,12 @@ export type OverlayRequest =
   | { panel: 'passphrase'; request: PassphraseRequest }
   /** The QR code of an address (File › Code QR de cette page, a link's menu); `text` is what the code holds. */
   | { panel: 'qr'; text: string }
+  /** File › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
+  | { panel: 'json' }
   /** File › Traduire cette page… (only while the function is on): translates the text of the page on screen on this computer. */
   | { panel: 'translate' }
+  /** « Traduire la sélection » (page menu): the bubble at the place of the click. Main-only: it carries the translated text; no `text` and no `error`: under way. */
+  | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string }
   /**
    * The popover of the toolbar button « Traduction de la page » (only while the function is on), hung from the button (`anchor`, window coordinates): translate
    * the page on screen or show its original, « Toujours traduire… », « Ne jamais traduire ce site », another language, the full panel.
@@ -273,6 +287,12 @@ export type OverlayRequest =
    * `split`: the page on screen is a split view, which the tab would join (a picture of each pane, its pages put away) or which is full (its pages stay).
    */
   | { panel: 'splitdrop'; tabId: string; size: { width: number; height: number }; snapshot: string | null; sidebarRight: boolean; split?: DropHost }
+  /**
+   * The overview of the open tabs (setting `tabGrid`, ⇧⌘O, the Tabs menu, the command bar): a grid of cards with a picture of each page. The interface asks with no
+   * pictures; the main process fills them in from the ones it already took (`gridPictures`: none for a private tab, a private window or a locked space), so a surface of ours
+   * cannot hand the panel a picture.
+   */
+  | { panel: 'tabgrid'; pictures?: Record<string, string> }
   /** ⌃Tab (main only): the panel of pictures, kept while ⌃ is held. `index` is the entry the selection is on; it then moves through `Channel.cycleIndex`. */
   | { panel: 'tabcycle'; cards: CycleCard[]; index: number }
   /**
@@ -335,6 +355,10 @@ export interface FindOptions {
   matchCase?: boolean
   /** Read the text as a regular expression (only honoured when the `findRegex` setting is on; see shared/regex-find.ts). */
   regex?: boolean
+  /** Only the matches that are not inside a longer word (letters, digits and "_" make a word). Needs the `findRegex` setting, like `regex`. */
+  wholeWord?: boolean
+  /** Tell "e" from "é": the search is done by Lucium's own engine, which compares the letters as they are. Needs the `findRegex` setting. */
+  accents?: boolean
 }
 
 export interface EngineInfo {
@@ -346,6 +370,8 @@ export interface EngineInfo {
 export interface ExtensionInfo {
   id: string
   name: string
+  /** `short_name` of the manifest, when it has one that differs. */
+  shortName?: string
   version: string
   /** The profile this copy lives in: an extension of a folder is loaded in every profile, one from the Web Store only in the profile it was installed in. */
   profileId: string
@@ -432,10 +458,20 @@ export interface UiSnapshot {
   annotateEnabled?: true
   /** The battery saver is on (shared/battery-saver.ts): the video behind a space pauses meanwhile. Absent when it is off. */
   batterySaverOn?: true
+  /** The video behind a space is held still by itself (shared/video-load-pause.ts): a call is on, or the Mac is loaded. Absent while it plays. */
+  videoLoadPause?: VideoPauseReason
   /** The system always shows the scroll bars (macOS: Réglages Système › Apparence, shared/scroll-bars.ts): the lists that hide theirs draw them. Absent otherwise. */
   scrollBarsAlways?: true
   /** This build carries a test update channel (a second address sealed into it, main/shell/update-source.ts): Settings › Général offers « Recevoir les versions de test » only then. Absent otherwise. */
   updateTestChannel?: true
+  /** This copy has no update path (a Linux copy that is neither an AppImage nor a .deb: shared/platform.ts, `updatesByHand`): Settings › Général says where to download the latest version instead of showing a switch. Absent otherwise. */
+  updatesByHand?: true
+  /** A .deb: the package manager installs the updates, and no copy of the profile is made before one. */
+  updatesByPackage?: true
+  /** The system-wide shortcut of the mini window is switched on, and another application owns its keys (main/shell/little-shortcut.ts). Absent otherwise. */
+  littleShortcutTaken?: true
+  /** ⌥⌘M from any application is switched on, and the system refused the keys (main/shell/page-annotate.ts). Absent otherwise. */
+  annotateGlobalTaken?: true
   sidePanel: SidePanelState | null
   /** The web panel docked beside the page, when there is one (it takes the place of an extension's side panel: one at a time). Absent without one. */
   webPanel?: WebPanelState | null
@@ -446,6 +482,8 @@ export interface UiSnapshot {
   private?: boolean
   /** True in a guest window (which is `private` underneath): the interface keeps the private rules but not the private look. */
   guest?: boolean
+  /** A private window: the profile whose proxy it follows, when that is not the main one (shared/proxy-mark.ts). */
+  routeProfile?: string
   /**
    * The floating sidebar's own surface only: `in` while the panel slides over the page, `out` while it leaves (the surface plays
    * the animation of that phase; absent when it is not shown).
@@ -455,6 +493,8 @@ export interface UiSnapshot {
   plusOpen?: boolean
   /** The filter lists of the ad and tracker blocker: installed, updated when, failed how. Absent in a private window. */
   blocking?: BlockingStatus
+  /** Safe browsing, while it is on: `unavailable` when a list is missing or damaged, so that nothing is warned about. Absent while it is off. */
+  safeLists?: 'ready' | 'unavailable'
   /** The lock, when it is on and has a phrase (absent otherwise: nothing about it reaches the interface). With `appLocked` the state above is a skeleton. */
   lock?: LockView
   /** The windows the command bar can go to by name (the named ones other than this). Only present while windows can be named (a setting). */

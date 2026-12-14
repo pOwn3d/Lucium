@@ -86,6 +86,7 @@ const APP_PAGE_OF_FILE: Record<string, AppPage> = {
   extensions: 'extensions',
   littlearc: 'little',
   'floating-video': 'video',
+  'call-window': 'video',
   'window-share-view': 'share',
   'window-share-command': 'share',
   'page-annotate-command': 'share'

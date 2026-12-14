@@ -162,3 +162,33 @@ describe('the floating video of a page', () => {
     expect(await page.stageFloatingVideo()).toEqual({ staged: false, reason: 'error', detail: 'Script failed to execute' })
   })
 })
+
+describe('the keys and the focus of a lent page', () => {
+  const pressed = { type: 'keyDown', key: 'w', meta: true, control: false, shift: false, alt: false }
+
+  it('goes to the window that borrows it first, which can keep a key from the page and the menus, until the view is given back', async () => {
+    const { page, wc } = await lendable()
+    const loan = page.lendView('floating-video', vi.fn())!
+    const handler = vi.fn(() => true)
+    loan.watchKeys!(handler)
+    const event = { preventDefault: vi.fn() }
+    wc.emit('before-input-event', event, pressed)
+    expect(handler).toHaveBeenCalledWith(pressed)
+    expect(event.preventDefault).toHaveBeenCalled()
+    handler.mockClear()
+    loan.giveBack()
+    wc.emit('before-input-event', { preventDefault: vi.fn() }, pressed)
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('can be given the keyboard in the window it is in, not once it is back', async () => {
+    const { page, wc } = await lendable()
+    const loan = page.lendView('floating-video', vi.fn())!
+    const focus = vi.spyOn(wc, 'focus')
+    loan.focus!()
+    expect(focus).toHaveBeenCalledTimes(1)
+    loan.giveBack()
+    loan.focus!()
+    expect(focus).toHaveBeenCalledTimes(1)
+  })
+})

@@ -4,6 +4,7 @@ import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft } fro
 import { sidebarPlacement } from '@shared/window-sidebar'
 import type { OverlayRequest } from '@shared/ipc'
 import { api, followSnapshots, useSnapshot } from './api'
+import { followRequests } from './overlay-requests'
 import { CommandBar } from './CommandBar'
 import { ShortcutHelp } from './ShortcutHelp'
 import { TabSearch } from './TabSearch'
@@ -11,9 +12,12 @@ import { FindReplace } from './FindReplace'
 import { ImportSheet } from './ImportSheet'
 import { FirstLaunchSheet } from './FirstLaunchSheet'
 import { LeaveSheet } from './LeaveSheet'
+import { SharePicker } from './SharePicker'
 import { WelcomeSheet } from './WelcomeSheet'
 import { WhatsNewSheet } from './WhatsNewSheet'
 import { ArcGuide } from './ArcGuide'
+import { Discover } from './Discover'
+import { RestoreSheet } from './RestoreSheet'
 import { ProblemReport } from './ProblemReport'
 import { NoticesPanel } from './NoticesPanel'
 import { HistoryPanel, SpacesPanel, TabEditor } from './ManagePanels'
@@ -36,14 +40,18 @@ import { CookieManager } from './CookieManager'
 import { SpaceCreate } from './SpaceCreate'
 import { SplitDrop } from './SplitDrop'
 import { TabCycle } from './TabCycle'
+import { TabGrid } from './TabGrid'
 import { AutoReloadPanel } from './AutoReloadPanel'
 import { QrPanel } from './QrPanel'
+import { JsonPanel } from './JsonPanel'
 import { AnnotateSheet } from './AnnotateSheet'
 import { TranslatePanel } from './TranslatePanel'
+import { TranslateSelection } from './TranslateSelection'
 import { TranslatePopover } from './TranslatePopover'
 import { PasswordsPanel } from './PasswordsPanel'
 import { NotesPanel } from './NotesPanel'
 import { ThemeEditor } from './ThemeEditor'
+import { FileLibrary } from './FileLibrary'
 import { ArchivePanel, AuthPrompt, BoostEditor, RegionCapture, DownloadsPanel, FindBar, PeekHeader, PermissionPrompt, PromptDialog, SitePanel } from './Panels'
 import { SpaceCustomize } from './SpaceCustomize'
 import { ShortcutSheet } from './ShortcutSheet'
@@ -55,13 +63,13 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'problemreport', 'notices', 'notes', 'workview'])
+const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'notes', 'workview', 'tabgrid', 'share', 'json'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
 const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host' }
 
 /** Small editors that hang from the element that opened them when the request carries it: their layer is not dimmed, and a click on it closes them. */
-const BUBBLE_PANELS = new Set<OverlayRequest['panel']>(['tab', 'favorite', 'autoreload', 'windowname', 'translatepop', 'workview'])
+const BUBBLE_PANELS = new Set<OverlayRequest['panel']>(['tab', 'favorite', 'autoreload', 'windowname', 'translatepop', 'translateselection', 'workview'])
 
 /**
  * The backdrop of a popover that hangs from the toolbar (the site control centre) or from the downloads button of the sidebar's footer. With
@@ -116,6 +124,9 @@ export function OverlayHost() {
   const [version, setVersion] = useState(0)
   // The site popover folds back to its button before it goes away (0.15 s); the other panels leave at once.
   const [closing, setClosing] = useState(false)
+  // The layer is a page apart, and the language of its texts is set by the views that draw the state. Many panels draw none (they are given all
+  // they show): the layer draws it itself, so that every panel is in the language of the interface from its first opening.
+  useSnapshot()
 
   // The closing of the site popover that is waiting for its fold to end. It closes whatever panel is shown when it fires, so it is given up as
   // soon as the layer is told anything else (another panel opened meanwhile, or the popover was closed by the main process).
@@ -130,7 +141,7 @@ export function OverlayHost() {
     const unfollow = followSnapshots()
     // `null` is the main process saying that the panel is closed: the layer draws nothing, so the panel is unmounted (its state, its listeners
     // and its timers go, and its clean-up runs) instead of staying there, out of sight, until the next panel.
-    const off = api().onShowOverlay((next) => {
+    const off = followRequests((next) => {
       forgetCloseTimer()
       setRequest(next)
       setVersion((v) => v + 1)
@@ -242,6 +253,8 @@ export function OverlayHost() {
         return <CookieManager key={version} />
       case 'sessions':
         return <Sessions key={version} focus={request.focus} tabIds={request.tabIds} />
+      case 'filelibrary':
+        return <FileLibrary key={version} />
       case 'readlater':
         return <ReadLater key={version} />
       case 'bookmarks':
@@ -267,12 +280,18 @@ export function OverlayHost() {
         return <PromptDialog key={version} request={request.request} />
       case 'leave':
         return <LeaveSheet key={version} request={request.request} />
+      case 'share':
+        return <SharePicker key={version} request={request.request} />
       case 'welcome':
         return <WelcomeSheet key={version} />
       case 'whatsnew':
         return <WhatsNewSheet key={version} sheet={request.sheet} />
       case 'arcguide':
         return <ArcGuide key={version} imported={request.imported} />
+      case 'discover':
+        return <Discover key={version} />
+      case 'restore':
+        return <RestoreSheet key={version} />
       case 'problemreport':
         return <ProblemReport key={version} />
       case 'notices':
@@ -281,18 +300,24 @@ export function OverlayHost() {
         return <PassphrasePrompt key={version} request={request.request} />
       case 'qr':
         return <QrPanel key={version} text={request.text} />
+      case 'json':
+        return <JsonPanel key={version} />
       case 'shortcut':
         return <ShortcutSheet key={version} url={request.url} title={request.title} />
       case 'translate':
         return <TranslatePanel key={version} />
       case 'translatepop':
         return <TranslatePopover key={version} anchor={request.anchor} />
+      case 'translateselection':
+        return <TranslateSelection key={version} anchor={request.anchor} text={request.text} error={request.error} />
       case 'passwords':
         return <PasswordsPanel key={version} />
       case 'notes':
         return <NotesPanel key={version} compose={request.compose === true} scope={request.scope} />
       case 'splitdrop':
         return <SplitDrop key={version} size={request.size} snapshot={request.snapshot} sidebarRight={request.sidebarRight} split={request.split} />
+      case 'tabgrid':
+        return <TabGrid key={version} pictures={request.pictures ?? {}} />
       case 'tabcycle':
         return <TabCycle key={version} cards={request.cards} index={request.index} />
     }

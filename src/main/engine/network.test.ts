@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_HOST_RESOLVER } from '@shared/dns'
 import { appliedProxy, SYSTEM_PROXY } from '@shared/proxy'
-import { CUT_OFF, OwnSessions, ProxyApplier, applyHostResolver, probeProxy, type Connect, type ProxySession } from './network'
+import { CUT_OFF, OwnSessions, ProxyApplier, applyHostResolver, isEncryptedProxy, probeProxy, type Connect, type ProxySession } from './network'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -338,5 +338,30 @@ describe('probeProxy', () => {
     expect(await probeProxy('http://user:secret@proxy.example:80', { connect })).toEqual({ ok: false, error: 'adresse non valide' })
     expect(await probeProxy('', { connect })).toEqual({ ok: false, error: 'adresse non valide' })
     expect(opened).toEqual([])
+  })
+})
+
+describe('whether the way to the proxy of a session is encrypted', () => {
+  const https = { mode: 'fixed_servers' as const, proxyRules: 'https://proxy.example:8443' }
+
+  it('is so only for the HTTPS proxy the session was really put on, at that very host and port', async () => {
+    const { ses } = session()
+    const applier = new ProxyApplier()
+    expect(isEncryptedProxy(ses, 'proxy.example', 8443)).toBe(false)
+    await applier.apply(ses, https, 'x')
+    expect(isEncryptedProxy(ses, 'Proxy.Example', 8443)).toBe(true)
+    expect(isEncryptedProxy(ses, 'proxy.example', 3128)).toBe(false)
+    expect(isEncryptedProxy(ses, 'other.example', 8443)).toBe(false)
+    await applier.apply(ses, { mode: 'fixed_servers', proxyRules: 'http://proxy.example:8443' }, 'x')
+    expect(isEncryptedProxy(ses, 'proxy.example', 8443)).toBe(false)
+    await applier.apply(ses, https, 'x')
+    await applier.apply(ses, null, 'x')
+    expect(isEncryptedProxy(ses, 'proxy.example', 8443)).toBe(false)
+  })
+
+  it('names an IPv6 proxy as Chromium does, without its brackets', async () => {
+    const { ses } = session()
+    await new ProxyApplier().apply(ses, { mode: 'fixed_servers', proxyRules: 'https://[::1]:8443' }, 'x')
+    expect(isEncryptedProxy(ses, '::1', 8443)).toBe(true)
   })
 })

@@ -3,9 +3,11 @@
 
 import { type WebContents } from 'electron'
 import type { SettingsAnchor, SettingsPane, TooltipRequest } from '@shared/ipc'
-import { activeProfileId, knownProfiles, profileOfSpace } from '@shared/profiles'
+import { activeProfileId, isProfileId, knownProfiles, profileOfSpace } from '@shared/profiles'
 import { activeTab, splitFor } from '@shared/sidebar'
-import type { TabItem } from '@shared/model'
+import { paneContent } from '@shared/split'
+import type { HistoryEntry, TabItem } from '@shared/model'
+import { exportableHistory } from '@shared/history-csv'
 import { internalPageUrl, type ExtensionsTarget } from '@shared/extension-page'
 import { isInternalPageUrl } from '@shared/internal-page'
 import { t } from '@shared/i18n'
@@ -21,6 +23,24 @@ import { type ProfileHistoryLog } from './browser-base'
 import { usageCountOf } from '@shared/command-bar-usage'
 import { forgottenRanking } from './forgotten-ranking'
 import { BrowserReload } from './browser-reload'
+import { getPageIndex } from '../page-index'
+import type { PageMatch } from '@shared/page-index'
+import { historyRangeBounds, purgeCutoff, type HistoryRange } from '@shared/history-range'
+
+/** The pages of a profile last visited from `from` to `to` forgotten, with their trace in the page index and in the ranking of the command bar. */
+function forgetSpan(browser: BrowserCapture, from: number, to: number, profileId: string, what: string): number {
+  if (!knownProfiles(browser['store'].get()).includes(profileId)) {
+    console.warn(`[history] ${what} was to be forgotten in the profile ${JSON.stringify(profileId.slice(0, 64))}, which does not exist: nothing is forgotten`)
+    return 0
+  }
+  const log = browser['history'].of(profileId)
+  // The pages leave the ranking of the command bar with the history: read before they go, the same ones (those the lock lets be read).
+  const urls = log.between(from, to).map((page) => page.url)
+  const gone = log.removeBetween(from, to)
+  for (const url of urls) getPageIndex()?.of(profileId).remove(url)
+  if (urls.length > 0) browser['dispatch']({ type: 'commandbar/forget', profileId, urls })
+  return gone
+}
 
 export abstract class BrowserCapture extends BrowserReload {
   /**
@@ -36,8 +56,14 @@ export abstract class BrowserCapture extends BrowserReload {
     // The rectangle was drawn on the zoomed layer of the interface, in its CSS pixels: the pages are placed in points.
     const rect = this.fromCss(drawn)
     const panes: Array<{ id: string; bounds: Bounds }> = split
-      ? this.splitPanes(stage, split).map((r, i) => ({ id: split.tabIds[i]!, bounds: { x: stage.x + r.x, y: stage.y + r.y, width: r.width, height: r.height } }))
-      : [{ id: active.id, bounds: stage }]
+      ? this.splitPanes(stage, split).map((r, i) => {
+          const id = split.tabIds[i]!
+          // In « Aperçu mobile » the page is centred in what the layout gives it, inside the ring of the focused pane: measured from there.
+          const room = this.leader.phoneTabs.has(id) ? this.fromCss(paneContent(this.toCss(r), id === active.id)) : r
+          const bounds = { x: stage.x + room.x, y: stage.y + room.y, width: room.width, height: room.height }
+          return { id, bounds: this.phoneRoom(id, bounds) }
+        })
+      : [{ id: active.id, bounds: this.pageStage(stage) }]
     const cx = rect.x + rect.width / 2
     const cy = rect.y + rect.height / 2
     const pane = panes.find((p) => cx >= p.bounds.x && cx <= p.bounds.x + p.bounds.width && cy >= p.bounds.y && cy <= p.bounds.y + p.bounds.height)
@@ -76,7 +102,7 @@ export abstract class BrowserCapture extends BrowserReload {
   }
 
   async capture(full: boolean): Promise<Buffer | null> {
-    return (await this.activePage()?.capture(full)) ?? null
+    return (await this.activePage()?.capture(full, undefined, (max) => this.showToast(t('capture.page-coupee', { max })))) ?? null
   }
 
   /** A small JPEG of what the active tab shows, for its hover card (thumbnails.ts); null without a page, or when it drew nothing. */
@@ -90,8 +116,8 @@ export abstract class BrowserCapture extends BrowserReload {
    * picture is not one the sheet can take), in which case the capture goes the way it always went. The capture lives in memory until the
    * sheet is closed or another panel replaces it; nothing is written before the user chooses.
    */
-  holdCapture(png: Buffer, suffix: string): ({ id: string } & PictureSize) | null {
-    return this.shelf.hold(png, suffix)
+  holdCapture(png: Buffer, suffix: string, isPrivate: boolean): ({ id: string } & PictureSize) | null {
+    return this.shelf.hold(png, suffix, isPrivate)
   }
 
   /** The held capture, only while the sheet that was opened for it is the panel on screen and `id` is its id. */
@@ -119,6 +145,25 @@ export abstract class BrowserCapture extends BrowserReload {
   }
 
   /**
+   * The pages whose text holds the words of `query`, from the full-text index of the profile on screen (see page-index.ts). Nothing while the setting is
+   * off, in a private window, or for a panel that lists another profile than the one on screen. A page is only given when the history still holds it
+   * and the lock lets it be read: a page forgotten, or visited in a locked space, is not found by its text either.
+   */
+  searchPageContent(query: string, profileId?: string): PageMatch[] {
+    const book = getPageIndex()
+    const state = this.store.get()
+    if (book === null || this.isPrivate() || !state.settings.pageContentIndex) return []
+    if (profileId !== undefined && profileId !== activeProfileId(state)) return []
+    const history = this.activeHistory()
+    return book.of(activeProfileId(state)).search(query).filter((match) => history.get(match.url) !== undefined)
+  }
+
+  /** « Effacer l’index du contenu des pages »: every index of every profile, in memory and on the disk. Answers whether nothing is left. */
+  clearPageIndex(): boolean {
+    return getPageIndex()?.eraseAll() ?? true
+  }
+
+  /**
    * Forgets a page in the history of `profileId`: the profile whose list showed it. The panel sends this up to six seconds after the click
    * (the time to undo), or as it closes; the space on screen may be of another profile by then, whose history must not lose the same address
    * while the page stays in the one it was listed from. Without a profile: the one on screen. `undoable` (the command bar, which forgets at once and
@@ -136,6 +181,7 @@ export abstract class BrowserCapture extends BrowserReload {
     // The ranking of the command bar holds the address too: the page leaves it with the history. With a way back, and only when the history keeps
     // the page aside (it alone decides whether the page comes back), its count waits in memory for `putBackHistory`.
     const count = usageCountOf(this.store.get().commandBarUsage, id, url)
+    getPageIndex()?.of(id).remove(url)
     let aside = false
     if (undoable) aside = log.removeKept(url)
     else log.remove(url)
@@ -166,15 +212,28 @@ export abstract class BrowserCapture extends BrowserReload {
    * panel had not loaded included. Answers how many pages went; nothing for a profile that does not exist.
    */
   forgetHistoryDay(from: number, to: number, profileId: string): number {
-    if (!knownProfiles(this.store.get()).includes(profileId)) {
-      console.warn(`[history] a day was to be forgotten in the profile ${JSON.stringify(profileId.slice(0, 64))}, which does not exist: nothing is forgotten`)
-      return 0
-    }
-    const log = this.history.of(profileId)
-    // The pages of the day leave the ranking of the command bar with the history: read before they go, the same ones (those the lock lets be read).
-    const urls = log.between(from, to).map((page) => page.url)
-    const gone = log.removeBetween(from, to)
-    if (urls.length > 0) this.dispatch({ type: 'commandbar/forget', profileId, urls })
+    return forgetSpan(this, from, to, profileId, 'a day')
+  }
+
+  /**
+   * « Effacer l'historique » over a span (the last hour, today, 7 days, 4 weeks, everything) in `profileId`. The interface names the span by a
+   * word; its bounds are worked out here, so that a message cannot ask for another span. Answers how many pages went.
+   */
+  forgetHistoryRange(range: HistoryRange, profileId: string): number {
+    const { from, to } = historyRangeBounds(range, Date.now())
+    return forgetSpan(this, from, to, profileId, 'a span')
+  }
+
+  /**
+   * The automatic purge (« Garder l'historique : N jours »): every page last visited before the delay goes, in every profile. Nothing runs while the
+   * delay is 0 (the default). Answers how many pages went.
+   */
+  purgeHistory(now: number): number {
+    const state = this.store.get()
+    const cutoff = purgeCutoff(state.settings.historyKeepDays, now)
+    if (cutoff === null) return 0
+    let gone = 0
+    for (const profileId of knownProfiles(state)) gone += forgetSpan(this, 0, cutoff, profileId, 'old pages')
     return gone
   }
 
@@ -182,6 +241,11 @@ export abstract class BrowserCapture extends BrowserReload {
   historyScope(): { profileId: string; pages: number } {
     const profileId = activeProfileId(this.store.get())
     return { profileId, pages: this.history.of(profileId).size() }
+  }
+
+  /** What "Exporter l'historique…" writes: the pages of the profile of the space this window is in, as far as the lock lets them be read. */
+  historyEntries(): HistoryEntry[] {
+    return exportableHistory(this.history.of(activeProfileId(this.store.get())))
   }
 
   /**
@@ -195,7 +259,8 @@ export abstract class BrowserCapture extends BrowserReload {
         recentSites: () => this.store.get().settings.siteDataRecents,
         forgetRecentSites: () => this.dispatch({ type: 'settings/update', patch: { siteDataRecents: [] } }),
         offeredSearchSites: () => this.store.get().settings.searchDiscoverySeen,
-        forgetOfferedSearchSites: () => this.dispatch({ type: 'settings/update', patch: { searchDiscoverySeen: [] } })
+        forgetOfferedSearchSites: () => this.dispatch({ type: 'settings/update', patch: { searchDiscoverySeen: [] } }),
+        forgetSiteVisits: () => this.dispatch({ type: 'permission/forget-visits' })
       },
       profileId
     )
@@ -209,6 +274,7 @@ export abstract class BrowserCapture extends BrowserReload {
     try {
       return this.history.erase(profileId)
     } finally {
+      if (isProfileId(profileId)) getPageIndex()?.erase(profileId)
       this.forgetClosedPages(profileId)
     }
   }

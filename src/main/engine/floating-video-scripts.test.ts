@@ -83,8 +83,19 @@ class FakeElement {
   removeEventListener(type: string): void {
     this.listeners.delete(type)
   }
+  /** `:popover-open`, and a list of `tag`, `a[href]`, `[role="x"]` (the only selectors the scripts ask). */
   matches(selector: string): boolean {
-    return selector === ':popover-open' ? this.open : false
+    if (selector === ':popover-open') return this.open
+    const tag = this.name.split(/[.#]/)[0]
+    return selector.split(',').some((part) => {
+      const [, wanted = '', attribute = '', value] = /^\s*([a-z]*)(?:\[([a-z-]+)(?:="([^"]*)")?\])?\s*$/.exec(part) ?? []
+      if (!wanted && !attribute) return false
+      if (wanted && wanted !== tag) return false
+      return !attribute || (value === undefined ? this.hasAttribute(attribute) : this.getAttribute(attribute) === value)
+    })
+  }
+  querySelector(selector: string): FakeElement | null {
+    return this.descendants().find((el) => el.matches(selector)) ?? null
   }
   showPopover(): void {
     if (this.refusesPopover) throw new Error('the element is already shown')
@@ -173,6 +184,92 @@ function youtube() {
   return { video, holder, captions, player, column }
 }
 
+/**
+ * Twitch's shape: the player (the size of the video) holds the video, the chat-free overlay of the stream's own text, and the bar of controls (the
+ * pause, volume, settings, theatre and full screen buttons, the progress slider and the LIVE pill) in a box of its own.
+ */
+function twitch() {
+  const video = new FakeVideo()
+  const holder = new FakeElement('div.video-ref', { width: 1280, height: 720 }).append(video)
+  const adText = new FakeElement('div.ad-text', { width: 400, height: 40 })
+  const catcher = new FakeElement('div.click-catcher', { width: 1280, height: 720 })
+  catcher.setAttribute('role', 'button')
+  const pause = new FakeElement('button.pause', { width: 30, height: 30 })
+  const volume = new FakeElement('div.volume', { width: 100, height: 30 })
+  volume.append(new FakeElement('input', { width: 80, height: 10 }))
+  const progress = new FakeElement('div.progress', { width: 1280, height: 8 })
+  progress.setAttribute('role', 'slider')
+  const live = new FakeElement('div.live-pill', { width: 60, height: 30 }).append(new FakeElement('button.live', { width: 60, height: 30 }))
+  const bar = new FakeElement('div.player-controls', { width: 1280, height: 120 }).append(pause, volume, progress, live)
+  const player = new FakeElement('div.player', { width: 1280, height: 720 }).append(holder, adText, catcher, bar)
+  const column = new FakeElement('div.layout', { width: 1300, height: 2000 }).append(player)
+  return { video, holder, adText, catcher, bar, player, column }
+}
+
+describe('the controls of the site', () => {
+  it('hides the bar the site draws over the video, and what only takes clicks, and leaves the text the page draws', () => {
+    const { video, holder, adText, catcher, bar, player, column } = twitch()
+    const { world } = page(column)
+    run(FLOAT_STAGE, world)
+    expect(bar.style.getPropertyValue('display')).toBe('none')
+    expect(bar.style.getPropertyPriority('display')).toBe('important')
+    expect(catcher.style.getPropertyValue('display')).toBe('none')
+    // The video, the box it is in and the text of the page are shown; the player is the one in the top layer.
+    for (const shown of [video, holder, adText, player]) expect(shown.style.getPropertyValue('display')).toBe('')
+    expect(player.open).toBe(true)
+    // No attribute marks the controls: the page reads its own elements.
+    expect([...bar.attributes.keys()]).toEqual([])
+  })
+
+  it('hides a control wherever it is among the ancestors of the video, by what it is and not by the class of the site', () => {
+    const video = new FakeVideo()
+    const slider = new FakeElement('span.anything', { width: 1280, height: 10 })
+    slider.setAttribute('role', 'slider')
+    const inner = new FakeElement('div.inner', { width: 1280, height: 720 }).append(video, slider)
+    const link = new FakeElement('a', { width: 50, height: 20 })
+    link.setAttribute('href', '/x')
+    const player = new FakeElement('section', { width: 1280, height: 720 }).append(inner, link)
+    const { world } = page(player)
+    run(FLOAT_STAGE, world)
+    expect(slider.style.getPropertyValue('display')).toBe('none')
+    expect(link.style.getPropertyValue('display')).toBe('none')
+    expect(inner.style.getPropertyValue('display')).toBe('')
+  })
+
+  it('hides a bar the player draws again, and puts the hiding back when the page takes it off', () => {
+    const { bar, player, column } = twitch()
+    const { world } = page(column)
+    run(FLOAT_STAGE, world)
+    const observer = FakeObserver.all[0]!
+    bar.style.removeProperty('display')
+    observer.fire([{ type: 'attributes' }])
+    expect(bar.style.getPropertyValue('display')).toBe('none')
+    const again = new FakeElement('div.player-controls', { width: 1280, height: 120 }).append(new FakeElement('button', { width: 30, height: 30 }))
+    player.append(again)
+    observer.fire([{ type: 'childList' }])
+    expect(again.style.getPropertyValue('display')).toBe('none')
+  })
+
+  it('gives the controls back with the page, with the values the page had', () => {
+    const { bar, catcher, column } = twitch()
+    bar.style.setProperty('display', 'flex', '')
+    const { world } = page(column)
+    run(FLOAT_STAGE, world)
+    expect(bar.style.getPropertyValue('display')).toBe('none')
+    run(FLOAT_UNSTAGE, world)
+    expect(bar.style.getPropertyValue('display')).toBe('flex')
+    expect(bar.style.getPropertyPriority('display')).toBe('')
+    expect(catcher.style.getPropertyValue('display')).toBe('')
+  })
+
+  it('leaves the subtitles of a player with no controls of its own (YouTube\'s shape without its bars)', () => {
+    const { captions, column } = youtube()
+    const { world } = page(column)
+    run(FLOAT_STAGE, world)
+    expect(captions.style.getPropertyValue('display')).toBe('')
+  })
+})
+
 describe('finding the video', () => {
   it('says whether the page itself has a video to float', () => {
     const { world } = page(youtube().column)
@@ -228,6 +325,25 @@ describe('bringing the video to fill the page', () => {
     expect(menu.getAttribute('popover')).toBe('auto')
   })
 
+  it('does not take the page around the player when the video nearly fills the window (Twitch signed in: the player and the channel are in boxes about its size)', () => {
+    const { video, player } = twitch()
+    // The scrolling box of the page is about the size of the video, but it holds the channel's own content (much taller than the video) beside the
+    // player: bringing it to the top layer would take the page along and hide the boxes the player needs, the video then shows black.
+    const channel = new FakeElement('div.channel-root', { width: 1280, height: 1800 }).append(new FakeElement('button.follow', { width: 80, height: 30 }))
+    const wrapper = new FakeElement('div.scrollable', { width: 1280, height: 760 }).append(player, channel)
+    const app = new FakeElement('div.root', { width: 1440, height: 800 }).append(new FakeElement('div.nav', { width: 1440, height: 50 }).append(new FakeElement('button.menu')), wrapper)
+    const { world } = page(app)
+    run(FLOAT_STAGE, world)
+    expect(player.open).toBe(true)
+    expect(wrapper.open).toBe(false)
+    expect(app.open).toBe(false)
+    // What is outside the player is neither in the top layer nor hidden by the script, and nothing of the page is restyled.
+    expect(channel.style.getPropertyValue('display')).toBe('')
+    expect(wrapper.style.getPropertyValue('position')).toBe('')
+    expect(app.style.getPropertyValue('position')).toBe('')
+    expect(video.style.getPropertyValue('object-fit')).toBe('contain')
+  })
+
   it('says why when there is no video', () => {
     const { world } = page(new FakeElement('main'))
     expect(run(FLOAT_STAGE, world)).toEqual({ staged: false, reason: 'no-video' })
@@ -251,6 +367,15 @@ describe('bringing the video to fill the page', () => {
     expect(run(FLOAT_STAGE, world)).toEqual({ staged: true, width: 1280, height: 720, live: true, protected: true })
   })
 
+  it('tells a live stream that reports a finite duration (a sliding window, as on Twitch)', () => {
+    const stream = new FakeVideo()
+    stream.duration = 4000
+    stream.seekable = { length: 1, start: () => 3400, end: () => 4000 }
+    const { world } = page(stream)
+    expect(run(FLOAT_STAGE, world)).toMatchObject({ live: true })
+    expect(run(FLOAT_FACTS, world)).toMatchObject({ live: true })
+  })
+
   it('keeps the video staged even when the top layer refuses it, and says so in the log', () => {
     const video = new FakeVideo()
     video.refusesPopover = true
@@ -259,6 +384,59 @@ describe('bringing the video to fill the page', () => {
     expect(run(FLOAT_STAGE, world)).toMatchObject({ staged: true })
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('could not be put above the page'))
     expect(video.style.getPropertyValue('z-index')).toBe('2147483647')
+  })
+})
+
+describe('the scrollbar of the page behind the player', () => {
+  // The tab's own view is lent to the window: the scrollbar of the page's document would be drawn along the right edge of the window, over nothing
+  // the player needs (YouTube and Netflix show it, Twitch's page does not scroll). The page never scrolls from the window.
+  it('hides the scrollbar of the document and of its body, and lets nothing scroll, whatever the site', () => {
+    const { world, body } = page(youtube().column)
+    run(FLOAT_STAGE, world)
+    for (const root of [html, body]) {
+      expect(root.style.getPropertyValue('overflow-x'), root.name).toBe('hidden')
+      expect(root.style.getPropertyValue('overflow-y'), root.name).toBe('hidden')
+      expect(root.style.getPropertyValue('scrollbar-width'), root.name).toBe('none')
+      expect(root.style.getPropertyValue('overscroll-behavior'), root.name).toBe('none')
+      // The page's own rules cannot win over it.
+      expect(root.style.getPropertyPriority('overflow-y'), root.name).toBe('important')
+      expect(root.style.getPropertyPriority('scrollbar-width'), root.name).toBe('important')
+    }
+  })
+
+  it('gives the page its own scrolling back with the rest, with the values it had', () => {
+    const { world, body } = page(youtube().column)
+    html.style.setProperty('overflow-y', 'scroll', '')
+    body.style.setProperty('scrollbar-width', 'thin', 'important')
+    run(FLOAT_STAGE, world)
+    run(FLOAT_UNSTAGE, world)
+    expect(html.style.getPropertyValue('overflow-y')).toBe('scroll')
+    expect(html.style.getPropertyValue('overflow-x')).toBe('')
+    expect(html.style.getPropertyValue('scrollbar-width')).toBe('')
+    expect(body.style.getPropertyValue('scrollbar-width')).toBe('thin')
+    expect(body.style.getPropertyPriority('scrollbar-width')).toBe('important')
+    expect(body.style.getPropertyValue('overflow-y')).toBe('')
+  })
+
+  it('hides it again when the page puts its own styles back on the document or its body (a player that resets them)', () => {
+    const { world, body } = page(youtube().column)
+    run(FLOAT_STAGE, world)
+    const observer = FakeObserver.all[0]!
+    // The document and its body are watched for their styles, as the player is.
+    expect(observer.watched.some(([target]) => target === html)).toBe(true)
+    expect(observer.watched.some(([target]) => target === body)).toBe(true)
+    html.style.setProperty('overflow-y', 'scroll', '')
+    body.style.removeProperty('scrollbar-width')
+    observer.fire([{ type: 'attributes' }])
+    expect(html.style.getPropertyValue('overflow-y')).toBe('hidden')
+    expect(body.style.getPropertyValue('scrollbar-width')).toBe('none')
+  })
+
+  it('does not touch the document of a page with no video', () => {
+    const { world, body } = page(new FakeElement('main'))
+    run(FLOAT_STAGE, world)
+    expect(html.style.getPropertyValue('overflow-y')).toBe('')
+    expect(body.style.getPropertyValue('scrollbar-width')).toBe('')
   })
 })
 
@@ -339,14 +517,14 @@ describe('a page that changes its player while the video floats', () => {
 
   it('does not take its own changes for the page’s: it stops watching while it makes them', () => {
     const { player, column } = youtube()
-    const { world } = page(column)
+    const { world, body } = page(column)
     run(FLOAT_STAGE, world)
     const observer = FakeObserver.all[0]!
     const spy = vi.spyOn(observer, 'disconnect')
     observer.fire([{ type: 'attributes' }])
     expect(spy).toHaveBeenCalled()
-    // Watching again afterwards: the document and the two elements.
-    expect(observer.watched.map(([target]) => target)).toEqual([fakeDocument, player, expect.any(FakeVideo)])
+    // Watching again afterwards: the document, the two elements, and the styles of the page's own document and body (its scrollbar is hidden).
+    expect(observer.watched.map(([target]) => target)).toEqual([fakeDocument, player, expect.any(FakeVideo), html, body])
   })
 })
 
@@ -426,6 +604,14 @@ describe('the commands', () => {
     expect(video.currentTime).toBe(120)
     video.duration = 600
     video.mediaKeys = {}
+    expect(command({ kind: 'seek', seconds: -10 })).toBe(false)
+    expect(video.currentTime).toBe(120)
+  })
+
+  it('never jumps in a live stream with a finite duration', () => {
+    const { video, command } = staged()
+    video.duration = 4000
+    video.seekable = { length: 1, start: () => 3400, end: () => 4000 }
     expect(command({ kind: 'seek', seconds: -10 })).toBe(false)
     expect(video.currentTime).toBe(120)
   })

@@ -6,6 +6,7 @@ import type { CustomFilterList } from '@shared/custom-filter-lists'
 import type { BlockingConfig, FilterListSpec } from '@shared/filter-lists'
 import { loadGhosteryBackend } from './ghostery-engine'
 import type { FetchLike } from './list-updater'
+import { BLOCKED_HOSTS_PER_PAGE_MAX } from '@shared/blocked-hosts'
 import { BlockingService, type BlockedRequest, type BlockingSettings } from './service'
 import { expectMode } from '../windows.test-support'
 import { listText, startTestServer, type TestServer } from './test-server'
@@ -384,6 +385,34 @@ describe('hiding elements', () => {
   })
 })
 
+describe('a page that is nothing but a consent form', () => {
+  // What uBlock's cookie list ships for these pages: hide the form, and let a script (that Lucium does not run) answer it.
+  const WALL = '[data-p*="/consent.google."]:has(button[jsname="tWT92d"])'
+  const RULES = [`consent.google.*##${WALL}`, `consent.youtube.com##${WALL}`, `news.test##${WALL}`, '##.generic-ad']
+  const both = settings({ blockCookieBanners: true })
+  const dom = { classes: ['generic-ad'], ids: [], hrefs: [] }
+
+  it('keeps the form of Google and YouTube on screen: hidden, the page is blank and the site behind it unreachable', async () => {
+    server.routes.set('/cookies.txt', () => ({ body: listText('Cookies', RULES, 5, 'cmp') }))
+    const service = make()
+    await start(service, config({ cookieBanners: true }))
+    for (const url of ['https://consent.google.com/ml?continue=https://chromewebstore.google.com/', 'https://consent.google.fr/ml', 'https://consent.youtube.com/m']) {
+      const css = service.cosmeticCss(url, both, dom)
+      expect(css, url).not.toContain('data-p')
+      expect(css, url).not.toContain('#onetrust-banner-sdk')
+      // The ads switch has nothing to do with it.
+      expect(css, url).toContain('.generic-ad')
+    }
+    expect(service.cosmeticCss('https://news.test/', both)).toContain('data-p')
+  })
+
+  it('keeps it on screen while the cookie lists are not there yet', async () => {
+    const service = make({ fetch: () => Promise.reject(new Error('offline')) })
+    await start(service, config({ ads: false, cookieBanners: true }))
+    expect(service.cosmeticCss('https://consent.google.com/ml', settings({ blockAds: false, blockCookieBanners: true }))).toBe('')
+  })
+})
+
 describe('the counter of a page', () => {
   it('counts what is blocked on a page, and starts again when the page navigates', async () => {
     const service = make()
@@ -413,6 +442,77 @@ describe('the counter of a page', () => {
     for (let i = 0; i < 700; i++) service.filter(request('https://ads1.example/a.js', { pageId: `tab-${i}` }), settings())
     expect(service.blockedCount('tab-0')).toBe(0)
     expect(service.blockedCount('tab-699')).toBe(1)
+  })
+})
+
+describe('what the shell stops for a protection of its own (the pings)', () => {
+  it('counts it on its page and in the session, like a block of the lists, and starts the page again at its next navigation', () => {
+    const service = make()
+    const before = service.sessionBlockedCount()
+    service.noteStopped('tab-1')
+    service.noteStopped('tab-1')
+    service.noteStopped('tab-2')
+    expect(service.blockedCount('tab-1')).toBe(2)
+    expect(service.blockedCount('tab-2')).toBe(1)
+    expect(service.sessionBlockedCount() - before).toBe(3)
+    service.resetPageCount('tab-1')
+    expect(service.blockedCount('tab-1')).toBe(0)
+    expect(service.blockedCount('tab-2')).toBe(1)
+  })
+
+  it('counts nothing for a request that belongs to no page', () => {
+    const service = make()
+    service.noteStopped(null)
+    expect(service.sessionBlockedCount()).toBe(0)
+  })
+})
+
+describe('the hosts blocked on a page', () => {
+  it('lists each blocked host with its count, the most blocked first, and starts again when the page navigates', async () => {
+    const service = make()
+    await start(service)
+    service.filter(request('https://ads1.example/a.js'), settings())
+    service.filter(request('https://ads2.example/b.js'), settings())
+    service.filter(request('https://ads2.example/c.js'), settings())
+    service.filter(request('https://cdn.test/ok.js'), settings())
+    service.filter(request('https://ads1.example/c.js', { pageId: 'tab-2' }), settings())
+    expect(service.blockedHosts('tab-1')).toEqual([{ host: 'ads2.example', count: 2 }, { host: 'ads1.example', count: 1 }])
+    expect(service.blockedHosts('tab-2')).toEqual([{ host: 'ads1.example', count: 1 }])
+    service.filter(request('https://news.test/autre', { resourceType: 'mainFrame' }), settings())
+    expect(service.blockedHosts('tab-1')).toEqual([])
+    expect(service.blockedHosts('tab-2')).toHaveLength(1)
+  })
+
+  it('lists nothing for a request that belongs to no page, for a site with an exception, or for a page nobody blocked on', async () => {
+    const service = make()
+    await start(service)
+    service.filter(request('https://ads1.example/a.js', { pageId: null }), settings())
+    service.filter(request('https://ads1.example/a.js'), settings({ blockExceptions: ['news.test'] }))
+    expect(service.blockedHosts('tab-1')).toEqual([])
+    expect(service.blockedHosts('no-such-tab')).toEqual([])
+  })
+
+  it('is bounded: the hosts of a page, and the pages that are listed', async () => {
+    const service = make()
+    await start(service)
+    const many = Array.from({ length: BLOCKED_HOSTS_PER_PAGE_MAX + 40 }, (_, i) => `ads${i}.example`)
+    for (const host of many) service.filter(request(`https://${host}/a.js`), settings(), many)
+    // The host that did not fit is still counted as a blocked request, but never listed.
+    expect(service.blockedHosts('tab-1')).toHaveLength(BLOCKED_HOSTS_PER_PAGE_MAX)
+    expect(service.blockedCount('tab-1')).toBe(BLOCKED_HOSTS_PER_PAGE_MAX + 40)
+    const other = make()
+    await start(other)
+    for (let i = 0; i < 700; i++) other.filter(request('https://ads1.example/a.js', { pageId: `tab-${i}` }), settings())
+    expect(other.blockedHosts('tab-0')).toEqual([])
+    expect(other.blockedHosts('tab-699')).toHaveLength(1)
+  })
+
+  it('gives a page its own copy: changing the answer changes nothing in the service', async () => {
+    const service = make()
+    await start(service)
+    service.filter(request('https://ads1.example/a.js'), settings())
+    service.blockedHosts('tab-1').pop()
+    expect(service.blockedHosts('tab-1')).toHaveLength(1)
   })
 })
 

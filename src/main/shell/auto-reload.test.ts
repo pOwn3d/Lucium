@@ -47,7 +47,7 @@ interface FakeTab {
   loading: boolean
   frozen: boolean
   /** What the page answers to "is a field being typed in?": a value, an error, or a promise the test settles. */
-  editing: boolean | Error | Promise<boolean>
+  editing: boolean | null | Error | Promise<boolean>
   reloads: number
   /** How many times the page was asked. */
   questions: number
@@ -298,32 +298,37 @@ describe('AutoReloader', () => {
     expect(a.reloads).toBe(1)
   })
 
-  it('reloads a page that cannot answer (and says so) rather than leaving it, since a reload is what a hung page needs', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const a = tabOf('a', { seconds: 5, editing: new Error('Script failed to execute') })
+  it.each([
+    ['refuses the question', () => new Error('Script failed to execute')],
+    ['says it could not tell', () => null]
+  ])('does not reload a page that %s: a typed text could be lost. It is asked again 5 seconds later', async (_name, answer) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const a = tabOf('a', { seconds: 10, editing: answer() })
     const { clock, reloader } = setup([a])
     reloader.refresh()
+    await clock.advance(10_000)
+    expect(a.reloads).toBe(0)
+    expect(reloader.countdownOf('a')!.at - clock.time).toBe(5000)
+    a.editing = false
     await clock.advance(5000)
     expect(a.reloads).toBe(1)
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('page a could not be asked'), 'Script failed to execute')
   })
 
-  it('does not let a page that never answers hold the others: after 3 seconds it is reloaded (and the failure said), and the other tabs go on', async () => {
+  it('does not let a page that never answers hold the others, and does not reload it: after 3 seconds it is left (and the failure said), the other tabs go on', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const hung = tabOf('hung', { seconds: 5, editing: new Promise<boolean>(() => {}) })
     const fine = tabOf('fine', { seconds: 5 })
     const { clock, reloader } = setup([hung, fine])
     reloader.refresh()
     await clock.advance(5000)
-    expect(hung.reloads).toBe(0)
+    expect(fine.reloads).toBe(0)
     await clock.advance(3000)
-    expect(hung.reloads).toBe(1)
+    expect(hung.reloads).toBe(0)
     expect(fine.reloads).toBe(1)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('page hung could not be asked'), 'no answer within 3000 ms')
-    // The hung page costs the next sweep its 3 seconds again, once; the other tab is reloaded after them, not never.
     await clock.advance(8000)
     expect(fine.reloads).toBe(2)
-    expect(hung.reloads).toBe(2)
+    expect(hung.reloads).toBe(0)
   })
 
   it('does not wait for the timeout once a page has answered', async () => {

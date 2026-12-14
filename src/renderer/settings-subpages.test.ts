@@ -109,6 +109,17 @@ describe('a subpage', () => {
     expect([...window.querySelectorAll('main [data-subpage]')].map((el) => el.getAttribute('data-subpage'))).toEqual(['network'])
   })
 
+  it('holds the sites where third-party cookies are accepted on the subpage of the other exceptions, and counts them in its entry', async () => {
+    expect(SUBPAGES.find((sub) => sub.id === 'exceptions')?.keys).toContain('thirdPartyCookieExceptions')
+    const page = await open('#protection', { blockThirdPartyCookies: true, thirdPartyCookieExceptions: ['a.example'] })
+    expect(page.querySelector('main [data-subpage="exceptions"]')).toBeNull()
+    expect(page.querySelector('main [data-subpage-entry="exceptions"]')?.getAttribute('data-setting')).toContain('thirdPartyCookieExceptions')
+    expect(entryOf(page, 'exceptions')?.querySelector('.subpage-state')?.textContent).toBe('1 site')
+    mounted!.unmount()
+    const sub = await open('#protection/exceptions', { thirdPartyCookieExceptions: ['a.example'] })
+    expect(sub.querySelector('main [data-subpage="exceptions"] [data-setting~="thirdPartyCookieExceptions"]')).not.toBeNull()
+  })
+
   it('gives the focus to its name when it opens', async () => {
     const window = await open('#protection')
     await andArrive(() => click(entryOf(window, 'exceptions')!))
@@ -155,7 +166,7 @@ describe('a subpage', () => {
 
 describe('the addresses of the subpages', () => {
   it('open each subpage on its page, by its name', async () => {
-    const on: Partial<Settings> = { pageWatch: true, userScripts: true, translateLocal: true, mouseGestures: true, tabContainers: true }
+    const on: Partial<Settings> = { focusMode: true, pageWatch: true, userScripts: true, translateLocal: true, mouseGestures: true, tabContainers: true }
     for (const subpage of SUBPAGES.filter((one) => one.id !== 'lockoptions')) {
       const window = await open(`#${subpage.pane}/${subpage.id}`, on)
       expect(current(window), subpage.id).toBe(subpage.pane)
@@ -253,6 +264,18 @@ describe('the scripts and the lock, whose subpage depends on their switch', () =
     expect(heading(on)?.textContent).toBe('Vie privée et sécurité')
   })
 
+  it('opens the security check from its row on the Protection page, says how many points are worth a look, and draws its lines read-only', async () => {
+    const window = await open('#protection', { httpsUpgrade: false, sendGpc: false })
+    const entry = entryOf(window, 'securitycheck')!
+    expect(entry.querySelector('.subpage-state')?.textContent).toMatch(/\d+ points? à relire/)
+    await andArrive(() => click(entry))
+    expect(location.hash).toBe('#protection/securitycheck')
+    expect(heading(window)?.textContent).toBe('Vérification de sécurité')
+    const page = window.querySelector('main [data-subpage="securitycheck"]')!
+    expect(page.textContent).toContain('Les sites ne sont pas ouverts en HTTPS d’abord.')
+    expect(page.querySelector('button, input, select')).toBeNull()
+  })
+
   it('counts the imported scripts on the row of their subpage, under the line of the feature in « Fonctions en option », while it is on', async () => {
     installBridge({ dispatch, userScripts: async () => ({ ok: true, scripts: [{ id: 's1', name: 'Un', version: '', matches: ['*://*/*'], excludes: [], warnings: [], enabled: true, allowPrivate: false }] }) })
     const off = await open('#features')
@@ -313,5 +336,26 @@ describe('the autoplay of each site (D6)', () => {
     type(field, 'exemple.org')
     await click([...field.closest('.pref-form')!.querySelectorAll('button')].at(-1)!)
     expect(dispatch.mock.calls.map(([action]) => action)).toContainEqual({ type: 'autoplay/site', site: 'exemple.org', mode: 'allow' })
+  })
+
+  it('lists the muted sites on the same subpage, each with its way back', async () => {
+    const page = await open('#protection/permissions', { siteMuted: ['exemple.fr'] })
+    const list = page.querySelector<HTMLElement>('main [data-setting="siteMuted"]')!
+    expect(list.textContent).toContain('exemple.fr')
+    await click(list.querySelector<HTMLButtonElement>(`button[aria-label="${t('site-privacy-settings.retablir-le-son-de-host', { host: 'exemple.fr' })}"]`)!)
+    expect(dispatch.mock.calls.map(([action]) => action)).toContainEqual({ type: 'mute/site', site: 'exemple.fr', muted: false })
+  })
+
+  it('lets a private window take back a site of its own list', async () => {
+    location.hash = '#protection/permissions'
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    mounted = mount(createElement(SettingsView, { snapshot: { ...snapshotWith({ siteMuted: ['exemple.fr'] }), private: true }, initialQuery: '' }))
+    await click(mounted.container.querySelector<HTMLButtonElement>('main [data-setting="siteMuted"] button')!)
+    expect(dispatch.mock.calls.map(([action]) => action)).toContainEqual({ type: 'mute/site', site: 'exemple.fr', muted: false })
+  })
+
+  it('counts a muted site among the remembered ones, once', async () => {
+    const page = await open('#protection', { siteAutoplay: { 'exemple.fr': 'allow' }, siteMuted: ['exemple.fr', 'autre.example'] })
+    expect(entryOf(page, 'permissions')?.querySelector('.subpage-state')?.textContent).toBe('2 sites')
   })
 })

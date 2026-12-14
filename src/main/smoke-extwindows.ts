@@ -394,7 +394,7 @@ export async function smokeExtWindows(ctx: SmokeContext, check: Check): Promise<
       const tab1 = numberOf(s1.rec.store.get().tabs.find((t) => s1.rec.browser.ownsPage(t.id) && t.url.includes('/W1/rpc'))?.id ?? s1.rpc.id)
       const tab1b = numberOf(s1b.rpc.id)
       const shownTab = (rec: WindowRecord) => engine.tabNumberOf(rec.store.get().tabs.find((t) => t.id === rec.store.get().activeTabBySpace[rec.store.get().activeSpaceId])?.id ?? '')
-      note(`active tab of W1 is ${shownTab(s1.rec)} (rpc ${tab1}), of W1b ${shownTab(s1b.rec)} (rpc ${tab1b})`)
+      note(`active tab of W1 is ${shownTab(s1.rec)} (rpc ${tab1}), of W1b ${shownTab(s1b.rec)} (rpc ${tab1b}); W1 shows ${s1.rec.store.get().tabs.find((t) => t.id === s1.rec.store.get().activeTabBySpace[s1.rec.store.get().activeSpaceId])?.url ?? 'no tab'}`)
       const badgeIn = async (rec: WindowRecord): Promise<string | undefined> => (await toolbar(rec)).find((l) => l.badges[ids.A] !== undefined)?.badges[ids.A]
       await call(s1, ids.A, 'action.setBadgeText', { text: '1', tabId: shownTab(s1.rec) })
       await call(s1b, ids.A, 'action.setBadgeText', { text: 'b', tabId: shownTab(s1b.rec) })
@@ -452,13 +452,14 @@ export async function smokeExtWindows(ctx: SmokeContext, check: Check): Promise<
     }
 
     // A notification belongs to the profile that made it; its click goes back to that profile's extension.
+    // getAll answers as Chrome does: an object `{ id: true }`, not an array.
     {
       const sA = seat('W1')
       const sB = seat('W2')
       const created = await call(sA, ids.A, 'notifications.create', 'n-a', { type: 'basic', iconUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', title: 'Probe A', message: 'extwindows', silent: true })
       const listedA = await call(sA, ids.A, 'notifications.getAll')
       const listedB = await call(sB, ids.B, 'notifications.getAll')
-      check('extwindows (5): a notification of A is listed by A and by no extension of another profile', created.ok && Array.isArray(listedA.value) && listedA.value.includes('n-a') && Array.isArray(listedB.value) && listedB.value.length === 0, JSON.stringify({ created, listedA, listedB }))
+      check('extwindows (5): a notification of A is listed by A and by no extension of another profile', created.ok && JSON.stringify(listedA.value) === JSON.stringify({ 'n-a': true }) && JSON.stringify(listedB.value) === JSON.stringify({}), JSON.stringify({ created, listedA, listedB }))
       const registries = (id: string) => (engine as unknown as { profiles: Map<string, { extensions: { api: { notifications: { registry: Map<string, { emit: (e: string) => void; close: () => void }> } } } }> }).profiles.get(id)!.extensions.api.notifications.registry
       const live = registries(profiles.P1).get(`${ids.A}-n-a`)
       live?.emit('click')

@@ -46,3 +46,7 @@
 /* What was just deleted, and the button that takes it back for a few seconds. */
 .readlater .readlater-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 6px 10px; border-radius: 10px; background: var(--hover); font-size: 13px; }
 .readlater .readlater-undo-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The offline copy of a page, read inside the card: the document brings its own colours. */
+.card.readlater.reading { width: min(760px, calc(100% - 48px)); }
+.readlater .readlater-reading-head { margin: 0 0 var(--sp-3); gap: var(--sp-3); font-size: 12px; }
+.readlater .readlater-copy { width: 100%; height: 70vh; border: 1px solid var(--line); border-radius: 10px; }

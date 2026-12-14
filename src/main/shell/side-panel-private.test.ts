@@ -86,3 +86,19 @@ describe('docking the side panel of an extension', () => {
     expect((plain.fake.self['sidePanel'] as { path: string }).path).toBe('panel.html')
   })
 })
+
+describe('chrome.sidePanel.close', () => {
+  it.each([
+    ['its own panel', EXTENSION, 'work', undefined, 1],
+    ['its own panel, for the tab on screen', EXTENSION, 'work', 'plain', 1],
+    ['the panel of another extension', 'b'.repeat(32), 'work', undefined, 0],
+    ['the panel it has in another profile', EXTENSION, 'default', undefined, 0],
+    ['a tab that is not the one on screen', EXTENSION, 'work', 'secret', 0]
+  ] as const)('closes %s or leaves it', (_what, extensionId, profileId, tabKey, closed) => {
+    const { fake } = windowOn('plain', { docked: 'panel.html' })
+    const closeSidePanel = vi.fn()
+    fake.self['closeSidePanel'] = closeSidePanel
+    shell['closeSidePanelOf']!.call(fake.self, extensionId, profileId, tabKey)
+    expect(closeSidePanel).toHaveBeenCalledTimes(closed)
+  })
+})

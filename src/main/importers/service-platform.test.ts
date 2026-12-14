@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createInitialState, type Action, type Ctx } from '@shared/sidebar'
+import { browserDataDirs } from '../platform/paths'
 import { importFolderOf } from '../shell/menu-actions'
 import { ImportService, type ImportDeps } from './service'
 
@@ -49,6 +50,32 @@ describe('the import on Linux', () => {
     expect(sources[0]!.profiles).toEqual([{ id: 'Default', name: 'Perso' }])
   })
 
+  it('names the browsers of Linux as their .desktop entries do, in the list, the space and the report', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'lucium-import-desktop-'))
+    try {
+      const write = (relative: string, content: string) => {
+        mkdirSync(dirname(join(home, relative)), { recursive: true })
+        writeFileSync(join(home, relative), content)
+      }
+      write('.config/google-chrome/Default/Bookmarks', bookmarks('https://chrome-desktop.example/'))
+      write('.config/microsoft-edge/Default/Bookmarks', bookmarks('https://edge-desktop.example/'))
+      write('.mozilla/firefox/abc.default/places.sqlite', '')
+      for (const [file, name] of [['google-chrome', 'Google Chrome'], ['microsoft-edge', 'Microsoft Edge'], ['firefox', 'Firefox']]) write(`entries/${file}.desktop`, `[Desktop Entry]\nName=${name}\n`)
+      const actions: Action[] = []
+      const named = service({ platform: 'linux', home, desktopFolders: [join(home, 'entries')], dispatch: (action) => actions.push(action) })
+      const list = named.listSources().filter((s) => s.id !== 'html' && s.id !== 'other')
+      expect(list.map((s) => [s.id, s.name])).toEqual([['chrome', 'Google Chrome'], ['firefox', 'Firefox'], ['edge', 'Microsoft Edge']])
+      const report = await named.run({ source: 'chrome', categories: ['bookmarks'] })
+      expect(report.message).toContain('Google Chrome')
+      expect((actions[0] as Extract<Action, { type: 'import/merge' }>).spaces[0]?.name).toBe('Google Chrome')
+      // Without the entries: the generic labels, numbered when two are the same.
+      const bare = service({ platform: 'linux', home, desktopFolders: [join(home, 'nowhere')] }).listSources()
+      expect(bare.slice(0, 3).map((s) => s.name)).toEqual(['Navigateur basé sur Chromium', 'Navigateur basé sur Gecko', 'Navigateur basé sur Chromium (2)'])
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  })
+
   it('follows XDG_CONFIG_HOME', () => {
     const sources = service({ platform: 'linux', paths: { xdgConfigHome: join(root, 'custom-config') } }).listSources()
     expect(sources.map((s) => s.id)).toEqual(['brave', 'html', 'other'])
@@ -86,6 +113,49 @@ describe('the import on Linux', () => {
 
   it('still looks in Application Support when no platform is given, as it always did', () => {
     expect(service().listSources().map((s) => s.id)).toEqual(expect.arrayContaining(['vivaldi', 'arc', 'safari']))
+  })
+})
+
+// The pre-release channels and the forks: the folders their publishers' code or documents give (docs/plateformes.md), never seen on a real machine.
+const OTHERS: ReadonlyArray<readonly [id: string, windows: string, linux: readonly string[]]> = [
+  ['chrome-beta', 'Local\\Google\\Chrome Beta\\User Data', ['.config/google-chrome-beta']],
+  ['chrome-canary', 'Local\\Google\\Chrome SxS\\User Data', ['.config/google-chrome-canary']],
+  ['brave-beta', 'Local\\BraveSoftware\\Brave-Browser-Beta\\User Data', ['.config/BraveSoftware/Brave-Browser-Beta']],
+  ['brave-nightly', 'Local\\BraveSoftware\\Brave-Browser-Nightly\\User Data', ['.config/BraveSoftware/Brave-Browser-Nightly']],
+  ['edge-beta', 'Local\\Microsoft\\Edge Beta\\User Data', ['.config/microsoft-edge-beta']],
+  ['edge-dev', 'Local\\Microsoft\\Edge Dev\\User Data', ['.config/microsoft-edge-dev']],
+  ['edge-canary', 'Local\\Microsoft\\Edge SxS\\User Data', ['.config/microsoft-edge-canary']],
+  ['zen', 'Roaming\\zen\\Profiles', ['.zen', '.config/zen']],
+  ['librewolf', 'Roaming\\librewolf\\Profiles', ['.librewolf', '.config/librewolf/librewolf', '.var/app/io.gitlab.librewolf-community/.librewolf']],
+  ['waterfox', 'Roaming\\Waterfox\\Profiles', ['.waterfox']],
+  ['floorp', 'Roaming\\Floorp\\Profiles', ['.floorp', '.config/floorp']]
+]
+
+describe('the pre-release channels and the forks, outside macOS', () => {
+  it.each(OTHERS)('%s has its folder on Windows and on Linux', (id, windows, linux) => {
+    expect(browserDataDirs({ id }, 'win32', { home: 'C:\\Users\\u' })).toEqual([`C:\\Users\\u\\AppData\\${windows}`])
+    expect(browserDataDirs({ id }, 'linux', { home: '/home/u' })).toEqual(linux.map((relative) => `/home/u/${relative}`))
+  })
+
+  it.each(OTHERS)('%s is offered on Linux, wherever its profile is', (id, _windows, linux) => {
+    const gecko = ['zen', 'librewolf', 'waterfox', 'floorp'].includes(id)
+    for (const folder of linux) {
+      const home = mkdtempSync(join(tmpdir(), 'lucium-import-other-'))
+      try {
+        const file = join(home, folder, gecko ? 'abc.default/places.sqlite' : 'Default/Bookmarks')
+        mkdirSync(dirname(file), { recursive: true })
+        writeFileSync(file, '')
+        expect(service({ platform: 'linux', home }).listSources().map((s) => s.id)).toEqual([id, 'html', 'other'])
+      } finally {
+        rmSync(home, { recursive: true, force: true })
+      }
+    }
+  })
+
+  it('follows XDG_CONFIG_HOME for the folders that live under it, and only for those', () => {
+    const env = { home: '/home/u', xdgConfigHome: '/x' }
+    expect(browserDataDirs({ id: 'zen' }, 'linux', env)).toEqual(['/home/u/.zen', '/x/zen'])
+    expect(browserDataDirs({ id: 'edge-dev' }, 'linux', env)).toEqual(['/x/microsoft-edge-dev'])
   })
 })
 

@@ -215,7 +215,8 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     check('bangs: typing "!smk " makes the pill of the site, and the row is the search of "hello" in it', (await pill()) === 'Smoke' && list[0]?.label === 'hello' && list[0]?.detail === '— Smoke' && list[0]?.search === true, `${await pill()} ${JSON.stringify(list.slice(0, 2))}`)
     const tabsBefore = state().tabs.length
     await key('Return')
-    check('bangs: Enter opens it in a new tab', (await waitFor(() => state().tabs.length === tabsBefore + 1 && state().tabs.at(-1)?.url === `${base}/q?term=hello`)) && hitsOf('/q') >= 1, `${state().tabs.at(-1)?.url} hits ${hitsOf('/q')}`)
+    // The tab is in the state as soon as it is opened; the server is asked a moment later, and a slow machine (a GitHub runner) is asked later still: wait for the request too.
+    check('bangs: Enter opens it in a new tab', (await waitFor(() => state().tabs.length === tabsBefore + 1 && state().tabs.at(-1)?.url === `${base}/q?term=hello`)) && (await waitFor(() => hitsOf('/q') >= 1)), `${state().tabs.at(-1)?.url} hits ${hitsOf('/q')}`)
     mine.push(state().tabs.at(-1)!.id)
     // The whole text at once (a paste, or a bar opened with a text): no pill, and the search of the site takes the place of the web search.
     await openBar('!smk hello', true)
@@ -544,7 +545,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     }
 
     await openFind()
-    check('find: with the setting off the bar has no ".*" button (it stays as Arc draws it)', (await centre('.fb-toggle')) === null)
+    check('find: with the setting off the bar has no ".*" button (it stays as Arc draws it)', (await centre('[data-find-toggle="regex"]')) === null)
     await typeText('\\d{4}')
     check('find: and a regular expression is only text for the ordinary search (the request is not honoured)', browser.snapshot().find?.regex === undefined && /^0\/0$/.test(await counter()), `${await counter()} ${JSON.stringify(browser.snapshot().find)}`)
     browser.findInPage('\\d{4}', { regex: true })
@@ -555,10 +556,10 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
 
     patch({ findRegex: true })
     await openFind()
-    const toggle = await centre('.fb-toggle')
-    check('find: with the setting on the bar has a ".*" button, not pressed', !!toggle && (await evaluate<string>(ui, `document.querySelector('.fb-toggle').getAttribute('aria-pressed')`)) === 'false')
+    const toggle = await centre('[data-find-toggle="regex"]')
+    check('find: with the setting on the bar has a ".*" button, not pressed', !!toggle && (await evaluate<string>(ui, `document.querySelector('[data-find-toggle="regex"]').getAttribute('aria-pressed')`)) === 'false')
     if (toggle) await click(ui, toggle.x, toggle.y)
-    check('find: a click on it presses it', (await evaluate<string>(ui, `document.querySelector('.fb-toggle').getAttribute('aria-pressed')`)) === 'true')
+    check('find: a click on it presses it', (await evaluate<string>(ui, `document.querySelector('[data-find-toggle="regex"]').getAttribute('aria-pressed')`)) === 'true')
     await clearField()
     await typeText('\\d{4}')
     check('find: "\\d{4}" counts the two years of the page (hidden text, a script and a style are left out)', await waitFor(async () => (await counter()) === '1/2', 6000), await counter())
@@ -609,8 +610,8 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     const slowTab = await open('/slow', 'slow page')
     const slowWc = wcOf(slowTab)!
     await openFind()
-    const press = await centre('.fb-toggle')
-    if (press && (await evaluate<string>(ui, `document.querySelector('.fb-toggle').getAttribute('aria-pressed')`)) !== 'true') await click(ui, press.x, press.y)
+    const press = await centre('[data-find-toggle="regex"]')
+    if (press && (await evaluate<string>(ui, `document.querySelector('[data-find-toggle="regex"]').getAttribute('aria-pressed')`)) !== 'true') await click(ui, press.x, press.y)
     await typeText('(a+)+b')
     const started = Date.now()
     let slowest = 0
@@ -631,8 +632,8 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     // limits: more text than the search reads, more matches than it counts
     await open('/big', 'big')
     await openFind()
-    const press2 = await centre('.fb-toggle')
-    if (press2 && (await evaluate<string>(ui, `document.querySelector('.fb-toggle').getAttribute('aria-pressed')`)) !== 'true') await click(ui, press2.x, press2.y)
+    const press2 = await centre('[data-find-toggle="regex"]')
+    if (press2 && (await evaluate<string>(ui, `document.querySelector('[data-find-toggle="regex"]').getAttribute('aria-pressed')`)) !== 'true') await click(ui, press2.x, press2.y)
     await typeText('ipsum')
     check('find: past the limit the count stops and says so ("1/2000+")', await waitFor(async () => (await counter()) === `1/${REGEX_MATCH_MAX}+`, 20_000), await counter())
     await key('Escape')

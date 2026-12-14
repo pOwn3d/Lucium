@@ -113,7 +113,7 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   mini: ['littleArcShortcut', 'externalLinksInLittleArc', 'littleArcArchiveHours', 'littleArcNewTabLinks', 'littleArcModifier', 'littleDownloadBubble'],
   // The timer button of the annotation bar changes the automatic clearing: the word on the bar finds its row.
   minuterie: ['annotateAutoClear', 'annotateAutoClearSeconds'],
-  'mise a jour': ['autoUpdate', 'updateChannel', 'webStoreUpdates', 'filterUpdateDays'],
+  'mise a jour': ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'webStoreUpdates', 'filterUpdateDays'],
   'mot cle': ['siteSearches', 'searchBangs', 'omniboxKeywords'],
   'mot de passe': ['passwordManager', 'lockEnabled'],
   moteur: ['searchUrlTemplate', 'searchSuggestions'],
@@ -129,7 +129,7 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   // The old title of the group of the sleep.
   performances: ['sleepAfterMinutes', 'sleepMode'],
   permission: ['sitePermissions', 'allowScreenShare', 'webHardware'],
-  pip: ['autoPictureInPicture', 'documentPictureInPicture'],
+  pip: ['autoPictureInPicture', 'sitePictureInPictureInLucium', 'documentPictureInPicture'],
   plier: ['sidebarRight'],
   police: ['uiScale'],
   prive: ['privateTabs', 'guestProfile'],
@@ -203,7 +203,7 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   'vie privee': ['blockAds', 'sendGpc', 'blockCookieBanners'],
   vitesse: ['sleepAfterMinutes', 'blockAds', 'loadAllTabsAtLaunch'],
   accelerer: ['sleepAfterMinutes', 'blockAds'],
-  'taille du texte': ['uiScale'],
+  'taille du texte': ['uiScale', 'minimumFontSize'],
   texte: ['uiScale'],
   grossir: ['uiScale'],
   lisibilite: ['uiScale', 'readableMode'],
@@ -237,8 +237,8 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   // The preset of the sleep before the kind of sleep, whose label starts with the word.
   sleep: ['sleepAfterMinutes', 'sleepMode'],
   memory: ['sleepAfterMinutes', 'showTabMemory', 'resourceGauge'],
-  'text size': ['uiScale'],
-  'font size': ['uiScale'],
+  'text size': ['uiScale', 'minimumFontSize'],
+  'font size': ['uiScale', 'minimumFontSize'],
   font: ['uiScale'],
   bigger: ['uiScale', 'panelSizes'],
   'default browser': ['defaultBrowser'],
@@ -247,7 +247,7 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   launch: ['restoreWindows', 'loadAllTabsAtLaunch'],
   keyboard: ['keyBindings', 'vimKeys'],
   sidebar: ['sidebarRight', 'compactMode', 'sidebarOpacity', 'mediaPlayer'],
-  update: ['autoUpdate', 'updateChannel', 'webStoreUpdates', 'filterUpdateDays'],
+  update: ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'webStoreUpdates', 'filterUpdateDays'],
   translation: ['translateLocal', 'translateTarget'],
   autoplay: ['autoplayPolicy', 'siteAutoplay']
 }

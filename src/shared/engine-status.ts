@@ -4,9 +4,10 @@
 // The report holds versions, numbers and the names of settings, and nothing the person did or has: no address, no title, no name of a tab, a profile, an
 // extension or a Tweak, no path. The journal of errors is shown apart (it can name sites) and is never part of it.
 
-import { getLanguage, t, tp } from './i18n'
+import { formatLocale, t, tp } from './i18n'
 import type { EngineInfo, ExtensionInfo } from './ipc'
 import type { FilterListState } from './filter-lists'
+import type { GraphicsState } from './rendering'
 
 /** What only the main process knows (`Channel.engineStatus`); the rest of the pane comes from the snapshot it already has. */
 export interface EngineHost {
@@ -22,6 +23,8 @@ export interface EngineHost {
   widevine: string | null
   processes: number
   memoryMb: number
+  /** Whether the engine draws with the graphics card (shared/rendering.ts); null where it is not watched (away from macOS). */
+  graphics: GraphicsState | null
   /** The last lines the main process wrote to its error log (src/main/error-log.ts), oldest first. They can name sites: shown apart, never in the report. */
   log: string[]
 }
@@ -40,7 +43,7 @@ export function summarizeLists(lists: readonly Pick<FilterListState, 'installed'
   return { installed: installed.length, rules: installed.reduce((sum, list) => sum + (list.rules ?? 0), 0), updatedAt: dates.length > 0 ? Math.max(...dates) : null }
 }
 
-const locale = (): string => (getLanguage() === 'fr' ? 'fr-FR' : 'en-GB')
+const locale = (): string => (formatLocale('en-GB'))
 export const formatWhen = (at: number): string => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(at)
 export const formatDay = (at: number): string => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(at)
 export const number = (n: number): string => n.toLocaleString(locale())
@@ -70,6 +73,10 @@ export const variantName = (variant: EngineHost['variant']): string => (variant 
 /** Widevine in words: the version when it is installed. */
 export const widevineText = (widevine: string | null): string => (widevine !== null ? t('engine-status.widevine-installe-version', { version: widevine }) : t('engine-status.widevine-absent'))
 
+/** The graphics acceleration in words. */
+export const graphicsText = (graphics: GraphicsState): string =>
+  graphics === 'accelerated' ? t('engine-status.acceleration-active') : graphics === 'software' ? t('engine-status.acceleration-inactive') : t('engine-status.acceleration-inconnue')
+
 /** The lists of the blocker in words: how many, how many rules, and since when; or that there is none. */
 export function listsText(lists: ListsSummary): string {
   if (lists.installed === 0 || lists.updatedAt === null) return t('engine-status.aucune-liste-installee')
@@ -85,6 +92,7 @@ export function buildReport(input: StatusInput): string {
     t('engine-status.versions-line', { app: input.appVersion || '?', electron: input.engine.version, chromium: input.engine.chromium, variant: variantName(host.variant) }),
     `${platformName(input.platform)} ${host.osRelease} · ${host.arch}`,
     t('engine-status.widevine-line', { state: widevineText(host.widevine) }),
+    ...(host.graphics ? [t('engine-status.acceleration-line', { state: graphicsText(host.graphics) })] : []),
     t('engine-status.bloqueur-line', { lists: listsText(input.lists) }),
     t('engine-status.extensions-line', { extensions: input.extensions.length, profiles, boosts: input.boosts, tabs: input.tabs }),
     t('engine-status.memoire-line', { memory: number(host.memoryMb), processes: host.processes }),

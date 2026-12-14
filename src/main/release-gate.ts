@@ -6,7 +6,7 @@
 // read here and refused with the way to make it:
 //   - the build record, written by scripts/build-drm-release.sh beside the archive: the commit the archive was built from, and its SHA-256;
 //   - the record of the engine run (`pnpm test:engine:release`): the suites passed, on that very commit;
-//   - the changelogs: the section of the version carries its date;
+//   - the changelogs: the section of the version carries its date, and the commit holds no release note left in changelog.d/;
 //   - for the stable channel, the journal (the version was published on the test channel, this very archive, long enough ago) and the attestation,
 //     a file the maintainer fills in: Netflix plays, Touch ID unlocks the vault, the update from the previous version installs.
 // The journal is the trace: one line per publication, in a file outside the repository. A withdrawal adds a line of its own type; the lock of
@@ -78,7 +78,7 @@ export interface BuildRecord {
 }
 
 /** The record scripts/build-drm-release.sh --notarize writes beside the archive. */
-export const buildRecordNameOf = (version: string): string => `Lucium-${version}-arm64.build.json`
+export const buildRecordNameOf = (version: string, arch: 'arm64' | 'x64' = 'arm64'): string => `Lucium-${version}-${arch}.build.json`
 
 /** The record of a build: `start` is what Git said before the build, `end` after the archive was written. */
 export function buildRecordOf(input: { version: string; archive: WeighedFile; start: { commit: string; modified: boolean }; end: { commit: string; modified: boolean }; now: Date }): BuildRecord {
@@ -147,7 +147,84 @@ export interface EngineRunRecord {
   steps: Record<string, number | null>
   /** The SHA-256 of the report the chain wrote (out-engine/report.json), null when it wrote none. */
   reportSha256: string | null
+  /** Why the chain did not run to its end (what its report says, or that it left no exit code). Absent for a chain that did. */
+  interrupted?: string
+  /** The suites that failed in the chain and were run again alone. Absent when none was. What failed the first time stays in `steps` and in the report. */
+  rerun?: EngineRerun
 }
+
+export interface EngineRerun {
+  /** One run of each suite alone. `passed`: it ran to its end, ended with 0 and none of its checks failed. */
+  suites: { name: string; code: number | null; passed: boolean }[]
+  /** The exit code of the comparison of the merged report (the chain's, each suite run again replaced by its run alone) with the reference. */
+  compare: number | null
+  mergedReportSha256: string | null
+}
+
+// ---- the suites that failed in the chain, run again alone
+
+/** A suite name that can go into the name of a file and into LUCIUM_SMOKE_ONLY. */
+const SUITE_NAME = /^[A-Za-z0-9-]+$/
+
+const suiteFailedIn = (suite: unknown): boolean =>
+  !isRecord(suite) || suite['code'] !== 0 || !Array.isArray(suite['checks']) || suite['checks'].some((check) => !isRecord(check) || (check['ok'] !== true && check['skipped'] !== true))
+
+/** What the chain's report says of itself: why it was stopped, and the suites that failed. A text that is not a report is a problem. */
+export function readChainReport(text: string): { stopped: string | null; failed: string[] } | { problem: string } {
+  const data = parseObject(text)
+  if (!data || !isRecord(data['suites'])) return { problem: 'it is not the report of a run' }
+  const failed = Object.entries(data['suites']).filter(([, suite]) => suiteFailedIn(suite)).map(([name]) => name)
+  const odd = failed.find((name) => !SUITE_NAME.test(name))
+  if (odd !== undefined) return { problem: `"${odd}" is not the name of a suite` }
+  return { stopped: typeof data['stopped'] === 'string' ? data['stopped'] : null, failed }
+}
+
+/** Whether the report of a suite run alone shows that it passed: the run was not stopped, and that suite is in it and did not fail. */
+export function passedAlone(text: string, suite: string): boolean {
+  const data = parseObject(text)
+  if (!data || data['stopped'] !== undefined || !isRecord(data['suites'])) return false
+  return !suiteFailedIn(data['suites'][suite])
+}
+
+/** The facts a suite writes beside its checks, which the comparison reads too (src/shared/compat-report.ts). */
+const FACTS = ['apiProbe', 'declarativeNetRequestEnforced', 'extensionNetworkRules'] as const
+
+/**
+ * The chain's report with each suite run again replaced by its run alone (and the facts that run measured). It is written to a file of its own:
+ * the report of the chain is never rewritten. A suite whose run alone has no report keeps its failure.
+ */
+export function mergedReport(chain: string, again: readonly { suite: string; text: string }[]): string {
+  const merged = parseObject(chain) ?? {}
+  const suites: Record<string, unknown> = isRecord(merged['suites']) ? { ...merged['suites'] } : {}
+  for (const { suite, text } of again) {
+    const data = parseObject(text)
+    const own = data && isRecord(data['suites']) ? data['suites'][suite] : undefined
+    if (!data || own === undefined) continue
+    suites[suite] = own
+    for (const fact of FACTS) if (data[fact] !== undefined && data[fact] !== null) merged[fact] = data[fact]
+  }
+  return `${JSON.stringify({ ...merged, suites }, null, 2)}\n`
+}
+
+/**
+ * Whether the runs alone excuse a comparison that lost something: the chain ran to its end, the comparison read both reports and found a loss (1),
+ * EVERY suite that failed passed alone, and the merged report loses nothing. A failure that repeats, or anything lost outside those suites, stays.
+ */
+export function rerunClears(record: EngineRunRecord): boolean {
+  const { rerun } = record
+  return (
+    record.interrupted === undefined &&
+    record.steps['compare'] === 1 &&
+    rerun !== undefined &&
+    rerun.suites.length > 0 &&
+    rerun.suites.every((suite) => suite.passed && suite.code === 0) &&
+    rerun.compare === 0 &&
+    rerun.mergedReportSha256 !== null
+  )
+}
+
+/** The suites that succeeded only at the second attempt, in a run that passes thanks to it. */
+export const secondAttemptSuites = (record: EngineRunRecord): string[] => (rerunClears(record) ? (record.rerun?.suites ?? []).map((suite) => suite.name) : [])
 
 /** Where `pnpm test:engine:release` writes its record, relative to the root of the repository (out-engine/ is not in Git). */
 export const ENGINE_RUN_FILE = 'out-engine/release-run.json'
@@ -166,7 +243,37 @@ export function readEngineRun(text: string): { record: EngineRunRecord } | { pro
   }
   const report = data['reportSha256']
   if (report !== null && (typeof report !== 'string' || !SHA256.test(report))) return { problem: 'the SHA-256 of the report is not one' }
-  return { record: { commit: data['commit'], clean: data['clean'], startedAt: String(data['startedAt']), endedAt: String(data['endedAt']), steps, reportSha256: report } }
+  const interrupted = data['interrupted']
+  if (interrupted !== undefined && typeof interrupted !== 'string') return { problem: 'it does not say why the chain was interrupted' }
+  const rerun = data['rerun'] === undefined ? undefined : rerunOf(data['rerun'])
+  if (rerun === null) return { problem: 'the suites run again are not written as they should be' }
+  return {
+    record: {
+      commit: data['commit'],
+      clean: data['clean'],
+      startedAt: String(data['startedAt']),
+      endedAt: String(data['endedAt']),
+      steps,
+      reportSha256: report,
+      ...(interrupted === undefined ? {} : { interrupted }),
+      ...(rerun === undefined ? {} : { rerun })
+    }
+  }
+}
+
+const isExitCode = (value: unknown): value is number | null => value === null || (typeof value === 'number' && Number.isInteger(value))
+
+function rerunOf(value: unknown): EngineRerun | null {
+  if (!isRecord(value) || !Array.isArray(value['suites'])) return null
+  const suites: EngineRerun['suites'] = []
+  for (const entry of value['suites']) {
+    if (!isRecord(entry) || typeof entry['name'] !== 'string' || !isExitCode(entry['code']) || typeof entry['passed'] !== 'boolean') return null
+    suites.push({ name: entry['name'], code: entry['code'], passed: entry['passed'] })
+  }
+  const compare = value['compare']
+  const merged = value['mergedReportSha256']
+  if (!isExitCode(compare) || (merged !== null && (typeof merged !== 'string' || !SHA256.test(merged)))) return null
+  return { suites, compare, mergedReportSha256: merged }
 }
 
 /** Why this run does not show that the suites passed on `commit`. Empty when it does. */
@@ -175,11 +282,14 @@ export function engineRunProblems(record: EngineRunRecord, commit: string): stri
   if (record.commit !== commit) problems.push(`the suites ran on ${record.commit.slice(0, 12)}, the archive was built from ${commit.slice(0, 12)}`)
   if (!record.clean) problems.push('the working tree was modified while the suites ran (a tracked file changed, or the commit moved): they ran on no commit')
   if (record.reportSha256 === null) problems.push('the chain wrote no report (out-engine/report.json): it did not reach its end')
+  if (record.interrupted !== undefined) problems.push(`the chain did not run to its end: ${record.interrupted}`)
+  for (const suite of record.rerun?.suites ?? []) if (!suite.passed) problems.push(`the suite "${suite.name}" failed in the chain and failed again when run alone`)
+  if (record.rerun && record.rerun.compare !== 0 && record.rerun.suites.every((suite) => suite.passed)) problems.push('the suites passed alone, but the merged report still loses something against the reference')
   for (const step of ENGINE_RUN_STEPS) {
     // A step the record does not have did not run: never read as passed.
     const code = Object.prototype.hasOwnProperty.call(record.steps, step.name) ? record.steps[step.name] : undefined
     if (code === undefined) problems.push(`the step "${step.name}" (pnpm ${step.script}) is not in the record`)
-    else if (step.decides && code !== 0) problems.push(`pnpm ${step.script} ended with ${code === null ? 'no exit code' : `code ${code}`}`)
+    else if (step.decides && code !== 0 && !(step.name === 'compare' && rerunClears(record))) problems.push(`pnpm ${step.script} ended with ${code === null ? 'no exit code' : `code ${code}`}`)
   }
   return problems
 }
@@ -202,8 +312,29 @@ export function changelogHeadingProblem(text: string, version: string, file: str
   return null
 }
 
+/**
+ * Why the commit of a version still holds release notes that were never assembled, or null. `listing` is what
+ * `git ls-tree -r -z --name-only <commit> -- changelog.d` prints: the commit is read, not the working tree, where the notes of the next version
+ * may already wait. Everything there but the README and hidden files counts, a misplaced file included.
+ */
+export function unassembledProblem(listing: string): string | null {
+  const left = listing.split('\0').filter((path) => path !== '' && path !== 'changelog.d/README.md' && !/\/\./.test(path))
+  if (left.length === 0) return null
+  return `the commit of the version still holds release notes that are not in the changelogs: ${left.join(', ')}. Assemble them with node scripts/changelog-assemble.mjs in the release commit (step 3 of the release)`
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // The journal: one line per publication
+
+/**
+ * The system a line of the journal is about when it names none: the Mac, which the journal knew alone before the other systems were published. The lock of the
+ * stable channel and the list of withdrawn versions are read by system: what was published or withdrawn for one says nothing of another.
+ */
+export const MAC_TARGET = 'darwin-arm64'
+/** The Intel Mac's lane: its own journal entries and attestation (publish-update.ts has the same id). It is a Mac, so it attests the Mac's checks (Netflix, Touch ID), not an installer's. */
+export const MAC_X64_TARGET = 'darwin-x64'
+/** The checks a system attests: the Mac's (either processor) or an installer's. */
+const checksOf = (platform: string | undefined): readonly string[] => (platform === undefined || platform === MAC_X64_TARGET ? ATTESTED_CHECKS : INSTALLER_ATTESTED_CHECKS)
 
 /** What the server holds when a publication ends: everything it was meant to (`published`), or less (`partial`, with what in `holds`). */
 export interface JournalEntry {
@@ -222,6 +353,9 @@ export interface JournalEntry {
   tag: { name: string; signatureVerified: boolean } | null
   /** The engine run the publication rests on, or the reason it went without one. */
   engineRun: { endedAt: string; reportSha256: string | null } | { waived: string }
+  /** The feed an installer is for (`win32-x64`, `linux-x64-appimage`, `linux-x64-deb`, `linux-arm64-appimage`, `linux-arm64-deb`) and its kind; absent for the Mac, whose lines are as they always were. */
+  platform?: string
+  kind?: string
   /** For the stable channel: what let the version in. */
   stable?: {
     testPublishedAt: string
@@ -255,6 +389,8 @@ export interface WithdrawalEntry {
   offers: 'unchanged' | 'earlier version' | 'nothing'
   /** The version the feed went back to; null when the feed was left as it was, or taken away. */
   to: string | null
+  /** The system whose channel it was withdrawn from; absent for the Mac. */
+  platform?: string
 }
 
 export const withdrawalLine = (entry: WithdrawalEntry): string => `${JSON.stringify(entry)}\n`
@@ -276,15 +412,16 @@ export function readWithdrawals(text: string): WithdrawalEntry[] {
  * maintainer meant the version to go); a publication that stopped half way puts nothing back. It is what a publication writes in the feed for the
  * copies that still run one of them, with what the feed in place already lists: a channel left without a feed has no feed to carry the list.
  */
-export function withdrawnOn(input: { entries: readonly JournalEntry[]; withdrawals: readonly WithdrawalEntry[]; channel: string }): string[] {
+export function withdrawnOn(input: { entries: readonly JournalEntry[]; withdrawals: readonly WithdrawalEntry[]; channel: string; platform?: string }): string[] {
   const time = (iso: string): number => new Date(iso).getTime()
+  const platform = input.platform ?? MAC_TARGET
   const last = new Map<string, number>()
   for (const entry of input.withdrawals) {
-    if (entry.channel !== input.channel || !VERSION.test(entry.version)) continue
+    if (entry.channel !== input.channel || (entry.platform ?? MAC_TARGET) !== platform || !VERSION.test(entry.version)) continue
     last.set(entry.version, Math.max(last.get(entry.version) ?? 0, time(entry.at)))
   }
   return [...last]
-    .filter(([version, at]) => !input.entries.some((entry) => entry.channel === input.channel && entry.version === version && entry.outcome === 'published' && time(entry.at) > at))
+    .filter(([version, at]) => !input.entries.some((entry) => entry.channel === input.channel && (entry.platform ?? MAC_TARGET) === platform && entry.version === version && entry.outcome === 'published' && time(entry.at) > at))
     .map(([version]) => version)
 }
 
@@ -319,18 +456,25 @@ export function readJournal(text: string): { entries: JournalEntry[]; problems: 
 /** The three things a version must have shown on the test channel before it goes to stable. */
 export const ATTESTED_CHECKS = ['netflixPlays', 'touchIdUnlocksTheVault', 'updateFromPreviousVersion'] as const
 
+/**
+ * What an installer of Windows or Linux must have shown on the test channel: it installs on a real machine of its system (not a runner or a virtual machine
+ * of another architecture), and the update from the previous version installs. Netflix and Touch ID are the Mac's.
+ */
+export const INSTALLER_ATTESTED_CHECKS = ['installsOnARealMachine', 'updateFromPreviousVersion'] as const
+
 /** The attestation beside the archive, unless `--attestation` names another file. */
-export const attestationNameOf = (version: string): string => `Lucium-${version}-arm64.attestation.json`
+export const attestationNameOf = (version: string, arch: 'arm64' | 'x64' = 'arm64'): string => `Lucium-${version}-${arch}.attestation.json`
 
 /** The file to fill in, shown when it is missing: every check is false until the maintainer has made it. */
-export function attestationTemplate(version: string, sha256: string): string {
+export function attestationTemplate(version: string, sha256: string, platform?: string): string {
   return `${JSON.stringify(
     {
       version,
+      ...(platform ? { platform } : {}),
       archiveSha256: sha256,
       attestedBy: '',
       attestedAt: 'YYYY-MM-DDTHH:MM:SSZ',
-      checks: { netflixPlays: false, touchIdUnlocksTheVault: false, updateFromPreviousVersion: false },
+      checks: Object.fromEntries(checksOf(platform).map((name) => [name, false])),
       updatedFrom: 'X.Y.Z'
     },
     null,
@@ -351,14 +495,16 @@ export interface Attestation {
  * - `updatedFrom` names the earlier version the update was installed from;
  * - it is signed with a name and dated after the version reached the test channel (what was tried is what the channel serves), not in the future.
  */
-export function attestationProblems(text: string, want: { version: string; sha256: string; testPublishedAt: Date | null; now: Date }): { problems: string[]; attestation: Attestation | null } {
+export function attestationProblems(text: string, want: { version: string; sha256: string; testPublishedAt: Date | null; now: Date; platform?: string }): { problems: string[]; attestation: Attestation | null } {
   const data = parseObject(text)
   if (!data) return { problems: ['it is not a JSON object'], attestation: null }
   const problems: string[] = []
   if (data['version'] !== want.version) problems.push(`it is the attestation of ${JSON.stringify(data['version'])}, not of ${want.version}`)
+  // What was tried on one system says nothing of another: the attestation of an installer names its system.
+  if (want.platform !== undefined && data['platform'] !== want.platform) problems.push(`it is the attestation of ${JSON.stringify(data['platform'])}, not of ${want.platform}: what was tried on one system says nothing of another`)
   if (data['archiveSha256'] !== want.sha256) problems.push(`it attests the archive ${JSON.stringify(data['archiveSha256'])}, the one being published has SHA-256 ${want.sha256}: what was tried is not what goes to stable`)
   const checks = isRecord(data['checks']) ? data['checks'] : {}
-  for (const name of ATTESTED_CHECKS) {
+  for (const name of checksOf(want.platform)) {
     const value = Object.prototype.hasOwnProperty.call(checks, name) ? checks[name] : undefined
     if (value === true) continue
     if (name === 'updateFromPreviousVersion' && isRecord(value) && typeof value['notApplicable'] === 'string') {
@@ -414,12 +560,15 @@ export function stableGate(input: {
   now: Date
   minTestHours: number
   securityFix: string | null
+  /** The system the archive or installer is for; the Mac when absent. The test channel of another system is another channel. */
+  platform?: string
 }): StableGate {
   const time = (iso: string): number => new Date(iso).getTime()
-  const onTest = input.entries.filter((entry) => entry.channel === 'test' && entry.version === input.version && entry.outcome === 'published')
+  const platform = input.platform ?? MAC_TARGET
+  const onTest = input.entries.filter((entry) => entry.channel === 'test' && (entry.platform ?? MAC_TARGET) === platform && entry.version === input.version && entry.outcome === 'published')
   const published = onTest.filter((entry) => entry.archive.sha256 === input.sha256).sort((a, b) => time(a.at) - time(b.at))
   const withdrawnAt = input.withdrawals
-    .filter((entry) => entry.channel === 'test' && entry.version === input.version)
+    .filter((entry) => entry.channel === 'test' && (entry.platform ?? MAC_TARGET) === platform && entry.version === input.version)
     .map((entry) => entry.at)
     .sort((a, b) => time(b) - time(a))[0]
   // A publication at the very instant of the withdrawal does not come after it.

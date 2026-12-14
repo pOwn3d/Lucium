@@ -10,7 +10,7 @@ import { setLanguage, t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { createInitialState, type Action } from '@shared/sidebar'
-import { click, installBridge, mount, pointerOut, pointerOver, type Mounted } from './dom.test-support'
+import { click, installBridge, mount, pointerOut, pointerOver, WHOLE_SETTINGS_TEST_MS, type Mounted } from './dom.test-support'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { SettingsView } from './SettingsWindow'
 
@@ -23,8 +23,13 @@ function snapshotWith(patch: Partial<Settings> = {}): UiSnapshot {
 }
 
 async function open(hash: string, snapshot: UiSnapshot, view: 'page' | 'modified' = 'page'): Promise<HTMLElement> {
-  location.hash = hash
-  await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))))
+  // The document of the tests tells « hashchange » from one of its own timers, not at once: wait for that very event (the window listens to it, and
+  // answers by going back to the page view and moving the focus), instead of a timer of ours that may fire before it on a slow machine.
+  if (location.hash !== hash) {
+    const changed = new Promise<void>((resolve) => window.addEventListener('hashchange', () => resolve(), { once: true }))
+    location.hash = hash
+    await act(async () => void (await changed))
+  }
   mounted = mount(createElement(SettingsView, { snapshot, initialView: view }))
   return mounted.container
 }
@@ -69,9 +74,9 @@ describe('the focus after « Rétablir »', () => {
     arrive(snapshotWith({ restoreWindows: false }), 'modified')
     expect(rowOf(window, 'interfaceAppearance').closest('[hidden]')).not.toBeNull()
     expect(document.activeElement).toBe(undo(window))
-  })
+  }, WHOLE_SETTINGS_TEST_MS)
 
-  it('goes to « Annuler » after « Rétablir » of a page (greyed then: a browser takes the focus off it) and « Tout rétablir »', async () => {
+  it('goes to « Annuler » after « Rétablir » of a page (greyed then: a browser takes the focus off it)', async () => {
     const page = await open('#appearance', snapshotWith({ interfaceAppearance: 'dark' }))
     const pageReset = page.querySelector<HTMLButtonElement>('main .reset-bar button')!
     pageReset.focus()
@@ -79,17 +84,18 @@ describe('the focus after « Rétablir »', () => {
     arrive(snapshotWith())
     expect(page.querySelector<HTMLButtonElement>('main .reset-bar button')?.disabled).toBe(true)
     expect(document.activeElement).toBe(undo(page))
-    mounted!.unmount()
+  })
 
+  it('goes to « Annuler » after « Tout rétablir »', async () => {
     const all = await open('#general', snapshotWith({ interfaceAppearance: 'dark', restoreWindows: false }), 'modified')
     const everything = [...all.querySelectorAll<HTMLButtonElement>('main .reset-bar button')].find((button) => button.textContent === t('settings.tout-retablir'))!
     everything.focus()
     await click(everything)
     arrive(snapshotWith(), 'modified')
     expect(document.activeElement).toBe(undo(all))
-  })
+  }, WHOLE_SETTINGS_TEST_MS)
 
-  it('comes back to the row with « Annuler », or to the content when the row is hidden', async () => {
+  it('comes back to the row with « Annuler »', async () => {
     const page = await open('#appearance', snapshotWith({ interfaceAppearance: 'dark' }))
     const reset = rowOf(page, 'interfaceAppearance').querySelector<HTMLButtonElement>('.pref-reset')!
     reset.focus()
@@ -98,8 +104,9 @@ describe('the focus after « Rétablir »', () => {
     await click(undo(page)!)
     expect(page.querySelector('.settings-toast')).toBeNull()
     expect(rowOf(page, 'interfaceAppearance').contains(document.activeElement)).toBe(true)
-    mounted!.unmount()
+  })
 
+  it('comes back to the content with « Annuler » when the row is hidden', async () => {
     const changed = await open('#general', snapshotWith({ interfaceAppearance: 'dark', restoreWindows: false }), 'modified')
     const inList = rowOf(changed, 'interfaceAppearance').querySelector<HTMLButtonElement>('.pref-reset')!
     inList.focus()
@@ -107,7 +114,7 @@ describe('the focus after « Rétablir »', () => {
     arrive(snapshotWith({ restoreWindows: false }), 'modified')
     await click(undo(changed)!)
     expect(document.activeElement).toBe(changed.querySelector('main.settings-content'))
-  })
+  }, WHOLE_SETTINGS_TEST_MS)
 
   it('waits while « Annuler » has the focus, and lets the notice go once the focus has left, with the time it had left', async () => {
     const window = await open('#appearance', snapshotWith({ interfaceAppearance: 'dark' }))

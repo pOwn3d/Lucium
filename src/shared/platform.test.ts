@@ -18,7 +18,11 @@ import {
   revealLabel,
   settingsLink,
   splitPathList,
-  usesCtrlAlt
+  autoUpdateKey,
+  autoUpdateOn,
+  updatesByHand,
+  usesCtrlAlt,
+  WINDOWS_DEFAULTS
 } from './platform'
 import { DISK_ACCESS_SETTINGS_URL } from './import-sources'
 import { parseSysfsCapacity } from './battery-saver'
@@ -34,9 +38,62 @@ describe('platformOf', () => {
   })
 })
 
+describe('updatesByHand: which copies have no update path', () => {
+  it('is false on macOS (Squirrel.Mac) and on Windows (the NSIS installer of the signed feed), and true on a Linux copy that is neither an AppImage nor a .deb', () => {
+    expect(updatesByHand('darwin')).toBe(false)
+    expect(updatesByHand('win32')).toBe(false)
+    expect(updatesByHand('linux')).toBe(true)
+    expect(updatesByHand('linux', null)).toBe(true)
+  })
+
+  it('is false on Linux for an AppImage (it replaces itself) and for a .deb (it is told the command), and the packaging means nothing elsewhere', () => {
+    expect(updatesByHand('linux', 'appimage')).toBe(false)
+    expect(updatesByHand('linux', 'deb')).toBe(false)
+    expect(updatesByHand('darwin', null)).toBe(false)
+    expect(updatesByHand('win32', null)).toBe(false)
+  })
+
+  it('counts any other Unix as Linux, and anything that is not a system name (a stand-in snapshot with no platform) as macOS', () => {
+    expect(updatesByHand('freebsd')).toBe(true)
+    expect(updatesByHand(undefined)).toBe(false)
+    expect(updatesByHand(null)).toBe(false)
+    expect(updatesByHand(42)).toBe(false)
+  })
+})
+
+describe('autoUpdateKey and autoUpdateOn: which switch commands the look for an update by itself', () => {
+  it('is the own switch of Windows and Linux (any other Unix counts as Linux); macOS, a non-system value included, reads autoUpdate', () => {
+    expect(autoUpdateKey('win32')).toBe('windowsAutoUpdate')
+    expect(autoUpdateKey('linux')).toBe('windowsAutoUpdate')
+    expect(autoUpdateKey('freebsd')).toBe('windowsAutoUpdate')
+    expect(autoUpdateKey('darwin')).toBe('autoUpdate')
+    for (const value of [undefined, null, 42]) expect(autoUpdateKey(value)).toBe('autoUpdate')
+  })
+
+  it('reads on Windows and on Linux the own switch alone: the old autoUpdate, true without having been chosen, turns nothing on', () => {
+    for (const platform of ['win32', 'linux']) {
+      expect(autoUpdateOn({ autoUpdate: true, windowsAutoUpdate: false }, platform), platform).toBe(false)
+      expect(autoUpdateOn({ autoUpdate: false, windowsAutoUpdate: true }, platform), platform).toBe(true)
+      expect(autoUpdateOn({ autoUpdate: true, windowsAutoUpdate: true }, platform), platform).toBe(true)
+    }
+  })
+
+  it('reads on macOS (and where no system is named) autoUpdate alone: the own switch of the others turns nothing on', () => {
+    for (const platform of ['darwin', undefined]) {
+      expect(autoUpdateOn({ autoUpdate: true, windowsAutoUpdate: false }, platform), String(platform)).toBe(true)
+      expect(autoUpdateOn({ autoUpdate: false, windowsAutoUpdate: true }, platform), String(platform)).toBe(false)
+    }
+  })
+
+  it('counts only a real true: a value that is not a boolean is off', () => {
+    expect(autoUpdateOn({ autoUpdate: true, windowsAutoUpdate: 'true' as unknown as boolean }, 'win32')).toBe(false)
+    expect(autoUpdateOn({ autoUpdate: 1 as unknown as boolean, windowsAutoUpdate: false }, 'darwin')).toBe(false)
+  })
+})
+
 describe('facts', () => {
   it('give macOS everything that was written for it, and the other systems none of the macOS-only ones', () => {
-    for (const key of ['trafficLights', 'vibrancy', 'dock', 'touchId', 'globalMenuBar', 'openWithBundle', 'settingsLinks', 'shareSheet', 'openUrlEvent', 'screenRecordingPermission', 'importSafari', 'importArc'] as const) {
+    for (const key of ['trafficLights', 'vibrancy', 'dock', 'touchId', 'globalMenuBar', 'systemTranslation', 'settingsLinks', 'shareSheet', 'openUrlEvent', 'screenRecordingPermission', 'importSafari', 'importArc'] as const) {
       expect(PLATFORM_FACTS.darwin[key], `darwin ${key}`).toBe(true)
       expect(PLATFORM_FACTS.win32[key], `win32 ${key}`).toBe(false)
       expect(PLATFORM_FACTS.linux[key], `linux ${key}`).toBe(false)
@@ -121,6 +178,14 @@ describe('paths and command lines', () => {
 
   it('keeps the web addresses of a command line and nothing else', () => {
     expect(linksFromArgv(['/opt/Lucium/lucium', '--no-sandbox', 'https://example.org/a', 'HTTP://example.net', 'file:///etc/passwd', 'javascript:alert(1)', 'mailto:a@b.c'])).toEqual(['https://example.org/a', 'HTTP://example.net'])
+  })
+
+  it('keeps the files the system opens with Lucium: their path becomes a file address, for the types a tab shows only', () => {
+    expect(linksFromArgv(['C:\\Users\\jane\\Lucium.exe', 'C:\\Users\\jane\\ma page.html', 'c:/docs/a.pdf', '/home/jane/page.htm', '/home/jane/setup.sh', 'C:\\tools\\run.exe', 'relative.html', '\\\\server\\share\\a.html', '//server/share/a.html'])).toEqual([
+      'file:///C:/Users/jane/ma%20page.html',
+      'file:///c:/docs/a.pdf',
+      'file:///home/jane/page.htm'
+    ])
   })
 
   it('keeps the commands by address too: lucium://, with its two slashes, and no other scheme', () => {
@@ -244,6 +309,59 @@ describe('shortcuts', () => {
     expect(effectiveAccelerator('previousSpace', undefined, 'darwin')).toBe('CmdOrCtrl+Alt+Left')
     expect(effectiveAccelerator('moveTabUp', undefined, 'darwin')).toBe('CmdOrCtrl+Alt+Shift+Up')
     expect(Object.keys(LINUX_DEFAULTS).filter((id) => !COMMANDS.some((c) => c.id === id))).toEqual([])
+  })
+
+  // The key of an accelerator as a person types it: a letter, a digit or a punctuation mark, which AltGr turns into a character on many layouts.
+  const typesACharacter = (accelerator: string): boolean => /^[A-Za-z0-9;,./=\-[\]`']$/.test(accelerator.split('+').at(-1)!)
+  /** Ctrl+Alt without Shift on a key that types: where Ctrl+Alt is AltGr, the press types a character instead of running the command. */
+  const bareAltGrPress = (accelerator: string): boolean => usesCtrlAlt(accelerator, 'win32') && !canonicalAccelerator(accelerator, 'win32')!.split('+').includes('Shift') && typesACharacter(accelerator)
+
+  it('gives no default on Windows that AltGr would type: Ctrl+Alt with no Shift on a letter or a digit', () => {
+    const typed = COMMANDS.flatMap((command) => {
+      const accelerator = defaultAcceleratorFor('win32', command.id, command.accelerator)
+      return accelerator && bareAltGrPress(accelerator) ? [`${command.id} ${accelerator}`] : []
+    })
+    expect(typed).toEqual([])
+  })
+
+  it('has a witness: the macOS defaults of 9 commands are such a press, which is what Windows replaces', () => {
+    const typed = COMMANDS.filter((command) => command.accelerator && bareAltGrPress(command.accelerator)).map((command) => command.id)
+    expect(typed.sort()).toEqual(['archive', 'captureVisible', 'devTools', 'findReplace', 'inspectElement', 'jsConsole', 'newLittleArc', 'newNote', 'viewSource'].sort())
+  })
+
+  it('adds Shift to the Ctrl+Alt+letter shortcuts on Windows, and leaves macOS and Linux with Ctrl+Alt', () => {
+    expect(effectiveAccelerator('newLittleArc', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+N')
+    expect(effectiveAccelerator('findReplace', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+F')
+    expect(effectiveAccelerator('viewSource', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+U')
+    expect(effectiveAccelerator('devTools', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+I')
+    expect(effectiveAccelerator('jsConsole', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+J')
+    expect(effectiveAccelerator('archive', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+A')
+    for (const platform of ['darwin', 'linux'] as const) {
+      expect(effectiveAccelerator('newLittleArc', undefined, platform), platform).toBe('CmdOrCtrl+Alt+N')
+      expect(effectiveAccelerator('devTools', undefined, platform), platform).toBe('CmdOrCtrl+Alt+I')
+      expect(effectiveAccelerator('archive', undefined, platform), platform).toBe('CmdOrCtrl+Alt+A')
+    }
+  })
+
+  it('leaves the shortcuts that already carry Shift, and the arrows, as they were on Windows', () => {
+    for (const id of ['captureFull', 'copyUrlMarkdown', 'clearSiteDataNow', 'nextTab', 'previousTab', 'nextSpace', 'previousSpace', 'moveTabUp', 'moveTabDown']) {
+      expect(effectiveAccelerator(id, undefined, 'win32'), id).toBe(COMMANDS.find((c) => c.id === id)!.accelerator)
+    }
+  })
+
+  it('gives no default on Windows to the two commands whose Ctrl+Shift+Alt press another command already holds', () => {
+    // Capture the visible part (S) and Inspect (C) would become Ctrl+Shift+Alt+S and +C, which Capture the whole page and Copy as Markdown keep.
+    expect(effectiveAccelerator('captureVisible', undefined, 'win32')).toBeUndefined()
+    expect(effectiveAccelerator('inspectElement', undefined, 'win32')).toBeUndefined()
+    expect(canonicalAccelerator(effectiveAccelerator('captureFull', undefined, 'win32')!, 'win32')).toBe('Alt+Ctrl+Shift+S')
+    expect(canonicalAccelerator(effectiveAccelerator('copyUrlMarkdown', undefined, 'win32')!, 'win32')).toBe('Alt+Ctrl+Shift+C')
+    expect(Object.entries(WINDOWS_DEFAULTS).filter(([, accelerator]) => accelerator === '').map(([id]) => id)).toEqual(['captureVisible', 'inspectElement'])
+  })
+
+  it('only rewrites commands that exist on Windows, and keeps a choice of the user over them', () => {
+    expect(Object.keys(WINDOWS_DEFAULTS).filter((id) => !COMMANDS.some((c) => c.id === id))).toEqual([])
+    expect(effectiveAccelerator('newLittleArc', { newLittleArc: 'CmdOrCtrl+Alt+N' }, 'win32')).toBe('CmdOrCtrl+Alt+N')
+    expect(effectiveAccelerator('captureVisible', { captureVisible: 'CmdOrCtrl+Shift+Alt+V' }, 'win32')).toBe('CmdOrCtrl+Shift+Alt+V')
   })
 
   it('lets a choice of the user win over the Linux defaults', () => {

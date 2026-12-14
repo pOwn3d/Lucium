@@ -18,7 +18,7 @@ import { chromeUserAgent } from '@shared/user-agent'
 import type { SmokeContext } from './smoke'
 import { setLeaveAsker } from './engine/unload-guard'
 import { getWindowManager } from './shell/windows'
-import { closeLeftoverPanels, noteCheck, sleep, waiterOf } from './smoke-kit'
+import { closeLeftoverPanels, noteCheck, sleep, waiterOf, opensslCommand } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -57,7 +57,7 @@ interface Rect {
 function selfSignedCertificate(): { key: string; cert: string } | null {
   const dir = mkdtempSync(join(tmpdir(), 'lucium-popups-cert-'))
   try {
-    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' })
+    execFileSync(opensslCommand(), ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' })
     return { key: readFileSync(join(dir, 'k.pem'), 'utf8'), cert: readFileSync(join(dir, 'c.pem'), 'utf8') }
   } catch (error) {
     console.warn('[popups] cannot make a certificate:', error instanceof Error ? error.message : String(error))
@@ -557,6 +557,33 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
         if (again) browser.answerLeave(again.id, true)
         check('"Quitter" lets the address bar take it elsewhere: a page does not hold its tab', askedAgain && (await waitFor(() => trapUrl() === `${A}/plain`, 6000)), `${JSON.stringify(again)} ${trapUrl()}`)
         check('...and both questions are the sheet of Lucium, never the box of the system that freezes the application', boxes.length === 0, JSON.stringify(boxes))
+        // The fastest answer there can be: given inside the event of the refusal, before the page is done with it (this listener is heard after the engine's,
+        // so the sheet is open). A navigation started again at once is cancelled by Chromium with the refused one (unload-guard.ts, `refusalAnswered`).
+        browser.submitUrl(`${A}/trap`, 'current')
+        const back = await waitFor(async () => trapUrl() === `${A}/trap` && !trap.wc.isLoading() && (await evaluate<boolean>(trap.wc, `document.querySelector('#arm') !== null && window.__armed !== true`)) === true, 6000)
+        await clickOn(trap.wc, '#arm')
+        let atOnce: string | null = null
+        trap.wc.once('will-prevent-unload', () => {
+          const shown = leaveSheet()
+          if (!shown) return
+          atOnce = shown.id
+          browser.answerLeave(shown.id, true)
+        })
+        // The gate says in the log when the page did not answer it (it then leaves on a time limit): that would hide a wait that never works.
+        const unanswered: string[] = []
+        const warn = console.warn
+        console.warn = (...args: unknown[]) => {
+          if (String(args[0]).startsWith('[unload]')) unanswered.push(String(args[0]))
+          warn(...args)
+        }
+        let left = false
+        try {
+          browser.submitUrl(`${A}/plain`, 'current')
+          left = await waitFor(() => trapUrl() === `${A}/plain`, 6000)
+        } finally {
+          console.warn = warn
+        }
+        check('"Quitter" answered before the page is done refusing still takes it where the user asked', back && atOnce !== null && left && boxes.length === 0 && unanswered.length === 0, JSON.stringify({ back, atOnce, url: trapUrl(), boxes, unanswered }))
       } finally {
         setLeaveAsker(null)
         if (leaveSheet()) browser.closeOverlay()

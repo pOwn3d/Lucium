@@ -55,6 +55,7 @@ export function installAnnotation({ sharedStore, load, preloadDir, windowManager
         target: (window) => annotatedBrowser(window)?.annotationTarget() ?? null,
         placement: (window) => annotatedBrowser(window)?.annotationPlacement() ?? null,
         hue: (window) => annotatedBrowser(window)?.annotationHue() ?? null,
+        locked: (window) => annotatedBrowser(window)?.isShownSpaceLocked() === true,
         // Where the bar stands is a setting (annotateBar): the settings clean it and keep it across restarts, and this module keeps no copy.
         position: () => sharedStore.get().settings.annotateBar,
         setPosition: (position) => sharedStore.dispatch({ type: 'settings/update', patch: { annotateBar: position } }),

@@ -12,7 +12,7 @@
 .fr-line { flex: none; display: flex; align-items: center; height: 32px; }
 .fr-icon { flex: none; width: 28px; height: 28px; display: grid; place-items: center; color: var(--text-2); }
 .fr-input {
-  flex: 1; min-width: 0; height: 18px; margin: 0 0 0 1px; padding: 0; border: 0; outline: 0; background: transparent;
+  flex: 1; min-width: 0; height: 24px; margin: 0 0 0 1px; padding: 0; border: 0; outline: 0; background: transparent;
   color: var(--text); font: inherit; caret-color: var(--accent); user-select: text;
 }
 .fr-input::placeholder { color: var(--text-3); }

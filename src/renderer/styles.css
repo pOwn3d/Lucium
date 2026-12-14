@@ -31,10 +31,18 @@ button:disabled { opacity: 0.35; cursor: default; }
 .empty { height: 100%; display: grid; place-content: center; text-align: center; color: var(--muted); }
 .empty h1 { color: var(--text); font-weight: 600; margin: 0 0 4px; }
 /* The place of a page whose video floats in Lucium's window (« Image dans l'image »). */
+.floating-away .call-away-sub { color: var(--text-2); max-width: 46ch; }
+.floating-away .call-away-fine { color: var(--text-2); font-size: var(--t-s); }
 .floating-away-actions { display: flex; gap: var(--sp-2); justify-content: center; }
 .floating-away-actions button { min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
 .floating-away-actions button:hover { background: var(--tile-hover); }
 .floating-away-actions button:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 2px; }
+
+/* « Aperçu mobile »: beside the phone, in what the page leaves of the card; cut away when the card is too narrow to leave anything. */
+.phone-note { width: calc((100% - 390px) / 2); overflow: hidden; box-sizing: border-box; padding: var(--sp-3); color: var(--muted); font-size: var(--t-s); }
+.phone-note button { min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
+.phone-note button:hover { background: var(--tile-hover); }
+.phone-note button:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 2px; }
 
 /* An interface that failed to draw (root.tsx): a plain screen of its own, over whatever the surface was (it may be transparent). */
 .root-failed { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--text); background: var(--surface-2); user-select: text; }
@@ -97,7 +105,8 @@ button:disabled { opacity: 0.35; cursor: default; }
 .button { padding: 7px 14px; border-radius: 9px; background: var(--hover); }
 .button:hover:not(:disabled) { background: var(--active); }
 .button.primary { background: var(--accent); color: var(--on-accent); }
-.link-button { color: var(--muted); text-decoration: underline; margin-right: 12px; font-size: 12px; }
+/* 24 px target (WCAG 2.5.8); the negative block margin takes back the room, so a row keeps the height of its 12 px text (a normal line is about 14 px). */
+.link-button { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-block: -5px; color: var(--muted); text-decoration: underline; margin-right: 12px; font-size: 12px; }
 .link-button:hover { color: var(--text); }
 .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .emoji { height: 36px; border-radius: 8px; font-size: 18px; }
@@ -148,6 +157,8 @@ browser-action-list { display: flex; gap: 6px; margin-left: 4px; -webkit-app-reg
 browser-action-list::part(action) { width: 24px; height: 24px; border-radius: 7px; }
 /* background-color, never the `background` shorthand: the library draws the icon of the extension as the background image of the button. */
 browser-action-list::part(action):hover { background-color: var(--hover); }
+/* Switched off by its extension (disabled-actions.ts). */
+browser-action-list::part(disabled) { opacity: 0.35; }
 
 .site-panel h3 { margin: 16px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
 .site-panel .plain { list-style: none; margin: 0; padding: 0; }

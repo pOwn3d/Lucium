@@ -9,9 +9,12 @@
 
 import { BrowserWindow, globalShortcut, ipcMain, Menu, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from 'electron'
 import type { Bounds, Page, PageKey } from '../engine/types'
+import type { UiSnapshot } from '@shared/ipc'
 import { t } from '@shared/i18n'
 import { isFromSurface } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
+import { currentPlatform } from '../platform'
+import type { PlatformId } from '@shared/platform'
 import {
   BAR_METRICS,
   barBounds,
@@ -83,6 +86,8 @@ export interface PageAnnotateDeps {
   preload: string
   /** The language of the interface, given to the command window. */
   language(): string
+  /** The system the application runs on, whose keys clear the drawing and are named in the bar. Absent: the one of this process. */
+  platform?: PlatformId
   /** The annotation started or ended: the menu's checkmark follows it. */
   changed(): void
   /**
@@ -113,6 +118,8 @@ export interface PageAnnotateDeps {
    * preview of its drop zones take the accent of that hue. Absent or null: the hue the tokens start from.
    */
   hue?(window: string | null): number | null
+  /** Whether the lock is over the window with this media source id (null: the focused one): the annotation does not run there. */
+  locked?(window: string | null): boolean
   /**
    * The automatic clearing as the settings hold it (shared/annotate-auto-clear.ts `autoClearOf`): 0 while it is off, else its delay in seconds. Read each
    * time a layer is told its config and the bar its state, so that the settings stay the one place it is kept in. Absent: off.
@@ -132,6 +139,15 @@ export interface PageAnnotateDeps {
 /** The bounds of what a layer may ask main's clock to wait (`expire`): not a busy loop, and no longer than a timer can wait. */
 const CLOCK_MIN_MS = 50
 const CLOCK_MAX_MS = 3_600_000
+
+// One answer for all windows, read when a snapshot is built. It only changes inside a notification of the store (or before the first window loads), and a
+// publication is sent after every subscriber has run (publish-queue.ts): no listener of its own is needed.
+let toggleTaken = false
+
+/** What the snapshot says of the system-wide ⌥⌘M: present while the setting is on and the system refused the keys. */
+export function annotateShortcutOfSnapshot(): Pick<UiSnapshot, 'annotateGlobalTaken'> {
+  return toggleTaken ? { annotateGlobalTaken: true } : {}
+}
 
 const listeners = new Set<(tabId: string, page: Page) => void>()
 const shareListeners = new Set<(tabId: string, page: Page, source: string) => void>()
@@ -296,6 +312,7 @@ export class PageAnnotate {
     this.stopShareDocuments()
     if (this.toggleHeld) globalShortcut.unregister(PAGE_TOGGLE_SHORTCUT)
     this.toggleHeld = false
+    toggleTaken = false
   }
 
   /**
@@ -310,10 +327,12 @@ export class PageAnnotate {
     if (!wanted) {
       if (this.toggleHeld) globalShortcut.unregister(PAGE_TOGGLE_SHORTCUT)
       this.toggleHeld = false
+      toggleTaken = false
       return
     }
     this.toggleHeld = globalShortcut.register(PAGE_TOGGLE_SHORTCUT, () => this.toggle())
-    if (!this.toggleHeld) console.warn(`[page-annotate] ${PAGE_TOGGLE_SHORTCUT} is taken by another application: the annotation starts from the File menu only.`)
+    toggleTaken = !this.toggleHeld
+    if (toggleTaken) console.warn(`[page-annotate] ${PAGE_TOGGLE_SHORTCUT} is taken by another application: the annotation starts from the File menu only.`)
   }
 
   /** The sharing of `sharedWindow` is over: any window may start the annotation again. */
@@ -368,6 +387,8 @@ export class PageAnnotate {
   }
 
   private begin(source: string | null): void {
+    // Nothing is drawn over a lock screen, and no bar opens above it.
+    if (this.deps.locked?.(source)) return
     this.on = true
     this.window = source
     this.autoClearTold = this.autoClearKey()
@@ -432,6 +453,11 @@ export class PageAnnotate {
     this.deps.changed()
   }
 
+  /** The lock changed: an annotation in a window the lock now covers ends, its bar with it. */
+  closeLocked(): void {
+    if (this.on && this.deps.locked?.(this.window)) this.stop()
+  }
+
   /** Brings the layer on screen to the page now shown, and hides the one that left the screen. Called when the window, the tab or the focus changes. */
   sync(): void {
     if (!this.on) return
@@ -464,7 +490,7 @@ export class PageAnnotate {
    */
   private key(key: PageKey): void {
     if (!this.on) return
-    const action = pageKeyAction(key, this.mode, this.letterKeys())
+    const action = pageKeyAction(key, this.mode, this.letterKeys(), this.platform())
     const page = this.shown?.page
     if (!action || !page) return
     void this.editing(page).then((editing) => {
@@ -907,7 +933,11 @@ export class PageAnnotate {
       this.command = null
       this.stop()
     })
-    this.deps.load(win.webContents, { lang: this.deps.language() })
+    this.deps.load(win.webContents, { lang: this.deps.language(), platform: this.platform() })
+  }
+
+  private platform(): PlatformId {
+    return this.deps.platform ?? currentPlatform().id
   }
 
   private fromCommand(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>): boolean {

@@ -32,6 +32,7 @@ export const CODE_ROOTS: readonly string[] = ['src/main', 'src/shared', 'src/pre
 export const SKIPPED_FILES: ReadonlyArray<readonly [file: string | RegExp, why: string]> = [
   ['src/shared/i18n-fr.ts', 'the French catalogue: where the texts go'],
   ['src/shared/i18n-en.ts', 'the English catalogue: where the texts go'],
+  ['src/shared/i18n-es.ts', 'the Spanish catalogue: where the texts go'],
   ['src/main/settings-text-scan.ts', 'the French words the scan looks for'],
   ['src/main/code-text-scan.ts', 'this list: its reasons quote the French they leave alone'],
   [/^src\/main\/smoke[\w-]*\.ts$/, 'the engine tests (pnpm test:engine): their pages, titles and texts are fixtures'],
@@ -51,6 +52,7 @@ export const SKIPPED_FILES: ReadonlyArray<readonly [file: string | RegExp, why: 
 export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaration: string, why: string]> = [
   ['src/main/helper-signature.ts', 'helperRequirement', 'a code requirement in the language of codesign, checked by macOS'],
   ['src/main/shell/menu-icons-data.ts', 'MENU_ICON_PNG', 'the pictures of the menu icons, in base64'],
+  ['src/main/changelog-fragments.ts', 'CATEGORIES', 'the headings of the two changelogs, matched when the release notes are assembled: never shown by the interface'],
   ['src/shared/features.ts', 'NOT_OPTIONAL_SETTINGS', 'why a boolean setting is not a feature: read by the developer in a failure of features.test.ts'],
   ['src/main/public-export.ts', 'INTERNAL_PATHS', 'paths of the repository that stay out of the public tree: names of folders, not texts of the interface'],
   ['src/main/public-export.ts', 'INVENTED_HOMES', 'the home folders the tests invent, some with a French name: read by a rule, never shown'],
@@ -64,6 +66,8 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
   ['src/shared/space-emoji.ts', 'SINGLE', 'the source of a regular expression'],
   ['src/shared/translate-local.ts', 'STOP_WORDS', 'the common words a language is recognised by, in that language'],
   ['src/shared/settings-search.ts', 'STOP_WORDS', 'the common words of French and English that the search of the Settings leaves out of a query: compared with what is typed, never shown'],
+  ['src/shared/discover.ts', 'DISCOVER_ENTRIES', 'the words a card of « Découvrir Lucium » is found by, in French and in English on purpose (folded, no accent): compared with what is typed, never shown; the name, the line and the place of a card are keys of the catalogue, by their type'],
+  ['src/shared/discover.ts', 'DISCOVER_EXTRAS', 'the same words for the cards of the functions that have no switch: compared with what is typed, never shown'],
   ['src/shared/settings-answers.ts', 'SETTINGS_ANSWERS', 'the words that name an answer of the search of the Settings, folded, in French and in English: compared with what is typed, never shown (each sentence is a key of the catalogues)'],
   ['src/shared/shortcut-view.ts', 'SEARCH_EXAMPLES', 'the example of the shortcut search, written once per language (each names a shortcut that exists in that language)'],
   ['src/main/drm-fuse-trial.ts', 'fuseTrial', 'the product and data names of a trial build the maintainer makes to test one fuse of the DRM variant'],
@@ -89,6 +93,7 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
 
 /** Single texts that are not words of the interface, with the reason: `[file, text or pattern, why]`. */
 export const KEPT_TEXTS: ReadonlyArray<readonly [file: string, text: string | RegExp, why: string]> = [
+  ['src/shared/pe-version.test-support.ts', 'utf16le', 'the name of an encoding of Node, in the executable the tests build'],
   ['src/main/shell/blank-tab-watch.ts', 'création, vide', 'the reason of a closing, written to the journal'],
   ['src/main/shell/quit-flow.ts', '(délai dépassé)', 'what stands for the sites not erased when the erasure at quit outlasts its delay: only written to the journal'],
   ['src/main/shell/password-ipc.ts', /^lucium-mots-de-passe\./, 'the name of the file the export proposes'],

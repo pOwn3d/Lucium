@@ -76,8 +76,8 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
   const routes: Record<string, string | Buffer> = {
     [catalogueUrl('fr', 'en')]: JSON.stringify({
       data: [
-        record({ fromLang: 'fr', toLang: 'en', fileType: 'model', version: '3.1', name: 'model.fren.bin' }, model, 'main-workspace/translations-models/model.zst'),
-        record({ fromLang: 'fr', toLang: 'en', fileType: 'vocab', version: '3.1', name: 'vocab.fren.spm' }, vocab, 'main-workspace/translations-models/vocab.zst')
+        record({ sourceLanguage: 'fr', targetLanguage: 'en', fileType: 'model', version: '3.1', name: 'model.fren.bin' }, model, 'main-workspace/translations-models/model.zst'),
+        record({ sourceLanguage: 'fr', targetLanguage: 'en', fileType: 'vocab', version: '3.1', name: 'vocab.fren.spm' }, vocab, 'main-workspace/translations-models/vocab.zst')
       ]
     }),
     [RUNTIME_CATALOGUE_URL]: JSON.stringify({ data: [record({ name: 'bergamot-translator', version: '4.0', release: 'v0.6.0' }, wasm, 'main-workspace/translations-wasm/engine.zst')] }),

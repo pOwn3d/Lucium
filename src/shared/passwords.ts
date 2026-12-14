@@ -5,7 +5,10 @@
 
 import { generatorOptionsOf, type GeneratorOptions } from './password-generator'
 import { t } from './i18n'
+import type { PasswordHealth } from './password-health'
+import { isContactShape, type ContactDetails } from './contact'
 import { isRecord } from './record'
+import { TOTP_LIMITS, type TotpCode, type TotpConfig } from './totp'
 
 export const PASSWORD_LIMITS = {
   /** Entries in the vault (an import stops there). */
@@ -20,7 +23,9 @@ export const PASSWORD_LIMITS = {
   /** How long a login seen on a page waits for the user's answer, in the main process only. */
   captureTtlMs: 3 * 60_000,
   /** The vault locks itself after this long without use. */
-  autoLockMs: 10 * 60_000
+  autoLockMs: 10 * 60_000,
+  /** A one-time code or a password copied to the clipboard is taken off it after this long, if it is still the text there. */
+  clipboardClearMs: 30_000
 } as const
 
 /** A stored login. Only the main process ever holds one with its password. */
@@ -29,6 +34,8 @@ export interface PasswordEntry {
   origin: string
   username: string
   password: string
+  /** The key of its one-time codes (shared/totp.ts), sealed in the vault with the rest of the entry. Never in a row, a reply or a log. */
+  totp?: TotpConfig
   createdAt: number
   updatedAt: number
 }
@@ -39,12 +46,18 @@ export interface PasswordRow {
   origin: string
   host: string
   username: string
+  /** The entry has a key for one-time codes (never the key). */
+  totp: boolean
+  /** Its password is easy to guess (shared/password-health.ts). Only the verdict leaves the main process, never the password. */
+  weak: boolean
+  /** Another entry holds the very same password. */
+  reused: boolean
   updatedAt: number
 }
 
 /** The view of an entry for the interface. The one place a password could leak is here, and it is a copy of named fields. */
-export function rowOf(entry: PasswordEntry): PasswordRow {
-  return { id: entry.id, origin: entry.origin, host: hostLabel(entry.origin), username: entry.username, updatedAt: entry.updatedAt }
+export function rowOf(entry: PasswordEntry, health: PasswordHealth = { weak: false, reused: false }): PasswordRow {
+  return { id: entry.id, origin: entry.origin, host: hostLabel(entry.origin), username: entry.username, totp: entry.totp !== undefined, weak: health.weak, reused: health.reused, updatedAt: entry.updatedAt }
 }
 
 // ---------- origins ----------
@@ -150,10 +163,25 @@ export function captureKind(entries: readonly PasswordEntry[], login: { origin: 
 
 // ---------- which entry may be filled where ----------
 
-/** The entries whose origin is exactly the page's. No "same site", no "parent domain": a neighbour is not the site. */
+/**
+ * Whether two origins are the same, or differ only by a leading `www.` on the host (an entry saved on `example.com` fills `www.example.com` and the
+ * other way round). Nothing wider: the scheme and the port must be equal, only ONE `www.` is taken off, and what is left must be a name with a dot
+ * (`www.localhost` is not `localhost`). No "same site", no "parent domain", no other subdomain: a neighbour is not the site.
+ */
+export function sameSiteOrigin(entryOrigin: string, pageOrigin: string): boolean {
+  if (entryOrigin === pageOrigin) return true
+  if (!URL.canParse(entryOrigin) || !URL.canParse(pageOrigin)) return false
+  const [a, b] = [new URL(entryOrigin), new URL(pageOrigin)]
+  if (a.protocol !== b.protocol || a.port !== b.port) return false
+  const bare = (host: string): string => (host.startsWith('www.') ? host.slice(4) : host)
+  const [hostA, hostB] = [bare(a.hostname), bare(b.hostname)]
+  return hostA === hostB && hostA.includes('.') && a.hostname !== b.hostname
+}
+
+/** The entries that may be filled into the page: its exact origin, or its `www.` twin (`sameSiteOrigin`). */
 export function entriesForPage<T extends { origin: string }>(entries: readonly T[], pageUrl: string | null | undefined): T[] {
   const origin = eligibleOriginOf(pageUrl)
-  return origin === null ? [] : entries.filter((entry) => entry.origin === origin)
+  return origin === null ? [] : entries.filter((entry) => sameSiteOrigin(entry.origin, origin))
 }
 
 export type FillRefusal = 'off' | 'private' | 'untrusted' | 'locked' | 'no-page' | 'not-eligible' | 'origin-differs'
@@ -195,7 +223,7 @@ export function fillVerdict(context: FillContext): FillVerdict {
   if (!context.pageUrl) return refuse('no-page')
   const pageOrigin = eligibleOriginOf(context.pageUrl)
   if (pageOrigin === null) return refuse('not-eligible')
-  if (pageOrigin !== context.entryOrigin) return refuse('origin-differs')
+  if (!sameSiteOrigin(context.entryOrigin, pageOrigin)) return refuse('origin-differs')
   return { ok: true, origin: pageOrigin }
 }
 
@@ -261,7 +289,8 @@ export type PasswordRequest =
   | { kind: 'remove'; id: string }
   | { kind: 'fill'; id: string }
   | { kind: 'fill-active' }
-  | { kind: 'capture'; op: 'confirm' | 'dismiss'; offer: number }
+  /** `never`: do not offer this site again (its host goes to the list of the settings), and forget the login. */
+  | { kind: 'capture'; op: 'confirm' | 'dismiss' | 'never'; offer: number }
   | { kind: 'generate'; options: GeneratorOptions }
   | { kind: 'import-csv' }
   | { kind: 'export'; phrase: string }
@@ -272,6 +301,20 @@ export type PasswordRequest =
   | { kind: 'touch-id-on'; phrase: string }
   /** Deletes the key from the keychain. */
   | { kind: 'touch-id-off' }
+  /** Adds (or replaces) the key of the one-time codes of an entry: a base32 key or an `otpauth://totp/…` address, as typed. */
+  | { kind: 'totp-set'; id: string; secret: string }
+  | { kind: 'totp-remove'; id: string }
+  /** The code of now for an entry, to show with its countdown. */
+  | { kind: 'totp-code'; id: string; auto?: true }
+  /** Puts the code of now on the clipboard (from the main process: the page is not told), and takes it off after `clipboardClearMs`. */
+  | { kind: 'totp-copy'; id: string }
+  /** Puts the password of an entry on the clipboard, marked concealed, from the main process (the panel is not told it), and takes it off after `clipboardClearMs` and when the vault locks. */
+  | { kind: 'copy-password'; id: string }
+  /** The contact details, for the form of the panel to show them. Asks the same fingerprint as a fill when that setting is on. */
+  | { kind: 'contact-get' }
+  | { kind: 'contact-set'; details: ContactDetails }
+  /** Removes the contact details from the vault, whether or not the setting is on. */
+  | { kind: 'contact-clear' }
 
 /** Touch ID for the vault: whether this Mac and this build can offer it, and whether it is on. */
 export interface TouchIdView {
@@ -316,6 +359,8 @@ export interface PasswordsView {
   /** Milliseconds before another phrase is tried; 0 when one can be tried now. */
   retryInMs: number
   touchId: TouchIdView
+  /** The contact details of an open vault: whether they may be used (the setting) and whether some are kept. Absent while locked, and when neither. */
+  contact?: { enabled: boolean; saved: boolean }
 }
 
 export interface PasswordReply {
@@ -324,6 +369,10 @@ export interface PasswordReply {
   view: PasswordsView
   /** Only for a `generate` request: the text the user asked to see in the field they are filling. */
   password?: string
+  /** Only for a `totp-code` request: the digits the user asked to see, with the seconds they last. */
+  totp?: TotpCode
+  /** Only for a `contact-get` request: the details the user asked to see in the form. */
+  details?: ContactDetails
   report?: ImportReport
 }
 
@@ -343,6 +392,8 @@ export function parsePasswordRequest(raw: unknown): PasswordRequest | null {
     case 'import-csv':
     case 'unlock-touch-id':
     case 'touch-id-off':
+    case 'contact-get':
+    case 'contact-clear':
       return only() ? ({ kind: raw['kind'] } as PasswordRequest) : null
     case 'create':
     case 'unlock':
@@ -358,11 +409,23 @@ export function parsePasswordRequest(raw: unknown): PasswordRequest | null {
       return only('address', 'username', 'password') && typeof raw['address'] === 'string' && raw['address'].length <= 2048 && typeof raw['username'] === 'string' && raw['username'].length <= PASSWORD_LIMITS.username * 2 && typeof raw['password'] === 'string' && raw['password'].length <= PASSWORD_LIMITS.password * 2
         ? { kind: 'add', address: raw['address'], username: raw['username'], password: raw['password'] }
         : null
+    case 'totp-code':
+      // `auto` is the panel's own refresh when a code ends; it does not count as the person's activity (the idle lock keeps running).
+      if (raw['auto'] !== undefined) return only('id', 'auto') && idOf(raw['id']) && raw['auto'] === true ? { kind: 'totp-code', id: raw['id'], auto: true } : null
+      return only('id') && idOf(raw['id']) ? { kind: 'totp-code', id: raw['id'] } : null
     case 'remove':
     case 'fill':
+    case 'totp-remove':
+    case 'totp-copy':
+    case 'copy-password':
       return only('id') && idOf(raw['id']) ? ({ kind: raw['kind'], id: raw['id'] } as PasswordRequest) : null
+    case 'contact-set':
+      // The shape and a bound here (nothing huge is carried further); the rules of each field are `checkedContact`'s, in the service.
+      return only('details') && isContactShape(raw['details']) && Object.values(raw['details']).every((value) => value.length <= 1024) ? { kind: 'contact-set', details: { ...raw['details'] } } : null
+    case 'totp-set':
+      return only('id', 'secret') && idOf(raw['id']) && typeof raw['secret'] === 'string' && raw['secret'].length <= TOTP_LIMITS.inputMax ? { kind: 'totp-set', id: raw['id'], secret: raw['secret'] } : null
     case 'capture':
-      return only('op', 'offer') && (raw['op'] === 'confirm' || raw['op'] === 'dismiss') && Number.isSafeInteger(raw['offer']) && (raw['offer'] as number) > 0 ? { kind: 'capture', op: raw['op'], offer: raw['offer'] as number } : null
+      return only('op', 'offer') && (raw['op'] === 'confirm' || raw['op'] === 'dismiss' || raw['op'] === 'never') && Number.isSafeInteger(raw['offer']) && (raw['offer'] as number) > 0 ? { kind: 'capture', op: raw['op'], offer: raw['offer'] as number } : null
     case 'generate':
       return only('options') ? { kind: 'generate', options: generatorOptionsOf(raw['options']) } : null
     default:

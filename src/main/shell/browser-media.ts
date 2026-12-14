@@ -4,10 +4,14 @@
 import { addPlayer, prunePlayers, type MediaProbe, type MediaRequest } from '@shared/media-player'
 import { activeTab } from '@shared/sidebar'
 import { hostOf } from '@shared/url'
+import { takesSitePip } from '@shared/floating-video'
 import { nameShown, openDetailsLabel, refusedNotice, startedNotice, stopLabel } from '@shared/tab-capture'
-import type { TabCaptureEvent } from '../engine/types'
+import type { Page, TabCaptureEvent } from '../engine/types'
 import { t } from '@shared/i18n'
 import type { FloatingOwner, FloatingVideo } from './floating-video'
+import type { CallOwner, CallWindow } from './call-window'
+import { onTopHolds } from '@shared/call-window'
+import { getLockService } from '../lock-service'
 import { MEDIA_SETTLE_MS } from './browser-base'
 import { BrowserActions } from './browser-actions'
 
@@ -19,6 +23,9 @@ export abstract class BrowserMedia extends BrowserActions {
     const current = this.runtime.tabs[tabId]
     if (!page || !current) return
     page.setMuted(!current.muted)
+    // The sound of this tab is the person's choice from now on: leaving a muted site no longer changes it.
+    const held = this.siteMute.get(tabId)
+    if (held) this.siteMute.set(tabId, { ...held, lift: false })
     this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: { ...current, muted: !current.muted } } }
     this.publish()
   }
@@ -44,8 +51,33 @@ export abstract class BrowserMedia extends BrowserActions {
    * what the person allowed it to capture goes, so that one that comes back with the same identifier has to be allowed again.
    */
   protected forgetTabCaptureConsent(profileId: string, extensionId: string): void {
+    // The new tab it was given goes with it, for the same reason.
+    if (this.store.get().settings.profiles[profileId]?.newTabExtension === extensionId) this.dispatch({ type: 'extension/set-new-tab', profileId, extensionId, allowed: false })
     if (this.store.get().settings.profiles[profileId]?.tabCaptureExtensions?.includes(extensionId) !== true) return
     this.dispatch({ type: 'extension/set-tab-capture', profileId, extensionId, allowed: false })
+  }
+
+  /** As for the capture: an extension that left the profile, or is no longer the one that was chosen, has to be allowed to run user scripts again. */
+  /** Nor does the agreement to drive the proxy outlive the extension: a route it held stays, cut. */
+  protected forgetProxyConsent(profileId: string, extensionId: string): void {
+    if (this.store.get().settings.profiles[profileId]?.proxyPilot?.id !== extensionId) return
+    this.dispatch({ type: 'extension/forget-proxy-control', profileId, extensionId })
+  }
+
+  protected forgetUserScriptsConsent(profileId: string, extensionId: string): void {
+    if (this.store.get().settings.profiles[profileId]?.userScriptExtensions?.includes(extensionId) !== true) return
+    this.dispatch({ type: 'extension/set-user-scripts', profileId, extensionId, allowed: false })
+  }
+
+  /**
+   * `chrome.proxy.settings` of the extension the person allowed: the route goes in the settings, which apply it (the action does, in `dispatch`).
+   * A proxy given back is said: the pages of the profile leave by their own road again from then on.
+   */
+  protected holdExtensionProxy(profileId: string, extensionId: string, route: { server: string; bypass: string[] } | null): void {
+    const held = this.store.get().settings.profiles[profileId]?.proxyPilot
+    if (held?.id !== extensionId) return
+    this.dispatch({ type: 'extension/set-proxy-route', profileId, extensionId, route })
+    if (route === null && held.server !== undefined) this.noticeWindow().showToast(t('browser.name-a-rendu-le-proxy', { name: held.name }))
   }
 
   /**
@@ -58,6 +90,8 @@ export abstract class BrowserMedia extends BrowserActions {
     if (!current) return
     const { capturedBy: _was, ...rest } = current
     this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: { ...rest, ...(muted !== undefined ? { muted } : {}), ...(by !== undefined ? { capturedBy: by } : {}) } } }
+    // The list of muted sites may have changed while the capture held the page.
+    if (by === undefined) this.applySiteMute(tabId)
     this.layout()
     this.publish()
   }
@@ -98,6 +132,8 @@ export abstract class BrowserMedia extends BrowserActions {
     const owner = this.ownerOf(tabId) ?? this
     const page = owner.pages.get(tabId)
     if (!page || owner.isPrivate()) return false
+    // A tab in a call goes whole into the call mini window: one video of it would most likely be the user's own camera. Not a private tab, which never goes there.
+    if (page.usesCapture?.() === true && this.callChoices().some((call) => call.tabId === tabId)) return this.openCall(tabId)
     const floating = this.leader.floatingVideo
     if (floating) {
       const outcome = await floating.float(owner.floatingOwner(), tabId, page)
@@ -136,12 +172,121 @@ export abstract class BrowserMedia extends BrowserActions {
     return false
   }
 
+  /**
+   * A tab was left while a video was being watched (the automatic picture): it floats in Lucium's window, or in the system's when Lucium's cannot
+   * take the page (a private window, a page that cannot be lent). False when nothing floated (no video being watched, or the system refused).
+   */
+  protected async floatWatchedVideo(tabId: string, page: Page): Promise<boolean> {
+    const floating = this.leader.floatingVideo
+    const owner = this.ownerOf(tabId) ?? this
+    if (floating && page.watchedVideoCanFloat && !owner.isPrivate()) {
+      if (!(await page.watchedVideoCanFloat())) return false
+      // The tab may have been chosen again while the page was asked: floating would lend away the view it shows, leaving its page empty.
+      if (this.visible.has(tabId)) return false
+      const outcome = await floating.float(owner.floatingOwner(), tabId, page)
+      if (outcome.ok) return true
+      console.warn(`[pip] the automatic picture could not use Lucium's window (${outcome.reason}${outcome.detail ? `: ${outcome.detail}` : ''}): the system's window instead`)
+    }
+    return page.setPictureInPicture(true, 'tab-switch')
+  }
+
+  /**
+   * The site's own Picture in Picture button opened the system's window (heard by the media bridge): its design is not Lucium's, so the video is taken
+   * into Lucium's floating window instead (`sitePictureInPictureInLucium`). Where that cannot be done (a private window, a page Lucium cannot lend) or
+   * fails, the system's window stays or comes back, as the site asked.
+   */
+  protected async takeSitePictureInPicture(tabId: string): Promise<void> {
+    const owner = this.ownerOf(tabId) ?? this
+    const page = owner.pages.get(tabId)
+    // The site of a call chose which video it floats: taking it into Lucium's window would pick another one, most likely the user's own camera.
+    if (page?.usesCapture?.() === true) return
+    if (!page || !this.leader.floatingVideo || !takesSitePip({ setting: this.store.get().settings.sitePictureInPictureInLucium, privateWindow: owner.isPrivate(), floatingTab: this.leader.floatingVideo.floatingTab(), tabId })) return
+    // The system's window goes first: the video is then free to be taken into ours (and a protected one goes on playing, it is the same page).
+    await page.setPictureInPicture(false)
+    if (await this.floatTabVideo(tabId)) return
+    // Nothing floated in ours (another video was starting, the page refused): the site's request is not left unanswered.
+    if (this.leader.floatingVideo.floatingTab() !== tabId) {
+      const outcome = await page.floatMainVideo()
+      if (!outcome.ok && outcome.reason !== 'gone' && outcome.reason !== 'already') console.warn(`[pip] the site's Picture in Picture could not be given back (${outcome.reason}): ${outcome.detail ?? ''}`)
+    }
+  }
+
   /** The mark of a floating tab in the sidebar (`show`: its window comes to the front) or the place of its page (`back`: the video comes back to the tab). */
   floatingVideoTab(tabId: string, command: 'show' | 'back'): void {
+    const call = this.leader.callWindow
+    if (call?.tab() === tabId) {
+      if (command === 'back') call.back(tabId)
+      else call.show(true)
+      return
+    }
     const floating = this.leader.floatingVideo
     if (!floating || floating.floatingTab() !== tabId) return
     if (command === 'back') floating.back(tabId)
     else floating.show()
+  }
+
+  // ---- the call mini window (call-window.ts): the whole page of a tab in a call ----
+
+  /** The call mini window, made by index.ts for the whole group; `changed` rebuilds the menus, which list the calls. */
+  setCallWindow(window: CallWindow, changed: () => void): void {
+    this.callWindow = window
+    this.callsListener = changed
+  }
+
+  /** Takes the call of a tab into the mini window (File, the menu of the tab, « Image dans l'image »). False when nothing went there; a refusal of the page is said. */
+  openCall(tabId: string): boolean {
+    const window = this.leader.callWindow
+    const owner = this.ownerOf(tabId) ?? this
+    const page = owner.pages.get(tabId)
+    if (!window || !page || !this.callChoices().some((call) => call.tabId === tabId)) {
+      console.info(`[call] no mini window for tab ${tabId}: it is not a call that may go there`)
+      return false
+    }
+    if (owner.fullscreenTab === tabId) void owner.leaveHtmlFullscreen(tabId)
+    if (window.open(owner.callOwner(), tabId, page)) {
+      this.leader.autoPip.floatedByHand()
+      return true
+    }
+    console.warn(`[call] the page of tab ${tabId} could not be lent to the mini window`)
+    this.showToast(t('call-window.echec'))
+    return false
+  }
+
+  /** The lock changed: a call it hides goes back behind it. */
+  releaseLockedCall(): void {
+    const lock = getLockService()
+    this.leader.callWindow?.releaseLocked((spaceId) => lock?.isAppLocked() === true || (spaceId !== undefined && lock?.isSpaceLocked(spaceId) === true))
+    this.leader.callsListener?.()
+  }
+
+  /** A page was given the camera, the microphone or a screen: the menus list the call, and the mini window warns of a share. */
+  protected onCaptureChanged(): void {
+    this.leader.callWindow?.shareChanged()
+    this.leader.callsListener?.()
+  }
+
+  protected callOwner(): CallOwner {
+    return {
+      showTab: (tabId, focus) => this.floatingOwner().showTab(tabId, focus),
+      callChanged: (tabId, out) => this.markCall(tabId, out),
+      siteOf: (tabId) => this.floatingOwner().siteOf(tabId),
+      spaceOf: (tabId) => this.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId,
+      screenShared: () => [...this.leader.group].some((browser) => [...browser.pages.values()].some((page) => page.sharesScreen?.() === true)),
+      windowBounds: () => (this.win.isDestroyed() ? null : this.win.getBounds())
+    }
+  }
+
+  /** The row of a tab whose call is out carries a mark, and the place of its page says where it is; the page leaves the window or comes back to it. */
+  private markCall(tabId: string, out: boolean): void {
+    if (this.win.isDestroyed()) return
+    const current = this.runtime.tabs[tabId]
+    if (current) {
+      const { callOut: _was, ...rest } = current
+      this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: out ? { ...rest, callOut: { onTop: onTopHolds(process.platform, process.env['XDG_SESSION_TYPE']) } } : rest } }
+    }
+    this.layout()
+    this.publish()
+    this.leader.callsListener?.()
   }
 
   /** What the floating video window needs of this window: the tab it shows, its sound, its row and the place of its page. */
@@ -232,6 +377,7 @@ export abstract class BrowserMedia extends BrowserActions {
     clearTimeout(owner.mediaDue.get(tabId))
     owner.mediaDue.delete(tabId)
     if (owner.runtime.tabs[tabId]?.volume !== undefined) owner.setTabVolume(tabId, 1)
+    if (owner.runtime.tabs[tabId]?.rate !== undefined) owner.setTabRate(tabId, 1)
   }
 
   /** The buttons of a media player. Only a tab that has a player is driven from here. */
@@ -271,6 +417,9 @@ export abstract class BrowserMedia extends BrowserActions {
       case 'volume':
         owner.setTabVolume(tabId, request.volume)
         break
+      case 'rate':
+        owner.setTabRate(tabId, request.rate)
+        break
     }
   }
 
@@ -283,6 +432,18 @@ export abstract class BrowserMedia extends BrowserActions {
     page.setVolume(volume)
     const { volume: _before, ...rest } = current
     owner.runtime = { ...owner.runtime, tabs: { ...owner.runtime.tabs, [tabId]: volume === 1 ? rest : { ...rest, volume } } }
+    owner.publish()
+  }
+
+  /** The playback speed of a whole tab (1 gives it back to the page), kept while its media player is there, as the volume is. */
+  setTabRate(tabId: string, rate: number): void {
+    const owner = this.ownerOf(tabId) ?? this
+    const page = owner.pages.get(tabId)
+    const current = owner.runtime.tabs[tabId]
+    if (!page || !current) return
+    page.setPlaybackRate(rate)
+    const { rate: _before, ...rest } = current
+    owner.runtime = { ...owner.runtime, tabs: { ...owner.runtime.tabs, [tabId]: rate === 1 ? rest : { ...rest, rate } } }
     owner.publish()
   }
 

@@ -13,10 +13,13 @@ import { formatAccelerator } from './keybindings'
 import { commandPress, type PlatformId } from './platform'
 import { workViewPlace, workViewSummary } from './work-views'
 import { hostOf } from './url'
+import { copyAddressPress, opensAsAddress, rowAddress } from './command-bar-private'
 
 export interface PreviewKey {
   keys: string
   label: string
+  /** What a click on the entry does, for the entries that are also buttons (they act on the highlighted line, as their key does). */
+  run?: 'open-copy' | 'copy-address'
 }
 
 /** What the column of the bar says of the highlighted line. */
@@ -74,6 +77,12 @@ export function pageFavicon(url: string, state: Pick<SidebarState, 'tabs' | 'boo
  * from ↵, and ⇧⌫ (forget a page of the history).
  */
 export function candidatePreview(candidate: Candidate, ctx: PreviewContext): CandidatePreview {
+  const preview = previewOfKind(candidate, ctx)
+  if (rowAddress(candidate, ctx.state) === null) return preview
+  return { ...preview, keys: [...preview.keys, { keys: copyAddressPress(ctx.platform), label: t('cmd.copier-l-adresse'), run: 'copy-address' }] }
+}
+
+function previewOfKind(candidate: Candidate, ctx: PreviewContext): CandidatePreview {
   const { state, runtime, now } = ctx
   const make = (preview: Partial<CandidatePreview> & Pick<CandidatePreview, 'glyph' | 'title'>): CandidatePreview => ({ address: '', note: '', chips: [], keys: [], ...preview })
   const address = (url: string): string => {
@@ -94,7 +103,7 @@ export function candidatePreview(candidate: Candidate, ctx: PreviewContext): Can
         title: candidate.label,
         address: address(candidate.url),
         chips: [...(space && state.spaces.length > 1 ? [`${space.emoji} ${space.name}`.trim()] : []), ...(tab ? [t('cmd.actif', { when: relativeAgo(tab.lastActiveAt, now) })] : []), ...status],
-        keys: [{ keys: ENTER, label: candidateHint(candidate) }, { keys: newTabPress, label: t('cmd.ouvrir-dans-un-nouvel-onglet') }],
+        keys: [{ keys: ENTER, label: candidateHint(candidate) }, ...(opensAsAddress(candidate.url) ? [{ keys: newTabPress, label: t('cmd.ouvrir-une-copie-ici'), run: 'open-copy' } as const] : [])],
         thumbTabId: candidate.tabId
       })
     }

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, truncateSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -8,10 +8,11 @@ import type { HistoryEntry } from '@shared/model'
 import { parsePlist } from '@shared/plist'
 import { createInitialState, reduce, type Action, type Ctx } from '@shared/sidebar'
 import { MAX_IMPORTED_LINKS, defaultCategories } from '@shared/import-sources'
-import { ImportService, MAX_IMPORT_FILE_BYTES, plutilToXml, type ImportDeps } from './service'
+import { ImportService, MAX_IMPORT_FILE_BYTES, MAX_SESSION_BYTES, plutilToXml, type ImportDeps } from './service'
 import { TEST_BROWSERS, fakeApplications } from './app-bundles.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 import { onWindows } from '../windows.test-support'
+import { mozLz4, mozLz4Run, zenSession } from './zen.test-support'
 
 // A pretend home folder with the files of the browsers, shaped as they are on disk.
 const root = mkdtempSync(join(tmpdir(), 'lucium-import-home-'))
@@ -562,5 +563,172 @@ describe('importing from Arc', () => {
     } finally {
       chmodSync(at(`${ARC}/StorableSidebar.json`), 0o644)
     }
+  })
+})
+
+// ---------- Zen: the spaces of its session file, with its bookmarks and history ----------
+
+describe('importing from Zen', () => {
+  const home = mkdtempSync(join(tmpdir(), 'lucium-import-zen-'))
+  afterAll(() => rmSync(home, { recursive: true, force: true }))
+  const profile = join(home, SUPPORT, 'zen/Profiles/abc.default-release')
+  const session = join(profile, 'zen-sessions.jsonlz4')
+  mkdirSync(profile, { recursive: true })
+  sqlite(`CREATE TABLE moz_places (id INTEGER PRIMARY KEY, url TEXT, title TEXT, visit_count INTEGER, last_visit_date INTEGER, hidden INTEGER);
+    CREATE TABLE moz_bookmarks (id INTEGER PRIMARY KEY, type INTEGER, fk INTEGER, parent INTEGER, position INTEGER, title TEXT, guid TEXT);
+    INSERT INTO moz_places VALUES (1, 'https://signet.example/', 'Signet', 1, ${WHEN * 1000}, 0);
+    INSERT INTO moz_bookmarks VALUES (1, 2, NULL, 0, 0, '', 'root________'), (2, 2, NULL, 1, 0, '', 'toolbar_____'), (3, 1, 1, 2, 0, 'Signet', 'b1');`)(join(profile, 'places.sqlite'))
+  const write = (content: Buffer) => writeFileSync(session, content)
+  const valid = () => write(mozLz4(JSON.stringify(zenSession())))
+
+  const live = () => {
+    let n = 0
+    const ctx: Ctx = { now: WHEN, newId: () => `n${++n}` }
+    const box = { state: createInitialState(ctx), dispatched: [] as Action[], history: 0, expected: [] as string[], file: null as string | null }
+    const svc = new ImportService({
+      home,
+      ctx: () => ctx,
+      dispatch: (action) => {
+        box.dispatched.push(action)
+        box.state = reduce(box.state, action, ctx)
+      },
+      state: () => box.state,
+      mergeHistory: (entries) => {
+        const added = Math.max(0, entries.length - box.history)
+        box.history += added
+        return added
+      },
+      chooseFile: async (_source, expected) => {
+        box.expected.push(expected)
+        return box.file
+      }
+    })
+    return { svc, box }
+  }
+  const all = { source: 'zen', categories: ['sidebar', 'bookmarks', 'history'] as const }
+  const request = () => ({ ...all, categories: [...all.categories] })
+
+  it('offers the spaces beside the bookmarks and the history', () => {
+    valid()
+    expect(live().svc.listSources().find((s) => s.id === 'zen')!.categories).toEqual(['sidebar', 'bookmarks', 'history'])
+  })
+
+  it('shows what would come in without writing, then brings it through the reducer and accounts for it', async () => {
+    valid()
+    const before = readFileSync(session)
+    const { svc, box } = live()
+    const preview = await svc.preview(request())
+    expect(box.dispatched).toEqual([])
+    // The two spaces and folders of the session file, and those the bookmarks add; five pinned tabs and one bookmark.
+    expect(preview).toMatchObject({ ok: true, spaces: 3, favorites: 1, folders: 3, bookmarks: 6, history: 1 })
+    const report = svc.commit(preview.token!)
+    expect(report.message).toContain('5 onglets épinglés')
+    expect(report.message).toContain('1 signet')
+    expect(report.details!.join(' ')).toContain('1 onglet ouvert non épinglé')
+    expect(report.details!.join(' ')).toContain('1 vue partagée')
+    expect(box.dispatched.map((a) => a.type)).toEqual(['import/merge', 'import/merge'])
+    expect(box.state.spaces.map((s) => s.name)).toEqual(expect.arrayContaining(['Work', 'Home']))
+    expect(box.state.favorites.map((f) => f.url)).toEqual(['https://mail.example/'])
+    // Nothing is written in the other browser's profile.
+    expect(readFileSync(session).equals(before)).toBe(true)
+    // The guide for people coming from Arc is not for this import.
+    expect(svc.takeArcGuide()).toBeNull()
+    // One "Annuler" takes the whole import back.
+    expect(svc.undo(report.undoToken!).ok).toBe(true)
+    expect([box.state.favorites, box.state.folders]).toEqual([[], []])
+  })
+
+  it('brings nothing twice', async () => {
+    valid()
+    const { svc, box } = live()
+    await svc.run(request())
+    const after = box.state
+    const second = await svc.run(request())
+    expect(second).toMatchObject({ ok: true, bookmarks: 0, folders: 0, spaces: 0, favorites: 0 })
+    expect(second.undoToken).toBeUndefined()
+    expect(box.state).toBe(after)
+  })
+
+  it.each([
+    ['absent', () => rmSync(session, { force: true }), 'Aucun fichier de session'],
+    ['damaged', () => write(mozLz4('{"spaces":[').subarray(0, 20)), 'tronqué ou abîmé'],
+    ['of another version of the container', () => write(Buffer.from('mozLz41\0abcdefgh')), 'format de session inconnu'],
+    ['of an unknown shape', () => write(mozLz4('{"version":9}')), 'format de session inconnu'],
+    ['too big', () => truncateSync(session, MAX_SESSION_BYTES + 1), 'trop volumineux']
+  ])('says what is wrong with a session file that is %s, and writes nothing', async (_, spoil, said) => {
+    valid()
+    spoil()
+    const { svc, box } = live()
+    const report = await svc.run({ source: 'zen', categories: ['sidebar'] })
+    expect(report.ok).toBe(false)
+    expect(report.message).toContain(said)
+    expect(box.dispatched).toEqual([])
+  })
+
+  /** The made-up session, padded with spaces to `size` bytes once unfolded: valid JSON that imports when it is let in. */
+  const unfolding = (size: number): Buffer => {
+    const json = JSON.stringify(zenSession())
+    return mozLz4Run(json.slice(0, -1), ' ', size - Buffer.byteLength(json), '}')
+  }
+
+  it('refuses a small file that unfolds past the limit of a session, before anything reads it as JSON', async () => {
+    const bomb = unfolding(MAX_SESSION_BYTES + 1)
+    expect(bomb.length).toBeLessThan(300 * 1024)
+    write(bomb)
+    const { svc, box } = live()
+    const report = await svc.run({ source: 'zen', categories: ['sidebar'] })
+    expect(report.message).toMatch(/trop volumineux \(33\sMo, au plus 32\sMo\)/)
+    expect(box.dispatched).toEqual([])
+  })
+
+  it('reads a session that unfolds to just the limit', async () => {
+    write(unfolding(MAX_SESSION_BYTES))
+    expect(await live().svc.run({ source: 'zen', categories: ['sidebar'] })).toMatchObject({ ok: true, spaces: 2 })
+  })
+
+  it('announces the space of the bookmarks apart, so that the other counts are those of the sidebar it comes from', async () => {
+    valid()
+    const { svc, box } = live()
+    const preview = await svc.preview(request())
+    const report = svc.commit(preview.token!)
+    for (const account of [preview, report]) {
+      expect(account.message).toContain('2 espaces')
+      expect(account.message).toContain('2 dossiers')
+      expect(account.details!.join(' ')).toMatch(/les signets forment un espace à part, «.Navigateur basé sur Gecko.»/)
+      // What the report counts is what is really added: the two spaces and the one of the bookmarks, the folders likewise.
+      expect(account).toMatchObject({ spaces: 3, folders: 3 })
+    }
+    expect([box.state.spaces.length, box.state.folders.length]).toEqual([4, 3])
+    expect((await svc.preview(request())).details!.join(' ')).not.toContain('signets')
+  })
+
+  it('says new bookmarks join the space an earlier import made', async () => {
+    valid()
+    const { svc } = live()
+    await svc.run({ source: 'zen', categories: ['bookmarks'] })
+    const db = new DatabaseSync(join(profile, 'places.sqlite'))
+    db.exec(`INSERT INTO moz_places VALUES (2, 'https://plus-tard.example/', 'Plus tard', 1, ${WHEN * 1000}, 0);
+      INSERT INTO moz_bookmarks VALUES (4, 1, 2, 2, 1, 'Plus tard', 'b2');`)
+    db.close()
+    try {
+      const report = await svc.run(request())
+      expect(report.details!.join(' ')).toContain('Les nouveaux signets rejoignent l’espace')
+      expect(report).toMatchObject({ spaces: 2 })
+    } finally {
+      const clean = new DatabaseSync(join(profile, 'places.sqlite'))
+      clean.exec('DELETE FROM moz_places WHERE id = 2; DELETE FROM moz_bookmarks WHERE id = 4;')
+      clean.close()
+    }
+  })
+
+  it('takes a session file the person points at, and refuses another file', async () => {
+    valid()
+    const { svc, box } = live()
+    box.file = join(home, 'clean.jsonlz4')
+    writeFileSync(box.file, readFileSync(session))
+    expect(await svc.run({ ...request(), pick: true })).toMatchObject({ ok: true, spaces: 2, history: 0 })
+    expect(box.expected).toEqual(['zen-sessions.jsonlz4 ou places.sqlite'])
+    box.file = join(home, 'autre.json')
+    expect((await svc.run({ ...request(), pick: true })).message).toContain('n’est pas un fichier que cet import sait lire')
   })
 })

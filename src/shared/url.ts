@@ -11,6 +11,20 @@ const ALLOWED_SCHEMES = new Set(['http', 'https', 'file'])
 const LOCAL_HOST = /^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\])(:\d+)?(\/.*)?$/i
 const DOMAIN_LIKE = /^[^\s/@]+\.[a-z]{2,}(:\d+)?([/?#].*)?$/i
 
+/** Names that never leave the machine or the local network: no certificate authority signs for them (`isUpgradableHost` reads the same list). */
+const LOCAL_ONLY_SUFFIXES = ['.localhost', '.local', '.internal', '.lan', '.home', '.home.arpa', '.localdomain', '.intranet', '.corp']
+
+/** Whether a host name (no port) ends in one of the names of a local network. */
+export function hasLocalOnlySuffix(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, '')
+  return LOCAL_ONLY_SUFFIXES.some((suffix) => host.endsWith(suffix))
+}
+
+/** The host of something typed without a scheme (`homeassistant.local:8123/x` gives `homeassistant.local`). */
+function typedHost(text: string): string {
+  return text.replace(/[/?#].*$/, '').replace(/:\d+$/, '')
+}
+
 /**
  * Turns what the user typed in the command bar into a navigable URL or a search.
  * Only http(s) and file URLs are navigated to: `javascript:` and friends fall back to a search. An address typed with its scheme stays an address
@@ -30,9 +44,30 @@ export function resolveInput(input: string, searchTemplate: string): ResolvedInp
   // What only looks like an address (`javascript:x.com`, a port past 65535) and is none once a scheme is put before it is words to search for.
   if (!/\s/.test(text)) {
     if (LOCAL_HOST.test(text) && URL.canParse(`http://${text}`)) return { kind: 'url', url: `http://${text}` }
+    // A name of the local network (`homeassistant.local:8123`) is typed for a device that speaks plain HTTP: no certificate authority signs for it, so
+    // https:// could only fail (a blank page, in the first iPhone builds). An explicit `https://` is left as typed.
+    if (DOMAIN_LIKE.test(text) && hasLocalOnlySuffix(typedHost(text)) && URL.canParse(`http://${text}`)) return { kind: 'url', url: `http://${text}` }
     if (DOMAIN_LIKE.test(text) && URL.canParse(`https://${text}`)) return { kind: 'url', url: `https://${text}` }
   }
   return search(text, searchTemplate)
+}
+
+/** Schemes written without « // » that still make an address. Any other `word:rest` is words (`site:example.com`, `error:42`). */
+const OPAQUE_ADDRESS = /^(about|blob|chrome|chrome-extension|data|devtools|file|http|https|javascript|lucium|lucium-ui|magnet|mailto|tel|vbscript|view-source):(?=\S)/i
+
+/** What narrows the command bar to one genre when typed first (`splitScope`), spaced or not, once or several times. */
+const GENRE_PREFIX = /^(?:\s|@(?:bookmarks|history)(?=\s)|[>@^*])+/i
+
+/**
+ * Whether `input` is an address that is no web page (`view-source:`, `chrome-extension://`, a page of Lucium, `data:`). `resolveInput` makes a search
+ * of most of them, which would send the whole address, query included, to the search engine: a private opening refuses it instead.
+ */
+export function isNonWebAddress(input: string): boolean {
+  // The prefix of a genre goes first: it would hide the address behind it, and the whole text would be searched for.
+  const text = input.trim().replace(GENRE_PREFIX, '')
+  const resolved = resolveInput(text, '%s')
+  if (resolved?.kind === 'url') return !isNavigableUrl(resolved.url) && URL.canParse(resolved.url)
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(text) || OPAQUE_ADDRESS.test(text)
 }
 
 /**
@@ -161,8 +196,8 @@ export function urlHostname(url: string): string {
   return URL.canParse(url) ? new URL(url).hostname : ''
 }
 
-/** True when `url` is on `host` or one of its subdomains (any port). */
+/** True when `url` is on `host` or one of its subdomains (any port). A trailing dot ("facebook.com.", "facebook.com%2e") names the same site, so it is dropped before comparing. */
 export function matchesHost(host: string, url: string): boolean {
-  const actual = hostnameOf(url)
+  const actual = hostnameOf(url).replace(/\.+$/, '')
   return actual !== '' && (actual === host || actual.endsWith(`.${host}`))
 }

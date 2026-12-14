@@ -96,7 +96,7 @@ describe('an update', () => {
   })
 
   it('speaks the language of the interface: the French changelog in French, the English one otherwise, with the same changes', () => {
-    const pointsOf = (version: string, language: 'fr' | 'en') => (whatsNewRequest(version, false, language) as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.points
+    const pointsOf = (version: string, language: 'fr' | 'en') => (whatsNewRequest(version, false, language) as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.sections.flatMap((section) => section.points)
     // The title check is pinned to a released section: it must not move with every version bump of package.json.
     expect(pointsOf('1.0.0', 'fr')[0]?.title).toBe('Nouveau départ sous le nom Lucium')
     expect(pointsOf('1.0.0', 'en')[0]?.title).toBe('A fresh start under the name Lucium')
@@ -109,7 +109,7 @@ describe('an update', () => {
 
   it('shows the section being prepared whole as well, in both languages: a build ahead of its notes reads « [Unreleased] »', () => {
     // A version no section names falls back to « [Unreleased] » (shared/whats-new.ts); without one, there is nothing to read and nothing to check.
-    const ahead = (language: 'fr' | 'en') => (whatsNewRequest('999.0.0', false, language) as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.points
+    const ahead = (language: 'fr' | 'en') => (whatsNewRequest('999.0.0', false, language) as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.sections.flatMap((section) => section.points)
     expect(ahead('fr').length).toBe(ahead('en').length)
     expect([...ahead('fr'), ...ahead('en')].filter((point) => point.text.endsWith('…') || point.title.endsWith('…'))).toEqual([])
   })
@@ -117,7 +117,7 @@ describe('an update', () => {
   it('carries the changelog shipped with the application, for Aide › Nouveautés too (without "Ne plus montrer")', () => {
     const request = whatsNewRequest('0.2.0', false)
     expect(request).toMatchObject({ panel: 'whatsnew', sheet: { version: '0.2.0', fromUpdate: false } })
-    expect((request as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.points.length).toBeGreaterThan(0)
+    expect((request as Extract<OverlayRequest, { panel: 'whatsnew' }>).sheet.sections.length).toBeGreaterThan(0)
   })
 })
 
@@ -164,5 +164,52 @@ describe('the timer of the launch sheet', () => {
     closed.state.gone = true
     expect(() => vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS)).not.toThrow()
     expect(closed.show).not.toHaveBeenCalled()
+  })
+})
+
+// « Reprendre où vous en étiez ? »: the launch that follows an abnormal exit (shell/clean-exit.ts), when no other sheet takes the launch.
+describe('the sheet of the restore after an abnormal exit', () => {
+  function afterRun(recovery: { abnormal: boolean; offerable?: number; appLocked?: boolean }, patch: Partial<ReturnType<typeof defaultSettings>> = {}, newProfile = false) {
+    const settings = { ...defaultSettings(), ...patch }
+    const opened: OverlayRequest[] = []
+    const result = showLaunchSheet(
+      { newProfile, settings: () => settings, update: () => {}, open: (request) => opened.push(request), recovery: { abnormal: recovery.abnormal, offerable: () => recovery.offerable ?? 3, appLocked: () => recovery.appLocked === true } },
+      '0.2.0'
+    )
+    return { result, opened }
+  }
+  // A profile that was used and has seen this version: no sheet of its own takes the launch.
+  const SEEN = { welcomeDone: true, firstLaunchDone: true, lastSeenVersion: '0.2.0' }
+
+  it('opens after an abnormal exit, over a profile that was used, when there are tabs to choose among', () => {
+    const run = afterRun({ abnormal: true }, SEEN)
+    expect(run.result).toBe('restore')
+    expect(run.opened).toEqual([{ panel: 'restore' }])
+  })
+
+  it('does not open after a clean exit, and does not even count the tabs', () => {
+    const offerable = vi.fn(() => 3)
+    const opened: OverlayRequest[] = []
+    const result = showLaunchSheet({ newProfile: false, settings: () => ({ ...defaultSettings(), ...SEEN }), update: () => {}, open: (request) => opened.push(request), recovery: { abnormal: false, offerable, appLocked: () => false } }, '0.2.0')
+    expect(result).toBeNull()
+    expect(opened).toEqual([])
+    expect(offerable).not.toHaveBeenCalled()
+  })
+
+  it('does not open over a new profile, over the lock screen, or with fewer than two tabs', () => {
+    expect(afterRun({ abnormal: true }, { firstLaunchDone: true, welcomeDone: true, lastSeenVersion: '' }, true).opened.map((request) => request.panel)).not.toContain('restore')
+    expect(afterRun({ abnormal: true, appLocked: true }, SEEN).opened).toEqual([])
+    expect(afterRun({ abnormal: true, offerable: 1 }, SEEN).opened).toEqual([])
+  })
+
+  it('leaves the launch to the news of an update: one sheet at a time', () => {
+    const run = afterRun({ abnormal: true }, { welcomeDone: true, firstLaunchDone: true, lastSeenVersion: '0.1.0', whatsNewSheet: true })
+    expect(run.opened.map((request) => request.panel)).not.toContain('restore')
+  })
+
+  it('is not there for a launch that has no sign to read (the engine test)', () => {
+    const opened: OverlayRequest[] = []
+    expect(showLaunchSheet({ newProfile: false, settings: () => ({ ...defaultSettings(), ...SEEN }), update: () => {}, open: (request) => opened.push(request) }, '0.2.0')).toBeNull()
+    expect(opened).toEqual([])
   })
 })

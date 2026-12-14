@@ -24,7 +24,11 @@ export function followLanguage(root: LanguageRoot, settings: LanguageSettings, s
 
 /** For a small window that is told its language in its address (`?lang=en`): set for the texts and said on the root. An unknown one is the language of origin. */
 export function languageFromAddress(root: LanguageRoot, search: string): Language {
-  setLanguage(new URLSearchParams(search).get('lang') as Language)
+  const params = new URLSearchParams(search)
+  // A window that is also told its system (`&platform=linux`) reads the keys named in its sentences as that system names them.
+  const platform = params.get('platform')
+  if (platform !== null) setKeyPlatform(platformOf(platform))
+  setLanguage(params.get('lang') as Language)
   return sayLanguage(root, getLanguage())
 }
 

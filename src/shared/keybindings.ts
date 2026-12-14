@@ -24,6 +24,8 @@ export const COMMANDS: readonly CommandDef[] = [
   // Fichier
   { id: 'newTab', get label() { return t('menu.nouvel-onglet') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+T' },
   { id: 'newWindow', get label() { return t('menu.nouvelle-fenetre') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+N' },
+  // No default key, the user can give one.
+  { id: 'reopenWindow', get label() { return t('menu.rouvrir-la-derniere-fenetre-fermee') }, get group() { return t('menu.fichier') }, accelerator: '' },
   { id: 'blankWindow', get label() { return t('menu.fenetre-vierge') }, get group() { return t('menu.fichier') }, accelerator: 'Ctrl+CmdOrCtrl+N' },
   { id: 'privateWindow', get label() { return t('menu.nouvelle-fenetre-privee') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Shift+N' },
   // No default key, the user can give one.
@@ -42,6 +44,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'closeTab', get label() { return t('menu.archiver-l-onglet') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+W' },
   { id: 'savePage', get label() { return t('app.enregistrer-la-page-sous') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Shift+S' },
   { id: 'savePdfSource', get label() { return t('menu.enregistrer-en-pdf-avec-l-adresse') }, get group() { return t('menu.fichier') }, accelerator: '' },
+  { id: 'saveMarkdown', get label() { return t('menu.enregistrer-la-page-en-markdown') }, get group() { return t('menu.fichier') }, accelerator: '' },
   { id: 'exportMarkdown', get label() { return t('menu.exporter-la-page-en-markdown') }, get group() { return t('menu.fichier') }, accelerator: '' },
   { id: 'print', get label() { return t('keybindings.imprimer') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+P' },
   { id: 'captureRegion', get label() { return t('menu.capturer') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Shift+2' },
@@ -51,6 +54,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'share', get label() { return t('keybindings.partager') }, get group() { return t('menu.fichier') }, accelerator: '' },
   // Web tools (off until switched on in Réglages): no default shortcut, the user can give one.
   { id: 'qrCode', get label() { return t('menu.code-qr-de-cette-page') }, get group() { return t('menu.fichier') }, accelerator: '' },
+  { id: 'jsonFormatter', get label() { return t('json-panel.titre') }, get group() { return t('menu.fichier') }, accelerator: '' },
   { id: 'watchPage', get label() { return t('menu.surveiller-cette-page') }, get group() { return t('menu.fichier') }, accelerator: '' },
   { id: 'translatePage', get label() { return t('translate.title') }, get group() { return t('menu.fichier') }, accelerator: '' },
   // No default shortcut, the user can give one.
@@ -77,6 +81,8 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'findNext', get label() { return t('menu.occurrence-suivante') }, get group() { return t('menu.edition') }, accelerator: 'CmdOrCtrl+G' },
   { id: 'findPrevious', get label() { return t('menu.occurrence-precedente') }, get group() { return t('menu.edition') }, accelerator: 'CmdOrCtrl+Shift+G' },
   { id: 'findReplace', get label() { return t('menu.trouver-et-remplacer') }, get group() { return t('menu.edition') }, accelerator: 'CmdOrCtrl+Alt+F' },
+  // F7, as in other browsers: the same switch as the one of Settings.
+  { id: 'caretBrowsing', get label() { return t('menu.navigation-au-curseur') }, get group() { return t('menu.edition') }, accelerator: 'F7' },
   { id: 'useSelectionToFind', get label() { return t('menu.utiliser-la-selection-pour-rechercher') }, get group() { return t('menu.edition') }, accelerator: '' },
   { id: 'jumpToSelection', get label() { return t('menu.aller-a-la-selection') }, get group() { return t('menu.edition') }, accelerator: 'CmdOrCtrl+J' },
   // Affichage
@@ -128,6 +134,8 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'pin', get label() { return t('keybindings.epingler-desepingler-l-onglet') }, get group() { return t('settings.onglets') }, accelerator: 'CmdOrCtrl+D' },
   // The command bar in "Onglets" mode, over the tabs of every space. ⇧⌘A is free (the archive is ⌥⌘A); the entry is dead while the function is off.
   { id: 'tabSearch', get label() { return t('menu.rechercher-un-onglet') }, get group() { return t('settings.onglets') }, accelerator: 'CmdOrCtrl+Shift+A' },
+  // The overview of the open tabs as a grid of thumbnails (setting `tabGrid`, off by default). ⇧⌘O is free; the entry is dead while the function is off.
+  { id: 'tabGrid', get label() { return t('menu.vue-d-ensemble-des-onglets') }, get group() { return t('settings.onglets') }, accelerator: 'CmdOrCtrl+Shift+O' },
   { id: 'nextTab', get label() { return t('menu.onglet-suivant') }, get group() { return t('settings.onglets') }, accelerator: 'CmdOrCtrl+Alt+Down' },
   { id: 'previousTab', get label() { return t('menu.onglet-precedent') }, get group() { return t('settings.onglets') }, accelerator: 'CmdOrCtrl+Alt+Up' },
   // ⌃Tab goes through the tabs in the order they were used, with a panel of pictures while ⌃ is held (Settings › Raccourcis can turn it off).
@@ -179,6 +187,8 @@ export const COMMANDS: readonly CommandDef[] = [
   // What that shortcut does in the extension itself: no panel, the site of the page is cleared with the remembered choices, then a notice.
   { id: 'clearSiteDataNow', get label() { return t('menu.effacer-les-donnees-du-site-maintenant') }, get group() { return t('settings.site') }, accelerator: 'CmdOrCtrl+Alt+Shift+X' },
   // No default key, the user can give one.
+  { id: 'clearEverything', get label() { return t('menu.tout-effacer') }, get group() { return t('menu.archive') }, accelerator: '' },
+  { id: 'newIdentity', get label() { return t('menu.nouvelle-identite') }, get group() { return t('menu.archive') }, accelerator: '' },
   { id: 'cookieManager', get label() { return t('menu.cookies-par-site') }, get group() { return t('settings.site') }, accelerator: '' }
 ]
 
@@ -342,19 +352,23 @@ export function sameAccelerator(a: string, b: string): boolean {
  * Whether a key press is exactly this accelerator (the modifiers pressed are the ones it names, no more). `layout` names the key when Option
  * hides its letter (⌥A gives « æ »): without it such a press is read by the place of its key.
  */
-export function acceleratorMatches(accelerator: string | undefined, e: KeyEventLike, layout?: KeyLayout): boolean {
+export function acceleratorMatches(accelerator: string | undefined, e: KeyEventLike, layout?: KeyLayout, platform: PlatformId = 'darwin'): boolean {
   if (!accelerator) return false
-  const pressed = acceleratorFromKeyEvent(e, 'darwin', layout)
-  return pressed !== null && sameAccelerator(pressed, accelerator)
+  const pressed = acceleratorFromKeyEvent(e, platform, layout)
+  if (pressed === null) return false
+  // Away from macOS a default may be written `Ctrl` while a press reads `CmdOrCtrl`.
+  return platform === 'darwin' ? sameAccelerator(pressed, accelerator) : samePress(pressed, accelerator, platform)
 }
 
 /** The modifiers an accelerator needs held down besides Shift: a switcher that stays open lasts as long as these are held. */
-export function heldModifiers(accelerator: string): Array<'control' | 'alt' | 'meta'> {
+export function heldModifiers(accelerator: string, platform: PlatformId = 'darwin'): Array<'control' | 'alt' | 'meta'> {
   const parts = accelerator.split('+')
   const held: Array<'control' | 'alt' | 'meta'> = []
-  if (parts.includes('Ctrl')) held.push('control')
+  // Where there is no Command key, `CmdOrCtrl` is Control.
+  const command = parts.includes('CmdOrCtrl')
+  if (parts.includes('Ctrl') || (command && platform !== 'darwin')) held.push('control')
   if (parts.includes('Alt')) held.push('alt')
-  if (parts.includes('CmdOrCtrl') || parts.includes('Cmd')) held.push('meta')
+  if ((command && platform === 'darwin') || parts.includes('Cmd')) held.push('meta')
   return held
 }
 
@@ -373,13 +387,22 @@ export function canonicalAccelerator(accelerator: string): string {
   return [...modifiers, key].join('+')
 }
 
-/** Accelerators bound to more than one command (after overrides), by `canonicalAccelerator`: two spellings of one press clash. */
-export function findConflicts(bindings: KeyBindings | undefined): Record<string, string[]> {
+/** The name a press is grouped under: `canonicalAccelerator`, with `Ctrl` read as `CmdOrCtrl` where there is no Command key (they are one press there). */
+export function conflictKey(accelerator: string, platform: PlatformId = 'darwin'): string {
+  if (platform === 'darwin') return canonicalAccelerator(accelerator)
+  const parts = accelerator.split('+')
+  const key = parts.pop() ?? ''
+  const modifiers = new Set(parts.map((part) => (part === 'Ctrl' ? 'CmdOrCtrl' : part)))
+  return canonicalAccelerator([...modifiers, key].join('+'))
+}
+
+/** Accelerators bound to more than one command (after overrides, with the defaults of the platform), by `conflictKey`: two spellings of one press clash. */
+export function findConflicts(bindings: KeyBindings | undefined, platform: PlatformId = 'darwin'): Record<string, string[]> {
   const byAccelerator = new Map<string, string[]>()
   for (const { id } of COMMANDS) {
-    const accelerator = effectiveAccelerator(id, bindings)
+    const accelerator = effectiveAccelerator(id, bindings, platform)
     if (!accelerator) continue
-    const canonical = canonicalAccelerator(accelerator)
+    const canonical = conflictKey(accelerator, platform)
     byAccelerator.set(canonical, [...(byAccelerator.get(canonical) ?? []), id])
   }
   return Object.fromEntries([...byAccelerator].filter(([, ids]) => ids.length > 1))

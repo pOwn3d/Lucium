@@ -112,7 +112,7 @@ describe('the texts of the interface', () => {
     'annotate-sheet.annuler-la-derniere-annotation-z', 'annotate-sheet.retablir-z', 'find-replace.remplacer-toutes-les-occurrences', 'panels.occurrence-precedente',
     'annotate-sheet.au-clavier', 'panels.faites-glisser-pour-choisir-la-zone-a-capturer', 'boost-editor.tab-indente-sortie',
     'notes.gras', 'notes.italique', 'notes.liste-de-taches', 'notes.lien', 'notes.cmd-clic-pour-ouvrir-url', 'notes.cmd-clic-pour-ecrire-a', 'notes.le-markdown-se-met-en-forme',
-    'space-manage.descendre-aide', 'space-manage.monter-aide', 'space-manage.glissez-une-ligne', 'floating-video.fermer-w', 'settings.rechercher-un-reglage-f-ou',
+    'space-manage.descendre-aide', 'space-manage.monter-aide', 'space-manage.glissez-une-ligne', 'settings.rechercher-un-reglage-f-ou', 'share-picker.clavier-rechercher',
     'toolbar.contraste-de-la-page-description', 'window-share.raccourcis', 'page-annotate.note-raccourci', 'page-annotate.note-raccourci-partage', 'page-annotate.aide-maintien', 'window-share.raccourci-passage', 'window-share.raccourci-pris', 'window-share.raccourci-pris-annotation',
     'settings.annoter-depuis-toute-application', 'settings.annoter-depuis-toute-application-aide', 'settings.touches-d-une-lettre-pour-annoter-aide', 'littlearc.ouvrir-dans-la-fenetre-principale-o', 'littlearc.ouvrir-dans-name-o', 'littlearc.ouvrir-dans-un-onglet-o',
     'guide.quitter', 'guide.quitter-sujet', 'features.demande-une-confirmation-avant-q',
@@ -126,13 +126,14 @@ describe('the texts of the interface', () => {
     'site-privacy-settings.desactive-par-defaut-quand-le-dernier', 'spaces-settings.la-fenetre-est-inversee-barre-laterale',
     // The one line of help of a row whose whole text above names the same key: a fixed key (⌥⌘M from any application, ⌥⌘-click), a modifier held
     // (the Vim keys), or the key the setting is about (⌃Tab, against ⌘Tab of macOS).
-    'settings.m-annote-la-page-meme-depuis-une-autre', 'little-arc-settings.clic-sur-un-lien-l-ouvre-dans-une-mini', 'key-ext-settings.les-touches-restent-a-la-page-dans-un-champ', 'settings-shortcuts.tab-revient-a-l-onglet-utilise-juste-avant'
+    'settings.m-annote-la-page-meme-depuis-une-autre', 'settings.annotate-shortcut-taken', 'little-arc-settings.clic-sur-un-lien-l-ouvre-dans-une-mini', 'key-ext-settings.les-touches-restent-a-la-page-dans-un-champ', 'settings-shortcuts.tab-revient-a-l-onglet-utilise-juste-avant'
   ])
   const symbols = /[⌘⌥⌃⇧]/
 
   it('write a key out only where the list says why', () => {
     for (const catalogue of [fr, en]) {
-      const written = Object.entries(catalogue).filter(([, text]) => symbols.test(String(text))).map(([key]) => key)
+      // A `.hors-mac` twin may write a key only where its own key may.
+      const written = Object.entries(catalogue).filter(([, text]) => symbols.test(String(text))).map(([key]) => key.replace(/\.hors-mac$/, ''))
       expect(written.filter((key) => !WRITTEN_KEYS.has(key))).toEqual([])
     }
   })

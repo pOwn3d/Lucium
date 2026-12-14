@@ -125,7 +125,7 @@ describe('scripts/package-drm.mjs and the guard', () => {
   })
 
   it('names no engine version itself: the default folder follows package.json, and no option lifts the guard', () => {
-    expect(script).toContain('join(tools, `ecs-${expectedEngine(pinnedElectron, engineException.exception)}`)')
+    expect(script).toContain('join(tools, ecsFolderName(expectedEngine(pinnedElectron, engineException.exception), buildArch))')
     expect(script).not.toMatch(/ecs-\d/)
     expect(script).not.toMatch(/allow-prerelease|skip-engine|no-engine-check|LUCIUM_ALLOW/i)
   })

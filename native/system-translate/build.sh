@@ -7,6 +7,7 @@
 #
 #   native/system-translate/build.sh                   universal (arm64 + x86_64), signed ad hoc with the hardened runtime
 #   native/system-translate/build.sh --arch arm64      Apple silicon only
+#   native/system-translate/build.sh --arch x64        Intel (x86_64) only
 #
 # Signed for distribution when LUCIUM_SIGN_IDENTITY is set (the "Developer ID Application: … (TEAMID)" identity package-drm.mjs and
 # `pnpm package:signed` use): hardened runtime, timestamp, and NO entitlement. The helper reaches the system's translation service only (no
@@ -34,7 +35,8 @@ done
 case "$arch" in
   universal) targets="arm64 x86_64" ;;
   arm64) targets="arm64" ;;
-  *) echo "build.sh: --arch is arm64 or universal" >&2; exit 2 ;;
+  x64) targets="x86_64" ;;
+  *) echo "build.sh: --arch is arm64, x64 or universal" >&2; exit 2 ;;
 esac
 
 fail() { echo "build.sh: $*" >&2; exit 1; }

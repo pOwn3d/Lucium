@@ -24,7 +24,7 @@
 body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: hidden; font: 13px/16px -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
 /* ---- The window: a title bar, then the sidebar (204 px: the search, the pages, « Réglages modifiés ») and the page at its right ---- */
 .settings-shell { position: relative; display: grid; grid-template-rows: 52px minmax(0, 1fr); height: 100%; background: var(--surface); }
-.settings-titlebar { position: relative; display: flex; align-items: center; justify-content: center; padding: 0 16px 0 90px; border-bottom: 1px solid var(--line); background: var(--surface-2); -webkit-app-region: drag; }
+.settings-titlebar { position: relative; display: flex; align-items: center; justify-content: center; padding: 0 16px 0 calc(16px + var(--lights-room, 74px)); border-bottom: 1px solid var(--line); background: var(--surface-2); -webkit-app-region: drag; }
 .settings-title { margin: 0; font-size: var(--t-l); line-height: 18px; font-weight: var(--w-semibold); color: var(--text); pointer-events: none; }
 /* "Fermer", at the right of the title bar: a control of the bar, so it is out of the drag region (a click there would move the window) */
 .settings-close { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); -webkit-app-region: no-drag; display: inline-flex; align-items: center; min-height: var(--target); padding: 0 12px; border: 0; border-radius: 6px; background: var(--s-button); color: var(--s-button-text); font-size: var(--t-m); font-weight: var(--w-semibold); }
@@ -102,6 +102,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* what a row says of itself: it is not at its default (a dot after its name; the word is for a screen reader) */
 .pref-changed { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
 .pref-check-split .pref-label { cursor: default; }
+.pref-label-fill { display: block; } /* the label of a row with « Voir l’effet »: the whole column flips the switch. Only it: elsewhere the dot and the « i » follow the label on its line */
 /* « Rétablir », on a row that is not at its default and on it only: a quiet link before the control */
 .pref-reset { flex: none; min-height: 22px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: var(--accent-text); font-size: var(--t-s); cursor: pointer; }
 .pref-reset:hover { text-decoration: underline; }
@@ -380,7 +381,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .shortcuts-aside h2 { margin: 0 0 8px; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--text); }
 .shortcuts-aside p { margin: 0; max-width: none; font-size: 12px; line-height: 15px; color: var(--text-3); }
 .shortcuts-notice-text { margin-top: 12px; max-width: 200px; color: var(--text); font-size: 12px; line-height: 15px; }
-.shortcuts-notice .link-button { margin-top: 6px; color: var(--accent-text); font-size: 12px; }
+.shortcuts-notice .link-button { margin-top: 3px; color: var(--accent-text); font-size: 12px; }
 .shortcuts-aside-foot { position: relative; display: flex; align-items: center; gap: 4px; margin-top: 8px; padding-bottom: 0; }
 .shortcuts-aside-foot .button { width: 141px; padding: 0; }
 .round-button { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--tile-hover); color: var(--text); }
@@ -557,6 +558,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .feature-options::before, .feature-options + .pref-row::before { content: ''; position: absolute; left: 7px; right: 7px; top: -1px; height: 1px; background: var(--s-line); }
 /* the way from Profils to the features that keep activities apart, under the list of the profiles */
 .profiles-features { margin: 16px 0 0; }
+/* the line of this note is 16 px, not the 14 px the general rule of .link-button assumes */
+.profiles-features .link-button { margin-block: -4px; }
 .settings-content > .pref-message { margin: 0 0 8px; }
 
 /* The colour of a tab container (Fonctions en option › Vos conteneurs), as the badge of its tabs wears it. */

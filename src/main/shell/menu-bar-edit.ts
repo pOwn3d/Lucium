@@ -47,6 +47,7 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
       { role: 'pasteAndMatchStyle', label: t('menu.coller-et-adapter-le-style') },
       { role: 'delete', label: t('menu.supprimer') },
       { role: 'selectAll', label: t('menu.tout-selectionner') },
+      { label: t('menu.navigation-au-curseur'), type: 'checkbox', checked: state().settings.caretBrowsing, accelerator: acc('caretBrowsing'), click: () => browser.toggleCaretBrowsing() },
       { type: 'separator' },
       {
         label: t('menu.rechercher'),

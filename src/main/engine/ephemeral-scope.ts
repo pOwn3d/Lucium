@@ -19,6 +19,7 @@ import type {
   DownloadPolicy,
   EphemeralEngine,
   Page,
+  OpenedWindow,
   PageEvents,
   InnerGuardProvider,
   PageGuardProvider,
@@ -105,21 +106,28 @@ export class EphemeralScope implements EphemeralEngine {
     return this.host.info()
   }
 
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode }, events: PageEvents): Page {
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow }, events: PageEvents): Page {
     if (this.disposed) throw new Error('This private window is closed')
     // Whatever profile the shell asks for, the page goes to this window's own session.
     // The window of the page when the shell names one (private tabs of several normal windows share one context), else the context's own.
-    return this.host.createPage({ id: this.scope.prefix + opts.id, profileId: this.scope.key, windowId: opts.windowId ?? this.scope.windowId, ...(opts.autoplay ? { autoplay: opts.autoplay } : {}) }, this.withInlineFavicons(events))
+    return this.host.createPage({ id: this.scope.prefix + opts.id, profileId: this.scope.key, windowId: opts.windowId ?? this.scope.windowId, ...(opts.autoplay ? { autoplay: opts.autoplay } : {}), ...(opts.adopt ? { adopt: opts.adopt } : {}) }, this.withInlineFavicons(events))
   }
 
   /** The popups of a private window take the general choice, which the main window sets. */
   setDefaultAutoplay(): void {}
+  setMinimumFontSize(): void {}
 
   /** The media bridge follows the main window's setting for every session (see ElectronEngine.setMediaBridge). */
   setMediaBridge(): void {}
 
+  /** The JSON viewer follows the main window's setting for every session (see ElectronEngine.setJsonViewer). */
+  setJsonViewer(): void {}
+
   /** A private context has no password manager: its sessions never load the bridge. */
   setPasswordBridge(): void {}
+
+  /** The form guard follows the main window's setting for every session, private contexts included (see ElectronEngine.setInsecureFormGuard). */
+  setInsecureFormGuard(): void {}
 
   /**
    * The sidebar UI loads favicons itself, in the application's own session: its HTTP cache is on disk and would remember
@@ -176,11 +184,25 @@ export class EphemeralScope implements EphemeralEngine {
   emitShimEvent(): void {}
   sendExtensionEvent(): void {}
   updateContextMenuItem(): void {}
+  zoomMayHaveChanged(): void {}
   deliverToWorker(): Promise<void> {
     return Promise.resolve()
   }
+  takeLifecycle(): Promise<[]> {
+    return Promise.resolve([])
+  }
   relayNativeEvent(): void {}
   setTabFactsProvider(): void {}
+  tabOrderChanged(): void {}
+  keptShowRules(): string | undefined {
+    return undefined
+  }
+  keepShowRules(): void {}
+  watchPageSelectors(): () => void {
+    return () => {}
+  }
+  setActionDisabledProvider(): void {}
+  refreshActions(): void {}
   notifyTabChanged(): void {}
   onTabClosed(): void {}
   profileOfTab(): undefined {
@@ -193,14 +215,24 @@ export class EphemeralScope implements EphemeralEngine {
     return () => {}
   }
   onContextGone(): void {}
+  // No extension runs here: nothing asks when the person last clicked.
+  lastUserInputAt(): number {
+    return 0
+  }
   mayCaptureTab(): boolean {
     return false
   }
   mayReadTab(): boolean {
     return false
   }
+  hadUserGesture(): boolean {
+    return false
+  }
   mayActOnTab(): boolean {
     return false
+  }
+  newTabPageOf(): undefined {
+    return undefined
   }
   writeClipboard(): Promise<void> {
     return Promise.reject(new Error('Extensions do not run in a private window'))
@@ -234,6 +266,8 @@ export class EphemeralScope implements EphemeralEngine {
   }
 
   reconsiderTabCaptures(): void {}
+  setExtensionWindowLock(): void {}
+  closeLockedExtensionWindows(): void {}
   activatePage(): void {}
   onExtensionConsole(): void {}
   readonly extensionTools = NO_EXTENSION_TOOLS
@@ -291,7 +325,7 @@ export class EphemeralScope implements EphemeralEngine {
     this.host.scopeSetInnerGuard(this.scope, provider)
   }
 
-  // The DNS is the application's, and a private context follows the global proxy by itself (see ElectronEngine.setProxies).
+  // The DNS is the application's, and a private context follows its proxy by itself (see ElectronEngine.setProxies).
   setHostResolver(): string | null {
     return null
   }
@@ -382,6 +416,11 @@ export class EphemeralScope implements EphemeralEngine {
   }
 
   configureExtensions(): void {}
+  onExtensionProxy(): void {}
+  onProxyFailure(): void {}
+  onExtensionProxyAllowed(): void {}
+  disableExtensionsForSession(): void {}
+  holdPagesForExtensions(): void {}
   onExtensionReview(): void {}
   onExtensionNotice(): void {}
   onExtensionsChanged(): void {}

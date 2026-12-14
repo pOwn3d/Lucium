@@ -2,16 +2,33 @@
 
 How a version of Lucium is published: what people download, where it is made, and what GitHub holds.
 
-**Who.** The maintainer alone builds, signs, notarizes and publishes a version, on their own Mac ([GOVERNANCE.md](../../GOVERNANCE.md)). No workflow does any of it and none holds a signing, notarization or server secret. Nobody else publishes.
+**Who.** The maintainer builds, signs, notarizes and publishes a version, on their own Mac ([GOVERNANCE.md](../../GOVERNANCE.md)). No workflow does any of it and none holds a signing, notarization or server secret. Nobody else publishes. One narrow exception: the maintainer's own assistant, on that Mac, for one version at a time and only after the maintainer's go for it ([below](#the-maintainers-assistant-and-the-go-for-a-version)).
 
 **State today.** The 0.2.x versions were published on lucium.app only, from the private repository that came before the public one: they have no tag and no GitHub Release. Tags and Releases start with the public repository. The Release workflow has therefore never run on a tag: the first public version is its first real run. Until then, only its script that reads the sums is run, by the unit tests, on annotations made for them (`src/main/workflow-hygiene.test.ts`); what can be tried on GitHub is [below](#try-the-release-workflow-without-releasing-once-before-the-first-tag).
+
+## Engine checks on Linux and Windows
+
+**Engine (Linux, Windows)** (`engine-linux-windows.yml`) runs the engine suites on the two other systems: by hand, and every Saturday at 02:47 UTC. It blocks nothing and the publication does not read it: read it before a version that ships Linux or Windows packages.
+
+```sh
+gh workflow run engine-linux-windows.yml --ref <branch or tag>
+```
+
+Each system leaves an artifact, `engine-run-linux` or `engine-run-windows` (log and report, kept 7 days). Standard runners are free on a public repository; on a private copy, turn the schedule off.
+
+**Suites that cannot pass on a system** are named with their reason in `compat/runner-limits-linux.json` or `compat/runner-limits-windows.json`; the workflow does not run them. Both lists start empty, because the workflow has not run yet. A name is added after a run has shown the failure and its cause was read, never to turn a run green.
+
+Expected from reading the code, to be confirmed by the first run:
+
+- **Windows**, the suite `surface` and, inside `main`, its part `sec2` (`main:sec2` in a list of limits): both look for the stand-in native messaging host by cutting `LUCIUM_EXTENSIONS` at `:` (`smoke-extensions.ts`, `smoke-sec2.ts`), while Windows separates its paths with `;`, so the host is not even found. Found, it would still not start: it is a shell script (`/bin/sh`), and Lucium starts a host directly, with no shell. These checks cannot pass there as written.
+- **Both**: the comparison with the reference of the engine lists differences, since it was recorded on a Retina Mac. It is printed and does not decide.
 
 ## What a release is
 
 - **The download of reference is the disk image published on lucium.app**: `Lucium-X.Y.Z-arm64.dmg`, signed with the project's Developer ID, notarized by Apple, the ticket stapled ([The disk image](#the-disk-image)). It is what the download page of the site offers, and the only download the project points to.
 - **The update archive**, `Lucium-X.Y.Z-arm64.zip`, holds the same application. The update feed of lucium.app names it, and installed copies fetch it from there ([Updates of the DRM variant](#updates-of-the-drm-variant)). It is made by `scripts/build-drm-release.sh --notarize`: the DRM variant (the Electron of castLabs), signed by EVS, then with the Developer ID, notarized, stapled ([docs/drm.md](../drm.md), sections 4, 8 and 12).
 - **A signed, annotated Git tag `vX.Y.Z`** on `main` (or `vX.Y.Z-beta.1` for a pre-release), following [Semantic Versioning](https://semver.org). Its annotation carries the SHA-256 sums of the disk image and of the update archive: a sum written there is bound to the tag and signed with it, and does not come from the server that serves the file. Below 1.0.0 any version may change behavior or the state file format.
-- **A GitHub Release** on that tag. It holds the notes (the matching section of [CHANGELOG.md](../../CHANGELOG.md)), the SHA-256 sums of the disk image and of the update archive, written in the notes and read from the annotation of the tag, and a link to the download page of lucium.app. **It holds no file and no application**: neither a build made by CI, nor a copy of the files of the site, nor a `.sha256` file. One place serves the application; the sums of the Release let anyone check what they downloaded there.
+- **A GitHub Release** on that tag. It holds the notes (the matching section of [CHANGELOG.md](../../CHANGELOG.md)), the SHA-256 sums of the disk image and of the update archive, written in the notes and read from the annotation of the tag, and a link to the download page of lucium.app. **It holds no file and no application, with one exception** ([the unsigned beta of Windows and Linux](#the-one-exception-the-unsigned-beta-of-windows-and-linux)): neither a build made by CI, nor a copy of the files of the site, nor a `.sha256` file. One place serves the application; the sums of the Release let anyone check what they downloaded there.
 - Versions below 1.0.0, and versions with a suffix, are flagged *pre-release* on GitHub.
 
 Nothing of the build is in CI: the EVS account, the Developer ID and the notary profile stay in the keychain of the maintainer's Mac.
@@ -20,6 +37,21 @@ Nothing of the build is in CI: the EVS account, the Developer ID and the notary 
 
 **Never attach an application to a Release, least of all one a workflow built.** What a workflow builds is unsigned: nothing seals `app.asar` (the integrity fuse compares it with a hash kept in `Info.plist`, which can be rewritten with it), the keychain helper refuses the app (no Touch ID for the password vault), the helper of the system's translation is accepted on its identifier alone, and Gatekeeper's warning teaches people to bypass it. It is also not the variant that plays protected videos. Such a build is a check that the commit builds, kept as an artifact of the run and named as unsigned; the workflow attaches no file, and a test keeps it so (`src/main/release-chain-files.test.ts`).
 
+### The one exception: the unsigned beta of Windows and Linux
+
+The rule above has **one exception, and only this one**: the Windows installer and the Linux packages (`.deb` and AppImage) of a version published as an **unsigned beta** may be attached to the Release of that version. Nothing else may: the Mac application, the disk image and the update archive stay off the Release, and no other build of any system is ever attached.
+
+**Why.** On 18 November 2026 the maintainer decided to publish Windows and Linux as a beta (version 1.1.4, `docs/plateformes.md` section 8.3). There is no signing certificate for Windows, nothing of these builds is signed, and the sole place that serves the Mac download, lucium.app, does not serve them: the Release is where they can be hosted, checked against published SHA-256 sums and linked from the download page today. The rule's reasons are kept by the conditions below, not by leaving the files out: the people who download them are told they are unsigned (SmartScreen warns on Windows; the notes and the download page say so), they get no promise of automatic updates, and the files are not presented as the reference build.
+
+**Conditions.** All of them, each time:
+
+- The files are built by the CI workflows `windows.yml` and `linux.yml`, started by hand on the **tag** of the version (never on `main`; or on [its second tag](#a-second-tag-for-windows-and-linux)), with no secret and no signing step, and each file is **copied, not rebuilt**. `release.yml` still attaches nothing, and `build.yml` still keeps its check builds as artifacts of the run: a test keeps it so (`src/main/release-chain-files.test.ts`). A person attaches the files, with `gh release upload`, after the Release is published.
+- Each file is named `…-beta-unsigned.<ext>`, and a sums file lists them (`SHA256SUMS` for 1.1.4, `SHA256SUMS.txt` since 1.1.10). Each sum is checked against the log of the CI run that built the file and against the digest GitHub computes for the upload.
+- The Release notes say, in a section of their own and without removing anything the workflow wrote, that Windows and Linux are a beta and unsigned.
+- The download page of the site shows the same sums, the warning of SmartScreen and the fact that updates are done by hand ([docs/plateformes.md](../plateformes.md), section 8.3, « Pour refaire une bêta »).
+- The notes and the download page also say what the beta does not have, because the code reserves it to the Mac: Touch ID and the macOS keychain for the password vault (on Windows and Linux it opens with the main password only), the system translation, the Shortcuts app and AppleScript (the `lucium://` URL commands and the command-line options stay available, not tried on Windows or Linux), the import from Safari and Arc, the Dock icon and the glass effect. The list is checked against the code in [docs/plateformes.md](../plateformes.md), section 2.5 (in French). No equivalent is promised.
+- This ends when Windows is signed and Windows and Linux have been tried on real machines: they are then released like the Mac, and this section is removed.
+
 ## Try the release workflow without releasing (once, before the first tag)
 
 The workflow runs on a tag and nowhere else: started by hand on a branch, it stops at its first step. So nothing of it can be tried on GitHub before a tag exists, and the first tag pushed creates a draft. A draft is public to nobody: if it is wrong, delete it and the tag, fix the cause and tag again.
@@ -27,14 +59,35 @@ The workflow runs on a tag and nowhere else: started by hand on a branch, it sto
 1. Once a tag exists: Actions tab > **Release** > *Run workflow*, and choose that **tag** in *Use workflow from*. It runs the same checks and writes the notes on the page of the run. It creates no Release and no tag.
 2. Read the notes on the page of the run: the section of the changelog, the link to lucium.app, the two sums.
 
+## One command up to the test channel
+
+Once the release commit is merged (step 5), `node scripts/release-test-channel.mjs` does steps 7 to 9, 11, 12 (the Release workflow only) to 14 in one go, on the maintainer's Mac and by the maintainer alone (it refuses a run without a terminal, in a workflow or from a coding assistant). Step 10, what no script can try, is yours: it waits for you there. It never publishes on the stable channel and never publishes the draft Release. It does the Mac only: what Windows and Linux add is still by hand, starting their two workflows on the tag the same day included ([One version on the three systems](#one-version-on-the-three-systems)).
+
+- **Instead of step 6**, it rests on a green **Smoke (macOS)** run of the very commit (the last finished one, or `--run <id>`), reads `summary.json` of its artifact `engine-run` (kept 7 days), and publishes with `--no-engine-run` and a reason that names the run, the suites that passed only when run again alone and the suites no runner shows. Those last ones (`compat/runner-limits.json`) are then judged by no run: it says so; `LUCIUM_SMOKE_ONLY=<suite>` on the Mac judges one.
+- **What is left needs the engine record, which this command does not write**: it replaces step 6, so there is no `out-engine/release-run.json` for this commit. The publication reads it on every channel: step 16 as written stops, and so do the [update feeds](#update-feeds) of Windows and Linux. Before them, run `pnpm test:engine:release` on that commit, or add `--no-engine-run "<reason>"` (the reason names the Smoke (macOS) run).
+- It asks twice: before the tag (type `vX.Y.Z`) and before the publication (type `publish`). The publication is tried with `--dry-run` before the tag is made.
+- Before the tag and before the publication it checks again that HEAD, the build record (commit, clean) and the files are those of the green run. A build is kept, or published, only if the `app.asar` of its archive holds both feed addresses. The tag names the commit, not HEAD.
+- Before anything is built, the SSH key of the publication must exist (the one of the settings, else `~/.ssh/id_ed25519`; it is never opened): `publish-update.mjs` looks for it only after the tag is pushed. The server is not reached before the publication itself.
+- It stops at the first thing that fails. Started again, it keeps the build, the disk image and the tag of this commit; it never moves or deletes a tag, and never builds again once the tag exists. Do not merge into `main` in the middle of a release.
+- `--dry-run` runs the checks that only read and prints the rest.
+- It reads `~/.config/lucium/release.json` (names and paths, never a secret; the environment variables `LUCIUM_SIGN_IDENTITY`, `LUCIUM_NOTARY_PROFILE`, `LUCIUM_KEYCHAIN_PROFILE`, `LUCIUM_PUBLISH_SSH_KEY`, `LUCIUM_EVS_BIN` come first):
+
+  ```json
+  { "signIdentity": "Developer ID Application: …", "notaryProfile": "…", "keychainProfile": "~/…/….provisionprofile", "publishSshKey": "~/…" }
+  ```
+
 ## Steps for a release
 
-1. **Check the state.** The required checks of `main` are green. Run the **Smoke (macOS)** workflow manually on the commit the version starts from, and read the result: it is the one macOS workflow of the engine checks ([smoke-macos.yml](../../.github/workflows/smoke-macos.yml): unit tests on macOS, `pnpm test:engine`, `pnpm compat:compare` against `compat/baseline-*.json`, `pnpm test:engine:webstore`, `pnpm test:engine:extwindows`, `pnpm package`, on a macOS runner on Apple silicon, with the standard Electron). The runner has a screen of 1024 × 768 at scale 1, so the suites named in `compat/runner-limits.json` are not run by that workflow (the step *Verdict of the chain* lists them with their reason): they are judged at step 6, on the Mac. It starts by hand (Actions tab > *Smoke (macOS)* > *Run workflow*), every week and on every pushed tag `v*`, so the tag of the version gets a second run of it. Read the last night of the end-to-end tests too (workflow **E2E**), or start it by hand if the commit is newer than the night. Both open windows and never have to run on the maintainer's Mac.
+These are the steps of the Mac. What Windows and Linux add, and when, is in [One version on the three systems](#one-version-on-the-three-systems).
+
+1. **Check the state.** The required checks of `main` are green. Run the **Smoke (macOS)** workflow manually on the commit the version starts from, and read the result: it is the one macOS workflow of the engine checks ([smoke-macos.yml](../../.github/workflows/smoke-macos.yml): unit tests on macOS, `pnpm test:engine`, `pnpm compat:compare` against `compat/baseline-*.json`, `pnpm test:engine:webstore`, `pnpm test:engine:extwindows`, `pnpm package`, on macOS runners on Apple silicon, with the standard Electron; the chain is cut over several of them, and the job *Verdict of every machine* fails when a suite did not run). The runner has a screen of 1024 × 768 at scale 1, so the suites that still cannot pass there, named in `compat/runner-limits.json`, are not run by that workflow (the step *Verdict of the chain* lists them with their reason): they are judged at step 6, on the Mac. It starts by hand (Actions tab > *Smoke (macOS)* > *Run workflow*), every night and on every pushed tag `v*`, so the tag of the version gets a second run of it. Read the last night of the end-to-end tests too (workflow **E2E**), or start it by hand if the commit is newer than the night. Both open windows and never have to run on the maintainer's Mac.
 2. **Decide the version.** Breaking change of the state file, settings or shortcuts: raise the minor (below 1.0.0). Otherwise the patch.
-3. **Prepare the changelog.** In [CHANGELOG.md](../../CHANGELOG.md) and [CHANGELOG.fr.md](../../CHANGELOG.fr.md), the topmost section becomes `## [X.Y.Z] - YYYY-MM-DD`: replace `Unreleased` by the date in the heading of the version being prepared (`## [1.0.0] - Unreleased`), or rename `## [Unreleased]` when the changes were gathered there. Update the links at the bottom, and the table of supported versions in [SECURITY.md](../../SECURITY.md) (the new version is the one supported; the previous one is not). The release workflow **fails if the section for the version is missing or empty**; the notes of the update feed are the first paragraph of the French section.
+3. **Prepare the changelog.** First assemble the release notes of [changelog.d/](../../changelog.d/README.md): `node scripts/changelog-assemble.mjs` (`--dry-run` to read the result first) adds them to the topmost section when it says `Unreleased`, else to a new `## [Unreleased]`, and removes the files; it writes nothing if one is wrong. Read both changelogs: `changelog.d/en/` and `changelog.d/fr/` must be empty in the release commit. Then, in [CHANGELOG.md](../../CHANGELOG.md) and [CHANGELOG.fr.md](../../CHANGELOG.fr.md), the topmost section becomes `## [X.Y.Z] - YYYY-MM-DD`: replace `Unreleased` by the date in the heading of the version being prepared (`## [1.0.0] - Unreleased`), or rename `## [Unreleased]` when the changes were gathered there. Update the links at the bottom, and the table of supported versions in [SECURITY.md](../../SECURITY.md) (the new version is the one supported; the previous one is not). The release workflow **fails if the section for the version is missing or empty**; the notes of the update feed are the first paragraph of the French section.
 4. **Bump the version** in `package.json` (`"version": "X.Y.Z"`). The workflow fails if the tag and this version differ.
 5. **Open the pull request** `chore(release): vX.Y.Z` with those files, and merge it once its required checks pass: a release commit reaches `main` like any other change ([GOVERNANCE.md](../../GOVERNANCE.md#the-rules-of-main)).
 6. **Run the engine suites on the merged commit**, on a Mac that is not in use (they open windows for a long while): `pnpm test:engine:release`. It runs the chain, its comparison with the reference of the engine, and the two suites that run apart, then writes `out-engine/release-run.json` with the commit and the result of each. The publication reads that record and refuses a version whose suites did not pass on the commit it was built from ([The conditions of a publication](#the-conditions-of-a-publication)). It starts nothing while a tracked file is modified, or while a file Git does not track lies in `src/`, `resources/`, `native/` or `build/`.
+
+   **A second attempt, said as such.** When the comparison lost something, each suite that failed in the chain is run once more, alone (its report: `out-engine/again-<suite>.json`), then the comparison is made again on `out-engine/report-merged.json`, the chain's report with those suites replaced by their run alone. The run passes only if **every** one of them passes alone and nothing else is lost. The output ends with the suites that succeeded **at the second attempt only**, and `release-run.json` keeps the first failure (`steps.compare` stays 1) beside them (`rerun`): read them, and report a suite that keeps needing it. A suite that fails twice fails the run. An interrupted chain (the Mac slept, the screen was locked, the application was asked to quit, the process ended) runs nothing again and fails: start it over. The web store and several-windows suites, which already run apart, get no second attempt.
 7. **Build on the Mac**, from that same commit, the working tree clean, `node_modules` installed by `pnpm install --frozen-lockfile` alone (the script refuses one npm has touched), Lucium closed: `LUCIUM_SIGN_IDENTITY="Developer ID Application: …" LUCIUM_KEYCHAIN_PROFILE=… LUCIUM_NOTARY_PROFILE=… scripts/build-drm-release.sh --notarize --no-install --update-feed https://lucium.app/updates/darwin-arm64/feed.json --test-feed https://test.lucium.app/updates/darwin-arm64/feed.json` ([docs/drm.md](../drm.md), sections 4 and 12; the three variables are names, never secrets, and must be the same for every build a feed serves). `--update-feed` is the stable channel, `--test-feed` the test channel: **both** addresses are sealed into every build, whichever channel the version is published to first. The script refuses to go on at the first failure: castLabs' fuse set checked before EVS, `evs-vmp verify-pkg` before and after the Developer ID signature, `codesign --verify --deep --strict`, Apple's answer `Accepted`, `stapler validate`, `spctl --assess`. It writes the update archive, `dist-drm/Lucium-X.Y.Z-arm64.zip`, and beside it the **build record**, `dist-drm/Lucium-X.Y.Z-arm64.build.json`: the commit the archive was built from and its SHA-256. It also writes `dist-drm/Lucium-X.Y.Z-arm64.zip.sha256`, the line `shasum -a 256` prints for the archive named without its folder: no sum is made by hand.
 8. **Check the built app**: `pnpm verify:app dist-drm/mac-arm64/Lucium.app` ([Checking the built app](#checking-the-built-app)). It reads the bundle (signature, identifier, version, engine, entitlements, provisioning profile of the keychain service, notarization, license texts, no file of the tests), then starts it twice, for a moment and without a window, to see it refuse `--smoke` and `--remote-debugging-port`. Every line must say `ok`.
 9. **Make the disk image**, the download of reference, from that very app: `node scripts/make-dmg.mjs` writes `dist-drm/Lucium-X.Y.Z-arm64.dmg` and its `.sha256` ([The disk image](#the-disk-image)).
@@ -49,16 +102,160 @@ The workflow runs on a tag and nowhere else: started by hand on a branch, it sto
 
    `-s` makes the annotated tag that `-a` makes, and signs it. The workflow keeps the lines of the annotation that are exactly `<64 hexadecimal digits>  Lucium-X.Y.Z-arm64.dmg` or `…-arm64.zip`, as `shasum -a 256` prints them for a file named without its folder: this is why the build script and `make-dmg.mjs` run `shasum` inside `dist-drm/`. A line that names `dist-drm/Lucium-…` is not read. A tag without annotation, or whose annotation names no file of the version, fails the run.
 12. **Wait for the workflows.** The tag starts four of them. **Release** creates the **draft** Release with the notes and no file. **Build (draft)** type-checks, runs the unit tests and packages the tagged commit, unsigned, with nothing kept. **Smoke (macOS)** runs the engine checks again. **SBOM** lists the dependencies. If Release fails, fix the cause, delete the tag (`git push --delete origin vX.Y.Z` and locally) and the draft if one exists, and tag again.
-13. **Read the draft.** Its notes end with the two sums, read from the annotation of the tag, and say whether GitHub verified the signature of the tag. Compare them with the two `.sha256` files of `dist-drm/`. Attach nothing to the draft: neither a `.sha256` file, nor the disk image, the archive or any other build.
+13. **Read the draft.** Its notes end with the two sums, read from the annotation of the tag, and say whether GitHub verified the signature of the tag. Compare them with the two `.sha256` files of `dist-drm/`. Attach nothing to the draft: neither a `.sha256` file, nor the disk image, the archive or any other build (the beta files of Windows and Linux, when the version has them, are the [one exception](#the-one-exception-the-unsigned-beta-of-windows-and-linux): attached by hand to the published Release, never to the draft).
 14. **Publish the update on the test channel** with one command, `node scripts/publish-update.mjs` (try it first with `--dry-run`): the archive on the update server, checked online, the disk image and its sum beside it, then the feed that names the archive ([Publishing the update](#publishing-the-update)). It first reads [the conditions of a publication](#the-conditions-of-a-publication), and ends by adding a line to the journal.
 15. **Let the version stay on the test channel, one day at least, and try it there.** On a copy that follows the test channel ("Receive test versions"), in real use: **Netflix plays**, **Touch ID unlocks the vault**, and **the update from the previous version installs** (start from the previous version, let it offer this one, click "Install", check the version in the About window). Then fill in the attestation beside the archive, `dist-drm/Lucium-X.Y.Z-arm64.attestation.json` ([The lock between the channels](#the-lock-between-the-channels)).
 16. **Publish the same archive on the stable channel**: `node scripts/publish-update.mjs --channel stable` (first with `--dry-run`). It refuses a version that was not published on the test channel, this very archive, a day ago or more, and a version whose attestation is missing or incomplete.
 17. **Check what the site serves.** Download the disk image from lucium.app, in a browser, so that macOS adds the quarantine mark. Then `shasum -a 256 Lucium-X.Y.Z-arm64.dmg`, compared with the sum in the notes of the draft, `spctl -a -t open --context context:primary-signature -v` on the image (`accepted`, `source=Notarized Developer ID`), and on the app it holds, `LUCIUM_TEAM_ID=<team> pnpm verify:app "/Volumes/Lucium X.Y.Z/Lucium.app" --no-launch` (the same checks as at step 8, on what people download; `--no-launch` because a mounted image is only read).
-18. **Update the Homebrew cask**, once the tap exists ([homebrew.md](homebrew.md)), and only now that the disk image is on lucium.app and checked: `node scripts/make-cask.mjs --tap <checkout of pOwn3d/homebrew-lucium>` writes `Casks/lucium.rb` from the image, its sum and the two records of the release (it refuses an image whose sum is not its own, and a build or an image the records do not show notarized). In the tap: `brew style --cask Casks/lucium.rb`, commit, push. Then try it on a Mac: `brew update`, `brew upgrade --cask --greedy pOwn3d/lucium/lucium` (or `brew install --cask pOwn3d/lucium/lucium`), and launch Lucium once.
+18. **Update the Homebrew cask** ([homebrew.md](homebrew.md)), only now that the disk image is on lucium.app and checked: `node scripts/make-cask.mjs --tap <checkout of pOwn3d/homebrew-lucium>` writes `Casks/lucium.rb` from the image, its sum and the two records of the release (it refuses an image whose sum is not its own, and a build or an image the records do not show notarized). In the tap: `brew style Casks/lucium.rb`, commit, push. Then try it on a Mac: `brew update`, `brew upgrade --cask --greedy pOwn3d/lucium/lucium` (or `brew install --cask pOwn3d/lucium/lucium`), and launch Lucium once.
 19. **Publish the draft Release.** Read its notes first: they link to the download page of lucium.app, and they describe no file that the Release does not hold.
-20. **After:** open a new `## [Unreleased]` section at the top of both changelogs for the next changes; announce in the Discussions.
+20. **After:** announce in the Discussions. No section has to be opened for the next changes: they wait in `changelog.d/`.
 
 Hot fix: same steps with a patch version, from `main`. There is no maintenance branch: only the latest release is supported ([SECURITY.md](../../SECURITY.md)). A security fix that cannot wait a day on the test channel goes to stable with `--security-fix "<reason>"`: it is still published on the test channel first and attested, and the reason is kept in the journal ([The lock between the channels](#the-lock-between-the-channels)).
+
+## The maintainer's assistant and the go for a version
+
+**The rule.** No contributor and no assistant builds, signs, notarizes or publishes a version. This holds for every coding assistant and every person except the maintainer ([AGENTS.md](../../AGENTS.md), section 7). The maintainer's decision of 6 December 2026 (card 1196) makes one narrow exception, written here so that it cannot grow by habit.
+
+**The exception.** The assistant that works for the maintainer (the orchestrator, the one that received the go, on the maintainer's own Mac) may do the steps of [Steps for a release](#steps-for-a-release) that build, sign, notarize, tag and publish: the build and the notarization, the signed tag, the publication on the **test** channel, the GitHub Release, the Homebrew cask and the pages of the site. **After the maintainer's « stable: oui » for that version**, it may also run step 16 (the stable channel) and steps 17 to 19. Before that answer, step 16 is not its to run. It does so only with a **written go from the maintainer, in the conversation, for this version**, that names it: « go 1.1.17 ». Each part of that sentence counts:
+
+- *Written, in the conversation*: not read from a card, a file, an issue or a message of anyone else, and not inferred from an earlier go or from a recommendation the assistant made.
+- *For this version*: the go does not hold for any other version. The next version needs its own.
+- *Only this list*: the Windows and Linux steps of [One version on the three systems](#one-version-on-the-three-systems) (their feeds, the upload of their files, the download pages for them), the iOS archive and App Store Connect, the signing of Windows files, the keys and the accounts themselves stay the maintainer's own. So does every step that is not named above.
+
+**What must be true before anything is built.** The assistant checks each one and writes the result on the card; one missing and it stops.
+
+1. The commit of the version (`chore(release): vX.Y.Z`) is **merged into `main`**.
+2. **CI, Smoke (macOS) and E2E are green on that very commit** (steps 1 and 6 of [Steps for a release](#steps-for-a-release)). A run on another commit says nothing.
+3. **An independent verifier says ok** on the list of what goes out: a check made by an agent that did not build the version, on the changelogs, the version, the files of the release and the conditions of [the publication](#the-conditions-of-a-publication). The assistant that builds does not verify its own work.
+
+**Two gestures that stay the maintainer's own.** The assistant cannot make them, and a go for a version does not replace them:
+
+- **Trying Netflix and Touch ID on the updated copy** (steps 10 and 15). The maintainer makes the trial and fills in the attestation ([The lock between the channels](#the-lock-between-the-channels)).
+- **The explicit « stable: oui »** before the stable channel (step 16). The go for a version opens the test channel; it never opens the stable one. Once the maintainer has answered « stable: oui » for that version, the assistant runs step 16, then steps 17 to 19.
+
+**What the assistant never does.**
+
+- **Read or show the value of a secret.** The scripts read the keychain, the notary profile, the signing identity and the keys themselves. The assistant names them and passes them on to the scripts, and never reads a key file, the keychain, `~/.ssh` or the file of the servers, never copies one into the conversation, a log or a card.
+- **Keep a token of the npm registry in `~/.npmrc`.** It checks as in [The build Mac and the dependencies](#the-build-mac-and-the-dependencies) (`grep -c '_authToken' ~/.npmrc` must print `0`) before a build, and stops if it does not.
+- **Rewrite history.** No force-push, no tag moved or deleted once it is pushed, no published commit rewritten. A published tag that is wrong is left where it is and a higher patch version is released.
+- **Take a version back any other way than `--withdraw`.** A version that must stop being offered is withdrawn with `node scripts/publish-update.mjs --withdraw <version>` ([Withdrawing a version](#withdrawing-a-version)). No file is removed from the server by hand.
+
+**What is written down.** Every step is recorded **on the card of the version** (what was run, on which commit, the result, the sums) and in [the journal of the publications](#the-journal-of-the-publications), which `scripts/publish-update.mjs` writes. A step that has no line in either did not happen. The card also holds the text of the go and the day it was given.
+
+## One version on the three systems
+
+From 1.1.16 on, macOS, Windows and Linux go out **at the same version** (the maintainer's decision of 5 December 2026). One version is one number and, as a rule, one tag: the three builds come from `vX.Y.Z` (the one exception is [a second tag for Windows and Linux](#a-second-tag-for-windows-and-linux)), and none of the three is offered to people before the two others are ready. Windows and Linux stay the [unsigned beta](#the-one-exception-the-unsigned-beta-of-windows-and-linux), with all its conditions. Everything below that publishes, uploads or deploys is the maintainer's, by hand; the steps with a number are those of [Steps for a release](#steps-for-a-release).
+
+### Order
+
+| When | macOS | Windows and Linux |
+|---|---|---|
+| Release pull request (steps 3 to 5) | changelogs, version | `windows.yml` and `linux.yml` run on the pull request: **their installer and package jobs are green before the merge**. A red E2E job is read and decided, not ignored |
+| Before the tag (steps 6 to 10) | engine suites, build, checks, trial | nothing |
+| Tag (steps 11 to 13) | signed tag, draft Release | **start both workflows on the tag, the same day** (below), then copy the files and check their sums |
+| Test channel (steps 14 and 15) | `publish-update.mjs` | `publish-update.mjs --platform …`, once per system; try each on a machine |
+| Release day (steps 16 to 19) | only when every system is ready: stable channel, site, cask | the same sitting: stable feeds, publish the draft Release, attach the files, then **one** deployment of the download pages for the three systems |
+
+A defect found on one system after the tag holds all three: fix it and release a higher patch version (a published tag is never moved). A [security fix that cannot wait](#the-lock-between-the-channels) may go out for one system first; say so in the notes and bring the others to the same number.
+
+### A second tag for Windows and Linux
+
+When a fix or a function that Windows and Linux lack is merged after `vX.Y.Z` is pushed, `vX.Y.Z` does not move and the number does not change: the commit those two systems are built from gets its own **signed, annotated tag `winlinux-X.Y.Z`**. First used for 1.1.17 (the maintainer's decisions of 7 December 2026: one number for every system, and each system may go out when it is ready, so the sentence above about the three going out together does not hold in that case).
+
+- **Conditions**: the commit descends from `vX.Y.Z`, `package.json` still says `X.Y.Z`, the required checks are green on that very commit, and what it adds is read and limited to what the version of Windows and Linux needs. The section `[X.Y.Z]` of both changelogs says what the Mac's build does not hold: after `vX.Y.Z`, `changelog-assemble.mjs` puts the notes under a new `## [Unreleased]`, so move by hand the lines meant for `winlinux-X.Y.Z` into `[X.Y.Z]`, in both files. The commit of the tag holds no file in `changelog.d/en/` or `changelog.d/fr/`: the publication refuses it.
+- The name does not start with `v`: it starts no Release, Build, Smoke (macOS) or SBOM workflow. **It is never moved or deleted once pushed.** A wrong one is left where it is and a higher patch version is released.
+- Everything below that says `vX.Y.Z` for a build of Windows or Linux means `winlinux-X.Y.Z` then: the two workflows, the checkout the feeds are published from, and the record of the engine run (or `--no-engine-run`).
+- `publish-update.mjs --platform` reads `winlinux-X.Y.Z` when it exists, refuses it unless it descends from `vX.Y.Z`, and journals that tag and its commit. A checkout that has not fetched the tag does not see it: fetch the tags first, and read the line *Check where the installer comes from*.
+- **Say where the files come from**, in the notes of the Release and on the download pages: the tag, its commit, and a link to that code. The "Source code" archives of the Release are those of `vX.Y.Z`, not the sources of these files (GPL).
+- **Never build or offer Windows or Linux from `vX.Y.Z`** once the second tag exists: there would be two different files under one version.
+
+### Build Windows and Linux on the tag
+
+```sh
+gh workflow run windows.yml --ref vX.Y.Z
+gh workflow run linux.yml --ref vX.Y.Z
+gh run list --branch vX.Y.Z                       # the two run ids; check that their commit is the tag's
+mkdir beta-X.Y.Z && cd beta-X.Y.Z                 # a new folder, outside the repository
+gh run download <linux run> -n lucium-linux-x64-UNSIGNED-check-build -n lucium-linux-arm64-UNSIGNED-check-build
+```
+
+With two artifacts named, `gh run download` puts each in a folder of its own, named after the artifact: take the four files out of them before anything else, so that they sit beside the Windows installer:
+
+```sh
+mv lucium-linux-*-UNSIGNED-check-build/* .
+```
+
+The artifacts are **kept 7 days**: copy them at once. `build.yml`, which the tag starts by itself, is not their source.
+
+- **Linux sums**: the step *What the packages carry* of each package job prints them (`sha256sum`). Compare each of the four files with its line.
+- **Windows sum**: the log of `windows.yml` prints **no sum of the installer** ([what is missing](#what-stays-manual-and-what-is-missing)). Until it does, tie the file to the run through GitHub's digest of the artifact archive, then take the sum of the installer from the checked archive:
+
+  ```sh
+  gh api repos/pOwn3d/Lucium/actions/runs/<windows run>/artifacts --jq '.artifacts[] | "\(.id) \(.name) \(.digest)"'
+  gh api repos/pOwn3d/Lucium/actions/artifacts/<id of lucium-win-UNSIGNED-check-build>/zip > win.zip
+  shasum -a 256 win.zip                           # must be the digest above
+  unzip win.zip && shasum -a 256 Lucium-Setup-*.exe
+  ```
+
+Then, in `beta-X.Y.Z`, rename the files (renamed, never rebuilt) and write the sums file. Two things change in the names: the suffix `UNSIGNED-check-build` becomes `beta-unsigned`, and the x64 words of Linux, `x86_64` (the AppImage) and `amd64` (the `.deb`), become `x64`, as in the Release of 1.1.10. `publish-update.mjs` refuses a name with `x86_64`.
+
+```sh
+for file in *-UNSIGNED-check-build.*; do
+  name=${file/UNSIGNED-check-build/beta-unsigned}
+  name=${name/-linux-x86_64-/-linux-x64-}
+  name=${name/-linux-amd64-/-linux-x64-}
+  mv -n "$file" "$name"
+done
+shasum -a 256 *-beta-unsigned.* > SHA256SUMS.txt
+wc -l SHA256SUMS.txt                              # 5
+```
+
+There are five files: the Windows installer, and a `.deb` and an AppImage for x64 and for arm64.
+
+### Checks before anything is offered
+
+- Both runs are on the commit of the tag. In `windows.yml` the installer job (silent install, registry, uninstall) is green; in `linux.yml` both package jobs are (the `.deb` installed and started, the AppImage started). The E2E jobs are read.
+- Five files, each with the version in its name, each with a checked sum.
+- On a machine or a virtual machine, for each file: install over the previous version, check the About window, tabs and settings kept ([docs/plateformes.md](../plateformes.md), section 8.5, in French). Write what was **not** tried.
+
+### Update feeds
+
+From a checkout of the tag, with the engine record of that commit, one command per file ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux)): the five systems are `win32-x64`, `linux-x64-deb`, `linux-x64-appimage`, `linux-arm64-deb`, `linux-arm64-appimage`.
+
+```sh
+node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum> --dry-run
+node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum>
+# a day later at least, with the attestation of that system filled in:
+node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum> --channel stable
+```
+
+**Windows has no stable feed**: there is no real x64 PC to try it on (the maintainer's decision of 7 December 2026, and a virtual machine does not replace it), so Windows is updated by hand from the download page.
+
+The attestation says that the file installs on a real machine and that the update from the previous version works. **Never attest what was not tried**: a system without its trial gets no stable feed, its people update by hand from the download page, and the notes say so. No Windows or Linux feed has been published on the stable channel yet: the first one is a decision to take, not a step to slip in.
+
+### GitHub Release and download pages
+
+1. Publish the draft (step 19), after the stable feeds and after the site serves the disk image.
+2. Right after: `gh release upload vX.Y.Z <the five files> SHA256SUMS.txt`.
+3. Edit the notes: add the section "Windows and Linux: beta, unsigned" required by [the conditions](#the-one-exception-the-unsigned-beta-of-windows-and-linux), without removing anything the workflow wrote. Its sentence "This Release holds no application" stays: the new section says that the attached files are an exception to it, and that it is about the Mac download. Compare the digest GitHub shows for each upload with `SHA256SUMS.txt`.
+4. In the repository of the site, in one change: `/telecharger/` and `/en/download/`, the disk image with its size and sum, and the five beta files (`data/site.json`, key `betaPlatforms`) with theirs, the SmartScreen warning and how each system is updated. Try it on the test site, then deploy.
+5. Check every link of both pages, and the feeds: `curl -s https://lucium.app/updates/<folder>/feed.json` names `X.Y.Z` (folders: `darwin-arm64`, `win32-x64`, `linux-x64/appimage`, `linux-x64/deb`, `linux-arm64/appimage`, `linux-arm64/deb`; only those published).
+
+### What stays manual, and what is missing
+
+**Manual on purpose** (no workflow signs, publishes or holds a secret): the Mac build, signature and notarization; starting the two workflows on the tag; copying, checking and renaming the files; every feed publication and attestation; the Release upload and notes; the site; the cask.
+
+**Missing**, as read on 5 December 2026. None of it is done by this document:
+
+- `windows.yml` prints no SHA-256 of the installer, although `publish-update.mjs --sha256` expects the sum the run logged.
+- The two workflows do not start on a tag by themselves, keep their artifacts 7 days only, and name the files `UNSIGNED-check-build`: the renaming and `SHA256SUMS.txt` are made by hand.
+- No script gathers and checks the five files, and none checks that the three systems, the feeds, the Release and the download pages name the same version.
+- The sums of Windows and Linux are not in the signed annotation of the tag: the files are built after it. `release.yml` reads the Mac's sums only, and its notes say the Release holds no application.
+- Each system takes its own command, trial and attestation. No real x64 Linux machine and no real Windows PC has been used for a trial.
+- Stable feeds of Windows and Linux: none (404). Test feeds: Windows and the AppImage answer, the `.deb` ones do not. The web server of lucium.app has not been shown to serve `.exe`, `.AppImage` and `.deb`.
+- No Windows signing certificate (SmartScreen warns at each install and update); nothing of the Linux files is signed.
+- The conditions of the beta were written for updates by hand: reread them before the first stable feed of Windows or Linux.
 
 ## Extensions to try by hand before each release
 
@@ -112,13 +309,13 @@ On GitHub, when the repository exists:
 
 ## Signing and notarization
 
-Every change comes through a pull request; **the production build and the publication of an update are the maintainer's alone**, made on their Mac after reviewing and checking everything that goes in. The DRM variant, the build people download, is signed and notarized there: EVS, then the Developer ID identity of that Mac's keychain, then Apple's notary service with a keychain profile (`scripts/build-drm-release.sh --notarize`, [docs/drm.md](../drm.md), sections 8 and « Notarisation »), then published with `scripts/publish-update.mjs` (below). This is a decision, not a step left to take: no workflow signs, notarizes or publishes an update, and no workflow holds a signing, notarization or server secret. Do not add one.
+Every change comes through a pull request; **the production build and the publication of an update are the maintainer's**, made on their Mac after reviewing and checking everything that goes in (by the maintainer, or by their assistant under [the go for a version](#the-maintainers-assistant-and-the-go-for-a-version): nobody else). The DRM variant, the build people download, is signed and notarized there: EVS, then the Developer ID identity of that Mac's keychain, then Apple's notary service with a keychain profile (`scripts/build-drm-release.sh --notarize`, [docs/drm.md](../drm.md), sections 8 and « Notarisation »), then published with `scripts/publish-update.mjs` (below). This is a decision, not a step left to take: no workflow signs, notarizes or publishes an update, and no workflow holds a signing, notarization or server secret. Do not add one.
 
 - The Developer ID certificate and the App Store Connect key stay in that Mac's keychain and in a password manager, never in the repository (`.gitignore` blocks `*.p12` and `*.p8` as a safety net). Renew the certificate before it expires. What to do if one of them leaks: [If a signing key or a session is compromised](#if-a-signing-key-or-a-session-is-compromised).
 - The Electron upgrade notarizes on that Mac too: `node scripts/electron-upgrade.mjs <version> --sign --notarize` (or `pnpm electron:upgrade …`) uses the keychain profile named in `LUCIUM_NOTARY_PROFILE`, made once with `xcrun notarytool store-credentials <name>`. The step runs only with `--notarize` (`NOTARIZATION_ENABLED` in the script turns it off altogether).
 - Before handing a build out: `pnpm verify:app <Lucium.app>` ([Checking the built app](#checking-the-built-app); it runs `codesign --verify --deep --strict`, `spctl --assess --type execute` and `xcrun stapler validate`, among others), then a first launch from a downloaded copy without any warning.
 
-Whatever a workflow builds is **not signed** and is attached to no Release (above): it only proves that the commit builds.
+Whatever a workflow builds is **not signed** and is attached to no Release by a workflow (above, save [the beta of Windows and Linux](#the-one-exception-the-unsigned-beta-of-windows-and-linux), whose files a person attaches): it only proves that the commit builds.
 
 ## Updates of the DRM variant
 
@@ -194,7 +391,8 @@ The last two lines are the only ones that start the app. They are made only when
 | The build has a commit | `dist-drm/Lucium-X.Y.Z-arm64.build.json` (`--build-record`) | `scripts/build-drm-release.sh --notarize` writes it: the commit, the SHA-256 and the size of the archive. Refused: no record, the record of another archive, or a build made while a tracked file was modified or while a file Git does not track lay in a folder the build reads (`src/`, `resources/`, `native/`, `build/`: such a file can be in the archive, and the commit does not hold it) |
 | The tag names that commit | `git` | When a tag `vX.Y.Z` exists it must name the commit of the build. No tag is said and kept in the journal, not refused: the versions made before the public repository have none |
 | The changelogs carry the date | `CHANGELOG.md`, `CHANGELOG.fr.md` | The heading of the version is `## [X.Y.Z] - YYYY-MM-DD` in both (step 3). `Unreleased` is refused |
-| The engine suites passed on that commit | `out-engine/release-run.json` (`--engine-run`) | `pnpm test:engine:release` (step 6). Refused: no record, another commit, a suite that failed, a run that lost a check against the reference |
+| No release note was forgotten | `changelog.d/` of that commit (`git ls-tree`) | `node scripts/changelog-assemble.mjs` (step 3). Refused: any file there but its README and hidden files. The working tree is not read: notes of the next version may already wait there |
+| The engine suites passed on that commit | `out-engine/release-run.json` (`--engine-run`) | `pnpm test:engine:release` (step 6). Refused: no record, another commit, a suite that failed, a run that lost a check against the reference (unless every failed suite passed when run again alone, step 6), an interrupted chain |
 | For `stable`: the version waited on the test channel | the journal | [The lock between the channels](#the-lock-between-the-channels) |
 | For `stable`: the maintainer tried it | `dist-drm/Lucium-X.Y.Z-arm64.attestation.json` (`--attestation`) | [The lock between the channels](#the-lock-between-the-channels) |
 
@@ -240,7 +438,7 @@ Every publication adds one line to a journal, a file that stays **outside the re
 ```
 
 - `at`, `version`, `channel`, `commit`, and the name, SHA-256 and size of the archive and of the disk image (`dmg` is `null` when none was published).
-- `tag`: the tag of the version and whether Git verified its signature, or `null`.
+- `tag`: the tag of the version (for Windows and Linux, [`winlinux-<version>`](#a-second-tag-for-windows-and-linux) when it exists) and whether Git verified its signature, or `null`.
 - `engineRun`: the run the publication rests on, or `{"waived":"<reason>"}` with `--no-engine-run`.
 - `stable`, for the stable channel: since when the archive was on the test channel, the wait that was asked, who attested and when, and the reason of `--security-fix` when it waived the wait.
 - `outcome` is `published` when everything is online and checked. A publication that stopped half way adds a line `partial`, whose `holds` says what the server holds; it never counts as a passage through the test channel.
@@ -315,6 +513,25 @@ When it stops, the last lines say what the server holds:
 - *Everything is published and checked online. Only the journal lacks its line*: add the line the run printed to the journal by hand.
 
 The script does not refuse to replace an archive of the same name that is already published (running it again after a failure is the normal case); do not build a different archive under a version that was published. A version that must no longer be offered is withdrawn: [Withdrawing a version](#withdrawing-a-version).
+
+## Publishing the installers of Windows and Linux
+
+Lot 1 of the automatic updates of Windows and Linux (card 851, after the study of card 819). **Nothing is published by it yet**; the copies of Windows (lot 2) and of Linux (lot 3) read these feeds once published: it is the chain that will write them, on the maintainer's Mac, with the same script, the same key and the same journal as the Mac's.
+
+```
+node scripts/publish-update.mjs <installer> --platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-arm64-appimage|linux-arm64-deb --sha256 <sum of the CI run> [--channel test|stable] [--dry-run]
+node scripts/publish-update.mjs --withdraw <version> --platform <system> [--to <version>|none] [--dry-run]
+```
+
+- **The file** is the installer that CI built on the tag (`windows.yml`, `linux.yml`; [`winlinux-<version>`](#a-second-tag-for-windows-and-linux) when it exists) and that was **copied, not rebuilt**, as for [the beta](#the-one-exception-the-unsigned-beta-of-windows-and-linux); there is no default place for it, it is named. Its **extension says what it is** (`.exe` is the NSIS installer of Windows, `.AppImage` and `.deb` are Linux's) and must be one its system takes: an `.exe` for Linux, an AppImage for Windows, is refused before anything is read. Its name carries the version of `package.json` and the architecture of the system (`Lucium-Setup-<version>-x64.exe`, `Lucium-<version>-linux-x64.AppImage`, `Lucium-<version>-linux-amd64.deb`, as `electron-builder.yml` names them).
+- **The sum.** `--sha256` is the SHA-256 the CI run logged. The file at hand must have exactly that sum; without the option, or with a sum that is not 64 lowercase hexadecimal digits, nothing is published.
+- **The sources.** There is no build record for a CI build: **a tag is what ties the installer to the sources**: `winlinux-<version>` when it exists ([a second tag](#a-second-tag-for-windows-and-linux)), else `v<version>`. `v<version>` must exist in both cases, and the second tag must descend from it. The tag read names the commit that goes into the journal (a missing tag is refused, not noted as it is for the Mac). The changelogs and the record of the engine run of that commit are read as for the Mac (`--no-engine-run "<reason>"`). What is the Mac's alone is not asked: the notarization ticket, the fuses of the installed app, the disk image.
+- **The feed** is written by `scripts/make-update-feed.mjs --target <system> --kind <kind>`, with `"platform"`, `"arch"` and `"kind"` at its head ([Which system a feed is for](#the-key-of-the-update-feed)), signed with the same key, and checked online for those three words as well as for the installer, its sum and its size. The Mac's feed is written without them, byte for byte as before (`src/main/publish-update-mac-reference.test.ts` keeps what the Mac's publication says, runs, writes and journals).
+- **The folders.** Each system has its own https folder (`updates/win32-x64/`, on `test.lucium.app` and `lucium.app`), and **Linux has one per kind of installer** (`updates/linux-x64/appimage/`, `updates/linux-x64/deb/`, `updates/linux-arm64/appimage/`, `updates/linux-arm64/deb/`: the decision of 23 November 2026, one kind per feed, so that an AppImage and a .deb never replace each other's feed). The id given to `--platform` is the system and, on Linux, the kind (`linux-x64-appimage`); its folder on the server is in the file of the servers, under `"folders"`: `{ "test": { "host": "…", "folder": "…", "folders": { "win32-x64": "/absolute/folder", "linux-x64-appimage": "/absolute/folder/appimage", "linux-x64-deb": "/absolute/folder/deb" } } }`. `"folder"` stays the Mac's. A system without its entry is refused: its folder is not guessed from the Mac's. The web server of the site must serve `.exe`, `.AppImage` and `.deb` there (the site is another repository, not read here).
+- **The journal** is the Mac's, with `"platform"` and `"kind"` on the lines of these systems (a line without them is the Mac's). The lock of the stable channel, the versions listed as withdrawn and the withdrawals are read **per system**: what the test channel shows, or what was withdrawn, for one system says nothing of another.
+- **The attestation** of the stable channel is its own, `Lucium-<version>-<system>.attestation.json` beside the installer (the refusal shows the file to fill in): `"platform"`, then `installsOnARealMachine` and `updateFromPreviousVersion`. Netflix and Touch ID are the Mac's.
+- **The withdrawal** with `--platform` takes the installer of that version out of that system's folder (the folder is listed, and only the files named for that version and system are renamed `*.withdrawn`), goes back to the kept feed only if it names the installer of the earlier version for that system, and adds a line with `"platform"`.
+- **Not done here (lots 2 to 6):** the client that installs, the fuses or the signature of the installer, the trial on a real machine; the attestation stands for it.
 
 ## Withdrawing a version
 
@@ -409,11 +626,15 @@ This procedure is only worth what its last rehearsal was. Rehearse it on the **t
 3. Publish the higher version again (`node scripts/publish-update.mjs`): the archive, the image and the feed come back under their names, and the copy of the lower version is offered it. Remove the `*.withdrawn` files of the folder by hand. Its wait before the stable channel starts again from this publication.
 4. Once, with a throwaway profile: start the higher version, then the lower one over the same data folder, and read the message and the copy; then the higher one again, and restore the copy it offers.
 
+## The Intel Mac (x64): what is prepared, what is not
+
+Prepared in the repository (card 1210, public proposal #345), with **no x64 version built or published**: the feed id `darwin-x64` (folder `updates/darwin-x64/`, `"folders"."darwin-x64"` in the file of the servers, never guessed from the Mac's); the feed of an Intel Mac carries `"platform": "darwin"`, `"arch": "x64"`, `"kind": "zip"` and is written by `node scripts/make-update-feed.mjs <archive> <folder> --target darwin-x64`; an Intel copy refuses a feed without keys or one made for arm64, and only an Apple silicon copy still reads a feed without keys; the cask takes `intelSha256` and writes `arch arm: "arm64", intel: "x64"`. Card 1211 finished the scripts, still with nothing built or published: `scripts/build-drm-release.sh --arch x64 --notarize` (never installed; Intel feed addresses required), `scripts/package-drm.mjs --arch x64` (the castLabs build of the Intel Electron in `ecs-<version>-x64`, `node scripts/electron-upgrade.mjs <version> --arch=x64 --steps=ecs` fetches it with its recorded sum), `scripts/make-dmg.mjs --arch x64`, `scripts/build-record.mjs write … --arch x64`, and `node scripts/publish-update.mjs --platform darwin-x64 [--withdraw]`, which is the flow of the Mac with the processor in every name, its own folder (`"folders"."darwin-x64"`), its own lane in the journal and its own attestation (the checks of the Mac: Netflix, Touch ID); an archive named for the other processor is refused. `pnpm verify:app <app> --arch x64` reads the processor of every binary with `lipo` (it refuses a universal binary); its launch check would run the app under Rosetta, so ask first. The x64 build, its notarization and its publication stay on a « go X.Y.Z » of the maintainer; the Intel build stays a beta, not tried on a real Intel Mac.
+
 ## The key of the update feed
 
 The server that holds `feed.json` is not the party an installed copy believes. A copy believes a feed when one of the public keys compiled into it signed that feed. Without that, whoever can write on the server, or answer in its place, could offer a "version", name a download page of their own, or tell every copy that its version was withdrawn.
 
-**What the signature covers, and what it does not.** It covers everything Lucium itself reads and shows: the version offered, its notes, its size, the download page, and the list of withdrawn versions. A feed without a valid signature is refused whole: nothing is offered, no version is said withdrawn, Check for Updates… says "The update feed has no valid signature: no update is offered.", the background check shows nothing, and one line goes to the error log (Settings › About and updates › More settings › Lucium status) with the address and the reason. It does **not** cover the second reading of the feed that Squirrel.Mac makes by itself when the user clicks "Install": that reading is protected as before, by the Developer ID signature of the archive (same identifier, same team), by the size and the SHA-256, and by the refusal of an older version. Nor does it stop someone from serving again an older feed that was signed in its day: such a feed offers a version that is not above the running one, so nothing is installed from it, but it does not carry the versions withdrawn since.
+**What the signature covers, and what it does not.** It covers everything Lucium itself reads and shows: the version offered, its notes, its size, the download page, and the list of withdrawn versions. A feed without a valid signature is refused whole: nothing is offered, no version is said withdrawn, Check for Updates… says "The update feed has no valid signature: no update is offered.", the background check shows nothing, and one line goes to the error log (Settings › About and updates › More settings › Lucium status) with the address and the reason. It does **not** cover the second reading of the feed that Squirrel.Mac makes by itself when the user clicks "Install": that reading is protected as before, by the Developer ID signature of the archive (same identifier, same team), by the size and the SHA-256, and by the refusal of an older version. Nor does it, alone, stop someone from serving again an older feed that was signed in its day: such a feed offers a version that is not above the running one, so nothing is installed from it, but it does not carry the versions withdrawn since. That is what [the date of a feed](#the-date-of-a-feed-and-the-replay-of-an-older-one) is for.
 
 **Where the signature is.** In the file itself, as its last key, so that the feed and its signature are replaced in one rename and Squirrel.Mac still reads one JSON object:
 
@@ -426,6 +647,18 @@ The server that holds `feed.json` is not the party an installed copy believes. A
 ```
 
 It is defined on bytes, not on what a JSON reader makes of them (`src/main/update-feed-signature.ts`): a signed feed ends with `,\n  "signatures": ["…"(, "…")*]\n}\n`, one to four signatures; what was signed is everything before that, followed by `\n}\n`, which is the feed as it was before it was signed. Each signature is the Ed25519 signature (`node:crypto`, no dependency) of exactly those bytes. A copy checks the signatures, then reads **only** the signed bytes.
+
+**Which system a feed is for.** One key signs the feeds of every system, so a signed feed of one system served at the address of another is a valid feed. What keeps a copy from taking it is written in the signed bytes: `"platform"` (`darwin`, `win32`, `linux`), `"arch"` (`arm64`, `x64`) and `"kind"` (the installer the feed names: `zip` for macOS, `nsis` for Windows, `appimage` or `deb` for Linux), as in `{ "currentRelease": "1.2.0", "platform": "win32", "arch": "x64", "kind": "nsis", … }`. A copy refuses a feed that is for another system, that gives part of the three, that names an installer its system does not take, or that gives none of them while the copy is not a Mac; the feeds of macOS written before these keys existed carry none of them and are read as before, by a Mac only. A feed for Windows or Linux must also give the `sha256` (64 lowercase hexadecimal digits) and the `size` of its installer, read by the copy; on every system a `sha256` of another shape makes the feed unreadable. The folders are `updates/darwin-arm64/`, `updates/win32-x64/`, `updates/linux-x64/` and `updates/linux-arm64/`, on `lucium.app` (stable) and `test.lucium.app` (test). The Windows and Linux builds of CI carry the addresses of their own folder (`MAIN_VITE_UPDATE_FEED`, `MAIN_VITE_UPDATE_FEED_TEST`, given by the Build step of `windows.yml` and `linux.yml`, never by a `.env` file), and the client of Windows (lot 2) and of Linux (lot 3) reads them: a Linux copy adds the folder of its own packaging to the address of its system (`…/linux-x64/feed.json` becomes `…/linux-x64/appimage/feed.json` or `…/deb/feed.json`; `src/shared/linux-install.ts`), and takes only a feed of that kind. The publication that writes these feeds exists on the maintainer's Mac only ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux); `src/shared/update-target.ts` holds the format; cards 850 and 851, lots 0 and 1 of the automatic updates of Windows and Linux). Nothing of it has been published yet.
+
+### The date of a feed, and the replay of an older one
+
+A signed feed stays valid for ever, so someone who controls the network or the server can serve an old one again. A copy keeps, for each address of feed (the stable and the test channel have their own), the latest `pub_date` it accepted (the `pub_date` of the release `currentRelease` names, inside the signed bytes), and **refuses a feed whose date is before it**: the check says "The update feed is older than the last one read: it is refused, so no update is offered.", the background look shows nothing, the look before a quit believes none of its `withdrawn` list, and one line goes to the error log with the address and the two dates. The same date, or a later one, is accepted. What it holds and what it does not:
+
+- **The clock of the machine is never read.** Only the dates of the signed feeds are compared, so a clock that is fast or slow neither refuses a good feed nor lets an old one in. The first feed a copy reads is accepted whatever it says.
+- **The memory is a small file of the data folder** (`update-feed-seen.json`: the address without its query, and a date), written by the main process alone, outside the profile's state, never given to a page and never sent anywhere; reading and writing it asks nothing of the network. A copy whose file is lost or damaged (said in the log) reads the next feed as its first: that is the limit of the rule, shared with a reinstallation.
+- **A withdrawal is dated when it is run.** `--withdraw` writes a feed (the one of the earlier version put back, or the feed in place with one more withdrawn version) and sets the `pub_date` of the release that feed names to the time of the run: otherwise it would carry the date of its own first publication, before the feed the copies read last, and every copy would refuse the very feed that tells it a version was withdrawn. A lower version under a later date is accepted (the version is not compared); `withdrawn` tells the copies that run the withdrawn one.
+- **A date in the future would hold back every later feed** on the copies that read it (a copy does not know the time: it never reads its clock). So the publication stops before anything is sent when the feed it wrote is dated **after the clock of the machine** by more than a minute (a wrong `--date`, a clock that is ahead): "the feed to write is dated …, after the clock of this machine". The publication and `--withdraw` also stop, before anything is changed, when the feed they would write is dated **before the feed in place** (a clock that is behind, an old `--date`): "the feed to write is dated …, before the feed in place (…)". A feed already published with a date in the future is replaced once the machine's time has passed it, or with a `--date` later than it.
+- A macOS file written before the keys of the system existed and without a usable `pub_date` is read as it always was (nothing remembered, nothing refused); a feed that names its system (Windows, Linux) must give one, or it is not readable. A feed in the shape of a GitHub answer carries no date and is not judged.
 
 **Where the keys are.**
 
@@ -475,11 +708,14 @@ Alone, the key gives nothing: a signed feed must still reach a copy, from the ad
 
 **No token of the npm registry on the build Mac.** Lucium publishes nothing to npm (`"private": true` in `package.json`). A token in `~/.npmrc` (a line `//registry.npmjs.org/:_authToken=…`) can be read by the install script of every package `pnpm-workspace.yaml` allows to run one (`electron`), by every development tool run from the repository, and by a compromised release of any of them, which could then publish to npm under the maintainer's name. Check without printing the value: `grep -c '_authToken' ~/.npmrc` must print `0` (or say there is no such file). If a token is there and nothing uses it any more, revoke it on npmjs.com (Access Tokens) and remove the line. If another project publishes with it, replace it with a granular token limited to that package, with two-factor authentication for publishing, kept in a password manager and given only to the command that publishes, never left in `~/.npmrc`.
 
-**The advisories and deprecations the build tools carry.** `pnpm audit --prod` (what the application ships) reports nothing. On 12 November 2026, `pnpm audit` reports one moderate advisory, and the registry marked five packages of the lockfile as deprecated; four are left, none of them in the application:
+**The advisories and deprecations the build tools carry.** On 8 December 2026, `pnpm audit --prod` (what the application ships) reports no known vulnerability. `pnpm audit` reports 23 advisories (21 high, 2 moderate), all in tools brought by `electron-builder` 26.18.0, which are development dependencies:
 
-- `minimatch` 9.0.9 and 10.2.6 (GHSA-g3hv-75wg-m249, denial of service by a crafted pattern, fixed in 11.0.1), brought by `electron-builder` 26.18.0 (the latest) through `app-builder-lib` and `@electron/universal`. The patterns it reads are the project's own (`electron-builder.yml`). Forcing 11 by an override would change a major version inside the chain that packages and signs the application: not done; it goes when `electron-builder` takes it.
-- `glob` 7.2.3, `inflight` 1.0.6, `rimraf` 2.6.3 (through `@electron/asar` 3.4.1 and `electron-winstaller`) and `boolean` 3.2.0 (through `@electron/get` and `global-agent`): the same chain, the same answer.
-- `tldts-core` 7.4.20, which the application ships (the lists of public suffixes, through `tldts` and `tldts-experimental` 7.4.19): deprecated because tldts' release of 7.4.20 failed half-way (tldts issue 2735), not for a defect. Fixed on 12 November 2026: `tldts`, `tldts-experimental` and `tldts-core` are at 7.4.22, a day after it was published (`.github/dependabot.yml` would have waited five days for a patch release); the change from 7.4.19 is the updated list of suffixes and the IPv6 unspecified address.
+- `tar` 7.5.24: 22 of them (21 high, 1 moderate), through `app-builder-lib` and `node-gyp`. Kept on purpose: the reason, and the releases to wait for, are written in `pnpm-workspace.yaml`.
+- `glob` 7.2.3: 1 moderate (GHSA-c6wh-w8c3-cv3g), through `@electron/asar` and `electron-winstaller`.
+
+The low advisory of `minimatch` (GHSA-3924-r96c-gp9w) no longer shows: the lockfile has 11.0.10.
+
+The lockfile marks four packages as deprecated: `glob` 7.2.3, `inflight` 1.0.6, `rimraf` 2.6.3 and `boolean` 3.2.0.
 
 Run `pnpm audit` and `pnpm audit --prod` again before a release, and write here what changed.
 

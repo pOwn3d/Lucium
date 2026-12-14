@@ -9,6 +9,8 @@ import { offersResume, shownDownload, type DownloadButtons } from '@shared/downl
 import { nextSpeedBook, speedOf, withSpeed, type SpeedBook } from '@shared/download-speed'
 import { bubbleDelay, bubbleView, chipAnnouncement, chipLabel, chipView, dismiss, holdBubble, initialStatus, observe, releaseBubble, sameStatus, type BubbleView, type ChipView, type StatusState } from '@shared/download-status'
 import { t } from '@shared/i18n'
+import { revealLabel } from '@shared/platform'
+import { useDrawnPlatform } from './use-platform'
 import { ArrowDownGlyph, CloseGlyph, DownloadsIcon, RetryGlyph, TickGlyph, WarnGlyph } from './sidebar-icons'
 
 export interface FooterDownloadsProps {
@@ -102,6 +104,7 @@ export function DownloadChip({ view, speed = null, panelLabel, onOpenPanel, onCa
 
 /** The bubble above the foot: the end of a file, its failure with "Reprendre / Ignorer", or its cancellation. */
 export function DownloadBubble({ view, canResume, onOpen, onReveal, onResume, onClose, onHold, onRelease }: { view: BubbleView; canResume: boolean; onOpen(): void; onReveal(): void; onResume(): void; onClose(): void; onHold(): void; onRelease(): void }) {
+  const platform = useDrawnPlatform()
   return (
     <div className={`dl-bubble ${view.kind}`} role={view.kind === 'fail' ? 'alert' : 'status'} onPointerEnter={onHold} onPointerLeave={onRelease} onFocus={onHold} onBlur={onRelease}>
       <div className="dl-head">
@@ -122,7 +125,7 @@ export function DownloadBubble({ view, canResume, onOpen, onReveal, onResume, on
             {t('panels.ouvrir')}
           </button>
           <button type="button" className="dl-btn" onClick={onReveal}>
-            {t('panels.afficher-dans-le-finder')}
+            {revealLabel(platform)}
           </button>
         </div>
       )}

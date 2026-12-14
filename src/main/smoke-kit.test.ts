@@ -1,10 +1,19 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
 import {
+  opensslCommand,
+  answerWithin,
+  arrowTo,
   beginLedger,
   checkExtensionFolder,
   chooseSuite,
+  clickThePageGets,
+  COUNT_CLICKS,
+  HAS_PAINTED,
+  clickUntilReceived,
   closeLeftoverPanels,
   DEFAULT_SUITE_TIMEOUT_MS,
   exitCodeOf,
@@ -13,8 +22,10 @@ import {
   pollUntil,
   quitCallerOf,
   readSkips,
+  reloadsLanded,
   recorderOf,
   reportFact,
+  steadyValue,
   requireProbes,
   runChain,
   runReportOf,
@@ -30,6 +41,9 @@ import {
   waiterOf,
   watchRun,
   type CheckRecord,
+  slowPageReloadedOnTime,
+  requestAnswered,
+  veilReady,
   type SuiteOutcome
 } from './smoke-kit'
 
@@ -62,6 +76,20 @@ describe('the waits of the engine checks', () => {
     expect(await result).toBe(true)
   })
 
+  it('steadyValue waits for a value that no longer moves, and ignores the time it was not there', async () => {
+    const reads = [null, null, { y: 10 }, { y: 40 }, { y: 40 }, { y: 99 }]
+    const result = steadyValue(async () => reads.shift() ?? null, 1000, 50)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await result).toEqual({ y: 40 })
+  })
+
+  it('steadyValue gives the last value it read when it never settles', async () => {
+    let y = 0
+    const result = steadyValue(async () => ({ y: ++y }), 200, 50)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await result).toEqual({ y: 5 })
+  })
+
   it('pollUntil gives the answer of one last look once the time is up', async () => {
     let looks = 0
     const never = pollUntil(() => (++looks, false), 200, 50)
@@ -75,6 +103,39 @@ describe('the waits of the engine checks', () => {
     setTimeout(() => (late = true), 100)
     await vi.advanceTimersByTimeAsync(100)
     expect(await lastLook).toBe(true)
+  })
+
+  it('answerWithin gives the answer of a question that comes in time, and leaves no timer behind', async () => {
+    const answer = answerWithin(new Promise<string>((resolve) => setTimeout(() => resolve('done'), 50)), 1000)
+    await vi.advanceTimersByTimeAsync(50)
+    expect(await answer).toEqual({ answered: true, value: 'done' })
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('answerWithin says that nothing came when the question is never answered, once the time is up and not before', async () => {
+    let settled = false
+    const never = answerWithin(new Promise<string>(() => undefined), 8000)
+    void never.then(() => (settled = true))
+    await vi.advanceTimersByTimeAsync(7999)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await never).toEqual({ answered: false })
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('answerWithin hands a rejected question on: it is an error, not a missing answer', async () => {
+    const failed = answerWithin(Promise.reject(new Error('Object has been destroyed')), 1000)
+    await expect(failed).rejects.toThrow('Object has been destroyed')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('the full screen suite asks the page to leave only through answerWithin: a window that never leaves must not hold the run', () => {
+    const source = readFileSync(join(__dirname, 'smoke-fullscreen.ts'), 'utf8')
+    const calls = source.split('document.exitFullscreen()').length - 1
+    expect(calls).toBe(1)
+    const leave = /const leave = [\s\S]*?\n  }\n/.exec(source)?.[0] ?? ''
+    expect(leave).toContain('answerWithin(')
+    expect(leave).toContain('document.exitFullscreen()')
   })
 
   it('waiterOf keeps the default time and the step of a suite, and takes another time when one is given', async () => {
@@ -540,6 +601,9 @@ describe('the end of a run', () => {
       1000,
       () => {}
     )
+    // A run that did not reach its end says so in its report: the engine run of a release then runs nothing again.
+    expect(runReportOf({ name: 'electron', version: '45.2.1', chromium: '156' }, [suite], 'the Mac slept')['stopped']).toBe('the Mac slept')
+    expect(runReportOf({ name: 'electron', version: '45.2.1', chromium: '156' }, [suite])).not.toHaveProperty('stopped')
     expect(runReportOf({ name: 'electron', version: '45.2.1', chromium: '156.0.1.2' }, [suite])).toEqual({
       engine: { name: 'electron', version: '45.2.1', chromium: '156.0.1.2' },
       suites: { main: { code: 1, checks: [{ name: 'the page loads', ok: true }, { name: 'the voice reads', ok: true, skipped: true }, { name: 'the rule is applied', ok: false }] } },
@@ -631,6 +695,12 @@ describe('what the checks pin in the settings', () => {
     expect(PINNED_SETTINGS).toMatchObject({ interfaceAppearance: 'dark' })
     expect(PINNED_SETTINGS).not.toHaveProperty('showAdvancedSettings')
   })
+
+  it('turns the warning before a file that can run off for the run, while it stays on by default (a .bin of a suite would wait for a box nobody answers)', () => {
+    expect(PINNED_SETTINGS).toMatchObject({ warnExecutableDownload: false })
+    expect(defaultSettings().warnExecutableDownload).toBe(true)
+    expect({ ...defaultSettings(), ...PINNED_SETTINGS }.warnExecutableDownload).toBe(false)
+  })
 })
 
 describe('a pattern written with ordinary spaces', () => {
@@ -669,5 +739,196 @@ describe('LUCIUM_SMOKE_SKIP, the suites and the parts a run leaves out', () => {
   it('refuses a name that is no suite, and a part with no name: a typing mistake must not run what it was meant to leave out', () => {
     expect(readSkips('sitedatta,guard,main:,other:iso-sidebar', names).unknown).toEqual(['sitedatta', 'main:', 'other:iso-sidebar'])
     expect([...readSkips('sitedatta,guard', names).suites]).toEqual(['guard'])
+  })
+})
+
+describe('arrowTo', () => {
+  /** A list whose highlight goes down one place at a press; a line comes in above `target` after the first press. */
+  function list(lines: string[], late: string) {
+    let at = 0
+    let presses = 0
+    return {
+      highlighted: async () => lines[at]!,
+      down: async () => {
+        if (++presses === 1) lines.splice(1, 0, late)
+        at = Math.min(at + 1, lines.length - 1)
+      }
+    }
+  }
+
+  it('goes down until the line is highlighted, though another came in above it', async () => {
+    const { highlighted, down } = list(['open', 'window'], 'suggestion')
+    expect(await arrowTo(highlighted, down, 'window', 5)).toBe(true)
+    expect(await highlighted()).toBe('window')
+  })
+
+  it('answers false for a line that is not there, after its presses', async () => {
+    const { highlighted, down } = list(['open', 'window'], 'suggestion')
+    expect(await arrowTo(highlighted, down, 'absent', 5)).toBe(false)
+  })
+})
+
+describe('reloadsLanded', () => {
+  const pages = [['a1', 'tab-a'], ['b2', 'tab-b']] as const
+
+  it('is true only once the request of every page has reached the server and its load is over', () => {
+    const all = () => 1
+    const loaded = () => true
+    expect(reloadsLanded(pages, all, loaded)).toBe(true)
+    expect(reloadsLanded(pages, (name) => (name === 'b2' ? 0 : 1), loaded)).toBe(false)
+    expect(reloadsLanded(pages, all, (tab) => tab !== 'tab-b')).toBe(false)
+  })
+})
+
+describe('slowPageReloadedOnTime', () => {
+  it('takes two or three reloads about 7 s apart', () => {
+    expect(slowPageReloadedOnTime([5000, 12_000])).toBe(true)
+    expect(slowPageReloadedOnTime([5000, 12_000, 19_000])).toBe(true)
+    expect(slowPageReloadedOnTime([5000, 11_500])).toBe(true)
+    expect(slowPageReloadedOnTime([5000, 14_999])).toBe(true)
+  })
+
+  it('refuses a countdown started with the load, a missed reload, and a count that is not two or three', () => {
+    expect(slowPageReloadedOnTime([5000, 10_000])).toBe(false)
+    for (const second of [15_000, 17_000, 20_000]) expect(slowPageReloadedOnTime([5000, second]), String(second)).toBe(false)
+    expect(slowPageReloadedOnTime([5000, 12_000, 24_000])).toBe(false)
+    expect(slowPageReloadedOnTime([5000])).toBe(false)
+    expect(slowPageReloadedOnTime([0, 7000, 14_000, 21_000])).toBe(false)
+  })
+})
+
+describe('veilReady', () => {
+  it('waits until the layer has drawn the veil: the shell says it is open before that, and an event sent then is lost', async () => {
+    let looks = 0
+    const ready = veilReady(() => 'splitdrop', async () => ++looks >= 3, waiterOf(1000, 5))
+    await vi.advanceTimersByTimeAsync(20)
+    expect(await ready).toBe(true)
+    expect(looks).toBe(3)
+  })
+
+  it('says no when the shell never opens the veil, even with one left drawn', async () => {
+    const ready = veilReady(() => null, async () => true, waiterOf(20, 5), 20)
+    await vi.advanceTimersByTimeAsync(50)
+    expect(await ready).toBe(false)
+  })
+})
+
+describe('requestAnswered', () => {
+  it('waits for the click to be taken and then for the button to be free again, however long the answer takes', async () => {
+    let looks = 0
+    let busyLooks = 0
+    const seen: number[] = []
+    const busy = async (): Promise<boolean> => {
+      seen.push(looks)
+      return ++busyLooks < 3
+    }
+    const answered = requestAnswered(() => ++looks >= 3, busy, waiterOf(1000, 5))
+    await vi.advanceTimersByTimeAsync(50)
+    expect(await answered).toBe(true)
+    // A button that is free before the click is taken says nothing: it is not even read.
+    expect(seen[0]).toBe(3)
+    expect(busyLooks).toBe(3)
+  })
+
+  it('says no for a request still busy when the time is over', async () => {
+    const answered = requestAnswered(() => true, async () => true, waiterOf(20, 5), 20)
+    await vi.advanceTimersByTimeAsync(50)
+    expect(await answered).toBe(false)
+  })
+})
+
+describe('clickUntilReceived', () => {
+  /** A page that throws away its first `dropped` clicks, as Chromium does before it paints a document, and counts the others. */
+  const page = (dropped: number) => {
+    const seen = { sent: 0, got: 0 }
+    return {
+      seen,
+      click: async () => void (++seen.sent > dropped && seen.got++),
+      received: async () => seen.got > 0
+    }
+  }
+
+  it('clicks once when the page gets the click', async () => {
+    const { seen, click, received } = page(0)
+    const done = clickUntilReceived(click, received, waiterOf(100, 5), 3, 20)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(await done).toEqual({ received: true, sent: 1 })
+    expect(seen.got).toBe(1)
+  })
+
+  it('sends the click again while the page has had nothing of it, and stops at the first one it gets', async () => {
+    const { seen, click, received } = page(2)
+    const done = clickUntilReceived(click, received, waiterOf(100, 5), 4, 20)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await done).toEqual({ received: true, sent: 3 })
+    expect(seen.got).toBe(1)
+  })
+
+  it('waits for a click that is slow to arrive instead of sending a second one', async () => {
+    let sent = 0
+    let looks = 0
+    const done = clickUntilReceived(async () => void sent++, async () => ++looks >= 3, waiterOf(100, 5), 3, 50)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(await done).toEqual({ received: true, sent: 1 })
+    expect(sent).toBe(1)
+  })
+
+  it('gives up after its tries and says the page got nothing', async () => {
+    const { seen, click, received } = page(Infinity)
+    const done = clickUntilReceived(click, received, waiterOf(100, 5), 3, 20)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await done).toEqual({ received: false, sent: 3 })
+    expect(seen.sent).toBe(3)
+  })
+})
+
+describe('clickThePageGets', () => {
+  /** A document that has not painted: it throws away its first `dropped` clicks, and counts the others only once its counter is in. */
+  const unpainted = (dropped: number) => {
+    let sent = 0
+    let counter: number | undefined
+    return {
+      evaluate: async (script: string): Promise<unknown> => {
+        if (script === COUNT_CLICKS) return (counter = 0)
+        if (script === HAS_PAINTED) return false
+        return counter
+      },
+      click: async () => void (++sent > dropped && counter !== undefined && counter++)
+    }
+  }
+
+  it('puts the counter in before the first click, and clicks until the page has counted one', async () => {
+    const { evaluate, click } = unpainted(1)
+    const done = clickThePageGets(evaluate, click, waiterOf(100, 5), 3, 20)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await done).toEqual({ received: true, sent: 2, painted: false })
+  })
+
+  it('says the page got nothing, so a check that fails next is not blamed on the product', async () => {
+    const { evaluate, click } = unpainted(Infinity)
+    const done = clickThePageGets(evaluate, click, waiterOf(100, 5), 3, 20)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await done).toEqual({ received: false, sent: 3, painted: false })
+  })
+})
+
+describe('the openssl of the throw-away certificates', () => {
+  const ofGit = 'C:\\Program Files\\Git\\usr\\bin\\openssl.exe'
+
+  it('takes the one of Git on Windows, which has none on its PATH as a rule', () => {
+    expect(opensslCommand('win32', { ProgramFiles: 'C:\\Program Files' }, (path) => path === ofGit)).toBe(ofGit)
+    expect(opensslCommand('win32', {}, (path) => path === ofGit)).toBe(ofGit)
+  })
+
+  it('falls back to the one of the PATH, on Windows without Git and everywhere else', () => {
+    expect(opensslCommand('win32', {}, () => false)).toBe('openssl')
+    for (const platform of ['darwin', 'linux']) expect(opensslCommand(platform, {}, () => true)).toBe('openssl')
+  })
+
+  it('is what every suite that makes a certificate calls', () => {
+    const suites = readdirSync(__dirname).filter((file) => /^smoke.*\.ts$/.test(file) && !file.endsWith('.test.ts'))
+    const sources = suites.map((file) => [file, readFileSync(join(__dirname, file), 'utf8')] as const)
+    for (const [file, source] of sources) expect(source, file).not.toMatch(/execFileSync\('[^']*openssl'/)
+    expect(sources.filter(([, source]) => source.includes('execFileSync(opensslCommand(), ')).length).toBeGreaterThanOrEqual(7)
   })
 })

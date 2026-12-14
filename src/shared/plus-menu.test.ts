@@ -24,12 +24,33 @@ describe('the rows', () => {
 
 describe('the row of the work views', () => {
   it('comes just before « Nouvelle vue scindée », which stays the last row, only while the work views are on', () => {
-    expect(plusGroups({ workViews: true }).map((group) => group.map((entry) => entry.id))).toEqual([['space', 'folder'], ['boost'], ['workview', 'split']])
-    expect(plusGroups({ workViews: true }).flat().find((entry) => entry.id === 'workview')?.label).toBe('Nouvelle vue de travail…')
-    expect(plusGroups({ workViews: false })).toBe(PLUS_GROUPS)
-    expect(plusGroups({})).toBe(PLUS_GROUPS)
+    expect(plusGroups({ workViews: true, privateWindow: true }).map((group) => group.map((entry) => entry.id))).toEqual([['space', 'folder'], ['boost'], ['workview', 'split']])
+    expect(plusGroups({ workViews: true, privateWindow: true }).flat().find((entry) => entry.id === 'workview')?.label).toBe('Nouvelle vue de travail…')
+    expect(plusGroups({ workViews: false, privateWindow: true })).toBe(PLUS_GROUPS)
+    expect(plusGroups({ privateWindow: true })).toBe(PLUS_GROUPS)
     // A view is made from nothing: no tab is needed.
     expect(plusEntryEnabled('workview', { tabUrl: null })).toBe(true)
+  })
+})
+
+describe('the rows of the private window and the private tab', () => {
+  const ids = (context: Parameters<typeof plusGroups>[0]) => plusGroups(context).map((group) => group.map((entry) => entry.id))
+  it('make a group of their own before the split one, with the shortcuts of the menu', () => {
+    expect(ids({ privateTabs: true })).toEqual([['space', 'folder'], ['boost'], ['privateWindow', 'privateTab'], ['split']])
+    expect(ids({ privateTabs: true, workViews: true })).toEqual([['space', 'folder'], ['boost'], ['privateWindow', 'privateTab'], ['workview', 'split']])
+    const [window, tab] = plusGroups({ privateTabs: true })[2]!
+    expect([window?.label, tab?.label]).toEqual(['Nouvelle fenêtre privée', 'Nouvel onglet privé'])
+    expect([window?.command, tab?.command]).toEqual(['privateWindow', 'newPrivateTab'])
+    expect(plusShortcut(window!, undefined, 'darwin')).toBe('⇧ ⌘ N')
+  })
+  it('lose the tab while private tabs are off, and both inside a private window', () => {
+    expect(ids({ privateTabs: false })).toEqual([['space', 'folder'], ['boost'], ['privateWindow'], ['split']])
+    expect(ids({ privateTabs: true, privateWindow: true })).toEqual([['space', 'folder'], ['boost'], ['split']])
+    expect(plusGroups({ privateTabs: true, privateWindow: true })).toBe(PLUS_GROUPS)
+    expect(ids({})).toEqual([['space', 'folder'], ['boost'], ['privateWindow'], ['split']])
+  })
+  it('are always enabled (no tab, no lock is needed)', () => {
+    for (const id of ['privateWindow', 'privateTab'] as const) expect(plusEntryEnabled(id, { tabUrl: null, spaceLocked: true }), id).toBe(true)
   })
 })
 

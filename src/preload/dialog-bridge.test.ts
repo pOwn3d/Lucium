@@ -59,7 +59,7 @@ function page(own: Partial<FakeWindow> & { prompt: unknown }, origin = 'https://
 describe('the dialog bridge', () => {
   it('replaces prompt() in the main world, once, with the function the page will call', async () => {
     await install()
-    expect(contextBridge.executeInMainWorld).toHaveBeenCalledTimes(1)
+    expect(contextBridge.executeInMainWorld).toHaveBeenCalledTimes(2)
     expect(pagePrompt()).not.toBe(nativePrompt)
     expect(typeof fake.prompt).toBe('function')
   })
@@ -449,7 +449,7 @@ describe('a document without context isolation (an offscreen document of an exte
   it('keeps the bridge in a page that has isolation, a tab', async () => {
     proc.contextIsolated = true
     await install()
-    expect(contextBridge.executeInMainWorld).toHaveBeenCalledTimes(1)
+    expect(contextBridge.executeInMainWorld).toHaveBeenCalledTimes(2)
     expect(pagePrompt()).not.toBe(nativePrompt)
   })
 
@@ -457,7 +457,7 @@ describe('a document without context isolation (an offscreen document of an exte
     proc.contextIsolated = undefined
     refuse()
     await install()
-    expect(contextBridge.executeInMainWorld).toHaveBeenCalledTimes(1)
+    expect(contextBridge.executeInMainWorld).toHaveBeenCalledTimes(2)
     expect(console.warn).toHaveBeenCalledWith('[lucium] the dialog bridge could not be installed in this frame:', 'contextBridge API can only be used when contextIsolation is enabled')
   })
 })

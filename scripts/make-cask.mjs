@@ -16,7 +16,7 @@
 //     Gatekeeper. It must describe this very image (its version, name, SHA-256 and size).
 // The version is the one the image's name carries. Then it writes <tap>/Casks/lucium.rb (the folder Casks/ is made when the tap has none).
 //
-// After it: in the tap, `brew style --cask Casks/lucium.rb`, commit, push; then `brew install --cask pOwn3d/lucium/lucium` on a Mac, as a trial.
+// After it: in the tap, `brew style Casks/lucium.rb`, commit, push; then `brew install --cask pOwn3d/lucium/lucium` on a Mac, as a trial.
 //
 // Options:
 //   --tap <folder>   the checkout of the tap (required)
@@ -82,4 +82,4 @@ if (!result.ok) {
 }
 console.log(`✅ ${result.caskFile}: Lucium ${result.version}`)
 console.log(`   SHA-256 ${result.sha256}, read from ${dmgNameOf(result.version)}.sha256; the image hashed here (${result.size} bytes) has the same.`)
-console.log(`   Next, in the tap: brew style --cask ${CASK_FILE.join('/')}, commit, push; then brew install --cask pOwn3d/lucium/lucium, as a trial.`)
+console.log(`   Next, in the tap: brew style ${CASK_FILE.join('/')}, commit, push; then brew install --cask pOwn3d/lucium/lucium, as a trial.`)

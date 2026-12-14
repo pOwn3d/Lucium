@@ -1,0 +1,50 @@
+{
+  "case": "blocking-worker",
+  "date": "2026-12-10T09:58:39.014Z",
+  "n": 11,
+  "machine": {
+    "cpu": "Apple M4 Max",
+    "cores": 14,
+    "memoryGb": 36
+  },
+  "electron": "45.5.0",
+  "v8": "15.6.75.63-electron.46fec525e2404bf6",
+  "sizes": {
+    "build": {
+      "date": "2026-12-10T09:58:48.609Z",
+      "load": {
+        "min": 6.172,
+        "max": 6.568,
+        "discarded": 0
+      },
+      "variants": {
+        "js-worker": {
+          "metrics": {
+            "mainLongestGap": {
+              "median": 3.327,
+              "p25": 3.25,
+              "p75": 3.898
+            },
+            "mainDeserialize": {
+              "median": 18.299,
+              "p25": 17.857,
+              "p75": 18.59
+            },
+            "wall": {
+              "median": 628.33,
+              "p25": 595.518,
+              "p75": 640.39
+            }
+          },
+          "info": {}
+        }
+      },
+      "digests": {
+        "js-worker": [
+          "n/a"
+        ]
+      },
+      "identical": true
+    }
+  }
+}

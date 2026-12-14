@@ -18,7 +18,7 @@ import { PANEL_SCREENS_MAX } from './panel-scale'
 import { isClosedPageUrl } from './closed-history'
 import { FOLDER_MAX_DEPTH, folderDepth, type FolderSide } from './folders'
 import { LIVE_FOLDERS_MAX } from './live-folders'
-import { SESSIONS_MAX } from './sessions'
+import { SESSIONS_MAX, asideOf } from './sessions'
 import { SPLIT_MAX_PANES, SPLIT_MIN_RATIO } from './split'
 import { STATE_VERSION, type SidebarState, type SplitArrangement } from './model'
 import type { JoinZone } from './split-grid'
@@ -85,6 +85,8 @@ const SETTING_PATCHES: Array<Record<string, unknown>> = [
   { reopenHistory: false },
   { reopenHistory: true },
   { autoArchiveHours: 0 },
+  { forgetUnusedPermissionsDays: 30 },
+  { forgetUnusedPermissionsDays: 0 },
   { autoArchiveHours: 1 },
   { tidyPinnedTitles: true },
   { sidebarRight: true },
@@ -107,6 +109,8 @@ const FEATURES: ReadonlyArray<readonly [string, number]> = [
 
 class Gen {
   state: SidebarState
+  /** The clock of the run, as `play` moves it: the reminders are set relative to it. */
+  now = 1_700_000_000_000
   /** Earlier states, for the actions that bring a whole saved state back. */
   readonly history: SidebarState[] = []
   private serial = 0
@@ -269,6 +273,10 @@ const GENERATORS: Generators = {
   'blocking/site-mode': (g) => ({ type: 'blocking/site-mode', site: g.pick(['a.example', 'b.example']), mode: g.pick(['standard', 'strict', null]), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'autoplay/site': (g) => ({ type: 'autoplay/site', site: g.pick(['a.example', 'b.example']), mode: g.pick(['allow', 'block', null] as const), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'readable/site': (g) => ({ type: 'readable/site', site: g.pick(['a.example', 'b.example']), mode: g.pick(['original', 'dark', 'light', null] as const), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
+  'javascript/site': (g) => ({ type: 'javascript/site', site: g.pick(['a.example', 'b.example']), off: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
+  'copyunblock/site': (g) => ({ type: 'copyunblock/site', site: g.pick(['a.example', 'b.example']), on: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
+  'unread/site': (g) => ({ type: 'unread/site', site: g.pick(['a.example', 'b.example']), off: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
+  'mute/site': (g) => ({ type: 'mute/site', site: g.pick(['a.example', 'b.example']), muted: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'siteclear/site': (g) => ({ type: 'siteclear/site', site: g.pick(['a.example', 'b.example']), on: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'filterlist/add': (g) => {
     const id = `custom-${g.int(4).toString(16).padStart(8, '0')}`
@@ -277,7 +285,8 @@ const GENERATORS: Generators = {
   'filterlist/remove': (g) => ({ type: 'filterlist/remove', id: `custom-${g.int(4).toString(16).padStart(8, '0')}` }),
   'filterlist/enable': (g) => ({ type: 'filterlist/enable', id: `custom-${g.int(4).toString(16).padStart(8, '0')}`, enabled: g.chance(0.5) }),
   'profile/used': (g) => ({ type: 'profile/used', id: g.pick(PROFILES) }),
-  'profile/revert-missing': (g) => ({ type: 'profile/revert-missing', ids: [g.pick(PROFILES)] }),
+  // Mostly a profile some space really uses, so that the action changes something in the run (a blind pick among five names rarely meets one).
+  'profile/revert-missing': (g) => ({ type: 'profile/revert-missing', ids: [g.chance(0.7) ? g.pick(g.state.spaces.map((space) => space.profileId)) : g.pick(PROFILES)] }),
   'developer/site': (g) => ({ type: 'developer/site', site: g.pick(['a.example', 'b.example']), enabled: g.chance(0.5) }),
   'extension/set-enabled': (g) => ({ type: 'extension/set-enabled', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), enabled: g.chance(0.5) }),
   'today/clear': (g) => ({ type: 'today/clear', ...(g.chance(0.5) ? { spaceId: g.spaceId() } : {}) }),
@@ -290,6 +299,11 @@ const GENERATORS: Generators = {
   'readlater/add': (g) => ({ type: 'readlater/add', tabId: g.tabId() }),
   'readlater/open': (g) => ({ type: 'readlater/open', id: g.idFrom(g.state.readLater.map((i) => i.id)) }),
   'readlater/remove': (g) => ({ type: 'readlater/remove', id: g.idFrom(g.state.readLater.map((i) => i.id)) }),
+  // Relative to the clock of the run, which moves forward between steps: some reminders come due, and the odd one is already past.
+  'reminder/add': (g) => ({ type: 'reminder/add', tabId: g.tabWhere((tab) => tab.private !== true && /^https?:/.test(tab.url)), dueAt: g.chance(0.15) ? g.pick([0, 1, Number.NaN]) : g.now + g.pick([10 ** 5, 10 ** 6, 10 ** 7, 3 * 10 ** 7]) }),
+  'reminder/cancel': (g) => ({ type: 'reminder/cancel', id: g.idFrom(g.state.tabReminders.map((r) => r.id)) }),
+  'reminder/open': (g) => ({ type: 'reminder/open', id: g.idFrom(g.state.tabReminders.map((r) => r.id)) }),
+  'reminder/fire': () => ({ type: 'reminder/fire' }),
   'readlater/clear': () => ({ type: 'readlater/clear' }),
   'readlater-folder/create': (g) => ({ type: 'readlater-folder/create', name: g.text() }),
   'readlater-folder/rename': (g) => ({ type: 'readlater-folder/rename', id: g.idFrom(g.state.readLaterFolders.map((f) => f.id)), name: g.text() }),
@@ -409,6 +423,10 @@ const GENERATORS: Generators = {
   },
   'commandbar/put-back': (g) => ({ type: 'commandbar/put-back', profileId: g.pick(['default', 'work', 'gone', '__proto__']), url: `${g.pick(URLS)}${g.int(400)}`, count: g.pick([1, 3, 0, -2, 1.5, Number.NaN, 1e12]) }),
   'sidepanel/behavior': (g) => ({ type: 'sidepanel/behavior', extensionId: g.pick(['ext1', 'ext2']), openOnActionClick: g.chance(0.5) }),
+  // A visit means something only for a site that holds an answer: the run draws one of them when there is one.
+  'permission/visit': (g) => ({ type: 'permission/visit', origin: g.chance(0.8) && Object.keys(g.state.sitePermissions).length > 0 ? g.pick(Object.keys(g.state.sitePermissions)) : `https://o${g.int(30)}.example`, day: g.int(30_000) }),
+  'permission/forget-visits': (g) => (g.chance(0.5) ? { type: 'permission/forget-visits' } : { type: 'permission/forget-visits', host: `o${g.int(30)}.example`, subdomains: g.chance(0.5) }),
+  'permission/sweep': (g) => ({ type: 'permission/sweep', day: g.int(30_000) }),
   'permission/set': (g) => ({ type: 'permission/set', origin: `https://o${g.int(30)}.example`, permission: g.pick(['camera', 'geolocation', 'notifications']), decision: g.pick(['allow', 'deny', null] as const) }),
   'favorite/add': (g) => ({ type: 'favorite/add', url: g.goodUrl(), title: g.text(), ...(g.chance(0.3) ? { faviconUrl: 'https://a.example/i.png' } : {}), ...(g.chance(0.5) ? { toIndex: g.maybeIndex() } : {}), ...(g.chance(0.5) ? { spaceId: g.spaceId() } : {}) }),
   'favorite/place': (g) => ({ type: 'favorite/place', id: g.favoriteId(), toIndex: g.maybeIndex() }),
@@ -449,6 +467,8 @@ const GENERATORS: Generators = {
   'session/delete': (g) => ({ type: 'session/delete', id: g.sessionId() }),
   'space/aside': (g) => ({ type: 'space/aside', id: g.spaceId() }),
   'space/reopen': (g) => ({ type: 'space/reopen', id: g.sessionId() }),
+  // A space of the state itself, as a transfer file would hold it: its ids are taken, so the import has to make them anew.
+  'space/import': (g) => ({ type: 'space/import', aside: asideOf(g.state, g.spaceId()) ?? { space: g.state.spaces[0]!, index: 0, folders: [], tabs: [], splits: [], selected: null, archive: [] } }),
   'backup/restore': (g) => {
     const from = g.history.length > 0 && !g.chance(0.2) ? g.pick(g.history) : g.state
     const { spaces, tabs, folders, activeSpaceId, activeTabBySpace, splits, archive } = from
@@ -476,6 +496,38 @@ const GENERATORS: Generators = {
   'view/reset': (g) => ({ type: 'view/reset', id: g.workViewId(), ...(g.chance(0.5) ? { spaceId: g.spaceId() } : {}) }),
   'view/move': (g) => ({ type: 'view/move', id: g.workViewId(), direction: g.pick([-1, 1] as const) }),
   'view/remove': (g) => ({ type: 'view/remove', id: g.workViewId() }),
+  'sync/apply': (g) => {
+    // What a session works out: entities that arrive (some with fields that are not fine), fields that change or go, entities that are removed (some that changed since the
+    // freeze, so that their `expect` is stale), lists in a new order (with ids that name nothing), and settings (some outside the closed list).
+    const kinds = ['space', 'folder', 'tab', 'favorite', 'archived'] as const
+    const upserts = Array.from({ length: g.int(5) }, () => {
+      const kind = g.pick(kinds)
+      const existing = { space: g.spaceId(), folder: g.folderId(), tab: g.tabId(), favorite: g.favoriteId(), archived: g.archiveId() }[kind]
+      return {
+        kind,
+        id: g.chance(0.5) ? existing : g.ghost('sync'),
+        create: g.chance(0.6),
+        fields: { ...(g.chance(0.5) ? { name: g.text() } : {}), ...(g.chance(0.6) ? { url: g.url() } : {}), ...(g.chance(0.4) ? { title: g.text() } : {}), ...(g.chance(0.5) ? { spaceId: g.spaceId() } : {}), ...(g.chance(0.3) ? { folderId: g.folderId() } : {}), ...(g.chance(0.4) ? { pinned: true } : {}), ...(g.chance(0.2) ? { theme: g.theme() } : {}), ...(g.chance(0.1) ? { ['__proto__']: { polluted: true } } : {}) },
+        remove: g.chance(0.3) ? [g.pick(['anchorUrl', 'icon', 'customTitle', 'hideHeader'])] : [],
+        expect: g.chance(0.5) ? {} : { name: g.text() }
+      }
+    })
+    const removals = Array.from({ length: g.int(3) }, () => ({ kind: g.pick(kinds), id: g.chance(0.5) ? g.tabId() : g.spaceId(), expect: g.chance(0.5) ? {} : { name: g.text() } }))
+    const spaceIds = g.state.spaces.map((s) => s.id)
+    const order: Record<string, string[]> = {}
+    if (g.chance(0.5)) order['spaces'] = [...spaceIds, g.ghost('space')].reverse()
+    if (g.chance(0.5)) order[`tabs:${g.spaceId()}:-`] = [g.tabId(), g.tabId(), g.ghost('tab')]
+    if (g.chance(0.3)) order[`folders:${g.spaceId()}:-`] = [g.folderId(), g.folderId()]
+    if (g.chance(0.3)) order[`favorites:${g.pick(PROFILES)}`] = [g.favoriteId(), g.favoriteId()]
+    if (g.chance(0.2)) order['nonsense'] = [g.tabId()]
+    const settings: Record<string, unknown> = {}
+    if (g.chance(0.4)) settings['httpsUpgrade'] = g.pick([true, false, 'yes', 3])
+    if (g.chance(0.3)) settings['autoArchiveHours'] = g.pick([0, 12, -3, Number.NaN, 'x'])
+    if (g.chance(0.3)) settings['profileNames'] = g.pick([{}, { work: 'Travail' }, { work: 3 }, 'x'])
+    if (g.chance(0.2)) settings['lockEnabled'] = g.pick([true, false])
+    if (g.chance(0.2)) settings['proxyEnabled'] = true
+    return { type: 'sync/apply', patch: { upserts, removals, order, settings } }
+  },
   'view/restore': (g) => {
     // A view removed earlier in the run, as the notice kept it, or one made up.
     const gone = g.history.flatMap((earlier) => earlier.workViews).filter((view) => !g.state.workViews.some((each) => each.id === view.id))
@@ -483,7 +535,15 @@ const GENERATORS: Generators = {
     return { type: 'view/restore', view, index: g.maybeIndex(), splitIds: g.chance(0.5) ? [g.splitId()] : [] }
   },
   'favicon/fill': (g) => ({ type: 'favicon/fill', entries: Array.from({ length: g.int(3) }, () => ({ kind: g.pick(['favorite', 'tab'] as const), id: g.pick([g.tabId(), g.favoriteId()]), origin: 'https://a.example', faviconUrl: 'https://a.example/i.png' })) }),
-  'extension/set-tab-capture': (g) => ({ type: 'extension/set-tab-capture', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) })
+  'extension/set-tab-capture': (g) => ({ type: 'extension/set-tab-capture', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
+  'extension/set-proxy-control': (g) => ({ type: 'extension/set-proxy-control', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), name: 'VPN', allowed: g.chance(0.5) }),
+  'extension/fold-proxy-mark': (g) => ({ type: 'extension/fold-proxy-mark', profileId: g.pick(PROFILES), folded: g.chance(0.5) }),
+  'extension/forget-proxy-control': (g) => ({ type: 'extension/forget-proxy-control', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32) }),
+  'extension/set-proxy-route': (g) => ({ type: 'extension/set-proxy-route', profileId: g.chance(0.8) ? (Object.keys(g.state.settings.profiles).find((id) => g.state.settings.profiles[id]?.proxyPilot) ?? 'default') : g.pick(PROFILES), extensionId: 'a'.repeat(32), route: g.chance(0.5) ? { server: 'proxy.example:443', bypass: ['<local>'] } : null }),
+  'extension/set-user-scripts': (g) => ({ type: 'extension/set-user-scripts', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
+  'extension/set-new-tab': (g) => ({ type: 'extension/set-new-tab', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
+  'readlater/put': (g) => ({ type: 'readlater/put', url: g.pick(['https://a.example/', 'https://b.example/', 'file:///x']), title: g.text(), read: g.chance(0.5), profileId: g.pick(PROFILES) }),
+  'readlater/update': (g) => ({ type: 'readlater/update', id: g.idFrom(g.state.readLater.map((i) => i.id)), ...(g.chance(0.5) ? { title: g.text() } : {}), ...(g.chance(0.5) ? { read: g.chance(0.5) } : {}) })
 }
 
 const ACTION_TYPES = Object.keys(GENERATORS) as Array<Action['type']>
@@ -679,6 +739,8 @@ export function violations(state: SidebarState): string[] {
   if (state.sessions.length > SESSIONS_MAX) bad(`${state.sessions.length} sessions`)
   if (Object.values(state.commandBarUsage).some((usage) => Object.keys(usage).length > 300)) bad('command bar usage grew past its bound')
   if (Object.keys(state.sitePermissions).length > 2000) bad('site permissions grew past their bound')
+  if (Object.keys(state.siteVisits).length > 2000) bad('site visits grew past their bound')
+  if (Object.keys(state.siteVisits).some((origin) => !Object.hasOwn(state.sitePermissions, origin))) bad('a visit is written for a site that holds no answer')
   if (state.readLater.length > 500) bad('read-later list grew past its bound')
   if (state.bookmarks.length > 5000) bad('bookmarks grew past their bound')
   if (Object.keys(state.settings.panelSizes).length > PANEL_SCREENS_MAX) bad('the remembered screens grew past their bound')
@@ -715,7 +777,9 @@ export function play(seed: number, steps: number, survey?: (failure: Failure) =>
   }
   const types = ACTION_TYPES
   // Start from a small populated state, so that the first actions have something to act on, with a random choice of the optional functions on.
-  const patch = Object.fromEntries(FEATURES.filter(([, odds]) => gen.chance(odds)).map(([key]) => [key, true]))
+  const patch: Record<string, unknown> = Object.fromEntries(FEATURES.filter(([, odds]) => gen.chance(odds)).map(([key]) => [key, true]))
+  // The one option that is a delay, not a switch: the sweep of the permissions of unvisited sites does nothing without it.
+  if (gen.chance(0.5)) patch['forgetUnusedPermissionsDays'] = 30
   gen.state = reduce(gen.state, { type: 'settings/update', patch }, ctx)
   gen.state = [0, 1, 2, 3, 4, 5].reduce<SidebarState>((s, i) => reduce(s, { type: 'tab/open', url: URLS[i]!, background: true }, ctx), gen.state)
   // One space has a video behind it from the start, so that the framing of a video has one to act on.
@@ -727,6 +791,7 @@ export function play(seed: number, steps: number, survey?: (failure: Failure) =>
   let beforeText = canonical(gen.state)
   for (let step = 0; step < steps; step++) {
     ctx.now += gen.int(3 * 3_600_000)
+    gen.now = ctx.now
     // Mostly the actions of everyday use, now and then any other.
     const type = gen.chance(0.7) ? gen.pick(EVERYDAY) : gen.pick(types)
     const action = GENERATORS[type](gen) as Action
@@ -778,12 +843,20 @@ const EVERYDAY: Array<Action['type']> = [
   'tab/open', 'tab/open', 'tab/open', 'tab/open', 'tab/open', 'tab/open', 'tab/update', 'tab/update', 'tab/move', 'tabs/move', 'folder/create', 'tab/pin', 'tab/pin', 'tab/select', 'tab/close', 'tab/pin', 'tab/unpin', 'tab/move', 'tabs/move', 'tab/archive', 'tab/duplicate', 'tab/move-to-space', 'tab/rename',
   'folder/create', 'folder/create-with', 'folder/move', 'folder/delete', 'folder/duplicate', 'folder/to-space', 'folder/toggle', 'folder/bottom', 'folder/bottom', 'tabs/tidy', 'tabs/tidy', 'tabs/tidy', 'tabs/untidy', 'tabs/untidy',
   'space/create', 'space/select', 'space/update', 'space/move',
+  'reminder/add', 'reminder/fire', 'reminder/open',
   'favorite/add', 'favorite/open', 'favorite/remove', 'favorite/place', 'favorite/move',
   'split/create', 'split/create', 'split/create', 'split/remove', 'split/move', 'split/ratios', 'split/orientation', 'split/orientation', 'split/restore', 'split/layout', 'split/layout', 'split/grid', 'split/grid',
   'archive/restore', 'archive/restore-last', 'archive/sweep', 'tab/tree-collapse', 'tab/tree-detach', 'settings/update', 'tab/back-to-origin', 'import/merge', 'import/revert',
   'container/create', 'container/update', 'container/rule', 'container/permission', 'container/delete', 'tab/set-container', 'space/panel-add', 'space/panel-remove', 'bookmark/add', 'bookmark/tag-rename', 'bookmark/tag-delete', 'bookmark/edit', 'readlater/add', 'readlater/move', 'readlater-folder/create', 'readlater-folder/collapse', 'tabs/reset-pinned', 'tab/back-to-anchor', 'tab/separate', 'tab/replace-anchor', 'livefolder/result', 'livefolder/refresh', 'livefolder/edit', 'livefolder/edit', 'livefolder/create', 'filterlist/add', 'filterlist/enable', 'filterlist/remove', 'favicon/fill', 'tab/forget-origin',
-  'session/save', 'session/restore', 'space/reopen', 'livefolder/create',
-  'view/save', 'view/save', 'view/open', 'view/open', 'view/edit', 'view/capture', 'view/reset', 'view/move', 'view/remove', 'view/restore', 'view/create'
+  'session/save', 'session/restore', 'space/reopen', 'livefolder/create', 'permission/forget-visits', 'archive/forget-pages',
+  'view/save', 'view/save', 'view/open', 'view/open', 'view/edit', 'view/capture', 'view/capture', 'view/capture', 'view/reset', 'view/move', 'view/remove', 'view/restore', 'view/create',
+  'sync/apply', 'sync/apply', 'sync/apply',
+  // The route is set only for the extension that holds the profile: both are played often enough to meet.
+  'extension/set-proxy-control', 'extension/set-proxy-control', 'extension/set-proxy-route', 'extension/set-proxy-route', 'extension/fold-proxy-mark',
+  // Each needs a tab that was given something earlier in the same run (an origin, a pinned address).
+  'tab/forget-origin', 'tabs/reset-pinned',
+  // Both need visits recorded earlier in the same run.
+  'permission/visit', 'permission/visit', 'permission/sweep', 'permission/forget-visits'
 ]
 
 function report(failure: Failure): string {
@@ -794,7 +867,7 @@ function report(failure: Failure): string {
 const env: Record<string, string | undefined> = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {}
 const SEED = env['PROP_SEED'] !== undefined ? Number(env['PROP_SEED']) : undefined
 const SEEDS = Number(env['PROP_SEEDS'] ?? 60)
-const STEPS = Number(env['PROP_STEPS'] ?? 250)
+const STEPS = Number(env['PROP_STEPS'] ?? 300)
 
 describe('the sidebar reducer, on random sequences of every action', () => {
   it('has a generator for every action of the reducer (the table is typed on the Action union)', () => {

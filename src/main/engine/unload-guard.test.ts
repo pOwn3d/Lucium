@@ -4,7 +4,7 @@ const showMessageBoxSync = vi.fn()
 vi.mock('electron', () => ({ dialog: { showMessageBoxSync: (...args: unknown[]) => showMessageBoxSync(...args) } }))
 
 import type { BrowserWindow } from 'electron'
-import { GRANT_WINDOW_MS, INTENT_WINDOW_MS, LeaveGate, askWithSheet, mayLeave, setLeaveAsker } from './unload-guard'
+import { GRANT_WINDOW_MS, INTENT_WINDOW_MS, LeaveGate, SETTLE_TIMEOUT_MS, askWithSheet, mayLeave, refusalAnswered, setLeaveAsker } from './unload-guard'
 import { frenchSpaces } from '@shared/french-typography'
 
 const window = (destroyed = false): BrowserWindow => ({ isDestroyed: () => destroyed }) as unknown as BrowserWindow
@@ -235,5 +235,206 @@ describe('the sheet of Lucium', () => {
     const late = event()
     g.onPrevent(late)
     expect(late.prevented).toBe(false)
+  })
+})
+
+// Chromium ends a refused navigation only once the renderer has answered its `beforeunload`, after Electron's `will-prevent-unload`. A navigation started
+// before that sends no second `beforeunload`, and the late "no" cancels it (Navigator::BeforeUnloadCompleted): the page stayed after "Quitter".
+describe('"Quitter" answered before the page is done with the refusal', () => {
+  const event = () => ({ prevented: false, preventDefault() { this.prevented = true } })
+  const flush = async () => {
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+  }
+
+  /** A page on a stand-in of Chromium: `answer()` is the renderer's late reply to the refused `beforeunload`. */
+  function chromium(options: { settled?: () => Promise<void>; gone?: () => boolean } = {}) {
+    let url = '/trap'
+    let waiting = false
+    let pending: string | null = null
+    let done!: () => void
+    const refused = new Promise<void>((resolve) => (done = resolve))
+    const sheet: Array<(leave: boolean) => void> = []
+    const gate = new LeaveGate({
+      win: () => window(),
+      site: () => 'example.com',
+      ask: () => new Promise<boolean>((resolve) => sheet.push(resolve)),
+      settled: options.settled ?? (() => refused),
+      ...(options.gone ? { gone: options.gone } : {})
+    })
+    const load = (to: string): void => {
+      gate.intend(() => load(to))
+      pending = to
+      // Still waiting for the first answer: no second `beforeunload`.
+      if (waiting) return
+      waiting = true
+      const e = event()
+      gate.onPrevent(e)
+      if (e.prevented) {
+        url = pending
+        pending = null
+        waiting = false
+      }
+    }
+    const answer = (): void => {
+      waiting = false
+      pending = null
+      done()
+    }
+    return { gate, load, answer, sheet, url: () => url }
+  }
+
+  it('reaches the address the user asked for: the navigation starts again only once the refused one is over', async () => {
+    const page = chromium()
+    page.load('/plain')
+    page.sheet[0]!(true)
+    await flush()
+    page.answer()
+    await flush()
+    expect(page.url()).toBe('/plain')
+  })
+
+  it('keeps the page and its address on "Rester", whenever the page is done with the refusal', async () => {
+    const page = chromium()
+    page.load('/plain')
+    page.sheet[0]!(false)
+    await flush()
+    page.answer()
+    await flush()
+    expect(page.url()).toBe('/trap')
+    expect(page.sheet).toHaveLength(1)
+  })
+
+  it('starts the navigation again anyway when the page never answers, or cannot be asked', async () => {
+    vi.useFakeTimers()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      const redo = vi.fn()
+      const cases: Array<() => Promise<void>> = [() => new Promise<void>(() => undefined), () => Promise.reject(new Error('frame gone'))]
+      for (const settled of cases) {
+        const page = chromium({ settled })
+        page.gate.intend(redo)
+        page.gate.onPrevent(event())
+        page.sheet[0]!(true)
+        await vi.advanceTimersByTimeAsync(SETTLE_TIMEOUT_MS)
+      }
+      expect(redo).toHaveBeenCalledTimes(2)
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('did not answer'))
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('could not be asked'), 'frame gone')
+    } finally {
+      vi.useRealTimers()
+      warn.mockRestore()
+    }
+  })
+
+  it('does not start it again over a navigation the user asked for meanwhile, nor on a page that is gone', async () => {
+    let gone = false
+    for (const meanwhile of ['another', 'closed'] as const) {
+      let done!: () => void
+      const page = chromium({ settled: () => new Promise<void>((resolve) => (done = resolve)), gone: () => gone })
+      const redo = vi.fn()
+      page.gate.intend(redo)
+      page.gate.onPrevent(event())
+      page.sheet[0]!(true)
+      await flush()
+      if (meanwhile === 'another') page.gate.intend(vi.fn())
+      else gone = true
+      done()
+      await flush()
+      expect(redo, meanwhile).not.toHaveBeenCalled()
+    }
+  })
+
+  // The page can navigate by itself while "Quitter" waits, and the system box then asks again: the last answer counts.
+  it('does not start it again once the user has answered "Rester" meanwhile', async () => {
+    let done!: () => void
+    const page = chromium({ settled: () => new Promise<void>((resolve) => (done = resolve)) })
+    const redo = vi.fn()
+    const boxes: string[] = []
+    setLeaveAsker((_win, site) => (boxes.push(site), false))
+    try {
+      page.gate.intend(redo)
+      page.gate.onPrevent(event())
+      page.sheet[0]!(true)
+      await flush()
+      const second = event()
+      page.gate.onPrevent(second)
+      expect(boxes).toHaveLength(1)
+      expect(second.prevented).toBe(false)
+      done()
+      await flush()
+      expect(redo).not.toHaveBeenCalled()
+      // No pass was left behind: the next refusal of the page is still refused.
+      const third = event()
+      page.gate.onPrevent(third)
+      expect(third.prevented).toBe(false)
+    } finally {
+      setLeaveAsker(null)
+    }
+  })
+
+  it('counts the pass from the moment the navigation starts again, not from the answer: the wait does not use it up', async () => {
+    let time = 0
+    let done!: () => void
+    const answers: Array<(leave: boolean) => void> = []
+    const gate = new LeaveGate({
+      win: () => window(),
+      site: () => 'example.com',
+      ask: () => new Promise<boolean>((resolve) => answers.push(resolve)),
+      settled: () => new Promise<void>((resolve) => (done = resolve)),
+      now: () => time
+    })
+    const redo = vi.fn()
+    gate.intend(redo)
+    gate.onPrevent(event())
+    answers[0]!(true)
+    await flush()
+    time = SETTLE_TIMEOUT_MS - 1
+    done()
+    await flush()
+    expect(redo).toHaveBeenCalledOnce()
+    time += GRANT_WINDOW_MS - 1
+    const again = event()
+    gate.onPrevent(again)
+    expect(again.prevented).toBe(true)
+  })
+
+  it('says so when the navigation cannot be started again', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const page = chromium({ settled: () => Promise.resolve() })
+      page.gate.intend(() => {
+        throw new Error('no web contents')
+      })
+      page.gate.onPrevent(event())
+      page.sheet[0]!(true)
+      await flush()
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('cannot start the navigation again'), 'no web contents')
+    } finally {
+      error.mockRestore()
+    }
+  })
+
+  it('has answered once every frame of the page has run a script, and says so when none of them can', async () => {
+    const order: string[] = []
+    let release!: () => void
+    const main = { executeJavaScript: vi.fn(async () => void order.push('main')) }
+    const child = { executeJavaScript: vi.fn(() => new Promise<void>((resolve) => (release = resolve))) }
+    const over = refusalAnswered([main, child]).then(() => order.push('over'))
+    await flush()
+    expect(order).toEqual(['main'])
+    release()
+    await over
+    expect(order).toEqual(['main', 'over'])
+    // A frame that went away does not cut the wait for the others short.
+    const lost = { executeJavaScript: () => Promise.reject(new Error('disposed')) }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      await expect(refusalAnswered([lost, main])).resolves.toBeUndefined()
+      expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('1 of 2 frames'), 'disposed')
+      await expect(refusalAnswered([lost])).rejects.toThrow('disposed')
+      expect(warn).toHaveBeenCalledOnce()
+    } finally {
+      warn.mockRestore()
+    }
   })
 })

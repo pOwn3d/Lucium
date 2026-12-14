@@ -3,18 +3,43 @@
 
 import { BrowserWindow } from 'electron'
 import type { PageProbe } from '@shared/sleep'
-import type { ViewLoan } from './types'
+import type { LentKey, ViewLoan } from './types'
 import { SLEEP_PROBE, probeWithFrames } from './sleep-probe'
 import { SLEEP_WORLD, SLEEP_PROBE_TIMEOUT_MS, RELEASE_ANSWER_MS, TRACK_INPUT } from './electron-page-scripts'
 import { ElectronPageMedia } from './electron-page-media'
 
 export abstract class ElectronPageLifecycle extends ElectronPageMedia {
-  /** Starts watching what the user types in this document, for `probeForSleep`. */
+  private disarmTrackInput: (() => void) | null = null
+  /**
+   * Arms the watcher of what the user types in this document, for `probeForSleep`: nothing is put in the page until the first key or
+   * click reaches it (Chromium tells the main process of both, frames included), so a page nobody types in carries no listener.
+   */
   protected trackInput(): void {
-    this.webContents.executeJavaScriptInIsolatedWorld(SLEEP_WORLD, [{ code: TRACK_INPUT }]).catch((error: unknown) => {
-      // Without the watcher the page just reports no typed text: that costs a sleep decision some caution, not a failure.
-      if (!this.gone) console.warn(`[engine] cannot watch the fields of page ${this.id}:`, (error as Error).message)
-    })
+    this.disarmTrackInput?.()
+    const wc = this.webContents
+    const arm = (typedKey: boolean): void => {
+      this.disarmTrackInput?.()
+      // A key that types a character may have reached the field before the watcher was in: it is read from the field once it is.
+      const code = typedKey ? `${TRACK_INPUT};self.__luciumNoteFocused && self.__luciumNoteFocused()` : TRACK_INPUT
+      wc.executeJavaScriptInIsolatedWorld(SLEEP_WORLD, [{ code }]).catch((error: unknown) => {
+        // Without the watcher the page just reports no typed text: that costs a sleep decision some caution, not a failure.
+        if (!this.gone) console.warn(`[engine] cannot watch the fields of page ${this.id}:`, (error as Error).message)
+      })
+    }
+    const onKey = (_event: unknown, input: { type: string; key?: string; meta?: boolean; control?: boolean }): void => {
+      if (input.type !== 'keyDown') return
+      arm((input.key ?? '').length === 1 && !input.meta && !input.control)
+    }
+    const onMouse = (_event: unknown, mouse: { type: string }): void => {
+      if (mouse.type === 'mouseDown') arm(false)
+    }
+    wc.on('before-input-event', onKey)
+    wc.on('before-mouse-event', onMouse)
+    this.disarmTrackInput = () => {
+      this.disarmTrackInput = null
+      wc.off('before-input-event', onKey)
+      wc.off('before-mouse-event', onMouse)
+    }
   }
   async probeForSleep(): Promise<PageProbe | null> {
     if (this.gone || this.frozen) return null
@@ -94,12 +119,18 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
     const crashed = (): void => end('crashed')
     // Another document is not the video that was floated: the view goes back to its tab (a site that changes its page in place keeps it).
     const navigated = (): void => end('navigated')
+    // The keys of the lent page, for the window that borrows it (`watchKeys`): `preventDefault` also keeps them from the menu bar.
+    let keys: ((input: LentKey) => boolean) | null = null
+    const pressed = (event: Electron.Event, input: Electron.Input): void => {
+      if (keys?.(input)) event.preventDefault()
+    }
     const end = (why: 'gone' | 'crashed' | 'navigated' | 'given'): void => {
       if (this.loan?.host !== host) return
       this.loan = null
       wc.removeListener('destroyed', gone)
       wc.removeListener('render-process-gone', crashed)
       wc.removeListener('did-navigate', navigated)
+      wc.removeListener('before-input-event', pressed)
       out()
       if (why !== 'given') ended(why)
     }
@@ -107,6 +138,7 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
     wc.once('destroyed', gone)
     wc.on('render-process-gone', crashed)
     wc.on('did-navigate', navigated)
+    wc.on('before-input-event', pressed)
     host.contentView.addChildView(view)
     view.setBorderRadius(0)
     this.radius = 0
@@ -119,6 +151,12 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
       },
       raise: () => {
         if (this.loan?.host === host && !host.isDestroyed()) host.contentView.addChildView(view)
+      },
+      watchKeys: (handler) => {
+        if (this.loan?.host === host) keys = handler
+      },
+      focus: () => {
+        if (this.loan?.host === host && !wc.isDestroyed()) wc.focus()
       },
       giveBack: () => end('given')
     }
@@ -147,6 +185,7 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
     this.loan?.end('gone')
     this.hide()
     if (this.gone) return
+    this.keepHistory()
     this.endOfPage()
     this.webContents.close()
   }
@@ -183,14 +222,18 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
       clearTimeout(timer)
       wc.removeListener('destroyed', ended)
       if (gone && !this.closing) this.endOfPage()
+      if (!gone) this.forgetKeptHistory()
       settle(gone)
     }
     this.releasing = { settle: settleWith, promise }
     this.hide()
     wc.once('destroyed', ended)
+    // The list is read now: the sleep that follows the close asks for it when the web contents is gone.
+    this.keepHistory()
     timer = setTimeout(() => {
       if (this.releasing?.promise !== promise) return
       console.warn(`[engine] page ${this.id} did not answer the close of a sleep within ${RELEASE_ANSWER_MS} ms: it is closed`)
+      this.keepHistory()
       this.endOfPage()
       wc.close()
       settleWith(true)

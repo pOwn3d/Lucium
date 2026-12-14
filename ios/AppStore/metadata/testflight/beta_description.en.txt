@@ -1,0 +1,3 @@
+Lucium is a free, open-source web browser for iPhone and iPad, built around Spaces and private by default: a built-in blocker for ads and trackers, a Face ID lock, no account and no telemetry. An optional sync with Lucium on your Mac works over your local network or a VPN you manage, and is off by default.
+
+This is a beta: expect bugs. TestFlight sends crash reports and usage information to the developer automatically. Lucium does not save passwords, passkeys are not guaranteed, and ad blocking on YouTube is partial.

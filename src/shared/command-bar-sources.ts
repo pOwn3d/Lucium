@@ -21,6 +21,7 @@ import { isReadableWebPage, siteReadableOf, type ReadableMode } from './readable
 import type { Candidate, CommandAction } from './command-bar-types'
 import { actionDetail } from './command-bar-shortcuts'
 import type { PlatformId } from './platform'
+import { canOpenInPrivate } from './private-window'
 import { fold, matchScore, byScore, nameScore } from './command-bar-match'
 
 export const MAX_TABS = 6
@@ -66,6 +67,7 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
     { kind: 'action', id: 'action:edit-space', label: t('cmd.modifier-l-espace-nom-icone-couleur-profil'), detail: t('cmd.action'), action: 'edit-space' },
     { kind: 'action', id: 'action:edit-theme', label: t('cmd.modifier-le-theme-de-l-espace'), detail: t('cmd.action'), action: 'edit-theme' },
     { kind: 'action', id: 'action:find', label: t('cmd.rechercher-dans-la-page'), detail: actionDetail('find', state, platform), action: 'find' },
+    { kind: 'action', id: 'action:phone-preview', label: t('cmd.apercu-mobile'), detail: t('cmd.action'), action: 'phone-preview' },
     { kind: 'action', id: 'action:downloads', label: t('cmd.afficher-les-telechargements'), detail: t('cmd.action'), action: 'downloads' },
     { kind: 'action', id: 'action:capture', label: t('cmd.capturer-la-partie-visible'), detail: actionDetail('capture', state, platform), action: 'capture' },
     { kind: 'action', id: 'action:capture-region', label: t('cmd.capturer-une-zone'), detail: actionDetail('capture-region', state, platform), action: 'capture-region' },
@@ -111,11 +113,14 @@ export function readableActions(state: SidebarState, inPrivateWindow: boolean): 
   ]
 }
 
-/** "Exporter la page en Markdown": offered when typed, and only with a web page on screen (the one kind the export reads). */
+/** "Enregistrer la page en Markdown" (whole page, one click) and "Exporter la page en Markdown" (the picker): offered when typed, and only with a web page on screen (the one kind the export reads). */
 export function markdownActions(state: SidebarState): Candidate[] {
   const tab = activeTab(state)
   if (!tab || !/^https?:\/\//i.test(tab.url)) return []
-  return [{ kind: 'action', id: 'action:export-markdown', label: t('cmd.exporter-la-page-en-markdown'), detail: t('cmd.action'), action: 'export-markdown' }]
+  return [
+    { kind: 'action', id: 'action:save-markdown', label: t('cmd.enregistrer-la-page-en-markdown'), detail: t('cmd.action'), action: 'save-markdown' },
+    { kind: 'action', id: 'action:export-markdown', label: t('cmd.exporter-la-page-en-markdown'), detail: t('cmd.action'), action: 'export-markdown' }
+  ]
 }
 
 /**
@@ -172,15 +177,35 @@ export function searchOnlyActions(state: Pick<SidebarState, 'settings'>, platfor
     { kind: 'action', id: 'action:edit-shortcuts', label: t('cmd.modifier-les-raccourcis-clavier'), detail: t('cmd.action'), action: 'edit-shortcuts' },
     { kind: 'action', id: 'action:clear-site-data', label: t('cmd.effacer-les-donnees-du-site'), detail: actionDetail('clear-site-data', state, platform), action: 'clear-site-data' },
     { kind: 'action', id: 'action:clear-site-now', label: t('cmd.effacer-les-donnees-du-site-maintenant'), detail: actionDetail('clear-site-now', state, platform), action: 'clear-site-now' },
+    { kind: 'action', id: 'action:clear-everything', label: t('cmd.tout-effacer'), detail: actionDetail('clear-everything', state, platform), action: 'clear-everything' },
+    { kind: 'action', id: 'action:new-identity', label: t('cmd.nouvelle-identite'), detail: actionDetail('new-identity', state, platform), action: 'new-identity' },
     { kind: 'action', id: 'action:reload-all', label: t('cmd.actualiser-tous-les-onglets'), detail: t('cmd.action'), action: 'reload-all' },
     { kind: 'action', id: 'action:recent-notices', label: t('cmd.notifications-recentes'), detail: t('cmd.action'), action: 'recent-notices' }
   ]
+}
+
+/** « Découvrir Lucium »: offered when typed, except in a private window, which does not open the panel (its entry of the Aide menu is greyed out for the same reason). */
+export function discoverActions(inPrivateWindow: boolean): Candidate[] {
+  if (inPrivateWindow && !canOpenInPrivate('discover')) return []
+  return [{ kind: 'action', id: 'action:discover', label: t('discover.titre'), detail: t('cmd.action'), action: 'discover' }]
+}
+
+/** « Bibliothèque de fichiers »: offered when typed, except in a private window, which does not open the panel. */
+export function fileLibraryActions(inPrivateWindow: boolean): Candidate[] {
+  if (inPrivateWindow) return []
+  return [{ kind: 'action', id: 'action:file-library', label: t('file-library.titre'), detail: t('cmd.action'), action: 'file-library' }]
 }
 
 /** "Rechercher un onglet…": offered when typed, while the function is on; choosing it puts the bar in "Onglets" mode (the shortcut is ⇧⌘A). */
 export function tabSearchActions(state: SidebarState): Candidate[] {
   if (!state.settings.tabSearch) return []
   return [{ kind: 'action', id: 'action:search-tabs', label: t('cmd.rechercher-un-onglet'), detail: t('cmd.action'), action: 'search-tabs' }]
+}
+
+/** "Vue d’ensemble des onglets": offered when typed, while the function is on (the shortcut is ⇧⌘O); a private window has the panel too, without pictures. */
+export function tabGridActions(state: SidebarState): Candidate[] {
+  if (!state.settings.tabGrid) return []
+  return [{ kind: 'action', id: 'action:tab-grid', label: t('menu.vue-d-ensemble-des-onglets'), detail: t('cmd.action'), action: 'tab-grid' }]
 }
 
 /** "Ouvrir le Chrome Web Store": offered when typed, while installing from it is allowed. Extensions do not run in a private window. */
@@ -304,12 +329,12 @@ export function jotCandidate(query: string, state: SidebarState, inPrivateWindow
 }
 
 /** The bookmarks the query names (every word, in the title, address, note or tags; a "#word" is a tag), the best title first. Only while the library is on, never in a private window. */
-export function bookmarkCandidates(q: string, state: SidebarState, inPrivateWindow: boolean): Candidate[] {
+export function bookmarkCandidates(q: string, state: SidebarState, inPrivateWindow: boolean, limit = MAX_BOOKMARKS): Candidate[] {
   if (inPrivateWindow || !state.settings.bookmarkManager) return []
   return filterBookmarks(state.bookmarks, q)
     .map((b) => ({ b, score: Math.max(matchScore(b.title, q), matchScore(b.url, q)) }))
     .sort(byScore)
-    .slice(0, MAX_BOOKMARKS)
+    .slice(0, limit)
     .map(({ b }): Candidate => ({ kind: 'bookmark', id: `bookmark:${b.id}`, label: b.title, detail: `${t('cmd.signet-host', { host: hostOf(b.url) })}${b.tags.length > 0 ? ` · ${b.tags.map((tag) => `#${tag}`).join(' ')}` : ''}`, bookmarkId: b.id, ...(b.faviconUrl ? { faviconUrl: b.faviconUrl } : {}) }))
 }
 

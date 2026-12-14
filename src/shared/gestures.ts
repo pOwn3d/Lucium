@@ -7,7 +7,14 @@ import { GESTURE_MAX_STEPS, toolPreamble, type ToolScripts } from './page-tools'
 import { isSiteExcluded } from './sleep'
 import { t } from './i18n'
 
-export type GestureAction = 'back' | 'forward' | 'new-tab' | 'reload' | 'close-tab' | 'reopen-tab'
+export const GESTURE_ACTIONS = ['back', 'forward', 'new-tab', 'reload', 'close-tab', 'reopen-tab', 'close-others', 'pin', 'find'] as const
+export type GestureAction = (typeof GESTURE_ACTIONS)[number]
+
+/** What the person chose for a shape in the Settings: an action, or nothing at all. */
+export type GestureChoice = GestureAction | 'none'
+
+/** The shapes the person bound to something else than their action of origin (`mouseGestureActions`). */
+export type GestureOverrides = Readonly<Record<string, GestureChoice>>
 
 /** What each drawn shape does: U up, D down, L left, R right, in the order drawn. A shape that is not here does nothing. */
 export const GESTURES: Readonly<Record<string, GestureAction>> = Object.freeze({
@@ -22,26 +29,68 @@ export const GESTURES: Readonly<Record<string, GestureAction>> = Object.freeze({
 /** A shape of two strokes, as the settings write it ("↑ puis ↓"). */
 const twoStrokes = (first: string, second: string): string => t('gestures.first-puis-second', { first, second })
 
-/** What the settings list for each action: the shape drawn and the action, in the language of the interface. */
-export function gestureLabels(): ReadonlyArray<readonly [string, string]> {
-  return [
-    ['←', t('menu.page-precedente')],
-    ['→', t('menu.page-suivante')],
-    ['↓', t('sidebar.nouvel-onglet')],
-    [twoStrokes('↑', '↓'), t('menu.actualiser-la-page')],
-    [twoStrokes('↓', '→'), t('menu.archiver-l-onglet')],
-    [twoStrokes('↓', '←'), t('menu.rouvrir-le-dernier-onglet-ferme')]
-  ]
+/** A shape as the settings write it. */
+export function gestureShapeLabel(shape: string): string {
+  const arrows = [...shape].map((stroke) => ({ U: '↑', D: '↓', L: '←', R: '→' })[stroke] ?? stroke)
+  return arrows.length === 2 ? twoStrokes(arrows[0]!, arrows[1]!) : arrows.join('')
+}
+
+const ACTION_LABELS = {
+  back: 'menu.page-precedente',
+  forward: 'menu.page-suivante',
+  'new-tab': 'sidebar.nouvel-onglet',
+  reload: 'menu.actualiser-la-page',
+  'close-tab': 'menu.archiver-l-onglet',
+  'reopen-tab': 'menu.rouvrir-le-dernier-onglet-ferme',
+  'close-others': 'ctx.fermer-les-autres-onglets-du-jour',
+  pin: 'cmd.epingler-l-onglet',
+  find: 'gestures.rechercher-dans-la-page',
+  none: 'gestures.aucune-action'
+} as const satisfies Record<GestureChoice, string>
+
+export const gestureChoiceLabel = (choice: GestureChoice): string => t(ACTION_LABELS[choice])
+
+const isGestureChoice = (value: unknown): value is GestureChoice => value === 'none' || (GESTURE_ACTIONS as readonly unknown[]).includes(value)
+
+/** The saved choices read back: a known shape bound to a known action that is not already its own; anything else is dropped. */
+export function cleanGestureActions(value: unknown): Record<string, GestureChoice> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, GestureChoice] => Object.hasOwn(GESTURES, entry[0]) && isGestureChoice(entry[1]) && entry[1] !== GESTURES[entry[0]])
+  )
+}
+
+/** What a shape does with the person's choices; 'none' when it was switched off. */
+export const gestureChoice = (shape: string, overrides: GestureOverrides): GestureChoice =>
+  Object.hasOwn(overrides, shape) ? overrides[shape]! : (GESTURES[shape] ?? 'none')
+
+/** What the settings list for each shape that does something: the shape drawn and the action, in the language of the interface. */
+export function gestureLabels(overrides: GestureOverrides = {}): ReadonlyArray<readonly [string, string]> {
+  return Object.keys(GESTURES).flatMap((shape) => {
+    const choice = gestureChoice(shape, overrides)
+    return choice === 'none' ? [] : [[gestureShapeLabel(shape), gestureChoiceLabel(choice)] as const]
+  })
 }
 
 /** The shapes and their actions as one run of text, for the footnote of the settings ("← : Page précédente ; → : Page suivante ; …"). */
-export const gesturesSummary = (): string => gestureLabels().map(([shape, action]) => t('gestures.shape-action', { shape, action })).join(t('gestures.separateur'))
+export const gesturesSummary = (overrides: GestureOverrides = {}): string => gestureLabels(overrides).map(([shape, action]) => t('gestures.shape-action', { shape, action })).join(t('gestures.separateur'))
 
 /** The action of a drawn shape, or null for a plain click (nothing drawn) and for a shape that means nothing. */
-export const gestureAction = (path: string): GestureAction | null => (Object.hasOwn(GESTURES, path) ? GESTURES[path]! : null)
+export function gestureAction(path: string, overrides: GestureOverrides = {}): GestureAction | null {
+  if (!Object.hasOwn(GESTURES, path)) return null
+  const choice = gestureChoice(path, overrides)
+  return choice === 'none' ? null : choice
+}
 
-/** A move shorter than this (pixels) is no stroke of a gesture: the hand shook, it did not draw. */
+/** A move shorter than this (pixels) is no stroke of a gesture: the hand shook, it did not draw. The default of `mouseGestureStep`. */
 export const GESTURE_STEP = 24
+export const GESTURE_STEP_MIN = 12
+export const GESTURE_STEP_MAX = 64
+export const GESTURE_STEP_INCREMENT = 4
+
+/** The stroke length of a saved file or of the page tool: a whole number within the bounds, anything else is refused and gives the default. */
+export const cleanGestureStep = (value: unknown): number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= GESTURE_STEP_MIN && value <= GESTURE_STEP_MAX ? value : GESTURE_STEP
 
 /**
  * The stroke from the anchor to the point, if it is long enough: the dominant axis names the direction. Self-contained on purpose: the
@@ -76,13 +125,14 @@ export const gesturesOn = (enabled: boolean, excludedHosts: readonly string[], u
 /** The trail's colour: Lucium's blue, drawn under the pointer while the right button is down. */
 const TRAIL_COLOR = 'rgba(88,101,242,0.9)'
 
-function installScript(nonce: string): string {
+function installScript(nonce: string, step?: number): string {
   return `(function () {
   'use strict';
   ${toolPreamble(nonce)}
-  if (tools.mouseGestures) return;
+  // Already there: only the stroke length may have changed in the settings.
+  if (tools.mouseGestures) { tools.mouseGestures.setStep(${cleanGestureStep(step)}); return; }
   const stroke = ${gestureStroke.toString()};
-  const STEP = ${GESTURE_STEP};
+  let minStroke = ${cleanGestureStep(step)};
   const MAX = ${GESTURE_MAX_STEPS};
   let live = null;
   const trail = (state) => {
@@ -124,7 +174,7 @@ function installScript(nonce: string): string {
       state.context.lineTo(event.clientX, event.clientY);
       state.context.stroke();
     }
-    const next = stroke(state.ax, state.ay, event.clientX, event.clientY, STEP);
+    const next = stroke(state.ax, state.ay, event.clientX, event.clientY, minStroke);
     if (next === '') return;
     if (state.path.charAt(state.path.length - 1) !== next) state.path += next;
     state.ax = event.clientX;
@@ -144,6 +194,7 @@ function installScript(nonce: string): string {
   addEventListener('pagehide', onHide);
   document.addEventListener('visibilitychange', onHide);
   tools.mouseGestures = {
+    setStep(next) { minStroke = next; },
     off() {
       clear();
       removeEventListener('mousedown', onDown, true);

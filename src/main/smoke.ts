@@ -210,9 +210,12 @@ export async function runEngineSmoke(
 
   // Sleeping: a tab left for longer than the delay loses its view, the visible one keeps it.
   browser.dispatch({ type: 'settings/update', patch: { sleepAfterMinutes: 0.001 } })
+  // The sweep never takes a page that is still loading, and a title comes before the end of the load.
+  await waitFor(() => browser.snapshot().runtime.tabs[first.id]?.loading !== true)
   await sleep(300)
   await browser.sleepSweep()
-  check('idle tabs are put to sleep, the visible tab stays awake', !browser.livePageIds().includes(first.id) && browser.livePageIds().includes(second.id))
+  const firstAsleep = !browser.livePageIds().includes(first.id)
+  check('idle tabs are put to sleep, the visible tab stays awake', firstAsleep && browser.livePageIds().includes(second.id), firstAsleep ? '' : `left awake: ${await browser.sleepBlockerOf(first.id)}`)
   browser.dispatch({ type: 'settings/update', patch: { sleepAfterMinutes: 0 } })
   browser.dispatch({ type: 'tab/select', id: first.id })
   check('selecting a sleeping tab wakes it', browser.livePageIds().includes(first.id))
@@ -981,6 +984,11 @@ export async function runEngineSmoke(
     await waitFor(() => !!said('DEBUGGER') || !!said('DEBUGGER_ERROR'), 8000)
     check('chrome.debugger runs a DevTools command on a tab', /SIDEPANEL_PROBE_DEBUGGER 2/.test(said('DEBUGGER') ?? ''), said('DEBUGGER_ERROR') ?? said('DEBUGGER'))
 
+    // The probe opens its panel when this page has loaded, which `sidePanel.open` allows after a click only: first with none, then the run stands in for the person's.
+    ;(engine as unknown as { lastUserInput: number }).lastUserInput = 0
+    browser.dispatch({ type: 'tab/open', url: `${base}/panel` })
+    check('chrome.sidePanel.open is refused with no click or key before it', await waitFor(() => /may only be called in response to a user gesture/.test(said('OPEN_ERROR') ?? ''), 8000), said('OPEN_ERROR') ?? said('OPENED'))
+    ;(engine as unknown as { lastUserInput: number }).lastUserInput = Date.now()
     browser.dispatch({ type: 'tab/open', url: `${base}/panel` })
     await waitFor(() => browser.snapshot().sidePanel?.extensionId === probe.id, 8000)
     check('chrome.sidePanel.open docks the extension panel', browser.snapshot().sidePanel?.extensionId === probe.id, said('OPEN_ERROR'))

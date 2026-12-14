@@ -11,12 +11,13 @@ import { GestureLedger, OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
 import { PageErrors } from './error-pages'
 import { LeaveGate } from './unload-guard'
 import { ReaderMode } from './reader-mode'
-import { NO_PAGE_TOOLS, type PageTools } from '@shared/page-tools'
+import { NO_PAGE_TOOLS, type PageToolName, type PageTools } from '@shared/page-tools'
 import { MarkdownPicker } from './markdown-picker'
 import { LanguageReads } from './language-reads'
 import { ColorSchemeEmulation } from './color-scheme'
 import { RegexFinder } from './regex-find'
 import type { Bounds, CssSlot, PageEvents } from './types'
+import type { ShareAnswer, SharePageAsk } from './port-page-events'
 import { MEDIA_SCRIPT_TIMEOUT_MS } from './electron-page-scripts'
 
 export abstract class ElectronPageBase {
@@ -51,6 +52,8 @@ export abstract class ElectronPageBase {
   protected frozen = false
   /** The camera, the microphone or the screen was given to this document (see `usesCapture`). */
   protected capturing = false
+  /** A screen or a window was given to this document to share (see `sharesScreen`). */
+  protected sharingScreen = false
   /** Freezes and thaws run one after the other: a thaw asked while a freeze is under way must come after it. */
   protected lifecycle: Promise<unknown> = Promise.resolve()
   /** The error pages of this page: a failed load, a refused certificate, a crashed renderer. */
@@ -63,6 +66,8 @@ export abstract class ElectronPageBase {
   protected regexFinder: RegexFinder | null = null
   /** The level of the tab for the media player (see `setVolume`); a new document asks for it when it starts. */
   protected volume = 1
+  /** The playback speed of the tab (see `setPlaybackRate`); asked for with the level. */
+  protected rate = 1
   /** The previous / next track handlers the site registered with MediaSession, as its main frame reported them. */
   protected trackActions = { previous: false, next: false }
   /** The `prompt()` boxes this document has opened: what lets the user stop a page that keeps asking. A new document starts again. */
@@ -71,7 +76,11 @@ export abstract class ElectronPageBase {
   protected leave!: LeaveGate
   /** The in-page tools this page is to carry, and the ones installed in the document on screen (a new document has none). */
   protected tools: PageTools = NO_PAGE_TOOLS
-  protected readonly installedTools = new Set<keyof PageTools>()
+  protected readonly installedTools = new Set<PageToolName>()
+  /** The stroke length the gesture script of this document was given (absent: the default). */
+  protected installedGestureStep: number | undefined
+  /** Whether the page was given caret browsing (off is what a new page has). */
+  protected caretBrowsing = false
   /** The secret the tools of this page sign their console lines with, drawn the first time one is needed. */
   protected toolNonce: string | null = null
   protected listeningForTools = false
@@ -147,7 +156,20 @@ export abstract class ElectronPageBase {
 
   /** The camera, the microphone or the screen was just given to this page (the permission handler of the engine says so). */
   noteCapture(): void {
+    if (this.capturing) return
     this.capturing = true
+    this.events.captureChanged?.()
+  }
+
+  /** The user picked what to share with this page (the display media handler says so): not the mere permission, which they may then give up on. */
+  noteScreenShare(): void {
+    this.capturing = true
+    this.sharingScreen = true
+    this.events.captureChanged?.()
+  }
+
+  sharesScreen(): boolean {
+    return this.sharingScreen && !this.gone
   }
 
   usesCapture(): boolean {
@@ -162,6 +184,16 @@ export abstract class ElectronPageBase {
     if (!this.events.clientCertificateRefused) return false
     this.events.clientCertificateRefused(site)
     return true
+  }
+
+  /** Whether the shell can show the picker of what to share for this page (a tab): else the engine shows its menu. */
+  get hasSharePicker(): boolean {
+    return this.events.askShare !== undefined
+  }
+
+  /** Asks the user what to share, in the picker of the window of this page; null when they gave up or when nothing is wired to ask. */
+  askShare(ask: SharePageAsk): Promise<ShareAnswer | null> {
+    return this.events.askShare ? this.events.askShare(ask) : Promise.resolve(null)
   }
 
   /** Tells the shell the system will not let the application see the screen (`openSettings`: the notice offers the system pane that changes it). */

@@ -1,4 +1,4 @@
-// The few lines that give the content scripts of a Web Store extension chrome.storage.sync and chrome.extension.inIncognitoContext: which manifests get them, what is written where, and what they do.
+// The few lines that give the content scripts of a Web Store extension chrome.storage.sync and chrome.extension (its flag, its constants): which manifests get them, what is written where, and what they do.
 
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -233,11 +233,13 @@ describe('the prelude itself', () => {
   it('gives chrome.extension its flag when a content script finds none, and keeps the one it finds', () => {
     const bare: Record<string, unknown> = {}
     new Function('chrome', PRELUDE_SOURCE)(bare)
-    expect(bare['extension']).toEqual({ inIncognitoContext: false })
+    expect(bare['extension']).toEqual({ inIncognitoContext: false, ViewType: { TAB: 'tab', POPUP: 'popup' } })
     const given = { inIncognitoContext: true }
     const kept: Record<string, unknown> = { extension: given }
     new Function('chrome', PRELUDE_SOURCE)(kept)
     expect(kept['extension']).toBe(given)
+    // A Manifest V2 content script has a chrome.extension of the browser's, without the constants.
+    expect(given).toEqual({ inIncognitoContext: true, ViewType: { TAB: 'tab', POPUP: 'popup' } })
   })
 
   it('sets storage.sync up even when chrome.extension cannot be defined', () => {

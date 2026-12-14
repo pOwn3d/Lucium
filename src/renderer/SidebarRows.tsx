@@ -411,12 +411,12 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
         </button>
       )}
       {/* Its video floats in Lucium's window: the mark brings that window to the front (the place of its page offers to bring the video back). */}
-      {info?.floating === true && (
+      {(info?.floating === true || info?.callOut !== undefined) && (
         <button
           type="button"
           className="tab-button tab-floating"
-          title={t('sidebar.video-flottante-montrer-la-fenetre')}
-          aria-label={t('sidebar.video-flottante-montrer-la-fenetre')}
+          title={info.callOut ? t('call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
+          aria-label={info.callOut ? t('call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
           onClick={(e) => {
             e.stopPropagation()
             act.floatingVideoTab(tab.id, 'show')

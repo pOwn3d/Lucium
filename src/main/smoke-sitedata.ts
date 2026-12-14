@@ -12,7 +12,7 @@ import { SITE_DATA_TYPES, type SiteDataRequest } from '@shared/site-data'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { listStorageHosts } from './engine/storage-hosts'
-import { openSiteSections, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { openSiteSections, recorderOf, sleep, steadyValue, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 export interface Rect {
@@ -430,18 +430,21 @@ export async function smokeSiteData(ctx: SmokeContext, check: Check): Promise<vo
     }
     await sleep(200)
     await typeInBar('efface les donnees du site')
-    const barList = await barRows()
+    // The rows move while the history and the suggestions arrive: the position of the action is read once the list is still.
+    const barList = (await steadyValue(barRows, 4000, 250)) ?? []
     const at = barList.findIndex((r) => r.label === 'Effacer les données du site')
     check('typing “efface les donnees du site” in the command bar offers the action', at >= 0, JSON.stringify(barList.map((r) => r.label)))
-    const selectedAt = barList.findIndex((r) => r.selected)
-    for (let i = selectedAt; i < at; i++) {
+    const selected = async () => (await barRows()).find((r) => r.selected)?.label ?? null
+    // Down until the action is the selected row, read each time: Enter is pressed on that row, never on a position counted earlier.
+    for (let i = 0; i < barList.length && (await selected()) !== 'Effacer les données du site'; i++) {
       ui.sendInputEvent({ type: 'keyDown', keyCode: 'Down' })
       ui.sendInputEvent({ type: 'keyUp', keyCode: 'Down' })
       await sleep(80)
     }
+    const enteredOn = await selected()
     ui.sendInputEvent({ type: 'keyDown', keyCode: 'Return' })
     ui.sendInputEvent({ type: 'keyUp', keyCode: 'Return' })
-    check('and Enter on it opens the clearing panel', await waitFor(() => browser.currentPanel() === 'sitedata'), String(browser.currentPanel()))
+    check('and Enter on it opens the clearing panel', await waitFor(() => browser.currentPanel() === 'sitedata'), JSON.stringify({ panel: browser.currentPanel(), enteredOn }))
     browser.closeOverlay()
 
     // ---------- guards, in the real engine ----------

@@ -6,6 +6,7 @@
 // Allumées / Coupées » keeps the lines of the features in one state, in the order of the themes, and says how many lines it shows; a line whose switch
 // is turned under it stays until the filter changes.
 
+import { settingShown } from '@shared/settings-platform'
 import { useContext, useState, type ReactNode } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -14,11 +15,13 @@ import { CATALOGUE_FEATURES, FEATURE_THEMES, isModified, type FeatureTheme } fro
 import { AUTO_CLEAR_SECONDS } from '@shared/annotate-auto-clear'
 import { shortcutSuffix } from '@shared/keybindings'
 import { platformOf } from '@shared/platform'
+import type { PdfMargins } from '@shared/pdf-source'
 import { t, tp, type MessageKey } from '@shared/i18n'
 import { ContainersSettings } from './ContainersSettings'
 import { CatalogueFeature } from './FeaturesSettings'
 import { UserScriptsEntry, UserScriptsSettings } from './UserScriptsSettings'
 import { PageWatchesSettings, SummarySettings } from './WebToolsSettings'
+import { FocusSettings } from './FocusSettings'
 import { Check, Choice, Group, Row, SubpageEntry } from './settings-parts'
 import { FeatureFilterContext, SearchingContext, SettingsStateContext, type FeatureFilter } from './settings-context'
 import { radioGroupKeys } from './radio-keys'
@@ -29,11 +32,12 @@ interface PageProps {
   update: (patch: Partial<Settings>) => void
 }
 
-/** The features the page lists, in its order. */
-export const catalogueFeatures = (): Feature[] => CATALOGUE_FEATURES.map(featureById)
+/** The features the page lists on this system, in its order: one whose setting does nothing here has no line and is not counted. */
+const listedIds = (platform: unknown): FeatureId[] => CATALOGUE_FEATURES.filter((id) => settingShown(featureById(id).key, platform))
+export const catalogueFeatures = (platform?: unknown): Feature[] => listedIds(platform).map(featureById)
 
 /** How many of the features the page lists are on. */
-export const featuresOn = (settings: Settings): number => CATALOGUE_FEATURES.filter((id) => isFeatureShownOn(settings, id)).length
+export const featuresOn = (settings: Settings, platform?: unknown): number => listedIds(platform).filter((id) => isFeatureShownOn(settings, id)).length
 
 /**
  * The options of a feature, under its line while it is on. They stay drawn while it is off when one of them is not at its default (so that it can be
@@ -64,7 +68,7 @@ function After({ id, snapshot, update }: PageProps & { id: FeatureId }) {
       )
     case 'notes':
       return (
-        <FeatureOptions on={settings.notes} keys={['notesListButton']}>
+        <FeatureOptions on={settings.notes} keys={['notesListButton', 'notesSiteReminder']}>
           {/* Greyed while the notes are off: the button is not drawn then, whatever it says. */}
           <Check
             settingKey="notesListButton"
@@ -75,6 +79,27 @@ function After({ id, snapshot, update }: PageProps & { id: FeatureId }) {
             disabled={!settings.notes}
             onChange={(notesListButton) => update({ notesListButton })}
           />
+          <Check
+            settingKey="notesSiteReminder"
+            label={t('notes.rappel-des-notes-du-site')}
+            hint={t('notes.rappel-des-notes-du-site-ligne')}
+            checked={settings.notesSiteReminder}
+            disabled={!settings.notes}
+            onChange={(notesSiteReminder) => update({ notesSiteReminder })}
+          />
+        </FeatureOptions>
+      )
+    case 'pdf-with-source':
+      return (
+        <FeatureOptions on={settings.pdfWithSource} keys={['pdfMargins', 'pdfBackground']}>
+          <Row settingKey="pdfMargins" label={t('download-settings.pdf-marges')}>
+            <select className="field pop" aria-label={t('download-settings.pdf-marges')} disabled={!settings.pdfWithSource} value={settings.pdfMargins} onChange={(e) => update({ pdfMargins: e.target.value as PdfMargins })}>
+              <option value="normal">{t('download-settings.pdf-marges-normales')}</option>
+              <option value="narrow">{t('download-settings.pdf-marges-etroites')}</option>
+              <option value="wide">{t('download-settings.pdf-marges-larges')}</option>
+            </select>
+          </Row>
+          <Check settingKey="pdfBackground" label={t('download-settings.pdf-fond')} hint={t('download-settings.pdf-fond-aide')} disabled={!settings.pdfWithSource} checked={settings.pdfBackground} onChange={(pdfBackground) => update({ pdfBackground })} />
         </FeatureOptions>
       )
     case 'annotate-capture':
@@ -116,6 +141,8 @@ function After({ id, snapshot, update }: PageProps & { id: FeatureId }) {
       return <UserScriptsEntry snapshot={snapshot} />
     case 'page-watch':
       return settings.pageWatch ? <SubpageEntry id="pagewatches" snapshot={snapshot} /> : null
+    case 'focus-mode':
+      return settings.focusMode ? <SubpageEntry id="focus" snapshot={snapshot} /> : null
     default:
       return null
   }
@@ -136,6 +163,7 @@ export function FeatureSubpages({ snapshot, update }: PageProps) {
       <ContainersSettings snapshot={snapshot} />
       <UserScriptsSettings snapshot={snapshot} />
       <PageWatchesSettings snapshot={snapshot} update={update} />
+      <FocusSettings snapshot={snapshot} update={update} />
     </>
   )
 }
@@ -183,16 +211,17 @@ export function FeaturesPage({ snapshot, update }: PageProps) {
   const filter: FeatureFilter = searching ? 'all' : (held?.filter ?? own)
   const choose = held?.choose ?? setOwn
   const { settings } = snapshot.state
-  const all = CATALOGUE_FEATURES.length
+  const listed = listedIds(snapshot.platform)
+  const all = listed.length
   // The lines of the filter as it was chosen, taken again when it changes (React's way of a state that follows a value: set during the draw).
   const [stay, setStay] = useState(() => ({ filter, lines: linesKept(filter, settings) }))
   if (stay.filter !== filter) setStay({ filter, lines: linesKept(filter, settings) })
   const lines = stay.filter === filter ? stay.lines : linesKept(filter, settings)
   const shows = (id: string, on: boolean): boolean => keptBy(filter, on) || lines.has(id)
-  const shown = CATALOGUE_FEATURES.filter((id) => shows(id, isFeatureShownOn(settings, id))).length
+  const shown = listed.filter((id) => shows(id, isFeatureShownOn(settings, id))).length
   return (
     <>
-      <p className="pref-intro">{tp('settings.fonctions-allumees', featuresOn(settings), { all })}</p>
+      <p className="pref-intro">{tp('settings.fonctions-allumees', featuresOn(settings, snapshot.platform), { all })}</p>
       {!searching && (
         <>
           <FilterChoice filter={filter} onChoose={choose} />
@@ -210,7 +239,7 @@ export function FeaturesPage({ snapshot, update }: PageProps) {
 
 /** A theme: the lines the filter keeps, in their order, under its title; nothing when it keeps none. */
 function ThemeSection({ theme, shows, snapshot, update }: PageProps & { theme: FeatureTheme; shows: (id: string, on: boolean) => boolean }) {
-  const ids = theme.features.filter((id) => shows(id, isFeatureShownOn(snapshot.state.settings, id)))
+  const ids = theme.features.filter((id) => settingShown(featureById(id).key, snapshot.platform) && shows(id, isFeatureShownOn(snapshot.state.settings, id)))
   return (
     <>
       {ids.length > 0 && (

@@ -3,20 +3,23 @@
 
 
 import { isNormalPage } from '@shared/fake-fill'
+import { eligibleOriginOf } from '@shared/passwords'
 import { pageLanguageOf } from '@shared/page-language'
 import { translateEntryLabel } from '@shared/translate-quick'
+import { urlWithHighlight } from '@shared/copy-url'
 import { getLanguage } from '@shared/i18n'
-import { BrowserWindow, Menu, MenuItem, shell, WebContentsView, type HandlerDetails, type MenuItemConstructorOptions, type WindowOpenHandlerResponse } from 'electron'
+import { BrowserWindow, Menu, MenuItem, shell, WebContentsView, type HandlerDetails, type MenuItemConstructorOptions, type WebContents, type WindowOpenHandlerResponse } from 'electron'
 import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { PAGE_RADIUS } from '@shared/split'
 import { extensionMenuItems } from './ece-router'
 import { ERROR_SCHEME, displaySite, parseErrorAction } from '@shared/error-pages'
 import { GESTURE_WINDOW_MS, OPEN_GESTURE_WINDOW_MS, APP_SCHEME_MAX, appLinkOf, clickedFrameOpens, externalLinkOf, frameLinkClick, linkAsker, originOfFrame, isPageOpenUrl, isSavableImageUrl, schemeOf, type FocusedFrame, type LinkAsker } from '@shared/external-links'
 import { PageErrors } from './error-pages'
-import { LeaveGate } from './unload-guard'
+import { isEncryptedProxy } from './network'
+import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
-import { PopupWindows, type PopupOwner } from './popup-windows'
-import { planOpen } from '@shared/popup'
+import { ElectronOpenedWindow, PopupWindows, type PopupOwner } from './popup-windows'
+import { opensScriptWindow, planOpen } from '@shared/popup'
 import { documentPipVerdict, isDocumentPipRequest, type DocumentPipRefusal } from '@shared/document-pip'
 import type { DocumentPipWindows } from './document-pip-windows'
 import { UnsavedRequests } from './download-staging'
@@ -24,9 +27,9 @@ import { ReaderMode } from './reader-mode'
 import { NO_MENU_OPTIONS } from './types'
 import { TRANSLATE_WORLD, sampleScript } from '@shared/translate-page-script'
 import { MarkdownPicker } from './markdown-picker'
-import { MainNavigation, mayAskLogin } from './http-login'
-import { listenerLogins } from './extension-net'
-import { loginOfListeners } from '@shared/web-request-blocking'
+import { MainNavigation, mayAskLogin, mayTakeListenerLogin } from './http-login'
+import { listenerLogins, sessionNets } from './extension-net'
+import { loginOfListeners, type AuthAnswer } from '@shared/web-request-blocking'
 import { ColorSchemeEmulation, emulationCommand } from './color-scheme'
 import { ownSessionOf, sharedDebugger } from './own-session'
 import { HttpsUpgrades } from './https-upgrade'
@@ -65,7 +68,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     /** Get the toggleBlockException handler for this page. */
     private readonly getToggleBlockHandler: (pageId: string) => ((url: string) => void) | undefined = () => undefined,
     /** How a mini window is opened, once the shell has registered it. */
-    private readonly getMiniOpener: () => ((url: string) => void) | undefined = () => undefined,
+    private readonly getMiniOpener: () => ((url: string, pageId: string) => void) | undefined = () => undefined,
     /** Which pages may open windows without a click (the user's « Toujours autoriser sur ce site »). */
     private readonly getPopupPolicy: () => ((url: string) => boolean) | undefined = () => undefined,
     /** The window of the application a `lendView` lends the view to (undefined: it cannot go there); none for a page that is never lent. */
@@ -113,6 +116,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     const untrusted = () => ({ untrustedCertificate: this.errors.certificateUntrusted() })
     wc.on('did-navigate', (_e, url) => {
       this.capturing = false
+      this.sharingScreen = false
       visits.navigationCommitted()
       this.langReads.navigated()
       // A new document: the language published for the one before goes with it (the shell drops it with the translation of that document).
@@ -227,8 +231,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     wc.on('dom-ready', () => {
       // The colour scheme asked of the pages goes on with the navigation (the session stays); a session that was not free earlier is tried again.
       this.colorScheme.refresh()
-      // A new document starts without the CSS we inserted into the previous one.
-      this.cssKeys.clear()
+      // A new document starts without the CSS we inserted into the previous one. The sheet of copy, paste and right click is the exception: the shell
+      // may have armed this document before this event (at the commit of the navigation), so its key stays for `applyCss` to take it out.
+      for (const slot of this.cssKeys.keys()) if (slot !== 'copy') this.cssKeys.delete(slot)
       this.trackInput()
       // A new document has none of the tools: the ones this page is to carry are installed again, for the site it is on now.
       this.installedTools.clear()
@@ -275,7 +280,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         const handler = this.getToggleBlockHandler(this.id)
         if (handler) handler(url)
       },
-      openMini: (url) => this.getMiniOpener()?.(url),
+      openMini: (url) => this.getMiniOpener()?.(url, this.id),
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
       developerSite: (url) => events.developerSite?.(url) === true,
@@ -345,7 +350,14 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // A page that asks to confirm leaving it cannot hold the tab, and cannot lose what the user typed without a word: Electron has no box for the
     // question, so the shell asks (a sheet of Lucium, or the system box; "Quitter" or "Rester"). Ignoring the handler is what lets the page go; a page
     // that is not on screen has nobody to ask and goes (see unload-guard.ts).
-    this.leave = new LeaveGate({ win: () => (this.attached ? this.win : null), site: () => displaySite(wc.getURL()), ...(events.askLeave ? { ask: (site: string) => events.askLeave!(site) } : {}) })
+    this.leave = new LeaveGate({
+      win: () => (this.attached ? this.win : null),
+      site: () => displaySite(wc.getURL()),
+      ...(events.askLeave ? { ask: (site: string) => events.askLeave!(site) } : {}),
+      // Every frame: one of another site answers its `beforeunload` from its own process.
+      settled: async () => refusalAnswered(wc.mainFrame.framesInSubtree),
+      gone: () => this.gone
+    })
     wc.on('will-prevent-unload', (event) => {
       // A close for a sleep that the page refuses: the refusal is kept (the close does not happen) and the page stays awake, as it is.
       if (this.releasing) return this.releasing.settle(false)
@@ -411,22 +423,39 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       e.preventDefault()
       const ask = events.authenticate
       if (!ask) return callback()
+      const request = { url: details.url, isRequestForNavigation: details.isRequestForNavigation, isProxy: info.isProxy }
       // A frame or a subresource of another origin is refused without a question (see mayAskLogin). Answered once the event is over, as the
       // certificate errors are (certificate-error.ts): an answer given from inside an event Electron still has to finish is how 45.0.0 crashed.
-      if (!mayAskLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, isProxy: info.isProxy }, wc.getURL(), mainNavigation.current())) return void setImmediate(() => callback())
-      // What a blocking listener of chrome.webRequest.onAuthRequired answered for this answer of the server (extension-net.ts): a cancel ends the
-      // login without a question; its credentials are given once, at the first attempt (a second challenge means they were wrong: the user is asked).
-      const fromListeners = loginOfListeners(listenerLogins.take(wc.session, details.url, Date.now()), details.firstAuthAttempt)
-      if (fromListeners === 'cancel') return void setImmediate(() => callback())
-      if (fromListeners !== null) return void setImmediate(() => callback(fromListeners.username, fromListeners.password))
-      ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url }).then(
-        (credentials) => (credentials ? callback(credentials.username, credentials.password) : callback()),
-        (error: unknown) => {
-          // Never the credentials: the message of the error alone.
-          console.error('[engine] cannot ask for a login:', error instanceof Error ? error.message : String(error))
-          callback()
-        }
-      )
+      if (!mayAskLogin(request, wc.getURL(), mainNavigation.current())) {
+        // The request of an extension page to its own server: its answer is given, never a panel (see mayTakeListenerLogin).
+        const own = mayTakeListenerLogin(request, wc.getURL()) ? loginOfListeners(listenerLogins.take(wc.session, details.url, Date.now()), details.firstAuthAttempt) : null
+        return void setImmediate(() => (own !== null && own !== 'cancel' ? callback(own.username, own.password) : callback()))
+      }
+      const askUser = (): void => {
+        ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url, ...(info.isProxy && isEncryptedProxy(wc.session, info.host, info.port) ? { encryptedProxy: true } : {}) }).then(
+          (credentials) => (credentials ? callback(credentials.username, credentials.password) : callback()),
+          (error: unknown) => {
+            // Never the credentials: the message of the error alone.
+            console.error('[engine] cannot ask for a login:', error instanceof Error ? error.message : String(error))
+            callback()
+          }
+        )
+      }
+      // What a blocking listener of chrome.webRequest.onAuthRequired answered (extension-net.ts): a cancel ends the login without a question; its
+      // credentials are given once, at the first attempt (a second challenge means they were wrong: the user is asked).
+      const answerWith = (kept: AuthAnswer | null): void => {
+        const fromListeners = loginOfListeners(kept, details.firstAuthAttempt)
+        if (fromListeners === 'cancel') return void setImmediate(() => callback())
+        if (fromListeners !== null) return void setImmediate(() => callback(fromListeners.username, fromListeners.password))
+        askUser()
+      }
+      // A server's answer is already held (its listeners were asked as it arrived); a proxy's listeners are asked now, those of this session only.
+      const proxy = info.isProxy && details.firstAuthAttempt ? sessionNets.get(wc.session)?.proxyLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, pageUrl: wc.getURL(), tabId: wc.id, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, responseHeaders: (details as { responseHeaders?: Record<string, string[]> }).responseHeaders }) : null
+      if (!proxy) return answerWith(listenerLogins.take(wc.session, details.url, Date.now()))
+      proxy.then(answerWith, (error: unknown) => {
+        console.error('[engine] cannot ask the extensions for the login of a proxy:', error instanceof Error ? error.message : String(error))
+        askUser()
+      })
     })
     const owner: PopupOwner = this.hang({ key: id, contents: wc, win, events, scope })
     popups.watch(owner)
@@ -458,6 +487,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         }
       } else {
         const plan = planOpen(details)
+        // An empty window the page will write into (the address it asks for after the click): it gets the window, which is the tab.
+        if (plan.kind === 'tab' && plan.mode !== 'peek' && events.openScriptWindow && isPageOpenUrl(wc.getURL()) && opensScriptWindow(details)) return this.scriptWindowAnswer(popups, plan.mode)
         if (plan.kind === 'tab') events.openWindow(url, plan.mode, true, details.disposition, details.features)
         // Only a web page opens popups: the page of an extension (a side panel) keeps getting its links in a tab.
         else if (!isPageOpenUrl(wc.getURL())) events.openWindow(url, 'peek', true)
@@ -496,6 +527,43 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     }
     this.internalRetried = true
     this.loadURL(url)
+  }
+
+  /**
+   * The answer to the empty window a page opens and keeps a handle to: Electron makes the contents, connected to the page that asked, and the
+   * shell makes the tab of it. Contents no tab took are closed, said in the log.
+   */
+  private scriptWindowAnswer(popups: PopupWindows, mode: 'foreground' | 'background'): WindowOpenHandlerResponse {
+    return {
+      action: 'allow',
+      // A tab stays when the tab that opened it is closed.
+      outlivesOpener: true,
+      overrideBrowserWindowOptions: { webPreferences: popups.tabPreferences() },
+      createWindow: (options) => {
+        const contents = (options as { webContents?: WebContents }).webContents
+        // Electron gives the contents it connected to the opener, and refuses any other: without them there is nothing to adopt.
+        if (!contents) {
+          console.warn(`[engine] page ${this.id} opened a window that came without its contents: opened as a link`)
+          const spare = new WebContentsView().webContents
+          setImmediate(() => spare.close())
+          this.events.openWindow('about:blank', mode, true)
+          return spare
+        }
+        const opened = new ElectronOpenedWindow(contents)
+        try {
+          this.events.openScriptWindow?.(opened, mode)
+        } catch (error) {
+          console.error(`[engine] cannot make a tab of the window page ${this.id} opened:`, error instanceof Error ? error.message : String(error))
+        }
+        if (!opened.taken) {
+          console.warn(`[engine] no tab took the window page ${this.id} opened: closed`)
+          setImmediate(() => {
+            if (!contents.isDestroyed()) contents.close()
+          })
+        }
+        return contents
+      }
+    }
   }
 
   private documentPipAnswer(details: HandlerDetails): WindowOpenHandlerResponse {
@@ -751,6 +819,11 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       }
       // Only in the main frame of a normal page: the coordinates are those of the frame that was clicked.
       if (events.fakeFill && params.frame === wc.mainFrame && isNormalPage(wc.getURL())) items.push({ label: t('fake-fill.menu'), click: () => events.fakeFill?.(params.x, params.y) })
+      if (events.contactFill && events.canFillContact?.() === true && params.frame === wc.mainFrame && eligibleOriginOf(wc.getURL()) !== null) {
+        // The address of the page the menu was opened on: one it left for meanwhile gets nothing.
+        const clickedUrl = wc.getURL()
+        items.push({ label: t('contact.menu'), click: () => events.contactFill?.(clickedUrl) })
+      }
       items.push({ role: 'cut', label: t('menu.couper') }, { role: 'copy', label: t('menu.copier') }, { role: 'paste', label: t('menu.coller') }, { role: 'selectAll', label: t('menu.tout-selectionner') })
       separator()
     } else if (params.selectionText.trim()) {
@@ -758,6 +831,20 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       const preview = text.length > SELECTION_PREVIEW_CHARS ? `${text.slice(0, SELECTION_PREVIEW_CHARS)}…` : text
       items.push({ role: 'copy', label: t('menu.copier') })
       if (events.copyAsMarkdown) items.push({ label: t('engine.copier-en-markdown'), click: () => events.copyAsMarkdown?.() })
+      // The main frame of a web page only: a text fragment is looked for in the document of the address, never in a frame of it.
+      if (params.frame === wc.mainFrame && isPageOpenUrl(wc.getURL())) {
+        items.push({ label: t('engine.copier-le-lien-vers-la-selection'), click: () => copyText(urlWithHighlight(events.copyLink?.(wc.getURL()) ?? wc.getURL(), text)) })
+      }
+      if (options.translate && events.translateSelection) {
+        items.push({
+          label: t('engine.traduire-la-selection'),
+          click: () => {
+            // Window coordinates of the right click: the bubble hangs from the place the selection was clicked at.
+            const bounds = this.view.getBounds()
+            events.translateSelection?.(text, { x: bounds.x + params.x, y: bounds.y + params.y })
+          }
+        })
+      }
       items.push({ label: t('engine.rechercher-selection', { preview }), click: () => events.searchSelection(text) })
       if (options.readAloud) {
         items.push({ label: t('engine.lire-la-selection-a-voix-haute'), click: () => this.speak(text, null) })

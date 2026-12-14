@@ -1,7 +1,7 @@
 // The battery saver's switch (rules in shared/battery-saver.ts): reads whether the computer runs on battery and how full it is, and tells the
 // windows when the mode comes on or goes off. Nothing runs while the setting is off: no listener on the power events, no timer, no process.
 // On mains power there is no timer either: the charge is read only while on battery, every two minutes (`pmset` on macOS, the files of
-// /sys/class/power_supply on Linux, nothing known on Windows: see main/platform).
+// /sys/class/power_supply on Linux, `Win32_Battery` on Windows: see main/platform). Electron documents `on-ac` and `on-battery` for macOS and Windows.
 
 import { powerMonitor } from 'electron'
 import { SAVER_POLL_MS, saverActive } from '@shared/battery-saver'

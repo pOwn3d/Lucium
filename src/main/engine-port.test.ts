@@ -125,7 +125,7 @@ const ALLOWED: Record<string, { imports: string[]; why: string }> = {
   },
   'src/main/engine/tab-capture-helper.ts': {
     imports: ['electron'],
-    why: 'The helper page of a capture of the sound of a tab by an extension: a window that is never shown (BrowserWindow, Session) that asks for the stream and answers the offer of the extension page. Electron window primitive; belongs behind the port.'
+    why: 'The helper page of a capture of the sound of a tab by an extension: a window that is never shown (BrowserWindow, Session) that asks for the stream and answers the offer of the extension page; and the page, never shown either, that speaks and lists the fonts for chrome.tts and chrome.fontSettings. Electron window primitives; belong behind the port.'
   },
   'src/main/engine/unload-guard.ts': {
     imports: ['electron'],

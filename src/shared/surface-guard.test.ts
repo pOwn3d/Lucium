@@ -89,7 +89,7 @@ describe('isFromSurface', () => {
     expect(share).toMatch(/private fromCommand\([^)]*\): boolean \{\n\s+return isFromSurface\(event, this\.command\)/)
     expect(share).toMatch(/private fromView\([^)]*\): boolean \{\n\s+return isFromSurface\(event, this\.view\)/)
     const bridge = read('engine/electron-engine-preloads.ts')
-    expect(bridge.match(/\(isMainFrameSender\(event\) \? this\.pageOfContents\(event\.sender\) : undefined\)\?\.(reportTrackActions|tabVolume)\(/g)).toHaveLength(2)
+    expect(bridge.match(/\(isMainFrameSender\(event\) \? this\.pageOfContents\(event\.sender\) : undefined\)\?\.(reportTrackActions|tabMedia)\(/g)).toHaveLength(2)
     // No handler of the bridge reads the page of a sender without that check.
     expect(bridge.slice(bridge.indexOf('listenToMediaBridge'), bridge.indexOf('protected pageDialog'))).not.toMatch(/[^:] this\.pageOfContents\(event\.sender\)\?/)
   })

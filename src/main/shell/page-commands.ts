@@ -2,8 +2,9 @@
 // selection, Developer Mode, case and style of the selected text, Cast, spell checking. Each acts on the browser it is given (the
 // window that has the focus).
 
-import { app, BrowserWindow, ShareMenu, webContents as allWebContents, type Session } from 'electron'
+import { app, BrowserWindow, webContents as allWebContents, type Session } from 'electron'
 import { currentPlatform } from '../platform'
+import { hasShareMenu, popupShareMenu } from './share-menu'
 import { developerModeLabel, isDeveloperUrl } from '@shared/developer-mode'
 import { readableToggle, takesReadableMode, type ReadableMode } from '@shared/readable-mode'
 import { JUMP_TO_SELECTION_SCRIPT, SELECTION_TEXT_SCRIPT, formatScript, transformScript, type CaseTransform, type FormatCommand } from '@shared/text-format'
@@ -26,15 +27,16 @@ export function sharablePage(store: StateStore): string | null {
 /** File › Share…: the system's sharing menu for the page (Mail, Messages, AirDrop, Notes…), under the top right of the window. */
 export function sharePage(store: StateStore, win: BrowserWindow): void {
   const url = sharablePage(store)
-  if (!url) return
+  if (!url || !hasShareMenu()) return
   const { width } = win.getContentBounds()
-  new ShareMenu({ urls: [url] }).popup({ window: win, x: Math.max(0, width - 220), y: 44 })
+  popupShareMenu({ urls: [url] }, { window: win, x: Math.max(0, width - 220), y: 44 })
 }
 
 /** Lucium → Share Lucium: no website to point at, so the sharing menu gets a sentence. */
 export function shareApp(win: BrowserWindow): void {
+  if (!hasShareMenu()) return
   const { width } = win.getContentBounds()
-  new ShareMenu({ texts: [t('page-commands.lucium-un-navigateur-libre-a-barre-laterale')] }).popup({ window: win, x: Math.max(0, width - 220), y: 44 })
+  popupShareMenu({ texts: [t('page-commands.lucium-un-navigateur-libre-a-barre-laterale')] }, { window: win, x: Math.max(0, width - 220), y: 44 })
 }
 
 /** View › Developer › View Source: the page's source in a new tab (Chromium's own view). */

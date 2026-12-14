@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { PLATFORM_FACTS } from '@shared/platform'
 import { describe, expect, it } from 'vitest'
 import { ReservedPaths, uniquePath } from './download-paths'
 
@@ -41,6 +43,25 @@ describe('uniquePath', () => {
     const reserved = new ReservedPaths()
     reserved.reserve(dl('Report.PDF'))
     expect(uniquePath('/dl', 'report.pdf', reserved, never)).toBe(dl('report (1).pdf'))
+  })
+
+  it.each(['darwin', 'win32'] as const)('numbers a name that differs by its case only on %s, where it is the same file', (platform) => {
+    const reserved = new ReservedPaths(PLATFORM_FACTS[platform].caseInsensitivePaths)
+    reserved.reserve(dl('Report.pdf'))
+    expect(uniquePath('/dl', 'report.pdf', reserved, never)).toBe(dl('report (1).pdf'))
+  })
+
+  it('keeps both names on Linux, where they are two files, and releases the exact one', () => {
+    const reserved = new ReservedPaths(PLATFORM_FACTS.linux.caseInsensitivePaths)
+    reserved.reserve(dl('Report.pdf'))
+    expect(uniquePath('/dl', 'report.pdf', reserved, never)).toBe(dl('report.pdf'))
+    reserved.release(dl('report.pdf'))
+    expect(reserved.has(dl('Report.pdf'))).toBe(true)
+  })
+
+  it('is given the fact of the running system by the engine', () => {
+    const engine = readFileSync(new URL('./electron-engine-base.ts', import.meta.url), 'utf8')
+    expect(engine).toContain('new ReservedPaths(PLATFORM_FACTS[platformOf(process.platform)].caseInsensitivePaths)')
   })
 
   it('keeps the two extensions of a tarball together (backup (1).tar.gz, not backup.tar (1).gz), whatever the case', () => {

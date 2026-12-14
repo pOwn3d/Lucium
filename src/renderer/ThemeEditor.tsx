@@ -15,6 +15,7 @@ import { appearanceLabel } from '@shared/space-customize'
 import { builtinBackground } from '@shared/builtin-backgrounds'
 import { userFileBackground, type AutoVeilLook } from '@shared/auto-veil'
 import { nextRowIndex } from '@shared/panel-keys'
+import { platformOf } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { startDrag } from './drag'
 import { useFirstKnown } from './first-known'
@@ -414,6 +415,7 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
             onBackgroundChange={(background) => void api().dispatch({ type: 'space/update', id: spaceId, patch: { background } })}
             onPositionChange={(x, y) => void api().dispatch({ type: 'space/background-position', id: spaceId, x, y })}
             forceReduceMotion={snapshot.state.settings.forceReduceMotion}
+            platform={platformOf(snapshot.platform)}
           />
           <p className="tp-hint">{t('theme-panel.apercu-au-survol')}</p>
           <button type="button" className="tp-link" disabled={snapshot.state.spaces.length < 2} onClick={() => told('applying the theme to every space', applyToAll())}>

@@ -44,13 +44,13 @@ describe('the import messages of a private window', () => {
     expect(await importRequest(priv, 'preview', request)).toMatchObject({ ok: false, message: privateImportMessage() })
     expect(confirmImport(priv, '00000000-0000-0000-0000-000000000000')).toMatchObject({ ok: false, message: privateImportMessage() })
     expect(undoImport(priv, '00000000-0000-0000-0000-000000000000')).toMatchObject({ ok: false, message: privateImportMessage() })
-    expect(listImportSources(priv)).toEqual([])
+    expect(await listImportSources(priv)).toEqual([])
     expect(calls).toEqual([])
   })
 
-  it('are served in a normal window', () => {
+  it('are served in a normal window', async () => {
     const { env, calls } = fixture()
-    expect(listImportSources(env()).map((s) => s.id)).toEqual(['safari', 'html', 'other'])
+    expect((await listImportSources(env())).map((s) => s.id)).toEqual(['safari', 'html', 'other'])
     expect(calls).toEqual(['listSources'])
   })
 })
@@ -86,7 +86,7 @@ describe('a request that is not what the sheet sends', () => {
   it('answers that the import is unavailable when there is no service', async () => {
     const { env } = fixture()
     expect(await importRequest(env({ service: null }), 'preview', { source: 'chrome', categories: ['bookmarks'] })).toMatchObject({ ok: false })
-    expect(listImportSources(env({ service: null }))).toEqual([])
+    expect(await listImportSources(env({ service: null }))).toEqual([])
   })
 })
 

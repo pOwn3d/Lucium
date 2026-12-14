@@ -4,7 +4,7 @@
 // The engine under Lucium is not named either: the interface says « le moteur » / « the engine » (see « the name of the engine » below).
 // Here because it reads files (the shared tests also build for the renderer, which has no `node:fs`).
 
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -61,6 +61,12 @@ const namesIn = (text: string, exceptions: readonly Exception[] = []): string[] 
 
 const read = (path: string): string => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), 'utf8')
 
+/** The release notes not yet assembled into the changelogs: held to the same rules before they get there. */
+const fragments = ['changelog.d/en', 'changelog.d/fr'].flatMap((folder) => {
+  const url = new URL(`../../${folder}/`, import.meta.url)
+  return existsSync(url) ? readdirSync(url).filter((name) => !name.startsWith('.')).map((name) => `${folder}/${name}`) : []
+})
+
 /** The lines of the table of connections: from its header row to the first line that is not a row. */
 function connectionRows(readme: string): Set<number> {
   const lines = readme.split('\n')
@@ -89,7 +95,7 @@ describe('the names of other browsers', () => {
   })
 
   it('are in no line of the changelogs the « Nouveautés » sheet shows', () => {
-    for (const file of ['CHANGELOG.md', 'CHANGELOG.fr.md']) {
+    for (const file of ['CHANGELOG.md', 'CHANGELOG.fr.md', ...fragments]) {
       const offending = read(file).split('\n').flatMap((line, at) => namesIn(line).map((name) => `${file}:${at + 1} « ${name} »`))
       expect(offending, file).toEqual([])
     }
@@ -115,7 +121,8 @@ const ENGINE_NAME = /\bChromium\b/
 const ENGINE_IN_CATALOGUE: Readonly<Record<string, readonly Exception[]>> = {
   'engine-status.versions-line': [{ phrase: 'Chromium', why: 'the versions line of the engine status and of a bug report: "Electron 45 · Chromium 156", what whoever reads the report needs' }],
   'import-sources.navigateur-chromium': [{ phrase: 'Chromium', why: 'the neutral name of a browser one imports from: the family of its files, as « Navigateur basé sur Gecko » says another' }],
-  'import-sources.autre-navigateur-blurb': [{ phrase: 'Chromium', why: 'says which file of a browser missing from the list belongs to which family of browsers (« Bookmarks » is the Chromium one)' }]
+  'import-sources.autre-navigateur-blurb': [{ phrase: 'Chromium', why: 'says which file of a browser missing from the list belongs to which family of browsers (« Bookmarks » is the Chromium one)' }],
+  'import-sources.autre-navigateur-blurb.hors-mac': [{ phrase: 'Chromium', why: 'the same sentence as read on Linux and Windows' }]
 }
 
 /** A line of code (not of a comment) that may name the engine: the file, the line, and why. */
@@ -130,8 +137,10 @@ const ENGINE_INLINE: readonly InlineException[] = [
   { file: 'src/renderer/EngineStatus.tsx', line: /<Row label="Chromium">/, why: 'the row that gives the version of the engine in the engine status: a version' },
   { file: 'src/main/shell/app-menu-wiring.ts', line: /· Chromium \$\{info\.chromium\}/, why: 'the versions at the head of the diagnostic copied to the clipboard for a bug report' },
   { file: 'src/shared/import-sources.ts', line: /'org\.chromium\.Chromium'/, why: 'the application the import looks for on the disk, with its name: it is a browser one imports from' },
+  { file: 'src/shared/import-sources.ts', line: /'Chromium\\\\Application\\\\chrome\.exe'/, why: 'the end of the path of the executable the import looks for on Windows: it is a browser one imports from' },
   { file: 'src/main/platform/paths.ts', line: /chromium: \{ win32: 'Chromium\\\\User Data'/, why: 'the folder of the profile of that browser on Windows' },
   { file: 'src/main/platform/paths.ts', line: /'\.var\/app\/org\.chromium\.Chromium\//, why: 'the flatpak folder of that browser on Linux: a Flathub identifier, the browser one imports from' },
+  { file: 'src/main/importers/desktop-names.ts', line: /'org\.chromium\.Chromium\.desktop'/, why: 'the file names the .desktop entry of that browser is installed under on Linux: a browser one imports from' },
   { file: 'src/main/electron-watch.ts', line: /Chromium/, why: 'the report of the maintenance script that watches Electron releases (pnpm electron:watch), read by the maintainer in a terminal' },
   { file: 'src/main/chromium-watch-issue.ts', line: /Chromium/, why: 'the GitHub issue the daily watch opens for the maintainer (scripts/chromium-watch-issue.mjs): it announces a version of the engine, and is not part of the application' }
 ]
@@ -152,7 +161,7 @@ function* applicationSources(directory: string): Generator<string> {
     if (entry.name === 'node_modules' || entry.name.startsWith('out-')) continue
     const path = join(directory, entry.name)
     if (entry.isDirectory()) yield* applicationSources(path)
-    else if (/\.tsx?$/.test(entry.name) && !/\.test(?:-support)?\.tsx?$|^smoke|^i18n-(?:fr|en)\.ts$/.test(entry.name)) yield path
+    else if (/\.tsx?$/.test(entry.name) && !/\.test(?:-support)?\.tsx?$|^smoke|^i18n-(?:fr|en|es)\.ts$/.test(entry.name)) yield path
   }
 }
 
@@ -269,7 +278,7 @@ describe('the names of the functions', () => {
   })
 
   it('are the new ones in the changelogs and the READMEs', () => {
-    for (const file of ['CHANGELOG.md', 'CHANGELOG.fr.md', 'README.md', 'README.fr.md']) {
+    for (const file of ['CHANGELOG.md', 'CHANGELOG.fr.md', 'README.md', 'README.fr.md', ...fragments]) {
       const offending = read(file).split('\n').flatMap((line, at) => oldNamesIn(line).map((name) => `${file}:${at + 1} « ${name} »`))
       expect(offending, file).toEqual([])
     }

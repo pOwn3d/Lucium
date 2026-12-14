@@ -1,14 +1,15 @@
 // The quit of the application, as main() (index.ts) installs it once its windows exist: the watch of a quit the system asks for, the last
 // writes of `will-quit`, the question of "Avertir avant de quitter" and the erasure "à la fermeture de Lucium" on `before-quit`. The order of the
 // handlers is the order they run in, and it matters: the erasure does nothing while the question holds the quit (`event.defaultPrevented`), and
-// the writes of `will-quit` come after every other `will-quit` handler of main(), so this is installed after them.
+// the writes of `will-quit` come after every other `will-quit` handler of main(), so this is installed after them. The end of a Windows session
+// emits none of these events: what they write is written on `session-end`.
 
 import type { App, Dialog } from 'electron'
 import { quitClearStep, quitDialogHost, quitQuestion, quitStep } from '@shared/quit-decision'
 import { windowTabCount } from '@shared/window-close'
-import { sitesToClearOnQuit } from '@shared/site-clear'
+import { quitClearPending } from '@shared/site-clear'
 import { t } from '@shared/i18n'
-import { SystemQuit, quitAndExit, type SystemQuitDeps } from './system-quit'
+import { SystemQuit, quitAndExit, saveBeforeQuit, watchSessionEnd, type SessionEndWindow, type SystemQuitDeps } from './system-quit'
 import { finishQuitClear, markQuitClear } from './quit-clear'
 import type { StateStore } from '../store'
 import type { WindowManager } from './windows'
@@ -24,17 +25,27 @@ export interface QuitFlowDeps {
   power: SystemQuitDeps['power']
   store: Pick<StateStore, 'get' | 'flush' | 'dispatch'>
   history: { flush(): void }
+  pageIndex: { flush(): void }
   engine: { flushDownloadResume(): void; flushStrictTransport(): void }
   windowManager: Pick<WindowManager, 'list' | 'privateWindows' | 'focused' | 'markQuitting'>
   browser: Pick<Browser, 'clearSitesOnQuit'>
   smoke: boolean
   /** The marker of an erasure under way (shell/quit-clear.ts): main() replays one the last quit cut short. */
   quitClearMarker: string
-  /** Makes the copy of the session "À la fermeture" (shell/backups.ts): for the forced exit, which skips the `will-quit` it is made on. */
+  /** The window main() made: where the end of a Windows session is heard, with the windows made later. */
+  mainWindow: SessionEndWindow
+  /** What `before-quit` (windows.json, while the windows are remembered) and `will-quit` (scroll positions) write elsewhere: the end of a Windows session has neither. */
+  saveWindows(): void
+  saveScrollPositions(): void
+  /** Makes the copy of the session "À la fermeture" (shell/backups.ts): for the ends that skip the `will-quit` it is made on. */
   copyOnExit(): void
+  /** Removes the sign of a clean exit (shell/clean-exit.ts): the run ends the way it is meant to, by `will-quit`, by the forced exit that saves first, or by the end of a Windows session. */
+  markCleanExit(): void
   /** Whether the quit goes ahead without the question: main() keeps it, as the last window closed confirms it too. */
   confirmed(): boolean
   confirm(): void
+  /** « Relancer Lucium » (shell/software-rendering.ts): the restart that follows a click, and what it is told of the question below. */
+  restart?: { pending(): boolean; question(step: 'shown' | 'go' | 'cancelled'): void }
 }
 
 /**
@@ -56,14 +67,36 @@ export function prepareQuitForUpdate(deps: Pick<QuitFlowDeps, 'store' | 'history
 
 /** Installs the quit; answers the watch of a quit the system asks for. */
 export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
-  const { app, dialog, store, history, engine, windowManager, browser, smoke, quitClearMarker } = deps
+  const { app, dialog, store, history, pageIndex, engine, windowManager, browser, smoke, quitClearMarker } = deps
+  // The copy of the session for an end that has no will-quit. One that fails is said and holds nothing back.
+  const copyBeforeEnd = (): void => {
+    try {
+      deps.copyOnExit()
+    } catch (error) {
+      console.error('[quit] the copy of the session could not be made before the Windows session ended:', error instanceof Error ? error.message : error)
+    }
+  }
+  // Windows (shutdown, restart, logout): the saves of the quit, within the call. The erasure "à la fermeture" is left to the next launch, as for the
+  // quit the system asks for elsewhere.
+  watchSessionEnd(app, deps.mainWindow, () => {
+    console.log('[quit] the Windows session ends: the state is saved')
+    saveBeforeQuit({ store, history, pageIndex, engine })
+    deps.saveWindows()
+    deps.saveScrollPositions()
+    if (quitClearPending(store.get(), { private: false })) markQuitClear(quitClearMarker)
+    copyBeforeEnd()
+    deps.markCleanExit()
+  })
   // A quit the system asks for (SIGTERM, SIGINT, SIGHUP, shutdown, restart, logout) is never held for a question nobody is there to answer: it saves and goes
   // (shell/system-quit.ts, shared/quit-decision.ts). ⌘Q and the Dock's Quit keep the question below.
   const systemQuit = new SystemQuit({
     proc: deps.proc,
     power: deps.power,
     // `quit` saves, then quits; `exit`, for the quit that did not finish in time, makes the same saves and the copy of the session, then the process ends without its will-quit.
-    ...quitAndExit({ store, history, engine }, app, () => deps.copyOnExit()),
+    ...quitAndExit({ store, history, pageIndex, engine }, app, () => {
+      deps.copyOnExit()
+      deps.markCleanExit()
+    }),
     log: (line) => console.log(line)
   })
   systemQuit.start()
@@ -73,8 +106,12 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
   app.on('will-quit', () => {
     store.flush()
     history.flush()
+    // A page may have given its text while the windows closed.
+    pageIndex.flush()
     // An answer that came while the windows closed may have named one more host held to strict transport security.
     engine.flushStrictTransport()
+    // Everything is written: this run ends cleanly (a crash before this point leaves the sign, and the next launch offers « Reprendre où vous en étiez ? »).
+    deps.markCleanExit()
   })
 
   // "Warn before quitting": ask once, then really quit. The engine test exits through app.exit and never gets here.
@@ -82,13 +119,20 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
   app.on('before-quit', (event) => {
     const downloadsInProgress = (): number => windowManager.list().flatMap((w) => w.browser.snapshot().downloads).filter((d) => d.state === 'progressing').length
     // Downloads in progress are always worth a question; the generic one can be switched off. Once the quit goes ahead, the windows close without the question about closing a window.
-    if (quitStep({ confirmed: deps.confirmed(), system: systemQuit.isActive(), warnBeforeQuitting: store.get().settings.warnBeforeQuitting, downloading: downloadsInProgress }) === 'go') return windowManager.markQuitting()
+    const privateTabsOpen = (): number => windowManager.privateWindows().reduce((sum, w) => sum + windowTabCount(w.store.get(), 'private'), 0)
+    // A restart is one click on a notice: it never closes private tabs without asking, even with the question of ⌘Q switched off.
+    const restartLoses = (): boolean => deps.restart?.pending() === true && privateTabsOpen() > 0
+    const warnBeforeQuitting = store.get().settings.warnBeforeQuitting
+    if (quitStep({ confirmed: deps.confirmed(), system: systemQuit.isActive(), warnBeforeQuitting, downloading: downloadsInProgress, restartLoses }) === 'go') return windowManager.markQuitting()
     event.preventDefault()
     if (asking) return
     asking = true
+    deps.restart?.question('shown')
     // What quitting loses (downloads, private tabs) makes "Annuler" the default button: see quitQuestion.
-    const privateTabs = windowManager.privateWindows().reduce((sum, w) => sum + windowTabCount(w.store.get(), 'private'), 0)
-    const { offersNeverAsk, ...question } = quitQuestion({ downloading: downloadsInProgress(), privateTabs })
+    const asked = quitQuestion({ downloading: downloadsInProgress(), privateTabs: privateTabsOpen() })
+    const { offersNeverAsk: offered, ...question } = asked
+    // « Ne plus me demander » switches the question of ⌘Q off: with it off already, there is nothing to offer.
+    const offersNeverAsk = offered && warnBeforeQuitting
     const options = { ...question, ...(offersNeverAsk ? { checkboxLabel: t('app.quitter-et-ne-plus-demander'), checkboxChecked: false } : {}) }
     // Hung from a window that can be seen: a question hung from a hidden one is never answered, and the quit waits for it for ever.
     const records = windowManager.list()
@@ -97,12 +141,17 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
     const shown = host ? dialog.showMessageBox(host, options) : dialog.showMessageBox(options)
     void shown
       .then(({ response, checkboxChecked }) => {
+        deps.restart?.question(response === 0 ? 'go' : 'cancelled')
         if (response !== 0) return
         if (checkboxChecked) store.dispatch({ type: 'settings/update', patch: { warnBeforeQuitting: false } })
         deps.confirm()
         app.quit()
       })
-      .catch((error: unknown) => console.error('[quit] the confirmation could not be shown:', error))
+      .catch((error: unknown) => {
+        // No answer: the quit stays held, and a restart asked for it is given up.
+        deps.restart?.question('cancelled')
+        console.error('[quit] the confirmation could not be shown:', error)
+      })
       .finally(() => {
         asking = false
       })
@@ -112,7 +161,7 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
   // for it, for a few seconds at most: a site that does not answer must not keep the application open. Never while the confirmation above is pending.
   let clearedOnQuit = false
   app.on('before-quit', (event) => {
-    if (clearedOnQuit || smoke || event.defaultPrevented || sitesToClearOnQuit(store.get(), { private: false }).length === 0) return
+    if (clearedOnQuit || smoke || event.defaultPrevented || !quitClearPending(store.get(), { private: false })) return
     // Written before the erasure, removed once it is whole: a quit that cut it short leaves the marker, and the next launch does the rest.
     markQuitClear(quitClearMarker)
     // A quit the system asked for waits for nobody: the marker stays and the next launch erases (replayQuitClear in index.ts).

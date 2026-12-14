@@ -35,19 +35,25 @@ export const SUBPAGES: readonly SettingsSubpageDef[] = [
   { id: 'awake', pane: 'tabs', title: 'settings.sub-awake', intro: 'settings.sub-awake-intro', keys: ['sleepExcludedHosts', 'sleepExcludedKeepAll'], at: 'page' },
   { id: 'sitesearches', pane: 'navigation', title: 'settings.sub-sitesearches', intro: 'settings.sub-sitesearches-intro', keys: ['siteSearches'], at: 'page' },
   { id: 'linkroutes', pane: 'navigation', title: 'settings.choisissez-ou-les-liens-s-ouvrent-dans', intro: 'settings.sub-linkroutes-intro', keys: ['linkRoutes'], at: 'page' },
-  { id: 'exceptions', pane: 'protection', title: 'settings.sub-exceptions', intro: 'settings.sub-exceptions-intro', keys: ['blockExceptions', 'popupExceptions', 'fingerprintExceptions'], at: 'page' },
-  { id: 'clearonclose', pane: 'protection', title: 'settings.sub-clearonclose', intro: 'settings.sub-clearonclose-intro', keys: ['siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit'], at: 'page' },
-  { id: 'permissions', pane: 'protection', title: 'settings.sub-permissions', intro: 'settings.sub-permissions-intro', keys: ['siteAutoplay'], at: 'page' },
-  { id: 'lockoptions', pane: 'protection', title: 'settings.sub-lockoptions', intro: 'settings.sub-lockoptions-intro', keys: ['lockApp', 'lockTouchId', 'lockedSpaces'], at: 'page' },
+  { id: 'exceptions', pane: 'protection', title: 'settings.sub-exceptions', intro: 'settings.sub-exceptions-intro', keys: ['blockExceptions', 'popupExceptions', 'fingerprintExceptions', 'thirdPartyCookieExceptions', 'unwrapExceptions', 'safeBrowsingExceptions', 'httpsOnlyExceptions'], at: 'page' },
+  { id: 'clearonclose', pane: 'protection', title: 'settings.sub-clearonclose', intro: 'settings.sub-clearonclose-intro', keys: ['siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts'], at: 'page' },
+  { id: 'permissions', pane: 'protection', title: 'settings.sub-permissions', intro: 'settings.sub-permissions-intro', keys: ['siteAutoplay', 'siteMuted'], at: 'page' },
+  // The security check reads the settings, the extensions and the answers to the sites: it holds no setting, and the pane that draws its row says its state (`securityCheckSummary`).
+  { id: 'securitycheck', pane: 'protection', title: 'security-check.title', intro: 'security-check.intro', keys: [], at: 'page' },
+  { id: 'lockoptions', pane: 'protection', title: 'settings.sub-lockoptions', intro: 'settings.sub-lockoptions-intro', keys: ['lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces'], at: 'page' },
   { id: 'filterlists', pane: 'protection', title: 'feature.listes-de-filtres', intro: 'settings.sub-filterlists-intro', keys: ['disabledFilterLists', 'filterUpdateDays', 'customFilterListsEnabled', 'customFilterLists'], at: 'page' },
   { id: 'network', pane: 'protection', title: 'settings.sub-network', intro: 'settings.sub-network-intro', keys: ['dohCustom', 'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy'], at: 'page' },
   { id: 'extensionfolders', pane: 'tools', title: 'settings.sub-extensionfolders', intro: 'settings.sub-extensionfolders-intro', keys: ['extensionPaths'], at: 'page' },
   { id: 'translatelists', pane: 'tools', title: 'settings.sub-translatelists', intro: 'settings.sub-translatelists-intro', keys: ['translateAlways', 'translateNeverSites'], at: 'page' },
   { id: 'shortcuts', pane: 'keyboard', title: 'settings.section-raccourcis-clavier', intro: 'settings.sub-shortcuts-intro', keys: ['keyBindings'], at: 'page' },
+  { id: 'gestureshapes', pane: 'keyboard', title: 'settings.sub-gestureshapes', intro: 'settings.sub-gestureshapes-intro', keys: ['mouseGestureActions'], at: 'page' },
   { id: 'siteexclusions', pane: 'keyboard', title: 'settings.sub-siteexclusions', intro: 'settings.sub-siteexclusions-intro', keys: ['mouseGestureExcludedHosts', 'vimKeysExcludedHosts'], at: 'page' },
   { id: 'containers', pane: 'features', title: 'settings.sub-containers-title', intro: 'settings.sub-containers-intro', keys: ['containers', 'containerRules'], at: 'page' },
   { id: 'userscripts', pane: 'features', title: 'settings.sub-userscripts', intro: 'settings.sub-userscripts-intro', keys: [], at: 'page' },
-  { id: 'pagewatches', pane: 'features', title: 'web-tools-settings.pages-surveillees', intro: 'settings.sub-pagewatches-intro', keys: ['pageWatches'], at: 'page' }
+  { id: 'focus', pane: 'features', title: 'focus.subpage-title', intro: 'focus.subpage-intro', keys: ['focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes'], at: 'page' },
+  { id: 'pagewatches', pane: 'features', title: 'web-tools-settings.pages-surveillees', intro: 'settings.sub-pagewatches-intro', keys: ['pageWatches'], at: 'page' },
+  // The synchronisation with the iPhone is kept by the main process (src/main/sync/), not in the settings: the row that opens it says its state itself (`syncSummary`).
+  { id: 'sync', pane: 'files', title: 'settings.sub-sync', intro: 'settings.sub-sync-intro', keys: [], at: 'page' }
 ]
 
 export const subpageById = (id: SettingsSubpage): SettingsSubpageDef => SUBPAGES.find((subpage) => subpage.id === id)!
@@ -88,7 +94,7 @@ export function activeFilterListCount(settings: Settings): number {
 /** The sites a permission or an autoplay of their own was remembered for, by host. */
 function rememberedSites(facts: SubpageFacts): number {
   const origins = sitesWithAnswers((facts.sitePermissions ?? {}) as Record<string, Record<string, PermissionDecision>>).map(([origin]) => origin.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/\/.*$/, ''))
-  return distinct(origins, Object.keys(facts.settings.siteAutoplay))
+  return distinct(origins, Object.keys(facts.settings.siteAutoplay), facts.settings.siteMuted)
 }
 
 /** The state the row of a subpage says, right of its name: a count of what the list holds, or what the settings it holds amount to. */
@@ -106,7 +112,7 @@ export function subpageSummary(id: SettingsSubpage, facts: SubpageFacts): string
     case 'linkroutes':
       return rules(settings.linkRoutes.length)
     case 'exceptions':
-      return sites(distinct(settings.blockExceptions, settings.popupExceptions, settings.fingerprintExceptions))
+      return sites(distinct(settings.blockExceptions, settings.popupExceptions, settings.fingerprintExceptions, settings.thirdPartyCookieExceptions, settings.unwrapExceptions, settings.safeBrowsingExceptions, settings.httpsOnlyExceptions))
     case 'clearonclose':
       return settings.siteDataClearOnCloseEnabled ? sites(settings.siteDataClearOnClose.length) : t('settings.sub-off')
     case 'permissions': {
@@ -128,10 +134,21 @@ export function subpageSummary(id: SettingsSubpage, facts: SubpageFacts): string
     case 'userscripts':
       // The scripts live in the main process: the pane that draws the row counts them (`scriptsSummary`).
       return ''
+    case 'securitycheck':
+      return ''
+    case 'sync':
+      // The synchronisation lives in the main process too: the row is drawn with its state (`syncSummary`).
+      return ''
+    case 'focus':
+      return sites(settings.focusSites.length)
     case 'pagewatches':
       return settings.pageWatches.length === 0 ? t('settings.sub-no-page') : tp('settings.sub-pages', settings.pageWatches.length)
     case 'shortcuts': {
       const changed = Object.keys(settings.keyBindings).length
+      return changed === 0 ? t('settings.sub-shortcuts-default') : tp('settings.sub-shortcuts-changed', changed)
+    }
+    case 'gestureshapes': {
+      const changed = Object.keys(settings.mouseGestureActions).length
       return changed === 0 ? t('settings.sub-shortcuts-default') : tp('settings.sub-shortcuts-changed', changed)
     }
     case 'siteexclusions':
@@ -141,3 +158,10 @@ export function subpageSummary(id: SettingsSubpage, facts: SubpageFacts): string
 
 /** What the row of the scripts says: how many were imported. */
 export const scriptsSummary = (count: number): string => (count === 0 ? t('settings.sub-no-script') : tp('settings.sub-scripts', count))
+
+/** What the row of the synchronisation says of it: off, or how many devices are paired and whether this Mac is listening for them. */
+export function syncSummary(status: { enabled: boolean; devices: number; listening: boolean }): string {
+  if (!status.enabled) return t('sync.state-off')
+  const devices = status.devices === 0 ? t('sync.state-none') : tp('sync.state-devices', status.devices)
+  return status.listening ? `${devices} · ${t('sync.state-listening')}` : devices
+}

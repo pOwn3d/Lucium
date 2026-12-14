@@ -21,7 +21,8 @@
 //
 // Options:
 //   --dry-run     prints every command and runs none that copies, signs, sends or writes
-//   --app <app>   the built app the image is made of (default: dist-drm/mac-arm64/Lucium.app)
+//   --app <app>   the built app the image is made of (default: dist-drm/mac-<arch>/Lucium.app)
+//   --arch arm64|x64   the processor of the app (arm64 when not given): the image is Lucium-<version>-<arch>.dmg, with its sum and its record
 //
 // Environment: LUCIUM_SIGN_IDENTITY (optional), LUCIUM_NOTARY_PROFILE (optional, default lucium). Both are names: the credentials stay in the
 // keychain and are never read or printed here.

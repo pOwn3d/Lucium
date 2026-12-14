@@ -2,23 +2,26 @@
 // captures, the WebRTC policy, the colour scheme, an extension's debugger session, the page's `prompt()`, the passwords). Cut out of
 // electron-page.ts as it was.
 
+import { webRtcGate } from './webrtc-gate'
 import { FILL_MARK, fakeFillScript, readFormFieldHints, type FormFieldHint } from '@shared/fake-fill'
 import type { IpcMainEvent } from 'electron'
 import { answerReplyOf, judgeDialog, refusalReplyOf, withoutBoxReplyOf, type DialogReply, type PageDialogKind } from '@shared/page-dialog'
 import type { WebRtcPolicy } from '@shared/fingerprint'
 import { eligibleOriginOf } from '@shared/passwords'
 import { fillScript, type FillPlan } from '@shared/login-form'
+import { readContactScript, writeContactScript } from '@shared/contact-page'
 import { PASSWORD_WORLD, judgeSubmission } from './password-bridge'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { isInternalScheme } from '@shared/internal-page'
 import { TRANSLATE_WORLD } from '@shared/translate-page-script'
 import { READABLE_WORLD } from '@shared/readable-engine'
 import { SITE_DATA_OVERLAY_WORLD } from '@shared/site-data-overlay'
+import { PAGE_INDEX_WORLD } from '@shared/page-index'
 import { PAGE_ANNOTATE_WORLD } from '@shared/page-annotate-layer'
 import type { PageColorScheme } from './color-scheme'
 import { innerGuardOf } from './inner-guard'
 import type { Bounds } from './types'
-import { PICK_ELEMENT, fullPageClip } from './electron-page-scripts'
+import { CAPTURE_MAX_HEIGHT, PICK_ELEMENT, fullPageClip, prepareFullCaptureScript, readCaptureSize } from './electron-page-scripts'
 import { ElectronPageNavigation } from './electron-page-navigation'
 
 export abstract class ElectronPageContent extends ElectronPageNavigation {
@@ -74,6 +77,20 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
     return typeof written === 'number' ? written : 0
   }
 
+  /** The form of the focused field, for the contact details of the vault: real data, read from the isolated world (shared/contact-page.ts). */
+  async readContactFields(): Promise<FormFieldHint[]> {
+    if (this.gone) return []
+    return readFormFieldHints(await this.webContents.executeJavaScriptInIsolatedWorld(PASSWORD_WORLD, [{ code: readContactScript() }]))
+  }
+
+  /** Writes the contact details while the page is still on `origin`; answers the indexes written. */
+  async fillContactFields(values: Array<{ index: number; value: string }>, origin: string): Promise<number[]> {
+    // The last look from this side, before the data leaves the main process.
+    if (this.gone || eligibleOriginOf(this.webContents.mainFrame.url) !== origin) return []
+    const written: unknown = await this.webContents.executeJavaScriptInIsolatedWorld(PASSWORD_WORLD, [{ code: writeContactScript(values, origin) }])
+    return Array.isArray(written) ? written.filter((index): index is number => values.some((value) => value.index === index)) : []
+  }
+
   runScript(js: string): void {
     if (!js.trim()) return
     void this.webContents.executeJavaScript(js).catch((error: unknown) => console.error(`[engine] a script failed on page ${this.id}:`, error))
@@ -84,23 +101,40 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
     const small = image.getSize().width > width ? image.resize({ width, quality: 'good' }) : image
     return small.toJPEG(quality)
   }
-  async capture(full: boolean, region?: Bounds): Promise<Buffer> {
+  async capture(full: boolean, region?: Bounds, onCut?: (maxHeight: number) => void): Promise<Buffer> {
     const wc = this.webContents
     if (!full) return (await (region ? wc.capturePage(region) : wc.capturePage())).toPNG()
     // Beyond the viewport needs the DevTools protocol; attach only for the time of the shot.
     const dbg = wc.debugger
     const attachedByUs = !dbg.isAttached()
     if (attachedByUs) dbg.attach('1.3')
+    let resized = false
     try {
+      // The page may scroll in a container of its own, which the size of the document does not tell: walk it (it loads the lazy images), then make the
+      // window as tall as the page needs, so that it draws whole and a fixed header shows once. The window is given back at the end.
+      let walked: { width: number; height: number; inner: boolean } | null = null
+      try {
+        walked = readCaptureSize(await wc.executeJavaScript(prepareFullCaptureScript(CAPTURE_MAX_HEIGHT)))
+      } catch (error) {
+        console.warn(`[capture] page ${this.id} could not be walked before the full-page capture:`, error instanceof Error ? error.message : error)
+      }
+      // Only a container of its own needs it: the document of an ordinary page already says its height, and a taller window would change how 100vh blocks draw.
+      if (walked?.inner) {
+        const height = Math.min(Math.ceil(walked.height), CAPTURE_MAX_HEIGHT)
+        await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width: Math.ceil(walked.width), height, deviceScaleFactor: 0, mobile: false })
+        resized = true
+        // The page lays itself out again in the taller window.
+        await new Promise((done) => setTimeout(done, 250))
+      }
       const metrics = (await dbg.sendCommand('Page.getLayoutMetrics')) as { cssContentSize?: { width: number; height: number }; contentSize: { width: number; height: number } }
       const size = metrics.cssContentSize ?? metrics.contentSize
-      const shot = (await dbg.sendCommand('Page.captureScreenshot', {
-        format: 'png',
-        captureBeyondViewport: true,
-        clip: fullPageClip(size)
-      })) as { data: string }
+      const clip = fullPageClip(size)
+      if (walked && walked.height > CAPTURE_MAX_HEIGHT) onCut?.(CAPTURE_MAX_HEIGHT)
+      else if (size.height > CAPTURE_MAX_HEIGHT) onCut?.(CAPTURE_MAX_HEIGHT)
+      const shot = (await dbg.sendCommand('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip })) as { data: string }
       return Buffer.from(shot.data, 'base64')
     } finally {
+      if (resized && dbg.isAttached()) await dbg.sendCommand('Emulation.clearDeviceMetricsOverride').catch((error: unknown) => console.warn(`[capture] page ${this.id} kept the window of the capture:`, error instanceof Error ? error.message : error))
       if (attachedByUs && dbg.isAttached()) dbg.detach()
     }
   }
@@ -117,12 +151,8 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
   }
   setWebRtcPolicy(policy: WebRtcPolicy | null): void {
     if (this.gone) return
-    try {
-      this.webContents.setWebRTCIPHandlingPolicy(policy ?? 'default')
-    } catch (error) {
-      // A page that went away between the setting and now has nothing left to protect.
-      console.warn(`[guard] cannot set the WebRTC policy of page ${this.id}:`, error instanceof Error ? error.message : error)
-    }
+    // The gate keeps a VPN extension's policy over this one, and logs a page that went away meanwhile.
+    webRtcGate.want(this.webContents, policy)
   }
   async pickElement(): Promise<string | null> {
     try {
@@ -144,6 +174,10 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
   runClearOverlay(code: string): Promise<unknown> {
     if (this.gone) return Promise.reject(new Error('the page is gone'))
     return this.webContents.executeJavaScriptInIsolatedWorld(SITE_DATA_OVERLAY_WORLD, [{ code }])
+  }
+  runPageIndex(code: string): Promise<unknown> {
+    if (this.gone) return Promise.reject(new Error('the page is gone'))
+    return this.webContents.executeJavaScriptInIsolatedWorld(PAGE_INDEX_WORLD, [{ code }])
   }
   runAnnotateLayer(code: string): Promise<unknown> {
     if (this.gone) return Promise.reject(new Error('the page is gone'))

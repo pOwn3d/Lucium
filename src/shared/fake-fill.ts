@@ -1,6 +1,9 @@
 // Fake but consistent data for the forms of a page: "Remplir avec de fausses données" (right click on a field). Everything here is pure:
 // the page is read and written by the engine; this module only decides which field gets which value. Nothing leaves the machine.
 // The domain of the addresses is example.com (reserved for documentation): an e-mail sent there goes nowhere.
+// The same rules serve the contact details of the vault (`contactPlan`), which are real: they are stricter about which field takes a value.
+
+import type { ContactDetails, ContactField } from './contact'
 
 /** What the page tells about one field, read from its attributes and its label. */
 export interface FormFieldHint {
@@ -126,29 +129,38 @@ const SECRET_AUTOCOMPLETE = /(^|\s)(cc-|current-password|new-password|one-time-c
 /** A card, a password, a social security number, a national identity or a tax number, by the words of the field: never filled. */
 const SECRET_WORDS = /mot.?de.?passe|passw|\bpwd\b|\bpin\b|code secret|carte|card|cvc|cvv|crypto|iban|\bbic\b|securite sociale|\bsecu\b|\bssn\b|\bnir\b|identifiant d.?etat|identifiant national|identite|identity|national id|\bcni\b|passeport|passport|permis|numero fiscal|siret|\btax/
 
+/** The standard `autocomplete` tokens, and what each one asks for. */
+const BY_AUTOCOMPLETE: Readonly<Record<string, FieldKind>> = {
+  'given-name': 'givenName',
+  'family-name': 'familyName',
+  name: 'fullName',
+  email: 'email',
+  tel: 'phone',
+  'street-address': 'street',
+  'address-line1': 'street',
+  'postal-code': 'postalCode',
+  'address-level2': 'city',
+  'country-name': 'country',
+  organization: 'company',
+  url: 'website',
+  bday: 'birthDate',
+  username: 'username'
+}
+
+/** The first standard token of an `autocomplete` attribute, or null. */
+function autocompleteKind(autocomplete: string): FieldKind | null {
+  for (const token of norm(autocomplete).split(/\s+/)) if (Object.hasOwn(BY_AUTOCOMPLETE, token)) return BY_AUTOCOMPLETE[token]!
+  return null
+}
+
 /** Which kind of value a field expects, or null when no fake value fits it (a password, a card, a search box, a free text...). */
 export function classifyField(hint: FormFieldHint): FieldKind | null {
   if (hint.tag === 'textarea' || !FILLABLE_TYPES.includes(hint.type)) return null
   const auto = norm(hint.autocomplete)
   const words = norm(`${hint.name} ${hint.id} ${hint.placeholder} ${hint.label}`)
   if (SECRET_AUTOCOMPLETE.test(auto) || SECRET_WORDS.test(auto) || SECRET_WORDS.test(words)) return null
-  const byAutocomplete: Record<string, FieldKind> = {
-    'given-name': 'givenName',
-    'family-name': 'familyName',
-    name: 'fullName',
-    email: 'email',
-    tel: 'phone',
-    'street-address': 'street',
-    'address-line1': 'street',
-    'postal-code': 'postalCode',
-    'address-level2': 'city',
-    'country-name': 'country',
-    organization: 'company',
-    url: 'website',
-    bday: 'birthDate',
-    username: 'username'
-  }
-  for (const token of auto.split(/\s+/)) if (byAutocomplete[token]) return byAutocomplete[token]!
+  const declared = autocompleteKind(auto)
+  if (declared) return declared
   if (hint.type === 'email') return 'email'
   if (hint.type === 'tel') return 'phone'
   if (hint.type === 'url') return 'website'
@@ -199,6 +211,39 @@ export function fillPlan(hints: readonly FormFieldHint[], identity: FakeIdentity
     if (kind) plan.push({ index: hint.index, value: VALUE_OF[kind](identity) })
   }
   return plan
+}
+
+/** A field that asks for a code, by its words: a `tel` or `email` field with no standard `autocomplete` is not taken for a phone or an address then. */
+const CODE_WORDS = /code|\botp\b|2fa|verif|\bsms\b|postal|\bzip\b/
+
+/**
+ * What a field takes of the real details: narrower than `classifyField`. Its guards first (a password, a card, a code, an identity number, a
+ * free text); then only what the page declares by a standard `autocomplete` token, or by the type `email` or `tel`. Never a guess from the words.
+ */
+function contactKind(hint: FormFieldHint): ContactField | 'fullName' | null {
+  if (classifyField(hint) === null) return null
+  let kind = autocompleteKind(hint.autocomplete)
+  if (!kind && (hint.type === 'email' || hint.type === 'tel') && !CODE_WORDS.test(norm(`${hint.name} ${hint.id} ${hint.placeholder} ${hint.label}`))) {
+    kind = hint.type === 'email' ? 'email' : 'phone'
+  }
+  return kind === null || kind === 'company' || kind === 'website' || kind === 'birthDate' || kind === 'username' ? null : kind
+}
+
+/** The values of the vault's contact details for the fields of a form, and which details each one takes (for the notice, never their values). */
+export function contactPlan(hints: readonly FormFieldHint[], contact: ContactDetails): { values: Array<{ index: number; value: string }>; used: Map<number, ContactField[]> } {
+  const values: Array<{ index: number; value: string }> = []
+  const used = new Map<number, ContactField[]>()
+  for (const hint of hints) {
+    if (!hint.usable) continue
+    const kind = contactKind(hint)
+    if (!kind) continue
+    const parts: ContactField[] = kind === 'fullName' ? ['givenName', 'familyName'] : [kind]
+    const filled = parts.filter((part) => contact[part] !== '')
+    if (filled.length === 0) continue
+    used.set(hint.index, filled)
+    values.push({ index: hint.index, value: filled.map((part) => contact[part]).join(' ') })
+  }
+  return { values, used }
 }
 
 /** Only a page of a normal navigation (http or https): never an internal page (settings, extensions), a file or another scheme. */

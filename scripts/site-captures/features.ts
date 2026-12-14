@@ -114,8 +114,12 @@ export const SUBPAGE_LABELS: Readonly<Record<SettingsSubpageKey, Localized<strin
   translatelists: { fr: 'Langues et sites', en: 'Languages and sites' },
   userscripts: { fr: 'Scripts importés', en: 'Imported scripts' },
   pagewatches: { fr: 'Pages surveillées', en: 'Watched pages' },
+  focus: { fr: 'Mode concentration', en: 'Focus mode' },
   shortcuts: { fr: 'Raccourcis clavier', en: 'Keyboard shortcuts' },
-  siteexclusions: { fr: 'Sites sans gestes ni touches Vim', en: 'Sites without gestures or Vim keys' }
+  gestureshapes: { fr: 'Action de chaque geste', en: 'Action of each gesture' },
+  siteexclusions: { fr: 'Sites sans gestes ni touches Vim', en: 'Sites without gestures or Vim keys' },
+  sync: { fr: 'Synchronisation', en: 'Synchronization' },
+  securitycheck: { fr: 'Vérification de sécurité', en: 'Security check' }
 }
 
 /**
@@ -318,9 +322,15 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-auto-scroll', 'auto-scroll', t('Défilement automatique au clic du milieu', 'Auto-scroll on middle click'), 'keyboard', 'autoScroll', { label: t('Défilement automatique avec le clic du milieu', 'Auto-scroll with the middle click'), patch: { autoScroll: true }, on: true, why: behaviour }),
   // At the foot of the image, as fn-auto-pip, for the same reason.
   setting('fn-scroll-sync', 'scroll-sync', t('Défilement synchronisé des volets', 'Synchronized Scrolling of Panes'), 'tabs', 'scrollSync', { fold: true, label: t('Défilement synchronisé des volets d’une vue scindée', 'Synchronized scrolling of split view panes'), patch: { scrollSync: true }, on: true, why: behaviour, place: 'bottom' }),
+  setting('fn-remember-scroll', 'remember-scroll', t('Retrouver la position de défilement des onglets', 'Restore the scroll position of tabs'), 'tabs', 'rememberScroll', { fold: true, patch: { rememberScroll: true }, on: true, why: behaviour }),
+  setting('fn-local-site-strip', 'local-site-strip', t('Bande des sites locaux', 'Strip for local sites'), 'tabs', 'localSiteStrip', { fold: true, on: true, why: 'ne se voit que sous la page d’un site local, que la démonstration n’ouvre pas' }),
   setting('fn-mouse-gestures', 'mouse-gestures', t('Gestes de souris', 'Mouse gestures'), 'keyboard', 'mouseGestures', { patch: { mouseGestures: true }, on: true, why: behaviour }),
+  setting('fn-caret-browsing', 'caret-browsing', t('Navigation au curseur', 'Caret Browsing'), 'keyboard', 'caretBrowsing', { fold: true, why: 'un curseur de saisie qui clignote dans le texte, qu’une image fixe ne montre pas' }),
   setting('fn-space-swipe', 'space-swipe', t('Balayer à deux doigts pour changer d’espace', 'Swipe with two fingers to switch Spaces'), 'keyboard', 'spaceSwipe', { why: needsHardware }),
+  setting('fn-page-content-index', 'page-content-index', t('Rechercher dans le contenu des pages visitées', 'Search the content of visited pages'), 'protection', 'pageContentIndex', { fold: true, why: background }),
+  setting('fn-history-purge', 'history-purge', t('Garder l’historique seulement un temps', 'Keep history only for a while'), 'protection', 'historyKeepDays', { fold: true, label: t('Garder l’historique', 'Keep history'), why: background }),
   setting('fn-page-watch', 'page-watch', t('Surveiller des pages', 'Watch pages'), 'features', 'pageWatch', { why: background }),
+  setting('fn-focus-mode', 'focus-mode', t('Mode concentration', 'Focus mode'), 'features', 'focusMode', { patch: { focusMode: true }, on: true, why: behaviour }),
   setting('fn-read-aloud', 'read-aloud', t('Lecture à voix haute', 'Read aloud'), 'features', 'readAloud', { patch: { readAloud: true }, on: true, why: 'se fait entendre, pas voir' }),
   setting('fn-tab-cycle-recent', 'tab-cycle-recent', t('⌃Tab dans l’ordre d’utilisation récente', '⌃Tab in order of recent use'), 'keyboard', 'tabCycleRecent', { label: t('⌃Tab suit l’ordre d’utilisation récente', '⌃Tab follows the order of recent use'), why: 'le panneau de ⌃Tab ne reste ouvert que tant que la touche est tenue' }),
   setting('fn-drag-to-split', 'drag-to-split', t('Glisser un onglet sur la page pour scinder', 'Drag a tab onto the page to split'), 'tabs', 'dragToSplit', { fold: true, why: 'se voit pendant un glisser-déposer, que l’outil ne fait pas' }),
@@ -328,6 +338,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'La barre de commandes (⌘T) retrouve un onglet déjà ouvert, la météo de la semaine, sous « Onglets ouverts »',
     'The command bar (⌘T) finds a tab that is already open, this week’s weather, under “Open tabs”'
   )),
+  setting('fn-discover-marks', 'discover-marks', t('Repères et carnet de découverte', 'Discovery marks and notebook'), 'features', 'discoverMarks', { patch: { discoverMarks: true }, on: true, why: 'le carnet se remplit au fil de ce que la personne essaie, ce que la démonstration n’a pas' }),
+  setting('fn-tab-grid', 'tab-grid', t('Vue d’ensemble des onglets', 'Tab overview'), 'features', 'tabGrid', { why: 'une grille de captures de pages ouvertes, que la démonstration ne porte pas' }),
   setting('fn-vim-keys', 'vim-keys', t('Navigation au clavier de type Vim', 'Vim-style keyboard navigation'), 'keyboard', 'vimKeys', { fold: true, patch: { vimKeys: true }, on: true, why: behaviour }),
   // The feature itself: an extension of the demonstration groups the two tabs of the day of the space, and the group is a folder of the sidebar. (Its
   // row of Réglages names the API of the extensions by its name in code, which the site does not show.)
@@ -376,6 +388,14 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-fingerprint', 'fingerprint', t('Protection contre l’empreinte numérique', 'Fingerprinting protection'), 'protection', 'reduceFingerprint', { patch: { reduceFingerprint: true }, on: true, why: network }),
   setting('fn-https-first', 'https-first', t('HTTPS d’abord', 'HTTPS first'), 'protection', 'httpsUpgrade', { fold: true, label: t('Toujours essayer HTTPS d’abord', 'Always try HTTPS first'), why: network }),
   setting('fn-global-privacy-control', 'global-privacy-control', t('Envoyer le signal Global Privacy Control', 'Send the Global Privacy Control signal'), 'protection', 'sendGpc', { fold: true, label: t('Demander aux sites de ne pas me suivre (signal GPC)', 'Ask sites not to track me (GPC signal)'), on: true, why: network }),
+  setting('fn-third-party-cookies', 'third-party-cookies', t('Bloquer les cookies tiers', 'Block third-party cookies'), 'protection', 'blockThirdPartyCookies', { fold: true, patch: { blockThirdPartyCookies: true }, on: true, why: network }),
+  setting('fn-bypass-redirects', 'bypass-redirects', t('Contourner les redirections de suivi et les pages AMP', 'Bypass tracking redirects and AMP pages'), 'protection', 'unwrapRedirects', { fold: true, patch: { unwrapRedirects: true }, on: true, why: network }),
+  setting('fn-safe-browsing', 'safe-browsing', t('Prévenir avant d’ouvrir un site dangereux', 'Warn before opening a dangerous site'), 'protection', 'safeBrowsing', { fold: true, patch: { safeBrowsing: true }, on: true, why: network }),
+  setting('fn-block-pings', 'block-pings', t('Bloquer les pings de suivi', 'Block tracking pings'), 'protection', 'blockPings', { fold: true, patch: { blockPings: true }, on: true, why: network }),
+  setting('fn-trim-referer', 'trim-referer', t('Ne pas envoyer le chemin de la page aux autres sites', 'Do not send the page path to other sites'), 'protection', 'trimReferer', { fold: true, patch: { trimReferer: true }, on: true, why: network }),
+  setting('fn-https-only', 'https-only', t('Ouvrir uniquement des sites en HTTPS', 'Open HTTPS sites only'), 'protection', 'httpsOnly', { fold: true, patch: { httpsOnly: true }, on: true, why: network }),
+  setting('fn-typo-guard', 'typo-guard', t('Prévenir d’une faute de frappe dans une adresse', 'Warn about a typo in an address'), 'protection', 'typoGuard', { fold: true, on: true, why: network }),
+  setting('fn-warn-insecure-form', 'warn-insecure-form', t('Prévenir avant d’envoyer un mot de passe sans chiffrement', 'Warn before sending a password without encryption'), 'protection', 'warnInsecureForm', { fold: true, on: true, why: network }),
   setting('fn-strip-tracking', 'strip-tracking', t('Retirer les paramètres de suivi des adresses', 'Remove tracking parameters from addresses'), 'protection', 'stripTrackingParams', { on: true, why: network }),
   // The demonstration asks no search engine anything (demo.ts): the row shows the default of the application; nothing is typed while it is on.
   setting('fn-search-suggestions', 'search-suggestions', t('Suggestions du moteur de recherche', 'Search engine suggestions'), 'navigation', 'searchSuggestions', { label: t('Inclure les suggestions de recherche', 'Include search suggestions'), patch: { searchSuggestions: true }, why: network }),
@@ -403,6 +423,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'The password vault, unlocked over the notebook, with five logins'
   )),
   setting('fn-web-hardware', 'web-hardware', t('API matérielles du web (WebHID, WebUSB, Web Serial)', 'Web hardware APIs (WebHID, WebUSB, Web Serial)'), 'protection', 'webHardware', { fold: true, label: t('Autoriser les sites à demander l’accès à un appareil (WebHID, WebUSB, Web Serial)', 'Allow sites to request access to a device (WebHID, WebUSB, Web Serial)'), why: needsHardware }),
+
+  setting('fn-forget-unused-permissions', 'forget-unused-permissions', t('Oublier les autorisations des sites non visités', 'Forget the permissions of sites you have not visited'), 'protection', 'forgetUnusedPermissionsDays', { fold: true, why: background }),
 
   // ---- Liens et fenêtres ----
   shot('fn-vue-scindee', undefined, t('Vue scindée', 'Split View'), 'split-view-4', t(
@@ -433,6 +455,18 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     on: true,
     why: 'le panneau du code QR dessine aujourd’hui un code illisible (trait de .tk-panel svg sur le chemin du code) : sa ligne en attendant'
   }),
+  // The panel is a real window of the interface; until a scenario opens it, its row of the optional features stands for it.
+  setting('fn-json-formatter', 'json-formatter', t('Formateur JSON', 'JSON formatter'), 'features', 'jsonFormatter', {
+    patch: { jsonFormatter: true },
+    on: true,
+    why: 'le panneau est une fenêtre de l’interface qu’un scénario de cette page n’ouvre pas encore : sa ligne en attendant'
+  }),
+  // The viewer is laid in a web page, not in a window of the interface; until a scenario opens a JSON document, its row of the optional features stands for it.
+  setting('fn-json-viewer', 'json-viewer', t('Visionneuse JSON', 'JSON viewer'), 'features', 'jsonViewer', {
+    patch: { jsonViewer: true },
+    on: true,
+    why: 'la visionneuse s’affiche dans une page JSON, qu’un scénario de cette page n’ouvre pas encore : sa ligne en attendant'
+  }),
   setting('fn-back-closes-tab', 'back-closes-tab', t('Précédent ferme l’onglet ouvert depuis un lien', 'Back closes a tab opened from a link'), 'tabs', 'backClosesOpenedTab', { fold: true, label: t('Le bouton Précédent ferme l’onglet ouvert depuis un lien', 'The Back button closes the tab opened from a link'), why: behaviour }),
   {
     card: 'fn-search-bangs',
@@ -457,6 +491,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   }, overlayCrop('.palette', 820)),
   setting('fn-independent-windows', 'independent-windows', t('Fenêtres aux onglets indépendants', 'Windows with independent tabs'), 'features', 'independentWindows', { why: 'demande de redémarrer l’application' }),
   setting('fn-pwa', 'pwa', t('Ouvrir un site comme application', 'Open a site as an app'), 'features', 'webAppWindows', { patch: { webAppWindows: true }, on: true, why: 'une application de site s’ouvre dans une fenêtre et une icône du Dock à elle' }),
+  setting('fn-dock-badge', 'dock-badge', t('Pastille des pages non lues sur le Dock', 'Unread pages badge on the Dock'), 'features', 'dockUnreadBadge', { why: 'la pastille est sur l’icône du Dock, hors de la fenêtre que les captures montrent' }),
   setting('fn-document-pip', 'document-pip', t('Image dans l’image des appels vidéo', 'Picture in Picture for video calls'), 'features', 'documentPictureInPicture', { why: 'la fenêtre ne s’ouvre que pendant un appel vidéo, que la démonstration n’a pas' }),
 
   // ---- Données et sauvegardes ----
@@ -482,9 +517,11 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-download-pause', 'download-pause', t('Pause et reprise des téléchargements', 'Pause and resume downloads'), 'features', 'downloadPause', { patch: { downloadPause: true }, on: true, why: needsDownload }),
   setting('fn-download-resume', 'download-resume', t('Reprendre les téléchargements après un redémarrage', 'Resume downloads after a restart'), 'files', 'downloadResume', { fold: true, why: needsDownload }),
   setting('fn-download-ask-where', 'download-ask-where', t('Demander où enregistrer chaque fichier', 'Ask where to save each file'), 'files', 'downloadAskWhere', { patch: { downloadAskWhere: true }, on: true, why: needsDownload }),
+  setting('fn-warn-executable-download', 'warn-executable-download', t('Prévenir avant d’enregistrer un fichier exécutable', 'Warn before saving a file that can run'), 'files', 'warnExecutableDownload', { fold: true, on: true, why: needsDownload }),
   setting('fn-open-with', 'open-with', t('Mémoriser l’application d’ouverture par type', 'Remember the opening app by type'), 'files', 'openWithMemory', { fold: true, label: t('Mémoriser l’application d’ouverture par type de fichier', 'Remember the opening app for each file type'), patch: { openWithMemory: true }, on: true, why: needsDownload }),
   setting('fn-open-unsaved', 'open-unsaved', t('Ouvrir sans l’enregistrer', 'Open Without Saving'), 'features', 'openUnsaved', { patch: { openUnsaved: true }, on: true, why: needsDownload }),
   setting('fn-pdf-with-source', 'pdf-with-source', t('Enregistrer en PDF avec l’adresse', 'Save as PDF with the address'), 'features', 'pdfWithSource', { patch: { pdfWithSource: true }, on: true, why: 'agit sur le fichier PDF enregistré' }),
+  setting('fn-tab-reminders', 'tab-reminders', t('Rappel d’onglet', 'Tab reminders'), 'features', 'tabReminders', { patch: { tabReminders: true }, on: true, why: 'agit à l’heure choisie (notification locale) : la démonstration ne peut pas attendre' }),
   direct('fn-bookmarks', 'bookmarks', t('Bibliothèque de signets avec étiquettes', 'Bookmark library with tags'), t(
     'La bibliothèque de signets : trois pages gardées avec leurs étiquettes, prêtes à chercher ou à trier',
     'The bookmark library: three pages kept with their tags, ready to search or sort'
@@ -509,6 +546,10 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'La barre de commandes d’un nouvel onglet (⌘T) : le calcul 12*(3+4) et son résultat en première ligne',
     'The command bar of a new tab (⌘T): the calculation 12*(3+4) and its result on the first row'
   )),
+  direct('fn-background-framing', undefined, t('Cadrage du fond vidéo d’un espace', 'Background video framing'), t(
+    'Le cadre d’une vidéo de fond dans « Personnaliser l’espace » : la vidéo entière et le cadre de la forme de la barre latérale',
+    'The frame of a background video in “Customize Space”: the whole video and the frame the shape of the sidebar'
+  ), { space: 'projects', tab: 'maps', framing: { moves: 4 } }, { ...overlayCrop('.media-framing', 520), pad: 10 }),
   shot('fn-themes', undefined, t('Thèmes d’espace', 'Space themes'), 'space-themes', t(
     'Le panneau des thèmes de l’espace Projets : les thèmes prêts, la couleur de départ, la teinte, l’intensité et la texture',
     'The theme panel of the Projects Space: the ready-made themes, the starting color, hue, intensity and texture'
@@ -554,8 +595,10 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'La jauge des ressources au pied de la barre latérale, ouverte : la mémoire et les onglets qui en prennent le plus',
     'The resource gauge at the foot of the sidebar, open: the memory and the tabs that take the most'
   ), { space: 'work', tab: 'board', resourcePanel: 'open' }, { page: 'shell', selectors: ['.rp-panel'], minWidth: 760 }),
+  setting('fn-video-load-pause', 'video-load-pause', t('Pause automatique du fond des espaces', 'Automatic pause of space backgrounds'), 'appearance', 'pauseVideoOnLoad', { fold: true, why: 'la pause se déclenche pendant un appel ou sous forte charge, que la démonstration ne provoque pas : l’image montre la ligne' }),
   setting('fn-extension-overflow', 'extension-overflow', t('Menu des icônes d’extensions en trop', 'Extension icons overflow menu'), 'tools', 'extensionOverflow', { fold: true, why: needsExtension }),
   setting('fn-read-later-folders', 'read-later-folders', t('Dossiers dans Lire plus tard', 'Folders in Read Later'), 'files', 'useReadLaterFolders', { fold: true, label: t('Classer « Lire plus tard » dans des dossiers', 'Sort “Read Later” into folders'), patch: { useReadLaterFolders: true }, on: true, why: 'les dossiers se créent à la main dans la liste' }),
+  setting('fn-read-later-offline', 'read-later-offline', t('Copie hors ligne de « Lire plus tard »', 'Offline copy of “Read Later”'), 'files', 'readLaterOfflineCopy', { fold: true, label: t('Garder une copie hors ligne dans « Lire plus tard »', 'Keep an offline copy in “Read later”'), patch: { readLaterOfflineCopy: true }, on: true, why: 'la copie vient d’une vraie page enregistrée' }),
   command('fn-mode-lisible', undefined, t('Contraste de la page, site par site', 'Page Contrast, site by site'), t(
     'La barre de commandes propose le contraste de la page pour le site à l’écran : sombre, clair ou original',
     'The command bar offers the page contrast for the site on screen: dark, light or original'
@@ -565,6 +608,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'The Lucium window, a thin outline around the notebook page'
   ), { space: 'work', tab: 'notes', patch: { cardOutline: true } }),
   setting('fn-zoom-indicator', 'zoom-indicator', t('Repère du niveau de zoom', 'Zoom level indicator'), 'appearance', 'showZoomIndicator', { fold: true, label: t('Afficher le niveau de zoom dans la barre d’outils', 'Show the zoom level in the toolbar'), why: 'le repère ne paraît que sur une page agrandie, que l’outil ne zoome pas' }),
+  setting('fn-minimum-font-size', 'minimum-font-size', t('Taille minimale du texte des pages', 'Minimum text size on pages'), 'appearance', 'minimumFontSize', { fold: true, why: 'le réglage vaut pour les onglets ouverts ensuite : l’image montre la ligne, pas une page agrandie' }),
   direct('fn-name-windows', 'name-windows', t('Nommer les fenêtres', 'Name windows'), t(
     'La feuille « Nommer la fenêtre » : le nom s’affiche dans le menu Fenêtre',
     'The “Name window” sheet: the name shows in the Window menu'
@@ -592,9 +636,14 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
 
   // ---- Application ----
   shot('fn-extensions', undefined, t('Extensions', 'Extensions'), 'extensions', t(
-    'La fenêtre des extensions, avec l’extension Surligneur chargée depuis un dossier',
-    'The extensions window, with the Highlighter extension loaded from a folder'
+    'La page Extensions, ouverte dans un onglet, avec l’extension Surligneur chargée depuis un dossier',
+    'The Extensions page, open in a tab, with the Highlighter extension loaded from a folder'
   )),
+  // The panel is cropped whole: its section of the extensions is the one unfolded, with the puzzle-piece button at the end of the row.
+  direct('fn-extensions-page', undefined, t('Page Extensions depuis le panneau du site', 'Extensions page from the site panel'), t(
+    'Le panneau « Infos et réglages du site » : la rangée des extensions et son bouton en pièce de puzzle qui ouvre la page Extensions',
+    'The “Site Info and Settings” panel: the extensions row and its puzzle-piece button that opens the Extensions page'
+  ), { space: 'work', tab: 'notes', siteExtensions: true }, overlayCrop('.scc')),
   direct('fn-gestionnaire-taches', undefined, t('Gestionnaire de tâches', 'Task manager'), t(
     'Le gestionnaire de tâches de Lucium : chaque onglet et chaque processus, avec sa mémoire et son processeur',
     'The Lucium task manager: each tab and each process, with its memory and CPU'
@@ -604,6 +653,18 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     '“Set up in a few questions”, started from Settings › Start here: the privacy question “What to block while you browse?”'
   )),
   setting('fn-auto-update', 'auto-update', t('Rechercher les mises à jour automatiquement', 'Check for updates automatically'), 'about', 'autoUpdate', { why: background }),
+  // The same look for Windows alone (off by default): its row is drawn on Windows only, and the demonstration runs on macOS.
+  {
+    card: 'fn-auto-update-windows',
+    feature: 'auto-update-windows',
+    title: t('Rechercher les mises à jour automatiquement (Windows)', 'Check for updates automatically (Windows)'),
+    evidence: 'none',
+    alt: t(
+      'Réglages › À propos et mises à jour : la ligne « Rechercher les mises à jour automatiquement », éteinte, sous Windows',
+      'Settings › About and updates: the “Check for updates automatically” row, switched off, on Windows'
+    ),
+    todo: 'sa ligne des Réglages n’est dessinée que sous Windows, et la démonstration tourne sous macOS : pas de capture juste ici'
+  },
   // The demonstration never asks before quitting (demo.ts): the row shows the default; it is put back before the application quits.
   setting('fn-warn-quit', 'warn-quit', t('Avertir avant de quitter', 'Warn before quitting'), 'tabs', 'warnBeforeQuitting', { patch: { warnBeforeQuitting: true }, why: 'agit au moment de quitter' }),
   setting('fn-restore-windows', 'restore-windows', t('Rouvrir les fenêtres de la session précédente', 'Reopen windows from the previous session'), 'tabs', 'restoreWindows', { label: t('Quand vous ouvrez Lucium', 'When you open Lucium'), choice: t('Rouvrir mes fenêtres, charger l’onglet affiché', 'Reopen my windows, load the tab shown'), patch: { loadAllTabsAtLaunch: false }, why: 'agit au lancement suivant' }),
@@ -621,7 +682,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
       'tout ce que la fonction montre nomme la boutique d’un autre navigateur (sa ligne et son aide dans les Réglages, la feuille d’installation, la commande ' +
       'qui ouvre la boutique), et la fiche de la boutique est une page de son éditeur, sur Internet : rien à montrer sans ce nom, que le site ne montre pas'
   },
-  setting('fn-battery-saver', 'battery-saver', t('Mode économie de batterie', 'Battery Saver Mode'), 'tools', 'batterySaver', { fold: true, why: 'agit sur batterie, selon l’état du Mac' }),
+  // At the foot of the image: the row of the translation under it names Apple (« Traduire d’abord avec macOS »), which the site does not; settings-rows.test.ts.
+  setting('fn-battery-saver', 'battery-saver', t('Mode économie de batterie', 'Battery Saver Mode'), 'tools', 'batterySaver', { fold: true, why: 'agit sur batterie, selon l’état du Mac', place: 'bottom' }),
   setting('fn-warn-close-window', 'warn-close-window', t('Avertir avant de fermer une fenêtre de plusieurs onglets', 'Warn before closing a window with several tabs'), 'tabs', 'warnBeforeClosingWindow', { patch: { warnBeforeClosingWindow: true }, on: true, why: 'agit au moment de fermer la fenêtre' }),
   setting('fn-applescript', 'applescript', t('Commandes par adresse lucium:// (AppleScript, Raccourcis)', 'lucium:// address commands (AppleScript, Shortcuts)'), 'features', 'urlAutomation', { label: t('Commandes par adresse lucium:// (AppleScript, Raccourcis)', 'Commands by lucium:// address (AppleScript, Shortcuts)'), patch: { urlAutomation: true }, on: true, why: 'les commandes viennent d’une autre application' }),
   direct('fn-whats-new', 'whats-new', t('Nouveautés après une mise à jour', 'What’s new after an update'), t(
@@ -656,7 +718,7 @@ export const windowOf = (scenario: FeatureScenario): WindowKind => scenario.wind
  * The order of a session: the main window first, while it has the focus; then the windows that take it (a private window, the task manager);
  * then the Settings window, which keeps it once open. Within a kind, the order of the page.
  */
-const WINDOW_ORDER: Readonly<Record<WindowKind, number>> = { main: 0, little: 1, extensions: 1, private: 2, taskmanager: 3, settings: 4 }
+const WINDOW_ORDER: Readonly<Record<WindowKind, number>> = { main: 0, little: 1, private: 2, taskmanager: 3, settings: 4 }
 
 export interface FeaturePlanOptions {
   langs: readonly Lang[]
@@ -774,7 +836,7 @@ export function shows(scenario: FeatureScenario): string {
   if (scenario.evidence === 'command' && scene?.commandBar) return `la barre de commandes, « ${scene.commandBar.text.fr} » tapé`
   const parts: string[] = []
   if (scene?.menu) parts.push(`menu « ${scene.menu.label.fr} »`)
-  if (scene?.newsFrom) parts.push(`tous les points, à partir de « ${scene.newsFrom.fr} »`)
+  if (scene?.newsFrom) parts.push(`la rubrique de « ${scene.newsFrom.fr} », à partir de ce point`)
   if (scene?.sessions) parts.push(`${scene.sessions.length} sessions enregistrées`)
   if (scene?.demoExtension) parts.push(`extension de démonstration « ${scene.demoExtension} » chargée`)
   if (scene?.tabGroup) parts.push(`groupe d’onglets « ${scene.tabGroup.title.fr} » fait par l’extension`)

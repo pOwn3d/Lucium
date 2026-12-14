@@ -1,11 +1,23 @@
 import { createPrivateKey, createPublicKey, createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { dirname, join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PACK_MAX_FILES, PackError, filesToPack, packExtensionFolder } from './crx-pack'
 import { scanCrx } from './crx-scan'
 import { expectMode } from '../windows.test-support'
+
+// A folder of many files, made up: listing it and looking at its entries answer without twenty thousand real files, whose writing and removal ran
+// past the time limits on a slow disk (69 s on a Windows runner, the clean-up past 10 s on a loaded Mac). Every other path is the real one.
+const many = vi.hoisted(() => ({ folder: '', count: 0 }))
+vi.mock('node:fs/promises', async (original) => {
+  const real = await original<typeof import('node:fs/promises')>()
+  return {
+    ...real,
+    readdir: (async (path: string, ...rest: []) => (path === many.folder ? Array.from({ length: many.count }, (_, i) => `f${i}`) : real.readdir(path, ...rest))) as unknown as typeof real.readdir,
+    lstat: (async (path: string, ...rest: []) => (many.folder !== '' && dirname(path) === many.folder ? { isDirectory: () => false, isFile: () => true } : real.lstat(path, ...rest))) as unknown as typeof real.lstat
+  }
+})
 
 let work: string
 beforeEach(() => {
@@ -92,12 +104,12 @@ describe('packing a folder', () => {
     expect(existsSync(join(work, 'a.crx'))).toBe(false)
   })
 
-  it('refuses a folder with more files than a package may hold', async () => {
-    const folder = join(work, 'many')
-    mkdirSync(folder)
-    for (let i = 0; i <= PACK_MAX_FILES; i++) writeFileSync(join(folder, `f${i}`), '')
-    await expect(filesToPack(folder)).rejects.toThrow(/trop de fichiers/)
-  }, 60_000)
+  it('takes as many files as a package may hold, and refuses one more', async () => {
+    Object.assign(many, { folder: join(work, 'many'), count: PACK_MAX_FILES })
+    await expect(filesToPack(many.folder)).resolves.toHaveLength(PACK_MAX_FILES)
+    many.count++
+    await expect(filesToPack(many.folder)).rejects.toThrow(/trop de fichiers/)
+  })
 })
 
 describe('the archive', () => {

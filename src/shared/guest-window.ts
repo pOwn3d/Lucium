@@ -60,7 +60,13 @@ export const GUEST_INHERITED = [
   'httpsUpgrade',
   'sendGpc',
   'stripTrackingParams',
-  'stripCopiedLinks'
+  'stripCopiedLinks',
+  'blockThirdPartyCookies',
+  'unwrapRedirects',
+  'safeBrowsing',
+  'blockPings',
+  'trimReferer',
+  'httpsOnly'
 ] as const satisfies readonly (keyof Settings)[]
 
 /** The settings of the main window a guest window follows. */

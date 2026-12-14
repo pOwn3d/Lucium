@@ -3,15 +3,20 @@
 import { BOOST_JS_MAX, type ArchivedTab, type SidebarState } from './model'
 import { checkSharedBoost } from './boost-share'
 import { unreadableCode } from './boost-css'
-import { knownProfiles, profileOfSpace, profileRecordsHistory, withExtensionEnabled, withExtensionTabCapture } from './profiles'
+import { knownProfiles, profileOfSpace, profileRecordsHistory, withExtensionEnabled, withExtensionTabCapture, withExtensionUserScripts, keepConsents, withProxyPilot, withProxyForgotten, withProxyMarkFolded, withProxyRoute, withNewTabExtension } from './profiles'
 import { normalizeSleepHost, setSiteExcluded } from './sleep'
+import { setJavascriptOff } from './site-javascript'
+import { withCopyUnblock } from './copy-unblock'
 import { normalizeBlockHost, setBlockingExempt, withSiteBlockMode } from './blocker'
 import { withSiteAutoplay } from './autoplay'
+import { withSiteUnreadOff } from './unread-sites'
+import { withSiteMuted } from './muted-sites'
 import { withSiteReadable } from './readable-mode'
 import { setClearedOnClose } from './site-clear'
 import { CUSTOM_LISTS_MAX, cleanCustomFilterLists, withCustomListEnabled } from './custom-filter-lists'
 import { setDeveloperHost } from './developer-mode'
 import { boundSitePermissions, isRecordKey } from './state-clean'
+import { cleanUnusedPermissionDays, forgetVisits, sweepUnused, withVisit } from './unused-permissions'
 import { readScreen, withNoticed, withPanelSize } from './panel-scale'
 import type { Ctx, Action } from './sidebar-actions'
 import { BOOST_ID, uniqueBoostName, cleanBoost, clampSettings } from './sidebar-state'
@@ -19,7 +24,7 @@ import { USAGE_KEY_PREFIX, fromPrivateTab, onlyPrivateTabsOn } from './sidebar-h
 import { USAGE_KEY_MAX, usageAfterPick, usageWithPageBack, usageWithoutPages } from './command-bar-usage'
 import { activeTab } from './sidebar-selectors'
 
-/** The actions on the settings and what is decided per site (blocking, sleep, autoplay, readable mode, permissions, filter lists, Tweaks, the side panel) (settings/, blocking/, sleep/, autoplay/, readable/, siteclear/, extension/, developer/, permission/, filterlist/, boost/, commandbar/, sidepanel/); undefined for the others. */
+/** The actions on the settings and what is decided per site (blocking, sleep, autoplay, readable mode, permissions, filter lists, Tweaks, the side panel) (settings/, blocking/, sleep/, autoplay/, unread/, mute/, readable/, siteclear/, extension/, developer/, permission/, filterlist/, boost/, commandbar/, sidepanel/); undefined for the others. */
 export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): SidebarState | undefined {
   switch (action.type) {
     case 'sleep/exclude-site': {
@@ -49,6 +54,34 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       // the key. A file that holds a choice keeps the key on, so that the version that reads it again applies the choice it was told to make.
       const perSite = Object.keys(next).length > 0 ? true : state.settings.autoplayPerSite
       return JSON.stringify(next) === JSON.stringify(before) && perSite === state.settings.autoplayPerSite ? state : { ...state, settings: { ...state.settings, siteAutoplay: next, autoplayPerSite: perSite } }
+    }
+    case 'unread/site': {
+      if (fromPrivateTab(state, action.tabId)) return state
+      const before = state.settings.siteUnreadOff
+      // Only a real true hides the count (the interface is not trusted); anything else puts the site back.
+      const next = withSiteUnreadOff(before, action.site, action.off === true)
+      return next.length === before.length && next.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, siteUnreadOff: next } }
+    }
+    case 'mute/site': {
+      if (fromPrivateTab(state, action.tabId)) return state
+      const before = state.settings.siteMuted
+      // Only a real true mutes a site (the interface is not trusted); anything else gives it its sound back.
+      const next = withSiteMuted(before, action.site, action.muted === true)
+      return next.length === before.length && next.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, siteMuted: next } }
+    }
+    case 'javascript/site': {
+      if (fromPrivateTab(state, action.tabId)) return state
+      const before = state.settings.siteJavascriptOff
+      // Only a real true turns JavaScript off (the interface is not trusted); anything else puts the site back.
+      const next = setJavascriptOff(before, action.site, action.off === true)
+      return next.length === before.length && next.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, siteJavascriptOff: next } }
+    }
+    case 'copyunblock/site': {
+      if (fromPrivateTab(state, action.tabId)) return state
+      const before = state.settings.siteCopyUnblock
+      // Only a real true gives the gestures back (the interface is not trusted); anything else puts the site back.
+      const next = withCopyUnblock(before, action.site, action.on === true)
+      return next.length === before.length && next.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, siteCopyUnblock: next } }
     }
     case 'readable/site': {
       if (fromPrivateTab(state, action.tabId)) return state
@@ -91,6 +124,30 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const profiles = withExtensionTabCapture(state.settings.profiles, action.profileId, action.extensionId, action.allowed === true)
       return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
     }
+    case 'extension/set-proxy-control': {
+      const profiles = withProxyPilot(state.settings.profiles, action.profileId, action.extensionId, action.name ?? '', action.allowed === true)
+      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+    }
+    case 'extension/forget-proxy-control': {
+      const profiles = withProxyForgotten(state.settings.profiles, action.profileId, action.extensionId)
+      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+    }
+    case 'extension/fold-proxy-mark': {
+      const profiles = withProxyMarkFolded(state.settings.profiles, action.profileId, action.folded === true)
+      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+    }
+    case 'extension/set-proxy-route': {
+      const profiles = withProxyRoute(state.settings.profiles, action.profileId, action.extensionId, action.route)
+      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+    }
+    case 'extension/set-user-scripts': {
+      const profiles = withExtensionUserScripts(state.settings.profiles, action.profileId, action.extensionId, action.allowed === true)
+      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+    }
+    case 'extension/set-new-tab': {
+      const profiles = withNewTabExtension(state.settings.profiles, action.profileId, action.extensionId, action.allowed === true)
+      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+    }
     case 'developer/site': {
       const site = normalizeBlockHost(action.site)
       if (action.enabled === true && site !== null && onlyPrivateTabsOn(state, (url) => normalizeBlockHost(url) === site)) return state
@@ -99,7 +156,9 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       return hosts.length === before.length && hosts.every((host, i) => host === before[i]) ? state : { ...state, settings: { ...state.settings, developerHosts: hosts } }
     }
     case 'settings/update': {
-      const settings = clampSettings({ ...state.settings, ...action.patch })
+      const patched = clampSettings({ ...state.settings, ...action.patch })
+      const pilots = action.patch.profiles === undefined ? patched.profiles : keepConsents(patched.profiles, state.settings.profiles, patched.retiredProfileIds)
+      const settings = pilots === patched.profiles ? patched : { ...patched, profiles: pilots }
       // Keeping the pages of a closed tab switched off lets go of what it kept: once it is off, it holds nothing.
       const archive = !settings.reopenHistory && state.archive.some((entry) => entry.history) ? state.archive.map(({ history: _gone, ...rest }): ArchivedTab => rest) : state.archive
       return { ...state, settings, archive }
@@ -195,7 +254,21 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       delete forOrigin[action.permission]
       if (action.decision !== null) forOrigin[action.permission] = action.decision
       // An origin that is left with no answer is no entry (a file would not hold it either): `null` forgets, it does not leave an empty record behind.
-      return { ...state, sitePermissions: boundSitePermissions(Object.keys(forOrigin).length > 0 ? { ...others, [action.origin]: forOrigin } : others) }
+      // A site left with no answer has no day of visit to keep either.
+      const { [action.origin]: _visit, ...visits } = state.siteVisits
+      return { ...state, siteVisits: Object.keys(forOrigin).length > 0 ? state.siteVisits : visits, sitePermissions: boundSitePermissions(Object.keys(forOrigin).length > 0 ? { ...others, [action.origin]: forOrigin } : others) }
+    }
+    case 'permission/visit': {
+      const visits = withVisit(state.siteVisits, state.sitePermissions, action.origin, action.day)
+      return visits === state.siteVisits ? state : { ...state, siteVisits: visits }
+    }
+    case 'permission/forget-visits': {
+      const visits = forgetVisits(state.siteVisits, action.host, action.subdomains === true)
+      return visits === state.siteVisits ? state : { ...state, siteVisits: visits }
+    }
+    case 'permission/sweep': {
+      const swept = sweepUnused(state.sitePermissions, state.siteVisits, action.day, cleanUnusedPermissionDays(state.settings.forgetUnusedPermissionsDays))
+      return swept.sitePermissions === state.sitePermissions && swept.siteVisits === state.siteVisits ? state : { ...state, sitePermissions: swept.sitePermissions, siteVisits: swept.siteVisits }
     }
     default:
       return undefined

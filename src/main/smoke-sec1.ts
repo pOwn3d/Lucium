@@ -24,7 +24,7 @@ import { setNoticeSink, type SystemNotice } from './shell/system-notice'
 import type { SmokeContext } from './smoke'
 import { isBuiltApp } from './runtime'
 import type { PageEvents } from './engine/types'
-import { anySpace, noteCheck, sleep, waiterOf } from './smoke-kit'
+import { anySpace, clickUntilReceived, HAS_PAINTED, noteCheck, sleep, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -510,9 +510,10 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
     browser.dispatch({ type: 'permission/set', origin: base, permission: 'openExternal:x-sec1-app:', decision: 'allow' })
     const framePage = await openTab(`${base}/frame-links`)
     const frameSite = base.replace('127.0.0.1', 'localhost')
+    const linkFrame = () => framePage.wc.mainFrame.framesInSubtree.find((candidate) => candidate.origin === frameSite && candidate.url.endsWith('/frame-app'))
     // The link of the frame is there to be clicked once the frame's document has loaded.
     const frameReady = async (): Promise<boolean> => {
-      const frame = framePage.wc.mainFrame.framesInSubtree.find((candidate) => candidate.origin === frameSite && candidate.url.endsWith('/frame-app'))
+      const frame = linkFrame()
       return frame !== undefined && (await frame.executeJavaScript(`document.readyState === 'complete' && document.getElementById('go') !== null`).catch(() => false)) === true
     }
     const frameLoaded = await waitFor(frameReady, 6000)
@@ -520,12 +521,19 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
     // protocol does that, as a mouse does). `sendInputEvent` (clickOn) hands it to the process of the page whatever frame is under it: a frame of
     // another site, drawn by a process of its own, never gets it (smoke-probes-web.ts, `clickAt`).
     const frameBox = await evaluate<Rect | null>(framePage.wc, `(() => { const r = document.getElementById('frame')?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null })()`)
-    const frameClick = frameBox ? await clickThroughRouter(framePage.wc, frameBox.x + frameBox.width / 2, frameBox.y + frameBox.height / 2) : 'the frame is not in the page'
+    const framePainted = await linkFrame()?.executeJavaScript(HAS_PAINTED).catch(noted('a script of the check'))
+    let frameClick = 'the frame is not in the page'
+    // A frame that cannot be read is not clicked again: nothing says it got nothing.
+    const frameGotIt = async (): Promise<boolean> => (await linkFrame()?.executeJavaScript('(window.__clicks ?? 0) > 0').catch(noted('the count of the clicks of the frame'))) !== false
+    const frameSent = frameBox
+      ? await clickUntilReceived(async () => (frameClick = await clickThroughRouter(framePage.wc, frameBox.x + frameBox.width / 2, frameBox.y + frameBox.height / 2)), frameGotIt, waitFor)
+      : null
+    if (frameSent && frameSent.sent > 1) console.log(`[smoke] note: the click in the frame of another site was sent ${frameSent.sent} times (painted before the first: ${String(framePainted)})`)
     const frameAsked = await waitFor(() => asker.overlayRequest?.panel === 'permission', 6000)
-    const appFrame = framePage.wc.mainFrame.framesInSubtree.find((candidate) => candidate.origin === frameSite && candidate.url.endsWith('/frame-app'))
+    const appFrame = linkFrame()
     const frameClicks = appFrame ? await appFrame.executeJavaScript('window.__clicks ?? 0').catch((error: unknown) => `unreadable: ${String((error as Error)?.message ?? error)}`) : 'no frame'
     // A click that did not reach the link says nothing of the question: the check below is then red for that reason, said in its detail.
-    check('the control: the click reaches the link of the frame of another site', frameLoaded && frameClicks === 1, JSON.stringify({ frameLoaded, frameClick, frameClicks }))
+    check('the control: the click reaches the link of the frame of another site', frameLoaded && frameClicks === 1, JSON.stringify({ frameLoaded, frameClick, frameClicks, frameSent, framePainted }))
     await waitFor(() => evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.iv-bubble')`).catch(() => false), 4000)
     const frameRequest = (asker.overlayRequest as { request?: { origin?: string; permission?: string } } | null)?.request
     const frameRemember = await evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.iv-bubble .iv-remember')`).catch(() => true)

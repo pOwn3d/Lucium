@@ -1,0 +1,136 @@
+{
+  "de-en": {
+    "data": [
+      {
+        "name": "vocab.deen.spm",
+        "schema": 1758909841904,
+        "version": "3.0",
+        "fileType": "vocab",
+        "attachment": {
+          "hash": "688bd61fce9ff1a1f93b81f0f039f9a850a3f345b0a82e044a743ff48b71ffbc",
+          "size": 352776,
+          "filename": "vocab.deen.spm.zst",
+          "location": "main-workspace/translations-models-v2/3187809f-ec68-4da1-8149-f9c4b0f36644.zst",
+          "mimetype": "application/zstd"
+        },
+        "architecture": "base-memory",
+        "sourceLanguage": "de",
+        "targetLanguage": "en",
+        "decompressedHash": "69f730becafa48e3bb2c244eab66456877c08959a02f2bd5519b5a3088b62f9c",
+        "decompressedSize": 810073,
+        "filter_expression": "",
+        "id": "d0addba1-1ea8-4b94-a0af-36b27f895e5a",
+        "last_modified": 1758912286103
+      },
+      {
+        "name": "lex.50.50.deen.s2t.bin",
+        "schema": 1758909848250,
+        "version": "3.0",
+        "fileType": "lex",
+        "attachment": {
+          "hash": "a308bd1cae2bf372a352d2e37b9ba286616d2cf386d14bdf848b54f8eb1d7408",
+          "size": 1953706,
+          "filename": "lex.50.50.deen.s2t.bin.zst",
+          "location": "main-workspace/translations-models-v2/87ba9213-f69e-4e31-9251-aa2e297d1f26.zst",
+          "mimetype": "application/zstd"
+        },
+        "architecture": "base-memory",
+        "sourceLanguage": "de",
+        "targetLanguage": "en",
+        "decompressedHash": "113b98460468360cca68c042e1cddf49c4e1931cbb975ed04349c9a3bd607010",
+        "decompressedSize": 4945796,
+        "filter_expression": "",
+        "id": "c2498b4a-9cc8-4844-9874-e3cc0287854f",
+        "last_modified": 1758912286082
+      },
+      {
+        "name": "model.deen.intgemm.alphas.bin",
+        "schema": 1758909843322,
+        "version": "3.0",
+        "fileType": "model",
+        "attachment": {
+          "hash": "1a1d3db174f2e555a2d5d11abc303cc839a84dace2de1dcc46d65e3a217d3a7c",
+          "size": 21611407,
+          "filename": "model.deen.intgemm.alphas.bin.zst",
+          "location": "main-workspace/translations-models-v2/172680a0-ffd1-4c00-8b35-216898c4f462.zst",
+          "mimetype": "application/zstd"
+        },
+        "architecture": "base-memory",
+        "sourceLanguage": "de",
+        "targetLanguage": "en",
+        "decompressedHash": "3e6f7c2c2425d10824797270b382bee718ff34af2cab9308841c82ca46dc6f20",
+        "decompressedSize": 31561787,
+        "filter_expression": "",
+        "id": "24f4bfaf-07c3-4682-a2b6-27fefbd16f06",
+        "last_modified": 1758912286063
+      }
+    ]
+  },
+  "en-fr": {
+    "data": [
+      {
+        "name": "model.enfr.intgemm.alphas.bin",
+        "schema": 1759521553853,
+        "version": "3.0",
+        "fileType": "model",
+        "attachment": {
+          "hash": "98c229b4f356565fec4cd9ba9374b1fa0216965addeef7ca250d4a3ed4a396eb",
+          "size": 22542574,
+          "filename": "model.enfr.intgemm.alphas.bin.zst",
+          "location": "main-workspace/translations-models-v2/570d07a3-d360-430f-bbb4-37d89715bcfb.zst",
+          "mimetype": "application/zstd"
+        },
+        "architecture": "base-memory",
+        "sourceLanguage": "en",
+        "targetLanguage": "fr",
+        "decompressedHash": "6322e296d4fecfe395a8d5723da4ec37ecbe6d7613bb1dfcf4b28e2a47498b68",
+        "decompressedSize": 31561787,
+        "filter_expression": "",
+        "id": "72097f14-48e2-4031-b5a9-a2b7e325ff98",
+        "last_modified": 1759522640378
+      },
+      {
+        "name": "lex.50.50.enfr.s2t.bin",
+        "schema": 1759521550536,
+        "version": "3.0",
+        "fileType": "lex",
+        "attachment": {
+          "hash": "371c84ca05d528013638c4c19c24fb12a15cbe9208239e599498539467a0436e",
+          "size": 1703263,
+          "filename": "lex.50.50.enfr.s2t.bin.zst",
+          "location": "main-workspace/translations-models-v2/bff0d10a-d07a-4873-a5a7-a6b7af42bf86.zst",
+          "mimetype": "application/zstd"
+        },
+        "architecture": "base-memory",
+        "sourceLanguage": "en",
+        "targetLanguage": "fr",
+        "decompressedHash": "2585ed98d3af0bc949865aedeb390493d591f56870814376e73e4144c41ed059",
+        "decompressedSize": 4372936,
+        "filter_expression": "",
+        "id": "fbff4a38-2eb5-4c72-a422-a53bb82a4ab8",
+        "last_modified": 1759522640369
+      },
+      {
+        "name": "vocab.enfr.spm",
+        "schema": 1759521552408,
+        "version": "3.0",
+        "fileType": "vocab",
+        "attachment": {
+          "hash": "61c982758a3e7dc880a8dbc11aaf0fb04a1e4f5d2d7a36ee11bc419323f2ca80",
+          "size": 348946,
+          "filename": "vocab.enfr.spm.zst",
+          "location": "main-workspace/translations-models-v2/faa168f7-1b8d-4d29-9267-cc5e1bac3c73.zst",
+          "mimetype": "application/zstd"
+        },
+        "architecture": "base-memory",
+        "sourceLanguage": "en",
+        "targetLanguage": "fr",
+        "decompressedHash": "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
+        "decompressedSize": 814404,
+        "filter_expression": "",
+        "id": "a7aea13d-32ac-4f27-96b9-7c101f4eb302",
+        "last_modified": 1759522640342
+      }
+    ]
+  }
+}

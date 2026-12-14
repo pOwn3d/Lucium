@@ -24,14 +24,20 @@ export type CommandAction =
   | 'edit-shortcuts'
   | 'clear-site-data'
   | 'export-markdown'
+  | 'save-markdown'
   | 'save-session'
   | 'sessions'
   | 'clear-site-now'
+  | 'clear-everything'
+  | 'new-identity'
   | 'reload-all'
   | 'recent-notices'
+  /** « Découvrir Lucium »: opens the panel of the features by task (shared/discover.ts). */
+  | 'discover'
   | 'web-store'
   | 'aside-space'
   | 'lock-now'
+  | 'phone-preview'
   | 'auto-reload'
   | 'auto-reload-off'
   /** "Contraste de la page : sombre / clair / original pour ce site", and "…comme les autres sites" (the site follows the default again): the page contrast of the site on screen. */
@@ -59,8 +65,12 @@ export type CommandAction =
   | 'bookmarks-list'
   | 'live-folder-new'
   | 'open-as-app'
+  /** « Bibliothèque de fichiers » : downloads, captures and exports in one read-only panel. Never in a private window. */
+  | 'file-library'
   /** "Rechercher un onglet…": the bar becomes the "Onglets" mode, over the tabs of every space. Only while the function `tabSearch` is on. */
   | 'search-tabs'
+  /** "Vue d’ensemble des onglets": the panel of the open tabs as a grid of thumbnails takes the place of the bar. Only while the function `tabGrid` is on. */
+  | 'tab-grid'
   /** "Ouvrir les notes": the panel of the quick notes takes the place of the bar. Only while the function `notes` is on, never in a private window. */
   | 'notes'
   /** "Nouvelle note": the same panel, on a new note tied to the page on screen. Same conditions. */

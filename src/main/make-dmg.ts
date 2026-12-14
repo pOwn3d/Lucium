@@ -28,22 +28,23 @@ export const DEFAULT_NOTARY_PROFILE = 'lucium'
 const PACKAGE_VERSION = /^\d+\.\d+\.\d+$/
 
 /** The image, as scripts/publish-update.mjs looks for it beside the archive (publish-update.ts has the same two names). */
-export const dmgNameOf = (version: string): string => `Lucium-${version}-arm64.dmg`
+/** `arch` is the processor of the build (`arm64`, the default, or `x64`): scripts/build-drm-release.sh --arch; mac-build-plan.ts has the same names, and a test keeps them equal. */
+export const dmgNameOf = (version: string, arch: 'arm64' | 'x64' = 'arm64'): string => `Lucium-${version}-${arch}.dmg`
 /** Its sum, in the format `shasum -a 256 -c` reads. */
-export const sumNameOf = (version: string): string => `${dmgNameOf(version)}.sha256`
+export const sumNameOf = (version: string, arch: 'arm64' | 'x64' = 'arm64'): string => `${dmgNameOf(version, arch)}.sha256`
 /**
  * The record written with the image: which image it is, and the executable of the app it holds. The publication reads it to refuse an image left
  * from an earlier build of the same version (src/main/publish-update.ts has the same name, and a test keeps them equal). It is never sent anywhere.
  */
-export const imageRecordNameOf = (version: string): string => `${dmgNameOf(version)}.json`
+export const imageRecordNameOf = (version: string, arch: 'arm64' | 'x64' = 'arm64'): string => `${dmgNameOf(version, arch)}.json`
 
 /** The record of an image: its sum and size as the file is in dist-drm/, and those of the executable of the copy of the app that went into it. */
-export function imageRecordOf(input: { version: string; image: { sha256: string; size: number }; executable: { sha256: string; size: number } }): {
+export function imageRecordOf(input: { version: string; arch?: 'arm64' | 'x64'; image: { sha256: string; size: number }; executable: { sha256: string; size: number } }): {
   version: string
   image: { name: string; sha256: string; size: number }
   executable: { sha256: string; size: number }
 } {
-  return { version: input.version, image: { name: dmgNameOf(input.version), sha256: input.image.sha256, size: input.image.size }, executable: { sha256: input.executable.sha256, size: input.executable.size } }
+  return { version: input.version, image: { name: dmgNameOf(input.version, input.arch), sha256: input.image.sha256, size: input.image.size }, executable: { sha256: input.executable.sha256, size: input.executable.size } }
 }
 /** What Finder shows when the image is opened. */
 export const volumeNameOf = (version: string): string => `Lucium ${version}`
@@ -57,14 +58,16 @@ export const sumLineOf = (sha256: string, fileName: string): string => `${sha256
 export interface DmgOptions {
   dryRun: boolean
   help: boolean
-  /** The built app the image is made of (default: dist-drm/mac-arm64/Lucium.app). */
+  /** The built app the image is made of (default: dist-drm/mac-<arch>/Lucium.app). */
   app: string | null
+  /** `--arch`: the processor of the app (arm64 when not given). */
+  arch: 'arm64' | 'x64'
 }
 
 export type ParsedDmgArgs = { ok: true; options: DmgOptions } | { ok: false; message: string }
 
 export function parseDmgArgs(args: string[]): ParsedDmgArgs {
-  const options: DmgOptions = { dryRun: false, help: false, app: null }
+  const options: DmgOptions = { dryRun: false, help: false, app: null, arch: 'arm64' }
   for (let at = 0; at < args.length; at++) {
     const arg = args[at] as string
     if (arg === '--help' || arg === '-h') options.help = true
@@ -74,6 +77,10 @@ export function parseDmgArgs(args: string[]): ParsedDmgArgs {
       const value = arg.startsWith('--app=') ? arg.slice('--app='.length) : args[at + 1] !== undefined && !(args[at + 1] as string).startsWith('--') ? args[++at] : undefined
       if (value === undefined || value === '') return { ok: false, message: '--app needs a value' }
       options.app = value
+    } else if (arg === '--arch' || arg.startsWith('--arch=')) {
+      const value = arg.startsWith('--arch=') ? arg.slice('--arch='.length) : args[at + 1] !== undefined && !(args[at + 1] as string).startsWith('--') ? args[++at] : undefined
+      if (value !== 'arm64' && value !== 'x64') return { ok: false, message: `--arch is arm64 or x64 (got ${JSON.stringify(value ?? '')}): one image per processor, no universal binary` }
+      options.arch = value
     } else if (arg.startsWith('-')) return { ok: false, message: `Unknown option: ${arg}` }
     else return { ok: false, message: `Unexpected argument: ${arg} (the image is always made of one app; --app <app> names it)` }
   }
@@ -83,6 +90,8 @@ export function parseDmgArgs(args: string[]): ParsedDmgArgs {
 export interface DmgInput {
   /** The version of package.json: the one the built app must carry. */
   version: string
+  /** The processor of the app the image holds: it names the image, its sum and its record. */
+  arch: 'arm64' | 'x64'
   app: string
   /** Where the finished image and its sum are written (dist-drm/ of the repository). */
   outDir: string
@@ -102,7 +111,8 @@ export function resolveDmgInput(options: DmgOptions, env: { cwd: string; root: s
   const identity = (env.signIdentity ?? '').trim()
   return {
     version: env.version,
-    app: options.app ? resolve(env.cwd, options.app) : join(env.root, 'dist-drm', 'mac-arm64', APP_FILE),
+    arch: options.arch,
+    app: options.app ? resolve(env.cwd, options.app) : join(env.root, 'dist-drm', `mac-${options.arch}`, APP_FILE),
     outDir: join(env.root, 'dist-drm'),
     tmpRoot: env.tmpRoot,
     signIdentity: identity === '' ? null : identity,
@@ -191,18 +201,18 @@ export interface DmgPlan {
  * it to Applications; the image is made, signed, notarized and stapled in `work`, and only then moved to `outDir`. The credentials of the notary
  * service are never in a command: only the name of the keychain profile.
  */
-export function dmgPlan(plan: { app: string; work: string; outDir: string; version: string; identity: string; profile: string }): DmgPlan {
+export function dmgPlan(plan: { app: string; work: string; outDir: string; version: string; arch?: 'arm64' | 'x64'; identity: string; profile: string }): DmgPlan {
   const stage = join(plan.work, 'stage')
   const staged = join(stage, APP_FILE)
-  const workDmg = join(plan.work, dmgNameOf(plan.version))
-  const finalDmg = join(plan.outDir, dmgNameOf(plan.version))
+  const workDmg = join(plan.work, dmgNameOf(plan.version, plan.arch))
+  const finalDmg = join(plan.outDir, dmgNameOf(plan.version, plan.arch))
   return {
     stage,
     staged,
     workDmg,
     finalDmg,
-    finalSum: join(plan.outDir, sumNameOf(plan.version)),
-    finalRecord: join(plan.outDir, imageRecordNameOf(plan.version)),
+    finalSum: join(plan.outDir, sumNameOf(plan.version, plan.arch)),
+    finalRecord: join(plan.outDir, imageRecordNameOf(plan.version, plan.arch)),
     stagedExecutable: join(staged, 'Contents', 'MacOS', 'Lucium'),
     makeStage: { program: '/bin/mkdir', args: [stage], timeoutMs: MINUTE },
     // ditto copies what a bundle holds (symbolic links, extended attributes, the stapled ticket); cp -R does not always.
@@ -379,7 +389,7 @@ export async function makeDmg(input: DmgInput, deps: DmgDeps): Promise<DmgResult
     ok(`Developer ID: ${choice.identity.replace(/ \([A-Z0-9]{10}\)$/, '')}`)
 
     work = dryRun ? `${prefix}XXXXXX` : deps.makeTempDir(prefix)
-    const plan = dmgPlan({ app: input.app, work, outDir: input.outDir, version: input.version, identity: choice.identity, profile: input.notaryProfile })
+    const plan = dmgPlan({ app: input.app, work, outDir: input.outDir, version: input.version, arch: input.arch, identity: choice.identity, profile: input.notaryProfile })
 
     // 3. The app and the link to Applications, in a staging folder.
     if (begin('Copy the app to a staging folder', [plan.makeStage, plan.copyApp, plan.linkApplications], true)) {
@@ -454,8 +464,8 @@ export async function makeDmg(input: DmgInput, deps: DmgDeps): Promise<DmgResult
       deps.removeFile(plan.finalRecord)
       mustRun(plan.moveDmg, `cannot move the image to ${plan.finalDmg}`)
       const weight = await deps.sha256File(plan.finalDmg).catch((error: unknown) => fail(`cannot read ${plan.finalDmg}: ${error instanceof Error ? error.message : String(error)}`))
-      deps.writeText(plan.finalSum, sumLineOf(weight.sha256, dmgNameOf(input.version)))
-      deps.writeText(plan.finalRecord, `${JSON.stringify(imageRecordOf({ version: input.version, image: weight, executable }), null, 2)}\n`)
+      deps.writeText(plan.finalSum, sumLineOf(weight.sha256, dmgNameOf(input.version, input.arch)))
+      deps.writeText(plan.finalRecord, `${JSON.stringify(imageRecordOf({ version: input.version, arch: input.arch, image: weight, executable }), null, 2)}\n`)
       made = { sha256: weight.sha256, size: weight.size, stapler, gatekeeper }
       ok(`${plan.finalDmg}: SHA-256 ${weight.sha256}, ${weight.size} bytes`)
       ok(`${plan.finalSum} written`)

@@ -1,0 +1,13 @@
+diff --git a/dist/chrome-web-store.preload.js b/dist/chrome-web-store.preload.js
+index 94fb2b4c5d240bc80aba0d8e72b526b12684daf9..09f18dd36d5e2a7764c9b5a844c9ca526d30adee 100644
+--- a/dist/chrome-web-store.preload.js
++++ b/dist/chrome-web-store.preload.js
+@@ -64,7 +64,7 @@
+           (node) => node.innerText.includes("Chrome")
+         );
+         for (const button of chromeButtons) {
+-          button.innerText = button.innerText.replace("Chrome", appName);
++          button.innerText = button.innerText.replace(/(?:Google )?Chrome/, appName);
+         }
+       });
+     };

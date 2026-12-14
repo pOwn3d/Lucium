@@ -7,7 +7,7 @@ import type { EngineInfo } from '@shared/ipc'
 import type { AutoplayMode } from '@shared/autoplay'
 import type { HardwareGrantRow } from '@shared/web-hardware'
 import type { Page } from './port-page'
-import type { PageEvents } from './port-page-events'
+import type { OpenedWindow, PageEvents } from './port-page-events'
 import type { EngineExtensionRuntime } from './port-extensions'
 import type { EngineExtensionTools } from './port-extension-tools'
 import type { EngineNetwork } from './port-network'
@@ -33,26 +33,43 @@ export interface PermissionPolicy {
 }
 
 /** The pages the engine makes, and what they may do. */
+/** What the form guard asks of the shell before a password goes to an `http:` address: the host it goes to and the page that holds the form (absent for a popup). True lets it go. */
+export type InsecureFormAsk = (request: { host: string; pageId?: string }) => Promise<boolean>
+
 export interface EnginePages {
   info(): EngineInfo
   /**
    * `extensionPanel` hosts an extension page (side panel): it is not a tab, so extensions must not see it in chrome.tabs. `autoplay` is the
    * mode the page is made with and keeps for its life (Electron cannot change it later); absent, the general choice of `setDefaultAutoplay`.
    */
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode }, events: PageEvents): Page
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow }, events: PageEvents): Page
   /**
    * The password manager's page bridge: loads the script that reports submitted sign-in forms into the main frame of the pages of every profile,
    * or takes it away (a page keeps what it has until it is loaded again). Off, nothing is registered and no message is heard. A private context
    * never has it.
    */
   setPasswordBridge(on: boolean): void
+  /**
+   * The form guard (src/preload/form-guard.ts): loads the script that stops a form with a password going to an `http:` address into the main frame of the
+   * pages of every session, private contexts included, and answers its questions with `ask` (true: send it). `null` takes it away: nothing is registered
+   * and no message is heard. A page keeps what it has until it is loaded again.
+   */
+  setInsecureFormGuard(ask: InsecureFormAsk | null): void
   /** The autoplay mode of what the engine makes without being asked page by page (popups); Chromium's own until the shell says otherwise. */
   setDefaultAutoplay(mode: AutoplayMode): void
+  /** The smallest text size, in pixels, the pages made from now on are drawn at (0: off). A page keeps the value it was made with. */
+  setMinimumFontSize(size: number): void
   /**
    * Whether the pages get the script of the media player (the volume of a tab, the previous and next track of a site). On until the shell says
    * otherwise. Off, no session carries it: pages that load a new document afterwards have none.
    */
   setMediaBridge(on: boolean): void
+  /**
+   * The JSON viewer (feature `json-viewer`): a page that is a JSON document is shown as a tree, laid in the page once it has loaded (nothing is navigated, the
+   * address and the history stay). Off (the default), the hook of the answers sees what it saw before, no page is listened to and nothing is run in any page.
+   * One switch for every session: a private context follows the main window's setting.
+   */
+  setJsonViewer(on: boolean): void
   setPermissionPolicy(policy: PermissionPolicy): void
   /** Which pages may open windows without a click (the user's « Toujours autoriser sur ce site »). */
   setPopupPolicy(allowed: (url: string) => boolean): void
@@ -95,7 +112,7 @@ export interface Engine extends EnginePages, EngineExtensionRuntime, EngineExten
    * and hooks (permissions, downloads, request blocking) that belong to it instead of replacing the shell's.
    * Every page created through it lives in that session, whatever profile it asks for.
    */
-  openEphemeral(windowId: string): EphemeralEngine
+  openEphemeral(windowId: string, routeProfile?: string): EphemeralEngine
   /**
    * The browsing context of a tab container: its own session kept on disk (`persist:container-<id>`), so cookies and storage outlive the run, with
    * no extensions and hooks (permissions, downloads, request blocking) that belong to it. Every page created through it lives in that session. The

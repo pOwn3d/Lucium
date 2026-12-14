@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { tabName, type RuntimeState, type SidebarState, type TabItem, type TabRuntime } from '@shared/model'
-import { MEDIA_PLAYER, isPlaying, mediaLabels, tabVolume, thumbLeft, volumeAt, type MediaCommand, type MediaRequest } from '@shared/media-player'
+import { MEDIA_PLAYER, isPlaying, mediaLabels, nextPlaybackRate, rateText, tabRate, tabVolume, thumbLeft, volumeAt, type MediaCommand, type MediaRequest } from '@shared/media-player'
 import { api } from './api'
 import { Favicon } from './SidebarRows'
 import { hideTooltip, tipProps } from './tooltip'
@@ -171,7 +171,7 @@ function VolumeSlider({ volume, onChange }: { volume: number; onChange: (volume:
 export function MediaPlayer({ tab, info }: { tab: TabItem; info: TabRuntime | undefined }) {
   const act = api()
   // The title row opens while the pointer is on the bar; the slider row when the speaker is pressed, and it holds the bar open a while after the pointer left.
-  // It opens too while the keyboard has the focus on one of its buttons: the first two Tab stops of the bar are in the title row, and a button
+  // It opens too while the keyboard has the focus on one of its buttons: the first Tab stops of the bar are in the title row, and a button
   // that has the focus must be on screen. A focus a click gave opens nothing (the pointer is on the bar already).
   const [inside, setInside] = useState(false)
   const [keyboard, setKeyboard] = useState(false)
@@ -181,7 +181,8 @@ export function MediaPlayer({ tab, info }: { tab: TabItem; info: TabRuntime | un
   const playing = isPlaying(info)
   const muted = info?.muted === true
   const labels = mediaLabels({ playing, previous: info?.previous === true, next: info?.next === true, video: info?.video === true })
-  const send = (order: { command: MediaCommand } | { command: 'volume'; volume: number }) => act.media({ tabId: tab.id, ...order } as MediaRequest)
+  const rate = tabRate(info)
+  const send = (order: { command: MediaCommand } | { command: 'volume'; volume: number } | { command: 'rate'; rate: number }) => act.media({ tabId: tab.id, ...order } as MediaRequest)
   const cancelGrace = () => {
     if (grace.current) clearTimeout(grace.current)
     grace.current = null
@@ -236,6 +237,9 @@ export function MediaPlayer({ tab, info }: { tab: TabItem; info: TabRuntime | un
         <div className="mp-header">
           {/* The title of the tab (renamed or not: what its row says), not the track name of the MediaSession: it is the same on every site and needs no question to the page. */}
           <span className="mp-title">{tabName(tab)}</span>
+          <BarButton label={t('media-player.vitesse-de-lecture', { rate: rateText(rate), next: rateText(nextPlaybackRate(rate)) })} className="mp-rate" onClick={() => send({ command: 'rate', rate: nextPlaybackRate(rate) })}>
+            <span>{rateText(rate)}</span>
+          </BarButton>
           <BarButton label={labels.pip} className="mp-pip" dim={info?.video !== true} onClick={() => info?.video === true && send({ command: 'pip' })}>
             <PipGlyph />
           </BarButton>

@@ -70,7 +70,7 @@ export function registerTranslateIpc(ipcMain: ScopedIpc, guard: (sender: WebCont
       tabChanged: (tabId, translation) => browser.showTabTranslation(tabId, translation),
       // Through the window's own dispatch: a private window keeps none of it (shared/private-window.ts).
       saveSettings: (patch) => browser.dispatch({ type: 'settings/update', patch }),
-      systemNotice: () => browser.translationNotice(),
+      systemNotice: (selection) => browser.translationNotice(selection),
       readOnly: browser.isPrivate(),
       // Read when a request needs the folder, never when the controller is made: the controller of a window is made by the first menu or panel that asks, long
       // before the engine test says where its folders are (translateEnvironment), and a folder read then would be the real one for the whole run.

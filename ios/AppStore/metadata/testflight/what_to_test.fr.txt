@@ -1,0 +1,9 @@
+• La navigation, les espaces, les onglets, les dossiers et l’archive
+• Le bloqueur : sites cassés, bannières ou publicités restantes
+• Le verrou Face ID, pour un espace et pour l’application
+• Les téléchargements, puis le fichier dans l’app Fichiers
+• L’iPad en paysage et avec un clavier
+• VoiceOver et les grands textes
+• La synchronisation avec un Mac, si Lucium y est installé : appairage, puis changements des deux côtés
+
+Envoyez vos retours depuis TestFlight. Une capture ou l’adresse de la page aide ; n’envoyez ni mot de passe ni donnée privée.

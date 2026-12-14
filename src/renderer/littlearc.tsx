@@ -12,14 +12,18 @@ import { api } from './api'
 import { CommandBar } from './CommandBar'
 import { HostText } from './HostText'
 import './styles.css'
+import './forced-colors.css'
 import './little.css'
 import { lockDocumentDrops } from './surface'
 import { setKeyPlatform, t } from '@shared/i18n'
 import { followLanguage } from './document-language'
 import { InLanguage } from './InLanguage'
 import { labelWithShortcut } from '@shared/keybindings'
-import { commandPress, platformOf } from '@shared/platform'
+import { bubbleRevealLabel, commandPress, platformOf, revealLabel } from '@shared/platform'
+import { useDrawnPlatform } from './use-platform'
 import { useSystemDark } from './system-dark'
+import { markPlatform, useControlsOverlay } from './window-controls'
+import './window-controls.css'
 import { iconSource } from '@shared/site-icon'
 
 lockDocumentDrops()
@@ -67,6 +71,7 @@ function LittleArc() {
   if (snapshot) {
     followLanguage(document.documentElement, snapshot.state.settings, navigator.language)
     setKeyPlatform(platformOf(snapshot.platform))
+    markPlatform(document.documentElement, platformOf(snapshot.platform))
   }
   const space = targetSpace(state, snapshot)
   // The keys of this window are those of the menu bar as the user set them (shared/little-bar.ts): its tooltips say the same.
@@ -198,6 +203,8 @@ function WebAppHeader() {
   const id = new URLSearchParams(location.search).get('id') ?? ''
   const [state, setState] = useState<LittleState | null>(null)
   const act = api()
+  // Windows: the system's three buttons lie over the right end of this header (and there are no traffic lights): the stylesheet leaves them room.
+  useControlsOverlay(true)
   useEffect(() => {
     const off = api().onLittleState(setState)
     // Listening now: the window sends its state again (what it sent as this page loaded may have come too early).
@@ -338,6 +345,7 @@ const TRAY_GLYPH = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, str
 function DownloadsTray() {
   const id = new URLSearchParams(location.search).get('id') ?? ''
   const [state, setState] = useState<LittleState | null>(null)
+  const platform = useDrawnPlatform()
   const act = api()
   useEffect(() => {
     const off = api().onLittleState(setState)
@@ -366,8 +374,8 @@ function DownloadsTray() {
           <button className="lt-bubble-btn primary" onClick={() => afterBubble('open')}>
             {t('download-ui.ouvrir')}
           </button>
-          <button className="lt-bubble-btn" onClick={() => afterBubble('reveal')}>
-            {t('littlearc.dans-le-finder')}
+          <button className="lt-bubble-btn" title={revealLabel(platform)} onClick={() => afterBubble('reveal')}>
+            {bubbleRevealLabel(platform)}
           </button>
           <button className="lt-btn" title={t('translate.close')} aria-label={t('littlearc.fermer-la-bulle')} onClick={() => act.littleAction(id, 'bubble-close')}>
             <svg viewBox="0 0 20 20" width="16" height="16" {...TRAY_GLYPH}>
@@ -397,7 +405,7 @@ function DownloadsTray() {
             </span>
             {d.state === 'completed' && (
               <>
-                <button className="lt-btn" title={t('panels.afficher-dans-le-finder')} aria-label={t('panels.afficher-dans-le-finder')} onClick={() => act.downloadAction(d.id, 'reveal')}>
+                <button className="lt-btn" title={revealLabel(platform)} aria-label={revealLabel(platform)} onClick={() => act.downloadAction(d.id, 'reveal')}>
                   <svg viewBox="0 0 20 20" width="16" height="16" {...TRAY_GLYPH}>
                     <circle cx="9" cy="9" r="5" />
                     <path d="m13 13 4 4" />

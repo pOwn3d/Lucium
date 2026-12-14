@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { PdfMargins } from './pdf-source'
 import type { AutoplayMode } from './autoplay'
 import type { ReadableDefault, ReadableMode } from './readable-mode'
 import type { SpellCheckChoice } from './spell-check'
@@ -57,6 +58,8 @@ export type ProtectionBaseline = 'standard' | 'renforcee'
 export interface Settings {
   /** `%s` is replaced by the URL-encoded query. */
   searchUrlTemplate: string
+  /** The search engine of private and guest windows: an address with `%s`, or '' to use `searchUrlTemplate` like the other windows (shared/profiles.ts, `profileSearch`). */
+  privateSearchUrlTemplate: string
   siteSearches: SiteSearch[]
   linkRoutes: LinkRoute[]
   sidebarVisible: boolean
@@ -104,6 +107,11 @@ export interface Settings {
   arcGuideSeen: boolean
   /** After an update, a sheet lists what changed, read from the changelog shipped with the application, once per version. Off: nothing is compared or read. */
   whatsNewSheet: boolean
+  /**
+   * Before Lucium installs an update (not a .deb, installed by the package manager), the data of the profile is copied to a dated folder beside it (shared/profile-copy.ts, main/profile-copy.ts), so
+   * that a broken update can be undone. Local, bounded, the newest two kept. Off: nothing is copied.
+   */
+  profileCopyBeforeUpdate: boolean
   /** The version of the application the last launch ran; '' for a state that has not recorded one yet. */
   lastSeenVersion: string
   /** "Increase contrast" always, whatever the system asks: sets `data-contrast="more"` on every document of the interface. Off: the system decides. */
@@ -118,6 +126,8 @@ export interface Settings {
   allowScreenShare: boolean
   /** The card of a tab also gives the memory and processor its page uses (off by default). */
   showTabMemory: boolean
+  /** The icon of Lucium shows that pages say they have something unread: how many on macOS and Linux, a dot on Windows (off by default; shared/dock-badge.ts). */
+  dockUnreadBadge: boolean
   /** A tab row says what its page is doing: a ring while it loads, "zz" asleep, a snowflake frozen, a speaker button, a red dot on a failed load. Off, the rows keep their plain look. */
   tabStateBadges: boolean
   /** The foot of the sidebar shows a downloading file: a ring with the count, a bubble at the end, "Reprendre / Ignorer" on a failure. Off, the footer holds the plain count. */
@@ -126,6 +136,8 @@ export interface Settings {
   favoriteNames: boolean
   /** The foot of the sidebar has a ring of the memory the browser holds; a click opens the heaviest tabs, to put to sleep or close (shared/resources.ts). */
   resourceGauge: boolean
+  /** The video behind a space stops by itself while a page holds the camera, the microphone or the screen (a call), or while the Mac is loaded, and plays again when that is over (shared/video-load-pause.ts). On by default. */
+  pauseVideoOnLoad: boolean
   /** The bar above the page with back, forward, reload, the address and the extension icons. */
   showToolbar: boolean
   /** The sidebar is at the right of the window and the whole window is mirrored. Off (left) by default. */
@@ -142,8 +154,14 @@ export interface Settings {
   appIcon: string
   /** Ask before ⌘Q. */
   warnBeforeQuitting: boolean
-  /** Look for a newer version at launch and once a day when an update feed is configured. */
+  /** Look for a newer version at launch and once a day when an update feed is configured. macOS and Linux read it; Windows reads `windowsAutoUpdate` instead (shared/platform.ts, `autoUpdateOn`). */
   autoUpdate: boolean
+  /**
+   * The same look, for Windows alone, and OFF by default for everyone: the first Windows version that reads the signed feed makes no request nobody asked for
+   * (AGENTS.md §5). It is a setting of its own, not `autoUpdate`, because every profile of the 1.1.5 carries `autoUpdate: true` without having chosen it: the old
+   * switch must not turn the look on. A profile that has `autoUpdate: true` and no such field gets false (the defaults fill it).
+   */
+  windowsAutoUpdate: boolean
   /**
    * The channel the updates come from: `stable` (the default) or `test`, which gets the versions before the stable one does. It only chooses between the two
    * addresses sealed into a build, and means something only for a build that carries a test one: it can never name an address.
@@ -202,6 +220,30 @@ export interface Settings {
   fingerprintStrict: boolean
   /** Sites (host and subdomains) where the fingerprint protection is left off, because it broke them. */
   fingerprintExceptions: string[]
+  /** Third-party cookies are neither sent nor kept (see third-party-cookies.ts). Off by default: some sign-ins and embedded services need them. */
+  blockThirdPartyCookies: boolean
+  /** Sites (host and subdomains) where third-party cookies are let through, because blocking them broke the site. */
+  thirdPartyCookieExceptions: string[]
+  /** A link through a tracking redirector (l.facebook.com, google.com/url…) or an AMP viewer opens the address it leads to, locally (see redirect-bypass.ts). Off by default: it changes where a click goes. */
+  unwrapRedirects: boolean
+  /** Sites (host and subdomains) whose links are left as they are, at either end of the link, because unwrapping them broke the site. */
+  unwrapExceptions: string[]
+  /** Safe browsing (safe-browsing.ts): a page whose host is on a local list of phishing or malware hosts shows a warning first. Off by default; no connection. */
+  safeBrowsing: boolean
+  /** Sites (host and subdomains) where the warning of safe browsing is never shown. */
+  safeBrowsingExceptions: string[]
+  /** Pings to another site (the `ping=` of a link, `sendBeacon`) are cancelled and counted by the blocker (see ping-block.ts). Off by default. Sites left off: `blockExceptions`. */
+  blockPings: boolean
+  /** A request to another site carries only the origin of the page as `Referer`, never its path or its query (see privacy.ts). Off by default: some sites check the full address. */
+  trimReferer: boolean
+  /** « HTTPS seul »: an `http://` page is never opened without a click on « Continuer en HTTP », and there is no fall back by itself (see https-only.ts). Off by default. */
+  httpsOnly: boolean
+  /** Sites (host and subdomains) that may be opened over `http://` with no warning, because they have no HTTPS. */
+  httpsOnlyExceptions: string[]
+  /** A typed address one keystroke from a site of the person's history, bookmarks, favourites or pinned tabs stops on a warning page with « Continuer » (see typo-guard.ts). Local only. On by default. */
+  typoGuard: boolean
+  /** A form with a password about to go to a public `http:` address asks first, and is not sent unless the user says so (see insecure-form.ts). Local only. On by default. */
+  warnInsecureForm: boolean
   /** Names shown for profiles, by profile id. The id stays the storage key, so renaming never loses data. */
   profileNames: Record<string, string>
   /** Expose the space theme to web pages as `--arc-palette-*` CSS variables (a page can read it, so it is opt-in). */
@@ -216,6 +258,11 @@ export interface Settings {
   peekOnExternalLinks: boolean
   /** Leaving a tab that plays a video moves the video to a floating Picture in Picture window. */
   autoPictureInPicture: boolean
+  /**
+   * The Picture in Picture button of a site (Twitch, YouTube…) opens Lucium's floating window instead of the system's, whose design is not ours:
+   * a live stream there has its own « EN DIRECT », no progress line, no ±10 s. Off: the system's window, as the site asks. On by default.
+   */
+  sitePictureInPictureInLucium: boolean
   /**
    * The player at the foot of the sidebar for a tab that makes sound while it is not on screen (buttons, track, volume). It needs a script in
    * the main frame of every page; off, no page gets it, no player opens and the tab's volume is the page's own. On by default.
@@ -277,6 +324,8 @@ export interface Settings {
   siteDataRecents: string[]
   /** Sites (host and subdomains) in Developer Mode (⌃D): their pages reload without the HTTP cache (see developer-mode.ts). */
   developerHosts: string[]
+  /** The strip under the page of a local site (shared/local-site.ts): its address and four buttons. */
+  localSiteStrip: boolean
   /** Open again at launch the extra windows that were open when the application quit. */
   restoreWindows: boolean
   /** Profiles that have had a page: their storage is expected on disk, so one that is gone is a missing profile (see profile-recovery.ts). */
@@ -285,6 +334,8 @@ export interface Settings {
   retiredProfileIds: string[]
   /** The visited pages are not recorded (what is already in the history stays). A profile can say otherwise: see profiles.ts. */
   historyOff: boolean
+  /** Days of history kept: a page last visited longer ago is forgotten, at launch and once a day. 0 (the default) keeps everything, and nothing runs. */
+  historyKeepDays: number
   /** Encrypted DNS is set by the user (off: nothing is configured, Chromium's own behaviour stands). */
   dohCustom: boolean
   /** With `dohCustom`: Automatic (encrypted when the provider supports it), Secure (encrypted only; needs a server), or Off. */
@@ -327,6 +378,8 @@ export interface Settings {
   updateNotices: { version: string; shown: number; dropped?: string }
   /** HTTPS first: a main-frame `http://` navigation is tried over `https://` first, and falls back with a notice (see privacy.ts). On for a new profile; a saved file keeps its own value. */
   httpsUpgrade: boolean
+  /** « Ne plus me le dire » on the notice that Lucium draws without the graphics card (main/shell/software-rendering.ts). */
+  softwareNoticeMuted: boolean
   /** Send `Sec-GPC: 1` with every request (Global Privacy Control). */
   sendGpc: boolean
   /** Remove the known tracking parameters (`utm_*`, `fbclid`, `gclid`…) from the addresses a navigation goes to. */
@@ -350,6 +403,10 @@ export interface Settings {
   spellCheck: SpellCheckChoice
   /** Autoplay for one site (host without "www.", its subdomains too): a site not listed follows `autoplayPolicy`. */
   siteAutoplay: Record<string, AutoplayMode>
+  /** Sites whose tabs show no unread count and no mark (host without "www.", its subdomains too); the other sites keep them. Kept per site, no global switch (see unread-sites.ts). */
+  siteUnreadOff: string[]
+  /** The sites whose tabs are muted, as hosts; their subdomains follow (muted-sites.ts). */
+  siteMuted: string[]
   /**
    * Deprecated, read by nothing: it was « Un réglage pour chaque site », a switch that turned off the per-site choices of autoplay and their row in the
    * site panel. The choices of the sites always apply now; the key stays so that an older state file loads and keeps it.
@@ -361,6 +418,14 @@ export interface Settings {
   siteDataClearOnClose: string[]
   /** …and when the application quits. */
   siteDataClearOnQuit: boolean
+  /** With `siteDataClearOnQuit`: at quit, every site goes (cookies and storage of each profile), but the sites of `clearAllKeepHosts`, not only the listed ones. Off by default. */
+  siteDataClearOnQuitAll: boolean
+  /** Sites (host, subdomains included) that « Tout effacer » and « Nouvelle identité » spare: their cookies and storage stay (see clear-all.ts). Empty by default: everything goes. */
+  clearAllKeepHosts: string[]
+  /** Sites (exact host) whose pages load without running any script: the JavaScript row of the site panel (see site-javascript.ts). Empty by default, and then nothing runs for it. */
+  siteJavascriptOff: string[]
+  /** Sites (exact hosts) where the page can no longer cancel copy, paste and the right click (copy-unblock.ts). */
+  siteCopyUnblock: string[]
   /** The user's own filter lists can be added and are compiled with the blocker's. Off, none is compiled (their rules stay on disk). */
   customFilterListsEnabled: boolean
   /** The user's own filter lists (a file, or pasted rules); their rules live in the filters folder (see custom-filter-lists.ts). */
@@ -379,6 +444,8 @@ export interface Settings {
   lockedSpaces: string[]
   /** Touch ID is offered to unlock, where this Mac has it; the phrase stays the way in when it fails. */
   lockTouchId: boolean
+  /** A private window left alone for this many minutes (1, 5, 15 or 30; 0 = never) covers itself with the lock screen and asks for the phrase or Touch ID (see private-lock.ts). Needs the lock. */
+  lockPrivateIdle: number
   /** A tab that is archived keeps its last pages (up to 20 web addresses) so that reopening it brings its Back list back (see closed-history.ts). Costs memory in the archive: off. */
   reopenHistory: boolean
   // ---- Interface language (see i18n.ts). Off: the interface is French, whatever the system says. ----
@@ -428,22 +495,61 @@ export interface Settings {
   omniboxKeywords: boolean
   /** The password manager (see passwords.ts): a local vault, filled on request, offered on a submitted sign-in form. Off by default: it puts a script in the pages and keeps secrets. The vault is a file of its own, never part of this state. */
   passwordManager: boolean
+  /** Filling a login asks for a fingerprint first (the keychain's, never `promptTouchID`: shell/password-service.ts). Off by default; it needs Touch ID to be on for the vault. */
+  passwordTouchIdOnFill: boolean
+  /** Sites (host and subdomains) where Lucium never offers to save a login. A list of sites, empty by default; a login already in the vault still fills. */
+  passwordNeverSaveHosts: string[]
+  /** The contact details of the vault (shared/contact.ts) may be kept and written into a form on request. Off by default; the details are in the vault, never in this state. */
+  passwordContactFill: boolean
   // ---- Web tools (see web-tools.ts): every one is off by default and costs nothing while off ----
   /** File › Code QR de cette page, and "Code QR de ce lien" in the menu of a link. The code is drawn here, never by a service. */
   qrCode: boolean
+  /** File › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
+  jsonFormatter: boolean
+  /** A page that is a JSON document (an answer of an API, a `.json` file) is shown as a tree that can be folded, searched and copied (see json-view-engine.ts), laid in the page itself: the address, the history and the raw text stay. Off by default. */
+  jsonViewer: boolean
   /** A click of the middle button on a page (not on a link or a field) starts autoscroll. */
   autoScroll: boolean
   /** The split view's menu offers to scroll its panes together. */
   scrollSync: boolean
+  /** A tab comes back to where its page was scrolled after a relaunch or a sleep (see scroll-memory.ts): one number per tab, kept in a small file, never the page. Off by default. */
+  rememberScroll: boolean
   /**
    * Work views (work-views.ts): their tiles after the favourites, their entries in the menus and the command bar, the actions `view/*`. Off, all of
    * that is gone and every `view/*` action changes nothing; the views saved stay in the file.
    */
   workViewsEnabled: boolean
+  /**
+   * Focus mode (focus-mode.ts): the sites of `focusSites` (host and subdomains) stay closed, in the main frame of a page, while a timer runs
+   * (`focusUntil`) or the weekly slot is on (`focusScheduleOn`, `focusDays`, `focusFrom`, `focusTo`). Off, nothing is filtered.
+   */
+  focusMode: boolean
+  focusSites: string[]
+  /** The weekly slot is on. */
+  focusScheduleOn: boolean
+  /** Days of the slot, 0 (Sunday) to 6. */
+  focusDays: number[]
+  /** The slot starts and ends at these minutes since midnight (local time); an end before the start runs over midnight. */
+  focusFrom: number
+  focusTo: number
+  /** The length of the timer « Démarrer » starts, in minutes. */
+  focusMinutes: number
+  /** When the timer ends (ms since the epoch); 0: no timer runs. Written by the Settings and by the block page only. */
+  focusUntil: number
+  /** Until when the user paused focus from the block page (ms since the epoch); 0: not paused. */
+  focusSnoozeUntil: number
   /** Hold the right button and move to go back, forward, open or reload (see gestures.ts). */
   mouseGestures: boolean
   /** Sites (host and subdomains) where the gestures are off. */
   mouseGestureExcludedHosts: string[]
+  /** A movable cursor in the text of the pages, steered with the keyboard (F7). Chromium's caret browsing; applies at once. */
+  caretBrowsing: boolean
+  /** The shortest stroke of a gesture, in pixels (see `cleanGestureStep`). */
+  mouseGestureStep: number
+  /** The shapes bound to something else than their action of origin (see gestures.ts). */
+  mouseGestureActions: Record<string, import('./gestures').GestureChoice>
+  /** Full-text search in the pages visited: the text of each page read is kept in a local index, per profile (see page-index.ts). Off by default; off, the index is erased. */
+  pageContentIndex: boolean
   /** File › Surveiller cette page: the pages are fetched again now and then, and a system notice tells of a change (see page-watch.ts). */
   pageWatch: boolean
   /** The pages being watched, at most `PAGE_WATCH_MAX`. Never written from a private window. */
@@ -461,6 +567,8 @@ export interface Settings {
   downloadResume: boolean
   /** Ask where each file is saved (the system's save box), instead of putting it in the downloads folder at once. */
   downloadAskWhere: boolean
+  /** Ask before a file that can run (a program, a script, a disk image…) is saved, and save nothing when the user says no (see download-warning.ts). On by default. */
+  warnExecutableDownload: boolean
   /** "Ouvrir avec…" on a downloaded file: the application chosen is remembered for that type of file and used by "Ouvrir" (see open-with.ts). */
   openWithMemory: boolean
   /** The applications remembered by type of file (extension → path of an `.app`). Only the main process adds to it; the interface can take from it. */
@@ -469,8 +577,13 @@ export interface Settings {
   openUnsaved: boolean
   /** File › "Enregistrer en PDF avec l’adresse…": a PDF of the page with its address and the date in the footer of every page. */
   pdfWithSource: boolean
+  /** The margins and the page backgrounds of that PDF (shared/pdf-source.ts). */
+  pdfMargins: PdfMargins
+  pdfBackground: boolean
   /** The read-later list can be arranged in named folders. Off: the list is flat as before (pages keep their folder, which is just not shown). */
   useReadLaterFolders: boolean
+  /** « Lire plus tard » also keeps the text of the page on this computer, to read it without a network (shared/offline-copy.ts). */
+  readLaterOfflineCopy: boolean
   /** The readable mode of every site that has no choice of its own: Original (nothing happens, the default), Dark, Light, or Auto (Dark while the interface is dark, Original otherwise). See readable-mode.ts. */
   readableMode: ReadableDefault
   /** The readable mode of a site (host and subdomains), over the default; the nearest domain wins. A file from before holds the forced dark mode's switch, option and exceptions instead: `migrateSettings` (sidebar-state.ts) carries them over. */
@@ -494,6 +607,8 @@ export interface Settings {
   /** A tab dragged from the sidebar onto the page shows where the split view would put it. Off: dragging over the page does nothing. */
   dragToSplit: boolean
   /** Ask before closing a window that shows several tabs (never the last window: closing it already is quitting). Off by default. */
+  /** macOS: a click on the Dock icon or switching to Lucium (⌘⇥) brings every window of Lucium forward (main.ts followDockClicks). On by default; off, only the last used window comes back. */
+  raiseAllWindows: boolean
   warnBeforeClosingWindow: boolean
   /** ⌘-click and middle-click on a link open its tab in the background. Off: the new tab comes to the front. */
   modifiedClickBackground: boolean
@@ -516,6 +631,11 @@ export interface Settings {
   nameWindows: boolean
   /** Size of the interface (sidebar, toolbar, panels) in percent, 100 to 200; the page keeps its own zoom. 100 is the default size and does nothing. */
   uiScale: number
+  /**
+   * The smallest size, in CSS pixels, the text of a page is drawn at (Chromium's `minimumFontSize`); 0 is off and changes nothing. A web preference is fixed
+   * when a page is made: a new value reaches the tabs opened after it (shared/min-font-size.ts).
+   */
+  minimumFontSize: number
   /**
    * The size of the panels that open over a window and of the windows of their own (Settings › Apparence › Taille des fenêtres et des panneaux), by screen
    * (shared/panel-scale.ts: a screen is known by its name, size and density, not by the id the system gives it). A screen with no entry is « Automatique »:
@@ -554,6 +674,8 @@ export interface Settings {
   commandBarShape: CommandBarShape
   /** ⌘⇧A: the command bar in "Onglets" mode, over the tabs of every space, with filters and the closing of duplicates. */
   tabSearch: boolean
+  /** The overview of the open tabs as a grid of thumbnails, with a search, the closing and the moving of a tab (⌘⇧O). Off by default; the side column is not changed. */
+  tabGrid: boolean
   /** ⌘/: the sheet that lists the shortcuts by context, with a search and the ones the user changed marked. */
   shortcutHelp: boolean
   /** The find bar gets a ".*" button that reads the text as a regular expression. Off by default. */
@@ -593,6 +715,19 @@ export interface Settings {
    */
   annotateBarHintSeen: boolean
   /**
+   * The tip of the day of « Découvrir Lucium » (shared/discover-tips.ts): one function to discover, the next one each day. On by default for someone who is
+   * discovering Lucium; the card has a one-click « Ne plus afficher » and the page a box that turns it back on. Off: no tip is drawn. Nothing is counted or sent.
+   */
+  discoverTip: boolean
+  /** The day (`YYYY-MM-DD`, local) the tip was put away by « Compris » or « Essayer »: it is not drawn again the same day. '' before the first time. */
+  discoverTipDay: string
+  /** The ticked steps of the path « Parcours de découverte » (ids of `DISCOVER_PATH_STEPS`, in the order of the path). « Recommencer » empties it. */
+  discoverPath: string[]
+  /** The marks of « Découvrir Lucium » and its discovery notebook (shared/discover-marks.ts). Off by default: nothing is noted and nothing is shown. */
+  discoverMarks: boolean
+  /** The cards tried (`id`) or known (`id:known`), each once, in the order of the catalogue. Never a date; never synced. « Oublier mes repères » empties it. */
+  discoverSeen: string[]
+  /**
    * The marks of an annotated page fade out and are cleared after `annotateAutoClearSeconds` without activity on it (a mark drawn, a press on the
    * layer, a tool, a colour, an undo…), as « Page » clears them: ⌘Z brings them back. Off by default; the timer button of the annotation bar and the
    * Settings change it (shared/annotate-auto-clear.ts). The clock runs in the layer of each page, only while it has marks.
@@ -607,6 +742,10 @@ export interface Settings {
   annotateLetterKeys: boolean
   /** The system may hand the application `lucium://` (or `lucium://`) `open`, `new-tab` and `search` addresses (AppleScript, Shortcuts, Terminal). Off by default: any application or script could send them. */
   urlAutomation: boolean
+  /** Sites not visited for this many days lose the answers remembered for them (camera, position, notifications…); 0, the default, forgets nothing (unused-permissions.ts). */
+  forgetUnusedPermissionsDays: number
+  /** "Me le rappeler…": a tab leaves its column and comes back at a chosen time, with a local notification. Costs one timer while a reminder is pending. */
+  tabReminders: boolean
   // ---- The library (shared/bookmarks.ts, live-folders.ts, web-apps.ts): each is off by default and costs nothing while off ----
   /** The bookmark library: a panel with search and tags, "Ajouter aux signets", import and export of a bookmarks file. The favourites and the pinned tabs are not touched. */
   bookmarkManager: boolean
@@ -623,6 +762,8 @@ export interface Settings {
   notes: boolean
   /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, File › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (File › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
   notesListButton: boolean
+  /** A notice when a page of a site that has notes opens (notes tied to the site, never in a private window). An option of `notes`. On by default. */
+  notesSiteReminder: boolean
   /** The local model of the page summary: Ollama, at an address of this Mac only (shared/ollama.ts). */
   ollamaConfig: OllamaConfig
   /**

@@ -45,6 +45,8 @@ const ACTION_SHORTCUT: Partial<Record<CommandAction, string>> = {
   'capture-region': 'captureRegion',
   'clear-site-data': 'clearSiteData',
   'clear-site-now': 'clearSiteDataNow',
+  'clear-everything': 'clearEverything',
+  'new-identity': 'newIdentity',
   'reload-all': 'reloadAll',
   'new-private-tab': 'newPrivateTab',
   'new-folder': 'newFolder',
@@ -55,6 +57,7 @@ const ACTION_SHORTCUT: Partial<Record<CommandAction, string>> = {
   'read-later': 'readLater',
   'read-later-list': 'readLaterList',
   'export-markdown': 'exportMarkdown',
+  'save-markdown': 'saveMarkdown',
   sessions: 'sessions',
   'save-session': 'saveSession',
   'lock-now': 'lockNow',
@@ -67,6 +70,7 @@ const ACTION_SHORTCUT: Partial<Record<CommandAction, string>> = {
   notes: 'notes',
   'new-note': 'newNote',
   'search-tabs': 'tabSearch',
+  'tab-grid': 'tabGrid',
   'cookie-manager': 'cookieManager',
   'aside-space': 'asideSpace'
 }

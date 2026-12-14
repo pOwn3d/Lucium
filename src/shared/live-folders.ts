@@ -4,7 +4,7 @@
 // the answers is in feed.ts. Everything an answer holds is hostile: text is bounded and made printable, addresses are checked again.
 
 import type { Folder } from './model'
-import { getLanguage, t } from './i18n'
+import { formatLocale, getLanguage, t } from './i18n'
 
 export type GithubWhat = 'releases' | 'tags' | 'commits' | 'issues' | 'pulls'
 
@@ -233,5 +233,5 @@ export function afterFailure(live: LiveFolder, reason: string, now: number): Liv
 /** Date of an item as the sidebar says it in its tooltip: "24/10/2026", and in English "24 Oct 2026" (the month as a word: figures alone do not say which is the day). */
 export function liveItemDate(at: number | undefined): string {
   if (at === undefined) return ''
-  return getLanguage() === 'fr' ? new Date(at).toLocaleDateString('fr-FR') : new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return getLanguage() === 'fr' || getLanguage() === 'es' ? new Date(at).toLocaleDateString(formatLocale('en-GB')) : new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }

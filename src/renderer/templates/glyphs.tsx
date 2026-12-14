@@ -13,6 +13,7 @@ export const SearchGlyph = (): ReactNode => svg(<><circle cx="7" cy="7" r="4.5" 
 export const DownloadGlyph = (): ReactNode => svg(<><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5" /><path d="M3 13.5h10" /></>)
 export const ArchiveGlyph = (): ReactNode => svg(<><rect x="2" y="3" width="12" height="3" rx="1" /><path d="M3 6v6.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6M6.5 9h3" /></>)
 export const ClockGlyph = (): ReactNode => svg(<><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3.2l2 1.3" /></>)
+export const JsonGlyph = (): ReactNode => svg(<path d="M6 2.5C5 2.5 4.5 3 4.5 4v1.5c0 .8-.5 1.8-1.5 2.5 1 .7 1.5 1.7 1.5 2.5V12c0 1 .5 1.5 1.5 1.5M10 2.5c1 0 1.5.5 1.5 1.5v1.5c0 .8.5 1.8 1.5 2.5-1 .7-1.5 1.7-1.5 2.5V12c0 1-.5 1.5-1.5 1.5" />)
 export const QrGlyph = (): ReactNode => svg(<><rect x="2.5" y="2.5" width="4" height="4" rx="0.5" /><rect x="9.5" y="2.5" width="4" height="4" rx="0.5" /><rect x="2.5" y="9.5" width="4" height="4" rx="0.5" /><path d="M9.5 9.5h1.5v1.5M13.5 9.5v4M11 13.5h1" /></>)
 export const LockGlyph = (): ReactNode => svg(<><rect x="3" y="7" width="10" height="6.5" rx="1.5" /><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7" /></>)
 export const KeyGlyph = (): ReactNode => svg(<><circle cx="5.5" cy="8" r="2.5" /><path d="M8 8h5.5M11.5 8v2" /></>)

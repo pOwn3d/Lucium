@@ -386,6 +386,15 @@ describe('canCaptureTab', () => {
     expect(canCaptureTab(all, { id: 1, url: `chrome-extension://${ID}/panel.html` })).toBe(true)
   })
 
+  it('does not take a pattern over every site for `<all_urls>`, however it is written, and still reads the page', () => {
+    for (const host of ['*://*/*', 'http://*/*', 'https://*/*', '*://*/', 'http://*/', 'https://*/', 'http://*/anything']) {
+      const access = accessOf({ manifest_version: 3, host_permissions: [host] })
+      const page = { id: 1, url: host.startsWith('http:') ? 'http://bank.example/account' : tab.url }
+      expect(hasHostAccess(access, page.url), host).toBe(true)
+      expect(canCaptureTab({ extensionId: ID, access, grants: new ActiveTabGrants() }, page), host).toBe(false)
+    }
+  })
+
   it('does not take the permission of one site for the page of every site', () => {
     expect(canCaptureTab(context(['tabs'], ['https://bank.example/*']), tab)).toBe(false)
   })
@@ -608,5 +617,14 @@ describe('the Extensions page, for an extension', () => {
     expect(query(context(['tabs']), 'https://*/*')).toBe(false)
     expect(query(context([], ['<all_urls>']), 'chrome://extensions/*')).toBe(false)
     expect(query(context([], ['<all_urls>']), '<all_urls>')).toBe(false)
+  })
+})
+
+describe('the identifier of a document, which Electron does not tell', () => {
+  it('is left out of the frames of webNavigation instead of the library\'s "not-implemented"', () => {
+    const ctx = { extensionId: 'a'.repeat(32), access: accessOf({ permissions: ['webNavigation'] }), grants: new ActiveTabGrants() }
+    const frame = { frameId: 0, url: 'https://a.example/', documentId: 'not-implemented', parentDocumentId: undefined }
+    expect(libraryResult(ctx, 'webNavigation.getFrame', frame)).toStrictEqual({ frameId: 0, url: 'https://a.example/' })
+    expect(libraryResult(ctx, 'webNavigation.getAllFrames', [frame])).toStrictEqual([{ frameId: 0, url: 'https://a.example/' }])
   })
 })

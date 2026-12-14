@@ -14,14 +14,17 @@
 //  - Text the user or a page wrote (tab titles, names of spaces) is never looked up: only the words of the interface itself.
 //  - A shortcut inside a sentence is spelled the way macOS does (« ⇧⌘T », « ⌘-clic »). A process that does not run on macOS says so (`setKeyPlatform`), and the
 //    text is read with the keys of its system (« Ctrl+Maj+T », « Ctrl-clic »; key-words.ts) before the variables are put in. Not told, a text is read as typed.
+//  - A sentence that names a thing of macOS (the Mac, the Dock, the Finder, System Settings…) has a second key, `key.hors-mac`, in both catalogues: a
+//    process that runs on Linux or Windows reads that one in place of `key` (the code asks for `key` only). off-mac-texts.test.ts holds the list.
 
 import { fr } from './i18n-fr'
 import { en } from './i18n-en'
+import { es } from './i18n-es'
 import { frenchSpaces, NBSP } from './french-typography'
 import { hasMacKeys, macKeysFor, type KeyWords } from './key-words'
 import type { PlatformId } from './platform'
 
-export const LANGUAGES = ['fr', 'en'] as const
+export const LANGUAGES = ['fr', 'en', 'es'] as const
 export type Language = (typeof LANGUAGES)[number]
 export const SOURCE_LANGUAGE: Language = 'fr'
 
@@ -36,15 +39,23 @@ export type Vars = Readonly<Record<string, string | number>>
 export type Catalogue = Readonly<Partial<Record<string, string>>>
 export type Catalogues = Readonly<Record<string, Catalogue>>
 
-export const CATALOGUES: Catalogues = { fr, en }
+export const CATALOGUES: Catalogues = { fr, en, es }
 
 /** How each language is named in its own words, for the choice in the settings. */
-export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = { fr: 'Français', en: 'English' }
+export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = { fr: 'Français', en: 'English', es: 'Español' }
 
-/** The catalogue language a system locale ("fr-CA", "en_US", "de-DE") falls on: French for any French, English for everything else (no other catalogue yet). */
+/** The catalogue language a system locale ("fr-CA", "es_MX", "en_US", "de-DE") falls on: French for any French, Spanish for any Spanish, English for everything else. */
 export function languageOfLocale(locale: string): Language {
-  return /^fr(?:[-_]|$)/i.test(String(locale).trim()) ? 'fr' : 'en'
+  const tag = String(locale).trim()
+  if (/^fr(?:[-_]|$)/i.test(tag)) return 'fr'
+  return /^es(?:[-_]|$)/i.test(tag) ? 'es' : 'en'
 }
+
+/** The locale that formats dates and numbers for the language of this process: French and Spanish have their own, English reads the one the caller names (en-GB, en-US). */
+export const formatLocale = (english: string, language: Language = current): string => (language === 'fr' ? 'fr-FR' : language === 'es' ? 'es-ES' : english)
+
+/** Whether the language writes a decimal comma (French, Spanish). */
+export const hasDecimalComma = (language: Language = current): boolean => language === 'fr' || language === 'es'
 
 /** The setting is a language of the list, or "auto"; anything else is "auto". */
 export function cleanLanguageSetting(value: unknown): LanguageSetting {
@@ -93,7 +104,10 @@ export type PluralBase = OneFormBase<MessageKey>
 
 const reportToConsole: Report = (message) => console.warn(message)
 
-// ---------- the system whose keys the sentences name ----------
+// ---------- the system the sentences are read on ----------
+
+/** The ending of the key that holds the sentence read away from macOS. */
+export const OFF_MAC_SUFFIX = '.hors-mac'
 
 /** The system this process runs on, for the keys written inside a sentence; undefined until a process says it, and then the text is read as typed. */
 let keyPlatform: PlatformId | undefined
@@ -140,7 +154,14 @@ export function createTranslator(language: Language, catalogues: Catalogues = CA
     return done
   }
   const words = keyWordsOf(catalogues[language], catalogues[SOURCE_LANGUAGE])
-  const lookup = (key: string): string => {
+  // Asked at each lookup: the system may be said after the translator was made.
+  const keyHere = (key: string): string => {
+    if (keyPlatform === undefined || keyPlatform === 'darwin') return key
+    const other = `${key}${OFF_MAC_SUFFIX}`
+    return source[other] === undefined ? key : other
+  }
+  const lookup = (asked: string): string => {
+    const key = keyHere(asked)
     const found = own[key]
     if (found !== undefined) return withKeys(language === 'fr' ? french(key, found) : found, words)
     if (language !== SOURCE_LANGUAGE && !reported.has(key)) {
@@ -202,8 +223,9 @@ export function applyLanguage(settings: LanguageSettings, systemLocale: string):
 /** The text of a key in the language of this process. */
 export const t = (key: MessageKey, vars?: Vars): string => translatorFor(current)(key, vars)
 
-/** `text` between the quotation marks of a language (this process's by default): « text » in French, spaced the French way, “text” in English. */
-export const quoted = (text: string, language: Language = current): string => (language === 'en' ? `“${text}”` : `«${NBSP}${text}${NBSP}»`)
+/** `text` between the quotation marks of a language (this process's by default): « text » in French, spaced the French way, «text» in Spanish, “text” in English. */
+export const quoted = (text: string, language: Language = current): string =>
+  language === 'en' ? `“${text}”` : language === 'es' ? `«${text}»` : `«${NBSP}${text}${NBSP}»`
 
 /** The text of a key that depends on a count, in the language of this process. */
 export const tp = (key: PluralBase, count: number, vars?: Vars): string => translatorFor(current).plural(key, count, vars)

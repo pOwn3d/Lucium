@@ -16,10 +16,14 @@ import {
   type UpdateNoticeMemory
 } from '@shared/auto-update'
 import type { Settings } from '@shared/model'
+import { autoUpdateKey, autoUpdateOn } from '@shared/platform'
 import type { FeatureGates } from './feature-gate'
-import { feedAnswer, feedFetchInit, updateOutcome, withdrawnVersions, type FeedAnswer, type UpdateOffer, type UpdateOutcome } from '@shared/update-check'
+import { feedAnswer, feedFetchInit, updateOutcome, urgentSecurityFix, withdrawnVersions, type FeedAnswer, type UpdateOffer, type UpdateOutcome } from '@shared/update-check'
+import type { FeedTarget } from '@shared/update-target'
+import { currentFeedTarget } from './update-target'
 import { currentBackgroundFeed } from './update-source'
 import { feedSignatureCheck } from './update-signature'
+import { withFeedFreshness } from './update-fresh'
 import { showUpdateNotice, updateInstaller, type InstallContext, type ToastHost } from './app-update'
 
 const FEED_TIMEOUT_MS = 10_000
@@ -28,6 +32,10 @@ export interface AutoUpdateDeps {
   settings: () => Settings
   /** The running version. */
   version: string
+  /** The system this copy runs on (a test's stand-in); absent, the real one. A feed for another system is not read (shared/update-target.ts). */
+  target?: FeedTarget
+  /** The system this copy runs on (a test's stand-in); absent, the real one: it says which switch is the person's (`autoUpdateOn`). */
+  platform?: string
   /** The feed to read for these settings, or null: the setting is off, or there is no address to read (update-source.ts, `backgroundFeed`). */
   feed: (settings: Settings) => string | null
   fetchFeed: (url: string) => Promise<FeedAnswer>
@@ -59,7 +67,7 @@ export class AutoUpdater {
    * withdrawn, and `installable` says whether the offer is above it. `dropped`: the update downloaded in this run (or the last) was withdrawn
    * and dropped, to be told first; with no offer (the feed has nothing newer than the running version), it is all the notice says.
    */
-  private waiting: { offer: UpdateOffer | null; withdrawn: boolean; installable: boolean; dropped?: DroppedUpdate } | null = null
+  private waiting: { offer: UpdateOffer | null; withdrawn: boolean; installable: boolean; urgent?: true; dropped?: DroppedUpdate } | null = null
   /** The last notice shown in this run: the same version waits UPDATE_NOTICE_PAUSE_MS before it is shown again. */
   private lastShown: { version: string; at: number } | null = null
   private timers: Array<ReturnType<typeof setTimeout> | ReturnType<typeof setInterval>> = []
@@ -74,9 +82,11 @@ export class AutoUpdater {
     const answer = await this.deps.fetchFeed(feed)
     const dropped = await this.dropWithdrawn(answer)
     const told = dropped ? { dropped } : {}
-    const outcome = updateOutcome(this.deps.version, feed, answer)
+    const outcome = updateOutcome(this.deps.version, feed, answer, this.deps.target ?? currentFeedTarget())
     if (outcome.kind === 'available') {
-      this.waiting = { offer: outcome.offer, withdrawn: false, installable: true, ...told }
+      // The feed says the flaw is exploited and this version fixes it (shared/update-check.ts): the notice is not held back by the cap.
+      const urgent = urgentSecurityFix(answer.ok ? answer.json : null, this.deps.version, outcome.offer.version)
+      this.waiting = { offer: outcome.offer, withdrawn: false, installable: true, ...(urgent ? { urgent: true as const } : {}), ...told }
       this.offer()
     } else if (outcome.kind === 'withdrawn') {
       this.waiting = { offer: outcome.offer, withdrawn: true, installable: outcome.newer, ...told }
@@ -109,7 +119,7 @@ export class AutoUpdater {
     if (!waiting) return false
     const settings = this.deps.settings()
     const memory = cleanUpdateNotices(settings.updateNotices)
-    if (!settings.autoUpdate) {
+    if (!autoUpdateOn(settings, this.deps.platform ?? process.platform)) {
       this.waiting = null
       return false
     }
@@ -122,7 +132,7 @@ export class AutoUpdater {
       return true
     }
     // A drop is news, told whatever the count and the pause of the version offered with it.
-    if (!dropped && noticeGivenUp(offer.version, memory)) {
+    if (!dropped && !waiting.urgent && noticeGivenUp(offer.version, memory)) {
       this.waiting = null
       return false
     }
@@ -136,11 +146,12 @@ export class AutoUpdater {
       return false
     }
     const version = kind === 'restart' ? installer?.readyVersion() || offer.version : offer.version
-    const shown = this.deps.notify({ kind, version, offer, current: this.deps.version, ...(waiting.withdrawn ? { withdrawn: true } : {}), ...(dropped ? { dropped } : {}), accepted: () => this.accepted(offer.version) })
+    const shown = this.deps.notify({ kind, version, offer, current: this.deps.version, ...(waiting.withdrawn ? { withdrawn: true } : {}), ...(waiting.urgent ? { urgent: true as const } : {}), ...(dropped ? { dropped } : {}), accepted: () => this.accepted(offer.version) })
     if (!shown) return false
     this.waiting = null
     this.lastShown = { version: offer.version, at: now }
-    this.deps.remember(afterNoticeShown(memory, offer.version))
+    // The showings of an urgent notice are not counted: the cap is the ordinary notice's, and takes up where it was.
+    if (!waiting.urgent) this.deps.remember(afterNoticeShown(memory, offer.version))
     return true
   }
 
@@ -167,9 +178,10 @@ export class AutoUpdater {
   }
 }
 
-/** The looks (a timer at launch and one a day) run only while "Rechercher les mises à jour automatiquement" is on: the setting off owns no timer. */
-export function gateAutoUpdate(gates: FeatureGates, updater: AutoUpdater): void {
-  gates.gate('auto-update', {
+/** The looks (a timer at launch and one a day) run only while "Rechercher les mises à jour automatiquement" is on (the switch of the system: `autoUpdateOn`): the setting off owns no timer. */
+export function gateAutoUpdate(gates: FeatureGates, updater: AutoUpdater, platform: string = process.platform): void {
+  // Windows and Linux follow their own switch, off by default; macOS follows the one it always had. The other feature is never gated: the unused switch commands nothing.
+  gates.gate(autoUpdateKey(platform) === 'windowsAutoUpdate' ? 'auto-update-windows' : 'auto-update', {
     start: () => {
       updater.start()
       return () => updater.stop()
@@ -186,7 +198,7 @@ export interface AutoUpdateHost {
 }
 
 /** The feed over the network: no cookie, no credential, and only what a key of the application signed. */
-async function readUpdateFeed(url: string): Promise<FeedAnswer> {
+async function fetchUpdateFeed(url: string): Promise<FeedAnswer> {
   try {
     const response = await net.fetch(url, feedFetchInit(AbortSignal.timeout(FEED_TIMEOUT_MS)))
     return await feedAnswer(url, response, feedSignatureCheck(url))
@@ -194,6 +206,9 @@ async function readUpdateFeed(url: string): Promise<FeedAnswer> {
     return { ok: false, reason: String((error as Error).message ?? error) }
   }
 }
+
+/** The same, and only a feed that is not older than the last one accepted for this address (update-fresh.ts). */
+export const readUpdateFeed = withFeedFreshness(fetchUpdateFeed)
 
 /**
  * The versions a feed lists as withdrawn, read now (update-quit-check.ts, before the quit installs a downloaded update); null when there is no feed

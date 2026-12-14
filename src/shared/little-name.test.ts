@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fr } from './i18n-fr'
 import { en } from './i18n-en'
+import { es } from './i18n-es'
 import { LITTLE_NAME, littleForms } from './little-name'
 
 // What must not be shown to anyone: the name another browser gives to its own feature. Written without the space too ("LittleArc" is an
@@ -14,7 +15,7 @@ describe('the name of the mini window', () => {
   })
 
   it('does not contain the name of the other browser, in either language', () => {
-    for (const language of ['fr', 'en'] as const) {
+    for (const language of ['fr', 'en', 'es'] as const) {
       const { singular, plural } = LITTLE_NAME[language]
       expect(OLD_NAME.test(singular) || OLD_NAME.test(plural), language).toBe(false)
       expect(/\barc\b/i.test(singular + plural), language).toBe(false)
@@ -67,15 +68,15 @@ describe('changing the name', () => {
   })
 
   it('is one edit: every catalogue sentence that named the window takes the new name, and none keeps the old one', async () => {
-    const before = { fr: { ...fr } as Record<string, string>, en: { ...en } as Record<string, string> }
-    const changed = { fr: { singular: 'fenêtrette', plural: 'fenêtrettes' }, en: { singular: 'wee window', plural: 'wee windows' } }
+    const before = { fr: { ...fr } as Record<string, string>, en: { ...en } as Record<string, string>, es: { ...es } as Record<string, string> }
+    const changed = { fr: { singular: 'fenêtrette', plural: 'fenêtrettes' }, en: { singular: 'wee window', plural: 'wee windows' }, es: { singular: 'ventanita', plural: 'ventanitas' } }
     vi.resetModules()
     vi.doMock('./little-name', async (importOriginal) => {
       const real = await importOriginal<typeof import('./little-name')>()
-      return { ...real, littleForms: (language: 'fr' | 'en') => real.littleForms(language, changed) }
+      return { ...real, littleForms: (language: 'fr' | 'en' | 'es') => real.littleForms(language, changed) }
     })
-    const after = { fr: (await import('./i18n-fr')).fr as Record<string, string>, en: (await import('./i18n-en')).en as Record<string, string> }
-    for (const language of ['fr', 'en'] as const) {
+    const after = { fr: (await import('./i18n-fr')).fr as Record<string, string>, en: (await import('./i18n-en')).en as Record<string, string>, es: (await import('./i18n-es')).es as Record<string, string> }
+    for (const language of ['fr', 'en', 'es'] as const) {
       const old = LITTLE_NAME[language]
       let touched = 0
       for (const [key, text] of Object.entries(before[language])) {

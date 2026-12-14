@@ -7,6 +7,7 @@
 
 import { SIDEBAR_OPACITY_DEFAULT, SIDEBAR_OPACITY_MIN, WINDOW_BORDER_DEFAULT, WINDOW_BORDER_MAX, WINDOW_VIBRANCIES, type Settings, type WindowVibrancy } from './model'
 import { t } from './i18n'
+import { systemOffers } from './settings-platform'
 
 export type WindowLookSettings = Pick<Settings, 'windowVibrancy' | 'sidebarOpacity' | 'windowBorder' | 'cardOutline'>
 
@@ -36,6 +37,10 @@ export function windowOpacity(settings: Pick<Settings, 'windowVibrancy' | 'sideb
 
 /** Whether the window shows a material through its background: the interface then draws its colours translucent. */
 export const isTranslucent = (settings: Pick<Settings, 'windowVibrancy' | 'sidebarOpacity'>): boolean => windowOpacity(settings) < 1
+
+/** The look as this system draws it: where a window takes no material, a material left in a state file counts for nothing (no translucent colours over the dark window). */
+export const drawnLook = <T extends Pick<Settings, 'windowVibrancy'>>(settings: T, platform: unknown): T =>
+  systemOffers('vibrancy', platform) ? settings : { ...settings, windowVibrancy: 'none' }
 
 /** What changes in the window itself when the look changes; the same key means there is nothing to do. */
 export function windowLookKey(settings: Pick<Settings, 'windowVibrancy' | 'sidebarOpacity'>): string {

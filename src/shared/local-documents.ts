@@ -25,12 +25,36 @@ export const LOCAL_PATH_MAX = 1024
  */
 export function localFileUrl(path: unknown): string | null {
   if (typeof path !== 'string' || path.length === 0 || path.length > LOCAL_PATH_MAX) return null
-  if (!path.startsWith('/') || path.includes('\0')) return null
-  const name = path.slice(path.lastIndexOf('/') + 1)
+  if (path.includes('\0')) return null
+  // A Windows path (`C:\a\b.html`, as the command line of Lucium.exe gives it) is a drive and segments; the drive's colon stays in the address.
+  const drive = /^([A-Za-z]):[\\/]/.exec(path)
+  // `//server/share/…` is a network (UNC) path like `\\server\share\…`: as a `file:////` address it would make a connection to that host, so it is refused.
+  if (!drive && (!path.startsWith('/') || path.startsWith('//'))) return null
+  const parts = (drive ? path.slice(2).replaceAll('\\', '/') : path).split('/')
+  const name = parts[parts.length - 1] ?? ''
   const dot = name.lastIndexOf('.')
   if (dot <= 0 || !OPENABLE_EXTENSIONS.has(name.slice(dot + 1).toLowerCase())) return null
-  const url = `file://${path.split('/').map(encodeURIComponent).join('/')}`
+  const url = `file://${drive ? `/${drive[1]}:` : ''}${parts.map(encodeURIComponent).join('/')}`
   return URL.canParse(url) ? new URL(url).href : null
+}
+
+/**
+ * The `file:` address given in a command line, held to the rules of `localFileUrl`: a desktop entry with `%U` may hand a local file as an address rather than
+ * as a path (freedesktop Desktop Entry Specification). A host other than this computer is a network share and is refused. The anchor of a page is kept.
+ */
+export function localFileUrlOfAddress(address: string): string | null {
+  if (!/^file:\/\//i.test(address) || !URL.canParse(address)) return null
+  const { host, pathname, hash } = new URL(address)
+  if (host !== '') return null
+  let path: string
+  try {
+    path = decodeURIComponent(pathname)
+  } catch (error) {
+    console.warn('[links] ignored a file address that cannot be decoded', error instanceof Error ? error.message : error)
+    return null
+  }
+  const url = localFileUrl(/^\/[A-Za-z]:\//.test(path) ? path.slice(1) : path)
+  return url === null ? null : url + hash
 }
 
 /**

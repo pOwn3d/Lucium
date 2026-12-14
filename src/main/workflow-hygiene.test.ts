@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { globSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, matchesGlob } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,7 +47,7 @@ const jobsOf = (text: string): { id: string; text: string }[] => {
 
 describe('every workflow of .github/workflows', () => {
   it('is read, and its jobs are found (one `runs-on` per job)', () => {
-    for (const expected of ['audit.yml', 'build.yml', 'ci.yml', 'codeql.yml', 'dependency-review.yml', 'e2e.yml', 'pr-conventions.yml', 'release.yml', 'sbom.yml', 'scorecard.yml', 'secret-scanning.yml', 'smoke-macos.yml']) {
+    for (const expected of ['audit.yml', 'build.yml', 'ci.yml', 'codeql.yml', 'dependency-review.yml', 'e2e.yml', 'ios.yml', 'pr-conventions.yml', 'release.yml', 'sbom.yml', 'scorecard.yml', 'secret-scanning.yml', 'smoke-macos.yml', 'zizmor.yml']) {
       expect(FILES).toContain(expected)
     }
     for (const { file, text } of workflows) {
@@ -381,6 +381,112 @@ describe.skipIf(process.platform === 'win32')('the scripts of the workflows, run
     })
   })
 
+  describe('ci.yml, "Changed files": documents only?', () => {
+    const STEP = 'Only documents changed?'
+    const write = (dir: string, file: string, text = file) => {
+      mkdirSync(dirname(join(dir, file)), { recursive: true })
+      writeFileSync(join(dir, file), text)
+    }
+    /**
+     * The checkout of a pull request is its test merge commit: `change` edits the working tree of a branch cut from the base, main moves on
+     * with a code file of its own, and the branch is merged with --no-ff. The script runs on that merge commit, as it does on the runner.
+     */
+    const detect = (change: (repo: ReturnType<typeof repository>) => void, event = 'pull_request') => {
+      const repo = repository()
+      // src/ holds two files: a branch that moves one of them must not be read by Git as the rename of the whole folder (and conflict with main).
+      for (const file of ['src/main.ts', 'src/other.ts', 'README.md', 'docs/guide.md', 'package.json']) write(repo.dir, file)
+      repo.git('add', '-A')
+      repo.commit('chore: base')
+      repo.git('checkout', '-q', '-b', 'pr')
+      change(repo)
+      repo.git('add', '-A')
+      repo.commit('docs: the change')
+      repo.git('checkout', '-q', 'main')
+      write(repo.dir, 'src/moved-on.ts')
+      repo.git('add', '-A')
+      repo.commit('feat: main moves on after the pull request was cut')
+      repo.git('-c', 'user.name=Ada Lovelace', '-c', 'user.email=ada@example.org', 'merge', '-q', '--no-ff', '-m', 'Merge the pull request', 'pr')
+      return { ...run(repo.dir, event), dir: repo.dir }
+    }
+    const run = (dir: string, event: string) => {
+      const output = join(dir, 'github-output')
+      writeFileSync(output, '')
+      const result = bash(script('ci.yml', 'changes', STEP), dir, { EVENT: event, GITHUB_OUTPUT: output })
+      return { ...result, answers: readFileSync(output, 'utf8').trim().split('\n') }
+    }
+    const answer = (docsOnly: boolean) => ['docs-only=' + String(docsOnly)]
+
+    it('says "documents only" for every kind of document: a *.md anywhere, anything under docs/, a deletion, a name with spaces and accents', () => {
+      const result = detect((repo) => {
+        write(repo.dir, 'README.md', 'a sentence more')
+        write(repo.dir, 'docs/community/new.md')
+        write(repo.dir, 'docs/images/shot.png')
+        write(repo.dir, 'docs/résumé final.md')
+        write(repo.dir, 'native/vault-xpc/NOTES.md')
+        repo.git('rm', '-q', 'docs/guide.md')
+      })
+      expect(result.status).toBe(0)
+      expect(result.out).toContain('6 file(s) changed, 0 outside the documents')
+      expect(result.answers).toEqual(answer(true))
+    })
+
+    it('says "not documents only" as soon as one file is code, and counts what the pull request changes, not what main did meanwhile', () => {
+      const one = (file: string) => detect((repo) => { write(repo.dir, 'README.md', 'a sentence more'); write(repo.dir, file, 'changed') })
+      for (const file of ['src/main.ts', 'package.json', '.github/workflows/ci.yml', 'src/notes.md.ts', 'src/notes.mdx', 'docs-old/script.ts', 'doc/tool.sh', 'src/é.ts', 'ios/App.swift', 'CHANGELOG.txt']) {
+        const result = one(file)
+        expect(result.status, file).toBe(0)
+        expect(result.out, file).toContain('1 outside the documents')
+        expect(result.answers, file).toEqual(answer(false))
+      }
+      // The code file that main gained after the pull request was cut is in no diff of the pull request: a pull request of documents stays one.
+      expect(detect((repo) => write(repo.dir, 'docs/guide.md', 'a sentence more')).answers).toEqual(answer(true))
+    })
+
+    it('does not take a file moved out of the code into docs/ for a document: both ends of a rename are listed', () => {
+      const result = detect((repo) => repo.git('mv', 'src/main.ts', 'docs/main.md'))
+      expect(result.out).toContain('2 file(s) changed, 1 outside the documents')
+      expect(result.answers).toEqual(answer(false))
+      expect(detect((repo) => repo.git('rm', '-q', 'src/main.ts')).answers).toEqual(answer(false))
+    })
+
+    it('runs everything for a push to main, a manual run and a timer, whatever changed', () => {
+      for (const event of ['push', 'workflow_dispatch', 'schedule', '']) {
+        const result = run(detect((repo) => write(repo.dir, 'README.md', 'a sentence more')).dir, event)
+        expect(result.status, event).toBe(0)
+        expect(result.answers, event).toEqual(answer(false))
+      }
+    })
+
+    it('runs everything, and does not fail, on what it cannot tell: no merge commit, no change, no repository', () => {
+      // A checkout that is not a merge commit: its parent is not the tip of main, and the last commit alone is no list of what the pull request
+      // changes (this one touches a document, which a script that read it anyway would call "documents only").
+      const plain = repository()
+      write(plain.dir, 'src/main.ts')
+      write(plain.dir, 'README.md')
+      plain.git('add', '-A')
+      plain.commit('feat: one')
+      write(plain.dir, 'README.md', 'a sentence more')
+      plain.git('add', '-A')
+      plain.commit('docs: two')
+      expect(run(plain.dir, 'pull_request').answers).toEqual(answer(false))
+      // A merge commit that changes nothing.
+      const empty = repository()
+      empty.commit('chore: base')
+      empty.git('checkout', '-q', '-b', 'pr')
+      empty.commit('chore: nothing')
+      empty.git('checkout', '-q', 'main')
+      empty.git('-c', 'user.name=Ada Lovelace', '-c', 'user.email=ada@example.org', 'merge', '-q', '--no-ff', '-m', 'Merge', 'pr')
+      const nothing = run(empty.dir, 'pull_request')
+      expect(nothing.status).toBe(0)
+      expect(nothing.answers).toEqual(answer(false))
+      // No repository at all: git fails, the job must not.
+      const lost = run(folder(), 'pull_request')
+      expect(lost.status).toBe(0)
+      expect(lost.answers).toEqual(answer(false))
+      expect(lost.out).toContain('everything runs')
+    })
+  })
+
   describe('release.yml, the sums', () => {
     const SUM_A = 'a'.repeat(64)
     const SUM_B = '0123456789abcdef'.repeat(4)
@@ -395,6 +501,12 @@ describe.skipIf(process.platform === 'win32')('the scripts of the workflows, run
       const result = sums(`v0.3.0\n\n${SUM_A}  Lucium-0.3.0-arm64.dmg\n${SUM_B}  Lucium-0.3.0-arm64.zip\n${SUM_B}  Lucium-0.2.15-arm64.zip\n${SUM_B}  evil.sh\nnot a sum\n`)
       expect(result.status).toBe(0)
       expect(result.written).toBe(`${SUM_B}  Lucium-0.3.0-arm64.zip\n${SUM_A}  Lucium-0.3.0-arm64.dmg\n`)
+    })
+
+    it('keeps the sums of the Intel files as well, never those of another processor or of another version', () => {
+      const result = sums(`v0.3.0\n\n${SUM_A}  Lucium-0.3.0-x64.dmg\n${SUM_B}  Lucium-0.3.0-x64.zip\n${SUM_A}  Lucium-0.3.0-arm64.zip\n${SUM_B}  Lucium-0.3.0-universal.zip\n${SUM_B}  Lucium-0.2.15-x64.zip\n`)
+      expect(result.status).toBe(0)
+      expect(result.written).toBe(`${SUM_B}  Lucium-0.3.0-x64.zip\n${SUM_A}  Lucium-0.3.0-arm64.zip\n${SUM_A}  Lucium-0.3.0-x64.dmg\n`)
     })
 
     it('fails when the annotation names no file of the version, or gives no real sum', () => {
@@ -453,6 +565,16 @@ describe('.github/workflows/codeql.yml', () => {
   })
 })
 
+describe('.github/workflows/codeql.yml, a pull request of documents only', () => {
+  const workflow = code(read('.github/workflows/codeql.yml'))
+
+  it('is not started for documents only (the filter of windows.yml), while a push to main and the weekly run analyse everything', () => {
+    expect(block(workflow, 'on')).toMatch(/^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n {4}branches: \[main\]\n {4}paths-ignore:\n {6}- 'docs\/\*\*'\n {6}- '\*\*\/\*\.md'\n {2}schedule:\n/)
+    expect(workflow.match(/paths-ignore:/g)).toHaveLength(1)
+    expect(code(read('.github/workflows/windows.yml'))).toMatch(/^ {2}pull_request:\n {4}paths-ignore:\n {6}- 'docs\/\*\*'\n {6}- '\*\*\/\*\.md'\n/m)
+  })
+})
+
 describe('.github/codeql/codeql-config.yml', () => {
   const config = code(read('.github/codeql/codeql-config.yml'))
   const ignored = [...config.matchAll(/^ {2}- '(.+)'$/gm)].map((match) => match[1]!)
@@ -497,6 +619,14 @@ describe('the scheduled watch on the dependencies', () => {
     expect(workflow).not.toMatch(/continue-on-error|\|\| true/)
   })
 
+  it('leaves out of the audit only advisories named one by one, in the workspace file, never a class of them', () => {
+    const [, list = ''] = code(read('pnpm-workspace.yaml')).split('\nauditConfig:\n  ignoreGhsas:\n')
+    const lines = list.split('\n').filter((line) => line.trim() !== '')
+    expect(lines.length).toBeGreaterThan(0)
+    for (const line of lines) expect(line).toMatch(/^ {4}- GHSA(-[2-9cfghjmpqrvwx]{4}){3}$/)
+    expect(code(read('.github/workflows/audit.yml'))).not.toContain('--ignore')
+  })
+
   it('dependency-review.yml fails a pull request that brings in a version with an advisory', () => {
     const workflow = code(read('.github/workflows/dependency-review.yml'))
     expect(block(workflow, 'on')).toMatch(/^on:\n {2}pull_request:\n/)
@@ -515,6 +645,57 @@ describe('the scheduled watch on the dependencies', () => {
     expect(workflow).toMatch(/\n {10}publish_results: true\n/)
     expect(workflow).not.toMatch(/^\s*(- )?run:/m)
     expect(workflow).not.toMatch(/^(env|defaults):/m)
+  })
+})
+
+describe('.github/workflows/zizmor.yml', () => {
+  // The two things Dependabot or a maintainer moves (the commit of an action, the release of zizmor) are the only ones left free.
+  const workflow = code(read('.github/workflows/zizmor.yml'))
+    .replace(/@[0-9a-f]{40} # v\d+(\.\d+)*$/gm, '@<sha>')
+    .replace(/^( {10}version:) \d+\.\d+\.\d+$/m, '$1 <release>')
+
+  it('runs on every pull request to main and every week, one exact release of zizmor, and fails on a finding', () => {
+    expect(block(workflow, 'on')).toMatch(/^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n {4}branches: \[main\]\n {2}schedule:\n/)
+    // The whole job, compared exactly: an `if:`, one more input (`config`, `inputs`, `collect`, `min-severity`) or one more step changes
+    // what is audited, or whether a finding fails the run.
+    expect(jobsOf(workflow).map((job) => job.id)).toEqual(['zizmor'])
+    expect(jobsOf(workflow)[0]?.text.split('\n').filter((line) => line.trim() !== '')).toEqual([
+      '    name: zizmor',
+      '    runs-on: ubuntu-latest',
+      '    timeout-minutes: 10',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      '      - uses: actions/checkout@<sha>',
+      '        with:',
+      '          persist-credentials: false',
+      '      - uses: zizmorcore/zizmor-action@<sha>',
+      '        with:',
+      '          version: <release>',
+      '          online-audits: true',
+      '          advanced-security: false',
+      '          annotations: true',
+      '          strict-collection: true'
+    ])
+  })
+
+  it('gives no right at the top of the file and sets nothing there for the job', () => {
+    expect(block(workflow, 'permissions')).toBe('permissions: {}')
+    expect(workflow).not.toMatch(/^(env|defaults):/m)
+  })
+
+  it('switches off one rule only', () => {
+    // A rule switched off hides its findings: another one needs its reason in .github/zizmor.yml and here.
+    expect(code(read('.github/zizmor.yml')).trim()).toBe('rules:\n  self-repository:\n    disable: true')
+    // zizmor would also read its configuration from these places.
+    for (const other of ['.github/zizmor.yaml', 'zizmor.yml', 'zizmor.yaml']) expect(existsSync(here(other)), other).toBe(false)
+  })
+
+  it('lets no line switch a rule off by a comment', () => {
+    const audited = globSync('.github/**/*.{yml,yaml}', { cwd: here('.') }).map((file) => posix(file))
+    expect(audited).toEqual(expect.arrayContaining(['.github/dependabot.yml', '.github/workflows/zizmor.yml', ...ACTION_FILES]))
+    // The raw text: such a switch is a comment, which `code()` would drop when it stands on its own line.
+    for (const file of audited) expect(read(file), file).not.toMatch(/zizmor\s*:\s*ignore/i)
   })
 })
 
@@ -556,22 +737,43 @@ describe('.github/workflows/ci.yml, the quality checks of a pull request', () =>
     expect(found, name).toHaveLength(1)
     return found[0]?.text ?? ''
   }
-  const MACOS_ONLY_WHEN_PUBLIC = "    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}\n"
+  // Both macOS jobs: skipped while the repository is private, and for a pull request of documents only. Fails safe: they run unless
+  // "Changed files" succeeded and said "documents only" (a skipped job reports "Success" to a required check; a failed `needs` skips it).
+  const MACOS_CONDITION = "    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.docs-only != 'true') && (!github.event.repository.private || github.event_name == 'workflow_dispatch') }}\n"
+  const MACOS_NEEDS = '    needs: changes\n'
 
   it('runs on every pull request and on every push to main', () => {
     expect(block(ci, 'on')).toBe('on:\n  push:\n    branches: [main]\n  pull_request:\n  workflow_dispatch:')
   })
 
-  it('has five jobs, each under the name the rules of main require', () => {
-    expect(jobs.map((candidate) => candidate.name)).toEqual(['Type check', 'Lint', 'Unit tests (Linux)', 'Unit tests (macOS)', 'Build (macOS, unsigned)'])
+  it('has the five jobs the rules of main require, each under its name, and one more that is no required check', () => {
+    expect(jobs.map((candidate) => candidate.name)).toEqual(['Changed files', 'Type check', 'Lint', 'Unit tests (Linux)', 'Unit tests (macOS)', 'Build (macOS, unsigned)'])
+    // The names are those of the rules of main (maintainers.md, and the test of the table below): nothing renames one for a convenience of this file.
+    expect(jobs.filter((candidate) => candidate.name !== 'Changed files').map((candidate) => candidate.id)).toEqual(['typecheck', 'lint', 'unit-linux', 'unit-macos', 'build-macos'])
   })
 
-  it('type-checks, lints and runs the unit tests on Linux, in jobs that nothing skips', () => {
+  it('never filters the workflow by path, which would leave a required check "Pending" and block every pull request of documents: only a macOS job is skipped, by an `if`', () => {
+    // GitHub: a workflow skipped by a path filter leaves its checks Pending (merge blocked); a job skipped by a condition reports Success.
+    for (const file of ['ci.yml', 'pr-conventions.yml']) expect(code(read(`.github/workflows/${file}`)), file).not.toMatch(/^\s+(paths|paths-ignore|branches-ignore):/m)
+  })
+
+  it('says, in "Changed files", whether the pull request is documents only: on Linux, never skipped, nothing but the checkout of the merge commit', () => {
+    const text = job('Changed files')
+    expect(text).toMatch(/^ {4}runs-on: ubuntu-latest$/m)
+    expect(text).not.toMatch(/^\s+(if|needs):/m)
+    expect(text).toContain('\n    outputs:\n      docs-only: ${{ steps.diff.outputs.docs-only }}\n')
+    // The merge commit and its two parents, and no token left in the clone: the script reads the list of files and nothing else.
+    expect(text).toContain('\n          fetch-depth: 2\n          persist-credentials: false\n')
+    expect(text).not.toMatch(/\bpnpm\b|\.\/\.github\/actions\/setup|secrets\./)
+    expect(text.match(/\buses:/g)).toHaveLength(1)
+  })
+
+  it('type-checks, lints and runs the unit tests on Linux, in jobs that nothing skips (a pull request of documents only still runs them)', () => {
     for (const [name, command] of [['Type check', 'pnpm typecheck'], ['Lint', 'pnpm lint'], ['Unit tests (Linux)', 'pnpm test']] as const) {
       const text = job(name)
       expect(text, name).toMatch(/^ {4}runs-on: ubuntu-latest$/m)
       expect(text, name).toContain(`\n      - run: ${command}\n`)
-      expect(text, name).not.toMatch(/^\s+if:/m)
+      expect(text, name).not.toMatch(/^\s+(if|needs):/m)
     }
   })
 
@@ -592,15 +794,45 @@ describe('.github/workflows/ci.yml, the quality checks of a pull request', () =>
     expect(ci).not.toMatch(/upload-artifact|--publish (?!never)|package:signed|build:drm/)
   })
 
-  it('skips a macOS job only while the repository is private, and never lets a step fail without failing the job', () => {
-    for (const name of ['Unit tests (macOS)', 'Build (macOS, unsigned)']) expect(job(name), name).toContain(MACOS_ONLY_WHEN_PUBLIC)
-    expect(ci.match(/^\s+if:.*$/gm)).toEqual([MACOS_ONLY_WHEN_PUBLIC.trimEnd(), MACOS_ONLY_WHEN_PUBLIC.trimEnd()])
+  it('also packages the application for the Intel Macs as a folder: cross-built, never started, never signed, nothing kept', () => {
+    const text = job('Build (macOS, unsigned)')
+    const intel = text.slice(text.indexOf('- name: Package the Intel application as a folder'))
+    expect(intel).toContain("\n          CSC_IDENTITY_AUTO_DISCOVERY: 'false'\n")
+    expect(intel).toContain('\n          pnpm exec electron-builder --mac --dir --x64 --publish never\n          test -d dist/mac/Lucium.app\n')
+    // The binary is read, never run: lipo says which processor it holds, and the step has no launch, no signature, no upload.
+    expect(intel).toContain('lipo -archs "dist/mac/Lucium.app/Contents/MacOS/Lucium" | grep -qx x86_64')
+    expect(intel).not.toMatch(/open |--smoke|codesign|notarytool|identity=|upload-artifact|--publish (?!never)/)
+    // The Apple silicon step is the one it was, and comes first.
+    expect(text.indexOf('--dir --arm64 --publish never')).toBeLessThan(text.indexOf('--dir --x64 --publish never'))
+  })
+
+  it('fetches koffi\'s Intel binary for the Intel build only, never through a setting every job would read', () => {
+    // A `supportedArchitectures` in pnpm-workspace.yaml put the x64 build of koffi on the Linux arm64 runner, and the check of the .deb ran ldd on it ("not a dynamic executable").
+    expect(read('pnpm-workspace.yaml')).not.toMatch(/supportedArchitectures/)
+    const intel = job('Build (macOS, unsigned)')
+    const step = intel.slice(intel.indexOf('- name: Package the Intel application as a folder'))
+    expect(step).toContain('pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64\n          pnpm exec electron-builder --mac --dir --x64')
+    // The lockfile holds the x64 binary: --cpu=arm64,x64 only makes pnpm fetch it.
+    expect(read('pnpm-lock.yaml')).toContain("'@koromix/koffi-darwin-x64@3.3.8':")
+    // No other job installs for another processor.
+    expect(ci.match(/--cpu=/g)).toHaveLength(1)
+  })
+
+  it('skips a macOS job only while the repository is private or for a pull request of documents only, and never lets a step fail without failing the job', () => {
+    for (const name of ['Unit tests (macOS)', 'Build (macOS, unsigned)']) {
+      expect(job(name), name).toContain(MACOS_NEEDS)
+      expect(job(name), name).toContain(MACOS_CONDITION)
+    }
+    // These two conditions are the only `if:` and the only `needs:` of the file: a job that gains one is a job that can be skipped.
+    expect(ci.match(/^\s+if:.*$/gm)).toEqual([MACOS_CONDITION.trimEnd(), MACOS_CONDITION.trimEnd()])
+    expect(ci.match(/^\s+needs:.*$/gm)).toEqual([MACOS_NEEDS.trimEnd(), MACOS_NEEDS.trimEnd()])
     expect(ci).not.toMatch(/continue-on-error|\|\| true|\|\| :|set \+e/)
   })
 
   it('is named, job by job, in the table of the required checks and in the two CONTRIBUTING', () => {
     const conventions = jobsOf(code(read('.github/workflows/pr-conventions.yml'))).map((candidate) => /^ {4}name: (.+)$/m.exec(candidate.text)?.[1])
-    const required = [...jobs.map((candidate) => candidate.name), ...conventions]
+    // "Changed files" is the one job of ci.yml that is no required check, and no table row or CONTRIBUTING line names it.
+    const required = [...jobs.filter((candidate) => candidate.name !== 'Changed files').map((candidate) => candidate.name), ...conventions]
     expect(required).toHaveLength(7)
     const guide = read('docs/community/maintainers.md')
     const table = guide.slice(guide.indexOf('| Required check | Workflow | What it checks |'))

@@ -8,7 +8,7 @@ import { slimTab } from './sessions'
 import { isRecord } from './state-clean'
 import { readRestoredState } from './sidebar'
 import { cleanClosedHistory, closedHistoryAfter, type ClosedPagesScope } from './closed-history'
-import { getLanguage, t } from './i18n'
+import { formatLocale, t } from './i18n'
 
 export const COPY_FORMAT = 'lucium-session-copy'
 export const COPY_VERSION = 1
@@ -268,6 +268,6 @@ export function copyWhen(createdAt: number, now: number): string {
   if (days === 0) return t('session-backups.aujourd-hui-a-time', { time })
   if (days === 1) return t('session-backups.hier-a-time', { time })
   const sameYear = at.getFullYear() === new Date(now).getFullYear()
-  const date = at.toLocaleDateString(getLanguage() === 'fr' ? 'fr-FR' : 'en-GB', sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
+  const date = at.toLocaleDateString(formatLocale('en-GB'), sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
   return t('session-backups.date-a-time', { date, time })
 }

@@ -3,7 +3,7 @@
 // is offered under, what a file must be to become a note. The dialogs, the clipboard and the share sheet are the main process's (notes-ipc.ts).
 
 import { exportFileName } from './markdown-export'
-import { NOTE_TEXT_MAX, cleanNoteText, type NoteLink, type NotesReply } from './notes'
+import { NOTE_TEXT_MAX, cleanNoteText, isNoteId, type NoteLink, type NotesReply } from './notes'
 import { notePlainText, parseNote, plainLine } from './note-markdown'
 import { isRecord } from './record'
 
@@ -94,6 +94,11 @@ export type NoteFileRequest =
   | { kind: 'import-text'; name: string; text: string; link: NoteLink | null }
   /** ⌘-click on a mail link of a note: the mail application opens on it. */
   | { kind: 'mail'; url: string }
+  /** "Capturer la page": a picture of the page on screen, added to the note `id`. */
+  | { kind: 'capture'; id: string }
+  /** The image of a capture of a note, to draw it in the editor. */
+  | { kind: 'capture-read'; id: string; captureId: string }
+  | { kind: 'capture-remove'; id: string; captureId: string }
 
 export interface NoteFileReply {
   ok: boolean
@@ -102,6 +107,8 @@ export interface NoteFileReply {
   /** After an import: the notes as the file holds them now, and the new note. */
   notes?: NotesReply['notes']
   id?: string
+  /** The `data:` address of the capture asked for. */
+  image?: string
 }
 
 const exactKeys = (value: Record<string, unknown>, allowed: readonly string[]): boolean => Object.keys(value).every((key) => allowed.includes(key)) && allowed.every((key) => key in value)
@@ -127,6 +134,11 @@ export function parseNoteFileRequest(raw: unknown): NoteFileRequest | null {
         : null
     case 'mail':
       return exactKeys(raw, ['kind', 'url']) && typeof raw['url'] === 'string' && raw['url'].length <= 2048 ? { kind: 'mail', url: raw['url'] } : null
+    case 'capture':
+      return exactKeys(raw, ['kind', 'id']) && isNoteId(raw['id']) ? { kind: 'capture', id: raw['id'] } : null
+    case 'capture-read':
+    case 'capture-remove':
+      return exactKeys(raw, ['kind', 'id', 'captureId']) && isNoteId(raw['id']) && isNoteId(raw['captureId']) ? { kind: raw['kind'], id: raw['id'], captureId: raw['captureId'] } : null
     default:
       return null
   }

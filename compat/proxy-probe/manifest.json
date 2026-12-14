@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Lucium Proxy Probe",
+  "version": "0.1.0",
+  "description": "A Manifest V3 extension that drives the proxy the way a VPN extension does, with a made-up login that only the fake proxy of the test takes (src/main/smoke-ext-proxy.ts).",
+  "background": { "service_worker": "background.js" },
+  "permissions": ["proxy", "privacy", "storage", "webRequest", "webRequestAuthProvider"],
+  "host_permissions": ["<all_urls>"]
+}

@@ -170,35 +170,36 @@ describe('the catalogue of the features to add', () => {
    * Picture-in-Picture, and the work views (decided on 13 November 2026), with the tabs.
    */
   const LISTED = [
-    'tab-tree', 'tab-search', 'tab-groups-ext', 'reload-all-button', 'tab-memory', 'work-views',
-    'web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip',
+    'tab-tree', 'tab-reminders', 'tab-search', 'tab-grid', 'tab-groups-ext', 'reload-all-button', 'tab-memory', 'work-views',
+    'web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip', 'dock-badge',
     'containers', 'private-tabs', 'guest-profile',
     'bookmarks', 'live-folders', 'notes',
-    'user-scripts', 'qr-code', 'read-aloud', 'page-watch', 'annotate-capture',
+    'user-scripts', 'qr-code', 'json-formatter', 'json-viewer', 'read-aloud', 'page-watch', 'focus-mode', 'annotate-capture',
     'download-pause', 'open-unsaved', 'pdf-with-source',
-    'find-regex', 'cookie-manager', 'shortcut-help', 'applescript'
+    'find-regex', 'cookie-manager', 'shortcut-help', 'discover-marks', 'applescript'
   ]
 
-  it('lists the 29 features to add, each once, theme by theme, each theme named in both languages', async () => {
+  it('lists the 36 features to add, each once, theme by theme, each theme named in both languages', async () => {
     const { en } = await import('./i18n-en')
     const { fr } = await import('./i18n-fr')
     expect([...CATALOGUE_FEATURES]).toEqual(LISTED)
-    expect(new Set(CATALOGUE_FEATURES).size).toBe(29)
-    expect(FEATURE_THEMES.map((theme) => theme.id)).toEqual(['tabs', 'windows', 'separate', 'bookmarks', 'pages', 'files', 'search', 'privacy', 'keyboard', 'automation'])
+    expect(new Set(CATALOGUE_FEATURES).size).toBe(36)
+    expect(FEATURE_THEMES.map((theme) => theme.id)).toEqual(['tabs', 'windows', 'separate', 'bookmarks', 'pages', 'files', 'search', 'privacy', 'keyboard', 'discover', 'automation'])
     for (const theme of FEATURE_THEMES) {
       expect((fr as Record<string, string>)[theme.title], theme.title).toBeTruthy()
       expect((en as Record<string, string>)[theme.title], theme.title).toBeTruthy()
     }
   })
 
-  it('takes the 40 settings there (the 29 switches, their options and their lists), and leaves the 78 other features in their category', () => {
+  it('takes the 55 settings there (the 36 switches, their options and their lists), and leaves the 97 other features in their category', () => {
     // The rows of annexes/correspondance.csv whose new place is « Fonctions en option »: 33 lines of the catalogue and 3 lists; then the switch of document
-    // Picture-in-Picture, the one of the work views and the second button of the notes.
+    // Picture-in-Picture, the one of the work views, the second button of the notes and the Dock badge.
     const moved = [
-      'webPanels', 'tabTree', 'tabSearch', 'tabGroupFolders', 'showReloadAllButton', 'reloadAllWakes', 'showTabMemory', 'nameWindows', 'independentWindows', 'tabContainers',
+      'webPanels', 'tabTree', 'tabSearch', 'tabGrid', 'tabGroupFolders', 'showReloadAllButton', 'reloadAllWakes', 'showTabMemory', 'nameWindows', 'independentWindows', 'tabContainers',
       'containers', 'containerRules', 'findRegex', 'webAppWindows', 'urlAutomation', 'shortcutHelp', 'cookieManager', 'privateTabs', 'guestProfile', 'downloadPause',
-      'openUnsaved', 'pdfWithSource', 'bookmarkManager', 'liveFolders', 'notes', 'notesListButton', 'userScripts', 'qrCode', 'readAloud', 'pageWatch', 'pageWatches',
-      'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'ollamaConfig', 'aiSummary', 'documentPictureInPicture', 'workViewsEnabled'
+      'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground', 'bookmarkManager', 'liveFolders', 'notes', 'notesListButton', 'notesSiteReminder', 'userScripts', 'qrCode', 'jsonFormatter', 'jsonViewer', 'readAloud', 'pageWatch', 'pageWatches',
+      'focusMode', 'focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes',
+      'annotateCapture', 'annotateAutoClear', 'annotateAutoClearSeconds', 'annotateLetterKeys', 'ollamaConfig', 'aiSummary', 'documentPictureInPicture', 'workViewsEnabled', 'tabReminders', 'dockUnreadBadge', 'discoverMarks'
     ]
     expect([...SETTINGS_KEYS.features].sort()).toEqual([...moved].sort())
     for (const key of moved) expect(categoryOfKey(key), key).toBe('features')
@@ -207,13 +208,14 @@ describe('the catalogue of the features to add', () => {
       if (listed.has(feature.id)) expect(categoryOfKey(feature.key), feature.id).toBe('features')
       else expect(categoryOfKey(feature.key), feature.id).not.toBe('features')
     }
-    expect(FEATURES.length - listed.size).toBe(78)
+    expect(FEATURES.length - listed.size).toBe(97)
   })
 
-  it('keeps the state each feature starts with: six on, the others off', () => {
+  it('keeps the state each feature starts with: seven on, the others off', () => {
     const on = CATALOGUE_FEATURES.filter((id) => featureDefault(id))
     // The work views cost nothing until one is saved: on, as decided on 13 November 2026.
-    expect(on).toEqual(['tab-search', 'work-views', 'private-tabs', 'notes', 'cookie-manager', 'shortcut-help'])
+    // The tab reminders cost nothing until one is set (one timer, armed only while a reminder waits).
+    expect(on).toEqual(['tab-reminders', 'tab-search', 'work-views', 'private-tabs', 'notes', 'cookie-manager', 'shortcut-help'])
     for (const id of CATALOGUE_FEATURES) expect(defaultSettings()[featureById(id).key], id).toBe(featureDefault(id))
   })
 })
@@ -308,6 +310,32 @@ describe('« Rétablir » and the local model of the summary', () => {
     const settings = { ...defaults, ollamaConfig: { ...defaults.ollamaConfig, url: typed.url, model: typed.model } }
     expect(isModified(settings, 'ollamaConfig')).toBe(false)
     expect(categoryResetPlan('features', settings)).toBeNull()
+  })
+})
+
+describe('« Rétablir » and the notice about the size of the panels', () => {
+  const screen = { key: 'built-in', label: 'Built-in', internal: true, width: 1024, height: 768, scaleFactor: 1 }
+  const other = { ...screen, key: 'other', label: 'Other', internal: false }
+
+  // The application writes "the notice was shown" by itself, a moment after the window: nothing the user changed.
+  it('does not count a screen the notice was shown for as a changed setting', () => {
+    const settings = reduce(createInitialState(ctx), { type: 'panel-size/noticed', screen }, ctx).settings
+    expect(Object.values(settings.panelSizes).map((entry) => entry.noticed)).toEqual([true])
+    expect(isModified(settings, 'panelSizes')).toBe(false)
+    expect(allModifiedKeys(settings)).toEqual([])
+    expect(categoryResetPlan('appearance', settings)).toBeNull()
+  })
+
+  it('puts a chosen size back to « Automatique » without forgetting that the notice was shown', () => {
+    let state = reduce(createInitialState(ctx), { type: 'panel-size/noticed', screen }, ctx)
+    state = reduce(state, { type: 'panel-size/set', screen, percent: 120 }, ctx)
+    state = reduce(state, { type: 'panel-size/set', screen: other, percent: 90 }, ctx)
+    const plan = categoryResetPlan('appearance', state.settings)!
+    expect(plan.keys).toEqual(['panelSizes'])
+    const reset = reduce(state, { type: 'settings/update', patch: plan.patch }, ctx).settings
+    expect(Object.values(reset.panelSizes).map(({ internal, percent, noticed }) => ({ internal, percent, noticed }))).toEqual([{ internal: true, percent: null, noticed: true }])
+    expect(allModifiedKeys(reset)).toEqual([])
+    expect(plan.undo.panelSizes).toEqual(state.settings.panelSizes)
   })
 })
 

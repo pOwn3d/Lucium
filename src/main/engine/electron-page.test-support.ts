@@ -112,8 +112,12 @@ export class FakePageContents extends EventEmitter {
     goBack: vi.fn(),
     goForward: vi.fn(),
     goToIndex: vi.fn(),
+    restore: vi.fn(async (_history: unknown): Promise<void> => undefined),
     getActiveIndex(): number {
       return this.active
+    },
+    getAllEntries(): Array<{ url: string; title: string }> {
+      return this.entries
     },
     getEntryAtIndex(index: number): { url: string; title: string } | null {
       return this.entries[index] ?? null
@@ -122,6 +126,11 @@ export class FakePageContents extends EventEmitter {
   windowOpenHandler: ((details: Record<string, unknown>) => { action: string }) | null = null
   readonly executeJavaScript = vi.fn(async (_code: string): Promise<unknown> => undefined)
   readonly executeJavaScriptInIsolatedWorld = vi.fn(async (): Promise<unknown> => undefined)
+  /** Chromium's own search in the page (ElectronPage.find), and the end of it. */
+  readonly findInPage = vi.fn()
+  readonly stopFindInPage = vi.fn()
+  readonly insertCSS = vi.fn(async (_css: string, _options?: unknown): Promise<string> => 'css-key')
+  readonly removeInsertedCSS = vi.fn(async (_key: string): Promise<void> => undefined)
   /** The whole page drawn again, asked as a page that loaded out of sight comes on screen (ElectronPage.show). */
   readonly invalidate = vi.fn()
   readonly loadURL = vi.fn(async (_url: string) => undefined)
@@ -249,7 +258,7 @@ export function fakePageEvents(extra: Record<string, unknown> = {}) {
  * A real ElectronPage over fakes, made after the test file has put its mocks in place (the modules are loaded here, not at the top).
  * `networkSettled` is what the page waits for before it navigates (the engine gives it `beforeNavigation`).
  */
-export async function makePage(options: { events?: Record<string, unknown>; networkSettled?: () => Promise<void> | undefined; popupPolicy?: (url: string) => boolean; lendHost?: (windowId: string) => unknown; relocate?: (windowId: string | undefined) => unknown; askAppLink?: (scheme: string, clicked: boolean, asker?: unknown) => Promise<boolean>; documentPip?: unknown } = {}) {
+export async function makePage(options: { events?: Record<string, unknown>; networkSettled?: () => Promise<void> | undefined; popupPolicy?: (url: string) => boolean; lendHost?: (windowId: string) => unknown; relocate?: (windowId: string | undefined) => unknown; askAppLink?: (scheme: string, clicked: boolean, asker?: unknown) => Promise<boolean>; documentPip?: unknown; minimumFontSize?: number } = {}) {
   const { ElectronPage } = await import('./electron-page')
   const { HttpsUpgrades } = await import('./https-upgrade')
   const { PopupWindows } = await import('./popup-windows')
@@ -257,7 +266,7 @@ export async function makePage(options: { events?: Record<string, unknown>; netw
   const wc = new FakePageContents()
   const win = new FakeWindow()
   const events = fakePageEvents(options.events)
-  const view = { webContents: wc, setBorderRadius: vi.fn(), setBounds: vi.fn() }
+  const view = { webContents: wc, setBorderRadius: vi.fn(), setBounds: vi.fn(), getBounds: () => ({ x: 200, y: 50, width: 900, height: 700 }) }
   const upgrades = new HttpsUpgrades()
   const page = new ElectronPage(
     'tab-1',
@@ -265,7 +274,7 @@ export async function makePage(options: { events?: Record<string, unknown>; netw
     win as never,
     events as never,
     upgrades,
-    new PopupWindows(upgrades, () => 'allow'),
+    new PopupWindows(upgrades, () => 'allow', undefined, () => options.minimumFontSize ?? 0),
     null,
     new UnsavedRequests(),
     options.relocate as never,
@@ -294,14 +303,16 @@ export async function engineForPages(profile?: { ready: Promise<void> | null; cu
   const windows = new Map<string, FakeWindow>([['main', new FakeWindow(1)], ['other', new FakeWindow(2)]])
   const session = {}
   const upgrades = new HttpsUpgrades()
-  const library = { addTab: vi.fn(), followWindow: vi.fn() }
+  const library = { addTab: vi.fn(), followWindow: vi.fn(), tabMovedTo: vi.fn() }
   const engine = {
     scopes: new Map(profile ? [] : [['private', { session, key: 'private', guard: null }]]),
-    ensureProfile: () => (profile ? { session, ready: profile.ready, extensions: library, followWindow: library.followWindow } : undefined),
+    ensureProfile: () => (profile ? { session, ready: profile.ready, extensions: library, followWindow: library.followWindow, tabMovedTo: library.tabMovedTo } : undefined),
     getWindow: (windowId?: string) => windows.get(windowId ?? 'main')!,
     mediaBridge: { ensure: vi.fn() },
+    jsonViewer: { attach: vi.fn() },
     installDialogBridge: vi.fn(),
     installChromeApp: vi.fn(),
+    syncFormGuard: vi.fn(),
     syncPasswordBridge: vi.fn(),
     // The protection of the frames and workers of a page has its own tests (inner-guard-wiring.test.ts).
     primeInnerGuard: vi.fn(),
@@ -313,6 +324,11 @@ export async function engineForPages(profile?: { ready: Promise<void> | null; cu
     proxies: { settled: (): Promise<void> | undefined => undefined },
     beforeNavigation(...args: unknown[]) {
       return methods['beforeNavigation']!.apply(this, args)
+    },
+    proxyPlan: null as { routed?: string[] } | null,
+    profiles: new Map<string, { ready: Promise<void> | null }>(),
+    routedProfileOf(...args: unknown[]) {
+      return methods['routedProfileOf']!.apply(this, args)
     },
     lentStyles: new Map<string, string>(),
     forgetLentStyles(...args: unknown[]) {

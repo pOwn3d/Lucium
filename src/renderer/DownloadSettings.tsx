@@ -57,11 +57,25 @@ export function DownloadSettings({ snapshot, update, leading, children }: { snap
         />
         <DownloadAskWhereRow snapshot={snapshot} update={update} />
         <Check
+          settingKey="warnExecutableDownload"
+          label={t('download-settings.prevenir-avant-un-fichier-executable')}
+          hint={t('download-settings.un-programme-un-script-ou-une-image')}
+          checked={settings.warnExecutableDownload}
+          onChange={(warnExecutableDownload) => update({ warnExecutableDownload })}
+        />
+        <Check
           settingKey="useReadLaterFolders"
           label={t('download-settings.classer-lire-plus-tard-dans-des-dossiers')}
           hint={t('download-settings.rangez-la-liste-lire-plus-tard-en-dossiers')} more={t('download-settings.la-liste-lire-plus-tard-se-range-en-dossiers')}
           checked={settings.useReadLaterFolders}
           onChange={(useReadLaterFolders) => update({ useReadLaterFolders })}
+        />
+        <Check
+          settingKey="readLaterOfflineCopy"
+          label={t('download-settings.garder-une-copie-hors-ligne')}
+          hint={t('download-settings.le-texte-de-la-page-reste-sur-cet-ordinateur')} more={t('download-settings.lire-plus-tard-garde-aussi-le-texte')}
+          checked={settings.readLaterOfflineCopy}
+          onChange={(readLaterOfflineCopy) => update({ readLaterOfflineCopy })}
         />
       </Group>
 

@@ -52,6 +52,15 @@ export class ExtensionLedger {
     this.set(`optional:${profileId}:${extensionId}`, value)
   }
 
+  /** The `chrome.declarativeContent` rules an extension added in a profile, as shell/extension-shims.ts wrote them (shared/declarative-content.ts). */
+  showRules(profileId: string, extensionId: string): string | undefined {
+    return this.load()[`show:${profileId}:${extensionId}`]
+  }
+
+  keepShowRules(profileId: string, extensionId: string, value: string | undefined): void {
+    this.set(`show:${profileId}:${extensionId}`, value)
+  }
+
   /** When the store extensions last looked for updates (ms since the epoch), if they ever did. */
   lastUpdateCheck(): number | undefined {
     const at = Number(this.load()['#update-check'])

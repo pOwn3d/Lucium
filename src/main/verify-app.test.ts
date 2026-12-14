@@ -21,6 +21,7 @@ import {
   LAUNCH_REFUSED_MARK,
   REFUSED_LAUNCHES,
   PRELOAD_MAX_BYTES,
+  UNPACKED_PRELOADS,
   builderFacts,
   fuseProblems,
   isPreload,
@@ -28,6 +29,9 @@ import {
   isTestFile,
   launchEnv,
   launchProblems,
+  LIPO_ARCH_WORDS,
+  archProblems,
+  isMachOCandidate,
   parseVerifyArgs,
   plistValues,
   preloadSizeProblems,
@@ -133,6 +137,8 @@ interface Signed {
 
 /** What a fake package differs by from a release that is right. */
 interface Fake {
+  /** What `lipo -archs` prints for a file of the bundle (by its path under the app), `arm64` for every other one. */
+  lipo?: Record<string, string>
   info?: Record<string, unknown>
   engine?: string
   wire?: FuseWire | null
@@ -165,7 +171,7 @@ const ASAR: AsarFile[] = [
   { path: 'out/main/index.js' },
   { path: 'out/main/runtime-44vBwoko.js' },
   { path: 'out/preload/index.js' },
-  { path: 'out/preload/page-guard.js', unpacked: true },
+  ...UNPACKED_PRELOADS.map((path) => ({ path, unpacked: true })),
   { path: 'out/renderer/index.html' },
   { path: 'node_modules/koffi/index.js' },
   { path: 'node_modules/@koromix/koffi-darwin-arm64/koffi.node', unpacked: true },
@@ -246,6 +252,7 @@ function fakeApp(change: Fake = {}) {
         if (change.results?.plutil) return change.results.plutil
         return done(JSON.stringify(target.includes('Electron Framework.framework') ? { CFBundleVersion: change.engine ?? `${PINNED}+wvcus` } : info))
       }
+      if (program === 'lipo') return done(`${change.lipo?.[target.slice(app.length + 1)] ?? 'arm64'}\n`)
       if (program === 'spctl') return change.results?.spctl ?? done('', 0, `${app}: accepted\nsource=Notarized Developer ID\norigin=Developer ID Application: Example (${TEAM})\n`)
       if (program === 'xcrun') return change.results?.stapler ?? done(`Processing: ${app}\nThe validate action worked!\n`)
       if (program !== 'codesign') throw new Error(`a program the checks should not run: ${program}`)
@@ -307,6 +314,7 @@ function fakeApp(change: Fake = {}) {
     fuseNames: FUSE_NAMES,
     fuses: FUSES,
     feedKeys: { keys: FEED_KEYS, problems: [] },
+    arch: null,
     launch: true,
     launchTimeoutMs: 20_000,
     ...change.input
@@ -334,6 +342,7 @@ const STATIC_CHECKS = [
   'app.asar integrity',
   'unpacked files',
   'unpacked scripts',
+  'preloads outside app.asar',
   'preload sizes',
   'update feed keys',
   'test files',
@@ -408,6 +417,8 @@ describe('a package that is not the one to hand out fails the check that names i
     ['a preload left outside app.asar is not the one the archive was made with', { files: { 'Contents/Resources/app.asar.unpacked/out/preload/page-guard.js': 'the file, and a line more' } }, ['unpacked scripts'], /^out\/preload\/page-guard\.js in app\.asar\.unpacked is not the file app\.asar was made with: its SHA-256 is [0-9a-f]{64}, the header says [0-9a-f]{64}$/],
     ['the header of app.asar keeps no hash of a preload it leaves outside', { asar: ASAR.map((entry) => (entry.path === 'out/preload/page-guard.js' ? { ...entry, hash: null } : entry)) }, ['unpacked scripts'], /^out\/preload\/page-guard\.js: the header of app\.asar keeps no SHA-256 of it/],
     ['a script that app.asar does not list is beside it', { files: { 'Contents/Resources/app.asar.unpacked/out/preload/extra.js': 'x' } }, ['unpacked scripts'], /^out\/preload\/extra\.js is in app\.asar\.unpacked and app\.asar does not list it$/],
+    ['a preload the application reads outside app.asar was left inside', { asar: ASAR.map((entry) => (entry.path === 'out/preload/form-guard.js' ? { path: entry.path } : entry)) }, ['preloads outside app.asar'], /^out\/preload\/form-guard\.js is inside app\.asar only/],
+    ['a preload the application reads outside app.asar is not in the package', { asar: ASAR.filter((entry) => entry.path !== 'out/preload/form-guard.js') }, ['preloads outside app.asar'], /^out\/preload\/form-guard\.js is not in the package/],
     ['a preload inside app.asar weighs more than a preload may', { asar: [...ASAR.filter((entry) => entry.path !== 'out/preload/index.js'), { path: 'out/preload/index.js', size: PRELOAD_MAX_BYTES + 1 }] }, ['preload sizes'], new RegExp(`^out/preload/index\\.js weighs ${PRELOAD_MAX_BYTES + 1} bytes, more than the ${PRELOAD_MAX_BYTES} a preload may`)],
     [
       'a preload left outside app.asar weighs more than a preload may',
@@ -768,8 +779,8 @@ describe('the files left outside app.asar', () => {
   it('a package whose native module was signed after the archive was made passes', async () => {
     const v = await verified({ files: { 'Contents/Resources/app.asar.unpacked/node_modules/@koromix/koffi-darwin-arm64/koffi.node': 'the file, signed since' } })
     expect(v.failed).toEqual([])
-    expect(v.detailOf('unpacked scripts')).toMatch(/^the 1 scripts left outside app\.asar are the ones its header keeps the SHA-256 of/)
-    expect(v.detailOf('preload sizes')).toBe(`the 2 preloads weigh 10 bytes at most (the bound is ${PRELOAD_MAX_BYTES})`)
+    expect(v.detailOf('unpacked scripts')).toMatch(/^the 12 scripts left outside app\.asar are the ones its header keeps the SHA-256 of/)
+    expect(v.detailOf('preload sizes')).toBe(`the 13 preloads weigh 10 bytes at most (the bound is ${PRELOAD_MAX_BYTES})`)
   })
 })
 
@@ -838,8 +849,8 @@ describe('the fuses', () => {
 
 describe('the arguments of pnpm verify:app', () => {
   it('are the application, and the options --no-launch, --team and --version', () => {
-    expect(parseVerifyArgs(['/Applications/Lucium.app'])).toEqual({ ok: true, options: { app: '/Applications/Lucium.app', team: null, anyTeam: false, version: null, noLaunch: false, help: false } })
-    expect(parseVerifyArgs(['--no-launch', 'a.app', '--team', 'ABCDE12345', '--version', '1.0.0'])).toEqual({ ok: true, options: { app: 'a.app', team: 'ABCDE12345', anyTeam: false, version: '1.0.0', noLaunch: true, help: false } })
+    expect(parseVerifyArgs(['/Applications/Lucium.app'])).toEqual({ ok: true, options: { app: '/Applications/Lucium.app', team: null, anyTeam: false, version: null, arch: null, noLaunch: false, help: false } })
+    expect(parseVerifyArgs(['--no-launch', 'a.app', '--team', 'ABCDE12345', '--version', '1.0.0'])).toEqual({ ok: true, options: { app: 'a.app', team: 'ABCDE12345', anyTeam: false, version: '1.0.0', arch: null, noLaunch: true, help: false } })
     expect(parseVerifyArgs(['--help'])).toMatchObject({ ok: true, options: { help: true } })
   })
 
@@ -1021,5 +1032,45 @@ describe('scripts/verify-app.mjs', { timeout: 30_000 }, () => {
     const result = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', script, join(work, 'empty', 'Lucium.app')], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, LUCIUM_TEAM_ID: 'the team' } })
     expect(result.status).toBe(2)
     expect(result.stderr).toMatch(/LUCIUM_TEAM_ID is not a team identifier/)
+  })
+})
+
+
+// The processor of the build (--arch): lipo reads every binary of the bundle. Played here with an answer per file, on any machine (lipo is never run).
+describe('--arch: the processor of every binary', () => {
+  it('is read from --arch, and when it is not given nothing is checked and no line is added to the output', async () => {
+    expect(parseVerifyArgs(['a.app', '--arch', 'x64'])).toMatchObject({ ok: true, options: { arch: 'x64' } })
+    expect(parseVerifyArgs(['a.app', '--arch', 'arm64'])).toMatchObject({ ok: true, options: { arch: 'arm64' } })
+    for (const args of [['a.app', '--arch', 'universal'], ['a.app', '--arch'], ['a.app', '--arch', '--no-launch'], ['a.app', '--arch', 'x86_64']]) {
+      expect(parseVerifyArgs(args), args.join(' ')).toEqual({ ok: false, message: expect.stringContaining('--arch is arm64 or x64') })
+    }
+    const v = await verified({ input: { launch: false } })
+    expect(v.names).toEqual([])
+    expect(v.result.checks.map((check) => check.name)).not.toContain('architecture')
+    expect(v.said.join('\n')).not.toContain('architecture')
+    expect(v.ran.filter((line) => line.startsWith('lipo'))).toEqual([])
+  })
+
+  it('passes an app whose every binary is of the processor asked, and reads each one with lipo', async () => {
+    const arm = await verified({ input: { launch: false, arch: 'arm64' } })
+    expect(arm.names).toEqual([])
+    expect(arm.detailOf('architecture')).toMatch(/^\d+ binaries, each of arm64 alone/)
+    const intel = await verified({ input: { launch: false, arch: 'x64' }, lipo: Object.fromEntries(['Contents/MacOS/Lucium'].map((path) => [path, 'x86_64'])) })
+    // The fake bundle holds one executable of its own plus the framework and helpers' files it was given: only the ones that say x86_64 pass.
+    expect(intel.names).toEqual(['architecture'])
+    expect(intel.detailOf('architecture')).toContain('holds "arm64", expected "x86_64" alone')
+  })
+
+  it('refuses a universal binary and a binary lipo cannot read', () => {
+    expect(archProblems([{ path: 'MacOS/Lucium', archs: 'x86_64 arm64\n' }], 'x64')).toEqual(['MacOS/Lucium: holds "x86_64 arm64", expected "x86_64" alone (one archive per processor, no universal binary)'])
+    expect(archProblems([{ path: 'MacOS/Lucium', archs: null }], 'arm64')).toEqual(['MacOS/Lucium: lipo cannot read it'])
+    expect(archProblems([], 'arm64')).toEqual([expect.stringContaining('no executable found')])
+    expect(archProblems([{ path: 'MacOS/Lucium', archs: 'x86_64\n' }], 'x64')).toEqual([])
+    expect(LIPO_ARCH_WORDS).toEqual({ arm64: 'arm64', x64: 'x86_64' })
+  })
+
+  it('looks at the files that hold code: executables, addons, libraries and the binary of a framework', () => {
+    for (const path of ['MacOS/Lucium', 'Frameworks/Lucium Helper.app/Contents/MacOS/Lucium Helper', 'Resources/vault-xpc.node', 'Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib', 'Frameworks/Electron Framework.framework/Versions/A/Electron Framework']) expect(isMachOCandidate(path), path).toBe(true)
+    for (const path of ['Info.plist', 'Resources/app.asar', 'Resources/icon.icns', 'Frameworks/Electron Framework.framework/Versions/A/Resources/Info.plist']) expect(isMachOCandidate(path), path).toBe(false)
   })
 })

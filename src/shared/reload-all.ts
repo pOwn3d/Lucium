@@ -118,13 +118,15 @@ export function scopedReloadNotice(spaceName: string, notice: string): string {
   return t('reload-all.espace-name-notice', { name: spaceName, notice })
 }
 
-/** The toast after the run: how many tabs came back (`woken` of them were asleep), and how many were left alone because the user is typing in them. */
-export function reloadAllNotice(reloaded: number, kept: number, woken = 0): string {
+/** The toast after the run: how many tabs came back (`woken` of them were asleep), and how many were left alone: the user is typing in them, or their page did not say (`unanswered`). */
+export function reloadAllNotice(reloaded: number, kept: number, woken = 0, unanswered = 0): string {
   const total = reloaded + woken
   const done = total === 0 ? t('reload-all.aucun-onglet-a-actualiser') : total === 1 ? t('reload-all.1-onglet-actualise') : t('reload-all.total-onglets-actualises', { total })
   const withSleepers = woken > 0 && reloaded > 0 ? (woken > 1 ? t('reload-all.done-dont-woken-reveilles', { done, woken }) : t('reload-all.done-dont-woken-reveille', { done, woken })) : done
-  if (kept === 0) return withSleepers
-  const left = kept === 1 ? t('reload-all.1-laisse-tel-quel-saisie-en-cours') : t('reload-all.kept-laisses-tels-quels-saisie-en-cours', { kept })
+  const typing = kept === 0 ? '' : kept === 1 ? t('reload-all.1-laisse-tel-quel-saisie-en-cours') : t('reload-all.kept-laisses-tels-quels-saisie-en-cours', { kept })
+  const silent = unanswered === 0 ? '' : tp('reload-all.laisses-sans-reponse', unanswered)
+  const left = [typing, silent].filter(Boolean).join(', ')
+  if (left === '') return withSleepers
   return total === 0 ? `${left.charAt(0).toUpperCase()}${left.slice(1)}` : `${withSleepers}, ${left}`
 }
 

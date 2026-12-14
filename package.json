@@ -1,7 +1,7 @@
 {
   "name": "lucium",
   "productName": "Lucium",
-  "version": "1.1.3",
+  "version": "1.1.20",
   "packageManager": "pnpm@12.16.1",
   "description": "Navigateur à sidebar verticale et espaces, bâti sur Chromium (Electron)",
   "private": true,
@@ -21,6 +21,7 @@
     "test:bench-script": "vitest run --config vitest.bench-script.config.mts",
     "test:snapshot-bench": "vitest run --config vitest.snapshot-bench.config.mts",
     "test:state-bench": "vitest run --config vitest.state-bench.config.mts",
+    "test:sync-interop-peer": "vitest run --config vitest.sync-interop.config.mts",
     "test:engine:webstore": "electron-vite build && { profile=\"$(mktemp -d)\"; LUCIUM_SMOKE_ONLY=webstore electron . --smoke --user-data-dir=\"$profile\"; code=$?; rm -rf \"$profile\"; exit $code; }",
     "test:engine:extwindows": "electron-vite build && { profile=\"$(mktemp -d)\"; LUCIUM_SMOKE_ONLY=extwindows electron . --smoke --user-data-dir=\"$profile\"; code=$?; rm -rf \"$profile\"; exit $code; }",
     "test:engine:release": "node scripts/engine-release-run.mjs",
@@ -59,24 +60,24 @@
     "koffi": "3.3.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tldts": "7.5.4"
+    "tldts": "7.6.4"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^26.6.5",
-    "@types/react": "^19.3.0",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "@vitest/coverage-v8": "5.1.0",
-    "electron": "45.2.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "electron": "45.5.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "happy-dom": "21.0.4",
-    "oxlint": "1.93.0",
-    "oxlint-tsgolint": "7.0.2007",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "license": "GPL-3.0-or-later"
 }

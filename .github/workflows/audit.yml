@@ -9,7 +9,8 @@ name: Dependency audit
 #
 # Nothing is installed: pnpm reads the lockfile and sends the names and versions it holds to the registry. No secret, a read-only token.
 #
-# An advisory with no fix yet, once read and judged: `pnpm audit --ignore <GHSA>` on the step, with the reason in a comment beside it.
+# An advisory with no fix we can take, once read and judged: its GHSA in `auditConfig.ignoreGhsas` of pnpm-workspace.yaml, with the reason in a
+# comment beside it. Not `--ignore` on a step: pnpm then writes that list itself and prints no report.
 #
 # What this does not replace: Dependabot alerts and security updates are settings of the repository (Settings > Advanced Security), and
 # dependency-review.yml refuses a pull request that brings in a version with an advisory.
@@ -40,7 +41,7 @@ jobs:
           persist-credentials: false
       # Same pinned action and pnpm version as .github/actions/setup (see ci.yml): keep the two in step. `install: false`: pnpm alone, no
       # dependency is downloaded.
-      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           version: 12.16.1
           install: false

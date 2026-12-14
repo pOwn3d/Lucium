@@ -1,0 +1,9 @@
+• Browsing, Spaces, tabs, folders and the archive
+• The blocker: sites that break, banners or ads left
+• The Face ID lock, for a Space and for the app
+• Downloads, then finding the file in the Files app
+• iPad in landscape and with a hardware keyboard
+• VoiceOver and large text
+• Sync with a Mac, if you have Lucium there: pairing, then changes on both sides
+
+Send your feedback from TestFlight. A screenshot or the page address helps; do not send passwords or private data.

@@ -83,6 +83,13 @@ describe('the request rules of an extension', () => {
     expect(calls('declarativeNetRequest', 'mirror')).toEqual([[{ session: [], dynamic: [{ id: 9 }] }]])
   })
 
+  it('getMatchedRules is asked of the main process', async () => {
+    const { chrome, bridge } = await worker(['declarativeNetRequest', 'declarativeNetRequestFeedback'])
+    bridge.call.mockResolvedValueOnce({ rulesMatchedInfo: [] })
+    expect(await chrome.declarativeNetRequest.getMatchedRules({ tabId: 3 })).toEqual({ rulesMatchedInfo: [] })
+    expect(bridge.call).toHaveBeenCalledWith(expect.any(String), 'declarativeNetRequest', 'getMatchedRules', [{ tabId: 3 }])
+  })
+
   it('a change of the rules is registered with the browser first, then copied to the main process as the browser holds it', async () => {
     const { chrome, nativeRules, calls } = await worker(['declarativeNetRequestWithHostAccess'])
     await settle()
@@ -158,6 +165,18 @@ describe('the listeners of chrome.webRequest', () => {
     expect(everything).toHaveBeenCalledTimes(4)
     expect(everything.mock.calls[0]?.[0]).toHaveProperty('responseHeaders')
     expect(oneTab.mock.calls.map(([details]) => details.url)).toEqual(['https://x.example/other/a.js'])
+  })
+
+  it('a listener gets the body of an upload only if it asked for requestBody', async () => {
+    const { chrome, tell } = await worker(['webRequest'])
+    const asked = vi.fn()
+    const not = vi.fn()
+    chrome.webRequest.onBeforeRequest.addListener(asked, { urls: ['<all_urls>'] }, ['requestBody'])
+    chrome.webRequest.onBeforeRequest.addListener(not, { urls: ['<all_urls>'] })
+    await settle()
+    tell('onBeforeRequest', { url: 'https://x.example/a', type: 'xmlhttprequest', tabId: 4, requestBody: { raw: [{ bytes: new ArrayBuffer(2) }] } })
+    expect(asked.mock.calls[0]?.[0]).toHaveProperty('requestBody')
+    expect(not.mock.calls[0]?.[0]).not.toHaveProperty('requestBody')
   })
 
   it('a worker started for a request hears it once its script has put its listeners back', async () => {
@@ -241,6 +260,28 @@ describe('the listeners of chrome.webRequest', () => {
     later?.({ authCredentials: { username: 'u', password: 'p' } })
     await settle()
     expect(calls('webRequest', 'answer').at(-1)).toEqual(['login', [{ authCredentials: { username: 'u', password: 'p' } }]])
+  })
+
+  it('a Manifest V3 extension with webRequestAuthProvider answers a login, by either mode, and blocks no other event', async () => {
+    const { chrome, calls, ask } = await worker(['webRequest', 'webRequestAuthProvider'])
+    chrome.webRequest.onAuthRequired.addListener(() => ({ authCredentials: { username: 'u', password: 'p' } }), { urls: ['<all_urls>'] }, ['blocking'])
+    chrome.webRequest.onAuthRequired.addListener((_details: unknown, callback: (response: unknown) => void) => callback({ cancel: true }), { urls: ['<all_urls>'] }, ['asyncBlocking'])
+    expect(() => chrome.webRequest.onBeforeRequest.addListener(() => undefined, { urls: ['<all_urls>'] }, ['blocking'])).toThrow('webRequestBlocking')
+    expect(vi.mocked(console.warn).mock.calls.flat().join(' ')).not.toContain('asks to block')
+    await settle()
+    ask('onAuthRequired', { url: 'https://x.example/private', type: 'main_frame', tabId: 4 }, 'login')
+    await settle()
+    expect(calls('webRequest', 'answer')).toEqual([['login', [{ authCredentials: { username: 'u', password: 'p' } }, { cancel: true }]]])
+  })
+
+  it('a worker started for a login keeps the token until its listener is back, and answers it', async () => {
+    const { chrome, calls, ask } = await worker(['webRequest', 'webRequestAuthProvider'])
+    ask('onAuthRequired', { url: 'https://x.example/private', type: 'main_frame', tabId: 4 }, 'woken')
+    chrome.webRequest.onAuthRequired.addListener(() => ({ authCredentials: { username: 'u', password: 'p' } }), { urls: ['<all_urls>'] }, ['blocking'])
+    await settle()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await settle()
+    expect(calls('webRequest', 'answer')).toEqual([['woken', [{ authCredentials: { username: 'u', password: 'p' } }]]])
   })
 
   it('a context that held a blocking listener always answers, so that the request never waits for it in vain; one that never held one stays silent', async () => {

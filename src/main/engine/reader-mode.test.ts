@@ -138,3 +138,48 @@ describe('the reader and the document under it', () => {
     expect(FakeCover.made[0]!.loaded[0]).toContain('b.example')
   })
 })
+
+describe('the article read for the offline copy of « Lire plus tard »', () => {
+  it('comes with the address it was read at', async () => {
+    const { wc, reader } = page()
+    const read = reader.article()
+    wc.extractions[0]!(ARTICLE)
+    expect(await read).toEqual({ url: 'https://a.example/article', article: ARTICLE })
+  })
+
+  it('says a page that was read and has no article from one that could not be read', async () => {
+    const { wc, reader } = page()
+    const read = reader.article()
+    wc.extractions[0]!(null)
+    expect(await read).toEqual({ url: 'https://a.example/article', article: null })
+  })
+
+  it('is nothing when the page was loaded again at the same address while it was read', async () => {
+    const { wc, reader } = page()
+    const read = reader.article()
+    wc.arrives('https://a.example/article')
+    wc.extractions[0]!(ARTICLE)
+    expect(await read).toBeNull()
+  })
+
+  it('is nothing when the page changed its address without a new document', async () => {
+    const { wc, reader } = page()
+    const read = reader.article()
+    wc.url = 'https://a.example/other'
+    wc.extractions[0]!(ARTICLE)
+    expect(await read).toBeNull()
+  })
+
+  it('is nothing when another document arrived while it was read, and no page that is not of the web is read', async () => {
+    const { wc, reader } = page()
+    const read = reader.article()
+    wc.arrives('https://b.example/')
+    wc.extractions[0]!(ARTICLE)
+    expect(await read).toBeNull()
+    wc.url = 'file:///etc/hosts'
+    const local = reader.article()
+    wc.extractions[1]?.(ARTICLE)
+    expect(await local).toBeNull()
+    expect(wc.extractions).toHaveLength(1)
+  })
+})

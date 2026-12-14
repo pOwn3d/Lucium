@@ -10,7 +10,14 @@ vi.mock('electron', () => ({
   BrowserWindow: { getFocusedWindow: () => focus.window }
 }))
 
+// The real lookup of the registry, watched: what it is asked for, and under which switch, is what these tests read.
+vi.mock('./native-messaging-registry', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./native-messaging-registry')>()
+  return { ...actual, registeredManifests: vi.fn(actual.registeredManifests) }
+})
+
 const { ExtensionShims } = await import('./extension-shims')
+const { registeredManifests } = await import('./native-messaging-registry')
 
 const EXT = 'abcdefghijklmnopabcdefghijklmnop'
 const OTHER = 'ponmlkjihgfedcbaponmlkjihgfedcba'
@@ -21,6 +28,7 @@ interface Rig {
   browser: Record<string, any>
   page: Record<string, any>
   goneListener: () => (gone: { context?: string; extensionId?: string; profileId?: string }) => void
+  tabClosed: (tabNumber: number, pageId: string, profileId: string) => void
   held: { acquired: number; released: number }
   emitted: Array<{ extensionId: string; api: string; event: string; args: unknown[] }>
   setState(patch: Record<string, unknown>): void
@@ -31,6 +39,7 @@ interface Rig {
 function rig(): Rig {
   const held = { acquired: 0, released: 0 }
   const emitted: Rig['emitted'] = []
+  let onTabClosed: (tabNumber: number, pageId: string, profileId: string) => void = () => {}
   let onGone: (gone: { context?: string; extensionId?: string; profileId?: string }) => void = () => {}
   let onDownload: (info: any, source: string | undefined, profileId: string) => void = () => {}
   const attachArgs: Rig['attachArgs'] = {}
@@ -61,7 +70,12 @@ function rig(): Rig {
   }
   const engine = {
     setTabFactsProvider: () => {},
-    onTabClosed: () => {},
+    setActionDisabledProvider: () => {},
+    refreshActions: () => {},
+    tabOrderChanged: () => {},
+    keptShowRules: () => undefined,
+    keepShowRules: () => {},
+    onTabClosed: (listener: typeof onTabClosed) => void (onTabClosed = listener),
     onDownload: (listener: typeof onDownload) => void (onDownload = listener),
     onContextGone: (listener: typeof onGone) => void (onGone = listener),
     pageIdOfTabNumber: (n: number) => (n === 7 || n === 8 ? `page-${n === 7 ? 1 : 2}` : undefined),
@@ -80,6 +94,9 @@ function rig(): Rig {
     mayReadTab: vi.fn(() => false),
     updateContextMenuItem: vi.fn(),
     mayActOnTab: vi.fn(() => true),
+    // The person clicked just now, unless a test says otherwise.
+    lastUserInputAt: vi.fn(() => Date.now()),
+    listAllExtensions: () => [{ id: OTHER, profileId: 'default' }],
     writeClipboard: vi.fn(async () => undefined),
     clipboardSettled: vi.fn(async () => undefined)
   }
@@ -100,7 +117,7 @@ function rig(): Rig {
     windowId: () => 1,
     target
   }
-  const store = { get: () => state }
+  const store = { get: () => state, subscribe: () => () => {} }
   const shims = new ExtensionShims(browser as never, engine as never, store as never)
   return {
     shims,
@@ -108,6 +125,7 @@ function rig(): Rig {
     browser,
     page,
     goneListener: () => onGone,
+    tabClosed: (tabNumber: number, pageId: string, profileId: string) => onTabClosed(tabNumber, pageId, profileId),
     held,
     emitted,
     setState: (patch: Record<string, unknown>) => void Object.assign(state, patch),
@@ -207,6 +225,19 @@ describe('native ports and the context that opened them', () => {
 
   const connect = (r: Rig, portId: string, over: Partial<{ extensionId: string; profileId: string; context: string }> = {}) => call(r, 'nativeMessaging', 'connect', ['com.example.host', portId], over)
 
+  it('looks in the registry for the hosts of Chrome only when the user allowed them (the switch of their folders)', async () => {
+    const r = rig()
+    vi.mocked(registeredManifests).mockClear()
+    await connect(r, 'p1')
+    await vi.waitFor(() => expect(registeredManifests).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(registeredManifests).mock.calls[0]![1]).toBe(false)
+    r.setState({ settings: { chromeNativeHosts: true } })
+    await connect(r, 'p2')
+    await vi.waitFor(() => expect(registeredManifests).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(registeredManifests).mock.calls[1]![1]).toBe(true)
+    expect(vi.mocked(registeredManifests).mock.calls[1]![0]).toBe('com.example.host')
+  })
+
   it('closes the ports of a page or worker that is gone, and lets the worker they held go', async () => {
     const r = rig()
     await connect(r, 'p1', { context: 'frame:12' })
@@ -238,7 +269,44 @@ describe('native ports and the context that opened them', () => {
   })
 })
 
+describe('chrome.management.setEnabled', () => {
+  it('is refused with its reason, for an unknown identifier as for an extension of the profile', async () => {
+    const r = rig()
+    await expect(call(r, 'management', 'setEnabled', ['nope', false])).rejects.toThrow('Failed to find extension with id nope.')
+    await expect(call(r, 'management', 'setEnabled', [OTHER, false])).rejects.toThrow('only the person enables or disables')
+  })
+})
+
+describe('chrome.action.enable, disable and isEnabled', () => {
+  it('is enabled until the extension says otherwise, a tab before every tab, and forgets when the extension is unloaded', async () => {
+    const r = rig()
+    const enabled = (tab?: number, over = {}) => call(r, 'action', 'isEnabled', tab === undefined ? [] : [tab], over)
+    await expect(enabled()).resolves.toBe(true)
+    await call(r, 'action', 'disable', [])
+    await call(r, 'action', 'enable', [7])
+    await expect(enabled()).resolves.toBe(false)
+    await expect(enabled(7)).resolves.toBe(true)
+    // Another profile keeps its own, and a tab of another profile is none of this one's.
+    await expect(enabled(undefined, { profileId: 'work' })).resolves.toBe(true)
+    await expect(enabled(8)).rejects.toThrow('No tab with id: 8.')
+    // A page of the extension that closes is not the extension unloading.
+    r.goneListener()({ context: 'frame:3', extensionId: EXT, profileId: 'default' })
+    await expect(enabled()).resolves.toBe(false)
+    r.goneListener()({ extensionId: EXT, profileId: 'default' })
+    await expect(enabled()).resolves.toBe(true)
+  })
+})
+
 describe('chrome.sidePanel.open', () => {
+  it('is refused without a click or a key of the person just before', async () => {
+    const r = rig()
+    for (const at of [0, Date.now() - 60_000]) {
+      r.engine.lastUserInputAt.mockReturnValue(at)
+      await expect(call(r, 'sidePanel', 'open', [{ windowId: 1 }])).rejects.toThrow('may only be called in response to a user gesture')
+    }
+    expect(r.browser.openSidePanel).not.toHaveBeenCalled()
+  })
+
   it('opens for the active tab only when that tab is in the profile of the extension', async () => {
     const r = rig()
     await call(r, 'sidePanel', 'open', [{ windowId: 1 }])
@@ -469,5 +537,99 @@ describe('chrome.debugger.getTargets and the Extensions page', () => {
     r.engine['mayReadTab']!.mockReturnValue(false)
     expect(await call(r, 'debugger', 'getTargets', [])).toEqual([{ type: 'page', id: '7', tabId: 7, title: 'Shop', url: 'https://shop.example/cart', attached: false }])
     expect(r.engine['mayReadTab']).not.toHaveBeenCalled()
+  })
+})
+
+describe('chrome.tabs.discard, then chrome.tabs.remove', () => {
+  /** A rig whose page goes when asked to sleep, as a tab of the window does once its web view is freed. */
+  const sleeping = (verdict = true) => {
+    const r = rig()
+    const closed: unknown[] = []
+    let awake = true
+    Object.assign(r.browser, {
+      sleepPage: vi.fn(async () => {
+        awake = !verdict
+        return verdict
+      }),
+      pageFor: () => (awake ? r.page : undefined),
+      dispatch: (action: unknown) => void closed.push(action),
+      wake: () => void (awake = true)
+    })
+    return { r, closed }
+  }
+
+  it('closes the tab that was freed, which the library no longer knows: it would otherwise stay in the sidebar', async () => {
+    const { r, closed } = sleeping()
+    await call(r, 'tabs', 'discard', [7])
+    expect(r.browser['sleepPage']).toHaveBeenCalledWith('page-1')
+    await call(r, 'tabs', 'removeAsleep', [7])
+    expect(closed).toEqual([{ type: 'tab/close', id: 'page-1' }])
+  })
+
+  it('answers the discard once the page is gone, so that the next call of the extension sees the tab as it is', async () => {
+    const { r } = sleeping()
+    let release: () => void = () => {}
+    r.browser['sleepPage'] = vi.fn(() => new Promise<boolean>((resolve) => (release = () => resolve(true))))
+    const answered = vi.fn()
+    void Promise.resolve(call(r, 'tabs', 'discard', [7])).then(answered)
+    await Promise.resolve()
+    expect(answered).not.toHaveBeenCalled()
+    release()
+    await vi.waitFor(() => expect(answered).toHaveBeenCalled())
+  })
+
+  it('leaves alone a tab that was not freed (a page on screen is refused), one that has a page again, and a number of another profile', async () => {
+    const refused = sleeping(false)
+    await call(refused.r, 'tabs', 'discard', [7])
+    await call(refused.r, 'tabs', 'removeAsleep', [7])
+    expect(refused.closed).toEqual([])
+
+    const woken = sleeping()
+    await call(woken.r, 'tabs', 'discard', [7])
+    woken.r.browser['wake']()
+    await call(woken.r, 'tabs', 'removeAsleep', [7])
+    expect(woken.closed).toEqual([])
+
+    const other = sleeping()
+    await call(other.r, 'tabs', 'discard', [7])
+    await call(other.r, 'tabs', 'removeAsleep', [7], { profileId: 'work' })
+    await call(other.r, 'tabs', 'removeAsleep', [8, 'x', 404])
+    expect(other.closed).toEqual([])
+  })
+
+  it('closes a tab whose page went without the extension asking (the delay of the sleep took it): its number stays good while the tab is in the sidebar', async () => {
+    const { r, closed } = sleeping()
+    r.browser['wake']()
+    Object.assign(r.browser, { pageFor: () => undefined })
+    r.tabClosed(7, 'page-1', 'default')
+    await call(r, 'tabs', 'removeAsleep', [7])
+    expect(closed).toEqual([{ type: 'tab/close', id: 'page-1' }])
+  })
+
+  it('does not keep the number of a tab that is gone from the sidebar with its page (a closed tab: nothing is left to remove)', async () => {
+    const { r, closed } = sleeping()
+    Object.assign(r.browser, { pageFor: () => undefined })
+    r.setState({ tabs: [{ id: 'page-2', spaceId: 'sp-work' }] })
+    r.tabClosed(7, 'page-1', 'default')
+    await call(r, 'tabs', 'removeAsleep', [7])
+    expect(closed).toEqual([])
+  })
+
+  it('closes a tab once: the number is forgotten after', async () => {
+    const { r, closed } = sleeping()
+    await call(r, 'tabs', 'discard', [7])
+    await call(r, 'tabs', 'removeAsleep', [[7]])
+    await call(r, 'tabs', 'removeAsleep', [7])
+    expect(closed).toHaveLength(1)
+  })
+})
+
+describe('chrome.tabs.setZoom', () => {
+  it('has the engine look at the zoom of the tabs of the profile that asked', async () => {
+    const r = rig()
+    const looked = vi.fn()
+    Object.assign(r.engine, { zoomMayHaveChanged: looked })
+    await call(r, 'tabs', 'zoomChanged', [])
+    expect(looked).toHaveBeenCalledExactlyOnceWith('default')
   })
 })

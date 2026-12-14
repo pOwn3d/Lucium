@@ -27,8 +27,10 @@ import {
   displayAddress
 } from '@shared/about'
 import { Channel } from '@shared/ipc'
+import { graphicsStateOf } from '@shared/rendering'
 import type { Browser } from './shell/browser'
 import { appliedAboutPanel } from './shell/about'
+import { graphicsState } from './shell/rendering-watch'
 import type { SmokeContext } from './smoke'
 import { isBuiltApp } from './runtime'
 import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf } from './smoke-kit'
@@ -189,6 +191,13 @@ export async function smokeAbout(ctx: SmokeContext, check: Check): Promise<void>
       check('the state of Lucium, its journal and its report close the pane after it', JSON.stringify(titles.slice(about + 1)) === JSON.stringify(engineTitles), titles.join('|'))
       check('it is a section at the top of the page, found by the anchor of the menu (#about), and only the state of Lucium follows it, in « Plus de réglages »', await evaluate<boolean>(wc, `(() => { const section = document.querySelector('.about-group')?.closest('.pref-section'); if (!section || section.parentElement !== document.querySelector('.settings-content') || !section.matches('section#about') || section.querySelector(':scope > .pref-group.about-group') === null) return false; const sections = [...document.querySelectorAll('.settings-content .pref-section')]; const after = sections.slice(sections.indexOf(section) + 1); return after.length > 0 && after.every((next) => next.closest('.more-settings-body') !== null && ${JSON.stringify(engineTitles)}.includes(next.querySelector('h3 .pref-title')?.textContent ?? '')) })()`))
       check('the page’s own settings come first and are intact: the updates open it, the icon comes before the group, nothing of the group before it', titles[0] === 'Mises à jour' && titles[1] === 'Icône de l’application' && (await evaluate<boolean>(wc, `(() => { const sections = [...document.querySelectorAll('.settings-content .pref-section')]; const index = sections.findIndex((s) => s.querySelector('.about-group')); return index >= 2 && sections.slice(0, index).every((s) => !s.querySelector('.about-group, .about-link')) })()`)), titles.join('|'))
+      // macOS: the engine's news reach the watch in the real application, and its reading agrees with the engine (shell/rendering-watch.ts). The fall into
+      // software itself is not provoked here: it would last for the rest of the run.
+      if (process.platform === 'darwin') {
+        const engineSays = () => graphicsStateOf(app.getGPUFeatureStatus().gpu_compositing)
+        check('the watch of the graphics acceleration has read the engine, and says what the engine says', await waitFor(() => graphicsState() === engineSays(), 20_000), `${graphicsState()} / ${app.getGPUFeatureStatus().gpu_compositing}`)
+        check('the state of Lucium has the line of the graphics acceleration', (await evaluate<boolean>(wc, `[...document.querySelectorAll('.settings-content .pref-label')].some((l) => l.textContent.startsWith('Accélération graphique'))`)) === true)
+      }
       check('the pane keeps a single “À propos” group', (await evaluate<number>(wc, `[...document.querySelectorAll('.pref-section > h3 .pref-title')].filter((h) => h.textContent === 'À propos').length`)) === 1)
 
       const rows = await evaluate<Array<{ label: string; control: string }>>(

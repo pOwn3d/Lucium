@@ -11,6 +11,7 @@ import { t } from '@shared/i18n'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { block, entry, shareItem, template, writeClipboard, type MenuContext } from './context-menu-kit'
+import { hasShareMenu } from './share-menu'
 
 export function favoriteMenuItems(target: Extract<MenuTarget, { kind: 'favorite' }>, browser: Browser, store: StateStore, context: MenuContext): MenuItemConstructorOptions[] {
   const state = store.get()
@@ -44,7 +45,7 @@ export function favoriteMenuItems(target: Extract<MenuTarget, { kind: 'favorite'
         }),
         entry('mini', { label: t('ctx.ouvrir-dans-une-mini-fenetre'), click: () => browser.openLittle(favorite.url) }),
         entry('copy', { label: t('ctx.copier-le-lien'), click: copyLink }),
-        entry('share', shareItem(favorite.url))
+        ...(hasShareMenu() ? [entry('share', shareItem(favorite.url))] : [])
       ]),
       block(t('ctx.bloc-personnaliser'), [
         entry('rename', { label: t('ctx.renommer'), enabled: !browser.isPrivate(), click: () => browser.openOverlay({ panel: 'favorite', favoriteId: favorite.id, ...(isPlusAnchor(target.anchor) ? { anchor: target.anchor } : {}) }) }),

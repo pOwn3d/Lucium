@@ -6,7 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Channel } from '@shared/ipc'
+import { PAGE_TOGGLE_SHORTCUT } from '@shared/page-annotate'
+import { Channel, type UiSnapshot } from '@shared/ipc'
 import { LAUNCH_SHEET_DELAY_MS } from './shell/launch-sheets'
 import { runMain, type MainRun } from './main-run.test-support'
 import { posix } from './windows.test-support'
@@ -22,6 +23,14 @@ vi.mock('./blocking', async () => {
 })
 // The engine test is run from its own module, loaded only when the application is run as the engine test.
 vi.mock('./smoke-run', () => ({ runSmokeSuites: vi.fn(async () => undefined) }))
+// The end of a refused launch (launch-refusal.ts, tested on its own): here it stands for a box that stays open, so that what index.ts does meanwhile is seen. A refusal
+// that ends at once calls `exit(1)` on the application, which the first test of « a launch that the built application refuses » reads through its own stand-in.
+vi.mock('./launch-refusal', async () => {
+  const { vi: spies } = await import('vitest')
+  const { mainElectron } = await import('./main-run.test-support')
+  const electron = (await mainElectron()) as { app: { exit: (code: number) => void } }
+  return { refuseLaunch: spies.fn((refused: readonly string[]) => (refused.includes('no-sandbox') ? undefined : electron.app.exit(1))) }
+})
 
 let current: MainRun | undefined
 const own = mkdtempSync(join(tmpdir(), 'lucium-main-wiring-'))
@@ -154,6 +163,35 @@ describe('a second launch of the program (shell/single-instance.ts)', () => {
   })
 })
 
+describe('--new-window and --private-window (shell/single-instance.ts, shared/launch-flags.ts)', { timeout: 30_000 }, () => {
+  // The private window itself is not made here (the stand-in engine refuses a private session): that the switch reaches the manager is read from what it does with --new-window,
+  // and what it asks for a private one is in shell/single-instance.test.ts.
+  it('are obeyed in a second launch once the setting of the commands by address is on, and ignored with a line while it is off', async () => {
+    const main = await run()
+    const { windows, engine } = await worlds()
+    const sender = { id: windows.made[0]!.webContents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }
+    const ignored = (from: number): boolean => main.world.logged.slice(from).some((line) => line.includes('--new-window and --private-window ignored') && line.includes('urlAutomation'))
+    const logBefore = main.world.logged.length
+    main.listeners('second-instance')[0]!({}, ['lucium', '--new-window'])
+    // Off: the launch has no address, so it asks for a window of its own as it always did (a new window is two views, the layer of the panels included), and says it ignored the switch.
+    await vi.waitFor(() => expect(windows.made.length).toBe(4))
+    expect(ignored(logBefore)).toBe(true)
+    await engine.ipcHandle.get(Channel.dispatch)!({ sender, senderFrame: sender.mainFrame }, { type: 'settings/update', patch: { urlAutomation: true } })
+    const logOn = main.world.logged.length
+    main.listeners('second-instance')[0]!({}, ['lucium', '--new-window'])
+    await vi.waitFor(() => expect(windows.made.length).toBe(6))
+    expect(ignored(logOn)).toBe(false)
+  })
+
+  it('are ignored, with a line, by the first launch while the setting is off', async () => {
+    const main = await run({ argv: ['--private-window'] })
+    const { windows } = await worlds()
+    expect(main.world.logged.some((line) => line.includes('--private-window ignored'))).toBe(true)
+    // Only the main window and its layer of panels.
+    expect(windows.made.length).toBe(2)
+  })
+})
+
 describe('the sheet of the launch (shell/launch-sheets.ts)', () => {
   afterEach(() => vi.useRealTimers())
 
@@ -223,6 +261,62 @@ describe('the sheet of the launch (shell/launch-sheets.ts)', () => {
   })
 })
 
+describe('the sign of a clean exit and « Reprendre où vous en étiez ? » (shell/clean-exit.ts, shell/launch-sheets.ts)', { timeout: 30_000 }, () => {
+  afterEach(() => vi.useRealTimers())
+
+  /** A data folder whose profile was used (two tabs open, the state written) and left: the way it left is the test's. */
+  async function usedProfile(folder: string, leave: (first: MainRun) => void) {
+    const first = await run({ dataFolder: folder })
+    const { windows, engine } = await worlds()
+    const from = { id: windows.made[0]!.webContents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }
+    for (const url of ['https://one.example/', 'https://two.example/']) await engine.ipcHandle.get(Channel.dispatch)!({ sender: from, senderFrame: from.mainFrame }, { type: 'tab/open', url, background: true })
+    // The state is written on the quit, as in « knows whether the profile is new »: a profile that was used.
+    first.quit()
+    leave(first)
+    first.dispose()
+  }
+  const marker = (folder: string): string => join(folder, 'userData', 'running.marker')
+  /** The next launch: the window is shown, the sheet's clock runs out; the panels asked for are returned. */
+  async function nextLaunch(folder: string): Promise<Array<string | undefined>> {
+    await run({ dataFolder: folder })
+    const { windows } = await worlds()
+    const [window, layer] = windows.made as [(typeof windows.made)[number], (typeof windows.made)[number]]
+    ;(layer.webContents as unknown as { isLoading: () => boolean }).isLoading = () => false
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    window.emit('ready-to-show')
+    vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS)
+    vi.useRealTimers()
+    return panelsAsked(windows).map((request) => request?.panel)
+  }
+
+  it('makes the marker at the start, and removes it when the run ends by will-quit: the next launch offers nothing', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lucium-exit-'))
+    try {
+      await usedProfile(folder, (first) => {
+        expect(existsSync(marker(folder))).toBe(true)
+        for (const listener of first.listeners('will-quit')) listener({})
+        expect(existsSync(marker(folder))).toBe(false)
+      })
+      expect(await nextLaunch(folder)).not.toContain('restore')
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
+  })
+
+  it('offers « Reprendre où vous en étiez ? » at the launch after a run that left the marker (a crash), once the window is shown', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lucium-exit-'))
+    try {
+      await usedProfile(folder, () => {
+        // The run ended without its will-quit: the marker is still there.
+        expect(existsSync(marker(folder))).toBe(true)
+      })
+      expect(await nextLaunch(folder)).toContain('restore')
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
+  })
+})
+
 describe('the folders of the containers the application left (the sweep of the launch)', () => {
   /** A data folder whose profile switched the containers on and left, with the folder of a container the state does not name. */
   async function leftWithAGhost() {
@@ -286,6 +380,27 @@ describe('the quit (shell/quit-flow.ts)', () => {
     await vi.waitFor(() => expect(main.world.quits).toBe(1))
   })
 
+  it('writes the state, the windows, the scroll positions and the sign of a clean exit when a Windows session ends, which emits neither before-quit nor will-quit', async () => {
+    const main = await run()
+    const { windows, engine } = await worlds()
+    const from = sender(windows)
+    const dispatch = async (action: Record<string, unknown>) => engine.ipcHandle.get(Channel.dispatch)!({ sender: from, senderFrame: from.mainFrame }, action)
+    await dispatch({ type: 'settings/update', patch: { restoreWindows: true } })
+    await dispatch({ type: 'tab/open', url: 'https://session-end.example/', background: true })
+    const file = (name: string): string => join(main.world.userData, name)
+    const holds = (name: string): boolean => existsSync(file(name)) && readFileSync(file(name), 'utf8').includes('session-end.example')
+    ;(await import('./scroll-memory-store')).scrollMemory().remember('a-tab', 'https://session-end.example/', 400)
+    expect(holds('state.json')).toBe(false)
+    expect(holds('scroll.json')).toBe(false)
+    expect(existsSync(file('windows.json'))).toBe(false)
+    expect(existsSync(file('running.marker'))).toBe(true)
+    ;(windows.made[0] as unknown as { emit(event: string, ...args: unknown[]): void }).emit('session-end', { reasons: ['shutdown'] })
+    expect(holds('state.json')).toBe(true)
+    expect(holds('scroll.json')).toBe(true)
+    expect(existsSync(file('windows.json'))).toBe(true)
+    expect(existsSync(file('running.marker'))).toBe(false)
+  })
+
   it('installs its last write after every other will-quit handler of main(): what the closing of the windows changed is written by the last one', async () => {
     const main = await run()
     const { windows, engine } = await worlds()
@@ -338,6 +453,35 @@ describe('a launch that the built application refuses (runtime.ts)', () => {
     const { windows } = await worlds()
     expect(windows.made).toHaveLength(0)
     expect(main.world.logged.some((line) => line.includes('--user-data-dir='))).toBe(true)
+  })
+})
+
+describe('the AppImage that AppArmor refuses (launch-refusal.ts, carte 469)', () => {
+  it('hands a refusal of --no-sandbox to the end of the launch (which may wait for a box), and neither exits, quits nor takes the lock itself meanwhile', async () => {
+    const main = await run({ packaged: true, argv: ['--no-sandbox'], waitForMain: false })
+    const { refuseLaunch } = await import('./launch-refusal')
+    // The line for the terminal is still written, then the end of the launch is handed the switches: its box is open (the stand-in never ends it).
+    expect(main.world.logged.some((line) => line.includes('[launch] refused') && line.includes('--no-sandbox'))).toBe(true)
+    expect(vi.mocked(refuseLaunch).mock.calls).toEqual([[['no-sandbox']]])
+    // Ended once, and only by it: the launch was not exited at once, nor quit as a second instance, and nothing of it went on.
+    expect(main.world.exits).toEqual([])
+    expect(main.world.quits).toBe(0)
+    expect(main.world.locks).toBe(0)
+    const { windows } = await worlds()
+    expect(windows.made).toHaveLength(0)
+    expect(main.listeners('second-instance')).toHaveLength(0)
+    expect(existsSync(join(main.world.userData, 'state.json'))).toBe(false)
+  })
+
+  it('hands the end of the launch every refusal, whatever the switch, and none for a launch that is not refused', async () => {
+    const { refuseLaunch } = await import('./launch-refusal')
+    vi.mocked(refuseLaunch).mockClear()
+    await run({ packaged: true, argv: ['--remote-debugging-port=9222'], waitForMain: false })
+    expect(vi.mocked(refuseLaunch).mock.calls).toEqual([[['remote-debugging-port']]])
+    current!.dispose()
+    vi.mocked(refuseLaunch).mockClear()
+    await run()
+    expect(vi.mocked(refuseLaunch)).not.toHaveBeenCalled()
   })
 })
 
@@ -401,4 +545,209 @@ describe('the main window put away on macOS (shell/windows.ts)', () => {
   })
 })
 
+describe('the shortcut of the mini window, held for every application (index.ts, shell/little-shortcut.ts)', () => {
+  const realPlatform = process.platform
+  afterEach(() => Object.defineProperty(process, 'platform', { value: realPlatform }))
+
+  /** What a run as `system` asks the system to hold for every application: the setting is on by default (model-defaults.ts). */
+  async function heldOn(system: NodeJS.Platform): Promise<string[]> {
+    Object.defineProperty(process, 'platform', { value: system })
+    const main = await run()
+    await vi.waitFor(() => expect(main.world.shortcuts.length).toBeGreaterThan(0))
+    return main.world.shortcuts
+  }
+
+  // Ctrl+Alt+N is AltGr+N on a Windows keyboard that has an AltGr key: the shortcut held for every application would steal the keystroke (shared/platform.ts).
+  it.each([
+    ['darwin', 'CmdOrCtrl+Alt+N'],
+    ['win32', 'CmdOrCtrl+Alt+Shift+N'],
+    ['linux', 'CmdOrCtrl+Alt+N']
+  ] as const)('is the default of the system it runs on (%s: %s)', async (system, accelerator) => {
+    expect(await heldOn(system)).toEqual([accelerator])
+  })
+
+  /** The window of a run on Linux, or on the system given: what it is told when it asks, what it was last sent, and a change of the settings. */
+  async function windowOf(taken: string[], system: NodeJS.Platform = 'linux') {
+    Object.defineProperty(process, 'platform', { value: system })
+    const main = await run({ taken })
+    const { windows, engine } = await worlds()
+    const contents = windows.made[0]!.webContents
+    const event = { sender: { id: contents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }, senderFrame: undefined as unknown }
+    event.senderFrame = event.sender.mainFrame
+    return {
+      main,
+      contents,
+      snapshot: async () => (await engine.ipcHandle.get(Channel.getSnapshot)!(event)) as UiSnapshot,
+      set: async (littleArcShortcut: boolean) => void (await engine.ipcHandle.get(Channel.dispatch)!(event, { type: 'settings/update', patch: { littleArcShortcut } }))
+    }
+  }
+
+  // Linux covers Wayland too: a refusal of the system, whatever its reason, has to reach the interface.
+  it.each([
+    ['linux', 'CmdOrCtrl+Alt+N'],
+    ['win32', 'CmdOrCtrl+Alt+Shift+N']
+  ] as const)('tells the interface that another application owns the keys, and leaves the setting on (%s)', async (system, accelerator) => {
+    const window = await windowOf([accelerator], system)
+    await vi.waitFor(async () => expect((await window.snapshot()).littleShortcutTaken).toBe(true))
+    expect((await window.snapshot()).state.settings.littleArcShortcut).toBe(true)
+  })
+
+  it('sends the window the new answer of the system when the setting is switched again', async () => {
+    const window = await windowOf([])
+    await vi.waitFor(() => expect(window.main.world.shortcuts.length).toBeGreaterThan(0))
+    expect((await window.snapshot()).littleShortcutTaken).toBeUndefined()
+    const sent: UiSnapshot[] = []
+    const contents = window.contents as unknown as { send(channel: string, snapshot: UiSnapshot): void }
+    vi.spyOn(contents, 'send').mockImplementation((channel, snapshot) => void (channel === Channel.snapshot && sent.push(snapshot)))
+    await window.set(false)
+    window.main.world.taken.push('CmdOrCtrl+Alt+N')
+    await window.set(true)
+    await vi.waitFor(() => expect(sent.at(-1)?.littleShortcutTaken).toBe(true))
+  })
+})
+
+describe('⌥⌘M held for every application (shell/annotate-wiring.ts, shell/page-annotate.ts)', () => {
+  const realPlatform = process.platform
+  afterEach(() => Object.defineProperty(process, 'platform', { value: realPlatform }))
+
+  it.each(['darwin', 'win32', 'linux'] as const)('tells the interface that the system refused the keys, and leaves the setting on (%s)', async (system) => {
+    Object.defineProperty(process, 'platform', { value: system })
+    await run({ taken: [PAGE_TOGGLE_SHORTCUT] })
+    const { windows, engine } = await worlds()
+    const contents = windows.made[0]!.webContents
+    const event = { sender: { id: contents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }, senderFrame: undefined as unknown }
+    event.senderFrame = event.sender.mainFrame
+    const snapshot = async () => (await engine.ipcHandle.get(Channel.getSnapshot)!(event)) as UiSnapshot
+    expect((await snapshot()).annotateGlobalTaken).toBeUndefined()
+    await engine.ipcHandle.get(Channel.dispatch)!(event, { type: 'settings/update', patch: { annotateGlobalShortcut: true } })
+    await vi.waitFor(async () => expect((await snapshot()).annotateGlobalTaken).toBe(true))
+    expect((await snapshot()).state.settings.annotateGlobalShortcut).toBe(true)
+  })
+})
+
 afterEach(() => rmSync(own, { recursive: true, force: true }))
+
+describe('the lock and the call mini window (shell/call-window.ts)', () => {
+  it('asks the browser to give back a call in the mini window at every change of the lock', async () => {
+    await run()
+    const { Browser } = await import('./shell/browser')
+    const release = vi.spyOn(Browser.prototype, 'releaseLockedCall').mockImplementation(() => undefined)
+    const lock = (await import('./lock-service')).getLockService()!
+    ;(lock as unknown as { emit(): void }).emit()
+    expect(release).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the lock of a space alone and the mini windows (shell/little.ts)', () => {
+  /** A link from another application, which opens in a mini window (the default); what it made is returned. */
+  const sendLink = async (main: MainRun) => {
+    const { windows } = await worlds()
+    const before = windows.made.length
+    // The page of the window makes the session of its profile, where the store of extensions loads its library: that one is not this stand-in of Electron's to run.
+    const { WebStore } = await import('./engine/web-store')
+    vi.spyOn(WebStore.prototype as unknown as { attach: (profileId: string) => void }, 'attach').mockImplementation(() => undefined)
+    main.listeners('second-instance')[0]!({}, ['lucium', 'https://mail.example/'])
+    return windows.made.slice(before)
+  }
+
+  it('closes the mini window of that space, though the application is not locked', async () => {
+    const main = await run()
+    const [mini] = await sendLink(main)
+    // The stand-in of a window does nothing on `close`: what main() asked of it is read.
+    const close = vi.fn()
+    Object.assign(mini!, { close })
+    const lock = (await import('./lock-service')).getLockService()!
+    vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
+    ;(lock as unknown as { emit(): void }).emit()
+    expect(lock.isAppLocked()).toBe(false)
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens no mini window for a link while the space on screen is locked: the link goes to a tab, behind the lock', async () => {
+    const main = await run()
+    const { windows } = await worlds()
+    const lock = (await import('./lock-service')).getLockService()!
+    vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
+    expect(await sendLink(main)).toHaveLength(0)
+    const sender = { id: windows.made[0]!.webContents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }
+    const { engine } = await worlds()
+    const snapshot = (await engine.ipcHandle.get(Channel.getSnapshot)!({ sender, senderFrame: sender.mainFrame })) as UiSnapshot
+    expect(snapshot.state.tabs.map((tab) => tab.url)).toContain('https://mail.example/')
+  })
+})
+
+describe('the spaces changed after the lock of one of them (shell/little.ts)', () => {
+  /** The application with a second space on the profile of the first, a link opened in a mini window of it, then the first space locked. */
+  const lockedBeside = async () => {
+    const main = await run()
+    const { windows, engine } = await worlds()
+    const { WebStore } = await import('./engine/web-store')
+    vi.spyOn(WebStore.prototype as unknown as { attach: (profileId: string) => void }, 'attach').mockImplementation(() => undefined)
+    const sender = { id: windows.made[0]!.webContents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }
+    const event = { sender, senderFrame: sender.mainFrame }
+    const dispatch = async (action: Record<string, unknown>) => void (await engine.ipcHandle.get(Channel.dispatch)!(event, action))
+    const snapshot = async () => (await engine.ipcHandle.get(Channel.getSnapshot)!(event)) as UiSnapshot
+    const home = (await snapshot()).state.spaces[0]!
+    await dispatch({ type: 'space/create', name: 'Veille', emoji: '🔭', hue: 100, profileId: home.profileId })
+    const watch = (await snapshot()).state.spaces.at(-1)!
+    expect((await snapshot()).state.activeSpaceId).toBe(watch.id)
+    const { LittleArc } = await import('./shell/little')
+    const opened = vi.spyOn(LittleArc.prototype, 'open')
+    /** The window made by `open`, with what main() asks of it: the stand-in does nothing on `close`. */
+    const closeOf = (open: () => void) => {
+      const before = windows.made.length
+      open()
+      const close = vi.fn()
+      Object.assign(windows.made[before]!, { close })
+      return close
+    }
+    const ofSpace = closeOf(() => main.listeners('second-instance')[0]!({}, ['lucium', 'https://mail.example/']))
+    const little = opened.mock.contexts[0] as InstanceType<typeof LittleArc>
+    // The interface may not switch the lock on (ipc-policy.ts): the setting is written as the manager of the lock does, past the IPC channel.
+    ;(little as unknown as { deps: { browser: { dispatch(action: unknown): void } } }).deps.browser.dispatch({ type: 'settings/update', patch: { lockEnabled: true } })
+    const ofExtension = closeOf(() => little.open('https://extension.example/popup', home.profileId))
+    const lock = (await import('./lock-service')).getLockService()!
+    vi.spyOn(lock, 'isSpaceLocked').mockImplementation((id) => id === home.id)
+    ;(lock as unknown as { emit(): void }).emit()
+    expect(ofSpace).not.toHaveBeenCalled()
+    expect(ofExtension).not.toHaveBeenCalled()
+    return { dispatch, snapshot, home, watch, ofSpace, ofExtension }
+  }
+
+  it('closes the mini windows left once the open space is deleted, and archives them in the locked one', async () => {
+    const t = await lockedBeside()
+    await t.dispatch({ type: 'space/delete', id: t.watch.id })
+    expect(t.ofSpace).toHaveBeenCalledTimes(1)
+    expect(t.ofExtension).toHaveBeenCalledTimes(1)
+    const { state } = await t.snapshot()
+    expect(state.spaces.map((space) => space.id)).not.toContain(t.watch.id)
+    expect(state.archive).toEqual(expect.arrayContaining([expect.objectContaining({ url: 'https://mail.example/', spaceId: t.home.id })]))
+  })
+
+  it('closes the window of an extension once the open space changes profile, and leaves the one of that space', async () => {
+    const t = await lockedBeside()
+    await t.dispatch({ type: 'space/update', id: t.watch.id, patch: { profileId: 'veille' } })
+    expect(t.ofExtension).toHaveBeenCalledTimes(1)
+    expect(t.ofSpace).not.toHaveBeenCalled()
+  })
+})
+
+describe('the lock of a space alone, the windows of the extensions and the annotation', () => {
+  it('tells the engine what the lock hides, has it close those windows, and ends the annotation where it covers', async () => {
+    await run()
+    const { ElectronEngine } = await import('./engine/electron-engine')
+    const { PageAnnotate } = await import('./shell/page-annotate')
+    const extensions = vi.spyOn(ElectronEngine.prototype, 'closeLockedExtensionWindows')
+    const annotation = vi.spyOn(PageAnnotate.prototype, 'closeLocked')
+    const lock = (await import('./lock-service')).getLockService()!
+    vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
+    ;(lock as unknown as { emit(): void }).emit()
+    expect(extensions).toHaveBeenCalledTimes(1)
+    // The engine was told what the lock hides, and not only asked to look.
+    const { extensionWindowHidden: hidden } = extensions.mock.contexts[0] as unknown as { extensionWindowHidden: (profileId: string) => boolean }
+    expect(hidden('a-profile-no-space-has')).toBe(false)
+    vi.spyOn(lock, 'isAppLocked').mockReturnValue(true)
+    expect(hidden('a-profile-no-space-has')).toBe(true)
+    expect(annotation).toHaveBeenCalledTimes(1)
+  })
+})

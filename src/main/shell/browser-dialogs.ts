@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The questions a page or an extension asks: find in
 // page, permissions, sign-in, the boxes of alert(), confirm() and prompt(), leaving a page, the review of an extension, the passphrase.
 
+import { holdsOwnLookups, isPilotOf } from '@shared/extension-proxy'
 import { net } from 'electron'
 import type { FindOptions, PassphraseRequest } from '@shared/ipc'
 import type { PermissionRequest } from '@shared/model'
@@ -14,12 +15,14 @@ import { STORE_URL } from '@shared/web-store'
 import { buildReplaceScript, replaceMessage, type ReplaceOutcome, type ReplaceRequest } from '@shared/find-replace'
 import { PERMISSION_ARM_MS, appLinkSchemeOf, hasQuestionPanel, mayRemember } from '@shared/permissions'
 import { hostOf } from '@shared/url'
-import { regexSearchAllowed } from '@shared/regex-find'
+import { allowedFindOptions } from '@shared/regex-find'
 import { discoveryApplies } from '@shared/opensearch'
 import { SearchDiscovery, fetchDescription } from './search-discovery'
 import type { Engine, ExtensionReviewAsk } from '../engine/types'
 import { t } from '@shared/i18n'
 import { leaveRequestOf, type LeaveRequest } from '@shared/leave-sheet'
+import { canShareAudio, initialChoice } from '@shared/display-media'
+import type { ShareAnswer, SharePageAsk } from '../engine/port-page-events'
 import { BrowserBase } from './browser-base'
 import { settingsPath } from '@shared/settings-path'
 
@@ -29,6 +32,8 @@ export abstract class BrowserDialogs extends BrowserBase {
    * or kept while the setting is off, in a private window (it has no list of its own to add to) or for a tab that is not on screen.
    */
   protected discoverSearch(id: string, url: string): void {
+    // The description is read by Lucium itself, outside every profile: held back, like the icons and the suggestions, while a profile is routed.
+    if (holdsOwnLookups(this.store.get().settings)) return
     // The tabs are only looked through while the function is on.
     const privateTab = this.store.get().settings.searchDiscovery && this.store.get().tabs.some((t) => t.id === id && t.private === true)
     if (!discoveryApplies(this.store.get().settings, { isPrivate: this.isPrivate(), privateTab, shown: id === this.shownTabId })) return
@@ -48,10 +53,10 @@ export abstract class BrowserDialogs extends BrowserBase {
   findInPage(text: string, options: FindOptions): void {
     const page = this.activePage()
     if (!page) return
-    // The regular-expression search is a setting: with it off the option is not honoured, whatever the interface sent.
-    const regex = regexSearchAllowed(options, this.store.get().settings)
-    this.find = text ? { text, matches: 0, ordinal: 0, ...(regex ? { regex: true } : {}) } : null
-    page.find(text, { ...options, regex })
+    // The regular expression, the whole words and the accents are a setting: with it off the options are not honoured, whatever the interface sent.
+    const allowed = allowedFindOptions(options, this.store.get().settings)
+    this.find = text ? { text, matches: 0, ordinal: 0, ...(allowed.regex ? { regex: true } : {}) } : null
+    page.find(text, allowed)
     this.publish()
   }
 
@@ -68,6 +73,20 @@ export abstract class BrowserDialogs extends BrowserBase {
     this.activePage()?.stopFind()
     this.find = null
     this.publish()
+  }
+
+  // ---- the questions of a page whose call is in the mini window ----
+
+  /**
+   * The panel of a question belongs to the window of the tab, and the user is in the mini window, or in another application: the tab is shown and its
+   * window brought forward before the panel opens (« Présenter » would otherwise put its picker in a window nobody sees, and the site would wait).
+   */
+  protected revealCallOf(pageId: string | undefined): void {
+    if (pageId === undefined || this.leader.callWindow?.tab() !== pageId || this.win.isDestroyed()) return
+    if (this.win.isMinimized()) this.win.restore()
+    this.win.show()
+    this.win.focus()
+    this.dispatch({ type: 'tab/select', id: pageId })
   }
 
   // ---- the questions of a tab that is not on screen ----
@@ -158,6 +177,7 @@ export abstract class BrowserDialogs extends BrowserBase {
     const owner = pageId ? this.ownerOf(pageId) : undefined
     if (owner && owner !== this) return owner.askPermission(origin, permission, pageId, detail, ephemeral, container)
     const request: PermissionRequest = { id: `perm-${++this.permissionCounter}`, origin, permission, ...(detail ? { detail } : {}), ...(ephemeral ? { ephemeral: true } : {}), ...(container ? { container } : {}) }
+    this.revealCallOf(pageId)
     return new Promise((resolve) => {
       this.permissionAnswers.set(request.id, resolve)
       if (pageId) this.permissionPages.set(request.id, pageId)
@@ -196,6 +216,7 @@ export abstract class BrowserDialogs extends BrowserBase {
   }
 
   private askAuth(request: AuthRequest, pageId: string): Promise<Credentials | null> {
+    this.revealCallOf(pageId)
     return new Promise((resolve) => {
       this.authAnswers.set(request.id, { pageId, resolve })
       // Only while the tab that asks is on screen, and never in the place of a panel the user is typing in (it shows when that one closes).
@@ -233,37 +254,59 @@ export abstract class BrowserDialogs extends BrowserBase {
     this.extensionFolders.follow(extensionPaths)
     const disabled = Object.fromEntries(Object.entries(profiles).flatMap(([id, own]) => (own.disabledExtensions?.length ? [[id, own.disabledExtensions] as const] : [])))
     const tabCapture = Object.fromEntries(Object.entries(profiles).flatMap(([id, own]) => (own.tabCaptureExtensions?.length ? [[id, own.tabCaptureExtensions] as const] : [])))
-    const key = JSON.stringify([webStoreInstall, webStoreUpdates, disabled, tabCapture, extensionTabCapture])
+    const proxyPilots = Object.fromEntries(Object.entries(profiles).flatMap(([id, own]) => (own.proxyPilot ? [[id, own.proxyPilot] as const] : [])))
+    const userScripts = Object.fromEntries(Object.entries(profiles).flatMap(([id, own]) => (own.userScriptExtensions?.length ? [[id, own.userScriptExtensions] as const] : [])))
+    const key = JSON.stringify([webStoreInstall, webStoreUpdates, disabled, tabCapture, extensionTabCapture, proxyPilots, userScripts])
     if (key === this.extensionsKey) return
     this.extensionsKey = key
-    this.engine.configureExtensions({ webStoreInstall, webStoreUpdates, disabled, tabCapture, tabCaptureOn: extensionTabCapture })
+    this.engine.configureExtensions({ webStoreInstall, webStoreUpdates, disabled, tabCapture, tabCaptureOn: extensionTabCapture, proxyPilots, userScripts })
   }
 
   /** The sheet that lists what an extension asks for. It belongs to the window of the store page that asked; closing it without answering refuses. */
   protected askExtensionReview(ask: ExtensionReviewAsk): Promise<boolean> {
     const owner = ask.pageId ? this.ownerOf(ask.pageId) : undefined
-    if (owner && owner !== this) return owner.askExtensionReview({ profileId: ask.profileId, mode: ask.mode, extensionId: ask.extensionId, review: ask.review, ...(ask.icon ? { icon: ask.icon } : {}) })
+    if (owner && owner !== this) return owner.askExtensionReview({ profileId: ask.profileId, mode: ask.mode, extensionId: ask.extensionId, review: ask.review, ...(ask.icon ? { icon: ask.icon } : {}), ...(ask.shown ? { shown: ask.shown } : {}), ...(ask.allowProxy ? { allowProxy: ask.allowProxy } : {}) })
+    // Another extension that drives the proxy of this profile keeps it: the sheet then offers nothing.
+    const pilot = this.store.get().settings.profiles[ask.profileId]?.proxyPilot
+    const proxy = ask.allowProxy && ask.mode === 'install' && !isPilotOf(pilot, ask.extensionId) ? { heldBy: pilot && pilot.id !== ask.extensionId ? pilot.name : null } : undefined
     const request: ExtensionReviewRequest = {
       id: `extrev-${++this.reviewCounter}`,
       mode: ask.mode,
       extensionId: ask.extensionId,
       review: ask.review,
       profile: profileLabel(this.store.get().settings, ask.profileId),
-      ...(ask.icon ? { icon: ask.icon } : {})
+      ...(ask.icon ? { icon: ask.icon } : {}),
+      ...(proxy ? { proxy } : {})
     }
+    if (proxy && proxy.heldBy === null) this.reviewProxy.set(request.id, ask.allowProxy!)
     return new Promise((resolve) => {
       this.reviewAnswers.set(request.id, resolve)
+      if (ask.shown) this.reviewShown.set(request.id, ask.shown)
       // Never replace a panel the user is typing in; show the sheet when it closes.
       if (this.overlayRequest) this.reviewQueue.push(request)
       else this.openOverlay({ panel: 'extreview', request })
     })
   }
 
+  /**
+   * The answer the sheet sends. A permission an extension asks for comes right after a click or a key of the person, often where « Autoriser »
+   * is about to be drawn: a yes that lands as the sheet appears is not an answer, as for a permission of a site. A refusal is taken at once.
+   */
+  answerExtensionReviewFromPanel(id: string, allow: boolean, proxy = false): void {
+    const shown = this.reviewArmed
+    if (allow && shown?.id === id && Date.now() - shown.at < PERMISSION_ARM_MS) return
+    this.answerExtensionReview(id, allow, false, proxy)
+  }
+
   /** The sheet's answer. The interface is not trusted: only a sheet this window is waiting for is answered, once. */
-  answerExtensionReview(id: string, allow: boolean, fromClose = false): void {
+  answerExtensionReview(id: string, allow: boolean, fromClose = false, proxy = false): void {
     const resolve = this.reviewAnswers.get(id)
     if (!resolve) return
     this.reviewAnswers.delete(id)
+    this.reviewShown.delete(id)
+    const allowProxy = this.reviewProxy.get(id)
+    this.reviewProxy.delete(id)
+    if (allow && proxy) allowProxy?.()
     const queued = this.reviewQueue.findIndex((r) => r.id === id)
     if (queued >= 0) this.reviewQueue.splice(queued, 1)
     const current = this.overlayRequest
@@ -306,6 +349,7 @@ export abstract class BrowserDialogs extends BrowserBase {
   askPrompt(pageId: string, body: PromptRequest, signal: AbortSignal): Promise<PromptAnswer> {
     const owner = this.ownerOf(pageId)
     if (owner && owner !== this) return owner.askPrompt(pageId, body, signal)
+    this.revealCallOf(pageId)
     const request: DialogRequest = { id: `dialog-${++this.dialogCounter}`, ...body }
     return new Promise((resolve) => {
       if (signal.aborted) return resolve(PROMPT_CANCELLED)
@@ -359,6 +403,7 @@ export abstract class BrowserDialogs extends BrowserBase {
   askLeave(pageId: string, site: string): Promise<boolean> {
     const owner = this.ownerOf(pageId)
     if (owner && owner !== this) return owner.askLeave(pageId, site)
+    this.revealCallOf(pageId)
     if (this.overlayRequest) return Promise.resolve(false)
     const request: LeaveRequest = leaveRequestOf(`leave-${++this.leaveCounter}`, site)
     return new Promise((resolve) => {
@@ -380,6 +425,53 @@ export abstract class BrowserDialogs extends BrowserBase {
     const current = this.overlayRequest
     if (!fromClose && current?.panel === 'leave' && current.request.id === id) this.closeOverlay()
     pending.resolve(leave)
+  }
+
+  // ---- « Partager avec … »: a page asks to share a screen or a window ----
+
+  /**
+   * A page called getDisplayMedia and the engine listed what can be shared: shows the picker over the window of the page. Resolves with the answer, or null
+   * when the user gave up, the sheet could not open, or the page went away. While another panel is open it is not stacked on it (the user may be typing):
+   * the share is refused and the page can ask again.
+   */
+  askShare(pageId: string, ask: SharePageAsk): Promise<ShareAnswer | null> {
+    const owner = this.ownerOf(pageId)
+    if (owner && owner !== this) return owner.askShare(pageId, ask)
+    this.revealCallOf(pageId)
+    if (this.overlayRequest) {
+      console.warn('[share-picker] another panel is open, the share is refused')
+      return Promise.resolve(null)
+    }
+    return new Promise((resolve) => {
+      const request = this.shareQuestions.add(
+        pageId,
+        { site: ask.site, choices: ask.choices, initialId: initialChoice(ask.choices, ask.lastId), lastId: ask.lastId, audioOffered: canShareAudio('screen', ask.audioRequested, ask.platform) },
+        { platform: ask.platform, audioRequested: ask.audioRequested, thumbnails: ask.thumbnails, resolve }
+      )
+      this.openOverlay({ panel: 'share', request })
+      // A panel that was refused (the window is locked, say) has nobody to answer it: the share is refused, and the engine is not left waiting for good.
+      if (this.overlayRequest?.panel !== 'share') this.shareQuestions.cancel(request.id)
+    })
+  }
+
+  /** The sheet's answer (see ShareQuestions.answer): the panel closes once the question is answered. */
+  answerShare(id: unknown, picked: unknown, audio: unknown): void {
+    if (!this.shareQuestions.answer(id, picked, audio)) return
+    const current = this.overlayRequest
+    if (current?.panel === 'share' && current.request.id === id) this.closeOverlay()
+  }
+
+  /** The pictures the sheet asks for, after its list is shown. */
+  shareThumbnails(id: unknown, ids: unknown): Promise<Record<string, string>> {
+    return this.shareQuestions.thumbnails(id, ids)
+  }
+
+  /** A page that is gone (closed, put to sleep) cannot be asked about any more: its picker goes, as a refusal. */
+  protected cancelShareOf(pageId: string): void {
+    for (const id of this.shareQuestions.cancelOf(pageId)) {
+      const current = this.overlayRequest
+      if (current?.panel === 'share' && current.request.id === id) this.closeOverlay()
+    }
   }
 
   /** A page that is gone (closed, put to sleep) cannot be asked about any more: its question goes, as a "Rester". */

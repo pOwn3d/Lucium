@@ -102,7 +102,7 @@ describe('the file of the notes', () => {
   })
 
   it('tells a file of a newer version from a damaged one', () => {
-    expect(() => parseNotesFile('{"version":2,"notes":[]}')).toThrow(NewerNotesFileError)
+    expect(() => parseNotesFile('{"version":3,"notes":[]}')).toThrow(NewerNotesFileError)
     expect(() => parseNotesFile('{"version":"x","notes":[]}')).not.toThrow(NewerNotesFileError)
   })
 

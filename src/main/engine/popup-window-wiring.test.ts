@@ -19,10 +19,8 @@ vi.mock('electron-chrome-web-store', () => ({}))
 vi.mock('../blocking', () => ({ blockingService: () => ({ subscribe: () => () => {} }) }))
 vi.mock('../shell/extension-shims', () => ({ ExtensionShims: class {} }))
 // The library's own bookkeeping of a moved tab is tested on the real library (ece-active-tabs.test.ts); here, only that the engine asks for it.
-vi.mock('./ece-router', async (importOriginal) => ({ ...(await importOriginal<typeof import('./ece-router')>()), tabMovedTo: vi.fn() }))
 
 const { ElectronEngine } = await import('./electron-engine')
-const { tabMovedTo } = await import('./ece-router')
 const { Browser } = await import('../shell/browser')
 const engineMethods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 
@@ -38,7 +36,6 @@ const senderIn = (win: FakeWindow | null, destroyed = false) => ({ window: win, 
 
 beforeEach(() => {
   madeViews.length = 0
-  vi.mocked(tabMovedTo).mockClear()
 })
 
 describe('the window of the popup of an extension icon, with several windows on one profile', () => {
@@ -94,6 +91,31 @@ describe('the window of the popup of an extension icon, with several windows on 
     expect(hooks.hasWindow(9)).toBe(false)
   })
 
+  it('tells every profile that no window has the focus once the person left the application, and not between two of its windows', async () => {
+    vi.useFakeTimers()
+    const { BrowserWindow } = await import('electron')
+    const current = vi.fn((): unknown => ({ id: 3 }))
+    Object.assign(BrowserWindow, { getFocusedWindow: current })
+    const engine = await constructEngine()
+    const followed = vi.fn()
+    Object.assign(engine, { profiles: new Map([['p', { followWindow: followed }]]) })
+    emitApp('browser-window-blur', { id: 2 })
+    vi.runAllTimers()
+    expect(followed).not.toHaveBeenCalled()
+    current.mockReturnValue(null)
+    emitApp('browser-window-blur', { id: 3 })
+    vi.runAllTimers()
+    expect(followed).toHaveBeenCalledExactlyOnceWith(-1)
+    vi.useRealTimers()
+  })
+
+  it('tells the library of a window that has the focus although the application heard of it too early', async () => {
+    const world = await engineForPages({ ready: null })
+    Object.assign(world.windows.get('main')!, { isFocused: () => true })
+    world.create('t')
+    expect(world.library.followWindow).toHaveBeenCalledWith(world.windows.get('main')!.id)
+  })
+
   it('tells it again when a window the user is in gets its first page of a profile, the moment the library learns of the window', async () => {
     const focused = await engineForPages({ ready: null, currentWindowId: 1 })
     const { view } = focused.create('t')
@@ -111,12 +133,12 @@ describe('the window of the popup of an extension icon, with several windows on 
     const world = await engineForPages({ ready: null })
     const { page, view } = world.create('t')
     expect(page.moveToWindow('other')).toBe(true)
-    expect(tabMovedTo).toHaveBeenCalledWith(world.library, view.webContents, world.windows.get('other'))
+    expect(world.library.tabMovedTo).toHaveBeenCalledWith(view.webContents, world.windows.get('other'))
     expect(world.engine.tabMeta.get(view.webContents.id)?.win).toBe(world.windows.get('other'))
     // A page of a private context is no tab of the library: nothing to tell.
     const hidden = await engineForPages()
     hidden.create('u').page.moveToWindow('other')
-    expect(tabMovedTo).toHaveBeenCalledTimes(1)
+    expect(hidden.library.tabMovedTo).not.toHaveBeenCalled()
   })
 
   it('tells the user when a click could not give its window a tab to act on', async () => {
@@ -156,6 +178,19 @@ describe('the page the library of a profile is given for a tab one of its extens
     expect(() => give('gone')).toThrow('has no page')
   })
 
+  it('has the events the library never sends added to every profile it makes', () => {
+    madeSessions.clear()
+    const engine = Object.assign(Object.create(ElectronEngine.prototype) as object, inertEngine())
+    const made = engineMethods['ensureProfile']!.call(engine, 'p') as { extensions: { addTab(tab: unknown, window: unknown): void }; zoomMayHaveChanged(): void }
+    const tab = new LibraryTab(88, 'https://a.example/', madeSessions.values().next().value)
+    libraryContents.set(88, tab)
+    made.extensions.addTab(tab, new LibraryWindow(6))
+    expect(tab.listenerCount('did-fail-provisional-load')).toBe(1)
+    expect(() => made.zoomMayHaveChanged()).not.toThrow()
+    // The library keeps one instance per session: the next test makes its own.
+    madeSessions.clear()
+  })
+
   it('is what the library is answered with when it asks for a tab: the shell opens it in the profile of the extension, and the page is the one the library is given', async () => {
     const hooks = { createTab: vi.fn(async () => 'tab-9'), selectTab: vi.fn() }
     const contents = new LibraryTab(77, 'https://a.example/', {})
@@ -169,5 +204,18 @@ describe('the page the library of a profile is given for a tab one of its extens
     const other = Object.assign(Object.create(ElectronEngine.prototype) as object, inertEngine({ pages: new Map([['tab-9', { webContents: contents, window: new LibraryWindow(5) }]]), profileOfTab: () => 'q', requireHooks: () => hooks }))
     const madeOther = engineMethods['ensureProfile']!.call(other, 'p') as typeof made
     await expect(madeOther.extensions.ctx.store.createTab({ url: 'https://a.example/', windowId: 5 })).rejects.toThrow('is not a tab of the profile of the extension')
+  })
+})
+
+describe('what counts as a gesture of the person for an extension', () => {
+  it('counts the activation of its icon, which the menu bar reaches with no input in any page, and the run of a command', () => {
+    const engine = { profileOfTab: () => 'p', lastActivated: new Map(), lastUserInput: 0, profiles: new Map(), grantActiveTab: () => {} }
+    ;(engineMethods['libraryRules']!.call(engine, 'p') as LibraryGuard).activated('x', undefined)
+    expect(engine.lastUserInput).toBeGreaterThan(0)
+    engine.lastUserInput = 0
+    engineMethods['sendExtensionEvent']!.call(engine, 'x', 'p', 'omnibox.onInputEntered', [])
+    expect(engine.lastUserInput).toBe(0)
+    engineMethods['sendExtensionEvent']!.call(engine, 'x', 'p', 'commands.onCommand', ['toggle'])
+    expect(engine.lastUserInput).toBeGreaterThan(0)
   })
 })

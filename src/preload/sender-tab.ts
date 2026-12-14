@@ -90,6 +90,10 @@ export function fixSenderTabs(): void {
         get: () => {
           const row = known.get(tab.id)
           return row && key in row ? row[key] : tab[key]
+        },
+        // The tab the browser gives is a plain object: what an extension writes on this one stays on it (a read-only member throws in strict code).
+        set(this: object, value: unknown) {
+          Object.defineProperty(this, key, { enumerable: true, configurable: true, writable: true, value })
         }
       })
     }

@@ -1,19 +1,22 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The overlay (command bar, panels), the address
 // submitted, the switcher of ⌃Tab and the drag of a split view.
 
+import { omniboxSessionsOf } from './omnibox-sessions'
 import { nativeImage, screen } from 'electron'
 import { Channel, type CommandBarMode, type OverlayRequest } from '@shared/ipc'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
 import { instantLinkUrls, knownOnlyPrivately } from '@shared/command-bar'
 import { activeProfileId, profileSearch } from '@shared/profiles'
-import { canOpenInPrivate } from '@shared/private-window'
+import { canOpenInPrivate, privateEntryButtons } from '@shared/private-window'
 import { visibleTabIds } from '@shared/window-selection'
 import { canOpenWhileLocked, editsLockedSpace } from '@shared/lock'
-import { planDrop, veilFor, type DropHost, type SplitDropZone, type Veil } from '@shared/split-drop'
+import { planDrop, veilFor, veilRefusal, type DropHost, type SplitDropZone, type Veil } from '@shared/split-drop'
+import { gridPictures } from '@shared/tab-grid'
 import { firstSelection, stepSelection, visibleRecentCards, type CycleKey } from '@shared/tab-cycle'
 import { heldModifiers, physicalKey } from '@shared/keybindings'
+import { currentPlatform } from '../platform'
 import { activeTab, splitFor, splitIsFull, tabOpenedSince } from '@shared/sidebar'
-import { isNavigableUrl, resolveInput } from '@shared/url'
+import { isNavigableUrl, isNonWebAddress, resolveInput } from '@shared/url'
 import { extensionsPageOf } from '@shared/settings-target'
 import { chromePageOf } from '@shared/chrome-pages'
 import type { ThumbnailSource } from './thumbnails'
@@ -26,6 +29,8 @@ import { panelIsScaled, screenOf } from '@shared/panel-scale'
 import { isFindPanel, SPLIT_DRAG_GRACE_MS, VEIL_JPEG_QUALITY } from './browser-base'
 import { ScreenWatch, SETTLE_DELAY_MS, SHOWN_DELAY_MS } from './screen-notice'
 import { BrowserSite } from './browser-site'
+import { expectLookalikeWarning } from './typo-warn'
+import { typoGate } from '../engine/typo-gate'
 
 export abstract class BrowserOverlay extends BrowserSite {
   /**
@@ -39,7 +44,7 @@ export abstract class BrowserOverlay extends BrowserSite {
       this.screenWatch = new ScreenWatch({
         screen: () => screenOf(screen.getDisplayMatching(this.win.getBounds())),
         sizes: () => this.store.get().settings.panelSizes,
-        busy: () => this.overlayRequest !== null || getLockService()?.isAppLocked() === true || !this.win.isVisible() || this.win.isMinimized(),
+        busy: () => this.overlayRequest !== null || getLockService()?.isAppLocked() === true || this.isWindowLocked() || !this.win.isVisible() || this.win.isMinimized(),
         show: (kind, info) => {
           // Remembered first: whatever happens to the notice, it is not offered twice.
           this.dispatch({ type: 'panel-size/noticed', screen: info })
@@ -83,6 +88,17 @@ export abstract class BrowserOverlay extends BrowserSite {
     return { panel: 'site', anchor: { x: strip.x, y: strip.y, width: strip.width, height: strip.height } }
   }
 
+  private openExtensionNewTab(request: OverlayRequest): boolean {
+    if (request.panel !== 'commandbar' || request.mode !== 'new' || request.initial !== '' || this.isPrivate() || this.overlayRequest?.panel === 'dialog') return false
+    const state = this.store.get()
+    const profileId = activeProfileId(state)
+    const extensionId = state.settings.profiles[profileId]?.newTabExtension
+    const path = extensionId === undefined ? undefined : this.engine.newTabPageOf(profileId, extensionId)
+    if (path === undefined) return false
+    this.openedBy('extension', () => this.dispatch({ type: 'tab/open', url: `chrome-extension://${extensionId}/${path}`, container: null, allowExtensionPages: true }))
+    return true
+  }
+
   openOverlay(request: OverlayRequest): void {
     this.tooltipWindow.hide()
     // "New Mini Window" asks for the bar in `little` mode: it shows in a window of its own, not over this one.
@@ -91,13 +107,16 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (this.zapping && request.panel === 'boost' && !request.zap) return this.endZap()
     if (this.isPrivate() && !canOpenInPrivate(request.panel)) return
     // Over the lock screen nothing opens: the command bar of a window made while the application is locked (the Dock's New Window) would hide the field of the phrase.
-    if (!canOpenWhileLocked(request.panel, getLockService()?.isAppLocked() === true)) return
+    if (!canOpenWhileLocked(request.panel, getLockService()?.isAppLocked() === true || this.isWindowLocked())) return
+    // The person gave their new tabs to an extension: its page opens in place of the bar.
+    if (request.panel === 'commandbar' && this.openExtensionNewTab(request)) return
     // The editor of a locked space would only collect changes that are refused: the notice says why it does not open.
     if (editsLockedSpace(request, getLockService()?.lockedSpaces() ?? [])) return this.showToast(t('lock.deverrouillez-l-espace-d-abord'))
     // A page is blocked on this box: nothing else takes its place (a shortcut that opens a panel does nothing until the user has answered).
     if (this.overlayRequest?.panel === 'dialog' && request.panel !== 'dialog') return
     // A web tool that is switched off opens nothing, whoever asks (the menu hides its entries; this is the switch itself).
     if (request.panel === 'qr' && !this.store.get().settings.qrCode) return
+    if (request.panel === 'json' && !this.store.get().settings.jsonFormatter) return
     if (request.panel === 'translate' && !this.store.get().settings.translateLocal) return
     if (request.panel === 'passwords' && !this.store.get().settings.passwordManager) return
     // The "Onglets" mode of the command bar (⌘⇧A) and the sheet of the shortcuts (⌘/) are functions of their own: off, whoever asks, nothing opens.
@@ -105,6 +124,12 @@ export abstract class BrowserOverlay extends BrowserSite {
     // A split view of four panes takes no more: the bar would open a tab of its own instead. The shortcut says so; the menus grey the entry out.
     if (request.panel === 'commandbar' && request.mode === 'split' && splitIsFull(this.store.get())) return this.showToast(t('split-drop.quatre-volets-au-plus'))
     if (request.panel === 'shortcuts' && !this.store.get().settings.shortcutHelp) return
+    // The tab overview is a function of its own. The pictures are taken here, from the ones the hover cards keep: whatever the request carries is dropped.
+    if (request.panel === 'tabgrid') {
+      if (!this.store.get().settings.tabGrid) return
+      const source = this.thumbnailSource
+      request = { panel: 'tabgrid', pictures: gridPictures(this.store.get(), (tabId) => source?.get(tabId) ?? null, this.isPrivate()) }
+    }
     if (request.panel === 'bookmarks' && !this.store.get().settings.bookmarkManager) return
     if (request.panel === 'livefolder' && !this.store.get().settings.liveFolders) return
     if (request.panel === 'notes' && !this.store.get().settings.notes) return
@@ -131,6 +156,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (request.panel === 'arcguide' && !this.store.get().settings.arcGuideSeen) this.dispatch({ type: 'settings/update', patch: { arcGuideSeen: true } })
     this.overlayRequest = request
     if (request.panel === 'permission') this.permissionShown = { id: request.request.id, at: Date.now() }
+    // A yes that also hands over the proxy waits like the yes to a permission: it must have been seen.
+    if (request.panel === 'extreview' && (request.request.mode === 'optional' || request.request.proxy?.heldBy === null)) this.reviewArmed = { id: request.request.id, at: Date.now() }
     // Chromium keeps one zoom for a page address, and the layer of every window is the same page: another window that showed a panel of its own factor
     // since this one did has changed it under this one. The zoom is read again, whatever this window last gave it.
     this.layerZoom = null
@@ -138,6 +165,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     // A view put back in the window after it was taken out is shown again without waiting for the focus (the veil and the panel of ⌃Tab are
     // drawn before anything has focused the layer, and a layer that stays hidden does not draw).
     this.overlay.setVisible(true)
+    // An extension's own window, above this one, gets out of the way before the layer takes the keyboard.
+    if (request.panel === 'extreview') this.reviewShown.get(request.request.id)?.()
     // A permission prompt must not steal the focus from the page the user is working in. The panel of ⌃Tab takes it: the page would never hear
     // ⌃ go up (see `cycleKeyFromPanel`). The veil of a drag takes it too: in the engine test a layer put back in the window without being
     // focused did not draw (the first draw after it was taken out), and the drag itself belongs to the operating system, not to the focus.
@@ -165,11 +194,13 @@ export abstract class BrowserOverlay extends BrowserSite {
     else if (shown.panel === 'extreview' && this.reviewAnswers.has(shown.request.id)) this.reviewQueue.unshift(shown.request)
     else if (shown.panel === 'passphrase' && this.passphraseAnswers.has(shown.request.id)) this.passphraseQueue.unshift(shown.request)
     else if (shown.panel === 'leave') this.answerLeave(shown.request.id, false, true)
+    else if (shown.panel === 'share') this.shareQuestions.cancel(shown.request.id)
   }
 
   closeOverlay(): void {
     const closing = this.overlayRequest
     if (!closing) return
+    if (closing.panel === 'commandbar') omniboxSessionsOf(this.engine).cancel(this.windowId())
     if (isFindPanel(closing.panel)) this.endFind()
     if (closing.panel === 'peek') this.destroyPeek()
     // Dismissing a prompt without answering is a refusal, not a pending request.
@@ -178,6 +209,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (closing.panel === 'dialog') this.answerDialog(closing.request.id, PROMPT_CANCELLED, true)
     // Dismissing "Quitter ce site ?" without answering is staying.
     if (closing.panel === 'leave') this.answerLeave(closing.request.id, false, true)
+    // Dismissing « Partager avec … » without answering is refusing the share.
+    if (closing.panel === 'share') this.shareQuestions.cancel(closing.request.id)
     if (closing.panel === 'extreview') this.answerExtensionReview(closing.request.id, false, true)
     if (closing.panel === 'passphrase') this.answerPassphrase(closing.request.id, null, true)
     // Closing the editor while erasing puts the page back as it was (the picks so far are kept).
@@ -239,12 +272,27 @@ export abstract class BrowserOverlay extends BrowserSite {
     return profileSearch(this.store.get().settings, profileId).url
   }
 
-  submitUrl(input: string, mode: CommandBarMode, instant = false): void {
+  /**
+   * An address the person typed is announced to the lookalike gate when it is one keystroke from a site of their own (history of the profile,
+   * favourites, bookmarks, pinned tabs): the first load of that host then stops on a warning page (shared/typo-guard.ts). Never for a link or a redirect.
+   */
+  protected expectTypoWarning(resolved: { kind: 'url' | 'search'; url: string }, profileId: string): void {
+    if (resolved.kind !== 'url') return
+    expectLookalikeWarning(this.store.get().settings, this.store.get(), () => this.history.of(profileId).hosts(), resolved.url, typoGate)
+  }
+
+  submitUrl(input: string, mode: CommandBarMode, instant = false, privately = false): void {
+    // « Privé » or ⇧⌘↩: refused where private tabs are not (the setting, a private window), for a page of Lucium, which no private tab holds, and for
+    // any other address that is no web page (each term of ⇧↩ included). Never an ordinary opening instead, nor a search.
+    if (privately && (!privateEntryButtons(this.store.get().settings, this.isPrivate()).tab || (instant ? input.split(',') : [input]).some(isNonWebAddress) || (!instant && (extensionsPageOf(input) || chromePageOf(input, { private: false, settings: this.store.get().settings }))))) {
+      this.closeOverlay()
+      return this.showToast(t('cmd.prive-ligne-impossible'))
+    }
     if (instant) {
       // ⇧↩: the first result of each search. Only web addresses come out of it, so the renderer can ask freely.
       const urls = instantLinkUrls(input, this.searchTemplateFor(activeProfileId(this.store.get())))
       this.closeOverlay()
-      urls.forEach((url, i) => this.dispatch({ type: 'tab/open', url, background: i > 0 }))
+      urls.forEach((url, i) => this.dispatch({ type: 'tab/open', url, background: i > 0, ...(privately ? { private: true } : {}) }))
       return
     }
     // `chrome://extensions` is no web address: the extensions have a page of their own (the bar sends the text as typed when nothing in the list was picked).
@@ -269,15 +317,18 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (!resolved) return
     // An address typed with its scheme that cannot be read (`http://exa mple.com`): the page would refuse it by throwing, the user is told instead.
     if (!isNavigableUrl(resolved.url)) return this.showToast(t('browser.adresse-invalide'))
+    this.expectTypoWarning(resolved, activeProfileId(this.store.get()))
     const page = this.activePage()
     // The page of a private tab asked for in another place (⌘↩ on its line, a mini window, a split view): it stays private. An ordinary tab or a
     // mini window would write its address in the saved state and the history.
-    const privately = knownOnlyPrivately(this.store.get(), resolved.url)
-    if (mode === 'little' && !privately) return this.littleOpener?.(resolved.url, { spaceId: this.store.get().activeSpaceId, from: this.windowBounds() })
+    const hidden = privately || knownOnlyPrivately(this.store.get(), resolved.url)
+    // Asked for privately: a new private tab, whatever the bar was opened for (the tab on screen is not private).
+    if (privately) return this.dispatch({ type: 'tab/open', url: resolved.url, private: true })
+    if (mode === 'little' && !hidden) return this.littleOpener?.(resolved.url, { spaceId: this.store.get().activeSpaceId, from: this.windowBounds() })
     if (mode === 'current' && page) return page.loadURL(resolved.url)
     const beside = mode === 'split' ? activeTab(this.store.get()) : undefined
     const before = this.store.get()
-    this.dispatch({ type: 'tab/open', url: resolved.url, ...(privately ? { private: true } : {}) })
+    this.dispatch({ type: 'tab/open', url: resolved.url, ...(hidden ? { private: true } : {}) })
     // A split view pairs the tab that was open with the one just made. When the opening was refused (an address too long to keep), there is no
     // such tab: nothing is paired, rather than the last tab of the state, which has nothing to do with what was typed.
     const opened = tabOpenedSince(before, this.store.get())
@@ -342,7 +393,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     const index = firstSelection(cards.length, direction)
     // One tab (or none): there is nowhere to go, and the key is spent all the same.
     if (index === null) return true
-    const hold = heldModifiers(accelerator)
+    const hold = heldModifiers(accelerator, currentPlatform().id)
     // A shortcut with nothing to hold (a user's own, F-key) has no panel to keep: it just goes.
     if (hold.length === 0) {
       this.dispatch({ type: 'tab/select', id: cards[index]!.id })
@@ -396,8 +447,13 @@ export abstract class BrowserOverlay extends BrowserSite {
   beginSplitDrag(tabId: string): void {
     // A drag that ended a moment ago and is still waiting for its drop gives way to this one.
     if (this.splitDrag) this.closeSplitDrag()
-    const veil = veilFor(this.store.get(), tabId, { overlayOpen: this.overlayRequest !== null, hasPage: this.activePage() !== undefined })
-    if (!veil) return
+    const facts = { overlayOpen: this.overlayRequest !== null, hasPage: this.activePage() !== undefined }
+    const veil = veilFor(this.store.get(), tabId, facts)
+    if (!veil) {
+      // A drag that offers no zone is silent for the person: the log says which rule refused it.
+      console.info(`[split-drag] no veil for tab ${tabId}: ${veilRefusal(this.store.get(), tabId, facts)}${this.overlayRequest ? ` (panel ${this.overlayRequest.panel})` : ''}`)
+      return
+    }
     const token = ++this.splitDragCounter
     this.splitDrag = { tabId, token }
     void this.openSplitVeil(token, tabId, veil)
@@ -405,13 +461,25 @@ export abstract class BrowserOverlay extends BrowserSite {
 
   /** A picture of a page for the veil (a `data:` URL), or null: the veil then draws a plain card, the split view does not depend on the picture. */
   private async veilPicture(take: () => Promise<Buffer | null>, what: string): Promise<string | null> {
+    let late: NodeJS.Timeout | undefined
     try {
-      const png = await take()
+      // The veil does not wait for ever: a picture that is not there in time leaves a plain card, and the zones are offered while the drag still goes on.
+      const png = await Promise.race([
+        take(),
+        new Promise<null>((resolve) => {
+          late = setTimeout(() => {
+            console.warn(`[split-drag] no picture of ${what} within ${this.veilPictureWaitMs} ms: the veil opens with a plain card`)
+            resolve(null)
+          }, this.veilPictureWaitMs)
+        })
+      ])
       const image = png ? nativeImage.createFromBuffer(png) : null
       return image && !image.isEmpty() ? `data:image/jpeg;base64,${image.toJPEG(VEIL_JPEG_QUALITY).toString('base64')}` : null
     } catch (error) {
       console.warn(`[split-drag] no picture of ${what}:`, (error as Error).message)
       return null
+    } finally {
+      clearTimeout(late)
     }
   }
 

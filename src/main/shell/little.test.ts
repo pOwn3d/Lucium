@@ -106,7 +106,7 @@ function setup(settings: Partial<Settings> = {}) {
       onDownload = listener
     }
   }
-  const browser = { dispatch: (action: Action) => dispatched.push(action), hideAdsOn: vi.fn(), forgetBlockerCss: vi.fn(), openOverlay: (request: unknown) => opened.push(request) }
+  const browser = { dispatch: (action: Action) => dispatched.push(action), hideAdsOn: vi.fn(), forgetBlockerCss: vi.fn(), openOverlay: (request: unknown) => opened.push(request), showToast: vi.fn() }
   const workArea = vi.fn((near?: Rect) => (near && near.x >= SECOND_SCREEN.x ? SECOND_SCREEN : FIRST_SCREEN))
   const little = new LittleArc({
     engine: engine as never,
@@ -151,7 +151,7 @@ describe('a locked application', () => {
   it('opens no window of a page over the lock screen (an extension popup asked for after the lock started), and the bar neither', () => {
     const t = setup()
     let locked = true
-    setLockService({ isAppLocked: () => locked } as never)
+    setLockService({ isAppLocked: () => locked, isSpaceLocked: () => false, lockedSpaces: () => [] } as never)
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     expect(t.little.open('https://extension.example/popup')).toBe('')
     expect(t.little.openBar()).toBe('')
@@ -162,6 +162,220 @@ describe('a locked application', () => {
     locked = false
     expect(t.little.open('https://extension.example/popup')).toBe('little-1')
     expect(t.created).toHaveLength(1)
+  })
+})
+
+describe('a locked space', () => {
+  afterEach(() => setLockService(null))
+
+  /** Two spaces of two profiles, the first on screen, under a lock whose locked spaces the test chooses. */
+  const guarded = () => {
+    const t = setup({ lockEnabled: true })
+    t.store.apply({ type: 'space/create', name: 'Travail', emoji: '💼', hue: 200, profileId: 'travail' })
+    const [home, work] = t.store.get().spaces
+    t.store.apply({ type: 'space/select', id: home!.id })
+    const lock = { app: false, spaces: new Set<string>() }
+    setLockService({ isAppLocked: () => lock.app, isSpaceLocked: (id: string) => lock.spaces.has(id), lockedSpaces: () => [...lock.spaces] } as never)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    return { ...t, home: home!, work: work!, lock, warn }
+  }
+
+  it('closes the windows that come from it, with their pages, and leaves those of another space', () => {
+    const t = guarded()
+    t.little.open('https://mail.example/', undefined, t.work.id)
+    t.little.open('https://news.example/', undefined, t.home.id)
+    t.lock.spaces.add(t.work.id)
+    t.little.closeLocked()
+    expect(t.created.map((win) => win.destroyed)).toEqual([true, false])
+    expect(t.pages[0]!.destroy).toHaveBeenCalledTimes(1)
+    expect(t.pages[1]!.destroy).not.toHaveBeenCalled()
+    expect(t.little.count()).toBe(1)
+  })
+
+  it('destroys the page at once, without waiting for the window to say it is closed', () => {
+    const t = guarded()
+    t.little.open('https://mail.example/', undefined, t.work.id)
+    // Electron closes a window later: the page of a locked space must not live until then.
+    t.created[0]!.close = () => undefined
+    t.lock.spaces.add(t.work.id)
+    t.little.closeLocked()
+    expect(t.pages[0]!.destroy).toHaveBeenCalledTimes(1)
+    // Nor does its address: Electron's `closed` event would come after the window was forgotten.
+    expect(t.dispatched).toEqual([expect.objectContaining({ type: 'archive/add', url: 'https://mail.example/', spaceId: t.work.id })])
+  })
+
+  /** A third space on the profile of Travail. */
+  const sharing = () => {
+    const t = guarded()
+    t.store.apply({ type: 'space/create', name: 'Veille', emoji: '🔭', hue: 90, profileId: 'travail' })
+    const watch = t.store.get().spaces.at(-1)!
+    t.store.apply({ type: 'space/select', id: t.home.id })
+    return { ...t, watch }
+  }
+
+  it('keeps, and still opens, the window of an extension whose profile an open space shares, until every space of the profile is locked', () => {
+    const t = sharing()
+    t.little.open('https://extension.example/popup', 'travail')
+    t.lock.spaces.add(t.work.id)
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(1)
+    expect(t.pages[0]!.destroy).not.toHaveBeenCalled()
+    expect(t.little.open('https://extension.example/other', 'travail')).not.toBe('')
+    t.lock.spaces.add(t.watch.id)
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(0)
+  })
+
+  it.each([
+    ['is deleted', (id: string): Action => ({ type: 'space/delete', id })],
+    ['moves to another profile', (id: string): Action => ({ type: 'space/update', id, patch: { profileId: 'default' } })]
+  ])('closes the window of an extension when the open space that shared its profile %s, then the other one locks', (_what, change) => {
+    const t = sharing()
+    t.little.open('https://extension.example/popup', 'travail')
+    t.store.apply(change(t.watch.id))
+    t.lock.spaces.add(t.work.id)
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(0)
+    expect(t.dispatched.at(-1)).toMatchObject({ type: 'archive/add', spaceId: t.work.id })
+  })
+
+  it('closes the window of an extension whose only space moved to another profile since, when that space locks', () => {
+    const t = guarded()
+    t.little.open('https://extension.example/popup', 'travail')
+    t.store.apply({ type: 'space/update', id: t.work.id, patch: { profileId: 'default' } })
+    t.lock.spaces.add(t.work.id)
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(0)
+  })
+
+  it('closes the window of a space deleted since, once the spaces left on its profile are locked', () => {
+    const t = sharing()
+    t.little.open('https://mail.example/', undefined, t.watch.id)
+    t.store.apply({ type: 'space/delete', id: t.watch.id })
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(1)
+    t.lock.spaces.add(t.work.id)
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(0)
+    expect(t.dispatched.at(-1)).toMatchObject({ type: 'archive/add', spaceId: t.work.id })
+  })
+
+  it('archives a window that named no space, closed by hand after a change of space, where its page was made: its lock hides the address', () => {
+    const t = guarded()
+    t.store.apply({ type: 'space/select', id: t.work.id })
+    const id = t.little.open('https://mail.example/')
+    t.store.apply({ type: 'space/select', id: t.home.id })
+    t.little.close(id)
+    expect(t.dispatched.at(-1)).toMatchObject({ type: 'archive/add', url: 'https://mail.example/', spaceId: t.work.id })
+  })
+
+  it('archives the window of an extension in the space on screen when its profile is one of that space', () => {
+    const t = sharing()
+    t.store.apply({ type: 'space/select', id: t.watch.id })
+    t.little.close(t.little.open('https://extension.example/popup', 'travail'))
+    expect(t.dispatched.at(-1)).toMatchObject({ type: 'archive/add', spaceId: t.watch.id })
+  })
+
+  it('closes a window that named no space, by the space whose profile made its page, and archives it there: not in the space on screen', () => {
+    const t = guarded()
+    t.store.apply({ type: 'space/select', id: t.work.id })
+    t.little.open('https://mail.example/')
+    t.events[0]!.update({ url: 'https://mail.example/inbox', title: 'Boîte' })
+    t.store.apply({ type: 'space/select', id: t.home.id })
+    t.lock.spaces.add(t.work.id)
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(0)
+    expect(t.dispatched.at(-1)).toMatchObject({ type: 'archive/add', url: 'https://mail.example/inbox', spaceId: t.work.id })
+  })
+
+  it('closes the window of an extension once every space of its profile is locked, and archives it in one of them', () => {
+    const t = guarded()
+    t.little.open('https://extension.example/popup', 'travail')
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(1)
+    t.lock.spaces.add(t.work.id)
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(0)
+    expect(t.dispatched.at(-1)).toMatchObject({ type: 'archive/add', spaceId: t.work.id })
+  })
+
+  // No event of the lock comes with these changes: the windows have to follow the spaces themselves.
+  it.each([
+    ['deleted', (id: string): Action => ({ type: 'space/delete', id })],
+    ['moved to another profile', (id: string): Action => ({ type: 'space/update', id, patch: { profileId: 'veille' } })]
+  ])('closes the window of an extension when the open space that shared its profile is %s after the lock', (_how, change) => {
+    const t = guarded()
+    t.store.apply({ type: 'space/create', name: 'Veille', emoji: '🔭', hue: 100, profileId: 'travail' })
+    const watch = t.store.get().spaces.at(-1)!
+    t.store.apply({ type: 'space/select', id: t.home.id })
+    t.little.open('https://extension.example/popup', 'travail')
+    t.lock.spaces.add(t.work.id)
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(1)
+    t.store.apply(change(watch.id))
+    expect(t.little.count()).toBe(0)
+    expect(t.pages[0]!.destroy).toHaveBeenCalledTimes(1)
+    expect(t.dispatched.at(-1)).toMatchObject({ type: 'archive/add', spaceId: t.work.id })
+  })
+
+  it('closes a window of the command bar alone, which lists the tabs of the spaces that were open when it was made', () => {
+    const t = guarded()
+    t.little.openBar()
+    t.lock.spaces.add(t.work.id)
+    t.little.closeLocked()
+    expect(t.created[0]!.destroyed).toBe(true)
+  })
+
+  it('leaves a command bar made while that space was already locked: it never listed it', () => {
+    const t = guarded()
+    t.lock.spaces.add(t.work.id)
+    t.little.openBar()
+    t.little.closeLocked()
+    expect(t.created[0]!.destroyed).toBe(false)
+  })
+
+  it('closes every window when the whole application is locked', () => {
+    const t = guarded()
+    t.little.open('https://news.example/')
+    t.little.openBar()
+    t.lock.app = true
+    t.little.closeLocked()
+    expect(t.little.count()).toBe(0)
+  })
+
+  it('opens no window of its own pages, says why, and makes no page', () => {
+    const t = guarded()
+    t.lock.spaces.add(t.work.id)
+    expect(t.little.open('https://mail.example/', undefined, t.work.id)).toBe('')
+    expect(t.little.open('https://extension.example/popup', 'travail')).toBe('')
+    t.store.apply({ type: 'space/select', id: t.work.id })
+    expect(t.little.open('https://link.example/')).toBe('')
+    expect(t.little.openBar()).toBe('')
+    expect(t.created).toHaveLength(0)
+    expect(t.pages).toHaveLength(0)
+    expect(t.browser.showToast).toHaveBeenCalledTimes(4)
+    expect(t.browser.showToast).toHaveBeenCalledWith(tr('lock.deverrouillez-l-espace-d-abord'))
+    expect(t.warn).toHaveBeenCalledWith('[little] refused to open a window of a locked space')
+  })
+
+  it('does not hold back a window of a space that is not locked', () => {
+    const t = guarded()
+    t.lock.spaces.add(t.work.id)
+    expect(t.little.open('https://news.example/')).not.toBe('')
+    expect(t.little.openBar()).not.toBe('')
+    // A profile no space has is not a locked one (a window of an extension).
+    expect(t.little.open('https://extension.example/popup', 'nobody')).not.toBe('')
+    expect(t.browser.showToast).not.toHaveBeenCalled()
+  })
+
+  it('makes no page from a command bar once the space on screen is a locked one', () => {
+    const t = guarded()
+    t.lock.spaces.add(t.work.id)
+    const id = t.little.openBar()
+    t.store.apply({ type: 'space/select', id: t.work.id })
+    t.little.command(id, 'go:https://mail.example/')
+    expect(t.pages).toHaveLength(0)
+    expect(showMessageBox).toHaveBeenLastCalledWith(t.created[0], { type: 'warning', message: tr('lock.deverrouillez-l-espace-d-abord') })
   })
 })
 

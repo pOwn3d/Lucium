@@ -5,7 +5,7 @@ import { envFilesSettingFeed } from './src/main/platform/update-feed-env'
 
 const shared = resolve(__dirname, 'src/shared')
 
-/** A build carries the addresses of the update feeds only from --update-feed and --test-feed of scripts/build-drm-release.sh, never from a .env file (update-feed-env.ts). */
+/** A build carries the addresses of the update feeds only from --update-feed and --test-feed of scripts/build-drm-release.sh, or from the Build step of the packaging jobs of windows.yml and linux.yml, never from a .env file (update-feed-env.ts). */
 function refuseFeedInEnvFiles(mode: string): void {
   if (mode !== 'production') return
   const found = envFilesSettingFeed(__dirname)
@@ -49,6 +49,7 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
         // `page-guard` runs in the main frame of the web pages only while the blocker's scriptlets or the fingerprint protection are on, and in the
         // service workers of the web while the fingerprint protection is on.
         // `password-bridge` runs in the main frame of the pages of normal tabs while the password manager is on: it reports a submitted sign-in form.
+        // `form-guard` runs in the main frame of the web pages while the setting is on: it stops a form with a password going to an `http:` address until the user has said yes.
         // `internal-extensions` is registered in the sessions of the tabs for the address of the Extensions page only (`lucium-ui://extensions/*`), and gives `window.lucium` to that page's top frame alone.
         input: {
           index: resolve(__dirname, 'src/preload/index.ts'),
@@ -58,10 +59,13 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
           'chrome-app': resolve(__dirname, 'src/preload/chrome-app.ts'),
           'page-guard': resolve(__dirname, 'src/preload/page-guard.ts'),
           'password-bridge': resolve(__dirname, 'src/preload/password-bridge.ts'),
+          'form-guard': resolve(__dirname, 'src/preload/form-guard.ts'),
           'internal-extensions': resolve(__dirname, 'src/preload/internal-extensions.ts'),
           // `lent-tab` is registered with the shims in the sessions that load an extension, for the pages of the web: it does nothing until the main process asks it, for a tab the user
           // lent to an extension with a click, to give the script the extension injects there its `chrome.runtime` and `chrome.storage` (src/main/engine/lent-tabs.ts).
           'lent-tab': resolve(__dirname, 'src/preload/lent-tab.ts'),
+          // `user-scripts` is registered in the sessions of the profiles where the person allowed an extension to run user scripts, for the pages of the web (src/main/engine/user-scripts-electron.ts).
+          'user-scripts': resolve(__dirname, 'src/preload/user-scripts.ts'),
           // `window-share` runs in the command window of the annotated window share only (docs/design/annotation-partage-fenetre.md).
           'window-share': resolve(__dirname, 'src/preload/window-share.ts'),
           // The view window of the same share: it receives the drawing actions and nothing else.
@@ -88,6 +92,7 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
           littlearc: resolve(__dirname, 'src/renderer/littlearc.html'),
           // The bar of Lucium's floating video window (« Image dans l'image »), laid over the page it floats.
           'floating-video': resolve(__dirname, 'src/renderer/floating-video.html'),
+          'call-window': resolve(__dirname, 'src/renderer/call-window.html'),
           settings: resolve(__dirname, 'src/renderer/settings.html'),
           taskmanager: resolve(__dirname, 'src/renderer/taskmanager.html'),
           about: resolve(__dirname, 'src/renderer/about.html'),

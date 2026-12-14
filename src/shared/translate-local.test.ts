@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defaultSettings } from './model'
 import { setLanguage } from './i18n'
@@ -284,8 +285,8 @@ describe('the catalogue of models', () => {
   const PACKED = 'b'.repeat(64)
   // A record of the v2 collection: the attachment is the file compressed with zstd, the record says what it decompresses into.
   const record = (fileType: string, version: string, over: Record<string, unknown> = {}, attachment: Record<string, unknown> = {}) => ({
-    fromLang: 'fr',
-    toLang: 'en',
+    sourceLanguage: 'fr',
+    targetLanguage: 'en',
     fileType,
     version,
     name: `${fileType}.fren.bin`,
@@ -295,12 +296,12 @@ describe('the catalogue of models', () => {
     attachment: { hash: PACKED, size: 400_000, filename: `${fileType}.fren.bin.zst`, location: `main-workspace/translations-models/${fileType}-${version}.zst`, mimetype: 'application/zstd', ...attachment },
     ...over
   })
-  const records = [record('model', '3.0'), record('model', '3.1'), record('lex', '3.1'), record('vocab', '3.1'), record('lex', '3.0'), record('vocab', '3.0'), record('model', '2.1'), record('model', '4.0'), record('model', '3.1', { fromLang: 'en', toLang: 'fr' })]
+  const records = [record('model', '3.0'), record('model', '3.1'), record('lex', '3.1'), record('vocab', '3.1'), record('lex', '3.0'), record('vocab', '3.0'), record('model', '2.1'), record('model', '4.0'), record('model', '3.1', { sourceLanguage: 'en', targetLanguage: 'fr' })]
 
   it('says which two servers the function speaks to, and the exact addresses of the lists', () => {
     expect(CATALOGUE_HOST).toBe('firefox.settings.services.mozilla.com')
     expect(ATTACHMENTS_HOST).toBe('firefox-settings-attachments.cdn.mozilla.net')
-    expect(catalogueUrl('fr', 'en')).toBe('https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models-v2/records?fromLang=fr&toLang=en')
+    expect(catalogueUrl('fr', 'en')).toBe('https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models-v2/records?sourceLanguage=fr&targetLanguage=en')
     expect(RUNTIME_CATALOGUE_URL).toBe('https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-wasm-v2/records?name=bergamot-translator')
   })
 
@@ -383,9 +384,22 @@ describe('the catalogue of models', () => {
     expect(parseCatalogue({ data: [heavy('model'), heavy('lex'), heavy('vocab')] }, 'fr', 'en')).toMatchObject({ ok: false })
   })
 
+  // What the server really answered on 2026-12-07 for two pairs: invented records had kept the tests green after Mozilla renamed the two language fields.
+  it('makes a plan from a real answer of the catalogue, for each of the two steps from German to French', () => {
+    const real = JSON.parse(readFileSync(new URL('./translate-local.catalogue.json', import.meta.url), 'utf8')) as Record<string, unknown>
+    for (const [from, to] of [['de', 'en'], ['en', 'fr']] as const) {
+      const parsed = parseCatalogue(real[`${from}-${to}`], from, to)
+      expect(parsed.ok, `${from} → ${to}`).toBe(true)
+      if (!parsed.ok) continue
+      expect(parsed.plan.version).toBe('3.0')
+      expect(parsed.plan.files.map((f) => f.role).sort()).toEqual(['lex', 'model', 'vocab'])
+      expect(parsed.plan.files.every((f) => new URL(f.url).hostname === ATTACHMENTS_HOST && f.transfer?.encoding === 'zstd')).toBe(true)
+    }
+  })
+
   it('takes the other pair when it is asked for it', () => {
     expect(parseCatalogue({ data: records }, 'en', 'fr')).toMatchObject({ ok: false })
-    expect(parseCatalogue({ data: [record('model', '3.1', { fromLang: 'en', toLang: 'fr' }), record('vocab', '3.1', { fromLang: 'en', toLang: 'fr' })] }, 'en', 'fr').ok).toBe(true)
+    expect(parseCatalogue({ data: [record('model', '3.1', { sourceLanguage: 'en', targetLanguage: 'fr' }), record('vocab', '3.1', { sourceLanguage: 'en', targetLanguage: 'fr' })] }, 'en', 'fr').ok).toBe(true)
   })
 })
 

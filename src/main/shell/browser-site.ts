@@ -10,7 +10,7 @@ import { PRIVATE_BACKGROUND } from '@shared/private-window'
 import { chosenZoomOf } from '@shared/site-zoom'
 import { DARK_PROBE_SCRIPT, applyReadable, probePage, readableKey, readablePlan, type ReadablePlan } from '@shared/dark-sites'
 import { readableInUse, readableModeFor } from '@shared/readable-mode'
-import { windowLookKey } from '@shared/window-look'
+import { drawnLook, windowLookKey } from '@shared/window-look'
 import { edgeOpensFloatingSidebar } from '@shared/window-sidebar'
 import { activeTab, type Action } from '@shared/sidebar'
 import { matchesHost } from '@shared/url'
@@ -22,9 +22,10 @@ import { userScripts } from '../userscripts'
 import { fontScript } from './boost-fonts'
 import { animationPageOf, clearSiteFor, clearSitesFor, clearSitesWithAnimation, runAndTell, type AnimatedPage, type RunReport, type SiteDataEnvironment } from './site-data'
 import { prefersReducedMotion } from './motion'
-import { describeClearFailure, sitesToClearOnClose, sitesToClearOnQuit, type ClearOnCloseJob } from '@shared/site-clear'
+import { describeClearFailure, profilesToWipeOnQuit, sitesToClearOnClose, sitesToClearOnQuit, type ClearOnCloseJob } from '@shared/site-clear'
 import { showSystemNotice } from './system-notice'
 import { currentPlatform } from '../platform'
+import { getPageIndex } from '../page-index'
 import { t } from '@shared/i18n'
 import { FLOAT_HIDE_DELAY_MS, NO_HISTORY, WINDOW_BACKGROUND } from './browser-base'
 import { BrowserCapture } from './browser-capture'
@@ -84,17 +85,23 @@ export abstract class BrowserSite extends BrowserCapture {
     return state.settings.boostsEnabled ? state.boosts.filter((b) => b.enabled && matchesHost(b.host, tab.url)) : []
   }
 
+  /** The zoom the page of a tab is given: its Tweak's text size, with the zoom the user chose on top. */
+  protected pageZoomOf(tabId: string): number {
+    const tab = this.store.get().tabs.find((t) => t.id === tabId)
+    return tab ? combineBoosts(this.boostsFor(tab)).zoom * chosenZoomOf(tab, this.store.get().settings.siteZoom, this.volatileZoom.get(tabId)) : 1
+  }
+
   protected applyBoost(tabId: string, runScript: boolean): void {
     const page = this.pages.get(tabId)
     const tab = this.store.get().tabs.find((t) => t.id === tabId)
     if (!page || !tab) return
     const boosts = this.boostsFor(tab)
-    const { css, scripts, zoom } = combineBoosts(boosts)
+    const { css, scripts } = combineBoosts(boosts)
     page.applyCss(css)
     const fonts = bundledFontsOf(boosts)
     if (fonts.length > 0) void this.giveFonts(tabId, page, fonts)
     // The Tweak's text size sets the base; the zoom the user chose (⌘+ ⌘−) comes on top of it: the site's, or the tab's own for a page that has no host.
-    page.setZoom(zoom * chosenZoomOf(tab, this.store.get().settings.siteZoom, this.volatileZoom.get(tabId)))
+    page.setZoom(this.pageZoomOf(tabId))
     if (runScript) for (const script of scripts) page.runScript(script)
   }
 
@@ -194,8 +201,10 @@ export abstract class BrowserSite extends BrowserCapture {
     const tab = activeTab(this.store.get())
     const page = tab ? this.pages.get(tab.id) : undefined
     if (!tab || !page || !URL.canParse(tab.url)) return
-    const site = parseSiteHost(new URL(tab.url).host)
-    if (!site) return
+    const host = new URL(tab.url).host
+    const site = parseSiteHost(host)
+    // A name the browser loads and the erasing does not take (`my_app.test`, `localhost.`): said, never a silent nothing.
+    if (!site) throw new Error(`Cannot clear the site data of the host ${host}`)
     const space = this.store.get().spaces.find((s) => s.id === tab.spaceId)
     // A private tab's cookies are in the private context, not in its space's profile.
     const results = await this.engineOf(tab).clearSiteData(space?.profileId ?? 'default', { origins: siteOrigins(site.host), host: site.host, subdomains: false, types: ['cookies', 'localStorage', 'indexedDB', 'serviceWorkers', 'cacheStorage'] })
@@ -326,8 +335,26 @@ export abstract class BrowserSite extends BrowserCapture {
   async clearSitesOnQuit(): Promise<string[]> {
     await this.clearTail
     const failed: string[] = []
-    for (const job of sitesToClearOnQuit(this.store.get(), { private: this.isPrivate() })) failed.push(...(await this.runClearJob(job)))
+    const state = this.store.get()
+    for (const job of sitesToClearOnQuit(state, { private: this.isPrivate() })) failed.push(...(await this.runClearJob(job)))
+    const wiped = profilesToWipeOnQuit(state, { private: this.isPrivate() })
+    for (const profileId of wiped) failed.push(...(await this.wipeProfileOnQuit(profileId, state.settings.clearAllKeepHosts, wiped)))
     return failed
+  }
+
+  /**
+   * « Tous les sites » at quit: the cookies, storage and cache of one profile, but the spared sites (engine.clearProfileData). The visit history stays: it has
+   * its own setting. A failure is logged with its context and told to the user, and the profile is named to the caller (the quit leaves its marker).
+   */
+  private async wipeProfileOnQuit(profileId: string, keepHosts: readonly string[], erased: readonly string[]): Promise<string[]> {
+    try {
+      await this.engine.clearProfileData(profileId, keepHosts, this.takesSharedContainers(erased))
+      return []
+    } catch (error) {
+      console.error(`[site] the data of every site of the profile ${profileId} was not fully erased at quit:`, error)
+      this.tellClearFailure(t('site-clear.effacement-de-tous-les-sites-incomplet'))
+      return [`profile:${profileId}`]
+    }
   }
 
   /** Waits for the erasures started by closed tabs (the engine test reads the outcome; quitting must not cut one short). */
@@ -361,11 +388,24 @@ export abstract class BrowserSite extends BrowserCapture {
     const currentPage = current ? this.pages.get(current.id) : undefined
     return {
       clear: (request) => this.engineOf(current).clearSiteData(profileId, request),
-      history: isolated || container !== '' ? NO_HISTORY.of(profileId) : this.history.of(profileId),
+      history: isolated || container !== '' ? NO_HISTORY.of(profileId) : this.historyWithIndex(profileId),
       // As for the history above: the data of a private tab or of a container is not the profile's, and neither are its pages in the Back lists.
       closedPages: { removeSite: (host, subdomains) => (isolated || container !== '' ? undefined : this.forgetClosedPages(profileId, { host, subdomains })) },
+      visits: { forgetSite: (host, subdomains) => (isolated || container !== '' ? undefined : this.dispatch({ type: 'permission/forget-visits', host, subdomains })) },
       tabs,
       active: current && currentPage ? { url: current.url, page: currentPage } : null
+    }
+  }
+
+  /** The history of a profile for « Effacer les données du site »: erasing a site's pages from it erases their text from the full-text index too. */
+  private historyWithIndex(profileId: string): SiteDataEnvironment['history'] {
+    const log = this.history.of(profileId)
+    return {
+      hosts: () => log.hosts(),
+      removeSite: (host, subdomains) => {
+        getPageIndex()?.of(profileId).removeSite(host, subdomains)
+        return log.removeSite(host, subdomains)
+      }
     }
   }
 
@@ -466,7 +506,7 @@ export abstract class BrowserSite extends BrowserCapture {
   }
 
   protected applyWindowLookHere(): void {
-    const settings = this.store.get().settings
+    const settings = drawnLook(this.store.get().settings, currentPlatform().id)
     const key = windowLookKey(settings)
     if (key === this.windowLook) return
     this.windowLook = key

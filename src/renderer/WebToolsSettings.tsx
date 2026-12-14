@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { PageWatch, Settings } from '@shared/model'
-import { gesturesSummary } from '@shared/gestures'
+import { cleanGestureActions, GESTURE_ACTIONS, GESTURE_STEP_INCREMENT, GESTURE_STEP_MAX, GESTURE_STEP_MIN, GESTURES, gestureChoice, gestureChoiceLabel, gestureShapeLabel, gesturesSummary, type GestureChoice } from '@shared/gestures'
 import { PAGE_WATCH_MAX, pageWatchChoices, watchIntervalLabel, watchStatus } from '@shared/page-watch'
 import { checkSleepHost } from '@shared/sleep'
 import { Check, Group, Row, Subpage, SubpageEntry } from './settings-parts'
@@ -39,7 +39,7 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
             ? t('web-tools-settings.maintenez-le-bouton-droit-tracez-le-geste')
             : t('web-tools-settings.desactive-le-clic-droit-ouvre-toujours-le')
         }
-        more={settings.mouseGestures ? t('web-tools-settings.maintenez-le-bouton-droit-deplacez-la', { gestures: gesturesSummary() }) : undefined}
+        more={settings.mouseGestures ? t('web-tools-settings.maintenez-le-bouton-droit-deplacez-la', { gestures: gesturesSummary(settings.mouseGestureActions) }) : undefined}
       >
         <Check
           settingKey="mouseGestures"
@@ -48,10 +48,50 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
           checked={settings.mouseGestures}
           onChange={(mouseGestures) => update({ mouseGestures })}
         />
+        {settings.mouseGestures && (
+          <Row settingKey="mouseGestureStep" label={t('web-tools-settings.longueur-minimale-d-un-trait')} hint={t('web-tools-settings.plus-court-le-geste-est-plus-sensible')}>
+            <input
+              type="range"
+              className="ui-scale-slider"
+              aria-label={t('web-tools-settings.longueur-minimale-d-un-trait')}
+              min={GESTURE_STEP_MIN}
+              max={GESTURE_STEP_MAX}
+              step={GESTURE_STEP_INCREMENT}
+              value={settings.mouseGestureStep}
+              onChange={(e) => update({ mouseGestureStep: Number(e.target.value) })}
+            />
+            <span className="ui-scale-value" aria-live="polite">
+              {t('web-tools-settings.n-px', { n: settings.mouseGestureStep })}
+            </span>
+          </Row>
+        )}
+        {settings.mouseGestures && <SubpageEntry id="gestureshapes" snapshot={snapshot} />}
         {children}
         {/* The sites left out of the gestures and of the Vim keys: one subpage, while either is on. */}
         {(settings.mouseGestures || settings.vimKeys) && <SubpageEntry id="siteexclusions" snapshot={snapshot} />}
       </Group>
+      {settings.mouseGestures && (
+        <Subpage id="gestureshapes">
+          <Group keys={['mouseGestureActions']} title={t('settings.sub-gestureshapes')}>
+            {Object.keys(GESTURES).map((shape) => (
+              <Row key={shape} label={gestureShapeLabel(shape)}>
+                <select
+                  className="field pop"
+                  aria-label={t('web-tools-settings.action-du-geste', { shape: gestureShapeLabel(shape) })}
+                  value={gestureChoice(shape, settings.mouseGestureActions)}
+                  onChange={(e) => update({ mouseGestureActions: cleanGestureActions({ ...settings.mouseGestureActions, [shape]: e.target.value as GestureChoice }) })}
+                >
+                  {[...GESTURE_ACTIONS, 'none' as const].map((choice) => (
+                    <option key={choice} value={choice}>
+                      {gestureChoiceLabel(choice)}
+                    </option>
+                  ))}
+                </select>
+              </Row>
+            ))}
+          </Group>
+        </Subpage>
+      )}
       {settings.mouseGestures && (
         <Subpage id="siteexclusions">
         <Group keys={['mouseGestureExcludedHosts']} title={t('web-tools-settings.sites-sans-gestes-de-souris')} footnote={t('web-tools-settings.un-site-de-la-liste-couvre-aussi-ses-sous')}>

@@ -1,0 +1,3 @@
+Lucium est un navigateur web libre et gratuit pour iPhone et iPad, construit autour des espaces et privé par défaut : bloqueur de publicités et de traqueurs intégré, verrou Face ID, aucun compte, aucune télémétrie. Une synchronisation facultative avec Lucium sur votre Mac passe par votre réseau local ou un VPN que vous gérez ; elle est désactivée par défaut.
+
+C’est une version bêta : attendez-vous à des défauts. TestFlight transmet automatiquement au développeur les rapports de plantage et des informations d’utilisation. Lucium n’enregistre aucun mot de passe, les clés d’accès ne sont pas garanties, et le blocage des publicités sur YouTube est partiel.

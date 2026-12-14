@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { USER_SCRIPTS_MAX, USER_SCRIPT_MAX_BYTES } from '@shared/userscript'
+import { USER_SCRIPTS_MAX, USER_SCRIPT_MAX_BYTES, newUserScriptId, parseUserScript, storedForm } from '@shared/userscript'
 import { takePersistenceNotices } from './persistence-notices'
 import { USER_SCRIPTS_FILE_MAX_BYTES, UserScripts, configureUserScripts, readScriptFile, userScripts } from './userscripts'
 import { tempDir } from './temp-dir'
@@ -49,8 +49,19 @@ describe('adding a script', () => {
   })
 
   it('stops at the limit, and still replaces', () => {
-    const scripts = new UserScripts(join(dir(), 'userscripts.json'))
-    for (let i = 0; i < USER_SCRIPTS_MAX; i++) expect(scripts.add(header(`Script ${i}`)).ok).toBe(true)
+    // One short of the limit is written as one file: adding them one by one flushed a growing file a hundred times, past the time limit of a test
+    // on a slow Windows runner (6.8 s and 16.4 s there, 1 s for the whole file otherwise).
+    const path = join(dir(), 'userscripts.json')
+    const stored = Array.from({ length: USER_SCRIPTS_MAX - 1 }, (_, i) => {
+      const source = header(`Script ${i}`)
+      const parsed = parseUserScript(source)
+      if (!parsed.ok) throw new Error(parsed.error)
+      return storedForm({ ...parsed.meta, id: newUserScriptId(), source, enabled: false, allowPrivate: false, importedAt: 1 })
+    })
+    writeFileSync(path, JSON.stringify({ version: 1, scripts: stored }))
+    const scripts = new UserScripts(path)
+    expect(scripts.add(header('Le dernier'))).toMatchObject({ ok: true, replaced: false })
+    expect(scripts.list()).toHaveLength(USER_SCRIPTS_MAX)
     expect(scripts.add(header('Un de trop'))).toMatchObject({ ok: false, error: expect.stringContaining(String(USER_SCRIPTS_MAX)) })
     expect(scripts.add(header('Script 3', '// @description autre\n'))).toMatchObject({ ok: true, replaced: true })
     expect(scripts.list()).toHaveLength(USER_SCRIPTS_MAX)

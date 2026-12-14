@@ -3,6 +3,7 @@
 // (shell/browser.ts) and the panel is drawn by the overlay (renderer/TabCycle.tsx).
 
 import { acceleratorMatches, type KeyLayout } from './keybindings'
+import type { PlatformId } from './platform'
 import { redactForLock, type LockView } from './lock'
 import { splitFor } from './sidebar'
 import { hostOf } from './url'
@@ -198,6 +199,8 @@ export interface CycleKeyContext {
    * layout says that the key at the place of Q is the A of a French keyboard.
    */
   layout?: KeyLayout | undefined
+  /** The system the keys are read on: away from macOS Ctrl is the command key. */
+  platform: PlatformId
 }
 
 /**
@@ -209,7 +212,7 @@ export function decideCycleKey(context: CycleKeyContext, key: CycleKey): CycleDe
   if (!context.enabled) return { kind: 'ignore' }
   // With the character typed: a shortcut is recorded by the letter the keyboard layout gives, and is recognised the same way.
   const pressed = { code: key.code, key: key.key, metaKey: key.meta, ctrlKey: key.control, altKey: key.alt, shiftKey: key.shift }
-  const direction = acceleratorMatches(context.forward, pressed, context.layout) ? 1 : acceleratorMatches(context.back, pressed, context.layout) ? -1 : 0
+  const direction = acceleratorMatches(context.forward, pressed, context.layout, context.platform) ? 1 : acceleratorMatches(context.back, pressed, context.layout, context.platform) ? -1 : 0
   if (context.holding) {
     if (context.holding.some((modifier) => !key[modifier])) return { kind: 'commit' }
     if (key.type === 'keyUp') return key.code === 'Tab' ? { kind: 'swallow' } : { kind: 'ignore' }

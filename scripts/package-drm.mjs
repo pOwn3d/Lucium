@@ -10,6 +10,8 @@
 //                                                  main process and the plain and plugin helpers, which Widevine needs; not for the renderer and GPU helpers), then checks what is shipped: `codesign --verify --deep
 //                                                  --strict`, the entitlements of every piece, the keychain helper's own signature, `evs-vmp verify-pkg`; any
 //                                                  failure stops it
+//   --arch arm64|x64                            the processor of the build (arm64 when not given, as always). x64 builds the Intel application: x86_64 helpers,
+//                                                  dist-drm/mac-x64/, the castLabs build of ecs-<version>-x64 (LUCIUM_ECS_DIST); either Mac can make it
 //   --as-lucium                                 builds it under the name and the identifier of the normal application (dist-drm/mac-arm64/Lucium.app), to be
 //                                                  installed in its place; without it, "Lucium DRM" is a second application beside it
 //   --castlabs-fuses                               the fuses of the installed variant (scripts/build-drm-release.sh passes it by default):
@@ -52,7 +54,7 @@
 // build/drm-engine-exception.json, the only place for it, names another stable one and says why. No option of this script lifts the check.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -70,6 +72,14 @@ const { CASTLABS_FUSES, CASTLABS_SET, TRIAL_FUSES, castlabsReleaseFuses, fuseOpt
 const { engineNoticeProblems, shippedNoticeProblems } = createRequire(import.meta.url)('./notices/shipped-notices.cjs')
 // The identity is checked as the disk image checks it: its whole name, among the Developer ID Application identities of the keychain.
 const { chooseIdentity } = await import('../src/main/make-dmg.ts')
+// What differs between the Apple silicon build and the Intel one (--arch, arm64 by default), as pure functions a test plays on any host.
+const { archFromArgs, builderArchArgs, buildFolderOf, ecsFolderName, hostProblem, koffiProblem, nativeBuildArgs, packagedFolder } = await import('../src/main/mac-build-plan.ts')
+const archChoice = archFromArgs(process.argv.slice(2))
+if ('problem' in archChoice) {
+  console.error(`package-drm: ${archChoice.problem}`)
+  process.exit(1)
+}
+const buildArch = archChoice.arch
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const tools = join(homedir(), 'Library/Application Support/lucium-drm-tools')
@@ -77,7 +87,7 @@ const tools = join(homedir(), 'Library/Application Support/lucium-drm-tools')
 const pinnedElectron = String(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies?.electron ?? '')
 const engineExceptionPath = join(root, ENGINE_EXCEPTION_FILE)
 const engineException = readEngineException(existsSync(engineExceptionPath) ? readFileSync(engineExceptionPath, 'utf8') : null, pinnedElectron)
-const ecsDist = process.env.LUCIUM_ECS_DIST ?? join(tools, `ecs-${expectedEngine(pinnedElectron, engineException.exception)}`)
+const ecsDist = process.env.LUCIUM_ECS_DIST ?? join(tools, ecsFolderName(expectedEngine(pinnedElectron, engineException.exception), buildArch))
 const evsBin = process.env.LUCIUM_EVS_BIN ?? join(tools, 'evs-venv/bin')
 const identity = process.env.LUCIUM_SIGN_IDENTITY
 const wantVmp = process.argv.includes('--vmp')
@@ -95,7 +105,7 @@ const fuseCheck = trial ? 'fuse trial' : 'castlabs fuses'
 // The name shown and the name of the .app. It never reaches app.name (the productName of package.json, `Lucium`), which names the profile: see electron-builder.yml.
 const productName = trial?.productName ?? (asLucium ? 'Lucium' : 'Lucium DRM')
 const output = trial?.output ?? join(root, 'dist-drm')
-const app = join(output, 'mac-arm64', `${productName}.app`)
+const app = join(output, buildFolderOf(buildArch), `${productName}.app`)
 /** The keychain helper as build.sh makes it, and where the application carries it (src/main/vault-keychain.ts, `keychainPaths`). */
 const helperOut = join(root, 'out-native')
 const helperBuilt = join(helperOut, 'LuciumKeychain.xpc')
@@ -117,7 +127,10 @@ const run = (command, args, options = {}) => {
   if (result.status !== 0) fail(`${command} ${args[0] ?? ''} failed (exit ${result.status})`)
 }
 
-if (process.platform !== 'darwin' || process.arch !== 'arm64') fail('this builds the Apple silicon application, on a Mac')
+const hostRefusal = hostProblem(buildArch, process)
+if (hostRefusal) fail(hostRefusal)
+const koffiRefusal = koffiProblem(buildArch, existsSync(join(root, 'node_modules/.pnpm')) ? readdirSync(join(root, 'node_modules/.pnpm')) : [])
+if (koffiRefusal) fail(koffiRefusal)
 // A wrong exception file is said first: the folder looked for below depends on it.
 if (engineException.problem) fail(engineException.problem)
 if (!existsSync(join(ecsDist, 'Electron.app'))) fail(`no Electron.app in ${ecsDist}: set LUCIUM_ECS_DIST to the unzipped castLabs build (docs/drm.md)`)
@@ -155,9 +168,8 @@ console.log(`package-drm: ${productName} on the castLabs Electron ${electronVers
 /** @type {NodeJS.ProcessEnv} */
 const helperEnv = { ...process.env, LUCIUM_NATIVE_OUT: helperOut }
 if (!wantApple) delete helperEnv.LUCIUM_SIGN_IDENTITY
-run('bash', ['native/vault-keychain/build.sh', '--arch', 'arm64'], { env: helperEnv })
-run('bash', ['native/vault-xpc/build.sh', '--arch', 'arm64'], { env: helperEnv })
-run('bash', ['native/system-translate/build.sh', '--arch', 'arm64'], { env: helperEnv })
+// The helpers are built for the processor of the build (--arch): an Intel app carries x86_64 helpers.
+for (const helper of nativeBuildArgs(buildArch)) run('bash', helper, { env: helperEnv })
 run('node_modules/.bin/electron-vite', ['build'])
 // Not signed here: the VMP signature of the service has to come before the one of Apple.
 // castLabs' FAQ: the free EVS signs the unmodified binaries and those where only fuses of its "supported set" changed, and answers "Binary signature denied"
@@ -167,6 +179,7 @@ run('node_modules/.bin/electron-vite', ['build'])
 run('node_modules/.bin/electron-builder', [
   '--mac',
   '--dir',
+  ...builderArchArgs(buildArch),
   `-c.electronDist=${ecsDist}`,
   `-c.electronVersion=${electronVersion}`,
   `-c.productName=${productName}`,
@@ -186,10 +199,10 @@ run('node_modules/.bin/electron-builder', [
   ] : [])
 ])
 
-// electron-builder writes the arm64 build to `mac` (its name when the architecture is not given); this script signs and checks `mac-arm64`.
+// electron-builder writes the build to `mac` (its name when the architecture is not given, or is x64); this script signs and checks `mac-<arch>`.
 // Without this move, every signature would be put over the build of the previous run, and the new code would never be shipped.
-const packaged = join(output, 'mac')
-const shipped = join(output, 'mac-arm64')
+const packaged = join(output, packagedFolder)
+const shipped = join(output, buildFolderOf(buildArch))
 if (existsSync(packaged)) {
   rmSync(shipped, { recursive: true, force: true })
   renameSync(packaged, shipped)
@@ -253,8 +266,8 @@ const noAsk = process.stdin.isTTY ? [] : ['-n']
 // installed build. The session of the account (~/.config/evs/config.json) is the same.
 const evsEnv = trial ? { ...process.env, EVS_CACHE_FILE: join(output, 'evs-cache.json') } : process.env
 if (wantVmp) {
-  run(evs, [...noAsk, 'sign-pkg', join(output, 'mac-arm64')], { env: evsEnv })
-  execFileSync(evs, [...noAsk, 'verify-pkg', join(output, 'mac-arm64')], { stdio: 'inherit', env: evsEnv })
+  run(evs, [...noAsk, 'sign-pkg', join(output, buildFolderOf(buildArch))], { env: evsEnv })
+  execFileSync(evs, [...noAsk, 'verify-pkg', join(output, buildFolderOf(buildArch))], { stdio: 'inherit', env: evsEnv })
 }
 
 // The sentence macOS shows when a page reaches a device of the local network (electron-builder.yml writes it): without it the system refuses those
@@ -335,7 +348,7 @@ if (wantApple) {
   if (plugins.length !== 1) fail(`${plugins.length} plugin helper(s) found, expected one: the Widevine module would not load`)
   console.log(`package-drm: entitlements of the ${pieces.length} pieces checked, each the exact set of its plist; the renderer and GPU helpers keep library validation`)
   // The VMP signature has to survive the one of Apple: checked again on the final package.
-  run(evs, [...noAsk, 'verify-pkg', join(output, 'mac-arm64')], { env: evsEnv })
+  run(evs, [...noAsk, 'verify-pkg', join(output, buildFolderOf(buildArch))], { env: evsEnv })
 }
 console.log(`package-drm: ${app}${wantVmp ? '' : ' (not signed: the protected videos will not play before the VMP signature)'}`)
 if (trial) console.log(`package-drm: trial copy, its own data folder: ${join(homedir(), 'Library/Application Support', trial.dataName)} (not installed anywhere)`)

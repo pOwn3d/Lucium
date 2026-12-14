@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSettings } from './model'
-import { SHARE_LABEL_MAX, SHARE_WINDOWS_MAX, shareChoices, shareRefusal, shareStreams, type ShareChoice } from './display-media'
+import { canShareAudio, initialChoice, SHARE_THUMBNAILS_MAX, sharePickerKind, thumbnailIds, SHARE_LABEL_MAX, SHARE_WINDOWS_MAX, searchChoices, shareChoices, shareRefusal, shareSiteOf, shareStreams, type ShareChoice } from './display-media'
 
 describe('shareChoices', () => {
   it('lists the displays first, then the windows in the order the system gave them', () => {
@@ -90,5 +90,142 @@ describe('shareStreams', () => {
 describe('the setting', () => {
   it('lets sites ask to share by default; the prompt and the click are what stop a page', () => {
     expect(defaultSettings().allowScreenShare).toBe(true)
+  })
+})
+
+describe('shareChoices with the context of the machine', () => {
+  const sources = [
+    { id: 'window:9:0', name: 'Réunion — Meet' },
+    { id: 'screen:1:0', name: 'Entire Screen', displayId: '69' },
+    { id: 'screen:2:0', name: 'Screen 2', displayId: '77' },
+    { id: 'window:5:0', name: 'Notes' },
+    { id: 'window:6:0', name: 'Navigation privée' }
+  ]
+  const displays = [
+    { id: '69', label: 'Écran intégré', width: 1512, height: 982 },
+    { id: '77', label: 'DELL U2723QE', width: 3840, height: 2160 }
+  ]
+
+  it('names a display as the system does, with its size, and numbers the ones the system does not name', () => {
+    const [first, second] = shareChoices(sources, { displays })
+    expect([first!.label, first!.detail]).toEqual(['Écran intégré', '1512 × 982'])
+    expect([second!.label, second!.detail]).toEqual(['DELL U2723QE', '3840 × 2160'])
+    const unnamed = shareChoices(sources, { displays: [{ id: '69', label: '  ', width: 0, height: 0 }] }).filter((c) => c.kind === 'screen')
+    expect(unnamed.map((c) => [c.label, c.detail])).toEqual([['Écran 1', undefined], ['Écran 2', undefined]])
+  })
+
+  it('never offers a private window of Lucium, by its native number, and says nothing of it', () => {
+    const labels = shareChoices(sources, { displays, excluded: new Set(['6']) }).map((c) => c.label)
+    expect(labels).not.toContain('Navigation privée')
+    expect(shareChoices(sources, { displays }).map((c) => c.label)).toContain('Navigation privée')
+  })
+
+  it('puts the window of the page that asks last, marked, even when it was first in the system order', () => {
+    const choices = shareChoices(sources, { displays, ownId: 'window:9:0' })
+    expect(choices.at(-1)).toMatchObject({ id: 'window:9:0', own: true, label: 'Réunion — Meet' })
+    expect(choices.filter((c) => c.own)).toHaveLength(1)
+    // Listed once: the window of the page is not also one of the windows in front.
+    expect(choices.filter((c) => c.id === 'window:9:0')).toHaveLength(1)
+  })
+
+  it('keeps the window of the page even past the limit of windows, and gives it a name when the system gives none', () => {
+    const many = [
+      ...Array.from({ length: SHARE_WINDOWS_MAX + 5 }, (_, i) => ({ id: `window:${100 + i}:0`, name: `Fenêtre ${i}` })),
+      { id: 'window:9:0', name: '' }
+    ]
+    const choices = shareChoices(many, { ownId: 'window:9:0' })
+    expect(choices).toHaveLength(SHARE_WINDOWS_MAX + 1)
+    expect(choices.at(-1)).toMatchObject({ id: 'window:9:0', own: true, label: 'Cette fenêtre' })
+  })
+
+  it('does not take a source for the window of the page unless its id is the same', () => {
+    expect(shareChoices(sources, { ownId: 'window:99:0' }).some((c) => c.own)).toBe(false)
+  })
+})
+
+describe('searchChoices', () => {
+  const choices: ShareChoice[] = [
+    { id: 'screen:1:0', kind: 'screen', label: 'Écran intégré' },
+    { id: 'window:1:0', kind: 'window', label: 'Figma — Maquette app' },
+    { id: 'window:2:0', kind: 'window', label: 'Terminal — zsh' }
+  ]
+
+  it('finds a name without caring for accents or case, and wants every word', () => {
+    expect(searchChoices(choices, 'ECRAN').map((c) => c.id)).toEqual(['screen:1:0'])
+    expect(searchChoices(choices, 'fig maq').map((c) => c.id)).toEqual(['window:1:0'])
+    expect(searchChoices(choices, 'fig zsh')).toEqual([])
+  })
+
+  it('gives every choice back for an empty query, and none for a word that is nowhere', () => {
+    expect(searchChoices(choices, '  ')).toHaveLength(3)
+    expect(searchChoices(choices, 'zzz')).toEqual([])
+  })
+})
+
+describe('initialChoice', () => {
+  const choices: ShareChoice[] = [
+    { id: 'window:1:0', kind: 'window', label: 'Notes' },
+    { id: 'screen:1:0', kind: 'screen', label: 'Écran entier' },
+    { id: 'window:2:0', kind: 'window', label: 'Mail' }
+  ]
+
+  it('starts on the last choice when it is still listed, else on the first display, else on the first choice', () => {
+    expect(initialChoice(choices, 'window:2:0')).toBe('window:2:0')
+    expect(initialChoice(choices, 'window:404:0')).toBe('screen:1:0')
+    expect(initialChoice(choices, null)).toBe('screen:1:0')
+    expect(initialChoice([choices[0]!], null)).toBe('window:1:0')
+    expect(initialChoice([], 'window:2:0')).toBeNull()
+  })
+})
+
+describe('the sound and the site of the picker', () => {
+  it('offers sound for a whole display, asked by the page, on Windows only', () => {
+    expect(canShareAudio('screen', true, 'win32')).toBe(true)
+    expect(canShareAudio('screen', false, 'win32')).toBe(false)
+    expect(canShareAudio('window', true, 'win32')).toBe(false)
+    expect(canShareAudio('screen', true, 'darwin')).toBe(false)
+    expect(canShareAudio('screen', true, 'linux')).toBe(false)
+  })
+
+  it('leaves the sound out when the user unticked the box', () => {
+    const screen: ShareChoice = { id: 'screen:1:0', kind: 'screen', label: 'Écran entier' }
+    expect(shareStreams(screen, true, 'win32')).toEqual({ video: { id: 'screen:1:0', name: 'Écran entier' }, audio: 'loopback' })
+    expect(shareStreams(screen, true, 'win32', false).audio).toBeUndefined()
+  })
+
+  it('names the host of the page, never its path or query, and nothing for an address that is not one', () => {
+    expect(shareSiteOf('https://meet.google.com/abc-defg?authuser=2')).toBe('meet.google.com')
+    expect(shareSiteOf('http://localhost:3000/x')).toBe('localhost:3000')
+    expect(shareSiteOf('not a url')).toBe('')
+    expect(shareSiteOf(`https://${'a'.repeat(300)}.example/`).length).toBeLessThanOrEqual(253)
+  })
+})
+
+describe('sharePickerKind', () => {
+  it('keeps the menu on Linux under Wayland, where the portal of the system lists one stream', () => {
+    expect(sharePickerKind('linux', 'wayland')).toBe('menu')
+  })
+
+  it('gives the sheet on macOS, Windows, Linux under X11 and Linux without a session type', () => {
+    expect(sharePickerKind('darwin', undefined)).toBe('sheet')
+    expect(sharePickerKind('darwin', 'wayland')).toBe('sheet')
+    expect(sharePickerKind('win32', undefined)).toBe('sheet')
+    expect(sharePickerKind('linux', 'x11')).toBe('sheet')
+    expect(sharePickerKind('linux', undefined)).toBe('sheet')
+  })
+})
+
+describe('thumbnailIds', () => {
+  it('asks pictures for the first windows only, and always for every display and the window of the page that asks', () => {
+    expect(SHARE_THUMBNAILS_MAX).toBe(12)
+    const choices: ShareChoice[] = [
+      { id: 'screen:1:0', kind: 'screen', label: 'Écran 1' },
+      ...Array.from({ length: 15 }, (_, n): ShareChoice => ({ id: `window:${n + 10}:0`, kind: 'window', label: `Fenêtre ${n + 1}` })),
+      { id: 'screen:2:0', kind: 'screen', label: 'Écran 2' },
+      { id: 'window:99:0', kind: 'window', label: 'Réunion', own: true }
+    ]
+    const ids = thumbnailIds(choices)
+    expect(ids).toEqual(['screen:1:0', ...Array.from({ length: 12 }, (_, n) => `window:${n + 10}:0`), 'screen:2:0', 'window:99:0'])
+    expect(ids).not.toContain('window:22:0')
   })
 })

@@ -2,12 +2,12 @@
 // the live view of the tab into a small window without a frame that stays above the others (Page.lendView: nothing loads again, nothing is
 // captured), brings the video to fill it where it is (engine/floating-video-scripts.ts), and lays a bar of controls over it (src/renderer/
 // floating-video.tsx). One video floats at a time, for the whole group of windows. « Revenir à l'onglet » and the close button give the view back
-// to its tab, which is shown, selected, in its window; so does ⌘W in the floating window. The site's own Picture in Picture button is not this:
-// it keeps the system's window. What the bar shows and asks: shared/floating-video.ts.
+// to its tab, which is shown, selected, in its window; so does ⌘W in the floating window. The site's own Picture in Picture button and the automatic picture
+// lead here too (Browser.takeSitePictureInPicture, floatWatchedVideo); the system's window is the fallback. What the bar shows and asks: shared/floating-video.ts.
 
 import { ipcMain, type BrowserWindow, type IpcMainEvent, type WebContentsView } from 'electron'
 import { Channel } from '@shared/ipc'
-import { aspectOf, canSeek, floatingBounds, muteSteps, parseFloatingCommand, FLOATING_WATCH_MS, type FloatingVideoCommand, type FloatingVideoFacts, type FloatingVideoState } from '@shared/floating-video'
+import { aspectOf, canSeek, dragTarget, floatingBounds, muteSteps, parseFloatingCommand, FLOATING_WATCH_MS, type FloatingVideoCommand, type FloatingVideoFacts, type FloatingVideoState } from '@shared/floating-video'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
 import type { Rect } from '@shared/window-layout'
@@ -42,6 +42,8 @@ export interface FloatingVideoDeps {
   trusted: Set<number>
   /** The work area of the screen the window `near` is on (the main screen for null). */
   workArea(near: Rect | null): Rect
+  /** A video is about to float: what else floats (the call mini window) goes back to its tab. One floating window at a time. */
+  beforeFloat?(): void
   /** Where the bar's messages are listened to (Electron's ipcMain; a test gives its own). */
   ipc?: { on(channel: string, listener: (event: IpcMainEvent, ...args: unknown[]) => void): unknown }
 }
@@ -65,6 +67,8 @@ interface Floating {
   /** The reading of the video while the bar is on screen. */
   watch: ReturnType<typeof setInterval> | null
   over: boolean
+  /** The video is held: where the pointer and the window were at the press (the bar moves the frameless window by its video). */
+  drag: { pointer: { x: number; y: number }; window: { x: number; y: number } } | null
 }
 
 export class FloatingVideo {
@@ -112,6 +116,7 @@ export class FloatingVideo {
     try {
       const where = await page.findFloatingVideo()
       if (where !== 'page') return { ok: false, reason: where === 'frame' ? 'frame' : 'no-video' }
+      this.deps.beforeFloat?.()
       if (this.current) this.end(this.current, 'quiet')
       const stage = await page.stageFloatingVideo()
       if (!stage.staged) return { ok: false, reason: stage.reason === 'gone' ? 'gone' : stage.reason === 'error' ? 'refused' : 'no-video', ...(stage.detail ? { detail: stage.detail } : {}) }
@@ -133,7 +138,7 @@ export class FloatingVideo {
       this.deps.trusted.add(bar.webContents.id)
       // Above the page: the bar covers the whole window, so the page under it is shown but never touched.
       win.contentView.addChildView(bar)
-      floating = { tabId, page, owner, win, bar, loan, aspect, pinned: true, facts: null, watch: null, over: false }
+      floating = { tabId, page, owner, win, bar, loan, aspect, pinned: true, facts: null, watch: null, over: false, drag: null }
       const self = floating
       this.current = floating
       win.setAspectRatio(aspect)
@@ -198,6 +203,9 @@ export class FloatingVideo {
       case 'close':
         this.end(floating, command.kind)
         return
+      case 'drag':
+        this.drag(floating, command)
+        return
       case 'pin':
         floating.pinned = !floating.pinned
         this.pin(floating.win, floating.pinned)
@@ -224,6 +232,24 @@ export class FloatingVideo {
         break
     }
     await this.refresh(floating)
+  }
+
+  /**
+   * The window follows the pointer while the video is held. Done here and not by a draggable region of the bar's page (`-webkit-app-region`): a
+   * region takes the mouse events of what it covers, and the whole window is the video, where the pointer moving is what shows the bar.
+   */
+  private drag(floating: Floating, command: Extract<FloatingVideoCommand, { kind: 'drag' }>): void {
+    if (floating.win.isDestroyed()) return
+    const pointer = { x: command.x, y: command.y }
+    if (command.phase === 'start') {
+      const { x, y } = floating.win.getBounds()
+      floating.drag = { pointer, window: { x, y } }
+    } else if (!floating.drag) return
+    else if (command.phase === 'end') floating.drag = null
+    else {
+      const to = dragTarget(floating.drag.window, floating.drag.pointer, pointer)
+      floating.win.setPosition(to.x, to.y)
+    }
   }
 
   /** Ends a floating video: the page is given back as it was, the view goes back to its tab, the window and its bar go. */

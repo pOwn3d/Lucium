@@ -128,6 +128,16 @@ export function nativeWindowId(sourceId: string): string | null {
   return /^window:(-?\d+):/.exec(sourceId)?.[1] ?? null
 }
 
+/** The native numbers of the windows given (the private windows of Lucium), a destroyed one or one without a window id left out: what the picker of what to share never offers. */
+export function privateWindowNumbers(windows: Iterable<{ isDestroyed(): boolean; getMediaSourceId(): string }>): Set<string> {
+  const numbers = new Set<string>()
+  for (const w of windows) {
+    const native = w.isDestroyed() ? null : nativeWindowId(w.getMediaSourceId())
+    if (native !== null) numbers.add(native)
+  }
+  return numbers
+}
+
 /**
  * The windows Lucium does not offer, by native number. `privateWindows`: the private windows of Lucium (never listed, never captured).
  * `ownWindows`: the share's own view and command windows (a window that shows the share of itself would loop).

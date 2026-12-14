@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { injectBrowserAction } from 'electron-chrome-extensions/browser-action'
 import { Channel, isPrivateSurface, type LuciumApi, type LittleState, type OverlayRequest, type UiSnapshot } from '../shared/ipc'
 import type { FloatingVideoState } from '../shared/floating-video'
+import type { CallWindowState } from '../shared/call-window'
 import type { ResourceReport } from '../shared/resources'
 
 // The focus of the window, kept from the start: the main process tells it once the page has loaded, before the interface listens (main/shell/window-focus.ts).
@@ -19,19 +20,25 @@ const api: LuciumApi = {
   nav: (command) => ipcRenderer.send(Channel.nav, command),
   openOverlay: (request) => ipcRenderer.send(Channel.openOverlay, request),
   closeOverlay: () => ipcRenderer.send(Channel.closeOverlay),
-  submitUrl: (url, mode, instant) => ipcRenderer.send(Channel.submitUrl, url, mode, instant),
+  submitUrl: (url, mode, instant, privately) => ipcRenderer.send(Channel.submitUrl, url, mode, instant, privately),
   loadExtension: () => ipcRenderer.invoke(Channel.loadExtension),
   find: (text, options) => ipcRenderer.send(Channel.find, text, options),
   searchHistory: (query, limit, profileId) => ipcRenderer.invoke(Channel.searchHistory, query, limit, profileId),
   forgetHistory: (url, profileId, undoable) => ipcRenderer.invoke(Channel.forgetHistory, url, profileId, undoable),
   putBackHistory: (url, profileId) => ipcRenderer.invoke(Channel.putBackHistory, url, profileId),
   forgetHistoryDay: (from, to, profileId) => ipcRenderer.invoke(Channel.forgetHistoryDay, from, to, profileId),
+  forgetHistoryRange: (range, profileId) => ipcRenderer.invoke(Channel.forgetHistoryRange, range, profileId),
+  searchPageContent: (query, profileId) => ipcRenderer.invoke(Channel.searchPageContent, query, profileId),
+  clearPageIndex: () => ipcRenderer.invoke(Channel.clearPageIndex),
   showMenu: (target) => ipcRenderer.send(Channel.showMenu, target),
+  showAppMenu: (anchor) => ipcRenderer.send(Channel.showAppMenu, anchor),
   toggleReadable: (id) => ipcRenderer.send(Channel.toggleReadable, id),
+  togglePhonePreview: (id) => ipcRenderer.send(Channel.togglePhonePreview, id),
   downloadAction: (id, command) => ipcRenderer.send(Channel.downloadAction, id, command),
+  dragDownload: (id) => ipcRenderer.send(Channel.dragDownload, id),
   answerPermission: (id, allow, remember) => ipcRenderer.send(Channel.answerPermission, id, allow, remember),
   answerAuth: (id, credentials) => ipcRenderer.send(Channel.answerAuth, id, credentials),
-  answerExtensionReview: (id, allow) => ipcRenderer.send(Channel.answerExtensionReview, id, allow),
+  answerExtensionReview: (id, allow, proxy) => ipcRenderer.send(Channel.answerExtensionReview, id, allow, proxy === true),
   openWebStore: () => ipcRenderer.send(Channel.openWebStore),
   pathOfDroppedFile: (file) => {
     try {
@@ -48,6 +55,8 @@ const api: LuciumApi = {
   extensionUpdates: (target) => ipcRenderer.send(Channel.extensionUpdates, target),
   answerDialog: (id, answer) => ipcRenderer.send(Channel.answerDialog, id, answer),
   answerLeave: (id, leave) => ipcRenderer.send(Channel.answerLeave, id, leave),
+  answerShare: (id, picked, audio) => ipcRenderer.send(Channel.answerShare, id, picked, audio),
+  shareThumbnails: (id, ids) => ipcRenderer.invoke(Channel.shareThumbnails, id, ids),
   hotEdge: (inside) => ipcRenderer.send(Channel.hotEdge, inside),
   littleAction: (id, command) => ipcRenderer.send(Channel.littleAction, id, command),
   onLittleState: (listener) => {
@@ -70,6 +79,7 @@ const api: LuciumApi = {
   siteCookieCount: (host, subdomains) => ipcRenderer.invoke(Channel.siteCookieCount, host, subdomains),
   clearSites: (request) => ipcRenderer.invoke(Channel.clearSites, request),
   clearSiteNow: () => ipcRenderer.send(Channel.clearSiteNow),
+  clearEverything: (kind) => ipcRenderer.send(Channel.clearEverything, kind),
   reloadAllTabs: (everything?: boolean) => ipcRenderer.send(Channel.reloadAllTabs, everything === true),
   reloadSpaceTabs: () => ipcRenderer.send(Channel.reloadSpaceTabs),
   splitDrag: (phase, tabId) => ipcRenderer.send(Channel.splitDrag, phase, tabId),
@@ -90,6 +100,8 @@ const api: LuciumApi = {
   windowSidebar: (change) => ipcRenderer.send(Channel.windowSidebar, change),
   goToWindow: (id) => ipcRenderer.send(Channel.goToWindow, id),
   omniboxEnter: (request) => ipcRenderer.send(Channel.omniboxEnter, request),
+  omniboxInput: (request) => ipcRenderer.invoke(Channel.omniboxInput, request),
+  omniboxCancel: () => ipcRenderer.send(Channel.omniboxCancel),
   resetZoom: () => ipcRenderer.send(Channel.resetZoom),
   bookmarksTransfer: (request) => ipcRenderer.invoke(Channel.bookmarksTransfer, request),
   openAsApp: () => ipcRenderer.send(Channel.openAsApp),
@@ -110,12 +122,15 @@ const api: LuciumApi = {
   killProcess: (pid) => ipcRenderer.invoke(Channel.killProcess, pid),
   shareSite: () => ipcRenderer.send(Channel.shareSite),
   openDevTools: () => ipcRenderer.send(Channel.openDevTools),
+  localSiteAction: (tabId, action) => ipcRenderer.send(Channel.localSiteAction, tabId, action),
   exportData: (request) => ipcRenderer.invoke(Channel.exportData, request),
   exportBookmarks: (options) => ipcRenderer.invoke(Channel.exportBookmarks, options),
   answerPassphrase: (id, passphrase) => ipcRenderer.send(Channel.answerPassphrase, id, passphrase),
   lockUnlock: (request) => ipcRenderer.invoke(Channel.lockUnlock, request),
   lockConfigure: (request) => ipcRenderer.invoke(Channel.lockConfigure, request),
+  sync: (request) => ipcRenderer.invoke(Channel.syncRequest, request),
   passwords: (request) => ipcRenderer.invoke(Channel.passwords, request),
+  fileLibrary: (request) => ipcRenderer.invoke(Channel.fileLibrary, request),
   moveTabsToSpace: (ids, spaceId) => ipcRenderer.send(Channel.moveTabsToSpace, ids, spaceId),
   tabDrag: (phase, ids) => ipcRenderer.send(Channel.tabDrag, phase, ids),
   dropWindowTabs: (target) => ipcRenderer.send(Channel.dropWindowTabs, target),
@@ -138,11 +153,18 @@ const api: LuciumApi = {
     return () => ipcRenderer.removeListener(Channel.floatingVideoState, handler)
   },
   floatingVideoTab: (tabId, command) => ipcRenderer.send(Channel.floatingVideoTab, tabId, command),
+  callWindowAction: (command) => ipcRenderer.send(Channel.callWindowAction, command),
+  onCallWindowState: (listener) => {
+    const handler = (_e: Electron.IpcRendererEvent, state: CallWindowState) => listener(state)
+    ipcRenderer.on(Channel.callWindowState, handler)
+    return () => ipcRenderer.removeListener(Channel.callWindowState, handler)
+  },
   stopTabCapture: (tabId) => ipcRenderer.send(Channel.stopTabCapture, tabId),
   sleepTab: (tabId) => ipcRenderer.send(Channel.sleepTab, tabId),
   thawTab: (tabId) => ipcRenderer.send(Channel.thawTab, tabId),
   setTabAddress: (tabId, input) => ipcRenderer.send(Channel.tabAddress, tabId, input),
   blockedCount: (tabId) => ipcRenderer.invoke(Channel.blockedCount, tabId),
+  blockedHosts: (tabId) => ipcRenderer.invoke(Channel.blockedHosts, tabId),
   sessionBlockedCount: () => ipcRenderer.invoke(Channel.sessionBlockedCount),
   ollamaTest: (url) => ipcRenderer.invoke(Channel.ollamaTest, url),
   ollamaModels: (url) => ipcRenderer.invoke(Channel.ollamaModels, url),
@@ -157,7 +179,7 @@ const api: LuciumApi = {
   copyCalcResult: (text) => ipcRenderer.send(Channel.copyCalcResult, text),
   readClipboardText: () => ipcRenderer.invoke(Channel.clipboardRead),
   writeClipboardText: (text) => ipcRenderer.invoke(Channel.clipboardWrite, text),
-  markdownExport: () => ipcRenderer.send(Channel.markdownExport),
+  markdownExport: (mode) => ipcRenderer.send(Channel.markdownExport, mode),
   themeCode: (request) => ipcRenderer.invoke(Channel.themeCode, request),
   boostShare: (request) => ipcRenderer.invoke(Channel.boostShare, request),
   boostPreview: (boostId) => ipcRenderer.invoke(Channel.boostPreview, boostId),
@@ -194,11 +216,13 @@ const api: LuciumApi = {
   testProxy: (address) => ipcRenderer.invoke(Channel.testProxy, address),
   webHardware: (request) => ipcRenderer.invoke(Channel.webHardware, request),
   newPrivateTab: () => ipcRenderer.send(Channel.newPrivateTab),
+  newPrivateWindow: () => ipcRenderer.send(Channel.newPrivateWindow),
   userScripts: (request) => ipcRenderer.invoke(Channel.userScripts, request),
   extensionsPage: (request) => ipcRenderer.invoke(Channel.extensionsPage, request),
   spaceImage: (request) => ipcRenderer.invoke(Channel.spaceImage, request),
   spaceBackgroundMedia: (request) => ipcRenderer.invoke(Channel.spaceBackgroundMedia, request),
   webPanel: (request) => ipcRenderer.send(Channel.webPanel, request),
+  offlineCopy: (request) => ipcRenderer.invoke(Channel.offlineCopy, request),
   notes: (request) => ipcRenderer.invoke(Channel.notes, request),
   noteFiles: (request) => ipcRenderer.invoke(Channel.noteFiles, request),
   onSnapshot: (listener) => {

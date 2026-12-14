@@ -1,15 +1,19 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The policies of the network and the hooks of
 // webRequest: the blocker, the response policy, the stand-ins, the page guard, WebRTC, the privacy headers, proxies, DNS, cookies, the data of a profile.
 
+import { containerFoldersOfProfile, wipeSession, wipeFailure } from './container-store'
+import { containerSessionOf, containerPartition, CONTAINER_DIR_PREFIX } from '@shared/container-id'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { readFile, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, session, ipcMain, type Session, type IpcMainEvent, type WebContents, type WebFrameMain } from 'electron'
+import { app, net as electronNet, session, ipcMain, webContents, type Session, type IpcMainEvent, type WebContents, type WebFrameMain } from 'electron'
 import type { EngineInfo } from '@shared/ipc'
+import { cleanMinimumFontSize } from '@shared/min-font-size'
 import type { SiteDataResult } from '@shared/site-data'
 import { NO_PLAN, PAGE_GUARD, guardPageUrl, type GuardPlan } from '@shared/page-guard'
 import { pageOrigin } from '@shared/inner-guard'
+import type { UploadPart } from '@shared/extension-request-body'
 import type { FingerprintConfig } from '@shared/fingerprint'
 import { guardWorld } from '../../preload/guard-world'
 import { InnerGuard, innerGuardFor, innerGuardOf } from './inner-guard'
@@ -21,31 +25,37 @@ import { clearInterfaceIcons, clearInterfaceTraces, countSiteCookies, eraseSiteD
 import type { AutoplayMode } from '@shared/autoplay'
 import { profilePartition } from './profile-partition'
 import { applyHostResolver, type ProxyFollow, type ProxySession } from './network'
+import { ProxyPilots } from './proxy-pilot'
+import { webRtcGate } from './webrtc-gate'
+import type { ProxyRoute } from '@shared/extension-proxy'
 import type { SignedSession } from './own-requests'
 import { SiteIconCopies, type SiteIconDeps } from './site-icons'
 import type { SiteIconOwner } from '@shared/site-icon'
+import { clearProfileSession } from './clear-profile'
 import { listCookies as listJarCookies, removeCookies as removeJarCookies } from './cookie-book'
-import { appliedFor, type ProxyPlan } from '@shared/proxy'
+import { appliedFor, type ProxyPlan, appliedForRoute } from '@shared/proxy'
 import type { HostResolverConfig } from '@shared/dns'
 import type { CookieEntry, CookieRemoval } from '@shared/cookies'
 import { readPageText, type ReadOutcome } from './page-reader'
 import { rewriteNavigation, type PrivacyOptions } from '@shared/privacy'
+import { withTrimmedReferer } from '@shared/referer-trim'
 import { takesNavigationHints, withNavigationHints, type ClientHintHeaders } from '@shared/client-hints'
 import { SIGN_IN_PRELOAD_EXCLUDES, isSignInRequest, signInRequestHeaders } from '@shared/google-sign-in'
 import { engineClientHints, type HintSource } from './engine-client-hints'
 import { documentOfRequest, siteOf } from '@shared/party'
+import { cookiesBlockedFor, withoutCookieHeader, withoutSetCookie } from '@shared/third-party-cookies'
 import { netResourceType } from '@shared/net-rules'
 import { isStorePage } from '@shared/web-store'
-import { authChallenge, ExtensionNet, listenerLogins, NET_LIMITS, ruleGivenUpNote, type FrameDocument, type HookRequest, type WebRequestEvent } from './extension-net'
+import { authChallenge, ExtensionNet, listenerLogins, NET_LIMITS, ruleGivenUpNote, sessionNets, type FrameDocument, type HookRequest, type WebRequestEvent } from './extension-net'
 import { answerLocalFile, LOCAL_FILE_PATTERN, localPageRead, REFUSED_READ, sharedWithLocalPage } from './local-file-guard'
-import { certificateExceptions } from './error-pages'
+import { certificateExceptions, sessionDecisions } from './error-pages'
 import { noteStrictTransportAnswer, strictTransportHosts } from './strict-transport'
 import { strictTransportStore } from './strict-transport-store'
 import { profileDirectory, STORE_DIR } from './web-store-files'
 import { isProfileId } from '@shared/profiles'
 import type { ExtensionTabHooks, InnerGuardProvider, PageGuardProvider, PermissionPolicy, RequestBlocker, ResponsePolicy, SiteDataEngineRequest } from './types'
 import { t } from '@shared/i18n'
-import { pageGuardPath, PAGE_GUARD_ID, PAGE_GUARD_WORKER_ID } from './electron-engine-base'
+import { pageGuardPath, PAGE_GUARD_ID, PAGE_GUARD_WORKER_ID, Scope, Profile } from './electron-engine-base'
 import { ElectronEnginePreloads } from './electron-engine-preloads'
 
 /** What every hook of `session.webRequest` says of a request. */
@@ -58,6 +68,8 @@ export interface RequestDetails {
   initiatorOrigin?: string | undefined
   webContents?: WebContents | undefined
   frame?: WebFrameMain | null | undefined
+  /** The upload of a request that has a body (`onBeforeRequest` only): handed to an extension that asked for `requestBody`, bounded (shared/extension-request-body.ts). */
+  uploadData?: ReadonlyArray<UploadPart> | undefined
 }
 
 /** What the extensions make of the headers of an answer: the headers, or a cancel, and the status line of a redirect a listener asked for. */
@@ -81,6 +93,44 @@ export function isOwnRequest(details: RequestDetails): boolean {
 }
 
 export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
+  protected readonly proxyPilots = new ProxyPilots({
+    settled: (ses) => this.proxies.settled(ses),
+    isOn: (ses, applied) => this.proxies.isOn(ses, applied),
+    request: (ses, url) => electronNet.request({ url, session: ses as Session, cache: 'no-store', redirect: 'manual' }),
+    forceWebRtc: (ses, policy) => webRtcGate.force(ses, policy, webContents.getAllWebContents()),
+    emit: (profileId, extensionId, api, event, args) => this.emitToExtension(profileId, extensionId, api, event, args),
+    rehook: (ses) => this.installRequestEvents(ses as Session),
+    failure: (profileId) => {
+      for (const tell of this.proxyFailureListeners) tell(profileId)
+    },
+    otherServers: () => {
+      const plan = this.proxyPlan
+      if (!plan) return []
+      const others = Object.entries(plan.profiles).filter(([id]) => !this.proxyPilots.of(id)?.server).map(([, applied]) => applied)
+      return [plan.global, ...others].flatMap((applied) => (applied.proxyRules ? [applied.proxyRules] : []))
+    }
+  })
+
+  protected readonly proxyFailureListeners: Array<(profileId: string) => void> = []
+
+  onProxyFailure(handler: (profileId: string) => void): void {
+    this.proxyFailureListeners.push(handler)
+  }
+
+  onExtensionProxy(handler: (profileId: string, extensionId: string, route: ProxyRoute | null) => void): void {
+    this.proxyPilots.onRoute(handler)
+  }
+
+  /** An event for one extension of a profile: its running contexts, or its worker started for it. */
+  private emitToExtension(profileId: string, extensionId: string, api: string, event: string, args: unknown[]): void {
+    const scope = `chrome-extension://${extensionId}/`
+    const running = [...this.extensionWorkers].some((worker) => !worker.isDestroyed() && worker.scope === scope && this.workerProfile.get(worker) === profileId)
+    if (running) return this.emitShimEvent(extensionId, api, event, args, profileId)
+    // A stopped extension (switched off, removed) has nothing to hear.
+    if (!this.profiles.get(profileId)?.session.extensions?.getExtension(extensionId)) return
+    this.deliverToWorker(extensionId, profileId, api, event, args).catch((error: unknown) => console.warn(`[proxy] cannot send ${api}.${event} to ${extensionId}:`, error))
+  }
+
   info(): EngineInfo {
     return { name: 'electron', version: process.versions.electron, chromium: process.versions.chrome }
   }
@@ -143,7 +193,19 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     this.privacy = options
     // What the application asks for itself says what the pages say (own-requests.ts).
     this.ownRequests.set(options?.globalPrivacyControl === true)
-    for (const { session: ses } of this.profiles.values()) this.installRequestBlocker(ses)
+    for (const { session: ses } of this.profiles.values()) {
+      this.installRequestBlocker(ses)
+      // The answers lose their Set-Cookie in the response hook, which the request hook does not install.
+      this.installResponsePolicy(ses, this.headerHooks.get(ses)?.policyOf ?? (() => null))
+    }
+  }
+
+  setJsonViewer(on: boolean): void {
+    if (on === this.jsonViewer.enabled) return
+    this.jsonViewer.set(on, [...this.pages.values()].map((page) => page.webContents))
+    // The hook of the answers of every session is installed again, with the filter that fits the setting.
+    const sessions = [...this.profiles.values()].map((profile) => profile.session).concat([...this.scopes.values()].map((scope) => scope.session))
+    for (const ses of sessions) this.installResponsePolicy(ses, this.headerHooks.get(ses)?.policyOf ?? (() => null))
   }
 
   setResponsePolicy(policy: ResponsePolicy | null): void {
@@ -172,11 +234,15 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     this.proxyPlan = plan
     const jobs: Array<[string, Promise<string | null>]> = []
     for (const [id, profile] of this.profiles) jobs.push([`profile ${id}`, this.proxies.apply(profile.session, plan ? appliedFor(plan, id) : null, `profile ${id}`)])
-    for (const scope of this.scopes.values()) jobs.push(['a private window', this.proxies.apply(scope.session, plan ? plan.global : null, scope.key)])
+    for (const scope of this.scopes.values()) {
+      this.loadRoutedProfile(scope.routeProfile)
+      jobs.push(['a private window', this.proxies.apply(scope.session, plan ? appliedForRoute(plan, scope.routeProfile) : null, scope.key)])
+    }
     // The application's own requests (suggestions, filter lists, updates) follow the global proxy: they would otherwise leave by the system's route.
     jobs.push(['the application', this.proxies.apply(session.defaultSession, plan ? plan.global : null, 'the application')])
     jobs.push(...this.ownSessions.reapply())
     const results = await Promise.all(jobs.map(async ([what, job]) => [what, await job] as const))
+    this.proxyPilots.routesApplied()
     return results.filter(([, failure]) => failure !== null).map(([what, failure]) => `${what} : ${failure}`)
   }
 
@@ -193,6 +259,36 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
         if (signed) this.ownRequests.remove(signed)
       }
     }
+  }
+
+  /**
+   * A private context or a container goes where its profile goes while an extension routes that profile: same proxy, set before its first page
+   * navigates, same WebRTC policy, and the login of the proxy asked of that extension, which is told nothing of the pages. The extension is not
+   * loaded there. Without such a route, the general proxy.
+   */
+  protected routeScope(scope: Scope): void {
+    // The proxy first: the sign-in of `cover` waits for the change under way, and gives up on a session that is not on the proxy.
+    if (this.proxyPlan) {
+      this.loadRoutedProfile(scope.routeProfile)
+      void this.proxies.apply(scope.session, appliedForRoute(this.proxyPlan, scope.routeProfile), scope.key)
+    }
+    sessionNets.set(scope.session, { proxyLogin: (login) => this.proxyPilots.coveredLogin(scope.session, login) })
+    this.proxyPilots.cover(scope.routeProfile, scope.session)
+  }
+
+  protected unrouteScope(scope: Scope): void {
+    this.proxyPilots.uncover(scope.session)
+    sessionNets.delete(scope.session)
+  }
+
+  /** The login of a routed context is the extension's to give: its profile must be there, even when no tab of it was opened. */
+  private loadRoutedProfile(profileId: string): void {
+    if (this.proxyPlan?.routed?.includes(profileId)) this.ensureProfile(profileId)
+  }
+
+  /** The profile a page of a routed context waits for before it navigates, with its extensions. */
+  protected routedProfileOf(scope: Scope | undefined): Profile | undefined {
+    return scope && this.proxyPlan?.routed?.includes(scope.routeProfile) ? this.profiles.get(scope.routeProfile) : undefined
   }
 
   /** A session just made takes the proxy the settings give it (nothing at all while the option is off). */
@@ -222,11 +318,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     await clearInterfaceIcons(session.defaultSession)
   }
 
-  async clearProfileData(profileId: string): Promise<void> {
+  async clearProfileData(profileId: string, keepHosts: readonly string[] = [], sharedContainers = false): Promise<void> {
     const ses = session.fromPartition(profilePartition(profileId, 'clearing a profile'))
     // Extensions keep their storage and service workers in the same session: wiping them would break every extension of the profile.
-    const excludeOrigins = profileExtensionOrigins(this.loaded, profileId)
-    await ses.clearData(excludeOrigins.length > 0 ? { excludeOrigins } : {})
+    await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId), keepHosts })
     // HTTP authentication (the box a 401 opens) is cached outside the data `clearData` covers: a cleared profile must not stay signed in.
     await ses.clearAuthCache()
     // The hosts held to strict transport security tell which sites were visited (by a digest of their name): they go with the rest.
@@ -235,6 +330,31 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     this.resume?.forgetProfile(profileId)
     this.siteIcons.clear()
     await clearInterfaceTraces(session.defaultSession)
+    await this.clearContainerSessionsOf(profileId, keepHosts, sharedContainers)
+  }
+
+  /** The container sessions of a profile whose data are erased, open or left on disk; the spared sites are spared there too. */
+  private async clearContainerSessionsOf(profileId: string, keepHosts: readonly string[], shared: boolean): Promise<void> {
+    const wanted = profileId.toLowerCase()
+    const mine = (key: string): boolean => {
+      const parsed = containerSessionOf(key)
+      return parsed !== null && (parsed.profileId === null ? shared : parsed.profileId.toLowerCase() === wanted)
+    }
+    const partitions = join(app.getPath('userData'), 'Partitions')
+    const stored = existsSync(partitions) ? readdirSync(partitions).filter((name) => name.startsWith(CONTAINER_DIR_PREFIX)).map((name) => name.slice(CONTAINER_DIR_PREFIX.length)) : []
+    // One session per folder, under the name it is open with when it is (a folder's name is in lower case).
+    const keys = new Map([...stored, ...this.containerScopes.keys()].filter(mine).map((key) => [key.toLowerCase(), key] as const))
+    // Every one is tried; the first failure is the one said.
+    const results = await Promise.allSettled(
+      [...keys.values()].map(async (key) => {
+        const ses = session.fromPartition(containerPartition(key))
+        await clearProfileSession(ses, { extensionOrigins: [], keepHosts })
+        await ses.clearAuthCache()
+        strictTransportStore.forget(ses)
+      })
+    )
+    const failure = results.find((result) => result.status === 'rejected')
+    if (failure) throw failure.reason
   }
 
   /**
@@ -252,6 +372,29 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     this.siteIcons.clear()
     this.resume?.forgetProfile(profileId)
     await clearInterfaceTraces(session.defaultSession)
+    await this.eraseContainerSessionsOf(profileId)
+  }
+
+  /** The cookies and sites' data a deleted profile has of its own in the containers: its open contexts are erased and closed, the folders left by earlier runs are wiped. */
+  private async eraseContainerSessionsOf(profileId: string): Promise<void> {
+    const name = `profile ${profileId}`
+    const wanted = profileId.toLowerCase()
+    const open = [...this.containerScopes].filter(([key]) => containerSessionOf(key)?.profileId?.toLowerCase() === wanted)
+    for (const [key] of open) this.containerScopes.delete(key)
+    const opened = new Set(open.map(([key]) => key.toLowerCase()))
+    const closed = containerFoldersOfProfile(join(app.getPath('userData'), 'Partitions'), profileId)
+      .map((folder) => folder.slice(CONTAINER_DIR_PREFIX.length))
+      .filter((key) => !opened.has(key.toLowerCase()))
+    // Every one is tried; the first failure is the one said.
+    const results = await Promise.allSettled([
+      ...open.map(([, scope]) => scope.erase(name)),
+      ...closed.map(async (key) => {
+        const failed = await wipeSession(session.fromPartition(containerPartition(key)), `container ${key}`, sessionDecisions)
+        if (failed.length > 0) throw wipeFailure(name, failed)
+      })
+    ])
+    const failure = results.find((result) => result.status === 'rejected')
+    if (failure) throw failure.reason
   }
 
   /** The extensions of a profile installed from the Chrome Web Store, loaded in this run. */
@@ -266,13 +409,16 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   removeRetiredProfiles(ids: readonly string[]): string[] {
     const failed: string[] = []
     for (const id of ids) {
-      if (!isProfileId(id) || id === 'default' || this.profiles.has(id)) {
+      const inContainer = [...this.containerScopes.keys()].some((key) => containerSessionOf(key)?.profileId?.toLowerCase() === id.toLowerCase())
+      if (!isProfileId(id) || id === 'default' || this.profiles.has(id) || inContainer) {
         console.error(`[profiles] refused to remove the folders of the profile ${JSON.stringify(id).slice(0, 40)}: not a retired profile, or its session is open`)
         failed.push(id)
         continue
       }
       try {
-        rmSync(join(app.getPath('userData'), 'Partitions', `profile-${id}`), { recursive: true, force: true })
+        const partitions = join(app.getPath('userData'), 'Partitions')
+        rmSync(join(partitions, `profile-${id}`), { recursive: true, force: true })
+        for (const folder of containerFoldersOfProfile(partitions, id)) rmSync(join(partitions, folder), { recursive: true, force: true })
         rmSync(profileDirectory(join(app.getPath('userData'), STORE_DIR), id), { recursive: true, force: true })
       } catch (error) {
         console.error(`[profiles] cannot remove the folders of the deleted profile ${id}:`, error)
@@ -299,7 +445,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     this.installPrivacyHeaders(ses, privacyOf)
     const rewrites = (): boolean => {
       const options = privacyOf()
-      return options !== null && (options.httpsUpgrade || options.stripTrackingParams)
+      return options !== null && (options.httpsUpgrade || options.httpsOnly || options.stripTrackingParams || options.unwrapRedirects)
     }
     // The extensions of the session: their rules are judged here, after the application's own, and their listeners are told (extension-net.ts).
     const net = this.extensionNets.get(ses)
@@ -334,8 +480,17 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
           if (typeof verdict === 'object' && verdict !== null) console.error('[engine] the request filter asked for an address that is not allowed; the request goes through unchanged:', String(verdict.redirect).slice(0, 80))
           const options = privacyOf()
           // Only the navigations of a page of ours are rewritten: never a worker's, an extension's or a subresource's request.
-          const rewritten = alive && options ? rewriteNavigation({ url: details.url, method: details.method, isMainFrame: details.resourceType === 'mainFrame' }, options, (httpUrl) => this.upgrades.upgrade(owner.id, httpUrl)) : null
-          answer = rewritten ? { redirectURL: rewritten } : { cancel: false }
+          // « HTTPS seul »: the same upgrade, with no fall back, and an address that cannot be upgraded is refused (the error page then offers « Continuer en HTTP »).
+          // A site of its list of exceptions, and the local network, are not upgraded at all: they open over http as they are asked.
+          let refused = false
+          const upgrade = (httpUrl: string): string | null => {
+            if (!options?.httpsOnly) return this.upgrades.upgrade(owner!.id, httpUrl)
+            const only = this.upgrades.onlyVerdict(owner!.id, httpUrl, options.httpsOnlyExceptions)
+            refused = only === 'refuse'
+            return only !== null && only !== 'refuse' ? only.redirect : null
+          }
+          const rewritten = alive && options ? rewriteNavigation({ url: details.url, method: details.method, isMainFrame: details.resourceType === 'mainFrame' }, options, upgrade) : null
+          answer = rewritten ? { redirectURL: rewritten } : refused ? { cancel: true } : { cancel: false }
         }
         if (net && forExtensions && !this.keptFromExtensions(details)) {
           const decided = this.withExtensionRules(net, details, answer)
@@ -425,7 +580,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const origin = typeof details.initiatorOrigin === 'string' && details.initiatorOrigin !== '' && details.initiatorOrigin !== 'null' ? details.initiatorOrigin : null
     const asking = origin ?? documents[0]?.url ?? null
     const initiator = asking !== null && URL.canParse(asking) && new URL(asking).origin !== 'null' ? new URL(asking).origin : asking
-    return { id: details.id, url: details.url, method: details.method, type, initiator, tabId, documents, frameId, parentFrameId, timeStamp: details.timestamp ?? Date.now() }
+    return { id: details.id, url: details.url, method: details.method, type, initiator, tabId, documents, frameId, parentFrameId, timeStamp: details.timestamp ?? Date.now(), ...(details.uploadData && details.uploadData.length > 0 ? { upload: details.uploadData } : {}) }
   }
 
   /** The object that holds the rules and the listeners of the extensions of a profile session, made with the session. */
@@ -444,10 +599,13 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       changed: () => this.installExtensionHooks(ses),
       send: (extensionId, event, eventDetails, wake, contexts, ask) => this.sendRequestEvent(profileId, extensionId, event, eventDetails, wake, contexts, ask),
       warn: (message) => console.warn(`[net-rules] ${message}`),
+      loginListener: (extensionId) => this.proxyPilots.listening(profileId, extensionId),
       // The Extensions page shows the line under the extension: without it a rule that stopped covering a request does so without a word.
       ruleGivenUp: (extensionId, ruleId, why, _addressLength, limit) => this.extensionTools.note(profileId, extensionId, ruleGivenUpNote(ruleId, why, limit))
     })
     this.extensionNets.set(ses, net)
+    sessionNets.set(ses, net)
+    this.proxyPilots.attach(profileId, ses, net)
     return net
   }
 
@@ -473,9 +631,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     }
     const key = `${profileId}:${extensionId}`
     const now = Date.now()
-    if (now - (this.netWakes.get(key) ?? 0) < 5000) return
+    // A login the worker is asked about is delivered whatever was delivered just before: a request waits for its answer.
+    if (ask === undefined && now - (this.netWakes.get(key) ?? 0) < 5000) return
     this.netWakes.set(key, now)
-    this.deliverToWorker(extensionId, profileId, 'webRequest', event, [details]).catch((error: unknown) => console.warn(`[net-rules] the worker of ${extensionId} could not be started for a request it listens to:`, error instanceof Error ? error.message : error))
+    this.deliverToWorker(extensionId, profileId, 'webRequest', event, ask === undefined ? [details] : [details, { ask }]).catch((error: unknown) => console.warn(`[net-rules] the worker of ${extensionId} could not be started for a request it listens to:`, error instanceof Error ? error.message : error))
   }
 
   /**
@@ -512,7 +671,12 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     else ses.webRequest.onResponseStarted(null)
     if (events.has('onCompleted')) ses.webRequest.onCompleted(filter, (details) => tell('onCompleted', details))
     else ses.webRequest.onCompleted(null)
-    if (events.has('onErrorOccurred')) ses.webRequest.onErrorOccurred(filter, (details) => tell('onErrorOccurred', details))
+    const routed = this.proxyPilots.routes(ses)
+    if (events.has('onErrorOccurred') || routed)
+      ses.webRequest.onErrorOccurred(filter, (details) => {
+        if (routed) this.proxyPilots.failed(ses, details.error)
+        if (events.has('onErrorOccurred')) tell('onErrorOccurred', details)
+      })
     else ses.webRequest.onErrorOccurred(null)
   }
 
@@ -530,7 +694,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       const extras = { statusCode: details.statusCode, statusLine: details.statusLine, responseHeaders: headers }
       const ruled = net.headers(request, headers, 'response')
       const asked = net.blockResponseHeaders(request, extras, ruled)
-      const challenged = authChallenge(details.statusCode, headers, details.url) !== null
+      // The login of a proxy is asked where the browser asks for it (`ExtensionNet.proxyLogin`): the 407 of a tunnel does not come through here.
+      const challenged = authChallenge(details.statusCode, headers, details.url)?.isProxy === false
       const login = (): Promise<void> | null => {
         if (!challenged) return null
         const answered = net.blockAuth(request, extras)
@@ -671,13 +836,20 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     // The extended rules of the blocker are on for this session exactly while it has a policy: the stand-in resources are served then, and only then.
     this.syncStandIns(ses, policyOf() !== null)
     const local = this.localPageSessions.has(ses)
+    const privacyOf = this.headerHooks.get(ses)?.privacyOf
+    const cookieCut = privacyOf?.()?.blockThirdPartyCookies === true
     const net = this.extensionNets.get(ses)
     const needs = net?.needs()
     const forExtensions = needs !== undefined && (needs.responseHeaders || needs.events.has('onHeadersReceived') || needs.events.has('onAuthRequired'))
-    const filter = forExtensions ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local ? { urls: ['http://*/*', 'https://*/*'] } : policyOf() ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const] } : { urls: ['https://*/*'], types: ['mainFrame' as const] }
+    // The JSON viewer reads the type of the main documents of http as well as https while it is on (the APIs of a developer often answer over http).
+    const viewing = this.jsonViewer.enabled
+    // The handshake of a WebSocket carries the cookies and may set some: it is looked at as soon as the cookies are cut.
+    const filter = forExtensions || cookieCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local ? { urls: ['http://*/*', 'https://*/*'] } : policyOf() || viewing ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const] } : { urls: ['https://*/*'], types: ['mainFrame' as const] }
     ses.webRequest.onHeadersReceived(filter, (details, callback) => {
       if (local && this.keptFromLocalPage(details)) return callback({ cancel: true })
       const sent = (details.responseHeaders ?? {}) as ResponseHeaders
+      // A main document that may be JSON marks its tab for the viewer (json-viewer.ts); any other page costs one look at its type.
+      if (viewing && details.resourceType === 'mainFrame') this.jsonViewer.noteAnswer(details)
       // Read as the server sent it, before the rules of an extension rewrite the headers; never from a host whose certificate was let through.
       noteStrictTransportAnswer(strictTransportHosts, (host) => certificateExceptions.wasLetThrough(ses, host), ses, details)
       // The rules and the listeners of the extensions first, the policy of the application last: an extension cannot take away the policy the blocker adds.
@@ -693,12 +865,30 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
             console.error('[engine] the response policy failed, so the document keeps the headers it came with:', error instanceof Error ? error.message : error)
           }
         }
+        // A third-party answer is kept without its cookies.
+        if (cookieCut && details.resourceType !== 'mainFrame' && this.thirdPartyCookiesCut(details, privacyOf?.() ?? null)) headers = withoutSetCookie(headers)
         callback(fromExtensions.statusLine !== undefined ? { responseHeaders: headers, statusLine: fromExtensions.statusLine } : headers !== sent ? { responseHeaders: headers } : {})
       }
       const fromExtensions = net && forExtensions ? this.answerForExtensions(ses, net, details, sent) : { headers: sent }
       if (fromExtensions instanceof Promise) return void fromExtensions.then(finish)
       finish(fromExtensions)
     })
+  }
+
+  /**
+   * Whether the cookies of this request are cut (third-party-cookies.ts). The page of the tab is read from its web contents; a request without one
+   * (the browser's own) is left alone, and so is one whose page cannot be read, with a line in the log: nothing is cut on the strength of an unknown.
+   */
+  private thirdPartyCookiesCut(details: RequestDetails, options: PrivacyOptions | null): boolean {
+    if (options === null || !options.blockThirdPartyCookies) return false
+    let topUrl: string | null = null
+    try {
+      const owner = details.webContents
+      topUrl = owner && !owner.isDestroyed() ? owner.getURL() : null
+    } catch (error) {
+      console.error('[privacy] cannot tell which page a request belongs to, so its cookies are left alone:', error instanceof Error ? error.message : error)
+    }
+    return cookiesBlockedFor({ url: details.url, resourceType: details.resourceType, topUrl }, options)
   }
 
   /**
@@ -789,13 +979,9 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
    */
   private syncWebRtc(contents: WebContents, wanted: boolean): void {
     if (contents.isDestroyed() || wanted === this.webRtcGuarded.has(contents)) return
-    try {
-      contents.setWebRTCIPHandlingPolicy(wanted ? 'default_public_interface_only' : 'default')
-      if (wanted) this.webRtcGuarded.add(contents)
-      else this.webRtcGuarded.delete(contents)
-    } catch (error) {
-      console.warn('[guard] cannot set the WebRTC policy of a page:', error instanceof Error ? error.message : error)
-    }
+    webRtcGate.want(contents, wanted ? 'default_public_interface_only' : null)
+    if (wanted) this.webRtcGuarded.add(contents)
+    else this.webRtcGuarded.delete(contents)
   }
 
   private guardProviderOf(ses: Session): PageGuardProvider | null {
@@ -910,11 +1096,14 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
    * (`navigationHints`, shared/client-hints.ts): with nothing else to do the hook sees the navigations of the web alone. Global Privacy Control: `Sec-GPC: 1`
    * on every web request while the option is on, the handshake of a WebSocket included. And, once a local file was opened in the session, the
    * note of what a local page asks the web to read (`watchLocalPages`). And, once a tab was on the sign-in hosts of Google, the user agent of the
-   * application on every request of such a tab, and none of the hints above on them (`watchSignInPages`).
+   * application on every request of such a tab, and none of the hints above on them (`watchSignInPages`). The Referer of a request to another site is
+   * cut to the origin of the page while `trimReferer` is on (shared/referer-trim.ts).
    */
   private installPrivacyHeaders(ses: Session, privacyOf: () => PrivacyOptions | null): void {
     this.headerHooks.set(ses, { ...this.headerHooks.get(ses), privacyOf })
     const signal = privacyOf()?.globalPrivacyControl === true
+    const cookieCut = privacyOf()?.blockThirdPartyCookies === true
+    const refererCut = privacyOf()?.trimReferer === true
     const local = this.localPageSessions.has(ses)
     const net = this.extensionNets.get(ses)
     const needs = net?.needs()
@@ -925,7 +1114,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const trial = this.signIn
     const onSignIn = trial !== null && this.signInSessions.has(ses)
     const filter: { urls: string[]; types?: Array<'mainFrame' | 'subFrame'> } =
-      forExtensions || signal ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local || onSignIn ? { urls: ['http://*/*', 'https://*/*'] } : { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }
+      forExtensions || signal || cookieCut || refererCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local || onSignIn ? { urls: ['http://*/*', 'https://*/*'] } : { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }
     ses.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
       // The method of every main-frame request, told before anything else can answer it: the redirect that follows is of this request, and a redirect that follows a POST is never taken over (google-sign-in-agent.ts).
       if (trial !== null && details.resourceType === 'mainFrame') trial.noteRequest(details.webContents?.id, details.method)
@@ -942,7 +1131,11 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
           if (rewritten === null) return callback({ cancel: true })
           // Whatever case a rule wrote the name in: the request carries the signal once.
           const headers = signal && /^(https?|wss?):/i.test(details.url) ? { ...Object.fromEntries(Object.entries(rewritten).filter(([name]) => name.toLowerCase() !== 'sec-gpc')), 'Sec-GPC': '1' } : rewritten
-          callback(headers !== details.requestHeaders ? { requestHeaders: headers } : {})
+          // Last of all, as the signal: what an extension added is cut too. A request whose cookies are cut leaves without the header.
+          const uncooked = cookieCut && this.thirdPartyCookiesCut(details, privacyOf()) ? withoutCookieHeader(headers) : headers
+          // And the Referer: what an extension wrote is trimmed too, and the page a request comes from tells another site no more than its origin.
+          const sentOut = refererCut && /^(https?|wss?):/i.test(details.url) ? withTrimmedReferer(details.url, uncooked) : uncooked
+          callback(sentOut !== details.requestHeaders ? { requestHeaders: sentOut } : {})
         }
         const rewritten = net && forExtensions ? this.requestForExtensions(net, details, sent) : sent
         if (rewritten instanceof Promise) return void rewritten.then(finish)
@@ -988,6 +1181,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
 
   setDefaultAutoplay(mode: AutoplayMode): void {
     this.defaultAutoplay = mode
+  }
+
+  setMinimumFontSize(size: number): void {
+    this.minimumFontSize = cleanMinimumFontSize(size)
   }
 
   siteCookieCount(profileId: string, host: string, subdomains: boolean): Promise<number> {

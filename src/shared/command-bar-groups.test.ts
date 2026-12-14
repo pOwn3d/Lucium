@@ -2,7 +2,7 @@
 // comes first and why) is in command-bar.test.ts and command-bar-search.test.ts; here it is only checked that grouping leaves it alone.
 
 import { describe, expect, it } from 'vitest'
-import { BAR_WIDTH, PREVIEW_WIDTH, actionShortcut, actionToDispatch, barLayout, candidateGroup, candidatePreview, groupCandidates, groupStarts, groupTitle, inScope, rankCandidates, siteHomeFor, splitScope, type Candidate } from './command-bar'
+import { bookmarkCandidates, BAR_WIDTH, PREVIEW_WIDTH, actionShortcut, actionToDispatch, barLayout, candidateGroup, candidatePreview, groupCandidates, groupStarts, groupTitle, inScope, rankCandidates, siteHomeFor, splitScope, type Candidate } from './command-bar'
 import type { HistoryEntry, SidebarState } from './model'
 import { createInitialState, reduce, type Action, type Ctx } from './sidebar'
 import { frenchSpaces } from './french-typography'
@@ -75,7 +75,7 @@ describe('grouping', () => {
   it('keeps an address typed in full ahead of the tab that already is on it', () => {
     const state = world({ goToOpenTab: true })
     const grouped = groupCandidates(rankCandidates('agenda.local', state, history))
-    expect(grouped[0]).toMatchObject({ kind: 'open', url: 'https://agenda.local' })
+    expect(grouped[0]).toMatchObject({ kind: 'open', url: 'http://agenda.local' })
     expect(grouped[0]).not.toHaveProperty('search')
     expect(kinds(grouped).indexOf('tab')).toBeGreaterThan(0)
     expect(grouped.find((c) => c.kind === 'tab')).toMatchObject({ label: 'Agenda partagé' })
@@ -136,6 +136,68 @@ describe('the genre chips and the letters that name them', () => {
     expect(splitScope('@')).toEqual({ scope: 'tabs', text: '' })
   })
 
+  it('reads `*` as the bookmarks and `^` as the history, and the words `@bookmarks` and `@history` the same', () => {
+    expect(splitScope('* recette')).toEqual({ scope: 'bookmarks', text: 'recette' })
+    expect(splitScope('*')).toEqual({ scope: 'bookmarks', text: '' })
+    expect(splitScope('^ météo')).toEqual({ scope: 'history', text: 'météo' })
+    expect(splitScope('^')).toEqual({ scope: 'history', text: '' })
+    expect(splitScope('@bookmarks recette')).toEqual({ scope: 'bookmarks', text: 'recette' })
+    expect(splitScope('@Bookmarks')).toEqual({ scope: 'bookmarks', text: '' })
+    expect(splitScope('@history  météo')).toEqual({ scope: 'history', text: 'météo' })
+  })
+
+  it('leaves `*` and `^` to ordinary searches unless alone or followed by a space, and to a site search keyword that starts with them', () => {
+    for (const typed of ['*.example.com', '^2', '*foo', '^météo']) expect(splitScope(typed)).toEqual({ scope: null, text: typed })
+    expect(splitScope('^ mot', ['^'])).toEqual({ scope: null, text: '^ mot' })
+    expect(splitScope('* mot', ['*x'])).toEqual({ scope: null, text: '* mot' })
+    expect(splitScope('* mot', ['^'])).toEqual({ scope: 'bookmarks', text: 'mot' })
+  })
+
+  it('keeps `@` followed by any other word as the open tabs', () => {
+    expect(splitScope('@historyx')).toEqual({ scope: 'tabs', text: 'historyx' })
+    expect(splitScope('@bookmark')).toEqual({ scope: 'tabs', text: 'bookmark' })
+  })
+
+  it('keeps only the bookmarks in the bookmarks genre', () => {
+    const lines: Candidate[] = [
+      { kind: 'bookmark', id: 'bookmark:1', label: 'Recette', detail: '', bookmarkId: '1' },
+      { kind: 'history', id: 'history:u', label: 'u', detail: '', url: 'https://u.test/' },
+      { kind: 'open', id: 'q', label: 'q', detail: '', url: 'https://q.test/', search: true }
+    ]
+    expect(inScope(lines, 'bookmarks').map((c) => c.kind)).toEqual(['bookmark'])
+    expect(inScope(lines, 'history').map((c) => c.kind)).toEqual(['history'])
+  })
+
+  it('lists the bookmarks with nothing typed, up to the asked limit, and none in a private window or with the library off', () => {
+    const marks = Array.from({ length: 6 }, (_, i) => ({ id: `b${i}`, url: `https://m${i}.test/`, title: `Marque ${i}`, tags: [], addedAt: i }))
+    const state = { ...world({ bookmarkManager: true }), bookmarks: marks }
+    expect(bookmarkCandidates('', state, false)).toHaveLength(4)
+    expect(bookmarkCandidates('', state, false, 12)).toHaveLength(6)
+    expect(bookmarkCandidates('marque 3', state, false, 12).map((c) => c.id)).toEqual(['bookmark:b3'])
+    expect(bookmarkCandidates('', state, true, 12)).toEqual([])
+    expect(bookmarkCandidates('', { ...state, settings: { ...state.settings, bookmarkManager: false } }, false, 12)).toEqual([])
+  })
+
+  it('filters the bookmarks by tag with "#tag": the beginning of the tag is enough, case and accents do not count, tags add up, and a tag is not a word of the title', () => {
+    const marks = [
+      { id: 'b1', url: 'https://tarte.test/', title: 'Tarte', tags: ['Été', 'cuisine'], addedAt: 1 },
+      { id: 'b2', url: 'https://doc.test/', title: 'Doc', tags: ['dev'], addedAt: 2 },
+      { id: 'b3', url: 'https://sans.test/', title: 'Sans étiquette', tags: [], addedAt: 3 }
+    ]
+    const state = { ...world({ bookmarkManager: true }), bookmarks: marks }
+    const ids = (query: string) => bookmarkCandidates(query, state, false, 12).map((c) => c.id).sort()
+    expect(ids('#ete')).toEqual(['bookmark:b1'])
+    expect(ids('#ÉT')).toEqual(['bookmark:b1'])
+    expect(ids('#cui #ete')).toEqual(['bookmark:b1'])
+    expect(ids('#cuisine #dev')).toEqual([])
+    expect(ids('#dev')).toEqual(['bookmark:b2'])
+    expect(ids('#tarte')).toEqual([])
+    expect(ids('#etiquette')).toEqual([])
+    expect(ids('tarte #cuisine')).toEqual(['bookmark:b1'])
+    // The tags a bookmark carries are named in its line, with their "#".
+    expect(bookmarkCandidates('#dev', state, false, 12)[0]!.detail).toContain('#dev')
+  })
+
   it('leaves `#` to the tag of a bookmark, and any other text without a genre', () => {
     expect(splitScope('#dev')).toEqual({ scope: null, text: '#dev' })
     expect(splitScope('agenda > x')).toEqual({ scope: null, text: 'agenda > x' })
@@ -163,7 +225,7 @@ describe('the preview of the highlighted line', () => {
     const preview = candidatePreview(tab, { state, history, ...at })
     expect(preview).toMatchObject({ glyph: 'page', title: 'Agenda partagé', address: 'agenda.local/semaine', thumbTabId: expect.any(String) })
     expect(preview.chips.some((c) => c.startsWith('Actif '))).toBe(true)
-    expect(preview.keys.map((k) => k.keys)).toEqual(['↵', '⌘↵'])
+    expect(preview.keys.map((k) => k.keys)).toEqual(['↵', '⌘↵', '⇧⌘C'])
     expect(preview.keys[0]!.label).toBe('Aller à l’onglet')
   })
 
@@ -180,9 +242,9 @@ describe('the preview of the highlighted line', () => {
   it('says where an address will open, and offers ⌘↵ only where ↵ does something else', () => {
     const state = world()
     const address = rankCandidates('exemple.org', state, history).find((c) => c.kind === 'open')!
-    expect(candidatePreview(address, { state, history, ...at, mode: 'new' })).toMatchObject({ chips: ['Dans un nouvel onglet'], keys: [{ keys: '↵', label: 'Ouvrir la page' }] })
+    expect(candidatePreview(address, { state, history, ...at, mode: 'new' })).toMatchObject({ chips: ['Dans un nouvel onglet'], keys: [{ keys: '↵', label: 'Ouvrir la page' }, { keys: '⇧⌘C', label: 'Copier l’adresse' }] })
     expect(candidatePreview(address, { state, history, ...at, mode: 'current' })).toMatchObject({ chips: ['Dans cet onglet'] })
-    expect(candidatePreview(address, { state, history, ...at, mode: 'current' }).keys.map((k) => k.keys)).toEqual(['↵', '⌘↵'])
+    expect(candidatePreview(address, { state, history, ...at, mode: 'current' }).keys.map((k) => k.keys)).toEqual(['↵', '⌘↵', '⇧⌘C'])
     expect(candidatePreview(address, { state, history, ...at, mode: 'split' }).chips).toEqual(['Dans le volet de droite'])
   })
 
@@ -193,10 +255,10 @@ describe('the preview of the highlighted line', () => {
     const page = rankCandidates('agenda', state, history).find((c) => c.kind === 'history')!
     const preview = candidatePreview(page, { state, history, ...at })
     expect(preview.chips).toEqual(['Visité il y a 3 heures', '3 visites'])
-    expect(preview.keys.map((k) => k.keys)).toEqual(['↵', '⇧⌫'])
+    expect(preview.keys.map((k) => k.keys)).toEqual(['↵', '⇧⌫', '⇧⌘C'])
     // A line the typing left highlighted, not chosen with the arrows: ⇧⌫ is the field's key there, and is not listed.
-    expect(candidatePreview(page, { state, history, ...at, picked: false }).keys.map((k) => k.keys)).toEqual(['↵'])
-    expect(candidatePreview(page, { state, history, ...at, picked: true }).keys.map((k) => k.keys)).toEqual(['↵', '⇧⌫'])
+    expect(candidatePreview(page, { state, history, ...at, picked: false }).keys.map((k) => k.keys)).toEqual(['↵', '⇧⌘C'])
+    expect(candidatePreview(page, { state, history, ...at, picked: true }).keys.map((k) => k.keys)).toEqual(['↵', '⇧⌫', '⇧⌘C'])
   })
 
   it('describes the answer of a calculation, an archived page, and a command with its shortcut as the user has it', () => {

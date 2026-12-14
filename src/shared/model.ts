@@ -178,7 +178,8 @@ export interface Favorite {
   profileId?: string
 }
 
-export type ArchiveSource = 'auto' | 'manual' | 'little'
+/** `sync`: the open tabs of a space that another device deleted, kept when the synchronisation removed the space (docs/synchronisation.md §8.5). */
+export type ArchiveSource = 'auto' | 'manual' | 'little' | 'sync'
 
 /** One page of a closed tab's Back / Forward list. */
 export interface ClosedPage {
@@ -198,7 +199,7 @@ export interface ArchivedTab {
   url: string
   title: string
   archivedAt: number
-  /** Why it is in the archive: left idle, archived by hand, or a closed mini window. */
+  /** Why it is in the archive: left idle, archived by hand, a closed mini window, or kept when another device deleted its space. */
   source?: ArchiveSource
   /** The pages before this one, when the setting asked for them to be kept: reopening the tab brings its Back list back. */
   history?: ClosedHistory
@@ -221,6 +222,11 @@ export interface ReadLaterItem {
   savedAt: number
   /** The folder the page was put in (Settings › Téléchargements et fichiers › Plus de réglages); absent: loose in the list. */
   folderId?: string
+  /** The profile it was saved from, which says what extensions may see it (shared/extension-small-apis.ts); absent on a page saved before. */
+  profileId?: string
+  /** What an extension said through chrome.readingList: the page was read, and when the entry last changed. */
+  read?: true
+  updatedAt?: number
 }
 
 /** A named folder of the read-later list. Pages are in at most one; the list shows the folders first, then the loose pages. */
@@ -254,6 +260,28 @@ export const BOOKMARK_URL_MAX = 4096
 export const BOOKMARK_NOTE_MAX = 1000
 export const BOOKMARK_TAGS_MAX = 12
 export const BOOKMARK_TAG_MAX = 40
+
+/**
+ * A tab put away until a chosen time (setting `tabReminders`): it left its column, and at `dueAt` it comes back as a tab of its space with a
+ * local notification. It keeps only what the tab needs to be opened again (address, title, icon).
+ */
+export interface TabReminder {
+  id: string
+  /** An http(s) address (see read-later.ts: the same kind of page is worth coming back to). */
+  url: string
+  title: string
+  faviconUrl?: string
+  /** The space the tab was in; the tab comes back there when it still exists, else in the active space. */
+  spaceId: string
+  /** The container the tab was in (setting `tabContainers`); the tab comes back there while the container exists, else outside any. */
+  container?: string
+  /** When the tab comes back, in milliseconds since the epoch. */
+  dueAt: number
+  createdAt: number
+}
+
+/** Pending reminders are bounded: one past the limit is refused rather than dropping a reminder the user set. */
+export const TAB_REMINDER_LIMIT = 200
 
 /** The list keeps this many pages; the one past it is refused rather than pushing an older one out. */
 export const READ_LATER_LIMIT = 500
@@ -460,12 +488,16 @@ export interface SidebarState {
   readLater: ReadLaterItem[]
   /** The folders of the read-later list, in the order they are shown (empty until the setting `useReadLaterFolders` is used). */
   readLaterFolders: ReadLaterFolder[]
+  /** Tabs put away until a chosen time, soonest first (setting `tabReminders`; a private window keeps none). */
+  tabReminders: TabReminder[]
   /** The bookmark library, newest first (empty until the setting `bookmarkManager` is used; a private window keeps none). */
   bookmarks: Bookmark[]
   activeSpaceId: string
   activeTabBySpace: Record<string, string | null>
   /** Remembered answers to web permission prompts, by origin then permission name. */
   sitePermissions: Record<string, Record<string, PermissionDecision>>
+  /** The day (days since 1970, UTC) each site that holds an answer was last visited: read only while `forgetUnusedPermissionsDays` is above 0 (unused-permissions.ts). */
+  siteVisits: Record<string, number>
   /** Extensions that asked for their side panel to open when their toolbar icon is clicked (chrome.sidePanel.setPanelBehavior). */
   sidePanelBehavior: Record<string, boolean>
   /** How often each page was picked in the command bar, a ranking bonus: by profile, then by page (command-bar-usage.ts). */
@@ -485,6 +517,8 @@ export interface SidebarState {
 
 /** Volatile per-tab information, never persisted. */
 export interface TabRuntime {
+  /** The tab is in « Aperçu mobile »: its page has the room of a phone (shared/phone-preview.ts). For as long as the tab is open; never persisted. Absent otherwise. */
+  phonePreview?: true
   loading: boolean
   audible: boolean
   muted: boolean
@@ -516,6 +550,8 @@ export interface TabRuntime {
   playing?: boolean
   /** The level the user gave the tab with the player's slider, 0 to 1; absent is the page's own level. */
   volume?: number
+  /** The playback speed the media player holds the tab at; absent at 1, the page's own. */
+  rate?: number
   /** The site registered a handler for the previous / next track (MediaSession), so those buttons can act. */
   previous?: boolean
   next?: boolean
@@ -526,6 +562,8 @@ export interface TabRuntime {
   reloadAt?: number
   /** The page of the tab is in Lucium's floating video window (« Image dans l'image »): its row has a mark, the place of its page says so. Absent otherwise. */
   floating?: true
+  /** The whole page of the tab is in the call mini window (shared/call-window.ts); `onTop`: the system holds that window above the others. Absent otherwise. */
+  callOut?: { onTop: boolean }
   /** An extension is capturing the sound of this tab (shared/tab-capture.ts): its name, as the mark of the row and of the bar says it. Absent otherwise. */
   capturedBy?: string
   /**
@@ -583,6 +621,8 @@ export interface DownloadInfo {
   recorded?: boolean
   /** Opened without being kept: the file is in the application's temporary folder and goes when the application quits. */
   temporary?: boolean
+  /** From a private window or tab: the file library never lists it. */
+  private?: boolean
   /** The type the server announced (a short line; the page's word, used only to refuse opening what could run). */
   mimeType?: string
   /** macOS: the finished file could not be marked as downloaded from the Internet, so the system will not check it when it is first opened. */

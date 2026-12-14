@@ -19,7 +19,7 @@ const OLD_NAME = /\blittle[\s-]+arc\b/i
 
 // The one place that shows the old name on purpose: the guide for people coming from that browser names it beside the name Lucium gives the window
 // (shared/arc-guide.ts). The line of that key, in the two catalogues, is left out of the scan; any other line of them, or any other file, is not.
-const CATALOGUES = ['src/shared/i18n-fr.ts', 'src/shared/i18n-en.ts']
+const CATALOGUES = ['src/shared/i18n-fr.ts', 'src/shared/i18n-en.ts', 'src/shared/i18n-es.ts']
 const SHOWN_ON_PURPOSE = /^ *'arc-guide\.ancien-little-arc': 'Little Arc',\n/m
 /** The source of the file as the scan reads it: the line the guide shows on purpose is not in it. */
 const scanned = (file: string, source: string): string => (CATALOGUES.includes(file) ? source.replace(SHOWN_ON_PURPOSE, '') : source)

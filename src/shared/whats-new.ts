@@ -7,30 +7,44 @@ export interface NewsPoint {
   text: string
 }
 
+/** The headings a changelog groups its changes under (changelog.d/README.md), plus `other` for a heading of none of them and for lines with no heading. */
+export type NewsKind = 'added' | 'changed' | 'deprecated' | 'removed' | 'fixed' | 'security' | 'limits' | 'other'
+
+/** The changes under one heading: a tab of the sheet. */
+export interface NewsSection {
+  kind: NewsKind
+  /** The heading as the changelog writes it: the label of an `other` section only, the others are named by the interface. */
+  name: string
+  points: NewsPoint[]
+}
+
 /** What the sheet shows. */
 export interface WhatsNewSheet {
   /** The version of the application. */
   version: string
-  /** Every change of the version, in the order of the changelog. */
-  points: NewsPoint[]
-  /** How many of them the sheet lists before "Voir tout". */
-  featured: number
+  /** The day of the version, `YYYY-MM-DD`, or '' when the changelog gives none. */
+  date: string
+  /** The paragraph that sums the version up, or ''. */
+  intro: string
+  /** Every change of the version, grouped by heading, in the order of the changelog. */
+  sections: NewsSection[]
   /** Opened by the update itself (the sheet then offers "Ne plus montrer"), not by Aide › Nouveautés. */
   fromUpdate: boolean
 }
 
-/** The points the first view of the sheet lists: three to five, per the design (n04). */
-export const NEWS_FEATURED = 4
 /**
- * The most points a sheet carries, and the longest title and text of one. A line of the changelog is meant to show whole (the longest are
- * about 260 characters); the bound only keeps a paragraph pasted by mistake from making the sheet.
+ * The most points a sheet carries, and the longest title, text and intro. A line of the changelog is meant to show whole (the longest are
+ * about 260 characters), and so is a whole version (1.0.0 holds 338 lines): a tab says how many it holds, and its count must be true. The
+ * bounds only keep a paragraph or a file pasted by mistake from making the sheet.
  */
-export const NEWS_MAX_POINTS = 60
+export const NEWS_MAX_POINTS = 400
 export const NEWS_TITLE_MAX = 90
 export const NEWS_TEXT_MAX = 320
+export const NEWS_INTRO_MAX = 600
 
 interface Section {
   name: string
+  date: string
   lines: string[]
 }
 
@@ -38,8 +52,8 @@ interface Section {
 function sections(changelog: string): Section[] {
   const out: Section[] = []
   for (const line of changelog.split(/\r?\n/)) {
-    const heading = /^## \[([^\]]+)\]/.exec(line)
-    if (heading) out.push({ name: heading[1]!, lines: [] })
+    const heading = /^## \[([^\]]+)\](?:\s*-\s*(\d{4}-\d{2}-\d{2}))?/.exec(line)
+    if (heading) out.push({ name: heading[1]!, date: heading[2] ?? '', lines: [] })
     else out[out.length - 1]?.lines.push(line)
   }
   return out
@@ -52,11 +66,12 @@ const cut = (text: string, max: number): string => {
   return `${(space > max * 0.6 ? head.slice(0, space) : head).replace(/[\s,;:(]+$/, '')}…`
 }
 
+const plain = (text: string): string => text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim()
+
 /** A line of the changelog as a point: `**Title** rest` gives the title and the rest; a line with no bold title gives its first sentence. Markdown marks are taken out. */
 export function newsPointOf(line: string): NewsPoint | null {
   const body = line.replace(/^\s*[-*]\s+/, '').trim()
   if (body === '') return null
-  const plain = (text: string): string => text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim()
   const bold = /^\*\*([^*]+)\*\*\s*(.*)$/.exec(body)
   if (bold) {
     let title = plain(bold[1]!).replace(/[.:]$/, '')
@@ -78,27 +93,60 @@ export function newsPointOf(line: string): NewsPoint | null {
   return { title: cut(sentence.replace(/[.:;]$/, ''), NEWS_TITLE_MAX), text: sentence.length < all.length ? cut(all.slice(sentence.length).trim(), NEWS_TEXT_MAX) : '' }
 }
 
-/**
- * The changes of a version: the section of that version, else `[Unreleased]` (a build ahead of its release notes), else nothing. The lines that start with
- * "- " are the changes; the "###" headings and the text between them are not.
- */
-export function newsOf(changelog: string, version: string): NewsPoint[] {
-  const all = sections(changelog)
-  const section = all.find((one) => one.name === version) ?? all.find((one) => one.name.toLowerCase() === 'unreleased')
-  if (!section) return []
-  const points: NewsPoint[] = []
-  for (const line of section.lines) {
-    if (!/^\s*[-*]\s+/.test(line)) continue
-    const point = newsPointOf(line)
-    if (point) points.push(point)
-    if (points.length >= NEWS_MAX_POINTS) break
-  }
-  return points
+const KINDS: Readonly<Record<string, NewsKind>> = {
+  added: 'added', ajouts: 'added',
+  changed: 'changed', changements: 'changed',
+  deprecated: 'deprecated', 'dépréciations': 'deprecated',
+  removed: 'removed', suppressions: 'removed',
+  fixed: 'fixed', corrections: 'fixed',
+  security: 'security', 'sécurité': 'security',
+  'known limitations': 'limits', 'limites connues': 'limits'
 }
 
-/** The sheet for a version, from the changelog's text. */
+/** The section of a version, else `[Unreleased]` (a build ahead of its release notes). */
+function sectionOf(changelog: string, version: string): Section | undefined {
+  const all = sections(changelog)
+  return all.find((one) => one.name === version) ?? all.find((one) => one.name.toLowerCase() === 'unreleased')
+}
+
+/** The first paragraph under the version's heading, before any "###" or change: what sums the version up. */
+function introOf(lines: readonly string[]): string {
+  const paragraph: string[] = []
+  for (const line of lines) {
+    if (/^\s*(#|[-*]\s)/.test(line)) break
+    if (line.trim() !== '') paragraph.push(line)
+    else if (paragraph.length > 0) break
+  }
+  return cut(plain(paragraph.join(' ')), NEWS_INTRO_MAX)
+}
+
+/** The lines that start with "- " are the changes, grouped by the "###" heading above them; the text between them is not one. A heading with no change makes no group. */
+function groupsOf(lines: readonly string[]): NewsSection[] {
+  const groups: NewsSection[] = []
+  let name = ''
+  let count = 0
+  for (const line of lines) {
+    const heading = /^###\s+(.*)$/.exec(line)
+    if (heading) {
+      name = plain(heading[1]!)
+      continue
+    }
+    if (count >= NEWS_MAX_POINTS) break
+    if (!/^\s*[-*]\s+/.test(line)) continue
+    const point = newsPointOf(line)
+    if (!point) continue
+    let group = groups.find((one) => one.name === name)
+    if (!group) groups.push((group = { kind: KINDS[name.toLowerCase()] ?? 'other', name, points: [] }))
+    group.points.push(point)
+    count += 1
+  }
+  return groups
+}
+
+/** The sheet for a version, from the changelog's text. A version the changelog does not have gives an empty one. */
 export function whatsNewSheetOf(changelog: string, version: string, fromUpdate: boolean): WhatsNewSheet {
-  return { version, points: newsOf(changelog, version), featured: NEWS_FEATURED, fromUpdate }
+  const found = sectionOf(changelog, version)
+  return { version, date: found?.date ?? '', intro: found ? introOf(found.lines) : '', sections: found ? groupsOf(found.lines) : [], fromUpdate }
 }
 
 /** The version a state file records: a plain version number (or a pre-release tag) of at most 64 characters, else nothing ('' is "none recorded"). */

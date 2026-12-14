@@ -13,7 +13,7 @@ import { DEFAULT_BAR_HUE, DEFAULT_LASER_STYLE, DEFAULT_PAGE_BRUSH, PAGE_TOOLS, b
 import { DRAW_COLORS, type DrawColor } from '@shared/window-share-draw'
 import { nextAutoClear, type AutoClear } from '@shared/annotate-auto-clear'
 import { lockDocumentDrops } from './surface'
-import { autoClearButton, clearTitles, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, strokedIcon, TIMER_ICON, toolButtonText } from './page-annotate-command-view'
+import { autoClearButton, clearTitles, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, strokedIcon, TIMER_ICON, toolButtonText } from './page-annotate-command-view'
 
 lockDocumentDrops()
 languageFromAddress(document.documentElement, location.search)
@@ -274,7 +274,7 @@ function render(): void {
   // A tool of its own, pressed while the page gets the pointer: the drawing stays on show, the clicks and the scrolling go to the page.
   modeButton.title = modeButtonTitle(state.mode)
   modeButton.setAttribute('aria-label', t('page-annotate.curseur'))
-  modeButton.replaceChildren(strokedIcon(document, CURSOR_ICON), hiddenSpan(document, 'page-annotate-letter', `${t('page-annotate.curseur')} ⌥⌘P`))
+  modeButton.replaceChildren(strokedIcon(document, CURSOR_ICON), hiddenSpan(document, 'page-annotate-letter', `${t('page-annotate.curseur')} ${cursorKeys()}`))
   // The timer of the automatic clearing: the delay beside its icon and the accent while it is on, the icon alone while it is off.
   const clearing = autoClearButton(state.autoClear)
   timer.dataset['on'] = String(clearing.on)

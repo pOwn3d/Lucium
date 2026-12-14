@@ -2,13 +2,14 @@
 // time, then « Ce qui va changer »), and the row a search finds for the complete configuration. The questions and what they write are in
 // shared/settings-guide.ts; the flow is only mounted while it is open, so nothing of it runs or listens otherwise.
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useContext, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { SettingsPane } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { t, tp } from '@shared/i18n'
 import { settingsPaneLabel } from '@shared/settings-catalog'
 import { GUIDE_QUESTIONS, answerOf, askedQuestions, checkedOf, guidePlan, guideQuestionsOf, profilesKeepingTheirOwn, stepForward, type GuideAnswers, type GuidePlan, type GuidePlanItem, type GuideRecord } from '@shared/settings-guide'
 import './settings-guide.css'
+import { PlatformContext } from './settings-context'
 import { settingsPath } from '@shared/settings-path'
 
 export type GuideScope = SettingsPane | 'all'
@@ -29,9 +30,10 @@ function ProfilesNote({ names, id }: { names: readonly string[]; id?: string }) 
  * applied last, while it still can be. For one category, it says on what too.
  */
 export function GuideCard({ pane, settings, last, onStart, onUndo }: { pane: GuideScope; settings: Settings; last: GuideRecord | null; onStart: () => void; onUndo: () => void }) {
+  const platform = useContext(PlatformContext)
   const title = useId()
   const summary = useId()
-  const questions = askedQuestions(guideQuestionsOf(pane), settings, {})
+  const questions = askedQuestions(guideQuestionsOf(pane, platform), settings, {})
   if (questions.length === 0) return null
   const topics = questions.map((question) => t(question.topic)).join(', ')
   const said = pane === 'all' ? tp('guide.recherche-aide', questions.length) : t('guide.carte-resume', { questions: tp('guide.questions-count', questions.length), topics })
@@ -93,7 +95,8 @@ function QuestionStep({ scope, settings, answers, at, onAnswer, onNext, onBack, 
   onBack: () => void
   onClose: () => void
 }) {
-  const asked = askedQuestions(guideQuestionsOf(scope), settings, answers)
+  const platform = useContext(PlatformContext)
+  const asked = askedQuestions(guideQuestionsOf(scope, platform), settings, answers)
   const question = asked[at]!
   const heading = useRef<HTMLHeadingElement>(null)
   const step = useId()
@@ -263,10 +266,11 @@ export function GuideFlow({ scope, settings, onApply, onClose, initialAt = 0, in
   initialAnswers?: GuideAnswers
   initialReview?: boolean
 }) {
+  const platform = useContext(PlatformContext)
   const [answers, setAnswers] = useState<GuideAnswers>(initialAnswers)
   const [at, setAt] = useState(initialAt)
   const [review, setReview] = useState(initialReview)
-  const questions = useMemo(() => guideQuestionsOf(scope), [scope])
+  const questions = useMemo(() => guideQuestionsOf(scope, platform), [scope, platform])
   const asked = askedQuestions(questions, settings, answers)
   const current = asked[Math.min(at, asked.length - 1)]
 

@@ -1,6 +1,7 @@
 // The videos Lucium comes with (builtin-backgrounds.ts, resources/backgrounds): each one is there with its picture, nothing else is shipped, they stay
 // small, and a space keeps naming one after its state is read again.
 
+import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -21,10 +22,25 @@ describe('the videos Lucium comes with', () => {
     }
   })
 
-  it('stay small: each one under 3 MiB, all of them under 14 MiB (they travel in every download of Lucium and of its updates)', () => {
+  it('stay small: each one under 3 MiB, all of them under 20 MiB (they travel in every download of Lucium and of its updates)', () => {
     const sizes = BUILTIN_BACKGROUND_IDS.map((id) => statSync(join(DIR, builtinVideoFile(id))).size)
     for (const [i, size] of sizes.entries()) expect(size, BUILTIN_BACKGROUND_IDS[i]).toBeLessThan(3 * MiB)
-    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(14 * MiB)
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(20 * MiB)
+  })
+
+  // The five of December 2026 are the files the generation service returned, with their C2PA provenance manifests: any re-encoding or cleaning would lose it.
+  it('keep the five of December 2026 byte for byte as the service returned them', () => {
+    const returned = {
+      taverne: 'f14d4bc6c5da14ac4eb4d9b63182edb5adbeb22ef76809561bd786e25c4dac41',
+      'ile-flottante': '0a2923907a938b0c23729ac85c415fecf34e492419e0cce778644a7a423eac74',
+      'route-synthwave': 'e735634815ceab2aea68080eb39d6ef4393f7f1eccbdcd15615ccf05fa7fec1f',
+      'chambre-pluie': 'dcfbd4ca08e0ef85b958ecf2239f74a8fb2325f0f0b311772e08f1a9f747959d',
+      'bateau-pirate': 'c48c0b2d5160e95556cae6eddbca0e76803101e3e71eb6be9f1af39b511f9bb2'
+    } as const
+    for (const [id, sha256] of Object.entries(returned)) {
+      const bytes = readFileSync(join(DIR, builtinVideoFile(id as BuiltinBackgroundId)))
+      expect(createHash('sha256').update(bytes).digest('hex'), id).toBe(sha256)
+    }
   })
 
   it('are shipped in the application', () => {
@@ -56,7 +72,12 @@ describe('the look each video of Lucium comes with', () => {
     montagnes: 55,
     'ville-cyberpunk': 55,
     'fonds-marins': 45,
-    'hublot-spatial': 35
+    'hublot-spatial': 35,
+    taverne: 55,
+    'ile-flottante': 65,
+    'route-synthwave': 40,
+    'chambre-pluie': 55,
+    'bateau-pirate': 65
   }
 
   it('is the dark veil on the text side, white text and its shadow, with a strength each video needs, between 35 and 65 at the step of the slider', () => {

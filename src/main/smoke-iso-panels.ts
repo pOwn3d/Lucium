@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { getWindowManager } from './shell/windows'
 import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, shell, webContents as allWebContents, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { clickThePageGets, noteCheck, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -81,6 +81,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
     }
     if (url === '/secret') return basic('Zone test')
     if (/^\/secret-[b-e]$/.test(url)) return basic(`Zone ${url.slice(-1)}`)
+    if (url === '/secret-d?again') return basic('Zone d')
     if (url === '/digest') {
       const header = req.headers.authorization ?? ''
       const field = (name: string) => new RegExp(`${name}="?([^",]+)"?`).exec(header)?.[1] ?? ''
@@ -94,10 +95,11 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
       return res.end('<title>refus digest</title><body>accès refusé</body>')
     }
     if (url === '/fetches') {
-      // Three requests of the page that each need a login: realm d, realm e, then realm d again.
+      // Three requests of the page that each need a login: realm d, realm e, then realm d again. The third has an address of its own: Chromium holds
+      // a second request for an address already in flight until the first one ends, so with the same address only two ever waited together.
       return res.end(`<title>fetches</title><body>x<script>
         window.__done = []
-        for (const path of ['/secret-d', '/secret-e', '/secret-d']) fetch(path).then((r) => window.__done.push(path + ':' + r.status), () => window.__done.push(path + ':error'))
+        for (const path of ['/secret-d', '/secret-e', '/secret-d?again']) fetch(path).then((r) => window.__done.push(path + ':' + r.status), () => window.__done.push(path + ':error'))
       </script></body>`)
     }
     if (url === '/links') {
@@ -381,9 +383,21 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await typeText(ui, LOGIN.password)
   await click(ui, ...(await (async () => { const r = (await rectOf(ui, '.adlg-confirm'))!; return [r.x + r.width / 2, r.y + r.height / 2] as const })()))
   check('sign-in: the button "Se connecter" answers a Digest challenge too', await waitFor(() => titleOf(digestTab) === 'digest ok', 8000), `title=${titleOf(digestTab)}`)
+  /**
+   * The overlay draws the box of `realm` and has run what follows its drawing. The state of the main process names the next request a moment before
+   * the box can answer it: its listener of Escape is set in an effect, after the render, for the id of its request. An Escape sent in between
+   * reaches the listener of the box before (whose answer is ignored, it was given), and the request shown is never answered.
+   */
+  const authBoxOf = async (realm: string): Promise<boolean> => {
+    const shown = await waitFor(async () => (await evaluate<boolean>(ui, `(document.querySelector('.adlg-auth')?.innerText ?? '').includes(${JSON.stringify(realm)})`)), 8000)
+    // The effects of the render are run in a task of their own: one more task of the page, and they are done.
+    await evaluate(ui, 'new Promise((done) => setTimeout(done, 0))')
+    return shown
+  }
   // Cancel: Escape, or the panel put away without an answer, both give the request a refusal (the server's own 401 page shows).
   const escapeTab = await openSecret('/secret-b')
   await waitFor(() => browser.currentPanel() === 'auth', 8000)
+  await authBoxOf('Zone b')
   await press(ui, 'Escape')
   check('sign-in: Escape cancels: the page shows the server\'s refusal and the panel is gone', (await waitFor(() => titleOf(escapeTab) === 'refus 401', 8000)) && browser.currentPanel() === null, `title=${titleOf(escapeTab)} panel=${browser.currentPanel()}`)
   const closedTab = await openSecret('/secret-c')
@@ -397,17 +411,6 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   const cancelButton = (await rectOf(ui, '.adlg-cancel'))!
   await click(ui, cancelButton.x + cancelButton.width / 2, cancelButton.y + cancelButton.height / 2)
   check('sign-in: the "Annuler" button cancels too', (await waitFor(() => titleOf(cancelTab) === 'refus 401', 8000)) && browser.currentPanel() === null)
-  /**
-   * The overlay draws the box of `realm` and has run what follows its drawing. The state of the main process names the next request a moment before
-   * the box can answer it: its listener of Escape is set in an effect, after the render, for the id of its request. An Escape sent in between
-   * reaches the listener of the box before (whose answer is ignored, it was given), and the request shown is never answered.
-   */
-  const authBoxOf = async (realm: string): Promise<boolean> => {
-    const shown = await waitFor(async () => (await evaluate<boolean>(ui, `(document.querySelector('.adlg-auth')?.innerText ?? '').includes(${JSON.stringify(realm)})`)), 8000)
-    // The effects of the render are run in a task of their own: one more task of the page, and they are done.
-    await evaluate(ui, 'new Promise((done) => setTimeout(done, 0))')
-    return shown
-  }
   // One question at a time per page: three requests of one page, for the realms d, e and d again.
   const pageTab = await openSecret('/fetches')
   await waitFor(() => browser.currentPanel() === 'auth', 8000)
@@ -415,7 +418,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   // The witness: the three requests of the page have reached the shell, which holds each one behind the one before it (browser-dialogs.ts, `authenticate`).
   const waitingOfPage = () => (browser as unknown as { authPages: Map<string, { pending: number }> }).authPages.get(pageTab)?.pending ?? 0
   await waitFor(() => waitingOfPage() === 3, 8000)
-  check('sign-in: one panel at a time for a page that has several requests waiting (the first realm is asked first)', first?.realm === 'Zone d' && authRequest()?.id === first.id, JSON.stringify({ first, now: authRequest(), waiting: waitingOfPage() }))
+  check('sign-in: one panel at a time for a page that has several requests waiting (the first realm is asked first)', first?.realm === 'Zone d' && authRequest()?.id === first.id && waitingOfPage() === 3, JSON.stringify({ first, now: authRequest(), waiting: waitingOfPage() }))
   await authBoxOf('Zone d')
   await press(ui, 'Escape')
   check('sign-in: after a refusal the next realm is asked', (await waitFor(() => browser.currentPanel() === 'auth' && authRequest()?.realm === 'Zone e', 8000)) && (await authBoxOf('Zone e')), JSON.stringify(authRequest()))
@@ -639,14 +642,17 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
     openedPaths.push(p)
     return ''
   }
+  let trayClick: Awaited<ReturnType<typeof clickThePageGets>> | undefined
   if (trayPage) {
     // The page of the window may still be loading when its bar has gone: its link is waited for (a run once reached it before it existed).
     await waitFor(() => evaluate<boolean>(trayPage, `!!document.getElementById('dl')`).catch(() => false), 8000)
     const link = await evaluate<Rect | null>(trayPage, `(() => { const el = document.getElementById('dl'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x + 20, y: r.y + 20, width: 1, height: 1 } })()`)
-    if (link) await click(trayPage, link.x, link.y)
+    // A document that has not painted yet throws the press away (smoke-kit.ts, `clickUntilReceived`): the click is sent until the page has it.
+    if (link) trayClick = await clickThePageGets((script) => evaluate(trayPage, script), () => click(trayPage, link.x, link.y), waitFor, 4, 2000)
   }
   const trayPageUrl = little.states().find((st) => st.id === trayId)?.url
-  check('little tray: a download started by the page of the window is listed for that window', await waitFor(() => little.states().find((st) => st.id === trayId)?.downloads.some((d) => d.filename === 'little-smoke.bin' && d.state === 'completed') === true, 10_000), `${JSON.stringify(little.states().find((st) => st.id === trayId)?.downloads)} page ${trayPageUrl}`)
+  check('little tray: a download started by the page of the window is listed for that window', await waitFor(() => little.states().find((st) => st.id === trayId)?.downloads.some((d) => d.filename === 'little-smoke.bin' && d.state === 'completed') === true, 10_000), `${JSON.stringify(little.states().find((st) => st.id === trayId)?.downloads)} page ${trayPageUrl} click ${JSON.stringify(trayClick)}`)
+  if (trayClick && trayClick.sent > 1) console.log(`[smoke] note: the click on the download link of the mini window was sent ${trayClick.sent} times (painted before the first: ${trayClick.painted})`)
   check('little tray: ...and by no other window', little.states().filter((st) => st.id !== trayId).every((st) => st.downloads.length === 0))
   await waitFor(() => trayView() !== undefined, 4000)
   await sleep(600)

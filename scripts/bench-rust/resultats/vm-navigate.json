@@ -1,0 +1,4296 @@
+{
+ "date": "2026-12-10T10:38:26.985Z",
+ "n": 11,
+ "hostLoad": {
+  "min": 5.13671875,
+  "max": 7.86474609375,
+  "discarded": 1
+ },
+ "runs": [
+  {
+   "guestLoadBefore": 2.45,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 193,
+    "windowCreated": 354,
+    "shown": 570
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 100.23899999999999,
+     "dependencies": 2.8740000000000006,
+     "native:nodeAndElectronScripts": 98.138,
+     "garbageCollector": 5.354,
+     "application": 46.31400000000001,
+     "native": 0.75,
+     "native:application": 170.38299999999995,
+     "idle": 109.32399999999998,
+     "blocker": 18.259999999999998
+    },
+    "blockerWithCallees": 74.27699999999996,
+    "top": [
+     [
+      "native WebContentsView ",
+      158.27399999999994
+     ],
+     [
+      "crc32 crc32.js",
+      14.937999999999995
+     ],
+     [
+      "(anonymous) index.js",
+      13.545000000000003
+     ],
+     [
+      "native (anonymous) ",
+      6.421999999999999
+     ],
+     [
+      "applyAppIcon index.js",
+      4.7170000000000005
+     ],
+     [
+      "native removeAsDefaultProtocolClient ",
+      2.823
+     ],
+     [
+      "buildMenu index.js",
+      2.35
+     ],
+     [
+      "tick index.js",
+      2.261
+     ],
+     [
+      "main index.js",
+      1.5510000000000002
+     ],
+     [
+      "sync index.js",
+      1.4560000000000002
+     ],
+     [
+      "ElectronEngineBase index.js",
+      1.442
+     ],
+     [
+      "readEngine index.js",
+      1.316
+     ],
+     [
+      "normalize index.js",
+      1.303
+     ],
+     [
+      "canonicalAccelerator$1 index.js",
+      1.247
+     ],
+     [
+      "clampSettings index.js",
+      1.1380000000000001
+     ],
+     [
+      "native relaunch ",
+      1.021
+     ],
+     [
+      "native send ",
+      0.924
+     ],
+     [
+      "start index.js",
+      0.9019999999999999
+     ],
+     [
+      "installQuitFlow index.js",
+      0.893
+     ],
+     [
+      "installAnnotation index.js",
+      0.861
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 1.020738,
+     "residentMb": 271.125
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.33063,
+     "residentMb": 90.578125
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.05459,
+     "residentMb": 46.640625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.245539,
+     "residentMb": 150.21875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.145453,
+     "residentMb": 124.015625
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 123.75299999999987,
+     "idle": 49429.31799999923,
+     "native": 57.31700000000002,
+     "application": 149.08199999999988,
+     "native:nodeAndElectronScripts": 187.32699999999997,
+     "native:application": 290.9990000000001,
+     "native:probe": 0.398,
+     "dependencies": 27.654,
+     "native:dependencies": 1.731,
+     "blocker": 79.79000000000002,
+     "garbageCollector": 35.224999999999994,
+     "native:blocker": 5.106999999999999,
+     "probe": 0.384
+    },
+    "blockerWithCallees": 94.55900000000003,
+    "top": [
+     [
+      "native WebContentsView ",
+      235.39300000000006
+     ],
+     [
+      "(anonymous) index.js",
+      38.66699999999999
+     ],
+     [
+      "native show ",
+      27.93700000000001
+     ],
+     [
+      "trim index.js",
+      27.139999999999997
+     ],
+     [
+      "text index.js",
+      17.249
+     ],
+     [
+      "iterBucket reverse-index.js",
+      15.871999999999996
+     ],
+     [
+      "checkPattern network.js",
+      12.898
+     ],
+     [
+      "native loadURL ",
+      11.256999999999998
+     ],
+     [
+      "lineOf index.js",
+      9.558
+     ],
+     [
+      "native (anonymous) ",
+      7.643999999999999
+     ],
+     [
+      "load index.js",
+      5.558999999999999
+     ],
+     [
+      "extractHostname index.js",
+      3.926
+     ],
+     [
+      "readJsonBounded index.js",
+      3.7939999999999996
+     ],
+     [
+      "parseImpl index.js",
+      3.7569999999999997
+     ],
+     [
+      "isIp index.js",
+      3.668
+     ],
+     [
+      "siteOf index.js",
+      3.247
+     ],
+     [
+      "suffixLookup index.js",
+      2.881
+     ],
+     [
+      "iterMatchingFilters reverse-index.js",
+      2.7550000000000003
+     ],
+     [
+      "finish index.js",
+      2.7420000000000004
+     ],
+     [
+      "slice tokens-buffer.js",
+      2.694
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 6.144292,
+     "residentMb": 330.640625
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.548226,
+     "residentMb": 108.234375
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.277202,
+     "residentMb": 74.21875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.362275,
+     "residentMb": 127.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.168486,
+     "residentMb": 103.0625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.185392,
+     "residentMb": 124.28125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.239759,
+     "residentMb": 132.984375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.176901,
+     "residentMb": 113.90625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.452253,
+     "residentMb": 153.609375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.180327,
+     "residentMb": 113.59375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.691222,
+     "residentMb": 182.28125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.214101,
+     "residentMb": 113.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.700281,
+     "residentMb": 136.46875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.163827,
+     "residentMb": 89.34375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.225145,
+     "residentMb": 98.359375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.165611,
+     "residentMb": 91.109375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.427684,
+     "residentMb": 132.90625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.19115,
+     "residentMb": 106.484375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 2.204828,
+     "residentMb": 385.65625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.177916,
+     "residentMb": 133.515625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.692731,
+     "residentMb": 451.21875
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.063246,
+     "residentMb": 38.8125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.075445,
+     "residentMb": 83.5625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.137865,
+     "residentMb": 106.4375
+    }
+   ],
+   "mainMemory": {
+    "rss": 346718208,
+    "heapTotal": 38912000,
+    "heapUsed": 34238260,
+    "external": 25155802,
+    "arrayBuffers": 0
+   }
+  },
+  {
+   "guestLoadBefore": 2.01,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 209,
+    "windowCreated": 346,
+    "shown": 580
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 107.27299999999993,
+     "dependencies": 3.028,
+     "native:nodeAndElectronScripts": 125.685,
+     "garbageCollector": 8.597000000000001,
+     "application": 44.59400000000001,
+     "native": 2.098,
+     "native:application": 136.78199999999987,
+     "idle": 117.11399999999998,
+     "blocker": 17.718000000000004
+    },
+    "blockerWithCallees": 88.90699999999997,
+    "top": [
+     [
+      "native WebContentsView ",
+      128.85899999999984
+     ],
+     [
+      "crc32 crc32.js",
+      15.274000000000001
+     ],
+     [
+      "(anonymous) index.js",
+      14.498
+     ],
+     [
+      "native (anonymous) ",
+      4.809
+     ],
+     [
+      "applyAppIcon index.js",
+      4.6770000000000005
+     ],
+     [
+      "main index.js",
+      2.635
+     ],
+     [
+      "readEngine index.js",
+      1.915
+     ],
+     [
+      "native removeAsDefaultProtocolClient ",
+      1.9100000000000001
+     ],
+     [
+      "normalizeWord index.js",
+      1.577
+     ],
+     [
+      "ElectronEngine index.js",
+      0.893
+     ],
+     [
+      "native relaunch ",
+      0.88
+     ],
+     [
+      "mergeSettings index.js",
+      0.812
+     ],
+     [
+      "configure index.js",
+      0.788
+     ],
+     [
+      "registerIpc index.js",
+      0.727
+     ],
+     [
+      "normalize index.js",
+      0.717
+     ],
+     [
+      "installAppMenus index.js",
+      0.6799999999999999
+     ],
+     [
+      "readState index.js",
+      0.659
+     ],
+     [
+      "buildMenu index.js",
+      0.656
+     ],
+     [
+      "loadApplicationPackage main.js",
+      0.639
+     ],
+     [
+      "canonicalAccelerator$1 index.js",
+      0.622
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 1.009372,
+     "residentMb": 270.921875
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.28526,
+     "residentMb": 86.984375
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.058693,
+     "residentMb": 46.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.222278,
+     "residentMb": 150.5625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.135621,
+     "residentMb": 124.875
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 124.31299999999995,
+     "idle": 49426.5489999969,
+     "native": 57.103,
+     "native:application": 244.4869999999998,
+     "application": 155.07999999999987,
+     "native:nodeAndElectronScripts": 163.426,
+     "native:probe": 0.435,
+     "probe": 0.92,
+     "dependencies": 33.78099999999999,
+     "blocker": 87.06800000000005,
+     "garbageCollector": 33.542,
+     "native:dependencies": 2.826,
+     "native:blocker": 3.3960000000000004
+    },
+    "blockerWithCallees": 99.15900000000003,
+    "top": [
+     [
+      "native WebContentsView ",
+      188.6839999999998
+     ],
+     [
+      "(anonymous) index.js",
+      40.94600000000001
+     ],
+     [
+      "trim index.js",
+      30.29399999999999
+     ],
+     [
+      "native show ",
+      27.388000000000005
+     ],
+     [
+      "text index.js",
+      21.567999999999998
+     ],
+     [
+      "lineOf index.js",
+      15.378
+     ],
+     [
+      "iterBucket reverse-index.js",
+      12.969999999999999
+     ],
+     [
+      "isValidHostname index.js",
+      12.543
+     ],
+     [
+      "native loadURL ",
+      11.576
+     ],
+     [
+      "checkPattern network.js",
+      10.605000000000002
+     ],
+     [
+      "native (anonymous) ",
+      9.049
+     ],
+     [
+      "iterMatchingFilters reverse-index.js",
+      7.383
+     ],
+     [
+      "includesAny domains.js",
+      6.4559999999999995
+     ],
+     [
+      "derivedOf index.js",
+      6.117000000000001
+     ],
+     [
+      "extractHostname index.js",
+      4.397
+     ],
+     [
+      "load index.js",
+      4.387999999999999
+     ],
+     [
+      "readJsonBounded index.js",
+      4.107
+     ],
+     [
+      "parseImpl index.js",
+      3.819
+     ],
+     [
+      "getUint32 data-view.js",
+      3.399
+     ],
+     [
+      "optimizeNetwork optimizer.js",
+      3.275
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 5.994438,
+     "residentMb": 323.125
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.486058,
+     "residentMb": 110.796875
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.187552,
+     "residentMb": 81.15625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.336962,
+     "residentMb": 143.765625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.157149,
+     "residentMb": 116.5625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.189955,
+     "residentMb": 131.96875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.224851,
+     "residentMb": 148.125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.17683,
+     "residentMb": 132.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.439366,
+     "residentMb": 171.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.168646,
+     "residentMb": 133.140625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.699224,
+     "residentMb": 206.984375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.188881,
+     "residentMb": 134.0625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.650752,
+     "residentMb": 228.5625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.162011,
+     "residentMb": 133.34375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.206858,
+     "residentMb": 133.96875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.169999,
+     "residentMb": 133.203125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.417947,
+     "residentMb": 179.6875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.161054,
+     "residentMb": 133.25
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 2.090552,
+     "residentMb": 415.75
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.174674,
+     "residentMb": 133.71875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.901117,
+     "residentMb": 453.28125
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.069476,
+     "residentMb": 38.796875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.073885,
+     "residentMb": 83.828125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.116643,
+     "residentMb": 106.515625
+    }
+   ],
+   "mainMemory": {
+    "rss": 338837504,
+    "heapTotal": 37601280,
+    "heapUsed": 34091560,
+    "external": 25155802,
+    "arrayBuffers": 0
+   }
+  },
+  {
+   "guestLoadBefore": 1.91,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 183,
+    "windowCreated": 326,
+    "shown": 523
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 106.69099999999999,
+     "native:nodeAndElectronScripts": 73.65500000000002,
+     "garbageCollector": 5.279999999999999,
+     "dependencies": 1.5100000000000002,
+     "application": 45.14800000000001,
+     "native:application": 145.17799999999997,
+     "idle": 110.78200000000001,
+     "native": 1.5080000000000002,
+     "blocker": 18.214999999999996
+    },
+    "blockerWithCallees": 70.838,
+    "top": [
+     [
+      "native WebContentsView ",
+      136.8369999999999
+     ],
+     [
+      "crc32 crc32.js",
+      15.431999999999995
+     ],
+     [
+      "(anonymous) index.js",
+      14.07
+     ],
+     [
+      "native (anonymous) ",
+      5.018000000000001
+     ],
+     [
+      "applyAppIcon index.js",
+      4.489
+     ],
+     [
+      "buildMenu index.js",
+      2.218
+     ],
+     [
+      "main index.js",
+      2.202
+     ],
+     [
+      "normalize index.js",
+      1.7069999999999999
+     ],
+     [
+      "readEngine index.js",
+      1.236
+     ],
+     [
+      "syncGuard index.js",
+      1.178
+     ],
+     [
+      "sync index.js",
+      1.1520000000000001
+     ],
+     [
+      "native relaunch ",
+      1.1179999999999999
+     ],
+     [
+      "clampSettings index.js",
+      0.881
+     ],
+     [
+      "extensionsMenu index.js",
+      0.829
+     ],
+     [
+      "canonicalAccelerator$1 index.js",
+      0.7769999999999999
+     ],
+     [
+      "deserialize engine.js",
+      0.74
+     ],
+     [
+      "processMeter index.js",
+      0.724
+     ],
+     [
+      "registerIpc index.js",
+      0.7
+     ],
+     [
+      "mergeSettings index.js",
+      0.696
+     ],
+     [
+      "foldAccents index.js",
+      0.696
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 0.977845,
+     "residentMb": 270.796875
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.303462,
+     "residentMb": 90.5625
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.055554,
+     "residentMb": 46.578125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.211901,
+     "residentMb": 152.734375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.131858,
+     "residentMb": 123.375
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 124.3649999999999,
+     "idle": 49459.6979999958,
+     "application": 132.22899999999993,
+     "native": 55.77200000000002,
+     "native:nodeAndElectronScripts": 148.1739999999999,
+     "native:application": 280.2150000000003,
+     "dependencies": 32.614999999999995,
+     "native:dependencies": 3.190000000000001,
+     "blocker": 76.64000000000001,
+     "garbageCollector": 34.333999999999996,
+     "native:blocker": 11.961,
+     "probe": 0.342
+    },
+    "blockerWithCallees": 100.46300000000002,
+    "top": [
+     [
+      "native WebContentsView ",
+      220.605
+     ],
+     [
+      "native show ",
+      31.605000000000004
+     ],
+     [
+      "trim index.js",
+      27.868999999999996
+     ],
+     [
+      "(anonymous) index.js",
+      22.389
+     ],
+     [
+      "text index.js",
+      15.149
+     ],
+     [
+      "lineOf index.js",
+      12.732
+     ],
+     [
+      "native loadURL ",
+      12.190999999999999
+     ],
+     [
+      "checkPattern network.js",
+      11.902999999999999
+     ],
+     [
+      "iterBucket reverse-index.js",
+      11.116999999999997
+     ],
+     [
+      "native RegExp: (?:(https?:\\/\\/)104\\.154\\..{100,})|(?:(https?:\\/\\/)104\\.197\\..{100,})|(?:(https?:\\/\\/)104\\.198\\..{100,})|(?:(https?:\\/\\/)130\\.211\\..{100,})|(?:(https?:\\/\\/)142\\.91\\.159\\..{100,})|(?:(https?:\\/\\/)213\\.32\\.115\\..{100,})|(?:(https?:\\/\\/)216\\.21\\..{100,})|(?:(https?:\\/\\/)217\\.182\\.11\\..{100,})|(?:(https?:\\/\\/)51\\.195\\.31\\..{100,})|(?:\\/\\?l=gtmdatalayer)|(?:\\/b\\/s\\/beacon)|(?:%2fevent\\.gif%3f)|(?:%2fopen\\.aspx%3f)|(?:%2frw%2fbeacon_)|(?:\\/o\\/o\\.gif)|(?:^https?:\\/\\/.*\\/easylist\\/[0-9]{5})|(?:\\/sytheb)|(?:^https?:\\/\\/[^\\/]+\\/_fd$\\/$xhr,1p,strict1p,header=X-Request-Id:\\/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$)|(?:%22banner%.*%22idzone%)|(?:%22request_id%.*%22idzone%)|(?:formeealumnus\\.cfd)|(?:kerfskelts\\.cfd)|(?:mosquenests\\.cfd)|(?:noriticamanous\\.cfd)|(?:pekesreglets\\.cfd)|(?:slojdaculeus\\.cfd)|(?:velduncinus\\.cfd)|(?:voethrusts\\.cfd) ",
+      10.408
+     ],
+     [
+      "native (anonymous) ",
+      5.926
+     ],
+     [
+      "load index.js",
+      5.689000000000001
+     ],
+     [
+      "isValidHostname index.js",
+      5.220000000000001
+     ],
+     [
+      "extractHostname index.js",
+      4.818
+     ],
+     [
+      "isIp index.js",
+      4.774
+     ],
+     [
+      "parseImpl index.js",
+      3.961
+     ],
+     [
+      "slice tokens-buffer.js",
+      3.7840000000000003
+     ],
+     [
+      "readJsonBounded index.js",
+      3.593
+     ],
+     [
+      "derivedOf index.js",
+      3.528
+     ],
+     [
+      "iterMatchingFilters reverse-index.js",
+      3.1319999999999997
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 6.045489,
+     "residentMb": 337.875
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.52617,
+     "residentMb": 114.65625
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.247653,
+     "residentMb": 84.640625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.325879,
+     "residentMb": 150.140625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.147032,
+     "residentMb": 121.484375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.175662,
+     "residentMb": 130.875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.215937,
+     "residentMb": 146.84375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.192542,
+     "residentMb": 132.75
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.462973,
+     "residentMb": 169.359375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.163783,
+     "residentMb": 131
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.67092,
+     "residentMb": 202.71875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.170252,
+     "residentMb": 132.09375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.670486,
+     "residentMb": 230.203125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.150631,
+     "residentMb": 131.953125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.19884,
+     "residentMb": 132.796875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.169673,
+     "residentMb": 131.375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.41478,
+     "residentMb": 177.75
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.1616,
+     "residentMb": 133.328125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 2.124707,
+     "residentMb": 409.59375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.159882,
+     "residentMb": 133
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.815624,
+     "residentMb": 453.21875
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.065865,
+     "residentMb": 38.734375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.080371,
+     "residentMb": 84.265625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.118412,
+     "residentMb": 106.5
+    }
+   ],
+   "mainMemory": {
+    "rss": 354304000,
+    "heapTotal": 38649856,
+    "heapUsed": 34186476,
+    "external": 25153910,
+    "arrayBuffers": 0
+   }
+  },
+  {
+   "guestLoadBefore": 2.99,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 180,
+    "windowCreated": 324,
+    "shown": 520
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 94.37300000000006,
+     "native:nodeAndElectronScripts": 81.552,
+     "dependencies": 2.016,
+     "garbageCollector": 3.9170000000000003,
+     "application": 44.56400000000001,
+     "native:application": 146.78399999999985,
+     "idle": 111.972,
+     "probe": 0.336,
+     "blocker": 17.863999999999997,
+     "native": 0.746
+    },
+    "blockerWithCallees": 66.81800000000004,
+    "top": [
+     [
+      "native WebContentsView ",
+      138.53999999999985
+     ],
+     [
+      "crc32 crc32.js",
+      15.725000000000003
+     ],
+     [
+      "(anonymous) index.js",
+      15.661
+     ],
+     [
+      "applyAppIcon index.js",
+      3.512
+     ],
+     [
+      "native send ",
+      3.227
+     ],
+     [
+      "native (anonymous) ",
+      3.201
+     ],
+     [
+      "main index.js",
+      1.831
+     ],
+     [
+      "follow index.js",
+      1.651
+     ],
+     [
+      "reduceCore index.js",
+      1.554
+     ],
+     [
+      "buildMenu index.js",
+      1.526
+     ],
+     [
+      "canonicalAccelerator$1 index.js",
+      1.46
+     ],
+     [
+      "learnClientHints index.js",
+      1.361
+     ],
+     [
+      "native relaunch ",
+      1.165
+     ],
+     [
+      "readRow index.js",
+      1.135
+     ],
+     [
+      "start index.js",
+      1.025
+     ],
+     [
+      "layoutOf index.js",
+      0.983
+     ],
+     [
+      "normalize index.js",
+      0.8160000000000001
+     ],
+     [
+      "clampSettings index.js",
+      0.778
+     ],
+     [
+      "readEngine index.js",
+      0.761
+     ],
+     [
+      "configureBlocker index.js",
+      0.69
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 0.952366,
+     "residentMb": 270.875
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.253933,
+     "residentMb": 87.03125
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.054462,
+     "residentMb": 46.609375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.214665,
+     "residentMb": 151.9375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.133117,
+     "residentMb": 124.015625
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 115.58299999999994,
+     "idle": 49502.124999998734,
+     "native": 48.415,
+     "application": 129.8549999999999,
+     "native:nodeAndElectronScripts": 148.73199999999997,
+     "native:application": 244.27700000000016,
+     "native:probe": 0.41,
+     "dependencies": 34.853,
+     "blocker": 66.85200000000003,
+     "garbageCollector": 37.68500000000002,
+     "native:blocker": 6.066,
+     "native:dependencies": 2.5989999999999998
+    },
+    "blockerWithCallees": 87.64500000000007,
+    "top": [
+     [
+      "native WebContentsView ",
+      191.16300000000012
+     ],
+     [
+      "(anonymous) index.js",
+      29.110000000000003
+     ],
+     [
+      "native show ",
+      26.943000000000005
+     ],
+     [
+      "trim index.js",
+      24.295
+     ],
+     [
+      "lineOf index.js",
+      17.278999999999996
+     ],
+     [
+      "text index.js",
+      13.732000000000003
+     ],
+     [
+      "native loadURL ",
+      10.867999999999999
+     ],
+     [
+      "checkPattern network.js",
+      10.826
+     ],
+     [
+      "extractHostname index.js",
+      10.695
+     ],
+     [
+      "native (anonymous) ",
+      9.277999999999999
+     ],
+     [
+      "iterBucket reverse-index.js",
+      8.302
+     ],
+     [
+      "isValidHostname index.js",
+      7.180000000000001
+     ],
+     [
+      "load index.js",
+      5.856999999999999
+     ],
+     [
+      "derivedOf index.js",
+      4.001
+     ],
+     [
+      "fusion optimizer.js",
+      3.9250000000000007
+     ],
+     [
+      "iterMatchingFilters reverse-index.js",
+      3.7780000000000005
+     ],
+     [
+      "getHashesFromLabelsBackward request.js",
+      3.448
+     ],
+     [
+      "tokenizeNoSkipInPlace utils.js",
+      3.125
+     ],
+     [
+      "readJsonBounded index.js",
+      3.115
+     ],
+     [
+      "parseImpl index.js",
+      3.069
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 5.873049,
+     "residentMb": 338.5625
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.412612,
+     "residentMb": 112.71875
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.195128,
+     "residentMb": 85.328125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.327163,
+     "residentMb": 150.578125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.149977,
+     "residentMb": 123.625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.165629,
+     "residentMb": 132.984375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.209352,
+     "residentMb": 147.984375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.165737,
+     "residentMb": 132.578125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.440374,
+     "residentMb": 170.046875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.158584,
+     "residentMb": 131.953125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.69682,
+     "residentMb": 206.46875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.152499,
+     "residentMb": 133.921875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.609241,
+     "residentMb": 226.671875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.154201,
+     "residentMb": 133.34375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.26957,
+     "residentMb": 134.1875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.172998,
+     "residentMb": 133.03125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.416758,
+     "residentMb": 178.375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.162902,
+     "residentMb": 133.359375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 1.998539,
+     "residentMb": 409.546875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.160506,
+     "residentMb": 133.890625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.461814,
+     "residentMb": 446.140625
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.063734,
+     "residentMb": 38.796875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.078138,
+     "residentMb": 83.546875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.112732,
+     "residentMb": 106.578125
+    }
+   ],
+   "mainMemory": {
+    "rss": 355024896,
+    "heapTotal": 37847040,
+    "heapUsed": 33984512,
+    "external": 25155802,
+    "arrayBuffers": 0
+   }
+  },
+  {
+   "guestLoadBefore": 1.98,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 188,
+    "windowCreated": 325,
+    "shown": 534
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 92.86099999999999,
+     "native:nodeAndElectronScripts": 84.47299999999994,
+     "dependencies": 2.855,
+     "garbageCollector": 3.8760000000000003,
+     "application": 50.262000000000015,
+     "native:application": 136.2709999999999,
+     "idle": 127.42099999999999,
+     "native": 0.9239999999999999,
+     "blocker": 17.203000000000003
+    },
+    "blockerWithCallees": 64.225,
+    "top": [
+     [
+      "native WebContentsView ",
+      129.36199999999994
+     ],
+     [
+      "(anonymous) index.js",
+      20.924000000000007
+     ],
+     [
+      "crc32 crc32.js",
+      15.718
+     ],
+     [
+      "applyAppIcon index.js",
+      4.197
+     ],
+     [
+      "main index.js",
+      4.141
+     ],
+     [
+      "native (anonymous) ",
+      3.604
+     ],
+     [
+      "press index.js",
+      1.9809999999999999
+     ],
+     [
+      "follow index.js",
+      1.342
+     ],
+     [
+      "clampSettings index.js",
+      1.311
+     ],
+     [
+      "normalize index.js",
+      1.21
+     ],
+     [
+      "native relaunch ",
+      1.1400000000000001
+     ],
+     [
+      "effectiveAccelerator index.js",
+      1.14
+     ],
+     [
+      "readEngine index.js",
+      1.054
+     ],
+     [
+      "readRow index.js",
+      1.0310000000000001
+     ],
+     [
+      "__copyProps index.js",
+      0.875
+     ],
+     [
+      "native getAppMetrics ",
+      0.8619999999999999
+     ],
+     [
+      "buildMenu index.js",
+      0.804
+     ],
+     [
+      "normalizeWord index.js",
+      0.793
+     ],
+     [
+      "registerIpc index.js",
+      0.724
+     ],
+     [
+      "spacesMenu index.js",
+      0.718
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 0.964697,
+     "residentMb": 270.703125
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.306762,
+     "residentMb": 89.96875
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.057023,
+     "residentMb": 46.5625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.211368,
+     "residentMb": 150.34375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.133684,
+     "residentMb": 124.984375
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 96.15699999999993,
+     "idle": 49522.57099999594,
+     "native:application": 251.96100000000013,
+     "application": 147.4929999999999,
+     "native": 55.524000000000015,
+     "native:nodeAndElectronScripts": 128.50899999999993,
+     "native:probe": 0.329,
+     "garbageCollector": 36.35699999999998,
+     "dependencies": 20.68,
+     "native:dependencies": 3.7529999999999997,
+     "blocker": 71.82499999999999,
+     "native:blocker": 4.600999999999999,
+     "probe": 0.329
+    },
+    "blockerWithCallees": 84.42899999999995,
+    "top": [
+     [
+      "native WebContentsView ",
+      198.052
+     ],
+     [
+      "(anonymous) index.js",
+      30.076999999999998
+     ],
+     [
+      "native show ",
+      28.439000000000004
+     ],
+     [
+      "trim index.js",
+      26.574000000000005
+     ],
+     [
+      "text index.js",
+      12.097999999999999
+     ],
+     [
+      "lineOf index.js",
+      10.185
+     ],
+     [
+      "iterBucket reverse-index.js",
+      9.766000000000002
+     ],
+     [
+      "native loadURL ",
+      9.707
+     ],
+     [
+      "checkPattern network.js",
+      9.472000000000003
+     ],
+     [
+      "finish index.js",
+      9.004999999999999
+     ],
+     [
+      "judge index.js",
+      7.6160000000000005
+     ],
+     [
+      "native (anonymous) ",
+      7.1659999999999995
+     ],
+     [
+      "load index.js",
+      5.587999999999999
+     ],
+     [
+      "isValidHostname index.js",
+      4.134
+     ],
+     [
+      "iterMatchingFilters reverse-index.js",
+      4.068
+     ],
+     [
+      "isUserAgent index.js",
+      3.98
+     ],
+     [
+      "derivedOf index.js",
+      3.9349999999999996
+     ],
+     [
+      "readJsonBounded index.js",
+      3.8169999999999997
+     ],
+     [
+      "parseImpl index.js",
+      3.7889999999999997
+     ],
+     [
+      "includesAny domains.js",
+      3.666
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 5.630444,
+     "residentMb": 368.03125
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.558615,
+     "residentMb": 115.359375
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.185244,
+     "residentMb": 81.125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.319042,
+     "residentMb": 148.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.151726,
+     "residentMb": 124.546875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.160484,
+     "residentMb": 132.3125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.206326,
+     "residentMb": 148.375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.165382,
+     "residentMb": 132.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.43971,
+     "residentMb": 172.328125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.158636,
+     "residentMb": 134.59375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.649056,
+     "residentMb": 204.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.147786,
+     "residentMb": 133.609375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.619408,
+     "residentMb": 233.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.149651,
+     "residentMb": 133.890625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.211027,
+     "residentMb": 134.9375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.186013,
+     "residentMb": 135.359375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.436043,
+     "residentMb": 180.375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.177949,
+     "residentMb": 132.84375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 2.138466,
+     "residentMb": 375.625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.16769,
+     "residentMb": 134.453125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.503082,
+     "residentMb": 443.046875
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.064757,
+     "residentMb": 38.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.080414,
+     "residentMb": 84.28125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.127542,
+     "residentMb": 106.53125
+    }
+   ],
+   "mainMemory": {
+    "rss": 385925120,
+    "heapTotal": 62226432,
+    "heapUsed": 57251164,
+    "external": 31613330,
+    "arrayBuffers": 0
+   }
+  },
+  {
+   "guestLoadBefore": 1.79,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 185,
+    "windowCreated": 342,
+    "shown": 525
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 96.845,
+     "native:nodeAndElectronScripts": 75.70899999999995,
+     "garbageCollector": 4.056,
+     "dependencies": 0.9710000000000001,
+     "native:dependencies": 0.46,
+     "application": 48.461000000000006,
+     "native:application": 160.29200000000014,
+     "idle": 86.99499999999996,
+     "blocker": 17.411,
+     "probe": 18.378
+    },
+    "blockerWithCallees": 62.21900000000001,
+    "top": [
+     [
+      "native WebContentsView ",
+      150.81400000000008
+     ],
+     [
+      "(anonymous) index.js",
+      17.461999999999996
+     ],
+     [
+      "crc32 crc32.js",
+      15.850999999999996
+     ],
+     [
+      "native (anonymous) ",
+      6.319999999999999
+     ],
+     [
+      "applyAppIcon index.js",
+      4.779
+     ],
+     [
+      "main index.js",
+      2.4050000000000002
+     ],
+     [
+      "press index.js",
+      2.029
+     ],
+     [
+      "reduceCore index.js",
+      2.016
+     ],
+     [
+      "clampSettings index.js",
+      1.669
+     ],
+     [
+      "buildMenu index.js",
+      1.393
+     ],
+     [
+      "normalize index.js",
+      1.2469999999999999
+     ],
+     [
+      "native relaunch ",
+      1.1880000000000002
+     ],
+     [
+      "readEngine index.js",
+      1.177
+     ],
+     [
+      "sync index.js",
+      1.0910000000000002
+     ],
+     [
+      "canonicalAccelerator$1 index.js",
+      0.931
+     ],
+     [
+      "words index.js",
+      0.88
+     ],
+     [
+      "secondAccelerator index.js",
+      0.859
+     ],
+     [
+      "native removeAsDefaultProtocolClient ",
+      0.823
+     ],
+     [
+      "start index.js",
+      0.718
+     ],
+     [
+      "memoryOf index.js",
+      0.584
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 0.962661,
+     "residentMb": 270.953125
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.297875,
+     "residentMb": 89.171875
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.056414,
+     "residentMb": 46.59375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.225704,
+     "residentMb": 149.421875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.131897,
+     "residentMb": 123.921875
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 105.6039999999999,
+     "idle": 49458.63599999733,
+     "native:application": 255.786,
+     "application": 149.85100000000006,
+     "native:nodeAndElectronScripts": 175.42900000000012,
+     "native": 44.27299999999999,
+     "native:probe": 0.34,
+     "dependencies": 28.677999999999994,
+     "native:dependencies": 1.406,
+     "blocker": 84.82699999999996,
+     "garbageCollector": 34.871,
+     "native:blocker": 3.8979999999999997
+    },
+    "blockerWithCallees": 97.61199999999995,
+    "top": [
+     [
+      "native WebContentsView ",
+      205.35700000000006
+     ],
+     [
+      "(anonymous) index.js",
+      30.534999999999993
+     ],
+     [
+      "native show ",
+      26.894000000000005
+     ],
+     [
+      "trim index.js",
+      24.589
+     ],
+     [
+      "text index.js",
+      18.928000000000004
+     ],
+     [
+      "settings index.js",
+      15.31
+     ],
+     [
+      "lineOf index.js",
+      12.867
+     ],
+     [
+      "native loadURL ",
+      11.968999999999998
+     ],
+     [
+      "iterBucket reverse-index.js",
+      9.915000000000001
+     ],
+     [
+      "checkPattern network.js",
+      9.392
+     ],
+     [
+      "fastHashBetween utils.js",
+      8.285
+     ],
+     [
+      "isValidHostname index.js",
+      6.999
+     ],
+     [
+      "iterMatchingFilters reverse-index.js",
+      5.317
+     ],
+     [
+      "load index.js",
+      4.681
+     ],
+     [
+      "extractHostname index.js",
+      4.587000000000001
+     ],
+     [
+      "readJsonBounded index.js",
+      3.844
+     ],
+     [
+      "native (anonymous) ",
+      3.7279999999999998
+     ],
+     [
+      "_ElectronChromeExtensions index.js",
+      3.3249999999999997
+     ],
+     [
+      "parseImpl index.js",
+      3.1189999999999998
+     ],
+     [
+      "finish index.js",
+      2.9259999999999997
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 5.95785,
+     "residentMb": 330.328125
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.449553,
+     "residentMb": 113.625
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.239369,
+     "residentMb": 80.4375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.330722,
+     "residentMb": 148.015625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.150885,
+     "residentMb": 123.46875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.174164,
+     "residentMb": 132.25
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.206135,
+     "residentMb": 148.515625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.160928,
+     "residentMb": 132.25
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.426406,
+     "residentMb": 171.9375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.158101,
+     "residentMb": 132.609375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.645462,
+     "residentMb": 206.1875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.159419,
+     "residentMb": 134.1875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.623689,
+     "residentMb": 228.21875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.145222,
+     "residentMb": 133.109375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.202237,
+     "residentMb": 134.8125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.156743,
+     "residentMb": 132.796875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.406014,
+     "residentMb": 178.9375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.259262,
+     "residentMb": 133.59375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 2.141433,
+     "residentMb": 413.015625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.179547,
+     "residentMb": 132.9375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.64643,
+     "residentMb": 443.125
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.064144,
+     "residentMb": 38.828125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.078253,
+     "residentMb": 83.640625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.139059,
+     "residentMb": 106.578125
+    }
+   ],
+   "mainMemory": {
+    "rss": 346390528,
+    "heapTotal": 37863424,
+    "heapUsed": 34133820,
+    "external": 25153910,
+    "arrayBuffers": 0
+   }
+  },
+  {
+   "guestLoadBefore": 1.74,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 187,
+    "windowCreated": 319,
+    "shown": 550
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 109.32899999999998,
+     "native:nodeAndElectronScripts": 79.90599999999998,
+     "garbageCollector": 5.635,
+     "dependencies": 1.8459999999999999,
+     "application": 49.74900000000003,
+     "native:application": 130.9819999999999,
+     "idle": 137.50499999999997,
+     "native": 1.436,
+     "blocker": 17.618
+    },
+    "blockerWithCallees": 81.20599999999993,
+    "top": [
+     [
+      "native WebContentsView ",
+      124.05199999999991
+     ],
+     [
+      "(anonymous) index.js",
+      16.06
+     ],
+     [
+      "crc32 crc32.js",
+      15.482
+     ],
+     [
+      "applyAppIcon index.js",
+      5.390999999999999
+     ],
+     [
+      "native (anonymous) ",
+      5.202
+     ],
+     [
+      "main index.js",
+      2.9819999999999998
+     ],
+     [
+      "buildMenu index.js",
+      1.958
+     ],
+     [
+      "startResourceWatch index.js",
+      1.517
+     ],
+     [
+      "effectiveAccelerator index.js",
+      1.394
+     ],
+     [
+      "native removeAsDefaultProtocolClient ",
+      0.9390000000000001
+     ],
+     [
+      "normalize index.js",
+      0.9319999999999999
+     ],
+     [
+      "subscribe index.js",
+      0.911
+     ],
+     [
+      "extensionsMenu index.js",
+      0.842
+     ],
+     [
+      "readEngine index.js",
+      0.797
+     ],
+     [
+      "native relaunch ",
+      0.789
+     ],
+     [
+      "configure index.js",
+      0.771
+     ],
+     [
+      "words index.js",
+      0.647
+     ],
+     [
+      "registerIpc index.js",
+      0.632
+     ],
+     [
+      "setSystemDark index.js",
+      0.628
+     ],
+     [
+      "removeRetiredFiles index.js",
+      0.605
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 0.957416,
+     "residentMb": 271.671875
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.298311,
+     "residentMb": 90.328125
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.056866,
+     "residentMb": 46.546875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.208212,
+     "residentMb": 149.765625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.135715,
+     "residentMb": 125.390625
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 106.32799999999993,
+     "probe": 0.892,
+     "idle": 49455.15099999741,
+     "native:application": 238.35099999999986,
+     "application": 133.53499999999994,
+     "native": 45.03100000000001,
+     "native:nodeAndElectronScripts": 153.84700000000004,
+     "dependencies": 40.182,
+     "native:dependencies": 2.129,
+     "blocker": 85.359,
+     "garbageCollector": 41.085,
+     "native:blocker": 15.252999999999998
+    },
+    "blockerWithCallees": 111.65499999999994,
+    "top": [
+     [
+      "native WebContentsView ",
+      184.2469999999999
+     ],
+     [
+      "trim index.js",
+      29.008999999999993
+     ],
+     [
+      "native show ",
+      26.720000000000002
+     ],
+     [
+      "(anonymous) index.js",
+      26.298999999999996
+     ],
+     [
+      "text index.js",
+      15.615000000000004
+     ],
+     [
+      "isValidHostname index.js",
+      15.133000000000001
+     ],
+     [
+      "lineOf index.js",
+      11.041000000000002
+     ],
+     [
+      "native RegExp: ^https?:\\/\\/(www\\.)?([a-z0-9]{3,16}\\.)?[a-z0-9]{5,32}\\.([a-z]{2,8})\\/([a-z0-9]{2,4}\\/){3}[a-f0-9]{32}\\.js$ ",
+      11.006
+     ],
+     [
+      "iterBucket reverse-index.js",
+      10.355999999999998
+     ],
+     [
+      "native loadURL ",
+      10.187000000000003
+     ],
+     [
+      "checkPattern network.js",
+      9.394000000000002
+     ],
+     [
+      "native (anonymous) ",
+      7.371
+     ],
+     [
+      "extractHostname index.js",
+      6.47
+     ],
+     [
+      "walk index.js",
+      4.687
+     ],
+     [
+      "getASCII data-view.js",
+      4.625
+     ],
+     [
+      "load index.js",
+      4.62
+     ],
+     [
+      "encodeParameter url-search-params.js",
+      4.5520000000000005
+     ],
+     [
+      "readJsonBounded index.js",
+      4.049
+     ],
+     [
+      "binSearch utils.js",
+      3.972
+     ],
+     [
+      "parseImpl index.js",
+      3.8569999999999993
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 5.875155,
+     "residentMb": 324.359375
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.426239,
+     "residentMb": 107.546875
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.253446,
+     "residentMb": 83.046875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.313757,
+     "residentMb": 135.65625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.153228,
+     "residentMb": 108.125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.178952,
+     "residentMb": 130.015625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.222981,
+     "residentMb": 134.96875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.179856,
+     "residentMb": 118.9375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.434327,
+     "residentMb": 156.40625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.157132,
+     "residentMb": 118.140625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.665289,
+     "residentMb": 199.90625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.148049,
+     "residentMb": 134.15625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.654309,
+     "residentMb": 231.828125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.159926,
+     "residentMb": 133.890625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.215272,
+     "residentMb": 134.109375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.163693,
+     "residentMb": 136.015625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.382708,
+     "residentMb": 177.375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.215142,
+     "residentMb": 133.578125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 2.131325,
+     "residentMb": 408.71875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.174667,
+     "residentMb": 133.671875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.621041,
+     "residentMb": 445.25
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.065298,
+     "residentMb": 38.796875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.071165,
+     "residentMb": 83.640625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.117311,
+     "residentMb": 106.671875
+    }
+   ],
+   "mainMemory": {
+    "rss": 340131840,
+    "heapTotal": 37896192,
+    "heapUsed": 34301020,
+    "external": 25155802,
+    "arrayBuffers": 0
+   }
+  },
+  {
+   "guestLoadBefore": 1.93,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 203,
+    "windowCreated": 381,
+    "shown": 586
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 110.89599999999997,
+     "native:nodeAndElectronScripts": 87.96300000000004,
+     "garbageCollector": 7.651000000000001,
+     "dependencies": 1.313,
+     "application": 45.51900000000002,
+     "native:application": 175.7220000000002,
+     "idle": 121.667,
+     "native": 1.393,
+     "blocker": 17.436999999999998
+    },
+    "blockerWithCallees": 77.49899999999998,
+    "top": [
+     [
+      "native WebContentsView ",
+      167.91800000000015
+     ],
+     [
+      "(anonymous) index.js",
+      17.077999999999992
+     ],
+     [
+      "crc32 crc32.js",
+      15.1
+     ],
+     [
+      "native (anonymous) ",
+      4.741
+     ],
+     [
+      "applyAppIcon index.js",
+      4.094
+     ],
+     [
+      "canonicalAccelerator$1 index.js",
+      2.6390000000000002
+     ],
+     [
+      "native relaunch ",
+      1.766
+     ],
+     [
+      "BoundGate index.js",
+      1.546
+     ],
+     [
+      "readState index.js",
+      1.4789999999999999
+     ],
+     [
+      "clampSettings index.js",
+      1.2309999999999999
+     ],
+     [
+      "hasMarks index.js",
+      1.143
+     ],
+     [
+      "native removeAsDefaultProtocolClient ",
+      0.986
+     ],
+     [
+      "readEngine index.js",
+      0.909
+     ],
+     [
+      "floatingSidebar index.js",
+      0.842
+     ],
+     [
+      "readRow index.js",
+      0.8009999999999999
+     ],
+     [
+      "normalize index.js",
+      0.794
+     ],
+     [
+      "createUpdateInstaller index.js",
+      0.746
+     ],
+     [
+      "loadIcon index.js",
+      0.589
+     ],
+     [
+      "sideFiles index.js",
+      0.488
+     ],
+     [
+      "normalizeWord index.js",
+      0.477
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 1.020459,
+     "residentMb": 270.78125
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.302185,
+     "residentMb": 87.203125
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.064598,
+     "residentMb": 46.625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.222929,
+     "residentMb": 150.125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.137586,
+     "residentMb": 123.96875
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 107.99499999999986,
+     "idle": 49491.48899999664,
+     "native": 47.476,
+     "application": 140.634,
+     "native:nodeAndElectronScripts": 137.43599999999998,
+     "native:probe": 0.369,
+     "native:application": 252.0769999999998,
+     "dependencies": 31.424999999999997,
+     "blocker": 84.23099999999998,
+     "garbageCollector": 43.912,
+     "native:dependencies": 1.4820000000000002,
+     "native:blocker": 3.1740000000000004
+    },
+    "blockerWithCallees": 97.17599999999997,
+    "top": [
+     [
+      "native WebContentsView ",
+      199.34799999999962
+     ],
+     [
+      "trim index.js",
+      29.174
+     ],
+     [
+      "native show ",
+      28.363
+     ],
+     [
+      "(anonymous) index.js",
+      23.612000000000005
+     ],
+     [
+      "text index.js",
+      17.895
+     ],
+     [
+      "iterBucket reverse-index.js",
+      16.548
+     ],
+     [
+      "lineOf index.js",
+      14.255
+     ],
+     [
+      "native loadURL ",
+      11.475000000000001
+     ],
+     [
+      "checkPattern network.js",
+      9.645000000000001
+     ],
+     [
+      "isValidHostname index.js",
+      9.360999999999999
+     ],
+     [
+      "siteBlockModeOf index.js",
+      6.823
+     ],
+     [
+      "native (anonymous) ",
+      6.8149999999999995
+     ],
+     [
+      "extractHostname index.js",
+      5.292
+     ],
+     [
+      "load index.js",
+      5.018
+     ],
+     [
+      "getHostnameHashesFromLabelsBackward request.js",
+      4.65
+     ],
+     [
+      "readJsonBounded index.js",
+      3.8830000000000005
+     ],
+     [
+      "iterMatchingFilters reverse-index.js",
+      3.576
+     ],
+     [
+      "match engine.js",
+      3.392
+     ],
+     [
+      "slice tokens-buffer.js",
+      3.3170000000000006
+     ],
+     [
+      "walk index.js",
+      3.1290000000000004
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 6.005288,
+     "residentMb": 321.28125
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.486592,
+     "residentMb": 108.15625
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.259029,
+     "residentMb": 84.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.331926,
+     "residentMb": 133.703125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.153859,
+     "residentMb": 105.984375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.180186,
+     "residentMb": 129.53125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.218184,
+     "residentMb": 134.90625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.174188,
+     "residentMb": 131
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.429108,
+     "residentMb": 166.84375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.176141,
+     "residentMb": 131.109375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.684804,
+     "residentMb": 204.6875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.156117,
+     "residentMb": 132.5625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.632869,
+     "residentMb": 229.8125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.159529,
+     "residentMb": 132.234375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.210228,
+     "residentMb": 132.6875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.173032,
+     "residentMb": 131.171875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.415221,
+     "residentMb": 175.765625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.160176,
+     "residentMb": 133.796875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 2.033642,
+     "residentMb": 414.921875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.166244,
+     "residentMb": 133.578125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.964402,
+     "residentMb": 449.53125
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.071814,
+     "residentMb": 38.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.083357,
+     "residentMb": 84.328125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.116782,
+     "residentMb": 106.5625
+    }
+   ],
+   "mainMemory": {
+    "rss": 336904192,
+    "heapTotal": 38092800,
+    "heapUsed": 33915692,
+    "external": 25155802,
+    "arrayBuffers": 0
+   }
+  },
+  {
+   "guestLoadBefore": 1.91,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 184,
+    "windowCreated": 315,
+    "shown": 482
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 101.35999999999999,
+     "dependencies": 2.4370000000000003,
+     "native:nodeAndElectronScripts": 35.580999999999996,
+     "garbageCollector": 3.9520000000000004,
+     "native": 1.8519999999999999,
+     "application": 52.65800000000001,
+     "native:application": 129.66899999999978,
+     "idle": 119.94500000000002,
+     "blocker": 18.814999999999998
+    },
+    "blockerWithCallees": 41.142999999999994,
+    "top": [
+     [
+      "native WebContentsView ",
+      123.55299999999986
+     ],
+     [
+      "(anonymous) index.js",
+      17.277999999999995
+     ],
+     [
+      "crc32 crc32.js",
+      16.32
+     ],
+     [
+      "applyAppIcon index.js",
+      4.434
+     ],
+     [
+      "native (anonymous) ",
+      3.431
+     ],
+     [
+      "FaviconService index.js",
+      2.259
+     ],
+     [
+      "pressureOfLevel index.js",
+      2.205
+     ],
+     [
+      "sync index.js",
+      2.204
+     ],
+     [
+      "normalize index.js",
+      2.056
+     ],
+     [
+      "press index.js",
+      1.81
+     ],
+     [
+      "reduceCore index.js",
+      1.409
+     ],
+     [
+      "native relaunch ",
+      1.328
+     ],
+     [
+      "readEngine index.js",
+      1.277
+     ],
+     [
+      "effectiveAccelerator index.js",
+      1.247
+     ],
+     [
+      "canonicalAccelerator$1 index.js",
+      1.081
+     ],
+     [
+      "native removeAsDefaultProtocolClient ",
+      1.033
+     ],
+     [
+      "readRow index.js",
+      0.9339999999999999
+     ],
+     [
+      "main index.js",
+      0.897
+     ],
+     [
+      "cleanBookmarks index.js",
+      0.822
+     ],
+     [
+      "installAnnotation index.js",
+      0.716
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 0.946705,
+     "residentMb": 271.0625
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.315683,
+     "residentMb": 89.953125
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.058333,
+     "residentMb": 46.625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.220786,
+     "residentMb": 149.390625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.138155,
+     "residentMb": 125.0625
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 108.81699999999992,
+     "idle": 49482.057999998644,
+     "application": 143.59599999999983,
+     "native": 52.55100000000001,
+     "native:nodeAndElectronScripts": 122.67899999999997,
+     "native:application": 233.3899999999998,
+     "probe": 0.337,
+     "dependencies": 33.15899999999999,
+     "blocker": 83.681,
+     "garbageCollector": 28.433,
+     "native:blocker": 5.051,
+     "native:dependencies": 1.148
+    },
+    "blockerWithCallees": 96.91699999999997,
+    "top": [
+     [
+      "native WebContentsView ",
+      180.57299999999964
+     ],
+     [
+      "(anonymous) index.js",
+      35.59
+     ],
+     [
+      "native show ",
+      27.136000000000003
+     ],
+     [
+      "trim index.js",
+      25.528999999999996
+     ],
+     [
+      "iterBucket reverse-index.js",
+      16.017
+     ],
+     [
+      "checkPattern network.js",
+      15.549
+     ],
+     [
+      "text index.js",
+      15.522999999999998
+     ],
+     [
+      "lineOf index.js",
+      13.295999999999998
+     ],
+     [
+      "native loadURL ",
+      10.653999999999998
+     ],
+     [
+      "createCookieDetails index.js",
+      8.764
+     ],
+     [
+      "load index.js",
+      6.763000000000001
+     ],
+     [
+      "native (anonymous) ",
+      5.079999999999999
+     ],
+     [
+      "derivedOf index.js",
+      4.7700000000000005
+     ],
+     [
+      "extractParams url-search-params.js",
+      4.539
+     ],
+     [
+      "readJsonBounded index.js",
+      4.345000000000001
+     ],
+     [
+      "getFrameId index.js",
+      4.089
+     ],
+     [
+      "getASCII data-view.js",
+      4.059
+     ],
+     [
+      "extractHostname index.js",
+      3.7460000000000004
+     ],
+     [
+      "slice tokens-buffer.js",
+      3.144
+     ],
+     [
+      "parseImpl index.js",
+      3.0180000000000002
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 5.72126,
+     "residentMb": 321.6875
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.535825,
+     "residentMb": 112.625
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.257637,
+     "residentMb": 81.5
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.334108,
+     "residentMb": 137.265625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.155262,
+     "residentMb": 115.9375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.172199,
+     "residentMb": 130.40625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.223874,
+     "residentMb": 146.515625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.183456,
+     "residentMb": 130.921875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.441564,
+     "residentMb": 167.203125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.173117,
+     "residentMb": 131.171875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.679623,
+     "residentMb": 204.71875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.156698,
+     "residentMb": 132.40625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.635537,
+     "residentMb": 226.734375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.157945,
+     "residentMb": 131.9375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.212998,
+     "residentMb": 132.953125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.204867,
+     "residentMb": 131.375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.498592,
+     "residentMb": 176.4375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.155649,
+     "residentMb": 132.03125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 2.06275,
+     "residentMb": 416.5
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.165676,
+     "residentMb": 134.046875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.553764,
+     "residentMb": 450.203125
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.062066,
+     "residentMb": 38.5625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.07498,
+     "residentMb": 83.625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.113146,
+     "residentMb": 106.625
+    }
+   ],
+   "mainMemory": {
+    "rss": 337330176,
+    "heapTotal": 38354944,
+    "heapUsed": 33938756,
+    "external": 25153910,
+    "arrayBuffers": 0
+   }
+  },
+  {
+   "guestLoadBefore": 1.74,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 188,
+    "windowCreated": 330,
+    "shown": 525
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 98.60100000000003,
+     "native:nodeAndElectronScripts": 36.76099999999999,
+     "garbageCollector": 5.181,
+     "dependencies": 1.8369999999999997,
+     "application": 51.83800000000001,
+     "native:application": 141.49699999999996,
+     "idle": 153.9650000000001,
+     "blocker": 19.112999999999996,
+     "native": 0.767
+    },
+    "blockerWithCallees": 36.69800000000001,
+    "top": [
+     [
+      "native WebContentsView ",
+      135.062
+     ],
+     [
+      "(anonymous) index.js",
+      17.773
+     ],
+     [
+      "crc32 crc32.js",
+      16.618
+     ],
+     [
+      "backend index.js",
+      5.489
+     ],
+     [
+      "applyAppIcon index.js",
+      3.732
+     ],
+     [
+      "native (anonymous) ",
+      3.605
+     ],
+     [
+      "main index.js",
+      2.822
+     ],
+     [
+      "sync index.js",
+      2.6029999999999998
+     ],
+     [
+      "native relaunch ",
+      1.463
+     ],
+     [
+      "buildMenu index.js",
+      1.2879999999999998
+     ],
+     [
+      "normalize index.js",
+      1.2770000000000001
+     ],
+     [
+      "effectiveAccelerator index.js",
+      1.221
+     ],
+     [
+      "reduceCore index.js",
+      1.198
+     ],
+     [
+      "native removeAsDefaultProtocolClient ",
+      1.0490000000000002
+     ],
+     [
+      "clampSettings index.js",
+      1.025
+     ],
+     [
+      "words index.js",
+      0.8320000000000001
+     ],
+     [
+      "deserialize reverse-index.js",
+      0.804
+     ],
+     [
+      "secondAccelerator index.js",
+      0.733
+     ],
+     [
+      "ElectronEngineBridge index.js",
+      0.729
+     ],
+     [
+      "registerIpc index.js",
+      0.6619999999999999
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 0.933238,
+     "residentMb": 270.75
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.264486,
+     "residentMb": 87.0625
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.057082,
+     "residentMb": 46.625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.214037,
+     "residentMb": 149.671875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.132178,
+     "residentMb": 127.71875
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 123.52199999999993,
+     "idle": 49474.75999999669,
+     "native": 54.364000000000004,
+     "native:application": 273.455,
+     "application": 137.37599999999986,
+     "native:nodeAndElectronScripts": 120.21999999999998,
+     "native:probe": 0.361,
+     "dependencies": 36.842999999999996,
+     "blocker": 81.79599999999999,
+     "garbageCollector": 37.991,
+     "native:dependencies": 3.2820000000000005,
+     "native:blocker": 2.464,
+     "probe": 0.371
+    },
+    "blockerWithCallees": 90.20300000000002,
+    "top": [
+     [
+      "native WebContentsView ",
+      196.75699999999975
+     ],
+     [
+      "native show ",
+      50.971000000000025
+     ],
+     [
+      "(anonymous) index.js",
+      28.144000000000005
+     ],
+     [
+      "trim index.js",
+      27.198000000000004
+     ],
+     [
+      "isValidHostname index.js",
+      15.211
+     ],
+     [
+      "text index.js",
+      14.838999999999999
+     ],
+     [
+      "lineOf index.js",
+      13.343999999999998
+     ],
+     [
+      "native loadURL ",
+      12.757
+     ],
+     [
+      "iterBucket reverse-index.js",
+      10.624999999999998
+     ],
+     [
+      "checkPattern network.js",
+      9.558
+     ],
+     [
+      "native (anonymous) ",
+      6.563
+     ],
+     [
+      "iterMatchingFilters reverse-index.js",
+      6.094999999999999
+     ],
+     [
+      "(anonymous) network.js",
+      6
+     ],
+     [
+      "request ghostery-engine-BqJBaSrs.js",
+      5.481
+     ],
+     [
+      "load index.js",
+      4.781999999999999
+     ],
+     [
+      "readJsonBounded index.js",
+      3.876
+     ],
+     [
+      "addObserver index.js",
+      2.928
+     ],
+     [
+      "getHashesFromLabelsBackward request.js",
+      2.926
+     ],
+     [
+      "extractHostname index.js",
+      2.613
+     ],
+     [
+      "attempt index.js",
+      2.4979999999999998
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 5.810588,
+     "residentMb": 338.8125
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.456605,
+     "residentMb": 113
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.250236,
+     "residentMb": 85.46875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.346175,
+     "residentMb": 148.046875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.176474,
+     "residentMb": 127.125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.184881,
+     "residentMb": 132.171875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.223297,
+     "residentMb": 148.1875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.203486,
+     "residentMb": 132.1875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.472941,
+     "residentMb": 166.078125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.173692,
+     "residentMb": 132.8125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.734562,
+     "residentMb": 206.375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.163262,
+     "residentMb": 133.875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.651693,
+     "residentMb": 230.0625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.162457,
+     "residentMb": 133.390625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.21232,
+     "residentMb": 134.546875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.170465,
+     "residentMb": 135.546875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.431416,
+     "residentMb": 178.828125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.174473,
+     "residentMb": 133.71875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 2.033123,
+     "residentMb": 405.765625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.171853,
+     "residentMb": 133.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.393538,
+     "residentMb": 443.296875
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.065145,
+     "residentMb": 38.765625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.075846,
+     "residentMb": 83.6875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.108849,
+     "residentMb": 106.09375
+    }
+   ],
+   "mainMemory": {
+    "rss": 355287040,
+    "heapTotal": 37847040,
+    "heapUsed": 34023480,
+    "external": 25155802,
+    "arrayBuffers": 0
+   }
+  },
+  {
+   "guestLoadBefore": 2.18,
+   "mode": "navigate",
+   "marks": {
+    "appReady": 176,
+    "windowCreated": 319,
+    "shown": 489
+   },
+   "untilShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 102.86300000000004,
+     "native:nodeAndElectronScripts": 33.191,
+     "dependencies": 2.296,
+     "garbageCollector": 4.588,
+     "application": 53.219999999999985,
+     "native:application": 144.14499999999975,
+     "idle": 114.94299999999997,
+     "blocker": 18.477,
+     "native": 0.332
+    },
+    "blockerWithCallees": 38.71300000000001,
+    "top": [
+     [
+      "native WebContentsView ",
+      136.1259999999998
+     ],
+     [
+      "(anonymous) index.js",
+      19.955
+     ],
+     [
+      "crc32 crc32.js",
+      16.229
+     ],
+     [
+      "applyAppIcon index.js",
+      4.372000000000001
+     ],
+     [
+      "native (anonymous) ",
+      4.181
+     ],
+     [
+      "main index.js",
+      3.824
+     ],
+     [
+      "reduceCore index.js",
+      2.013
+     ],
+     [
+      "readRow index.js",
+      1.7329999999999999
+     ],
+     [
+      "normalize index.js",
+      1.376
+     ],
+     [
+      "native relaunch ",
+      1.222
+     ],
+     [
+      "readEngine index.js",
+      1.1469999999999998
+     ],
+     [
+      "follow index.js",
+      1.031
+     ],
+     [
+      "registerMain index.js",
+      0.957
+     ],
+     [
+      "effectiveAccelerator index.js",
+      0.9
+     ],
+     [
+      "native removeAsDefaultProtocolClient ",
+      0.895
+     ],
+     [
+      "start index.js",
+      0.873
+     ],
+     [
+      "canonicalAccelerator$1 index.js",
+      0.787
+     ],
+     [
+      "buildMenu index.js",
+      0.783
+     ],
+     [
+      "sync index.js",
+      0.782
+     ],
+     [
+      "press index.js",
+      0.726
+     ]
+    ]
+   },
+   "processesBefore": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 0.945498,
+     "residentMb": 270.59375
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 0.3154,
+     "residentMb": 90.171875
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 0.057577,
+     "residentMb": 46.546875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.22274,
+     "residentMb": 148.953125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.134679,
+     "residentMb": 124.15625
+    }
+   ],
+   "afterShown": {
+    "buckets": {
+     "nodeAndElectronScripts": 109.61999999999992,
+     "idle": 49468.09399999795,
+     "application": 152.65399999999994,
+     "native": 53.784000000000034,
+     "native:nodeAndElectronScripts": 124.3099999999999,
+     "native:application": 240.67299999999992,
+     "native:probe": 0.392,
+     "dependencies": 29.24100000000001,
+     "blocker": 88.321,
+     "garbageCollector": 30.917999999999992,
+     "native:blocker": 6.018999999999999,
+     "native:dependencies": 0.733
+    },
+    "blockerWithCallees": 106.917,
+    "top": [
+     [
+      "native WebContentsView ",
+      185.9249999999998
+     ],
+     [
+      "trim index.js",
+      30.620999999999995
+     ],
+     [
+      "native show ",
+      27.273000000000007
+     ],
+     [
+      "(anonymous) index.js",
+      24.42500000000001
+     ],
+     [
+      "text index.js",
+      20.973000000000006
+     ],
+     [
+      "computeFilterId network.js",
+      15.59
+     ],
+     [
+      "lineOf index.js",
+      13.273999999999997
+     ],
+     [
+      "checkPattern network.js",
+      11.317
+     ],
+     [
+      "native loadURL ",
+      11.040000000000003
+     ],
+     [
+      "iterBucket reverse-index.js",
+      8.595
+     ],
+     [
+      "extractHostname index.js",
+      7.6000000000000005
+     ],
+     [
+      "native (anonymous) ",
+      7.059000000000001
+     ],
+     [
+      "push index.js",
+      6.214
+     ],
+     [
+      "finish index.js",
+      6.063000000000001
+     ],
+     [
+      "derivedOf index.js",
+      5.417
+     ],
+     [
+      "load index.js",
+      4.885
+     ],
+     [
+      "iterMatchingFilters reverse-index.js",
+      3.89
+     ],
+     [
+      "compactTokens compact-set.js",
+      3.2
+     ],
+     [
+      "readJsonBounded index.js",
+      3.082
+     ],
+     [
+      "slice tokens-buffer.js",
+      2.92
+     ]
+    ]
+   },
+   "processes": [
+    {
+     "type": "Browser",
+     "name": "",
+     "cpuSeconds": 5.852182,
+     "residentMb": 338.5625
+    },
+    {
+     "type": "GPU",
+     "name": "GPU",
+     "cpuSeconds": 1.470852,
+     "residentMb": 113.671875
+    },
+    {
+     "type": "Utility",
+     "name": "network.mojom.NetworkService",
+     "cpuSeconds": 1.277844,
+     "residentMb": 85.890625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.329613,
+     "residentMb": 147.703125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.153424,
+     "residentMb": 123.65625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.183121,
+     "residentMb": 131.734375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.228078,
+     "residentMb": 147.875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.164231,
+     "residentMb": 132.359375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.4189,
+     "residentMb": 168.671875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.158513,
+     "residentMb": 132.15625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.638201,
+     "residentMb": 206.203125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.159128,
+     "residentMb": 133.921875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.651874,
+     "residentMb": 229.546875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.156859,
+     "residentMb": 134.828125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.214944,
+     "residentMb": 127.921875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.174619,
+     "residentMb": 133.40625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.404715,
+     "residentMb": 178.15625
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.204869,
+     "residentMb": 133.34375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 2.261656,
+     "residentMb": 418.484375
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.165737,
+     "residentMb": 133.3125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 3.641529,
+     "residentMb": 444.765625
+    },
+    {
+     "type": "Utility",
+     "name": "audio.mojom.AudioService",
+     "cpuSeconds": 0.080382,
+     "residentMb": 38.78125
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.077849,
+     "residentMb": 84.21875
+    },
+    {
+     "type": "Tab",
+     "name": "",
+     "cpuSeconds": 0.116167,
+     "residentMb": 106.34375
+    }
+   ],
+   "mainMemory": {
+    "rss": 355024896,
+    "heapTotal": 37863424,
+    "heapUsed": 34051236,
+    "external": 25155802,
+    "arrayBuffers": 0
+   }
+  }
+ ]
+}

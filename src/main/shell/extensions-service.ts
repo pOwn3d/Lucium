@@ -77,6 +77,26 @@ export class ExtensionsService {
         this.env.dispatch({ type: 'extension/set-tab-capture', profileId: request.profileId, extensionId: request.extensionId, allowed: request.allowed })
         return { ok: true }
       }
+      case 'set-proxy-control': {
+        const info = known(this.env, request.profileId, request.extensionId)
+        if (!info) return { ok: false, message: t('extension-actions.cette-extension-n-est-pas-installee-dans-ce') }
+        // The name is read here, from the installed extension: the mark of the window and the settings show it.
+        this.env.dispatch({ type: 'extension/set-proxy-control', profileId: request.profileId, extensionId: request.extensionId, name: info.name, allowed: request.allowed })
+        return { ok: true }
+      }
+      case 'set-user-scripts': {
+        const info = known(this.env, request.profileId, request.extensionId)
+        if (!info) return { ok: false, message: t('extension-actions.cette-extension-n-est-pas-installee-dans-ce') }
+        this.env.dispatch({ type: 'extension/set-user-scripts', profileId: request.profileId, extensionId: request.extensionId, allowed: request.allowed })
+        return { ok: true }
+      }
+      case 'set-new-tab': {
+        const info = known(this.env, request.profileId, request.extensionId)
+        if (!info) return { ok: false, message: t('extension-actions.cette-extension-n-est-pas-installee-dans-ce') }
+        // The agreement of the person: asked on this page, and nowhere else.
+        this.env.dispatch({ type: 'extension/set-new-tab', profileId: request.profileId, extensionId: request.extensionId, allowed: request.allowed })
+        return { ok: true }
+      }
       case 'reload':
         return this.reload(request.profileId, request.extensionId)
       case 'uninstall':

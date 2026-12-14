@@ -54,6 +54,7 @@ import { NAME_MAX, TITLE_MAX, cleanHistory } from './state-clean'
 import { PROTECTION_BASELINE_OF_EARLIER_PROFILES, PROTECTION_OF_EARLIER_PROFILES } from './model-defaults'
 import { cleanTheme, defaultTheme, themeFromHue } from './theme'
 import { zoomHostOf } from './site-zoom'
+import { PRIVATE_IDLE_CHOICES } from './private-lock'
 import { PANEL_PERCENT_MAX, PANEL_PERCENT_MIN, PANEL_SCREENS_MAX, screenKey } from './panel-scale'
 import { isSpaceImageName } from './space-image'
 import { cleanIconColor, cleanIconLetter, isSpaceIconKind } from './space-icon'
@@ -136,7 +137,7 @@ function rich(): SidebarState {
     anchorUrl: 'https://old.example/accueil',
     folderId: 'f-root'
   }
-  const later: Required<ReadLaterItem> = { id: 'rl-1', url: 'https://lire.example/article', title: 'À lire', faviconUrl: 'data:image/png;base64,iVBORw0KGgo=', savedAt: 6, folderId: 'rlf-1' }
+  const later: Required<ReadLaterItem> = { id: 'rl-1', url: 'https://lire.example/article', title: 'À lire', faviconUrl: 'data:image/png;base64,iVBORw0KGgo=', savedAt: 6, folderId: 'rlf-1', profileId: 'default', read: true, updatedAt: 7 }
   const split: SplitView = { id: 'sv-1', spaceId: home.id, tabIds: ['t-a', 't-b'], orientation: 'vertical', ratios: [0.4, 0.6], viewId: 'wv-1' }
   // Two work views: one of the home profile, always opened in its space, whose split view is open there; one of the work profile, opened in a window.
   const morning: Required<WorkView> = {
@@ -191,6 +192,7 @@ function rich(): SidebarState {
     websiteAppearance: 'dark',
     peekWithShift: false,
     littleArcArchiveHours: 3,
+    forgetUnusedPermissionsDays: 90,
     littleArcModifier: true,
     littleArcNewTabLinks: false,
     littleDownloadBubble: true,
@@ -204,7 +206,13 @@ function rich(): SidebarState {
     firstLaunchDone: false,
     arcGuideSeen: true,
     annotateBarHintSeen: true,
+    discoverTip: false,
+    discoverTipDay: '2026-11-22',
+    discoverPath: ['command-bar', 'capture'],
+    discoverMarks: true,
+    discoverSeen: ['command-bar', 'capture:known'],
     whatsNewSheet: false,
+    profileCopyBeforeUpdate: false,
     lastSeenVersion: '0.0.9',
     forceHighContrast: true,
     forceReduceMotion: true,
@@ -212,10 +220,12 @@ function rich(): SidebarState {
     hoverCards: false,
     allowScreenShare: false,
     showTabMemory: true,
+    dockUnreadBadge: true,
     tabStateBadges: false,
     downloadStatusChip: false,
     favoriteNames: true,
     resourceGauge: false,
+    pauseVideoOnLoad: false,
     showToolbar: false,
     sidebarRight: true,
     spaceImages: true,
@@ -223,6 +233,7 @@ function rich(): SidebarState {
     appIcon: APP_ICONS[1]!.id,
     warnBeforeQuitting: false,
     autoUpdate: false,
+    windowsAutoUpdate: true,
     chromeNativeHosts: true,
     littleArcShortcut: false,
     boostsEnabled: false,
@@ -242,6 +253,18 @@ function rich(): SidebarState {
     reduceFingerprint: true,
     fingerprintStrict: true,
     fingerprintExceptions: ['exemple.org'],
+    blockThirdPartyCookies: true,
+    thirdPartyCookieExceptions: ['exemple.org'],
+    unwrapRedirects: true,
+    unwrapExceptions: ['exemple.org'],
+    safeBrowsing: true,
+    safeBrowsingExceptions: ['exemple.org'],
+    blockPings: true,
+    trimReferer: true,
+    httpsOnly: true,
+    httpsOnlyExceptions: ['exemple.org'],
+    typoGuard: false,
+    warnInsecureForm: false,
     profileNames: { work: 'Travail' },
     allowThemeToSites: true,
     keyBindings: { [COMMANDS[0]!.id]: '' },
@@ -249,8 +272,10 @@ function rich(): SidebarState {
     searchSuggestions: false,
     peekOnExternalLinks: true,
     autoPictureInPicture: false,
+    sitePictureInPictureInLucium: false,
     mediaPlayer: false,
     autoArchiveHours: 5,
+    historyKeepDays: 90,
     profiles: { work: { searchUrlTemplate: 'https://s.example/?q=%s', searchSuggestions: false, autoArchiveHours: 2, downloadDir: '/tmp/telechargements', disabledExtensions: ['a'.repeat(32), 'p'.repeat(32)] } },
     sleepAfterMinutes: 15,
     sleepAwakeMax: 20,
@@ -258,6 +283,15 @@ function rich(): SidebarState {
     sleepMode: 'freeze',
     sleepExcludedHosts: ['mail.example.org'],
     sleepExcludedKeepAll: true,
+    focusMode: true,
+    focusSites: ['news.example.com'],
+    focusScheduleOn: true,
+    focusDays: [1, 3],
+    focusFrom: 600,
+    focusTo: 700,
+    focusMinutes: 45,
+    focusUntil: 1_800_000_000_000,
+    focusSnoozeUntil: 1_800_000_000_001,
     sleepSkipAudible: false,
     sleepSkipPinned: true,
     sleepNotify: true,
@@ -289,6 +323,7 @@ function rich(): SidebarState {
     commandBarSize: 'xl',
     commandBarShape: 'wide',
     tabSearch: false,
+    tabGrid: true,
     shortcutHelp: false,
     findRegex: true,
     compactMode: true,
@@ -296,15 +331,18 @@ function rich(): SidebarState {
     webHardware: true,
     annotateCapture: true,
     urlAutomation: true,
+    tabReminders: false,
     bookmarkManager: true,
     liveFolders: true,
     webAppWindows: true,
     documentPictureInPicture: true,
     notes: false,
     notesListButton: false,
+    notesSiteReminder: false,
     updateFeedUrl: 'https://updates.example.org/latest',
     updateChannel: 'test',
     updateNotices: { version: '0.2.2', shown: 2 },
+    softwareNoticeMuted: true,
     httpsUpgrade: true,
     sendGpc: true,
     stripTrackingParams: true,
@@ -336,6 +374,8 @@ function rich(): SidebarState {
     siteDataClearOnCloseEnabled: true,
     siteDataClearOnClose: ['example.org', 'localhost:3000'],
     siteDataClearOnQuit: true,
+    siteDataClearOnQuitAll: true,
+    clearAllKeepHosts: ['example.org'],
     customFilterListsEnabled: false,
     customFilterLists: [{ id: 'custom-0123abcd', title: 'Mes règles', source: 'paste', sourceName: 'Règles collées', enabled: false, addedAt: 5 }],
     autoBackup: false,
@@ -345,6 +385,7 @@ function rich(): SidebarState {
     lockApp: true,
     lockedSpaces: ['sp-work'],
     lockTouchId: false,
+    lockPrivateIdle: 15,
     reopenHistory: true,
     interfaceTranslated: true,
     language: 'en',
@@ -365,11 +406,21 @@ function rich(): SidebarState {
     tabGroupFolders: true,
     omniboxKeywords: true,
     passwordManager: true,
+    passwordTouchIdOnFill: true,
+    passwordContactFill: true,
+    passwordNeverSaveHosts: ['mail.example.org'],
     qrCode: true,
+    jsonFormatter: true,
+    jsonViewer: true,
     autoScroll: true,
     scrollSync: true,
+    rememberScroll: true,
     mouseGestures: true,
     mouseGestureExcludedHosts: ['maps.example.org'],
+    mouseGestureStep: 40,
+    mouseGestureActions: { UD: 'pin', L: 'none' },
+    caretBrowsing: true,
+    pageContentIndex: true,
     pageWatch: true,
     pageWatches: [{ id: 'w-1', url: 'https://example.org/prix', title: 'Prix', profileId: 'work', selector: '#price', minutes: 30, hash: '0123456789abcdef', checkedAt: 5, changedAt: 4, failure: 'La page n’a pas répondu.' }],
     readAloud: true,
@@ -377,11 +428,15 @@ function rich(): SidebarState {
     downloadPause: true,
     downloadResume: true,
     downloadAskWhere: true,
+    warnExecutableDownload: false,
     openWithMemory: true,
     openWithApps: { pdf: '/Applications/Preview.app' },
     openUnsaved: true,
     pdfWithSource: true,
+    pdfMargins: 'wide',
+    pdfBackground: false,
     useReadLaterFolders: true,
+    readLaterOfflineCopy: true,
     readableMode: 'auto',
     siteReadableMode: { 'banque.example': 'original', 'nuit.example': 'light' },
     readableToolbarButton: false,
@@ -398,7 +453,8 @@ function rich(): SidebarState {
     blankLinkBackground: true,
     showZoomIndicator: false,
     nameWindows: false,
-    uiScale: 125
+    uiScale: 125,
+    minimumFontSize: 14
   }
   return {
     ...base,
@@ -410,6 +466,7 @@ function rich(): SidebarState {
     archive: [archived],
     readLater: [later],
     readLaterFolders: [{ id: 'rlf-1', name: 'À classer', collapsed: true }],
+    tabReminders: [{ id: 'tr-1', url: 'https://rappel.example/page', title: 'À relire', spaceId: work.id, dueAt: 9_000_000, createdAt: 3 }],
     bookmarks: [{ id: 'bm-1', url: 'https://marque.example/page', title: 'Une page', tags: ['lecture', 'à voir'], note: 'Une note', faviconUrl: 'https://marque.example/i.png', addedAt: 4 }],
     activeSpaceId: work.id,
     activeTabBySpace: { [home.id]: 't-a', [work.id]: 't-c' },
@@ -451,6 +508,7 @@ const show = (v: unknown): string => {
 /** What each setting must be after loading. Typed on `Settings` so a new setting cannot be added without saying what it may hold. */
 const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   searchUrlTemplate: template,
+  privateSearchUrlTemplate: (v) => v === '' || template(v),
   siteSearches: (v) =>
     Array.isArray(v) && v.length <= 50 && unique(v.map((s) => (isRecord(s) ? s['keyword'] : s))) &&
     v.every((s) => isRecord(s) && keysOf(s).sort().join() === 'keyword,name,url' && typeof s['keyword'] === 'string' && /^[^\s\p{Cc}]{1,30}$/u.test(s['keyword']) && text(s['name']) && s['name'].trim() !== '' && s['name'].length <= 60 && template(s['url'])),
@@ -462,6 +520,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   websiteAppearance: (v) => v === 'auto' || v === 'light' || v === 'dark',
   peekWithShift: bool,
   littleArcArchiveHours: num(0),
+  forgetUnusedPermissionsDays: (v) => v === 0 || v === 30 || v === 60 || v === 90 || v === 180 || v === 365,
   littleArcModifier: bool,
   littleArcNewTabLinks: bool,
   littleDownloadBubble: bool,
@@ -487,7 +546,13 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   firstLaunchDone: bool,
   arcGuideSeen: bool,
   annotateBarHintSeen: bool,
+  discoverTip: bool,
+  discoverTipDay: (v) => v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v)),
+  discoverPath: (v) => Array.isArray(v) && v.length <= 5 && unique(v) && v.every((step) => typeof step === 'string' && ['command-bar', 'spaces', 'capture', 'protection'].includes(step)),
+  discoverMarks: bool,
+  discoverSeen: (v) => Array.isArray(v) && unique(v.map((id) => String(id).replace(/:known$/, ''))) && v.every((id) => typeof id === 'string' && /^[a-z0-9-]+(:known)?$/.test(id)),
   whatsNewSheet: bool,
+  profileCopyBeforeUpdate: bool,
   lastSeenVersion: (v) => v === '' || (text(v) && v.length <= 64 && /^[0-9A-Za-z]/.test(v)),
   forceHighContrast: bool,
   forceReduceMotion: bool,
@@ -495,14 +560,18 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   hoverCards: bool,
   allowScreenShare: bool,
   showTabMemory: bool,
+  dockUnreadBadge: bool,
   tabStateBadges: bool,
   downloadStatusChip: bool,
   favoriteNames: bool,
   resourceGauge: bool,
+  pauseVideoOnLoad: bool,
   showToolbar: bool,
   appIcon: isAppIconId,
   warnBeforeQuitting: bool,
+  raiseAllWindows: bool,
   autoUpdate: bool,
+  windowsAutoUpdate: bool,
   chromeNativeHosts: bool,
   littleArcShortcut: bool,
   boostsEnabled: bool,
@@ -526,6 +595,18 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   reduceFingerprint: bool,
   fingerprintStrict: bool,
   fingerprintExceptions: hostList(200),
+  blockThirdPartyCookies: bool,
+  thirdPartyCookieExceptions: hostList(200),
+  unwrapRedirects: bool,
+  unwrapExceptions: hostList(200),
+  safeBrowsing: bool,
+  safeBrowsingExceptions: hostList(200),
+  blockPings: bool,
+  trimReferer: bool,
+  httpsOnly: bool,
+  httpsOnlyExceptions: hostList(200),
+  typoGuard: bool,
+  warnInsecureForm: bool,
   profileNames: (v) => isRecord(v) && Object.entries(v).every(([id, name]) => PROFILE.test(id) && typeof name === 'string' && name === name.trim() && name !== '' && name.length <= 40),
   allowThemeToSites: bool,
   keyBindings: (v) => isRecord(v) && Object.entries(v).every(([id, key]) => COMMANDS.some((c) => c.id === id) && typeof key === 'string' && (key === '' || isValidAccelerator(key))),
@@ -533,8 +614,10 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   searchSuggestions: bool,
   peekOnExternalLinks: bool,
   autoPictureInPicture: bool,
+  sitePictureInPictureInLucium: bool,
   mediaPlayer: bool,
   autoArchiveHours: num(0),
+  historyKeepDays: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 3650,
   profiles: (v) =>
     isRecord(v) &&
     Object.getPrototypeOf(v) === Object.prototype &&
@@ -553,6 +636,15 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   sleepMode: (v) => v === 'discard' || v === 'freeze',
   sleepExcludedHosts: hostList(200),
   sleepExcludedKeepAll: bool,
+  focusMode: bool,
+  focusSites: hostList(200),
+  focusScheduleOn: bool,
+  focusDays: (v) => Array.isArray(v) && unique(v) && v.every((d) => Number.isInteger(d) && d >= 0 && d <= 6),
+  focusFrom: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 1440,
+  focusTo: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 1440,
+  focusMinutes: (v) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 1440,
+  focusUntil: num(0),
+  focusSnoozeUntil: num(0),
   sleepSkipAudible: bool,
   sleepSkipPinned: bool,
   sleepNotify: bool,
@@ -581,6 +673,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
     return typeof version === 'string' && (version === '' || /^\d+(?:\.\d+){0,3}$/.test(version)) && Number.isSafeInteger(shown) && (shown as number) >= 0 && (shown as number) <= 99
   },
   httpsUpgrade: bool,
+  softwareNoticeMuted: bool,
   sendGpc: bool,
   stripTrackingParams: bool,
   stripCopiedLinks: bool,
@@ -615,8 +708,14 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   autoplayPerSite: bool,
   siteDataClearOnCloseEnabled: bool,
   customFilterListsEnabled: bool,
+  siteUnreadOff: (v) => Array.isArray(v) && v.length <= 500 && unique(v) && v.every((host) => typeof host === 'string' && zoomHostOf(`https://${host}/`) === host),
+  siteMuted: (v) => Array.isArray(v) && v.length <= 500 && unique(v) && v.every((host) => typeof host === 'string' && zoomHostOf(`https://${host}/`) === host),
+  siteJavascriptOff: (v) => Array.isArray(v) && v.length <= 500 && unique(v) && v.every((host) => typeof host === 'string' && parseSiteHost(host)?.host === host),
+  siteCopyUnblock: (v) => Array.isArray(v) && v.length <= 500 && unique(v) && v.every((host) => typeof host === 'string' && parseSiteHost(host)?.host === host),
   siteDataClearOnClose: (v) => Array.isArray(v) && v.length <= 100 && unique(v) && v.every((host) => typeof host === 'string' && parseSiteHost(host)?.host === host),
   siteDataClearOnQuit: bool,
+  siteDataClearOnQuitAll: bool,
+  clearAllKeepHosts: (v) => Array.isArray(v) && v.length <= 200 && unique(v) && v.every((host) => typeof host === 'string' && keepHostOf(host) === host),
   customFilterLists: (v) =>
     Array.isArray(v) && v.length <= 20 && unique(v.map((l) => (isRecord(l) ? l['id'] : l))) &&
     v.every((l) => isRecord(l) && keysOf(l).sort().join() === 'addedAt,enabled,id,source,sourceName,title' && typeof l['id'] === 'string' && /^custom-[0-9a-f]{8}$/.test(l['id']) && text(l['title']) && l['title'].trim() !== '' && l['title'].length <= 80 && text(l['sourceName']) && l['sourceName'].trim() !== '' && (l['source'] === 'file' || l['source'] === 'paste') && bool(l['enabled']) && num(0)(l['addedAt'])),
@@ -627,6 +726,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   lockApp: bool,
   lockedSpaces: (v) => Array.isArray(v) && v.length <= 200 && unique(v) && v.every((id) => typeof id === 'string' && id !== '' && id !== '__proto__'),
   lockTouchId: bool,
+  lockPrivateIdle: (v) => (PRIVATE_IDLE_CHOICES as readonly unknown[]).includes(v),
   reopenHistory: bool,
   extensionOverflow: bool,
   unpinnedExtensions: (v) => Array.isArray(v) && v.length <= 200 && unique(v) && v.every((id) => typeof id === 'string' && /^[a-p]{32}$/.test(id)),
@@ -635,15 +735,26 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   userScripts: bool,
   vimKeys: bool,
   vimKeysExcludedHosts: hostList(200),
+  passwordNeverSaveHosts: hostList(200),
+  passwordTouchIdOnFill: bool,
+  passwordContactFill: bool,
   tabGroupFolders: bool,
   omniboxKeywords: bool,
   passwordManager: bool,
   qrCode: bool,
+  jsonFormatter: bool,
+  jsonViewer: bool,
   autoScroll: bool,
   scrollSync: bool,
+  rememberScroll: bool,
+  localSiteStrip: bool,
   workViewsEnabled: bool,
   mouseGestures: bool,
   mouseGestureExcludedHosts: hostList(200),
+  mouseGestureStep: (v) => Number.isInteger(v) && (v as number) >= 12 && (v as number) <= 64,
+  mouseGestureActions: (v) => isRecord(v) && Object.entries(v).every(([shape, action]) => ['L', 'R', 'D', 'UD', 'DR', 'DL'].includes(shape) && ['back', 'forward', 'new-tab', 'reload', 'close-tab', 'reopen-tab', 'close-others', 'pin', 'find', 'none'].includes(action as string)),
+  caretBrowsing: bool,
+  pageContentIndex: bool,
   pageWatch: bool,
   pageWatches: (v) =>
     Array.isArray(v) && v.length <= 10 && unique(v.map((w) => (isRecord(w) ? w['id'] : w))) &&
@@ -657,11 +768,15 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   downloadPause: bool,
   downloadResume: bool,
   downloadAskWhere: bool,
+  warnExecutableDownload: bool,
   openWithMemory: bool,
   openWithApps: (v) => isRecord(v) && Object.getPrototypeOf(v) === Object.prototype && Object.keys(v).length <= OPEN_WITH_MAX && Object.entries(v).every(([type, app]) => isRememberableType(type) && isApplicationPath(app)),
   openUnsaved: bool,
   pdfWithSource: bool,
+  pdfMargins: (v) => v === 'normal' || v === 'narrow' || v === 'wide',
+  pdfBackground: bool,
   useReadLaterFolders: bool,
+  readLaterOfflineCopy: bool,
   readableMode: (v) => v === 'original' || v === 'dark' || v === 'light' || v === 'auto',
   siteReadableMode: (v) => isRecord(v) && Object.getPrototypeOf(v) === Object.prototype && keysOf(v).length <= SITE_READABLE_MAX && Object.entries(v).every(([host, mode]) => normalizeBlockHost(host) === host && (mode === 'original' || mode === 'dark' || mode === 'light')),
   readableToolbarButton: bool,
@@ -680,6 +795,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   showAdvancedSettings: bool,
   nameWindows: bool,
   uiScale: (v) => Number.isInteger(v) && (v as number) >= 100 && (v as number) <= 200,
+  minimumFontSize: (v) => Number.isInteger(v) && ((v as number) === 0 || ((v as number) >= 9 && (v as number) <= 32)),
   panelSizes: (v) =>
     isRecord(v) &&
     Object.getPrototypeOf(v) === Object.prototype &&
@@ -707,6 +823,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   commandBarSize: (v) => (COMMAND_BAR_SIZES as readonly unknown[]).includes(v),
   commandBarShape: (v) => (COMMAND_BAR_SHAPES as readonly unknown[]).includes(v),
   tabSearch: bool,
+  tabGrid: bool,
   shortcutHelp: bool,
   findRegex: bool,
   compactMode: bool,
@@ -726,12 +843,14 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
         ['column', 'row'].includes(v['layout'] as string) &&
         [v['x'], v['y']].every((n) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 20_000))),
   urlAutomation: bool,
+  tabReminders: bool,
   bookmarkManager: bool,
   liveFolders: bool,
   webAppWindows: bool,
   documentPictureInPicture: bool,
   notes: bool,
   notesListButton: bool,
+  notesSiteReminder: bool,
   ollamaConfig: (v) =>
     isRecord(v) &&
     keysOf(v).sort().join() === 'enabled,maxTokens,model,temperature,url' &&
@@ -753,7 +872,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
 }
 
 const LOADABLE_URL = /^(https?|file|about|chrome-extension|devtools|view-source):/i
-const TOP_LEVEL = ['version', 'revision', 'spaces', 'tabs', 'folders', 'favorites', 'archive', 'readLater', 'readLaterFolders', 'bookmarks', 'activeSpaceId', 'activeTabBySpace', 'sitePermissions', 'sidePanelBehavior', 'commandBarUsage', 'splits', 'boosts', 'sessions', 'workViews', 'settings']
+const TOP_LEVEL = ['version', 'revision', 'spaces', 'tabs', 'folders', 'favorites', 'archive', 'readLater', 'readLaterFolders', 'tabReminders', 'bookmarks', 'activeSpaceId', 'activeTabBySpace', 'sitePermissions', 'siteVisits', 'sidePanelBehavior', 'commandBarUsage', 'splits', 'boosts', 'sessions', 'workViews', 'settings']
 
 /** Every way a state that went through `normalize` may still be unfit to use. Empty means well formed. */
 function problems(state: SidebarState): string[] {
@@ -912,19 +1031,27 @@ function problems(state: SidebarState): string[] {
   }
   // A space that is gone is no longer locked.
   check(state.settings.lockedSpaces.every((id) => spaceIds.has(id)), 'locked space that does not exist')
-  check(Array.isArray(state.readLater) && state.readLater.length <= 500 && unique(state.readLater.map((r) => r.id)) && unique(state.readLater.map((r) => r.url)), 'read-later size, duplicate ids or addresses')
+  check(Array.isArray(state.readLater) && state.readLater.length <= 500 && unique(state.readLater.map((r) => r.id)) && unique(state.readLater.map((r) => `${r.profileId ?? ''} ${r.url}`)), 'read-later size, duplicate ids or addresses')
   for (const r of state.readLater) {
     check(typeof r.url === 'string' && /^https?:\/\//i.test(r.url) && r.url.length <= 4096, `read-later url ${show(r.url)}`)
     check(text(r.title) && r.title.trim() === r.title && r.title !== '' && r.title.length <= 300, `read-later title ${show(r.title)}`)
     check(r.faviconUrl === undefined || (typeof r.faviconUrl === 'string' && ((/^data:image\/[a-z+.-]+;base64,/.test(r.faviconUrl) && r.faviconUrl.length <= 16_384) || (/^https?:\/\//i.test(r.faviconUrl) && r.faviconUrl.length <= 2048))), 'read-later favicon')
     check(num()(r.savedAt), 'read-later date')
-    check(keysOf(r).every((k) => ['id', 'url', 'title', 'faviconUrl', 'savedAt', 'folderId'].includes(k)) && !Object.values(r).includes(undefined), `read-later keys ${keysOf(r).join()}`)
+    check(keysOf(r).every((k) => ['id', 'url', 'title', 'faviconUrl', 'savedAt', 'folderId', 'profileId', 'read', 'updatedAt'].includes(k)) && !Object.values(r).includes(undefined), `read-later keys ${keysOf(r).join()}`)
     check(r.folderId === undefined || state.readLaterFolders.some((f) => f.id === r.folderId), `read-later page in a folder that does not exist: ${show(r.folderId)}`)
   }
   check(Array.isArray(state.readLaterFolders) && state.readLaterFolders.length <= 50 && unique(state.readLaterFolders.map((f) => f.id)), 'read-later folders: size or duplicate ids')
   for (const f of state.readLaterFolders) {
     check(text(f.name) && f.name.trim() === f.name && f.name !== '' && f.name.length <= 100, `read-later folder name ${show(f.name)}`)
     check(keysOf(f).every((k) => ['id', 'name', 'collapsed'].includes(k)) && (f.collapsed === undefined || f.collapsed === true), `read-later folder keys ${keysOf(f).join()}`)
+  }
+
+  // The reminders: bounded, a web page and a finite time each, soonest first, in a space that exists or none.
+  check(Array.isArray(state.tabReminders) && state.tabReminders.length <= 200 && unique(state.tabReminders.map((r) => r.id)), 'tabReminders: size or duplicate ids')
+  for (const [i, r] of state.tabReminders.entries()) {
+    check(typeof r.url === 'string' && /^https?:\/\//i.test(r.url) && r.url.length <= 4096, `reminder url ${show(r.url)}`)
+    check(Number.isFinite(r.dueAt) && Number.isFinite(r.createdAt) && (i === 0 || state.tabReminders[i - 1]!.dueAt <= r.dueAt), `reminder time ${show(r.dueAt)}`)
+    check(r.spaceId === '' || state.spaces.some((s) => s.id === r.spaceId), `reminder space ${show(r.spaceId)}`)
   }
 
   // The bookmark library: bounded, each page once, printable text, tags that are clean and each once.
@@ -1149,7 +1276,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))
@@ -1165,6 +1292,14 @@ describe('a state written by an older build', () => {
     expect([settings.siteAutoplay, settings.siteDataClearOnClose, settings.siteDataClearOnQuit, settings.customFilterLists]).toEqual([{}, [], false, []])
     // The extended blocking and the fingerprint protection ask for a page to be changed: a file from before them has both off.
     expect([settings.blockScriptlets, settings.reduceFingerprint, settings.fingerprintStrict, settings.fingerprintExceptions]).toEqual([false, false, false, []])
+    // Third-party cookies are cut only when asked: a file from before the option lets them through.
+    expect([settings.blockThirdPartyCookies, settings.thirdPartyCookieExceptions]).toEqual([false, []])
+    // Links are unwrapped only when asked, for every site.
+    expect([settings.unwrapRedirects, settings.unwrapExceptions]).toEqual([false, []])
+    // Safe browsing closes a page only when asked: a file from before it has it off.
+    expect([settings.safeBrowsing, settings.safeBrowsingExceptions]).toEqual([false, []])
+    // The pings, the Referer and the HTTPS-only mode change what a site receives or how a page opens: a file from before them has them off.
+    expect([settings.blockPings, settings.trimReferer, settings.httpsOnly, settings.httpsOnlyExceptions]).toEqual([false, false, false, []])
     // The three switches: the clearing at close is off, the per-site autoplay and the custom lists are on.
     expect([settings.siteDataClearOnCloseEnabled, settings.autoplayPerSite, settings.customFilterListsEnabled]).toEqual([false, true, true])
   })
@@ -1474,6 +1609,24 @@ describe('every setting, given a value that does not fit', () => {
     expect([only.annotateCapture, only.urlAutomation]).toEqual([true, false])
   })
 
+  it('reads the marks of « Découvrir Lucium » safely: off unless said so, cards of the catalogue only, each once, no date', () => {
+    const read = (patch: Record<string, unknown>) => norm({ ...clone(base), settings: { ...defaults, ...patch } }).settings
+    expect(read({ discoverMarks: 'oui' }).discoverMarks).toBe(false)
+    expect(read({ discoverSeen: ['capture', 'capture:known', 'nope', 9, '__proto__', 'command-bar', 'command-bar', '2026-12-07'] }).discoverSeen).toEqual(['command-bar', 'capture:known'])
+    for (const bad of ['texte', 7, null, {}]) expect(read({ discoverSeen: bad }).discoverSeen).toEqual([])
+  })
+
+  it('reads the tip and the path of « Découvrir Lucium » safely: a wrong kind falls back, a step that does not exist is dropped, a day that is not a day is forgotten', () => {
+    const read = (patch: Record<string, unknown>) => norm({ ...clone(base), settings: { ...defaults, ...patch } }).settings
+    expect(read({ discoverTip: 'oui' }).discoverTip).toBe(true)
+    expect(read({ discoverTip: false }).discoverTip).toBe(false)
+    expect(read({ discoverTipDay: '2026-02-30' }).discoverTipDay).toBe('')
+    expect(read({ discoverTipDay: 42 }).discoverTipDay).toBe('')
+    expect(read({ discoverTipDay: '2026-11-22' }).discoverTipDay).toBe('2026-11-22')
+    expect(read({ discoverPath: ['capture', 'nope', 'capture', 9, '__proto__', 'command-bar'] }).discoverPath).toEqual(['command-bar', 'capture'])
+    for (const bad of ['texte', 7, null, {}]) expect(read({ discoverPath: bad }).discoverPath).toEqual([])
+  })
+
   it('cleans the sites already offered their search one by one: valid host names only, each once, the newest kept when the list is too long', () => {
     const many = Array.from({ length: SEARCH_DISCOVERY_SEEN_MAX + 5 }, (_, i) => `site${i}.example.org`)
     const out = norm({
@@ -1736,7 +1889,7 @@ describe('structures that contradict each other', () => {
       const state = norm({ ...clone(rich()), spaces })
       expect(problems(state), show(spaces)).toEqual([])
     }
-    for (const part of ['tabs', 'folders', 'favorites', 'archive', 'splits', 'boosts', 'activeTabBySpace', 'sitePermissions', 'sidePanelBehavior', 'commandBarUsage']) {
+    for (const part of ['tabs', 'folders', 'favorites', 'archive', 'splits', 'boosts', 'activeTabBySpace', 'sitePermissions', 'siteVisits', 'sidePanelBehavior', 'commandBarUsage']) {
       for (const bad of [undefined, null, 'text', 7, true, [], {}]) {
         expect(problems(norm({ ...clone(rich()), [part]: bad })), `${part} = ${JSON.stringify(bad)}`).toEqual([])
       }
@@ -1934,6 +2087,32 @@ describe('what reaches the state by other doors than the file', () => {
     const { updateChannel: _gone, ...older } = rich().settings
     expect(norm({ ...clone(rich()), settings: older as never }).settings.updateChannel).toBe('stable')
     expect(defaultSettings().updateChannel).toBe('stable')
+  })
+
+  it('the Windows update switch is OFF by default and for every profile that never chose it: the old autoUpdate, true in the 1.1.5, does not turn it on', () => {
+    expect(defaultSettings().windowsAutoUpdate).toBe(false)
+    // The profile of a 1.1.5 on Windows: autoUpdate true (the default, never chosen), no such field.
+    const { windowsAutoUpdate: _gone, ...before } = rich().settings
+    const older = norm({ ...clone(rich()), settings: { ...before, autoUpdate: true } as never })
+    expect(older.settings.autoUpdate).toBe(true)
+    expect(older.settings.windowsAutoUpdate).toBe(false)
+    // A choice made on this version is kept as it is.
+    expect(norm(clone(rich())).settings.windowsAutoUpdate).toBe(true)
+    expect(norm({ ...clone(rich()), settings: { ...rich().settings, windowsAutoUpdate: false, autoUpdate: true } }).settings.windowsAutoUpdate).toBe(false)
+  })
+
+  it('a Windows update switch that is not exactly true is off: a damaged or hand-edited file never starts the daily look', () => {
+    for (const odd of ['true', 'yes', 1, 'on', null, {}, [true], 'True']) {
+      expect(norm({ ...clone(rich()), settings: { ...rich().settings, windowsAutoUpdate: odd as never, autoUpdate: true } }).settings.windowsAutoUpdate, JSON.stringify(odd)).toBe(false)
+    }
+  })
+
+  it('a restore keeps this installation\'s update switches: a file from elsewhere decides nothing on its own about the look for updates', () => {
+    const current = norm({ ...clone(rich()), settings: { ...rich().settings, autoUpdate: true, windowsAutoUpdate: false } })
+    const fromElsewhere = clone(rich())
+    fromElsewhere.settings = { ...fromElsewhere.settings, autoUpdate: false, windowsAutoUpdate: true }
+    const restored = reduce(current, { type: 'state/restore', state: fromElsewhere }, ctx)
+    expect(restored.settings).toMatchObject({ autoUpdate: true, windowsAutoUpdate: false })
   })
 
   it('a damaged list of remembered applications is rebuilt entry by entry, and nothing named by a file can be an executable type or a program', () => {

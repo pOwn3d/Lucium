@@ -2,7 +2,7 @@
 // what the settings show about each. Pure: the download and the engine live in src/main/blocking/.
 
 import type { CustomFilterList, ReviewSummary } from './custom-filter-lists'
-import { getLanguage, t, tp } from './i18n'
+import { formatLocale, t, tp } from './i18n'
 import { regexHazard, regexTextLimit } from './regex-guard'
 
 /** `ads` follows "Bloquer les publicités et les traqueurs"; `cookies` follows "Bloquer les bannières de cookies". */
@@ -277,7 +277,7 @@ export interface BlockingStatus {
 }
 
 /** The numbers and dates the settings print follow the language of the interface. */
-const locale = (): string => (getLanguage() === 'fr' ? 'fr-FR' : 'en-GB')
+const locale = (): string => (formatLocale('en-GB'))
 const formatDate = (at: number): string => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(at)
 
 /** How the counter reads under the site switch. */

@@ -29,7 +29,7 @@ export interface PageKey {
 }
 
 /** Independent stylesheets a page can carry: each is replaced without touching the others. */
-export type CssSlot = 'boost' | 'theme' | 'blocker' | 'find' | 'saver' | 'dark'
+export type CssSlot = 'boost' | 'theme' | 'blocker' | 'find' | 'saver' | 'dark' | 'copy'
 
 /** Where the page goes, where it has been, how its last load ended, and what is searched or zoomed in it. */
 export interface PageNavigation {
@@ -37,7 +37,10 @@ export interface PageNavigation {
   goBack(): void
   goForward(): void
   reload(): void
-  /** The pages this tab went through, oldest first, and the one it is on. */
+  /**
+   * The pages this tab went through, oldest first, and the one it is on. Still answers once `release()` or `destroy()` has closed the page, with the
+   * list it had when the close started (a sleep keeps it after the close); a page that never had one to give throws.
+   */
   navigationEntries(): { entries: Array<{ title: string; url: string }>; index: number }
   goToIndex(index: number): void
   /**
@@ -69,6 +72,8 @@ export interface PageNavigation {
   loadFailure(): LoadFailure | null
   /** Whether one of our error pages is on screen or on its way (the site does not answer, a certificate is refused, the page crashed): what the page now shows is not a page of the site. */
   showsError(): boolean
+  /** Whether the renderer of the page is gone after a crash: its document, and anything typed in it, no longer exists. */
+  crashed(): boolean
   find(text: string, options: FindOptions): void
   stopFind(): void
   /** The search engines the loaded document declares about itself (`<link rel="search">`), as the page reports them; rejects when the page is gone. Reads the document, asks the network for nothing. */
@@ -81,15 +86,19 @@ export interface PageDocument {
   print(): void
   /** The page as a PDF, laid out for paper with the options given (header and footer templates, margins in inches). */
   printToPdf(options: { displayHeaderFooter: boolean; headerTemplate: string; footerTemplate: string; printBackground: boolean; margins: { top: number; bottom: number; left: number; right: number } }): Promise<Uint8Array>
-  /** Saves the page with its resources to `path` (a complete HTML page and a folder of files). */
+  /** Saves the page with its resources to `path`: one MHTML file for a `.mhtml` name, else a complete HTML page and a folder of files. */
   savePage(path: string): Promise<void>
   /**
    * Reader mode: shows the article of the page on its own, laid over the page, or takes it away again. 'unavailable' when the page
    * has no article (or is not a web page). The page underneath is not touched, and its address and history stay as they were.
    */
   toggleReader(): Promise<'opened' | 'closed' | 'unavailable'>
+  /** The article the reader mode would show, unchecked (it comes from the page: `shared/reader.ts` `cleanArticle`), with the address it was read at; null when there is none. */
+  readArticle(): Promise<{ url: string; article: unknown } | null>
   /** Markdown export: the text selected in the page, as the JSON text of a snapshot (shared/markdown-export.ts); null when nothing is selected. */
   markdownSelection(): Promise<string | null>
+  /** Markdown export: the main content of the page, whole, with no picker (`parsePick` reads it); null when the page does not answer. */
+  markdownPage(): Promise<string | null>
   /**
    * Markdown export: shows the picker over the page (the selection if there is one, else blocks to keep or leave out) and waits for the
    * user. Resolves with the JSON text of what they chose (`parsePick`), or null when they left. A second call ends the first.
@@ -103,7 +112,7 @@ export interface PageDocument {
    */
   downloadImages(images: ReadonlyArray<{ reference: string; url: string }>, options?: DownloadOptions): Promise<ImageDownload>
   /** PNG of the visible area (or of `region`, in page coordinates), or of the whole document (capped in height) when `full`. */
-  capture(full: boolean, region?: Bounds): Promise<Buffer>
+  capture(full: boolean, region?: Bounds, onCut?: (maxHeight: number) => void): Promise<Buffer>
   /**
    * A small JPEG of the visible area, `width` wide at most: the picture is scaled and encoded straight from the capture, without the PNG of the
    * whole screen that `capture` encodes (and that a picture made from it decodes again). Empty when the page drew nothing.
@@ -136,6 +145,10 @@ export interface PageScripts {
   readFormFields?(x: number, y: number): Promise<FormFieldHint[]>
   /** Writes the values of the fields the plan names; returns how many were written. */
   fillFormFields?(values: Array<{ index: number; value: string }>): Promise<number>
+  /** The fields of the form of the focused field, each said usable only when the person can see it: what the contact details may fill. */
+  readContactFields?(): Promise<FormFieldHint[]>
+  /** Writes into the fields read, seen again, while the page is on `origin`; returns the indexes written. */
+  fillContactFields?(values: Array<{ index: number; value: string }>, origin: string): Promise<number[]>
   /**
    * What the page reads of `prefers-color-scheme` (the setting « Apparence demandée aux sites »): `light` or `dark`, or `null` for its own. Only the page: nothing of
    * the interface changes, and `nativeTheme` is not touched. Where the engine cannot give one page its own scheme, it is absent.
@@ -146,6 +159,8 @@ export interface PageScripts {
    * document after it, taken out when switched off. The same tools twice change nothing.
    */
   setPageTools(tools: PageTools): void
+  /** Caret browsing: a cursor in the text of the page, moved with the keyboard. It stays across navigations; where the engine has none, absent. */
+  setCaretBrowsing?(on: boolean): void
   /**
    * Writes a login into the sign-in form of the page: in the main frame only, in an isolated world, and only while the page is still on the
    * origin the plan names (checked here and again in the page). Resolves with the page's own answer, to be read with `parseFillOutcome`.
@@ -177,6 +192,11 @@ export interface PageScripts {
    * rejects for a page that is gone.
    */
   runAnnotateLayer?(code: string): Promise<unknown>
+  /**
+   * Runs the script that reads the text of the page for the full-text index (shared/page-index.ts) in its own isolated world (`PAGE_INDEX_WORLD`):
+   * the page cannot change what is read. Answers the text, or null for a page that must not be indexed; rejects for a page that is gone.
+   */
+  runPageIndex?(code: string): Promise<unknown>
 }
 
 /** The developer tools of the page, and the DevTools protocol the chrome.debugger shim drives. */
@@ -241,6 +261,8 @@ export interface PageLifecycle {
    * the sweep neither freezes nor frees it. Electron does not say when a capture ends, so the mark lasts until the page goes elsewhere.
    */
   usesCapture?(): boolean
+  /** Whether the user picked something to share with this page since its last navigation (it lasts as `usesCapture` does). */
+  sharesScreen?(): boolean
   /**
    * Closes the page for a sleep, unless it asks to confirm leaving (its `beforeunload` cancels): then it stays as it is and the answer is false. True
    * once it is closed. Without it, the caller destroys the page.

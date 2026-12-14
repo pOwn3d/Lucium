@@ -1,10 +1,12 @@
 // What the command bar of the page annotation shows, worked out from the state the main process holds. page-annotate-command.ts puts it in the page; it is
 // kept apart from that script, which runs against the page as soon as it is loaded, so that it can be tested without a window.
 
-import { t, tp } from '@shared/i18n'
+import { getKeyPlatform, t, tp } from '@shared/i18n'
 import type { NudgeDirection } from '@shared/annotate-bar'
 import { AUTO_CLEAR_SECONDS, type AutoClear } from '@shared/annotate-auto-clear'
-import { LASER_STYLES, type BarDrag, type LaserStyle, type PageAnnotateState, type PageMode } from '@shared/page-annotate'
+import { macKeysFor } from '@shared/key-words'
+import { formatAcceleratorFor, type PlatformId } from '@shared/platform'
+import { LASER_STYLES, PAGE_CLEAR_ALL_PRESS, PAGE_CLEAR_PRESS, PAGE_SHORTCUT, type BarDrag, type LaserStyle, type PageAnnotateState, type PageMode } from '@shared/page-annotate'
 
 /** The looks of the laser, by name (the dot in the selector shows each one). */
 export const LASER_LABEL: Record<LaserStyle, () => string> = {
@@ -48,9 +50,19 @@ export function modeAfterChoice(mode: PageMode, next: { tool?: unknown }): PageM
 }
 
 export function modeButtonTitle(mode: PageMode): string {
-  if (mode === 'pass') return `${t('page-annotate.curseur-actif')} (⌥⌘P)`
-  return `${t('page-annotate.curseur-titre')} (⌥⌘P) · ${t('page-annotate.aide-maintien')}`
+  if (mode === 'pass') return `${t('page-annotate.curseur-actif')} (${cursorKeys()})`
+  return `${t('page-annotate.curseur-titre')} (${cursorKeys()}) · ${t('page-annotate.aide-maintien')}`
 }
+
+/** The system whose keys the bar names; a window told no system reads as on macOS. */
+const system = (): PlatformId => getKeyPlatform() ?? 'darwin'
+
+/** A press written as macOS spells it, as the system of this window names it. */
+const pressed = (mac: string): string =>
+  macKeysFor(mac, system(), { shift: t('platform.maj'), enter: t('platform.entree'), backspace: t('platform.retour-arriere'), delete: t('platform.suppr'), space: t('platform.espace') })
+
+/** The keys of the Cursor button: ⌥⌘P, « Ctrl+Alt+P » away from macOS. */
+export const cursorKeys = (): string => formatAcceleratorFor(PAGE_SHORTCUT, system())
 
 /** The stopwatch of the timer button (24 px grid, thin strokes): its dial, its hand, and the button on its top. */
 export const TIMER_ICON = 'M12 5a8 8 0 1 1 0 16a8 8 0 1 1 0-16M12 9v4l2.5 2.5M10 2.5h4M12 2.5v2.5'
@@ -183,9 +195,11 @@ export function toolButtonText(label: string, letter: string | undefined, letter
 
 /** The titles of the two buttons that clear: their keys with ⌘ and ⌥, and E or X as well while the keys of one letter act. */
 export function clearTitles(letterKeys: boolean): { page: string; all: string } {
+  const page = pressed(PAGE_CLEAR_PRESS)
+  const all = pressed(PAGE_CLEAR_ALL_PRESS)
   return {
-    page: `${t('page-annotate.effacer-page-titre')} (${letterKeys ? '⌥⌘⌫, E' : '⌥⌘⌫'})`,
-    all: `${t('page-annotate.effacer-tout-titre')} (${letterKeys ? '⇧⌥⌘⌫, X' : '⇧⌥⌘⌫'})`
+    page: `${t('page-annotate.effacer-page-titre')} (${letterKeys ? `${page}, E` : page})`,
+    all: `${t('page-annotate.effacer-tout-titre')} (${letterKeys ? `${all}, X` : all})`
   }
 }
 

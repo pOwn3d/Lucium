@@ -116,3 +116,18 @@ describe('the preview of the background of a space', () => {
     expect(errors).not.toHaveBeenCalled()
   })
 })
+
+describe('a space set to a video of Lucium, on Windows', () => {
+  const onWindows = createElement(SpaceMediaPanel, { space: spaceWith('lucium-village.mp4'), onMediaChange: () => undefined, platform: 'win32' })
+
+  it('is not read at all: no video, no picture, no group of videos and no error', async () => {
+    const asked: string[] = []
+    ;(window as unknown as { lucium: unknown }).lucium = { spaceBackgroundMedia: (request: { filename: string }) => (asked.push(request.filename), Promise.resolve({ ok: false, message: 'absent' })) }
+    mounted = mount(onWindows)
+    await act(async () => undefined)
+    expect(asked).toEqual([])
+    expect(alert()).toBeNull()
+    expect(preview()).toBeNull()
+    expect(mounted.container.querySelector('.media-builtins')).toBeNull()
+  })
+})

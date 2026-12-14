@@ -127,6 +127,13 @@ describe('removing the folders of deleted containers', () => {
     expect(existsSync(join(root, 'container-garde-2', 'Cookies'))).toBe(true)
   })
 
+  it('removes with a container the sessions the profiles have of their own in it, and no other container’s', () => {
+    const root = partitions()
+    for (const name of ['container-bank', 'container-bank.work', 'container-bank2.work', 'container-bank-2']) mkdirSync(join(root, name))
+    expect(removeContainerFolders(root, ['bank'])).toEqual({ removed: ['bank'], failed: [] })
+    expect(['container-bank', 'container-bank.work', 'container-bank2.work', 'container-bank-2'].map((name) => existsSync(join(root, name)))).toEqual([false, false, true, true])
+  })
+
   it('refuses an id that could name a path outside the folder, and says so', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const root = partitions()
@@ -167,6 +174,15 @@ describe('when the folder of a container was last written', () => {
     if (dir) rmSync(dir, { recursive: true, force: true })
     dir = ''
     vi.restoreAllMocks()
+  })
+
+  it('counts the session a profile has of its own in the container', () => {
+    const path = folder('vieux-00000')
+    for (const each of [join(path, 'Preferences'), join(path, 'Network', 'Cookies'), join(path, 'Network'), path]) touch(each, base - 60 * day)
+    const own = join(dir, 'container-vieux-00000.work')
+    mkdirSync(own)
+    touch(own, base - day)
+    expect(containerFolderLastWrite(dir, 'vieux-00000')).toBe(base - day)
   })
 
   it('is the newest write among the folder and what it holds, a file two levels down included (this fails if only the folder itself is read)', () => {

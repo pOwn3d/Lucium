@@ -5,12 +5,14 @@
 
 /** Scheme of the action links. The engine cancels the navigation and does the work; the scheme is never loaded. */
 import { ERROR_PAGE_STYLE, errorButton, errorFrame, escapeText, type ErrorTone } from './error-page-template'
-import { getLanguage, t } from './i18n'
+import { formatLocale, getLanguage, t } from './i18n'
+import { formatClock } from './focus-mode'
+import type { SafeCategory } from './safe-browsing'
 
 export const ERROR_SCHEME = 'lucium-error:'
-export type ErrorAction = 'retry' | 'proceed' | 'http' | 'back' | 'reload' | 'wait' | 'network-settings' | 'home' | 'copy-address' | 'open-mini-window' | 'toggle-blocker'
+export type ErrorAction = 'retry' | 'proceed' | 'http' | 'back' | 'reload' | 'wait' | 'network-settings' | 'home' | 'copy-address' | 'open-mini-window' | 'toggle-blocker' | 'end-focus' | 'unsafe-continue' | 'unsafe-except' | 'typo-continue'
 
-const ACTIONS: readonly ErrorAction[] = ['retry', 'proceed', 'http', 'back', 'reload', 'wait', 'network-settings', 'home', 'copy-address', 'open-mini-window', 'toggle-blocker']
+const ACTIONS: readonly ErrorAction[] = ['retry', 'proceed', 'http', 'back', 'reload', 'wait', 'network-settings', 'home', 'copy-address', 'open-mini-window', 'toggle-blocker', 'end-focus', 'unsafe-continue', 'unsafe-except', 'typo-continue']
 
 /** The address of a button. `nonce` is drawn for each page shown and only that page contains it: a site cannot forge a click on it. */
 export function errorActionUrl(action: ErrorAction, nonce: string): string {
@@ -148,6 +150,8 @@ interface Description {
 const checkAddress = (): string => t('errpage.verifiez-que-l-adresse-est-correcte')
 const checkNetwork = (): string => t('errpage.verifiez-votre-connexion-internet')
 
+const PROXY_ERRORS = new Set(['ERR_PROXY_CONNECTION_FAILED', 'ERR_TUNNEL_CONNECTION_FAILED'])
+
 const descriptions = (): Record<string, Description> => ({
   ERR_NAME_NOT_RESOLVED: { reason: (s) => t('errpage.l-adresse-de-site-est-introuvable', { site: s }), hints: [checkAddress(), checkNetwork(), t('errpage.verifiez-la-configuration-dns-de-votre-reseau')] },
   ERR_NAME_RESOLUTION_FAILED: { reason: (s) => t('errpage.l-adresse-de-site-n-a-pas-pu-etre-resolue', { site: s }), hints: [checkAddress(), checkNetwork()] },
@@ -241,9 +245,10 @@ export function isLocalNetworkFailure(name: string, url: string): boolean {
  * `localNetwork` says the address is one of the local network: for the errors macOS gives when it does not let the application there, the
  * permission is named.
  */
-export function describeLoadError(name: string, site: string, localNetwork = false): { reason: string; hints: string[] } {
+export function describeLoadError(name: string, site: string, localNetwork = false, proxyExtension?: string): { reason: string; hints: string[] } {
   const description = descriptions()[name] ?? generic()
-  const hints = description.hints ?? []
+  // The proxy of an extension is not the system's: its settings would say nothing of it.
+  const hints = proxyExtension !== undefined && PROXY_ERRORS.has(name) ? [t('errpage.l-extension-name-pilote-le-proxy', { name: proxyExtension }), t('errpage.changez-de-serveur-ou-arretez-le-proxy')] : (description.hints ?? [])
   return { reason: description.reason(site), hints: localNetwork && LOCAL_NETWORK_ERRORS.has(name) ? [localNetworkHint(), ...hints] : hints }
 }
 
@@ -377,7 +382,8 @@ export interface CertificateFacts {
 }
 
 export type ErrorPageModel =
-  | { kind: 'load'; url: string; name: string; nonce: string }
+  /** `proxyExtension`: the extension that drives the proxy of the page's session, which a failure of the proxy is told of. */
+  | { kind: 'load'; url: string; name: string; nonce: string; proxyExtension?: string }
   /** `http`: the address was asked for in http and HTTPS first tried it over https; the page offers to go back to it (never by itself). */
   /** `strict`: the host asked for strict transport security (HSTS), so the page offers no « Continuer quand même », as in the other browsers. */
   | { kind: 'certificate'; url: string; name: string; nonce: string; canGoBack: boolean; certificate: CertificateFacts | null; http?: string; strict?: true }
@@ -385,6 +391,17 @@ export type ErrorPageModel =
   /** A page whose renderer no longer answers (`unresponsive`): laid over it until it answers again, reloaded or waited for. */
   | { kind: 'hung'; url: string; nonce: string }
   /** A document that answered with an error status (404, 503…) and has nothing to show: Chromium would show its own page, Electron leaves a blank one. */
+  /**
+   * The focus mode closed this site (focus-mode.ts): `until` is when a timer ends (ms since the epoch), `slotEnd` when the weekly slot ends (minutes since
+   * midnight), one of the two; the page offers a pause, which is the way out.
+   */
+  | { kind: 'focus'; url: string; nonce: string; canGoBack: boolean; until: number | null; slotEnd: number | null }
+  /** Safe browsing (safe-browsing.ts) refused this address before it opened: the page warns, « Continuer quand même » opens it for this session. */
+  | { kind: 'unsafe'; url: string; nonce: string; canGoBack: boolean; category: SafeCategory }
+  /** « HTTPS seul » (https-upgrade.ts): the site has no HTTPS, or does not answer on it. `http` is the address the page may go to, on a click only (« Continuer en HTTP »). */
+  | { kind: 'https-only'; url: string; http: string; nonce: string; canGoBack: boolean }
+  /** An address typed that looks like a site of the person (typo-guard.ts): the page names that site and offers the way back, and « Continuer » on a click only. */
+  | { kind: 'typo'; url: string; similar: string; nonce: string; canGoBack: boolean }
   | { kind: 'status'; url: string; status: number; nonce: string; canGoBack: boolean; /** When the page was shown (ms since the epoch): the technical details give the time. */ at: number }
 
 export interface ErrorPage {
@@ -442,7 +459,7 @@ function button(action: ErrorAction, nonce: string, label: string, className: 'b
 }
 
 function formatDate(seconds: number): string {
-  return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toLocaleDateString(getLanguage() === 'fr' ? 'fr-FR' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
+  return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toLocaleDateString(formatLocale('en-US'), { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
 }
 
 /**
@@ -457,7 +474,7 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
   const host = `<strong>${escapeHtml(site)}</strong>`
   if (model.kind === 'load') {
     const local = isLocalNetworkFailure(model.name, model.url)
-    const { reason, hints } = describeLoadError(model.name, host, local)
+    const { reason, hints } = describeLoadError(model.name, host, local, model.proxyExtension)
     const family = loadFamily(model.name)
     return document_(
       site,
@@ -472,12 +489,62 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
       })
     )
   }
+  if (model.kind === 'focus') {
+    const time = model.until !== null ? new Date(model.until).toLocaleTimeString(formatLocale('en-US'), { hour: '2-digit', minute: '2-digit' }) : formatClock(model.slotEnd ?? 0)
+    return document_(
+      site,
+      errorFrame({
+        tone: 'accent',
+        icon: glyph('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="0.6"/>'),
+        title: t('errpage.focus-title'),
+        content: `<p class="addr">${escapeHtml(model.url)}</p><p>${t('errpage.focus-text', { site: host })}</p><p>${escapeHtml(t('errpage.focus-until', { time }))}</p>`,
+        actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.retour')) : ''}${button('end-focus', model.nonce, t('errpage.focus-pause'), 'quiet')}`
+      })
+    )
+  }
+  if (model.kind === 'unsafe') {
+    const text = model.category === 'phishing' ? t('errpage.unsafe-phishing-text', { site: host }) : t('errpage.unsafe-malware-text', { site: host })
+    return document_(
+      site,
+      errorFrame({
+        tone: 'danger',
+        icon: glyph('<path d="M12 3 4.5 6v6c0 4.5 3.2 7.6 7.5 9 4.3-1.4 7.5-4.5 7.5-9V6z"/><path d="M12 8v5"/><circle cx="12" cy="16" r="0.6"/>'),
+        title: model.category === 'phishing' ? t('errpage.unsafe-phishing-title') : t('errpage.unsafe-malware-title'),
+        content: `<p class="addr">${escapeHtml(model.url)}</p><p>${text}</p><p>${escapeHtml(t('errpage.unsafe-local'))}</p>`,
+        actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.retour')) : ''}${button('unsafe-continue', model.nonce, t('errpage.unsafe-continue'), 'proceed')}${button('unsafe-except', model.nonce, t('errpage.unsafe-except'), 'quiet')}`
+      })
+    )
+  }
+  if (model.kind === 'https-only') {
+    return document_(
+      site,
+      errorFrame({
+        tone: 'warn',
+        icon: ICON_LOCK,
+        title: t('errpage.https-only-title'),
+        content: `<p class="addr">${escapeHtml(model.http)}</p><p>${t('errpage.https-only-text', { site: host })}</p><p>${escapeHtml(t('errpage.https-only-risk'))}</p>`,
+        actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.retour')) : button('retry', model.nonce, t('errpage.reessayer'))}${button('http', model.nonce, t('errpage.https-only-continue'), 'quiet')}`
+      })
+    )
+  }
+  if (model.kind === 'typo') {
+    return document_(
+      site,
+      errorFrame({
+        tone: 'warn',
+        icon: ICON_LOCK,
+        title: t('errpage.typo-title'),
+        content: `<p class="addr">${escapeHtml(model.url)}</p><p>${t('errpage.typo-text', { site: host, similar: `<strong>${escapeHtml(model.similar)}</strong>` })}</p><p>${escapeHtml(t('errpage.typo-risk'))}</p>`,
+        actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.retour')) : ''}${button('typo-continue', model.nonce, t('errpage.typo-continue'), 'quiet')}`
+      })
+    )
+  }
   if (model.kind === 'status') {
     const { family, kind, title, text, hints } = describeStatus(model.status, site)
     // Ambre for what the address got wrong (4xx), red for the site (5xx); the code is read first, then the sentence.
     const tone = family === 'server' ? 'danger' : 'warn'
     const home = homeOf(model.url)
-    const when = new Date(model.at).toLocaleString(getLanguage() === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
+    const when = new Date(model.at).toLocaleString(formatLocale('en-US'), { dateStyle: 'medium', timeStyle: 'short' })
     return document_(
       site,
       `<div class="ep-pill ${tone}"><span>${model.status}</span><small>${escapeHtml(kind)}</small></div><h1>${escapeHtml(title)}</h1>` +

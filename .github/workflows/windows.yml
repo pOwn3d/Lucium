@@ -59,7 +59,14 @@ jobs:
           uname -a
           node --version
           pnpm --version
-      - run: pnpm test
+      # The temporary folder of the runner is on C:, slow and stalling: 200 flushed writes and renames of 8 KB took 0.9 to 5 s there (a single one up to
+      # 547 ms) and 0.06 to 0.12 s on D:, over eight runners (2026-12-05). Tests that write files then ran 10 to 100 times longer, past their time limits.
+      - run: |
+          node -p "'temporary folder: ' + require('node:os').tmpdir()"
+          pnpm test
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
 
   installer:
     name: Installer (Windows, unsigned)
@@ -78,7 +85,13 @@ jobs:
       - uses: ./.github/actions/setup
       # A safety net when the install script of the electron package did not fetch its binary (allowBuilds in pnpm-workspace.yaml).
       - run: node node_modules/electron/install.js
+      # The addresses of the update feeds of this system, built into app.asar (public: no secret). Nothing reads them yet: a Windows build installs no update
+      # and its checks ignore the built-in address (src/main/shell/update-source.ts); they are here so that the first version that does carries them.
+      # Never from a .env file (electron.vite.config.ts refuses one): only from this step.
       - name: Build
+        env:
+          MAIN_VITE_UPDATE_FEED: https://lucium.app/updates/win32-x64/feed.json
+          MAIN_VITE_UPDATE_FEED_TEST: https://test.lucium.app/updates/win32-x64/feed.json
         run: pnpm build
       # The NSIS installer of electron-builder.yml (win.target), x64, with build/icon.ico and build/installer.nsh. Never a signing identity, never a publication.
       - name: Package the installer (unsigned, nothing published)
@@ -90,6 +103,10 @@ jobs:
           ls -l dist
           test -f dist/win-unpacked/Lucium.exe
           ls dist/Lucium-Setup-*-x64.exe
+          # The videos of a space's background are under no free licence: the Windows package carries none (electron-builder.yml).
+          test -d dist/win-unpacked/resources
+          carried="$(find dist/win-unpacked/resources -name 'lucium-*.mp4' -o -name 'lucium-*.jpg')"
+          if [ -n "$carried" ]; then echo "The Windows package carries videos of Lucium:"; echo "$carried"; exit 1; fi
       # What build/installer.nsh does, read on the machine that runs it: silent install for the current user into a folder of the runner, then the keys.
       - name: Install silently and read the registry
         shell: pwsh
@@ -113,6 +130,15 @@ jobs:
             Write-Host "$key -> $command"
             if ($command -notlike "*$dir*Lucium.exe*--*%1*") { throw "Unexpected command under $key" }
           }
+          $files = @{ '.html' = 'LuciumHTML'; '.htm' = 'LuciumHTML'; '.xhtml' = 'LuciumHTML'; '.xht' = 'LuciumHTML'; '.pdf' = 'LuciumPDF'; '.png' = 'LuciumImage'; '.jpg' = 'LuciumImage'; '.jpeg' = 'LuciumImage'; '.gif' = 'LuciumImage'; '.webp' = 'LuciumImage'; '.svg' = 'LuciumImage' }
+          $associations = Get-ItemProperty -Path "$client\Capabilities\FileAssociations"
+          foreach ($extension in $files.Keys) {
+            $progId = $files[$extension]
+            if ($associations.$extension -ne $progId) { throw "No $extension association under $client" }
+            if ((Get-Item -Path "HKCU:\Software\Classes\$extension\OpenWithProgids").Property -notcontains $progId) { throw "$progId is not offered for $extension" }
+            $command = (Get-ItemProperty -Path "HKCU:\Software\Classes\$progId\shell\open\command").'(default)'
+            if ($command -notlike "*$dir*Lucium.exe*--*%1*") { throw "Unexpected command under $progId" }
+          }
           Write-Host "Registry entries of the installer are there."
       - name: Uninstall silently and read the registry again
         shell: pwsh
@@ -125,6 +151,13 @@ jobs:
           if ($uninstall.ExitCode -ne 0) { throw "The uninstaller exited with $($uninstall.ExitCode)" }
           foreach ($key in 'HKCU:\Software\Clients\StartMenuInternet\Lucium', 'HKCU:\Software\Classes\LuciumURL', 'HKCU:\Software\Classes\lucium') {
             if (Test-Path $key) { throw "$key is still there after the uninstall" }
+          }
+          foreach ($progId in 'LuciumHTML', 'LuciumPDF', 'LuciumImage') {
+            if (Test-Path "HKCU:\Software\Classes\$progId") { throw "$progId is still there after the uninstall" }
+          }
+          foreach ($extension in '.html', '.htm', '.xhtml', '.xht', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg') {
+            $key = "HKCU:\Software\Classes\$extension\OpenWithProgids"
+            if ((Test-Path $key) -and ((Get-Item -Path $key).Property -like 'Lucium*')) { throw "$key still names Lucium" }
           }
           if ($null -ne (Get-ItemProperty -Path 'HKCU:\Software\RegisteredApplications').Lucium) { throw 'RegisteredApplications still names Lucium' }
           Write-Host 'Nothing of the installer is left in the registry.'
@@ -167,8 +200,12 @@ jobs:
         run: pnpm build
       # `pnpm test:e2e` is `electron-vite build && playwright test`: the build is the step above. A missing reference picture fails the visual test of the
       # Settings, which compares only on the system that drew it (macOS): it is skipped elsewhere, with its reason, in the test itself.
+      # The data folder of each application under test is a temporary one: on D:, as in the unit job (the reason is written there).
       - name: Playwright
         run: pnpm exec playwright test
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

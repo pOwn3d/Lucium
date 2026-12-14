@@ -11,6 +11,7 @@ import { defaultSettings, type TabItem } from '@shared/model'
 import { fakeBrowser } from '../shell/browser-fake.test-support'
 import { syncHost } from '../shell/sync-host.test-support'
 import { inertEngine, madeSessions } from '../profile-made.test-support'
+import { PROFILE_READY_MAX_MS } from './profile-ready'
 import { engineForPages, FakePageContents, FakePopupWindow, FakeWindow, itemLabelled, madeViews, makePage, settle } from './electron-page.test-support'
 import { played, resetPlayedPlatform } from '../platform/platform.test-support'
 
@@ -172,6 +173,40 @@ describe('a tab is not held by its page, nor sent off the web by a redirect', ()
     const event = { preventDefault: vi.fn() }
     contents.emit('will-prevent-unload', event)
     expect(event.preventDefault).toHaveBeenCalled()
+  })
+
+  // The wiring of `LeaveGate.settled`: the navigation starts again only once every frame of the page has run a script, so after the refused one is over.
+  it('starts the navigation again on "Quitter" only once the frames of the page have answered', async () => {
+    const { page, wc } = await makePage({ events: { askLeave: async () => true } })
+    const releases: Array<() => void> = []
+    const frame = () => ({ executeJavaScript: vi.fn(() => new Promise<void>((resolve) => releases.push(resolve))) })
+    Object.assign(wc.mainFrame, { framesInSubtree: [frame(), frame()] })
+    page.show({ x: 0, y: 0, width: 800, height: 600 })
+    page.loadURL('https://site.example/suite')
+    wc.emit('will-prevent-unload', { preventDefault: vi.fn() })
+    await settle()
+    expect(releases).toHaveLength(2)
+    releases[0]!()
+    await settle()
+    expect(wc.loadURL).toHaveBeenCalledTimes(1)
+    releases[1]!()
+    await settle()
+    expect(wc.loadURL).toHaveBeenCalledTimes(2)
+    expect(wc.loadURL).toHaveBeenLastCalledWith('https://site.example/suite')
+  })
+
+  it('does not start the navigation again on a page closed while "Quitter" waits for its frames', async () => {
+    const { page, wc } = await makePage({ events: { askLeave: async () => true } })
+    let release!: () => void
+    Object.assign(wc.mainFrame, { framesInSubtree: [{ executeJavaScript: () => new Promise<void>((resolve) => (release = resolve)) }] })
+    page.show({ x: 0, y: 0, width: 800, height: 600 })
+    page.loadURL('https://site.example/suite')
+    wc.emit('will-prevent-unload', { preventDefault: vi.fn() })
+    await settle()
+    page.destroy()
+    release()
+    await settle()
+    expect(wc.loadURL).toHaveBeenCalledTimes(1)
   })
 
   it('asks with the system box, not the sheet, a page that reloads itself once the document the address bar asked for has committed', async () => {
@@ -500,6 +535,47 @@ describe('the first page of a profile and its extensions', () => {
     expect(engineMethods['beforeNavigation']!.call({ proxies: { settled: () => undefined } }, {}, undefined)).toBeUndefined()
   })
 
+  it('is made to wait for the extensions installed from the store too: their user scripts and rules are there from its first document', async () => {
+    madeSessions.clear()
+    let list!: (found: unknown[]) => void
+    const stored = new Promise<unknown[]>((resolve) => (list = resolve))
+    const engine = Object.assign(Object.create(ElectronEngine.prototype) as object, inertEngine({ webStore: { addProfile: () => undefined, stored: () => stored, hasStored: () => true } }))
+    const profile = engineMethods['ensureProfile']!.call(engine, 'p') as { ready: Promise<void> | null }
+    expect(profile.ready).not.toBeNull()
+    let done = false
+    void profile.ready!.then(() => (done = true))
+    await settle()
+    expect(done).toBe(false)
+    list([])
+    await settle()
+    expect(done).toBe(true)
+  })
+
+  it('is made to wait for the folders the launch loads after the windows, for a few seconds at most; a private page is not', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const engine = { proxies: { settled: () => undefined } }
+    const waits = (profile: unknown) => engineMethods['beforeNavigation']!.call(engine, {}, profile) as Promise<void> | undefined
+    let loaded!: () => void
+    engineMethods['holdPagesForExtensions']!.call(engine, new Promise<void>((resolve) => (loaded = resolve)))
+    expect(waits(undefined)).toBeUndefined()
+    let done = false
+    void waits({ ready: null })!.then(() => (done = true))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(done).toBe(false)
+    loaded()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(done).toBe(true)
+    expect(waits({ ready: null })).toBeUndefined()
+    // A folder that never ends loading holds no page for ever.
+    engineMethods['holdPagesForExtensions']!.call(engine, new Promise<void>(() => undefined))
+    done = false
+    void waits({ ready: null })!.then(() => (done = true))
+    await vi.advanceTimersByTimeAsync(PROFILE_READY_MAX_MS)
+    expect(done).toBe(true)
+    vi.useRealTimers()
+  })
+
   it('is made to wait only when the profile inherits folders to load (the timing itself is profileReady\'s, tested in profile-ready.test.ts)', async () => {
     const profileOf = (paths: string[], load: () => Promise<void>) => {
       madeSessions.clear()
@@ -583,9 +659,11 @@ describe('the shell and a page that is gone', () => {
       // The pages that ask are not tabs of the window: their questions are put at once, behind the panel (a tab off screen waits: off-screen-questions.test.ts).
       store: { get: () => ({ tabs: [] }) },
       visibleIds: () => [],
-      offScreenQuestions: new Map()
+      offScreenQuestions: new Map(),
+      // No call is in the mini window.
+      leader: { callWindow: null }
     }
-    for (const name of ['whenOnScreen', 'waitsOffScreen', 'putPermission']) shell[name] = (...args: unknown[]) => shellMethods[name]!.apply(shell, args)
+    for (const name of ['revealCallOf', 'whenOnScreen', 'waitsOffScreen', 'putPermission']) shell[name] = (...args: unknown[]) => shellMethods[name]!.apply(shell, args)
     shell['answerPermission'] = (...args: unknown[]) => shellMethods['answerPermission']!.apply(shell, args)
     const ask = (pageId: string) => (shellMethods['askPermission']!.call(shell, 'https://site.example', 'geolocation', pageId) as Promise<boolean>).then((answer) => answers.push(answer))
     void ask('gone')

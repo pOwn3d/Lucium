@@ -4,7 +4,8 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makePage, settle } from './electron-page.test-support'
-import { listenerLogins } from './extension-net'
+import { listenerLogins, sessionNets, type ExtensionNet, type ProxyLogin } from './extension-net'
+import { ProxyApplier } from './network'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
@@ -22,11 +23,29 @@ async function pageAsking(credentials: { username: string; password: string } | 
     const answered: unknown[][] = []
     const event = { preventDefault: vi.fn() }
     made.wc.emit('login', event, details, { isProxy: false, host: new URL(details.url).hostname, port: 443, scheme: 'basic', realm: 'Connexion', ...info }, (...args: unknown[]) => void answered.push(args))
+    // Twice: the answer of an extension for a proxy comes by a promise, and is handed over on the next turn.
+    await settle()
     await settle()
     return { answered, prevented: event.preventDefault.mock.calls.length > 0 }
   }
   return { ...made, authenticate, login }
 }
+
+describe('the login of the request of an extension page shown in a tab', () => {
+  it('is what the extensions of its session answered, without a panel; nothing without an answer, and nothing for a web page', async () => {
+    const page = await pageAsking()
+    const url = 'https://vault.example/api'
+    const keep = (): void => listenerLogins.keep(page.wc.session as object, url, { credentials: { username: 'ext', password: 'y' } }, Date.now())
+    page.wc.url = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/page.html'
+    keep()
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true })).answered).toEqual([['ext', 'y']])
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true })).answered).toEqual([[]])
+    page.wc.url = 'https://bank.example/accounts'
+    keep()
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true })).answered).toEqual([[]])
+    expect(page.authenticate).not.toHaveBeenCalled()
+  })
+})
 
 describe('a login asked while a page is shown', () => {
   it('is put to the user for the page itself, and the answer goes back to the server', async () => {
@@ -104,10 +123,48 @@ describe('a login asked while a page is shown', () => {
     expect((await page.login({ url: 'https://evil.example/401', isRequestForNavigation: true, firstAuthAttempt: true })).answered).toEqual([[]])
   })
 
+  it('asks the extensions of its session for the login of a proxy, at the first attempt only, and the user when they say nothing', async () => {
+    const page = await pageAsking()
+    const proxyLogin = vi.fn((_login: ProxyLogin) => Promise.resolve<{ credentials: { username: string; password: string } } | null>({ credentials: { username: 'from', password: 'the extension' } }))
+    sessionNets.set(page.wc.session, { proxyLogin } as unknown as ExtensionNet)
+    const url = 'https://cdn.example/a.png'
+    const proxy = { isProxy: true, host: 'proxy.example', realm: 'p' }
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true }, proxy)).answered).toEqual([['from', 'the extension']])
+    expect(proxyLogin).toHaveBeenCalledWith(expect.objectContaining({ url, host: 'proxy.example', port: 443, realm: 'p', scheme: 'basic', pageUrl: 'https://bank.example/accounts' }))
+    expect(page.authenticate).not.toHaveBeenCalled()
+    // They were wrong: the listeners are not asked again.
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: false }, proxy)).answered).toEqual([['ada', 'the password']])
+    expect(proxyLogin).toHaveBeenCalledTimes(1)
+    proxyLogin.mockResolvedValueOnce(null)
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true }, proxy)).answered).toEqual([['ada', 'the password']])
+    // A server's login is not a proxy's.
+    await page.login({ url: 'https://bank.example/private', isRequestForNavigation: false, firstAuthAttempt: true })
+    expect(proxyLogin).toHaveBeenCalledTimes(2)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    proxyLogin.mockRejectedValueOnce(new Error('broken'))
+    expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true }, proxy)).answered).toEqual([['ada', 'the password']])
+    expect(error).toHaveBeenCalledWith('[engine] cannot ask the extensions for the login of a proxy:', 'broken')
+  })
+
   it('is refused when no window answers the questions of the page', async () => {
     const made = await makePage()
     const answered: unknown[][] = []
     made.wc.emit('login', { preventDefault: () => {} }, { url: 'https://site.example/', isRequestForNavigation: true }, { isProxy: false, host: 'site.example', port: 443, scheme: 'basic', realm: 'x' }, (...args: unknown[]) => void answered.push(args))
     expect(answered).toEqual([[]])
+  })
+})
+
+describe('the question put to the person for a proxy', () => {
+  it('says the way to it is encrypted when the session is on that HTTPS proxy, and not otherwise', async () => {
+    const page = await pageAsking()
+    const asked = { url: 'http://bank.example/', isRequestForNavigation: true, firstAuthAttempt: true }
+    page.wc.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: asked.url })
+    await page.login(asked, { isProxy: true, host: 'proxy.example' })
+    expect(page.authenticate).toHaveBeenLastCalledWith(expect.not.objectContaining({ encryptedProxy: true }))
+    const ses = page.wc.session as { setProxy?: unknown; closeAllConnections?: unknown }
+    Object.assign(ses, { setProxy: async () => {}, closeAllConnections: async () => {} })
+    await new ProxyApplier().apply(ses as never, { mode: 'fixed_servers', proxyRules: 'https://proxy.example:443' }, 'x')
+    await page.login(asked, { isProxy: true, host: 'proxy.example' })
+    expect(page.authenticate).toHaveBeenLastCalledWith(expect.objectContaining({ isProxy: true, encryptedProxy: true }))
   })
 })

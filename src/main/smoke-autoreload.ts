@@ -14,7 +14,7 @@ import { parseSavedState } from '@shared/sidebar'
 import type { SmokeContext } from './smoke'
 import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, sleep, slowPageReloadedOnTime, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { anySpace } from './smoke-kit'
 
@@ -215,7 +215,9 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     check('autoreload: an empty field the page focused by itself does not hold the reload back', twice(reloads.empty), JSON.stringify(reloads))
     check('autoreload: a field with typed text in focus is never cut short', reloads.typing === 0 && (await wcOf(typing)!.executeJavaScript(`document.getElementById('q').value`)) === 'abc', JSON.stringify(reloads))
     check('autoreload: nor is text the page put in a field it focused (the user did not type it, but it is there)', reloads.prefilled === 0 && (await wcOf(prefilled)!.executeJavaScript(`document.getElementById('q').value`)) === 'already here', JSON.stringify(reloads))
-    check('autoreload: the countdown starts when the page has finished loading (a page that takes 2 s is reloaded every 7 s, not every 5)', reloads.slow === 2 && minGap(slow, baseline.get(slow) ?? 0) >= 6500, `${JSON.stringify(reloads)} gaps ${JSON.stringify(gaps(slow, baseline.get(slow) ?? 0))}`)
+    // Two reloads of the slow page take 12 s of the 13.5 s watched: on a slow runner the second one is still to come. It is waited for, and the gaps decide (slowPageReloadedOnTime).
+    await waitFor(() => since(slow) >= 2, INTERVAL * 1000 + 2000)
+    check('autoreload: the countdown starts when the page has finished loading (a page that takes 2 s is reloaded every 7 s, not every 5)', slowPageReloadedOnTime(hitsOfTab(slow).slice(baseline.get(slow) ?? 0)), `${JSON.stringify(reloads)} gaps ${JSON.stringify(gaps(slow, baseline.get(slow) ?? 0))}`)
     check('autoreload: a frozen tab whose countdown would have ended is not reloaded', reloads.thaw === 0 && browser.sleepStateOf(thaw) === 'frozen', JSON.stringify(reloads))
     check('autoreload: nor is text typed in a field that was left (the page still holds it)', reloads.unsent === 0 && (await wcOf(unsent)!.executeJavaScript(`document.getElementById('q').value`)) === 'abc', JSON.stringify(reloads))
     check('autoreload: a tab asleep is not woken by the countdown', reloads.asleep === 0 && !live(asleep), JSON.stringify(reloads))

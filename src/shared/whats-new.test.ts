@@ -1,7 +1,7 @@
 // "Quoi de neuf" (N9): the changelog read as news, and when a launch shows them. The text is the one the build puts in the application.
 
 import { describe, expect, it } from 'vitest'
-import { NEWS_FEATURED, NEWS_TEXT_MAX, cleanVersion, newsOf, newsPointOf, whatsNewDecision, whatsNewSheetOf } from './whats-new'
+import { NEWS_INTRO_MAX, NEWS_MAX_POINTS, NEWS_TEXT_MAX, cleanVersion, newsPointOf, whatsNewDecision, whatsNewSheetOf } from './whats-new'
 
 const CHANGELOG = `# Changelog
 
@@ -18,10 +18,18 @@ const CHANGELOG = `# Changelog
 
 ## [0.1.0] - 2026-10-24
 
+The first one: a [browser](https://example.org) of
+your own.
+
+A second paragraph, about one system only.
+
 ### Added
 
 - **First release**: tabs, spaces and a sidebar.
 `
+
+/** The titles of every change of a version, in the order the sheet holds them. */
+const titles = (changelog: string, version: string) => whatsNewSheetOf(changelog, version, false).sections.flatMap((section) => section.points.map((point) => point.title))
 
 describe('the changelog as news', () => {
   it('takes the bold title of a line as the title and the rest as plain text, without markup', () => {
@@ -41,12 +49,31 @@ describe('the changelog as news', () => {
   })
 
   it('reads the section of the version, in the order of the changelog, and only its changes (not the headings)', () => {
-    expect(newsOf(CHANGELOG, '0.1.0').map((point) => point.title)).toEqual(['First release'])
+    expect(titles(CHANGELOG, '0.1.0')).toEqual(['First release'])
   })
 
   it('falls back to [Unreleased] for a build ahead of its release notes, and to nothing without it', () => {
-    expect(newsOf(CHANGELOG, '0.2.0').map((point) => point.title)).toEqual(['Pages by address', 'Fixes of 2026-10-25 (docs/notes.md)', 'Tab names'])
-    expect(newsOf('# Changelog\n\n## [0.1.0]\n\n- **A**: b\n', '0.3.0')).toEqual([])
+    expect(titles(CHANGELOG, '0.2.0')).toEqual(['Pages by address', 'Fixes of 2026-10-25 (docs/notes.md)', 'Tab names'])
+    expect(whatsNewSheetOf('# Changelog\n\n## [0.1.0]\n\n- **A**: b\n', '0.3.0', false)).toMatchObject({ date: '', intro: '', sections: [] })
+  })
+
+  it('groups the changes under their heading, whose kind it knows in French and in English, and leaves out an empty one', () => {
+    expect(whatsNewSheetOf(CHANGELOG, '0.2.0', false).sections.map((section) => [section.kind, section.name, section.points.length])).toEqual([['added', 'Added', 2], ['fixed', 'Fixed', 1]])
+    const headings = ['Ajouts', 'Changements', 'Dépréciations', 'Suppressions', 'Corrections', 'Sécurité', 'Limites connues', 'Merci']
+    const french = `## [1.0.0]\n\n- **Loose**: a\n\n### Vide\n\n${headings.map((name) => `### ${name}\n\n- **A**: b\n`).join('\n')}`
+    expect(whatsNewSheetOf(french, '1.0.0', false).sections.map((section) => section.kind)).toEqual(['other', 'added', 'changed', 'deprecated', 'removed', 'fixed', 'security', 'limits', 'other'])
+  })
+
+  it('takes the first paragraph under the heading as the intro, without markup, and the day of the version', () => {
+    expect(whatsNewSheetOf(CHANGELOG, '0.1.0', false)).toMatchObject({ date: '2026-10-24', intro: 'The first one: a browser of your own.' })
+    expect(whatsNewSheetOf(CHANGELOG, '0.2.0', false)).toMatchObject({ date: '', intro: '' })
+    expect(whatsNewSheetOf(`## [1.0.0]\n\n${'word '.repeat(400)}\n`, '1.0.0', false).intro.length).toBeLessThanOrEqual(NEWS_INTRO_MAX)
+  })
+
+  it('keeps the last heading of a large version (1.0.0 holds 338 lines), and stops at its bound', () => {
+    const large = (lines: number) => `## [1.0.0]\n\n### Added\n\n${'- **A**: b\n'.repeat(lines)}\n### Security\n\n- **Last**: b\n`
+    expect(titles(large(338), '1.0.0').at(-1)).toBe('Last')
+    expect(titles(large(NEWS_MAX_POINTS + 5), '1.0.0')).toHaveLength(NEWS_MAX_POINTS)
   })
 
   it('bounds the length of what a line gives, so that a paragraph of the changelog does not make the sheet', () => {
@@ -55,8 +82,8 @@ describe('the changelog as news', () => {
     expect(point.text.length).toBeLessThanOrEqual(NEWS_TEXT_MAX)
   })
 
-  it('makes the sheet with the featured count, and says whether the update opened it', () => {
-    expect(whatsNewSheetOf(CHANGELOG, '0.1.0', true)).toEqual({ version: '0.1.0', points: [{ title: 'First release', text: 'Tabs, spaces and a sidebar.' }], featured: NEWS_FEATURED, fromUpdate: true })
+  it('makes the sheet and says whether the update opened it', () => {
+    expect(whatsNewSheetOf(CHANGELOG, '0.1.0', true)).toEqual({ version: '0.1.0', date: '2026-10-24', intro: 'The first one: a browser of your own.', sections: [{ kind: 'added', name: 'Added', points: [{ title: 'First release', text: 'Tabs, spaces and a sidebar.' }] }], fromUpdate: true })
   })
 })
 

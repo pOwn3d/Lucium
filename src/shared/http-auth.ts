@@ -16,6 +16,8 @@ export interface AuthChallenge {
   isProxy: boolean
   /** The address of the request that was refused. */
   url: string
+  /** The proxy that asks is an HTTPS one: the login reaches it inside that connection, whatever the page uses. */
+  encryptedProxy?: boolean
 }
 
 /** What the panel shows. `id` ties the answer to the question. */
@@ -54,8 +56,8 @@ export function authRequestOf(id: string, challenge: AuthChallenge): AuthRequest
     scheme: challenge.scheme.toLowerCase(),
     isProxy: challenge.isProxy,
     // Digest does not send the password itself, but its answer can be read on the way and tried against a list of passwords at leisure: only an
-    // encrypted connection is secure.
-    secure: protocol === 'https:' && !challenge.isProxy
+    // encrypted connection is secure. A proxy is reached in the clear unless Lucium put the session on an HTTPS one.
+    secure: challenge.isProxy ? challenge.encryptedProxy === true : protocol === 'https:'
   }
 }
 

@@ -671,7 +671,7 @@ describe('the calls of a service worker of an extension', () => {
   /** A worker of the extension, started in the session of its profile. */
   function workerOf(scope: string, ses: FakeProfileSession, engine: Record<string, any>) {
     const handlers = new Map<string, Handler>()
-    const worker = { scope, isDestroyed: () => false, ipc: { handle: (channel: string, listener: Handler) => void handlers.set(channel, listener) }, send: vi.fn() }
+    const worker = { scope, isDestroyed: () => false, ipc: { handle: (channel: string, listener: Handler) => void handlers.set(channel, listener), on: vi.fn() }, send: vi.fn() }
     ;(ses.serviceWorkers as unknown as { getWorkerFromVersionID: (id: number) => unknown }).getWorkerFromVersionID = () => worker
     engine['installShims'](ses, 'default')
     ses.serviceWorkers.emit('running-status-changed', { runningStatus: 'starting', versionId: 5 })

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { PLATFORM_FACTS } from '@shared/platform'
 
 // The choice of Edit › Spelling and Grammar › Check Spelling While Typing, applied to the engine's sessions. Electron is replaced by stand-ins that
 // record what the sessions are told, and the platform by one that has (macOS) or has not (elsewhere) a checker of its own.
@@ -195,5 +196,17 @@ describe('No dictionary is fetched before the user switches the checker on', () 
     world.open.push(window.value)
     setSpellChecking(false)
     expect(window.fake.log).toEqual(['enabled:false'])
+  })
+})
+
+// The same, with the facts each system really has (shared/platform.ts), not a stand-in boolean: neither Windows nor Linux may fetch a dictionary unasked.
+describe.each(['win32', 'linux'] as const)('the spell checker of %s', (platform) => {
+  it('is off and without a language until the user switches it on', async () => {
+    world.systemChecker = PLATFORM_FACTS[platform].systemSpellChecker
+    const { holdSpellDictionaries, followSpellChecking, isSpellChecking } = await load()
+    holdSpellDictionaries()
+    followSpellChecking('auto', () => {})
+    expect(isSpellChecking()).toBe(false)
+    expect(newSession(['fr']).log).toEqual(['languages:', 'enabled:false'])
   })
 })

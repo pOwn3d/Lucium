@@ -28,12 +28,17 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'passwords.css': {},
   'notes.css': {},
   'sessions.css': {},
+  'sync-settings.css': {},
   'work-views.css': {},
   'cookies.css': {},
   'read-later.css': {},
+  'file-library.css': {},
   'manage-panels.css': {},
   'site-data.css': {},
   'qr.css': {},
+  'json.css': {},
+  // The JSON viewer laid in the page of a JSON document (the main process puts tokens.css before it): roles only.
+  'json-view.css': {},
   'auto-reload.css': {},
   'translate.css': {},
   'arc-dialog.css': {},
@@ -56,9 +61,12 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'docked-sidebar.css': {},
   'tabs-ui.css': {},
   'live-folders.css': {},
+  'local-site.css': {},
   'space-menu.css': {},
   'tidy-panel.css': {},
   'dead-tabs.css': {},
+  'restore-sheet.css': {},
+  'sync-conflict.css': {},
   'toolbar.css': { exempt: [/html\.private/], why: "the bar of a private window is the colour of its theme, in stripes: an identity, not a role" },
   // The spaces: the new-space sheet, "Personnaliser l'espace", "Gérer les espaces", the icon picker, the drawing of the sidebar and the theme panel.
   'spacecreate.css': {},
@@ -74,10 +82,18 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'settings-presets.css': {},
   // The launch sheets: the question of a page that holds the navigation, the welcome of the first launch, the news of an update.
   'leave-sheet.css': {},
+  // « Partager avec … »: the picker of what a page may share (a display, a window), with pictures, a search and the keyboard.
+  'share-picker.css': {},
   'welcome-sheet.css': {},
   'whats-new.css': {},
   // « Vous venez d’Arc ? »: the guide that maps the names of another browser to Lucium's.
   'arc-guide.css': {},
+  // « Découvrir Lucium »: the features by task, with a search, cards and the other functions.
+  'discover.css': {},
+  'tab-grid.css': {},
+  // The animated demos of some cards of « Découvrir Lucium » (DiscoverDemo.tsx): small scenes drawn with the tokens.
+  'discover-demos.css': {},
+  'discover-notebook.css': {},
   // « Signaler un problème » (Aide): the report to read, copy or save.
   'problem-report.css': {},
   // « Notifications récentes »: the notices of the window, in the same card as the news.
@@ -95,6 +111,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'media-player.css': {},
   // The bar of Lucium's floating video window: over a video, in every theme, so on the fixed palette like the media player.
   'floating-video.css': {},
+  'call-window.css': {},
   'find-peek.css': {},
   'split-drop.css': {},
   // The ring of the resources at the foot of the sidebar and its panel (the function resource-gauge).
@@ -102,16 +119,20 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   // Small sheets that never had a colour of the old names to move: listed so that one written in them tomorrow is refused like anywhere else.
   'space-image.css': {},
   'window.css': {},
+  // The buttons of the system over the window (Windows) and the room for the traffic lights: lengths and attributes only.
+  'window-controls.css': {},
   'private.css': {},
   'host-text.css': {},
-  'extension-settings.css': {}
+  'extension-settings.css': {},
+  // Forced colours: system colour keywords only, inside `@media (forced-colors: active)` (forced-colors.test.ts).
+  'forced-colors.css': {}
 }
 
 /** The sheets that are not in the list, each for its reason: the two that define the colours, and the split bar, which is checked on its own below. */
 const OUTSIDE_THE_LIST = ['palette.css', 'split-bar.css', 'tokens.css']
 
 /** Custom properties that the TypeScript sets on an element (inline), so that no stylesheet declares them. */
-const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--toast-ms', '--notice-ms', '--hue', '--popover-right', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y'])
+const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--toast-ms', '--notice-ms', '--hue', '--plus-room', '--popover-right', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y', '--card-gap-right'])
 
 const COLOUR = /#[0-9a-f]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)/gi
 
@@ -345,5 +366,37 @@ describe('the fixed palette', () => {
     const readers = Object.entries(sheets).filter(([name, sheet]) => name !== './palette.css' && /var\(--fixed-/.test(sheet))
     expect(readers.length).toBeGreaterThan(5)
     expect(readers.filter(([, sheet]) => !sheet.includes("@import './palette.css';")).map(([name]) => name)).toEqual([])
+  })
+})
+
+describe('the syntax of every sheet', () => {
+  // A sheet cut in the middle of a rule (a bad edit) is still read by the bundler's recovery, which drops the rule without a word. No parser is a direct
+  // dependency, so the braces are counted: outside comments and strings they must close, never go below zero, and no rule may be left without its braces.
+  const balance = (css: string): { depth: number; minDepth: number; dangling: string } => {
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""')
+    let depth = 0
+    let minDepth = 0
+    for (const ch of code) {
+      if (ch === '{') depth += 1
+      if (ch === '}') depth -= 1
+      minDepth = Math.min(minDepth, depth)
+    }
+    return { depth, minDepth, dangling: code.replace(/\s+/g, ' ').trim().replace(/^.*[};]\s*/, '') }
+  }
+
+  it('closes every brace of every sheet and ends each one after a closed rule', () => {
+    const all = Object.entries({ ...sheets, ...templateSheets })
+    expect(all.length).toBeGreaterThan(40)
+    const broken = all.filter(([, css]) => {
+      const { depth, minDepth, dangling } = balance(css)
+      return depth !== 0 || minDepth < 0 || dangling !== ''
+    })
+    expect(broken.map(([name]) => name)).toEqual([])
+  })
+
+  it('sees a sheet that stops in the middle of a rule', () => {
+    expect(balance('.a { color: red; }\n.b, ').dangling).not.toBe('')
+    expect(balance('.a { color: red;').depth).toBe(1)
+    expect(balance('.a { color: red; }\n.b { }').dangling).toBe('')
   })
 })

@@ -47,11 +47,13 @@ const state = {
 const store = { get: () => state, subscribe: () => () => {}, root: () => store, dispatch: () => {} } as never
 
 /** The lock of the application: on or off as the test says, and how many times a handler asked it. */
-const lock = { locked: false, asked: 0 }
+const lock = { locked: false, asked: 0, windowLocked: false }
 const browser = fakeBrowser({
   snapshot: () => ({ state: { ...state, tabs: [] }, runtime: { tabs: {} }, extensions: [] }),
   navigationHistory: () => [],
-  isPrivate: () => false
+  isPrivate: () => false,
+  // A private window left alone holds a lock of its own (shared/private-lock.ts): the door treats it as it treats the application's.
+  isWindowLocked: () => lock.windowLocked
 })
 const lockService = fakeBrowser({
   isAppLocked: () => (lock.asked++, lock.locked),
@@ -79,6 +81,7 @@ const pageChannels = (): string[] => [...new Set([...ipcHost.on.keys(), ...ipcHo
 
 beforeEach(() => {
   lock.locked = false
+  lock.windowLocked = false
   lock.asked = 0
   browser.calls.length = 0
   lockService.calls.length = 0
@@ -106,6 +109,17 @@ describe('the door of a window: what the interface may dispatch', () => {
     await invokeFrom(UI, Channel.dispatch, action)
     expect(effects()).toEqual([])
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('an action the interface may not dispatch was refused'), expect.anything())
+  })
+})
+
+describe('the door of a window: the bubble of « Traduire la sélection »', () => {
+  // The main process opens it with the text it translated: an interface that could open it would show a text of its own as a translation.
+  it('is not opened on the word of the interface', async () => {
+    await message(UI, Channel.openOverlay, { panel: 'translateselection', anchor: { x: 1, y: 1, width: 1, height: 1 }, text: 'x' })
+    expect(browser.names()).not.toContain('openOverlay')
+    // The channel does open a panel the interface may ask for: the refusal above is not empty.
+    await message(UI, Channel.openOverlay, { panel: 'commandbar', mode: 'new', initial: '' })
+    expect(browser.names()).toContain('openOverlay')
   })
 })
 
@@ -206,6 +220,8 @@ describe('the door of a window while the application is locked', () => {
       [Channel.openOverlay, [{ panel: 'commandbar', mode: 'new', initial: '' }], 'openOverlay'],
       [Channel.searchHistory, ['x'], 'searchHistory'],
       [Channel.forgetHistory, ['https://a.example/'], 'forgetHistory'],
+      [Channel.searchPageContent, ['x'], 'searchPageContent'],
+      [Channel.clearPageIndex, [], 'clearPageIndex'],
       [Channel.nav, ['back'], 'nav']
     ] as const) {
       lock.locked = true
@@ -240,6 +256,19 @@ describe('the door of a window while the application is locked', () => {
     }
   })
 
+  it('searches the page content only for a short text, with the profile the panel names', async () => {
+    lock.locked = false
+    await message(UI, Channel.searchPageContent, 'tarte tatin', 'work')
+    expect(browser.calls.find((call) => call.name === 'searchPageContent')?.args).toEqual(['tarte tatin', 'work'])
+    browser.calls.length = 0
+    for (const query of [42, null, { q: 'x' }, 'x'.repeat(501)]) {
+      expect(await message(UI, Channel.searchPageContent, query), JSON.stringify(query)?.slice(0, 20)).toEqual([])
+      expect(browser.names()).not.toContain('searchPageContent')
+    }
+    expect(await message(STRANGER, Channel.searchPageContent, 'x')).not.toEqual(expect.arrayContaining([expect.anything()]))
+    expect(browser.names()).not.toContain('searchPageContent')
+  })
+
   it('puts a page back in the history only for a web address and a profile id, and only from the interface', async () => {
     lock.locked = false
     await message(UI, Channel.putBackHistory, 'https://a.example/', 'work')
@@ -263,6 +292,26 @@ describe('the door of a window while the application is locked', () => {
     lock.locked = false
   })
 
+  it('forgets a span of the history only by one of its five words, in a profile that is named, from the interface only', async () => {
+    lock.locked = false
+    await message(UI, Channel.forgetHistoryRange, 'week', 'work')
+    expect(browser.calls.find((call) => call.name === 'forgetHistoryRange')?.args).toEqual(['week', 'work'])
+    browser.calls.length = 0
+    // Two moments, a word that is no span, no profile: refused, said in the journal (a message cannot name a span of its own).
+    for (const args of [[{ from: 0, to: 9e15 }, 'work'], ['year', 'work'], ['ALL', 'work'], [0, 'work'], ['all'], ['all', { id: 'work' }]]) {
+      vi.mocked(console.warn).mockClear()
+      expect(await message(UI, Channel.forgetHistoryRange, ...args), JSON.stringify(args)).toBe(0)
+      expect(browser.names(), JSON.stringify(args)).not.toContain('forgetHistoryRange')
+      expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('a request to forget a span of the history was refused'))
+    }
+    // A page that is no surface of ours reaches nothing, nor does the interface while the application is locked.
+    expect(await message(STRANGER, Channel.forgetHistoryRange, 'all', 'work')).not.toBe(1)
+    lock.locked = true
+    expect(await message(UI, Channel.forgetHistoryRange, 'all', 'work')).toBe(0)
+    expect(browser.names()).not.toContain('forgetHistoryRange')
+    lock.locked = false
+  })
+
   it('forgets a day of the history only between the bounds of one day, in a profile that is named', async () => {
     lock.locked = false
     const DAY = 86_400_000
@@ -280,11 +329,50 @@ describe('the door of a window while the application is locked', () => {
   })
 })
 
+describe('the door of a window that holds a lock of its own (a private window left alone)', () => {
+  const ARGS = [{ type: 'tab/select', id: 'tab-1', panel: 'commandbar', kind: 'tab' }, 'tab-1', true]
+  const OWN_ARGS: Readonly<Record<string, unknown[]>> = { [Channel.resourcePanel]: [true] }
+
+  // The unlocking itself is run in lock-ipc.test.ts, where the lock service is a stand-in that checks phrases.
+  it('answers the snapshot and the closing of a panel, the channels left open, as the application lock does', async () => {
+    lock.windowLocked = true
+    await invokeFrom(UI, Channel.getSnapshot)
+    sendFrom(UI, Channel.closeOverlay)
+    expect(browser.names()).toEqual(['closeOverlay'])
+  })
+
+  it('refuses every other channel, does nothing, and answers nothing of the state', async () => {
+    lock.windowLocked = true
+    const closed = channels().filter((channel) => !OPEN_WHILE_LOCKED.has(channel))
+    const acted: Record<string, string[]> = {}
+    const leaked: string[] = []
+    for (const channel of closed) {
+      browser.calls.length = 0
+      electronCalls.length = 0
+      const answer = await message(UI, channel, ...(OWN_ARGS[channel] ?? ARGS)).catch((error: unknown) => String(error))
+      if (effects().length > 0) acted[channel] = effects()
+      if (JSON.stringify(answer ?? null).includes(SECRET)) leaked.push(channel)
+    }
+    expect(acted, 'channels that did something while the window was locked').toEqual({})
+    expect(leaked, 'channels that answered something of the state').toEqual([])
+  })
+
+  it('opens again for the same messages once the window is unlocked (the check above is not empty)', async () => {
+    lock.windowLocked = true
+    await message(UI, Channel.dispatch, { type: 'tab/select', id: 'tab-1' })
+    expect(effects()).toEqual([])
+    lock.windowLocked = false
+    await message(UI, Channel.dispatch, { type: 'tab/select', id: 'tab-1' })
+    expect(effects()).toEqual(['dispatchFromInterface'])
+  })
+})
+
 describe('the door of a window while a space is locked', () => {
-  /** The three requests that name their target by an id and act outside the reducer: a menu, the readable mode of a tab, a move to another space. */
+  /** The requests that name their target by an id and act outside the reducer: a menu, the readable mode of a tab, a move to another space. */
   const requests: ReadonlyArray<readonly [string, unknown[]]> = [
     [Channel.showMenu, [{ kind: 'nav', id: 'back' }]],
     [Channel.toggleReadable, ['tab-1']],
+    [Channel.togglePhonePreview, ['tab-1']],
     [Channel.moveTabsToSpace, [['tab-1'], 'other-space']]
   ]
   const hides = (hidden: boolean): void => void (browser.self['namesLockedTarget'] = () => hidden)

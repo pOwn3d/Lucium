@@ -61,10 +61,33 @@ export interface VerifyInput {
    * feeds the publication signs; a list with a problem fails the check whatever the application holds, and the app is then never started.
    */
   feedKeys: { keys: readonly string[]; problems: readonly string[] }
+  /**
+   * The processor the app is built for (`--arch`): every executable and library of the bundle must be that one alone (`lipo -archs`), so that an Intel
+   * build is not an Apple silicon one under another name, nor a universal binary. Null when not asked: the check is then not made, and the output says so.
+   */
+  arch: 'arm64' | 'x64' | null
   /** Start the app to see it refuse the switches it must refuse (false with `--no-launch`). */
   launch: boolean
   /** How long a refused launch may take, in milliseconds. */
   launchTimeoutMs: number
+}
+
+/** What `lipo -archs` prints for one processor: Apple silicon is `arm64`, Intel is `x86_64` (the name of `process.arch` is `x64`). */
+export const LIPO_ARCH_WORDS: Readonly<Record<'arm64' | 'x64', string>> = { arm64: 'arm64', x64: 'x86_64' }
+
+/** Whether a file of the bundle (its path under Contents/) holds code of its own: an executable of a MacOS folder, a native addon, a library, or the binary of a framework. */
+export function isMachOCandidate(path: string): boolean {
+  return /(^|\/)MacOS\/[^/]+$/.test(path) || /\.(node|dylib)$/.test(path) || /([^/]+)\.framework\/Versions\/[^/]+\/\1$/.test(path)
+}
+
+/** What is wrong with the processors the binaries of the bundle hold: each must hold exactly the one asked, and at least one binary must be found. */
+export function archProblems(found: ReadonlyArray<{ path: string; archs: string | null }>, arch: 'arm64' | 'x64'): string[] {
+  const want = LIPO_ARCH_WORDS[arch]
+  if (found.length === 0) return ['no executable found in the bundle: there is nothing to read the processor from']
+  return found.flatMap(({ path, archs }) => {
+    if (archs === null) return [`${path}: lipo cannot read it`]
+    return archs.trim() === want ? [] : [`${path}: holds "${archs.trim()}", expected "${want}" alone (one archive per processor, no universal binary)`]
+  })
 }
 
 export interface CommandResult {
@@ -358,6 +381,35 @@ export function isPreload(path: string): boolean {
   return /^out\/preload\/[^/]+\.js$/.test(path) || /\.preload\.js$/.test(path)
 }
 
+/**
+ * The preloads the application reads from app.asar.unpacked (the `*Path()` of src/main/engine/, and the one of the extension library,
+ * rewritten by `readablePreloadPath`): each must be in `asarUnpack` of electron-builder.yml. unpacked-preloads.test.ts holds this list to the code.
+ */
+export const UNPACKED_PRELOADS: readonly string[] = [
+  'out/preload/chrome-app.js',
+  'out/preload/dialog-bridge.js',
+  'out/preload/extension-shims.js',
+  'out/preload/form-guard.js',
+  'out/preload/user-scripts.js',
+  'out/preload/internal-extensions.js',
+  'out/preload/lent-tab.js',
+  'out/preload/media-bridge.js',
+  'out/preload/page-guard.js',
+  'out/preload/password-bridge.js',
+  'node_modules/electron-chrome-extensions/dist/chrome-extension-api.preload.js',
+  'node_modules/electron-chrome-web-store/dist/chrome-web-store.preload.js'
+]
+
+/** The preloads of `UNPACKED_PRELOADS` the package does not leave outside app.asar: registering their path does nothing, and says nothing. */
+export function packedPreloadProblems(entries: readonly AsarEntry[]): string[] {
+  const listed = new Map(entries.map((entry) => [entry.path, entry]))
+  return UNPACKED_PRELOADS.flatMap((path) => {
+    const entry = listed.get(path)
+    if (!entry) return [`${path} is not in the package, and the application reads it from app.asar.unpacked`]
+    return entry.unpacked ? [] : [`${path} is inside app.asar only, and the application reads it from app.asar.unpacked (asarUnpack of electron-builder.yml)`]
+  })
+}
+
 /** The preloads that weigh more than `PRELOAD_MAX_BYTES`. `sizeOf` answers what a preload weighs in the package, null when it cannot be weighed. */
 export function preloadSizeProblems(preloads: readonly string[], sizeOf: (path: string) => number | null): string[] {
   return preloads.flatMap((path) => {
@@ -528,6 +580,19 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
     add(verdict('engine', problem ? [problem] : [], `Electron ${engine}`))
   }
 
+  // 5b. The processor: every binary of the bundle is of the one asked (--arch), or the check is said not to have been made.
+  // Not asked: no line at all, so that the output of a check without --arch is what it always was (scripts/verify-app.mjs says at the end that it was not made).
+  if (input.arch !== null) {
+    const found = listFiles(contents)
+      .filter(isMachOCandidate)
+      .sort()
+      .map((path) => {
+        const read = deps.run('lipo', ['-archs', join(contents, path)])
+        return { path, archs: read.status === 0 ? read.stdout : null }
+      })
+    add(verdict('architecture', archProblems(found, input.arch), `${found.length} binaries, each of ${LIPO_ARCH_WORDS[input.arch]} alone`))
+  }
+
   // 6. The fuses that are closed, read in the binary.
   // A framework whose binary is missing or unreadable is a failed check like another, not the end of the run: the checks below are still made.
   let wire: FuseWire | null = null
@@ -560,6 +625,7 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
     const outside = (path: string): string => join(resources, 'app.asar.unpacked', ...path.split('/'))
     const compared = unpacked.filter((entry) => !isSignedAfterPacking(entry.path)).length
     add(verdict('unpacked scripts', unpackedScriptProblems(asar.entries, loose.filter((path) => !isTestFile(path)), (path) => (existsSync(outside(path)) && statSync(outside(path)).size > 0 ? readFileSync(outside(path)) : null)), `the ${compared} scripts left outside app.asar are the ones its header keeps the SHA-256 of, and it lists every one that is there`))
+    add(verdict('preloads outside app.asar', packedPreloadProblems(asar.entries), `the ${UNPACKED_PRELOADS.length} preloads the application reads from app.asar.unpacked are left outside app.asar`))
     const preloads = asar.entries.filter((entry) => isPreload(entry.path))
     const weights = new Map(preloads.map((entry) => [entry.path, entry.unpacked ? (existsSync(outside(entry.path)) ? statSync(outside(entry.path)).size : null) : entry.size]))
     const heaviest = Math.max(0, ...[...weights.values()].map((size) => size ?? 0))
@@ -684,6 +750,8 @@ export interface VerifyOptions {
   /** `--any-team`: no team is expected; the one of the signature is only compared between the pieces. */
   anyTeam: boolean
   version: string | null
+  /** `--arch arm64|x64`: the processor every binary must be of (null: not checked). */
+  arch: 'arm64' | 'x64' | null
   noLaunch: boolean
   help: boolean
 }
@@ -691,13 +759,17 @@ export interface VerifyOptions {
 const TEAM_ID = /^[A-Z0-9]{10}$/
 
 export function parseVerifyArgs(args: string[]): { ok: true; options: VerifyOptions } | { ok: false; message: string } {
-  const options: VerifyOptions = { app: null, team: null, anyTeam: false, version: null, noLaunch: false, help: false }
+  const options: VerifyOptions = { app: null, team: null, anyTeam: false, version: null, arch: null, noLaunch: false, help: false }
   for (let at = 0; at < args.length; at++) {
     const arg = args[at] as string
     if (arg === '--help' || arg === '-h') options.help = true
     else if (arg === '--no-launch') options.noLaunch = true
     else if (arg === '--any-team') options.anyTeam = true
-    else if (arg === '--team' || arg === '--version') {
+    else if (arg === '--arch') {
+      const value = args[++at]
+      if (value !== 'arm64' && value !== 'x64') return { ok: false, message: `--arch is arm64 or x64 (got ${JSON.stringify(value ?? '')}): one archive per processor, no universal binary` }
+      options.arch = value
+    } else if (arg === '--team' || arg === '--version') {
       const value = args[++at]
       if (value === undefined || value.startsWith('--')) return { ok: false, message: `${arg} needs a value` }
       if (arg === '--team') options.team = value

@@ -7,9 +7,10 @@ import { app, BrowserWindow, type ServiceWorkerMain, type Session, type WebConte
 import type { ExtensionInfo } from '@shared/ipc'
 import { AUTH_ERRORS, readCommands } from '@shared/chrome-compat'
 import { recentGesture } from '@shared/web-auth'
-import { runWebAuthFlow } from './web-auth'
+import { closeAuthWindows, runWebAuthFlow } from './web-auth'
 import { ExtensionLedger } from './extension-ledger'
 import { OptionalGrants } from './optional-grants'
+import { popupAside } from './action-popup'
 import { loadChecked } from './extension-load'
 import { isPublicSuffix } from '@shared/party'
 import { permissionsKey } from '@shared/tab-capture'
@@ -19,6 +20,7 @@ import type { UpdateReport } from '@shared/web-store'
 import { omniboxKeywordOf } from '@shared/omnibox'
 import type { ExtensionConfig, ExtensionLogEntry, ExtensionMenuAction, ExtensionReviewAsk, WebAuthRequest } from './types'
 import { t } from '@shared/i18n'
+import { blockedDisabledMessage, blockedExtension } from '@shared/extension-blocklist'
 import { LOG_START } from './electron-engine-base'
 import { ElectronEngineNetwork } from './electron-engine-network'
 
@@ -33,10 +35,17 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     hadGesture: () => recentGesture(this.lastUserInput, Date.now()),
     ask: (profileId, extensionId, review, sender) => {
       if (!this.reviewHandler) return Promise.resolve(false)
-      // The sheet belongs to the window of the tab that asked; a worker or a popup has none, and the tab the person last used in the profile stands in.
+      // The popup of a button is a window above the one it hangs from: the sheet goes to that window, and the popup steps aside while it is up.
+      const popup = this.actionPopups.get(profileId)
+      const open = popup && !popup.destroyed ? popup : undefined
+      const aside = open ? popupAside(open) : undefined
+      // The sheet belongs to the window of the tab that asked; a worker or a popup has none: the window of the popup, else the tab the person last used.
       const last = this.lastActivated.get(profileId)
-      const pageId = this.pageIdOf(sender as WebContents) ?? (last === undefined ? undefined : this.pageIdOfTabNumber(last))
-      return this.reviewHandler({ profileId, mode: 'optional', extensionId, review, ...(pageId !== undefined ? { pageId } : {}) })
+      const pageId =
+        this.pageIdOf(sender as WebContents) ??
+        (open?.parent && !open.parent.isDestroyed() ? this.pagesIn(open.parent).map((wc) => this.pageByContents.get(wc.id))[0] : undefined) ??
+        (last === undefined ? undefined : this.pageIdOfTabNumber(last))
+      return this.reviewHandler({ profileId, mode: 'optional', extensionId, review, ...(pageId !== undefined ? { pageId } : {}), ...(aside ? { shown: aside.hide } : {}) }).finally(() => aside?.restore())
     },
     changed: (profileId, extensionId) => {
       const key = `${profileId}:${extensionId}`
@@ -51,6 +60,16 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     note: (profileId, extensionId, message) => this.extensionTools.note(profileId, extensionId, message),
     isSuffix: isPublicSuffix
   })
+
+  /** The pages of tabs a window holds (the interface and its layers are left out). */
+  protected pagesIn(window: BrowserWindow): WebContents[] {
+    const pages: WebContents[] = []
+    for (const child of window.contentView.children) {
+      const wc = (child as unknown as { webContents?: WebContents }).webContents
+      if (wc && !wc.isDestroyed() && this.pageByContents.has(wc.id)) pages.push(wc)
+    }
+    return pages
+  }
 
   async loadExtension(profileId: string, path: string): Promise<ExtensionInfo> {
     const profile = this.ensureProfile(profileId)
@@ -80,20 +99,37 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     })
   }
 
+  disableExtensionsForSession(): void {
+    this.extensionsOffForSession = true
+    this.webStore.suspendForSession()
+  }
+
   configureExtensions(config: ExtensionConfig): void {
     this.disabled = new Map(Object.entries(config.disabled).map(([profileId, ids]) => [profileId, new Set(ids)]))
     // What the person let capture the sound of a tab: a capture that is no longer allowed ends with the change, not at its next step.
     this.tabCaptureAllowed = new Map(Object.entries(config.tabCapture).map(([profileId, ids]) => [profileId, new Set(ids)]))
     this.tabCaptureOn = config.tabCaptureOn
     this.tabCaptures.reconsider()
+    this.proxyPilots.configure(config.proxyPilots ?? {})
+    const userScripts = this.userScripts.service.configure(config.userScripts ?? {})
+    for (const [profileId, profile] of this.profiles) this.userScripts.sync(profile.session, profileId)
     this.webStore.configure({ install: config.webStoreInstall, updates: config.webStoreUpdates })
     // What changed is applied to the profiles that exist: a switched-off extension leaves the session, a switched-on one comes back.
     for (const [key, entry] of this.known) {
       const { profileId, id } = entry.info
       const profile = this.profiles.get(profileId)
       if (!profile) continue
-      const off = this.isDisabled(profileId, id)
+      const off = this.turnedOff(profileId, id, entry.info.name)
+      // An extension is told at the start of its contexts whether it has chrome.userScripts: a switch that changes starts it again.
+      const switched = userScripts.some((change) => change.profileId === profileId && change.extensionId === id)
       if (off && this.loaded.has(key)) this.unloadExtension(profileId, id)
+      else if (!off && switched && this.loaded.has(key)) {
+        this.unloadExtension(profileId, id)
+        this.loadInto(profileId, profile.session, entry.path).catch((error: unknown) => {
+          console.error(`[engine] extension ${entry.path} could not be started again in profile ${profileId}:`, error)
+          this.notice(t('engine.extension-non-reactivee', { name: entry.info.name }))
+        })
+      }
       else if (!off && !this.loaded.has(key)) {
         this.loadInto(profileId, profile.session, entry.path).catch((error: unknown) => {
           console.error(`[engine] extension ${entry.path} could not be switched on in profile ${profileId}:`, error)
@@ -105,6 +141,10 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
 
   onExtensionReview(handler: (ask: ExtensionReviewAsk) => Promise<boolean>): void {
     this.reviewHandler = handler
+  }
+
+  onExtensionProxyAllowed(handler: (profileId: string, extensionId: string, name: string) => void): void {
+    this.proxyAllowedHandler = handler
   }
 
   onExtensionNotice(listener: (message: string) => void): void {
@@ -146,6 +186,8 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     if (ses) this.extensionNets.get(ses)?.forget(extensionId)
     // So does what the person granted it on request: installed again, it asks again.
     this.optionalGrants.forget(profileId, extensionId)
+    this.extensionLedger().keepShowRules(profileId, extensionId, undefined)
+    this.userScripts.service.forget(profileId, extensionId)
     this.known.delete(`${profileId}:${extensionId}`)
     this.extensionForgotten(profileId, extensionId)
     this.extensionsChanged()
@@ -159,8 +201,22 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     return this.webStore.reviewUpdate(profileId, extensionId)
   }
 
+  /** Switched off by the person in this profile, or on the block list embedded in the application (every profile, whatever the settings say). */
   protected isDisabled(profileId: string, extensionId: string): boolean {
-    return this.disabled.get(profileId)?.has(extensionId) === true
+    return this.disabled.get(profileId)?.has(extensionId) === true || blockedExtension(extensionId) !== undefined
+  }
+
+  /** The block list's extensions the person was already told about in this run of the application: they are told once, not for each profile and each load. */
+  private readonly blockedTold = new Set<string>()
+
+  /** `isDisabled`, and the person is told (once) when it is the block list that turns the extension off. `name` is how the extension is called. */
+  protected turnedOff(profileId: string, extensionId: string, name: string): boolean {
+    const blocked = blockedExtension(extensionId)
+    if (blocked && !this.blockedTold.has(extensionId)) {
+      this.blockedTold.add(extensionId)
+      this.notice(blockedDisabledMessage(blocked, name))
+    }
+    return this.isDisabled(profileId, extensionId)
   }
 
   protected notice(message: string): void {
@@ -190,6 +246,7 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
   protected forgetLoaded(profileId: string, extensionId: string): void {
     this.loaded.delete(`${profileId}:${extensionId}`)
     this.manifests.delete(`${profileId}:${extensionId}`)
+    this.forgetLifecycle(profileId, extensionId)
   }
 
   extensionPopupCount(): number {
@@ -216,7 +273,7 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     }
     const running = [...this.extensionWorkers].find((w) => !w.isDestroyed() && w.scope === scope && this.workerProfile.get(w) === profileId)
     if (running) start(running)
-    else if (profile) {
+    else if (profile && !this.hasNoWorker(profileId, extensionId)) {
       profile.session.serviceWorkers.startWorkerForScope(scope).then(start, (error: unknown) => console.warn(`[engine] cannot hold the worker of ${extensionId}:`, error))
     }
     return () => {
@@ -232,7 +289,23 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     if (!profile) return Promise.reject(new Error('No such profile'))
     // A window that asks for a login appears only because the user just did something: an extension cannot put one in front of them on its own.
     if (request.interactive && !recentGesture(this.lastUserInput, Date.now())) return Promise.reject(new Error(AUTH_ERRORS.interactionRequired))
+    // The same answer as without a gesture: the extension may ask again once the person is back.
+    if (request.interactive && this.extensionWindowHidden?.(profileId)) {
+      console.warn('[extensions] refused a sign-in window: the lock hides its profile')
+      return Promise.reject(new Error(AUTH_ERRORS.interactionRequired))
+    }
     return runWebAuthFlow(profile.session, request)
+  }
+
+  setExtensionWindowLock(hidden: (profileId: string, windowId?: number) => boolean): void {
+    this.extensionWindowHidden = hidden
+  }
+
+  closeLockedExtensionWindows(): void {
+    for (const [profileId, popup] of this.actionPopups) {
+      if (!popup.destroyed && this.extensionWindowHidden?.(profileId, popup.parent?.id)) popup.destroy()
+    }
+    closeAuthWindows((ses) => [...this.profiles].some(([profileId, profile]) => profile.session === ses && this.extensionWindowHidden?.(profileId) === true))
   }
 
   onExtensionConsole(listener: (entry: ExtensionLogEntry) => void): void {
@@ -307,13 +380,16 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     const sidePanelPath = (extension.manifest as { side_panel?: { default_path?: string } }).side_panel?.default_path
     const commands = readCommands(extension.manifest)
     // The manifest the access rules read: with what the person granted this extension in this profile, on its request.
-    this.manifests.set(key, this.optionalGrants.effective(profileId, extension.id, extension.manifest as { permissions?: unknown; host_permissions?: unknown; omnibox?: unknown }))
+    this.manifests.set(key, this.optionalGrants.effective(profileId, extension.id, extension.manifest as { permissions?: unknown; host_permissions?: unknown; omnibox?: unknown; background?: unknown }))
     const source = extension.path.startsWith(`${join(app.getPath('userData'), STORE_DIR)}${sep}`) ? 'store' : 'unpacked'
     // A folder is whatever its files say today: one that comes back asking for other things, or under another identifier, is not the extension the person chose (the updates of the
     // Web Store have a review of their own).
     if (source === 'unpacked') this.forgetIfNotTheSame(profileId, extension)
     const omniboxKeyword = omniboxKeywordOf(extension.manifest)
-    const info: ExtensionInfo = { id: extension.id, name: extension.name, version: extension.version, profileId, source, enabled: true, ...(sidePanelPath ? { sidePanelPath } : {}), ...(commands.length > 0 ? { commands } : {}), ...(omniboxKeyword ? { omniboxKeyword } : {}) }
+    // A translated short name (`__MSG_…__`) is not resolved by the engine: the name is used then.
+    const short = (extension.manifest as { short_name?: unknown }).short_name
+    const shortName = typeof short === 'string' && short.trim() !== '' && !short.startsWith('__MSG_') && short !== extension.name ? short.slice(0, 80) : undefined
+    const info: ExtensionInfo = { id: extension.id, name: extension.name, ...(shortName ? { shortName } : {}), version: extension.version, profileId, source, enabled: true, ...(sidePanelPath ? { sidePanelPath } : {}), ...(commands.length > 0 ? { commands } : {}), ...(omniboxKeyword ? { omniboxKeyword } : {}) }
     this.loaded.set(key, info)
     this.known.set(key, { info, path: extension.path, manifest: extension.manifest })
     // Its static rulesets are read, and its rules are applied by the hooks of the session from now on (extension-net.ts).
@@ -342,7 +418,10 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
    */
   protected loadFirst(profileId: string, ses: Session, path: string, knownId: string | undefined): Promise<void> {
     if (knownId !== undefined && this.isDisabled(profileId, knownId)) {
-      this.known.set(`${profileId}:${knownId}`, this.known.get(`${profileId}:${knownId}`) ?? { info: this.placeholder(profileId, knownId, path), path, manifest: this.readManifest(path) })
+      const placeholder = this.placeholder(profileId, knownId, path)
+      // Told only when the block list is what turned it off (it says nothing of an extension the person switched off).
+      this.turnedOff(profileId, knownId, placeholder.name)
+      this.known.set(`${profileId}:${knownId}`, this.known.get(`${profileId}:${knownId}`) ?? { info: placeholder, path, manifest: this.readManifest(path) })
       this.extensionsChanged()
       return Promise.resolve()
     }

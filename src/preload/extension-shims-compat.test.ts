@@ -37,8 +37,11 @@ function library(manifest: Record<string, unknown>, open: Array<ReturnType<typeo
       return found
     }),
     create: vi.fn(async (props: Record<string, unknown>) => ({ id: 99, ...props })),
-    update: vi.fn(async (id: number, props: Record<string, unknown>) => ({ id, ...props }))
+    update: vi.fn(async (id: number, props: Record<string, unknown>) => ({ id, ...props })),
+    remove: vi.fn(async (_ids: unknown): Promise<undefined> => undefined)
   }
+  // The shims put their own at `tabs.remove`: what the library does is kept here.
+  const libraryRemove = tabs.remove
   const windows = { get: vi.fn(async (id: number, options: unknown) => ({ id, options })) }
   const scripting = { executeScript: vi.fn(async (_injection: unknown): Promise<unknown[]> => [{ result: 'FR-fr ' }]) }
   const action = { setIcon: vi.fn(async (_details: unknown) => undefined) }
@@ -49,7 +52,7 @@ function library(manifest: Record<string, unknown>, open: Array<ReturnType<typeo
   const bridge = { call: vi.fn(async (..._args: unknown[]): Promise<unknown> => undefined), onEvent: vi.fn() }
   g['chrome'] = chrome
   g['__luciumShim'] = bridge
-  return { chrome, bridge, tabs, windows, scripting, action, extension, contextMenus, onConnect }
+  return { chrome, bridge, tabs, libraryRemove, windows, scripting, action, extension, contextMenus, onConnect }
 }
 
 /** Runs the shims the way Electron does: before the library's script (chrome open), then after it (chrome frozen). */
@@ -69,7 +72,7 @@ afterEach(() => {
   delete g['__luciumShim']
   delete g['OffscreenCanvas']
   delete g['FileReader']
-  for (const name of ['document', 'Document', 'ClipboardEvent', 'DataTransfer', 'getSelection', 'location', 'fetch', '__luciumCopyInstalled', '__luciumManifest', '__luciumDevToolsSpared']) delete g[name]
+  for (const name of ['document', 'Document', 'ClipboardEvent', 'DataTransfer', 'getSelection', 'location', 'fetch', '__luciumCopyInstalled', '__luciumManifest', '__luciumDevToolsSpared', '__luciumBrowserView']) delete g[name]
   vi.restoreAllMocks()
 })
 
@@ -80,14 +83,78 @@ describe('the name `browser` in an extension', () => {
 
   // The engine makes an object of `browser` of its own before the library adds its APIs to `chrome`: uBlock Origin Lite reads `browser.commands`, which
   // that object lacks, and its worker never starts.
-  it('answers with chrome itself, so that what the library added is there too, where the engine made a browser of its own', async () => {
+  it('answers with what chrome holds, what the library added included, where the engine made a browser of its own', async () => {
     const run = await injected()
     const lib = library({ manifest_version: 3, permissions: [] })
     g['browser'] = { runtime: lib.chrome.runtime }
     lib.chrome['commands'] = { onCommand: { addListener: vi.fn() } }
     runBothPasses(run, lib.chrome)
-    expect(g['browser']).toBe(lib.chrome)
-    expect(g['browser'].commands.onCommand.addListener).toBeTypeOf('function')
+    expect(g['browser'].commands).toBe(lib.chrome['commands'])
+    expect(g['browser'].runtime).toBe(lib.chrome.runtime)
+    expect(g['browser'].action).toBe(lib.chrome.action)
+    expect(Object.keys(g['browser'])).toEqual(Object.keys(lib.chrome))
+    expect(g['browser']).toBe(g['browser'])
+  })
+
+  // Older versions of the wrapper Mozilla publishes take `browser` as it is when its prototype is Object's, and some extensions then name `action` the way Manifest V2 did,
+  // on that object (Wanteeed: its worker stopped at start on `browserAction.onClicked`). `chrome` is frozen by the library; this name must take the addition.
+  it('takes what an extension adds or replaces on it, which the frozen chrome behind it does not', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    g['browser'] = { runtime: lib.chrome.runtime }
+    runBothPasses(run, lib.chrome)
+    const api = g['browser']
+    expect(Object.getPrototypeOf(api)).toBe(Object.prototype)
+    api.browserAction = lib.chrome.action
+    expect(g['browser'].browserAction).toBe(lib.chrome.action)
+    const own = { mine: true }
+    api.storage = own
+    expect(g['browser'].storage).toBe(own)
+    expect(lib.chrome['storage']).not.toBe(own)
+    expect(lib.chrome['browserAction']).toBeUndefined()
+  })
+
+  it('keeps on an object made from it what is written there, and leaves `browser` as it was', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    g['browser'] = { runtime: lib.chrome.runtime }
+    runBothPasses(run, lib.chrome)
+    const child = Object.create(g['browser'])
+    const own = { mine: true }
+    child.storage = own
+    expect(child.storage).toBe(own)
+    expect(g['browser'].storage).toBe(lib.chrome['storage'])
+  })
+
+  // A document without context isolation runs the shims again once its manifest is read: the object, and what the extension added to it by then, must stay.
+  it('is made once: the shims run again leave the same object, with what was added to it', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    g['browser'] = { runtime: lib.chrome.runtime }
+    runBothPasses(run, lib.chrome)
+    const first = g['browser']
+    first.browserAction = lib.chrome.action
+    run()
+    expect(g['browser']).toBe(first)
+    expect(g['browser'].browserAction).toBe(lib.chrome.action)
+  })
+
+  // AdBlock and Adblock Plus assign their own wrapper to the global name as they start, in strict mode: a read-only name stops their worker there.
+  it('takes an assignment of the name itself, which leaves chrome as it was and is not undone by a later run', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    g['browser'] = { runtime: lib.chrome.runtime }
+    runBothPasses(run, lib.chrome)
+    const view = g['browser']
+    const names = Object.keys(lib.chrome)
+    const wrapper = { runtime: lib.chrome.runtime, mine: true }
+    g['browser'] = wrapper
+    expect(g['browser']).toBe(wrapper)
+    run()
+    expect(g['browser']).toBe(wrapper)
+    expect(g['chrome']).toBe(lib.chrome)
+    expect(Object.keys(lib.chrome)).toEqual(names)
+    expect(view.storage).toBe(lib.chrome['storage'])
   })
 
   it('is left undefined where the engine has none: an extension that looks for it to tell a Firefox wraps chrome itself', async () => {
@@ -130,6 +197,32 @@ describe('chrome.tabs: what the library leaves out', () => {
       chrome.tabs.duplicate(404, () => resolve(chrome.runtime.lastError))
     })
     expect(failure).toEqual({ message: 'No tab with id: 404.' })
+  })
+
+  it('remove first has the main process close the tabs freed with discard (the library forgot them), then does what the library does, once whatever the passes', async () => {
+    const { chrome, bridge, libraryRemove } = await setup()
+    const order: string[] = []
+    bridge.call.mockImplementation(async (_id: unknown, api: unknown, name: unknown) => void order.push(`${String(api)}.${String(name)}`))
+    libraryRemove.mockImplementation(async () => void order.push('library'))
+    await chrome.tabs.remove(5)
+    expect(order).toEqual(['tabs.removeAsleep', 'library'])
+    expect(bridge.call).toHaveBeenCalledWith(expect.anything(), 'tabs', 'removeAsleep', [5])
+    expect(libraryRemove).toHaveBeenCalledExactlyOnceWith(5)
+    const answer = await new Promise((resolve) => chrome.tabs.remove([6, 7], () => resolve('called back')))
+    expect(answer).toBe('called back')
+  })
+
+  it('wraps the remove the library defines after the first pass, which is the one that exists in a worker', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: ['tabs'] })
+    const libraryRemove = lib.libraryRemove
+    delete (lib.tabs as { remove?: unknown }).remove
+    run()
+    ;(lib.tabs as { remove?: unknown }).remove = libraryRemove
+    Object.freeze(lib.chrome)
+    run()
+    await lib.chrome.tabs.remove(5)
+    expect(lib.bridge.call).toHaveBeenCalledWith(expect.anything(), 'tabs', 'removeAsleep', [5])
   })
 
   it('move changes nothing, says so, and hands the tabs back as they are', async () => {
@@ -476,12 +569,13 @@ describe('the copy command in a page of the extension', () => {
 
 describe('a document of the extension made without context isolation (an offscreen one)', () => {
   /** What loads the preload there: no isolation, a `chrome.runtime` without `getManifest`, and the address of the document. */
-  async function offscreen(manifest: unknown, fetchFails = false) {
+  async function offscreen(manifest: unknown, fetchFails = false, chrome: object = { runtime: { id: ID } }, read: Promise<void> = Promise.resolve()) {
     vi.resetModules()
     const dom = fakePage({ selection: { text: 'copié' } })
     g['location'] = { href: `chrome-extension://${ID}/offscreen-clipboard.html` }
-    g['chrome'] = { runtime: { id: ID } }
+    g['chrome'] = chrome
     g['fetch'] = vi.fn(async (url: string) => {
+      await read
       if (fetchFails) throw new Error('Failed to fetch')
       return { json: async () => manifest, url }
     })
@@ -507,6 +601,22 @@ describe('a document of the extension made without context isolation (an offscre
     expect(ipcRenderer.invoke).not.toHaveBeenCalled()
     expect(g['chrome'].sidePanel).toBeUndefined()
     expect(g['chrome'].tabGroups).toBeUndefined()
+  })
+
+  it('keeps what the script added to `browser` before the manifest was read', async () => {
+    let done = (): void => undefined
+    const read = new Promise<void>((resolve) => (done = resolve))
+    g['browser'] = { runtime: { id: ID } }
+    // As after the library's script: `chrome` is frozen when the preload runs.
+    await offscreen({ manifest_version: 3, permissions: ['offscreen'] }, false, Object.freeze({ runtime: { id: ID } }), read)
+    const first = g['browser']
+    first.browserAction = {}
+    done()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(g['__luciumManifest']).toBeDefined()
+    expect(g['browser']).toBe(first)
+    expect(g['browser'].browserAction).toEqual({})
+    delete g['browser']
   })
 
   it('says why when the manifest cannot be read, and the document goes on without the command', async () => {
@@ -545,6 +655,7 @@ describe('the background page of a Manifest V2 extension, made without context i
   afterEach(() => {
     delete g['__luciumBridged']
     delete g['__luciumSenderFixed']
+    delete g['__luciumBackgroundPage']
   })
 
   // Guard: the browser never calls the listeners of the background page (the hooks of the session come first), so without the shims there its blocking
@@ -558,6 +669,13 @@ describe('the background page of a Manifest V2 extension, made without context i
     for (const relay of relays) relay({}, 'webRequest', 'onBeforeRequest', [{ url: 'http://127.0.0.1:5000/mv2bp/cancel', type: 'xmlhttprequest', tabId: 3 }, { ask: 't1' }])
     await new Promise((resolve) => setTimeout(resolve, 5))
     expect(calls('answer')).toEqual([['t1', [{ cancel: true }]]])
+  })
+
+  it('asks what its load is to be told, as soon as it listens to it', async () => {
+    const { chrome } = await backgroundPage('/_generated_background_page.html', blocking)
+    ipcRenderer.invoke.mockResolvedValue([])
+    chrome.runtime.onInstalled.addListener(() => undefined)
+    expect(ipcRenderer.invoke.mock.calls.filter((call) => call[2] === 'events' && call[3] === 'lifecycle')).toHaveLength(1)
   })
 
   it('is told by its address: the page the manifest names gets the shims too, and no other page of the extension does', async () => {
@@ -599,6 +717,13 @@ describe('the events of the extension platform that a worker registers as it sta
     const chrome = await setup([], { management: management() })
     expect(chrome.notifications).toBeUndefined()
     expect(typeof chrome.management.onInstalled.addListener).toBe('function')
+  })
+
+  it('takes an assignment, as a member of the browser\'s own API does', async () => {
+    const chrome = await setup(['management'], { management: management() })
+    const own = { mine: true }
+    chrome.management.onInstalled = own
+    expect(chrome.management.onInstalled).toBe(own)
   })
 
   it('leave an event that exists alone', async () => {
@@ -711,5 +836,105 @@ describe('a page of the extension shown by the DevTools (its devtools_page and i
   it('leaves every other page as it was: an extension page in a tab, or in an iframe of a web page, still gets its `chrome` frozen', async () => {
     expect(Object.isFrozen(await inFrame([]))).toBe(true)
     expect(Object.isFrozen(await inFrame(['https://example.com']))).toBe(true)
+  })
+})
+
+describe('chrome.management.getAll', () => {
+  const setup = async (permissions: string[], management: Record<string, unknown> | undefined = { getSelf: vi.fn() }) => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions })
+    if (management) lib.chrome['management'] = management
+    runBothPasses(run, lib.chrome)
+    return lib
+  }
+
+  it('is asked of the main process, with a promise and with a callback, for an extension that holds "management"', async () => {
+    const { chrome, bridge } = await setup(['management'])
+    bridge.call.mockResolvedValue([{ id: 'x' }])
+    expect(await chrome.management.getAll()).toEqual([{ id: 'x' }])
+    expect(bridge.call).toHaveBeenCalledWith(ID, 'management', 'getAll', [])
+    const callback = vi.fn()
+    chrome.management.getAll(callback)
+    await vi.waitFor(() => expect(callback).toHaveBeenCalledWith([{ id: 'x' }]))
+  })
+
+  it('does not exist for an extension without the permission', async () => {
+    const { chrome } = await setup(['storage'])
+    expect(chrome.management.getAll).toBeUndefined()
+  })
+
+  it('leaves a getAll that exists alone', async () => {
+    const own = vi.fn()
+    const { chrome } = await setup(['management'], { getAll: own })
+    expect(chrome.management.getAll).toBe(own)
+  })
+
+  it('is defined with its namespace when the platform has none', async () => {
+    const { chrome } = await setup(['management'], undefined)
+    expect(typeof chrome.management.getAll).toBe('function')
+  })
+})
+
+describe('chrome.sessions', () => {
+  const setup = async (permissions: string[]) => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions })
+    runBothPasses(run, lib.chrome)
+    return lib
+  }
+
+  it('is asked of the main process, with a promise and with a callback, for an extension that holds "sessions"', async () => {
+    const { chrome, bridge } = await setup(['sessions'])
+    bridge.call.mockResolvedValue([{ lastModified: 1 }])
+    expect(await chrome.sessions.getRecentlyClosed({ maxResults: 3 })).toEqual([{ lastModified: 1 }])
+    expect(bridge.call).toHaveBeenCalledWith(ID, 'sessions', 'getRecentlyClosed', [{ maxResults: 3 }])
+    const callback = vi.fn()
+    chrome.sessions.restore('a1', callback)
+    await vi.waitFor(() => expect(callback).toHaveBeenCalled())
+    expect(bridge.call).toHaveBeenCalledWith(ID, 'sessions', 'restore', ['a1'])
+    expect(chrome.sessions.MAX_SESSION_RESULTS).toBe(25)
+    expect(typeof chrome.sessions.onChanged.addListener).toBe('function')
+  })
+
+  it('does not exist for an extension without the permission', async () => {
+    expect((await setup(['storage'])).chrome.sessions).toBeUndefined()
+  })
+})
+
+describe('the events of chrome.tabs the library does not route, and a zoom set by an extension', () => {
+  /** The library's event: it carries the name it is routed by. */
+  class RoutedEvent {
+    constructor(readonly name: string) {}
+  }
+
+  it('makes onHighlighted and onZoomChange events of the library, in place of the engine’s that never fire', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    const tabs = lib.tabs as Record<string, any>
+    tabs['onActivated'] = new RoutedEvent('tabs.onActivated')
+    tabs['onHighlighted'] = { addListener: vi.fn() }
+    runBothPasses(run, lib.chrome)
+    expect(tabs['onHighlighted']).toBeInstanceOf(RoutedEvent)
+    expect(tabs['onHighlighted'].name).toBe('tabs.onHighlighted')
+    expect(tabs['onZoomChange'].name).toBe('tabs.onZoomChange')
+  })
+
+  it('asks the main process to look at the zoom once setZoom is done, with a promise and with a callback', async () => {
+    const run = await injected()
+    const lib = library({ manifest_version: 3, permissions: [] })
+    const native = vi.fn((...args: unknown[]): unknown => {
+      const last = args[args.length - 1]
+      if (typeof last === 'function') return void (last as () => void)()
+      return Promise.resolve()
+    })
+    ;(lib.tabs as Record<string, any>)['setZoom'] = native
+    runBothPasses(run, lib.chrome)
+    await lib.chrome['tabs'].setZoom(7, 1.25)
+    expect(native).toHaveBeenLastCalledWith(7, 1.25)
+    expect(lib.bridge.call.mock.calls.filter((call) => call[2] === 'zoomChanged')).toEqual([[ID, 'tabs', 'zoomChanged', []]])
+    const callback = vi.fn()
+    lib.chrome['tabs'].setZoom(1.5, callback)
+    expect(callback).toHaveBeenCalledTimes(1)
+    expect(lib.bridge.call.mock.calls.filter((call) => call[2] === 'zoomChanged')).toHaveLength(2)
   })
 })

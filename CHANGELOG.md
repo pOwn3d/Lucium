@@ -4,15 +4,433 @@ All notable changes to Lucium are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (while it is below 1.0.0, any version may change behavior or the state file format).
 
-How to keep it: every pull request that a user would notice adds a line to the topmost section, under the heading that fits (Added, Changed, Deprecated, Removed, Fixed, Security). At release time “Unreleased” in the heading of the version becomes its date, and the release workflow publishes that section as the release notes ([docs/community/release-process.md](docs/community/release-process.md)); the publication refuses a version whose heading still says “Unreleased”. After a release, a new `## [Unreleased]` section is opened above it. The 0.2.x versions were published on lucium.app only: they have no tag and no GitHub Release, so no link.
+How to keep it: every pull request that a user would notice adds its lines in [changelog.d/](changelog.d/README.md), one file per change, and does not edit this file. At release time those files are assembled into the topmost section (`node scripts/changelog-assemble.mjs`), “Unreleased” in the heading of the version becomes its date, and the release workflow publishes that section as the release notes ([docs/community/release-process.md](docs/community/release-process.md)); the publication refuses a version whose heading still says “Unreleased”. The 0.2.x versions were published on lucium.app only: they have no tag and no GitHub Release, so no link.
 
-The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line added here is added there too, in French, with the same bold title then a colon.
+The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
-## [Unreleased]
+## [1.1.20] - 2026-12-12
+
+Copy an address from the command bar, drag a download or a capture out of Lucium, and keep the full address and four tools under the sites you develop. Extensions list their suggestions in the command bar, and the import now brings the spaces of a Gecko-based browser too. Also new: copy, paste and right click given back to a site, a site muted for good, an offline copy in “Read later”, a mobile preview, a file library, and a page opened in another browser.
+
+Intel Macs (x64) are still a beta, never tried on an Intel Mac; Netflix and Touch ID are not checked there.
+
+Windows and Linux stay an unsigned beta, with no stable automatic update: download the new version by hand. What this version adds has not been tried on a real Windows or Linux machine. If you come from 1.1.16, what the 1.1.17 to 1.1.19 sections below say about your system is new to you too.
+
+Windows and Linux do not have Touch ID or the macOS keychain (the vault, contact details included, opens with its passphrase only), the system translation, the Shortcuts app and AppleScript, two of the import sources of the Mac (the browser that comes with macOS is one), the Dock icon or the glass effect, or the system share menu, and protected video (Netflix) is not expected to play there.
+
+### Added
+
+- **Copy an address from the command bar**: on a line that stands for a page (open tab, history, bookmark, read later, archive), ⇧⌘C copies its address, and the preview column offers it as a button.
+- **Open a copy here**: on an open tab, ⌘↩ and a button of the preview column open its address in a new tab of the current space, without going to the tab.
+- **Drag a download or a capture out of Lucium**: a finished download, or the thumbnail of a capture being annotated, can be dragged onto a page, a folder or a mail.
+- **Suggestions of an extension keyword**: after its keyword and a space, the command bar now lists what the extension suggests for your text. While the setting is on (off by default), the extension is told of that text as you type, not only on Return, and never from a private window or over a private tab.
+- **Import of spaces from a Gecko-based browser**: for the one that keeps spaces and essentials, its spaces, essentials (as favorites), pinned tabs and folders come in beside bookmarks and history, with a report, and nothing is written in its profile.
+- **Strip for local sites**: under a site in development (localhost, 127.0.0.1, ::1, .local, .test, or a site in Developer Mode), its full address with the port and four buttons: developer tools, reload without the cache, clear site data, copy the address. It can be switched off in Settings › Tabs and windows.
+- **Mobile preview**: View › Mobile Preview shows the page of a tab at the width of a phone (390 × 844), leaving the other tabs as they are; the same entry, or the command bar, gives the whole room back.
+- **File library**: downloads, screenshots and exports in one list, to open or show in their folder (Archive menu, command bar, downloads panel). Private windows do not have it.
+- **Copy, paste and right click per site**: on a site that blocks them, the “Copy, paste and right click” row of the site info and settings panel restores them; off by default, remembered for that site only.
+- **One more browser in the import**: on macOS, a browser built on Chromium that keeps its profiles one folder deeper than the others is now found on its own, under the name of its application, with its bookmarks and history.
+- **Mute a site for good**: "Mute This Site", in the menu of a tab or in the site panel, cuts the sound of its open tabs and of the next ones, until you undo it there or in Settings. Private browsing does not follow that list.
+- **Open in Another Browser**: from the File menu or a tab’s menu, the address of the page goes to another browser installed on your computer, for a site that refuses Lucium; a private tab is asked about first.
+- **Offline copy in “Read later”**: an optional setting keeps the text of the article on your computer, to read it without a network. No copy of a private tab or locked space.
+
+### Changed
+
+- **What’s new window**: redesigned, with a summary of the version and one tab per heading (added, fixed, security…) listing all its changes.
 
 ### Fixed
 
+- **Profile copy before an update**: pages indexed just before the update are now in the copy.
+- **Extension rules on the content of a page**: a button that an extension shows only where a page holds some element (`declarativeContent` with `css`) is now active on those pages only, and follows the page as it changes. The extension is told nothing of the page. Elements inside frames are not looked at.
+- **First-launch guide on a slow machine**: the guide, or the news of an update, is no longer lost when the interface takes longer than usual to be ready.
+
+## [1.1.19] - 2026-12-11
+
+Screen sharing now asks for a stricter authorization: please update. And extensions work better: AdBlock and Adblock Plus start, a VPN extension can drive the proxy of a profile if you allow it, and a call mini window keeps your call above the other windows.
+
+Intel Macs (x64) are still a beta, never tried on an Intel Mac; Netflix and Touch ID are not checked there.
+
+Windows and Linux stay an unsigned beta, with no stable automatic update: download the new version by hand. What this version adds has not been tried on a real Windows or Linux machine. If you come from 1.1.16, what the 1.1.17 and 1.1.18 sections below say about your system is new to you too.
+
+Windows and Linux do not have Touch ID or the macOS keychain (the vault, contact details included, opens with its passphrase only), the system translation, the Shortcuts app and AppleScript, two of the import sources of the Mac (the browser that comes with macOS is one), the Dock icon or the glass effect, or the system share menu, and protected video (Netflix) is not expected to play there.
+
+### Added
+
+- **Call mini window**: File › Call mini window, or the menu of the tab, puts the whole page of a call (participants and the site’s own buttons) in a small window above the others; closing it does not hang up. Not in a private window.
+- **Extensions**: an extension can ask for a full copy of a page (`pageCapture`), or to turn JavaScript off and on for a site (`contentSettings`). Lucium asks you every time.
+- **Extension rules that show a button**: an extension can now make its toolbar button active only on the pages it names (`declarativeContent`).
+- **VPN extensions**: you can let an extension drive the proxy of a profile, when you install it (ticked box) or on its card (Allow). Private windows and containers of that profile go through it too, the other profiles do not, and the sidebar says when a proxy is on.
+- **Extensions**: the font list, web search, speech with the voices of your computer, the cookie partition of a page and the read-later list now answer an extension that declares the matching permission.
+- **New tab**: an extension can show its own page on a new tab, once you turn it on in its details.
+- **User scripts**: an extension such as Tampermonkey can run your scripts once you turn on “Allow user scripts” in its details; the switch is off by default, and nothing runs in private windows.
+- **Proxy banner**: fold it to an icon at the bottom of the sidebar, the proxy staying on. A proxy error opens it again.
+
+### Changed
+
+- **Picture in Picture and calls**: a tab that was given the camera, the microphone or the screen no longer floats a video by itself when you leave it, and “Picture in Picture” opens the call mini window for it.
+
+### Fixed
+
+- **AdBlock and Adblock Plus**: both extensions now start.
+- **Extensions and logins**: an extension you allowed to answer login requests (password manager, VPN) now does so when a page or a proxy asks for credentials.
+- **History and favorites followed by extensions**: they are now told of visits, removals and changes.
+- **Older extensions (Manifest V2)**: they learn of their installation, receive their events and the result of the scripts they run.
+- **Side panel of an extension**: it can now close it and know which side it is on.
+- **Tab groups**: a group just made now also tells extensions its title and color.
+- **Answers given to extensions**: duplicating a tab works, and notifications, the toolbar button and the frames of a page answer with the real value instead of an empty or made-up one.
+- **Switching off another extension**: an extension that asks for it is now told no, instead of seeming to succeed.
+- **Tab order seen by extensions**: it is now the order of the sidebar, and extensions are told when a tab moves.
+- **Buttons switched off by their extension**: they are greyed and a click does nothing.
+- **Sign-in asked in an extension's popup or page**: the login the extension gives is now sent to the server.
+- **Back and forward asked by an extension**: they now say when there is no page to go to.
+- **1Password and Grammarly**: these extensions now start without an error when no page is open yet.
+- **VPN extensions**: two sign-ins asked at the same instant no longer leave a page waiting until Lucium asks you.
+- **VPN extensions**: Surfshark no longer stops on “Something went wrong” when you press Connect.
+- **Extensions**: they now hear when the tab on show changes, when the zoom changes, when a window is moved or resized, when you leave Lucium and come back, when a page fails to load, and when only the part after `#` of an address changes.
+- **Space of a mini window**: opened from a favourite or an error page of another window, it now takes the Space of that window; closed after a change of Space, its page is archived in the Space it was made for.
+- **Search in the content of pages**: a page indexed while Lucium is quitting is now saved, even when the system forces it to end (macOS and Linux).
+- **Search in the content of pages**: saving the index no longer freezes Lucium for a moment while you browse.
+- **HTTPS proxy**: signing in to it no longer warns of an unencrypted connection.
+- **VPN extensions**: at launch the sign-in waits for the extension, and a proxy error page names it.
+- **Chrome Web Store**: the button reads “Add to Lucium”, and content scripts are complete from the first install.
+- **Reopened tab**: at launch it waits for the extensions, so it no longer stays blank or misses user scripts.
+- **Reopened tab under a VPN extension**: a tab brought back waits for the proxy of its session, so its first request no longer leaves by your own address.
+- **Windows**: shutting down, restarting or signing out while Lucium is open now saves what was still in memory (spaces and tabs, history, search in the content of pages).
+- **Windows seen by extensions**: the list of windows an extension reads now gives the address and title of the tabs opened since, instead of empty ones.
+- **Closing a tab from an extension**: an extension can now close a tab whose page was put to sleep; it no longer stays in the sidebar.
+
+### Security
+
+- **Consents of extensions**: restoring a state file can no longer allow an extension (user scripts, new tab, tab sound capture, proxy), and uninstalling an extension takes back its agreement to drive the proxy without the pages going out directly again.
+- **While a VPN extension is connected**, search engine detection is held back, and the package of an extension installed in that profile is downloaded through the proxy.
+- **Side panels**: an extension can open its panel only just after a click or a key press of yours.
+- **No silent way back**: if the proxy cannot be reached or the extension stops, pages fail instead of using your own address, until you stop it.
+- **Private per profile**: each profile has its private session; with a VPN, a container may keep cookies per profile.
+- **Code in pages**: a user script can read and change everything you see and type on the sites the extension has access to, passwords included; only allow scripts you trust.
+- **Extension windows under the lock**: the popup of an extension button and the sign-in window an extension opens now close when Lucium or their Space locks, and none opens under the lock.
+- **Annotation of a locked Space**: it stops, with its bar, when the Space its window shows locks.
+- **Mini window of a locked Space**: it now closes when its Space locks, and none opens for a locked Space; a link sent by another application then goes to a tab of that Space.
+- **Clearing a profile** also empties its container sessions.
+- **Restoring a file** no longer switches on an extension switched off on this computer.
+- **Screen sharing**: it now asks for a stricter authorization. Update.
+
+### Known limitations
+
+- **Screen capture**: no extension receives a picture of your screen (`desktopCapture`). Screen recorders shipped as extensions do not work.
+- **Frames**: user scripts run in the top frame of a page only, not in the frames it holds.
+
+## [1.1.18] - 2026-12-08
+
+Your contact details filled on request, a private mode in the command bar, marks and a notebook in Discover Lucium, and fixes, many of them for Windows and Linux.
+
+For the Mac, this version also brings two things that the Mac builds of 1.1.17 did not have: the notice about a mini window shortcut taken elsewhere, and the list, in a profile copy, of the files the system refused to read.
+
+Intel Macs (x64) are still a beta, never tried on a real Intel Mac; Netflix and Touch ID are not verified there.
+
+On 8 December 2026, the Windows and Linux beta of 1.1.17 had not been offered for download or update: if you come from 1.1.16, what the 1.1.17 section below says about your system is new to you too.
+
+Windows and Linux stay an unsigned beta. They do not have Touch ID or the macOS keychain (the vault, contact details included, opens with its passphrase only), the system translation, the Shortcuts app and AppleScript, two of the import sources of the Mac (the browser that comes with macOS is one), the Dock icon or the glass effect, or the system share menu, and protected video (Netflix) is not expected to play there. What this version adds has not been tried on a real Windows or Linux machine.
+
+### Added
+
+- **Fill your contact details**: off by default (Settings › Privacy and security › Passwords); needs the password manager on. One record (name, address, phone, email), encrypted in its vault, written on right-click into declared, visible fields, after you confirm. Erasable. An older version that rewrites the vault drops it.
+- **Private mode in the command bar** (macOS, Windows, Linux): a “Private” button opens what you type in a private tab, and ⇧⌘↵ (Ctrl+Shift+Enter) opens the selected line privately. Nothing is saved or sent for suggestions while it is on. Not offered in a private or mini window, in split view, or if private tabs are off.
+- **Discovery marks and notebook** (off by default): in Discover Lucium, cards can say “Tried” or “Known”, two filters sort them, and a notebook of 30 cards in six families fills as you go, with a title per family. Only the list of those cards is kept, on this computer, with no date.
+
+### Changed
+
+- **Faster first search in page contents**: with “Search in page contents” on, the first search after a launch freezes Lucium much less with a large index. The results are the same.
+
+### Fixed
+
+- **Annotation shortcut taken elsewhere**: when the system refuses ⌥⌘M (Ctrl+Alt+M on Windows and Linux) for use from any app, Settings › Keyboard and mouse now says so instead of announcing that it annotates the page. The setting stays on.
+- **Keys shown by the right-click menus** (Windows and Linux beta): the menus of a tab and of the sidebar show the shortcuts of your system, and no longer a macOS key that did nothing there or something else. Not tried on a real machine.
+- **Import refused by the system** (Windows, Linux beta): the sheet no longer speaks of macOS or offers System Settings; it says that access to the folder is refused and offers to choose the file.
+- **Browser names in the import** (Windows beta): the sheet now shows each browser by the name its program gives itself, instead of a generic label. Not tried on a real machine.
+- **Extensions that add to `browser`**: an extension such as Wanteeed no longer stops at start with “Cannot read properties of undefined (reading 'onClicked')”. What it adds to `browser` is now kept.
+- **Annotation bar on Windows and Linux** (beta): it names the keys of your system, Ctrl+Alt+Backspace now clears the page (with Shift, every page), and the first-use tip has more room.
+- **Pre-release channels and forks in the import** (Windows, Linux beta): beta, nightly, dev and canary versions of browsers, and several derived browsers, are now offered when their profile is found; on Linux they take their own name when their menu entry is found. Not tried on a real machine.
+- **Import message in a short window**: why an import was refused is no longer hidden under the buttons.
+- **Private tab in the light appearance**: the title of a private tab in a normal window, the active one above all, is readable again.
+- **Settings search**: the row of the mini window shortcut is no longer written one word a line over its link.
+- **Text typed in a page that is slow to answer**: Lucium no longer reloads by itself a page that did not say whether something is being typed in it ("Reload all tabs" and automatic reload). The tab is left as it is, and the notice of "Reload all tabs" counts it.
+
+## [1.1.17] - 2026-12-07
+
+A Spanish interface, a copy of your profile before an update, private browsing from the sidebar, a CSV export of the history, a restart without extensions, and a first beta for Intel Macs.
+
+The Mac builds come from the tag `v1.1.17`. The Windows and Linux beta of the same number is built later, from the tag `winlinux-1.1.17`: it also holds what the lines marked Windows or Linux add, and two things that the Mac builds of 1.1.17 do not have: the notice about a mini window shortcut taken elsewhere, and the list, in a profile copy, of the files the system refused to read.
+
+### Added
+
+- **Open files with Lucium** (Windows, Linux beta): “Open with” now offers it for HTML, PDF and pictures. The Linux .deb also declares them and lucium:// addresses (refused while the setting is off). The AppImage registers nothing by itself.
+- **“Open with…” on Windows and Linux** (not tried on a real machine): open a download with an .exe or an installed .desktop app. Refused: files that can run, cmd, PowerShell and other script hosts, downloaded .exe files, linked entries, a missing gio.
+- **Unread pages badge** (Windows, Linux): the setting now works there: a dot on the taskbar button on Windows, the number on Linux docks compatible with Unity.
+- **Drawing without the graphics card** (Windows, Linux): Lucium now says so there too, once per run, with “Restart Lucium” — never by itself.
+- **Copy of your profile before an update** (not the .deb): before Lucium installs an update, it keeps a dated copy of your data here (two kept, caches out, 2 GB max). Taken while open: cookies and site storage may be incomplete; files the system holds are listed as missing. See Settings › About.
+- **Private browsing in one click**: the sidebar’s “+” menu offers “New Private Window” (⇧⌘N) and “New Private Tab”. Not shown in a private window; the tab entry follows “Allow private tabs”. Nothing is saved.
+- **Spanish interface**: Settings › Start here › Language now offers Español (neutral Spanish, “tú”), and “Automatic” picks it when the Mac is in Spanish. The catalogue was written and read by agents, not yet by a native speaker: wording corrections are welcome (see [docs/community/translations.md](docs/community/translations.md)).
+- **History export**: File › Export History… writes the visited pages of the window’s profile (title, address, visit count, last visit) to a CSV file you choose, in plain text. Not available in a private window; pages visited only in a locked space are left out.
+- **Restart without extensions**: Help › Troubleshooting › Restart Without Extensions opens Lucium for one session with no extension loaded, to find out whether one of them causes a problem. Your extensions and their settings are untouched.
+- **Intel Macs, beta** (x64): a first separate build for Intel Macs. It has not been tried on a real Intel Mac, and protected video (Netflix) is not verified there.
+
+### Changed
+
+- **What differs between systems**: the Mac version comes first, Windows and Linux follow under the same number. Intel Mac: beta, Netflix and Touch ID not verified. Windows and Linux: unsigned beta, no Touch ID, protected video not expected to play.
+- **Moon button removed**: the button added in 1.1.16 beside the memory ring of the sidebar is gone; the panel the ring opens offers the same action.
+- **High contrast and click targets**: with forced colours, the main surfaces now have an edge and selected items a mark; several small controls are at least 24 × 24 pixels.
+
+### Fixed
+
+- **Sidebar video that stayed paused**: a background video paused because of the load now starts again after two minutes under the upper mark, even when many tabs keep the browser busy.
+- **Bars that stopped following the page**: with “Block cookie banners” on and the lists not ready, sticky headers and the JSON viewer’s bar scrolled away, and keyboard scrolling failed on some old pages. Now only a page with a known cookie banner is unlocked.
+- **History export warning** (Windows, Linux): before asking where to save, Lucium now says the CSV file holds the titles and addresses of visited pages in plain text, not encrypted, and lets you cancel. macOS already said it in the save dialog.
+- **Translation models download again**: the public catalogue of translation models renamed the fields that name the languages, so Lucium answered that it had no model for any pair. It now reads the new names.
+- **No more settings without effect** (Windows, Linux): window glass, Dock, Touch ID, system translation and app icon are no longer offered. A “Touch ID at every fill” left on no longer blocks filling: the vault stays behind its phrase.
+- **Battery saver** (Windows): the charge of the battery is now read, so the mode can come on by itself when it is low.
+- **Downloads** (Linux): two files whose names differ only in case no longer get a needless “(1)”.
+- **Linux AppImage, restart**: “Restart Without Extensions” closed Lucium without bringing it back. It now starts again, with the same options.
+- **Browser names in the import** (Linux): the import sheet and its report now call each browser what the system calls it (its `.desktop` file), instead of a generic label such as “Chromium-based browser (2)”. A browser with no such file keeps the label.
+- **Mini window shortcut taken elsewhere**: when another application owns the keys of the system-wide shortcut, Settings › Keyboard and mouse now says so instead of announcing that it opens a mini window. The setting stays on.
+- **Shortcuts on Windows and Linux**: mini windows and web apps now answer to Ctrl+O, Ctrl+R and the other Ctrl keys, developer tools included. Settings › Shortcuts finds clashes with this system’s defaults. A recent-tab shortcut you recorded with Ctrl now works.
+
+## [1.1.16] - 2026-12-05
+
+Security fix: the Chromium engine closes CVE-2026-125350, a flaw already exploited. Also: notes for a whole site, playback speed, more gestures and many fixes.
+
+### Added
+
+- **Notes for a whole site, with captures**: a note can be tied to a site, with a notice when one of its pages opens (can be switched off), and can hold up to five page captures. All stays on this computer, never in a private window. An earlier Lucium sets the new notes file aside.
+- **Page notifications**: clicking a page’s notification now brings its tab to the front (not for private or locked tabs).
+- **Dock badge** (macOS, off by default): the number of pages with something unread on Lucium’s Dock icon.
+- **iPhone as a webcam** (macOS): Lucium now declares Continuity Camera.
+- **Playback speed**: the media player of the sidebar sets the speed of a tab, from 0.5× to 2×.
+- **More mouse gestures**: each of the six shapes can be given another action, including closing the other Today tabs, pinning the tab and finding in the page; the shortest stroke can be set from 12 to 64 pixels.
+- **Caret browsing**: a cursor in the text of pages, moved with the keyboard; off by default, turned on with F7 or in Settings, without restarting.
+- **Selection menu**: “Copy Link to Selection” copies a link that opens the page at the selected text; “Translate Selection” translates it on this computer in a bubble, without changing the page.
+- **Free up now in one click**: a button beside the memory ring of the sidebar puts the hidden tabs to sleep at the Medium level and opens the panel with the result and “Undo”.
+- **Saving pages**: “Save Page As…” can write a single MHTML file; “Save as PDF with Address” has settings for margins and page backgrounds.
+- **Drawing without the graphics card**: on macOS, Lucium now says when the engine has given up graphics acceleration (it can then be slow), once per run, with “Restart Lucium” — never by itself. “State of Lucium” and its report show the state.
+- **Five new Lucium videos**: pixel art tavern, floating island, synthwave road, rainy bedroom and sailing ship at sunset join a space's Background panel, on macOS and Linux.
+
+### Changed
+
+- **Logo and icons**: the drawing of the logo and the icons made from it are now under the GPL-3.0-or-later; the name and the logo stay reserved as marks for the official builds (`TRADEMARKS.md`).
+- **Windows, background videos**: the Windows version no longer includes the videos of Lucium for a space’s background (they are under no free licence). A space set to one of them shows its colour; your own pictures and videos work as before. macOS and Linux do not change.
+
+### Fixed
+
+- **Extension permission sheet, “Allow”**: when an installed extension asks for one more permission, the button is now greyed during the half second in which a yes is not taken, instead of looking ready.
+- **Extension popup leaving its extension**: when the popup of an extension’s icon sent itself to a web address, the page was shown in that bare window, with no address bar. The popup now stays on the pages of its extension; after a click, the web address opens in a tab. The hidden page Lucium keeps for an extension cannot leave it either.
+- **Extensions stuck on their first screen**: an extension that asked for sites it already had (some VPN extensions) was refused, and its window closed. As in the extension platform, the path written in a site permission no longer counts.
+- **Extensions and tab screenshots**: as in the extension platform, an extension can capture a tab only with `<all_urls>` or after a click (`activeTab`); access to every site written another way (`https://*/*`, `*://*/*`) is no longer enough. An extension that already has every site and asks for `<all_urls>` now brings up the question.
+- **Extensions, access granted earlier**: An `<all_urls>` permission granted earlier under such a pattern is no longer held after the update; the extension’s page says so.
+- **Windows opened by an extension**: a link or `window.open` in the popup of an extension’s icon (or in the background page of an older extension) opened a bare window with no address bar. A web link, or a page of that extension, now opens in a tab after a click; anything else is refused.
+- **“Leave” that did not leave**: on a page that asks before being left, an answer given before the page had finished refusing could leave you on it; the navigation you asked for now starts once the page is done.
+- **Links opened through an empty window**: on some shops, clicking a product opened an empty tab that closed at once and nothing else happened. The page now gets the window it opened, and the tab stays until the page sends it to its address.
+- **Permission asked from an extension’s window**: the sheet opened under that window, which hid “Allow”. The window now steps aside while you answer and comes back with the answer, and “Allow” does not count in the first half second.
+- **Windows and Linux, “Check for Updates…” with nothing published**: instead of “The check failed: Response 404”, Lucium now says that no update is published for this installation and offers the Download page.
+- **Windows, data that could not be saved**: when another program (an antivirus, for instance) held one of Lucium’s files open for a moment, the save failed and was announced; it now waits for the file.
+- **Changed settings on a new profile**: the note about the size of the panels no longer counts as a setting you changed, and “Restore Defaults” no longer brings it back.
+- **Cancel on the http password warning**: on a page that sends its fields from its own script when the form is submitted, “Cancel” showed but the password still left. A refused submission now reaches neither the page’s script nor the offer to save the password. Sends the page makes without submitting the form are still not seen.
+- **Blank page before the Chrome Web Store or YouTube**: with “Block cookie banners” on, the consent page shown first was hidden, so the site behind it could not be reached. The form now shows and you answer it yourself; on Windows, Linux and macOS.
+- **Linux `.deb` dependencies**: on a minimal Ubuntu or Debian, `apt` installed the package and Lucium did not start (`libasound.so.2` missing). The package now declares the libraries it needs.
+- **JSON viewer, selecting in “Raw”**: “Select All” takes only the JSON text, no longer the words of the bar and of the foot, and the empty band under the bar is gone.
+- **JSON viewer, “Raw”**: the bar stays at the top, above the text; on a long answer you no longer have to scroll to the end to go back to “Formatted”.
+- **Sheet language after an update**: with the interface in English, “What’s New” (title, lead and buttons) and other sheets, such as “Leave this site?”, could open in French until another panel had been opened.
+- **Windows and Linux, downloads and sharing**: the button that shows a downloaded file no longer says “Finder” (a short label in the bubble of the mini window, where “Downloaded” is no longer cut off), and the “Share” entries, which only work on macOS, are no longer offered.
+- **Windows and Linux, texts that spoke of the Mac**: texts naming the Mac, the Dock, the Finder, System Settings, Touch ID or the system translation now suit your system, settings that only act on macOS say so, and the security check no longer counts “Touch ID before every fill” as good there.
+- **Closing the main window (Windows and Linux)**: it now asks “Quit Lucium?” first when “Warn before quitting” is on, and always when a download is running, instead of quitting at once with every window.
+
+### Security
+
+- **Chromium engine updated**: Electron 45.5.0 (Chromium 156.0.8078.109) fixes CVE-2026-125350, a flaw already exploited on the web, along with other Chromium security fixes. Fixes published upstream after this version are not included yet.
+
+## [1.1.15] - 2026-12-04
+
+This version adds a JSON formatter and a JSON viewer (both optional) and a new picker for screen sharing, fixes split view drop zones that could fail to open, and makes the password warning for http addresses read where the form goes. It replaces 1.1.14, which stayed on the test channel.
+
+### Added
+
+- **A better “Share…” picker for screen sharing**: a sheet replaces the menu (kept on Linux Wayland): pictures of screens and first windows, search, arrow keys and Return, the meeting’s window placed last, your last choice preselected. Private windows are never offered.
+- **JSON formatter**: an optional function (off by default) adds File › JSON formatter… and a button in the site panel: validate, indent or compact a JSON text, then copy it. It runs on this computer and keeps nothing. Numbers are written back as they were; a mistake shows its line and column.
+- **JSON viewer**: an optional function (off by default) shows a JSON page (an API answer, a `.json` file) as a foldable tree, with search and copy of a value or its path. The address does not change; “Raw” gives the text back.
+
+### Fixed
+
+- **Password warning for http addresses**: installed 1.1.6 to 1.1.13 lacked its script; 1.1.14 judged a form sent by its button or Return on its page’s address, so from an https page or a local file it asked nothing. The script now ships and reads where the form goes.
+- **Command bar choice**: a line chosen with the arrows stays highlighted when search suggestions arrive late; Return no longer opens the suggestion that took its place.
+- **Split view drag**: the drop zones now open even when the picture of a heavy page is slow to arrive; the veil waits at most 300 ms, then shows a plain card, and a refused veil is logged with its reason.
+- **JSON viewer on API pages**: the viewer now appears on `application/json` answers, where Chromium’s plain text and its “Pretty-print” box stayed on screen. The box is hidden in the formatted view and comes back with “Raw”.
+
+## [1.1.14] - 2026-12-04
+
+Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.15 and are listed there, with the fix of the password warning for http addresses, which in 1.1.14 judged a form sent by its button or Return on its page’s address.
+
+## [1.1.13] - 2026-12-03
+
+Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.15 and are listed there, with the fixes of the password warning for http addresses that it lacked.
+
+## [1.1.12] - 2026-12-02
+
+Published on the test channel only, never on the stable one. Its changes reach everyone with 1.1.15 and are listed there, with the fix of the JSON viewer on API pages that it lacked.
+
+## [1.1.11] - 2026-11-27
+
+This version adds a switch to hide the unread count of a site, fixes the window that stayed on screen when its last tab was dragged out, and updates the development and build tools.
+
+### Added
+
+- **Message count per site**: a “Message count” row in the site panel hides the unread count and the mark on the tabs of that site, for sites whose title gives it wrongly. Other sites keep it; one click brings it back. The same switch is in the right-click menu of a tab, under Customize.
+
+### Fixed
+
+- **Dragging the last tab out of a window**: the window it came from now closes instead of keeping its old page on screen. A window that keeps a tab stays open, and so does the main window.
+
+## [1.1.10] - 2026-11-25
+
+This version completes the resource panel (three strengths of “Free up now”, other processes, sort by processor, automatic pause of the background video, collapsible sections) and fixes the Windows installer left behind and the Linux AppImage that did not restart after an update.
+
+### Added
+
+- **Resources: other processes and sort by processor**: the panel adds an “Other processes” row (graphics, interface, unlisted tabs) so the rows add up to the total, and a Memory or Processor sort.
+- **Automatic pause of the background video**: a space’s video stops by itself during a call (camera, microphone or screen) or when the Mac is heavily loaded, with a notice, and plays again afterwards. Setting in Appearance, on by default.
+- **Free up memory in three strengths**: the resource panel now has Light, Medium and Strong buttons, each with the tabs it takes and the memory it frees. Strong also takes pinned tabs and kept-awake sites. Undo for 15 seconds. Calls, downloads and unsent text are always spared.
+- **Resources: more tabs, and a limit per tab**: the panel can list up to ten tabs (“Show more”) to find what uses the processor, and “Free up now” no longer waits for a page that does not answer: that tab stays awake and the run goes on.
+- **Free up now holds on a busy Mac**: tabs are asked, then put to sleep, four at a time, with 9 seconds per step instead of 3 for both. The result (“N of M put to sleep” and why the others stayed awake) stays in the panel when it is reopened, until you hide it.
+- **Resources: collapsible sections**: in the panel, the tab list, “Other processes” and “Free up now” fold away with a chevron, or all at once; the long texts sit behind “Details”, except the warning of Strong, which shows as soon as you point at it. Kept while the window lives.
+
+### Fixed
+
+- **Windows, installer left behind**: after an update, the 134 MB installer stayed in the temporary folder. The new Lucium now removes it when it starts.
+- **Linux AppImage, restart after an update**: after “Install and restart”, Lucium closed but did not come back, because the new AppImage died as the old one’s runtime ended. It is now started from a detached helper that waits for the old copy to end.
+
+## [1.1.9] - 2026-11-24
+
+This version makes bringing every window forward a setting (on by default), opens the file a launch names on Windows and Linux, and fixes the arm64 AppImage that asked for a library nobody had.
+
+### Fixed
+
+- **Windows and Linux, opening a file from outside Lucium**: a file named by the launch (double-click, “Open with”) now opens in a tab, and network paths (`\\server\share`) are refused; Lucium also says when it cannot tell whether it is the default browser instead of guessing.
+- **Linux AppImage starts without extra packages**: the arm64 AppImage printed “error while loading shared libraries: libz.so” and showed nothing on an Ubuntu without the zlib1g-dev package. It is now packed with a static runtime that asks the system for no library.
+
+### Added
+
+- **Bring every window to the front, now a setting**: on macOS, “Bring every window to the front” (Settings › Tabs and windows, Other window settings) is on by default, as in 1.1.8; off, a click on the Dock or ⌘⇥ brings back only the last used window.
+
+## [1.1.8] - 2026-11-23
+
+This version brings every Lucium window forward when you switch to the application, improves the floating video window (no scrollbar, and it moves by its video), and brings the update of Windows from Lucium itself, off by default.
+
+### Added
+
+- **Windows, updates from Lucium**: “Check for Updates…” reads the signed feed of Windows; after your click Lucium downloads the installer, keeps it only if its size and SHA-256 are the signed ones, and runs it silently after a second click. Nothing runs without your clicks.
+- **Windows, automatic check (off by default)**: a switch of its own in Settings › About and updates, off for everyone; switched on, Lucium asks lucium.app once a day whether a newer version exists. Nothing is downloaded without your click.
+- **Linux, updates from Lucium**: an AppImage downloads its successor beside itself after your click, keeps it only if its size and SHA-256 are the signed ones, and replaces itself after a second click; a .deb is told the exact command and never installed. Same off-by-default automatic check as Windows.
+
+### Fixed
+
+- **Dock click or switching to Lucium brings every window forward**: on macOS, a click on Lucium's icon in the Dock brings all its windows to the front, minimized ones included; switching to Lucium with ⌘⇥ or a click raises the windows on screen too, without taking the focus.
+- **Picture in Picture, no more scrollbar, and the window moves by its video**: the floating window of a YouTube or Netflix video no longer shows the page's scrollbar along its edge, and the page no longer scrolls under it. The window is now moved by holding any part of the video, not only its top strip.
+
+## [1.1.7] - 2026-11-23
+
+This version fixes the floating video window: it now shows one bar, Lucium's, and no longer the controls of the site's player.
+
+### Fixed
+
+- **Picture in Picture, a single bar**: in the floating window of a video (a Twitch live, for example) only Lucium's bar remains: pause, volume, live or position, and the button that gives the video back to its tab. The site's own controls and the header are hidden; they were shown twice before.
+- **Picture in Picture, no more black window on a large Twitch page**: when the video nearly filled the window (Twitch signed in, chat folded), the floating window could stay black and the tab, once the video was given back, showed no player. The player is now only the box around the video, never the page around it.
+
+## [1.1.6] - 2026-11-23
+
+This version brings a safer and more private browsing (safe browsing, network protection, third-party cookies, a JavaScript switch per site, warnings before a risk), new ways to work (tab reminders, focus mode, full-text search of visited pages, tab overview, one Space exported to another Mac) and a Discover Lucium panel with a tip of the day.
+
+### Added
+
+- **Always on Top**: View › Always on Top keeps the window above the windows of other applications, so it stays in view while you work elsewhere. The choice is per window, unchecked at each launch, and nothing runs while it is off.
+- **Reopen the last closed window**: File › Reopen Last Closed Window brings back the last window you closed, in the same place, with its name and the tab it showed. The last ten are kept in memory only, gone when Lucium quits. Private and guest windows are never kept; nothing opens while the app is locked.
+- **Pick up where you left off?**: After Lucium stopped unexpectedly (crash, power cut), a sheet at the next launch lists the tabs of the day: uncheck those you do not want back, they go to the archive (“Undo” returns them). Pinned and private tabs are not offered. It never shows after a normal quit.
+- **Lock for private windows**: Settings › Privacy and security › Lock options › “Lock private windows after”: Never, 1, 5, 15, 30 minutes. A private window left alone (no click or key, or in the background) covers itself with the lock screen and asks for the phrase or Touch ID. Needs a lock phrase.
+- **Command-line options for windows**: With “Commands by address” on, `--new-window` opens a window with the command bar and `--private-window` a private one, from a second launch of the program or the first. With the setting off they are ignored, and a locked app opens no window.
+- **Bypass tracking redirects and AMP pages**: Settings › Privacy and security › More settings › “Bypass tracking redirects and AMP pages”, off by default. A link through a tracking redirector or an AMP page opens the site’s own address, by a local calculation; no request is sent. A list of sites keeps their links as they are.
+- **Clear history for a period, or keep it only for a while**: History (⌘Y) › “Clear a period…” (last hour, today, 7 days, 4 weeks, all), undoable for a few seconds. Settings › Privacy and security › History and data › “Keep history” (7, 30, 90 days, a year) forgets old pages. Off by default; local only.
+- **Tab overview**: Tabs › Tab Overview (⇧⌘O) opens a grid of thumbnails of the open tabs, with search, close and move to another Space. Off by default.
+- **Safe browsing**: Settings › Privacy and security › Safe browsing. Before a page opens, Lucium compares its host with a list of phishing and malware sites that comes with the application, and warns first. Off by default; the check is made on your Mac, nothing is sent or downloaded.
+- **Tip of the day and “Discovery path”**: at the top of Discover Lucium, one tip a day (never twice the same day, turned off in one click) and four steps to tick to get started. Both stay on this Mac; nothing is counted or sent.
+- **Clear everything in one gesture**: Archive › Clear All… and the command bar clear the cookies, storage, cache and history of the profile (or of all), sparing the sites you list; “New identity…” also closes its tabs and opens a new window. Option: clear every site at quit. Containers are not cleared.
+- **Extension APIs, and a block list**: extensions can use `chrome.management.getAll`, `chrome.sessions` (recently closed tabs, never private ones; off with the extension data switch), `getMatchedRules` and the body of a request. A listed extension is refused and switched off, no network; the list ships empty.
+- **Discover Lucium**: Help › Discover Lucium, the command bar and a button on “Start here”, the welcome sheet and the news sheet open a panel with every function of Lucium, by task: where to find it, its shortcut, “Try it” and “Adjust”. Nothing is counted or sent.
+- **Animated demos in Discover Lucium**: eight cards (reminders, focus mode, Markdown, one-time codes, command bar, split view, captures…) show a short looping scene, with a text that says what you see and a pause button. It moves only on screen, and stays still if you ask for less motion. Nothing is downloaded.
+- **More cards in Discover Lucium**: guest window, setting a space aside, naming a window, reading aloud, and the everyday commands (reopen the last closed tab, mute, pin or duplicate a tab, save as PDF, print, zoom), each with its exact menu path.
+- **One Space to another Mac**: Spaces › Export This Space… saves one Space with its tabs, folders and archive to a file, sealed with a passphrase if you wish; Spaces › Import a Space… adds it on another Mac, with no server. No cookies, no passwords.
+- **Scroll position restored after a relaunch**: Settings › Tabs and windows › “Restore the scroll position of tabs”, off by default. A tab comes back to where its page was scrolled. Only a number per tab and its address is kept, on your Mac; never the page, nothing for private tabs.
+- **Tab reminders**: right-click a tab › Remind me › This evening, Tomorrow morning or In a week. The tab comes back then, in its space, with a notification. File › Tab reminders lists them. Off in Settings › Optional features.
+- **Search the content of visited pages**: keeps the text of the pages you read on your computer, to find a page by a sentence in History (Settings › Privacy and security › More settings). Off by default; nothing is kept while History is off; never private tabs or passwords; nothing is sent.
+- **Focus mode**: Settings › Optional features › Focus mode keeps a list of sites closed during a timer (25 minutes by default) or a weekly time slot. A blocked site shows a clear page with “Take a 15-minute break” as the way out. Off by default; nothing leaves your Mac.
+- **Bookmark and history prefixes in the command bar**: type `*` or `^` alone or followed by a space (`* recipe`), or `@bookmarks` / `@history`, to search only your bookmarks or your history. A search such as `*.example.com` or `^2`, and a custom site search keyword that starts with `*` or `^`, stay what they were. With no text after it, the bar lists them. Everything stays on this Mac.
+- **Network protection**: three new switches, all off. Block tracking pings, send other sites only the origin of the page (no path), and open HTTPS sites only, with a warning page and “Continue over HTTP”.
+- **Warnings before a risk**: three switches, on by default, all decided on your Mac. A box before a program or script is saved, a warning page for a typed address one letter from a site you use, and a question before a password goes to an `http:` address.
+- **Block third-party cookies**: Settings › Privacy and security › Third-party cookies. Content from another site than the tab’s neither receives your cookies nor can set its own, WebSocket included. Off by default, with a list of sites where they stay accepted. Scripts’ own `document.cookie` is not touched.
+- **JavaScript switch per site**: a “JavaScript” row in the site panel turns the scripts of a site off. The page reloads without any script, and a notice or the row turns them back on in one click. Off for no site by default; Lucium’s own pages are never affected.
+- **Save Page as Markdown**: File › Save Page as Markdown… and the command bar save the page’s main content in one click: a `.md` file and a `<name>-images/` folder beside it. A private tab asks first; a folder that exists is never reused (`-2`).
+- **Markdown export loads lazy images**: the page is scrolled from top to bottom first, as “Page entière” does (at most 80 steps, position restored), so that images that load on scroll are fetched; the message says how many still had no address.
+- **Reminders keep the container**: a tab put away with “Me le rappeler” comes back in the container it was in, while that container exists.
+- **One-time codes (TOTP) in the password vault**: a login can hold the key of its two-step codes (base32 key or `otpauth://` address). The panel shows the code with its countdown and copies it, cleared after 30 seconds. The key stays encrypted in the vault and is never logged. RFC 6238, nothing filled into a page.
+- **Password vault care**: weak and reused passwords are flagged; “Copy password” clears itself after 30 seconds and at lock; Touch ID can be asked at every fill; “Never offer for this site” skips chosen sites. A login also fills on its `www.` twin. Nothing leaves your Mac.
+- **Find in page: case, whole words, accents**: with “Advanced find in page” on, the find bar has four buttons: case, whole words, accents and regular expression. Whole words skips “chat” inside “chatte”; accents tells e from é. Off, the bar is unchanged. Nothing is sent.
+- **Search engine for private windows**: Settings › Navigation › “Engine for private windows”. Empty by default, private windows follow the other windows’ engine. Chosen, only they use it; what you type is still never sent for suggestions, and no request is added.
+- **Forget permissions of unvisited sites**: Settings › Privacy and security, off by default. The camera, microphone and other answers of a site not visited for 30 to 365 days are taken back, and a notice names the sites. Only one visit day per site is kept, once a day, never in private; erasing history erases it.
+- **Hosts blocked on this page**: the site panel lists, page by page, the hosts the blocker stopped (up to 100). The list lives in memory only, is emptied at each navigation, and is never kept for private tabs.
+- **Urgent security notice**: when the signed update feed says a version fixes a flaw, the update notice names it and ignores its cap of three showings. Nothing more is requested, and the frequency of checks does not change.
+- **Security check**: Settings › Privacy and security › Security check reads, without changing anything, your extensions, remembered permissions, protections, updates and password vault, with a shortcut to each setting. Only counts are shown; nothing is measured or sent.
+
+### Changed
+
+- **Picture in Picture in Lucium’s window, from the site too**: a site’s Picture in Picture button (Twitch, YouTube…) and the automatic picture open Lucium’s floating window, not the system’s. A live stream shows “LIVE”, with no progress line and no ±10 s. A switch in Settings › Tabs and windows turns it off for the site’s button.
+- **Permission prompt, “Allow this time”**: with “Remember for this site” unticked, the button reads “Allow this time”. That yes was already held for the tab only and forgotten with its page, never written or sent. Private tabs keep “Allow”.
+
+### Fixed
+
+- **Live stream with a finite duration**: a live stream whose player reports a finite, growing duration (Twitch) is recognised as live in Lucium’s floating window, so the ±10 s buttons are hidden.
+- **Command bar ranking of a lost profile**: when spaces of a missing profile go back to the default profile, the ranking of that profile's command bar is dropped with it, as it already was at the next launch.
+- **Full-page capture scrolls the page**: “Page entière” now walks the page from top to bottom before shooting, so a site that scrolls in a panel of its own is captured whole, lazy images are loaded, and a fixed header shows once. A page taller than 16 000 pixels is cut there, and Lucium says so.
+
+## [1.1.5] - 2026-11-20
+
+Your iPhone can now synchronize with your Mac, directly and without a server, and its Today tabs can be shared. On Windows the window draws its own title bar, and Windows and Linux say that they update by hand.
+
+### Added
+
+- **Synchronization with your iPhone**: Settings › Downloads and files › Synchronization pairs an iPhone by QR code or typed code, with Allow or Deny on the Mac. Off by default. Once paired, the iPhone synchronizes by itself, every minute or at your pace, deletions included. Cookies and passwords are never sent.
+- **Today tabs shared with your iPhone**: a “Today tabs” category of the Synchronization page, off by default and ticked on both devices. Opening or closing a Today tab on one does the same on the other at the next exchange. Addresses and titles are sent, never cookies or sign-ins.
+
+### Changed
+
+- **Windows and Linux, updates by hand**: these versions carry no update address and install nothing, and Lucium now says so. “Check for Updates…” and the About window offer the download page of lucium.app instead of naming a setting nobody wrote, and Settings shows a sentence in place of the automatic-check switch. macOS is unchanged
+- **Windows, one title bar**: the main window, the other and private windows and the windows of a site opened as an application draw their own title bar. The three buttons of Windows lie over the toolbar, in the colours of the theme, and a ☰ button at its start opens the menu. The mini window and Settings keep the title bar of Windows.
+
+### Fixed
+
+- **Linux, AppImage on Ubuntu 24.04**: started from the file manager, the AppImage opened nothing: Ubuntu restricts what the sandbox needs, and Lucium, which never runs without it, only said so in a terminal. It now shows a box that says why and advises the .deb package. The sandbox is still never switched off
+- **Menu bar, reopening a closed tab**: “Reopen Last Closed Tab” could stay greyed out after a tab was archived, when the menu was asked to change while it was still being built. A change asked during a rebuild is now noted, and the menu is read again once it is in.
+
+## [1.1.4] - 2026-11-18
+
+A tab put to sleep wakes with its Back and Forward pages, an extension made of pages only opens its popup at once, and the framing of a tall background video keeps its frame on the video. The additional permission for the App Store is added to the license.
+
+### Added
+
+- **License, App Store**: a second additional permission (GPL version 3, section 7) lets the maintainer hand out the iPhone and iPad application through Apple’s App Store and TestFlight, its source staying whole under the GPL. Text: `ADDITIONAL-PERMISSION-APP-STORE.txt` and `NOTICE`. The application is not published yet.
+
+### Fixed
+
+- **Sleeping tabs, Back and Forward**: a tab put to sleep to free its memory kept only its address, and woke without the list of the pages it had gone through. The list was read after the page was already closed. It is now read just before the close, and the tab wakes with its Back and Forward pages.
+- **Windows, links under a file name**: the files Lucium writes (state, history, vault, download records) and a download that resumes are no longer opened through a link left under their name. Windows cannot make `open` refuse one, so the name is now looked at first.
+- **Default browser, Windows**: Settings no longer says Lucium is the default browser while Windows opens links in another one. The state is what Windows holds for http and https, read again when you come back, and “Make Default Browser” opens Windows Settings on Lucium, where the choice is yours.
 - **Spelling dictionaries, Windows and Linux**: Chromium no longer downloads the dictionary of the system language from its CDN at the first launch, with the checker off. A session starts without a language: nothing is fetched until you switch Spelling on in the Edit menu.
+- **Background video, framing**: in “Customize Space…”, the still picture of “Video framing” was stretched to the width of the panel for a video taller than wide (the nine videos Lucium comes with are 9:16), and its frame came out of the video. The picture now keeps the shape of the video.
+- **Extensions without a service worker**: a click on the icon of an extension made of pages only (a popup, no background worker) opens its popup at once instead of after 10 seconds, and Lucium no longer logs a failed start for it. It reads the manifest, which says there is no worker to wait for.
 
 ## [1.1.3] - 2026-11-17
 

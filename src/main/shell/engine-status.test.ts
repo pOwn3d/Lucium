@@ -15,7 +15,11 @@ const components = (status: Components['status']): Components => ({ whenReady: a
 
 describe('what the main process says of the engine', () => {
   it('names the runtime, the machine, the memory of all the processes and the log', () => {
-    expect(collectEngineHost(sources())).toEqual({ electron: '45.0.0', node: '24.1.0', v8: '14.6', arch: 'arm64', osRelease: '27.2.0', variant: 'standard', widevine: null, processes: 2, memoryMb: 988, log: ['one', 'two'] })
+    expect(collectEngineHost(sources())).toEqual({ electron: '45.0.0', node: '24.1.0', v8: '14.6', arch: 'arm64', osRelease: '27.2.0', variant: 'standard', widevine: null, processes: 2, memoryMb: 988, graphics: null, log: ['one', 'two'] })
+  })
+
+  it('passes on what the watch of the graphics acceleration found', () => {
+    expect(collectEngineHost(sources({ graphics: 'software' })).graphics).toBe('software')
   })
 
   it('is the DRM variant, with the version of Widevine, only on the castLabs build', () => {

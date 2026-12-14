@@ -74,7 +74,8 @@ import {
   type Observation,
   type OwnerHeard,
   type RuleKey,
-  type WrittenProbe
+  type WrittenProbe,
+  yesOnSheet
 } from './smoke-probe-kit'
 
 
@@ -493,16 +494,25 @@ async function driveProbes(ctx: SmokeContext, check: CheckFn, net: { id: string 
         const afterNo = await stateNow()
         check('optional permissions: "Annuler" grants nothing', refused.ok === true && refused.value === false && afterNo.containsPermission?.value === false && afterNo.tabUrl === 'hidden' && grantedNow() === '0', JSON.stringify({ refused, afterNo }))
 
-        // Then a yes.
+        // Then a yes: one on the channel as the sheet appears, then the button, once it is no longer greyed.
+        const earlyYes = (): Promise<boolean> => {
+          const id = (browser.currentOverlay() as { request?: { id?: string } }).request?.id
+          return overlayView.webContents.executeJavaScript(`(() => { window.lucium.answerExtensionReview(${JSON.stringify(id)}, true); return true })()`) as Promise<boolean>
+        }
+        const armedYes = async (): Promise<boolean> => {
+          await waitFor(() => overlayView.webContents.executeJavaScript(`!!document.querySelector('.adlg-ext .adlg-confirm[aria-disabled="false"]')`) as Promise<boolean>, 8000)
+          return clickSheet('Autoriser')
+        }
         gesture()
         const granting = request(wanted)
         const shownTwice = await sheetShown(8000)
-        if (shownTwice) await clickSheet('Autoriser')
+        const yes = shownTwice ? await yesOnSheet({ early: earlyYes, yes: armedYes, onScreen: () => browser.currentPanel() === 'extreview' }) : undefined
         const granted = await granting
         // The event that tells the extension travels to its worker after the answer: it is waited for, not guessed at.
         let held = await stateNow()
         await waitFor(async () => (held = await stateNow()).events?.length === 1, 3000)
-        check('optional permissions: "Autoriser" answers the request with a yes', shownTwice && granted.ok === true && granted.value === true, JSON.stringify(granted))
+        check('optional permissions: a yes given as the sheet appears is ignored, and the sheet stays', yes?.earlyIgnored === true, JSON.stringify(yes ?? browser.currentPanel()))
+        check('optional permissions: "Autoriser" answers the request with a yes', yes?.clicked === true && granted.ok === true && granted.value === true, JSON.stringify({ yes, granted }))
         check(
           'optional permissions: chrome.permissions.contains and getAll say what was granted, and onAdded told the extension',
           held.containsPermission?.value === true && held.containsOrigin?.value === true && JSON.stringify(held.all?.value) === JSON.stringify(wanted) && JSON.stringify(held.events) === JSON.stringify([{ event: 'added', ...wanted }]),

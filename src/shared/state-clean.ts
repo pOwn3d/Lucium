@@ -3,7 +3,7 @@
 // never costs the others), a field of the wrong kind falls back to its default, and nothing the file adds beyond the model is kept.
 // Pure rules, shared by the main process (loading) and the reducer (restoring, importing).
 
-import { SEARCH_DISCOVERY_SEEN_MAX, READ_LATER_FAVICON_MAX, READ_LATER_FAVICON_URL_MAX, READ_LATER_FOLDERS_LIMIT, READ_LATER_FOLDER_NAME_MAX, READ_LATER_LIMIT, READ_LATER_TITLE_MAX, READ_LATER_URL_MAX, TAB_NAME_MAX, defaultSettings, type ArchiveSource, type ArchivedTab, type Favorite, type Folder, type HistoryEntry, type LinkRoute, type ReadLaterFolder, type ReadLaterItem, type Settings, type SiteSearch, type Space, type GridSpan, type SplitGrid, type SplitOrientation, type SplitView, type TabItem } from './model'
+import { SEARCH_DISCOVERY_SEEN_MAX, READ_LATER_FAVICON_MAX, READ_LATER_FAVICON_URL_MAX, READ_LATER_FOLDERS_LIMIT, READ_LATER_FOLDER_NAME_MAX, READ_LATER_LIMIT, READ_LATER_TITLE_MAX, READ_LATER_URL_MAX, TAB_NAME_MAX, TAB_REMINDER_LIMIT, type TabReminder, defaultSettings, type ArchiveSource, type ArchivedTab, type Favorite, type Folder, type HistoryEntry, type LinkRoute, type ReadLaterFolder, type ReadLaterItem, type Settings, type SiteSearch, type Space, type GridSpan, type SplitGrid, type SplitOrientation, type SplitView, type TabItem } from './model'
 import { cleanAutoReload } from './auto-reload'
 import { cleanClosedHistory } from './closed-history'
 import { isContainerId } from './container-id'
@@ -39,7 +39,35 @@ export const cleanId = (value: unknown): string | null => (typeof value === 'str
 
 const CONTROL = /\p{Cc}/gu
 /** A line of text shown in the interface: control characters (a stray newline, NUL, escape) become spaces, and it stops at `max`. */
-export const printable = (value: unknown, max: number): string | null => (typeof value === 'string' ? value.replace(CONTROL, ' ').slice(0, max) : null)
+export const printable = (value: unknown, max: number): string | null => (typeof value === 'string' ? cutText(value.replace(CONTROL, ' '), max) : null)
+
+/**
+ * The text cut to `max` UTF-16 units, without splitting a pair: a cut between the two halves of an emoji leaves a lone surrogate, which is not text (Swift refuses a message
+ * that holds one, so a state that kept it made every synchronisation session fail while it stayed in the state: review n° 15 of the synchronisation).
+ */
+export const cutText = (text: string, max: number): string => {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const last = cut.charCodeAt(cut.length - 1)
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut
+}
+
+/**
+ * The text cut to `max` BYTES of UTF-8, in whole characters: a bound the other device reads in bytes (the title and the address of an open tab, docs/synchronisation.md §7.3) is not
+ * met by cutting at as many UTF-16 units, since one unit of a Japanese title is three bytes and one of an emoji four: the message that held it was refused whole.
+ */
+export const cutBytes = (text: string, max: number): string => {
+  if (text.length * 3 <= max || Buffer.byteLength(text, 'utf8') <= max) return text
+  let bytes = 0
+  let end = 0
+  for (const character of text) {
+    const size = Buffer.byteLength(character, 'utf8')
+    if (bytes + size > max) break
+    bytes += size
+    end += character.length
+  }
+  return text.slice(0, end)
+}
 
 /** A label that cannot be empty: blank or missing gives `fallback` (a name of the catalogue, in the language of the interface when the state is read: it is then saved as it is). */
 const label = (value: unknown, max: number, fallback: string): string => {
@@ -55,7 +83,7 @@ export const TITLE_MAX = 1000
  * The title of an entry that has none: the host of its address, or, for an address without a host (a local file, `about:`, `data:`), the
  * address itself, cut to the length of a title: an address may be sixty times longer than any title is.
  */
-const fallbackTitle = (url: string): string => (hostOf(url) || url).slice(0, TITLE_MAX)
+const fallbackTitle = (url: string): string => cutText(hostOf(url) || url, TITLE_MAX)
 const FAVICON_MAX = 65_536
 
 /**
@@ -239,7 +267,7 @@ export function cleanFavorites(raw: unknown): Favorite[] {
 
 /** Entries kept in the archive, newest first (the reducer's own bound). */
 export const ARCHIVE_LIMIT = 500
-const ARCHIVE_SOURCES: readonly ArchiveSource[] = ['auto', 'manual', 'little']
+const ARCHIVE_SOURCES: readonly ArchiveSource[] = ['auto', 'manual', 'little', 'sync']
 
 export function cleanArchive(raw: unknown, spaceIds: ReadonlySet<string>): ArchivedTab[] {
   const out: ArchivedTab[] = []
@@ -285,12 +313,17 @@ export function cleanReadLaterItem(entry: Record<string, unknown>, id: string, f
   const item: ReadLaterItem = {
     id,
     url,
-    title: printable(entry['title'], READ_LATER_TITLE_MAX)?.trim() || (hostOf(url) || url).slice(0, READ_LATER_TITLE_MAX),
+    title: printable(entry['title'], READ_LATER_TITLE_MAX)?.trim() || cutText(hostOf(url) || url, READ_LATER_TITLE_MAX),
     savedAt: finite(entry['savedAt'], 0)
   }
   if (favicon) item.faviconUrl = favicon
   const folderId = cleanId(entry['folderId'])
   if (folderId !== null && folderIds.has(folderId)) item.folderId = folderId
+  const profileId = cleanId(entry['profileId'])
+  if (profileId !== null) item.profileId = profileId
+  if (entry['read'] === true) item.read = true
+  const updatedAt = finite(entry['updatedAt'], 0)
+  if (updatedAt > 0) item.updatedAt = updatedAt
   return item
 }
 
@@ -304,18 +337,45 @@ export function cleanReadLaterFolders(raw: unknown): ReadLaterFolder[] {
   return out
 }
 
-/** The read-later list of a file: as saved, each address once (the first entry of an address wins), at most `READ_LATER_LIMIT` pages, each in a folder that exists or loose. */
+/** The read-later list of a file: as saved, each address once for a profile (the first entry of an address wins), at most `READ_LATER_LIMIT` pages, each in a folder that exists or loose. */
 export function cleanReadLater(raw: unknown, folderIds: ReadonlySet<string> = new Set()): ReadLaterItem[] {
   const out: ReadLaterItem[] = []
   const urls = new Set<string>()
   for (const [entry, id] of uniqueRecords(raw)) {
     const item = cleanReadLaterItem(entry, id, folderIds)
-    if (!item || urls.has(item.url)) continue
-    urls.add(item.url)
+    // Two profiles may each hold the same address (an extension of one never learns what the other saved).
+    const key = item && `${item.profileId ?? ''} ${item.url}`
+    if (!item || urls.has(key!)) continue
+    urls.add(key!)
     out.push(item)
     if (out.length >= READ_LATER_LIMIT) break
   }
   return out
+}
+
+/** The pending reminders of a file: a web page, a time, the space it was in (a gone space: the first valid space reads it as the active one, see tab-reminder.ts), soonest first, at most `TAB_REMINDER_LIMIT`. */
+export function cleanTabReminders(raw: unknown, spaceIds: ReadonlySet<string>): TabReminder[] {
+  const out: TabReminder[] = []
+  for (const [entry, id] of uniqueRecords(raw)) {
+    const url = entry['url']
+    const dueAt = entry['dueAt']
+    if (!isReadLaterUrl(url) || typeof dueAt !== 'number' || !Number.isFinite(dueAt)) continue
+    const favicon = readLaterFavicon(entry['faviconUrl'])
+    const spaceId = cleanId(entry['spaceId'])
+    // Only the shape of the id is checked here; whether the container still exists is asked when the tab comes back (sidebar-library.ts).
+    const container = isContainerId(entry['container']) ? entry['container'] : undefined
+    out.push({
+      id,
+      url,
+      title: printable(entry['title'], READ_LATER_TITLE_MAX)?.trim() || cutText(hostOf(url) || url, READ_LATER_TITLE_MAX),
+      ...(favicon ? { faviconUrl: favicon } : {}),
+      spaceId: spaceId !== null && spaceIds.has(spaceId) ? spaceId : '',
+      ...(container ? { container } : {}),
+      dueAt,
+      createdAt: finite(entry['createdAt'], 0)
+    })
+  }
+  return out.sort((a, b) => a.dueAt - b.dueAt).slice(0, TAB_REMINDER_LIMIT)
 }
 
 const ORIENTATIONS: readonly SplitOrientation[] = ['horizontal', 'vertical']

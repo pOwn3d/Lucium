@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { app, BrowserWindow as ElectronWindow, Menu, nativeImage, screen, type WebContents, type WebContentsView } from 'electron'
+import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
 import { FLOATING_INSET, PAGE_MARGIN, TRAFFIC_LIGHTS } from '@shared/ipc'
 import { FLOAT_SHADOW, LIGHTS_CLEARANCE } from '@shared/frame-layout'
 import { imageHeader, SPACE_IMAGE_FILE_MAX, SPACE_IMAGE_SIZE, spaceImageUnreadable } from '@shared/space-image'
@@ -23,7 +24,7 @@ import type { Settings } from '@shared/model'
 import { showMenu } from './shell/context-menus'
 import { setImageChooserForTest } from './shell/space-images-electron'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, requestAnswered, sleep, steadyValue, waiterOf, opensslCommand } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -65,7 +66,7 @@ function gradient(width: number, height: number): Buffer {
 function selfSignedCertificate(): { key: string; cert: string } | null {
   const dir = mkdtempSync(join(tmpdir(), 'lucium-spaces2-cert-'))
   try {
-    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' })
+    execFileSync(opensslCommand(), ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'), '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' })
     return { key: readFileSync(join(dir, 'k.pem'), 'utf8'), cert: readFileSync(join(dir, 'c.pem'), 'utf8') }
   } catch (error) {
     console.warn('[spaces2] cannot make a certificate:', error instanceof Error ? error.message : String(error))
@@ -206,7 +207,9 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     check('defaults: the window carries no mirror class', !(await evaluate<boolean>(chrome, `document.querySelector('.shell').classList.contains('sidebar-right')`)))
     const stageDom = await rectOf(chrome, 'main.stage')
     const card = tabViewOf(tab.id)!.getBounds()
-    check('defaults: the page card starts at the sidebar (x = 323), under the toolbar, 10 px from the right and bottom edges', card.x === 323 && near(card.y, (stageDom?.y ?? 0), 1) && near(card.x + card.width, W - PAGE_MARGIN, 0) && near(card.y + card.height, H - PAGE_MARGIN, 0), JSON.stringify(card))
+    check('defaults: the page card starts at the sidebar (x = 323), under the toolbar, 10 px from the right edge, and leaves at its foot the strip of a local site above the 10 px of the bottom edge', card.x === 323 && near(card.y, (stageDom?.y ?? 0), 1) && near(card.x + card.width, W - PAGE_MARGIN, 0) && near(card.y + card.height, H - PAGE_MARGIN - LOCAL_STRIP_HEIGHT - LOCAL_STRIP_GAP, 0), JSON.stringify(card))
+    const strip = await rectOf(chrome, '.local-strip')
+    check('defaults: the strip of the local site is drawn in that room, as wide as the page', !!strip && near(strip.y, card.y + card.height + LOCAL_STRIP_GAP, 1) && near(strip.height, LOCAL_STRIP_HEIGHT, 1) && near(strip.width, card.width, 1), show(strip))
     const toggle = await rectOf(chrome, '.sidebar .sidebar-toggle')
     check('defaults: the sidebar button is after the traffic lights (x = 77), at the left', !!toggle && near(toggle.x, 77, 0.6), show(toggle))
     const back = await rectOf(chrome, 'button[aria-label="Précédent"]')
@@ -351,14 +354,19 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     if (imageTab) await clickRect(ui, imageTab)
     check('picture: the icon picker offers "Choisir une image…" in its Image tab, with no setting to switch on', await waitFor(async () => (await rectByText(ui, '.ip-drop-actions button', 'Choisir')) !== null, 4000))
     const stored = () => (existsSync(picturesDir) ? readdirSync(picturesDir).sort() : [])
-    /** Clicks "Choisir une image…" with the dialog answering `file`; waits for the picture to change (the decoder takes its time), or for a moment when it should not. */
+    /** Clicks "Choisir une image…" with the dialog answering `file`; waits for the answer (a file that reaches the decoder starts a process of its own), and for the picture to change when it should. */
+    const picking = () => evaluate<boolean>(ui, `[...document.querySelectorAll('.ip-drop-actions button')].some((b) => b.disabled)`)
     const pick = async (file: string | null, changes = false): Promise<void> => {
       nextFile = file
       const was = spaceNow().image
+      const calls = chooserCalls
       const button = await rectByText(ui, '.ip-drop-actions button', 'Choisir')
       if (button) await clickRect(ui, button)
-      if (changes) await waitFor(() => spaceNow().image !== was, 8000)
-      await sleep(changes ? 300 : 900)
+      await requestAnswered(() => chooserCalls > calls, picking, waitFor)
+      if (changes) {
+        await waitFor(() => spaceNow().image !== was, 8000)
+        await sleep(300)
+      }
     }
     const message = () => textOf(ui, '.ip-warn')
 
@@ -692,11 +700,13 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     await typeKeys(ui, 'ouvrir')
     const offered = await waitFor(async () => (await evaluate<string>(ui, `document.querySelector('.results')?.textContent ?? ''`)).includes('Ouvrir Volet A en volet'), 4000)
     check('panels: the command bar offers "Ouvrir Volet A en volet" for "ouvrir"', offered)
-    const candidate = await rectByText(ui, '.results li', 'Ouvrir Volet A en volet')
+    // The rows move while the history and the suggestions arrive, and a row takes the click where the pointer goes down: wait until it is still.
+    const candidate = await steadyValue(() => rectByText(ui, '.results li', 'Ouvrir Volet A en volet'), 4000, 250)
+    const underPointer = candidate ? await evaluate<string | null>(ui, `document.elementFromPoint(${centre(candidate).x}, ${centre(candidate).y})?.closest('li')?.textContent ?? null`) : null
     if (candidate) await clickRect(ui, candidate)
     await waitFor(() => browser.snapshot().webPanel !== undefined && browser.snapshot().webPanel !== null, 4000)
     const openPanel = browser.snapshot().webPanel
-    check('panels: choosing it opens the panel, and the command bar goes', openPanel?.id === panelA.id && openPanel?.title === 'Volet A' && !win.contentView.children.includes(overlayView), JSON.stringify(openPanel))
+    check('panels: choosing it opens the panel, and the command bar goes', openPanel?.id === panelA.id && openPanel?.title === 'Volet A' && !win.contentView.children.includes(overlayView), JSON.stringify({ openPanel: openPanel ?? null, clicked: candidate, underPointer, barOpen: win.contentView.children.includes(overlayView) }))
     await sleep(900)
 
     // Where it sits: a native view at the right, under the header strip; the page card gave up its room.

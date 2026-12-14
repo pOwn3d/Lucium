@@ -4,6 +4,7 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
 import { ARC_GUIDE_REQUEST } from '@shared/arc-guide'
+import { DISCOVER_REQUEST } from '@shared/discover'
 import { PROBLEM_REPORT_REQUEST } from '@shared/problem-report'
 import { extensionMenuCommands, takenExtensionShortcuts } from '@shared/keybindings'
 import { windowEntryLabel } from '@shared/window-names'
@@ -12,14 +13,14 @@ import { shareApp } from './page-commands'
 import type { MenuBarKit } from './menu-bar-kit'
 
 /** Lucium: About, Settings, sharing, the default browser, import and export, updates, and the system's entries. */
-export function luciumMenu({ browser, actions, acc, alone, kept }: MenuBarKit): MenuItemConstructorOptions {
+export function luciumMenu({ browser, actions, platform, acc, alone, kept }: MenuBarKit): MenuItemConstructorOptions {
   return {
     label: t('menu.lucium'),
     submenu: [
       { label: t('menu.a-propos-d-lucium'), click: actions.showAbout },
       { type: 'separator' },
       { label: t('menu.reglages'), accelerator: acc('settings'), click: alone(() => browser.openOverlay({ panel: 'settings' })) },
-      { label: t('menu.partager-lucium'), click: () => shareApp(actions.window()) },
+      ...(platform.facts.shareSheet ? [{ label: t('menu.partager-lucium'), click: () => shareApp(actions.window()) }] : []),
       { label: t('menu.definir-comme-navigateur-par-defaut'), enabled: !actions.isDefaultBrowser(), click: actions.setDefaultBrowser },
       { type: 'separator' },
       { label: t('menu.importer-depuis-un-autre-navigateur'), accelerator: acc('importData'), ...kept, click: actions.importDialog },
@@ -98,6 +99,8 @@ export function helpMenu({ browser, actions, state, acc, alone, kept, withSecond
     role: 'help',
     submenu: [
       { label: t('menu.premiers-pas'), click: alone(() => actions.openDocumentation('start')) },
+      // Greyed out in a private window: the panel leads to others that window does not open (shared/private-window.ts).
+      { label: t('discover.titre'), ...kept, click: () => browser.openOverlay(DISCOVER_REQUEST) },
       ...withSecondKey('shortcutHelp', { label: t('menu.aide-des-raccourcis'), accelerator: acc('shortcutHelp'), visible: shortcutHelpOn, enabled: shortcutHelpOn, click: toggleOverlay({ panel: 'shortcuts' }) }),
       { label: t('menu.raccourcis-clavier-essentiels'), click: alone(() => browser.openOverlay({ panel: 'settings', pane: 'keyboard', anchor: 'shortcuts' })) },
       { label: t('menu.documentation-d-lucium'), click: alone(() => actions.openDocumentation('folder')) },
@@ -114,6 +117,7 @@ export function helpMenu({ browser, actions, state, acc, alone, kept, withSecond
         label: t('menu.depannage'),
         submenu: [
           { label: actions.isRecordingTrace() ? t('menu.arreter-et-enregistrer-la-trace') : t('menu.enregistrer-une-trace'), click: actions.recordTrace },
+          { label: t('menu.redemarrer-sans-extensions'), click: actions.restartWithoutExtensions },
           { label: t('menu.ouvrir-le-gestionnaire-de-taches'), accelerator: acc('taskManager'), click: actions.openTaskManager },
           { type: 'separator' },
           { label: t('menu.afficher-les-donnees-d-lucium'), click: actions.showDataFolder },

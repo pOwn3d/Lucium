@@ -146,6 +146,40 @@ describe('a request for a facultative permission', () => {
   })
 })
 
+// The shape of a real VPN extension: its hosts are written `https://*/`, nothing is optional, and it asks for the same sites written `https://*/*`
+// before its first screen lets the person go on.
+describe('a request for sites the manifest already gives with another path', () => {
+  const VPN = { manifest_version: 3, name: 'Tunnel', version: '1.0', permissions: ['proxy'], host_permissions: ['https://*/', 'http://*/', 'ws://*/'] }
+  const ASKED = { permissions: ['proxy'], origins: ['http://*/*', 'https://*/*', 'ws://*/*', 'https://account.vpn.example/*'] }
+
+  it('is already held: true at once, with no sheet, since the platform ignores the path of a host permission', async () => {
+    const t = setup({ manifest: VPN, gesture: false })
+    expect(t.grants.contains('default', EXT, ASKED)).toBe(true)
+    expect(await t.grants.request('default', EXT, ASKED, null)).toBe(true)
+    expect(t.asked).toEqual([])
+  })
+
+  it('opens no capture of a tab, and never gives `<all_urls>` for patterns over every site', async () => {
+    const manifest = { ...VPN, host_permissions: ['*://*/'], optional_host_permissions: ['*://*/'] }
+    const t = setup({ manifest })
+    expect(shimAllowed(manifest, 'tabs', 'captureVisibleTab')).toBe(false)
+    expect(t.grants.contains('default', EXT, { origins: ['<all_urls>'] })).toBe(false)
+    await expect(t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)).rejects.toThrow(PERMISSION_ERRORS.notOptional)
+    expect(t.asked).toEqual([])
+  })
+
+  it('still refuses a site no pattern of the manifest gives', async () => {
+    const t = setup({ manifest: { ...VPN, host_permissions: ['https://own.example/'] } })
+    await expect(t.grants.request('default', EXT, { origins: ['https://bank.example/*'] }, null)).rejects.toThrow(PERMISSION_ERRORS.notOptional)
+  })
+
+  it('reads an optional site the same way', async () => {
+    const t = setup({ manifest: { manifest_version: 3, name: 'Tunnel', version: '1.0', optional_host_permissions: ['https://pay.example/'] } })
+    expect(await t.grants.request('default', EXT, { origins: ['https://pay.example/*'] }, null)).toBe(true)
+    expect(t.asked).toHaveLength(1)
+  })
+})
+
 describe('what an extension is told it holds', () => {
   it('is what its manifest gives and what was granted, and nothing else', async () => {
     const t = setup()
@@ -219,5 +253,70 @@ describe('a permission given back', () => {
     const t = setup()
     await t.grants.request('default', EXT, { permissions: ['cookies'], origins: ['https://pay.shop.example/*'] }, null)
     expect(t.grants.facts('default', EXT)).toEqual({ permissions: [{ id: 'cookies', label: 'Lire et modifier vos cookies sur les sites autorisés', level: 'sensitive' }], origins: ['https://pay.shop.example/*'] })
+  })
+})
+
+describe('`<all_urls>` for an extension that already holds every web site', () => {
+  const base = { name: 'Tout', version: '1.0' }
+  const v3 = { ...base, manifest_version: 3, host_permissions: ['*://*/*'], optional_permissions: ['cookies'], optional_host_permissions: ['<all_urls>'] }
+  const v2 = { ...base, manifest_version: 2, permissions: ['*://*/*'], optional_permissions: ['cookies', '<all_urls>'] }
+
+  it.each([['V3', v3], ['V2', v2]])('is asked for on the sheet of every site, and then held (Manifest %s)', async (_version, manifest) => {
+    const t = setup({ manifest })
+    expect(t.grants.contains('default', EXT, { origins: ['<all_urls>'] })).toBe(false)
+    expect(await t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)).toBe(true)
+    expect(t.asked).toHaveLength(1)
+    expect(t.asked[0]!.review.sites).toMatchObject({ scope: 'all', patterns: ['<all_urls>'], count: 1 })
+    expect(t.asked[0]!.review.permissions).toEqual([])
+    expect(t.grants.contains('default', EXT, { origins: ['<all_urls>'] })).toBe(true)
+    expect(shimAllowed(t.grants.effective('default', EXT, manifest), 'tabs', 'captureVisibleTab')).toBe(true)
+  })
+
+  it('is said on the sheet beside a permission asked for with it', async () => {
+    const t = setup({ manifest: v3 })
+    await t.grants.request('default', EXT, { permissions: ['cookies'], origins: ['<all_urls>'] }, null)
+    expect(t.asked[0]!.review.sites).toMatchObject({ scope: 'all', patterns: ['<all_urls>'] })
+    expect(t.asked[0]!.review.permissions.map((p) => [p.id, p.level])).toEqual([['cookies', 'broad']])
+  })
+
+  it('is not said again for a later request once held', async () => {
+    const t = setup({ manifest: v3 })
+    await t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)
+    await t.grants.request('default', EXT, { permissions: ['cookies'] }, null)
+    expect(t.asked[1]!.review.sites.scope).toBe('none')
+  })
+
+  it('is not held on a no', async () => {
+    const t = setup({ manifest: v3, answer: false })
+    expect(await t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)).toBe(false)
+    expect(t.grants.contains('default', EXT, { origins: ['<all_urls>'] })).toBe(false)
+  })
+
+  // As the platform does: `remove` takes away what is contained in the pattern asked for, and `<all_urls>` is not contained in a pattern over every web site.
+  it('is kept when only the web sites are given back', async () => {
+    const t = setup({ manifest: { ...base, manifest_version: 3, optional_host_permissions: ['<all_urls>'] } })
+    await t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)
+    await t.grants.request('default', EXT, { origins: ['https://a.example/*'] }, null)
+    expect(t.grants.remove('default', EXT, { origins: ['*://*/*'] })).toBe(true)
+    expect(t.grants.granted('default', EXT).origins).toEqual(['<all_urls>'])
+    expect(t.grants.remove('default', EXT, { origins: ['<all_urls>'] })).toBe(true)
+    expect(t.grants.granted('default', EXT).origins).toEqual([])
+  })
+
+  it('kept by an earlier version under `*://*/*` alone, is no longer held, and the journal says so once', () => {
+    const t = setup({ manifest: { ...base, manifest_version: 3, optional_host_permissions: ['*://*/*'] } })
+    t.kept.set(`default:${EXT}`, '{"permissions":[],"origins":["<all_urls>"]}')
+    expect(t.grants.granted('default', EXT)).toEqual({ permissions: [], origins: [] })
+    expect(t.grants.contains('default', EXT, { origins: ['<all_urls>'] })).toBe(false)
+    expect(t.notes).toEqual([expect.stringContaining('<all_urls>')])
+  })
+
+  it('writes no such line for a grant still held, nor for an extension that is not known', async () => {
+    const t = setup({ manifest: v3 })
+    await t.grants.request('default', EXT, { origins: ['<all_urls>'] }, null)
+    t.grants.granted('default', EXT)
+    t.manifests.clear()
+    t.grants.granted('default', EXT)
+    expect(t.notes).toEqual([])
   })
 })
