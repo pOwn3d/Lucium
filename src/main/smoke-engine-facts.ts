@@ -23,6 +23,7 @@ import type { SmokeContext } from './smoke'
 import { noteCheck, recorderOf, reportFact, skippedBecause, waiterOf, type CheckFn, type CheckRecord } from './smoke-kit'
 import {
   ECH_PAGE,
+  ENGINE_FACTS_PAGE,
   FORM_VALUE,
   PHONE,
   deviceReadScript,
@@ -104,7 +105,7 @@ export async function smokeEngineFacts(ctx: SmokeContext, check: CheckFn, facts:
       return
     }
     res.setHeader('content-type', 'text/html; charset=utf-8')
-    res.end('<title>engine facts</title><body>engine facts</body>')
+    res.end(ENGINE_FACTS_PAGE)
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`

@@ -107,6 +107,9 @@ export function webGpuVerdict(answer: unknown): FactVerdict {
 
 // ---------------------------------------------------------------- 78. the device mode ----------------------------------------------------------------
 
+/** The page the measures run in. Without its `meta viewport`, a page under mobile emulation lays out 980 pixels wide whatever the screen asked for. */
+export const ENGINE_FACTS_PAGE = '<meta name="viewport" content="width=device-width, initial-scale=1"><title>engine facts</title><body>engine facts</body>'
+
 /** What a page reads of the screen and of the pointer: the size, the density, the touch points, the pointer kind and the identity. */
 export const deviceReadScript = (): string => `({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio, touchPoints: navigator.maxTouchPoints, coarse: matchMedia('(pointer: coarse)').matches, hoverNone: matchMedia('(hover: none)').matches, mobileUa: /Mobile/.test(navigator.userAgent) })`
 
