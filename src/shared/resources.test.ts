@@ -271,9 +271,9 @@ describe('the words after « Libérer maintenant »', () => {
   })
 
   it('says what « Annuler » is doing', () => {
-    expect(undoNotice(3)).toBe('3 onglets se rechargent en arrière-plan.')
-    expect(undoNotice(1)).toBe('1 onglet se recharge en arrière-plan.')
-    expect(undoNotice(0)).toBe(frenchSpaces('Aucun onglet à recharger : ils ont été rouverts entre-temps.'))
+    expect(undoNotice(3)).toBe('3 onglets s’actualisent en arrière-plan.')
+    expect(undoNotice(1)).toBe('1 onglet s’actualise en arrière-plan.')
+    expect(undoNotice(0)).toBe(frenchSpaces('Aucun onglet à actualiser : ils ont été rouverts entre-temps.'))
   })
 
   it('writes the figures of a strength: the tabs and the memory, the tabs alone when no process would go, none when empty', () => {

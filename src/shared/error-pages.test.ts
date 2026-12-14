@@ -235,7 +235,7 @@ describe('the page of a tab that does not answer', () => {
     expect(page.body).toContain('Cette page ne répond plus')
     expect(page.body).toContain('<strong>exemple.fr</strong> ne répond plus')
     expect(page.body).toContain('ce message disparaît de lui-même')
-    expect(page.body).toContain('Recharger la page fait perdre')
+    expect(page.body).toContain('Actualiser la page fait perdre')
     expect(page.body).toContain(`href="${errorActionUrl('reload', 'h4ng')}"`)
     expect(page.body).toContain(`href="${errorActionUrl('wait', 'h4ng')}"`)
     expect(page.title).toBe('exemple.fr')

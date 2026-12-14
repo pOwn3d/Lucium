@@ -339,25 +339,25 @@ describe('the time left of a run', () => {
   })
 
   it('is said in whole minutes, or as less than one', () => {
-    expect(reloadPhaseDetail('sleeping', { remainingMs: 141_250 })).toBe(frenchSpaces('Onglets en veille : réveil et rechargement, environ 2 min restantes'))
-    expect(reloadPhaseDetail('sleeping', { remainingMs: 61_000 })).toBe(frenchSpaces('Onglets en veille : réveil et rechargement, environ 1 min restante'))
-    expect(reloadPhaseDetail('sleeping', { remainingMs: 59_000 })).toBe(frenchSpaces('Onglets en veille : réveil et rechargement, moins d’une minute restante'))
+    expect(reloadPhaseDetail('sleeping', { remainingMs: 141_250 })).toBe(frenchSpaces('Onglets en veille : réveil et actualisation, environ 2 min restantes'))
+    expect(reloadPhaseDetail('sleeping', { remainingMs: 61_000 })).toBe(frenchSpaces('Onglets en veille : réveil et actualisation, environ 1 min restante'))
+    expect(reloadPhaseDetail('sleeping', { remainingMs: 59_000 })).toBe(frenchSpaces('Onglets en veille : réveil et actualisation, moins d’une minute restante'))
   })
 })
 
 describe('the line under the count of a run', () => {
   it('names the phase: the awake tabs, then the sleeping ones, saying when the awake ones were done just before', () => {
     expect(reloadPhaseDetail('awake')).toBe('Onglets éveillés')
-    expect(reloadPhaseDetail('sleeping')).toBe(frenchSpaces('Onglets en veille : réveil et rechargement'))
-    expect(reloadPhaseDetail('sleeping', { afterAwake: true })).toBe(frenchSpaces('Onglets éveillés actualisés. Onglets en veille : réveil et rechargement'))
+    expect(reloadPhaseDetail('sleeping')).toBe(frenchSpaces('Onglets en veille : réveil et actualisation'))
+    expect(reloadPhaseDetail('sleeping', { afterAwake: true })).toBe(frenchSpaces('Onglets éveillés actualisés. Onglets en veille : réveil et actualisation'))
     // The time left, once it can be told, takes the place of the end of the awake ones.
-    expect(reloadPhaseDetail('sleeping', { afterAwake: true, remainingMs: 200_000 })).toBe(frenchSpaces('Onglets en veille : réveil et rechargement, environ 3 min restantes'))
+    expect(reloadPhaseDetail('sleeping', { afterAwake: true, remainingMs: 200_000 })).toBe(frenchSpaces('Onglets en veille : réveil et actualisation, environ 3 min restantes'))
     expect(reloadPhaseDetail('awake', { remainingMs: 200_000 })).toBe('Onglets éveillés')
   })
 
   it('says how many sites no longer answer once some are known', () => {
     expect(reloadDetailWithDead('Onglets éveillés', 0)).toBe('Onglets éveillés')
-    expect(reloadDetailWithDead(frenchSpaces('Onglets en veille : réveil et rechargement'), 3)).toBe(frenchSpaces('Onglets en veille : réveil et rechargement. 3 sites ne répondent plus'))
+    expect(reloadDetailWithDead(frenchSpaces('Onglets en veille : réveil et actualisation'), 3)).toBe(frenchSpaces('Onglets en veille : réveil et actualisation. 3 sites ne répondent plus'))
   })
 
   it('is written in English too', () => {

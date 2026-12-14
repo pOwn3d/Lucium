@@ -274,12 +274,12 @@ export async function smokeSiteData(ctx: SmokeContext, check: Check): Promise<vo
     const ticked = () => evaluate<string[]>(ui, `[...document.querySelectorAll('.sd-types li')].filter((li) => li.querySelector('input').checked).map((li) => li.querySelector('strong').textContent)`)
     const flag = (label: string) => evaluate<boolean | null>(ui, `[...document.querySelectorAll('.sitedata label.sd-switch, .sitedata label.sd-scope')].find((l) => l.textContent.includes(${JSON.stringify(label)}))?.querySelector('input').checked ?? null`)
     check('the panel opens with the host of the current site filled in', (await hostField()) === P, await hostField())
-    check('and every type but the history ticked the first time, subdomains off, reload on', (await ticked()).length === SITE_DATA_TYPES.length - 1 && !(await ticked()).includes('Historique du site') && (await flag('Sous-domaines')) === false && (await flag('Recharger')) === true, JSON.stringify(await ticked()))
+    check('and every type but the history ticked the first time, subdomains off, reload on', (await ticked()).length === SITE_DATA_TYPES.length - 1 && !(await ticked()).includes('Historique du site') && (await flag('Sous-domaines')) === false && (await flag('Actualiser')) === true, JSON.stringify(await ticked()))
     check('it shows how many cookies the site has', await waitFor(async () => /^\d+$/.test(await evaluate<string>(ui, `[...document.querySelectorAll('.sd-tile')].find((r) => r.textContent.includes('Cookies'))?.querySelector('.sd-badge')?.textContent ?? ''`)), 4000))
 
     // Untick everything but the local storage and the reload, through real clicks on the tiles.
     for (const label of ['Cache du réseau', 'Cookies', 'Bases IndexedDB', 'Service workers', 'Cache Storage', 'sessionStorage']) await clickOn(ui, '.sd-tile', label)
-    await clickOn(ui, '.sitedata label.sd-switch', 'Recharger')
+    await clickOn(ui, '.sitedata label.sd-switch', 'Actualiser')
     check('clicking the tiles unticks the types', JSON.stringify(await ticked()) === JSON.stringify(['Stockage local']), JSON.stringify(await ticked()))
     await clickOn(ui, '.sd-cta')
     // A chip per type: whether it went, its name and count, and the sentence of its tooltip.
@@ -298,7 +298,7 @@ export async function smokeSiteData(ctx: SmokeContext, check: Check): Promise<vo
     browser.dispatch({ type: 'tab/select', id: tabP })
     browser.openOverlay({ panel: 'sitedata' })
     await waitRect(ui, '.sitedata input.field')
-    check('and the panel reopens with them', await waitFor(async () => JSON.stringify(await ticked()) === JSON.stringify(['Stockage local']) && (await flag('Recharger')) === false), JSON.stringify(await ticked()))
+    check('and the panel reopens with them', await waitFor(async () => JSON.stringify(await ticked()) === JSON.stringify(['Stockage local']) && (await flag('Actualiser')) === false), JSON.stringify(await ticked()))
     browser.closeOverlay()
 
     // ---------- one type at a time, through the browser: cookies only ----------
@@ -360,8 +360,8 @@ export async function smokeSiteData(ctx: SmokeContext, check: Check): Promise<vo
     check('the panel pre-fills the host of the tab it was opened from', await waitFor(async () => (await hostField()) === A), await hostField())
     // Remembered: only the local storage is ticked. Tick the rest, and the reload to the site's root.
     for (const label of ['Cache du réseau', 'Cookies', 'Bases IndexedDB', 'Service workers', 'Cache Storage', 'sessionStorage', 'Historique du site']) await clickOn(ui, '.sd-tile', label)
-    await clickOn(ui, '.sitedata label.sd-switch', 'Recharger')
-    check('all types ticked again and the reload on', (await ticked()).length === SITE_DATA_TYPES.length && (await flag('Recharger')) === true, JSON.stringify(await ticked()))
+    await clickOn(ui, '.sitedata label.sd-switch', 'Actualiser')
+    check('all types ticked again and the reload on', (await ticked()).length === SITE_DATA_TYPES.length && (await flag('Actualiser')) === true, JSON.stringify(await ticked()))
     const workersAtClear = extensionWorkers()
     const hitsAtClear = new Map(cachedHits)
     await clickOn(ui, '.sd-cta')

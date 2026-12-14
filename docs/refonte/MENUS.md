@@ -52,7 +52,7 @@ Plus                            ›
 **Plus ›**
 ```
 Mettre en veille                ›   Mettre en veille · Geler · Ne jamais mettre en veille · Garder ce site éveillé
-Recharger automatiquement       ›   Désactivé · 5 s · 10 s · 30 s · 1 min · 2 min · 5 min · 10 min · Personnalisé…
+Actualiser automatiquement       ›   Désactivé · 5 s · 10 s · 30 s · 1 min · 2 min · 5 min · 10 min · Personnalisé…
 Me le rappeler                  ›   Ce soir · Demain matin · Dans une semaine
 Lire plus tard
 Ajouter aux signets
@@ -357,7 +357,7 @@ Total : 18 entrées (l'actuel en a 51).
 Inchangé (menu standard du système), avec deux retraits : « Navigation au curseur » passe dans Affichage ; « Remplir › » garde sa place.
 
 ### Affichage
-Apparence › · ── · Masquer la barre latérale ⌘S · Barre latérale › (Icônes seules ⌃⌘S, À gauche, À droite, Pour les nouvelles fenêtres ›) · Masquer la barre d'outils ⇧⌘D · Mode compact · Replier les dossiers épinglés · ── · Actualiser la page ⌘R · Actualisation forcée ⇧⌘R · Actualiser tous les onglets · Recharger automatiquement › · Plus d'actualisation › (Effacer les cookies et actualiser, Effacer le cache et actualiser, Arrêter le chargement) · ── · Vue scindée › (Ajouter ⌃⇧=, Fermer ce volet ⌃⇧-, Séparer la page, Agrandir, Défilement synchronisé) · ── · Taille réelle ⌘0 · Zoom avant ⌘+ · Zoom arrière ⌘- · Mode lecture · Aperçu mobile · Navigation au curseur F7 · ── · Développeur › · ── · Plein écran ⌃⌘F · Toujours au premier plan
+Apparence › · ── · Masquer la barre latérale ⌘S · Barre latérale › (Icônes seules ⌃⌘S, À gauche, À droite, Pour les nouvelles fenêtres ›) · Masquer la barre d'outils ⇧⌘D · Mode compact · Replier les dossiers épinglés · ── · Actualiser la page ⌘R · Actualisation forcée ⇧⌘R · Actualiser tous les onglets · Actualiser automatiquement › · Plus d'actualisation › (Effacer les cookies et actualiser, Effacer le cache et actualiser, Arrêter le chargement) · ── · Vue scindée › (Ajouter ⌃⇧=, Fermer ce volet ⌃⇧-, Séparer la page, Agrandir, Défilement synchronisé) · ── · Taille réelle ⌘0 · Zoom avant ⌘+ · Zoom arrière ⌘- · Mode lecture · Aperçu mobile · Navigation au curseur F7 · ── · Développeur › · ── · Plein écran ⌃⌘F · Toujours au premier plan
 
 « Activer le mode plein écran » apparaissait deux fois : une seule entrée reste.
 

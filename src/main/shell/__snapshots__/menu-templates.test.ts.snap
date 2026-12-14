@@ -282,7 +282,7 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
 - label="Renommer…" icon=rename(template) click
 - enabled=true label="Couper le son" icon=mute(template) click
 - checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
+- enabled=true label="Actualiser automatiquement" icon=reload(template)
   - checked=false label="Désactivé" type="radio" click
   - type="separator"
   - checked=false label="5 s" type="radio" click
@@ -329,7 +329,7 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
 - label="Renommer…" icon=rename(template) click
 - enabled=true label="Couper le son" icon=mute(template) click
 - checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
+- enabled=true label="Actualiser automatiquement" icon=reload(template)
   - checked=false label="Désactivé" type="radio" click
   - type="separator"
   - checked=false label="5 s" type="radio" click
@@ -387,7 +387,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - label="Renommer…" icon=rename(template) click
 - enabled=true label="Couper le son" icon=mute(template) click
 - checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
+- enabled=true label="Actualiser automatiquement" icon=reload(template)
   - checked=false label="Désactivé" type="radio" click
   - type="separator"
   - checked=false label="5 s" type="radio" click
@@ -456,7 +456,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - label="Renommer…" icon=rename(template) click
 - enabled=false label="Couper le son" icon=mute(template) click
 - checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
+- enabled=true label="Actualiser automatiquement" icon=reload(template)
   - checked=true label="Désactivé" type="radio" click
   - type="separator"
   - checked=false label="5 s" type="radio" click
@@ -526,7 +526,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - label="Renommer…" icon=rename(template) click
 - enabled=false label="Couper le son" icon=mute(template) click
 - checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
+- enabled=true label="Actualiser automatiquement" icon=reload(template)
   - checked=true label="Désactivé" type="radio" click
   - type="separator"
   - checked=false label="5 s" type="radio" click
@@ -598,7 +598,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - label="Renommer…" icon=rename(template) click
 - enabled=false label="Couper le son" icon=mute(template) click
 - checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
+- enabled=true label="Actualiser automatiquement" icon=reload(template)
   - checked=true label="Désactivé" type="radio" click
   - type="separator"
   - checked=false label="5 s" type="radio" click
@@ -894,7 +894,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click
   - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click
   - accelerator=undefined label="Cookies par site…" visible=true click
-  - enabled=false label="Recharger automatiquement"
+  - enabled=false label="Actualiser automatiquement"
     - checked=true label="Désactivé" type="radio" click
     - type="separator"
     - checked=false label="5 s" type="radio" click
@@ -1201,7 +1201,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click(brings back)
   - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click(brings back)
   - accelerator=undefined label="Cookies par site…" visible=true click(brings back)
-  - enabled=false label="Recharger automatiquement"
+  - enabled=false label="Actualiser automatiquement"
     - checked=true label="Désactivé" type="radio" click(brings back)
     - type="separator"
     - checked=false label="5 s" type="radio" click(brings back)
@@ -1536,7 +1536,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
   - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
   - accelerator=undefined label="Cookies par site…" visible=false click
-  - enabled=true label="Recharger automatiquement"
+  - enabled=true label="Actualiser automatiquement"
     - checked=false label="Désactivé" type="radio" click
     - type="separator"
     - checked=false label="5 s" type="radio" click
@@ -1864,7 +1864,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
   - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
   - accelerator=undefined label="Cookies par site…" visible=true click
-  - enabled=true label="Recharger automatiquement"
+  - enabled=true label="Actualiser automatiquement"
     - checked=false label="Désactivé" type="radio" click
     - type="separator"
     - checked=false label="5 s" type="radio" click
@@ -2202,7 +2202,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
   - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
   - accelerator=undefined label="Cookies par site…" visible=true click
-  - enabled=true label="Recharger automatiquement"
+  - enabled=true label="Actualiser automatiquement"
     - checked=true label="Désactivé" type="radio" click
     - type="separator"
     - checked=false label="5 s" type="radio" click
@@ -2533,7 +2533,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
   - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
   - accelerator=undefined label="Cookies par site…" visible=true click
-  - enabled=true label="Recharger automatiquement"
+  - enabled=true label="Actualiser automatiquement"
     - checked=false label="Désactivé" type="radio" click
     - type="separator"
     - checked=false label="5 s" type="radio" click

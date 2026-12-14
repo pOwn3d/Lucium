@@ -335,11 +335,11 @@ async function smokeErrorPages(ctx: SmokeContext, check: Check): Promise<void> {
     check('the process of a killed tab gets a page "L’onglet a planté"', await waitFor(() => coverCount() === coversBefore + 1, 10_000))
     const cover = allWebContents.getAllWebContents().find(isCover)
     const coverText = cover ? await bodyText(cover) : ''
-    check('...which says what happened and offers to reload', coverText.includes('L’onglet a planté') && coverText.includes('Recharger') && coverText.includes('localhost:'), coverText.slice(0, 300))
+    check('...which says what happened and offers to reload', coverText.includes('L’onglet a planté') && coverText.includes('Actualiser') && coverText.includes('localhost:'), coverText.slice(0, 300))
     check('...the tab keeps its address and is not lost', tabUrl(doomed.id) === liveUrl, String(tabUrl(doomed.id)))
     check('...the page stands where the dead one stood', !!cover && (await evaluate<number>(cover, 'innerWidth')) > 100)
     if (cover) {
-      check('a real click on "Recharger" brings the page back', await clickOn(cover, 'a.button', 'Recharger') && (await waitFor(async () => (await bodyText(doomed.wc)).includes('page vivante'), 10_000)), await bodyText(doomed.wc))
+      check('a real click on "Recharger" brings the page back', await clickOn(cover, 'a.button', 'Actualiser') && (await waitFor(async () => (await bodyText(doomed.wc)).includes('page vivante'), 10_000)), await bodyText(doomed.wc))
       check('...in a new process, with the cover gone', doomed.wc.getOSProcessId() !== pid && (await waitFor(() => coverCount() === coversBefore, 5000)))
     }
     const secondPid = doomed.wc.getOSProcessId()

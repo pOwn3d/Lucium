@@ -56,7 +56,7 @@ describe('the animated cards', () => {
     expect(illustrationTip(archive, {}, 'darwin')).toBe(frenchSpaces('Afficher l’archive : ⌥⌘A.'))
     expect(illustrationTip(archive, { archive: 'CmdOrCtrl+Shift+Y' }, 'darwin')).toBe(frenchSpaces('Afficher l’archive : ⇧⌘Y.'))
     expect(illustrationTip(archive, { archive: '' }, 'darwin')).toBeNull()
-    expect(illustrationTip(illustrationOf('sleepAfterMinutes')!, {}, 'darwin')).toBe('Un clic sur l’onglet le recharge.')
+    expect(illustrationTip(illustrationOf('sleepAfterMinutes')!, {}, 'darwin')).toBe('Un clic sur l’onglet l’actualise.')
     expect(illustrationTip(illustrationOf('blockAds')!, {}, 'darwin')).toBeNull()
     setLanguage('en')
     try {

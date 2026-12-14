@@ -278,8 +278,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     ],
     overlay: { request: { panel: 'sessions', focus: 'save' }, wait: '.lp.sessions' }
   }, overlayCrop('.lp.sessions')),
-  direct('fn-rechargement', undefined, t('Rechargement automatique', 'Auto-reload'), t(
-    'Recharger automatiquement l’onglet de la météo : l’intervalle se choisit de 5 secondes à 24 heures',
+  direct('fn-rechargement', undefined, t('Actualisation automatique', 'Auto-reload'), t(
+    'Actualiser automatiquement l’onglet de la météo : l’intervalle se choisit de 5 secondes à 24 heures',
     'Auto-reload for the weather tab: the interval is chosen from 5 seconds to 24 hours'
   ), { space: 'work', tab: 'weather', overlay: { request: { panel: 'autoreload', tabId: '$tab' }, wait: '.auto-reload' } }, overlayCrop('.auto-reload')),
   shot('fn-lecture', undefined, t('Mode lecture', 'Reader mode'), 'reader-mode', t(

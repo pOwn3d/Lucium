@@ -464,7 +464,7 @@ describe('the two phases of a run', () => {
     expect(w.told().reloadRun).toMatchObject({ done: 2, phase: 'sleeping' })
     // The turn of the phase did not wait for the two seconds between two progresses.
     expect(w.last()).toMatchObject({ detail: reloadPhaseDetail('sleeping', { afterAwake: true }), progress: { done: 2, total: 6 } })
-    expect(w.last().detail).toBe(frenchSpaces('Onglets éveillés actualisés. Onglets en veille : réveil et rechargement'))
+    expect(w.last().detail).toBe(frenchSpaces('Onglets éveillés actualisés. Onglets en veille : réveil et actualisation'))
     await vi.runAllTimersAsync()
     await done
     expect(w.told().reloadRun).toBeUndefined()
@@ -478,7 +478,7 @@ describe('the two phases of a run', () => {
     expect(w.last().detail).toBe(reloadPhaseDetail('sleeping'))
     await vi.advanceTimersByTimeAsync(3000)
     // 32 done in 12 s: 8 left, 3 s.
-    expect(w.last().detail).toBe(frenchSpaces('Onglets en veille : réveil et rechargement, moins d’une minute restante'))
+    expect(w.last().detail).toBe(frenchSpaces('Onglets en veille : réveil et actualisation, moins d’une minute restante'))
     await vi.runAllTimersAsync()
     await done
   })
