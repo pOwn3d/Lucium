@@ -213,7 +213,7 @@ describe('a lock that went off because its file is gone or unreadable', () => {
     setLanguage('en')
     const english = noticeDialog({ kind: 'lock-off', reason: t('lock-service.le-fichier-de-la-phrase-du-verrou-est-introuvable') })
     expect(english.message).toBe('The lock is turned off')
-    expect(english.detail).toBe('The lock passphrase file is missing or unreadable: the lock has been turned off.\n\nYour spaces and tabs are no longer protected by a passphrase. To turn the lock back on, choose a new passphrase in Settings › Privacy and security › Locking.')
+    expect(english.detail).toBe('The lock passphrase file is missing or unreadable: the lock has been turned off.\n\nYour Spaces and tabs are no longer protected by a passphrase. To turn the lock back on, choose a new passphrase in Settings › Privacy and security › Locking.')
   })
 
   it('waits for the first window like the notices of the files, and is what the lock is wired to', () => {
