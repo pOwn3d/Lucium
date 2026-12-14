@@ -25,7 +25,7 @@ import { formatSize } from '@shared/translate-local'
 import { t } from '@shared/i18n'
 import { ownRequestHeaders } from '@shared/own-requests'
 import { compareVersions } from '@shared/versions'
-import { debFileName, debInstallCommand } from '@shared/linux-install'
+import { packageFileName, packageInstallCommand, type PackageFormat } from '@shared/linux-install'
 import { installerClaim, type InstallerDownload } from '../update-installer-file'
 import { failureReason } from './windows-update'
 import { discardStagedUpdate, LUCIUM_BUNDLE_ID, systemStaging } from './squirrel-staging'
@@ -407,10 +407,10 @@ export function showUpdateNotice(context: InstallContext & { browser: ToastHost 
   const text = updateNoticeText(notice.kind, notice.version, notice.kind === 'restart' ? undefined : notice.offer.size, notice.withdrawn === true, notice.dropped, notice.urgent === true)
   const act = (): void => {
     notice.accepted()
-    // A .deb is never installed by Lucium: the notice leads to the box that gives the command (offerDebUpdate), not to the download page.
+    // A .deb or a .rpm is never installed by Lucium: the notice leads to the box that gives the command (offerDebUpdate), not to the download page.
     const adviser = debAdviser()
-    if (adviser && notice.offer.kind === 'deb') {
-      void offerDebUpdate(context, notice.offer, notice.current, adviser).catch((error: unknown) => console.error('[update] the notice of the .deb could not be shown:', error))
+    if (adviser && notice.offer.kind === adviser.format) {
+      void offerDebUpdate(context, notice.offer, notice.current, adviser).catch((error: unknown) => console.error('[update] the notice of the package could not be shown:', error))
       return
     }
     if (notice.kind === 'page' || !installer) {
@@ -420,8 +420,9 @@ export function showUpdateNotice(context: InstallContext & { browser: ToastHost 
     if (notice.kind === 'restart' && installer.restart()) return
     startDownload(context, notice.offer, notice.current, installer)
   }
-  // A .deb notice leads to the box with the command, not to a page: its button says so.
-  const action = debAdviser() && notice.offer.kind === 'deb' ? t('deb-update.voir-la-commande') : text.action
+  // A package notice leads to the box with the command, not to a page: its button says so.
+  const format = debAdviser()?.format
+  const action = format !== undefined && notice.offer.kind === format ? t('deb-update.voir-la-commande') : text.action
   context.browser.showToast(text.message, { label: action, run: act, second: { label: text.later, run: () => undefined } }, UPDATE_NOTICE_MS)
 }
 
@@ -455,15 +456,17 @@ async function askRestart(context: InstallContext, version: string, installer: I
   if (response === 0) installer.restart()
 }
 
-// ---- A .deb: told, never installed ----
+// ---- A .deb or a .rpm: told, never installed ----
 
-/** What the notice of a .deb update needs of the system: the verified download into the Downloads folder, and the clipboard. Absent, a .deb copy is sent to the download page. */
+/** What the notice of a package update needs of the system: the verified download into the Downloads folder, and the clipboard. Absent, such a copy is sent to the download page. */
 export interface DebAdviser {
+  /** The package this copy was installed from. */
+  format: PackageFormat
   /** The architecture of this copy (`process.arch`): it names the file. */
   arch: string
   /** The Downloads folder of the person. */
   downloads: () => string
-  /** Downloads the .deb `offer` names, checks it and puts it in Downloads (update-deb-file.ts). */
+  /** Downloads the package `offer` names, checks it and puts it in Downloads (update-deb-file.ts). */
   download: (offer: UpdateOffer) => Promise<InstallerDownload>
   copy: (text: string) => Promise<void>
 }
@@ -475,20 +478,21 @@ export function setDebAdviser(next: DebAdviser | null): void {
   adviser = next
 }
 
-/** The adviser of this run: null off a .deb install. */
+/** The adviser of this run: null off a .deb or .rpm install. */
 export const debAdviser = (): DebAdviser | null => adviser
 
 /** The real one: the system clipboard (the command is copied only when the person asks). */
 export const systemCopy = (text: string): Promise<void> => clipboard.writeText(text)
 
 /**
- * The check found a newer version and this copy is a .deb. Installing a package asks for root, and Lucium never raises its own privileges on the strength of a file it
+ * The check found a newer version and this copy is a .deb or a .rpm. Installing a package asks for root, and Lucium never raises its own privileges on the strength of a file it
  * downloaded: the box gives the version, the SHA-256 the feed signs and the exact command, and « Télécharger le paquet » fetches the file (checked against the signed size
  * and sum) into Downloads for the person to install with that command. Nothing is installed, and nothing is run.
  */
 export async function offerDebUpdate(context: InstallContext, offer: UpdateOffer, current: string, deb: DebAdviser): Promise<void> {
-  const claim = installerClaim(offer, 'deb')
-  const fileName = debFileName(offer.version, deb.arch)
+  const format = `.${deb.format}`
+  const claim = installerClaim(offer, deb.format)
+  const fileName = packageFileName(deb.format, offer.version, deb.arch)
   if (!claim || !fileName) {
     // The feed does not describe a package that can be checked: the download page is the way.
     const { response } = await box(context, {
@@ -502,11 +506,11 @@ export async function offerDebUpdate(context: InstallContext, offer: UpdateOffer
     if (response === 0) await shell.openExternal(offer.url)
     return
   }
-  const command = debInstallCommand(fileName)
+  const command = packageInstallCommand(deb.format, fileName)
   const { response } = await box(context, {
     type: 'info',
     message: t('app-update.la-version-version-est-disponible', { version: offer.version }),
-    detail: [t('deb-update.avis-intro', { current }), t('deb-update.avis-telechargement', { size: formatSize(claim.size) }), command, t('deb-update.avis-somme', { sha256: claim.sha256 })].join('\n\n'),
+    detail: [t('deb-update.avis-intro', { current, format }), t('deb-update.avis-telechargement', { size: formatSize(claim.size) }), command, t('deb-update.avis-somme', { sha256: claim.sha256 })].join('\n\n'),
     buttons: [t('deb-update.telecharger-le-paquet'), t('deb-update.copier-la-commande'), t('menu-actions.plus-tard')],
     defaultId: 0,
     cancelId: 2
@@ -516,7 +520,7 @@ export async function offerDebUpdate(context: InstallContext, offer: UpdateOffer
   context.browser?.showToast(t('app-update.telechargement-de-lucium-version-size', { version: offer.version, size: formatSize(claim.size) }), undefined, DOWNLOAD_NOTICE_MS)
   const done = await deb.download(offer)
   if (!done.ok) {
-    console.warn(`[update] the .deb of ${offer.version} was not kept (${done.kind}): ${done.detail}`)
+    console.warn(`[update] the ${format} of ${offer.version} was not kept (${done.kind}): ${done.detail}`)
     const failed = await box(context, {
       type: 'warning',
       message: t('app-update.la-mise-a-jour-n-a-pas-pu-etre-telechargee'),

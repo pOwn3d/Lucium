@@ -1,7 +1,7 @@
 // What a Lucium of Linux is installed as, and what follows (shared/linux-install.ts). Paths are POSIX strings and nothing reads the machine, so the same checks run on
 // macOS, Windows and Linux.
 import { describe, expect, it } from 'vitest'
-import { appImageFiles, debFileName, debInstallCommand, linuxFeedAddress, linuxInstallOf } from './linux-install'
+import { appImageFiles, linuxFeedAddress, linuxInstallOf, packageFileName, packageInstallCommand } from './linux-install'
 
 const DEV = '/home/ana/src/lucium/node_modules/electron/dist/electron'
 
@@ -26,6 +26,16 @@ describe('linuxInstallOf: an AppImage is told by APPIMAGE, a .deb by where it ru
     expect(linuxInstallOf({ APPIMAGE: '' }, '/opt/Lucium/lucium')).toEqual({ packaging: 'deb' })
   })
 
+  it('is a .rpm when the package left its mark, and is none when the mark names something else or could not be read', () => {
+    expect(linuxInstallOf({}, '/opt/Lucium/lucium', 'rpm\n')).toEqual({ packaging: 'rpm' })
+    expect(linuxInstallOf({}, '/opt/Lucium/lucium', '')).toEqual({ packaging: 'deb' })
+    // Never guessed to be the .deb: a .rpm told to run apt, on the feed of the .deb, would be wrong twice.
+    for (const format of [null, 'deb', 'pacman', 'rpm rpm']) expect(linuxInstallOf({}, '/opt/Lucium/lucium', format), String(format)).toEqual({ packaging: null })
+    // The mark says nothing of an AppImage, nor of a copy that is not where a package manager puts it.
+    expect(linuxInstallOf({ APPIMAGE: '/home/ana/Lucium.AppImage' }, '/tmp/.mount_x/lucium', 'rpm')).toEqual({ packaging: 'appimage', file: '/home/ana/Lucium.AppImage' })
+    expect(linuxInstallOf({}, DEV, 'rpm')).toEqual({ packaging: null })
+  })
+
   it('is neither for a run from the sources, an unpacked build, or a path that only looks like /opt or /usr', () => {
     for (const execPath of [DEV, '/home/ana/dist/linux-unpacked/lucium', '/optional/Lucium/lucium', '/usrlocal/lucium', '/opt', '/opt/../home/ana/lucium', '/opt//Lucium/lucium', 'opt/Lucium/lucium', '']) {
       expect(linuxInstallOf({}, execPath), JSON.stringify(execPath)).toEqual({ packaging: null })
@@ -39,6 +49,7 @@ describe('linuxFeedAddress: one build, two folders', () => {
   it('puts the feed of each packaging in a folder of its own, on both channels and both architectures', () => {
     expect(linuxFeedAddress(BUILT, 'appimage')).toBe('https://lucium.app/updates/linux-x64/appimage/feed.json')
     expect(linuxFeedAddress(BUILT, 'deb')).toBe('https://lucium.app/updates/linux-x64/deb/feed.json')
+    expect(linuxFeedAddress(BUILT, 'rpm')).toBe('https://lucium.app/updates/linux-x64/rpm/feed.json')
     expect(linuxFeedAddress('https://test.lucium.app/updates/linux-arm64/feed.json', 'deb')).toBe('https://test.lucium.app/updates/linux-arm64/deb/feed.json')
     expect(linuxFeedAddress(BUILT, 'appimage')).not.toBe(linuxFeedAddress(BUILT, 'deb'))
   })
@@ -51,19 +62,24 @@ describe('linuxFeedAddress: one build, two folders', () => {
   })
 })
 
-describe('the .deb a person is told about', () => {
-  it('is named by Lucium from the signed version and the architecture of this copy, as apt names them', () => {
-    expect(debFileName('1.2.0', 'x64')).toBe('Lucium-1.2.0-linux-amd64.deb')
-    expect(debFileName('1.2.0', 'arm64')).toBe('Lucium-1.2.0-linux-arm64.deb')
+describe('the package a person is told about', () => {
+  it('is named by Lucium from the signed version and the architecture of this copy, as apt and dnf name them', () => {
+    expect(packageFileName('deb', '1.2.0', 'x64')).toBe('Lucium-1.2.0-linux-amd64.deb')
+    expect(packageFileName('deb', '1.2.0', 'arm64')).toBe('Lucium-1.2.0-linux-arm64.deb')
+    expect(packageFileName('rpm', '1.2.0', 'x64')).toBe('Lucium-1.2.0-linux-x86_64.rpm')
   })
 
-  it('gets no name from a version that is not digits and dots, nor from an architecture no .deb is built for', () => {
-    for (const version of ['', 'v1.2.0', '1.2.0-beta', '1.2.0/../x', '1.2.0; rm', '../1.2.0', '1.2.0.4.5']) expect(debFileName(version, 'x64'), version).toBeNull()
-    for (const arch of ['ia32', 'arm', '', 'constructor', '__proto__']) expect(debFileName('1.2.0', arch), arch).toBeNull()
+  it('gets no name from a version that is not digits and dots, nor from an architecture the package is not built for', () => {
+    for (const format of ['deb', 'rpm'] as const) {
+      for (const version of ['', 'v1.2.0', '1.2.0-beta', '1.2.0/../x', '1.2.0; rm', '../1.2.0', '1.2.0.4.5']) expect(packageFileName(format, version, 'x64'), version).toBeNull()
+      for (const arch of ['ia32', 'arm', '', 'constructor', '__proto__']) expect(packageFileName(format, '1.2.0', arch), arch).toBeNull()
+    }
+    expect(packageFileName('rpm', '1.2.0', 'arm64')).toBeNull()
   })
 
   it('is installed with one command, run by the person from the folder that holds the file', () => {
-    expect(debInstallCommand('Lucium-1.2.0-linux-amd64.deb')).toBe('sudo apt install ./Lucium-1.2.0-linux-amd64.deb')
+    expect(packageInstallCommand('deb', 'Lucium-1.2.0-linux-amd64.deb')).toBe('sudo apt install ./Lucium-1.2.0-linux-amd64.deb')
+    expect(packageInstallCommand('rpm', 'Lucium-1.2.0-linux-x86_64.rpm')).toBe('sudo dnf install ./Lucium-1.2.0-linux-x86_64.rpm')
   })
 })
 

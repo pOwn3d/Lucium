@@ -23,8 +23,8 @@ describe('main(): the installer of the system', () => {
     expect(readFileSync(join(__dirname, 'shell/browser.ts'), 'utf8')).toContain('...updatesByPackageOfSnapshot(),')
   })
 
-  it('tells a .deb the command and only on a .deb, and takes away the copy an update kept once the new AppImage runs', () => {
-    expect(index).toMatch(/setDebAdviser\(process\.platform === 'linux' && linuxInstall\.packaging === 'deb' \? createDebAdviser\(sendsGpc\) : null\)/)
+  it('tells a .deb or a .rpm the command and only on those, and takes away the copy an update kept once the new AppImage runs', () => {
+    expect(index).toMatch(/setDebAdviser\(process\.platform === 'linux' && \(linuxInstall\.packaging === 'deb' \|\| linuxInstall\.packaging === 'rpm'\) \? createDebAdviser\(linuxInstall\.packaging, sendsGpc\) : null\)/)
     expect(index).toMatch(/if \(linuxInstall\.packaging === 'appimage'\) void removePreviousAppImage\(linuxInstall\.file,/)
   })
 

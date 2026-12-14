@@ -10,7 +10,7 @@
 //
 // The file this writer makes for macOS carries none of `platform`, `arch` and `kind`, the keys by which the feeds of Windows and Linux say which system they are
 // for (shared/update-target.ts), and a Mac reads it as it always did. Given a `target`, it writes those three keys, in the bytes the key signs, for the installer of
-// Windows (NSIS) or of Linux (AppImage, .deb); the same tables as shared/update-target.ts are kept here by hand (this file imports nothing), and a test keeps them equal.
+// Windows (NSIS) or of Linux (AppImage, .deb, .rpm); the same tables as shared/update-target.ts are kept here by hand (this file imports nothing), and a test keeps them equal.
 
 /** A version both readers compare the same way: digits and dots only (no "v", no suffix). */
 export const RELEASE_VERSION = /^\d+(?:\.\d+){0,3}$/
@@ -22,12 +22,12 @@ export const NOTES_MAX = 300
 export const TARGET_KINDS: Readonly<Record<string, readonly string[]>> = {
   'darwin-x64': ['zip'],
   'win32-x64': ['nsis'],
-  'linux-x64': ['appimage', 'deb'],
+  'linux-x64': ['appimage', 'deb', 'rpm'],
   'linux-arm64': ['appimage', 'deb']
 }
 
 /** The extension of the file each installer is: the one a name that says otherwise is refused for. */
-export const KIND_EXTENSIONS: Readonly<Record<string, string>> = { zip: '.zip', nsis: '.exe', appimage: '.AppImage', deb: '.deb' }
+export const KIND_EXTENSIONS: Readonly<Record<string, string>> = { zip: '.zip', nsis: '.exe', appimage: '.AppImage', deb: '.deb', rpm: '.rpm' }
 
 /** How the builds spell an architecture in a file name (`electron-builder.yml`, `artifactName`): a name that spells another one is not the installer of this system. */
 export const ARCH_WORDS: Readonly<Record<string, readonly string[]>> = { x64: ['x64', 'amd64'], arm64: ['arm64', 'aarch64'] }

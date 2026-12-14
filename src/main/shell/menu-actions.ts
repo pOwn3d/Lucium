@@ -138,9 +138,9 @@ export async function checkForUpdates({ win, browser }: FocusedWindow, settings:
       // Installed from the built-in feed only, like any update (sources.install); offerWithdrawn keeps an older version for the download page.
       return offerWithdrawn({ win, browser }, outcome, sources.install !== null ? updateInstaller() : null)
     case 'available': {
-      // A .deb is told, with the command, and never installed (app-update.ts, offerDebUpdate); the feed it reads is the feed of .deb, so its offer is one.
+      // A .deb or a .rpm is told, with the command, and never installed (app-update.ts, offerDebUpdate); the feed it reads is the one of its format.
       const deb = debAdviser()
-      if (deb && outcome.offer.kind === 'deb') return offerDebUpdate({ win, browser }, outcome.offer, outcome.current, deb)
+      if (deb && outcome.offer.kind === deb.format) return offerDebUpdate({ win, browser }, outcome.offer, outcome.current, deb)
       // Installed only from the built-in feed (sources.install), and only when the feed names the archive Squirrel downloads.
       const installer = sources.install !== null && outcome.offer.archive ? updateInstaller() : null
       if (installer?.canInstall()) return offerInstall({ win, browser }, outcome.offer, outcome.current, installer)
