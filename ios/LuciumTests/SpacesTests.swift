@@ -1,5 +1,6 @@
 import LuciumKit
 import UIKit
+import SwiftUI
 import WebKit
 import XCTest
 @testable import Lucium
@@ -326,6 +327,36 @@ final class SpacesTests: BrowserCoreTestCase {
         let erased = await model.clearSiteData(host: "127.0.0.1")
         XCTAssertEqual(erased, 0)
         XCTAssertNil(model.siteOfActivePage)
+    }
+
+    func testChangingTheProfileOfASpaceMovesItsTabsToTheNewStore() async throws {
+        let model = await makeModel()
+        try await load("/a.html", in: model)  // work
+        try await setCookie("who=work", in: model)
+        try await awaitCookies(["who"], of: "work")
+        let tabId = try XCTUnwrap(model.activeTab?.id)
+        let before = try XCTUnwrap(model.webView)
+        // The real screen, in a window: the model alone does not say which view is shown.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: PageArea(model: model))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        try await awaitShown(before, in: window)
+
+        guard case .success = model.updateSpace("work", name: "Work", emoji: "💼", hue: nil, profileId: "home") else { return XCTFail("refused") }
+        XCTAssertEqual(model.activeTab?.id, tabId, "the same tab stays on screen")
+        let after = try XCTUnwrap(model.webView)
+        XCTAssertFalse(before === after, "the view of the old store is gone")
+        XCTAssertEqual(after.configuration.websiteDataStore.identifier, ProfileStore.identifier(for: "home"))
+        try await awaitShown(after, in: window)
+        let kept = await cookieNames(of: "work")
+        XCTAssertEqual(kept, ["who"], "the data of the old profile stays")
+    }
+
+    private func awaitShown(_ view: UIView, in window: UIWindow) async throws {
+        for _ in 0..<100 where !view.isDescendant(of: window) { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertTrue(view.isDescendant(of: window), "the view is not on screen")
     }
 
     // MARK: The data of a site

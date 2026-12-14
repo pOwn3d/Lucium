@@ -109,6 +109,7 @@ extension BrowserState {
                 state.activeTabBySpace[space.id] = .some(nil)
             }
         }
+        state.pruneFavoriteTabs()  // a state read, or written by the synchronisation, may name a favourite its space does not list
         return state
     }
 }

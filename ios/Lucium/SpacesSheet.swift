@@ -169,8 +169,7 @@ struct SpacesList: View {
     }
 }
 
-/// Making a space, or changing one: its name, its emoji, its colour, and (for a new one) its profile. A space keeps its profile for good: its
-/// tabs would have to change data store.
+/// Making a space, or changing one: its name, its emoji, its colour and its profile. A new profile is only made with a new space.
 struct SpaceForm: View {
     enum Mode: Hashable {
         case add
@@ -245,6 +244,15 @@ struct SpaceForm: View {
                     Text("spaces.form.profile.explain")
                 }
             }
+            if case .edit = mode {
+                Section {
+                    Picker("spaces.form.profile", selection: $profileTag) {
+                        ForEach(model.state.profileIds, id: \.self) { id in Text(verbatim: model.label(ofProfile: id)).tag(id) }
+                    }
+                } footer: {
+                    Text("spaces.form.profile.change")
+                }
+            }
             if let failure { Section { Text(SpacesList.message(of: failure)).foregroundStyle(Color.danger) } }
         }
         .navigationTitle(mode == .add ? LocalizedStringKey("spaces.new.space") : LocalizedStringKey("spaces.edit"))
@@ -270,6 +278,7 @@ struct SpaceForm: View {
             guard let space = model.state.spaces.first(where: { $0.id == id }) else { return }
             name = space.name
             emoji = space.emoji
+            profileTag = space.profileId
             ready = ReadyTheme.of(space)
             hue = ready == nil ? SpaceTheme.hue(of: space).flatMap { current in SpaceTheme.huePresets.first { $0 == current } } : nil
         }
@@ -284,7 +293,7 @@ struct SpaceForm: View {
             // A colour that was not touched leaves the theme the Mac made as it is.
             guard let space = model.state.spaces.first(where: { $0.id == id }) else { return }
             let picked = SpaceColorEdit.patch(of: space, hue: hue, ready: ready)
-            finish(model.updateSpace(id, name: name, emoji: emoji, hue: picked.hue, ready: picked.ready))
+            finish(model.updateSpace(id, name: name, emoji: emoji, hue: picked.hue, ready: picked.ready, profileId: profileTag))
         }
     }
 

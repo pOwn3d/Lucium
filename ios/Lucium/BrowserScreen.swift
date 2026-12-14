@@ -125,7 +125,7 @@ struct PageArea: View {
             StartView(model: model)
         } else if let view = model.webView {
             ZStack {
-                WebViewHost(webView: view).id(model.activeTab?.id)
+                WebViewHost(webView: view)
                 // The load failed: the screen says why, over the web view (which keeps the page that was there, for a step back).
                 if let tab = model.activeTab?.id, let failure = model.loadFailures[tab] {
                     LoadFailureView(failure: failure, retry: { model.navigationPolicy.retry(tab: tab) },

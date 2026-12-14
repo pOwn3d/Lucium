@@ -282,6 +282,15 @@ struct SyncApplyTests {
 
     private func apply(_ patch: SyncPatch, to state: BrowserState) -> SyncApply.Outcome { SyncApply.apply(patch, to: state, now: now) }
 
+    @Test func aSpaceGivenAnotherProfileByTheOtherDeviceKeepsThePageOfAFavouriteAsARow() {
+        var state = BrowserState(revision: 2, spaces: [Space(id: "s1", name: "Work", emoji: "💼", profileId: "work")], activeSpaceId: "s1", activeTabBySpace: ["s1": nil])
+        state.addFavorite(id: "f", url: "https://f.example/", title: "F", in: "s1")
+        state.openFavorite(id: "f", in: "s1", newTabId: "page", now: now)
+        let outcome = apply(patch([upsert(.space, "s1", fields: ["profileId": .string("home")], expect: ["profileId": .string("work")])]), to: state)
+        #expect(outcome.state.spaces[0].profileId == "home")
+        #expect(outcome.state.todayTabs(in: "s1").map(\.id) == ["page"])
+    }
+
     @Test func aPatchThatChangesNothingGivesBackTheStateItWasGiven() throws {
         let state = try SyncStateFixtures.sample()
         let outcome = apply(SyncPatch(), to: state)

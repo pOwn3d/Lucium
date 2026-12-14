@@ -65,6 +65,120 @@ struct SpacesTests {
         #expect(state.spaces[0].name == "Bureau", "a refused change changes nothing")
     }
 
+    @Test func changingTheProfileOfASpaceKeepsTheRestAndAnswersTheTabsToPutToSleep() throws {
+        var state = twoSpaces()
+        state.spaces[0].rest["theme"] = .object(["baseColors": .array([.string("#123456")])])
+        state.openTab(id: "a", in: "s1", now: 1)
+        state.openTab(id: "b", in: "s1", now: 2)
+        state.openTab(id: "c", in: "s2", now: 3)
+        state.openPrivateTab(id: "p", in: "s1", now: 4)
+        let before = state.spaces[0]
+        let asleep = try state.changeProfile(of: "s1", to: "home", locked: false)
+        #expect(asleep.sorted() == ["a", "b"], "the private tab and the other space do not move")
+        #expect(state.spaces[0].profileId == "home")
+        #expect(state.spaces[0].name == before.name && state.spaces[0].emoji == before.emoji && state.spaces[0].rest == before.rest)
+        #expect(state.spaces[1].profileId == "home")
+        #expect(try BrowserState.decode(try JSONEncoder().encode(state)).spaces[0].profileId == "home")
+    }
+
+    @Test func theProfileASpaceLeavesStaysInTheListSoThatOneCanComeBack() throws {
+        var state = twoSpaces()
+        try state.changeProfile(of: "s2", to: "work", locked: false)  // "home" had no name: nothing else would list it
+        #expect(state.profileIds.contains("home") && state.profileNames["home"] == "Home")
+        try state.changeProfile(of: "s2", to: "home", locked: false)
+        #expect(state.spaces[1].profileId == "home")
+        #expect(state.profileNames["work"] == "Travail", "a profile that has a name keeps it")
+    }
+
+    @Test func theNameGivenToAProfileThatIsLeftIsNotTheOneOfAnotherProfile() throws {
+        var state = twoSpaces()
+        state.spaces[1].name = "travail"  // "work" is already called "Travail"
+        try state.changeProfile(of: "s2", to: "work", locked: false)
+        #expect(state.profileNames["home"] == "travail 2")
+    }
+
+    @Test func aLongNameIsCutToMakeRoomForTheNumber() throws {
+        var state = twoSpaces()
+        let long = String(repeating: "a", count: BrowserState.profileNameMax)
+        state.setProfileName(long, for: "work")
+        state.spaces[1].name = long
+        try state.changeProfile(of: "s2", to: "work", locked: false)
+        #expect(state.profileNames["home"] == String(repeating: "a", count: BrowserState.profileNameMax - 2) + " 2")
+    }
+
+    @Test func choosingTheSameProfileChangesNothing() throws {
+        var state = twoSpaces()
+        state.openTab(id: "a", in: "s1", now: 1)
+        let before = state
+        #expect(try state.changeProfile(of: "s1", to: "work", locked: false).isEmpty)
+        #expect(state == before)
+    }
+
+    @Test func aProfileChangeIsRefusedForAnUnknownSpaceAnUnknownProfileOrALockedSpace() throws {
+        var state = twoSpaces()
+        state.openTab(id: "a", in: "s1", now: 1)
+        let before = state
+        #expect(throws: BrowserState.SpaceError.unknownSpace) { try state.changeProfile(of: "nope", to: "home", locked: false) }
+        #expect(throws: BrowserState.SpaceError.unknownProfile) { try state.changeProfile(of: "s1", to: "nope", locked: false) }
+        #expect(throws: BrowserState.SpaceError.lockedSpace) { try state.changeProfile(of: "s1", to: "home", locked: true) }
+        #expect(state == before, "a refused change changes nothing")
+    }
+
+    @Test func thePageOfAFavouriteOfTheProfileThatIsLeftBecomesAnOrdinaryTab() throws {
+        var state = twoSpaces()
+        try state.addSpace(id: "s3", name: "Other", emoji: "🧩", profileId: "work", hue: 10)
+        state.addFavorite(id: "f", url: "https://f.example/", title: "F", in: "s1")
+        state.openFavorite(id: "f", in: "s1", newTabId: "page", now: 1)
+        state.openFavorite(id: "f", in: "s3", newTabId: "elsewhere", now: 2)
+        try state.changeProfile(of: "s1", to: "home", locked: false)
+        #expect(state.todayTabs(in: "s1").map(\.id) == ["page"])
+        #expect(state.activeTab(in: "s1")?.id == "page", "it stays on screen")
+        #expect(state.favorites(inSpace: "s3").map(\.id) == ["f"], "the favourite stays with its profile")
+        #expect(state.favoriteTab("f", in: "s3")?.id == "elsewhere", "a space that keeps the profile keeps its page")
+    }
+
+    @Test func aFavouriteWithNoProfileIsLeftWithTheDefaultProfile() throws {
+        var state = twoSpaces()
+        try state.addSpace(id: "s3", name: "Plain", emoji: "🧩", profileId: "home", hue: 10)
+        state.spaces[2].profileId = BrowserState.defaultProfileId
+        state.favorites = [Favorite(id: "f", url: "https://f.example/", title: "F")]
+        state.openFavorite(id: "f", in: "s3", newTabId: "page", now: 1)
+        try state.changeProfile(of: "s3", to: "home", locked: false)
+        #expect(state.todayTabs(in: "s3").map(\.id) == ["page"])
+    }
+
+    @Test func aPinnedTabStaysPinnedAtItsAnchorWhenItsSpaceChangesProfile() throws {
+        var state = twoSpaces()
+        state.openTab(id: "a", in: "s1", url: "https://a.example/", title: "A", now: 1)
+        state.pin(tabId: "a")
+        let rows = state.pinnedRows(in: "s1")
+        try state.changeProfile(of: "s1", to: "home", locked: false)
+        #expect(state.pinnedRows(in: "s1") == rows && rows.map(\.id) == ["tab:a"])
+        #expect(state.tabs[0].anchorUrl == "https://a.example/")
+    }
+
+    @Test func aFolderKeepsItsTabsWhenItsSpaceChangesProfile() throws {
+        var state = twoSpaces()
+        state.createFolder(id: "d", name: "D", fallbackName: "D", in: "s1")
+        state.openTab(id: "a", in: "s1", url: "https://a.example/", title: "A", now: 1)
+        state.move(tabId: "a", toFolder: "d")
+        let folders = state.folders
+        try state.changeProfile(of: "s1", to: "home", locked: false)
+        #expect(state.folders == folders)
+        #expect(state.pinnedRows(in: "s1", inside: "d").map(\.id) == ["tab:a"])
+    }
+
+    @Test func aStateDoesNotHideATabBehindAFavouriteThatDoesNotStandForIt() throws {
+        var state = twoSpaces()
+        state.addFavorite(id: "w", url: "https://w.example/", title: "W", in: "s1")
+        state.addFavorite(id: "h", url: "https://h.example/", title: "H", in: "s2")
+        for id in ["valid", "other-profile", "missing", "pinned"] { state.openTab(id: id, in: "s1", url: "https://t.example/", title: id, now: 1) }
+        for (index, favorite) in ["w", "h", "gone", "w"].enumerated() { state.tabs[index].favoriteId = favorite }
+        state.tabs[3].pinned = true
+        let repaired = try #require(state.consistent())
+        #expect(repaired.tabs.map(\.favoriteId) == ["w", nil, nil, nil])
+    }
+
     @Test func aNewEmojiShowsEvenOnASpaceTheMacDressedWithLetters() throws {
         var state = twoSpaces()
         state.spaces[0].rest["iconKind"] = .string("letter")
