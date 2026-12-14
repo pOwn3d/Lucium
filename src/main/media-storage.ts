@@ -17,6 +17,14 @@ const MEDIA_NAME = /^\d{10,16}-[0-9a-f]{8}\.(webp|png|jpg|gif|mp4|webm)$/
 /** The first bytes of a WebM file (the EBML header). */
 const EBML_MAGIC = Buffer.from([0x1a, 0x45, 0xdf, 0xa3])
 
+/** The signature of each image type, as the bytes expected at their offset. A RIFF container is a WebP only with 'WEBP' at byte 8 (WAV and AVI are RIFF too). */
+const IMAGE_SIGNATURES: Record<string, readonly { at: number; bytes: Buffer }[]> = {
+  webp: [{ at: 0, bytes: Buffer.from('RIFF', 'latin1') }, { at: 8, bytes: Buffer.from('WEBP', 'latin1') }],
+  png: [{ at: 0, bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47]) }],
+  jpg: [{ at: 0, bytes: Buffer.from([0xff, 0xd8, 0xff]) }],
+  gif: [{ at: 0, bytes: Buffer.from('GIF', 'latin1') }]
+}
+
 const MEDIA_MIME_TYPES: Record<string, string> = {
   webp: 'image/webp',
   png: 'image/png',
@@ -91,20 +99,10 @@ export class MediaStorage {
       if (ext === 'mp4' ? !isMp4 : !isWebm) return { ok: false, error: t('space-media.en-tete-video-invalide') }
     }
 
-    // Basic magic number validation for images
+    // An image must carry the signature of the type it is announced as, not of just any image type.
     if (!isVideo) {
-      const magic = data.slice(0, 8)
-      const validMagics = [
-        Buffer.from([0x52, 0x49, 0x46, 0x46]), // RIFF (WebP, WAV, AVI)
-        Buffer.from([0x89, 0x50, 0x4e, 0x47]), // PNG
-        Buffer.from([0xff, 0xd8, 0xff]),       // JPEG
-        Buffer.from([0x47, 0x49, 0x46])        // GIF
-      ]
-      
-      const isValidImage = validMagics.some(m => magic.slice(0, m.length).equals(m))
-      if (!isValidImage) {
-        return { ok: false, error: t('space-media.en-tete-invalide') }
-      }
+      const matches = IMAGE_SIGNATURES[ext]?.every(({ at, bytes }) => data.subarray(at, at + bytes.length).equals(bytes))
+      if (!matches) return { ok: false, error: t('space-media.en-tete-invalide') }
     }
 
     return { ok: true }

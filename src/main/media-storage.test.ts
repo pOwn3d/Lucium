@@ -45,6 +45,10 @@ import { expectMode } from './windows.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(64)])
+const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64)])
+const GIF = Buffer.concat([Buffer.from('GIF89a', 'latin1'), Buffer.alloc(64)])
+/** A RIFF container: 'RIFF', a size, then the form type at byte 8 (WEBP, WAVE, AVI). */
+const riff = (form: string) => Buffer.concat([Buffer.from('RIFF', 'latin1'), Buffer.alloc(4), Buffer.from(form, 'latin1'), Buffer.alloc(64)])
 /** An MP4 starts with its box size, then 'ftyp' at byte 4. */
 const mp4 = (size: number) => Buffer.concat([Buffer.from('0000001866747970', 'hex'), Buffer.alloc(size - 8)])
 /** A WebM starts with the EBML magic. */
@@ -98,6 +102,31 @@ describe('the media files', () => {
     const storage = new MediaStorage(tempDir('media-'))
     expect(storage['validateMedia'](PNG, 'video/mp4', true).error).toBe('Le fichier n’est pas une vidéo valide.')
     expect(storage['validateMedia'](Buffer.alloc(64), 'image/png', false).error).toBe('Le fichier n’est pas une image valide.')
+  })
+
+  it.each([
+    ['image/webp', riff('WEBP')],
+    ['image/png', PNG],
+    ['image/jpeg', JPEG],
+    ['image/gif', GIF]
+  ])('accepts an image that has the signature of its type (%s)', (mimeType, data) => {
+    const storage = new MediaStorage(tempDir('media-'))
+    expect(storage['validateMedia'](data, mimeType, false).ok).toBe(true)
+  })
+
+  it.each([
+    ['a WAV declared WebP', 'image/webp', riff('WAVE')],
+    ['an AVI declared WebP', 'image/webp', riff('AVI ')],
+    ['a RIFF cut before its form type, declared WebP', 'image/webp', riff('WEBP').subarray(0, 11)],
+    ['WEBP at byte 8 without RIFF', 'image/webp', Buffer.concat([Buffer.alloc(8), Buffer.from('WEBP', 'latin1')])],
+    ['a PNG declared JPEG', 'image/jpeg', PNG],
+    ['a JPEG declared PNG', 'image/png', JPEG],
+    ['a GIF declared WebP', 'image/webp', GIF],
+    ['a WebP declared GIF', 'image/gif', riff('WEBP')]
+  ])('refuses %s, and writes nothing', async (_case, mimeType, data) => {
+    const storage = new MediaStorage(tempDir('media-'))
+    await expect(storage.uploadMedia(data, mimeType)).rejects.toThrow('Le fichier n’est pas une image valide.')
+    expect(readdirSync(storage['mediaDir'])).toEqual([])
   })
 
   it('accepts a video that has the header of its format', () => {
