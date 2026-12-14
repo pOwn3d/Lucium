@@ -27,7 +27,7 @@ const MAX_BYTES = 30_000_000
  * The body as text, read piece by piece and given up (the connection is cancelled) as soon as it passes `limit` bytes: a server that announces no
  * length can stream without end, and `response.text()` would keep all of it in memory until the time is up. Null when it is too long.
  */
-export async function readBoundedText(response: Response, limit: number): Promise<string | null> {
+export async function readBoundedText(response: Response, limit: number, listId = 'unknown'): Promise<string | null> {
   const body = response.body
   if (!body) {
     const whole = await response.text()
@@ -36,7 +36,7 @@ export async function readBoundedText(response: Response, limit: number): Promis
   const reader = body.getReader()
   const pieces = await readPiecesWithin(reader, limit)
   if (pieces === null) {
-    await reader.cancel().catch(() => undefined)
+    await reader.cancel().catch((error: unknown) => console.warn(`[blocking] the oversized download of the list ${listId} could not be cancelled:`, error instanceof Error ? error.message : String(error)))
     return null
   }
   return Buffer.concat(pieces).toString('utf8')
@@ -81,7 +81,7 @@ export async function updateList(spec: FilterListSpec, ctx: UpdateContext): Prom
     const declared = Number(response.headers.get('content-length'))
     if (Number.isFinite(declared) && declared > MAX_BYTES) return fail(t('filter-lists.la-liste-est-anormalement-volumineuse'))
 
-    const text = await readBoundedText(response, MAX_BYTES)
+    const text = await readBoundedText(response, MAX_BYTES, spec.id)
     if (text === null) return fail(t('filter-lists.la-liste-est-anormalement-volumineuse'))
     const verdict = validateFilterList(text, { minRules: spec.minRules, previousRules: current?.rules })
     if (!verdict.ok) return fail(verdict.reason)

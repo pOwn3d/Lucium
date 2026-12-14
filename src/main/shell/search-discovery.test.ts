@@ -207,6 +207,16 @@ describe('fetchDescription', () => {
     expect(bigger.cancelled).toHaveBeenCalled()
   })
 
+  it('logs a download that cannot be cancelled, with its host only, and keeps the size error', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const stream = new ReadableStream<Uint8Array>({
+      pull: (controller) => controller.enqueue(new Uint8Array(OPENSEARCH_FILE_MAX + 1)),
+      cancel: () => Promise.reject(new Error('cancel refused'))
+    })
+    await expect(fetchDescription('https://x.test/os.xml?token=abc', async () => ({ ok: true, status: 200, headers: { get: () => null }, body: stream }))).rejects.toThrow('file too large')
+    expect(warn).toHaveBeenCalledWith('[search] the oversized description file of x.test could not be cancelled:', 'cancel refused')
+  })
+
   it('refuses an answer without a body', async () => {
     await expect(fetchDescription('https://x.test/', async () => response(null))).rejects.toThrow('empty answer')
   })

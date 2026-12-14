@@ -21,7 +21,20 @@ vi.mock('./durable-write', async (importOriginal) => {
     }
   }
 })
+// The removal of a partial file, made to fail on demand.
+const removal = vi.hoisted(() => ({ fail: false }))
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>()
+  return {
+    ...actual,
+    unlink: async (path: string) => {
+      if (removal.fail) throw Object.assign(new Error(`EACCES: permission denied, unlink '${path}'`), { code: 'EACCES' })
+      return actual.unlink(path)
+    }
+  }
+})
 afterEach(() => {
+  removal.fail = false
   durable.cut = false
   durable.writes.length = 0
 })
@@ -137,6 +150,18 @@ describe('the media files', () => {
   it('names the largest size in the error of an oversized video', async () => {
     const storage = new MediaStorage(tempDir('media-'))
     await expect(storage.uploadMedia(Buffer.alloc(50 * 1024 * 1024 + 1), 'video/webm')).rejects.toThrow(frenchSpaces('50 Mo au plus'))
+  })
+})
+
+describe('a partial file that cannot be removed', () => {
+  it('is logged by its name and the error code, without the folder, and the first error is kept', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    durable.cut = true
+    removal.fail = true
+    const storage = new MediaStorage(tempDir('media-'))
+    await expect(storage.uploadMedia(PNG, 'image/png')).rejects.toThrow('ENOSPC')
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[media\] the partial file \d+-[0-9a-f]{8}\.png\.part could not be removed:$/), 'EACCES')
+    warn.mockRestore()
   })
 })
 

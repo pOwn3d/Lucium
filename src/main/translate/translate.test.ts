@@ -6,7 +6,7 @@ import { constants as zlibConstants, zstdCompressSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings, type Settings } from '@shared/model'
 import { setLanguage } from '@shared/i18n'
-import { ATTACHMENTS_HOST, RUNTIME_CATALOGUE_URL, catalogueUrl, type DownloadPlan, type PackManifest } from '@shared/translate-local'
+import { ATTACHMENTS_HOST, RUNTIME_CATALOGUE_URL, CATALOGUE_LIMITS, catalogueUrl, type DownloadPlan, type PackManifest } from '@shared/translate-local'
 import { el, fakePage, text as textNode, type FakePage } from '@shared/translate-test-support'
 import { createBergamotEngine, type StartWorker, type WorkerLike } from './bergamot'
 import { TranslateController, type TranslateDeps } from './controller'
@@ -776,6 +776,18 @@ describe('the models: lookup, download, folder', () => {
     expect((await t.controller.handle({ action: 'download', from: 'de', to: 'en' })).state).toBe('error')
     expect(t.fetchCalls).toEqual([catalogueUrl('fr', 'en')])
     expect(readdirSync(t.root)).toEqual([])
+  })
+
+  it('logs a too big catalogue whose connection cannot be cancelled, and still says it is too big', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const stream = new ReadableStream<Uint8Array>({
+      pull: (controller) => controller.enqueue(new Uint8Array(CATALOGUE_LIMITS.bytes + 1)),
+      cancel: () => Promise.reject(new Error('cancel refused'))
+    })
+    const t = setup({ routes: { [catalogueUrl('fr', 'en')]: new Response(stream) } })
+    expect((await t.controller.handle({ action: 'lookup', from: 'fr', to: 'en' })).message).toBe('Le catalogue n’a pas répondu (Le catalogue est trop volumineux.).')
+    expect(warn).toHaveBeenCalledWith(`[translate] the reading of the catalogue of ${new URL(catalogueUrl('fr', 'en')).host} could not be cancelled:`, 'cancel refused')
+    warn.mockRestore()
   })
 
   it('reports a catalogue that fails, answers something odd, or is too big, and keeps no offer', async () => {

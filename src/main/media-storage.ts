@@ -5,7 +5,7 @@
 // written under a temporary name, flushed, then renamed: a cut in the middle leaves no truncated file that would be served.
 
 import { chmod, mkdir, readFile, rename, unlink } from 'fs/promises'
-import { join } from 'path'
+import { basename, join } from 'path'
 import crypto from 'crypto'
 import { t } from '@shared/i18n'
 import type { SpaceBackground } from '@shared/space-media'
@@ -139,7 +139,8 @@ export class MediaStorage {
       await writeDurableFileAsync(temporary, buffer)
       await rename(temporary, filepath)
     } catch (error) {
-      await unlink(temporary).catch(() => undefined)
+      // The code alone: the message of a file error holds the whole path, with the user's folder in it.
+      await unlink(temporary).catch((failure: NodeJS.ErrnoException) => console.warn(`[media] the partial file ${basename(temporary)} could not be removed:`, failure.code ?? 'unknown error'))
       throw error
     }
     return filename

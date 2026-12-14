@@ -3,7 +3,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FilterListSpec } from '@shared/filter-lists'
 import { ListStore } from './list-store'
 import { readBoundedText, updateList, type FetchLike } from './list-updater'
@@ -39,6 +39,17 @@ describe('reading the body of a list', () => {
     // Read up to the limit and one piece more, not the 200 MB the server offered.
     expect(body.pulled()).toBeLessThanOrEqual(8)
     expect(body.cancelled()).toBe(true)
+  })
+
+  it('logs a connection that cannot be cancelled, with the list it was for, and still gives up', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const stream = new ReadableStream<Uint8Array>({
+      pull: (controller) => controller.enqueue(new Uint8Array(MB)),
+      cancel: () => Promise.reject(new Error('cancel refused'))
+    })
+    expect(await readBoundedText(new Response(stream), MB, 'big')).toBeNull()
+    expect(warn).toHaveBeenCalledWith('[blocking] the oversized download of the list big could not be cancelled:', 'cancel refused')
+    warn.mockRestore()
   })
 
   it('returns the whole text of a body within the limit', async () => {

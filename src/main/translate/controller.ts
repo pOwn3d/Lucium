@@ -782,7 +782,7 @@ export class TranslateController {
       await response.body?.cancel().catch((error: unknown) => console.warn('[translate] the answer of the catalogue could not be dropped:', error instanceof Error ? error.message : String(error)))
       throw new LookupFailure(String(response.status))
     }
-    const text = await readText(response, CATALOGUE_LIMITS.bytes)
+    const text = await readText(response, CATALOGUE_LIMITS.bytes, new URL(url).host)
     if (text === null) throw new LookupFailure(t('translate.catalogue-too-big'))
     return JSON.parse(text)
   }
@@ -901,7 +901,7 @@ export class TranslateController {
 }
 
 /** The text of a response, or null when it is longer than `max` bytes. Never reads more than `max` + one chunk. */
-async function readText(response: Response, max: number): Promise<string | null> {
+async function readText(response: Response, max: number, host: string): Promise<string | null> {
   if (!response.body) return null
   const reader = response.body.getReader()
   const chunks: Uint8Array[] = []
@@ -915,7 +915,7 @@ async function readText(response: Response, max: number): Promise<string | null>
       chunks.push(value)
     }
   } finally {
-    await reader.cancel().catch(() => undefined)
+    await reader.cancel().catch((error: unknown) => console.warn(`[translate] the reading of the catalogue of ${host} could not be cancelled:`, error instanceof Error ? error.message : String(error)))
   }
   return new TextDecoder('utf-8').decode(Buffer.concat(chunks))
 }
