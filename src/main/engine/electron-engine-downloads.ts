@@ -204,8 +204,10 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       const namer = scope ? scope.namer : this.downloadNamer
       const listeners = scope ? scope.downloadListeners : this.downloadListeners
       const policy = scope ? scope.downloadPolicy : this.downloadPolicy
+      // The page as the shell names it: without the mark of its context.
+      const pageId = !scope ? sourcePageId : sourcePageId?.startsWith(scope.prefix) ? sourcePageId.slice(scope.prefix.length) : undefined
       // A private context or a container is of no profile: the page the download started from says which tab, hence which space, it is for.
-      const folder = scope ? this.downloadFolder(profileId, scope.dirResolver, sourcePageId?.startsWith(scope.prefix) ? sourcePageId.slice(scope.prefix.length) : undefined) : this.downloadFolder(profileId)
+      const folder = scope ? this.downloadFolder(profileId, scope.dirResolver, pageId) : this.downloadFolder(profileId)
       // An extension that started this download chose the file name; its folders are created inside the downloads folder. Only a download
       // no page started can be one (see RequestedDownloads.take): the user's own download of the same address stays the user's.
       const requested = scope || resumed ? undefined : this.pendingDownloads.take(ses, sourceContents, [item.getURL(), ...item.getURLChain()], id)
@@ -318,7 +320,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       const answered: Promise<void> =
         ask || warn
           ? Promise.resolve()
-              .then(() => (warn && confirmExecutable ? confirmExecutable({ filename: basename(proposed), host: hostOfUrl(item.getURL()) }) : true))
+              .then(() => (warn && confirmExecutable ? confirmExecutable({ filename: basename(proposed), host: hostOfUrl(item.getURL()), pageId }) : true))
               .then(async (go) => {
                 if (!go) {
                   placeRefused = true
@@ -333,7 +335,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
                   if (!finished) emit(item.getState() === 'interrupted' ? 'interrupted' : 'progressing', true)
                   return
                 }
-                const answer = await ask({ filename: suggestedFileName(proposed, { platform: currentPlatform().id, folder }), folder, url: item.getURL() } satisfies SaveRequest)
+                const answer = await ask({ filename: suggestedFileName(proposed, { platform: currentPlatform().id, folder }), folder, url: item.getURL(), pageId } satisfies SaveRequest)
                 if (answer === null) {
                   placeRefused = true
                   return item.cancel()
