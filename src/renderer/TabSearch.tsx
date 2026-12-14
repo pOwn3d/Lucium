@@ -21,6 +21,7 @@ import {
   type TabSearchRow,
   type TabStateFilter
 } from '@shared/tab-search'
+import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { ICONS } from './command-icons'
 import './command-bar.css'
@@ -49,6 +50,7 @@ interface Undo {
  * five seconds). It opens no page: a line goes to a tab (its space comes with it) or brings a page back from the archive. Keys are in `shared/tab-search.ts`.
  */
 export function TabSearch() {
+  const scheme = useCardScheme()
   const snapshot = useSnapshot()
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<TabSearchFilters>(NO_FILTERS)
@@ -83,7 +85,7 @@ export function TabSearch() {
   const duplicates = plan.closeIds.length
   // The same dark glass as the command bar, over the page behind (command-bar.css reads it with the dark values of the tokens).
   const shown = activeTab(state)
-  const surface = cardSurface(pageColorBehind(shown ? (snapshot.runtime.tabs[shown.id]?.color ?? null) : undefined))
+  const surface = cardSurface(pageColorBehind(shown ? (snapshot.runtime.tabs[shown.id]?.color ?? null) : undefined), scheme)
 
   const choose = (row: TabSearchRow, choice: 'go' | 'beside') => {
     for (const action of choiceActions(state, row, choice)) void act.dispatch(action)
@@ -141,7 +143,7 @@ export function TabSearch() {
   const spaceChips = state.spaces.map((s) => ({ id: s.id, label: `${s.emoji} ${s.name}`.trim(), count: result.spaceCounts[s.id] ?? 0 }))
   let index = 0
   return (
-    <div className="palette cb-tabs cb-wide" role="dialog" aria-label={t('tabsearch.rechercher-un-onglet')} style={{ '--cb-fill': surface.fill, '--cb-edge': surface.edge, '--cb-ring': surface.ring } as React.CSSProperties}>
+    <div className="palette cb-tabs cb-wide" role="dialog" aria-label={t('tabsearch.rechercher-un-onglet')} style={{ colorScheme: scheme, '--cb-fill': surface.fill, '--cb-edge': surface.edge, '--cb-ring': surface.ring } as React.CSSProperties}>
       <div className="cb-strip">
         <span className="ts-mode">
           {ICONS.tab}

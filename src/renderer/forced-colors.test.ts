@@ -37,7 +37,14 @@ const SURFACES: Record<string, { selector: string; does: RegExp }> = {
   'the edge of a switch': { selector: ":root .settings-window input[type='checkbox'][role='switch'] {", does: /outline:\s*1px solid ButtonText/ },
   'a switch that is on': { selector: ":root .settings-window input[type='checkbox'][role='switch']:checked {", does: /background:\s*Highlight/ },
   'a switch of the translation panel that is on': { selector: ":root .translate-pop input[type='checkbox'][role='switch']:checked {", does: /background:\s*Highlight/ },
-  'the colour of a link-button': { selector: ':root .link-button.link-button {', does: /color:\s*LinkText/ }
+  'the colour of a link-button': { selector: ':root .link-button.link-button {', does: /color:\s*LinkText/ },
+  'the mark of the active favourite': { selector: '.sidebar .favorite.active {', does: MARK },
+  'the mark of the current line of a split view': { selector: '.sidebar .split-row.current {', does: MARK },
+  'the mark of the current profile': { selector: '.profile-list button.current {', does: MARK },
+  'the mark of the current chip of the spaces': { selector: '.sm-panel .sm-chip.current {', does: MARK },
+  'the mark of the selected card of ⌃Tab': { selector: '.tc-card.selected {', does: MARK },
+  'the ring of a thumb of the colour pad': { selector: '.bx-thumb:focus-visible {', does: MARK },
+  'the ring of the bubble of an « i »': { selector: '.pref-info:focus-visible::after {', does: MARK }
 }
 
 describe('forced-colors.css', () => {
@@ -52,6 +59,12 @@ describe('forced-colors.css', () => {
     const name = selector.replace(/ \{$/, '')
     const found = rules.filter((r) => (whole ? r.selector.split(/\s*,\s*/).includes(name) : r.selector.includes(name)))
     expect(found.some((r) => does.test(r.body)), selector).toBe(true)
+  })
+
+  it('marks the states only: no frame of Highlight on the same element at rest', () => {
+    const atRest = ['.sidebar .favorite', '.sidebar .split-row', '.profile-list button', '.sm-panel .sm-chip', '.tc-card', '.bx-thumb', '.pref-info', '.pref-info::after']
+    const framed = rules.filter((r) => r.body.includes('Highlight')).flatMap((r) => r.selector.split(/\s*,\s*/))
+    expect(framed.filter((selector) => atRest.includes(selector))).toEqual([])
   })
 
   it('writes colours as system keywords only: no hex, rgb(), hsl(), var() or named colour', () => {

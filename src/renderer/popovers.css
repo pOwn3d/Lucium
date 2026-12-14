@@ -11,13 +11,13 @@
   padding: 0 0 49px calc(8px + var(--sb-left, 0px));
 }
 
-.dlpop { color-scheme: dark; } /* its fill is computed dark from the page behind (popoverSurface): see site-panel.css */
 .backdrop.popover.popover-left .dlpop {
   position: relative; width: 320px; max-width: calc(100% - 16px); max-height: min(440px, calc(100% - 64px)); display: flex; flex-direction: column;
-  padding: 10px 6px 6px; border-radius: 20px; background: var(--scc-fill, var(--overlay)); border: 0; box-shadow: none;
+  padding: 10px 6px 6px; border-radius: 20px; background: var(--scc-fill, var(--overlay)); border: 0;
+  box-shadow: 0 0 0 1px light-dark(var(--line-strong), transparent), 0 10px 30px light-dark(var(--line-strong), transparent);
   color: var(--text); outline: 0; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
 }
-/* Same family as the site control center (site-panel.css): a card of dark glass with a bump pointing at its button, here the downloads button. */
+/* Same family as the site control center (site-panel.css): a card of glass with a bump pointing at its button, here the downloads button. */
 .dlpop::after {
   content: ''; position: absolute; left: 6px; bottom: -9px; width: 30px; height: 9px; background: var(--scc-fill, var(--overlay));
   clip-path: path('M0 0C7 0 9.500 9 15 9s8-9 15-9Z');

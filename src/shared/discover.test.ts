@@ -286,8 +286,8 @@ describe('a card for every function', () => {
 
 describe('the functions without a switch', () => {
   it('number a score and more, each with words in both languages, a name, a line and a place', () => {
-    expect(DISCOVER_EXTRAS.length).toBe(60)
-    expect(ALL_DISCOVER_ENTRIES.length).toBe(207)
+    expect(DISCOVER_EXTRAS.length).toBe(61)
+    expect(ALL_DISCOVER_ENTRIES.length).toBe(208)
     for (const language of ['fr', 'en'] as const) {
       setLanguage(language)
       for (const entry of DISCOVER_EXTRAS) {
@@ -309,7 +309,7 @@ describe('the functions without a switch', () => {
   })
 
   it('name what docs/fonctions.md lists as without a switch, and what the menus hold', () => {
-    const wanted = ['reader-mode', 'auto-reload', 'task-manager', 'import-browser', 'clear-site-data', 'extensions-page', 'private-window', 'window-sidebar', 'move-to-window', 'move-tab', 'guided-setup', 'annotate-page', 'panel-size', 'glass-effect', 'drop-links', 'app-icon', 'presets', 'certificate-warning', 'developer-tools', 'page-summary', 'fake-fill', 'share-annotated-window', 'blank-window', 'site-searches', 'space-videos', 'annotate-bar-position', 'delete-profile', 'command-bar-preview']
+    const wanted = ['reader-mode', 'auto-reload', 'task-manager', 'import-browser', 'clear-site-data', 'extensions-page', 'private-window', 'window-sidebar', 'move-to-window', 'move-tab', 'guided-setup', 'annotate-page', 'panel-size', 'glass-effect', 'drop-links', 'app-icon', 'presets', 'certificate-warning', 'developer-tools', 'page-summary', 'fake-fill', 'share-annotated-window', 'blank-window', 'site-searches', 'space-videos', 'annotate-bar-position', 'delete-profile', 'command-bar-preview', 'restart-without-extensions']
     for (const id of wanted) expect(ids(DISCOVER_EXTRAS), id).toContain(id)
   })
 

@@ -13,6 +13,7 @@ import { PERMISSION_ANCHOR, PERMISSION_ARM_MS, allowLabel, appLinkSchemeOf, mayR
 import { type ArchiveSource, type DownloadInfo, type PermissionRequest, type Space } from '@shared/model'
 import { speedOf, withSpeed } from '@shared/download-speed'
 import { canPauseDownload, downloadProgress, downloadStatus, fileExtension, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
+import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
 import { AnchoredBubble, ArchiveGlyph, BellGlyph, CameraGlyph, InfoGlyph, Invite, ListGroup, ListPanel, ListRow, PinGlyph, activeSpaceHue, useSpaceHue, type InviteTone } from './templates'
@@ -179,6 +180,7 @@ const NO_DOWNLOADS: DownloadInfo[] = []
 
 /** The downloads tray: a popover above the downloads button of the sidebar, one row per file. */
 export function DownloadsPanel() {
+  const scheme = useCardScheme()
   const snapshot = useSnapshot()
   const card = useRef<HTMLDivElement>(null)
   const act = api()
@@ -197,11 +199,11 @@ export function DownloadsPanel() {
   const buttons = { pause: snapshot?.state.settings.downloadPause === true, resumeRecorded: snapshot?.state.settings.downloadResume === true }
   const pausable = buttons.pause
   const reveal = revealLabel(platformOf(snapshot?.platform ?? 'darwin'))
-  // The same dark glass as the site control center, over the page behind.
+  // The same glass as the site control center, over the page behind.
   const tab = snapshot ? activeTab(snapshot.state) : undefined
-  const surface = popoverSurface(pageColorBehind(tab ? (snapshot?.runtime.tabs[tab.id]?.color ?? null) : undefined))
+  const surface = popoverSurface(pageColorBehind(tab ? (snapshot?.runtime.tabs[tab.id]?.color ?? null) : undefined), scheme)
   return (
-    <div ref={card} tabIndex={-1} className="dlpop" role="dialog" aria-label={t('sidebar.telechargements')} style={{ '--scc-fill': surface.fill } as React.CSSProperties}>
+    <div ref={card} tabIndex={-1} className="dlpop" role="dialog" aria-label={t('sidebar.telechargements')} style={{ colorScheme: scheme, '--scc-fill': surface.fill } as React.CSSProperties}>
       <div className="dlpop-head">
         <strong>{t('sidebar.telechargements')}</strong>
         {finished.length > 0 && (

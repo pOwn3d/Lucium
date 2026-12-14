@@ -344,7 +344,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   // What stands where the host is read is taken from the address alone, never from the title, which the page writes (`addressLabel`).
   const addressName = current ? address.host || addressLabel(current.url) : ''
   const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true) : false
-  // A split view's strips are always dark; a single page's bar takes the colour the page declares.
+  // A split view's strips follow the window; only a single page's bar takes the colour the page declares.
   const color = !pane && current ? tabInfo?.color : undefined
   const tint = color ? toolbarTint(color) : {}
   // The main process copies (it does not depend on this window having the focus) and says so in a toast; the glyph confirms it too.
@@ -357,7 +357,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   return (
     <div
       ref={rootRef}
-      className={`page-toolbar ${pane ? 'pane tk-dark' : ''} ${pane?.focused ? 'focused' : ''} ${draggable ? 'draggable' : ''}`}
+      className={`page-toolbar ${pane ? 'pane' : ''} ${pane?.focused ? 'focused' : ''} ${draggable ? 'draggable' : ''}`}
       style={{ ...tint, ...(leading > 0 ? { paddingLeft: 5 + leading } : {}), ...pane?.style } as CSSProperties}
       onMouseDown={pane && !pane.focused ? pane.onSelect : undefined}
     >

@@ -1,8 +1,8 @@
 /*
  * The command bar: a card 640 px wide for the
  * field alone and 720 px when there are lines to choose from, which come grouped by genre on the left with the preview of the highlighted one on the
- * right. Every colour and size is a token (tokens.css). The fill is the dark glass computed from the page behind (cardSurface: --cb-fill, --cb-edge,
- * --cb-ring, set by the interface), so the card reads the dark values of the tokens whatever the appearance of the system is (rule below).
+ * right. Every colour and size is a token (tokens.css). The fill is the glass computed from the page behind (cardSurface: --cb-fill, --cb-edge,
+ * --cb-ring, set by the interface together with the color-scheme that matches it).
  *
  * The size and the shape the user chose (Settings › Recherche › Apparence de la barre de commandes) reach this sheet as three custom properties the bar sets on
  * the card (shared/command-bar.ts, `barBox`): --cb-width (the card), --cb-list (the height the list grows to) and --cb-preview (the preview column). The values
@@ -15,9 +15,6 @@
  */
 
 body:is(.overlay, .little) .backdrop.cb-backdrop { display: block; padding: 0; background: transparent; }
-
-/* The card of the command bar has a fill computed dark from the page behind (cardSurface): its text takes the dark values of the tokens whatever the system appearance is. The Mini-fenêtre follows the system. */
-body.overlay .palette:not(.cb-little) { color-scheme: dark; }
 
 /* ---- the card ---- */
 body:is(.overlay, .little) .palette:not(.cb-little) {

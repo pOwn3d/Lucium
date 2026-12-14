@@ -991,6 +991,17 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     setting: { panel: 'settings', pane: 'tools' }
   },
   {
+    id: 'restart-without-extensions',
+    task: 'read',
+    level: 'advanced',
+    name: 'menu.redemarrer-sans-extensions',
+    summary: 'discover.sans-extensions-resume',
+    where: 'discover.menu-ou',
+    menus: { menu: ['menu.aide', 'menu.depannage', 'menu.redemarrer-sans-extensions'] },
+    keywords: 'extensions redemarrer sans extension depannage mode sans echec page ne charge pas bloque extension fautive restart without safe mode broken extension troubleshooting',
+    try: { kind: 'hint' }
+  },
+  {
     id: 'developer-tools',
     task: 'read',
     level: 'advanced',

@@ -54,12 +54,14 @@ describe('the default bar', () => {
     expect(rule('html.private .shell')).toMatch(/--toolbar-texture: repeating-linear-gradient\(135deg/)
   })
 
-  it('stays the dark surface, plain, in the strips of a split view whatever the window (they wear tk-dark)', () => {
+  it('follows the appearance of the window in the strips of a split view: the ground of the window at rest, the surface when focused, no forced scheme', () => {
     const pane = rule('.page-toolbar.pane')
-    expect(pane).toContain('--toolbar-bg: var(--surface-3)')
+    expect(pane).toContain('--toolbar-bg: var(--surface-2)')
     expect(pane).toContain('--toolbar-texture: none')
-    expect(barClasses(true)).toEqual(expect.arrayContaining(['page-toolbar', 'pane', 'tk-dark']))
-    expect(barClasses(false)).not.toContain('tk-dark')
+    expect(pane).toContain('box-shadow: inset 0 -1px 0 var(--line)')
+    expect(rule('.page-toolbar.pane.focused')).toContain('--toolbar-bg: var(--surface)')
+    expect(barClasses(true)).toEqual(expect.arrayContaining(['page-toolbar', 'pane']))
+    expect(barClasses(true)).not.toContain('tk-dark')
   })
 
   it('paints the bar with the colour and the texture together', () => {

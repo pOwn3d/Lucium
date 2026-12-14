@@ -37,7 +37,7 @@ export interface ControlsBackdrop {
   appearance: 'light' | 'dark'
   /** The toolbar is shown, above the page card: the buttons sit over it. Hidden, they sit over the window itself. */
   toolbar: boolean
-  /** A split view: its strips are always dark, whatever the page or the window. */
+  /** A split view: its strips follow the appearance of the window, whatever colour the page asked for. */
   split: boolean
   /** The colour the page asked for its bar (`theme-color`), hex; none for a page that declares none. */
   pageColor?: string
@@ -49,7 +49,7 @@ export interface ControlsBackdrop {
 export function controlsSymbolColor(back: ControlsBackdrop): string {
   const onScheme = (appearance: 'light' | 'dark'): string => (appearance === 'light' ? CONTROLS_SYMBOL.onLight : CONTROLS_SYMBOL.onDark)
   if (!back.toolbar) return onScheme(back.appearance)
-  if (back.split) return CONTROLS_SYMBOL.onDark
+  if (back.split) return onScheme(back.appearance)
   // Black or white, whichever reads more on the bar the page chose: the rule of the glyphs of the toolbar (shared/theme.ts, `toolbarTint`).
   if (back.pageColor) return contrastOf(CONTROLS_SYMBOL.onLight, back.pageColor) >= contrastOf(CONTROLS_SYMBOL.onDark, back.pageColor) ? CONTROLS_SYMBOL.onLight : CONTROLS_SYMBOL.onDark
   return back.privateBar ? CONTROLS_SYMBOL.onDark : onScheme(back.appearance)

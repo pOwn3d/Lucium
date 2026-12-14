@@ -11,8 +11,7 @@
 body.overlay .backdrop.popover:not(.popover-left) { padding: 51px var(--popover-right, 13px) 0 0; }
 
 body.overlay .scc {
-  /* The fill is computed dark from the page behind (popoverSurface): the text takes the dark values of the tokens whatever the system appearance is. */
-  color-scheme: dark;
+  /* The fill is computed from the page behind (popoverSurface): the component sets it, with the color-scheme that matches. */
   --scc-fill: var(--overlay);
   --scc-tile: var(--surface-3);
   position: relative;
@@ -25,7 +24,8 @@ body.overlay .scc {
   border: 0;
   border-radius: 20px;
   background: var(--scc-fill);
-  box-shadow: none;
+  /* A light card over a white page needs an edge of its own; the dark one does without. */
+  box-shadow: 0 0 0 1px light-dark(var(--line-strong), transparent), 0 10px 30px light-dark(var(--line-strong), transparent);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;

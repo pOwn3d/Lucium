@@ -1,8 +1,10 @@
 // The file library in a DOM, its bridge recorded (no window): its states, its filters, and what each row asks for.
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLanguage, t } from '@shared/i18n'
 import type { LibraryEntry, LibraryReply, LibraryView } from '@shared/file-library'
 import { createInitialState } from '@shared/sidebar'
 
@@ -49,6 +51,32 @@ describe('the file library', () => {
     await click(button('Captures'))
     expect(rows()).toEqual(['capture-1.png'])
     expect(button('Captures').getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('says the whole of a row in its tooltip: name, kind, folder, date and size', async () => {
+    holder.api.fileLibrary.mockResolvedValue(reply({ entries: [entry('download', 'rapport.pdf'), entry('export', 'signets.html')], total: 2 }))
+    await render()
+    const [withSize, without] = [...host.querySelectorAll<HTMLElement>('.lp-main')].map((el) => el.title)
+    const [subtitle, meta] = [host.querySelector('.lp-sub')!.textContent, host.querySelector('.lp-meta')!.textContent]
+    expect(withSize).toBe(`rapport.pdf · ${subtitle} · ${meta}`)
+    expect(without).toMatch(/^signets\.html · Export · d · /)
+  })
+
+  it('keeps its note short in every language', () => {
+    for (const language of ['fr', 'en', 'es'] as const) {
+      setLanguage(language)
+      expect(t('file-library.ce-que-la-liste-contient').length, language).toBeLessThanOrEqual(120)
+    }
+    setLanguage('fr')
+  })
+
+  it('puts the size under the name, and lets the name wrap, when the list is narrow', () => {
+    const css = readFileSync('src/renderer/file-library.css', 'utf8')
+    expect(css).toMatch(/\.filelibrary \.lp-body \{ container-type: inline-size; \}/)
+    const narrow = /@container \(max-width: 420px\) \{([\s\S]*?)\n\}/.exec(css)![1]!
+    expect(narrow).toMatch(/\.filelibrary \.lp-row \{ display: grid;/)
+    expect(narrow).toMatch(/\.filelibrary \.lp-meta \{ grid-area: 2 \/ 1;/)
+    expect(narrow).toMatch(/\.filelibrary \.lp-title \{ white-space: normal; overflow-wrap: anywhere; \}/)
   })
 
   it('says it is loading, then that there is nothing yet', async () => {

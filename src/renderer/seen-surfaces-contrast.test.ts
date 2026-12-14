@@ -130,14 +130,12 @@ const CARD_PARTS: readonly CardPart[] = [
   { name: 'button of a download', css: popoversCss, selector: '.dlpop .dlpop-button', min: AA_CONTROL, grounds: ['card', '--tile'] }
 ]
 
-/** The parts of the two cards under their minimum, for a stylesheet of tokens and a fill of the card. */
-function cardFailures(parts: readonly CardPart[], fillOf: (page: string) => string, tokens = tokensCss): string[] {
+/** The parts of the two cards under their minimum, for a stylesheet of tokens and a fill of the card, in one appearance. */
+function cardFailures(parts: readonly CardPart[], fillOf: (page: string) => string, scheme: Scheme = 'dark'): string[] {
   const lines: string[] = []
-  // Both cards say `color-scheme: dark` (dark-glass-scheme.test.ts): their tokens are the dark ones whatever the appearance of the system.
-  const scheme: Scheme = 'dark'
   for (const contrast of CONTRASTS) {
     for (const hue of HUES) {
-      const values = tokensAt(tokens, scheme, hue, contrast)
+      const values = tokensAt(tokensCss, scheme, hue, contrast)
       // The hue only moves the accent: the other pages are measured at one hue.
       for (const page of hue === 250 ? PAGES : ['#ffffff']) {
         const card = parseColor(fillOf(page))!
@@ -163,9 +161,13 @@ describe('the site control center and the downloads popover, over any page', () 
     expect(cardFailures(CARD_PARTS, fill).slice(0, 8)).toEqual([])
   })
 
-  it('read the main text at 4.5:1 on the buttons of the top row', () => {
-    const text = colorOf(tokenValues(tokensCss, { scheme: 'dark', hue: 250 }), declared(sitePanelCss, scc('.scc-tile'), 'color'), 'dark')
-    for (const page of PAGES) expect(contrastRatio(text, popoverSurface(page).tile), page).toBeGreaterThanOrEqual(AA_TEXT)
+  it('read the same in the light appearance, on the light card', () => {
+    expect(cardFailures(CARD_PARTS, (page) => popoverSurface(page, 'light').fill, 'light').slice(0, 8)).toEqual([])
+  })
+
+  it.each(['light', 'dark'] as const)('read the main text at 4.5:1 on the buttons of the top row (%s)', (scheme) => {
+    const text = colorOf(tokenValues(tokensCss, { scheme, hue: 250 }), declared(sitePanelCss, scc('.scc-tile'), 'color'), scheme)
+    for (const page of PAGES) expect(contrastRatio(text, popoverSurface(page, scheme).tile), page).toBeGreaterThanOrEqual(AA_TEXT)
   })
 
   it('measure what they say: the lighter card, the help grey for a status and the fainter buttons each fail', () => {
@@ -651,5 +653,45 @@ describe('the texts of the annotation bar', () => {
     expect(letter).not.toBe(sheet)
     expect(barFailures(letter).filter((line) => line.startsWith('letter of a shortcut')).length).toBeGreaterThan(0)
     expect(barFailures(letter).every((line) => line.startsWith('letter of a shortcut'))).toBe(true)
+  })
+})
+
+// ---------- the strip of a pane of a split view ----------
+
+describe('the strip over a pane of a split view, in both appearances', () => {
+  /** The inks of the strip under their minimum, for a toolbar sheet: at rest, under the pointer and focused. */
+  function stripFailures(css: string): string[] {
+    const lines: string[] = []
+    const pane = '.page-toolbar.pane'
+    for (const { id, theme } of SPACE_THEMES) {
+      for (const scheme of ['light', 'dark'] as const) {
+        for (const contrast of CONTRASTS) {
+          const values = shellValues(theme, scheme, contrast, [css])
+          for (const state of [pane, `${pane}:hover`, `${pane}.focused`]) {
+            const ground = colorOf(values, declared(css, state, '--toolbar-bg'), scheme)
+            for (const [name, min] of [['--tb-text', AA_TEXT], ['--tb-rest', AA_TEXT], ['--tb-icon', AA_CONTROL]] as const) {
+              const ratio = contrastRatio(colorOf(values, declared(css, pane, name), scheme), ground)
+              if (ratio < min) lines.push(`${name} on ${state} (${id}, ${scheme}${label(contrast)}): ${ratio.toFixed(2)}:1, needs ${min}`)
+            }
+          }
+        }
+      }
+    }
+    return lines
+  }
+
+  it('reads the address at 4.5:1 and the glyphs at 3:1 at every colour of a space', () => {
+    expect(stripFailures(toolbarCss).slice(0, 8)).toEqual([])
+  })
+
+  it('is light in the light appearance', () => {
+    const values = shellValues(defaultTheme(), 'light', false, [toolbarCss])
+    expect(relativeLuminance(colorOf(values, declared(toolbarCss, '.page-toolbar.pane', '--toolbar-bg'), 'light'))).toBeGreaterThan(0.7)
+  })
+
+  it('measures what it says: a ground that stays dark under the light inks fails', () => {
+    const dark = toolbarCss.replace('--toolbar-bg: var(--surface-2); --toolbar-texture: none', '--toolbar-bg: var(--fixed-2a2a31); --toolbar-texture: none')
+    expect(dark).not.toBe(toolbarCss)
+    expect(stripFailures(dark).some((line) => line.includes('light'))).toBe(true)
   })
 })

@@ -112,22 +112,26 @@ export function FileLibrary() {
       )}
       {shown.length > 0 && (
         <ListGroup>
-          {shown.map((entry) => (
-            <ListRow
-              key={entry.id}
-              icon={fileExtension(entry.name) || '•'}
-              title={entry.name}
-              subtitle={[KIND_LABELS[entry.kind](), entry.folder, formatWhen(entry.at)].filter(Boolean).join(' · ')}
-              meta={entry.bytes === null ? undefined : formatBytes(entry.bytes)}
-              hint={entry.name}
-              onOpen={() => open(entry)}
-              actions={
-                <button type="button" className="tk-btn quiet filelibrary-reveal" title={reveal} aria-label={t('file-library.action-nom', { action: reveal, name: entry.name })} onClick={() => void ask({ action: 'reveal', id: entry.id })}>
-                  <RevealGlyph />
-                </button>
-              }
-            />
-          ))}
+          {shown.map((entry) => {
+            const subtitle = [KIND_LABELS[entry.kind](), entry.folder, formatWhen(entry.at)].filter(Boolean).join(' · ')
+            const size = entry.bytes === null ? undefined : formatBytes(entry.bytes)
+            return (
+              <ListRow
+                key={entry.id}
+                icon={fileExtension(entry.name) || '•'}
+                title={entry.name}
+                subtitle={subtitle}
+                meta={size}
+                hint={[entry.name, subtitle, size].filter(Boolean).join(' · ')}
+                onOpen={() => open(entry)}
+                actions={
+                  <button type="button" className="tk-btn quiet filelibrary-reveal" title={reveal} aria-label={t('file-library.action-nom', { action: reveal, name: entry.name })} onClick={() => void ask({ action: 'reveal', id: entry.id })}>
+                    <RevealGlyph />
+                  </button>
+                }
+              />
+            )
+          })}
         </ListGroup>
       )}
       {total > entries.length && <p className="tk-status">{tp('file-library.plus-anciens', total - entries.length)}</p>}

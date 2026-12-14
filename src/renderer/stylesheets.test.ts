@@ -178,13 +178,9 @@ describe('the migrated stylesheets', () => {
   })
 
   it('do not force the dark scheme: the window follows the system, or what View > Appearance forces (decision R6b)', () => {
-    // Three cards are drawn on a fill computed dark from the page behind them (cardSurface, popoverSurface): their text must read the dark tokens, so they say so
-    // (dark-glass-scheme.test.ts checks those rules). The dark Glance card (find-peek.css) is the same case: it is dark when the page behind it is.
-    // Nothing else in a migrated sheet does.
+    // The dark Glance card (find-peek.css) is dark when the page behind it is. Nothing else in a migrated sheet does: the cards drawn over a page
+    // (cardSurface, popoverSurface) get their scheme from their component (card-scheme.test.ts).
     const darkGlass: Record<string, RegExp> = {
-      'site-panel.css': /^body\.overlay \.scc$/,
-      'popovers.css': /^\.dlpop$/,
-      'command-bar.css': /^body\.overlay \.palette:not\(\.cb-little\)$/,
       'find-peek.css': /^\.pk-card\.dark$/
     }
     for (const name of Object.keys(MIGRATED)) {

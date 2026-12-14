@@ -12,6 +12,7 @@ import { activeTab } from '@shared/sidebar'
 import { activeProfileId } from '@shared/profiles'
 import { privateEntryButtons } from '@shared/private-window'
 import { copyAddressPress, listedInPrivateMode, opensAsAddress, rowAddress, opensPrivately, privatePageOf, privatePress, privatePreview, refusedInPrivate } from '@shared/command-bar-private'
+import { useCardScheme } from './card-scheme'
 import { PrivateModeButton, PrivateModeStrip } from './CommandBarPrivate'
 import { hostOf, isNonWebAddress } from '@shared/url'
 import { api, useSnapshot } from './api'
@@ -89,6 +90,7 @@ const goesSomewhere = (c: Candidate) => c.kind === 'tab' || c.kind === 'space' |
  * pages and searches only, a choice is sent to the window (which grows to hold the page) and Escape closes the window.
  */
 export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; initial: string; little?: { id: string } }) {
+  const scheme = useCardScheme()
   const snapshot = useSnapshot()
   const [query, setQuery] = useState(initial)
   const [selected, setSelected] = useState(0)
@@ -692,7 +694,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
 
   // The card is a dark tint over whatever the page behind it is: the colour the tab reports stands for that page.
   const shown = activeTab(snapshot.state)
-  const surface = cardSurface(pageColorBehind(shown ? (snapshot.runtime.tabs[shown.id]?.color ?? null) : undefined))
+  const surface = cardSurface(pageColorBehind(shown ? (snapshot.runtime.tabs[shown.id]?.color ?? null) : undefined), scheme)
   // 640 px for the field alone, 720 px with lines to choose from and the preview of the highlighted one on the right; the mini window fills its own.
   const layout = barLayout(candidates.length, !!little)
   // The size and the shape the user chose (Settings › Recherche): the width, the height of the list and the preview column, which the style sheet reads.
@@ -736,8 +738,8 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
       className={`palette ${layout.width === BAR_WIDTH.field ? 'cb-field' : ''} ${layout.preview ? 'cb-wide' : ''} ${mode === 'split' ? 'cb-split' : ''} ${little ? 'cb-little' : ''} ${privateOn ? 'cb-priv' : ''}`}
       role="dialog"
       aria-label={t('cmd.barre-de-commandes')}
-      // The card is a dark tint over the page behind it (cardSurface), read with the dark values of the tokens (command-bar.css). A mini window has the colours of its own window.
-      style={little ? undefined : ({ '--cb-fill': surface.fill, '--cb-edge': surface.edge, '--cb-ring': surface.ring, '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px`, '--cb-preview': `${box.previewWidth}px` } as React.CSSProperties)}
+      // The card is a tint over the page behind it (cardSurface), read with the tokens of the same scheme. A mini window has the colours of its own window.
+      style={little ? undefined : ({ colorScheme: scheme, '--cb-fill': surface.fill, '--cb-edge': surface.edge, '--cb-ring': surface.ring, '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px`, '--cb-preview': `${box.previewWidth}px` } as React.CSSProperties)}
     >
       {/* The mini window says where the page it opens will go: "Mini-fenêtre · 💼 Travail" (the space the main window is on, which ⌘O opens it in). */}
       {little && targetSpace && (

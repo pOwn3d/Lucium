@@ -19,6 +19,7 @@ import { renamedBoost } from '@shared/boost-rows'
 import { clearHostOfUrl, isClearedOnClose } from '@shared/site-clear'
 import { READABLE_LABELS, isReadableWebPage, siteReadableOf, type ReadableMode } from '@shared/readable-mode'
 import { blockingFacts, pageStorage, readSections, sectionSummary, sectionTitle, toggleSection, writeSections, type SectionSummary, type SiteFacts, type SiteSectionId } from '@shared/site-sections'
+import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { EXTENSIONS_PUZZLE_PATH } from './components/favicon-icon'
 import { Shields } from './Shields'
@@ -382,6 +383,7 @@ export function SiteSection({ id, open, summary, onToggle, children }: { id: Sit
  * fold back to the button before the layer goes away (the host removes the panel once it is over).
  */
 export function SitePanel({ closing = false }: { closing?: boolean }) {
+  const scheme = useCardScheme()
   const snapshot = useSnapshot()
   const [confirmClear, setConfirmClear] = useState(false)
   // A Tweak of the list being renamed in place, or waiting for the answer to "Supprimer ?" (one at a time).
@@ -411,8 +413,8 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   if (!snapshot) return null
   const { state, extensions } = snapshot
   const tab = activeTab(state)
-  const surface = popoverSurface(pageColorBehind(tab ? (snapshot.runtime.tabs[tab.id]?.color ?? null) : undefined))
-  const style = { '--scc-fill': surface.fill, '--scc-tile': surface.tile } as CSSProperties
+  const surface = popoverSurface(pageColorBehind(tab ? (snapshot.runtime.tabs[tab.id]?.color ?? null) : undefined), scheme)
+  const style = { colorScheme: scheme, '--scc-fill': surface.fill, '--scc-tile': surface.tile } as CSSProperties
   const arrow = (
     <svg className="scc-arrow" width="30" height="9" viewBox="0 0 30 9" aria-hidden="true">
       <path d="M0 9C7 9 9.500 0 15 0s8 9 15 9Z" fill="currentColor" />
