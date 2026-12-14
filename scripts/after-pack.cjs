@@ -11,11 +11,13 @@
 //    taken out before the signature seals it: the package carries no code that is not Lucium's or its engine's.
 // 4. The modes of a Linux package. The Electron archive carries 0666 and 0777; they are put back to 0644 and 0755 (scripts/linux-modes.cjs).
 // 5. koffi on macOS. The package carries the binary of its own processor and no other, else the build stops (scripts/koffi-package.cjs).
+// 6. The sentences macOS asks its permissions with, in French, English and Spanish (scripts/infoplist-strings.cjs).
 const { existsSync, mkdirSync, readdirSync, rmSync } = require('node:fs')
 const { dirname, join, resolve } = require('node:path')
 const { noticesDirs, putElectronNotices, shippedNoticeProblems } = require('./notices/shipped-notices.cjs')
 const { normalizeLinuxModes } = require('./linux-modes.cjs')
 const { BUILDER_ARCHES, koffiPackageProblems } = require('./koffi-package.cjs')
+const { putInfoPlistStrings } = require('./infoplist-strings.cjs')
 
 /** The Electron distribution the build is made on: the one handed to electron-builder (`electronDist`, the castLabs build), else the package's. */
 function engineDist(context) {
@@ -55,4 +57,5 @@ exports.default = async function afterPack(context) {
   const languages = existsSync(original) ? readdirSync(original).filter((name) => name.endsWith('.lproj')) : []
   // Without the original folders, the two languages of the application are enough to tell macOS what it speaks.
   for (const name of languages.length > 0 ? languages : ['fr.lproj', 'en.lproj']) mkdirSync(join(resources, name), { recursive: true })
+  putInfoPlistStrings(resources)
 }

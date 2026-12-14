@@ -165,6 +165,9 @@ mac:
     # The permission "Réseau local" of macOS (System Settings › Privacy & Security): without this key the application is never offered it, and the pages of
     # the devices of the home (a box, a NAS, Home Assistant at homeassistant.local) fail with ERR_ADDRESS_UNREACHABLE while another browser opens them.
     NSLocalNetworkUsageDescription: Lucium ouvre les pages des appareils de votre réseau local (domotique, NAS, imprimante, serveur de la maison).
+    # The languages of the InfoPlist.strings that scripts/after-pack.cjs puts in the bundle, so that the sentence above is read in the language of the
+    # Mac. macOS still counts the *.lproj folders of Electron: this list adds to them, it does not narrow the languages of the application.
+    CFBundleLocalizations: [fr, en, es]
     # What makes the app selectable as default browser in System Settings.
     CFBundleURLTypes:
       - CFBundleURLName: Web site URL
