@@ -613,6 +613,22 @@ describe('⌥⌘M held for every application (shell/annotate-wiring.ts, shell/pa
   const realPlatform = process.platform
   afterEach(() => Object.defineProperty(process, 'platform', { value: realPlatform }))
 
+  it.each([['linux', 'wayland', true], ['darwin', 'wayland', undefined]] as const)('tells the interface that a held shortcut may stay silent under Wayland only (%s)', async (system, session, uncertain) => {
+    Object.defineProperty(process, 'platform', { value: system })
+    vi.stubEnv('XDG_SESSION_TYPE', session)
+    try {
+      await run()
+      const { windows, engine } = await worlds()
+      const contents = windows.made[0]!.webContents
+      const event = { sender: { id: contents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }, senderFrame: undefined as unknown }
+      event.senderFrame = event.sender.mainFrame
+      const snapshot = (await engine.ipcHandle.get(Channel.getSnapshot)!(event)) as UiSnapshot
+      expect(snapshot.globalShortcutUncertain).toBe(uncertain)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it.each(['darwin', 'win32', 'linux'] as const)('tells the interface that the system refused the keys, and leaves the setting on (%s)', async (system) => {
     Object.defineProperty(process, 'platform', { value: system })
     await run({ taken: [PAGE_TOGGLE_SHORTCUT] })

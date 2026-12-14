@@ -32,6 +32,7 @@ import { showSystemNotice } from './system-notice'
 import { batterySaver } from './battery-saver'
 import { scrollBarsOfSnapshot, systemScrollBars } from './system-scroll-bars'
 import { littleShortcutOfSnapshot } from './little-shortcut'
+import { shortcutDeliveryOfSnapshot } from './shortcut-delivery'
 import { annotateShortcutOfSnapshot } from './page-annotate'
 import { runTransfer, type TransferResult, type TransferSide } from './tab-transfer'
 import { leavesWindowEmpty, tabIsLive } from '@shared/tab-transfer'
@@ -532,6 +533,7 @@ export class Browser extends BrowserLayout {
       ...updatesByPackageOfSnapshot(),
       ...littleShortcutOfSnapshot(),
       ...annotateShortcutOfSnapshot(),
+      ...shortcutDeliveryOfSnapshot(),
       sidePanel: this.sidePanel ? { extensionId: this.sidePanel.extensionId, name: this.sidePanel.name } : null,
       ...this.webPanelOfSnapshot(),
       toast: this.toast

@@ -472,6 +472,8 @@ export interface UiSnapshot {
   littleShortcutTaken?: true
   /** ⌥⌘M from any application is switched on, and the system refused the keys (main/shell/page-annotate.ts). Absent otherwise. */
   annotateGlobalTaken?: true
+  /** Linux under Wayland: a system-wide shortcut the system granted may still never be heard (shared/display-media.ts, `globalShortcutUncertain`). Absent otherwise. */
+  globalShortcutUncertain?: true
   sidePanel: SidePanelState | null
   /** The web panel docked beside the page, when there is one (it takes the place of an extension's side panel: one at a time). Absent without one. */
   webPanel?: WebPanelState | null

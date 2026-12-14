@@ -43,4 +43,11 @@ describe.each(['fr', 'en', 'es'] as const)('the row of the shortcut of the mini 
     setLanguage(language)
     expect(draw({ littleShortcutTaken: true }, { newLittleArc: '' })).toContain(text('settings.la-commande-nouvelle-mini-fenetre-n-a-pas-de-raccourci'))
   })
+
+  it('adds the Wayland caution under a shortcut that is held, and nowhere else', () => {
+    setLanguage(language)
+    expect(draw({ globalShortcutUncertain: true })).toContain(text('settings.shortcut-wayland'))
+    expect(draw({ globalShortcutUncertain: true, littleShortcutTaken: true })).not.toContain(text('settings.shortcut-wayland'))
+    expect(draw({ platform: 'darwin' })).not.toContain(text('settings.shortcut-wayland'))
+  })
 })

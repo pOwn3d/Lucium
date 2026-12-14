@@ -45,7 +45,7 @@ export const PAGE_EDITS = ['undo', 'redo', 'clear', 'clear-all'] as const
 export type PageEdit = (typeof PAGE_EDITS)[number]
 
 /** Why the layer is not on the page on screen: the address takes none, or the page refused it, or the shortcut is held by another application. */
-export type PageNote = 'refused' | 'shortcut' | 'shortcut-own' | null
+export type PageNote = 'refused' | 'shortcut' | 'shortcut-own' | 'shortcut-wayland' | null
 
 /** What the command window shows: whether the annotation is on, the mode, the brush, and the note. */
 export interface PageAnnotateState {

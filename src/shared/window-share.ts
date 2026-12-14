@@ -62,6 +62,8 @@ export interface ShareState {
    * the annotation of a page, which has the same shortcut, holds it).
    */
   shortcut: 'on' | 'off' | 'taken' | 'own'
+  /** Set while the shortcut is `on` and the system cannot promise to deliver it (Linux under Wayland). Absent otherwise. */
+  shortcutUncertain?: true
   /** The shared window is listed but not on the screen: minimized, hidden, or on another desktop. macOS tells it; false when it cannot tell. */
   hidden: boolean
   /** The picture of the view is black for BLANK_ROUNDS samples in a row (see window-share-picture.ts): no picture reaches the share. */
@@ -81,9 +83,10 @@ export function shareNoticeOf(state: Pick<ShareState, 'missing' | 'hidden' | 'bl
 
 /**
  * The text under the switch of ⌥⌘P when the shortcut is wanted and not held, by its key: another application has it, or the annotation of a
- * page (Lucium itself, which must not be called « another application »). Null when there is nothing to say.
+ * page (Lucium itself, which must not be called « another application »); held under Wayland, that it may stay silent. Null when there is nothing to say.
  */
-export function shortcutHintKey(shortcut: ShareState['shortcut']): 'window-share.raccourci-pris' | 'window-share.raccourci-pris-annotation' | null {
+export function shortcutHintKey(shortcut: ShareState['shortcut'], uncertain?: boolean): 'window-share.raccourci-pris' | 'window-share.raccourci-pris-annotation' | 'window-share.raccourci-wayland' | null {
+  if (shortcut === 'on' && uncertain) return 'window-share.raccourci-wayland'
   if (shortcut === 'taken') return 'window-share.raccourci-pris'
   return shortcut === 'own' ? 'window-share.raccourci-pris-annotation' : null
 }

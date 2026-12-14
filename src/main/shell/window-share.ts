@@ -20,6 +20,7 @@ import {
 } from '@shared/window-share'
 import { DEFAULT_BRUSH, isBrush, isEditCommand, type Brush, type DrawAction } from '@shared/window-share-draw'
 import { PASS_SHORTCUT, isPassClick, sourcePoint, type PassClick, type PassNote } from '@shared/window-share-pass'
+import { shortcutUncertainHere } from './shortcut-delivery'
 import type { NativeAccess } from './window-share-native'
 import { t } from '@shared/i18n'
 import { isFromSurface, sourceForView } from '@shared/surface-guard'
@@ -345,6 +346,7 @@ export class WindowShare {
       pass: this.pass,
       passNote: this.passNote,
       shortcut: this.shortcutState(),
+      ...(this.shortcutHeld && shortcutUncertainHere() ? { shortcutUncertain: true as const } : {}),
       hidden: this.hidden,
       blank: this.blank
     }

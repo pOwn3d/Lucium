@@ -83,7 +83,8 @@ const COLOR_LABEL: Record<DrawColor, () => string> = {
 const NOTE: Record<NonNullable<PageNote>, () => string> = {
   refused: () => t('page-annotate.note-refusee'),
   shortcut: () => t('page-annotate.note-raccourci'),
-  'shortcut-own': () => t('page-annotate.note-raccourci-partage')
+  'shortcut-own': () => t('page-annotate.note-raccourci-partage'),
+  'shortcut-wayland': () => t('page-annotate.note-raccourci-wayland')
 }
 
 /** The brush the window sends: a change keeps the others. The main process checks it against the palette. */

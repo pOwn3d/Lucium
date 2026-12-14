@@ -831,6 +831,21 @@ describe('starting the annotation', () => {
     expect(page.runAnnotateLayer).toHaveBeenCalledTimes(2)
   })
 
+  it.each([['linux', 'wayland', 'shortcut-wayland'], ['darwin', 'wayland', null]] as const)('a held shortcut carries the Wayland caution under Wayland only (%s)', async (platform, session, note) => {
+    const real = process.platform
+    Object.defineProperty(process, 'platform', { value: platform })
+    vi.stubEnv('XDG_SESSION_TYPE', session)
+    try {
+      target = asTarget(fakePage('a'))
+      annotate.start()
+      await flush()
+      expect(lastState().note).toBe(note)
+    } finally {
+      Object.defineProperty(process, 'platform', { value: real })
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('a shortcut held by another application is not taken, and the state says so', async () => {
     electron.taken.value = true
     target = asTarget(fakePage('a'))

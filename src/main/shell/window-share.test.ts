@@ -675,6 +675,21 @@ describe('the shortcut ⌥⌘P', () => {
     expect(command.webContents.send.mock.calls.at(-1)![1]).toMatchObject({ shortcut: 'on' })
   })
 
+  it.each([['linux', 'wayland', true], ['darwin', 'wayland', undefined]] as const)('says a held shortcut may stay silent under Wayland only (%s)', async (platform, session, uncertain) => {
+    const real = process.platform
+    Object.defineProperty(process, 'platform', { value: platform })
+    vi.stubEnv('XDG_SESSION_TYPE', session)
+    try {
+      const { call } = openShare()
+      const command = electron.windows[0]!
+      await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
+      expect(command.webContents.send.mock.calls.at(-1)![1].shortcutUncertain).toBe(uncertain)
+    } finally {
+      Object.defineProperty(process, 'platform', { value: real })
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('says so when another application holds the shortcut', async () => {
     electron.register.mockReturnValue(false)
     const { call } = openShare()
@@ -698,6 +713,8 @@ describe('the shortcut ⌥⌘P', () => {
     expect(shortcutHintKey('own')).toBe('window-share.raccourci-pris-annotation')
     expect(shortcutHintKey('on')).toBeNull()
     expect(shortcutHintKey('off')).toBeNull()
+    expect(shortcutHintKey('on', true)).toBe('window-share.raccourci-wayland')
+    expect(shortcutHintKey('taken', true)).toBe('window-share.raccourci-pris')
     expect(fr['window-share.raccourci-pris-annotation']).toContain('Lucium')
     expect(fr['window-share.raccourci-pris-annotation']).not.toContain('autre application')
     expect(fr['page-annotate.note-raccourci-partage']).not.toContain('autre application')

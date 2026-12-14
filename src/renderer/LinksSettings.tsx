@@ -73,17 +73,21 @@ export function LinkRoutes({ snapshot, update }: PaneProps) {
   )
 }
 
+/** The text of a row of a system-wide shortcut, with the Wayland caution after it. */
+const withCaution = (hint: string, muted: boolean | undefined): string => (muted ? `${hint} ${t('settings.shortcut-wayland')}` : hint)
+
 /** ⌥⌘N, the mini window from any application: in Clavier et souris › Raccourcis dans toutes les applications. */
 export function LittleShortcutRow({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   const platform = platformOf(snapshot.platform)
   const accelerator = effectiveAccelerator('newLittleArc', settings.keyBindings, platform)
   const shortcut = accelerator ? formatAccelerator(accelerator, platform) : ''
+  const muted = settings.littleArcShortcut && !snapshot.littleShortcutTaken && snapshot.globalShortcutUncertain
   return (
     <Check
       settingKey="littleArcShortcut"
       label={t('settings.raccourci-de-la-mini-fenetre-dans-toutes-les-applications')}
-      hint={accelerator ? t(snapshot.littleShortcutTaken ? 'settings.little-shortcut-taken' : 'settings.little-shortcut-on', { shortcut }) : t('settings.la-commande-nouvelle-mini-fenetre-n-a-pas-de-raccourci')}
+      hint={accelerator ? withCaution(t(snapshot.littleShortcutTaken ? 'settings.little-shortcut-taken' : 'settings.little-shortcut-on', { shortcut }), muted) : t('settings.la-commande-nouvelle-mini-fenetre-n-a-pas-de-raccourci')}
       checked={settings.littleArcShortcut}
       disabled={!accelerator}
       onChange={(littleArcShortcut) => update({ littleArcShortcut })}
@@ -94,11 +98,12 @@ export function LittleShortcutRow({ snapshot, update }: PaneProps) {
 
 /** ⌥⌘M, the page annotation from any application: under the row of the mini window. */
 export function AnnotateShortcutRow({ snapshot, update }: PaneProps) {
+  const muted = snapshot.state.settings.annotateGlobalShortcut && !snapshot.annotateGlobalTaken && snapshot.globalShortcutUncertain
   return (
     <Check
       settingKey="annotateGlobalShortcut"
       label={t('settings.annoter-depuis-toute-application')}
-      hint={t(snapshot.annotateGlobalTaken ? 'settings.annotate-shortcut-taken' : 'settings.m-annote-la-page-meme-depuis-une-autre')}
+      hint={withCaution(t(snapshot.annotateGlobalTaken ? 'settings.annotate-shortcut-taken' : 'settings.m-annote-la-page-meme-depuis-une-autre'), muted)}
       more={t('settings.annoter-depuis-toute-application-aide')}
       checked={snapshot.state.settings.annotateGlobalShortcut}
       onChange={(annotateGlobalShortcut) => update({ annotateGlobalShortcut })}

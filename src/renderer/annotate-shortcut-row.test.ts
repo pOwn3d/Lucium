@@ -37,4 +37,11 @@ describe.each(['fr', 'en', 'es'] as const)('the row of ⌥⌘M from any applicat
     expect(draw({})).toContain(text('settings.m-annote-la-page-meme-depuis-une-autre'))
     expect(draw({})).not.toContain(text('settings.annotate-shortcut-taken'))
   })
+
+  it('adds the Wayland caution under a shortcut that is held, and nowhere else', () => {
+    setLanguage(language)
+    expect(draw({ globalShortcutUncertain: true })).toContain(text('settings.shortcut-wayland'))
+    expect(draw({ globalShortcutUncertain: true, annotateGlobalTaken: true })).not.toContain(text('settings.shortcut-wayland'))
+    expect(draw({ platform: 'darwin' })).not.toContain(text('settings.shortcut-wayland'))
+  })
 })

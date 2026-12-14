@@ -309,7 +309,7 @@ api.onState((state: ShareState) => {
   passing = state.pass
   passNote = state.passNote
   // The switch keeps the choice of the user: a shortcut that is not held says who has it, it does not untick the switch.
-  const hint = shortcutHintKey(state.shortcut)
+  const hint = shortcutHintKey(state.shortcut, state.shortcutUncertain)
   shortcutHint.textContent = hint ? t(hint) : ''
   if (passNote) say(PASS_NOTE[passNote]())
   renderDraw()

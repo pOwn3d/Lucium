@@ -13,6 +13,7 @@ import type { UiSnapshot } from '@shared/ipc'
 import { t } from '@shared/i18n'
 import { isFromSurface } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
+import { shortcutUncertainHere } from './shortcut-delivery'
 import { currentPlatform } from '../platform'
 import type { PlatformId } from '@shared/platform'
 import {
@@ -944,9 +945,9 @@ export class PageAnnotate {
     return isFromSurface(event, this.command) && !shutByLock('the annotation bar')
   }
 
-  /** The note the bar shows: the shortcut that is not held first (and by whom), then a page that takes no layer. */
+  /** The note the bar shows: the shortcut that is not held first (and by whom), then a page that takes no layer, then the Wayland caution. */
   private currentNote(): PageNote {
-    return this.shortcutTaken === 'own' ? 'shortcut-own' : this.shortcutTaken === 'other' ? 'shortcut' : this.refused ? 'refused' : null
+    return this.shortcutTaken === 'own' ? 'shortcut-own' : this.shortcutTaken === 'other' ? 'shortcut' : this.refused ? 'refused' : this.shortcutHeld && shortcutUncertainHere() ? 'shortcut-wayland' : null
   }
 
   private snapshot(): PageAnnotateState {

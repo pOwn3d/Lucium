@@ -123,6 +123,18 @@ describe('a request of the command window that fails', () => {
   })
 })
 
+describe('the line under the switch of the shortcut', () => {
+  const line = (): string => document.getElementById('window-share-shortcut-hint')!.textContent ?? ''
+
+  it('warns that a held shortcut may stay silent when the state says so, and only then', async () => {
+    await page()
+    tell({ ...SHARING, shortcutUncertain: true })
+    expect(line()).toBe(t('window-share.raccourci-wayland'))
+    tell(SHARING)
+    expect(line()).toBe('')
+  })
+})
+
 describe('an error of the page that nothing caught', () => {
   it('is written to the console as a `[ui]` line, which the main process relays to its log', async () => {
     await page()
