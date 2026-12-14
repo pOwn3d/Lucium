@@ -1192,6 +1192,7 @@ export const fr = {
   'ctx.ouvrir-filename': 'Ouvrir « {filename} »',
   'ctx.personnaliser-l-espace': 'Personnaliser l’espace…',
   'ctx.reactiver-le-son': 'Réactiver le son',
+  'ctx.retablir-le-son': 'Rétablir le son',
   'ctx.remplacer-l-adresse-epinglee-par-la-page': 'Remplacer l’adresse épinglée par la page actuelle',
   'ctx.renommer': 'Renommer…',
   'ctx.renommer-l-espace': 'Renommer l’espace…',

@@ -26,8 +26,13 @@ export function favoriteMenuItems(target: Extract<MenuTarget, { kind: 'favorite'
   const sameProfile = favoritesOf(state, favoriteProfile(favorite))
   const favoriteAt = sameProfile.indexOf(favorite)
   const copyLink = () => writeClipboard(browser, browser.copyable(favorite.url), () => undefined)
-  // The menu of a favourite. A favourite here is a tile that opens its address: it has no page of its own
-  // (nothing to mute, nothing to duplicate: two favourites of a profile never share an address) and no icon to change.
+  // The pages this favourite has open (one per space, at most), the sleeping ones left out: they have no sound to cut. A page of a favourite has no row
+  // in the sidebar, hence no tab menu: the tile is where it is muted.
+  const live = new Set(browser.livePageIds())
+  const pages = state.tabs.filter((tab) => tab.favoriteId === favorite.id && live.has(tab.id)).map((tab) => tab.id)
+  const isMuted = (id: string): boolean => browser.snapshot().runtime.tabs[id]?.muted === true
+  const muted = pages.length > 0 && pages.every(isMuted)
+  // The menu of a favourite. There is nothing to duplicate (two favourites of a profile never share an address) and no icon to change.
   return template(
     [
       block(t('ctx.bloc-ouvrir'), [
@@ -56,7 +61,7 @@ export function favoriteMenuItems(target: Extract<MenuTarget, { kind: 'favorite'
             { label: t('ctx.remplacer-l-adresse-epinglee-par-la-page'), enabled: replaceable, click: act({ type: 'favorite/edit', id: favorite.id, patch: { url: active?.url } }) }
           ]
         }),
-        entry('mute', { label: t('ctx.couper-le-son'), enabled: false })
+        entry('mute', { label: muted ? t('ctx.retablir-le-son') : t('ctx.couper-le-son'), enabled: pages.length > 0, click: () => pages.filter((id) => isMuted(id) === muted).forEach((id) => browser.toggleMute(id)) })
       ]),
       block(t('ctx.bloc-organiser'), [
         entry('up', { label: t('ctx.deplacer-vers-le-haut'), enabled: favoriteAt > 0, click: act({ type: 'favorite/move', id: favorite.id, direction: -1 }) }),

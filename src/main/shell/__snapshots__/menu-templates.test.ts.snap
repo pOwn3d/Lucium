@@ -11,7 +11,7 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 - label="Modifier la page épinglée" icon=link(template)
   - enabled=true label="Revenir à l’adresse épinglée" click
   - enabled=true label="Remplacer l’adresse épinglée par la page actuelle" click
-- enabled=false label="Couper le son" icon=mute(template)
+- enabled=false label="Couper le son" icon=mute(template) click
 - label="Organiser" type="header"
 - enabled=false label="Déplacer vers le haut" icon=up(template) click
 - enabled=false label="Déplacer vers le bas" icon=down(template) click
@@ -33,7 +33,7 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 - label="Modifier la page épinglée" icon=link(template)
   - enabled=true label="Revenir à l’adresse épinglée" click
   - enabled=true label="Remplacer l’adresse épinglée par la page actuelle" click
-- enabled=false label="Couper le son" icon=mute(template)
+- enabled=false label="Couper le son" icon=mute(template) click
 - label="Organiser" type="header"
 - enabled=false label="Déplacer vers le haut" icon=up(template) click
 - enabled=false label="Déplacer vers le bas" icon=down(template) click

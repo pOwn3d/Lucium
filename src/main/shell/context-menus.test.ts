@@ -988,3 +988,49 @@ describe('the work views in the menus', () => {
     expect(menu({ kind: 'workview', id }, run(saved, { type: 'settings/update', patch: { workViewsEnabled: false } })).items).toEqual([])
   })
 })
+
+describe('the sound entry of a favourite', () => {
+  const f = fixture()
+  // The favourite opened in the two spaces (one page each), and the tab on screen back to what it was.
+  const opened = run(f.state, { type: 'favorite/open', id: f.favorite }, { type: 'favorite/open', id: f.favorite, spaceId: f.other })
+  const pages = opened.tabs.filter((tab) => tab.favoriteId === f.favorite).map((tab) => tab.id)
+
+  function sound(live: string[], muted: string[] = []) {
+    const toggled: string[] = []
+    const tabs = Object.fromEntries(muted.map((id) => [id, { muted: true }]))
+    const { browser } = fakeBrowser(false, [], {
+      livePageIds: () => live,
+      snapshot: () => ({ runtime: { tabs }, extensions: [], downloads: [] }),
+      toggleMute: (id: string) => void toggled.push(id)
+    })
+    const items = menuItems({ kind: 'favorite', id: f.favorite }, browser, { get: () => opened } as never, {} as never, WITH_HEADERS) as Item[]
+    return { items, toggled }
+  }
+
+  it('is greyed while the favourite has no live page (never opened, or asleep), whatever else plays', () => {
+    expect(pages).toHaveLength(2)
+    expect(find(sound([f.a]).items, 'Couper le son').enabled).toBe(false)
+  })
+
+  it('mutes the live pages of the favourite, and no other tab', () => {
+    const m = sound([f.a, ...pages])
+    const entry = find(m.items, 'Couper le son')
+    expect(entry.enabled).toBe(true)
+    press(entry)
+    expect(m.toggled).toEqual(pages)
+  })
+
+  it('leaves a page already muted as it is: the entry mutes while one page still has its sound', () => {
+    const m = sound(pages, [pages[0]!])
+    press(find(m.items, 'Couper le son'))
+    expect(m.toggled).toEqual([pages[1]])
+  })
+
+  it('gives the sound back once every live page of the favourite is muted', () => {
+    const m = sound([pages[0]!], pages)
+    const entry = find(m.items, 'Rétablir le son')
+    expect(entry.enabled).toBe(true)
+    press(entry)
+    expect(m.toggled).toEqual([pages[0]])
+  })
+})

@@ -1188,6 +1188,7 @@ export const en: Record<MessageKey, string> = {
   'ctx.ouvrir-filename': 'Open “{filename}”',
   'ctx.personnaliser-l-espace': 'Customize Space…',
   'ctx.reactiver-le-son': 'Unmute',
+  'ctx.retablir-le-son': 'Unmute',
   'ctx.remplacer-l-adresse-epinglee-par-la-page': 'Replace Pinned Address with Current Page',
   'ctx.renommer': 'Rename…',
   'ctx.renommer-l-espace': 'Rename Space…',
