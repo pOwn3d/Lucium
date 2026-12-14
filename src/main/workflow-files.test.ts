@@ -281,6 +281,13 @@ describe('.github/workflows/engine-linux-windows.yml', () => {
     expect(at).toBeLessThan(workflow.indexOf('pnpm test:engine'))
   })
 
+  it('puts the animations of Windows back on before the chain, as the Mac workflow does for its runner', () => {
+    const at = workflow.indexOf('name: Animations on, as on a PC in use (Windows)')
+    expect(at).toBeGreaterThan(0)
+    expect(workflow).toContain('$user32::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3)')
+    expect(at).toBeLessThan(workflow.indexOf('pnpm test:engine'))
+  })
+
   it('judges each system with its own list of limits, each a suite of the chain with its reason', () => {
     expect(workflow).toContain('      LIMITS: ./compat/runner-limits-${{ matrix.system }}.json\n')
     expect(workflow).toContain('smoke-runner-verdict.mjs --limits "$LIMITS" --chain-code "$CHAIN_CODE" --again out-engine\n')

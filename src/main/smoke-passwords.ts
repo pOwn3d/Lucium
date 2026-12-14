@@ -14,7 +14,7 @@
 // `LUCIUM_SMOKE_ONLY=passwords` runs only this file (see index.ts). The file dialogs are not driven here: the import and export are
 // covered with stand-ins in shell/password-service.test.ts.
 
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -25,7 +25,7 @@ import type { SidebarState } from '@shared/model'
 import type { SmokeContext } from './smoke'
 import { getPasswordService } from './shell/password-service'
 import { getWindowManager } from './shell/windows'
-import { anySpace, noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { anySpace, noteCheck, recorderOf, sleep, waiterOf, checkPrivateFile, onMac } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -177,7 +177,7 @@ export async function smokePasswords(ctx: SmokeContext, check: Check): Promise<v
     check('vault: a phrase that is too short is refused', (await ask({ kind: 'create', phrase: 'court' })).ok === false && !existsSync(vaultPath))
     const created = await ask({ kind: 'create', phrase: PHRASE })
     check('vault: it is created, and open', created.ok && created.view.vault === 'unlocked', JSON.stringify(created))
-    check('vault: its file is private to the user (0600)', existsSync(vaultPath) && (statSync(vaultPath).mode & 0o777) === 0o600, existsSync(vaultPath) ? (statSync(vaultPath).mode & 0o777).toString(8) : 'missing')
+    checkPrivateFile(check, 'vault: its file is private to the user (0600)', vaultPath, 'owner')
     const added = await ask({ kind: 'add', address: base, username: USER, password: SECRET })
     check('vault: a login is added', added.ok && added.view.entries.length === 1, JSON.stringify(added))
     const file = readFileSync(vaultPath, 'utf8')
@@ -196,7 +196,7 @@ export async function smokePasswords(ctx: SmokeContext, check: Check): Promise<v
     check('touch id: the engine test has no keychain helper: the panel is told Touch ID is unavailable and off', touchOff, JSON.stringify(touchView))
     if (touchOff) {
       const turnOn = await ask({ kind: 'touch-id-on', phrase: PHRASE })
-      check('touch id: turning it on is refused with the sentence of an unavailable Touch ID, and no record is written', !turnOn.ok && /Touch ID n’est pas disponible/.test(turnOn.message ?? '') && !existsSync(touchRecord), JSON.stringify(turnOn.message))
+      check('touch id: turning it on is refused with the sentence of an unavailable Touch ID, and no record is written', !turnOn.ok && onMac(/Touch ID n’est pas disponible/, /Touch ID n’existe pas sur ce système/).test(turnOn.message ?? '') && !existsSync(touchRecord), JSON.stringify(turnOn.message))
       check('touch id: …and the vault stays open, with its logins', turnOn.view.vault === 'unlocked' && turnOn.view.entries.length === 1)
     }
 

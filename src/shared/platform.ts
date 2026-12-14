@@ -222,9 +222,14 @@ export function isClosedToOthers(mode: number, platform: PlatformId = 'darwin'):
 
 // ---- paths and command lines ----
 
-/** The entries of an environment variable holding a list of paths (`LUCIUM_EXTENSIONS`): Windows paths contain a colon, so they are separated by a semicolon. */
+/**
+ * The entries of an environment variable holding a list of paths (`LUCIUM_EXTENSIONS`): Windows paths contain a colon, so they are separated by a semicolon.
+ * On Windows a colon right before another drive letter separates too: the scripts of package.json join their lists with `:`, and the bash of Git hands them
+ * over as `D:\a:D:\b`. No Windows path holds `:X:\` or `:X:/`.
+ */
 export function splitPathList(value: string, platform: PlatformId = 'darwin'): string[] {
-  return value.split(PLATFORM_FACTS[platform].pathDelimiter).filter(Boolean)
+  const separator = platform === 'win32' ? /;|:(?=[A-Za-z]:[\\/])/ : PLATFORM_FACTS[platform].pathDelimiter
+  return value.split(separator).filter(Boolean)
 }
 
 /** Whether a path from a file (the manifest of a native messaging host) is absolute on this system. */

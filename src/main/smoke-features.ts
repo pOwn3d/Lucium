@@ -7,6 +7,7 @@
 // does: there is no "Fonctions" pane any more, each feature is switched in the category of its setting.
 // `LUCIUM_SMOKE_ONLY=features` runs only this file (see index.ts).
 
+import { autoUpdateKey } from '@shared/platform'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
@@ -362,7 +363,7 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
     const updater = new AutoUpdater({
       settings,
       version: '1.0.0',
-      feed: (current) => (current.autoUpdate ? 'https://feed.example/latest' : null),
+      feed: (current) => (current[autoUpdateKey(process.platform)] ? 'https://feed.example/latest' : null),
       delays: { firstMs: 150, periodMs: 400 },
       fetchFeed: async () => {
         // Asked the way the application asks its feed (net.fetch). Node's own fetch keeps the connection open for a few seconds under a timer of its
@@ -373,20 +374,20 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
       notify: () => true,
       remember: () => undefined
     })
-    set({ autoUpdate: false })
+    set({ [autoUpdateKey(process.platform)]: false })
     // No wait: the gate decides as it is made (feature-gate.ts), and the feed is asked only from the two timers it would start, counted here.
     gateAutoUpdate(gates, updater)
     check('auto-update: with the setting off the feed is never asked and no timer exists', feed.hits.length === 0 && tracker.count(/this\.check\(\)/) === 0, `${feed.hits.length} ${tracker.describe(/this\.check\(\)/)}`)
-    set({ autoUpdate: true })
+    set({ [autoUpdateKey(process.platform)]: true })
     check('auto-update: switched on, it owns its two timers', tracker.count(/this\.check\(\)/) === 2, tracker.describe(/this\.check\(\)/))
     check('auto-update: …and asks the feed soon, then again at each period', await waitFor(() => feed.hits.length >= 2, 4000), `${feed.hits.length} requests`)
     // No wait: switching off clears the two timers at once (auto-update.ts, `stop`), and they are the only way the feed is asked.
-    set({ autoUpdate: false })
+    set({ [autoUpdateKey(process.platform)]: false })
     const asks = feed.hits.length
     check('auto-update: switched off, no timer is left and the feed is not asked again', tracker.count(/this\.check\(\)/) === 0 && feed.hits.length === asks, `${feed.hits.length}/${asks} ${tracker.describe(/this\.check\(\)/)}`)
-    set({ autoUpdate: true })
+    set({ [autoUpdateKey(process.platform)]: true })
     check('auto-update: switched on again, it asks again', await waitFor(() => feed.hits.length > asks, 4000), `${feed.hits.length}/${asks}`)
-    set({ autoUpdate: false })
+    set({ [autoUpdateKey(process.platform)]: false })
 
     // ---- 7. the memory of the windows: the real window and the real manager, in a throw-away file ----
     const windowsFile = join(copiesDir, 'windows.json')

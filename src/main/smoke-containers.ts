@@ -18,7 +18,7 @@ import { containerPartition } from '@shared/container-id'
 import type { SidebarState } from '@shared/model'
 import type { SmokeContext } from './smoke'
 import { MAIN_WINDOW_ID, getWindowManager } from './shell/windows'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, sleep, waiterOf, FACTS } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -137,7 +137,9 @@ export async function smokeContainers(ctx: SmokeContext, check: Check): Promise<
     // ======================= containers =======================
     // ---- off by default, and nothing runs for it ----
     check('containers: off by default, with no container and no context of any container open', settings().tabContainers === false && settings().containers.length === 0 && engine.containerCount() === 0)
-    check('containers: …the entry of File is hidden', findMenuItem('Nouvel onglet dans un conteneur')?.visible === false)
+    // With no container the submenu is empty, and the menu adapter of the other systems takes the whole entry out (main/platform/menu.ts).
+    const containerEntry = findMenuItem('Nouvel onglet dans un conteneur')
+    check('containers: …the entry of File is hidden', containerEntry?.visible === false || (!FACTS.globalMenuBar && containerEntry === undefined))
     browser.dispatch({ type: 'container/create', name: 'Refusé' })
     check('containers: …and a container cannot be created', settings().containers.length === 0)
     const refused = await open(`${plain}/whoami`)

@@ -7,7 +7,7 @@ import { BrowserWindow, clipboard, type WebContentsView } from 'electron'
 import { FIND_PANEL } from '@shared/ipc'
 import { LITTLE_PICKER } from '@shared/little-picker'
 import type { SmokeContext } from './smoke'
-import { sleep, waiterOf } from './smoke-kit'
+import { sleep, waiterOf, onMac, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 
@@ -51,7 +51,7 @@ export async function smokePages(
   const styleOf = (selector: string, prop: string) => run<string | null>(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); return el ? getComputedStyle(el)[${JSON.stringify(prop)}] : null })()`)
   const count = (selector: string) => run<number>(`document.querySelectorAll(${JSON.stringify(selector)}).length`)
   const exists = async (selector: string) => (await count(selector)) > 0
-  const key = async (keyCode: string, modifiers: Array<'shift' | 'meta'> = []) => {
+  const key = async (keyCode: string, modifiers: Array<'shift' | 'meta' | 'control'> = []) => {
     ui.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
     ui.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
     await sleep(60)
@@ -161,7 +161,7 @@ export async function smokePages(
   check('peek: the header is 40 px tall under a 2 px edge in the colour of the space, and the corners are 8 px', (await rectOf('.pk-head'))?.height === 40 && edge === '2px' && (await styleOf('.pk-card', 'borderRadius')) === '8px', JSON.stringify({ head: await rectOf('.pk-head'), edge }))
   const scrim = await rectOf('.pk-scrim')
   check('peek: the scrim covers the page card only (the sidebar is not dimmed) in 44 % black', !!scrim && !!request?.stage && scrim.x === request.stage.x && scrim.y === request.stage.y && scrim.width === request.stage.width && scrim.height === request.stage.height && (await styleOf('.pk-scrim', 'backgroundColor')) === 'rgba(0, 0, 0, 0.44)', JSON.stringify(scrim))
-  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === 'Ouvrir dans un onglet⌘↩|Ouvrir en vue scindée|Fermer l’aperçu (Échap)')
+  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === `${onMac('Ouvrir dans un onglet⌘↩', 'Ouvrir dans un ongletCtrl+Entrée')}|Ouvrir en vue scindée|Fermer l’aperçu (Échap)`)
   // The site and the path are two parts (the site is never the part that is cut), and a page over plain http is said to be so: the scheme is not shown.
   const peekSite = `${await textOf('.pk-addr .pk-site')}${await textOf('.pk-addr .pk-rest')}`
   check('peek: the page\'s title leads and the address shows without scheme, the site then its path', peekSite === `127.0.0.1:${new URL(base).port}/pg-peek/a/b` && (await exists('.pk-ttl')), String(await textOf('.pk-addr')))
@@ -287,7 +287,7 @@ export async function smokePages(
   // Another app can take the keyboard focus between the click and the keys (it happens on a busy desktop): take it back.
   ui.focus()
   await run(`document.querySelector('.bx-rename')?.focus()`)
-  await key('a', ['meta'])
+  await key('a', [primaryModifier()])
   await typeText('Lecture')
   await key('Return')
   check('boost: Return names the Tweak', await waitFor(() => boosts()[0]?.name === 'Lecture'), String(boosts()[0]?.name))
@@ -417,14 +417,14 @@ export async function smokePages(
   const header = await lbox('.la-header')
   check('little: the header is 40 px tall (E19 B), with a 28 px banner of the archiving delay under it', header?.height === 40 && (await lbox('.la-strip'))?.height === 28 && (await lbox('.la-strip'))?.y === 40, JSON.stringify({ header, strip: await lbox('.la-strip') }))
   const field = await lbox('.la-field')
-  check('little: the field of the page (icon, title, address) starts at x = 80, 32 px tall, centred in the header (y = 4)', !!field && field.x === 80 && field.height === 32 && field.y === 4, JSON.stringify({ field, W }))
+  check('little: the field of the page (icon, title, address) starts at x = 80, 32 px tall, centred in the header (y = 4)', !!field && field.x === onMac(80, 8) && field.height === 32 && field.y === 4, JSON.stringify({ field, W }))
   const pill = await lbox('.la-open')
   const pin = await lbox('.la-pin')
   check('little: the "open in" pill is 32 px tall and the pin "Garder ouvert" is a 32 px square at the right end, 8 px from the edge', !!pill && !!pin && pill.height === 32 && pill.y === 4 && pin.width === 32 && pin.height === 32 && Math.abs(pin.x + pin.width - (W - 8)) < 1 && pill.x + pill.width <= pin.x, JSON.stringify({ pill, pin, W }))
   const shown = await inLittle<string>(`[...document.querySelectorAll('.la-title, .la-host')].map((el) => el.textContent).join('|')`)
   check('little: the title of the page leads, and the address (host alone, without scheme or path) follows unless it is the title itself', shown.split('|').includes(`${host}:${new URL(base).port}`) || shown === `${host}:${new URL(base).port}`, JSON.stringify({ shown, littleTitled, document: littleWin()?.webContents.getURL(), state: little.states().find((st) => st.id === littleId) }))
   const spaceOf = state().spaces.find((s) => s.id === state().activeSpaceId)!
-  check('little: the pill says "Ouvrir dans" and the current space (its emoji too), with ⌘O', (await inLittle<string>(`document.querySelector('.la-open-main').textContent`)) === `Ouvrir dans${`${spaceOf.emoji} ${spaceOf.name}`.trim()}⌘O`, await inLittle<string>(`document.querySelector('.la-open-main').textContent`))
+  check('little: the pill says "Ouvrir dans" and the current space (its emoji too), with ⌘O', (await inLittle<string>(`document.querySelector('.la-open-main').textContent`)) === `Ouvrir dans${`${spaceOf.emoji} ${spaceOf.name}`.trim()}${onMac('⌘O', 'Ctrl+O')}`, await inLittle<string>(`document.querySelector('.la-open-main').textContent`))
   check('little: the banner says "Fermée et archivée après 12 h sans activité" with the link "Modifier le délai", and the pin kept it says so', (await inLittle<string>(`document.querySelector('.la-strip-text').textContent`)).startsWith('Fermée et archivée après') && (await inLittle<string>(`document.querySelector('.la-strip-link').textContent`)) === 'Modifier le délai')
   await inLittle(`document.querySelector('.la-pin').click()`)
   check('little: the pin "Garder ouvert" keeps the window out of the archiving: the window says so (state, pressed button, banner)', (await waitFor(() => little.states().find((st) => st.id === littleId)?.kept === true)) && (await waitFor(async () => (await inLittle<string>(`document.querySelector('.la-pin').getAttribute('aria-pressed')`)) === 'true')) && (await waitFor(async () => (await inLittle<string>(`document.querySelector('.la-strip-text').textContent`)).startsWith('Gardée ouverte'))))

@@ -12,7 +12,7 @@ import { activeTab } from '@shared/sidebar'
 import type { SmokeContext } from './smoke'
 import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
-import { closeLeftoverPanels, inSpace, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { closeLeftoverPanels, inSpace, recorderOf, sleep, waiterOf, focusForMenu, onMac } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -384,7 +384,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   const privateEntry = menuItem('Nouvelle fenêtre privée')
   const blankEntry = menuItem('Fenêtre vierge')
   const newEntry = menuItem('Nouvelle fenêtre')
-  check('File has New Window ⌘N, Blank Window ⌃⌘N and New Private Window ⇧⌘N', newEntry?.accelerator === 'CmdOrCtrl+N' && blankEntry?.accelerator === 'Ctrl+CmdOrCtrl+N' && privateEntry?.accelerator === 'CmdOrCtrl+Shift+N', JSON.stringify([newEntry?.accelerator, blankEntry?.accelerator, privateEntry?.accelerator]))
+  check('File has New Window ⌘N, Blank Window ⌃⌘N and New Private Window ⇧⌘N', newEntry?.accelerator === 'CmdOrCtrl+N' && onMac(blankEntry?.accelerator === 'Ctrl+CmdOrCtrl+N', !!blankEntry && !blankEntry.accelerator) && privateEntry?.accelerator === 'CmdOrCtrl+Shift+N', JSON.stringify([newEntry?.accelerator, blankEntry?.accelerator, privateEntry?.accelerator]))
   opened.browser.closeOverlay()
   menuItem('Nouvel onglet…')?.click()
   check('"New tab" from the menu opens the command bar of the focused (private) window only', opened.browser.currentPanel() === 'commandbar' && browser.currentPanel() === null)
@@ -408,8 +408,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   await sleep(500)
   mainWin.emit('blur')
   priv.emit('focus')
-  if (BrowserWindow.getFocusedWindow() && BrowserWindow.getFocusedWindow() !== priv) priv.focus()
-  menuItem('Fermer la fenêtre')?.click()
+  if (await focusForMenu(priv, () => BrowserWindow.getFocusedWindow(), waitFor)) menuItem('Fermer la fenêtre')?.click()
   check('File › Close Window closes the focused (private) window', await waitFor(() => manager.privateWindows().length === 0 && priv.isDestroyed()))
   await manager.settled()
   await waitFor(() => engine.pageCount() === baseline.pages && allWebContents.getAllWebContents().length === baseline.contents)

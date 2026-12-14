@@ -23,7 +23,7 @@ import { systemDefaultBrowserPorts } from './shell/default-browser-ports'
 import { recoverMissingProfiles } from './shell/recover-profiles'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { sleep, waiterOf } from './smoke-kit'
+import { skippedBecause, sleep, waiterOf, checkWhere, FACTS, menuEntriesOn, onMac, SYSTEM } from './smoke-kit'
 import { NO_MENU_ENTRY, SHORTCUT_CHECK_FEATURES } from './shortcut-check-list'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -188,14 +188,20 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     await waitFor(() => itemByPath('Édition', 'Annuler') !== undefined)
     const labels = (path: string) => (itemsOf(path) ?? []).filter((i) => i.type !== 'separator').map((i) => i.label)
     for (const [path, expected] of Object.entries(MENU_ENTRIES)) {
+      // Elsewhere the menu adapter takes these two submenus out whole: nothing in them does anything there (main/platform/menu.ts).
+      if (SYSTEM !== 'darwin' && (path === 'Édition › Substitutions' || path === 'Édition › Parole')) {
+        check(`menu "${path}" has its entries, in order`, true, skippedBecause('the text services of macOS: no such submenu here'))
+        continue
+      }
+      const wanted = menuEntriesOn(expected)
       const have = labels(path)
-      const positions = expected.map((label) => have.indexOf(label))
+      const positions = wanted.map((label) => have.indexOf(label))
       const ordered = positions.every((at, i) => at >= 0 && (i === 0 || at > positions[i - 1]!))
-      check(`menu "${path}" has its entries, in order`, ordered, ordered ? undefined : `missing or misplaced: ${expected.filter((_l, i) => positions[i] === -1 || (i > 0 && positions[i]! < positions[i - 1]!)).join(' | ')} — has ${have.join(' | ')}`)
+      check(`menu "${path}" has its entries, in order`, ordered, ordered ? undefined : `missing or misplaced: ${wanted.filter((_l, i) => positions[i] === -1 || (i > 0 && positions[i]! < positions[i - 1]!)).join(' | ')} — has ${have.join(' | ')}`)
     }
     for (const [path, after] of Object.entries(SEPARATORS_AFTER)) {
       const items = itemsOf(path) ?? []
-      const missing = after.filter((label) => {
+      const missing = menuEntriesOn(after).filter((label) => {
         const at = items.findIndex((i) => i.label === label)
         return at < 0 || items[at + 1]?.type !== 'separator'
       })
@@ -218,7 +224,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     const featuresBefore = Object.fromEntries(Object.keys(withFeatures).map((key) => [key, (state().settings as unknown as Record<string, boolean>)[key]]))
     browser.dispatch({ type: 'settings/update', patch: { keyBindings: Object.fromEntries(unique), ...withFeatures } })
     const shown = new Set(walk(menu().items).map((i) => String(i.accelerator ?? '')))
-    const unhosted = unique.filter(([id, accelerator]) => !NO_MENU_ENTRY.has(id) && !shown.has(accelerator)).map(([id]) => id)
+    const unhosted = unique.filter(([id, accelerator]) => !NO_MENU_ENTRY.has(id) && !(id === 'share' && !FACTS.shareSheet) && !shown.has(accelerator)).map(([id]) => id)
     check('every command of the shortcut list is the shortcut of a menu entry (Settings › Shortcuts changes the menu)', unhosted.length === 0, unhosted.join(', '))
     browser.dispatch({ type: 'settings/update', patch: { keyBindings: {}, ...featuresBefore } })
     // The shortcuts of extensions come from their manifests, two of the probes may suggest the same one.
@@ -229,15 +235,16 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     // seen by pressing it on the installed application (a synthetic key event never reaches the menu bar of macOS).
     const copyOf = (accelerator: string) => walk(menu().items).filter((i) => i.accelerator === accelerator)
     const secondKeys: Array<[string, string]> = [['Page précédente', 'Ctrl+CmdOrCtrl+Left'], ['Page suivante', 'Ctrl+CmdOrCtrl+Right'], ['Effacer les données du site…', 'Ctrl+CmdOrCtrl+X'], ['Aide des raccourcis', 'CmdOrCtrl+Alt+K']]
-    check('the commands with a second shortcut have a hidden copy of their entry that holds it',
+    checkWhere(check, SYSTEM === 'darwin', 'the second presses are the ones of macOS (secondAccelerator, shared/keybindings.ts)')('the commands with a second shortcut have a hidden copy of their entry that holds it',
       secondKeys.every(([label, accelerator]) => copyOf(accelerator).length === 1 && copyOf(accelerator)[0]!.label === label && copyOf(accelerator)[0]!.visible === false) &&
         Array.from({ length: 9 }, (_, i) => copyOf(`Ctrl+CmdOrCtrl+${i + 1}`)).every((copies) => copies.length === 1 && copies[0]!.visible === false),
       JSON.stringify(walk(menu().items).filter((i) => i.visible === false && i.accelerator).map((i) => `${i.label} ${String(i.accelerator)}`)))
     check('the shortcuts shown are the expected ones (⌥⌘F Find and Replace, ⌃D Developer Mode, ⌃⇧- Close this Split Pane, ⌥⌘U View Source, ⇧⌘W Close Window)',
-      itemByPath('Édition', 'Rechercher', 'Trouver et remplacer')?.accelerator === 'CmdOrCtrl+Alt+F' &&
-        itemByPath('Affichage', 'Développeur', 'Activer le mode développeur pour ce site')?.accelerator === 'Ctrl+D' &&
-        itemByPath('Affichage', 'Fermer ce volet scindé')?.accelerator === 'Ctrl+Shift+-' &&
-        itemByPath('Affichage', 'Développeur', 'Afficher la source')?.accelerator === 'CmdOrCtrl+Alt+U' &&
+      itemByPath('Édition', 'Rechercher', 'Trouver et remplacer')?.accelerator === (SYSTEM === 'win32' ? 'CmdOrCtrl+Alt+Shift+F' : 'CmdOrCtrl+Alt+F') &&
+        // ⌃D and ⌃⇧- have no default elsewhere (NON_MAC_DEFAULTS): the entry is there, without a key.
+        onMac(itemByPath('Affichage', 'Développeur', 'Activer le mode développeur pour ce site')?.accelerator === 'Ctrl+D', !itemByPath('Affichage', 'Développeur', 'Activer le mode développeur pour ce site')?.accelerator) &&
+        onMac(itemByPath('Affichage', 'Fermer ce volet scindé')?.accelerator === 'Ctrl+Shift+-', !itemByPath('Affichage', 'Fermer ce volet scindé')?.accelerator) &&
+        itemByPath('Affichage', 'Développeur', 'Afficher la source')?.accelerator === (SYSTEM === 'win32' ? 'CmdOrCtrl+Alt+Shift+U' : 'CmdOrCtrl+Alt+U') &&
         itemByPath('Fichier', 'Fermer la fenêtre')?.accelerator === 'CmdOrCtrl+Shift+W')
 
     for (const id of extraSpaces) browser.dispatch({ type: 'space/delete', id })
@@ -269,9 +276,10 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     check('"Définir comme navigateur par défaut" is greyed out when Lucium already is the default', enabled('Lucium', 'Définir comme navigateur par défaut') === !wasDefault)
 
     // ======================= Share =======================
-    check('File › Share… is on for a web page', enabled('Fichier', 'Partager…'))
+    const shareCheck = checkWhere(check, FACTS.shareSheet, 'this system has no share sheet: File has no « Partager… »')
+    shareCheck('File › Share… is on for a web page', enabled('Fichier', 'Partager…'))
     browser.dispatch({ type: 'tab/open', url: 'about:blank' })
-    check('…and greyed out for a page that is not on the web', await waitFor(() => !enabled('Fichier', 'Partager…')))
+    shareCheck('…and greyed out for a page that is not on the web', await waitFor(() => !enabled('Fichier', 'Partager…')))
     closeTabs((url) => url === 'about:blank')
     await sleep(150)
 
@@ -436,8 +444,10 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     check('Privacy Policy says what leaves the computer', await waitFor(() => /confidentialité/i.test(lastCall()?.message ?? '') && /télémétrie/.test(lastCall()?.detail ?? '')))
     called.length = 0
     delete process.env['LUCIUM_UPDATE_FEED']
+    // The suites run from the sources: on Linux such a copy has no update path and says so (updatesByHand, shared/platform.ts).
+    const notConfigured = SYSTEM === 'linux' ? /se font à la main/ : /pas configurée/
     choose('Lucium', 'Rechercher les mises à jour…')
-    check('Check for Updates… with no feed configured says so, instead of pretending to be up to date', await waitFor(() => /pas configurée/.test(lastCall()?.message ?? '')), lastCall()?.message)
+    check('Check for Updates… with no feed configured says so, instead of pretending to be up to date', await waitFor(() => notConfigured.test(lastCall()?.message ?? '')), lastCall()?.message)
     called.length = 0
     process.env['LUCIUM_UPDATE_FEED'] = 'http://insecure.example/latest'
     await checkForUpdates({ win, browser, store }, state().settings)
@@ -557,7 +567,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     const picked = sheet && (await click('.import-row', 'Safari'))
     await sleep(200)
     const pressed = picked && (await click('.button.primary', 'Importer'))
-    check('the sheet explains full disk access when macOS refuses Safari’s files', pressed && (await waitFor(async () => /Accès complet au disque/.test(await reportText()), 10_000)), `${sheet} ${picked} ${pressed} → ${await reportText()}`)
+    check('the sheet explains full disk access when macOS refuses Safari’s files', pressed && (await waitFor(async () => onMac(/Accès complet au disque/, /Le système refuse l’accès à ce dossier/).test(await reportText()), 10_000)), `${sheet} ${picked} ${pressed} → ${await reportText()}`)
     check('…and offers the System Settings pane and the file chooser', String(await run(`[...document.querySelectorAll('.import .button')].map((b) => b.textContent).join('|')`)).includes('Ouvrir Réglages Système'))
     chmodSync(denied, 0o644)
     chmodSync(join(home, 'Library/Safari/Bookmarks.plist'), 0o644)
@@ -568,7 +578,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
 
     // ======================= Spell checking =======================
     const check_spell = itemByPath('Édition', 'Orthographe et grammaire', 'Vérifier l’orthographe lors de la saisie')
-    check('Check Spelling While Typing is a ticked box', check_spell?.type === 'checkbox' && check_spell.checked === true)
+    check('Check Spelling While Typing is a ticked box', check_spell?.type === 'checkbox' && check_spell.checked === FACTS.systemSpellChecker)
     check('the entries that do nothing in a web page (spelling panel, smart quotes) are greyed out', !enabled('Édition', 'Orthographe et grammaire', 'Afficher l’orthographe et la grammaire') && !enabled('Édition', 'Substitutions', 'Guillemets intelligents'))
 
     // ======================= Where a profile keeps its data =======================

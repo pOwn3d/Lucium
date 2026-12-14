@@ -12,7 +12,7 @@ import { webContents as allWebContents, type WebContents } from 'electron'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
 import type { SmokeContext } from './smoke'
 import type { CallWindow } from './shell/call-window'
-import { noteCheck, waiterOf, type CheckRecord } from './smoke-kit'
+import { noteCheck, waiterOf, type CheckRecord, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -92,7 +92,7 @@ async function smokeCallWindow({ browser, store, engine, win }: SmokeContext, ch
     check('the full screen button of the site: the page goes in, then is asked out at once', await waitFor(async () => (await call()).full.length === 2 && (await call()).full[1] === false), JSON.stringify((await call()).full))
     check('...and neither window is left in full screen', await waitFor(async () => !win.isFullScreen() && !out.isFullScreen() && (await height()) === 324), `${win.isFullScreen()} ${out.isFullScreen()} ${await height()}`)
 
-    const modifiers: Array<'meta' | 'control'> = [process.platform === 'darwin' ? 'meta' : 'control']
+    const modifiers: Array<'meta' | 'control'> = [primaryModifier()]
     page.sendInputEvent({ type: 'keyDown', keyCode: 'R', modifiers })
     // The witness: a key sent after it reaches the page.
     page.sendInputEvent({ type: 'keyDown', keyCode: 'A' })

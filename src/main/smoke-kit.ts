@@ -2,10 +2,11 @@
 // up (each suite used to have its own copy). Only the suites import it, so it lands in a smoke*.js chunk that the package leaves out
 // (electron-builder.yml, test-code-split.test.ts). No Electron here.
 
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { win32 } from 'node:path'
 import type { SidebarState } from '@shared/model'
 import { spacedWindowTitle } from '@shared/window-names'
+import { PLATFORM_FACTS, platformOf, type PlatformFacts, type PlatformId } from '@shared/platform'
 
 export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -216,7 +217,7 @@ export function requireProbes(loaded: ReadonlyArray<{ name: string }>, names: re
  * since the check it replaces passed for every folder as soon as any one extension was loaded. A manifest that cannot be read is a failed check.
  */
 export function checkExtensionFolder(path: string, loaded: ReadonlyArray<{ name: string; version?: string }>, check: CheckFn, read: (file: string) => string): void {
-  const folder = path.split('/').filter(Boolean).pop() ?? path
+  const folder = path.split(/[\\/]/).filter(Boolean).pop() ?? path
   let name: unknown
   try {
     name = (JSON.parse(read(`${path.replace(/\/+$/, '')}/manifest.json`)) as { name?: unknown }).name
@@ -645,9 +646,7 @@ export async function clickThePageGets(evaluate: (script: string) => Promise<unk
  * anyway, carries one: it is taken when it is where Git installs it. Everywhere else, and as a last resort, the one of the PATH.
  */
 export function opensslCommand(platform: string = process.platform, env: Readonly<Record<string, string | undefined>> = process.env, exists: (path: string) => boolean = existsSync): string {
-  if (platform !== 'win32') return 'openssl'
-  const ofGit = win32.join(env['ProgramFiles'] ?? 'C:\\Program Files', 'Git', 'usr', 'bin', 'openssl.exe')
-  return exists(ofGit) ? ofGit : 'openssl'
+  return ofGitOnWindows('openssl', platform, env, exists)
 }
 
 /** What the title of a window, or its line in the list of windows, reads: `title` after the name of the space on screen there. */
@@ -655,3 +654,65 @@ export function inSpace(record: { store: { get(): Pick<SidebarState, 'spaces' | 
   const { spaces, activeSpaceId } = record.store.get()
   return spacedWindowTitle(spaces.find((space) => space.id === activeSpaceId)?.name, title)
 }
+
+/** The unzip the suites read an archive back with: Windows has none on its PATH either, and Git carries one. */
+export function unzipCommand(platform: string = process.platform, env: Readonly<Record<string, string | undefined>> = process.env, exists: (path: string) => boolean = existsSync): string {
+  return ofGitOnWindows('unzip', platform, env, exists)
+}
+
+function ofGitOnWindows(name: string, platform: string, env: Readonly<Record<string, string | undefined>>, exists: (path: string) => boolean): string {
+  if (platform !== 'win32') return name
+  const ofGit = win32.join(env['ProgramFiles'] ?? 'C:\\Program Files', 'Git', 'usr', 'bin', `${name}.exe`)
+  return exists(ofGit) ? ofGit : name
+}
+
+/** The key that is ⌘ on a Mac in a synthesized click or key press: Control everywhere else. */
+export function primaryModifier(platform: string = process.platform): 'meta' | 'control' {
+  return platform === 'darwin' ? 'meta' : 'control'
+}
+
+/**
+ * Gives `win` the focus before a menu entry that acts on the focused window is clicked, and answers whether it is safe to click. Under X11 the focus moves
+ * later than the call: « Close Window » clicked at once closed the main window, which quits the application outside macOS and ended the whole run.
+ * No focused window at all is safe: the menu then acts on the window it was last built for.
+ */
+export async function focusForMenu<W extends { focus(): void }>(win: W, focused: () => unknown, waitFor: Waiter): Promise<boolean> {
+  if (focused() && focused() !== win) win.focus()
+  return waitFor(() => !focused() || focused() === win)
+}
+
+/**
+ * A check that a file that must exist is private: `owner` wants 0600, `closed` wants no bit for the group and the others. Windows has no file mode to read
+ * (Node reports 0666): the mode is then not checked, and says so; a missing file fails on every system.
+ */
+export function checkPrivateFile(check: CheckFn, name: string, file: string, wanted: 'owner' | 'closed', platform: string = process.platform, modeOf: (path: string) => number | null = (path) => (existsSync(path) ? statSync(path).mode : null)): void {
+  const mode = modeOf(file)
+  if (mode === null) return check(name, false, 'absent')
+  if (platform === 'win32') return check(name, true, skippedBecause('Windows has no file mode to read'))
+  check(name, wanted === 'owner' ? (mode & 0o777) === 0o600 : (mode & 0o077) === 0, (mode & 0o777).toString(8))
+}
+
+// ---- what the suites expect of each system, where a check was written on macOS ----
+// A check keeps its name everywhere: on a Mac it is made as it was; elsewhere it expects what that system shows, or it is written as skipped with why.
+
+export const SYSTEM: PlatformId = platformOf(process.platform)
+export const FACTS: PlatformFacts = PLATFORM_FACTS[SYSTEM]
+
+/** The value a check expects: the one of the Mac, or the one of the other systems. */
+export const onMac = <T>(mac: T, elsewhere: T, system: PlatformId = SYSTEM): T => (system === 'darwin' ? mac : elsewhere)
+
+/** `check` where the system has what the check looks at (`applies`); elsewhere the same name is written as skipped, with why, whatever was read. */
+export const checkWhere =
+  (check: CheckFn, applies: boolean, reason: string): CheckFn =>
+  (name, ok, detail) =>
+    applies ? check(name, ok, detail) : check(name, true, skippedBecause(reason))
+
+/** The menu entries that only macOS has: its own roles (main/platform/menu.ts takes them out elsewhere) and the share sheet. */
+export const MAC_MENU_ENTRIES: ReadonlySet<string> = new Set(['Partager Lucium', 'Services', 'Masquer Lucium', 'Masquer les autres', 'Tout afficher', 'Partager…', 'Substitutions', 'Parole'])
+
+/** The entries a menu must have on this system, out of the list written for the Mac, in the same order. */
+export const menuEntriesOn = (entries: readonly string[], system: PlatformId = SYSTEM): string[] => entries.filter((entry) => system === 'darwin' || !MAC_MENU_ENTRIES.has(entry))
+
+/** An application as each system names one (shared/open-with.ts, `isApplicationPath`): no file has to exist, the suite opens nothing. */
+export const applicationOf = (name: string, system: PlatformId = SYSTEM): string =>
+  system === 'win32' ? `C:\\Program Files\\${name}\\${name}.exe` : system === 'linux' ? `/usr/share/applications/${name}.desktop` : `/Applications/${name}.app`

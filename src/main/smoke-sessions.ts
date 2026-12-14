@@ -19,7 +19,7 @@ import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
 import { loadState, type StateStore } from './store'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, sleep, waiterOf, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { anySpace } from './smoke-kit'
 
@@ -308,8 +308,8 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   check('"Supprimer" takes the row away at once and offers "Annuler"; nothing is deleted yet', (await waitFor(async () => !(await rowsOnScreen()).some((r) => r.id === autoId))) && /Annuler/.test((await noticeText()) ?? '') && state().sessions.length === count, String(await noticeText()))
   // ⌘Z, from a row (in the name field it takes back what was typed).
   await run(ui, `document.querySelector('.sessions:not([data-stale]) .sessions-row .lp-main')?.focus()`)
-  ui.sendInputEvent({ type: 'keyDown', keyCode: 'z', modifiers: ['meta'] })
-  ui.sendInputEvent({ type: 'keyUp', keyCode: 'z', modifiers: ['meta'] })
+  ui.sendInputEvent({ type: 'keyDown', keyCode: 'z', modifiers: [primaryModifier()] })
+  ui.sendInputEvent({ type: 'keyUp', keyCode: 'z', modifiers: [primaryModifier()] })
   check('⌘Z brings the session back and the notice goes', (await waitFor(async () => (await rowsOnScreen()).some((r) => r.id === autoId))) && (await noticeText()) === null && state().sessions.length === count)
   await click(`.sessions-row[data-id="${autoId}"] [data-action="delete"]`)
   await waitFor(async () => !(await rowsOnScreen()).some((r) => r.id === autoId))

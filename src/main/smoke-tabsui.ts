@@ -9,13 +9,14 @@
 // elements of the sidebar, which exercises the handlers, the places they work out (shared/dnd.ts) and the actions that come out.
 // Called from the engine smoke test; `LUCIUM_SMOKE_ONLY=tabsui` runs only this file (see index.ts).
 
+import { stageTop } from '@shared/frame-layout'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Menu, type MenuItem, type WebContents } from 'electron'
 import { compactAddress } from '@shared/compact'
 import { TREE_INDENT } from '@shared/tab-tree'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, sleep, waiterOf, FACTS } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -255,7 +256,7 @@ export async function smokeTabsUi(ctx: SmokeContext, check: Check): Promise<void
     await sleep(500)
     const pageView = (browser.pageFor(current.id) as unknown as { view: Electron.View }).view.getBounds()
     const margin = state().settings.windowBorder
-    check('tabs-ui: compact: the page card is against the window’s border on its top and left (no bar left)', pageView.x === margin && pageView.y === margin, JSON.stringify(pageView))
+    check('tabs-ui: compact: the page card is against the window’s border on its top and left (no bar left)', pageView.x === margin && pageView.y === stageTop({ showToolbar: false, toolbarLine: false, sidebarRight: false, margin, controls: FACTS.controlsOverlay }), JSON.stringify(pageView))
     check('tabs-ui: compact: the entry now offers the way back', await waitFor(() => findMenuItem('Quitter le mode compact')?.visible === true && findMenuItem('Passer en mode compact') === undefined))
 
     // The pointer at the edge brings the floating sidebar, which shows the address in place of the tab on screen

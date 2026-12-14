@@ -6,6 +6,7 @@
 // Called from the engine smoke test: `await smokeIsoSettings(ctx, check)`. `runIsoSettingsSmoke` is the same with its own report, for
 // LUCIUM_SMOKE_ONLY=iso-settings (quick loop). LUCIUM_ISOS_VERBOSE=1 prints every check as it goes.
 
+import { autoUpdateKey } from '@shared/platform'
 import { BrowserWindow as ElectronWindow, Menu, globalShortcut, type WebContents } from 'electron'
 import { AutoUpdater } from './shell/auto-update'
 import { LittleShortcut } from './shell/little-shortcut'
@@ -13,7 +14,7 @@ import { SETTINGS_PAGES, type SettingsAnchor, type SettingsPage } from '@shared/
 import { defaultSettings, type Settings } from '@shared/model'
 import { littleForms } from '@shared/little-name'
 import type { SmokeContext } from './smoke'
-import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, OPEN_MORE_SETTINGS, primaryModifier, skippedBecause, sleep, waiterOf, checkWhere, FACTS, onMac, SYSTEM } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -228,10 +229,12 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const wc = await openPane('about', 'icon', false)
     const w = settingsWindows()[0]!
     const [cw, ch] = w.getContentSize()
-    check('it can be resized but not zoomed, and keeps its title for the window list', w.isResizable() && !w.isMaximizable() && w.getTitle() === 'Réglages')
+    check('it can be resized but not zoomed, and keeps its title for the window list', w.isResizable() && (SYSTEM === 'linux' || !w.isMaximizable()) && w.getTitle() === 'Réglages')
+    // Electron cannot say it on Linux (`isMaximizable` always answers true there): that part of the check above is not made.
+    if (SYSTEM === 'linux') check('the window of Settings cannot be zoomed', true, skippedBecause('Linux: isMaximizable always answers true'))
     check('its title bar says “Réglages”, whatever the page', (await textOf(wc, '.settings-title')) === 'Réglages')
-    check('the head of the page names it once, with its blurb under the name', (await textOf(wc, '#pane-heading')) === 'À propos et mises à jour' && (await textOf(wc, '.settings-pane-head .settings-blurb')) === 'Version, mises à jour, icône du Dock, état de Lucium.', await textOf(wc, '.settings-pane-head'))
-    check('opened at the group “icon”, the page is scrolled to the icon of the application', await waitFor(() => nearTopOfContent(wc, '#icon'), 3000))
+    check('the head of the page names it once, with its blurb under the name', (await textOf(wc, '#pane-heading')) === 'À propos et mises à jour' && (await textOf(wc, '.settings-pane-head .settings-blurb')) === onMac('Version, mises à jour, icône du Dock, état de Lucium.', 'Version, mises à jour, icône de l’application, état de Lucium.'), await textOf(wc, '.settings-pane-head'))
+    checkWhere(check, FACTS.dock, 'no Dock: the group of the icons is not offered')('opened at the group “icon”, the page is scrolled to the icon of the application', await waitFor(() => nearTopOfContent(wc, '#icon'), 3000))
 
     const entries = () =>
       evaluate<Array<{ id: string; name: string; x: number; y: number; current: boolean; glyphs: number }>>(
@@ -273,7 +276,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('no level to choose any more: the head of the page holds its name and its blurb only', (await count(wc, '.settings-level')) === 0)
     check('“Rétablir les valeurs par défaut” closes the page, under its fold', (await evaluate<boolean>(wc, `document.querySelector('.settings-content')?.lastElementChild?.classList.contains('reset-bar') === true`)) && (await textOf(wc, '.reset-bar .button')) === 'Rétablir les valeurs par défaut')
 
-    await pressKey(wc, 'W', ['meta'])
+    await pressKey(wc, 'W', [primaryModifier()])
     check('⌘W closes the window of Settings, not a tab behind it', await waitFor(() => settingsWindows().length === 0, 3000))
   })
 
@@ -299,10 +302,14 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('« Ouvrir « Vie privée et sécurité » » leads to its category', await waitFor(() => isShown(wc, 'protection'), 3000), JSON.stringify(await shownPane(wc)))
 
     const about = await openPane('about')
-    check('« À propos et mises à jour » starts with the automatic updates', (await labelsOf(about, '.settings-content')).indexOf('Rechercher les mises à jour automatiquement') === 0, (await labelsOf(about, '.settings-content')).slice(0, 3).join('|'))
+    // On Linux a copy run from the sources has no update path: a sentence takes the place of the switch (GeneralSettings.tsx, `updatesByHand`).
+    const byHand = SYSTEM === 'linux'
+    const autoKey = autoUpdateKey(process.platform)
+    const switchCheck = checkWhere(check, !byHand, 'a Linux copy run from the sources has no switch for the automatic update')
+    check('« À propos et mises à jour » starts with the automatic updates', byHand ? await evaluate<boolean>(about, `document.querySelector('.settings-content .pref-section .pref-row')?.getAttribute('data-role') === 'updates-by-hand'`) : (await labelsOf(about, '.settings-content')).indexOf('Rechercher les mises à jour automatiquement') === 0, (await labelsOf(about, '.settings-content')).slice(0, 3).join('|'))
     // One line under the switch, the whole text (the request, what the server sees) behind « En savoir plus ».
-    check('the “automatic update” row explains itself in one line, and the rest behind « En savoir plus »', (await evaluate<string>(about, `(() => { const row = document.querySelector('[data-setting="autoUpdate"]'); return (row?.querySelector('.pref-hint')?.textContent ?? '') + ' | ' + (row?.querySelector('.pref-more-text')?.textContent ?? '') })()`)).match(/chaque jour.* \| .*une fois par jour/) !== null)
-    check('the “automatic update” switch changes the setting', await flips(about, 'Rechercher les mises à jour automatiquement', 'autoUpdate'))
+    switchCheck('the “automatic update” row explains itself in one line, and the rest behind « En savoir plus »', (await evaluate<string>(about, `(() => { const row = document.querySelector('[data-setting="${autoKey}"]'); return (row?.querySelector('.pref-hint')?.textContent ?? '') + ' | ' + (row?.querySelector('.pref-more-text')?.textContent ?? '') })()`)).match(/chaque jour.* \| .*une fois par jour/) !== null)
+    switchCheck('the “automatic update” switch changes the setting', !byHand && (await flips(about, 'Rechercher les mises à jour automatiquement', autoKey)))
     const tabs = await openPane('tabs')
     check('“Avertir avant de quitter”, beside the warning before closing a window, changes the setting', await flips(tabs, 'Avertir avant de quitter', 'warnBeforeQuitting'))
   })
@@ -318,7 +325,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // At the top, the preset « Liens venus d’autres applications »; in the fold, the mini window, the Peek, then the rest of « Liens », whose first row
     // is the switch the preset stands for.
     // The row of the subpage of the routes is at the top, under the preset.
-    const order = ['Liens venus d’autres applications', 'Diriger les liens de certains sites vers un espace', `La ${little.s} est une fenêtre`, `Fermer et archiver les ${little.p} oubliées`, 'Le Coup d’œil affiche', 'Coup d’œil avec ⇧-clic sur un lien', 'Coup d’œil pour les liens vers d’autres sites', `Ouvrir les liens d’autres applications dans une ${little.s}`]
+    const order = ['Liens venus d’autres applications', 'Diriger les liens de certains sites vers un espace', `La ${little.s} est une fenêtre`, `Fermer et archiver les ${little.p} oubliées`, 'Le Coup d’œil affiche', onMac('Coup d’œil avec ⇧-clic sur un lien', 'Coup d’œil avec Maj-clic sur un lien'), 'Coup d’œil pour les liens vers d’autres sites', `Ouvrir les liens d’autres applications dans une ${little.s}`]
     // Each text is looked for after the one before it: a hint may quote the label of a later row (the mini window's links row names « Coup d’œil pour les liens vers d’autres sites »).
     const positions: number[] = []
     for (const label of order) positions.push(text.indexOf(label, positions.length === 0 ? 0 : positions.at(-1)! + 1))
@@ -327,7 +334,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('a line separates the Peek from the mini window', (await count(wc, '.pane-links .pref-sep')) === 1)
 
     check('“Ouvrir les liens d’autres applications…” changes the setting', await flips(wc, `Ouvrir les liens d’autres applications dans une ${little.s}`, 'externalLinksInLittleArc'))
-    check('the first peek switch changes the setting', await flips(wc, 'Coup d’œil avec ⇧-clic sur un lien', 'peekWithShift'))
+    check('the first peek switch changes the setting', await flips(wc, onMac('Coup d’œil avec ⇧-clic sur un lien', 'Coup d’œil avec Maj-clic sur un lien'), 'peekWithShift'))
     check('the second peek switch changes the setting', await flips(wc, 'Coup d’œil pour les liens vers d’autres sites', 'peekOnExternalLinks'))
     remember('littleArcArchiveHours')
     await setValue(wc, `select[aria-label="Fermer et archiver les ${little.p} oubliées"]`, '24')
@@ -360,7 +367,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     patch({ keyBindings: { ...settings().keyBindings, newLittleArc: '' } })
     check('without a shortcut for the command, the row says so and its switch is off the table', await waitFor(async () => (await evaluate<boolean>(keyboard, `(() => { const row = document.querySelector('.settings-content [data-setting="littleArcShortcut"]'); return !!row && row.querySelector('input[role=switch]').disabled && row.textContent.includes('n’a pas de raccourci') && row.textContent.includes('donnez-lui-en un') })()`)), 3000))
     patch({ keyBindings: { ...settings().keyBindings, newLittleArc: 'CmdOrCtrl+Alt+L' } })
-    check('with another shortcut, the hint of the row shows it', await waitFor(async () => (await textOf(keyboard, '.settings-content [data-setting="littleArcShortcut"]')).includes(`⌥⌘L ouvre une ${little.s}`), 3000))
+    check('with another shortcut, the hint of the row shows it', await waitFor(async () => (await textOf(keyboard, '.settings-content [data-setting="littleArcShortcut"]')).includes(`${onMac('⌥⌘L', 'Ctrl+Alt+L')} ouvre une ${little.s}`), 3000))
     patch({ keyBindings: original.keyBindings ?? {} })
   })
 
@@ -410,17 +417,17 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const labelOf = (id: string) => evaluate<string>(wc, `[...document.querySelectorAll('.shortcut-row')].find((r) => r.querySelector('.shortcut-label').textContent === ${JSON.stringify(id)})?.querySelector('.shortcut-key').textContent ?? ''`)
     await setValue(wc, search, 'Épingler / désépingler')
     await waitFor(async () => (await count(wc, '.shortcut-row')) === 1, 3000)
-    check('a command shows the shortcut it has (⌘D for the pin)', (await labelOf('Épingler / désépingler l’onglet')) === '⌘D', await labelOf('Épingler / désépingler l’onglet'))
+    check('a command shows the shortcut it has (⌘D for the pin)', (await labelOf('Épingler / désépingler l’onglet')) === onMac('⌘D', 'Ctrl+D'), await labelOf('Épingler / désépingler l’onglet'))
     await clickOn(wc, '.shortcut-key')
     check('a click on the pill makes it listen', (await textOf(wc, '.shortcut-key.recording')) === 'Appuyez…')
     await pressKey(wc, 'Escape')
-    check('Escape stops listening and keeps the shortcut', (await labelOf('Épingler / désépingler l’onglet')) === '⌘D' && (await count(wc, '.shortcut-key.recording')) === 0 && settings().keyBindings['pin'] === undefined)
+    check('Escape stops listening and keeps the shortcut', (await labelOf('Épingler / désépingler l’onglet')) === onMac('⌘D', 'Ctrl+D') && (await count(wc, '.shortcut-key.recording')) === 0 && settings().keyBindings['pin'] === undefined)
     await clickOn(wc, '.shortcut-key')
     await pressKey(wc, 'Shift')
     check('a modifier alone is not a shortcut: the pill keeps listening', (await count(wc, '.shortcut-key.recording')) === 1)
-    await pressKey(wc, '9', ['meta', 'alt', 'shift'])
+    await pressKey(wc, '9', [primaryModifier(), 'alt', 'shift'])
     check('a combination is recorded', await waitFor(() => settings().keyBindings['pin'] === 'CmdOrCtrl+Alt+Shift+9', 3000), JSON.stringify(settings().keyBindings))
-    check('the row shows it, under “Raccourcis personnalisés”, with “Réinitialiser”', await waitFor(async () => (await textOf(wc, 'section[aria-label="Raccourcis personnalisés"]')).includes('⌥⇧⌘9') && (await textOf(wc, 'section[aria-label="Raccourcis personnalisés"]')).includes('Réinitialiser'), 3000))
+    check('the row shows it, under “Raccourcis personnalisés”, with “Réinitialiser”', await waitFor(async () => (await textOf(wc, 'section[aria-label="Raccourcis personnalisés"]')).includes(onMac('⌥⇧⌘9', 'Ctrl+Alt+Maj+9')) && (await textOf(wc, 'section[aria-label="Raccourcis personnalisés"]')).includes('Réinitialiser'), 3000))
     check('and the menu bar follows', Menu.getApplicationMenu()?.items.some((m) => m.submenu?.items.some((i) => i.accelerator === 'CmdOrCtrl+Alt+Shift+9')) === true)
     await clickOn(wc, '.shortcut-reset')
     check('“Réinitialiser” gives the command its shortcut back', await waitFor(() => settings().keyBindings['pin'] === undefined, 3000))
@@ -447,6 +454,12 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
 
   // ======================= Icon (À propos et mises à jour) =======================
   await section('the icon of the application', async () => {
+    if (!FACTS.dock) {
+      const skip = skippedBecause('no Dock: the group of the icons is not offered')
+      check('eight icons (the fan logo in eight colours), one radio each, the current one marked', true, skip)
+      check('a click on another icon picks it for the Dock', true, skip)
+      return
+    }
     remember('appIcon')
     const wc = await openPane('about', 'icon')
     check('eight icons (the fan logo in eight colours), one radio each, the current one marked', (await count(wc, '#icon [role=radio]')) === 8 && (await count(wc, '#icon [role=radio][aria-checked=true]')) === 1 && (await textOf(wc, '#icon .icon-current')) === 'Icône actuelle')
@@ -796,9 +809,9 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     let looked = 0
     let on = true
     const updater = new AutoUpdater({
-      settings: () => ({ ...defaultSettings(), autoUpdate: on, updateFeedUrl: 'https://example.org/latest' }),
+      settings: () => ({ ...defaultSettings(), [autoUpdateKey(process.platform)]: on, updateFeedUrl: 'https://example.org/latest' }),
       version: '0.1.0',
-      feed: (settings) => (settings.autoUpdate ? settings.updateFeedUrl : null),
+      feed: (settings) => (settings[autoUpdateKey(process.platform)] ? settings.updateFeedUrl : null),
       fetchFeed: async () => {
         looked++
         return { ok: true, json: offer }

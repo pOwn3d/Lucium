@@ -18,7 +18,7 @@ import { LITTLE_TRAY } from '@shared/little-tray'
 import { runningGates } from './shell/feature-gate'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { clickUntilReceived, HAS_PAINTED, noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { clickUntilReceived, HAS_PAINTED, noteCheck, recorderOf, sleep, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -27,7 +27,7 @@ const waitFor = waiterOf(8000, 80)
 
 const evaluate = <T>(wc: WebContents, script: string) => wc.executeJavaScript(script) as Promise<T>
 
-type Held = Array<'shift' | 'alt' | 'meta'>
+type Held = Array<'shift' | 'alt' | 'meta' | 'control'>
 
 /** A real click at a point of a page, with these keys held, as the event of a mouse: the engine reads them back from the input event. */
 async function clickAt(wc: WebContents, x: number, y: number, modifiers: Held = []): Promise<void> {
@@ -144,20 +144,20 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
 
     // off: ⌥⌘-click opens a tab, as it always did
     const before0 = { tabs: tabCount(), little: little.count() }
-    await link('#plain', ['alt', 'meta'])
+    await link('#plain', ['alt', primaryModifier()])
     check('modifier: off, ⌥⌘ + clic opens a tab, as always, and no Little Arc', (await waitFor(() => tabCount() === before0.tabs + 1)) && little.count() === before0.little, JSON.stringify({ tabs: tabCount(), little: little.count() }))
     closeNewTabs()
 
     // on
     patch({ littleArcModifier: true })
     const before1 = { tabs: tabCount(), little: little.count() }
-    await link('#plain', ['alt', 'meta'])
+    await link('#plain', ['alt', primaryModifier()])
     check('modifier: on, ⌥⌘ + clic opens the link in a Little Arc window', await waitFor(() => little.count() === before1.little + 1 && little.states().some((st) => st.url === `${base}/t?id=plain`)), JSON.stringify(little.states().map((st) => st.url)))
     check('modifier: ...and in no tab', tabCount() === before1.tabs, String(tabCount()))
     await closeLittleWindows()
 
     // the same keys but ⌘ alone, a plain click on a link that opens a tab: not a mini window
-    await link('#plain', ['meta'])
+    await link('#plain', [primaryModifier()])
     check('modifier: ⌘ + clic alone still opens a tab behind', (await waitFor(() => tabCount() === before1.tabs + 1)) && little.count() === 0)
     closeNewTabs()
     await link('#blank', [])
@@ -166,7 +166,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     await link('#plain', ['alt'])
     // The witness: a ⌘-click on the other link after it, which opens a tab behind. The page hands its clicks to the browser in order: a window or a
     // tab the ⌥-click opened would be there before the witness's tab.
-    await link('#blank', ['meta'])
+    await link('#blank', [primaryModifier()])
     const witnessed = await waitFor(() => state().tabs.some((t) => t.url === `${base}/t?id=blank`))
     check('modifier: ⌥ alone is not a Little Arc (Chromium downloads the link)', witnessed && little.count() === 0 && tabCount() === before1.tabs + 1 && !state().tabs.some((t) => t.url === `${base}/t?id=plain`), JSON.stringify({ witnessed, little: little.count(), tabs: state().tabs.filter((t) => !originalTabs.has(t.id) && t.id !== linksTab).map((t) => t.url) }))
     closeNewTabs()
@@ -193,7 +193,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     check('modifier: on, ⇧-clic alone still opens the Glance', (await waitFor(() => browser.snapshot().peek !== null)) && little.count() === 0)
     browser.peekAction('close')
     await sleep(300)
-    await link('#plain', ['shift', 'meta'])
+    await link('#plain', ['shift', primaryModifier()])
     check('modifier: on, ⇧⌘ + clic still opens a tab in front, not a Little Arc', (await waitFor(() => tabCount() === before1.tabs + 1)) && little.count() === 0 && browser.snapshot().peek === null)
     closeNewTabs()
 
@@ -209,7 +209,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     const privAt = await centerOf(privPage, '#plain')
     const privBefore = priv.store.get().tabs.length
     const privPainted = await evaluate<boolean>(privPage, HAS_PAINTED)
-    const privClick = await clickUntilReceived(() => clickAt(privPage, privAt.x, privAt.y, ['alt', 'meta']), async () => (await evaluate<number>(privPage, 'window.__clicks')) > 0, waitFor)
+    const privClick = await clickUntilReceived(() => clickAt(privPage, privAt.x, privAt.y, ['alt', primaryModifier()]), async () => (await evaluate<number>(privPage, 'window.__clicks')) > 0, waitFor)
     if (privClick.sent > 1) console.log(`[smoke] note: the click in the private window was sent ${privClick.sent} times (painted before the first: ${privPainted})`)
     check('modifier: in a private window ⌥⌘ + clic opens a tab of that window, never a Little Arc', (await waitFor(() => priv.store.get().tabs.length === privBefore + 1)) && little.count() === 0, JSON.stringify({ tabs: priv.store.get().tabs.length, little: little.count(), click: privClick, painted: privPainted }))
     priv.win.close()
@@ -218,7 +218,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
 
     // off again: the keys go back to their usual use (a tab)
     patch({ littleArcModifier: false })
-    await link('#plain', ['alt', 'meta'])
+    await link('#plain', ['alt', primaryModifier()])
     check('modifier: switched off again, ⌥⌘ + clic opens a tab', (await waitFor(() => tabCount() === before1.tabs + 1)) && little.count() === 0)
     closeNewTabs()
     browser.dispatch({ type: 'tab/close', id: linksTab })
@@ -413,7 +413,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     await sleep(300)
     const guestAt = await centerOf(guestLinksWc()!, '#plain')
     const guestTabs = guest.store.get().tabs.length
-    await clickAt(guestLinksWc()!, guestAt.x, guestAt.y, ['alt', 'meta'])
+    await clickAt(guestLinksWc()!, guestAt.x, guestAt.y, ['alt', primaryModifier()])
     check('guest: ⌥⌘ + clic opens a tab of the guest window, never a Little Arc', (await waitFor(() => guest.store.get().tabs.length === guestTabs + 1)) && little.count() === 0, JSON.stringify({ tabs: guest.store.get().tabs.length, little: little.count() }))
     patch({ littleArcModifier: false })
 

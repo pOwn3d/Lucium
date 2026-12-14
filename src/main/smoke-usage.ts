@@ -19,7 +19,7 @@ import { selectionOf } from '@shared/window-selection'
 import type { SmokeContext } from './smoke'
 import { CloseGuard, type CloseAsker } from './shell/close-guard'
 import { MAIN_WINDOW_ID, getWindowManager, type WindowRecord } from './shell/windows'
-import { arrowTo, noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { arrowTo, noteCheck, recorderOf, sleep, waiterOf, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { anySpace, inSpace } from './smoke-kit'
 
@@ -106,10 +106,10 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
   const evaluate = <T>(wc: WebContents, js: string): Promise<T> => wc.executeJavaScript(js) as Promise<T>
   const rectOf = async (wc: WebContents, selector: string): Promise<Rect | null> =>
     evaluate<Rect | null>(wc, `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
-  const mouse = (wc: WebContents, type: 'mouseMove' | 'mouseDown' | 'mouseUp', x: number, y: number, button: 'left' | 'middle', modifiers: Array<'shift' | 'meta'>) =>
+  const mouse = (wc: WebContents, type: 'mouseMove' | 'mouseDown' | 'mouseUp', x: number, y: number, button: 'left' | 'middle', modifiers: Array<'shift' | 'meta' | 'control'>) =>
     wc.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button, clickCount: 1, modifiers } as Electron.MouseInputEvent)
   /** A real click: the pointer moves, goes down and up. */
-  const clickOn = async (wc: WebContents, selector: string, options: { button?: 'left' | 'middle'; modifiers?: Array<'shift' | 'meta'> } = {}): Promise<boolean> => {
+  const clickOn = async (wc: WebContents, selector: string, options: { button?: 'left' | 'middle'; modifiers?: Array<'shift' | 'meta' | 'control'> } = {}): Promise<boolean> => {
     const rect = await rectOf(wc, selector)
     if (!rect) return false
     const [x, y] = [rect.x + rect.width / 2, rect.y + rect.height / 2]
@@ -262,7 +262,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       }
 
       let since = ids()
-      await clickOn(page.wc, '#plain', { modifiers: ['meta'] })
+      await clickOn(page.wc, '#plain', { modifiers: [primaryModifier()] })
       await settle(since)
       check('links: ⌘-click on a link opens its tab in the background (Arc’s default), the page stays on screen', newTabs(since).length === 1 && selected() === page.id, `${newTabs(since).length} new, selected ${selected() === page.id ? 'the page' : 'another'}`)
 
@@ -281,7 +281,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
 
       patch({ modifiedClickBackground: false })
       since = ids()
-      await clickOn(page.wc, '#plain', { modifiers: ['meta'] })
+      await clickOn(page.wc, '#plain', { modifiers: [primaryModifier()] })
       await settle(since)
       check('links: with the setting off, a ⌘-click brings the new tab to the front', newTabs(since).length === 1 && selected() === newTabs(since)[0]?.id)
       browser.dispatch({ type: 'tab/select', id: page.id })
@@ -299,7 +299,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       await settle(since)
       check('links: with its own setting on, a target="_blank" link opens behind', newTabs(since).length === 1 && selected() === page.id, `${newTabs(since).length} new`)
       since = ids()
-      await clickOn(page.wc, '#plain', { modifiers: ['meta'] })
+      await clickOn(page.wc, '#plain', { modifiers: [primaryModifier()] })
       await settle(since)
       check('links: …and the other setting still governs the ⌘-click', newTabs(since).length === 1 && selected() === page.id)
 

@@ -16,12 +16,15 @@ gh workflow run engine-linux-windows.yml --ref <branch or tag>
 
 Each system leaves an artifact, `engine-run-linux` or `engine-run-windows` (log and report, kept 7 days). Standard runners are free on a public repository; on a private copy, turn the schedule off.
 
-**Suites that cannot pass on a system** are named with their reason in `compat/runner-limits-linux.json` or `compat/runner-limits-windows.json`; the workflow does not run them. Both lists start empty, because the workflow has not run yet. A name is added after a run has shown the failure and its cause was read, never to turn a run green.
+**Suites that cannot pass on a system** are named with their reason in `compat/runner-limits-linux.json` or `compat/runner-limits-windows.json`; the workflow does not run them. A name is added after a run has shown the failure and its cause was read, never to turn a run green. Both lists are empty.
 
-Expected from reading the code, to be confirmed by the first run:
+**First run** (12 December 2026, commit `8b091d88`, red on both). The web store suite and the extensions in several windows passed on both. Causes found in its log and fixed in the harness, to be confirmed by the next run:
 
-- **Windows**, the suite `surface` and, inside `main`, its part `sec2` (`main:sec2` in a list of limits): both look for the stand-in native messaging host by cutting `LUCIUM_EXTENSIONS` at `:` (`smoke-extensions.ts`, `smoke-sec2.ts`), while Windows separates its paths with `;`, so the host is not even found. Found, it would still not start: it is a shell script (`/bin/sh`), and Lucium starts a host directly, with no shell. These checks cannot pass there as written.
-- **Both**: the comparison with the reference of the engine lists differences, since it was recorded on a Retina Mac. It is printed and does not decide.
+- **Linux** ran two suites of the chain only: `windows` clicked « Close Window » before the focus had moved (X11), closed the main window and so quit the application.
+- **Windows** found none of the probe extensions of `LUCIUM_EXTENSIONS` (joined with `:`), had its animations off (`prefersReducedMotion: true`), has no `unzip` on its PATH and no file mode (the three checks that read one are counted as skipped), and refuses to read the empty lock files of the profile.
+- **Both**: clicks and keys were sent with ⌘ where the system takes Control (suites `popups`, `navigation`, `usage`, `littlearc`), and `a11y` asked macOS for a setting.
+
+**What was written for macOS** now has the expectation of its system, or is written as skipped with its reason (the helpers at the end of `src/main/smoke-kit.ts`): the entries of the menus, the shortcuts, the « Share » entries, the room of the traffic lights and of the buttons of Windows, the icon of the Dock, the glass effect, the automatic update, the applications of « Open with ». The Mac expects what it did. None of this has run on Linux or Windows yet. **Both systems still stay red**: the tooltips of the toolbar show no key there (a defect of the application: « Ctrl » is one letter too long for a key of `acceleratorKeys`), and other checks have no cause read yet (the space picker of the mini window, the portrait capture, the autoscroll and the popups of Windows among them). On Linux, the suites after `windows` have never run. Still expected on Windows: `surface` and, inside `main`, `sec2` need a stand-in native host that is a shell script (`/bin/sh`), which Lucium starts with no shell. The comparison with the reference of the engine lists differences on both, since it was recorded on a Retina Mac; it is printed and does not decide.
 
 ## What a release is
 

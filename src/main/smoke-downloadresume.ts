@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app, type WebContents } from 'electron'
@@ -20,7 +20,7 @@ import { menuItems } from './shell/context-menus'
 import { runningGates } from './shell/feature-gate'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, sleep, waiterOf, checkPrivateFile } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -256,7 +256,7 @@ export async function smokeDownloadResume(ctx: SmokeContext, report: Check): Pro
     // ====================================================================================================================
     patch({ downloadResume: true })
     check('downloadresume: switched on, the service runs and the file of records exists', (await waitFor(() => service() !== null && existsSync(file))) && runningGates().includes('download-resume'))
-    check('downloadresume: the file is readable by its owner alone', existsSync(file) && (statSync(file).mode & 0o777) === 0o600, existsSync(file) ? (statSync(file).mode & 0o777).toString(8) : 'absent')
+    checkPrivateFile(check, 'downloadresume: the file is readable by its owner alone', file, 'owner')
     check('downloadresume: this run downloads in a single stream', singleStreamActive())
 
     // ====================================================================================================================

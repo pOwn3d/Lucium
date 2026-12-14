@@ -164,6 +164,13 @@ describe('paths and command lines', () => {
     expect(splitPathList('C:\\ext\\one;D:\\ext\\two', 'darwin')).toEqual(['C', '\\ext\\one;D', '\\ext\\two'])
   })
 
+  // The list of `pnpm test:engine` as the bash of Git hands it over on a Windows runner: joined with `:` after the paths were converted.
+  it('splits on Windows a list joined with colons between drive letters', () => {
+    expect(splitPathList('D:\\a\\compat\\api-probe:D:\\a\\compat\\surface-probe', 'win32')).toEqual(['D:\\a\\compat\\api-probe', 'D:\\a\\compat\\surface-probe'])
+    expect(splitPathList('D:/a/one:C:/b/two;E:\\three', 'win32')).toEqual(['D:/a/one', 'C:/b/two', 'E:\\three'])
+    expect(splitPathList('D:\\a\\file:stream', 'win32')).toEqual(['D:\\a\\file:stream'])
+  })
+
   it('tells an absolute path of each system', () => {
     expect(isAbsolutePath('/usr/bin/host')).toBe(true)
     expect(isAbsolutePath('host')).toBe(false)

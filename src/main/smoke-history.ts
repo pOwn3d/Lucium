@@ -18,7 +18,7 @@ import { HistoryBook, historyFileName } from './history'
 import { mergeImportedHistory } from './importers/history-target'
 import { getImportService, ImportService, setImportService } from './importers/service'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, sleep, waiterOf, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -342,7 +342,7 @@ export async function smokeHistory(ctx: SmokeContext, check: Check): Promise<voi
     await openBar('beta-1')
     const lines = await barRows()
     const at = lines.findIndex((row) => row.label.includes('beta-1') && row.detail.includes('Historique'))
-    const press = (keyCode: string, modifiers: Array<'shift' | 'meta'> = []): void => {
+    const press = (keyCode: string, modifiers: Array<'shift' | 'meta' | 'control'> = []): void => {
       ui.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
       ui.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
     }
@@ -352,7 +352,7 @@ export async function smokeHistory(ctx: SmokeContext, check: Check): Promise<voi
     await waitFor(() => exec<boolean>(ui, `(document.querySelector('.results li.selected .label')?.textContent ?? '').includes('beta-1')`))
     press('Backspace', ['shift'])
     check('history: ⇧⌫ in the command bar forgets the page and offers « Annuler »', at >= 0 && (await waitFor(() => hasNone(proProfile, beta1))) && (await waitFor(() => exec<boolean>(ui, `document.querySelector('.cb-undo button') !== null`))), JSON.stringify(lines))
-    press('Z', ['meta'])
+    press('Z', [primaryModifier()])
     check('history: ⌘Z puts it back as it was, and the row goes', (await waitFor(() => JSON.stringify(entryOf(proProfile, beta1)) === keptPage)) && (await waitFor(() => exec<boolean>(ui, `document.querySelector('.cb-undo') === null`))), JSON.stringify(entryOf(proProfile, beta1)))
     browser.closeOverlay()
 

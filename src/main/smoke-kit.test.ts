@@ -1,10 +1,16 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import { PLATFORM_IDS } from '@shared/platform'
+import { applicationName, isApplicationPath } from '@shared/open-with'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
 import {
   opensslCommand,
+  unzipCommand,
+  primaryModifier,
+  focusForMenu,
+  checkPrivateFile,
   answerWithin,
   arrowTo,
   beginLedger,
@@ -44,7 +50,11 @@ import {
   slowPageReloadedOnTime,
   requestAnswered,
   veilReady,
-  type SuiteOutcome
+  type SuiteOutcome,
+  applicationOf,
+  checkWhere,
+  menuEntriesOn,
+  onMac,
 } from './smoke-kit'
 
 beforeEach(() => vi.useFakeTimers())
@@ -930,5 +940,120 @@ describe('the openssl of the throw-away certificates', () => {
     const sources = suites.map((file) => [file, readFileSync(join(__dirname, file), 'utf8')] as const)
     for (const [file, source] of sources) expect(source, file).not.toMatch(/execFileSync\('[^']*openssl'/)
     expect(sources.filter(([, source]) => source.includes('execFileSync(opensslCommand(), ')).length).toBeGreaterThanOrEqual(7)
+  })
+})
+
+describe('the unzip the suites read an archive with', () => {
+  it('is the one of Git on Windows, and the one of the PATH elsewhere', () => {
+    const ofGit = 'C:\\Program Files\\Git\\usr\\bin\\unzip.exe'
+    expect(unzipCommand('win32', {}, (path) => path === ofGit)).toBe(ofGit)
+    expect(unzipCommand('linux', {}, () => true)).toBe('unzip')
+    expect(readFileSync(join(__dirname, 'smoke-markdown.ts'), 'utf8')).not.toContain("execFileSync('unzip'")
+  })
+})
+
+describe('the Command key of a synthesized click', () => {
+  it('is Control outside macOS', () => {
+    expect(primaryModifier('darwin')).toBe('meta')
+    for (const platform of ['win32', 'linux']) expect(primaryModifier(platform)).toBe('control')
+  })
+
+  it('is not written as meta in the suites that run on the three systems', () => {
+    // A list of modifiers written out with 'meta' in it, wherever it stands in the list; a type (`Array<'shift' | 'meta'>`) is not one.
+    const written = /\[(?:\s*'(?:shift|alt|control)'\s*,)*\s*'meta'\s*[\],]|meta: true/
+    const files = readdirSync(__dirname).filter((file) => /^smoke.*\.ts$/.test(file) && !file.endsWith('.test.ts') && file !== 'smoke-kit.ts')
+    expect(files.length).toBeGreaterThan(30)
+    for (const file of files) expect(readFileSync(join(__dirname, file), 'utf8'), file).not.toMatch(written)
+  })
+})
+
+describe('the focus before a menu entry is clicked', () => {
+  const waitFor = async (condition: () => boolean | Promise<boolean>): Promise<boolean> => {
+    for (let turn = 0; turn < 3; turn++) if (await condition()) return true
+    return false
+  }
+
+  it('waits for a focus that moves after the call, as under X11', async () => {
+    const win = { focus: () => undefined }
+    const other = {}
+    const answers = [other, other, other, win]
+    expect(await focusForMenu(win, () => answers.shift() ?? win, waitFor)).toBe(true)
+  })
+
+  it('refuses the click while another window keeps the focus: closing the main one would quit the application', async () => {
+    let asked = 0
+    const other = {}
+    expect(await focusForMenu({ focus: () => void asked++ }, () => other, waitFor)).toBe(false)
+    expect(asked).toBe(1)
+  })
+
+  it('takes no focus when no window has it', async () => {
+    let asked = 0
+    expect(await focusForMenu({ focus: () => void asked++ }, () => null, waitFor)).toBe(true)
+    expect(asked).toBe(0)
+  })
+
+  it('is what guards « Close Window » in the windows suite', () => {
+    expect(readFileSync(join(__dirname, 'smoke-windows.ts'), 'utf8')).toContain("if (await focusForMenu(priv, () => BrowserWindow.getFocusedWindow(), waitFor)) menuItem('Fermer la fenêtre')?.click()")
+  })
+})
+
+describe('a check that a file is private', () => {
+  const made = (wanted: 'owner' | 'closed', platform: string, mode: number | null) => {
+    const seen: Array<[string, boolean, string | undefined]> = []
+    checkPrivateFile((name, ok, detail) => void seen.push([name, ok, detail]), 'private', '/f', wanted, platform, () => mode)
+    return seen[0]!
+  }
+
+  it('reads the mode on macOS and Linux', () => {
+    expect(made('owner', 'linux', 0o100600)[1]).toBe(true)
+    expect(made('owner', 'darwin', 0o100400)[1]).toBe(false)
+    expect(made('closed', 'darwin', 0o100400)[1]).toBe(true)
+    expect(made('closed', 'linux', 0o100644)[1]).toBe(false)
+  })
+
+  it('says it did not check the mode on Windows, which has none', () => {
+    expect(made('owner', 'win32', 0o100666)).toEqual(['private', true, skippedBecause('Windows has no file mode to read')])
+  })
+
+  it('fails on a missing file, on Windows too', () => {
+    expect(made('owner', 'win32', null)[1]).toBe(false)
+    expect(made('closed', 'linux', null)[1]).toBe(false)
+  })
+})
+
+describe('what the engine suites expect of each system', () => {
+  it('keeps the value of the Mac on a Mac and takes the other elsewhere', () => {
+    expect(onMac('⌘O', 'Ctrl+O', 'darwin')).toBe('⌘O')
+    expect(onMac('⌘O', 'Ctrl+O', 'linux')).toBe('Ctrl+O')
+    expect(onMac('⌘O', 'Ctrl+O', 'win32')).toBe('Ctrl+O')
+  })
+
+  it('makes a check where the system has what it looks at, a failure included', () => {
+    const written: unknown[][] = []
+    checkWhere((...args) => written.push(args), true, 'no share sheet')('share', false, 'greyed out')
+    expect(written).toEqual([['share', false, 'greyed out']])
+  })
+
+  it('writes it as skipped, with why, where the system has not', () => {
+    const written: unknown[][] = []
+    checkWhere((...args) => written.push(args), false, 'no share sheet')('share', false, 'greyed out')
+    expect(written).toEqual([['share', true, skippedBecause('no share sheet')]])
+  })
+
+  it('takes out of a menu the entries of macOS, elsewhere only', () => {
+    const entries = ['Réglages…', 'Partager Lucium', 'Services', 'Quitter Lucium']
+    expect(menuEntriesOn(entries, 'darwin')).toEqual(entries)
+    expect(menuEntriesOn(entries, 'linux')).toEqual(['Réglages…', 'Quitter Lucium'])
+    expect(menuEntriesOn(entries, 'win32')).toEqual(['Réglages…', 'Quitter Lucium'])
+  })
+
+  it('names an application that the system accepts, under the same name', () => {
+    for (const system of PLATFORM_IDS) {
+      const path = applicationOf('Preview', system)
+      expect(isApplicationPath(path, system), path).toBe(true)
+      expect(applicationName(path)).toBe('Preview')
+    }
+    expect(applicationOf('Preview', 'darwin')).toBe('/Applications/Preview.app')
   })
 })

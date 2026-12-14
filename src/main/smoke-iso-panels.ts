@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { getWindowManager } from './shell/windows'
 import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, shell, webContents as allWebContents, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { clickThePageGets, noteCheck, sleep, waiterOf } from './smoke-kit'
+import { clickThePageGets, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -285,7 +285,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   check('site panel: the card is inside the window, at its right', scc.x >= 0 && scc.y >= 0 && scc.x + scc.width <= W && scc.x > W / 2, JSON.stringify(scc))
   // The four actions of the site, then « Traduire » and the QR code while their function is on (translation is on by default since 0.2.15).
   const tileTitles = await evaluate<string[]>(ui, `[...document.querySelectorAll('.scc-tiles .scc-tile')].map((el) => el.getAttribute('aria-label'))`)
-  const wantedTiles = ['Partager', 'Retoucher ce site', 'Capturer…', 'Rechercher dans la page', ...(state().settings.translateLocal ? ['Traduire'] : []), ...(state().settings.qrCode ? ['Code QR'] : [])]
+  const wantedTiles = [...(FACTS.shareSheet ? ['Partager'] : []), 'Retoucher ce site', 'Capturer…', 'Rechercher dans la page', ...(state().settings.translateLocal ? ['Traduire'] : []), ...(state().settings.qrCode ? ['Code QR'] : [])]
   check('site panel: the four buttons of the top row are there, then one for each web tool that is on (translation, QR code)', JSON.stringify(tileTitles) === JSON.stringify(wantedTiles), JSON.stringify({ tileTitles, wantedTiles }))
   // The panel is made of sections that fold, in the order of the panel: the blocker first, the extensions last; those of the permissions and of the Tweaks only
   // when the site has some. The panel remembers which are open.
@@ -457,7 +457,8 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
         continue
       }
       if (info.isDirectory()) scan(path)
-      else if (info.size < 64 * 1024 * 1024 && readFileSync(path).includes(LOGIN.password)) onDisk.push(path)
+      // An empty file holds nothing, and Windows refuses to read the empty LOCK files LevelDB holds (EBUSY).
+      else if (info.size > 0 && info.size < 64 * 1024 * 1024 && readFileSync(path).includes(LOGIN.password)) onDisk.push(path)
     }
   }
   scan(userData)
@@ -512,7 +513,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   // Mini window: the first state (the command bar alone), then the page window and its shortcuts
   // ---------------------------------------------------------------------------------------------------------------------------
   const littleWc = (id: string, kind: 'header' | 'page') => allWebContents.getAllWebContents().find((w) => (kind === 'header' ? w.getURL().includes('littlearc') && w.getURL().includes(`id=${id}`) && !w.getURL().includes('picker') : w.getURL().startsWith(`${base}/little`)))
-  const key = (wc: WebContents, keyCode: string, modifiers: Array<'meta' | 'shift' | 'alt'>) => {
+  const key = (wc: WebContents, keyCode: string, modifiers: Array<'meta' | 'control' | 'shift' | 'alt'>) => {
     wc.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
     wc.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
   }
@@ -554,21 +555,21 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
     check('little: the page of the window is its own (not a tab of the main window)', !!pageWc && !state().tabs.some((t) => t.url === `${base}/little-a`), String(pageWc?.getURL()))
     if (pageWc) {
       const hitsBefore = hits.little
-      key(pageWc, 'r', ['meta'])
+      key(pageWc, 'r', [primaryModifier()])
       check('little: ⌘R in the page reloads that page, not the main window\'s', await waitFor(() => hits.little === hitsBefore + 1, 4000), `hits ${hitsBefore} -> ${hits.little}`)
       const link = (await evaluate<Rect>(pageWc, `(() => { const r = document.getElementById('next').getBoundingClientRect(); return { x: r.x + 20, y: r.y + 20, width: 1, height: 1 } })()`))
       await click(pageWc, link.x, link.y)
       check('little: a link of the page stays in the window', await waitFor(() => little.states().find((st) => st.id === barId)?.url === `${base}/little-b`, 5000), JSON.stringify(little.states().find((st) => st.id === barId)))
-      key(pageWc, '[', ['meta'])
+      key(pageWc, '[', [primaryModifier()])
       check('little: ⌘[ goes back', await waitFor(() => little.states().find((st) => st.id === barId)?.url === `${base}/little-a`, 5000), JSON.stringify(little.states().find((st) => st.id === barId)))
-      key(pageWc, ']', ['meta'])
+      key(pageWc, ']', [primaryModifier()])
       check('little: ⌘] goes forward', await waitFor(() => little.states().find((st) => st.id === barId)?.url === `${base}/little-b`, 5000), JSON.stringify(little.states().find((st) => st.id === barId)))
       await clipboard.writeText('rien')
-      key(pageWc, 'c', ['meta', 'shift'])
+      key(pageWc, 'c', [primaryModifier(), 'shift'])
       check('little: ⇧⌘C copies the address of the window\'s page', await waitFor(async () => (await clipboard.readText()) === `${base}/little-b`, 3000), await clipboard.readText())
       check('little: ...and the header shows its tick for a moment', await waitFor(async () => (await evaluate<boolean>(barWc, `!!document.querySelector('.la-copy svg path[d^="m3 8.500"]')`)) === true, 3000))
       const mainTabs = state().tabs.length
-      key(pageWc, 'o', ['meta'])
+      key(pageWc, 'o', [primaryModifier()])
       check('little: ⌘O opens the page as a tab of the main window and puts the mini window away', await waitFor(() => state().tabs.length === mainTabs + 1 && state().tabs.at(-1)?.url === `${base}/little-b` && little.states().every((st) => st.id !== barId), 6000), JSON.stringify({ tabs: state().tabs.length, was: mainTabs, last: state().tabs.at(-1)?.url }))
       cleanup.push(state().tabs.at(-1)!.id)
     }

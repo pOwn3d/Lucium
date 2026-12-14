@@ -8,9 +8,10 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { dirname, join } from 'node:path'
+import { dirname, join, basename } from 'node:path'
 import { app, Menu, webContents as allWebContents } from 'electron'
 import type { SmokeContext } from './smoke'
+import { platformOf, splitPathList } from '@shared/platform'
 import { noteCheck, recorderOf, requireProbes, sleep, waiterOf } from './smoke-kit'
 import { ruleCheck } from './smoke-probe-kit'
 
@@ -27,7 +28,7 @@ const waitFor = waiterOf(8000, 80)
 
 /** Where the stand-in native host lives, found next to the probe extension. */
 function findHostScript(): string | null {
-  const probe = (process.env['LUCIUM_EXTENSIONS'] ?? '').split(':').find((p) => p.endsWith('/surface-probe'))
+  const probe = splitPathList(process.env['LUCIUM_EXTENSIONS'] ?? '', platformOf(process.platform)).find((p) => basename(p) === 'surface-probe')
   const script = probe ? join(dirname(probe), 'native-host-probe', 'host.cjs') : null
   return script && existsSync(script) ? script : null
 }

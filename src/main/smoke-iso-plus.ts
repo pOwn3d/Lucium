@@ -13,7 +13,7 @@ import { Menu, screen, type WebContents } from 'electron'
 import { FLOATING_INSET } from '@shared/ipc'
 import { PLUS_MENU, plusGroups, plusMenuHeight } from '@shared/plus-menu'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, sleep, waiterOf, onMac, SYSTEM } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -156,9 +156,10 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
   const labels = await evaluate<string[]>(ui, `[...document.querySelectorAll('.plus-row')].map((row) => row.querySelector('.plus-label').textContent)`)
   check('the rows are the space, the folder, the Tweak, the private window, the private tab and the split view, in that order and in French', JSON.stringify(labels) === JSON.stringify(['Nouvel espace', 'Nouveau dossier', 'Nouvelle Retouche', 'Nouvelle fenêtre privée', 'Nouvel onglet privé', 'Nouvelle vue scindée']), JSON.stringify(labels))
   const keys = await evaluate<string[]>(ui, `[...document.querySelectorAll('.plus-row')].map((row) => row.querySelector('.plus-key')?.textContent ?? '')`)
-  check('the shortcuts in force are shown at the right: ⇧ ⌘ N for the private window, ⌃ ⇧ = for the split, none for the rest (none on the Tweak row, none yet on the private tab)', JSON.stringify(keys) === JSON.stringify(['', '', '', '⇧ ⌘ N', '', '⌃ ⇧ =']), JSON.stringify(keys))
-  const parts = await evaluate<{ row: Box; icon: Box; label: Box; key: Box } | null>(ui, `(() => { const row = document.querySelector('.plus-row[data-entry="split"]'); if (!row) return null; const box = (el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } }; return { row: box(row), icon: box(row.querySelector('.plus-icon')), label: box(row.querySelector('.plus-label')), key: box(row.querySelector('.plus-key')) } })()`)
-  check('inside a row: the glyph, then the label, then the shortcut at the right, all within the row and none over another', !!parts && [parts.icon, parts.label, parts.key].every((b) => within(b, parts.row)) && parts.icon.x + parts.icon.w <= parts.label.x + 0.5 && parts.label.x + parts.label.w <= parts.key.x + 0.5, JSON.stringify(parts))
+  check('the shortcuts in force are shown at the right: ⇧ ⌘ N for the private window, ⌃ ⇧ = for the split, none for the rest (none on the Tweak row, none yet on the private tab)', JSON.stringify(keys) === JSON.stringify(onMac(['', '', '', '⇧ ⌘ N', '', '⌃ ⇧ ='], ['', '', '', 'Ctrl+Maj+N', '', ''])), JSON.stringify(keys))
+  const parts = await evaluate<{ row: Box; icon: Box; label: Box; key: Box | null } | null>(ui, `(() => { const row = document.querySelector('.plus-row[data-entry="split"]'); if (!row) return null; const box = (el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } }; return { row: box(row), icon: box(row.querySelector('.plus-icon')), label: box(row.querySelector('.plus-label')), key: row.querySelector('.plus-key') ? box(row.querySelector('.plus-key')) : null } })()`)
+  // The split view has no default shortcut outside macOS (NON_MAC_DEFAULTS): its row then draws none.
+  check('inside a row: the glyph, then the label, then the shortcut at the right, all within the row and none over another', !!parts && (parts.key !== null) === (SYSTEM === 'darwin') && [parts.icon, parts.label, ...(parts.key ? [parts.key] : [])].every((b) => within(b, parts.row)) && parts.icon.x + parts.icon.w <= parts.label.x + 0.5 && (!parts.key || parts.label.x + parts.label.w <= parts.key.x + 0.5), JSON.stringify(parts))
   // Not clicked: a click would open a real private window, which this check leaves to a run that expects one.
   const privateRow = await rowRect('privateWindow')
   check('the private window row is drawn between the Tweak and the private tab rows, a real menu item of 40 px', !!privateRow && privateRow.y >= rows[2]!.y + rows[2]!.h - 0.5 && privateRow.y + privateRow.h <= rows[4]!.y + 0.5 && near(privateRow.h, PLUS_MENU.rowHeight, 1) && (await evaluate<string | null>(ui, `document.querySelector('.plus-row[data-entry="privateWindow"]')?.getAttribute('role') ?? null`)) === 'menuitem', fmt(privateRow))

@@ -11,7 +11,7 @@ import { createServer as createHttpServer, type Server } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, basename } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { app, BrowserWindow, session, webContents as allWebContents, type WebContents } from 'electron'
 import { AUTH_ERRORS } from '@shared/chrome-compat'
@@ -19,6 +19,7 @@ import { TAB_URL_MAX } from '@shared/state-clean'
 import { getLockService } from './lock-service'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
+import { platformOf, splitPathList } from '@shared/platform'
 import { noteCheck, recorderOf, requireProbes, sleep, waiterOf, opensslCommand } from './smoke-kit'
 import { DROP_WATCH, DROP_WITNESS, dropVerdict } from './smoke-probe-kit'
 
@@ -134,7 +135,7 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   const tlsBase = httpsServer ? `https://127.0.0.1:${(httpsServer.address() as AddressInfo).port}` : null
 
   const hostDir = join(app.getPath('userData'), 'NativeMessagingHosts')
-  const hostScript = join(dirname((process.env['LUCIUM_EXTENSIONS'] ?? '').split(':').find((p) => p.endsWith('sec-driver-probe')) ?? ''), 'native-host-probe', 'host.cjs')
+  const hostScript = join(dirname(splitPathList(process.env['LUCIUM_EXTENSIONS'] ?? '', platformOf(process.platform)).find((p) => basename(p) === 'sec-driver-probe') ?? ''), 'native-host-probe', 'host.cjs')
   const hostReady = existsSync(hostScript)
   if (hostReady) {
     mkdirSync(hostDir, { recursive: true })

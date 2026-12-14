@@ -18,7 +18,7 @@ import type { SmokeContext } from './smoke'
 import { runningGates } from './shell/feature-gate'
 import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, sleep, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -244,8 +244,8 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
         const gone = (await waitFor(async () => (await count(ui, '.bookmark-row')) === 1)) && (await text(ui, '.bookmarks .lp-undo')).includes('Annuler') && state().bookmarks.length === 2
         // ⌘Z, from a row (in the search it takes back what was typed).
         await evaluate(ui, `document.querySelector('.bookmark-row .lp-main')?.focus()`)
-        ui.sendInputEvent({ type: 'keyDown', keyCode: 'z', modifiers: ['meta'] })
-        ui.sendInputEvent({ type: 'keyUp', keyCode: 'z', modifiers: ['meta'] })
+        ui.sendInputEvent({ type: 'keyDown', keyCode: 'z', modifiers: [primaryModifier()] })
+        ui.sendInputEvent({ type: 'keyUp', keyCode: 'z', modifiers: [primaryModifier()] })
         const back = (await waitFor(async () => (await count(ui, '.bookmark-row')) === 2)) && (await count(ui, '.bookmarks .lp-undo')) === 0 && state().bookmarks.length === 2
         await clickIn(ui, '[data-action="remove"]')
         await waitFor(async () => (await count(ui, '.bookmark-row')) === 1)

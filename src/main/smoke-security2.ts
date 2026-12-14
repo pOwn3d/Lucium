@@ -25,7 +25,8 @@ import { LockStore } from './lock-store'
 import { restoreData } from './shell/menu-actions'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf } from './smoke-kit'
+import { isClosedToOthers, platformOf } from '@shared/platform'
+import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf, checkPrivateFile } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -223,7 +224,7 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       const envelope = sealedText ? (JSON.parse(sealedText) as { format?: string; version?: number; kdf?: { N?: number; name?: string }; cipher?: { name?: string } }) : null
       check('export: with a passphrase the file is a versioned AES-256-GCM envelope with scrypt', sealedReply.ok === true && sealedReply.encrypted === true && envelope?.format === EXPORT_FORMAT && envelope.version === 1 && envelope.kdf?.name === 'scrypt' && envelope.kdf.N === 2 ** 17 && envelope.cipher?.name === 'aes-256-gcm', JSON.stringify(sealedReply))
       check('export: the sealed file shows neither the passphrase nor a word of the content', sealedText.length > 0 && !sealedText.includes('export-secret-page') && !sealedText.includes(EXPORT_PHRASE) && !sealedText.includes('Perso') && !sealedText.includes('127.0.0.1'))
-      check('export: the file can be read by its owner only', existsSync(savePath) && (statSync(savePath).mode & 0o077) === 0, existsSync(savePath) ? (statSync(savePath).mode & 0o777).toString(8) : 'absent')
+      checkPrivateFile(check, 'export: the file can be read by its owner only', savePath, 'closed')
 
       savePath = join(work, 'weak.json')
       const weak = await call<{ ok: boolean; message?: string }>(ui, `window.lucium.exportData({ passphrase: 'court' })`)
@@ -413,7 +414,9 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       const set = await lockCall({ op: 'set-phrase', phrase: PHRASE })
       check('lock: choosing a phrase switches the lock on', set.ok === true && store.get().settings.lockEnabled === true && lockView()?.active === true, JSON.stringify(set))
       const lockText = existsSync(lockFile) ? readFileSync(lockFile, 'utf8') : ''
-      check('lock: the file holds a hash, owner-only, and not the phrase', lockText.includes('"hash"') && !lockText.includes(PHRASE) && !lockText.includes('verrou') && (statSync(lockFile).mode & 0o077) === 0)
+      check('lock: the file holds a hash, owner-only, and not the phrase', lockText.includes('"hash"') && !lockText.includes(PHRASE) && !lockText.includes('verrou') && isClosedToOthers(statSync(lockFile).mode, platformOf(process.platform)))
+      // The mode is part of the check above on macOS and Linux; Windows has none to read, and says so.
+      if (process.platform === 'win32') checkPrivateFile(check, 'lock: the mode of the file', lockFile, 'closed')
       store.flush()
       const savedState = readFileSync(join(userData, 'state.json'), 'utf8')
       check('lock: nothing of the phrase or its hash is in the state on disk', !savedState.includes(PHRASE) && !savedState.includes(JSON.parse(lockText).hash as string))

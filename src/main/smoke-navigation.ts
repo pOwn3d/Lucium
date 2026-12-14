@@ -18,7 +18,7 @@ import { Channel, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { SHOT_DELAYS_MS } from './shell/thumbnails'
-import { noteCheck, recorderOf, sleep, veilReady, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, sleep, veilReady, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -129,7 +129,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
     return id
   }
   const rectIn = (wc: WebContents, selector: string) => evaluate<{ x: number; y: number } | null>(wc, `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
-  const clickIn = async (wc: WebContents, selector: string, modifiers: Array<'meta'> = []) => {
+  const clickIn = async (wc: WebContents, selector: string, modifiers: Array<'meta' | 'control'> = []) => {
     const at = await rectIn(wc, selector)
     if (!at) throw new Error(`no ${selector} to click`)
     wc.focus()
@@ -236,7 +236,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
 
       // 3. ⌘-click: opened in the background, Back works once the tab is shown
       before = idsNow()
-      await clickIn(wcA, '#plain', ['meta'])
+      await clickIn(wcA, '#plain', [primaryModifier()])
       const b3 = await newTabSince(before, false)
       check('back-closes: a ⌘-click opens a tab in the background (the origin stays on screen) that remembers its origin', !!b3 && activeId() === a && originOf(b3!) === a, JSON.stringify({ b3, active: activeId() }))
       browser.dispatch({ type: 'tab/select', id: b3! })

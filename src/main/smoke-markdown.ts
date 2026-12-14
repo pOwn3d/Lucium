@@ -15,7 +15,7 @@ import type { SmokeContext } from './smoke'
 import { MARKDOWN_WORLD } from './engine/markdown-picker'
 import { setMarkdownUi, type MarkdownUi } from './shell/markdown-export'
 import { getWindowManager } from './shell/windows'
-import { closeLeftoverPanels, noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { closeLeftoverPanels, noteCheck, recorderOf, sleep, waiterOf, unzipCommand } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -417,9 +417,9 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     let pageMd = ''
     let bilan = ''
     try {
-      listing = execFileSync('unzip', ['-t', zipPath]).toString()
-      pageMd = execFileSync('unzip', ['-p', zipPath, 'page.md']).toString()
-      bilan = execFileSync('unzip', ['-p', zipPath, 'bilan.txt']).toString()
+      listing = execFileSync(unzipCommand(), ['-t', zipPath]).toString()
+      pageMd = execFileSync(unzipCommand(), ['-p', zipPath, 'page.md']).toString()
+      bilan = execFileSync(unzipCommand(), ['-p', zipPath, 'bilan.txt']).toString()
     } catch (error) {
       listing = String((error as Error).message)
     }

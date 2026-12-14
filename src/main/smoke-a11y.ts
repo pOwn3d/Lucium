@@ -22,7 +22,7 @@ import { PAGE_MARGIN, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
 import type { OverlayRequest } from '@shared/ipc'
 import type { SmokeContext } from './smoke'
 import { systemScrollBars } from './shell/system-scroll-bars'
-import { noteCheck, OPEN_MORE_SETTINGS, openSiteSections, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, OPEN_MORE_SETTINGS, openSiteSections, recorderOf, sleep, waiterOf, checkWhere, FACTS } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -536,7 +536,8 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       browser.openOverlay({ panel: 'settings', pane: 'appearance' })
       await waitFor(() => onCategory(sw, 'appearance', 'Apparence'), 6000)
       await sleep(300)
-      return inAppearance.every(Boolean) && !inGeneral.some(Boolean)
+      // The glass effect of the window is a material behind it: the group is offered only where the system has one.
+      return inAppearance[0] === true && inAppearance[1] === FACTS.vibrancy && !inGeneral.some(Boolean)
     })())
     // The list is a subpage of Apparence since 1.1.0 (shared/settings-subpages.ts, `contrast`), opened by its row at the top of the page, as a person does.
     const heading = () => evaluate<string>(sw, `document.querySelector('#pane-heading')?.textContent ?? ''`)
@@ -605,12 +606,12 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     patch({ sidebarOpacity: 50 })
     check('a11y window: an opacity alone changes nothing (without a material it would only darken the window)', browser.currentWindowLook() === 'none|opaque' && (await evaluate<boolean>(chrome, `!document.querySelector('.shell').classList.contains('translucent')`)))
     patch({ windowVibrancy: 'sidebar' })
-    check('a11y window: a material with 50 % opacity makes the window translucent', await waitFor(() => browser.currentWindowLook() === 'sidebar|clear', 4000), browser.currentWindowLook())
-    check('a11y window: …the interface draws its colours on a translucent layer', await waitFor(() => evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return s.classList.contains('translucent') && s.style.getPropertyValue('--window-alpha') === '0.5' && getComputedStyle(s).backgroundImage === 'none' && getComputedStyle(s, '::before').opacity === '0.5' })()`), 4000))
+    checkWhere(check, FACTS.vibrancy, 'no material behind the window on this system')('a11y window: a material with 50 % opacity makes the window translucent', await waitFor(() => browser.currentWindowLook() === 'sidebar|clear', 4000), browser.currentWindowLook())
+    checkWhere(check, FACTS.vibrancy, 'no material behind the window on this system')('a11y window: …the interface draws its colours on a translucent layer', await waitFor(() => evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return s.classList.contains('translucent') && s.style.getPropertyValue('--window-alpha') === '0.5' && getComputedStyle(s).backgroundImage === 'none' && getComputedStyle(s, '::before').opacity === '0.5' })()`), 4000))
     await sleep(300)
     const probe = await chrome.capturePage({ x: 20, y: 400, width: 1, height: 1 })
     const alpha = [...probe.toBitmap()][3] ?? 255
-    check('a11y window: …and the pixels of the sidebar are really translucent (the material can show through)', alpha < 255, `alpha ${alpha}`)
+    checkWhere(check, FACTS.vibrancy, 'no material behind the window on this system')('a11y window: …and the pixels of the sidebar are really translucent (the material can show through)', alpha < 255, `alpha ${alpha}`)
     patch({ windowVibrancy: 'none' })
     check('a11y window: the material off, the window is opaque again', await waitFor(async () => browser.currentWindowLook() === 'none|opaque' && (await evaluate<boolean>(chrome, `!document.querySelector('.shell').classList.contains('translucent')`)), 4000), browser.currentWindowLook())
     // The class is gone before the next frame is painted, and a capture taken at once may still hand back the translucent one.
@@ -879,7 +880,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y: the sidebar can be reached with the Tab key (its tabs, favourites and spaces are stops)', !!sidebar && sidebar.tabStops >= 8, String(sidebar?.tabStops))
     // ---- « Toujours afficher les barres de défilement »: the setting of the system reaches the document of the sidebar, and the list that hides its bar gives it back ----
     // The service is fed a stand-in of the system for the checks (read, then put back); what the real Mac says is read too, for the one check that needs it.
-    const realScrollBars = systemPreferences.getUserDefault('AppleShowScrollBars', 'string')
+    const realScrollBars = process.platform === 'darwin' ? systemPreferences.getUserDefault('AppleShowScrollBars', 'string') : null
     const scrollBarsOf = () => evaluate<{ attribute: string | null; width: string; gutter: number }>(chrome, `(() => { const list = document.querySelector('.sidebar .scroll'); const filler = document.createElement('div'); filler.style.height = '6000px'; list.append(filler); const gutter = list.offsetWidth - list.clientWidth; filler.remove(); return { attribute: document.documentElement.getAttribute('data-scrollbars'), width: getComputedStyle(list).scrollbarWidth, gutter } })()`)
     systemScrollBars().start({ read: () => 'Always', watch: () => () => undefined })
     check('a11y: scroll bars: the document of the sidebar takes data-scrollbars="always" while the system always shows the bars', await waitFor(async () => (await scrollBarsOf()).attribute === 'always', 4000), JSON.stringify(await scrollBarsOf()))

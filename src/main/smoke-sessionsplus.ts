@@ -202,8 +202,8 @@ export async function smokeSessionsPlus(ctx: SmokeContext, check: Check): Promis
   const reopenMenu = () => itemsOf('Espaces').find((i) => i.label === 'Rouvrir un espace mis de côté')!
   check('with no space put aside, the reopening entry is greyed out and says so', aside.enabled && reopenMenu().enabled === false && reopenMenu().submenu?.items.map((i) => i.label).join() === 'Aucun espace mis de côté')
   check('neither has a shortcut by default (Arc has none)', !aside.accelerator && !reopenMenu().accelerator)
-  const spaceMenu = menuItems({ kind: 'space', id: spaceA }, browser, store, ctx.win).map((i) => i.label ?? '——')
-  const spaceAside = menuItems({ kind: 'space', id: spaceA }, browser, store, ctx.win).find((i) => i.label === 'Mettre l’espace de côté…')
+  const spaceMenu = menuItems({ kind: 'space', id: spaceA }, browser, store, ctx.win, { headers: true }).map((i) => i.label ?? '——')
+  const spaceAside = menuItems({ kind: 'space', id: spaceA }, browser, store, ctx.win, { headers: true }).find((i) => i.label === 'Mettre l’espace de côté…')
   check('the menu of a space offers it too, enabled, above "Gérer les espaces…", and the last entries (the « Supprimer » block) are where they were', spaceAside?.enabled === true && spaceMenu.indexOf('Mettre l’espace de côté…') < spaceMenu.indexOf('Gérer les espaces…') && spaceMenu.slice(-4).join('|') === 'Gérer les espaces…|Supprimer|Vider les onglets du jour|Supprimer l’espace…', spaceMenu.join(' | '))
 
   // ======================= putting a space aside =======================
