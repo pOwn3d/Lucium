@@ -38,6 +38,7 @@ import { leavesWindowEmpty, tabIsLive } from '@shared/tab-transfer'
 import { NEW_WINDOW, windowMoveRefusal, type WindowChoice } from '@shared/window-move'
 import { sendToWindow } from './window-move'
 import { PageWatcher } from './page-watch'
+import { downloadProgress, progressBarValue } from '@shared/download-progress'
 import { unmarkedNotice, withDownload } from '@shared/downloads-view'
 import { gateDownloadResume } from './download-resume-gate'
 import { FaviconService, requestFetch } from './favicon-service'
@@ -368,6 +369,8 @@ export class Browser extends BrowserLayout {
     else this.downloadSources.delete(download.id)
     // The file arrived, and the system could not be told that it comes from the Internet: the user is told it will not be checked at its first opening.
     if (download.unmarked === true && download.state === 'completed') this.showToast(unmarkedNotice(download.filename))
+    // One bar on the Dock or taskbar icon, driven by the main window alone.
+    if (!this.isPrivate() && !this.isSecondary() && !this.win.isDestroyed()) this.win.setProgressBar(progressBarValue(downloadProgress(this.downloads)))
     this.publish()
   }
 
