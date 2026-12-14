@@ -146,7 +146,7 @@ test('tidy-pinned-titles: a tab pinned while on loses the counter of its title; 
 /** The colour scheme the page of a tab is given, as its CSS sees it. */
 const schemeOf = (page: Page) => page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
 
-test('appearance: View › Appearance › Appearance asked of websites › Dark gives the sites the dark scheme, Light the light one', async () => {
+test('appearance: View › Appearance › Appearance websites see › Dark gives the sites the dark scheme, Light the light one', async () => {
   // The scheme Playwright would force on the pages is left alone here: the page must see the one the application gives it.
   await running.close()
   running = await launchLucium({ colorScheme: null })
