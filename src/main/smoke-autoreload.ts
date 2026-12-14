@@ -133,7 +133,7 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
   const hitsOfTab = (id: string) => attempts(hitsOf(names.get(id) ?? ''))
   const menu = (id: string) => menuItems({ kind: 'tab', id }, browser, store, win)
   const submenuOf = (id: string): MenuItemConstructorOptions[] => {
-    const entry = menu(id).find((i) => i.label === 'Recharger automatiquement')
+    const entry = menu(id).find((i) => i.label === 'Actualiser automatiquement')
     return Array.isArray(entry?.submenu) ? (entry.submenu as MenuItemConstructorOptions[]) : []
   }
   const chooseFromMenu = (id: string, label: string) => (submenuOf(id).find((i) => i.label === label)?.click as (() => void) | undefined)?.()
@@ -178,11 +178,11 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     const labels = items.filter((i) => i.type !== 'separator').map((i) => i.label)
     check('autoreload: the tab menu has "Recharger automatiquement" with Désactivé, the module\'s intervals and Personnalisé…', JSON.stringify(labels) === JSON.stringify(['Désactivé', frenchSpaces('5 s'), frenchSpaces('10 s'), frenchSpaces('30 s'), frenchSpaces('1 min'), frenchSpaces('2 min'), frenchSpaces('5 min'), frenchSpaces('10 min'), 'Personnalisé…']), JSON.stringify(labels))
     check('autoreload: with nothing set, Désactivé is the one checked', items.filter((i) => i.checked === true).map((i) => i.label).join() === 'Désactivé')
-    const reloadable = menu(sel).find((i) => i.label === 'Recharger automatiquement')
+    const reloadable = menu(sel).find((i) => i.label === 'Actualiser automatiquement')
     browser.dispatch({ type: 'tab/open', url: 'about:blank' })
     const blank = tabs().at(-1)!
     mine.add(blank.id)
-    const blankEntry = menu(blank.id).find((i) => i.label === 'Recharger automatiquement')
+    const blankEntry = menu(blank.id).find((i) => i.label === 'Actualiser automatiquement')
     browser.dispatch({ type: 'tab/close', id: blank.id })
     check('autoreload: the entry is greyed out for a page that cannot be reloaded (a blank tab)', reloadable?.enabled !== false && blankEntry?.enabled === false)
     select(sel)
@@ -276,7 +276,7 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     const mark = (id: string) =>
       win.webContents.executeJavaScript(`(() => { const m = document.querySelector('.tab[data-id="${id}"] .auto-reload-mark'); if (!m) return null; const r = m.getBoundingClientRect(); const t = document.querySelector('.tab[data-id="${id}"] .tab-title').getBoundingClientRect(); return { title: m.getAttribute('title'), w: r.width, h: r.height, after: r.left >= t.right - 1 } })()`) as Promise<{ title: string; w: number; h: number; after: boolean } | null>
     chooseFromMenu(sel, frenchSpaces('30 s'))
-    check('autoreload: the row of a tab that reloads itself wears a mark with the time left and the interval as its tooltip', await waitFor(async () => anySpace(/^Rechargement dans .+ \(toutes les 30 s\)\nArrêter le rechargement automatique$/).test((await mark(sel))?.title ?? '')), JSON.stringify(await mark(sel)))
+    check('autoreload: the row of a tab that reloads itself wears a mark with the time left and the interval as its tooltip', await waitFor(async () => anySpace(/^Actualisation dans .+ \(toutes les 30 s\)\nArrêter l’actualisation automatique$/).test((await mark(sel))?.title ?? '')), JSON.stringify(await mark(sel)))
     const m = await mark(sel)
     check('autoreload: the mark is 16 px high and sits after the title', m !== null && Math.round(m.h) === 16 && m.w >= 12 && m.after, JSON.stringify(m))
     check('autoreload: a row without the setting has no mark', (await mark(control)) === null)
@@ -284,7 +284,7 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
 
     // ---- the View menu follows the tab on screen ----
     select(sel)
-    const viewEntry = (): MenuItem | undefined => Menu.getApplicationMenu()?.items.find((i) => i.label === 'Affichage')?.submenu?.items.find((i) => i.label === 'Recharger automatiquement')
+    const viewEntry = (): MenuItem | undefined => Menu.getApplicationMenu()?.items.find((i) => i.label === 'Affichage')?.submenu?.items.find((i) => i.label === 'Actualiser automatiquement')
     check('autoreload: the View menu has the entry, enabled, with the interval of the tab on screen checked', await waitFor(() => viewEntry()?.enabled === true && viewEntry()?.submenu?.items.find((i) => i.checked)?.label === frenchSpaces('30 s')), frenchSpaces(`${viewEntry()?.submenu?.items.find((i) => i.checked)?.label}; shown: ${names.get(activeId() ?? '')}`))
     ;(viewEntry()?.submenu?.items.find((i) => i.label === frenchSpaces('1 min'))?.click as (() => void) | undefined)?.()
     check('autoreload: choosing in the View menu sets the tab on screen', tabs().find((t) => t.id === sel)?.autoReload?.seconds === 60)
@@ -320,7 +320,7 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     check('autoreload: the button applies it', (await clickOn(oc, '.auto-reload .tk-btn.primary')) && (await waitFor(() => tabs().find((t) => t.id === sel)?.autoReload?.seconds === 90)) && browser.currentPanel() === null)
     check('autoreload: 90 s is not one of the module\'s: the menu checks Personnalisé…, with the interval', (() => { const checked = submenuOf(sel).find((i) => i.checked === true); return checked?.label === frenchSpaces('Personnalisé… (1 min 30 s)') })())
     // As soon as a reload is scheduled the tooltip carries the time left, then the interval (see the check of the 30 s above).
-    check('autoreload: the mark says so', await waitFor(async () => anySpace(/^Rechargement dans .+ \(toutes les 1 min 30 s\)\nArrêter le rechargement automatique$/).test((await mark(sel))?.title ?? '')))
+    check('autoreload: the mark says so', await waitFor(async () => anySpace(/^Actualisation dans .+ \(toutes les 1 min 30 s\)\nArrêter l’actualisation automatique$/).test((await mark(sel))?.title ?? '')))
     check('autoreload: reopened, the panel shows the interval in the unit that fits (90 seconds)', (await openPanel(sel)) && (await fieldValue()) === '90' && (await ask(`document.querySelector('.auto-reload select').value`)) === 'seconds', `${await fieldValue()}`)
     check('autoreload: Désactiver in the panel turns the setting off and closes it', (await clickOn(oc, '.auto-reload .tk-btn.danger')) && (await waitFor(() => tabs().find((t) => t.id === sel)?.autoReload === undefined)) && browser.currentPanel() === null)
     check('autoreload: a tab without the setting starts the panel at 30 seconds, and Désactiver is greyed out', (await openPanel(sel)) && (await fieldValue()) === '30' && (await ask(`document.querySelector('.auto-reload .tk-btn.danger').disabled`)) === true)

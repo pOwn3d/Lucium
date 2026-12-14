@@ -271,19 +271,20 @@ export abstract class BrowserNetwork extends BrowserPublish {
     this.blockerCss.forget(key)
   }
 
-  /** Requests blocked on a tab of this window since it last navigated. */
+  /** Requests blocked on a tab of this window since it last navigated. 0 for a locked tab: the blocker still holds what its page did before the lock. */
   blockedCount(tabId: string): number {
-    return this.store.get().tabs.some((t) => t.id === tabId) ? blockingService().blockedCount(tabId) : 0
+    const tab = this.store.get().tabs.find((t) => t.id === tabId)
+    return tab !== undefined && !this.isTabLocked(tab) ? blockingService().blockedCount(tabId) : 0
   }
 
   /**
    * The hosts blocked on a tab of this window since it last navigated. None for a private tab, nor in a private window: what a private page talked to
-   * is not listed, as nothing else of it is kept; and none for a tab this window does not hold.
+   * is not listed, as nothing else of it is kept; none for a locked tab; and none for a tab this window does not hold.
    */
   blockedHosts(tabId: string): BlockedHost[] {
     if (this.isPrivate()) return []
     const tab = this.store.get().tabs.find((t) => t.id === tabId)
-    return tab !== undefined && tab.private !== true ? blockingService().blockedHosts(tabId) : []
+    return tab !== undefined && tab.private !== true && !this.isTabLocked(tab) ? blockingService().blockedHosts(tabId) : []
   }
 
   sessionBlockedByKind(): { ads: number; banners: number } {

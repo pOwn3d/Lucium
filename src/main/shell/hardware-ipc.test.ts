@@ -52,8 +52,8 @@ describe('the web hardware IPC', () => {
   })
 
   it('warns that a connection already open stays open until the tab reloads', () => {
-    expect(setup({ holders: 1 }).call({ kind: 'revoke', id: 'hw-1' }).message).toContain('reste active jusqu’au rechargement')
-    expect(setup({ holders: 2 }).call({ kind: 'revoke-all' }).message).toContain('reste active jusqu’au rechargement')
+    expect(setup({ holders: 1 }).call({ kind: 'revoke', id: 'hw-1' }).message).toContain('reste active jusqu’à l’actualisation')
+    expect(setup({ holders: 2 }).call({ kind: 'revoke-all' }).message).toContain('reste active jusqu’à l’actualisation')
   })
 
   it('refuses everything in a private window, which lists none and must not show the normal windows’', () => {

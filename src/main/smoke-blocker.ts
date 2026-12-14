@@ -307,7 +307,7 @@ export async function smokeBlocker({ browser, store, overlayView }: SmokeContext
       for (const type of ['mouseMove', 'mouseDown', 'mouseUp'] as const) overlay.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 })
     }
     check('a click on the switch adds the site to the exceptions', await waitFor(() => settingsOf().blockExceptions.join() === '127.0.0.1'), JSON.stringify(settingsOf().blockExceptions))
-    check('...the panel says so and offers to reload', await waitFor(async () => /Désactivé pour ce site[\s\S]*Rechargez la page/.test(String(await inOverlay(`document.body.innerText`)))), String(await inOverlay(`document.body.innerText`)).slice(0, 400))
+    check('...the panel says so and offers to reload', await waitFor(async () => /Désactivé pour ce site[\s\S]*Actualisez la page/.test(String(await inOverlay(`document.body.innerText`)))), String(await inOverlay(`document.body.innerText`)).slice(0, 400))
     browser.closeOverlay()
     browser.dispatch({ type: 'blocking/exempt-site', site: '127.0.0.1', exempt: false })
 

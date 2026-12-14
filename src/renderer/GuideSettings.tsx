@@ -20,7 +20,7 @@ function ProfilesNote({ names, id }: { names: readonly string[]; id?: string }) 
   const quoted = names.map((name) => t('guide.profil-nomme', { name })).join(', ')
   return (
     <p className="guide-note" id={id}>
-      {t(names.length === 1 ? 'guide.un-profil-garde' : 'guide.des-profils-gardent', { names: quoted, settingsPath: settingsPath('profiles') })}
+      {tp('guide.profils-gardent', names.length, { names: quoted, settingsPath: settingsPath('profiles') })}
     </p>
   )
 }

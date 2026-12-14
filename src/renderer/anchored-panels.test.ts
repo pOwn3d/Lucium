@@ -62,7 +62,7 @@ describe('the small editors', () => {
   it('the favourite, the window name and the automatic reload are sheets too, under the element that opened them or beside it', () => {
     expect(html(createElement(FavoriteEditor, { favoriteId, anchor: row }))).toMatch(/^<div class="ab ab-bottom".*Renommer le favori/)
     expect(html(createElement(WindowName, { anchor: row }))).toMatch(/^<div class="ab ab-bottom".*Nommer la fenêtre/)
-    expect(html(createElement(AutoReloadPanel, { tabId, anchor: row }))).toMatch(/^<div class="ab ab-right".*Recharger automatiquement/)
+    expect(html(createElement(AutoReloadPanel, { tabId, anchor: row }))).toMatch(/^<div class="ab ab-right".*Actualiser automatiquement/)
     expect(html(createElement(WindowName, {}))).toMatch(/^<form class="sh tk-panel/)
   })
 

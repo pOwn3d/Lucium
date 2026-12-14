@@ -10,12 +10,14 @@
 //    with it: the application Electron starts when it is given none. Lucium has its own (app.asar) and never loads that one, so it is
 //    taken out before the signature seals it: the package carries no code that is not Lucium's or its engine's.
 // 4. The modes of a Linux package. The Electron archive carries 0666 and 0777; they are put back to 0644 and 0755 (scripts/linux-modes.cjs).
-// 5. koffi on macOS. The package carries the binary of its own processor and no other, else the build stops (scripts/koffi-package.cjs).
+// 5. koffi on macOS and Windows. The package carries the binary of its own processor and no other, else the build stops (scripts/koffi-package.cjs).
+// 6. The sentences macOS asks its permissions with, in French, English and Spanish (scripts/infoplist-strings.cjs).
 const { existsSync, mkdirSync, readdirSync, rmSync } = require('node:fs')
 const { dirname, join, resolve } = require('node:path')
 const { noticesDirs, putElectronNotices, shippedNoticeProblems } = require('./notices/shipped-notices.cjs')
 const { normalizeLinuxModes } = require('./linux-modes.cjs')
 const { BUILDER_ARCHES, koffiPackageProblems } = require('./koffi-package.cjs')
+const { putInfoPlistStrings } = require('./infoplist-strings.cjs')
 
 /** The Electron distribution the build is made on: the one handed to electron-builder (`electronDist`, the castLabs build), else the package's. */
 function engineDist(context) {
@@ -46,13 +48,16 @@ exports.default = async function afterPack(context) {
     console.log(`after-pack: the modes of ${changed} file(s) and folder(s) set to those of a package (nothing writable by group or others)`)
   }
 
-  if (context.electronPlatformName !== 'darwin') return
-  const resources = join(context.appOutDir, `${product}.app`, 'Contents', 'Resources')
+  // The folder of the resources again: `notices.project` is it on every system.
+  const resources = notices.project
   const arch = BUILDER_ARCHES[context.arch]
-  const koffi = arch ? koffiPackageProblems(resources, arch) : []
+  const platform = context.electronPlatformName
+  const koffi = arch && (platform === 'darwin' || platform === 'win32') ? koffiPackageProblems(resources, arch, platform) : []
   if (koffi.length > 0) throw new Error(`after-pack: ${koffi.join('; ')} (${context.appOutDir})`)
+  if (platform !== 'darwin') return
   const original = join(dirname(require.resolve('electron/package.json')), 'dist', 'Electron.app', 'Contents', 'Resources')
   const languages = existsSync(original) ? readdirSync(original).filter((name) => name.endsWith('.lproj')) : []
   // Without the original folders, the two languages of the application are enough to tell macOS what it speaks.
   for (const name of languages.length > 0 ? languages : ['fr.lproj', 'en.lproj']) mkdirSync(join(resources, name), { recursive: true })
+  putInfoPlistStrings(resources)
 }

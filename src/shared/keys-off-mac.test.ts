@@ -108,7 +108,7 @@ describe('the menus and the sheets that print a shortcut', () => {
     expect(illustrationTip(archive, {}, 'linux')).toContain('Ctrl+')
     expect(illustrationTip(archive, {}, 'linux')).not.toMatch(MAC_SYMBOLS)
     expect(illustrationTip(archive, {}, undefined)).toBeNull()
-    expect(illustrationTip(illustrationOf('sleepAfterMinutes')!, {}, undefined)).toBe('Un clic sur l’onglet le recharge.')
+    expect(illustrationTip(illustrationOf('sleepAfterMinutes')!, {}, undefined)).toBe('Un clic sur l’onglet l’actualise.')
   })
 })
 

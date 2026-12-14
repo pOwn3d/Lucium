@@ -138,7 +138,7 @@ describe('the answer', () => {
 
   it('counts the failures, says the tab was not reloaded when it was asked to be, and counts a site with no answer as a failure', () => {
     const results = [site('a', { type: 'cookies', ok: true }, { type: 'cache', ok: false, error: 'disk' }), site('b')]
-    expect(resultsSummary(results, { reload: true })).toEqual({ ok: false, title: 'Terminé avec 2 erreurs', detail: frenchSpaces('Réussies : 1 · Échecs : 2 · onglet non rechargé') })
+    expect(resultsSummary(results, { reload: true })).toEqual({ ok: false, title: 'Terminé avec 2 erreurs', detail: frenchSpaces('Réussies : 1 · Échecs : 2 · onglet non actualisé') })
     expect(resultsSummary(results, { reload: false }).detail).toBe(frenchSpaces('Réussies : 1 · Échecs : 2'))
   })
 

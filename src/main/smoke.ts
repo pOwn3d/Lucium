@@ -723,7 +723,7 @@ export async function runEngineSmoke(
   const toastTab = must(store.get().tabs.at(-1), 'the tab opened for the toast')
   browser.dispatch({ type: 'tab/archive', id: toastTab.id })
   const shownToast = browser.snapshot().toast
-  check('archiving a tab shows a toast with an undo button', shownToast?.message === 'Onglet archivé' && shownToast.action === 'Annuler', JSON.stringify(shownToast))
+  check('archiving a tab shows a toast with an undo button', shownToast?.message === '1 onglet archivé' && shownToast.action === 'Annuler', JSON.stringify(shownToast))
   const toast = must(shownToast, 'the toast of the archived tab')
   browser.runToastAction(toast.id + 99)
   check('a click on a toast that is not the current one does nothing', !store.get().tabs.some((t) => t.url === toastTab.url) && browser.snapshot().toast?.id === toast.id)

@@ -18,11 +18,11 @@ afterEach(() => setLanguage('fr'))
 describe('the notices and labels of navigation in English', () => {
   it('say how many tabs were put to sleep, and the button that wakes one', () => {
     setLanguage('en')
-    expect(sleepToastMessage(1)).toBe('Tab put to sleep')
+    expect(sleepToastMessage(1)).toBe('1 tab put to sleep')
     expect(sleepToastMessage(3)).toBe('3 tabs put to sleep')
     expect(sleepToastAction()).toBe('Wake up')
     // A frozen tab is not asleep: it stays in memory, and what brings it back is thawing.
-    expect(sleepToastMessage(1, true)).toBe('Tab frozen')
+    expect(sleepToastMessage(1, true)).toBe('1 tab frozen')
     expect(sleepToastMessage(3, true)).toBe('3 tabs frozen')
     expect(sleepToastAction(true)).toBe('Unfreeze')
   })
@@ -41,7 +41,7 @@ describe('the notices and labels of navigation in English', () => {
     expect(reloadAllNotice(2, 0, 1)).toBe('3 onglets actualisés, dont 1 réveillé')
     expect(reloadAllNotice(2, 0, 2)).toBe('4 onglets actualisés, dont 2 réveillés')
     expect(sleepToastAction()).toBe('Réveiller')
-    expect(sleepToastMessage(1, true)).toBe('Onglet gelé')
+    expect(sleepToastMessage(1, true)).toBe('1 onglet gelé')
     expect(sleepToastMessage(3, true)).toBe('3 onglets gelés')
     expect(sleepToastAction(true)).toBe('Dégeler')
   })

@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings, type Settings, type SidebarState, type TabItem } from '@shared/model'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import { createInitialState } from '@shared/sidebar'
 import type { MemoryPressure, PageProbe } from '@shared/sleep'
 import { fakeBrowser, methodsOf, type Call } from './browser-fake.test-support'
@@ -218,11 +218,11 @@ describe('the sleep sweep of a window', () => {
       const toast = window.calls.find((call) => call.name === 'showToast')
       return { message: toast?.args[0], action: (toast?.args[1] as { label: string } | undefined)?.label }
     }
-    expect(await notice({ sleepMode: 'discard' }, { a: 60 })).toEqual({ message: t('sleep.onglet-mis-en-veille'), action: t('sleep.reveiller') })
-    expect(await notice({ sleepMode: 'discard' }, { a: 60, b: 60 })).toEqual({ message: t('sleep.count-onglets-mis-en-veille', { count: 2 }), action: undefined })
-    expect(await notice({ sleepMode: 'freeze' }, { a: 60 })).toEqual({ message: t('sleep.onglet-gele'), action: t('sleep.degeler') })
-    expect(await notice({ sleepMode: 'freeze' }, { a: 60, b: 60 })).toEqual({ message: t('sleep.count-onglets-geles', { count: 2 }), action: undefined })
-    expect(t('sleep.onglet-gele')).toBe('Onglet gelé')
+    expect(await notice({ sleepMode: 'discard' }, { a: 60 })).toEqual({ message: tp('sleep.onglets-mis-en-veille', 1), action: t('sleep.reveiller') })
+    expect(await notice({ sleepMode: 'discard' }, { a: 60, b: 60 })).toEqual({ message: tp('sleep.onglets-mis-en-veille', 2), action: undefined })
+    expect(await notice({ sleepMode: 'freeze' }, { a: 60 })).toEqual({ message: tp('sleep.onglets-geles', 1), action: t('sleep.degeler') })
+    expect(await notice({ sleepMode: 'freeze' }, { a: 60, b: 60 })).toEqual({ message: tp('sleep.onglets-geles', 2), action: undefined })
+    expect(tp('sleep.onglets-geles', 1)).toBe('1 onglet gelé')
   })
 
   it('never freezes a tab that uses the camera or plays sound, and leaves a page frozen by hand as it is', async () => {

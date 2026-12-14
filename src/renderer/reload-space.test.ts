@@ -106,10 +106,10 @@ describe('from the sidebar', () => {
   })
 
   it('shows in its notice the line of the phase and a bar in place of the time line', () => {
-    const toast = { id: 1, message: 'Actualisation des onglets : 27 sur 135…', detail: frenchSpaces('Onglets en veille : réveil et rechargement'), progress: { done: 27, total: 135 }, durationMs: 600_000, action: 'Arrêter' }
+    const toast = { id: 1, message: 'Actualisation des onglets : 27 sur 135…', detail: frenchSpaces('Onglets en veille : réveil et actualisation'), progress: { done: 27, total: 135 }, durationMs: 600_000, action: 'Arrêter' }
     const elements = drawn(true, () => ({ toast }))
     const byClass = (list: ReactElement<Record<string, unknown>>[], name: string) => list.filter((element) => element.props['className'] === name)
-    expect(byClass(elements, 'toast-detail')[0]?.props['children']).toBe(frenchSpaces('Onglets en veille : réveil et rechargement'))
+    expect(byClass(elements, 'toast-detail')[0]?.props['children']).toBe(frenchSpaces('Onglets en veille : réveil et actualisation'))
     expect(byClass(elements, 'toast-progress')[0]?.props).toMatchObject({ 'aria-hidden': 'true', style: { '--toast-progress': 0.2 } })
     expect(byClass(elements, 'toast-timer')).toEqual([])
     // A notice with no job keeps its time line.

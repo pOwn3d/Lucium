@@ -35,7 +35,7 @@ describe('closeWarning', () => {
   it('says a private window loses its tabs, and that the main window takes the others with it', () => {
     expect(closeWarning(facts({ kind: 'private', tabs: 4 }))).toEqual({ message: frenchSpaces('Fermer cette fenêtre privée ?'), detail: frenchSpaces('Ses 4 onglets seront perdus : une fenêtre privée ne garde rien.') })
     expect(closeWarning(facts({ kind: 'main', windows: 3 }))?.detail).toBe('Les 2 autres fenêtres se fermeront avec elle. Les onglets de vos espaces reviendront au prochain lancement.')
-    expect(closeWarning(facts({ kind: 'main', windows: 2 }))?.detail).toMatch(/^L’autre fenêtre se fermera avec elle\./)
+    expect(closeWarning(facts({ kind: 'main', windows: 2 }))?.detail).toMatch(/^1 autre fenêtre se fermera avec elle\./)
   })
 
   it('leaves the space out of the question when there is none to name', () => {

@@ -41,7 +41,7 @@ const realUi: MarkdownUi = {
   async askImages(win, count) {
     const answer = await dialog.showMessageBox(win, {
       type: 'question',
-      message: count > 1 ? t('markdown-export.enregistrer-avec-les-images', { count }) : t('markdown-export.enregistrer-avec-l-image'),
+      message: tp('markdown-export.enregistrer-avec-les-images', count),
       detail: t('markdown-export.avec-ou-sans-les-images-detail'),
       buttons: [t('markdown-export.avec-les-images-zip'), t('markdown-export.texte-seul-md'), t('markdown-export.annuler')],
       defaultId: 0,
@@ -89,7 +89,7 @@ const notAWebPage = (): string => t('markdown-export.export-reserve-aux-pages-we
 /** What a copy tells the user about the parts it could not convert. */
 function copiedNotice(result: MdResult): string {
   if (result.warnings.length === 0) return t('markdown-export.markdown-copie')
-  return result.warnings.length === 1 ? t('markdown-export.markdown-copie-warning', { warning: result.warnings[0]! }) : t('markdown-export.markdown-copie-length-elements-non-convertis', { length: result.warnings.length })
+  return tp('markdown-export.markdown-copie-non-convertis', result.warnings.length, { warning: result.warnings[0]! })
 }
 
 /** The report of what an archive does not hold: images that stayed links, parts of the page that could not be converted. */
@@ -114,7 +114,7 @@ async function save(target: MarkdownTarget, result: MdResult): Promise<void> {
       target.toast(t('browser.enregistre-name', { name: basename(path) }), { label: t('browser.afficher'), run: () => ui.reveal(path) })
       return
     }
-    target.toast(result.images.length > 1 ? t('markdown-export.telechargement-des-images', { count: result.images.length }) : t('markdown-export.telechargement-de-l-image'))
+    target.toast(tp('markdown-export.telechargement-des-images', result.images.length))
     const downloaded = await target.page.downloadImages(result.images, { referrer: target.url })
     const local = new Map(downloaded.files.map((file) => [file.reference, file.name]))
     const encoder = new TextEncoder()
@@ -123,8 +123,8 @@ async function save(target: MarkdownTarget, result: MdResult): Promise<void> {
     await writeFile(path, createZip(entries))
     noteExport(path, { private: target.private })
     const kept = downloaded.files.length
-    const saved = { name: basename(path), kept, total: result.images.length }
-    target.toast(result.images.length > 1 ? t('markdown-export.enregistre-name-images', saved) : t('markdown-export.enregistre-name-image', saved), { label: t('browser.afficher'), run: () => ui.reveal(path) })
+    const saved = { name: basename(path), kept }
+    target.toast(tp('markdown-export.enregistre-name-images', result.images.length, saved), { label: t('browser.afficher'), run: () => ui.reveal(path) })
   } catch (error) {
     console.error('[markdown] cannot save the export:', error)
     ui.fail(t('browser.enregistrement-impossible'), `${path}\n\n${String((error as Error).message ?? error)}`)
@@ -210,7 +210,7 @@ export async function savePage(target: MarkdownTarget): Promise<void> {
     const local = new Map<string, string>()
     let kept = 0
     if (result.images.length > 0) {
-      target.toast(result.images.length > 1 ? t('markdown-export.telechargement-des-images', { count: result.images.length }) : t('markdown-export.telechargement-de-l-image'))
+      target.toast(tp('markdown-export.telechargement-des-images', result.images.length))
       const downloaded = await target.page.downloadImages(result.images, { referrer: target.url })
       if (downloaded.files.length > 0) {
         const folder = await newImagesFolder(dirname(path), imagesFolderName(basename(path)))
@@ -223,8 +223,8 @@ export async function savePage(target: MarkdownTarget): Promise<void> {
     }
     await writeFile(path, markdownWithImages(result, local), 'utf8')
     noteExport(path, { private: target.private })
-    const saved = { name: basename(path), kept, total: result.images.length }
-    const message = result.images.length === 0 ? t('browser.enregistre-name', { name: saved.name }) : result.images.length > 1 ? t('markdown-export.enregistre-name-images', saved) : t('markdown-export.enregistre-name-image', saved)
+    const saved = { name: basename(path), kept }
+    const message = result.images.length === 0 ? t('browser.enregistre-name', { name: saved.name }) : tp('markdown-export.enregistre-name-images', result.images.length, saved)
     // The images the walk of the page could not get an address for are not in the file: the user is told how many.
     target.toast(result.missingImages > 0 ? `${message}. ${tp('markdown-export.images-non-recuperees', result.missingImages)}` : message, { label: t('browser.afficher'), run: () => ui.reveal(path) })
   } catch (error) {

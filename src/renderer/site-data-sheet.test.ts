@@ -105,7 +105,7 @@ describe('the sheet as it opens', () => {
     expect(pill('Inclure HTTP')).toContain('checked=""')
     expect(pill('Sous-domaines')).not.toContain('checked=""')
     const toggle = (label: string) => markup.split(`<span>${label}</span>`)[0]!.split('<label class="sd-switch"').at(-1)!
-    expect(toggle('Recharger l’onglet')).toContain('checked=""')
+    expect(toggle('Actualiser l’onglet')).toContain('checked=""')
     expect(toggle('Fermeture auto')).toContain('checked=""')
     expect(sheet('https://example.com/').split('<span>Inclure HTTP</span>')[0]!.split('<label class="sd-scope"').at(-1)).not.toContain('checked=""')
   })
@@ -245,7 +245,7 @@ describe('the answer', () => {
   it('is a banner, then one card per domain with its score and a chip per type, the failures in words, and « Retour »', () => {
     const markup = sheet('https://example.com/', { siteDataAutoClose: false }, { results: answer })
     expect(markup).toContain('<div class="sd-banner is-error" role="status">')
-    expect(markup).toContain(frenchSpaces('<strong>Terminé avec 1 erreur</strong><span>Réussies : 3 · Échecs : 1 · onglet non rechargé</span>'))
+    expect(markup).toContain(frenchSpaces('<strong>Terminé avec 1 erreur</strong><span>Réussies : 3 · Échecs : 1 · onglet non actualisé</span>'))
     const cards = markup.split('<article').slice(1)
     expect(cards.map((card) => card.match(/class="sd-card-host" title="[^"]+">([^<]+)</)![1])).toEqual(['example.com', 'localhost:3000'])
     expect(cards.map((card) => card.match(/class="sd-score">(\d+)\/(\d+)</)!.slice(1).join('/'))).toEqual(['2/2', '1/2'])

@@ -276,7 +276,7 @@ export async function restoreData({ win, browser, store }: FocusedWindow): Promi
       t('menu-actions.vos-espaces-onglets-dossiers-favoris-retouches') +
       `\n\n${t('menu-actions.surveiller-des-pages-les-commandes-par-adresse-et-la-recherche-des-mises-a-jour-restent')}` +
       (notes ? `\n\n${tp('menu-actions.restaurer-notes', notes.length)}` : '') +
-      (scripts > 0 ? `\n\n${scripts === 1 ? t('menu-actions.le-javascript-d-une-retouche-est-restaure') : t('menu-actions.le-javascript-de-count-retouches-est-restaure', { count: scripts })}` : ''),
+      (scripts > 0 ? `\n\n${tp('menu-actions.javascript-de-retouches-restaure', scripts)}` : ''),
     // Not `menu.annuler`: its English wording is the Edit menu's “Undo”.
     buttons: [t('menu-actions.restaurer'), t('menu-actions.annuler')],
     defaultId: 1,

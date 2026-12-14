@@ -515,7 +515,7 @@ describe('the files of a note', () => {
   it('open a mail link in the mail application, and nothing else', async () => {
     const t = fileSetup()
     expect(await t.ask({ kind: 'mail', url: 'mailto:loic@example.org' })).toEqual({ ok: true })
-    for (const url of ['https://example.org/', 'tel:+33100000000', 'javascript:alert(1)', 'mailto://host/x', ' mailto:a@b.c']) expect(await t.ask({ kind: 'mail', url }), url).toEqual({ ok: false, message: 'Cette adresse mail ne peut pas être ouverte.' })
+    for (const url of ['https://example.org/', 'tel:+33100000000', 'javascript:alert(1)', 'mailto://host/x', ' mailto:a@b.c']) expect(await t.ask({ kind: 'mail', url }), url).toEqual({ ok: false, message: 'Cette adresse e-mail ne peut pas être ouverte.' })
     expect(t.done.mailed).toEqual(['mailto:loic@example.org'])
   })
 })

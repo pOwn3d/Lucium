@@ -1,7 +1,7 @@
 // Erasing what a profile holds, and cleaning the profiles no space uses. No Electron here: the session, the history and the open tabs
 // come in through `ProfileEraseDeps`, so each rule is tested with stand-ins (profile-erase.test.ts).
 
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import { forgetTranslations } from './translation-traces'
 
 export interface ProfileEraseDeps {
@@ -58,7 +58,7 @@ export async function eraseProfiles(erase: (profileId: string) => Promise<void>,
   }
   if (failed.length > 0) {
     const ids = failed.join(', ')
-    throw new Error(failed.length === 1 ? t('profile-erase.impossible-de-nettoyer-le-profil-ids', { ids }) : t('profile-erase.impossible-de-nettoyer-les-profils-ids', { ids }))
+    throw new Error(tp('profile-erase.impossible-de-nettoyer-les-profils', failed.length, { ids }))
   }
   return profileIds.length
 }

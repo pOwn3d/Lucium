@@ -109,7 +109,7 @@ describe('exportPage', () => {
     await exportPage(target())
     page.pickMarkdown.mockResolvedValue(picked('copy', 'selection', ['x'], { warnings: ['a', 'b', 'c'] }))
     await exportPage(target())
-    expect(toasts.map((t) => t.message)).toEqual(['Markdown copié · iframe : contenu non converti.', 'Markdown copié · 3 éléments non convertis'])
+    expect(toasts.map((t) => t.message)).toEqual(['Markdown copié · 1 élément non converti · iframe : contenu non converti.', 'Markdown copié · 3 éléments non convertis'])
   })
 
   it('tells the user when the clipboard refuses, instead of announcing a copy', async () => {
@@ -192,7 +192,7 @@ describe('saving', () => {
     page.downloadImages.mockResolvedValue({ files: [{ reference: 'image-1', name: 'images/image-001.png', data: Uint8Array.from([1]) }], failures: [] })
     await exportPage(target())
     expect(readFileSync(path).toString('utf8')).not.toContain('bilan.txt')
-    expect(toasts.map((t) => t.message)).toEqual(['Téléchargement de l’image…', frenchSpaces('Enregistré : b.zip · 1/1 image')])
+    expect(toasts.map((t) => t.message)).toEqual(['Téléchargement de 1 image…', frenchSpaces('Enregistré : b.zip · 1/1 image')])
   })
 
   it('tells the user when the file cannot be written, and does not announce a save', async () => {

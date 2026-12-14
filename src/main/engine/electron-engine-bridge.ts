@@ -1,6 +1,7 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The bridge between the extensions and the tabs:
 // the window the user is in, the hooks of the shell, the clipboard, the chrome.* shims, the relayed events, the facts of a tab.
 
+import { readShimRequest } from '@shared/shim-call'
 import { recentGesture } from '@shared/web-auth'
 import { readFile, stat } from 'node:fs/promises'
 import { app, clipboard, ClipboardItem, ipcMain, WebContentsView, type Session, type WebContents, webContents as allWebContents, webFrameMain, type WebFrameMain } from 'electron'
@@ -739,8 +740,14 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     return { partitionKey }
   }
 
-  /** The id an extension claims must be the one of the context that sent the call. */
-  protected async dispatchShim(senderExtensionId: string, profileId: string, claimedId: string, api: string, method: string, args: unknown[], context: string, sender?: WebContents): Promise<unknown> {
+  /** Both entries of SHIM_CALL_CHANNEL end here: what was sent is read again, and the id an extension claims must be the one of the context that sent the call. */
+  protected async dispatchShim(senderExtensionId: string, profileId: string, sentId: unknown, sentApi: unknown, sentMethod: unknown, sentArgs: unknown, context: string, sender?: WebContents): Promise<unknown> {
+    const request = readShimRequest(sentId, sentApi, sentMethod, sentArgs)
+    if (typeof request === 'string') {
+      console.warn(`[ext-shim] refused a call of ${senderExtensionId} (${context}): ${request}`)
+      throw new Error(`Malformed chrome.* call: ${request}`)
+    }
+    const { extensionId: claimedId, api, method, args } = request
     if (senderExtensionId !== claimedId) throw new Error('Extension id mismatch')
     if (!this.shimHandler) throw new Error('chrome.* shims are not ready')
     // An API is only defined for an extension that declared its permission; the extension side of the shim does not decide that.

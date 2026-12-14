@@ -4,18 +4,32 @@ import { describe, expect, it, vi } from 'vitest'
 import { Channel } from '@shared/ipc-channels'
 
 const listed = [{ host: 'ads.example', count: 3 }]
-vi.mock('../blocking', () => ({ blockingService: () => ({ blockedHosts: (id: string) => (id === 'unknown' ? [] : listed) }) }))
+vi.mock('../blocking', () => ({ blockingService: () => ({ blockedHosts: (id: string) => (id === 'unknown' ? [] : listed), blockedCount: () => 3 }) }))
 
 const { BrowserNetwork } = await import('./browser-network')
 
 type Asked = (this: unknown, tabId: string) => unknown
 const blockedHosts = BrowserNetwork.prototype.blockedHosts as unknown as Asked
 
-const windowWith = (privateWindow: boolean, tabs: Array<{ id: string; private?: boolean }>) => ({ isPrivate: () => privateWindow, store: { get: () => ({ tabs }) } })
+const blockedCount = BrowserNetwork.prototype.blockedCount as unknown as Asked
+
+const windowWith = (privateWindow: boolean, tabs: Array<{ id: string; private?: boolean; spaceId?: string }>) => ({
+  isPrivate: () => privateWindow,
+  isTabLocked: (tab: { spaceId?: string }) => tab.spaceId === 'locked',
+  store: { get: () => ({ tabs }) }
+})
 
 describe('the hosts blocked on a tab, as the window gives them', () => {
   it('lists them for a tab of this window', () => {
     expect(blockedHosts.call(windowWith(false, [{ id: 'a' }]), 'a')).toEqual(listed)
+  })
+
+  it('lists none and counts 0 for a locked tab, though the blocker still holds what its page did', () => {
+    const browser = windowWith(false, [{ id: 'a', spaceId: 'locked' }, { id: 'b', spaceId: 'open' }])
+    expect(blockedHosts.call(browser, 'a')).toEqual([])
+    expect(blockedCount.call(browser, 'a')).toBe(0)
+    expect(blockedHosts.call(browser, 'b')).toEqual(listed)
+    expect(blockedCount.call(browser, 'b')).toBe(3)
   })
 
   it('lists none for a private tab, however many hosts the blocker saw', () => {

@@ -278,8 +278,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     ],
     overlay: { request: { panel: 'sessions', focus: 'save' }, wait: '.lp.sessions' }
   }, overlayCrop('.lp.sessions')),
-  direct('fn-rechargement', undefined, t('Rechargement automatique', 'Auto-reload'), t(
-    'Recharger automatiquement l’onglet de la météo : l’intervalle se choisit de 5 secondes à 24 heures',
+  direct('fn-rechargement', undefined, t('Actualisation automatique', 'Auto-reload'), t(
+    'Actualiser automatiquement l’onglet de la météo : l’intervalle se choisit de 5 secondes à 24 heures',
     'Auto-reload for the weather tab: the interval is chosen from 5 seconds to 24 hours'
   ), { space: 'work', tab: 'weather', overlay: { request: { panel: 'autoreload', tabId: '$tab' }, wait: '.auto-reload' } }, overlayCrop('.auto-reload')),
   shot('fn-lecture', undefined, t('Mode lecture', 'Reader mode'), 'reader-mode', t(
@@ -595,7 +595,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'La jauge des ressources au pied de la barre latérale, ouverte : la mémoire et les onglets qui en prennent le plus',
     'The resource gauge at the foot of the sidebar, open: the memory and the tabs that take the most'
   ), { space: 'work', tab: 'board', resourcePanel: 'open' }, { page: 'shell', selectors: ['.rp-panel'], minWidth: 760 }),
-  setting('fn-video-load-pause', 'video-load-pause', t('Pause automatique du fond des espaces', 'Automatic pause of space backgrounds'), 'appearance', 'pauseVideoOnLoad', { fold: true, why: 'la pause se déclenche pendant un appel ou sous forte charge, que la démonstration ne provoque pas : l’image montre la ligne' }),
+  setting('fn-video-load-pause', 'video-load-pause', t('Pause automatique du fond des espaces', 'Automatic pause of Space backgrounds'), 'appearance', 'pauseVideoOnLoad', { fold: true, why: 'la pause se déclenche pendant un appel ou sous forte charge, que la démonstration ne provoque pas : l’image montre la ligne' }),
   setting('fn-extension-overflow', 'extension-overflow', t('Menu des icônes d’extensions en trop', 'Extension icons overflow menu'), 'tools', 'extensionOverflow', { fold: true, why: needsExtension }),
   setting('fn-read-later-folders', 'read-later-folders', t('Dossiers dans Lire plus tard', 'Folders in Read Later'), 'files', 'useReadLaterFolders', { fold: true, label: t('Classer « Lire plus tard » dans des dossiers', 'Sort “Read Later” into folders'), patch: { useReadLaterFolders: true }, on: true, why: 'les dossiers se créent à la main dans la liste' }),
   setting('fn-read-later-offline', 'read-later-offline', t('Copie hors ligne de « Lire plus tard »', 'Offline copy of “Read Later”'), 'files', 'readLaterOfflineCopy', { fold: true, label: t('Garder une copie hors ligne dans « Lire plus tard »', 'Keep an offline copy in “Read later”'), patch: { readLaterOfflineCopy: true }, on: true, why: 'la copie vient d’une vraie page enregistrée' }),

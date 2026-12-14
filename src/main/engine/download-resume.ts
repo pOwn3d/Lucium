@@ -44,7 +44,7 @@ import { currentPlatform } from '../platform'
 import type { DownloadInfo } from '@shared/model'
 import { refuseLinkSync, replaceFileDurably } from '../durable-write'
 import { isInside } from './download-names'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 
 /** What the checks need to know of a file or folder. */
 export interface FileFacts {
@@ -512,7 +512,7 @@ export class DownloadResume {
         if (refusal !== 'complete') removed++
       }
     }
-    if (removed > 0) this.ports.notify(removed === 1 ? t('download-resume.un-telechargement-interrompu-ne-peut-plus-etre') : t('download-resume.removed-telechargements-interrompus-ne-peuvent', { removed }))
+    if (removed > 0) this.ports.notify(tp('download-resume.telechargements-interrompus-retires', removed))
     return rows
   }
 

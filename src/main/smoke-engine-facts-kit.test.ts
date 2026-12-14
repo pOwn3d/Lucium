@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CHAIN, SUITES } from './smoke-suites'
-import { ECH_PAGE, FORM_VALUE, MEDIA_ACTIONS, PHONE, deviceVerdict, echVerdict, featuresOf, formPdf, holdsFieldValue, mediaScript, mediaVerdict, parallelVerdict, pdfFormVerdict, silentWav, webGpuScript, webGpuVerdict } from './smoke-engine-facts-kit'
+import { ECH_PAGE, ENGINE_FACTS_PAGE, FORM_VALUE, MEDIA_ACTIONS, PHONE, deviceVerdict, echVerdict, featuresOf, formPdf, holdsFieldValue, mediaScript, mediaVerdict, parallelVerdict, pdfFormVerdict, pdfPluginScript, silentWav, webGpuScript, webGpuVerdict } from './smoke-engine-facts-kit'
 
 // The verdicts of the suite `engine-facts`, which no one has run yet: what each would say for each thing the engine can do, so that the day it runs,
 // a green or a red check means what its detail says. Electron is never reached.
@@ -61,6 +61,11 @@ describe('the device mode', () => {
   const desk = { width: 1200, height: 800, dpr: 2, touchPoints: 0, coarse: false, hoverNone: false, mobileUa: false }
   const phone = { width: PHONE.width, height: PHONE.height, dpr: PHONE.scaleFactor, touchPoints: 5, coarse: true, hoverNone: true, mobileUa: false }
 
+  it('measures in a page that asks for the width of the device', () => {
+    expect(ENGINE_FACTS_PAGE).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">')
+    expect(readFileSync(join(__dirname, 'smoke-engine-facts.ts'), 'utf8')).toContain('res.end(ENGINE_FACTS_PAGE)')
+  })
+
   it('says the size followed and came back, and reports touch and pointer', () => {
     expect(deviceVerdict(desk, phone, desk)).toMatchObject({ ok: true, state: 'size-followed-touch-coarse' })
     expect(deviceVerdict(desk, { ...phone, touchPoints: 0, coarse: false }, desk).state).toBe('size-followed-no-touch-fine')
@@ -103,6 +108,23 @@ describe('a PDF form', () => {
     expect(pdfFormVerdict({ viewer: true, saved: formPdf() })).toMatchObject({ ok: true, state: 'value-not-found' })
     expect(pdfFormVerdict({ viewer: true, saved: null })).toMatchObject({ ok: false, state: 'no-file' })
     expect(pdfFormVerdict({ viewer: false, saved: formPdf() })).toMatchObject({ ok: false, state: 'no-viewer' })
+  })
+
+  it('names the missing plugin of the viewer, with what was seen in its place', () => {
+    const verdict = pdfFormVerdict({ viewer: true, saved: null, noEmbed: 'no pdf-viewer element' })
+    expect(verdict).toMatchObject({ ok: false, state: 'no-embed' })
+    expect(verdict.detail).toContain('no pdf-viewer element')
+  })
+
+  it('looks for the plugin in the shadow root of the viewer, and says what is there when it is not', () => {
+    const run = (viewer: unknown): unknown => new Function('document', `return ${pdfPluginScript()}`)({ querySelector: (selector: string) => (selector === 'pdf-viewer' ? viewer : null) })
+    const holding = (embed: unknown): unknown => ({ shadowRoot: { querySelector: (selector: string) => (selector === 'embed' ? embed : null), querySelectorAll: () => [{ localName: 'viewer-toolbar' }] } })
+    const sized = (width: number, height: number): unknown => ({ getBoundingClientRect: () => ({ x: 1, y: 2, width, height }) })
+    expect(run(holding(sized(30, 40)))).toEqual({ found: true, x: 1, y: 2, w: 30, h: 40 })
+    expect(run(holding(sized(0, 0)))).toEqual({ found: false, seen: 'the embed has no size (0x0)' })
+    expect(run(holding(null))).toEqual({ found: false, seen: 'no embed in the shadow root of pdf-viewer, which holds [viewer-toolbar]' })
+    expect(run({ shadowRoot: null })).toEqual({ found: false, seen: 'pdf-viewer has no shadow root' })
+    expect(run(null)).toEqual({ found: false, seen: 'no pdf-viewer element' })
   })
 })
 
