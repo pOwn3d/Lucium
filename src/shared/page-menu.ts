@@ -248,3 +248,30 @@ export function placeMenu(at: Point, menu: Size, area: Size, margin = MENU_MARGI
   y = Math.max(margin, Math.min(y, bottom - menu.height))
   return { x, y }
 }
+
+/** A box on screen, in the coordinates of the window. */
+export interface Box {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+/** The padding of a menu: the first entry of a submenu sits level with the entry that opened it once the submenu starts this far above that entry. */
+export const MENU_PADDING = 5
+
+/**
+ * Where the submenu of the entry `row` goes (MENUS.md, rule 8): at the right of its menu, level with the entry; at the left when the right has no room;
+ * moved up so that it ends inside the window; and no taller than the window, so that it scrolls (the entry never hides behind the foot of the window).
+ */
+export function placeSubmenu(parent: Box, row: Box, menu: Size, area: Size, margin = MENU_MARGIN): Point & { maxHeight: number } {
+  const maxHeight = Math.max(0, area.height - 2 * margin)
+  const height = Math.min(menu.height, maxHeight)
+  const rightRoom = area.width - margin - parent.right
+  const leftRoom = parent.left - margin
+  const toTheRight = menu.width <= rightRoom || (menu.width > leftRoom && rightRoom >= leftRoom)
+  let x = toTheRight ? parent.right : parent.left - menu.width
+  x = Math.max(margin, Math.min(x, area.width - margin - menu.width))
+  const y = Math.max(margin, Math.min(row.top - MENU_PADDING, area.height - margin - height))
+  return { x, y, maxHeight }
+}

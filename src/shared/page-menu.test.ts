@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { formatAcceleratorFor } from './platform'
-import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, limitDepth, MENU_ICON_URL_MAX, menuIconUrl, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, scrollArrows, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
+import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, limitDepth, MENU_ICON_URL_MAX, menuIconUrl, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, placeSubmenu, scrollArrows, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
 
 const item = (n: number): DrawnEntry => ({ id: `i${n}`, label: `Entry ${n}` })
 const sep = (id: string): DrawnEntry => ({ id, type: 'separator' })
@@ -209,5 +209,37 @@ describe('placeMenu', () => {
 
   it('is never cut: a menu taller than the window starts at its top', () => {
     expect(placeMenu({ x: 100, y: 500 }, { width: 240, height: 900 }, area)).toEqual({ x: 100, y: 4 })
+  })
+})
+
+describe('placeSubmenu', () => {
+  const area = { width: 1000, height: 800 }
+  const sub = { width: 200, height: 120 }
+  const parent = { left: 100, top: 90, right: 340, bottom: 500 }
+  const row = (top: number) => ({ left: 105, top, right: 335, bottom: top + 26 })
+
+  it('opens at the right of its menu, level with the entry', () => {
+    expect(placeSubmenu(parent, row(150), sub, area)).toEqual({ x: 340, y: 145, maxHeight: 792 })
+  })
+
+  it('opens at the left when the right has no room', () => {
+    expect(placeSubmenu({ ...parent, left: 700, right: 940 }, row(150), sub, area)).toMatchObject({ x: 500, y: 145 })
+  })
+
+  it('is moved up to stay in the window, never under the menu it comes from', () => {
+    // An entry near the foot of the window: the submenu ends at the margin, and it is beside the menu, not below it.
+    const placed = placeSubmenu(parent, row(740), sub, area)
+    expect(placed).toMatchObject({ x: 340, y: 800 - 4 - 120 })
+  })
+
+  it('is no taller than the window, and starts at its top: it scrolls', () => {
+    expect(placeSubmenu(parent, row(300), { width: 200, height: 2000 }, area)).toEqual({ x: 340, y: 4, maxHeight: 792 })
+  })
+
+  it('takes the side with more room when neither has enough, and stays inside the window', () => {
+    const narrow = { width: 300, height: 800 }
+    const placed = placeSubmenu({ left: 60, top: 0, right: 200, bottom: 300 }, row(10), { width: 260, height: 100 }, narrow)
+    expect(placed.x).toBeGreaterThanOrEqual(4)
+    expect(placed.x + 260).toBeLessThanOrEqual(296)
   })
 })

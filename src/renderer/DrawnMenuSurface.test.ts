@@ -94,3 +94,45 @@ describe('a menu taller than the window', () => {
     for (const arrow of host.querySelectorAll('.drawn-menu-arrow')) expect(arrow.getAttribute('aria-hidden')).toBe('true')
   })
 })
+
+describe('a submenu', () => {
+  const WITH_SUBMENU: DrawnMenuMessage = {
+    ...MENU,
+    entries: [{ id: 'e0', label: 'Copier' }, { id: 'e1', label: 'Vue scindée avec…', submenu: [{ id: 's0', label: 'Perso' }, { id: 's1', label: 'ACSEO' }] }]
+  }
+
+  afterEach(() => void vi.useRealTimers())
+
+  function open(): { parent: HTMLElement; sub: HTMLElement } {
+    vi.useFakeTimers()
+    act(() => root.render(createElement(DrawnMenuSurface, { menu: WITH_SUBMENU, choose: vi.fn(), close: vi.fn() })))
+    act(() => void host.querySelector<HTMLElement>('[data-entry="e1"]')!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })))
+    act(() => void vi.advanceTimersByTime(150))
+    return { parent: host.querySelector<HTMLElement>('.lu-menu:not(.nested)')!, sub: host.querySelector<HTMLElement>('.lu-menu.nested')! }
+  }
+
+  it('opens after 150 ms beside its menu, not inside it: a menu that scrolls would cut it, and in its flow it falls under the last entry', () => {
+    const { parent, sub } = open()
+    expect([...sub.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent)).toEqual(['Perso', 'ACSEO'])
+    expect(parent.contains(sub)).toBe(false)
+    expect(sub.parentElement).toBe(parent.parentElement)
+    expect(sub.dataset.submenuOf).toBe('e1')
+  })
+
+  it('is placed by the measure of the window before it shows: never left to the flow, never hidden', () => {
+    const { sub } = open()
+    expect(sub.style.visibility).not.toBe('hidden')
+    expect(sub.style.left).toMatch(/px$/)
+    expect(sub.style.top).toMatch(/px$/)
+    expect(sub.style.maxHeight).toMatch(/px$/)
+  })
+
+  it('takes the keyboard on the right arrow, and gives it back on the left arrow', () => {
+    const { parent } = open()
+    act(() => void host.querySelector<HTMLElement>('[data-entry="e1"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })))
+    expect((document.activeElement as HTMLElement).dataset.entry).toBe('s0')
+    act(() => void document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })))
+    expect(host.querySelector('.lu-menu.nested')).toBeNull()
+    expect(parent.isConnected).toBe(true)
+  })
+})

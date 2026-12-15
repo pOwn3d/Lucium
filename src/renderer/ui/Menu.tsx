@@ -1,8 +1,9 @@
 // The menu of the new interface (design handoff § 4.5): how it looks and how the keyboard moves in it. The menu of a page is drawn with it in a view of
 // its own over the window (../DrawnMenuSurface.tsx, shell/drawn-menu.ts); what it holds is built by the engine (shared/page-menu.ts).
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { menuEntryByLetter, nextMenuEntry } from '@shared/ui-logic'
+import { placeSubmenu, type Box } from '@shared/page-menu'
 import { Icon } from './Icon'
 import './ui.css'
 
@@ -36,14 +37,19 @@ export interface MenuProps {
   nested?: boolean
   /** False for a submenu the pointer opened: the focus stays on the entry under it. */
   takeFocus?: boolean
+  /** A submenu: the menu and the entry it opens from, on screen: it is placed beside them (placeSubmenu). */
+  anchor?: { parent: Box; row: Box }
+  /** The entry of the menu it opens from: names the submenu, so that its menu finds it. */
+  owner?: string
   /** A submenu: the pointer came into it. */
   onPointerEnter?: () => void
 }
 
-export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = true, onPointerEnter }: MenuProps) {
+export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = true, anchor, owner, onPointerEnter }: MenuProps) {
   const root = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [open, setOpen] = useState<{ id: string; byKey: boolean } | null>(null)
+  const [placed, setPlaced] = useState<CSSProperties | null>(null)
   const reachable = entries.map((entry) => entry.type !== 'separator' && !entry.disabled)
   const labels = entries.map((entry) => entry.label)
   // A group where one entry has an icon or can be checked keeps the column for every entry.
@@ -51,6 +57,19 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
 
   const rows = (): HTMLElement[] => Array.from(root.current?.querySelectorAll<HTMLElement>(':scope > [data-entry]') ?? [])
   const focusEntry = (index: number): void => rows().find((row) => row.dataset.entry === entries[index]?.id)?.focus()
+
+  // A submenu is set beside the entry it opens from, measured before the first paint: it never shows where it does not fit.
+  useLayoutEffect(() => {
+    const element = root.current
+    if (!nested || !anchor || !element) return
+    const { x, y, maxHeight } = placeSubmenu(anchor.parent, anchor.row, { width: element.offsetWidth, height: element.scrollHeight }, { width: window.innerWidth, height: window.innerHeight })
+    setPlaced({ left: x, top: y, maxHeight })
+  }, [nested, anchor])
+
+  // The submenus are drawn next to their menu, not in it (siblings, out of the flow): a menu that scrolls would cut them, and in its flow they would fall
+  // under its last entry.
+  const host = (): HTMLElement | null => root.current?.parentElement ?? null
+  const submenuOf = (id: string): Element | undefined => Array.from(host()?.children ?? []).find((child) => (child as HTMLElement).dataset.submenuOf === id)
 
   const focusOnOpen = useRef(takeFocus)
   useEffect(() => {
@@ -68,7 +87,7 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
 
   // A submenu the pointer already opened is on screen without the focus: the keys move it in.
   const openByKey = (id: string): void => {
-    if (open?.id === id) focusFirst(root.current?.querySelector(':scope > [role="menu"]'))
+    if (open?.id === id) focusFirst(submenuOf(id))
     else setOpen({ id, byKey: true })
   }
 
@@ -97,52 +116,70 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
     event.preventDefault()
   }
 
+  const submenus = entries.map((entry) => {
+    const row = rows().find((r) => r.dataset.entry === entry.id)
+    if (!entry.submenu || open?.id !== entry.id || !row || !root.current) return null
+    const rect = (box: DOMRect): Box => ({ left: box.left, top: box.top, right: box.right, bottom: box.bottom })
+    return (
+      <Menu
+        key={`sub-${entry.id}`}
+        nested
+        owner={entry.id}
+        anchor={{ parent: rect(root.current.getBoundingClientRect()), row: rect(row.getBoundingClientRect()) }}
+        takeFocus={open.byKey}
+        entries={entry.submenu}
+        label={entry.label ?? ''}
+        onChoose={onChoose}
+        onClose={() => setOpen(null)}
+        // The way into a submenu crosses other entries: reaching it drops what they had started.
+        onPointerEnter={() => clearTimeout(timer.current)}
+      />
+    )
+  })
+
   return (
-    <div ref={root} className={nested ? 'lu lu-menu nested' : 'lu lu-menu'} role="menu" aria-label={label} onKeyDown={onKeyDown} onPointerEnter={onPointerEnter}>
-      {entries.map((entry) => {
-        if (entry.type === 'separator') return <div key={entry.id} className="lu-menu-sep" role="separator" />
-        const checkable = entry.type === 'checkbox' || entry.type === 'radio'
-        return (
-          <div
-            key={entry.id}
-            data-entry={entry.id}
-            className={entry.danger ? 'lu-menu-row danger' : 'lu-menu-row'}
-            role={checkable ? `menuitem${entry.type}` : 'menuitem'}
-            aria-checked={checkable ? Boolean(entry.checked) : undefined}
-            aria-disabled={entry.disabled || undefined}
-            aria-haspopup={entry.submenu ? 'menu' : undefined}
-            aria-expanded={entry.submenu ? open?.id === entry.id : undefined}
-            tabIndex={-1}
-            onClick={() => activate(entry)}
-            onPointerEnter={(event) => {
-              clearTimeout(timer.current)
-              if (entry.disabled) return
-              event.currentTarget.focus()
-              timer.current = setTimeout(() => setOpen(entry.submenu ? { id: entry.id, byKey: false } : null), SUBMENU_DELAY_MS)
-            }}
-          >
-            {column && <span className="lu-menu-mark">{checkable ? entry.checked && <Icon name="check" /> : entry.iconUrl ? <img className="lu-menu-img" src={entry.iconUrl} alt="" width={16} height={16} /> : entry.icon && <Icon name={entry.icon} />}</span>}
-            <span className="lu-menu-label">{entry.label}</span>
-            {entry.shortcut && <span className="lu-menu-shortcut">{entry.shortcut}</span>}
-            {entry.submenu && <Icon name="chevron-right" />}
-          </div>
-        )
-      })}
-      {entries.map((entry) =>
-        entry.submenu && open?.id === entry.id ? (
-          <Menu
-            key={`sub-${entry.id}`}
-            nested
-            takeFocus={open.byKey}
-            entries={entry.submenu}
-            label={entry.label ?? ''}
-            onChoose={onChoose}
-            onClose={() => setOpen(null)}
-            // The way into a submenu crosses other entries: reaching it drops what they had started.
-            onPointerEnter={() => clearTimeout(timer.current)}
-          />
-        ) : null
-      )}
-    </div>
+    <>
+      <div ref={root} className={nested ? 'lu lu-menu nested' : 'lu lu-menu'}
+        style={nested ? (placed ?? { visibility: 'hidden' }) : undefined}
+        data-submenu-of={owner}
+        role="menu"
+        aria-label={label}
+        onKeyDown={onKeyDown}
+        onPointerEnter={onPointerEnter}
+        // A menu that scrolls leaves its submenu where it was: it closes.
+        onScroll={() => open && setOpen(null)}
+      >
+        {entries.map((entry) => {
+          if (entry.type === 'separator') return <div key={entry.id} className="lu-menu-sep" role="separator" />
+          const checkable = entry.type === 'checkbox' || entry.type === 'radio'
+          return (
+            <div
+              key={entry.id}
+              data-entry={entry.id}
+              className={entry.danger ? 'lu-menu-row danger' : 'lu-menu-row'}
+              role={checkable ? `menuitem${entry.type}` : 'menuitem'}
+              aria-checked={checkable ? Boolean(entry.checked) : undefined}
+              aria-disabled={entry.disabled || undefined}
+              aria-haspopup={entry.submenu ? 'menu' : undefined}
+              aria-expanded={entry.submenu ? open?.id === entry.id : undefined}
+              tabIndex={-1}
+              onClick={() => activate(entry)}
+              onPointerEnter={(event) => {
+                clearTimeout(timer.current)
+                if (entry.disabled) return
+                event.currentTarget.focus()
+                timer.current = setTimeout(() => setOpen(entry.submenu ? { id: entry.id, byKey: false } : null), SUBMENU_DELAY_MS)
+              }}
+            >
+              {column && <span className="lu-menu-mark">{checkable ? entry.checked && <Icon name="check" /> : entry.iconUrl ? <img className="lu-menu-img" src={entry.iconUrl} alt="" width={16} height={16} /> : entry.icon && <Icon name={entry.icon} />}</span>}
+              <span className="lu-menu-label">{entry.label}</span>
+              {entry.shortcut && <span className="lu-menu-shortcut">{entry.shortcut}</span>}
+              {entry.submenu && <Icon name="chevron-right" />}
+            </div>
+          )
+        })}
+      </div>
+      {submenus}
+    </>
   )
 }

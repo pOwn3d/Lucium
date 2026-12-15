@@ -38,7 +38,7 @@ export function DrawnMenuSurface({ menu, choose, close }: { menu: DrawnMenuMessa
     if (rect) setAt(placeMenu({ x: menu.x, y: menu.y }, { width: rect.width, height: rect.height }, { width: window.innerWidth, height: window.innerHeight }))
     measure()
   }, [menu])
-  // A submenu opens inside its menu and makes it taller: the arrows follow what the menu holds, and what scrolled it.
+  // The arrows follow what the menu holds, and what scrolled it. A submenu opens beside its menu (out of its flow): it neither makes it taller nor scrolls with it.
   useEffect(() => {
     const element = list()
     if (!element) return

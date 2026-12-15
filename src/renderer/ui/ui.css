@@ -73,7 +73,6 @@
 
 /* 4.5 Menu: opaque, no blur. The chosen entry is the one that has the focus, which the pointer moves too. */
 .lu-menu { position: relative; min-width: 220px; max-width: 320px; max-height: 100vh; overflow-y: auto; padding: 5px; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
-.lu-menu.nested { margin-top: var(--e-1); }
 .lu-menu-row { display: flex; align-items: center; gap: var(--e-2); height: var(--ligne-menu); padding: 0 10px; border-radius: var(--r-petit); cursor: default; white-space: nowrap; }
 .lu .lu-menu-row:focus, .lu .lu-menu-row.active { outline: 0; background: var(--accent); color: var(--sur-accent); }
 .lu-menu-row.danger { color: var(--danger); }
@@ -101,6 +100,9 @@
 .lu-menu-button { position: relative; display: inline-flex; }
 .lu-menu-button > .lu-menu { position: absolute; z-index: 20; top: calc(100% + var(--e-1)); left: 0; }
 .lu-menu-button.above > .lu-menu { top: auto; bottom: calc(100% + var(--e-1)); }
+/* A submenu is drawn beside its menu, at the place placeSubmenu gives it (ui/Menu.tsx): out of the flow, over the page. After the rules of the menu button,
+   whose menu is placed under its button. */
+.lu-menu.nested, .lu-menu-button .lu-menu.nested, .lu-menu-button.above .lu-menu.nested { position: fixed; z-index: 1; right: auto; bottom: auto; margin: 0; }
 @keyframes lu-appear { from { opacity: 0; transform: translateY(-4px); } }
 
 /* 4.6 Sheet, 4.8 Dialogue */
