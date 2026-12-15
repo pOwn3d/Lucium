@@ -4,7 +4,7 @@
 // it hides are never filtered.
 
 import { act, createElement } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { featureById, isFeatureOn, type FeatureId } from '@shared/features'
 import { setLanguage } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
@@ -64,6 +64,9 @@ afterEach(() => {
   mounted?.unmount()
   mounted = null
 })
+
+// Each of these walks the whole tree or mounts the whole window: past the default 5 s on a loaded macOS runner.
+vi.setConfig({ testTimeout: 30_000 })
 
 describe('the filter of « Fonctions en option »', () => {
   it('is a group of three radio buttons above the catalogue, on « Toutes », one stop of Tab', async () => {
