@@ -138,7 +138,8 @@ describe('the rows of Réglages the images of the features page show', () => {
         if (quote !== undefined && !showsQuote(target.textContent ?? '', quote)) wrong.push(`${s.card} ${lang}: the text of the row does not hold « ${quote} »`)
         const choice = s.choice?.[lang]
         if (choice !== undefined) {
-          const chosen = target.querySelector('option[selected], [role="radio"][aria-checked="true"]')?.textContent ?? ''
+          // A drop-down is the drawn one of ui/Select.tsx (§ 8.3): its chosen row is the option marked selected.
+          const chosen = target.querySelector('option[selected], [role="option"][aria-selected="true"], [role="radio"][aria-checked="true"]')?.textContent ?? ''
           if (!sameText(chosen, choice)) wrong.push(`${s.card} ${lang}: the row is set to « ${chosen} », not « ${choice} »`)
         }
       }
