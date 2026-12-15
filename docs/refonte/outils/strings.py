@@ -356,6 +356,8 @@ S = [
 ("ctx.modifier-l-adresse", "Menu « Plus » d’un volet de la vue scindée", "Modifier l’adresse…", "Edit Address…", 19, "Ajouté après coup : longueur mesurée dans le catalogue, pas une cote du design."),
 ("ctx.taille-reelle-zoom", "Menu « Plus » d’un volet de la vue scindée", "Taille réelle (zoom {mark})", "Actual Size (zoom {mark})", 27, "Ajouté après coup : longueur mesurée dans le catalogue, pas une cote du design."),
 ("empty-window.regler-le-reste", "Fenêtre vide", "Régler le reste en quelques questions…", "Set up the rest in a few questions…", 38, "Ajouté après coup : longueur mesurée dans le catalogue, pas une cote du design."),
+("themeact.theme-colle-ajuste", "Import d’un thème collé dont la couleur ne se lit pas (SPEC § 15.2)", "Thème collé, ajusté pour rester lisible", "Theme pasted, adjusted to stay readable", 39, "Ajouté après coup : longueur mesurée dans le catalogue, pas une cote du design."),
+("boostshare.theme-label-applique-ajuste", "Import d’un fichier de thème dont la couleur ne se lit pas (SPEC § 15.2)", "Thème « {label} » appliqué, ajusté pour rester lisible", "Theme “{label}” applied, adjusted to stay readable", 54, "Ajouté après coup : longueur mesurée dans le catalogue, pas une cote du design."),
 ]
 
 

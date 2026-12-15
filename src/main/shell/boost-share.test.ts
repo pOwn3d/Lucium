@@ -548,6 +548,15 @@ describe('a theme as a file', () => {
     expect(w.log.reads).toEqual([{ path: THEME_PATH, max: THEME_FILE_MAX_BYTES }])
   })
 
+  it('says once that a theme file whose colour does not read was applied adjusted', async () => {
+    const weak = { ...DRACULA, baseColors: ['#f2e46b', ...DRACULA.baseColors.slice(1)], appearance: 'light' as const }
+    const w = environment({ openChoice: THEME_PATH, files: { [THEME_PATH]: themeFileText(weak, 'Jaune') } })
+    const reply = await importThemeFromFile(w.env, w.state.spaces[0]!.id)
+    expect(reply).toEqual({ ok: true, message: frenchSpaces('Thème « Jaune » appliqué, ajusté pour rester lisible') })
+    expect(w.log.toasts).toEqual([reply.message])
+    expect(w.state.spaces[0]!.theme.baseColors[0]).toBe('#f2e46b')
+  })
+
   it('shows the theme in French on the sheet: its colours, harmony, appearance and texture', async () => {
     const w = environment({ openChoice: THEME_PATH, files: { [THEME_PATH]: themeFileText(DRACULA, 'Dracula') } })
     await importThemeFromFile(w.env, w.state.spaces[0]!.id)

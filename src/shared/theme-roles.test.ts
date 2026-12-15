@@ -7,9 +7,9 @@ import tokensCss from '../renderer/tokens.css?raw'
 import uiTokensCss from '../renderer/ui/ui-tokens.css?raw'
 import { contrastRatio } from './contrast'
 import { tokenValues, type Scheme } from './design-tokens'
-import { defaultTheme, hexToHsl, hexToRgb, luminance } from './theme'
+import { defaultTheme, hexToHsl, hexToRgb, luminance, type SpaceTheme } from './theme'
 import { READY_THEMES } from './theme-presets'
-import { DEFAULT_ROLES, ROLE_NAMES, ROLE_PAIRS, SHARED_NAMES, SPACE_TOKEN_NAMES, adjustUntil, deriveRoles, fixRoles, readyThemeRoleVars, rolesOfTheme, roleFailures, roleVars, spaceColorVars, spaceTextContrast, spaceTokens, themeRoles, type RoleName } from './theme-roles'
+import { DEFAULT_ROLES, ROLE_NAMES, ROLE_PAIRS, SHARED_NAMES, SPACE_TOKEN_NAMES, adjustUntil, deriveRoles, fixRoles, readyThemeRoleVars, rolesOfTheme, roleFailures, roleVars, spaceColorVars, spaceTextContrast, spaceTokens, themeNeedsAdjusting, themeRoles, type RoleName } from './theme-roles'
 
 const SCHEMES: readonly Scheme[] = ['light', 'dark']
 const values = (scheme: Scheme, scopes: string[] = ['.lu']) => tokenValues([tokensCss, uiTokensCss], { scheme, hue: 250, scopes })
@@ -226,5 +226,39 @@ describe('spaceTextContrast', () => {
     expect(fixed.ok).toBe(true)
     expect(fixed.ratio).toBeGreaterThanOrEqual(4.5)
     expect(fixed.fixed).toBe(weak.fixed)
+  })
+})
+
+describe('a theme that comes in from outside (§ 15.2)', () => {
+  const withColor = (color: string, appearance: SpaceTheme['appearance']): SpaceTheme => ({ ...defaultTheme(), baseColors: [color, ...defaultTheme().baseColors.slice(1)], appearance })
+
+  it('is drawn with a moved colour when its colour does not read as text in the scheme it is shown in', () => {
+    // Pale yellow fails on the light scheme only, deep blue on the dark one only.
+    expect(themeNeedsAdjusting(withColor('#f2e46b', 'light'), false)).toBe(true)
+    expect(themeNeedsAdjusting(withColor('#f2e46b', 'dark'), false)).toBe(false)
+    expect(themeNeedsAdjusting(withColor('#2a3b8f', 'dark'), false)).toBe(true)
+    expect(themeNeedsAdjusting(withColor('#2a3b8f', 'light'), false)).toBe(false)
+  })
+
+  it('follows the system for an automatic appearance', () => {
+    expect(themeNeedsAdjusting(withColor('#f2e46b', 'auto'), false)).toBe(true)
+    expect(themeNeedsAdjusting(withColor('#f2e46b', 'auto'), true)).toBe(false)
+    expect(themeNeedsAdjusting(withColor('#2a3b8f', 'auto'), true)).toBe(true)
+  })
+
+  it('never adjusts one of the twenty ready themes, whatever its colour', () => {
+    for (const ready of READY_THEMES) expect(themeNeedsAdjusting(ready.theme, false), ready.id).toBe(false)
+  })
+
+  it('is left alone when its colour reads', () => {
+    expect(themeNeedsAdjusting(withColor('#1b1a24', 'light'), false)).toBe(false)
+    expect(themeNeedsAdjusting(withColor('#f2f2f6', 'dark'), true)).toBe(false)
+  })
+
+  it('is drawn, once saved, with tokens that read: the window repairs them as it loads the theme, the saved colour untouched', () => {
+    const weak = withColor('#f2e46b', 'light')
+    const vars = spaceColorVars(weak, 'light')
+    expect(contrastRatio(vars['--espace-glyphe']!, vars['--espace']!)).toBeGreaterThanOrEqual(3)
+    expect(weak.baseColors[0]).toBe('#f2e46b')
   })
 })

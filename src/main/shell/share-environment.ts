@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, clipboard, dialog, type BrowserWindow } from 'electron'
+import { app, clipboard, dialog, nativeTheme, type BrowserWindow } from 'electron'
 import type { ImportPreview } from '@shared/boost-share'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
@@ -25,6 +25,7 @@ export function shareEnvironment(browser: Browser, store: StateStore, win: Brows
     readClipboard: () => clipboard.readText(),
     writeClipboard: (text) => clipboard.writeText(text),
     isPrivate: () => browser.isPrivate(),
+    systemDark: () => nativeTheme.shouldUseDarkColors,
     lockedSpaces: () => getLockService()?.lockedSpaces() ?? [],
     newId: () => randomUUID(),
     isWideHost,

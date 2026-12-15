@@ -6,6 +6,7 @@ import type { SidebarState } from '@shared/model'
 import type { Action } from '@shared/sidebar'
 import type { SpaceTheme } from '@shared/theme'
 import { encodeThemeCode, parseThemeCode, pastedThemePatch, themeCodeMessage, type ThemeFileRequest, type ThemeReply, type ThemeRequest } from '@shared/theme-code'
+import { themeNeedsAdjusting } from '@shared/theme-roles'
 import { spaceLookRefusal } from '@shared/lock'
 import { t } from '@shared/i18n'
 
@@ -17,6 +18,8 @@ export interface ThemeEnvironment {
   readClipboard(): Promise<string>
   writeClipboard(text: string): Promise<void>
   isPrivate(): boolean
+  /** Whether the system is in its dark scheme: what a theme of automatic appearance is shown in. Without it, the light one. */
+  systemDark?(): boolean
   /** The spaces locked at this moment: their theme does not change. Without it none is. */
   lockedSpaces?(): readonly string[]
 }
@@ -78,7 +81,9 @@ export async function pasteTheme(env: ThemeEnvironment, spaceId: string, text?: 
   const refusal = spaceLookRefusal(space.id, env.lockedSpaces?.() ?? [])
   if (refusal !== null) return fail(refusal)
   env.dispatch({ type: 'space/update', id: space.id, patch: { theme: pastedThemePatch(parsed, space.theme) } })
-  const message = parsed.kind === 'theme' ? t('themeact.theme-colle') : t('themeact.couleur-collee-comme-couleur-de-base')
+  // A theme from outside whose colour does not read is drawn with a colour moved to read (SPEC § 15.2): the person is told, once, in the one notice.
+  const adjusted = parsed.kind === 'theme' && themeNeedsAdjusting(parsed.theme, env.systemDark?.() ?? false)
+  const message = parsed.kind === 'theme' ? t(adjusted ? 'themeact.theme-colle-ajuste' : 'themeact.theme-colle') : t('themeact.couleur-collee-comme-couleur-de-base')
   env.toast(message)
   return { ok: true, message }
 }

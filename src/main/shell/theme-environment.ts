@@ -1,4 +1,4 @@
-import { clipboard } from 'electron'
+import { clipboard, nativeTheme } from 'electron'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import type { ThemeEnvironment } from './theme-actions'
@@ -12,5 +12,6 @@ export const themeEnvironment = (browser: Browser, store: StateStore): ThemeEnvi
   readClipboard: () => clipboard.readText(),
   writeClipboard: (text) => clipboard.writeText(text),
   isPrivate: () => browser.isPrivate(),
+  systemDark: () => nativeTheme.shouldUseDarkColors,
   lockedSpaces: () => getLockService()?.lockedSpaces() ?? []
 })

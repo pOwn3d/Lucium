@@ -20,7 +20,7 @@ Destinataire : la personne qui code l'interface. Ce document est la référence.
 | `MENUS.md` | Structure finale de tous les menus contextuels et de la barre des menus. |
 | `jetons/tokens.css` | Jetons prêts à l'emploi (`light-dark()`), échelle, rayons, ombres, mouvement, 10 couleurs d'espace. |
 | `jetons/tokens.json` | Les mêmes valeurs pour un script ou un autre outil. |
-| `jetons/contrastes.txt` | 136 paires vérifiées, toutes conformes. |
+| `jetons/contrastes.txt` | 138 paires vérifiées, toutes conformes. |
 | `textes/textes.csv`, `fr.json`, `en.json` | 247 textes nouveaux ou modifiés, avec contexte et longueur maximale. |
 | `icones/*.svg` | 136 icônes, 16 × 16, trait 1,5, `currentColor`. |
 | `outils/` | Scripts qui régénèrent jetons, icônes et textes. |
@@ -511,7 +511,7 @@ Chaque thème fournit des valeurs pour les jetons de rôle (§ 1.1) en remplacem
 ### 15.2 Contrôle à l'enregistrement et au chargement
 Pour chaque thème (et pour un thème personnalisé dans l'éditeur), Lucium vérifie les mêmes paires que `outils/tokens.py` (texte ≥ 4,5:1, focus et contours ≥ 3:1). Si une paire échoue :
 - dans l'éditeur, un message « Ce texte manque de contraste » sous la couleur, et le bouton « Corriger » propose la teinte la plus proche qui passe (même calcul que la couleur d'espace) ;
-- pour un thème importé, la correction est appliquée automatiquement et signalée une fois.
+- pour un thème importé (code collé ou fichier), la correction est appliquée automatiquement à l’affichage (le thème enregistré garde sa couleur) et signalée une fois, dans la notice de l’import : « Thème collé, ajusté pour rester lisible » ; un des 20 thèmes prêts n’est jamais signalé.
 
 ### 15.3 Voile automatique sous le texte
 Quand le fond de la barre latérale est une image ou une vidéo :

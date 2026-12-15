@@ -330,5 +330,7 @@
   "ctx.historique-suivant": "Pages suivantes",
   "ctx.modifier-l-adresse": "Modifier l’adresse…",
   "ctx.taille-reelle-zoom": "Taille réelle (zoom {mark})",
-  "empty-window.regler-le-reste": "Régler le reste en quelques questions…"
+  "empty-window.regler-le-reste": "Régler le reste en quelques questions…",
+  "themeact.theme-colle-ajuste": "Thème collé, ajusté pour rester lisible",
+  "boostshare.theme-label-applique-ajuste": "Thème « {label} » appliqué, ajusté pour rester lisible"
 }

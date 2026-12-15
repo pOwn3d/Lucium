@@ -16,6 +16,7 @@ import type { SpaceTheme } from '@shared/theme'
 import type { ThemeFileRequest } from '@shared/theme-code'
 import { fileFailureMessage, type BoundedRead } from './bounded-file'
 import { spaceLookRefusal } from '@shared/lock'
+import { themeNeedsAdjusting } from '@shared/theme-roles'
 import { t, tp } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
 import { noteExport } from './file-library'
@@ -36,6 +37,8 @@ export interface ShareEnvironment {
   readClipboard(): Promise<string>
   writeClipboard(text: string): Promise<void>
   isPrivate(): boolean
+  /** Whether the system is in its dark scheme: what a theme of automatic appearance is shown in. Without it, the light one. */
+  systemDark?(): boolean
   /** The spaces locked at this moment: their theme does not change. Without it none is. */
   lockedSpaces?(): readonly string[]
   newId(): string
@@ -393,7 +396,8 @@ export function importThemeFromFile(env: ShareEnvironment, spaceId: string): Pro
     const lockedSince = locked()
     if (lockedSince !== null) return fail(lockedSince)
     env.dispatch({ type: 'space/update', id: spaceId, patch: { theme: parsed.theme } })
-    const message = t('boostshare.theme-label-applique', { label })
+    // A theme file whose colour does not read is drawn with a colour moved to read (SPEC § 15.2): the person is told, once, in the one notice.
+    const message = t(themeNeedsAdjusting(parsed.theme, env.systemDark?.() ?? false) ? 'boostshare.theme-label-applique-ajuste' : 'boostshare.theme-label-applique', { label })
     env.toast(message)
     return { ok: true, message }
   })

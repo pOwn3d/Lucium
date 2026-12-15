@@ -4,14 +4,15 @@
 // theme. The pairs are those of docs/refonte/jetons/contrastes.txt (text 4.5:1, focus and outlines 3:1). A pair that fails is repaired by moving the
 // foreground, the least that passes: the same walk as the colour of a space (`adjustUntil`, outils/tokens.py). The roles a theme is rendered with are
 // always the repaired ones, so a theme read from a save or a file never reaches the screen unreadable; `roleFailures` on the raw roles tells whether
-// it needed the repair (the editor says so, an import says so once).
+// it needed the repair (the editor says so). The colour of a space as text goes the same way: `themeNeedsAdjusting` tells whether a theme that comes in from outside
+// (a pasted code, a file) will be drawn with a moved colour, and the import says so once (theme-actions.ts, shell/boost-share.ts).
 //
 //   const raw = deriveRoles({ fenetre: '#282a36', accent: '#bd93f9' }, 'dark')
 //   const { roles, changed } = fixRoles(raw)        // roles reads everywhere; changed lists what was moved
 
 import { clamp } from './clamp'
 import { contrastRatio, AA_CONTROL, AA_TEXT } from './contrast'
-import { backgroundColors, hexToHsl, hslToHex, isHex, mix, SPACE_BASE, SPACE_TINT, type ResolvedAppearance, type SpaceTheme } from './theme'
+import { backgroundColors, hexToHsl, hslToHex, isHex, mix, resolveAppearance, SPACE_BASE, SPACE_TINT, type ResolvedAppearance, type SpaceTheme } from './theme'
 import { readyThemeOf } from './theme-presets'
 
 export type Scheme = ResolvedAppearance
@@ -318,4 +319,16 @@ export function spaceTextContrast(color: string, scheme: Scheme): { ok: boolean;
     fixed = hslToHex({ h, s, l: clamp(start + (scheme === 'light' ? -STEP : STEP) * i, 0, 1) })
   }
   return { ok: false, ratio, fixed }
+}
+
+/**
+ * Whether a theme that comes in from outside (a pasted code, a file) is drawn with a colour moved to read (§ 15.2): the colour of its space does not read as
+ * text on its own tint in the scheme it is shown in (`auto` follows the system: `systemDark`). The saved theme keeps its own colour; the window draws the
+ * repaired tokens (`spaceColorVars`), and this is what lets the import say so once. One of the twenty ready themes is never adjusted: it ships remapped
+ * and checked on its roles (`themeRoles`, § 15.1), and the person chose it by name.
+ */
+export function themeNeedsAdjusting(theme: SpaceTheme, systemDark: boolean): boolean {
+  const color = spaceColorOf(theme)
+  if (readyThemeOf(theme) !== null) return false
+  return color !== null && !spaceTextContrast(color, resolveAppearance(theme, systemDark)).ok
 }

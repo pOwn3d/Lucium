@@ -330,5 +330,7 @@
   "ctx.historique-suivant": "Later Pages",
   "ctx.modifier-l-adresse": "Edit Address…",
   "ctx.taille-reelle-zoom": "Actual Size (zoom {mark})",
-  "empty-window.regler-le-reste": "Set up the rest in a few questions…"
+  "empty-window.regler-le-reste": "Set up the rest in a few questions…",
+  "themeact.theme-colle-ajuste": "Theme pasted, adjusted to stay readable",
+  "boostshare.theme-label-applique-ajuste": "Theme “{label}” applied, adjusted to stay readable"
 }
