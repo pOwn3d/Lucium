@@ -350,13 +350,18 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     // ======================= Edit › Undo =======================
     // The text of a field first: type into a field of the page, and Undo takes it back.
     await pageEval(`(() => { const ta = document.getElementById('ta'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return true })()`)
-    browser.pageFor(editId)?.focus()
+    // Text goes to the focused contents: on a machine whose window has no focus of the system, one call does not always give it to the page.
+    const editPage = (browser.pageFor(editId) as unknown as { webContents: Electron.WebContents } | undefined)?.webContents
+    await waitFor(() => {
+      browser.pageFor(editId)?.focus()
+      return webContents.getFocusedWebContents() === editPage
+    })
     await sleep(200)
     const typing = webContents.getFocusedWebContents()
     const before = await field('ta')
     void typing?.insertText(' XYZ')
     await waitFor(async () => (await field('ta')) !== before)
-    check('(a field of the page has the focus and takes text)', typing !== null && (await field('ta')) === `${before} XYZ`, String(await field('ta')))
+    check('(a field of the page has the focus and takes text)', typing !== null && (await field('ta')) === `${before} XYZ`, `${String(await field('ta'))} / focus: ${typing?.getURL() ?? 'none'} / page: ${editPage?.getURL() ?? 'none'}`)
     choose('Édition', 'Annuler')
     check('Undo takes back what was typed in a text field, and archives nothing back', await waitFor(async () => (await field('ta')) === before), await field('ta'))
     closeTabs((url) => url.includes('/iso-edit'))

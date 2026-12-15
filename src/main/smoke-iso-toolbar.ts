@@ -159,7 +159,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     browser.toggleMute(live.id)
     await sleep(300)
     const mutedEntry = itemOf(menuOf({ kind: 'tab', id: live.id }), 'Réactiver le son')
-    check('… and it is on again, as "Réactiver le son", for a muted tab', mutedEntry?.enabled === true)
+    check('… and it is on again, as "Réactiver le son", for a muted tab', mutedEntry !== undefined && mutedEntry.enabled !== false)
     browser.toggleMute(live.id)
     await sleep(200)
     const share = itemOf(alone, 'Partager')

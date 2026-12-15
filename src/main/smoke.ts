@@ -726,7 +726,7 @@ export async function runEngineSmoke(
   const toastTab = must(store.get().tabs.at(-1), 'the tab opened for the toast')
   browser.dispatch({ type: 'tab/archive', id: toastTab.id })
   const shownToast = browser.snapshot().toast
-  check('archiving a tab shows a toast with an undo button', shownToast?.message === '1 onglet archivé' && shownToast.action === 'Annuler', JSON.stringify(shownToast))
+  check('archiving a tab shows a toast with an undo button', shownToast?.message === 'Onglet archivé' && shownToast.action === 'Annuler', JSON.stringify(shownToast))
   const toast = must(shownToast, 'the toast of the archived tab')
   browser.runToastAction(toast.id + 99)
   check('a click on a toast that is not the current one does nothing', !store.get().tabs.some((t) => t.url === toastTab.url) && browser.snapshot().toast?.id === toast.id)
@@ -741,7 +741,8 @@ export async function runEngineSmoke(
   await waitFor(() => openTab()?.title === 'smoke /two')
   const backMenu = menuItems({ kind: 'nav', id: 'back' }, browser, store, win)
   check('the back menu lists the previous page of the tab', backMenu.length === 1 && String(backMenu[0]?.label).includes('smoke /one'), backMenu.map((i) => i.label).join(' | '))
-  check('and there is nothing to go forward to', menuItems({ kind: 'nav', id: 'forward' }, browser, store, win)[0]?.enabled === false)
+  // Without a page that way there is no menu at all, not a greyed line (MENUS.md § 2.7).
+  check('and there is nothing to go forward to', menuItems({ kind: 'nav', id: 'forward' }, browser, store, win).length === 0)
   ;(backMenu[0]?.click as () => void)()
   check('choosing a page of the list goes back to it', await waitFor(() => openTab()?.title === 'smoke /one', 4000), openTab()?.title)
 

@@ -837,7 +837,9 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const engineLog: string[] = []
     const realEngineError = console.error
     console.error = (...args: unknown[]) => void engineLog.push(args.map(String).join(' '))
-    const viewsBefore = win.contentView.children.length
+    // The view of the notice is not a panel: the refusal is told in it, so it is left out of the count.
+    const views = () => win.contentView.children.filter((child) => child !== (browser as unknown as { messagesView: { current(): unknown } | null }).messagesView?.current()).length
+    const viewsBefore = views()
     try {
       browser.openWebPanel(panelA.id)
       await sleep(500)
@@ -845,7 +847,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
       console.error = realEngineError
       ctx.engine.createPage = realCreate as typeof ctx.engine.createPage
     }
-    check('panels: a site the engine refuses to load is not left half open (no panel, no view), the notice says which, the log names the cause', browser.snapshot().webPanel === undefined && win.contentView.children.length === viewsBefore && /n’a pas pu s’ouvrir/.test(browser.snapshot().toast?.message ?? '') && engineLog.some((l) => l.includes('forced: the engine refused the address')), `${browser.snapshot().toast?.message} | ${engineLog.join(' / ').slice(0, 200)}`)
+    check('panels: a site the engine refuses to load is not left half open (no panel, no view), the notice says which, the log names the cause', browser.snapshot().webPanel === undefined && views() === viewsBefore && /n’a pas pu s’ouvrir/.test(browser.snapshot().toast?.message ?? '') && engineLog.some((l) => l.includes('forced: the engine refused the address')), `${browser.snapshot().toast?.message} | ${engineLog.join(' / ').slice(0, 200)}`)
     // A request that makes no sense is ignored, and said so.
     const ignored: string[] = []
     const realIgnoreWarn = console.warn

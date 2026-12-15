@@ -184,7 +184,8 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   press(b, 'Coller le thème', await clipboardNow())
   check('"Coller le thème" gives the theme of A to B', await waitFor(() => sameTheme(themeOf(b), aTheme)), JSON.stringify(themeOf(b)))
   check('…while A keeps its own', sameTheme(themeOf(a), aTheme))
-  check('…and says so in a toast', await waitFor(() => toast()?.message === 'Thème collé'), JSON.stringify(toast()))
+  // The colour of this theme does not read as it is: it is drawn with a colour moved to read, and the notice says so (SPEC § 15.2).
+  check('…and says so in a toast', await waitFor(() => toast()?.message === 'Thème collé, ajusté pour rester lisible'), JSON.stringify(toast()))
   check('the other space (the first) was not touched', sameTheme(themeOf(originalThemes[0]!.id), originalThemes[0]!.theme))
 
   const intensityOfB = themeOf(b).intensity
@@ -306,7 +307,7 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   await click(ui, '.theme-advanced input[aria-label="Coller un code de thème"]')
   await pressEnter()
   check('a code typed in the paste field and Enter apply the whole theme', await waitFor(() => sameTheme(themeOf(b), aTheme)), JSON.stringify(themeOf(b)))
-  check('…the field is emptied and the editor says "Thème collé"', (await evaluate<string>(ui, `document.querySelector('.theme-advanced input[aria-label="Coller un code de thème"]').value`)) === '' && (await textOf(ui, CODE_STATUS)) === 'Thème collé', await textOf(ui, CODE_STATUS))
+  check('…the field is emptied and the editor says "Thème collé"', (await evaluate<string>(ui, `document.querySelector('.theme-advanced input[aria-label="Coller un code de thème"]').value`)) === '' && (await textOf(ui, CODE_STATUS)) === 'Thème collé, ajusté pour rester lisible', await textOf(ui, CODE_STATUS))
 
   // A hostile text is refused with a sentence.
   const beforeEditorHostile = code(themeOf(b))
@@ -315,7 +316,7 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   await pressEnter()
   const hostileMessage = await textOf(ui, CODE_STATUS)
   check('a hostile code in the paste field is refused with a readable sentence, and the theme does not change', hostileMessage.includes('incomplet ou abîmé') && code(themeOf(b)) === beforeEditorHostile, hostileMessage)
-  check('…the refused text stays in the field so it can be fixed, and the message is a warning', (await evaluate<string>(ui, `document.querySelector('.theme-advanced input[aria-label="Coller un code de thème"]').value`)) === HOSTILE && (await evaluate<boolean>(ui, `document.querySelector(CODE_STATUS).classList.contains('warning')`)))
+  check('…the refused text stays in the field so it can be fixed, and the message is a warning', (await evaluate<string>(ui, `document.querySelector('.theme-advanced input[aria-label="Coller un code de thème"]').value`)) === HOSTILE && (await evaluate<boolean>(ui, `document.querySelector(${JSON.stringify(CODE_STATUS)}).classList.contains('warning')`)))
   await setValue(ui, '.theme-advanced input[aria-label="Coller un code de thème"]', 'bonjour tout le monde')
   await click(ui, '.theme-advanced input[aria-label="Coller un code de thème"]')
   await pressEnter()

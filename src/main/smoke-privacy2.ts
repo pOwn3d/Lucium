@@ -453,7 +453,7 @@ export async function smokePrivacy2(ctx: SmokeContext, check: Check): Promise<vo
       await sleep(300)
     }
     // « Retirer » asks first: the rules of a pasted list are kept nowhere else. The question is the standard box, whose red button removes.
-    const question = (): Promise<string | null> => (sw ? evaluate<string | null>(sw, `document.querySelector('[role="alertdialog"]')?.getAttribute('aria-label') ?? null`) : Promise.resolve(null))
+    const question = (): Promise<string | null> => (sw ? evaluate<string | null>(sw, `document.getElementById(document.querySelector('[role="alertdialog"]')?.getAttribute('aria-labelledby') ?? '')?.textContent ?? null`) : Promise.resolve(null))
     const askedTitle = frenchSpaces('Retirer la liste « Ma liste de test » ?')
     const askRemoval = async (): Promise<boolean> => sw !== undefined && (await clickOn(sw, 'button[aria-label="Retirer Ma liste de test"]')) && (await waitFor(async () => (await question()) === askedTitle, 4000))
     const asked = await askRemoval()

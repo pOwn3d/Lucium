@@ -437,10 +437,14 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   check('media: the other page plays again', await (async () => { pageOf(musicTab).setMuted(true); await inPage(musicTab, 'start()', true); return waitFor(() => runtime().tabs[musicTab]?.audible === true, 6000) })())
   await hoverOn((await button(musicTab, 'mp-toggle'))!)
   await sleep(300)
-  await clickOn((await button(musicTab, 'mp-volume-button'))!, 400)
+  // The speaker opens and closes the slider: it is pressed only when the row is closed, and aimed once the row has its full height. The slider inside a
+  // closed row has a box of its own, so its size alone says nothing.
+  const rowOpen = () => evaluate<boolean>(`(() => { const p = document.querySelector('${bar(musicTab)}'); return !!p && p.classList.contains('volume') && p.querySelector('.mp-volume-row').getBoundingClientRect().height >= 32 })()`)
+  if (!(await evaluate<boolean>(`document.querySelector('${bar(musicTab)}').classList.contains('volume')`))) await clickOn((await button(musicTab, 'mp-volume-button'))!, 400)
+  const reopened = await waitFor(rowOpen)
   // The slider is aimed where it is now: a press at a place it has left would land on the button that goes back to the tab.
   const slider = await rect(`${bar(musicTab)} .mp-slider`)
-  check('media: the speaker opens the slider again', !!slider && slider.h > 0, fmt(slider))
+  check('media: the speaker opens the slider again', reopened && !!slider && slider.h > 0, fmt(slider))
   const at = { x: slider && thumb ? slider.x + thumb.w / 2 + (slider.w - thumb.w) * 0.3 : 0, y: slider ? slider.y + slider.h / 2 : 0 }
   mouse('mouseMove', at.x, at.y)
   mouse('mouseDown', at.x, at.y)
