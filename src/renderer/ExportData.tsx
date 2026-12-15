@@ -7,6 +7,7 @@ import { PASSPHRASE_MAX_LENGTH } from '@shared/ipc'
 import { api } from './api'
 import { Check, MoreText, Row } from './settings-parts'
 import { t } from '@shared/i18n'
+import { passphraseProblem } from '@shared/ui-logic'
 
 const MIN = 8
 
@@ -18,8 +19,8 @@ export function ExportData({ leading }: { leading?: ReactNode } = {}) {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<{ text: string; error: boolean }>({ text: '', error: false })
 
-  const length = [...passphrase.normalize('NFKC')].length
-  const problem = !sealed ? null : length < MIN ? t('export-data.la-phrase-secrete-doit-faire-au-moins-min', { MIN }) : passphrase !== again ? t('passwords-panel.les-deux-phrases-ne-sont-pas-identiques') : null
+  const kind = sealed ? passphraseProblem(passphrase, again, MIN) : null
+  const problem = kind === 'short' ? t('export-data.la-phrase-secrete-doit-faire-au-moins-min', { MIN }) : kind === 'different' ? t('passwords-panel.les-deux-phrases-ne-sont-pas-identiques') : null
 
   const run = async () => {
     if (problem) return setStatus({ text: problem, error: true })

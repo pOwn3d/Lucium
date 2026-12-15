@@ -133,3 +133,13 @@ export function passphraseState(first: string, second: string): PassphraseState 
   const segments = length === 0 ? 0 : length < PASSPHRASE_MIN ? 1 : length < 16 ? 2 : length < 20 ? 3 : 4
   return { longEnough, identical, segments, ready: longEnough && identical === true }
 }
+
+/**
+ * The one rule of a passphrase typed twice (Settings › export). Length is counted as a person counts it, on the NFKC form the main process seals with
+ * (an emoji is one character). The confirmation is compared as typed: a typo there must refuse, never be normalised away.
+ * 'short' comes first: a phrase too short is told so before the two are compared.
+ */
+export function passphraseProblem(first: string, second: string, min: number): 'short' | 'different' | null {
+  if ([...first.normalize('NFKC')].length < min) return 'short'
+  return first === second ? null : 'different'
+}

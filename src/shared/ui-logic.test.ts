@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { menuEntryByLetter, nextMenuEntry, nextSegment, passphraseState, selectKeyOutcome, type SelectKeyInput } from './ui-logic'
+import { menuEntryByLetter, nextMenuEntry, nextSegment, passphraseProblem, passphraseState, selectKeyOutcome, type SelectKeyInput } from './ui-logic'
 
 describe('the arrows of a segmented selector', () => {
   it('go round the ends and leave other keys alone', () => {
@@ -90,5 +90,28 @@ describe('the keys of a drop-down (§ 8.3)', () => {
     expect(press('Tab', open)).toEqual({ action: 'close', index: -1, prevent: false, stop: false })
     // Closed, Escape is the window's.
     expect(press('Escape')).toMatchObject({ action: 'none', prevent: false, stop: false })
+  })
+})
+
+describe('a passphrase typed twice (export)', () => {
+  it('accepts the same phrase at the minimum', () => {
+    expect(passphraseProblem('a'.repeat(8), 'a'.repeat(8), 8)).toBeNull()
+  })
+
+  it('refuses a confirmation that differs, empty or with one typo', () => {
+    expect(passphraseProblem('a'.repeat(8), '', 8)).toBe('different')
+    expect(passphraseProblem('a'.repeat(8), `${'a'.repeat(7)}b`, 8)).toBe('different')
+  })
+
+  it('refuses a phrase that is too short, even when confirmed, and says so first', () => {
+    expect(passphraseProblem('a'.repeat(7), 'a'.repeat(7), 8)).toBe('short')
+    expect(passphraseProblem('a'.repeat(7), 'b', 8)).toBe('short')
+    expect(passphraseProblem('', '', 8)).toBe('short')
+  })
+
+  it('counts an emoji as one character, on the NFKC form', () => {
+    expect(passphraseProblem('🔑'.repeat(7), '🔑'.repeat(7), 8)).toBe('short')
+    expect(passphraseProblem('🔑'.repeat(8), '🔑'.repeat(8), 8)).toBeNull()
+    expect(passphraseProblem('ﬁ'.repeat(4), 'ﬁ'.repeat(4), 8)).toBeNull()
   })
 })
