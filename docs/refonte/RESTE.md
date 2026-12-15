@@ -6,16 +6,19 @@ Chaque point cite le paragraphe de la SPEC et, quand il existe, l'endroit du cod
 
 ## Carte 1699 : vue scindée, mini-fenêtre, Coup d'œil (§ 18.5, § 18.6)
 
-Fait : séparateur (trait 1 px, poignée 4 × 24 px), contours des panneaux sans accent, boutons 24 px et « Ouvrir dans » en bouton principal de la mini-fenêtre, Coup d'œil à 36 px et rayon 12.
+Fait : séparateur (trait 1 px, poignée 4 × 24 px), contours des panneaux sans accent, boutons 24 px et « Ouvrir dans » en bouton principal de la mini-fenêtre, Coup d'œil à 36 px et rayon 12. Le séparateur prend le clavier (←/→ ou ↑/↓ par 5 %, Entrée ouvre le sélecteur), le sélecteur de proportions (50/50 · 60/40 · 70/30 · 1/3, « Inverser les côtés ») et la bulle « 62 / 38 » pendant un glisser existent (`src/shared/split-bar.ts`, `SplitRatios.tsx`, `App.tsx`).
+
+Le 15 décembre, décision A du chef : la **barre de panneau** fait 28 px (`PANE_BAR_HEIGHT`, `src/shared/ipc-layout.ts`), fond `--fenetre` ou `--surface`, filet `--ligne`, icône 14 px, domaine 12/600 `--texte-2`, boutons 22 px « Agrandir ce volet », « Plus d’actions », « Fermer ce volet », visibles au survol, au clavier et toujours dans le volet actif (`PaneBar.tsx`, `pane-bar.css`). Toutes les autres fonctions de l’ancienne bande sont dans le menu de « Plus » pour le volet actif (`src/main/shell/context-menu-split.ts`, blocs « Page » et « Outils de la page ») : Précédent, Suivant, Pages précédentes › et Pages suivantes › (l’historique de l’appui long), Actualiser ou Arrêter, Modifier l’adresse…, Annoter cette page, Toutes les notes, Traduction de la page, Contraste de la page pour ce site, Infos et réglages du site, Extensions › (et Gérer les extensions…), Taille réelle quand la page est zoomée. « Non sécurisé » et la marque de capture du son restent sur la barre. Contrastes de la barre (jetons par défaut) : `--texte-2` sur `--fenetre` 8,23 : 1 (clair) et 10,57 : 1 (sombre), sur `--surface` 9,01 et 9,07 ; `--focus` 7,87 à 8,62 ; `--ligne-forte` 3,35 et 3,40.
 
 Reste :
 
-- **§ 18.5, barre de panneau** : 28 px, fond `--fenetre` (inactif) ou `--surface` (actif), filet bas `--ligne`, icône du site 14 px, domaine 12/600 `--texte-2`, boutons 22 px (Agrandir ce panneau, Plus, Fermer le panneau) visibles au survol et toujours dans le panneau actif. Rien de cela dans `SplitBar.tsx` ni `split-bar.css`.
-- **§ 18.5, séparateur** : zone de prise de 8 px ; au clavier, focusable, ←/→ (ou ↑/↓) par pas de 5 %, Entrée ouvre le sélecteur. `src/shared/split-bar.ts` et `SplitBar.tsx` ne traitent aucune de ces touches.
-- **§ 18.5, sélecteur de proportions** : popover 240 px ouvert par double-clic ou Entrée, sélecteur segmenté 50/50 · 60/40 · 70/30 · 1/3 et « Inverser les côtés » ; bulle « 62 / 38 » pendant un glisser. Absent.
+- **§ 18.5, à voir à l’écran** : la barre des volets de la rangée du haut est au pied de la rangée de 32 px que la fenêtre garde au-dessus de la scène (feux de macOS, boutons du système de Windows) : 4 px de fond au-dessus d’elle, et les feux, centrés sur 32 px, sont 2 px plus haut que le centre de la barre quand la barre latérale est à droite. Réduire cette rangée à 28 px en vue scindée toucherait `stageTop` (`src/shared/frame-layout.ts`), la hauteur des boutons de Windows (`src/shared/window-controls.ts`) et la place des feux : non fait.
+- **§ 18.5, séparateur** : la zone de prise est l’écart entre deux volets, 10 px (`SPLIT_GAP`), donc au moins les 8 px de la SPEC ; elle n’a pas été réduite à 8 px.
+- **Ancienne bande, ce qui a changé de forme** : l’historique d’un appui long sur Précédent ou Suivant est dans « Plus » (Pages précédentes ›, Pages suivantes ›) ; les icônes d’extension ne sont plus sur la barre, ni leur badge : une extension s’ouvre depuis Plus › Extensions, sans ancrage sur son icône ; le menu suit la règle des 12 entrées de `MENUS.md`, les dernières passent dans « Plus › ».
+- **Contrôle moteur** `smoke-iso-toolbar.ts` (section 6) et `smoke-navigation.ts` adaptés à la barre de 28 px, **non lancés** (ils ouvrent une fenêtre).
 - **§ 18.6, mini-fenêtre** : barre de 32 px (`LITTLE_HEADER_HEIGHT` vaut toujours 40 dans `src/shared/ipc-layout.ts`, lu par `littlearc.tsx` et `src/main/little.ts`), rayon 10 et `--ombre-grande` (`little.css` garde les couleurs fixes `--fixed-*`), libellé « Ouvrir dans la fenêtre » (le code écrit « Ouvrir dans … »). La faisabilité du rayon et de l'ombre sur une fenêtre transparente d'Electron n'est pas établie.
 - **§ 18.6, Coup d'œil** : « Ouvrir en onglet » en bouton principal, non touché.
-- Le tableau des contrastes demandé par la carte (paires de `split-bar.css` et `little.css`) n'existe pas.
+- Le tableau des contrastes de `split-bar.css` et `little.css` n'existe pas (celui de la barre des volets est ci-dessus).
 
 ## Carte 1701 : avis et écrans du § 14
 
@@ -87,4 +90,6 @@ Reste :
 ## Tests encore rouges, hors de ce lot
 
 - **Barre latérale, menus, barre d'outils** (corrigés à part, branche `travail/fix3-1215`) : `docked-sidebar-window`, `seen-surfaces-contrast` (5), `sidebar-badges`, `sidebar-bottom`, `sidebar-finishes`, `sleep-contrast`, `toolbar-readable`, `toolbar-shortcuts` (2).
+- **Vue scindée** (vu le 15 décembre, rouge aussi sur `782827cc`) : `secondary-windows-wiring.test.ts` attend un double-clic du séparateur qui partage à parts égales ; entre deux volets il ouvre désormais le sélecteur de proportions.
+- **Textes et chemins** (rouges aussi sur `782827cc`) : `code-text-source` (`link-bubble.ts`, `theme-roles.ts`), `panel-text-source` (« Enter » de `App.tsx`, exception « Touch ID » de `LockScreen.tsx` devenue inutile), `french-typography` (`settings.profile-note`), `settings-paths`.
 - **Synchronisation entre Mac** : réglé le 15 décembre (`6e5f3cfd`) : les deux entrées du menu Aide n'existent que sur macOS, et les phrases `mac-sync.*` sont listées comme jamais lues ailleurs. Le bouton Touch ID de l'écran de verrouillage et « Afficher la copie dans le Finder » (§ 14) sont listés de même (`47a51a17`).
