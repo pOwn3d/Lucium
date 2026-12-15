@@ -21,14 +21,14 @@ export const COMMAND_GROUP: Localized<string> = { fr: 'Commandes', en: 'Commands
 export const sameText = (shown: string, wanted: string): boolean => shown.replace(/[\u00a0\u202f]/g, ' ') === wanted.replace(/[\u00a0\u202f]/g, ' ')
 
 /**
- * The sheet of the news (src/renderer/WhatsNewSheet.tsx): the tabs of the headings, the list of points of the one shown, the title of a point,
- * and the part that scrolls.
+ * The sheet of the news (src/renderer/WhatsNewSheet.tsx, on the sheet of src/renderer/ui/surfaces.tsx): the segments of the headings, the list of points of the
+ * one shown, the title of a point, and the part that scrolls (the body of the sheet).
  */
 export const NEWS_SHEET = {
-  tabs: '.card.news [role="tab"]',
-  list: '.card.news .news-points',
+  tabs: '.lu-sheet [role="radio"]',
+  list: '.lu-sheet .news-points',
   title: 'b',
-  scroller: '.card.news .news-body'
+  scroller: '.lu-sheet .lu-sheet-body'
 } as const
 
 /** The item of the menu Affichage that opens the reader mode (`menu.mode-lecture`), in both languages: the menu is in the language of the run. */

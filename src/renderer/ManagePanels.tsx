@@ -13,6 +13,8 @@ import { radioGroupKeys } from './radio-keys'
 import { SpaceMark } from './SpaceMark'
 import { TabMark } from './TabPicture'
 import { pictureNote } from '@shared/space-customize'
+import { emojiOnlyChoice } from '@shared/space-icon'
+import { IconPicker } from './IconPicker'
 import { useActionNotice } from './notice-hold'
 import { ArchiveGlyph, ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, TabGlyph, TrashGlyph, activeSpaceHue, useSpaceHue, useUndoQueue } from './templates'
 import { Icon as UiIcon } from './ui/Icon'
@@ -511,7 +513,8 @@ function RestoreGlyph() {
 
 // ---------- Tab name and icon (tab menu › Renommer… / Changer l'icône…) ----------
 
-const TAB_EMOJIS = ['🏠', '💼', '📚', '🛠️', '🎧', '💬', '📧', '📅', '📝', '💡', '🎨', '🎬', '🎮', '🛒', '💰', '✈️', '🍳', '🏋️', '🧪', '🚀', '⭐', '🔥', '❤️', '🔒', '🌍', '🧠', '📷', '🔗', '⚡', '✅', '📌', '🐞']
+/** The 24 emoji the editor shows (design handoff § 9); « Tous les émojis… » opens the rest. */
+export const TAB_EMOJIS = ['🏠', '💼', '📚', '🛠️', '🎧', '💬', '📧', '📅', '📝', '💡', '🎨', '🎬', '🎮', '🛒', '💰', '✈️', '🍳', '🏋️', '🧪', '🚀', '⭐', '🔥', '❤️', '🔒']
 
 /**
  * The name and the icon of a tab: the sheet of the small editors, hung from the row that was right-clicked when it knows it (`anchor`).
@@ -530,20 +533,11 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
   // « Choisir une image… »: the dialog of the main process is open; what went wrong, in words.
   const [picking, setPicking] = useState(false)
   const [pictureMessage, setPictureMessage] = useState('')
+  // « Tous les émojis… »: the whole catalogue in place of the 24 proposed.
+  const [allEmojis, setAllEmojis] = useState(false)
   const hue = useSpaceHue()
   const act = api()
   if (!snapshot || !tab) return null
-
-  // A bubble replaces this editor: the name and the icon it holds are saved first, so that they are not lost. The address is not: the tab stays
-  // on its page (the QR code shown is the one of that page).
-  const anchorOf = (el: HTMLElement) => {
-    const box = el.getBoundingClientRect()
-    return { x: box.x, y: box.y, width: box.width, height: box.height }
-  }
-  const openBubble = (request: OverlayRequest) => {
-    keep()
-    act.openOverlay(request)
-  }
 
   // The tab's picture stands for it while no emoji and not the site's icon has been chosen here; an emoji under it is not the one shown.
   const pictured = icon === null && tab.image !== undefined
@@ -598,22 +592,27 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
       <SheetField label={t('manage-panels.adresse')}>
         {(field) => <input className="tk-field" {...field} type="text" spellCheck={false} value={address ?? tab.url} onChange={(e) => setAddress(e.target.value)} />}
       </SheetField>
-      {/* Four bubbles anchored on their buttons: the tab's name, its QR code, its translation, its live folder. The editor saves what it holds first. */}
-      <div className="tab-editor-bubbles" role="group" aria-label={t('manage-panels.actions-de-l-onglet')}>
-        <button type="button" className="tk-btn quiet" onClick={(e) => openBubble({ panel: 'windowname', anchor: anchorOf(e.currentTarget) })}>{t('window-name.nommer-la-fenetre')}</button>
-        <button type="button" className="tk-btn quiet" onClick={() => openBubble({ panel: 'qr', text: tab.url })}>{t('qr-panel.code-qr')}</button>
-        <button type="button" className="tk-btn quiet" onClick={() => openBubble({ panel: 'translate' })}>{t('translate.translate')}</button>
-        <button type="button" className="tk-btn quiet" onClick={() => openBubble({ panel: 'livefolder' })}>{t('ctx.bloc-dossier-en-direct')}</button>
-      </div>
+      {/* The name, the icon and the address only (design handoff § 9): « Nommer la fenêtre », « Code QR », « Traduire » and « Dossier en direct » are no longer
+          buttons of this editor; each has its own entry (the menu of the window, the web tools, the translation popover, the live folders). */}
       <div className="sh-field" role="radiogroup" onKeyDown={radioGroupKeys} aria-label={t('manage-panels.icone-de-l-onglet')}>
-        <span>{t('settings.pane-icon')}</span>
-        <div className="emoji-grid">
-          {TAB_EMOJIS.map((emoji) => (
-            <button key={emoji} type="button" role="radio" aria-checked={emoji === shownIcon} data-autofocus={emoji === iconFocus ? '' : undefined} className={`emoji ${emoji === shownIcon ? 'current' : ''}`} onClick={() => setIcon(emoji)}>
-              {emoji}
-            </button>
-          ))}
-        </div>
+        <span className="tab-editor-icon-head">
+          {t('settings.pane-icon')}
+          <button type="button" className="tk-btn quiet small" aria-expanded={allEmojis} onClick={() => setAllEmojis(!allEmojis)}>
+            {t('space-create.tous-les-emojis')}
+          </button>
+        </span>
+        {allEmojis ? (
+          // The whole catalogue, with its search and the recent ones: the picker of the icon of a folder, which takes an emoji and nothing else.
+          <IconPicker emojiOnly choice={emojiOnlyChoice(shownIcon)} onChange={(next) => setIcon(next.emoji)} />
+        ) : (
+          <div className="emoji-grid">
+            {TAB_EMOJIS.map((emoji) => (
+              <button key={emoji} type="button" role="radio" aria-checked={emoji === shownIcon} data-autofocus={emoji === iconFocus ? '' : undefined} className={`emoji ${emoji === shownIcon ? 'current' : ''}`} onClick={() => setIcon(emoji)}>
+                {emoji}
+              </button>
+            ))}
+          </div>
+        )}
         {/* A picture of the user's own, in place of an emoji: shown here while it stands for the tab. A private tab is written nowhere, so it keeps none. */}
         <div className="tab-editor-picture">
           {pictured && (
@@ -636,4 +635,3 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
 }
 
 import { t, tp } from '@shared/i18n'
-import type { OverlayRequest } from '@shared/ipc'

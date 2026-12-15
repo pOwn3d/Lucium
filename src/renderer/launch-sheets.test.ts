@@ -62,16 +62,25 @@ describe('the news of an update', () => {
   })
   const view = (value: ReturnType<typeof sheet>) => renderToStaticMarkup(createElement(WhatsNewView, { sheet: value, onClose: noop, onNever: noop }))
 
-  it('has one tab per heading, named by the interface with its count, and lists every change of the first one under the summary', () => {
+  it('is the sheet of 720 px of the handoff § 9, with one segment per heading, named by the interface, and lists every change of the first one under the summary', () => {
     const markup = view(sheet())
     expect(markup).toContain('Nouveautés de Lucium 0.2.0')
     expect(markup).toContain('12 décembre 2026')
-    expect(markup.match(/role="tab"/g)).toHaveLength(2)
-    expect(markup).toMatch(/aria-selected="true"[^>]*tabindex="0"[^>]*>Ajouts<span class="news-count">6</)
-    expect(markup).toMatch(/aria-selected="false"[^>]*tabindex="-1"[^>]*>Sécurité<span class="news-count">2</)
+    expect(markup).toContain('data-width="720"')
+    expect(markup.match(/role="radio"/g)).toHaveLength(2)
+    expect(markup).toMatch(/role="radio" aria-checked="true" tabindex="0">Ajouts</)
+    expect(markup).toMatch(/role="radio" aria-checked="false" tabindex="-1">Sécurité</)
     expect(markup.match(/<li>/g)).toHaveLength(6)
     expect(markup).toContain('Le résumé.')
-    expect(markup).toMatch(/role="tabpanel" aria-labelledby="news-tab-0"/)
+    // The changes are a region named by the heading shown.
+    expect(markup).toMatch(/role="region" aria-label="Ajouts"/)
+  })
+
+  it('draws the headings as a drop-down beyond five, as the segmented selector holds five at most', () => {
+    const many = ['added', 'changed', 'deprecated', 'removed', 'fixed', 'security'] as const
+    const markup = view(sheet({ sections: many.map((kind) => ({ kind, name: kind, points: points(1) })) }))
+    expect(markup).not.toContain('role="radio"')
+    expect(markup.match(/<option /g)).toHaveLength(6)
   })
 
   it('names the tabs in the language of the interface, whatever the language of the notes, and keeps a heading it does not know', () => {
@@ -86,10 +95,10 @@ describe('the news of an update', () => {
     expect(view(sheet({ fromUpdate: false }))).not.toContain('Ne plus montrer')
   })
 
-  it('says it when the changelog holds nothing for the version, with no tab', () => {
+  it('says it when the changelog holds nothing for the version, with no segment', () => {
     const markup = view(sheet({ date: '', intro: '', sections: [] }))
     expect(markup).toContain('Le journal des changements ne dit rien de cette version.')
-    expect(markup).not.toContain('role="tab')
+    expect(markup).not.toContain('role="radio')
   })
 })
 

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The tabs of the sheet of the news, in a document: a click and the arrows show the changes of a heading, with the focus on its tab.
+// The headings of the sheet of the news (a segmented selector since the redesign), in a document: a click and the arrows show the changes of a heading, with the focus on its segment.
 
 import { act, createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -21,34 +21,47 @@ afterEach(() => {
 function open() {
   mounted = mount(createElement(WhatsNewView, { sheet, onClose: noop, onNever: noop }))
   const root = mounted.container
-  const tabs = () => [...root.querySelectorAll<HTMLElement>('[role="tab"]')]
+  const tabs = () => [...root.querySelectorAll<HTMLElement>('[role="radio"]')]
   const shown = () => [...root.querySelectorAll('.news-points b')].map((one) => one.textContent)
   const press = (key: string) => act(() => void document.activeElement!.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true })))
   return { root, tabs, shown, press }
 }
 
-describe('the tabs of the sheet of the news', () => {
-  it('show the changes of the heading clicked, its panel named by its tab, and the summary with the first one only', () => {
+describe('the headings of the sheet of the news', () => {
+  it('show the changes of the heading clicked, the region named by it, and the summary with the first one only', () => {
     const { root, tabs, shown } = open()
     expect(shown()).toEqual(['One'])
     expect(root.textContent).toContain('Summary')
     act(() => tabs()[1]!.click())
     expect(shown()).toEqual(['Two', 'Three'])
     expect(root.textContent).not.toContain('Summary')
-    expect(root.querySelector('[role="tabpanel"]')!.getAttribute('aria-labelledby')).toBe(tabs()[1]!.id)
+    expect(root.querySelector('[role="region"]')!.getAttribute('aria-label')).toBe(tabs()[1]!.textContent)
     expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, 0, -1])
+    expect(tabs().map((tab) => tab.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false'])
   })
 
-  it('follow the arrows, round the ends, with the focus on the tab shown', () => {
+  it('follow the arrows, round the ends, with the focus on the segment shown', () => {
     const { tabs, shown, press } = open()
     act(() => tabs()[0]!.focus())
-    press('ArrowDown')
+    press('ArrowRight')
     expect(shown()).toEqual(['Two', 'Three'])
     expect(document.activeElement).toBe(tabs()[1])
-    press('ArrowUp')
-    press('ArrowUp')
+    press('ArrowLeft')
+    press('ArrowLeft')
     expect(shown()).toEqual(['Four'])
     press('Home')
     expect(shown()).toEqual(['One'])
+  })
+
+  it('are a drop-down beyond five, which shows the changes of the heading it is set on', () => {
+    const many = ['added', 'changed', 'deprecated', 'removed', 'fixed', 'security'].map((kind, index) => ({ kind: kind as 'added', name: kind, points: [{ title: `Point ${index}`, text: '' }] }))
+    mounted = mount(createElement(WhatsNewView, { sheet: { ...sheet, sections: many }, onClose: noop, onNever: noop }))
+    const select = mounted.container.querySelector<HTMLSelectElement>('select.news-select')!
+    expect(select.options).toHaveLength(6)
+    act(() => {
+      select.value = '3'
+      select.dispatchEvent(new window.Event('change', { bubbles: true }))
+    })
+    expect([...mounted.container.querySelectorAll('.news-points b')].map((one) => one.textContent)).toEqual(['Point 3'])
   })
 })

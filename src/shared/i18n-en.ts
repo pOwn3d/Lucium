@@ -3557,7 +3557,7 @@ export const en: Record<MessageKey, string> = {
   'problem-report.journal-lignes-anciennes-omises.other': '… {count} older lines left out: the report has to fit in the form of the site',
   'problem-report.journal-vide': 'Error log: nothing to report since launch',
   'problem-report.le-rapport-n-a-pas-pu-etre-prepare': 'The report could not be prepared.',
-  'problem-report.ouvrir-la-page-communaute-du-site': 'Open the Site’s Community Page',
+  'problem-report.ouvrir-la-page-communaute': 'Open the Community Page',
   'problem-report.preparation-du-rapport': 'Preparing the report…',
   'problem-report.prepare-sur-ce-mac': 'Prepared on this computer at your request. Nothing was sent: read it before you share it.',
   'problem-report.rapport-copie-count-caracteres': 'Report copied · {count} characters · nothing was sent.',

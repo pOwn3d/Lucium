@@ -30,6 +30,8 @@ import { DiscoverDemo } from './DiscoverDemo'
 import { ForgetMarks, KnownBox, MarkBadge, MarksSwitch } from './DiscoverMarks'
 import { DiscoverNotebook } from './DiscoverNotebook'
 import { SearchGlyph, activeSpaceHue, hueProps, useFocusScope } from './templates'
+import { Button } from './ui/controls'
+import { Icon as UiIcon } from './ui/Icon'
 import './discover.css'
 
 /** What each call a card may make does, through the API the interface already has (a missing one does not compile). The panel is closed first (`tryIt`): a tab, a save box or a capture opened behind a modal dialog would show nothing. */
@@ -200,13 +202,12 @@ export function Discover() {
   return (
     <div ref={root} className={`dv tk-panel ${hueClass}`.trim()} style={style} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
       <header className="dv-head">
+        {/* No « × » in the header of a sheet (design handoff § 4.6): the foot and Escape close it. */}
         <div className="dv-title">
-          <h2 id={titleId}>{t('discover.titre')}</h2>
-          <button type="button" className="tk-btn quiet icon" aria-label={t('shortcut-help.fermer-echap')} title={t('shortcut-help.fermer-echap')} onClick={leave}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4 4l8 8M12 4l-8 8" />
-            </svg>
-          </button>
+          <h2 id={titleId}>
+            <UiIcon name="sparkle" />
+            {t('discover.titre')}
+          </h2>
         </div>
         <p className="dv-lead">{t('discover.intro')}</p>
         {marksOn && (
@@ -304,7 +305,13 @@ export function Discover() {
           </>
         )}
       </div>
-      <footer className="dv-foot-note">{t('discover.vie-privee')}</footer>
+      {/* The foot of a sheet (§ 4.6): the privacy note on the left, « Fermer » alone on the right, since nothing is to be validated. */}
+      <footer className="dv-foot-note">
+        <span className="dv-privacy">{t('discover.vie-privee')}</span>
+        <Button variant="primary" onClick={leave}>
+          {t('templates.fermer')}
+        </Button>
+      </footer>
     </div>
   )
 }

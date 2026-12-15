@@ -33,11 +33,13 @@ describe('the texts the script looks for on screen', () => {
 
   it('know the sheet of the news: its tabs, its list, the title of a point and the part that scrolls', () => {
     const sheet = source('src/renderer/WhatsNewSheet.tsx')
+    // The frame of the sheet and the segmented selector are those of the redesign (ui/surfaces.tsx, ui/controls.tsx).
+    const drawn = `${sheet}\n${source('src/renderer/ui/surfaces.tsx')}`
     for (const selector of [NEWS_SHEET.list, NEWS_SHEET.scroller]) {
-      for (const [, name] of selector.matchAll(/\.([\w-]+)/g)) expect(sheet, name).toMatch(new RegExp(`className="(?:[^"]* )?${name}(?: [^"]*)?"`))
+      for (const [, name] of selector.matchAll(/\.([\w-]+)/g)) expect(drawn, name).toMatch(new RegExp(`className="(?:[^"]* )?${name}(?: [^"]*)?"`))
     }
-    expect(NEWS_SHEET.tabs).toContain('[role="tab"]')
-    expect(sheet).toContain('role="tab"')
+    expect(NEWS_SHEET.tabs).toContain('[role="radio"]')
+    expect(source('src/renderer/ui/controls.tsx')).toContain('role="radio"')
     expect(sheet).toContain(`<${NEWS_SHEET.title}>{point.title}</${NEWS_SHEET.title}>`)
   })
 

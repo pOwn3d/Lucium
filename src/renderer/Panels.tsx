@@ -31,6 +31,7 @@ import './prompt-panel.css'
 import { COPIED_MS, useTransient } from './transient'
 import { useSystemDark } from './system-dark'
 import { HostText } from './HostText'
+import { EmptyState } from './ui/surfaces'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
 import { settingsPath } from '@shared/settings-path'
 import { zoneKey, type Zone } from '@shared/capture-zone'
@@ -160,8 +161,7 @@ export function FindBar() {
 
 // ---------- Downloads ----------
 
-const ICON_PROPS = { viewBox: '0 0 20 20', width: 16, height: 16, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
-/** Pause and resume of a download are the play and pause of the media player (media-glyphs.tsx), at the height of these 16 px icons' strokes. */
+/** Pause and resume of a download are the play and pause of the media player (media-glyphs.tsx), at the height of the strokes of the 16 px icons. */
 const DOWNLOAD_GLYPH_HEIGHT = 10
 
 /** A sheet of paper with the file's extension on it. */
@@ -209,20 +209,30 @@ export function DownloadsPanel() {
   const surface = popoverSurface(pageColorBehind(tab ? (snapshot?.runtime.tabs[tab.id]?.color ?? null) : undefined), scheme)
   return (
     <div ref={card} tabIndex={-1} className="dlpop" role="dialog" aria-label={t('sidebar.telechargements')} style={{ colorScheme: scheme, '--scc-fill': surface.fill } as React.CSSProperties}>
+      {/* The header of a popover (§ 4.7): the title, then the links on the right, « Bibliothèque » (the file library) last. */}
       <div className="dlpop-head">
-        <strong>{t('sidebar.telechargements')}</strong>
-        {finished.length > 0 && (
-          <button className="link-button" onClick={() => finished.forEach((d) => act.downloadAction(d.id, 'clear'))}>
-            {t('panels.tout-effacer')}
-          </button>
-        )}
+        <h2>{t('sidebar.telechargements')}</h2>
+        <span className="dlpop-links">
+          {finished.length > 0 && (
+            <button className="link-button" onClick={() => finished.forEach((d) => act.downloadAction(d.id, 'clear'))}>
+              {t('panels.tout-effacer')}
+            </button>
+          )}
+          {snapshot?.private !== true && (
+            <button className="link-button dlpop-library" onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+              {t('file-library.titre')}
+            </button>
+          )}
+        </span>
       </div>
-      {snapshot?.private !== true && (
-        <button className="link-button dlpop-library" onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
-          {t('file-library.titre')}
-        </button>
+      {/* The empty state of § 4.13, kept in the width of the popover. */}
+      {downloads.length === 0 && (
+        <div className="dlpop-empty">
+          <EmptyState icon="download" title={t('sidebar.telechargements')}>
+            {t('panels.aucun-telechargement-depuis-le-lancement-de-lucium')}
+          </EmptyState>
+        </div>
       )}
-      {downloads.length === 0 && <p className="dlpop-empty">{t('panels.aucun-telechargement-depuis-le-lancement-de-lucium')}</p>}
       <ul className="dlpop-list">
         {downloads.map((raw) => {
           // Without the settings the popover is the default one: a download is running or it is not (a pause that outlived the setting is lifted by the main process).
@@ -258,15 +268,10 @@ export function DownloadsPanel() {
                 {d.state === 'completed' && (
                   <>
                     <button className="dlpop-button" title={reveal} aria-label={reveal} onClick={() => act.downloadAction(d.id, 'reveal')}>
-                      <svg {...ICON_PROPS}>
-                        <circle cx="9" cy="9" r="5" />
-                        <path d="m13 13 4 4" />
-                      </svg>
+                      <UiIcon name="folder-open" />
                     </button>
                     <button className="dlpop-button" title={t('panels.ouvrir')} aria-label={t('panels.ouvrir')} onClick={() => act.downloadAction(d.id, 'open')}>
-                      <svg {...ICON_PROPS}>
-                        <path d="M7 13 13 7M8 6h5v5" />
-                      </svg>
+                      <UiIcon name="external" />
                     </button>
                   </>
                 )}
@@ -286,9 +291,7 @@ export function DownloadsPanel() {
                   aria-label={d.state === 'progressing' ? t('ctx.annuler-le-telechargement') : t('ctx.retirer-de-la-liste')}
                   onClick={() => act.downloadAction(d.id, d.state === 'progressing' ? 'cancel' : 'clear')}
                 >
-                  <svg {...ICON_PROPS}>
-                    <path d="m6 6 8 8M14 6l-8 8" />
-                  </svg>
+                  <UiIcon name="close" />
                 </button>
               </div>
             </li>

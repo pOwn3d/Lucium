@@ -3561,7 +3561,7 @@ export const fr = {
   'problem-report.journal-lignes-anciennes-omises.other': '… {count} lignes plus anciennes laissées de côté : le rapport doit tenir dans le formulaire du site',
   'problem-report.journal-vide': 'Journal des erreurs : rien à signaler depuis le lancement',
   'problem-report.le-rapport-n-a-pas-pu-etre-prepare': 'Le rapport n’a pas pu être préparé.',
-  'problem-report.ouvrir-la-page-communaute-du-site': 'Ouvrir la page Communauté du site',
+  'problem-report.ouvrir-la-page-communaute': 'Ouvrir la page Communauté',
   'problem-report.preparation-du-rapport': 'Préparation du rapport…',
   'problem-report.prepare-sur-ce-mac': 'Préparé sur cet ordinateur, à votre demande. Rien n’a été envoyé : relisez-le avant de le partager.',
   'problem-report.rapport-copie-count-caracteres': 'Rapport copié · {count} caractères · rien n’a été envoyé.',

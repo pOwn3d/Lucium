@@ -4,11 +4,12 @@
  * `--line-strong`, which is 1,5 : 1 in the light scheme and is kept for what only decorates (a card, a key capsule). Nothing moves by itself; the few transitions
  * are cut by « Réduire les animations ».
  */
-.dv { display: flex; flex-direction: column; width: min(1040px, calc(100% - 2 * var(--sp-4))); max-height: calc(100vh - 8vh - var(--sp-5)); overflow: hidden; border-radius: var(--r-xl); }
+/* 720 px, the width of a sheet with a tool (design handoff § 4.6 and § 9); the grid of cards is two columns there. */
+.dv { display: flex; flex-direction: column; width: min(720px, calc(100% - 2 * var(--sp-4))); max-height: calc(100vh - 8vh - var(--sp-5)); overflow: hidden; border-radius: var(--r-xl); }
 
 .dv-head { display: grid; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5) var(--sp-3); background: linear-gradient(135deg, var(--space-a), var(--space-b)); }
 .dv-title { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-.dv-title h2 { margin: 0; font-size: var(--t-2xl); line-height: 1.15; font-weight: var(--w-semibold); }
+.dv-title h2 { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--t-2xl); line-height: 1.15; font-weight: var(--w-semibold); }
 .dv-lead { margin: 0; max-width: 64ch; font-size: var(--t-m); line-height: 1.5; color: var(--text); }
 .dv .tk-field { border-color: var(--text-3); }
 /* The focus of the search field: the accent contour and the ring of the family. Without them `.tk-field:focus` (the same weight, later in the cascade of the
@@ -64,7 +65,9 @@
 .dv-empty { padding: var(--sp-5) var(--sp-4); }
 .dv-empty p { max-width: 44ch; }
 
-.dv-foot-note { padding: var(--sp-2) var(--sp-5) var(--sp-3); border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--text-2); }
+.dv-foot-note { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-2) var(--sp-5) var(--sp-3); border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--text-2); }
+.dv-privacy { min-width: 0; }
+.dv-foot-note .lu-btn { flex: none; }
 
 @media (max-width: 680px) {
   .dv-head, .dv-body, .dv-foot-note { padding-left: var(--sp-3); padding-right: var(--sp-3); }

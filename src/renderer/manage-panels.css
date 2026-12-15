@@ -10,6 +10,8 @@
 .hist-pages { min-width: 0; }
 .hist-pages .lp-list { padding-top: var(--sp-2); }
 /* Modifier l'onglet: the picture chosen for the tab, then « Choisir une image… », under the emojis. */
+/* The label of the icon, and « Tous les émojis… » at its right (design handoff § 9). */
+.tab-editor-icon-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .tab-editor-picture { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-1); }
 .tab-editor-picture-shown { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--active); outline: 1px solid var(--line-strong); }
 .tab-editor-picture-shown .favicon { width: 20px; height: 20px; border-radius: 4px; object-fit: cover; }

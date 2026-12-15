@@ -68,35 +68,37 @@ describe('the sheet', () => {
     expect(markup).toContain('Aucune page, aucun titre d’onglet, aucun mot de passe.')
   })
 
-  it('has the two buttons that take the report away and the link to the site, then « Fermer »', () => {
+  it('has « Copier » and « Enregistrer… » on the left of the foot, then « Fermer » and the main action « Ouvrir la page Communauté » (design handoff § 9)', () => {
     const { buttons } = sheet()
-    expect(buttons.map(text)).toEqual(['Copier', 'Enregistrer…', 'Ouvrir la page Communauté du site', 'Fermer'])
-    // A button that does something is never the submit button of the form: only « Fermer » is, so that Return in the sheet does not copy or save.
-    expect(buttons.map((button) => button.props['type'])).toEqual(['button', 'button', 'button', 'submit'])
-    expect(buttons.map((button) => Boolean(button.props['disabled']))).toEqual([false, false, false, false])
+    expect(buttons.map(text)).toEqual(['Copier', 'Enregistrer…', 'Fermer', 'Ouvrir la page Communauté'])
+    // No button is the submit button of the form: Return in the sheet neither copies, saves nor leaves for the site.
+    expect(buttons.map((button) => button.props['type'])).toEqual(['button', 'button', 'button', 'button'])
+    expect(buttons.map((button) => Boolean(button.props['aria-disabled']))).toEqual([false, false, false, false])
+    // 560 px, with the icon of the report.
+    expect(sheet().markup).toMatch(/data-width="560"/)
   })
 
-  it('« Copier » copies, « Enregistrer… » saves, the link goes to the site, and « Fermer » and Escape close', () => {
+  it('« Copier » copies, « Enregistrer… » saves, the main action goes to the site, and « Fermer » and Escape close', () => {
     const { click, calls, elements } = sheet()
     click('Copier')
     click('Enregistrer…')
-    click('Ouvrir la page Communauté du site')
+    click('Ouvrir la page Communauté')
     expect(calls).toEqual(['copy', 'save', 'site'])
+    click('Fermer')
     const form = elements.find((element) => element.type === 'form')!
-    ;(form.props['onSubmit'] as (event: { preventDefault(): void }) => void)({ preventDefault: () => undefined })
-    ;(form.props['onKeyDown'] as (event: unknown) => void)({ nativeEvent: { key: 'Escape', defaultPrevented: false }, stopPropagation: () => undefined })
+    ;(form.props['onKeyDown'] as (event: unknown) => void)({ nativeEvent: { key: 'Escape', defaultPrevented: false }, preventDefault: () => undefined, stopPropagation: () => undefined })
     expect(calls.slice(3)).toEqual(['close', 'close'])
   })
 
   it('offers nothing to copy or save while the report is being prepared or when it could not be, and says so', () => {
     for (const [report, words, role] of [[{ state: 'loading' }, 'Préparation du rapport…', 'status'], [{ state: 'failed' }, 'Le rapport n’a pas pu être préparé.', 'alert']] as const) {
       const { markup, button } = sheet({ report })
-      expect(markup, words).toContain(`<p class="muted pr-wait" role="${role}">${words}</p>`)
+      expect(markup, words).toContain(`<p class="pr-wait" role="${role}">${words}</p>`)
       expect(markup).not.toContain('<pre')
-      expect(button('Copier').props['disabled'], words).toBe(true)
-      expect(button('Enregistrer…').props['disabled'], words).toBe(true)
-      // The link and the way out stay.
-      expect(button('Ouvrir la page Communauté du site').props['disabled']).toBeFalsy()
+      expect(button('Copier').props['aria-disabled'], words).toBe(true)
+      expect(button('Enregistrer…').props['aria-disabled'], words).toBe(true)
+      // The main action and the way out stay.
+      expect(button('Ouvrir la page Communauté').props['aria-disabled']).toBeFalsy()
     }
   })
 
@@ -111,7 +113,7 @@ describe('the sheet', () => {
     const { markup, buttons } = sheet()
     expect(markup).toContain('>Report a Problem</h2>')
     expect(markup).toContain('Lucium sends nothing: read it')
-    expect(buttons.map(text)).toEqual(['Copy', 'Save…', 'Open the Site’s Community Page', 'Close'])
+    expect(buttons.map(text)).toEqual(['Copy', 'Save…', 'Close', 'Open the Community Page'])
     expect(markup).toContain('aria-label="Report to read before you share it"')
     for (const french of ['Signaler', 'Copier', 'Enregistrer', 'Fermer', 'relisez', 'Communauté', 'Dans le rapport']) expect(markup, french).not.toContain(french)
   })

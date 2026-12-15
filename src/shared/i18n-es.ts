@@ -3557,7 +3557,7 @@ export const es: Record<MessageKey, string> = {
   'problem-report.journal-lignes-anciennes-omises.other': '… {count} líneas anteriores omitidas: el informe debe caber en el formulario del sitio',
   'problem-report.journal-vide': 'Registro de errores: nada que informar desde el inicio',
   'problem-report.le-rapport-n-a-pas-pu-etre-prepare': 'No se pudo preparar el informe.',
-  'problem-report.ouvrir-la-page-communaute-du-site': 'Abrir la página de la comunidad del sitio',
+  'problem-report.ouvrir-la-page-communaute': 'Abrir la página de la comunidad',
   'problem-report.preparation-du-rapport': 'Preparando el informe…',
   'problem-report.prepare-sur-ce-mac': 'Preparado en este equipo a petición tuya. No se envió nada: léelo antes de compartirlo.',
   'problem-report.rapport-copie-count-caracteres': 'Informe copiado · {count} caracteres · no se envió nada.',
