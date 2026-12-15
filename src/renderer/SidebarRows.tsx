@@ -430,8 +430,9 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
         <button
           type="button"
           className="tab-button tab-captured"
-          title={t('tab-capture.name-capte-le-son-de-cet-onglet', { name: info.capturedBy })}
+          title={t('tab-capture.arreter-la-capture-du-son-par-name', { name: info.capturedBy })}
           aria-label={t('tab-capture.arreter-la-capture-du-son-par-name', { name: info.capturedBy })}
+          aria-description={t('tab-capture.name-capte-le-son-de-cet-onglet', { name: info.capturedBy })}
           onClick={(e) => {
             e.stopPropagation()
             act.stopTabCapture(tab.id)

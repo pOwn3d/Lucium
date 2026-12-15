@@ -133,10 +133,32 @@
   --sur-espace-plein: light-dark(#FFFFFF, #FFFFFF);
 }
 
+/* "Increase contrast" (the system's, or the setting that sets data-contrast="more"): the decorative line takes the value of the line of a control, the faintest
+   text the one of the second text, and the ring of the focus is thicker (handoff § 16). The old names have the same block in ../tokens.css. */
+@media (prefers-contrast: more) {
+  :root {
+    --ligne: var(--ligne-forte);
+    --texte-3: var(--texte-2);
+    --focus-largeur: 3px;
+  }
+}
+:root[data-contrast='more'] {
+  --ligne: var(--ligne-forte);
+  --texte-3: var(--texte-2);
+  --focus-largeur: 3px;
+}
+
+/* "Reduce motion" (the system's, or the setting that sets data-motion="reduce"): no duration. What appears does it by a fade alone, never by a movement:
+   ui.css swaps the keyframes of the surfaces that move. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duree-courte: 0ms;
     --duree: 0ms;
     --duree-longue: 0ms;
   }
+}
+:root[data-motion='reduce'] {
+  --duree-courte: 0ms;
+  --duree: 0ms;
+  --duree-longue: 0ms;
 }

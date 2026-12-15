@@ -5,7 +5,7 @@ import { defaultSettings, type Settings } from './model'
 import { allModifiedKeys, categoryResetPlan } from './settings-catalog'
 import { guideQuestionsOf } from './settings-guide'
 import { SETTING_NEEDS, settingShown } from './settings-platform'
-import { drawnLook, isTranslucent } from './window-look'
+import { drawnLook, isTranslucent, touchesWindowLook } from './window-look'
 
 const keys = Object.keys(SETTING_NEEDS)
 const CARDS = ['app-icon', 'glass-effect']
@@ -52,6 +52,24 @@ describe.each(['win32', 'linux'])('settings without effect on %s', (platform) =>
 
   it('draws an opaque window whatever material the state holds', () => {
     expect(isTranslucent(drawnLook(changed, platform))).toBe(false)
+  })
+})
+
+describe('the settings that reach the window itself', () => {
+  it.each(['windowVibrancy', 'sidebarOpacity', 'forceReduceTransparency', 'forceHighContrast'])('%s makes the main process look at the window again', (key) => {
+    expect(touchesWindowLook({ [key]: true })).toBe(true)
+  })
+
+  it('leaves the window alone for any other setting', () => {
+    expect(touchesWindowLook({ forceReduceMotion: true, uiScale: 125 })).toBe(false)
+  })
+})
+
+describe.each(['darwin', undefined])('on macOS with the glass (platform %s)', (platform) => {
+  it.each(['forceReduceTransparency', 'forceHighContrast'] as const)('draws an opaque window when %s is on, whatever the material and the opacity', (key) => {
+    expect(isTranslucent(drawnLook(changed, platform))).toBe(true)
+    expect(isTranslucent(drawnLook({ ...changed, [key]: true }, platform))).toBe(false)
+    expect(drawnLook({ ...changed, [key]: true }, platform).windowVibrancy).toBe('none')
   })
 })
 

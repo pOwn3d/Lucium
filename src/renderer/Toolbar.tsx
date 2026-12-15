@@ -511,7 +511,7 @@ export const Toolbar = memo(ToolbarView, sameToolbar)
 /** An extension is capturing the sound of this page: the ring of a recording, with the name of the extension in its tooltip. A click is « Arrêter la capture du son ». */
 function CaptureMark({ by, tabId }: { by: string; tabId: string }) {
   return (
-    <button className="tb-button tb-capture" aria-label={t('tab-capture.arreter-la-capture-du-son-par-name', { name: by })} {...tipProps(t('tab-capture.name-capte-le-son-de-cet-onglet', { name: by }))} onClick={() => api().stopTabCapture(tabId)}>
+    <button className="tb-button tb-capture" aria-label={t('tab-capture.arreter-la-capture-du-son-par-name', { name: by })} aria-description={t('tab-capture.name-capte-le-son-de-cet-onglet', { name: by })} {...tipProps(t('tab-capture.arreter-la-capture-du-son-par-name', { name: by }))} onClick={() => api().stopTabCapture(tabId)}>
       <Icon size={16}>
         <circle cx="10" cy="10" r="6.500" />
         <circle cx="10" cy="10" r="2.500" fill="currentColor" stroke="none" />

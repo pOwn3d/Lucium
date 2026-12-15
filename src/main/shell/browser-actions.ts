@@ -10,6 +10,7 @@ import { referencedImages } from '@shared/space-image'
 import { activeProfileId, profilesInUse } from '@shared/profiles'
 import { changedSettings, inheritedSettings, privateAction } from '@shared/private-window'
 import { guestInherited } from '@shared/guest-window'
+import { touchesWindowLook } from '@shared/window-look'
 import { containerById } from '@shared/containers'
 import { readLaterNotice, readLaterOffersList, readLaterOutcome } from '@shared/read-later'
 import { paneClosedUndo } from '@shared/split-bar'
@@ -236,7 +237,7 @@ export abstract class BrowserActions extends BrowserNetwork {
       }
       if ('boostsEnabled' in action.patch) this.refreshBoosts()
       if ('readableMode' in action.patch || 'siteReadableMode' in action.patch) this.refreshDark()
-      if ('windowVibrancy' in action.patch || 'sidebarOpacity' in action.patch) this.applyWindowLook()
+      if (touchesWindowLook(action.patch)) this.applyWindowLook()
       this.configureBlocker()
       this.configureAutoplay()
       this.configureMinimumFontSize()

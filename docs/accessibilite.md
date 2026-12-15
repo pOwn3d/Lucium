@@ -154,6 +154,23 @@ Corrigées le 6 décembre 2026 (mesurées sur les règles, `target-size.test.ts`
 | **Mini-fenêtre** (barre, page, sélecteur d'espace) et **Coup d'œil** | ajoutés au lanceur `smoke-a11y.ts` (surfaces « mini window bar », « mini window page », « mini window space picker », « Glance »), **pas encore joués** : ils ouvrent de vraies fenêtres. Le plateau des téléchargements de la mini-fenêtre n'y est pas | lancer `pnpm test:engine` avec l'accord du chef, puis consigner le relevé |
 | **Couleurs forcées** (`forced-colors: active`) | `forced-colors.css` donne un bord aux surfaces principales (barre latérale, barre d'outils, barre de commandes, centre de contrôle, dialogues de Réglages, recherche dans la page, Coup d'œil, mini-fenêtre) et une marque aux états choisis (onglet, page de Réglages, résultat, interrupteur) ; mesuré sur la feuille seulement (`forced-colors.test.ts`) | **pas vu dans un vrai thème à contraste élevé** : à regarder à la main (Windows : Paramètres › Accessibilité › Thèmes de contraste) |
 
+## Refonte de l'interface : contrôle avant livraison (SPEC § 16)
+
+Contrôle des dix lignes de `docs/refonte/SPEC.md` § 16 sur les jetons et les composants de `src/renderer/ui/`. Ce qui suit est **mesuré sur les feuilles et les sources** par des tests ; aucune fenêtre n'a été ouverte et rien de ce qui suit n'a été vu à l'écran.
+
+| Ligne du § 16 | État | Preuve |
+|---|---|---|
+| Paires de `contrastes.txt`, deux thèmes, 10 couleurs d'espace | fait, et refait avec « Augmenter le contraste » (système ou réglage) | `src/shared/ui-tokens.test.ts` |
+| 20 thèmes (§ 15.2) | **non fait ici** : dépend de l'étape 9 (thèmes remappés et contrôle à l'enregistrement) | — |
+| Bouton-icône : `aria-label` = info-bulle | `IconButton` (par construction, testé) ; les deux boutons de capture du son passent du texte d'état à l'action dans l'info-bulle, l'état devient la description | `ui/accessibility.test.ts` ; **reste** : environ soixante boutons de `src/renderer/` ont un `title` à côté d'un `aria-label`, leurs textes n'ont pas été comparés un à un |
+| Aucune action au survol seul | aucune règle des feuilles ne révèle au survol sans le focus | `ui/accessibility.test.ts` (garde sur toutes les feuilles) ; le rotor VoiceOver n'est pas vérifiable ici |
+| Focus visible 2 px `--focus`, pas confondu avec un état choisi | anneau de `.lu` à `--focus-largeur` (2 px, 3 px en contraste élevé) ; aucun `outline: 0` sans remplacement dans `ui.css` | `ui/accessibility.test.ts` |
+| Échap ferme, le focus revient au déclencheur | feuille, dialogue, menu | `ui/accessibility.test.ts` ; le popover n'est pas monté dans ce test (il se pose sur une bulle ancrée) |
+| Rien par la couleur seule | une icône par gravité (bannière, dialogue) ; les deux règles de phrase secrète portent une coche | `ui/accessibility.test.ts` ; **reste** : l'état d'un téléchargement et le son de la barre latérale (§ 5.6) n'ont pas été relus |
+| Réduire les animations / la transparence, Augmenter le contraste | durées à 0 ms, apparitions en fondu seul, toupie arrêtée ; `--ligne` = `--ligne-forte`, `--texte-3` = `--texte-2`, anneau de 3 px ; surfaces opaques ; fenêtre en verre rendue opaque quand le réglage « Réduire la transparence » ou « Augmenter le contraste » de Lucium est allumé (`drawnLook`, `settings-platform.test.ts`). **Reste** : les préférences du système lui-même ne sont pas lues pour la fenêtre (macOS dessine son matériau opaque de lui-même ; Windows et Linux sans flou : non traité), et le plancher d'opacité à 85 % du § 18.2 n'est pas fait | `ui-tokens.test.ts` ; couleurs forcées des composants dans `forced-colors.css` (`forced-colors.test.ts`) |
+| 150 % : rien ne se coupe | pieds et en-têtes de feuille, de dialogue et de popover passent à la ligne, popover borné par la fenêtre | `ui/accessibility.test.ts` ; **la barre latérale à 280 px n'a pas été mesurée**, et les icônes à 20 px au-delà de 125 % (§ 2) ne sont pas faites |
+| Textes anglais ≤ longueur maximale | un test compare les textes des catalogues qui sont ceux de la remise à leur longueur maximale | `src/shared/refonte-texts-length.test.ts` |
+
 ## Non vérifiable sans VoiceOver
 
 - L'ordre de lecture réel (VO+flèches) et le rotor (titres, liens, boutons) ; la lecture d'un `role="button"` qui contient d'autres boutons (ligne d'onglet avec bouton de son).
