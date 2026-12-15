@@ -109,7 +109,8 @@ describe('the settings of the browser an extension may ask to control', () => {
   })
 
   it('answers the account methods of chrome.identity with an error, not a TypeError', async () => {
-    const chrome = await shimmed({ ...vpnNamespaces(), identity: {} })
+    // Neither Electron nor the extension library defines chrome.identity (see the head of extension-shims.ts): the shim is the one that defines it.
+    const chrome = await shimmed(vpnNamespaces())
     for (const name of ['getAuthToken', 'getProfileUserInfo', 'getAccounts', 'clearAllCachedAuthTokens', 'removeCachedAuthToken']) {
       expect(typeof chrome['identity'][name], name).toBe('function')
       await expect(chrome['identity'][name]({}), name).rejects.toThrow(`chrome.identity.${name} is not supported in Lucium`)
