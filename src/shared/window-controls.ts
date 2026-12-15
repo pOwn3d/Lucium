@@ -96,6 +96,12 @@ export function appMenuAnchor(value: unknown, window: { width: number; height: n
   return { x: Math.round(x), y: Math.round(y) }
 }
 
+/**
+ * Where the button ☰ stands (spec § 14, Windows): at the head of the sidebar whenever the full sidebar is on screen, or when there is no toolbar to hold it;
+ * in the toolbar (the strip at the window's top left in a split view) when the sidebar is hidden or folded into its column of icons.
+ */
+export const sidebarHoldsMenu = (o: { sidebarVisible: boolean; docked: boolean; showToolbar: boolean }): boolean => !o.showToolbar || (o.sidebarVisible && !o.docked)
+
 /** A strip of a split view, in the stage's coordinates (the strip of a pane is as wide as the pane and sits above it). */
 interface Strip {
   x: number

@@ -79,12 +79,12 @@ const tab = (id: string, spaceId = 's'): TabItem => ({ id, spaceId, url: `https:
 const runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
 
 /** The window with one tab on screen (two in a split view), its settings changed by `settings`, on `platform`. */
-function windowWith(settings: Partial<Settings> = {}, flags: { platform?: string; split?: boolean } = {}): string {
+function windowWith(settings: Partial<Settings> = {}, flags: { platform?: string; split?: boolean; docked?: boolean } = {}): string {
   const base = createInitialState({ now: 1, newId: () => 'id' })
   const spaceId = base.activeSpaceId
   const splits = flags.split ? [{ id: 'sp', tabIds: ['a', 'b'], orientation: 'horizontal', ratios: [0.5, 0.5] } as unknown as SplitView] : []
   const state = { ...base, tabs: [tab('a', spaceId), tab('b', spaceId)], splits, activeTabBySpace: { ...base.activeTabBySpace, [spaceId]: 'a' }, settings: { ...base.settings, ...settings } }
-  holder.snapshot = { state, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [], platform: flags.platform ?? 'win32' } as unknown as UiSnapshot
+  holder.snapshot = { state, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [], platform: flags.platform ?? 'win32', ...(flags.docked ? { windowSidebar: { docked: true } } : {}) } as unknown as UiSnapshot
   return renderToStaticMarkup(createElement(App))
 }
 
@@ -92,14 +92,33 @@ const MENU = 'aria-label="Menu de Lucium"'
 const count = (markup: string, needle: string): number => markup.split(needle).length - 1
 
 describe('the toolbar of a window with the buttons of the system over it', () => {
-  it('starts with the button ☰, before the buttons of navigation, and ends with room for the buttons of the system', () => {
+  it('starts with the button ☰ while the sidebar is hidden, before the buttons of navigation, and ends with room for the buttons of the system', () => {
     vi.stubGlobal('navigator', overlayApi(true))
-    const markup = windowWith()
+    const markup = windowWith({ sidebarVisible: false })
     expect(count(markup, MENU)).toBe(1)
+    expect(markup).toContain('class="tb-button app-menu-button"')
     expect(markup.indexOf(MENU)).toBeLessThan(markup.indexOf('aria-label="Précédent"'))
     expect(count(markup, 'class="tb-controls-room"')).toBe(1)
     // The room is the last thing of the right group, which it ends.
     expect(markup.indexOf('class="tb-controls-room"')).toBeGreaterThan(markup.indexOf('aria-label="Ajouter une vue scindée"'))
+  })
+
+  it('leaves the button ☰ to the head of the sidebar while the full sidebar is on screen, at either side (spec § 14), and keeps it with the column of icons', () => {
+    vi.stubGlobal('navigator', overlayApi(true))
+    for (const sidebarRight of [false, true]) {
+      const markup = windowWith({ sidebarRight })
+      expect(count(markup, MENU), `right ${sidebarRight}`).toBe(1)
+      expect(markup, `right ${sidebarRight}`).toContain('class="icon sidebar-menu app-menu-button"')
+      expect(markup, `right ${sidebarRight}`).not.toContain('class="tb-button app-menu-button"')
+    }
+    // A split view: no strip holds it either.
+    const split = windowWith({}, { split: true })
+    expect(count(split, MENU)).toBe(1)
+    expect(split).not.toContain('class="tb-button app-menu-button"')
+    // The sidebar folded into its column of icons has no head row: the toolbar keeps the button.
+    const docked = windowWith({}, { docked: true })
+    expect(count(docked, MENU)).toBe(1)
+    expect(docked).toContain('class="tb-button app-menu-button"')
   })
 
   it('tells the stylesheets how far the card ends from the window’s edge, for the room', () => {
@@ -135,7 +154,7 @@ describe('the toolbar of a window with the buttons of the system over it', () =>
 
   it('draws them on the strips of a split view too (which strip holds which: shared/window-controls.test.ts)', () => {
     vi.stubGlobal('navigator', overlayApi(true))
-    const markup = windowWith({}, { split: true })
+    const markup = windowWith({ sidebarVisible: false }, { split: true })
     expect(count(markup, MENU)).toBeGreaterThan(0)
     expect(count(markup, 'class="tb-controls-room"')).toBeGreaterThan(0)
     vi.stubGlobal('navigator', overlayApi(false))

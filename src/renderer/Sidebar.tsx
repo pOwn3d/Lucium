@@ -62,6 +62,7 @@ import { Favicon, FolderBlock, Section, SidebarUiContext, SplitRow, TabRow, mark
 import { getLanguage, t, tp } from '@shared/i18n'
 import { reloadButtonBusy, reloadButtonBusyLabel, type ReloadRunView } from '@shared/reload-all'
 import { proxyMarkedTabs } from '@shared/proxy-mark'
+import { sidebarHoldsMenu } from '@shared/window-controls'
 import { ProxyPilotChip, ProxyPilotMark } from './ProxyPilotMark'
 import './sidebar.css'
 import './sidebar-interactions.css'
@@ -711,8 +712,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
       >
         <SpaceBackgroundLayer space={shownSpace} className="sidebar-background" forceReduceMotion={state.settings.forceReduceMotion} forceReduceTransparency={state.settings.forceReduceTransparency} saving={videoHeldStill(snapshot)} />
         <div className="toolbar">
-          {/* Windows, with the toolbar of the pages hidden: the button ☰ is not in a toolbar, so it starts this row (the menu bar is not there either). */}
-          {controls && !showToolbar && <AppMenuButton className="icon sidebar-menu" />}
+          {/* Windows: the button ☰ starts this row while the sidebar is on screen, or when there is no toolbar to hold it (spec § 14; the menu bar is not there). */}
+          {controls && sidebarHoldsMenu({ sidebarVisible, docked: false, showToolbar }) && <AppMenuButton className="icon sidebar-menu" />}
           <button
             className="icon sidebar-toggle"
             title={tip(t('sidebar.masquer-la-barre-laterale'), key('toggleSidebar'))}

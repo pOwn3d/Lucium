@@ -33,7 +33,7 @@ import './window.css'
 import './sidebar-right.css'
 import { useSystemDark } from './system-dark'
 import { useControlsOverlay } from './window-controls'
-import { stripHoldsMenu, stripUnderControls } from '@shared/window-controls'
+import { sidebarHoldsMenu, stripHoldsMenu, stripUnderControls } from '@shared/window-controls'
 import './window-controls.css'
 
 /**
@@ -97,7 +97,7 @@ function GridDividers({ split, grid, room, linked }: { split: SplitView; grid: S
  * Drag handles in the gaps between the panes of a split view, and under the panes the layout bar of a split view of two. The panes
  * themselves are native views above this layer; the strip of the bar is the part of the stage they leave free.
  */
-export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVisible, fullUrl, draggable, stageLeft, lights = true, controls = false, zoom, scrollSync, synced, annotate, notesList, keys, suffixes, readable, translate, uiScale = 100, spaceLocked = false }: { split: SplitView; tabs: TabItem[]; activeId: string | undefined; space: Space; runtime: RuntimeState; sidebarVisible: boolean; fullUrl: boolean; draggable: boolean; stageLeft: number | null; lights?: boolean; controls?: boolean; zoom: Pick<Settings, 'showZoomIndicator' | 'siteZoom'>; scrollSync: boolean; synced: boolean; annotate: boolean; notesList?: readonly string[]; keys?: ToolbarKeys | undefined; suffixes?: ToolbarSuffixes | undefined; readable?: ReadableMode; translate?: TranslateOffer; uiScale?: number; spaceLocked?: boolean }) {
+export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVisible, fullUrl, draggable, stageLeft, lights = true, controls = false, menu = controls, zoom, scrollSync, synced, annotate, notesList, keys, suffixes, readable, translate, uiScale = 100, spaceLocked = false }: { split: SplitView; tabs: TabItem[]; activeId: string | undefined; space: Space; runtime: RuntimeState; sidebarVisible: boolean; fullUrl: boolean; draggable: boolean; stageLeft: number | null; lights?: boolean; controls?: boolean; /** The button ☰ is in the bar (not at the head of the sidebar): `sidebarHoldsMenu`. */ menu?: boolean; zoom: Pick<Settings, 'showZoomIndicator' | 'siteZoom'>; scrollSync: boolean; synced: boolean; annotate: boolean; notesList?: readonly string[]; keys?: ToolbarKeys | undefined; suffixes?: ToolbarSuffixes | undefined; readable?: ReadableMode; translate?: TranslateOffer; uiScale?: number; spaceLocked?: boolean }) {
   const act = api()
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -152,7 +152,7 @@ export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVi
             // lower row, in a stack or a grid, is not under them).
             leading={stageLeft === null || pane.y > 0 ? 0 : lightsRoom({ sidebarRight: true, x: stageLeft + pane.x, lights })}
             // Windows: the strip at the window's top left holds the button ☰, the one at the top right leaves the buttons of the system room (a strip of a lower row is under neither).
-            menu={controls && stripHoldsMenu(pane)}
+            menu={menu && stripHoldsMenu(pane)}
             underControls={controls && stripUnderControls(pane, room)}
             zoomMark={zoomMark(zoom, tab?.url)}
             // The panes' strips carry the button « Annoter » too (the focused one): the flag must reach them, or a split view has none.
@@ -346,6 +346,8 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
   // the difference empty. In the style of the shell: the sidebar's row and the panel's header read it too.
   const cardGap = cardRightGap({ sidebarRight: right, sidebarVisible, docked, sidebarWidth: state.settings.sidebarWidth, outer, margin })
   const platform = platformOf(snapshot.platform)
+  // Windows: the button ☰ starts the sidebar when the full sidebar is on screen, else the toolbar (spec § 14).
+  const menuInBar = controls && !sidebarHoldsMenu({ sidebarVisible, docked, showToolbar })
   // The button « Toutes les notes », with the keys of File › Notes as they are set now; none in a private window.
   const notesList = showsNotesListButton(state.settings, snapshot.private === true) ? acceleratorKeys(effectiveAccelerator('notes', state.settings.keyBindings, platform), platform) : undefined
   const newTabKeys = effectiveAccelerator('newTab', state.settings.keyBindings, platform)
@@ -371,10 +373,10 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
         {controls && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (
-          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} canSplit={!!current} sidebarRight={right} leading={leading} menu={controls} underControls={controls} badges={state.settings.tabStateBadges} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} suffixes={suffixes} readable={readable} translate={translate} />
+          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} canSplit={!!current} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} suffixes={suffixes} readable={readable} translate={translate} />
         )}
         {activeSplit && (
-          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} space={space} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} zoom={state.settings} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} suffixes={suffixes} readable={readable} translate={translate} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
+          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} space={space} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} menu={menuInBar} zoom={state.settings} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} suffixes={suffixes} readable={readable} translate={translate} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
         )}
         {spaceLocked && <LockScreen snapshot={snapshot} kind="space" space={space} systemDark={systemDark} />}
         {/* The page of the tab is in Lucium's floating window: its place says so, and brings the video back or the window to the front. */}
