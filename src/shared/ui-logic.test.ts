@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MESSAGES_MAX, nextMenuEntry, nextSegment, passphraseState, pushMessage } from './ui-logic'
+import { MESSAGES_MAX, menuEntryByLetter, nextMenuEntry, nextSegment, passphraseState, pushMessage } from './ui-logic'
 
 describe('the arrows of a segmented selector', () => {
   it('go round the ends and leave other keys alone', () => {
@@ -17,6 +17,24 @@ describe('the arrows of a menu', () => {
 
   it('start at the right end when no entry has the focus, and answer -1 for a menu with nothing to choose', () => {
     expect([nextMenuEntry(-1, reachable, 'ArrowDown'), nextMenuEntry(-1, reachable, 'ArrowUp'), nextMenuEntry(-1, [false], 'ArrowDown')]).toEqual([0, 3, -1])
+  })
+})
+
+describe('a letter typed in a menu', () => {
+  // Copier, separator, Coller (disabled), Couper, Effacer
+  const labels = ['Copier', undefined, 'Coller', 'Couper', 'Effacer']
+  const reachable = [true, false, false, true, true]
+
+  it('goes to the next entry that starts with it, round past the end, and skips what takes no focus', () => {
+    expect([menuEntryByLetter(-1, labels, reachable, 'c'), menuEntryByLetter(0, labels, reachable, 'c'), menuEntryByLetter(3, labels, reachable, 'C')]).toEqual([0, 3, 0])
+  })
+
+  it('does not tell accents apart', () => {
+    expect(menuEntryByLetter(0, labels, reachable, 'é')).toBe(4)
+  })
+
+  it('answers -1 for a letter no entry starts with, a key that is no letter, and a space', () => {
+    expect([menuEntryByLetter(0, labels, reachable, 'z'), menuEntryByLetter(0, labels, reachable, 'Tab'), menuEntryByLetter(0, labels, reachable, ' ')]).toEqual([-1, -1, -1])
   })
 })
 

@@ -1,5 +1,5 @@
 /* The components of the new interface (design handoff § 4). Colours, type, shape and motion are tokens (../tokens.css and ui-tokens.css); no colour is written here.
-   Sizes are those of the handoff. No screen uses these classes yet. */
+   Sizes are those of the handoff. The menu of a page drawn by Lucium (../drawn-menu.tsx) is the first screen to use them. */
 
 @import './ui-tokens.css';
 

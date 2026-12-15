@@ -105,6 +105,18 @@ describe('the menu', () => {
     expect(onChoose).toHaveBeenCalledWith('open')
   })
 
+  it('goes to the entry a letter starts, skipping a greyed one, and stays put for a letter no entry starts', () => {
+    const onChoose = vi.fn()
+    mount(createElement(Menu, { entries, label: 'Tab', onChoose, onClose: vi.fn() }))
+    press('m')
+    expect(document.activeElement!.textContent).toBe('Move')
+    press('o')
+    expect(document.activeElement!.textContent).toBe('Open')
+    press('x')
+    expect(document.activeElement!.textContent).toBe('Open')
+    expect(onChoose).not.toHaveBeenCalled()
+  })
+
   it('opens a submenu with the right arrow; the left arrow closes it and not the menu', () => {
     const onClose = vi.fn()
     mount(createElement(Menu, { entries, label: 'Tab', onChoose: vi.fn(), onClose }))

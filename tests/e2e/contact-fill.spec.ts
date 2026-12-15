@@ -1,9 +1,9 @@
 // « Fill with my contact details » in the real application, on whichever system runs it: the right click, the entry of the menu, the box that
-// asks, then the fields. The system's menu and box cannot be clicked by the test: both are caught in the main process, where the test reads
-// what they hold and answers. The page is served on 127.0.0.1; nothing leaves the machine.
+// asks, then the fields. The menu is drawn by Lucium and clicked as a person would; the system's box cannot be clicked by the test: it is caught
+// in the main process, where the test reads what it holds and answers. The page is served on 127.0.0.1; nothing leaves the machine.
 
 import { expect, test } from '@playwright/test'
-import { callBridge, dismissWelcome, expectStays, openTab, serveSite, setSettings, titledPage, type LocalSite } from './helpers'
+import { callBridge, dismissWelcome, expectStays, openTab, serveSite, setSettings, titledPage, waitForWindow, type LocalSite } from './helpers'
 import { launchLucium, type Running } from './launch'
 
 const DETAILS = { givenName: 'Camille', familyName: 'Exemple', street: '', postalCode: '00000', city: '', country: '', phone: '', email: 'camille@example.org' }
@@ -17,7 +17,6 @@ const FORM = titledPage('Inscription', `<form>
 </form>`)
 
 interface Caught {
-  menu?: { items: Array<{ label: string; click: () => void }> }
   boxes: Array<{ detail?: string; defaultId?: number; cancelId?: number; noLink?: boolean }>
   answer: number
 }
@@ -48,15 +47,9 @@ test('contact details are written only after the box is accepted, and only into 
   expect(await callBridge(running.page, 'passwords', { kind: 'contact-set', details: DETAILS })).toMatchObject({ ok: true })
   const { page } = await openTab(running, `${site.origin}/form`, 'Inscription')
 
-  await running.app.evaluate(({ Menu, dialog }) => {
+  await running.app.evaluate(({ dialog }) => {
     const caught: Caught = { boxes: [], answer: 0 }
     ;(globalThis as unknown as { caught: Caught }).caught = caught
-    const build = Menu.buildFromTemplate.bind(Menu)
-    Menu.buildFromTemplate = (template) => {
-      const menu = build(template)
-      menu.popup = () => void (caught.menu = menu as unknown as Caught['menu'])
-      return menu
-    }
     dialog.showMessageBox = (async (...args: unknown[]) => {
       caught.boxes.push(args[args.length - 1] as Caught['boxes'][number])
       return { response: caught.answer, checkboxChecked: false }
@@ -68,11 +61,11 @@ test('contact details are written only after the box is accepted, and only into 
     await running.app.evaluate((_electron, response) => {
       const caught = (globalThis as unknown as { caught: Caught }).caught
       caught.answer = response
-      delete caught.menu
     }, answer)
     await page.locator('#given').click({ button: 'right' })
-    await expect.poll(() => running.app.evaluate((_electron, entry) => (globalThis as unknown as { caught: Caught }).caught.menu?.items.some((item) => new RegExp(entry).test(item.label)) ?? false, ENTRY.source)).toBe(true)
-    await running.app.evaluate((_electron, entry) => (globalThis as unknown as { caught: Caught }).caught.menu!.items.find((item) => new RegExp(entry).test(item.label))!.click(), ENTRY.source)
+    // The menu of the page is drawn by Lucium, in a view of its own over the window (shell/drawn-menu.ts): its entry is clicked there.
+    const menu = await waitForWindow(running.app, (url) => url.endsWith('/drawn-menu.html'))
+    await menu.getByRole('menuitem', { name: ENTRY }).click()
   }
   const boxes = () => running.app.evaluate(() => (globalThis as unknown as { caught: Caught }).caught.boxes)
   const values = () => page.evaluate(() => ['given', 'mail', 'clipped', 'far'].map((id) => (document.getElementById(id) as HTMLInputElement).value))

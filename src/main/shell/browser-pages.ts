@@ -42,6 +42,7 @@ import { FULLSCREEN_LEAVE_TIMEOUT_MS, MEMORY_MAX, pageRelays, type ProfileHistor
 import { BrowserTools } from './browser-tools'
 import { dayOf, visitOrigin } from '@shared/unused-permissions'
 import { getPageIndex } from '../page-index'
+import { drawnMenus } from './drawn-menu'
 import { PAGE_INDEX_SCRIPT, PAGE_INDEX_SETTLE_MS, indexableUrl } from '@shared/page-index'
 
 export abstract class BrowserPages extends BrowserTools {
@@ -298,6 +299,8 @@ export abstract class BrowserPages extends BrowserTools {
       sitePictureInPicture: () => void this.takeSitePictureInPicture(tab.id).catch((error: unknown) => console.error('[pip] the site\'s Picture in Picture could not be taken into Lucium\'s window:', error instanceof Error ? error.message : String(error))),
       pageTools: () => this.toolsFor(tab.id),
       menuOptions: () => this.menuOptionsFor(tab.id),
+      // The menu drawn by Lucium over this window; without it (the tests of the windows), the system's.
+      drawMenu: (menu) => drawnMenus()?.show(this.win, menu) ?? false,
       // The language of a page is read only while the translation is on: switched off, nothing runs in the pages for it.
       readsLanguage: () => this.store.get().settings.translateLocal,
       // The sites the user put in Developer Mode (⌃D): their invalid certificate goes through without a question, and the tab says « Non sécurisé ».

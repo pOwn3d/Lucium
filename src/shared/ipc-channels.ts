@@ -72,6 +72,10 @@ export const Channel = {
   floatingVideoState: 'lucium:floating-video-state',
   /** The window of a tab asks about the floating video of that tab: bring its window to the front, or the video back to the tab. */
   floatingVideoTab: 'lucium:floating-video-tab',
+  /** The menu of a page drawn by Lucium (shell/drawn-menu.ts): the main process shows it in its view; the view sends back the entry chosen, or asks to close it. */
+  drawnMenuShow: 'lucium:drawn-menu-show',
+  drawnMenuChoose: 'lucium:drawn-menu-choose',
+  drawnMenuClose: 'lucium:drawn-menu-close',
   /** The band of the call mini window (shell/call-window.ts) asks it something; its state comes back on the next channel. */
   callWindowAction: 'lucium:call-window-action',
   callWindowState: 'lucium:call-window-state',

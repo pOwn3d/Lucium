@@ -1,0 +1,154 @@
+// The menu of a page drawn by Lucium (page-menu.ts): twelve entries of Lucium's own at most, the rest in « Plus », the extensions and the system after them
+// (SPEC § 18.8); the answer of the view checked against the menu on screen; the menu placed so that it is never cut (SPEC § 4.5).
+
+import { describe, expect, it, vi } from 'vitest'
+import { formatAcceleratorFor } from './platform'
+import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
+
+const item = (n: number): DrawnEntry => ({ id: `i${n}`, label: `Entry ${n}` })
+const sep = (id: string): DrawnEntry => ({ id, type: 'separator' })
+const labels = (entries: readonly DrawnEntry[]): Array<string | undefined> => entries.map((entry) => (entry.type === 'separator' ? '──' : entry.label))
+
+function drawn(sources: MenuSource[]): { entries: DrawnEntry[]; actions: Map<string, () => void> } {
+  let n = 0
+  const actions = new Map<string, () => void>()
+  return { entries: toDrawnEntries(sources, () => `e${n++}`, actions), actions }
+}
+
+describe('tidySeparators', () => {
+  it('drops a separator at either end and the second of two in a row', () => {
+    expect(labels(tidySeparators([sep('a'), item(1), sep('b'), sep('c'), item(2), sep('d')]))).toEqual(['Entry 1', '──', 'Entry 2'])
+  })
+})
+
+describe('toDrawnEntries', () => {
+  it('gives each entry an id and keeps what choosing it does under that id', () => {
+    const run = vi.fn()
+    const { entries, actions } = drawn([{ label: 'Copier', run }])
+    expect(entries).toEqual([{ id: 'e0', label: 'Copier' }])
+    actions.get('e0')?.()
+    expect(run).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a greyed entry greyed, a checked entry checked, and a submenu with its own entries', () => {
+    const { entries, actions } = drawn([
+      { label: 'Précédent', enabled: false, run: vi.fn() },
+      { label: 'Gestes', type: 'checkbox', checked: true, run: vi.fn() },
+      { label: 'Résumer', submenu: [{ label: 'Court', run: vi.fn() }] }
+    ])
+    expect(entries[0]).toMatchObject({ label: 'Précédent', disabled: true })
+    expect(entries[1]).toMatchObject({ type: 'checkbox', checked: true })
+    expect(entries[2]?.submenu?.map((entry) => entry.label)).toEqual(['Court'])
+    // The entry that only opens its submenu does nothing of its own.
+    expect(actions.has(entries[2]!.id)).toBe(false)
+    expect(actions.has(entries[2]!.submenu![0]!.id)).toBe(true)
+  })
+
+  it('drops an entry without a label and a submenu left empty: the view could not name them', () => {
+    const { entries } = drawn([{ run: vi.fn() }, { label: 'Vide', submenu: [{ type: 'separator' }] }, { label: 'Gardée', run: vi.fn() }])
+    expect(labels(entries)).toEqual(['Gardée'])
+  })
+})
+
+describe('capEntries', () => {
+  it(`keeps ${PAGE_MENU_LIMIT} entries and the separators between them as they are`, () => {
+    const twelve = [item(1), item(2), sep('s'), ...Array.from({ length: 10 }, (_, i) => item(i + 3))]
+    expect(capEntries(twelve, 'Plus')).toEqual(twelve)
+  })
+
+  it('puts the thirteenth entry and the ones after it, in their order, into « Plus » at the end', () => {
+    const fifteen = [...Array.from({ length: 6 }, (_, i) => item(i + 1)), sep('s1'), ...Array.from({ length: 6 }, (_, i) => item(i + 7)), sep('s2'), item(13), item(14), item(15)]
+    const capped = capEntries(fifteen, 'Plus')
+    expect(capped.filter((entry) => entry.type !== 'separator' && entry.id !== MORE_MENU_ID)).toHaveLength(PAGE_MENU_LIMIT)
+    const more = capped.at(-1)!
+    expect(more).toMatchObject({ id: MORE_MENU_ID, label: 'Plus' })
+    expect(labels(more.submenu!)).toEqual(['Entry 13', 'Entry 14', 'Entry 15'])
+    // No separator is left dangling before « Plus ».
+    expect(capped.at(-2)?.label).toBe('Entry 12')
+  })
+})
+
+describe('assemblePageMenu', () => {
+  it('puts the extensions and then the system after Lucium’s entries, each after a separator, and does not count them in the twelve', () => {
+    const own = Array.from({ length: 12 }, (_, i) => item(i + 1))
+    const menu = assemblePageMenu({ own, extensions: [{ id: 'x', label: 'From an extension' }], system: [{ id: 'y', label: 'Menu du système…' }] }, 'Plus')
+    expect(labels(menu).slice(-5)).toEqual(['Entry 12', '──', 'From an extension', '──', 'Menu du système…'])
+    expect(menu.some((entry) => entry.id === MORE_MENU_ID)).toBe(false)
+  })
+
+  it('leaves no separator for a block that is empty', () => {
+    const menu = assemblePageMenu({ own: [item(1)], extensions: [], system: [] }, 'Plus')
+    expect(labels(menu)).toEqual(['Entry 1'])
+  })
+})
+
+describe('the answer of the view', () => {
+  const entries: DrawnEntry[] = [item(1), { id: 'grey', label: 'Greyed', disabled: true }, sep('s'), { id: 'parent', label: 'Parent', submenu: [item(2)] }]
+  const open = { token: 7, ids: choosableIds(entries) }
+
+  it('is an entry of the menu on screen, or a submenu’s entry', () => {
+    expect(parseMenuChoice({ token: 7, id: 'i1' }, open)).toBe('i1')
+    expect(parseMenuChoice({ token: 7, id: 'i2' }, open)).toBe('i2')
+  })
+
+  it('is refused for another menu, an entry it does not have, a greyed entry, a separator, an entry that only opens a submenu, or anything else', () => {
+    expect(parseMenuChoice({ token: 6, id: 'i1' }, open)).toBeNull()
+    expect(parseMenuChoice({ token: 7, id: 'nope' }, open)).toBeNull()
+    expect(parseMenuChoice({ token: 7, id: 'grey' }, open)).toBeNull()
+    expect(parseMenuChoice({ token: 7, id: 's' }, open)).toBeNull()
+    expect(parseMenuChoice({ token: 7, id: 'parent' }, open)).toBeNull()
+    expect(parseMenuChoice({ token: '7', id: 'i1' }, open)).toBeNull()
+    expect(parseMenuChoice('i1', open)).toBeNull()
+    expect(parseMenuChoice(null, open)).toBeNull()
+    expect(parseMenuChoice({ token: 7, id: 'i1' }, null)).toBeNull()
+  })
+
+  it('closes only the menu on screen', () => {
+    expect(isMenuClose(7, open)).toBe(true)
+    expect(isMenuClose(6, open)).toBe(false)
+    expect(isMenuClose('7', open)).toBe(false)
+    expect(isMenuClose(7, null)).toBe(false)
+  })
+})
+
+describe('extensionBlock', () => {
+  const one = (n: number): DrawnEntry[] => [{ id: `x${n}`, label: `Extension ${n}` }]
+
+  it(`keeps the entries of ${EXTENSIONS_INLINE_MAX} extensions or fewer as they are, in their order`, () => {
+    expect(labels(extensionBlock([one(1), [], one(2), one(3)], 'Extensions'))).toEqual(['Extension 1', 'Extension 2', 'Extension 3'])
+  })
+
+  it('puts more extensions under one « Extensions › »', () => {
+    const block = extensionBlock([one(1), one(2), one(3), one(4)], 'Extensions')
+    expect(block).toHaveLength(1)
+    expect(block[0]).toMatchObject({ id: EXTENSIONS_MENU_ID, label: 'Extensions' })
+    expect(labels(block[0]!.submenu!)).toEqual(['Extension 1', 'Extension 2', 'Extension 3', 'Extension 4'])
+  })
+})
+
+describe('editShortcut', () => {
+  it('writes the keys of an editing entry the way each system does, and none for another entry', () => {
+    expect(editShortcut('copy', 'darwin')).toBe(formatAcceleratorFor('CmdOrCtrl+C', 'darwin'))
+    expect(editShortcut('copy', 'darwin')).toBe('⌘C')
+    expect(editShortcut('paste', 'linux')).toBe(formatAcceleratorFor('CmdOrCtrl+V', 'linux'))
+    expect(editShortcut('paste', 'linux')).not.toContain('⌘')
+    expect([editShortcut(undefined, 'darwin'), editShortcut('reload', 'darwin')]).toEqual([undefined, undefined])
+  })
+})
+
+describe('placeMenu', () => {
+  const area = { width: 1000, height: 800 }
+  const size = { width: 240, height: 300 }
+
+  it('opens to the right of and below the pointer when it fits', () => {
+    expect(placeMenu({ x: 100, y: 100 }, size, area)).toEqual({ x: 100, y: 100 })
+  })
+
+  it('opens to the left of the pointer near the right edge, and above it near the bottom', () => {
+    expect(placeMenu({ x: 900, y: 700 }, size, area)).toEqual({ x: 660, y: 400 })
+  })
+
+  it('is never cut: a menu taller than the window starts at its top', () => {
+    expect(placeMenu({ x: 100, y: 500 }, { width: 240, height: 900 }, area)).toEqual({ x: 100, y: 4 })
+  })
+})

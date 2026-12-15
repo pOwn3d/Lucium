@@ -26,6 +26,22 @@ export function nextMenuEntry(current: number, reachable: readonly boolean[], ke
   return current
 }
 
+/**
+ * The entry a letter typed in a menu goes to (MENUS.md, rule 9): the next reachable entry after `current` whose label starts with it, from the top
+ * again past the end; -1 when none does. Accents and case are not told apart (« é » finds « Effacer »).
+ */
+export function menuEntryByLetter(current: number, labels: readonly (string | undefined)[], reachable: readonly boolean[], letter: string): number {
+  const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+  const wanted = fold(letter)
+  if ([...wanted].length !== 1 || !/\S/u.test(wanted)) return -1
+  const count = labels.length
+  for (let step = 1; step <= count; step++) {
+    const index = (((current + step) % count) + count) % count
+    if (reachable[index] && fold(labels[index] ?? '').startsWith(wanted)) return index
+  }
+  return -1
+}
+
 /** Messages stacked at most (§ 4.9): the oldest leaves first. */
 export const MESSAGES_MAX = 3
 

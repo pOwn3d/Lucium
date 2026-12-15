@@ -1,0 +1,36 @@
+/* The view of the menu of a page drawn by Lucium (drawn-menu.tsx): a transparent cover over the whole window, the menu at the pointer. The menu's look is
+   the interface's (ui/ui.css, SPEC § 4.5); no colour is written here. */
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.drawn-menu-cover {
+  position: fixed;
+  inset: 0;
+}
+
+.drawn-menu-box {
+  position: fixed;
+}
+
+/* Never cut: a menu taller than the window scrolls inside it. */
+.drawn-menu-box .lu-menu {
+  max-height: calc(100vh - 8px);
+}
+
+/* Forced colours drop the fill of the chosen entry and the shadow of the menu: an outline and a border take their place, in the system's colour. */
+@media (forced-colors: active) {
+  .drawn-menu-box .lu-menu {
+    border: 1px solid;
+  }
+  .drawn-menu-box .lu-menu-row:focus {
+    outline: 2px solid;
+    outline-offset: -2px;
+  }
+}

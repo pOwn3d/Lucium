@@ -1,8 +1,8 @@
-// The menu of the new interface (design handoff § 4.5): how it looks and how the keyboard moves in it. What each menu holds, and the view that draws
-// it over a page, are the step of the menus.
+// The menu of the new interface (design handoff § 4.5): how it looks and how the keyboard moves in it. The menu of a page is drawn with it in a view of
+// its own over the window (../DrawnMenuSurface.tsx, shell/drawn-menu.ts); what it holds is built by the engine (shared/page-menu.ts).
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { nextMenuEntry } from '@shared/ui-logic'
+import { menuEntryByLetter, nextMenuEntry } from '@shared/ui-logic'
 import { Icon } from './Icon'
 import './ui.css'
 
@@ -43,6 +43,7 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [open, setOpen] = useState<{ id: string; byKey: boolean } | null>(null)
   const reachable = entries.map((entry) => entry.type !== 'separator' && !entry.disabled)
+  const labels = entries.map((entry) => entry.label)
   // A group where one entry has an icon or can be checked keeps the column for every entry.
   const column = entries.some((entry) => entry.icon || entry.type === 'checkbox' || entry.type === 'radio')
 
@@ -85,7 +86,12 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
     else if (event.key === 'Enter' || event.key === ' ') {
       if (entry) activate(entry)
     } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) focusEntry(nextMenuEntry(current, reachable, event.key))
-    else return
+    else {
+      // A letter goes to the next entry that starts with it (MENUS.md, rule 9); a shortcut with a modifier is not a letter.
+      const byLetter = event.metaKey || event.ctrlKey || event.altKey ? -1 : menuEntryByLetter(current, labels, reachable, event.key)
+      if (byLetter < 0) return
+      focusEntry(byLetter)
+    }
     event.preventDefault()
   }
 

@@ -14,6 +14,7 @@ import type { currentPlatform } from '../platform'
 import type { StateStore, WindowView } from '../store'
 import type { Browser } from './browser'
 import { FloatingVideo } from './floating-video'
+import { DrawnMenus, setDrawnMenus } from './drawn-menu'
 import { keyboardLayout } from './keyboard-layout'
 import { CallWindow } from './call-window'
 import { CALL_WINDOW_MIN } from '@shared/call-window'
@@ -125,6 +126,21 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
     beforeFloat: () => callWindow.release()
   })
   browser.setFloatingVideo(floatingVideo)
+  // The menu of a page drawn by Lucium (shell/drawn-menu.ts): one view of the interface, transparent, laid over the window whose page was clicked. Not in
+  // the engine checks: they read the entries of the page's menu from the system's menu (`Menu.buildFromTemplate`), which has the same ones.
+  if (!process.argv.includes('--smoke')) {
+    setDrawnMenus(
+      new DrawnMenus({
+        trusted,
+        createView: () => {
+          const view = new WebContentsView({ webPreferences })
+          view.setBackgroundColor('#00000000')
+          load(view.webContents, { page: 'drawn-menu' })
+          return view
+        }
+      })
+    )
+  }
   // The call mini window: the whole page of a tab in a call under a band of the interface (shell/call-window.ts). One floating window at a time.
   const callWindow = new CallWindow({
     windows,

@@ -92,6 +92,8 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
           littlearc: resolve(__dirname, 'src/renderer/littlearc.html'),
           // The bar of Lucium's floating video window (« Image dans l'image »), laid over the page it floats.
           'floating-video': resolve(__dirname, 'src/renderer/floating-video.html'),
+          // The menu of a page drawn by Lucium, laid over the whole window while it is open.
+          'drawn-menu': resolve(__dirname, 'src/renderer/drawn-menu.html'),
           'call-window': resolve(__dirname, 'src/renderer/call-window.html'),
           settings: resolve(__dirname, 'src/renderer/settings.html'),
           taskmanager: resolve(__dirname, 'src/renderer/taskmanager.html'),

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { injectBrowserAction } from 'electron-chrome-extensions/browser-action'
 import { Channel, isPrivateSurface, type LuciumApi, type LittleState, type OverlayRequest, type UiSnapshot } from '../shared/ipc'
 import type { FloatingVideoState } from '../shared/floating-video'
+import type { DrawnMenuMessage } from '../shared/page-menu'
 import type { CallWindowState } from '../shared/call-window'
 import type { ResourceReport } from '../shared/resources'
 
@@ -153,6 +154,13 @@ const api: LuciumApi = {
     return () => ipcRenderer.removeListener(Channel.floatingVideoState, handler)
   },
   floatingVideoTab: (tabId, command) => ipcRenderer.send(Channel.floatingVideoTab, tabId, command),
+  drawnMenuChoose: (token, id) => ipcRenderer.send(Channel.drawnMenuChoose, { token, id }),
+  drawnMenuClose: (token) => ipcRenderer.send(Channel.drawnMenuClose, token),
+  onDrawnMenu: (listener) => {
+    const handler = (_e: Electron.IpcRendererEvent, menu: DrawnMenuMessage | null) => listener(menu)
+    ipcRenderer.on(Channel.drawnMenuShow, handler)
+    return () => ipcRenderer.removeListener(Channel.drawnMenuShow, handler)
+  },
   callWindowAction: (command) => ipcRenderer.send(Channel.callWindowAction, command),
   onCallWindowState: (listener) => {
     const handler = (_e: Electron.IpcRendererEvent, state: CallWindowState) => listener(state)

@@ -112,6 +112,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'media-player.css': {},
   // The bar of Lucium's floating video window: over a video, in every theme, so on the fixed palette like the media player.
   'floating-video.css': {},
+  // The view of the menu of a page drawn by Lucium: a transparent cover, the menu's look is ui/ui.css.
+  'drawn-menu.css': {},
   'call-window.css': {},
   'find-peek.css': {},
   'split-drop.css': {},

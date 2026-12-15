@@ -20,6 +20,7 @@ import type { PromptAnswer } from './page-dialog'
 import type { ProblemReportSave } from './problem-report'
 import type { MediaRequest } from './media-player'
 import type { FloatingVideoCommand, FloatingVideoState } from './floating-video'
+import type { DrawnMenuMessage } from './page-menu'
 import type { CallWindowCommand, CallWindowState } from './call-window'
 import type { AboutEngine, AboutTarget } from './about'
 import type { EngineHost } from './engine-status'
@@ -259,6 +260,12 @@ export interface LuciumApi {
   onFloatingVideoState(listener: (state: FloatingVideoState) => void): () => void
   /** The mark of a floating tab in the sidebar (`show`: its window comes to the front) or the place of its page (`back`: the video comes back to the tab). */
   floatingVideoTab(tabId: string, command: 'show' | 'back'): void
+  /** The view of a menu drawn by Lucium: the entry chosen in the menu `token` (shell/drawn-menu.ts checks both against the menu on screen). */
+  drawnMenuChoose(token: number, id: string): void
+  /** The view of a menu drawn by Lucium: the menu `token` goes without a choice (Escape, a click beside it). */
+  drawnMenuClose(token: number): void
+  /** What the view of a menu drawn by Lucium shows, or null once the menu went. */
+  onDrawnMenu(listener: (menu: DrawnMenuMessage | null) => void): () => void
   /** The band of the call mini window: one of its buttons (shared/call-window.ts). Only that window's own surface is listened to. */
   callWindowAction(command: CallWindowCommand): void
   /** What the band of the call mini window shows, as the main process sends it. */
