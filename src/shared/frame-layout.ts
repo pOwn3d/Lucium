@@ -95,7 +95,7 @@ export function pageInsets(window: { width: number }, stage: { x: number; width:
 /** The panels drawn with the shared Sheet or Dialog over the window: they are centred on the page area (`pageInsets`), not on the window. Popovers and the panels that hang from a button are not. */
 export const PAGE_CENTRED_PANELS: ReadonlySet<string> = new Set([
   'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'welcome', 'arcguide', 'restore', 'problemreport',
-  'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'passphrase', 'extreview'
+  'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'passphrase', 'extreview', 'passwords'
 ])
 
 /** The floating sidebar's view: the panel (inset FLOATING_INSET from the edges) and the transparent margin its shadow needs, at the sidebar's side. */

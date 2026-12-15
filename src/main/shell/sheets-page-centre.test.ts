@@ -12,8 +12,15 @@ describe('sheets and dialogs centred on the page area', () => {
     expect(source).toContain('request = { ...request, page: this.pageInsetsCss() }')
   })
   it('leaves the anchored editors, the popovers and the legacy sheets where they are', () => {
-    for (const panel of ['tab', 'favorite', 'windowname', 'autoreload', 'workview', 'site', 'downloads', 'plus', 'passwords', 'commandbar', 'shortcut']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(false)
-    for (const panel of ['leave', 'dialog', 'sitedata', 'cookies', 'share']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)
+    for (const panel of ['tab', 'favorite', 'windowname', 'autoreload', 'workview', 'site', 'downloads', 'plus', 'commandbar', 'shortcut']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(false)
+    for (const panel of ['leave', 'dialog', 'sitedata', 'cookies', 'share', 'passwords']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)
+  })
+  it('keeps every panel of the set, so that none can be dropped unnoticed', () => {
+    const expected = [
+      'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'welcome', 'arcguide', 'restore', 'problemreport',
+      'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'passphrase', 'extreview', 'passwords'
+    ]
+    expect([...PAGE_CENTRED_PANELS].sort()).toEqual([...expected].sort())
   })
   it('reads them in the layer and sets them for the style of the shared surfaces', () => {
     expect(read('../../renderer/OverlayHost.tsx')).toContain("root.setProperty('--page-l', `${request?.page?.left ?? 0}px`)")

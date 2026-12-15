@@ -1134,7 +1134,7 @@ async function setScene(run, ctx, shot, cleanups) {
     cleanups.push(() => bridge(shell, 'passwords', { kind: 'lock' }))
     await bridge(shell, 'openOverlay', { panel: 'passwords' })
     const overlay = await overlayPage(run)
-    await until(async () => (await overlay.locator('.card.passwords .passwords-list li.passwords-row').count()) >= demo.VAULT_LOGINS.length, 'les identifiants du coffre', 15_000)
+    await until(async () => (await overlay.locator('[data-sheet="passwords"] .passwords-list li.passwords-row').count()) >= demo.VAULT_LOGINS.length, 'les identifiants du coffre', 15_000)
     await overlay.mouse.move(1, 1)
     cleanups.push(() => bridge(shell, 'closeOverlay'))
   }
