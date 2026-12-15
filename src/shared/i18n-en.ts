@@ -3925,7 +3925,7 @@ export const en: Record<MessageKey, string> = {
   'search-settings.hint-largeur-pourcentage': 'Sets the width of the command bar as a share of the window; the text and the lines grow with it. For a large screen.',
   'search-settings.more-largeur-pourcentage': 'Once set, this width replaces the size (S to XXL); “Restore” gives the size the lead back. The height of the lines and the text follow the width, up to 2.2 times, and the bar never goes beyond the window.',
   'search-settings.largeur-en-pourcentage': 'Width as % of the window',
-  'search-settings.largeur-selon-la-taille': 'By size',
+  'search-settings.largeur-selon-la-taille': 'Auto',
   'search-settings.agrandit-ou-reduit-la-barre-de-commandes': 'Makes the command bar larger or smaller, never past the window.',
   'search-settings.info-bangs': '“!w planet” or “planet !w” searches Wikipedia; “!w” alone opens the site. Your own site searches come before the built-in list.',
   'search-settings.w-planete-cherche-dans-wikipedia-w-seul': '“!w planet” searches Wikipedia; “!w” alone opens the site.',

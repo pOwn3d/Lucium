@@ -122,6 +122,20 @@ describe('the actions of the site panel', () => {
   })
 })
 
+describe('the height of the tiles', () => {
+  const css = readFileSync(join(__dirname, 'site-panel.css'), 'utf8')
+  const grid = (sheet: string): string => /body\.overlay \.scc-tiles \{([^}]*)\}/.exec(sheet)?.[1] ?? ''
+
+  it('is the same on every row, and a tile is high enough for a two-line label', () => {
+    expect(grid(css)).toMatch(/grid-auto-rows:\s*1fr/)
+    expect(css).toMatch(/\.scc-tiles \.scc-tile \{[^}]*align-items:\s*center[^}]*min-height:\s*44px/)
+  })
+
+  it('measures what it says: a grid with rows of their own height is refused', () => {
+    expect(grid(css.replace(/grid-auto-rows:\s*1fr;\s*/, ''))).not.toMatch(/grid-auto-rows:\s*1fr/)
+  })
+})
+
 describe('the JSON formatter action of the site panel', () => {
   it('opens the same panel as File › Formateur JSON…', () => {
     tileClick('Formateur JSON', { jsonFormatter: true })

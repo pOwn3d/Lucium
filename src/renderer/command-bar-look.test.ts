@@ -357,11 +357,11 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
   const menu = (markup: string, label: string) => dropDown(markup, label)?.options ?? []
   const options = (list: ReturnType<typeof menu>) => list.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)
 
-  it('has a slider for the width as a share of the window beside the size: « Selon la taille » while none is set, the share and « Rétablir » once it is', () => {
+  it('has a slider for the width as a share of the window beside the size: « Auto » while none is set, the share and « Rétablir » once it is', () => {
     const none = draw()
     expect(none).toContain('data-setting="commandBarWidthPercent"')
-    expect(none).toContain('type="range" class="ui-scale-slider" aria-label="Largeur en % de la fenêtre" min="20" max="90" step="5"')
-    expect(none).toContain('Selon la taille')
+    expect(none).toContain('type="range" class="ui-scale-slider" aria-label="Largeur en pourcentage de la fenêtre" min="20" max="90" step="5"')
+    expect(none).toContain('Auto')
     const set = draw({ commandBarWidthPercent: 65 })
     expect(set).toMatch(/>65\s%</)
     expect(set).not.toContain('Selon la taille')

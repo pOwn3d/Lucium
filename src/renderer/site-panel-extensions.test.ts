@@ -130,23 +130,24 @@ describe('the button of the Extensions page', () => {
   })
 })
 
-// The tiles were in a row that never went to the line: past five, they were cut at the edge of the card. Where they land is measured in the
-// application (tests/e2e/site-panel.spec.ts); this is the rule.
+// The row used to wrap, leaving a lone icon on a second line; it now stays on one line and scrolls sideways, so no tile is cut at the edge of
+// the card. Where they land is measured in the application (tests/e2e/site-panel.spec.ts); this is the rule.
 describe('the row of the extensions, in the sheet', () => {
   /** The rules of the sheet for the row and its tiles, comments left out. */
   const rules = (css: string) =>
     [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body! }))
-  const wraps = (css: string): boolean => rules(css).some(({ selector, body }) => selector === 'body.overlay .scc-extensions' && /flex-wrap:\s*wrap/.test(body))
+  const scrolls = (css: string): boolean => rules(css).some(({ selector, body }) => selector === 'body.overlay .scc-extensions' && /flex-wrap:\s*nowrap/.test(body) && /overflow-x:\s*auto/.test(body))
   /** No rule lays a tile of the row out of the flow (the ⋯ and the barred disc sit over their own tile, inside `.scc-ext`). */
   const inFlow = (css: string): boolean => rules(css).filter(({ selector }) => /\.scc-(extensions|ext|tile|ext-folder)(?![-\w])/.test(selector) && !/\.scc-ext-(more|off)\b/.test(selector)).every(({ body }) => !/position:\s*(absolute|fixed)/.test(body))
 
-  it('goes to the line when it is full, and lays no tile over another', () => {
-    expect(wraps(panelCss)).toBe(true)
+  it('stays on one line that scrolls when it is full, and lays no tile over another', () => {
+    expect(scrolls(panelCss)).toBe(true)
     expect(inFlow(panelCss)).toBe(true)
   })
 
   it('measures what it says: a row that does not wrap, or a tile out of the flow, is refused', () => {
-    expect(wraps(panelCss.replace(/flex-wrap:\s*wrap;\s*/, ''))).toBe(false)
+    expect(scrolls(panelCss.replace(/flex-wrap:\s*nowrap;\s*/, 'flex-wrap: wrap; '))).toBe(false)
+    expect(scrolls(panelCss.replace(/overflow-x:\s*auto;\s*/, ''))).toBe(false)
     expect(inFlow(`${panelCss}\nbody.overlay .scc-ext-folder { position: absolute; right: 0; }`)).toBe(false)
     expect(inFlow(`${panelCss}\nbody.overlay .scc-ext { position: absolute; }`)).toBe(false)
   })
