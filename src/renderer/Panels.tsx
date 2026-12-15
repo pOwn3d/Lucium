@@ -520,7 +520,7 @@ export function PromptDialog({ request }: { request: DialogRequest }) {
 
 // The editor lives in BoostEditor.tsx; the overlay host imports it from here with the other panels.
 export { BoostEditor } from './BoostEditor'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import { iconSource } from '@shared/site-icon'
 
 // ---------- Glance ----------
@@ -663,6 +663,8 @@ export function ArchivePanel() {
   const snapshot = useSnapshot()
   const [filter, setFilter] = useState('')
   const [source, setSource] = useState<ArchiveSource | 'all'>('all')
+  // « Vider l'archive… » asks once more, on the spot of the foot it stood on: « Annuler » takes its place (the second click of a double click lands on it).
+  const [confirmClear, setConfirmClear] = useState(false)
   const act = api()
   if (!snapshot) return null
   const { archive, spaces, activeSpaceId } = snapshot.state
@@ -691,8 +693,32 @@ export function ArchivePanel() {
           {label}
         </button>
       ))}
+      footStart={
+        confirmClear ? (
+          <span className="archive-foot-start">
+            <Button variant="text" dataAction="clear-cancel" onClick={() => setConfirmClear(false)}>
+              {t('confirm-box.annuler')}
+            </Button>
+            <Button
+              variant="danger"
+              dataAction="clear-confirm"
+              onClick={() => {
+                setConfirmClear(false)
+                void act.dispatch({ type: 'archive/clear' })
+              }}
+            >
+              {t('sidebar.vider')}
+            </Button>
+          </span>
+        ) : (
+          <Button variant="text-danger" dataAction="clear" disabled={archive.length === 0} onClick={() => setConfirmClear(true)}>
+            {t('panels.vider-l-archive')}
+          </Button>
+        )
+      }
       onDone={() => act.closeOverlay()}
     >
+      {confirmClear && <p className="tk-status" role="alert">{tp('app.onglets-archives-seront-oublies', archive.length)}</p>}
       {archive.length === 0 && (
         <ListEmpty
           icon={<UiIcon name="archive" size={20} />}

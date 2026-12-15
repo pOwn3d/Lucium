@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { BackupListing } from '@shared/session-backups'
 import { copyWhen, reasonLabel } from '@shared/session-backups'
 import { SESSIONS_MAX, SESSION_NAME_MAX, SESSION_TABS_MAX, autoSessionName, cleanSessionName, savableCount, sessionAge, tabsLabel } from '@shared/sessions'
@@ -6,6 +6,8 @@ import { sessionSourceTabs } from '@shared/sidebar'
 import { SPACE_UNDO_MS } from '@shared/space-manage'
 import { api, useSnapshot } from './api'
 import { ListGroup, ListPanel, activeSpaceHue, useUndoQueue } from './templates'
+import { Button, IconButton } from './ui/controls'
+import { Banner } from './ui/surfaces'
 import './sessions.css'
 import { settingsPath } from '@shared/settings-path'
 
@@ -35,6 +37,9 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
   const [backupFailure, setBackupFailure] = useState<'list' | 'restore' | 'copy' | null>(null)
   // The ages are worked out once per opening of the panel: they do not need to tick while it is on screen.
   const [now] = useState(() => Date.now())
+  // The « i » of the header (what a session keeps) and the section of the automatic copies, which « Copies automatiques… » at the foot leads to.
+  const [info, setInfo] = useState(false)
+  const copies = useRef<HTMLElement>(null)
   const act = api()
   // A row can be a space set aside: a deletion waits as long here as in "Gérer les espaces", where the same space can be deleted.
   const undo = useUndoQueue(SPACE_UNDO_MS)
@@ -149,6 +154,20 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
       title={t('sessions.sessions')}
       count={sessions.length}
       hue={activeSpaceHue(state.spaces, state.activeSpaceId)}
+      action={<IconButton icon="info" label={t('sessions.info.a11y')} pressed={info} dataAction="info" onClick={() => setInfo(!info)} />}
+      footStart={
+        <Button
+          variant="text"
+          dataAction="copies"
+          onClick={() => {
+            // The copies are a section of the list, not another page: the foot takes the person to it, and to what it does first.
+            copies.current?.scrollIntoView?.({ block: 'start' })
+            copies.current?.querySelector<HTMLElement>('[data-action="back-up-now"]')?.focus()
+          }}
+        >
+          {t('sessions.copies-automatiques-pied')}
+        </Button>
+      }
       footOption={
         <label className="sessions-target">
           <input type="checkbox" checked={newSpace} onChange={(e) => setNewSpace(e.target.checked)} />
@@ -158,6 +177,11 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
       onDone={() => act.closeOverlay()}
       undo={undo.panel}
     >
+      {info && (
+        <div className="sessions-note">
+          <Banner gravity="info">{t('sessions.info.texte')}</Banner>
+        </div>
+      )}
       <div className="sessions-new">
         <label htmlFor="sessions-name">{t('sessions.nommer-et-enregistrer-la-session-actuelle')}</label>
         <div className="sessions-save">
@@ -261,7 +285,7 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
         })}
       </ListGroup>
 
-      <section className="lp-group">
+      <section className="lp-group" ref={copies}>
         <h3>{t('sessions.copies-automatiques')}</h3>
         {backups !== null && !backups.enabled && (
           <p className="tk-status sessions-hint" data-role="backups-off">

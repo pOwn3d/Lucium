@@ -74,3 +74,6 @@
 
 .lp-skeleton .lp-ico { background: var(--surface-2); }
 .lp-skeleton .lp-line { display: block; height: 10px; margin: 3px 0; border-radius: 5px; background: var(--surface-2); }
+
+/* The foot of the archive while it asks to be emptied: « Annuler » and the red button side by side, where « Vider l'archive… » stood. */
+.lp .archive-foot-start { display: inline-flex; align-items: center; gap: var(--e-2); }
