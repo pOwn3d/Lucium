@@ -135,9 +135,12 @@ export function wakeOfferLabel(asleep: number): string {
   return tp('reload-all.actualiser-aussi-en-veille', asleep)
 }
 
-/** The offer that comes with the toast when tabs, once reloaded, show that their site does not answer: it opens the list (renderer/DeadTabsSheet.tsx). */
-export function deadTabsOfferLabel(dead: number): string {
-  return tp('reload-all.voir-onglets', dead)
+/**
+ * The offer that comes with the toast when tabs, once reloaded, show that their site does not answer: it opens the list (renderer/DeadTabsSheet.tsx).
+ * The one word « Voir » (design handoff § 13): the notice next to it already says how many.
+ */
+export function deadTabsOfferLabel(_dead: number): string {
+  return t('reload-all.voir')
 }
 
 /** What the toast says about them, after the notice of the run. */

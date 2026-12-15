@@ -672,7 +672,7 @@ function FolderField({ name, onCommit }: { name: string; onCommit: (name: string
  * What stands at the start of a folder's row: the emoji the user chose for it, else the folder drawing, open or closed. The emoji is decoration (the row is
  * named by the folder's name, and `aria-expanded` says whether it is open).
  */
-function FolderMark({ folder }: { folder: Folder }) {
+function FolderMark({ folder, failed }: { folder: Folder; /** A live folder whose last look failed: the `!` badge of an error (design handoff § 5.2 and § 13). */ failed?: boolean }) {
   return (
     <span className="folder-icon">
       {folder.icon !== undefined ? (
@@ -682,12 +682,17 @@ function FolderMark({ folder }: { folder: Folder }) {
       ) : (
         <FolderIcon open={!folder.collapsed} />
       )}
+      {failed && (
+        <span className="folder-error-dot" aria-hidden="true">
+          !
+        </span>
+      )}
     </span>
   )
 }
 
 /** A folder: its row (the state is the icon, no chevron), then its tabs and the folders inside it, 16 px deeper. */
-export function FolderBlock({ folder, first, side, count, children }: { folder: Folder; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; children: ReactNode }) {
+export function FolderBlock({ folder, first, side, count, failure, children }: { folder: Folder; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const act = api()
   const ui = useSidebarUi()
@@ -729,8 +734,14 @@ export function FolderBlock({ folder, first, side, count, children }: { folder: 
             act.showMenu({ kind: 'folder', id: folder.id })
           }}
         >
-          <FolderMark folder={folder} />
+          <FolderMark folder={folder} failed={failure !== undefined} />
           <span className="folder-name">{folder.name}</span>
+          {/* The word and the badge say it together, never colour alone; the cause is the tooltip and the name read by a screen reader. */}
+          {failure !== undefined && (
+            <span className="folder-error" role="img" title={t('live-rows.lecture-impossible-error', { error: failure })} aria-label={t('live-rows.erreur-cause', { cause: failure })}>
+              {t('live-rows.erreur')}
+            </span>
+          )}
           {/* A folder whose tabs are never woken by themselves (the menu's tick): a moon at the end of its row. */}
           {folder.noWake === true && (
             <span className="folder-asleep" role="img" title={t('sidebar.dossier-endormi')} aria-label={t('sidebar.dossier-endormi')}>

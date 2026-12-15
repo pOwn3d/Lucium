@@ -145,7 +145,7 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
 
     browser.openOverlay({ panel: 'translate' })
     check('translate: the panel opens', await waitFor(() => browser.currentPanel() === 'translate'))
-    check('translate: and draws itself', await waitFor(async () => (await ui.executeJavaScript(`document.querySelector('.translate-panel h2')?.textContent ?? ''`)) === 'Traduire cette page'))
+    check('translate: and draws itself', await waitFor(async () => (await ui.executeJavaScript(`document.querySelector('[data-sheet="translate"] h2')?.textContent ?? ''`)) === 'Traduire cette page'))
     check('translate: the language of the page is read from the page (French)', await waitFor(async () => (await ui.executeJavaScript(`document.querySelector('#translate-from')?.value ?? ''`)) === 'fr'))
     check('translate: opening the panel asked the network for nothing', requested.length === 0, requested.join(','))
 
@@ -186,7 +186,7 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
       ui.executeJavaScript(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(selector)})].find((x) => x.textContent.startsWith(${JSON.stringify(startsWith)})); if (!b || b.disabled) return false; b.click(); return true })()`) as Promise<boolean>
     // The step that holds the button to look the models up: the panel has another step before it when the system's translation has something to say
     // (TranslatePanel.tsx `translate-system`; here the helper is absent, so it says so).
-    const lookupNotes = `(() => { const step = [...document.querySelectorAll('.translate-step')].find((s) => [...s.querySelectorAll('button')].some((b) => b.textContent.startsWith('Chercher les modèles'))); return step ? [...step.querySelectorAll('.translate-note')].map((n) => n.textContent).join(' ') : '' })()`
+    const lookupNotes = `(() => { const step = [...document.querySelectorAll('.translate-step')].find((s) => [...s.querySelectorAll('button')].some((b) => b.textContent.startsWith('Chercher les modèles'))); return step ? [...step.querySelectorAll('.lu-help')].map((n) => n.textContent).join(' ') : '' })()`
     check('translate: with no model the panel offers to look for one, naming the server before the click', await waitFor(async () => (await ui.executeJavaScript(lookupNotes)).includes('firefox.settings.services.mozilla.com')), await ui.executeJavaScript(lookupNotes))
     check('translate: nothing was asked of the network until now', requested.length === 0, requested.join(','))
     check('translate: the click on "Chercher les modèles" is found', await waitFor(() => clickIn('.translate-step button', 'Chercher les modèles')))
@@ -198,7 +198,7 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
     check('translate: the lookup was two requests, to the catalogue of the models shown, then to the one of the engine', requested.length === 2 && requested[0] === catalogueUrl('fr', 'en') && requested[1] === RUNTIME_CATALOGUE_URL, requested.join(','))
     const wrongPair = await ask<TranslateView>({ action: 'download', from: 'de', to: 'en' })
     check('translate: a download of a pair nobody looked up is refused, without a request', wrongPair.state === 'error' && requested.length === 2, requested.join(','))
-    check('translate: the click on "Télécharger" is found', await waitFor(() => clickIn('.translate-step .button.primary', 'Télécharger')))
+    check('translate: the click on "Télécharger" is found', await waitFor(() => clickIn('.translate-step .lu-btn.primary', 'Télécharger')))
     check(
       'translate: the three files are fetched, exactly those, and the pack is installed and verified',
       (await waitFor(async () => (await ui.executeJavaScript(`document.querySelectorAll('.translate-packs li').length`)) === 1)) && requested.length === 5 && requested[2]!.endsWith('/engine.zst') && requested[3]!.endsWith('/model.zst') && requested[4]!.endsWith('/vocab.zst'),

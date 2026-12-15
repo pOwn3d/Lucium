@@ -629,7 +629,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     })
   /** A folder with its own tabs, then the folders inside it. `side`: a root folder at the start of Today or under its tabs. */
   const folderTree = (folder: Folder, first: boolean, side?: 'today-start' | 'bottom'): ReactNode => (
-    <FolderBlock key={folder.id} folder={folder} first={first} side={side} count={folderLinkCount(folders, listed, folder.id)}>
+    <FolderBlock key={folder.id} folder={folder} first={first} side={side} count={folderLinkCount(folders, listed, folder.id)} failure={state.settings.liveFolders ? folder.live?.failure : undefined}>
       {rowsOf(pinned.filter((t) => t.folderId === folder.id))}
       {folders.filter((f) => f.parentId === folder.id).map((child, i) => folderTree(child, i === 0))}
       {/* Live folders (setting `liveFolders`, off by default): nothing is drawn for them while it is off, so the sidebar is unchanged. */}

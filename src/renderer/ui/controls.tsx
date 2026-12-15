@@ -105,14 +105,18 @@ export interface PassphraseFieldsProps {
   onFirst: (value: string) => void
   onSecond: (value: string) => void
   labels: { first: string; second: string; gauge: string; rule: string; same: string; different: string }
+  /** The most a field takes (what the main process accepts of a phrase). */
+  maxLength?: number
+  /** The first field takes the focus when the sheet opens; off when another field comes before it (the current phrase). */
+  autoFocus?: boolean
 }
 
 /** The two fields of a new passphrase with the gauge and the two rules read live. The caller keeps its main button off with passphraseState(). */
-export function PassphraseFields({ first, second, onFirst, onSecond, labels }: PassphraseFieldsProps) {
+export function PassphraseFields({ first, second, onFirst, onSecond, labels, maxLength, autoFocus = true }: PassphraseFieldsProps) {
   const state = passphraseState(first, second)
   return (
     <div className="lu lu-passphrase">
-      <Field type="password" autoComplete="new-password" label={labels.first} value={first} onChange={onFirst} data-autofocus />
+      <Field type="password" autoComplete="new-password" label={labels.first} value={first} onChange={onFirst} maxLength={maxLength} data-autofocus={autoFocus || undefined} />
       <div className="lu-gauge" role="meter" aria-label={labels.gauge} aria-valuemin={0} aria-valuemax={4} aria-valuenow={state.segments}>
         {[1, 2, 3, 4].map((segment) => (
           <span key={segment} className={segment <= state.segments ? 'on' : undefined} />
@@ -122,7 +126,7 @@ export function PassphraseFields({ first, second, onFirst, onSecond, labels }: P
         {state.longEnough && <Icon name="check" />}
         {labels.rule}
       </p>
-      <Field type="password" autoComplete="new-password" label={labels.second} value={second} onChange={onSecond} />
+      <Field type="password" autoComplete="new-password" label={labels.second} value={second} onChange={onSecond} maxLength={maxLength} />
       <p className={state.identical ? 'lu-rule met' : 'lu-rule'} role="status">
         {state.identical && <Icon name="check" />}
         {state.identical === null ? '' : state.identical ? labels.same : labels.different}

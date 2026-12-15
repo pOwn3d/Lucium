@@ -386,7 +386,7 @@ export async function setSettings(page: Page, patch: Record<string, unknown>): P
  */
 export async function dismissWelcome(app: ElectronApplication, page: Page): Promise<void> {
   const overlay = await overlayPage(app)
-  const sheet = (): Promise<boolean> => overlay.evaluate(() => document.querySelector('.card.welcome, .card.first-launch, .card.news') !== null)
+  const sheet = (): Promise<boolean> => overlay.evaluate(() => document.querySelector('.card.welcome, .card.first-launch, .card.news, [data-sheet="welcome"], [data-sheet="first-launch"]') !== null)
   try {
     await expect.poll(sheet, { message: 'the sheet of the first launch', timeout: 15_000 }).toBe(true)
   } catch (error) {

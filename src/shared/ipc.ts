@@ -312,6 +312,11 @@ export interface PassphraseRequest {
   title: string
   message: string
   problem?: string
+  /**
+   * The one sheet of « Exporter cet espace… » (design handoff § 12.3): « Chiffré » or « Sans chiffrement », and the phrase twice when sealed. The answer is the
+   * phrase, an empty text for the file without encryption, or null to give up.
+   */
+  seal?: boolean
 }
 
 /** What "Exporter les données" is asked to do: a passphrase seals the file (an empty or absent one writes the plain JSON). */

@@ -45,53 +45,57 @@ beforeEach(() => {
 })
 
 describe('exporting a space', () => {
-  it('asks to seal, then the phrase twice, then where to write, and writes a sealed file only the user reads', async () => {
+  it('asks one question in one sheet (sealed or not, the phrase), then where to write, and writes a sealed file only the user reads', async () => {
     const { browser, store, askPassphrase, toast } = setup()
     const path = join(folder, 'sealed.json')
-    dialog.showMessageBox.mockResolvedValue({ response: 0 })
     askPassphrase.mockResolvedValue('une phrase assez longue')
     dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: path })
     await exportSpace(browser, store, {} as never, work)
-    expect(askPassphrase).toHaveBeenCalledTimes(2)
+    // One panel, not a native box then two panels: the last argument says it is the sheet of the export (§ 12.3).
+    expect(askPassphrase).toHaveBeenCalledTimes(1)
+    expect(askPassphrase).toHaveBeenCalledWith(t('space-transfer.exporter-l-espace-name', { name: 'Travail' }), t('space-transfer.le-fichier-garde-les-onglets-et-les-dossiers'), null, true)
+    expect(dialog.showMessageBox).not.toHaveBeenCalled()
     expect(readFileSync(path, 'utf8')).not.toContain('a.example')
     expect(toast).toHaveBeenCalledTimes(1)
     expect(dialog.showErrorBox).not.toHaveBeenCalled()
   })
 
-  it('writes the plain file without asking for a phrase when « Sans chiffrement » is chosen', async () => {
+  it('writes the plain file when the sheet answers with no phrase (« Sans chiffrement »)', async () => {
     const { browser, store, askPassphrase } = setup()
     const path = join(folder, 'plain.json')
-    dialog.showMessageBox.mockResolvedValue({ response: 1 })
+    askPassphrase.mockResolvedValue('')
     dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: path })
     await exportSpace(browser, store, {} as never, work)
-    expect(askPassphrase).not.toHaveBeenCalled()
+    expect(askPassphrase).toHaveBeenCalledTimes(1)
     expect(readFileSync(path, 'utf8')).toContain('https://a.example/')
   })
 
-  it('stops at « Annuler », at a phrase refused, and at a file name not given: nothing is written', async () => {
+  it('stops at « Annuler », at a file name not given, and at a phrase that is too short: nothing is written', async () => {
     const first = setup()
-    dialog.showMessageBox.mockResolvedValue({ response: 2 })
+    first.askPassphrase.mockResolvedValue(null)
     await exportSpace(first.browser, first.store, {} as never, work)
     expect(dialog.showSaveDialog).not.toHaveBeenCalled()
 
     const second = setup()
-    dialog.showMessageBox.mockResolvedValue({ response: 0 })
-    second.askPassphrase.mockResolvedValue(null)
-    await exportSpace(second.browser, second.store, {} as never, work)
-    expect(dialog.showSaveDialog).not.toHaveBeenCalled()
-
-    const third = setup()
-    dialog.showMessageBox.mockResolvedValue({ response: 1 })
+    second.askPassphrase.mockResolvedValue('')
     dialog.showSaveDialog.mockResolvedValue({ canceled: true })
+    await exportSpace(second.browser, second.store, {} as never, work)
+    expect(second.toast).not.toHaveBeenCalled()
+
+    // The sheet keeps its button off for a short phrase; a short one that arrives all the same is refused, with the reason, before any file name is asked.
+    dialog.showSaveDialog.mockClear()
+    const third = setup()
+    third.askPassphrase.mockResolvedValue('courte')
     await exportSpace(third.browser, third.store, {} as never, work)
-    expect(third.toast).not.toHaveBeenCalled()
+    expect(dialog.showSaveDialog).not.toHaveBeenCalled()
+    expect(dialog.showErrorBox).toHaveBeenCalledWith(t('space-transfer.exportation-impossible'), expect.stringContaining('8'))
   })
 
   it('refuses a locked space before any box is shown, and says why', async () => {
-    const { browser, store } = setup()
+    const { browser, store, askPassphrase } = setup()
     lock.spaces = [work]
     await exportSpace(browser, store, {} as never, work)
-    expect(dialog.showMessageBox).not.toHaveBeenCalled()
+    expect(askPassphrase).not.toHaveBeenCalled()
     expect(dialog.showSaveDialog).not.toHaveBeenCalled()
     expect(dialog.showErrorBox).toHaveBeenCalledWith(t('space-transfer.exportation-impossible'), t('lock.deverrouillez-l-espace-d-abord'))
   })
@@ -118,7 +122,7 @@ describe('importing a space', () => {
   it('reads back a file it wrote, and dispatches the space once', async () => {
     const out = setup()
     const path = join(folder, 'roundtrip.json')
-    dialog.showMessageBox.mockResolvedValue({ response: 1 })
+    out.askPassphrase.mockResolvedValue('')
     dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: path })
     await exportSpace(out.browser, out.store, {} as never, work)
 

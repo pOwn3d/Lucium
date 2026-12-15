@@ -3,7 +3,7 @@
 // main process, which keeps only a hash of it in a file of its own (never in the state, never in an export).
 
 import { systemOffers } from '@shared/settings-platform'
-import { useContext, useState } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import { LOCK_PHRASE_MIN, type LockConfig, type LockReply } from '@shared/lock'
 import { PRIVATE_IDLE_CHOICES } from '@shared/private-lock'
 import { minutesLabel } from '@shared/backup-settings'
@@ -11,6 +11,9 @@ import { PASSPHRASE_MAX_LENGTH, type UiSnapshot } from '@shared/ipc'
 import { api } from './api'
 import { Check, Choice, Group, Row, Subpage, SubpageEntry } from './settings-parts'
 import { SubpageContext } from './settings-context'
+import { Button, Field, PassphraseFields } from './ui/controls'
+import { Banner, Sheet } from './ui/surfaces'
+import { PASSPHRASE_MIN, passphraseState } from '@shared/ui-logic'
 import { t } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipc-error'
 
@@ -62,32 +65,76 @@ export function LockSettings({ snapshot }: { snapshot: UiSnapshot }) {
   }
 
   const guarded = spaces.filter((space) => lock?.guardedSpaces.includes(space.id))
-  const form = (withCurrent: boolean, confirm: string, run: () => void) => (
-    <Row label={withCurrent ? t('lock-settings.phrase-actuelle') : t('lock-settings.nouvelle-phrase')} className="lock-form">
-      {withCurrent && <input className="field" type="password" aria-label={t('lock-settings.phrase-actuelle')} autoComplete="off" spellCheck={false} maxLength={PASSPHRASE_MAX_LENGTH} value={current} onChange={(e) => setCurrent(e.target.value)} />}
-      {mode !== 'disable' && (
-        <>
-          <input className="field" type="password" aria-label={t('lock-settings.nouvelle-phrase-du-verrou')} placeholder={t('lock-settings.nouvelle-phrase')} autoComplete="off" spellCheck={false} maxLength={PASSPHRASE_MAX_LENGTH} value={phrase} onChange={(e) => setPhrase(e.target.value)} />
-          <input className="field" type="password" aria-label={t('lock-settings.confirmer-la-phrase-du-verrou')} placeholder={t('lock-settings.confirmer')} autoComplete="off" spellCheck={false} maxLength={PASSPHRASE_MAX_LENGTH} value={again} onChange={(e) => setAgain(e.target.value)} />
-        </>
-      )}
-      <button className="button primary" disabled={busy} onClick={run}>
-        {confirm}
-      </button>
-      <button
-        className="button"
-        onClick={() => {
-          setMode('idle')
-          setMessage('')
-          wipe()
-        }}
+  const giveUp = () => {
+    setMode('idle')
+    setMessage('')
+    wipe()
+  }
+  /**
+   * The sheet of the phrase (design handoff § 12.2), 420 px: the current phrase when there is one to give, the new one twice with its gauge and its two
+   * rules read live, the warning that the lock hides the interface and encrypts nothing, « Annuler » and the main button, which stays off until
+   * both rules are met. « Désactiver » asks for the current phrase alone.
+   */
+  const phraseSheet = (): ReactNode => {
+    const disabling = mode === 'disable'
+    const withCurrent = mode !== 'choose'
+    const ready = disabling ? current !== '' : passphraseState(phrase, again).ready && (!withCurrent || current !== '')
+    const run = disabling
+      ? () =>
+          void send({ op: 'disable', current }, () => {
+            setMode('idle')
+            subpage.close()
+          })
+      : submitPhrase
+    return (
+      <Sheet
+        width={420}
+        name="lock-phrase"
+        icon="lock"
+        title={disabling ? t('lock-settings.desactiver-le-verrouillage-titre') : t('lock-settings.phrase-du-verrou')}
+        onCancel={giveUp}
+        actions={
+          <>
+            <Button onClick={giveUp}>{t('settings.annuler')}</Button>
+            <Button type="submit" variant="primary" busy={busy} disabled={!ready} onClick={run}>
+              {disabling ? t('lock-settings.desactiver') : mode === 'change' ? t('lock-settings.changer') : t('lock-settings.activer')}
+            </Button>
+          </>
+        }
       >
-        {t('settings.annuler')}
-      </button>
-    </Row>
-  )
+        <div className="lu-sheet-form">
+          {withCurrent && <Field type="password" label={t('lock-settings.phrase-actuelle')} autoComplete="off" spellCheck={false} maxLength={PASSPHRASE_MAX_LENGTH} value={current} onChange={setCurrent} data-autofocus />}
+          {!disabling && (
+            <PassphraseFields
+              first={phrase}
+              second={again}
+              onFirst={setPhrase}
+              onSecond={setAgain}
+              maxLength={PASSPHRASE_MAX_LENGTH}
+              autoFocus={!withCurrent}
+              labels={{
+                first: t('lock-settings.nouvelle-phrase'),
+                second: t('lock-settings.la-meme-encore-une-fois'),
+                gauge: t('lock-settings.force-de-la-phrase'),
+                rule: t('lock-settings.regle-longueur', { min: PASSPHRASE_MIN }),
+                same: t('lock-settings.phrases-identiques'),
+                different: t('lock-settings.phrases-differentes')
+              }}
+            />
+          )}
+          {!disabling && <Banner gravity="attention">{t('lock-settings.avertissement-fichiers')}</Banner>}
+          {message && (
+            <p className="lu-field-error" role="alert">
+              {message}
+            </p>
+          )}
+        </div>
+      </Sheet>
+    )
+  }
 
-  const error = message && (
+  // Said on the page only while no sheet is open: the sheet says its own.
+  const error = mode === 'idle' && message && (
     <div className="pref-row pref-message pref-error" role="alert">
       {message}
     </div>
@@ -107,7 +154,6 @@ export function LockSettings({ snapshot }: { snapshot: UiSnapshot }) {
           </button>
         </Row>
       )}
-      {!on && mode === 'choose' && form(false, t('lock-settings.activer'), submitPhrase)}
       {on && <SubpageEntry id="lockoptions" snapshot={snapshot} />}
       {!on && error}
     </Group>
@@ -159,16 +205,12 @@ export function LockSettings({ snapshot }: { snapshot: UiSnapshot }) {
               </button>
             </Row>
           )}
-          {mode === 'change' && form(true, t('lock-settings.changer'), submitPhrase)}
           {/* Once the lock is off its options are gone: the subpage leads back to the page, where the phrase can be chosen again. */}
-          {mode === 'disable' && form(true, t('lock-settings.desactiver'), () => void send({ op: 'disable', current }, () => {
-            setMode('idle')
-            subpage.close()
-          }))}
           {error}
       </Group>
       </Subpage>
     )}
+    {mode !== 'idle' && phraseSheet()}
     </>
   )
 }

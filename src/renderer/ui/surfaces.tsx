@@ -30,8 +30,12 @@ const SHEET_FOCUS = [
 ] as const
 
 export interface SheetProps {
-  /** 400 to type or confirm, 560 for a list, 720 for a tool with a preview. */
-  width?: 400 | 560 | 720
+  /** 400 to type or confirm, 560 for a list, 720 for a tool with a preview; 300 (translation), 420 (phrase of the lock) and 440 (first launch) are the ones the handoff names. */
+  width?: 300 | 400 | 420 | 440 | 560 | 720
+  /** A stable name for the checks that drive the window (what the sheet says changes with the language). */
+  name?: string
+  /** A work is under way: the dialog says so, and the layer then does not close it on a stray Escape or click. */
+  busy?: boolean
   icon: string
   title: string
   count?: string
@@ -48,7 +52,7 @@ export interface SheetProps {
   children?: ReactNode
 }
 
-export function Sheet({ width = 560, icon, title, count, tools, filters, footStart, actions, onCancel, onSubmit, children }: SheetProps) {
+export function Sheet({ width = 560, name, busy, icon, title, count, tools, filters, footStart, actions, onCancel, onSubmit, children }: SheetProps) {
   const root = useRef<HTMLFormElement>(null)
   const titleId = useId()
   useFocusScope(root, { trap: true, initial: SHEET_FOCUS })
@@ -58,7 +62,7 @@ export function Sheet({ width = 560, icon, title, count, tools, filters, footSta
   }
   return (
     <div className="lu lu-scrim">
-      <form ref={root} className="lu lu-sheet" data-width={width} role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={submit} onKeyDown={leaveOnEscape(onCancel)} noValidate>
+      <form ref={root} className="lu lu-sheet" data-width={width} data-sheet={name} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined} onSubmit={submit} onKeyDown={leaveOnEscape(onCancel)} noValidate>
         <header className="lu-sheet-head">
           <Icon name={icon} />
           <h2 id={titleId}>{title}</h2>

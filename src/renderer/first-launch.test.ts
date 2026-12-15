@@ -12,6 +12,8 @@ import type { ImportReport, ImportRequest, ImportSourceInfo } from '@shared/impo
 import type { SidebarState } from '@shared/model'
 import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
 import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchFollowUp, firstLaunchRequest, runFirstLaunchImport } from './first-launch'
+import { Button, Segmented, Switch } from './ui/controls'
+import { Sheet } from './ui/surfaces'
 
 const hooks = vi.hoisted(() => ({ active: false, slots: [] as unknown[], cursor: 0 }))
 vi.mock('react', async (importOriginal) => {
@@ -75,6 +77,11 @@ describe('what the choices of the guide record', () => {
     expect(firstLaunchActions({ ...NO_CHOICES, appearance: 'dark', blocker: false }, state())).toEqual([{ type: 'settings/update', patch: { interfaceAppearance: 'dark', blockAds: false, blockTrackers: false } }])
   })
 
+  it('records the second switch of the protection step: the cookie banners, alone or with the blocker', () => {
+    expect(firstLaunchActions({ ...NO_CHOICES, cookieBanners: false }, state())).toEqual([{ type: 'settings/update', patch: { blockCookieBanners: false } }])
+    expect(firstLaunchActions({ ...NO_CHOICES, cookieBanners: true, blocker: true }, state())).toEqual([{ type: 'settings/update', patch: { blockAds: true, blockTrackers: true, blockCookieBanners: true } }])
+  })
+
   it('gives the colour chosen to the space on screen, every colour of its gradient', () => {
     const s = state()
     const space = s.spaces.find((sp) => sp.id === s.activeSpaceId)!
@@ -110,20 +117,23 @@ describe('the import the guide asks for', () => {
 })
 
 describe('the sheet', () => {
+  // The sheet is the shared `Sheet`: what it holds is in its children, and its foot in two props (`footStart`, `actions`).
   const elementsOf = (node: ReactNode): ReactElement<Record<string, unknown>>[] => {
     if (Array.isArray(node)) return node.flatMap(elementsOf)
     if (!isValidElement(node)) return []
     const element = node as ReactElement<Record<string, unknown>>
-    return [element, ...elementsOf(element.props['children'] as ReactNode)]
+    return [element, ...[element.props['children'], element.props['footStart'], element.props['actions']].flatMap((part) => elementsOf(part as ReactNode))]
   }
   const draw = () => {
     hooks.cursor = 0
     return elementsOf(FirstLaunchSheet())
   }
+  /** What is drawn, as markup: the sheet itself is left out (its focus scope needs a real document), what it holds is not. */
+  const markupOf = () => renderToStaticMarkup(createElement('div', null, ...draw().filter((element) => element.type !== Sheet)))
   const settle = () => new Promise<void>((done) => setImmediate(done))
   const textOf = (element: ReactElement<Record<string, unknown>>): string => renderToStaticMarkup(element).replace(/<[^>]+>/g, '')
   const button = (label: string) => {
-    const found = draw().find((element) => element.type === 'button' && textOf(element) === label)
+    const found = draw().find((element) => (element.type === 'button' || element.type === Button) && textOf(element) === label)
     expect(found, label).toBeDefined()
     return found!.props['onClick'] as () => unknown
   }
@@ -160,7 +170,7 @@ describe('the sheet', () => {
   it('lists the browsers found, not the sources that are only a file to choose, and offers to bring nothing', async () => {
     draw()
     await settle()
-    const markup = renderToStaticMarkup(createElement('div', null, ...draw()))
+    const markup = markupOf()
     expect(markup).toContain('Google Chrome')
     expect(markup).not.toContain('Fichier de signets (HTML)')
     expect(markup).toContain(t('first-launch.commencer-vide'))
@@ -170,7 +180,7 @@ describe('the sheet', () => {
   it('puts the focus on the title of a step reached with « Suivant » or « Retour », and leaves it alone when the sheet opens', async () => {
     draw()
     await settle()
-    const heading = () => draw().find((element) => element.type === 'h4')!
+    const heading = () => draw().find((element) => element.type === 'h3')!
     const focused = (element: ReactElement<Record<string, unknown>>): number => {
       const node = { focus: vi.fn() }
       ;(element.props['ref'] as ((node: unknown) => void) | undefined)?.(node)
@@ -195,8 +205,10 @@ describe('the sheet', () => {
     await settle()
     radioOf('Google Chrome')()
     button(t('first-launch.suivant'))()
-    const select = draw().find((element) => element.type === 'select')!
-    ;(select.props['onChange'] as (event: unknown) => void)({ target: { value: 'dark' } })
+    // The appearance is the segmented selector of § 11, not a drop-down.
+    const looks = draw().find((element) => element.type === Segmented)!
+    expect((looks.props['options'] as Array<{ value: string }>).map((option) => option.value)).toEqual(['auto', 'light', 'dark'])
+    ;(looks.props['onChange'] as (value: string) => void)('dark')
     button(t('first-launch.suivant'))()
     await button(t('first-launch.importer-et-commencer'))()
     await settle()
@@ -204,7 +216,7 @@ describe('the sheet', () => {
     expect(calls.previews).toEqual([{ source: 'chrome', profile: 'Default', categories: ['bookmarks', 'history'] }])
     expect(calls.confirms).toEqual([PREVIEW.token])
     // The answer of the import is shown, and the sheet stays open until « Terminé ».
-    expect(renderToStaticMarkup(createElement('div', null, ...draw()))).toContain(DONE.message)
+    expect(markupOf()).toContain(DONE.message)
     expect(calls.closed).toBe(0)
   })
 
@@ -213,10 +225,13 @@ describe('the sheet', () => {
     await settle()
     button(t('first-launch.suivant'))()
     button(t('first-launch.suivant'))()
-    const blocker = draw().find((element) => element.type === 'input' && element.props['type'] === 'checkbox')!
-    ;(blocker.props['onChange'] as (event: unknown) => void)({ target: { checked: false } })
+    // The protection step has two switches (§ 11): the blocker, and the cookie banners.
+    const switches = draw().filter((element) => element.type === Switch)
+    expect(switches.map((one) => one.props['label'])).toEqual([t('first-launch.etape-3-blocker'), t('settings.bloquer-les-bannieres-de-cookies')])
+    ;(switches[0]!.props['onChange'] as (checked: boolean) => void)(false)
+    ;(switches[1]!.props['onChange'] as (checked: boolean) => void)(false)
     await button(t('first-launch.c-est-pret'))()
-    expect(calls.dispatched).toEqual([{ type: 'settings/update', patch: { blockAds: false, blockTrackers: false } }])
+    expect(calls.dispatched).toEqual([{ type: 'settings/update', patch: { blockAds: false, blockTrackers: false, blockCookieBanners: false } }])
     expect(calls.previews).toEqual([])
     expect(calls.closed).toBe(1)
   })
@@ -283,8 +298,9 @@ describe('the sheet', () => {
     setLanguage('en')
     draw()
     await settle()
-    const markup = renderToStaticMarkup(createElement('div', null, ...draw()))
-    expect(markup).toContain('Bring nothing over')
-    expect(markup).not.toMatch(/Suivant|Retour|Couleur|profil|espace/)
+    const markup = markupOf()
+    expect(markup).toContain('Start without bringing anything over')
+    expect(markup).toContain('Step 1 of 3')
+    expect(markup).not.toMatch(/Suivant|Retour|Couleur|profil|espace|Étape/)
   })
 })

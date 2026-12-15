@@ -92,10 +92,11 @@ describe('« Définir comme navigateur par défaut » of the welcome', () => {
       dispatch: () => Promise.resolve()
     })
     const button = (): HTMLButtonElement => [...container.querySelectorAll<HTMLButtonElement>('button')].find((each) => each.textContent === 'Définir comme navigateur par défaut')!
-    expect(button().disabled).toBe(false)
+    // The button of the shared set stays reachable and says it is off with `aria-disabled` (while the answer is awaited).
+    expect(button().getAttribute('aria-disabled')).toBeNull()
     await click(button())
     expect(asked).toBe(2)
-    expect(button().disabled).toBe(false)
+    expect(button().getAttribute('aria-disabled')).toBeNull()
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('cannot make Lucium the default browser'), expect.any(Error))
   })
 })

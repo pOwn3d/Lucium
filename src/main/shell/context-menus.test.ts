@@ -302,6 +302,17 @@ describe('the blocks', () => {
     expect(titles(menu({ kind: 'folder', id: f.live }, f.state).items)).toEqual(['Créer et copier', 'Dossier en direct', 'Personnaliser', 'Organiser', 'Supprimer'])
   })
 
+  it('a live folder in error offers « Réessayer » first, in place of « Actualiser », then « Modifier la source… » (MENUS.md § 1.6); the same look is asked', () => {
+    const live = f.state.folders.find((folder) => folder.id === f.live)!
+    const failed = run(f.state, { type: 'livefolder/result', id: f.live, source: live.live!.source, failure: 'Adresse non prise en charge' })
+    const { items, dispatched } = menu({ kind: 'folder', id: f.live }, failed)
+    expect(flat(blockOf(items, 'Dossier en direct'))).toEqual(['Réessayer', 'Modifier la source…'])
+    press(find(blockOf(items, 'Dossier en direct'), 'Réessayer'))
+    expect(dispatched).toEqual([{ type: 'livefolder/refresh', id: f.live }])
+    // Healthy, the first entry keeps its name.
+    expect(flat(blockOf(menu({ kind: 'folder', id: f.live }, f.state).items, 'Dossier en direct'))).toEqual(['Actualiser le dossier en direct', 'Modifier la source…'])
+  })
+
   it('the menu of a favourite: Ouvrir, Personnaliser, Organiser, then Retirer', () => {
     expect(titles(menu({ kind: 'favorite', id: f.favorite }, f.state).items)).toEqual(['Ouvrir', 'Personnaliser', 'Organiser', 'Retirer'])
   })

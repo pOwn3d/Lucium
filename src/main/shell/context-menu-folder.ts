@@ -44,7 +44,8 @@ export function folderMenuItems(target: Extract<MenuTarget, { kind: 'folder' }>,
         t('ctx.bloc-dossier-en-direct'),
         folder.live && state.settings.liveFolders && !browser.isPrivate()
           ? [
-              entry('reload', { label: t('ctx.actualiser-le-dossier-en-direct'), click: act({ type: 'livefolder/refresh', id: folder.id }) }),
+              // In error, « Réessayer » takes the place of « Actualiser » and stays first (MENUS.md § 1.6): the same look, said for what it is now.
+              entry('reload', { label: folder.live.failure ? t('ctx.reessayer-le-dossier-en-direct') : t('ctx.actualiser-le-dossier-en-direct'), click: act({ type: 'livefolder/refresh', id: folder.id }) }),
               entry('link', { label: t('ctx.modifier-la-source'), click: () => browser.openOverlay({ panel: 'livefolder', folderId: folder.id }) })
             ]
           : []

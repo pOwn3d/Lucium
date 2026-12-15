@@ -846,15 +846,15 @@ async function setScene(run, ctx, shot, cleanups) {
   if (scene.firstLaunch) {
     await run.focus('main', shell)
     const overlay = await overlayPage(run)
-    await overlay.locator('.card.first-launch').waitFor({ timeout: 20_000 })
+    await overlay.locator('[data-sheet="first-launch"]').waitFor({ timeout: 20_000 })
     if (scene.freshSpaceName) {
       const space = (await snapshotOf(shell)).state.spaces[0]
       if (space && space.name !== scene.freshSpaceName[lang]) await dispatch(shell, { type: 'space/update', id: space.id, patch: { name: scene.freshSpaceName[lang] } })
     }
-    await until(async () => (await overlay.locator('.first-launch-source').count()) >= 2, 'les navigateurs trouvés par la feuille du premier lancement')
+    await until(async () => (await overlay.locator('.fl-card').count()) >= 2, 'les navigateurs trouvés par la feuille du premier lancement')
     // The browser found (the one of macOS, which the guide always lists), chosen: what it would bring is listed. Nothing is read before the last step.
-    await overlay.locator('.first-launch-source').first().click()
-    await overlay.locator('.first-launch-check').first().waitFor()
+    await overlay.locator('.fl-card').first().click()
+    await overlay.locator('.fl-what .lu-check').first().waitFor()
     await overlay.mouse.move(1, 1)
     return { page: shell, readNames: [overlay, shell] }
   }

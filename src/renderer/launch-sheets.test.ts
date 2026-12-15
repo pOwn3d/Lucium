@@ -35,11 +35,20 @@ describe('the welcome of the first launch', () => {
     const markup = view()
     expect(markup).toContain(frenchSpaces('Trouvés sur cet ordinateur : Arc, Safari.'))
     expect(markup).not.toContain('Brave')
-    expect(markup.match(/name="welcome-look"/g)).toHaveLength(3)
-    expect(markup).toMatch(/<input[^>]*checked=""[^>]*value="auto"|<input[^>]*value="auto"[^>]*checked=""/)
-    expect(markup.match(/checked=""/g)).toHaveLength(1)
+    // The look is the segmented selector of § 11: « Automatique », « Clair », « Sombre », the first one chosen here.
+    expect(markup.match(/role="radio"/g)).toHaveLength(3)
+    expect(markup).toMatch(/role="radio" aria-checked="true" tabindex="0">Automatique</)
+    expect(markup.match(/aria-checked="true"/g)).toHaveLength(1)
     expect(markup).toContain('Définir comme navigateur par défaut')
     expect(markup).toContain('Plus tard')
+  })
+
+  it('is the sheet of 440 px of the handoff: « Plus tard » at the left of the foot, the main button « C’est prêt » at the right', () => {
+    const markup = view({ onDiscover: noop })
+    expect(markup).toContain('data-width="440"')
+    expect(markup).toMatch(/lu-foot-start[^>]*><button[^>]*>Plus tard<\/button><\/span>/)
+    expect(markup).toMatch(/<button type="button" class="lu lu-btn primary"[^>]*>C’est prêt<\/button><\/footer>/)
+    expect((markup.match(/lu-btn primary/g) ?? []).length).toBe(1)
   })
 
   it('says so when no browser is found, and no longer offers the default browser once it is', () => {

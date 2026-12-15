@@ -303,7 +303,12 @@
 .sidebar .folder-title.open .folder-count { color: var(--sb-dim-tile); }
 .sidebar .folder-title:hover .folder-count { color: var(--sb-dim-hover); }
 .sidebar .folder-count-words { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.sidebar .folder-icon { flex: none; width: var(--icone); height: var(--icone); display: grid; place-items: center; overflow: visible; }
+.sidebar .folder-icon { position: relative; flex: none; width: var(--icone); height: var(--icone); display: grid; place-items: center; overflow: visible; }
+/* A live folder whose last look failed (§ 13): the `!` badge of an error on its icon (§ 5.2) and the word « Erreur » at the end of the row, 12/600 in the colour of
+   attention. Both sit on `--surface`, the ground the contrast of `--attention` was measured on (the row itself is on the colour of the space). */
+.sidebar .folder-error-dot { position: absolute; right: -4px; bottom: -3px; width: 11px; height: 11px; border-radius: 50%; background: var(--attention); color: var(--surface); box-shadow: 0 0 0 2px var(--surface); font-size: 8px; font-weight: var(--g-fort); line-height: 11px; text-align: center; }
+.sidebar .folder-error { flex: none; padding: 0 6px; margin-left: var(--e-1); border-radius: var(--r-petit); background: var(--surface); color: var(--attention); font-size: var(--t-aide); font-weight: var(--g-fort); line-height: 18px; }
+.sidebar .folder-error + .folder-count { margin-left: var(--e-2); }
 .sidebar .folder-emoji { font-size: 14px; line-height: 16px; }
 .sidebar .folder-glyph { display: block; flex: none; transform: translateY(-1px); }
 .sidebar .folder-glyph.open { transform: translateY(1px); }

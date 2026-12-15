@@ -22,6 +22,8 @@ export type FirstLaunchColor = (typeof FIRST_LAUNCH_COLORS)[number]['id']
 export interface FirstLaunchChoices {
   appearance: Settings['interfaceAppearance'] | null
   blocker: boolean | null
+  /** The second switch of the protection step (§ 11): the cookie banners hidden or not. */
+  cookieBanners: boolean | null
   color: FirstLaunchColor | null
   /** The browser to import from, or null for none (start empty). */
   source: string | null
@@ -31,14 +33,15 @@ export interface FirstLaunchChoices {
   quickSetup: boolean
 }
 
-export const NO_CHOICES: FirstLaunchChoices = { appearance: null, blocker: null, color: null, source: null, categories: [], quickSetup: false }
+export const NO_CHOICES: FirstLaunchChoices = { appearance: null, blocker: null, cookieBanners: null, color: null, source: null, categories: [], quickSetup: false }
 
 /** The actions that record the choices: the settings changed, and the colour of the space on screen. Nothing for a choice left as it was. */
 export function firstLaunchActions(choices: FirstLaunchChoices, state: Pick<SidebarState, 'spaces' | 'activeSpaceId'>): Action[] {
   const actions: Action[] = []
   const patch: Partial<Settings> = {
     ...(choices.appearance !== null ? { interfaceAppearance: choices.appearance } : {}),
-    ...(choices.blocker !== null ? adsBlockingPatch(choices.blocker) : {})
+    ...(choices.blocker !== null ? adsBlockingPatch(choices.blocker) : {}),
+    ...(choices.cookieBanners !== null ? { blockCookieBanners: choices.cookieBanners } : {})
   }
   if (Object.keys(patch).length > 0) actions.push({ type: 'settings/update', patch })
   const hex = FIRST_LAUNCH_COLORS.find((color) => color.id === choices.color)?.hex

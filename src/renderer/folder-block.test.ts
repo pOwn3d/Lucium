@@ -31,8 +31,8 @@ const ui: SidebarUi = {
   hoverEnd: () => undefined
 }
 
-const markup = (folder: Folder, count?: number): string =>
-  renderToStaticMarkup(createElement(SidebarUiContext.Provider, { value: ui }, createElement(FolderBlock, { folder, first: true, children: null, ...(count === undefined ? {} : { count }) })))
+const markup = (folder: Folder, count?: number, failure?: string): string =>
+  renderToStaticMarkup(createElement(SidebarUiContext.Provider, { value: ui }, createElement(FolderBlock, { folder, first: true, children: null, ...(count === undefined ? {} : { count }), ...(failure === undefined ? {} : { failure }) })))
 const base: Folder = { id: 'f1', spaceId: 's1', name: 'Anciens sites', collapsed: true }
 
 describe('the number of links of a folder', () => {
@@ -75,6 +75,31 @@ describe('the row of a folder', () => {
 
   it('carries none for an ordinary folder', () => {
     expect(markup(base)).not.toContain('folder-asleep')
+  })
+})
+
+describe('a live folder in error (§ 13)', () => {
+  it('wears the `!` badge on its icon and the word « Erreur » at the end of the row, the cause in the tooltip and the name of the word', () => {
+    const html = markup(base, 3, 'adresse non prise en charge')
+    expect(html).toContain('<span class="folder-error-dot" aria-hidden="true">!</span>')
+    expect(html).toContain(frenchSpaces('title="Lecture impossible : adresse non prise en charge"'))
+    expect(html).toContain(frenchSpaces('aria-label="Erreur : adresse non prise en charge"'))
+    expect(html).toContain('>Erreur</span>')
+    // After the name, before the count, so that the row reads « Anciens sites, Erreur, 3 liens ».
+    expect(html.indexOf('folder-name')).toBeLessThan(html.indexOf('class="folder-error"'))
+    expect(html.indexOf('class="folder-error"')).toBeLessThan(html.indexOf('class="folder-count"'))
+  })
+
+  it('is told in English and in Spanish', () => {
+    setLanguage('en')
+    expect(markup(base, undefined, 'x')).toContain('>Error</span>')
+    setLanguage('es')
+    expect(markup(base, undefined, 'x')).toContain('>Error</span>')
+  })
+
+  it('wears nothing when the last look worked', () => {
+    const html = markup(base, 3)
+    expect(html).not.toContain('folder-error')
   })
 })
 

@@ -81,7 +81,7 @@ test('translate-local: the panel of the translation opens on a page while on; of
   await openTab(running, url('/a'), 'Page A')
   await setSettings(running.page, { translateLocal: true })
   await requestPanel(running.page, { panel: 'translate' })
-  await waitForPanel(running.app, '.card.translate-panel')
+  await waitForPanel(running.app, '[data-sheet="translate"]')
   await closePanel()
   await setSettings(running.page, { translateLocal: false })
   await opensNothing({ panel: 'translate' })

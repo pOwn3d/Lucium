@@ -21,6 +21,7 @@ import stylesCss from './styles.css?raw'
 import themeEditorCss from './theme-editor.css?raw'
 import tokensCss from './tokens.css?raw'
 import toolbarCss from './toolbar.css?raw'
+import uiCss from './ui/ui.css?raw'
 import { popoverSurface } from '@shared/command-bar'
 import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, relativeLuminance, type Rgba } from '@shared/contrast'
 import { colorOf, tokenValues, type Preference, type Scheme } from '@shared/design-tokens'
@@ -192,64 +193,24 @@ describe('the site control center and the downloads popover, over any page', () 
 
 // ---------- the main button of the first-launch guide ----------
 
-/** The ratios of the button under 4.5:1, at rest and under the pointer, for a stylesheet. */
-function buttonFailures(css: string, hues: readonly number[]): string[] {
-  const rest = '.first-launch-nav .btn.primary'
-  const hover = '.first-launch-nav .btn.primary:hover:not(:disabled)'
-  const lines: string[] = []
-  for (const scheme of ['light', 'dark'] as const) {
-    for (const contrast of CONTRASTS) {
-      for (const hue of hues) {
-        const values = tokensAt(tokensCss, scheme, hue, contrast)
-        const sheet = colorOf(values, 'var(--surface)', scheme)
-        const ink = colorOf(values, declared(css, rest, 'color'), scheme)
-        const measure = (state: string, background: Rgba, opacity: number): void => {
-          // An opacity fades the whole button into the sheet behind it: the ink and its ground both.
-          const ground = compositeOver({ ...background, a: background.a * opacity }, sheet)
-          const ratio = contrastRatio({ ...ink, a: ink.a * opacity }, ground)
-          if (ratio < AA_TEXT) lines.push(`${state}, ${scheme} hue ${hue}${label(contrast)}: ${ratio.toFixed(2)}:1`)
-        }
-        measure('at rest', colorOf(values, declared(css, rest, 'background'), scheme), 1)
-        // Under the pointer the button keeps what the hover rule does not set again, and is drawn plain unless that rule fades it.
-        const background = declaredOrNone(css, hover, 'background') ?? declared(css, rest, 'background')
-        const opacity = Number(declaredOrNone(css, hover, 'opacity') ?? 1)
-        measure('under the pointer', colorOf(values, background, scheme), opacity)
-      }
-    }
-  }
-  return lines
-}
-
+// The guide's main button is the shared one of ui/ (§ 4.1, `.lu-btn.primary`: the ink of the accent on the accent): its contrast is measured with every
+// role in shared/ui-tokens.test.ts. What this sheet must not do any more is draw a button of its own, whose ink and fade nobody would measure.
 describe('the main button of the first-launch guide', () => {
-  /** Every half degree of the wheel, the ten named colours, the four colours the guide offers and the corners of the colour pad. */
   const chips = ['persimmon', 'bluegreen', 'deepviolet', 'sunburst'].map((name) => declared(firstLaunchCss, `.color-chip[data-color="${name}"]`, 'background'))
-  const pad = [0, 0.25, 0.5, 0.75, 1].flatMap((x) => [0, 1].map((y) => colorAtPadPoint(x, y, 1)))
-  const picked = [...NAMED_COLORS.map((color) => color.hex), ...chips, ...pad].map((hex) => Math.round(hexToHsl(hex).h))
-  const hues = [...new Set([...picked, ...Array.from({ length: 720 }, (_, i) => i / 2)])]
 
   it('offers four colours and knows the ten named ones', () => {
     expect(chips).toHaveLength(4)
     expect(NAMED_COLORS).toHaveLength(10)
   })
 
-  it('reads at 4.5:1 in the light and in the dark appearance, at every colour of a space, at rest and under the pointer', () => {
-    expect(buttonFailures(firstLaunchCss, hues).slice(0, 8)).toEqual([])
+  it('is the shared button: the sheet writes no button rule of its own, and the shared one is the ink of the accent on the accent', () => {
+    expect(firstLaunchCss).not.toMatch(/\.btn\b|\.first-launch-nav/)
+    expect(uiCss).toMatch(/\.lu-btn\.primary \{[^}]*background: var\(--accent\)[^}]*color: var\(--sur-accent\)/)
   })
 
-  it('measures what it says: white written in place fails in the dark appearance, and a button faded under the pointer fails too', () => {
-    const white = firstLaunchCss.replace(/(\.first-launch-nav \.btn\.primary \{[^}]*color:\s*)var\(--on-accent\)/, '$1white')
-    expect(white).not.toBe(firstLaunchCss)
-    const lines = buttonFailures(white, hues)
-    expect(lines.length).toBeGreaterThan(0)
-    // The accent of the light appearance is dark enough for white at every hue: only the dark appearance fails.
-    for (const line of lines) expect(line).toContain('dark hue')
-    expect(lines.filter((line) => line.startsWith('at rest')).length).toBeGreaterThanOrEqual(hues.length)
-
-    const faded = firstLaunchCss.replace(/(\.first-launch-nav \.btn\.primary:hover:not\(:disabled\) \{)[^}]*\}/, '$1 opacity: 0.9; }')
-    expect(faded).not.toBe(firstLaunchCss)
-    const hovered = buttonFailures(faded, hues)
-    expect(hovered.length).toBeGreaterThan(0)
-    for (const line of hovered) expect(line).toMatch(/^under the pointer/)
+  it('measures what it says: a button of its own written in the sheet is seen', () => {
+    expect(`${firstLaunchCss}\n.first-launch-nav .btn.primary { color: white; }`).toMatch(/\.btn\b|\.first-launch-nav/)
+    expect(uiCss.replace('color: var(--sur-accent)', 'color: white')).not.toMatch(/\.lu-btn\.primary \{[^}]*color: var\(--sur-accent\)/)
   })
 })
 

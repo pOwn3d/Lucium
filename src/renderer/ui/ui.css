@@ -91,7 +91,11 @@
 /* In the overlay layer, the backdrop (styles.css) already dims and centres: a sheet that brings its own scrim takes that role, so the page is dimmed once. */
 .backdrop:has(> .lu-scrim) { background: transparent; padding-top: 0; }
 .lu-sheet { display: flex; flex-direction: column; max-width: calc(100vw - var(--e-6)); max-height: 80vh; border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
+/* 300 for « Traduire la page », 420 for the phrase of the lock, 440 for the first launch (§ 11 to § 13). */
+.lu-sheet[data-width='300'] { width: 300px; }
 .lu-sheet[data-width='400'] { width: 400px; }
+.lu-sheet[data-width='420'] { width: 420px; }
+.lu-sheet[data-width='440'] { width: 440px; }
 .lu-sheet[data-width='560'] { width: 560px; }
 .lu-sheet[data-width='720'] { width: 720px; }
 @keyframes lu-sheet-in { from { opacity: 0; transform: scale(0.98); } }
@@ -104,6 +108,10 @@
 .lu-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--e-1) 0; }
 .lu-sheet-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-2); min-height: 52px; padding: var(--e-2) var(--e-4); border-top: 1px solid var(--ligne); }
 .lu-foot-start { margin-right: auto; }
+/* The body of a sheet that holds fields and sentences, not rows: the rows go edge to edge, this keeps the margin of § 4.6 around what is typed or read. */
+.lu-sheet-form { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-1) var(--e-4) var(--e-2); }
+.lu-sheet-form p { margin: 0; font-size: var(--t-texte); line-height: 1.45; color: var(--texte-2); }
+.lu-sheet-form .lu-help { font-size: var(--t-aide); color: var(--texte-3); }
 .lu-dialog { display: flex; flex-direction: column; gap: var(--e-3); width: 400px; max-width: calc(100vw - var(--e-6)); padding: var(--e-5); border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
 .lu-dialog h2 { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
 .lu-dialog-text { color: var(--texte-2); }
