@@ -105,11 +105,16 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
       `(() => { const row = [...document.querySelectorAll('.readlater-row')].find((r) => r.querySelector('.lu-row-title')?.textContent === ${JSON.stringify(title)}); const el = row?.querySelector('.lu-row-main'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`
     )
     if (!(await clickBox(main))) return false
-    await sleep(120)
-    return evaluate<Box | null>(
-      ui,
-      `(() => { const row = [...document.querySelectorAll('.readlater-row')].find((r) => r.querySelector('.lu-row-title')?.textContent === ${JSON.stringify(title)}); const el = row?.querySelector('[data-action="${action}"]'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`
-    ).then(clickBox)
+    // The buttons come with the choice of the row: wait until the one wanted is drawn, not a fixed time.
+    let button: Box | null = null
+    await waitFor(async () => {
+      button = await evaluate<Box | null>(
+        ui,
+        `(() => { const row = [...document.querySelectorAll('.readlater-row')].find((r) => r.querySelector('.lu-row-title')?.textContent === ${JSON.stringify(title)}); const el = row?.querySelector('[data-action="${action}"]'); if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null })()`
+      )
+      return button !== null
+    }, 2000)
+    return clickBox(button)
   }
   const typeText = async (text: string) => {
     for (const ch of text) {
