@@ -625,6 +625,13 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-engine-facts')).runEngineFactsSmoke(context)
   },
   {
+    name: 'tz-locale',
+    chain: false,
+    what: 'A probe of the strict mode (card LUC-588): sends Emulation.setTimezoneOverride (UTC), setLocaleOverride (en-US) and setUserAgentOverride (acceptLanguage) on the DevTools session of a window of its own, and reads the zone, Intl, getTimezoneOffset and navigator.language on every surface (page, frames of the same and of another site, srcdoc, dedicated workers, service workers), after a window of the same process leaves, and after a navigation to an excluded site; it keeps the Accept-Language the server saw. A check is green when the measure could be made; the finding is the line LUCIUM_SMOKE_TZ_LOCALE and a JSON file.',
+    order: 'Not in the chain: it is a measurement, run once for docs/etude-mode-strict-fuseau-langue.md. It opens hidden windows of its own (default session of the temporary profile), a local server on 127.0.0.1, and registers a service worker there. Run it alone, with LUCIUM_SMOKE_ONLY=tz-locale.',
+    run: async (context) => (await import('./smoke-tz-locale')).runTzLocaleSmoke(context)
+  },
+  {
     name: 'webstore-live',
     chain: false,
     driver: true,
