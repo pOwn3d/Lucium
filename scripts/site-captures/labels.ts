@@ -11,7 +11,7 @@ export const IMPORT_ROWS: Readonly<Record<'html' | 'other', Localized<string>>> 
 }
 
 /** The group of the command bar that lists its commands (`cmd.groupe-commandes`): a scene of features.ts chooses its first line, not the web search. */
-export const COMMAND_GROUP: Localized<string> = { fr: 'Commandes', en: 'Commands' }
+export const COMMAND_GROUP: Localized<string> = { fr: 'Actions', en: 'Actions' }
 
 /**
  * Whether a text on screen is the text of the catalogue looked for. The French catalogue is written with ordinary spaces, and the interface puts
