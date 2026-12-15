@@ -619,7 +619,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   direct('fn-translate-local', 'translate-local', t('Traduire une page sur cet ordinateur', 'Translate a page on this computer'), t(
     'Un article en anglais : la tuile « Traduire » du panneau du bouclier propose de le traduire en français, sur ce Mac',
     'An article in French: the « Translate » tile of the panel of the shield offers to translate it into English, on this Mac'
-  ), { space: 'projects', tab: 'maps', foreignPage: 'maps', overlay: { request: { panel: 'translate' }, wait: '.translate-pop' } }, overlayCrop('.translate-pop', 820)),
+  ), { space: 'projects', tab: 'maps', foreignPage: 'maps', overlay: { request: { panel: 'translate' }, wait: '[data-sheet="translate"]' } }, overlayCrop('[data-sheet="translate"]', 820)),
   direct('fn-command-bar-calc', 'command-bar-calc', t('Calculatrice dans la barre de commandes', 'Calculator in the command bar'), t(
     'La barre de commandes calcule (48+12)/4 et donne le résultat en première ligne',
     'The command bar works out (48+12)/4 and gives the result on the first row'
