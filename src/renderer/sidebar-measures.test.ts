@@ -89,8 +89,8 @@ describe('the lines of the list', () => {
     expect(sidebarCss).toContain('.sidebar .tab:hover .hover-only, .sidebar .tab:focus-within .hover-only, .sidebar .tab.active .hover-only { display: inline-grid; }')
     expect(sidebarCss).toContain('.sidebar .tab.has-aux.active .hover-only { visibility: visible; }')
     // The sound is not `hover-only`: it is the state and the button.
-    expect(rule(statesCss, '.sidebar .tab-sound')).toBe('color: var(--espace-glyphe, var(--sb-text));')
-    expect(rule(statesCss, ".sidebar .tab-sound[aria-pressed='true']")).toBe('color: var(--sb-glyph);')
+    expect(rule(statesCss, '.sidebar .tab-sound')).toBe('color: var(--text-on-space);')
+    expect(rule(statesCss, ".sidebar .tab-sound[aria-pressed='true']")).toBe('color: var(--sb-glyph); background: var(--tile);')
   })
 })
 
