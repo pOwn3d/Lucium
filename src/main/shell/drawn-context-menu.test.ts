@@ -33,6 +33,14 @@ describe('an entry of a template, drawn', () => {
     expect(templateSource({ label: 'Caché', visible: false, click: vi.fn() }, deps)).toBeNull()
   })
 
+  it('carries the icon of an extension entry to the drawn entry, and drops an address the view may not load', () => {
+    const id = 'abcdefghijklmnopabcdefghijklmnop'
+    const icon = `crx://extension-icon/${id}/32/2?partition=persist%3Aprofile-default`
+    const entries = drawnTemplate([{ label: 'Alpha', type: 'checkbox', checked: true, iconUrl: icon, click: vi.fn() }, { label: 'Beta', iconUrl: 'https://example.org/i.png', click: vi.fn() }], deps, new Map(), true)
+    expect(entries[0]).toMatchObject({ label: 'Alpha', type: 'checkbox', checked: true, iconUrl: icon })
+    expect(entries[1]).not.toHaveProperty('iconUrl')
+  })
+
   it('opens the system’s share menu for « Partager », which cannot be drawn', () => {
     const share = vi.fn()
     const actions = new Map<string, () => void>()

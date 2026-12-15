@@ -52,11 +52,11 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 4`] = `""`;
 
 exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 5`] = `
-"- label="Alpha" click
+"- iconUrl="crx://extension-icon/ext-a/32/2?partition=persist%3Aprofile-default" label="Alpha" click
 - type="separator"
 - enabled=true label="Épingler à la barre d’outils"
-  - checked=true label="Alpha" type="checkbox" click
-  - checked=true label="Beta" type="checkbox" click
+  - checked=true iconUrl="crx://extension-icon/ext-a/32/2?partition=persist%3Aprofile-default" label="Alpha" type="checkbox" click
+  - checked=true iconUrl="crx://extension-icon/ext-b/32/2?partition=persist%3Aprofile-default" label="Beta" type="checkbox" click
 - label="Gérer les extensions…" click"
 `;
 

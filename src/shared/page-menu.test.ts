@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { formatAcceleratorFor } from './platform'
-import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, limitDepth, MENU_ICON_URL_MAX, menuIconUrl, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, placeSubmenu, scrollArrows, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
+import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, extensionIconUrl, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, limitDepth, MENU_ICON_URL_MAX, menuIconUrl, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, placeSubmenu, scrollArrows, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
 
 const item = (n: number): DrawnEntry => ({ id: `i${n}`, label: `Entry ${n}` })
 const sep = (id: string): DrawnEntry => ({ id, type: 'separator' })
@@ -101,6 +101,14 @@ describe('menuIconUrl', () => {
     expect(menuIconUrl('data:image/png;base64,iVBORw0KGgo=')).toBe('data:image/png;base64,iVBORw0KGgo=')
     for (const refused of ['https://example.org/icon.png', 'javascript:alert(1)', 'data:text/html;base64,PGI+', 'data:image/svg+xml;base64,PHN2Zz4=', `data:image/png;base64,${'A'.repeat(MENU_ICON_URL_MAX)}`, 42, undefined]) {
       expect(menuIconUrl(refused), String(refused).slice(0, 40)).toBeUndefined()
+    }
+  })
+
+  it('takes the toolbar icon of an extension of a profile, and no other crx address', () => {
+    const id = 'abcdefghijklmnopabcdefghijklmnop'
+    expect(menuIconUrl(extensionIconUrl(id, 'default'))).toBe(`crx://extension-icon/${id}/32/2?partition=persist%3Aprofile-default`)
+    for (const refused of [`crx://extension-icon/${id}/32/2?partition=persist%3Aprofile-`, `crx://extension-icon/ABC/32/2?partition=persist%3Aprofile-default`, `crx://extension-icon/${id}/32/2?partition=persist%3Aprofile-a%2F..`, `crx://other/${id}/32/2?partition=persist%3Aprofile-default`, `crx://extension-icon/${id}/32/2?partition=persist%3Aprofile-default&x=1`]) {
+      expect(menuIconUrl(refused), refused).toBeUndefined()
     }
   })
 

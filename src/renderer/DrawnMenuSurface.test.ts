@@ -42,6 +42,16 @@ describe('the drawn menu in its view', () => {
     expect([box.style.left, box.style.top]).toEqual(['40px', '60px'])
   })
 
+  it('draws the picture of an entry with its check at the right, and dims the picture while the entry is off (extensions pinned to the bar)', () => {
+    const icon = 'data:image/png;base64,iVBORw0KGgo='
+    const entries = [{ id: 'p0', type: 'checkbox' as const, checked: true, label: 'Alpha', iconUrl: icon }, { id: 'p1', type: 'checkbox' as const, checked: false, label: 'Beta', iconUrl: icon }, { id: 'p2', type: 'checkbox' as const, checked: true, label: 'Gamma' }]
+    act(() => root.render(createElement(DrawnMenuSurface, { menu: { ...MENU, entries }, choose: vi.fn(), close: vi.fn() })))
+    const row = (id: string) => host.querySelector<HTMLElement>(`[data-entry="${id}"]`)!
+    expect([row('p0'), row('p1')].map((one) => [one.getAttribute('aria-checked'), one.querySelector('.lu-menu-img') !== null, one.querySelector('.lu-menu-tick svg') !== null, one.classList.contains('off')])).toEqual([['true', true, true, false], ['false', true, false, true]])
+    // An entry with no picture keeps its check in the first column.
+    expect([row('p2').querySelector('.lu-menu-mark svg') !== null, row('p2').querySelector('.lu-menu-tick')]).toEqual([true, null])
+  })
+
   it('answers the id of the entry chosen', () => {
     const { choose, close } = mount()
     act(() => host.querySelector<HTMLElement>('[data-entry="e2"]')!.click())

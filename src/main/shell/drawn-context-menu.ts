@@ -10,7 +10,8 @@ import { isDangerEntry, isFirstLevelEntry } from './context-menu-kit'
 import { drawnMenus } from './drawn-menu'
 import { popupShareMenu } from './share-menu'
 
-type Template = MenuItemConstructorOptions | MenuItem
+/** An entry of a template; `iconUrl` is read by the drawn menu only (the icon of an extension, page-menu.ts `menuIconUrl`), the system's menu ignores it. */
+type Template = (MenuItemConstructorOptions | MenuItem) & { iconUrl?: string }
 
 /** What turning a template into entries needs from outside it. */
 export interface SourceDeps {
@@ -33,6 +34,7 @@ export function templateSource(item: Template, deps: SourceDeps): MenuSource | n
   if (item.label) source.label = item.label
   if (item.enabled === false) source.enabled = false
   if (item.checked !== undefined) source.checked = item.checked
+  if (item.iconUrl) source.iconUrl = item.iconUrl
   if (accelerator) source.shortcut = formatAcceleratorFor(accelerator, deps.platform)
   if (isDangerEntry(item as MenuItemConstructorOptions)) source.danger = true
   if (isFirstLevelEntry(item as MenuItemConstructorOptions)) source.firstLevel = true

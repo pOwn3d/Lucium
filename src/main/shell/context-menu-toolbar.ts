@@ -4,6 +4,8 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget } from '@shared/ipc'
 import { activeTab } from '@shared/sidebar'
+import { activeProfileId } from '@shared/profiles'
+import { extensionIconUrl } from '@shared/page-menu'
 import { t } from '@shared/i18n'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
@@ -31,13 +33,16 @@ export function extensionsMenuItems(target: Extract<MenuTarget, { kind: 'extensi
   const wanted = Array.isArray(target.hidden) ? target.hidden : []
   const hidden = wanted.flatMap((id) => loaded.filter((extension) => extension.id === id))
   const unpinned = new Set(state.settings.unpinnedExtensions)
+  // The icon the extension has on the bar, drawn by the menu beside its name (the system's menu leaves it out).
+  const profileId = activeProfileId(state)
+  const iconOf = (extension: { id: string }): { iconUrl: string } => ({ iconUrl: extensionIconUrl(extension.id, profileId) })
   return [
-    ...hidden.map((extension): MenuItemConstructorOptions => ({ label: extension.name, click: () => void browser.activateExtension(extension.id).catch((error: unknown) => console.error(`[menu] cannot open ${extension.name}:`, error)) })),
+    ...hidden.map((extension): MenuItemConstructorOptions => ({ label: extension.name, ...iconOf(extension), click: () => void browser.activateExtension(extension.id).catch((error: unknown) => console.error(`[menu] cannot open ${extension.name}:`, error)) })),
     ...(hidden.length > 0 ? ([{ type: 'separator' }] satisfies MenuItemConstructorOptions[]) : []),
     {
       label: t('ctx.epingler-a-la-barre-d-outils'),
       enabled: loaded.length > 0,
-      submenu: loaded.map((extension): MenuItemConstructorOptions => ({ label: extension.name, type: 'checkbox', checked: !unpinned.has(extension.id), click: () => browser.setExtensionPinned(extension.id, unpinned.has(extension.id)) }))
+      submenu: loaded.map((extension): MenuItemConstructorOptions => ({ label: extension.name, type: 'checkbox', checked: !unpinned.has(extension.id), ...iconOf(extension), click: () => browser.setExtensionPinned(extension.id, unpinned.has(extension.id)) }))
     },
     { label: t('menu.gerer-les-extensions'), click: () => browser.openOverlay({ panel: 'settings', pane: 'tools', anchor: 'extensions' }) }
   ]

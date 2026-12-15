@@ -57,9 +57,21 @@ export interface MenuSource {
 /** The longest icon address a menu takes: a 16 px picture (32 px on a Retina screen) is far smaller. */
 export const MENU_ICON_URL_MAX = 64 * 1024
 
-/** `url` when it is a picture carried in the address itself (the view loads nothing else) and small enough; else undefined. */
+/**
+ * The address of the icon an extension shows in the toolbar, served by the `crx:` protocol of the default session (the view of the menu shares it): the
+ * extension's identifier (32 letters a to p), a size, a scale and the profile's partition, and nothing else.
+ */
+const EXTENSION_ICON_URL = /^crx:\/\/extension-icon\/[a-p]{32}\/\d{1,3}\/[012]\?partition=persist%3Aprofile-[A-Za-z0-9_-]{1,64}$/
+
+/** The address of the toolbar icon of the extension `id` in the profile `profileId`, 16 px drawn from the 32 px picture (2 for a Retina screen). */
+export function extensionIconUrl(id: string, profileId: string): string {
+  return `crx://extension-icon/${id}/32/2?partition=${encodeURIComponent(`persist:profile-${profileId}`)}`
+}
+
+/** `url` when it is a picture carried in the address itself, or the toolbar icon of an extension (the view loads nothing else), and small enough; else undefined. */
 export function menuIconUrl(url: unknown): string | undefined {
   if (typeof url !== 'string' || url.length > MENU_ICON_URL_MAX) return undefined
+  if (EXTENSION_ICON_URL.test(url)) return url
   return /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url) ? url : undefined
 }
 

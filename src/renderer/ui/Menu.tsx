@@ -156,7 +156,7 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
             <div
               key={entry.id}
               data-entry={entry.id}
-              className={entry.danger ? 'lu-menu-row danger' : 'lu-menu-row'}
+              className={entry.danger ? 'lu-menu-row danger' : checkable && entry.iconUrl && !entry.checked ? 'lu-menu-row off' : 'lu-menu-row'}
               role={checkable ? `menuitem${entry.type}` : 'menuitem'}
               aria-checked={checkable ? Boolean(entry.checked) : undefined}
               aria-disabled={entry.disabled || undefined}
@@ -171,8 +171,10 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
                 timer.current = setTimeout(() => setOpen(entry.submenu ? { id: entry.id, byKey: false } : null), SUBMENU_DELAY_MS)
               }}
             >
-              {column && <span className="lu-menu-mark">{checkable ? entry.checked && <Icon name="check" /> : entry.iconUrl ? <img className="lu-menu-img" src={entry.iconUrl} alt="" width={16} height={16} /> : entry.icon && <Icon name={entry.icon} />}</span>}
+              {column && <span className="lu-menu-mark">{checkable && !entry.iconUrl ? entry.checked && <Icon name="check" /> : entry.iconUrl ? <img className="lu-menu-img" src={entry.iconUrl} alt="" width={16} height={16} /> : entry.icon && <Icon name={entry.icon} />}</span>}
               <span className="lu-menu-label">{entry.label}</span>
+              {/* An entry that has a picture of its own keeps its check at the right, and a picture dimmed while it is off (the extension pinned to the bar or not). */}
+              {checkable && entry.iconUrl && <span className="lu-menu-tick">{entry.checked && <Icon name="check" />}</span>}
               {entry.shortcut && <span className="lu-menu-shortcut">{entry.shortcut}</span>}
               {entry.submenu && <Icon name="chevron-right" />}
             </div>
