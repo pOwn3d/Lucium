@@ -149,10 +149,13 @@ describe('the stylesheets', () => {
 
   it('of the components take away no focus ring without putting another in its place', () => {
     // The chosen entry of a menu is the one with the focus, drawn by its fill, and so is the option the keys reach in the list of a drop-down (the
-    // focus stays on its button, which keeps its ring); the field of a search takes the ring on its box (`:focus-within`).
+    // focus stays on its button, which keeps its ring); the field of a search takes the ring on its box (`:focus-within`), so its input may drop the ring
+    // that `.lu :focus-visible` would draw (`.lu-search input:focus-visible`) only while that box ring exists, which the two checks below require.
     const removed = rulesOf(uiSheet).filter((rule) => /(^|[;\s])outline:\s*(0|none)\b/.test(rule.body)).flatMap((rule) => rule.selectors)
-    expect(removed.sort()).toEqual(['.lu .lu-menu-row:focus', '.lu .lu-menu-row.active', '.lu-search input'].sort())
+    expect(removed.sort()).toEqual(['.lu .lu-menu-row:focus', '.lu .lu-menu-row.active', '.lu-search input', '.lu-search input:focus-visible'].sort())
     expect(code(uiSheet)).toContain('.lu-search:focus-within { outline: 2px solid var(--accent)')
+    // The box ring is never removed or weakened in the same sheet: no later rule may switch it off.
+    expect(rulesOf(uiSheet).filter((rule) => rule.selectors.includes('.lu-search:focus-within') && /outline:\s*(0|none)\b/.test(rule.body))).toEqual([])
     expect(code(uiSheet)).toMatch(/\.lu:focus-visible, \.lu :focus-visible \{ outline: var\(--focus-largeur\) solid var\(--focus\);/)
   })
 
