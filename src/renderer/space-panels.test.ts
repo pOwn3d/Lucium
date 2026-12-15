@@ -270,16 +270,19 @@ describe('the theme panel', () => {
     expect(markup).toContain('Arrière-plan média')
   })
 
-  it('keeps the advanced controls: the pad, the harmony, the codes', () => {
+  it('keeps the advanced controls: the pad, the codes, and none of the gradient (§ 18.3: the window is one flat colour)', () => {
     const markup = panel()
     expect(markup).toContain('Contrôles de couleur avancés')
-    for (const text of ['Pavé de couleurs', 'Harmonie', 'Code couleur', 'Code du thème', 'Translucidité', 'Couleurs vives', 'Direction du dégradé']) expect(markup, text).toContain(text)
+    for (const text of ['Pavé de couleurs', 'Code couleur', 'Code du thème', 'Translucidité', 'Couleurs vives']) expect(markup, text).toContain(text)
+    for (const text of ['Harmonie', 'Direction du dégradé']) expect(markup, text).not.toContain(text)
   })
 
-  it('offers the colour to start from by name, the hue, the strength and the texture', () => {
+  it('offers the colour to start from by name, the hue and the texture', () => {
     const markup = panel()
     for (const color of NAMED_COLORS) expect(markup).toContain(`aria-label="${color.name()}"`)
-    for (const text of ['Teinte', 'Intensité', 'Texture', 'Couleur de départ']) expect(markup, text).toContain(text)
+    for (const text of ['Teinte', 'Texture', 'Couleur de départ']) expect(markup, text).toContain(text)
+    // The strength of a gradient left with the gradient (§ 18.3).
+    expect(markup).not.toContain('Intensité')
     // The texture is the drop-down of ui/Select.tsx: its four rows are in the markup (the list is hidden while closed), the theme's own one chosen.
     const texture = dropDown(markup, 'Texture')
     expect(texture?.options.map((option) => option.label)).toEqual(['Aucune', 'Grain', 'Fine', 'Grossière'])
