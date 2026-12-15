@@ -174,6 +174,14 @@ describe('the button in the toolbar of a window', () => {
     // The buttons of the bar are 28 px square with a radius of 7 (design handoff § 6.1).
     expect(css).toMatch(/\.tb-button \{ width: 28px; height: 28px; border-radius: 7px;/)
   })
+
+  it('sets its buttons 4 px apart, in both groups of the bar (spec § 6.1)', async () => {
+    const css = ((await import('./toolbar.css?raw')).default as string).replace(/\/\*[\s\S]*?\*\//g, '')
+    const gaps = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selector]) => selector!.trim() === '.tb-left' || selector!.trim() === '.tb-right')
+      .map(([, selector, body]) => [selector!.trim(), /(?:^|;)\s*gap:\s*([^;]+);/.exec(body!)?.[1]?.trim()])
+    expect(gaps).toEqual([['.tb-left', '4px'], ['.tb-right', '4px']])
+  })
 })
 
 describe('the bar with no page', () => {
