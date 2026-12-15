@@ -43,4 +43,13 @@ describe('the private window of the window manager', () => {
     expect(body).toMatch(/bringToFront\(win\)[\s\S]*openOverlay/)
     expect(body).toContain('foreground')
   })
+
+  it('is asked for the foreground where it is opened, and the other windows are not', () => {
+    const start = windowsSource.indexOf('private openEphemeral(')
+    const body = windowsSource.slice(start, windowsSource.indexOf('private keepGuestTitle', start))
+    expect(start).toBeGreaterThan(-1)
+    expect(body).toContain('this.openCommandBarWhenReady(win, overlay, browser, true)')
+    // A normal window opens behind nothing: it keeps the call without the flag.
+    expect(windowsSource).toContain('this.openCommandBarWhenReady(win, overlay, browser)\n')
+  })
 })

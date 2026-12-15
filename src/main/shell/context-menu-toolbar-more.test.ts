@@ -71,6 +71,20 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
     expect(menu({ kind: 'toolbar', id: 'more', folded: true } as never, stateWith([tab()])).labels).toEqual(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels)
   })
 
+  it('draws the two rules of the list as separators, between the groups, and nowhere else', () => {
+    const { items, labels } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab({ url: 'https://exemple.fr/data.json' })], { jsonFormatter: true, qrCode: true }))
+    const rules = items.flatMap((item, index) => (item.type === 'separator' ? [index] : []))
+    expect(rules).toHaveLength(2)
+    // Each rule has an action on both sides: the groups are never empty and never run into each other.
+    for (const index of rules) {
+      expect(items[index - 1]?.type).not.toBe('separator')
+      expect(items[index + 1]?.type).not.toBe('separator')
+      expect(items[index + 1]).toBeDefined()
+    }
+    expect(labels.indexOf('—')).toBeGreaterThan(labels.indexOf('Capturer'))
+    expect(labels[rules[0]! + 1]).toBe('Retoucher ce site')
+  })
+
   it('has nothing to act on without a tab, and no entry for an id it does not know', () => {
     expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([])).items).toEqual([])
     expect(menu({ kind: 'toolbar', id: 'other' as 'more' }, stateWith([tab()])).items).toEqual([])
