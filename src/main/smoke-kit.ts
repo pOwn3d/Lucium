@@ -562,6 +562,35 @@ export const PINNED_SETTINGS = { interfaceTranslated: true, language: 'fr', inte
 export const OPEN_MORE_SETTINGS = `(() => { if (!document.querySelector('.settings-content .pref-section')) return false; const b = document.querySelector('.settings-content .more-settings-toggle[aria-expanded="false"]'); if (b) b.click(); return document.querySelector('.settings-content .more-settings-toggle[aria-expanded="false"]') === null })()`
 
 /**
+ * The drop-downs of the interface (renderer/ui/Select.tsx) are no `<select>`: a button of role combobox that carries its value in `data-value` (and
+ * `aria-disabled="true"` when it is off), and the list it names with `aria-controls`, whose options (`role="option"`, their own `data-value`) take a click
+ * even while the list is closed. These two build the scripts a suite runs in the page to read and to drive one; `selector` is the CSS selector of the
+ * button, such as `[role="combobox"][aria-label="Mode de veille"]`. smoke-kit-select.test.ts holds them to the markup of the component.
+ *
+ * `dropDownValueOf`: the script that answers the value the drop-down shows (the `value` of its option), or null when the page has no such drop-down.
+ */
+export const dropDownValueOf = (selector: string): string => `document.querySelector(${JSON.stringify(selector)})?.dataset.value ?? null`
+
+/**
+ * The script that chooses the option of `value` as a click on it does, and answers 'ok' once the click is made. It answers what stopped it otherwise, so that a
+ * check fails with the reason: 'missing' (no such drop-down), 'disabled' (a drop-down that is off refuses what a person cannot do: its list never opens),
+ * 'no such option', 'option disabled'.
+ */
+export function chooseInDropDown(selector: string, value: string): string {
+  return `(() => {
+    const button = document.querySelector(${JSON.stringify(selector)})
+    if (!button) return 'missing'
+    if (button.getAttribute('aria-disabled') === 'true') return 'disabled'
+    const list = document.getElementById(button.getAttribute('aria-controls') ?? '')
+    const option = [...(list?.querySelectorAll('[role="option"]') ?? [])].find((o) => o.dataset.value === ${JSON.stringify(value)})
+    if (!option) return 'no such option'
+    if (option.getAttribute('aria-disabled') === 'true') return 'option disabled'
+    option.click()
+    return 'ok'
+  })()`
+}
+
+/**
  * A pattern written with ordinary spaces that also matches the non-breaking ones: the French texts of the interface get theirs when they are
  * read (shared/french-typography.ts), and a check is written the way one types. A space inside a character class is left as it is.
  */

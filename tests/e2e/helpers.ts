@@ -9,7 +9,7 @@ import { createServer as createSecureServer } from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { effectiveAccelerator } from '../../src/shared/keybindings'
 import { screenOf, type PanelSizes, type ScreenInfo } from '../../src/shared/panel-scale'
 import { platformOf } from '../../src/shared/platform'
@@ -162,6 +162,35 @@ export async function openMoreSettings(settings: Page): Promise<void> {
     for (const fold of document.querySelectorAll<HTMLDetailsElement>('main.settings-content details.feature-fold:not([open])')) fold.open = true
   })
   await expect(settings.locator('main.settings-content details.feature-fold:not([open])')).toHaveCount(0)
+}
+
+/**
+ * The entries of a drop-down of the interface (src/renderer/ui/Select.tsx), read from the list its button names with `aria-controls` (the list is in the
+ * page, hidden, while it is closed): the value of each entry and whether it is greyed out. `menu` is the button, the element of role combobox.
+ */
+export async function dropDownEntries(menu: Locator): Promise<Array<{ value: string; disabled: boolean }>> {
+  return menu.evaluate((button) =>
+    [...(document.getElementById(button.getAttribute('aria-controls') ?? '')?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].map((entry) => ({
+      value: entry.dataset['value'] ?? '',
+      disabled: entry.getAttribute('aria-disabled') === 'true'
+    }))
+  )
+}
+
+/**
+ * Chooses an entry of a drop-down of the interface as the user does: a click on its button opens the list, a click on the entry takes it. The entry is
+ * found by its place in the list (its value may hold any character, a selector would have to quote it), so the list must be the one the button names.
+ */
+export async function chooseEntry(menu: Locator, value: string): Promise<void> {
+  const entries = await dropDownEntries(menu)
+  const index = entries.findIndex((entry) => entry.value === value)
+  if (index < 0) throw new Error(`the drop-down has no entry of value "${value}" (it has: ${entries.map((entry) => `"${entry.value}"`).join(', ')})`)
+  const list = menu.page().locator(`[id="${await menu.getAttribute('aria-controls')}"]`)
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  await list.locator('[role="option"]').nth(index).click()
+  // The list closes with the choice: the next click on the button opens it again instead of closing it.
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
 }
 
 /** The subpages whose row the page of the Settings shown draws (src/shared/settings-subpages.ts), by their name: the lists and the editors. */

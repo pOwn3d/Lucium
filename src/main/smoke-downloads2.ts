@@ -22,7 +22,7 @@ import { menuItems } from './shell/context-menus'
 import { setDownloadUi } from './shell/download-ui'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf } from './smoke-kit'
+import { chooseInDropDown, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -752,8 +752,9 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     check('folders: dragging a page onto the header of a folder puts it in the folder', (await dnd(rowSel(1), '.readlater-folder-head')) && (await waitFor(() => state().readLater.find((i) => i.id === idOf(1))?.folderId === folderId, 3000)), JSON.stringify(state().readLater.map((i) => [i.url.slice(-6), i.folderId])))
     check('folders: ...the row is now inside the folder’s own list', await waitFor(async () => (await countOf(ui, `.readlater-folder[data-folder="${folderId}"] .readlater-row`)) === 1, 3000))
     check('folders: the pages still counted are all there (nothing lost)', state().readLater.length === baseline + 3 && (await textOf(ui, '.readlater-count')) === String(baseline + 3))
-    const select = `${rowSel(2)} .readlater-folder-select`
-    const moved = await evaluate<boolean>(ui, `(() => { const s = document.querySelector(${JSON.stringify(select)}); if (!s) return false; const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; setter.call(s, ${JSON.stringify(folderId)}); s.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
+    // The folder menu of a row is a drop-down (the button of role combobox inside .readlater-folder-select): chosen by a click on its option.
+    const folderMenu = `${rowSel(2)} .readlater-folder-select [role="combobox"]`
+    const moved = (await evaluate<string>(ui, chooseInDropDown(folderMenu, folderId))) === 'ok'
     check('folders: the menu of a row (the keyboard way) puts a page in a folder too', moved && (await waitFor(() => state().readLater.find((i) => i.id === idOf(2))?.folderId === folderId, 3000)))
     // The panel draws a moment after the state changes: what follows drops on rows as they are drawn, so wait for the drawing, not only the state.
     await waitFor(async () => (await countOf(ui, `.readlater-folder[data-folder="${folderId}"] .readlater-row`)) === 2, 3000)

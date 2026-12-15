@@ -14,7 +14,7 @@ import { SETTINGS_PAGES, type SettingsAnchor, type SettingsPage } from '@shared/
 import { defaultSettings, type Settings } from '@shared/model'
 import { littleForms } from '@shared/little-name'
 import type { SmokeContext } from './smoke'
-import { noteCheck, OPEN_MORE_SETTINGS, primaryModifier, skippedBecause, sleep, waiterOf, checkWhere, FACTS, onMac, SYSTEM } from './smoke-kit'
+import { chooseInDropDown, dropDownValueOf, noteCheck, OPEN_MORE_SETTINGS, primaryModifier, skippedBecause, sleep, waiterOf, checkWhere, FACTS, onMac, SYSTEM } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -101,19 +101,21 @@ const pressKey = async (wc: WebContents, keyCode: string, modifiers: Array<'shif
   await sleep(200)
 }
 
-/** Sets an input or a select the way React notices (the native setter, then the event it listens to). */
+/** Sets an input the way React notices (the native setter, then the event it listens to). */
 const setValue = (wc: WebContents, selector: string, value: string): Promise<unknown> =>
   evaluate(
     wc,
     `(() => {
       const el = document.querySelector(${JSON.stringify(selector)})
       if (!el) return 'missing'
-      const select = el instanceof HTMLSelectElement
-      Object.getOwnPropertyDescriptor(select ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(value)})
-      el.dispatchEvent(new Event(select ? 'change' : 'input', { bubbles: true }))
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(value)})
+      el.dispatchEvent(new Event('input', { bubbles: true }))
       return 'ok'
     })()`
   )
+
+/** Chooses an entry of a drop-down of the window (ui/Select.tsx) as a click on it does; answers 'ok', or what stopped it (smoke-kit.ts, chooseInDropDown). */
+const chooseIn = (wc: WebContents, selector: string, value: string): Promise<string> => evaluate<string>(wc, chooseInDropDown(selector, value))
 
 /** Whether `inner` lies inside `outer` (nothing clipped), give or take `slack` px. */
 const inside = (inner: Rect | null | undefined, outer: Rect | null | undefined, slack = 1) =>
@@ -292,10 +294,10 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('a switch that is on is not the colour of one that is off', switchColours.on !== null && switchColours.off !== null && switchColours.on !== switchColours.off, JSON.stringify(switchColours))
     // The launch is a preset whose menu writes the windows of the last session and the loading of the tabs: « Une seule fenêtre », then back.
     remember('restoreWindows', 'loadAllTabsAtLaunch')
-    const launchMenu = '.settings-content [data-mirror] select[aria-label="Quand vous ouvrez Lucium"]'
-    await setValue(wc, launchMenu, 'une-fenetre')
+    const launchMenu = '.settings-content [data-mirror] [role="combobox"][aria-label="Quand vous ouvrez Lucium"]'
+    await chooseIn(wc, launchMenu, 'une-fenetre')
     const oneWindow = await waitFor(() => settings().restoreWindows === false && settings().loadAllTabsAtLaunch === false, 3000)
-    await setValue(wc, launchMenu, 'affiches')
+    await chooseIn(wc, launchMenu, 'affiches')
     check('the mirror of « Quand vous ouvrez Lucium » changes the very settings, and back', oneWindow && (await waitFor(() => settings().restoreWindows === true, 3000)), JSON.stringify({ restoreWindows: settings().restoreWindows, loadAllTabsAtLaunch: settings().loadAllTabsAtLaunch }))
     // The text as the window draws it, with the non-breaking spaces inside the quotation marks (french-typography.ts).
     await clickOn(wc, '.settings-content .home-open', frenchSpaces('Ouvrir « Vie privée et sécurité »'))
@@ -337,7 +339,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('the first peek switch changes the setting', await flips(wc, onMac('Coup d’œil avec ⇧-clic sur un lien', 'Coup d’œil avec Maj-clic sur un lien'), 'peekWithShift'))
     check('the second peek switch changes the setting', await flips(wc, 'Coup d’œil pour les liens vers d’autres sites', 'peekOnExternalLinks'))
     remember('littleArcArchiveHours')
-    await setValue(wc, `select[aria-label="Fermer et archiver les ${little.p} oubliées"]`, '24')
+    await chooseIn(wc, `[role="combobox"][aria-label="Fermer et archiver les ${little.p} oubliées"]`, '24')
     check('the delay menu changes how long mini-windows are kept', await waitFor(() => settings().littleArcArchiveHours === 24, 3000), String(settings().littleArcArchiveHours))
 
     // Link routing, on its subpage « Diriger les liens de certains sites vers un espace ».
@@ -350,7 +352,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('a rule cannot be added without a site and a space', await addDisabled())
     await clickOn(wc, `${routes} input[aria-label="Site"]`)
     await typeKeys(wc, 'smoke-route.example')
-    await setValue(wc, `${routes} select[aria-label="Espace"]`, space.id)
+    await chooseIn(wc, `${routes} [role="combobox"][aria-label="Espace"]`, space.id)
     check('with both, it can', await waitFor(async () => !(await addDisabled()), 3000))
     await clickOn(wc, `${routes} .pref-form .button`, 'Ajouter')
     check('adding it routes the site to the space', await waitFor(() => settings().linkRoutes.some((r) => r.host === 'smoke-route.example' && r.spaceId === space.id), 3000), JSON.stringify(settings().linkRoutes))
@@ -519,20 +521,20 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
 
     check('“Inclure les suggestions de recherche” changes the setting', await flips(wc, 'Inclure les suggestions de recherche', 'searchSuggestions'))
     remember('searchUrlTemplate')
-    await setValue(wc, '.profile-details select[aria-label="Moteur de recherche"]', 'Google')
+    await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Moteur de recherche"]', 'Google')
     check('the search engine menu changes the engine of the default profile', await waitFor(() => settings().searchUrlTemplate.includes('google.'), 3000), settings().searchUrlTemplate)
     // "Personnalisé" leads to the address of an engine of one's own; the settings keep it only once it can search (a half-typed one would be put back to the old engine).
-    await setValue(wc, '.profile-details select[aria-label="Moteur de recherche"]', '__custom__')
+    await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Moteur de recherche"]', '__custom__')
     check('“Personnalisé” opens the search dialog with the address of the engine', (await waitRect(wc, '.dialog')) !== null && (await textOf(wc, '.dialog h2')) === 'Réglages de la recherche' && (await count(wc, '.dialog input[aria-label="Adresse de recherche"]')) === 1)
     await clickOn(wc, '.dialog input[aria-label="Adresse de recherche"]')
     await typeKeys(wc, 'https://moteur.example/?q=')
     check('a half-typed address is not kept and is flagged: the engine stays', settings().searchUrlTemplate.includes('google.') && (await count(wc, '.dialog [role=alert]')) === 1, settings().searchUrlTemplate)
     await typeKeys(wc, '%s')
     check('once it can search, the address is the engine of the profile', await waitFor(() => settings().searchUrlTemplate === 'https://moteur.example/?q=%s', 3000), settings().searchUrlTemplate)
-    check('…and the engine menu says “Personnalisé”', (await evaluate<string>(wc, `document.querySelector('.profile-details select[aria-label="Moteur de recherche"]').value`)) === '__custom__')
+    check('…and the engine menu says “Personnalisé”', (await evaluate<string | null>(wc, dropDownValueOf('.profile-details [role="combobox"][aria-label="Moteur de recherche"]'))) === '__custom__')
     await pressKey(wc, 'Escape')
     await waitFor(async () => (await count(wc, '.dialog')) === 0, 3000)
-    await setValue(wc, '.profile-details select[aria-label="Archiver les onglets du jour inactifs"]', '24')
+    await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Archiver les onglets du jour inactifs"]', '24')
     check('“Archiver les onglets du jour inactifs” changes the delay', await waitFor(() => settings().autoArchiveHours === 24, 3000), String(settings().autoArchiveHours))
     check('and says what it does', (await waitFor(async () => (await textOf(wc, '.profile-details .pref-message')).includes('après 1 jour'), 3000)), await textOf(wc, '.profile-details .pref-message'))
     patch({ autoArchiveHours: 12 })

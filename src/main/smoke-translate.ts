@@ -146,7 +146,7 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
     browser.openOverlay({ panel: 'translate' })
     check('translate: the panel opens', await waitFor(() => browser.currentPanel() === 'translate'))
     check('translate: and draws itself', await waitFor(async () => (await ui.executeJavaScript(`document.querySelector('[data-sheet="translate"] h2')?.textContent ?? ''`)) === 'Traduire cette page'))
-    check('translate: the language of the page is read from the page (French)', await waitFor(async () => (await ui.executeJavaScript(`document.querySelector('#translate-from')?.value ?? ''`)) === 'fr'))
+    check('translate: the language of the page is read from the page (French)', await waitFor(async () => (await ui.executeJavaScript(`document.querySelector('#translate-from')?.getAttribute('data-value') ?? ''`)) === 'fr'))
     check('translate: opening the panel asked the network for nothing', requested.length === 0, requested.join(','))
 
     patch({ translateTarget: 'en' })

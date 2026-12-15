@@ -24,25 +24,23 @@ test('the settings window shows its eleven pages, each with its content', async 
 })
 
 /**
- * The menu buttons of the page whose value is wider than the room inside them (their width less the padding that holds the chevrons and the icon),
- * as « value: needed > room ». Runs in the page of the Settings: a hidden copy of the text, in the font of the button, gives the width it needs.
+ * The menu buttons of the page whose value is wider than the room inside them (their width less the padding that holds the chevron and the icon), as
+ * « value: needed > room ». Runs in the page of the Settings. The value of a drop-down (src/renderer/ui/Select.tsx) is a span of its own that the button cuts
+ * with an ellipsis, so the text is cut when what the span holds is wider than the span.
  */
 function cutMenus(): string[] {
-  const probe = document.createElement('span')
-  probe.style.cssText = 'position: absolute; left: -10000px; top: 0; visibility: hidden; white-space: pre'
-  document.body.append(probe)
   const cut: string[] = []
-  for (const select of document.querySelectorAll<HTMLSelectElement>('main.settings-content select')) {
-    if (!select.checkVisibility()) continue
-    const style = getComputedStyle(select)
-    Object.assign(probe.style, { fontFamily: style.fontFamily, fontSize: style.fontSize, fontWeight: style.fontWeight, fontStyle: style.fontStyle, letterSpacing: style.letterSpacing })
-    probe.textContent = select.selectedOptions[0]?.textContent ?? ''
-    const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-    const needed = probe.getBoundingClientRect().width
-    // One pixel of slack: the text of the button and its copy are laid out apart, and may round differently.
-    if (needed > room + 1) cut.push(`${probe.textContent}: ${Math.ceil(needed)}px > ${Math.floor(room)}px`)
+  for (const menu of document.querySelectorAll<HTMLElement>('main.settings-content [role="combobox"]')) {
+    if (!menu.checkVisibility()) continue
+    const value = menu.querySelector<HTMLElement>('.lu-select-value')
+    // A drop-down without its value span would be skipped by the measure: it is reported instead, so that the test cannot pass on nothing.
+    if (!value) {
+      cut.push(`${menu.getAttribute('aria-label') ?? '?'}: no .lu-select-value to measure`)
+      continue
+    }
+    // One pixel of slack: the width of the text and the width of the span are rounded apart.
+    if (value.scrollWidth > value.clientWidth + 1) cut.push(`${value.textContent}: ${value.scrollWidth}px > ${value.clientWidth}px`)
   }
-  probe.remove()
   return cut
 }
 

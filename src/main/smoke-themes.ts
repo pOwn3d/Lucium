@@ -12,7 +12,7 @@ import { READY_THEMES } from '@shared/theme-presets'
 import type { SmokeContext } from './smoke'
 import { menuItems, showMenu } from './shell/context-menus'
 import { loadState } from './store'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, noteCheck, sleep, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -264,7 +264,7 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   check('the ten named colours are there, and a click on one gives the space that colour first', (await count(ui, '.tp-swatch')) === 10 && (await click(ui, '.tp-swatch', 3)) && (await waitFor(() => themeOf(b).baseColors[0] === '#e05d5d')), JSON.stringify(themeOf(b).baseColors))
   await evaluate(ui, `(() => { const r = document.querySelector('.tp-sliders label:nth-child(2) input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(r, '40'); r.dispatchEvent(new Event('input', { bubbles: true })) })()`)
   check('the strength slider sets the intensity', await waitFor(() => Math.abs(themeOf(b).intensity - 0.4) < 0.01), String(themeOf(b).intensity))
-  await evaluate(ui, `(() => { const r = document.querySelector('.tp-sliders select'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(r, 'fine'); r.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+  await evaluate(ui, chooseInDropDown('.tp-sliders [role="combobox"]', 'fine'))
   check('the texture select sets the texture, with an amount to see it', await waitFor(() => themeOf(b).overlay === 'fine' && themeOf(b).noise > 0), JSON.stringify([themeOf(b).overlay, themeOf(b).noise]))
   // « Réinitialiser » goes back to the theme the panel opened with (ThemeEditor.tsx, as Escape does), not to the last ready theme applied from the list: B is its
   // own again, and Dracula is picked once more for the checks of the state on disk and of the code fields that follow.

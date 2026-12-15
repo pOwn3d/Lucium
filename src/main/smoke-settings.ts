@@ -10,7 +10,7 @@ import { BrowserWindow as ElectronWindow, type WebContents } from 'electron'
 import type { OverlayRequest } from '@shared/ipc'
 import { NAMED_COLORS } from '@shared/theme-colors'
 import type { SmokeContext } from './smoke'
-import { sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -90,19 +90,21 @@ const pressKey = async (wc: WebContents, keyCode: string): Promise<void> => {
 const evaluate = <T>(wc: WebContents, script: string): Promise<T> => wc.executeJavaScript(script) as Promise<T>
 const textOf = (wc: WebContents, selector: string): Promise<string> => evaluate(wc, `document.querySelector(${JSON.stringify(selector)})?.textContent ?? ''`)
 
-/** Sets an input or a select the way React notices (the native setter, then the event it listens to). */
+/** Sets an input the way React notices (the native setter, then the event it listens to). */
 const setValue = (wc: WebContents, selector: string, value: string): Promise<unknown> =>
   evaluate(
     wc,
     `(() => {
       const el = document.querySelector(${JSON.stringify(selector)})
       if (!el) return 'missing'
-      const select = el instanceof HTMLSelectElement
-      Object.getOwnPropertyDescriptor(select ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(value)})
-      el.dispatchEvent(new Event(select ? 'change' : 'input', { bubbles: true }))
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(value)})
+      el.dispatchEvent(new Event('input', { bubbles: true }))
       return 'ok'
     })()`
   )
+
+/** Chooses an entry of a drop-down of the interface (ui/Select.tsx) as a click on it does; answers 'ok', or what stopped it (smoke-kit.ts, chooseInDropDown). */
+const chooseIn = (wc: WebContents, selector: string, value: string): Promise<string> => evaluate<string>(wc, chooseInDropDown(selector, value))
 
 export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<void> {
   const { browser, store, win, overlayView } = ctx
@@ -148,7 +150,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     const gradientAfter = await evaluate<string>(ui, `getComputedStyle(document.querySelector('.spacecreate-preview')).backgroundImage`)
     check('the preview shows the new colours live', gradientAfter !== gradientBefore && gradientAfter.includes('linear-gradient'), `${gradientBefore} -> ${gradientAfter}`)
 
-    await setValue(ui, '.spacecreate select', '__new__')
+    await chooseIn(ui, '.spacecreate [role="combobox"]', '__new__')
     check('“Nouveau profil…” asks for a name and moves the cursor to it', (await waitRect(ui, '.spacecreate input.new-profile')) !== null && (await evaluate<boolean>(ui, `document.activeElement === document.querySelector('.spacecreate input.new-profile')`)))
     check('with no name for the profile, “Créer l’espace” is off', await createDisabled())
     await typeKeys(ui, 'travail')
@@ -279,15 +281,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
   }
   const clickText = (wc: WebContents, text: string, scope = 'button') =>
     evaluate<string>(wc, `(() => { const el = [...document.querySelectorAll(${JSON.stringify(scope)})].find((e) => e.textContent.trim().includes(${JSON.stringify(text)})); if (!el) return 'missing'; el.click(); return 'ok' })()`)
-  const setArchive = (wc: WebContents, hours: number) =>
-    evaluate<string>(wc, `(() => {
-      const row = [...document.querySelectorAll('.pref-row')].find((r) => r.textContent.includes('Archiver les onglets du jour inactifs'))
-      const el = row?.querySelector('select')
-      if (!el) return 'missing'
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, ${JSON.stringify(String(hours))})
-      el.dispatchEvent(new Event('change', { bubbles: true }))
-      return 'ok'
-    })()`)
+  const setArchive = (wc: WebContents, hours: number) => chooseIn(wc, '[role="combobox"][aria-label="Archiver les onglets du jour inactifs"]', String(hours))
 
   // The editor of the shortcuts is on its subpage of Clavier et souris (`#keyboard/shortcuts`; `#navigation/shortcuts` leads there too).
   await section('the shortcuts pane', async () => {

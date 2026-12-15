@@ -24,7 +24,7 @@ import type { Settings } from '@shared/model'
 import { showMenu } from './shell/context-menus'
 import { setImageChooserForTest } from './shell/space-images-electron'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, requestAnswered, sleep, steadyValue, waiterOf, opensslCommand, FACTS, onMac } from './smoke-kit'
+import { chooseInDropDown, noteCheck, recorderOf, requestAnswered, sleep, steadyValue, waiterOf, opensslCommand, FACTS, onMac } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -302,9 +302,10 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     }
     // « Côté de la barre latérale »: a menu « À gauche / À droite » that writes sidebarRight, chosen as a person chooses an entry.
     check('settings: the page appearance is shown', await showPage('appearance'))
-    const side = `document.querySelector('.settings-content .pref-row[data-setting="sidebarRight"]:not([data-mirror]) select')`
-    const chooseSide = (value: 'true' | 'false') => evaluate<string>(sw, `(() => { const el = ${side}; if (!el) return 'missing'; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event('change', { bubbles: true })); return 'ok' })()`)
-    const sideMenu = await evaluate<{ label: string; options: string[]; value: string } | null>(sw, `(() => { const el = ${side}; return el ? { label: el.getAttribute('aria-label') ?? '', options: [...el.options].map((o) => o.textContent), value: el.value } : null })()`)
+    const sideSelector = '.settings-content .pref-row[data-setting="sidebarRight"]:not([data-mirror]) [role="combobox"]'
+    const side = `document.querySelector(${JSON.stringify(sideSelector)})`
+    const chooseSide = (value: 'true' | 'false') => evaluate<string>(sw, chooseInDropDown(sideSelector, value))
+    const sideMenu = await evaluate<{ label: string; options: string[]; value: string } | null>(sw, `(() => { const el = ${side}; if (!el) return null; const list = document.getElementById(el.getAttribute('aria-controls') ?? ''); return { label: el.getAttribute('aria-label') ?? '', options: [...(list?.querySelectorAll('[role="option"]') ?? [])].map((o) => o.textContent), value: el.dataset.value ?? '' } })()`)
     check('settings: « Côté de la barre latérale » is a menu « À gauche / À droite », on the left', sideMenu?.label === 'Côté de la barre latérale' && JSON.stringify(sideMenu.options) === JSON.stringify(['À gauche', 'À droite']) && sideMenu.value === 'false' && settings().sidebarRight === false, JSON.stringify(sideMenu))
     const right = (await chooseSide('true')) === 'ok' && (await waitFor(() => settings().sidebarRight === true, 3000))
     const left = (await chooseSide('false')) === 'ok' && (await waitFor(() => settings().sidebarRight === false, 3000))

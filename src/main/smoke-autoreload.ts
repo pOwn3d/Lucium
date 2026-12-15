@@ -14,7 +14,7 @@ import { parseSavedState } from '@shared/sidebar'
 import type { SmokeContext } from './smoke'
 import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, recorderOf, sleep, slowPageReloadedOnTime, waiterOf } from './smoke-kit'
+import { chooseInDropDown, dropDownValueOf, noteCheck, recorderOf, sleep, slowPageReloadedOnTime, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { anySpace } from './smoke-kit'
 
@@ -296,6 +296,8 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     const panelText = (selector: string) => ask<string | null>(`document.querySelector(${JSON.stringify(selector)})?.textContent ?? null`)
     const primaryDisabled = () => ask<boolean | null>(`document.querySelector('.auto-reload .tk-btn.primary')?.disabled ?? null`)
     const fieldValue = () => ask<string | null>(`document.querySelector('.auto-reload input')?.value ?? null`)
+    // The unit of the interval is the one drop-down of the panel.
+    const unitMenu = '.auto-reload [role="combobox"]'
     /** Opens the panel and waits for a new instance of it: the one that was on screen before is marked, and does not count. */
     const openPanel = async (tabId: string): Promise<boolean> => {
       await ask(`document.querySelectorAll('.auto-reload').forEach((e) => e.setAttribute('data-stale', ''))`)
@@ -308,9 +310,9 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     }
     ;(submenuOf(sel).find((i) => i.label === 'Personnalisé…')?.click as (() => void) | undefined)?.()
     check('autoreload: Personnalisé… opens the panel of this tab', browser.currentPanel() === 'autoreload' && (await waitFor(async () => (await fieldValue()) !== null)))
-    check('autoreload: it starts from the tab\'s own interval (1 minute)', (await fieldValue()) === '1' && (await ask(`document.querySelector('.auto-reload select').value`)) === 'minutes')
+    check('autoreload: it starts from the tab\'s own interval (1 minute)', (await fieldValue()) === '1' && (await ask(dropDownValueOf(unitMenu))) === 'minutes')
     await replaceField('3')
-    await oc.executeJavaScript(`(() => { const s = document.querySelector('.auto-reload select'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'seconds'); s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+    await oc.executeJavaScript(chooseInDropDown(unitMenu, 'seconds'))
     await waitFor(async () => (await panelText('.auto-reload [role=alert]')) === 'Au moins 5 secondes.')
     check('autoreload: an interval that is too short is explained, and cannot be applied', (await panelText('.auto-reload [role=alert]')) === 'Au moins 5 secondes.' && (await primaryDisabled()) === true, String(await panelText('.auto-reload [role=alert]')))
     await pressEnter(oc)
@@ -321,7 +323,7 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     check('autoreload: 90 s is not one of the module\'s: the menu checks Personnalisé…, with the interval', (() => { const checked = submenuOf(sel).find((i) => i.checked === true); return checked?.label === frenchSpaces('Personnalisé… (1 min 30 s)') })())
     // As soon as a reload is scheduled the tooltip carries the time left, then the interval (see the check of the 30 s above).
     check('autoreload: the mark says so', await waitFor(async () => anySpace(/^Actualisation dans .+ \(toutes les 1 min 30 s\)\nArrêter l’actualisation automatique$/).test((await mark(sel))?.title ?? '')))
-    check('autoreload: reopened, the panel shows the interval in the unit that fits (90 seconds)', (await openPanel(sel)) && (await fieldValue()) === '90' && (await ask(`document.querySelector('.auto-reload select').value`)) === 'seconds', `${await fieldValue()}`)
+    check('autoreload: reopened, the panel shows the interval in the unit that fits (90 seconds)', (await openPanel(sel)) && (await fieldValue()) === '90' && (await ask(dropDownValueOf(unitMenu))) === 'seconds', `${await fieldValue()}`)
     check('autoreload: Désactiver in the panel turns the setting off and closes it', (await clickOn(oc, '.auto-reload .tk-btn.danger')) && (await waitFor(() => tabs().find((t) => t.id === sel)?.autoReload === undefined)) && browser.currentPanel() === null)
     check('autoreload: a tab without the setting starts the panel at 30 seconds, and Désactiver is greyed out', (await openPanel(sel)) && (await fieldValue()) === '30' && (await ask(`document.querySelector('.auto-reload .tk-btn.danger').disabled`)) === true)
     check('autoreload: Annuler closes the panel and changes nothing', (await clickOn(oc, '.auto-reload .tk-btn', 'Annuler')) && browser.currentPanel() === null && tabs().find((t) => t.id === sel)?.autoReload === undefined)

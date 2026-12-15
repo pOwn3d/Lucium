@@ -22,7 +22,7 @@ import { PAGE_MARGIN, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
 import type { OverlayRequest } from '@shared/ipc'
 import type { SmokeContext } from './smoke'
 import { systemScrollBars } from './shell/system-scroll-bars'
-import { noteCheck, OPEN_MORE_SETTINGS, openSiteSections, recorderOf, sleep, waiterOf, checkWhere, FACTS } from './smoke-kit'
+import { chooseInDropDown, dropDownValueOf, noteCheck, OPEN_MORE_SETTINGS, openSiteSections, recorderOf, sleep, waiterOf, checkWhere, FACTS } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -520,12 +520,13 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     await waitFor(() => onCategory(sw, 'appearance', 'Apparence'), 6000)
     // The rows of the websites and of the window wait in « Plus de réglages »: opened, so that they can be reached.
     await waitFor(() => evaluate<boolean>(sw, OPEN_MORE_SETTINGS), 3000)
-    const menuOf = (label: string) => `[...document.querySelectorAll('select')].find((s) => s.getAttribute('aria-label') === ${JSON.stringify(label)})`
-    await waitFor(() => evaluate<boolean>(sw, `!!${menuOf('Contraste de la page pour tous les sites')}`), 6000)
+    // The menus of the window are drop-downs (ui/Select.tsx): a button of role combobox, named by its label.
+    const menuOf = (label: string) => `[role="combobox"][aria-label=${JSON.stringify(label)}]`
+    await waitFor(() => evaluate<boolean>(sw, `!!document.querySelector(${JSON.stringify(menuOf('Contraste de la page pour tous les sites'))})`), 6000)
     /** Chooses an entry of a menu of the window (scrolled into view first); false when there is no such menu, so that the check fails instead of the run. */
     const chooseIn = (label: string, value: string) =>
-      evaluate<boolean>(sw, `(() => { const s = ${menuOf(label)}; if (!s) return false; s.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, ${JSON.stringify(value)}); s.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
-    check('a11y dark: Settings › Apparence has the menu “Contraste de la page pour tous les sites”, on Sombre', await evaluate<boolean>(sw, `${menuOf('Contraste de la page pour tous les sites')}?.value === 'dark'`))
+      evaluate<boolean>(sw, `(() => { document.querySelector(${JSON.stringify(menuOf(label))})?.scrollIntoView({ block: 'center' }); return ${chooseInDropDown(menuOf(label), value)} === 'ok' })()`)
+    check('a11y dark: Settings › Apparence has the menu “Contraste de la page pour tous les sites”, on Sombre', (await evaluate<string | null>(sw, dropDownValueOf(menuOf('Contraste de la page pour tous les sites')))) === 'dark')
     check('a11y dark: …Apparence holds the groups of the websites and of the window, and « Pour commencer » holds neither', await (async () => {
       const groups = (text: string) => [text.includes('Apparence des sites'), text.includes('Effet de verre de la fenêtre')]
       const inAppearance = groups(await evaluate<string>(sw, `document.querySelector('.settings-content')?.textContent ?? ''`))
@@ -556,7 +557,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     // The menu for every site is on the page: back there by the way back of the subpage.
     await evaluate(sw, `document.querySelector('.subpage-back')?.click()`)
     await waitFor(async () => (await heading()) === 'Apparence', 6000)
-    await waitFor(() => evaluate<boolean>(sw, `!!${menuOf('Contraste de la page pour tous les sites')}`), 6000)
+    await waitFor(() => evaluate<boolean>(sw, `!!document.querySelector(${JSON.stringify(menuOf('Contraste de la page pour tous les sites'))})`), 6000)
     const toggled = await chooseIn('Contraste de la page pour tous les sites', 'original')
     check('a11y dark: choosing Original for every site turns the mode off everywhere, live', toggled && (await waitFor(() => settings().readableMode === 'original', 4000)) && (await waitFor(async () => !(await isRecoloured(light)) && !(await isRecoloured(sameServer)), 6000)))
     check('a11y dark: off again, no page keeps the recolouring (nothing is left behind)', await waitFor(async () => !(await isRecoloured(light)) && !(await isRecoloured(dark)) && !(await isRecoloured(bare)), 6000))
