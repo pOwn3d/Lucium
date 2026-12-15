@@ -9,6 +9,7 @@ import { ariaKeyShortcut, commandPress, platformOf } from '@shared/platform'
 import type { HistoryEntry, SiteSearch } from '@shared/model'
 import { copyableUrl } from '@shared/copy-url'
 import { activeTab } from '@shared/sidebar'
+import { splitPartnerFor } from '@shared/split-partner'
 import { activeProfileId } from '@shared/profiles'
 import { privateEntryButtons } from '@shared/private-window'
 import { listedInPrivateMode, opensAsAddress, rowAddress, opensPrivately, privatePageOf, privatePress, privatePreview, refusedInPrivate } from '@shared/command-bar-private'
@@ -119,6 +120,8 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   // The « Privé » mode, and the last thing said about it (a screen reader hears it; a refusal is on screen too). Never remembered: the bar starts without it.
   const [privateWanted, setPrivateWanted] = useState(false)
   const [privateSaid, setPrivateSaid] = useState<'on' | 'off' | 'refused' | null>(null)
+  // A page picked for the right pane that no tab can be opened for: the bar stays open and says so, as it does for a private line.
+  const [splitRefused, setSplitRefused] = useState(false)
   // What "Copier" and "Coller" last did, for a moment (bar-clipboard.ts); the clock that takes it away stops with the bar.
   const [clip, setClip] = useState<BarClipNotice | null>(null)
   const clock = useRef<ReturnType<typeof noticeClock> | null>(null)
@@ -380,6 +383,21 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   const go = (input: string) => (little ? api().littleAction(little.id, `go:${input}`) : privateOn ? submitPrivately(input) : api().submitUrl(input, mode))
   const dismiss = () => (little ? api().littleAction(little.id, 'close') : api().closeOverlay())
 
+  /**
+   * An open tab picked for the right pane (the bar opened for « Vue scindée »): a plain tab of this space is paired as it is; a pinned one, a favourite's page,
+   * one of another space or one already in a split view is opened again as a copy in this space, and the original stays where it is (shared/split-partner.ts).
+   * Never silent: a page with no address to copy is said on the bar, which stays open.
+   */
+  const pickRightPane = (tabId: string, copyOnly: boolean): void => {
+    const act = api()
+    const how = splitPartnerFor(snapshot.state, activeTab(snapshot.state)?.id, tabId, copyOnly)
+    if (how.how === 'none') return setSplitRefused(true)
+    if (how.how === 'copy') return act.submitUrl(how.url, 'split')
+    const first = activeTab(snapshot.state)
+    if (first) void act.dispatch({ type: 'split/create', tabId: first.id, withTabId: how.tabId })
+    act.closeOverlay()
+  }
+
   const run = (c: Candidate | undefined) => {
     if (!c) return
     const act = api()
@@ -428,6 +446,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
       case 'tab':
         // The mini window has no tabs of its own: the main window goes to the tab, and this window (which has no page yet) goes away.
         if (little) return act.littleAction(little.id, gotoTabCommand(c.tabId))
+        if (mode === 'split') return pickRightPane(c.tabId, false)
         if (!privateOn) void act.dispatch({ type: 'commandbar/used', key: usageKey(c.url) })
         void act.dispatch({ type: 'tab/select', id: c.tabId })
         break
@@ -604,6 +623,8 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
 
   /** ⌘↩: the page of a line (a tab, a page of the history, an address or a search) in a new tab. A line with no page does what ↩ does. */
   const openInNewTab = (c: Candidate) => {
+    // In the bar of a split view ⌘↩ and « Ouvrir ici » on a tab make a copy of it for the right pane.
+    if (mode === 'split' && c.kind === 'tab') return pickRightPane(c.tabId, true)
     if (privateOn) {
       if (refusedInPrivate(c, snapshot.state)) return setPrivateSaid('refused')
       const page = privatePageOf(c, snapshot.state)
@@ -640,6 +661,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (privateSaid === 'refused') setPrivateSaid(null)
+    if (splitRefused) setSplitRefused(false)
     if (e.key === 'Escape') dismiss()
     // ⌘Z while « Annuler » is offered takes the forgetting back; at any other time the key is the field's (it undoes what was typed).
     else if (forgotten && e.key.toLowerCase() === 'z' && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) undoForget()
@@ -793,6 +815,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
             const keyword = !scope && /^\S+ $/.test(e.target.value) ? e.target.value.trim() : null
             setPicked(false)
             if (privateSaid === 'refused') setPrivateSaid(null)
+            if (splitRefused) setSplitRefused(false)
             if (keyword && enterScope(keyword)) return
             setQuery(e.target.value)
             setSelected(0)
@@ -907,6 +930,11 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
       {privateSaid === 'refused' && (
         <div className="cb-refused" aria-hidden="true">
           {t('cmd.prive-ligne-impossible')}
+        </div>
+      )}
+      {splitRefused && (
+        <div className="cb-refused" role="status">
+          {t('cmd.scission-impossible')}
         </div>
       )}
       {/* A page was just forgotten with ⇧⌫: said (to a screen reader too), with the way back for ACTION_NOTICE_MS (held while the pointer is on it). The button takes no focus from the field. */}

@@ -797,6 +797,13 @@ export async function runEngineSmoke(
   check('"Fermer ce volet scindé" is available inside a split view', itemByPath('Affichage', 'Fermer ce volet scindé')?.enabled === true)
   choose('Affichage', 'Fermer ce volet scindé')
   check('and dissolves it', await waitFor(() => store.get().splits.length === splitsBefore, 3000), String(store.get().splits.length))
+  // The page of a pinned tab asked for as the right pane: the pane is a copy (a new tab, not pinned), the pinned tab stays where it is, pinned.
+  const pinnedBefore = store.get().tabs.find((tab) => tab.pinned && tab.favoriteId === undefined)
+  if (pinnedBefore) {
+    browser.submitUrl(pinnedBefore.url, 'split')
+    check('split view of a pinned page: a copy is the right pane, the pinned tab is left alone', await waitFor(() => store.get().splits.length === splitsBefore + 1 && !store.get().splits.at(-1)!.tabIds.includes(pinnedBefore.id), 3000) && store.get().tabs.find((tab) => tab.id === pinnedBefore.id)?.pinned === true, JSON.stringify(store.get().splits))
+    browser.dispatch({ type: 'split/remove', tabId: store.get().splits.at(-1)!.tabIds[0]! })
+  }
 
   choose('Espaces', 'Gérer les espaces…')
   check('"Gérer les espaces…" opens the space manager', browser.currentPanel() === 'spaces')

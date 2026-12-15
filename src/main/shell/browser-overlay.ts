@@ -347,6 +347,9 @@ export abstract class BrowserOverlay extends BrowserSite {
         this.dispatch({ type: 'split/create', tabId: before ? opened.id : beside.id, withTabId: before ? beside.id : opened.id, orientation: pending.orientation, focus: before ? 'first' : 'second' })
       } else this.dispatch({ type: 'split/create', tabId: beside.id, withTabId: opened.id })
     }
+    // The state holds the same tabs when it refuses a split view (a full one, a tab it cannot pair) and when it refuses the address: said, never silent.
+    // The page that was asked for, if it opened, stays a tab of its own.
+    if (beside && (!opened || !splitFor(this.store.get(), opened.id))) this.showToast(t('browser.scission-impossible'))
   }
 
   // ---- ⌃Tab: the tabs in the order they were used, with a panel of pictures while ⌃ is held (rules: shared/tab-cycle.ts) ----
