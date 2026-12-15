@@ -790,7 +790,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
           onKeyDown={onKeyDown}
         />
         {little ? (
-          <button className="palette-close" title={t('cmd.fermer-echap')} aria-label={t('cmd.fermer-la-fenetre')} onClick={dismiss}>
+          <button className="palette-close" title={t('cmd.fermer-la-fenetre-echap')} aria-label={t('cmd.fermer-la-fenetre')} onClick={dismiss}>
             <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" aria-hidden="true">
               <path d="m2 2 8 8m0-8-8 8" />
             </svg>

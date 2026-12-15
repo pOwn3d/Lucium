@@ -199,11 +199,8 @@ describe('the name and the tooltip of an icon button', () => {
   const attributeKey = (attribute: string) => new RegExp(`(?:^|\\s)${attribute}=\\{t\\('([^']+)'\\)\\}`)
   /** Reviewed one by one, kept as they are: the aria-label key of the button, and why. Each of them goes away when its text is made one. */
   const REVIEWED: Record<string, string> = {
-    'annotate-sheet.retablir-l-annotation': 'the tooltip « Rétablir (⇧⌘Z) » is shorter than the name',
-    'cmd.fermer-la-fenetre': 'the tooltip says the key, the name says what closes',
     'extpage.recharger': 'the tooltip is the sentence that says what reloading does to an extension',
     'find-replace.tout-remplacer': 'a text button: its visible text is the name, the tooltip says more',
-    'panels.fermer-la-recherche': 'the tooltip says the key, the name says what closes',
     'littlearc.replier-la-liste-des-espaces': 'the tooltip says the key, the name says what folds'
   }
   const texts = fr as Record<string, unknown>
@@ -227,6 +224,67 @@ describe('the name and the tooltip of an icon button', () => {
 
   it('has the same words in the tooltip and in the name of every icon button of the interface, but for the reviewed ones', () => {
     expect(sources().flatMap(([name, source]) => mismatches(name, source))).toEqual([])
+  })
+
+  /** The value of an attribute as it is written: a string in quotes or an expression in braces. */
+  function attributeValue(attributes: string, name: string): string | undefined {
+    const found = new RegExp(`(?:^|\\s)${name}=`).exec(attributes)
+    if (!found) return undefined
+    const start = found.index + found[0].length
+    const quote = attributes[start]
+    if (quote === '"' || quote === "'") return attributes.slice(start, attributes.indexOf(quote, start + 1) + 1)
+    let depth = 0
+    for (let i = start; i < attributes.length; i++) {
+      if (attributes[i] === '{') depth++
+      else if (attributes[i] === '}' && --depth === 0) return attributes.slice(start, i + 1)
+    }
+    return undefined
+  }
+
+  // The files of the cards that redo them (the Settings, the sidebar and the toolbar, the split view and the mini window): their buttons are aligned there.
+  const OTHER_CARDS = /^(Settings\w*|\w+Settings|settings-parts|Sidebar|SidebarRows|Toolbar\w*|littlearc|SplitBar)\.tsx$/
+
+  /**
+   * The icon buttons of a source whose tooltip, as written, is not built on their name: the same expression, the name followed by a shortcut
+   * (`${name} (⌥↑)`), or the name unless a refusal says why the button is greyed out (`refusal ?? name`, SPEC § 4.1). Read on the code, so a name or a
+   * tooltip held in a variable or built from the item is judged too.
+   */
+  function writtenApart(file: string, source: string): string[] {
+    const problems: string[] = []
+    for (const tag of tagsOf(withoutComments(source), ['button'])) {
+      if (hasLabelInside(tag.children)) continue
+      const tooltip = attributeValue(tag.attributes, 'title')
+      const name = attributeValue(tag.attributes, 'aria-label')
+      if (!tooltip || !name || tooltip === name) continue
+      const nameKey = attributeKey('aria-label').exec(tag.attributes)?.[1]
+      if (nameKey !== undefined && nameKey in REVIEWED) continue
+      if (mismatches(file, `<button title=${tooltip} aria-label=${name}><i /></button>`).length === 0 && /^\{t\('[^']+'\)\}$/.test(tooltip) && /^\{t\('[^']+'\)\}$/.test(name)) continue
+      // The same choice on both sides (`cut ? t('…-m') : t('…')`): each branch is judged on its texts, as a plain pair is.
+      const branches = (value: string) => /^\{(.+?) \? (t\('[^']+'\)) : (t\('[^']+'\))\}$/.exec(value)
+      const [tip, said] = [branches(tooltip), branches(name)]
+      if (tip && said && tip[1] === said[1] && [2, 3].every((i) => mismatches(file, `<button title={${tip[i]}} aria-label={${said[i]}}><i /></button>`).length === 0)) continue
+      const inner = name.startsWith('{') ? name.slice(1, -1) : name
+      if (tooltip.includes(`\${${inner}} (`) || tooltip.includes(`\${${inner}} ·`) || tooltip.includes(`?? ${inner}`) || tooltip.includes(`: ${inner}}`)) continue
+      problems.push(`${file}:${tag.line} title=${tooltip} aria-label=${name}`)
+    }
+    return problems
+  }
+
+  it('builds the tooltip of every icon button on its name, whatever the name is made of, outside the files other cards redo', () => {
+    expect(sources().filter(([name]) => !OTHER_CARDS.test(name)).flatMap(([name, source]) => writtenApart(name, source))).toEqual([])
+  })
+
+  it('reads a tooltip built apart from its name as one, wherever the name comes from', () => {
+    expect(writtenApart('A.tsx', `<button aria-label={t('notes.supprimer-la-note-title', { title })} title={t('notes.supprimer')}><TrashGlyph /></button>`)).toEqual([
+      "A.tsx:1 title={t('notes.supprimer')} aria-label={t('notes.supprimer-la-note-title', { title })}"
+    ])
+    expect(writtenApart('B.tsx', `<button title={c} aria-label={t('theme-panel.couleur-n', { n })} />`)).toHaveLength(1)
+    expect(writtenApart('C.tsx', `<button aria-label={t('a.b', { name })} title={\`\${t('a.b', { name })} (⌥↑)\`}><i /></button>`)).toEqual([])
+    expect(writtenApart('D.tsx', `<button aria-label={t('a.b', { name })} title={refusal ?? t('a.b', { name })}><i /></button>`)).toEqual([])
+    expect(writtenApart('E.tsx', `<button aria-label={label} title={label}><i /></button>`)).toEqual([])
+    expect(writtenApart('F.tsx', `<button aria-label={t('a.b')} title={t('a.c')}>Texte</button>`)).toEqual([])
+    expect(writtenApart('G.tsx', `<button title={cut ? t('floating-video.reactiver-le-son-m') : t('floating-video.couper-le-son-m')} aria-label={cut ? t('floating-video.reactiver-le-son') : t('floating-video.couper-le-son')}><i /></button>`)).toEqual([])
+    expect(writtenApart('H.tsx', `<button title={cut ? t('floating-video.couper-le-son-m') : t('floating-video.reactiver-le-son-m')} aria-label={cut ? t('floating-video.reactiver-le-son') : t('floating-video.couper-le-son')}><i /></button>`)).toHaveLength(1)
   })
 
   it('keeps no reviewed exception whose button is gone', () => {

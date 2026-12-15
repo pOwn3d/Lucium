@@ -479,7 +479,7 @@ export function NotesView(props: NotesViewProps) {
                 {t('notes.ouvrir-la-page')}
               </button>
             )}
-            <button type="button" className="tk-btn quiet icon danger" aria-label={t('notes.supprimer-la-note-title', { title })} title={t('notes.supprimer')} onClick={() => props.onRemove(note)}>
+            <button type="button" className="tk-btn quiet icon danger" aria-label={t('notes.supprimer-la-note-title', { title })} title={t('notes.supprimer-la-note-title', { title })} onClick={() => props.onRemove(note)}>
               <TrashGlyph />
             </button>
           </>

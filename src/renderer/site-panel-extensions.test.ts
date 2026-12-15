@@ -58,7 +58,7 @@ describe('the folder beside « + »', () => {
     const container = await panel([DEV], { webStoreInstall: true })
     const buttons = [...row(container).querySelectorAll('button')]
     // The tile of the extension and its ⋯, then « + », then the folder, then the page of the extensions.
-    expect(buttons.map((one) => one.getAttribute('aria-label'))).toEqual([DEV.name, t('site-panel.actions-de-name', { name: DEV.name }), t('site-panel.ajouter-une-extension'), folder(), pageName()])
+    expect(buttons.map((one) => one.getAttribute('aria-label'))).toEqual([DEV.name, t('site-panel.actions-de-name', { name: DEV.name }), t('site-panel.ajouter-une-extension-depuis-le-chrome-web-store'), folder(), pageName()])
     expect(buttons.at(-2)!.getAttribute('title')).toBe(folder())
     expect(buttons.every((one) => one.tabIndex === 0)).toBe(true)
   })
@@ -66,7 +66,8 @@ describe('the folder beside « + »', () => {
   it('is not there while the Store is off: « + » loads a folder itself', async () => {
     const container = await panel([DEV], { webStoreInstall: false })
     expect(container.querySelector(`[aria-label="${folder()}"]`)).toBeNull()
-    expect(container.querySelector(`[aria-label="${t('site-panel.ajouter-une-extension')}"]`)?.getAttribute('title')).toBe(t('menu.ajouter-une-extension'))
+    // Its name and its tooltip are one sentence (§ 16), the one of the menu: it loads a folder.
+    expect(container.querySelector(`[aria-label="${t('menu.ajouter-une-extension')}"]`)?.getAttribute('title')).toBe(t('menu.ajouter-une-extension'))
   })
 
   it('asks the main process for a folder, and says when the extension could not be added, writing why', async () => {
@@ -317,7 +318,7 @@ describe('« Retirer… »', () => {
     await click(button(container.querySelector('.scc-ext-confirm')!, t('site-panel.retirer')))
     await settle()
     expect(extensionsPage.mock.calls).toEqual([[{ op: 'remove-folder', extensionId: DEV.id }]])
-    expect(document.activeElement?.getAttribute('aria-label')).toBe(t('site-panel.ajouter-une-extension'))
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(t('site-panel.ajouter-une-extension-depuis-le-chrome-web-store'))
   })
 
   it('uninstalls a Web Store extension from the profile with its data, the question being the one asked here', async () => {

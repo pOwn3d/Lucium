@@ -264,7 +264,7 @@ function SiteExtensions({ extensions, profileId, settings }: { extensions: Exten
           ref={add}
           className="scc-tile small"
           title={settings.webStoreInstall ? t('site-panel.ajouter-une-extension-depuis-le-chrome-web-store') : t('menu.ajouter-une-extension')}
-          aria-label={t('site-panel.ajouter-une-extension')}
+          aria-label={settings.webStoreInstall ? t('site-panel.ajouter-une-extension-depuis-le-chrome-web-store') : t('menu.ajouter-une-extension')}
           onClick={() => {
             setProblem('')
             setDone('')

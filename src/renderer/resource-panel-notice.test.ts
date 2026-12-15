@@ -142,7 +142,7 @@ describe('☾ of a row', () => {
 describe('✕ of a row', () => {
   it('says what was done once it was: a pinned tab stays pinned', async () => {
     const container = panel()
-    await click(named(container, t('resources.fermer-name', { name: 'Perso' })))
+    await click(named(container, t('resources.fermer-garder-epingle-name', { name: 'Perso' })))
     expect(asked).toEqual([{ kind: 'close', tabId: 't2' }])
     expect(said(container)).toBe('')
     await settle(() => answer({ done: true }))
@@ -151,7 +151,7 @@ describe('✕ of a row', () => {
 
   it('says that the tab could not be closed when nothing was done', async () => {
     const container = panel()
-    await click(named(container, t('resources.fermer-name', { name: 'Twitch' })))
+    await click(named(container, t('resources.archiver-name', { name: 'Twitch' })))
     await settle(() => answer(null))
     expect(said(container)).toBe(t('resources.fermeture-impossible'))
   })
@@ -280,7 +280,7 @@ describe('« Libérer maintenant »', () => {
     const container = panel()
     await click(level(container, 'Moyen'))
     await settle(() => answer({ released: outcome() }))
-    await click(named(container, t('resources.fermer-name', { name: 'Twitch' })))
+    await click(named(container, t('resources.archiver-name', { name: 'Twitch' })))
     expect(undoButton(container)).toBeNull()
   })
   // What the chef saw: the sentence that says how many tabs stayed awake vanished when the panel was opened again.

@@ -587,10 +587,10 @@ export function ResourceRow({ tab, row, tabs, by = 'memory', onShow, onSleep, on
           <span>{cpu}</span>
         </span>
       </button>
-      <button type="button" className="rp-act" data-col={1} aria-label={t('resources.mettre-en-veille-name', { name: tab.name })} title={t('taskmanager.mettre-en-veille')} onClick={onSleep}>
+      <button type="button" className="rp-act" data-col={1} aria-label={t('resources.mettre-en-veille-name', { name: tab.name })} title={t('resources.mettre-en-veille-name', { name: tab.name })} onClick={onSleep}>
         <MoonGlyph />
       </button>
-      <button type="button" className="rp-act" data-col={2} aria-label={t('resources.fermer-name', { name: tab.name })} title={tab.pinned ? t('sidebar.fermer-et-garder-epingle') : t('sidebar.archiver-cet-onglet')} onClick={onClose}>
+      <button type="button" className="rp-act" data-col={2} aria-label={tab.pinned ? t('resources.fermer-garder-epingle-name', { name: tab.name }) : t('resources.archiver-name', { name: tab.name })} title={tab.pinned ? t('resources.fermer-garder-epingle-name', { name: tab.name }) : t('resources.archiver-name', { name: tab.name })} onClick={onClose}>
         <CloseGlyph />
       </button>
     </li>

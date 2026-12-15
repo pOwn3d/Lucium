@@ -189,7 +189,7 @@ describe('« Ajouter une extension »', () => {
     const failure = new Error('no folder')
     const container = await panel({ webStoreInstall: false }, { loadExtension: () => Promise.reject(failure) })
     await open(container, 'extensions')
-    await click(container.querySelector(`[aria-label="${t('site-panel.ajouter-une-extension')}"]`)!)
+    await click(container.querySelector(`[aria-label="${t('menu.ajouter-une-extension')}"]`)!)
     await settle()
     expect([...container.querySelectorAll('[role="alert"]')].map((one) => one.textContent)).toEqual([t('site-panel.l-extension-n-a-pas-pu-etre-ajoutee')])
     expect(warn).toHaveBeenCalledWith('[extensions] the extension could not be added from the panel of the site:', failure)

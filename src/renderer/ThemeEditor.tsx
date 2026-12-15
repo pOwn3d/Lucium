@@ -497,7 +497,7 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
         <Segmented value={theme.harmony} options={HARMONIES} labels={HARMONY_LABELS} label={t('theme-editor.harmonie')} onChange={(harmony) => change(withHarmony(theme, harmony))} />
         <div className="swatches">
           {theme.baseColors.map((c, i) => (
-            <button key={i} type="button" className={`swatch ${i === index ? 'current' : ''}`} style={{ background: c }} title={c} aria-label={t('theme-panel.couleur-n', { n: i + 1 })} aria-pressed={i === index} onClick={() => setSelected(i)} />
+            <button key={i} type="button" className={`swatch ${i === index ? 'current' : ''}`} style={{ background: c }} title={t('theme-panel.couleur-n-hex', { n: i + 1, hex: c })} aria-label={t('theme-panel.couleur-n-hex', { n: i + 1, hex: c })} aria-pressed={i === index} onClick={() => setSelected(i)} />
           ))}
         </div>
         <label>

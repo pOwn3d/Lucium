@@ -148,7 +148,7 @@ export function FindBar() {
             <span className="fb-sep" />
           </>
         )}
-        <button className="fb-btn fb-close" title={t('cmd.fermer-echap')} aria-label={t('panels.fermer-la-recherche')} onClick={() => api().closeOverlay()}>
+        <button className="fb-btn fb-close" title={t('panels.fermer-la-recherche-echap')} aria-label={t('panels.fermer-la-recherche')} onClick={() => api().closeOverlay()}>
           <UiIcon name="close" />
         </button>
         <span className="lu-sr fb-status" role="status">
@@ -624,7 +624,7 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
                 <span className="pk-rest">{site.rest}</span>
               </span>
             </span>
-            <button className="pk-copy" title={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} aria-label={t('panels.copier-l-adresse')} onClick={copy}>
+            <button className="pk-copy" title={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} aria-label={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} onClick={copy}>
               <PeekIcon path={copied ? PEEK_ICON.done : PEEK_ICON.copy} />
             </button>
           </div>

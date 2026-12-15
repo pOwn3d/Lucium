@@ -134,7 +134,7 @@ export function FileLibrary() {
                 hint={[entry.name, subtitle, size].filter(Boolean).join(' · ')}
                 onOpen={() => open(entry)}
                 actions={
-                  <button type="button" className="tk-btn quiet filelibrary-reveal" title={reveal} aria-label={t('file-library.action-nom', { action: reveal, name: entry.name })} onClick={() => void ask({ action: 'reveal', id: entry.id })}>
+                  <button type="button" className="tk-btn quiet filelibrary-reveal" title={t('file-library.action-nom', { action: reveal, name: entry.name })} aria-label={t('file-library.action-nom', { action: reveal, name: entry.name })} onClick={() => void ask({ action: 'reveal', id: entry.id })}>
                     <RevealGlyph />
                   </button>
                 }

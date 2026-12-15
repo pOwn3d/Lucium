@@ -414,13 +414,13 @@ export function SpacesPanel() {
               </span>
             </button>
             <span className="lp-actions">
-              <button type="button" className="tk-btn quiet icon" disabled={index === 0} aria-label={t('space-manage.monter-name', { name: space.name })} title={t('space-manage.monter-aide')} onClick={() => move(space.id, stepIndex(state.spaces, space.id, -1), false)}>
+              <button type="button" className="tk-btn quiet icon" disabled={index === 0} aria-label={t('space-manage.monter-name', { name: space.name })} title={`${t('space-manage.monter-name', { name: space.name })} (⌥↑)`} onClick={() => move(space.id, stepIndex(state.spaces, space.id, -1), false)}>
                 <ArrowGlyph up />
               </button>
-              <button type="button" className="tk-btn quiet icon" disabled={index === spaces.length - 1} aria-label={t('space-manage.descendre-name', { name: space.name })} title={t('space-manage.descendre-aide')} onClick={() => move(space.id, stepIndex(state.spaces, space.id, 1), false)}>
+              <button type="button" className="tk-btn quiet icon" disabled={index === spaces.length - 1} aria-label={t('space-manage.descendre-name', { name: space.name })} title={`${t('space-manage.descendre-name', { name: space.name })} (⌥↓)`} onClick={() => move(space.id, stepIndex(state.spaces, space.id, 1), false)}>
                 <ArrowGlyph />
               </button>
-              <button type="button" className="tk-btn quiet icon" aria-label={t('space-manage.personnaliser-name', { name: space.name })} title={t('space-manage.personnaliser-aide')} onClick={() => personalize(space.id)}>
+              <button type="button" className="tk-btn quiet icon" aria-label={t('space-manage.personnaliser-name', { name: space.name })} title={`${t('space-manage.personnaliser-name', { name: space.name })} (↩)`} onClick={() => personalize(space.id)}>
                 <EditGlyph />
               </button>
               <button
@@ -428,12 +428,12 @@ export function SpacesPanel() {
                 className="tk-btn quiet icon"
                 disabled={archiveRefusal(state, hidden, space.id) !== null}
                 aria-label={t('space-manage.mettre-name-de-cote', { name: space.name })}
-                title={archiveRefusal(state, hidden, space.id) ?? t('space-manage.mettre-de-cote-aide')}
+                title={archiveRefusal(state, hidden, space.id) ?? t('space-manage.mettre-name-de-cote', { name: space.name })}
                 onClick={() => archive(space.id, space.name)}
               >
                 <ArchiveGlyph />
               </button>
-              <button type="button" className="tk-btn quiet icon danger" disabled={!canDeleteSpace(state, hidden, space.id)} aria-label={t('space-manage.supprimer-name', { name: space.name })} title={!canDeleteSpace(state, hidden, space.id) ? t('space-customize.le-dernier-espace-ne-peut-pas-etre-supprime') : t('space-manage.supprimer-aide')} onClick={() => remove(space.id, space.name, space.tabs)}>
+              <button type="button" className="tk-btn quiet icon danger" disabled={!canDeleteSpace(state, hidden, space.id)} aria-label={t('space-manage.supprimer-name', { name: space.name })} title={!canDeleteSpace(state, hidden, space.id) ? t('space-customize.le-dernier-espace-ne-peut-pas-etre-supprime') : `${t('space-manage.supprimer-name', { name: space.name })} (⌫)`} onClick={() => remove(space.id, space.name, space.tabs)}>
                 <TrashGlyph />
               </button>
             </span>
@@ -462,7 +462,7 @@ export function SpacesPanel() {
                   <RestoreGlyph />
                   {t('space-manage.rouvrir')}
                 </button>
-                <button type="button" className="tk-btn quiet icon danger" aria-label={t('space-manage.supprimer-name', { name: space.name })} title={t('space-manage.supprimer-mis-de-cote-aide')} onClick={() => forget(space.sessionId, space.name)}>
+                <button type="button" className="tk-btn quiet icon danger" aria-label={t('space-manage.supprimer-name', { name: space.name })} title={t('space-manage.supprimer-name', { name: space.name })} onClick={() => forget(space.sessionId, space.name)}>
                   <TrashGlyph />
                 </button>
               </span>

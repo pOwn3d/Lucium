@@ -280,15 +280,15 @@ describe('a row', () => {
     const markup = row(tab('Twitch', 584, 7.4, { where: 'Fenêtre 2' }))
     expect(markup).toContain(frenchSpaces('aria-label="Afficher « Twitch » · 584 Mo · 7,4 % · Fenêtre 2"'))
     expect(markup).toContain(frenchSpaces('aria-label="Mettre en veille « Twitch »"'))
-    expect(markup).toContain(frenchSpaces('aria-label="Fermer « Twitch »"'))
+    expect(markup).toContain(frenchSpaces('aria-label="Archiver « Twitch »"'))
     expect(markup).toContain('<span class="rp-where">Fenêtre 2</span>')
     expect(markup).toContain('data-col="0"')
     expect(markup).toContain('data-col="2"')
   })
 
-  it('says what ✕ does: a Today tab is archived, an awake pinned one is closed and stays pinned (the sidebar’s cross)', () => {
-    expect(row(tab('Today', 100, 0))).toContain('title="Archiver cet onglet"')
-    expect(row(tab('Pin', 100, 0, { pinned: true }))).toContain('title="Fermer et garder épinglé"')
+  it('says what ✕ does: a Today tab is archived, an awake pinned one is closed and stays pinned (the sidebar’s cross), in its name and its tooltip alike', () => {
+    expect(row(tab('Today', 100, 0))).toContain(frenchSpaces('aria-label="Archiver « Today »" title="Archiver « Today »"'))
+    expect(row(tab('Pin', 100, 0, { pinned: true }))).toContain(frenchSpaces('aria-label="Fermer « Pin » et le garder épinglé" title="Fermer « Pin » et le garder épinglé"'))
   })
 
   it('draws its meter against the heaviest tab, hot for a heavy or busy one', () => {
