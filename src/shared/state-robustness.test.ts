@@ -166,7 +166,8 @@ function rich(): SidebarState {
     tint: { hue: 10, saturation: 1.2, brightness: 0.9, contrast: 1.1 },
     fontFamily: BOOST_FONTS[3]!.id,
     textCase: 'upper',
-    invert: true
+    invert: true,
+    imported: { at: 1_765_800_000_000, author: 'Alice' }
   }
   const asideSpace: Required<Space> = { id: 'sp-veille', name: 'Veille', emoji: '📰', theme: themeFromHue(120), profileId: 'work', hideHeader: true, image: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', iconKind: 'emoji', iconLetter: 'V', iconColor: '#8a5bd1', iconRound: true, webPanels: [{ id: 'wp-4', url: 'https://feeds.example/', title: 'Flux' }], background: { type: 'video', value: 'veille.mp4', muted: true, loop: true } }
   const asideTab = (id: string, over: Partial<TabItem> = {}): TabItem => tab(id, asideSpace.id, over)

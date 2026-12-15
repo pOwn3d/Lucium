@@ -1,6 +1,6 @@
+import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BOOST_BUNDLE_MAX, BOOST_BUNDLE_MAX_BYTES, COMMUNITY_FILE_MAX_BYTES, SHARE_FILE_MAX_BYTES, THEME_FILE_MAX_BYTES, boostFileText, boostLink, parseBoostFiles, themeFileText, type ImportPreview, type SharedBoost } from '@shared/boost-share'
-import type { CommunityPreview } from '@shared/boost-community'
 import type { Boost, SidebarState } from '@shared/model'
 import { NEUTRAL_TINT } from '@shared/model'
 import { createInitialState, reduce, type Action, type Ctx } from '@shared/sidebar'
@@ -18,6 +18,7 @@ import {
   importBoostFromClipboard,
   importBoostFromFile,
   importCommunityBoostFromPath,
+  readCommunityBoostFromPath,
   importThemeFromFile,
   runBoostShareRequest,
   runThemeFileRequest,
@@ -40,7 +41,6 @@ interface Options {
   openChoice?: string | null
   saveChoice?: string | null
   importChoice?: ImportChoice | (() => Promise<ImportChoice>)
-  communityAgrees?: boolean
   exportChoice?: ExportChoice
   themeAgrees?: boolean
   isPrivate?: boolean
@@ -58,7 +58,6 @@ function environment(options: Options = {}) {
     toasts: [] as string[],
     problems: [] as Array<{ title: string; sentence: string }>,
     previews: [] as ImportPreview[],
-    communityPreviews: [] as CommunityPreview[],
     exportSheets: [] as Array<{ name: string; warning: string; scripted?: readonly string[] }>,
     themeSheets: [] as Array<{ message: string; detail: string }>,
     chosenToOpen: 0,
@@ -110,10 +109,6 @@ function environment(options: Options = {}) {
       log.previews.push(preview)
       const choice = options.importChoice ?? 'install'
       return typeof choice === 'function' ? choice() : choice
-    },
-    confirmCommunityImport: async (preview) => {
-      log.communityPreviews.push(preview)
-      return options.communityAgrees !== false
     },
     confirmExportScript: async (name, warning, scripted) => {
       log.exportSheets.push({ name, warning, ...(scripted ? { scripted } : {}) })
@@ -954,30 +949,52 @@ describe('importing a file of the community', () => {
   const MOTIF = frenchSpaces('Ce fichier contient du JavaScript ou une adresse externe : il ne peut pas être importé.')
   const COMMUNITY = { name: 'Colonne calme', host: 'example.com', css: 'body { max-width: 40em }', zoom: 1.2, about: ABOUT }
   const fileOf = (over: Record<string, unknown> = {}): string => JSON.stringify({ format: 1, kind: 'boost', boost: { ...COMMUNITY, ...over } })
+  const digestOf = (text: string): string => createHash('sha256').update(text).digest('hex')
 
-  it('shows it whole, then installs it switched OFF, and says it is off', async () => {
-    const w = environment({ files: { [DROPPED]: fileOf() } })
-    const reply = await importCommunityBoostFromPath(w.env, DROPPED)
-    expect(reply).toEqual({ ok: true, message: frenchSpaces('Retouche « Colonne calme » installée, désactivée : activez-la quand vous l’avez lue'), boostId: 'import-1' })
-    expect(w.log.communityPreviews).toHaveLength(1)
-    expect(w.log.communityPreviews[0]).toMatchObject({ name: 'Colonne calme', css: 'body { max-width: 40em }', about: ABOUT, sites: { host: 'example.com', subdomains: true }, startsEnabled: false })
-    expect(w.log.previews).toEqual([])
-    expect(w.log.dispatched).toEqual([{ type: 'boost/import', id: 'import-1', boost: expect.objectContaining({ host: 'example.com', js: '' }), profile: 'community' }])
-    expect(w.state.boosts).toHaveLength(1)
-    expect(w.state.boosts[0]).toMatchObject({ id: 'import-1', host: 'example.com', enabled: false, js: '' })
-    expect(w.log.toasts).toEqual([reply.message])
+  it('reads the file for the sheet, whole, and installs nothing: no dialog, no change of the state', async () => {
+    const text = fileOf()
+    const w = environment({ files: { [DROPPED]: text } })
+    const reply = await readCommunityBoostFromPath(w.env, DROPPED)
+    expect(reply).toMatchObject({ ok: true, message: '' })
+    expect(reply.community?.digest).toBe(digestOf(text))
+    expect(reply.community?.preview).toMatchObject({ name: 'Colonne calme', css: 'body { max-width: 40em }', about: ABOUT, targets: [{ host: 'example.com', sensitive: false }], caution: null, startsEnabled: false })
+    expect(w.log.dispatched).toEqual([])
+    expect(w.log.problems).toEqual([])
+    expect(w.log.toasts).toEqual([])
+    expect(w.state.boosts).toEqual([])
   })
 
   it('reads the file by its path within 200 KB, the limit of a community file, and asks for no dialog', async () => {
     const w = environment({ files: { [DROPPED]: fileOf() } })
-    await importCommunityBoostFromPath(w.env, DROPPED)
+    await readCommunityBoostFromPath(w.env, DROPPED)
     expect(w.log.reads).toEqual([{ path: DROPPED, max: COMMUNITY_FILE_MAX_BYTES }])
     expect(w.log.chosenToOpen).toBe(0)
   })
 
-  it('installs nothing when the person says no', async () => {
-    const w = environment({ files: { [DROPPED]: fileOf() }, communityAgrees: false })
-    expect(await importCommunityBoostFromPath(w.env, DROPPED)).toEqual({ ok: false, message: '', cancelled: true })
+  it('installs it switched OFF when the person imports it from the sheet, and says it is off', async () => {
+    const text = fileOf()
+    const w = environment({ files: { [DROPPED]: text } })
+    const reply = await importCommunityBoostFromPath(w.env, DROPPED, digestOf(text), false)
+    expect(reply).toEqual({ ok: true, message: frenchSpaces('Retouche « Colonne calme » installée, désactivée : activez-la quand vous l’avez lue'), boostId: 'import-1' })
+    expect(w.log.dispatched).toEqual([{ type: 'boost/import', id: 'import-1', boost: expect.objectContaining({ host: 'example.com', js: '' }), profile: 'community' }])
+    expect(w.state.boosts).toHaveLength(1)
+    expect(w.state.boosts[0]).toMatchObject({ id: 'import-1', host: 'example.com', enabled: false, js: '', imported: { at: 1, author: 'Alice' } })
+    expect(w.log.toasts).toEqual([reply.message])
+  })
+
+  it('switches it on only when the person turned the switch of the sheet on', async () => {
+    const text = fileOf()
+    const w = environment({ files: { [DROPPED]: text } })
+    const reply = await importCommunityBoostFromPath(w.env, DROPPED, digestOf(text), true)
+    expect(reply).toMatchObject({ ok: true, message: frenchSpaces('Retouche « Colonne calme » installée'), boostId: 'import-1' })
+    expect(w.state.boosts[0]).toMatchObject({ enabled: true, imported: { author: 'Alice' } })
+  })
+
+  it('installs nothing when the file is no longer the one that was shown', async () => {
+    const shown = fileOf()
+    const w = environment({ files: { [DROPPED]: fileOf({ css: 'body { display: none }' }) } })
+    const reply = await importCommunityBoostFromPath(w.env, DROPPED, digestOf(shown), false)
+    expect(reply).toEqual({ ok: false, message: frenchSpaces('Le fichier a changé depuis sa lecture : déposez-le à nouveau.') })
     expect(w.log.dispatched).toEqual([])
     expect(w.state.boosts).toEqual([])
   })
@@ -987,49 +1004,50 @@ describe('importing a file of the community', () => {
     ['an address in url()', { css: 'a { background: url(https://evil.example/?x) }' }],
     ['an @import', { css: '@import "https://evil.example/x.css";' }],
     ['a remote @font-face', { css: '@font-face { font-family: X; src: url(https://evil.example/x.woff2) }' }]
-  ])('refuses %s with its own reason, shows it, and installs nothing, without any sheet to read', async (_what, over) => {
-    const w = environment({ files: { [DROPPED]: fileOf(over) } })
-    const reply = await importCommunityBoostFromPath(w.env, DROPPED)
-    expect(reply).toMatchObject({ ok: false, message: MOTIF, shown: true })
-    expect(w.log.problems).toEqual([{ title: frenchSpaces('Retouche refusée'), sentence: MOTIF }])
-    expect(w.log.communityPreviews).toEqual([])
+  ])('refuses %s with its own reason, in the banner and not in a dialog, and installs nothing', async (_what, over) => {
+    const text = fileOf(over)
+    const w = environment({ files: { [DROPPED]: text } })
+    expect(await readCommunityBoostFromPath(w.env, DROPPED)).toEqual({ ok: false, message: MOTIF })
+    expect(await importCommunityBoostFromPath(w.env, DROPPED, digestOf(text), false)).toEqual({ ok: false, message: MOTIF })
+    expect(w.log.problems).toEqual([])
     expect(w.log.dispatched).toEqual([])
   })
 
   it('refuses a file that is not a Tweak, a Tweak with no about block, a file of several Tweaks and a Tweak for a family of sites, each for its own reason', async () => {
     const bundle = JSON.stringify({ format: 1, kind: 'boosts', boosts: [COMMUNITY] })
     const cases: Array<[string, RegExp]> = [
-      [JSON.stringify({ hello: 'world' }), /n’est pas un fichier de Retouche/],
+      [JSON.stringify({ hello: 'world' }), /n’est pas une retouche Lucium/],
+      ['not json at all', /n’est pas une retouche Lucium/],
       [fileOf({ about: undefined }), /dire qui l’a fait/],
       [bundle, /qu’un seul site/],
       [fileOf({ host: 'co.uk' }), /trop large/]
     ]
     for (const [text, expected] of cases) {
       const w = environment({ files: { [DROPPED]: text } })
-      const reply = await importCommunityBoostFromPath(w.env, DROPPED)
+      const reply = await readCommunityBoostFromPath(w.env, DROPPED)
       expect(reply.ok).toBe(false)
       expect(reply.message).toMatch(expected)
       expect(reply.message).not.toBe(MOTIF)
+      expect(reply.community).toBeUndefined()
       expect(w.log.dispatched).toEqual([])
     }
   })
 
-  it('refuses a file that is over the 200 KB, as the reader does for a text that was read', async () => {
+  it('refuses a file that is over the 200 KB, as the reader does for a text that was read, with the sentence of the banner', async () => {
+    const TOO_HEAVY = frenchSpaces('Fichier trop lourd (200 Ko au plus)')
     const heavy = `${fileOf()}${' '.repeat(COMMUNITY_FILE_MAX_BYTES)}`
     const read = environment({ files: { [DROPPED]: heavy } })
-    expect(await importCommunityBoostFromPath(read.env, DROPPED)).toMatchObject({ ok: false, shown: true })
-    expect(read.log.problems[0]!.sentence).toContain('200')
+    expect(await readCommunityBoostFromPath(read.env, DROPPED)).toEqual({ ok: false, message: TOO_HEAVY })
     expect(read.log.dispatched).toEqual([])
     const bounded = environment({ files: { [DROPPED]: { ok: false, reason: 'too-large' } } })
-    expect(await importCommunityBoostFromPath(bounded.env, DROPPED)).toMatchObject({ ok: false, shown: true })
-    expect(bounded.log.problems[0]!.sentence).toContain('200')
+    expect(await readCommunityBoostFromPath(bounded.env, DROPPED)).toEqual({ ok: false, message: TOO_HEAVY })
   })
 
   it('judges the path again, and reads nothing that is not a Tweak file', async () => {
     for (const path of ['/etc/passwd', 'relative.lucium-boost', '/tmp/x.json', '/tmp/x.lucium-boost\u0000.txt', '']) {
       const w = environment({ files: { [path]: fileOf() } })
-      const reply = await importCommunityBoostFromPath(w.env, path)
-      expect(reply, path).toMatchObject({ ok: false, shown: true })
+      expect(await readCommunityBoostFromPath(w.env, path), path).toMatchObject({ ok: false })
+      expect(await importCommunityBoostFromPath(w.env, path, digestOf(fileOf()), true), path).toMatchObject({ ok: false })
       expect(w.log.reads, path).toEqual([])
       expect(w.log.dispatched, path).toEqual([])
     }
@@ -1037,38 +1055,29 @@ describe('importing a file of the community', () => {
 
   it('says why a file that is gone, a folder or a pipe could not be read', async () => {
     const w = environment({ files: { [DROPPED]: { ok: false, reason: 'not-a-file' } } })
-    expect(await importCommunityBoostFromPath(w.env, DROPPED)).toMatchObject({ ok: false, shown: true })
-    expect(w.log.problems[0]!.sentence).toMatch(/pas un fichier ordinaire/)
+    expect(await readCommunityBoostFromPath(w.env, DROPPED)).toMatchObject({ ok: false, message: expect.stringMatching(/pas un fichier ordinaire/) })
     const gone = environment()
-    expect(await importCommunityBoostFromPath(gone.env, DROPPED)).toMatchObject({ ok: false, shown: true })
-    expect(gone.log.problems[0]!.sentence).toMatch(/n’existe plus/)
+    expect(await readCommunityBoostFromPath(gone.env, DROPPED)).toMatchObject({ ok: false, message: expect.stringMatching(/n’existe plus/) })
   })
 
-  it('is not available in a private window, nor when sharing is off: no read, no sheet, no change', async () => {
-    const priv = environment({ isPrivate: true, files: { [DROPPED]: fileOf() } })
-    expect((await importCommunityBoostFromPath(priv.env, DROPPED)).ok).toBe(false)
-    const off = environment({ settings: { boostSharing: false }, files: { [DROPPED]: fileOf() } })
-    expect((await importCommunityBoostFromPath(off.env, DROPPED)).ok).toBe(false)
+  it('is not available in a private window, nor when sharing is off: no read, no change', async () => {
+    const text = fileOf()
+    const priv = environment({ isPrivate: true, files: { [DROPPED]: text } })
+    const off = environment({ settings: { boostSharing: false }, files: { [DROPPED]: text } })
     for (const w of [priv, off]) {
+      expect((await readCommunityBoostFromPath(w.env, DROPPED)).ok).toBe(false)
+      expect((await importCommunityBoostFromPath(w.env, DROPPED, digestOf(text), false)).ok).toBe(false)
       expect(w.log.reads).toEqual([])
-      expect(w.log.communityPreviews).toEqual([])
       expect(w.log.dispatched).toEqual([])
     }
   })
 
-  it('writes nothing when the window turns private while the sheet is open', async () => {
-    const w = environment({ files: { [DROPPED]: fileOf() } })
-    w.env.confirmCommunityImport = async () => {
-      w.becomePrivate()
-      return true
-    }
-    expect((await importCommunityBoostFromPath(w.env, DROPPED)).ok).toBe(false)
-    expect(w.log.dispatched).toEqual([])
-  })
-
-  it('is served by the request of the interface, and by no other kind', async () => {
-    const w = environment({ files: { [DROPPED]: fileOf() } })
-    const reply = await runBoostShareRequest(w.env, { kind: 'import-community-file', path: DROPPED })
+  it('is served by the two requests of the interface, and by no other kind', async () => {
+    const text = fileOf()
+    const w = environment({ files: { [DROPPED]: text } })
+    const read = await runBoostShareRequest(w.env, { kind: 'read-community-file', path: DROPPED })
+    expect(read.community?.digest).toBe(digestOf(text))
+    const reply = await runBoostShareRequest(w.env, { kind: 'import-community-file', path: DROPPED, digest: read.community!.digest, activate: false })
     expect(reply).toMatchObject({ ok: true, boostId: 'import-1' })
     expect(w.state.boosts[0]).toMatchObject({ enabled: false })
   })
@@ -1077,6 +1086,5 @@ describe('importing a file of the community', () => {
     const w = environment({ files: { [FILE]: boostFileText(BOOST) } })
     await importBoostFromFile(w.env)
     expect(w.state.boosts[0]).toMatchObject({ enabled: true })
-    expect(w.log.communityPreviews).toEqual([])
   })
 })

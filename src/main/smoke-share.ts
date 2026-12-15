@@ -102,7 +102,6 @@ export async function smokeShare(ctx: SmokeContext, check: Check): Promise<void>
       log.exportSheets++
       return exportChoice
     },
-    confirmCommunityImport: async () => false,
     confirmThemeImport: async () => true,
     showProblem: async (title, sentence) => void log.problems.push({ title, sentence })
   }
@@ -300,7 +299,7 @@ export async function smokeShare(ctx: SmokeContext, check: Check): Promise<void>
     const priv = manager.openPrivate()
     let privateOpened = 0
     // Every dialog is replaced: if a private window ever got as far as one, the check fails instead of waiting for a person.
-    const privEnv: ShareEnvironment = { ...shareEnvironment(priv.browser, priv.store, priv.win), chooseOpenFile: async () => (privateOpened++, exportPath), showProblem: async () => {}, confirmImport: async () => 'cancel', confirmCommunityImport: async () => false, confirmThemeImport: async () => false }
+    const privEnv: ShareEnvironment = { ...shareEnvironment(priv.browser, priv.store, priv.win), chooseOpenFile: async () => (privateOpened++, exportPath), showProblem: async () => {}, confirmImport: async () => 'cancel', confirmThemeImport: async () => false }
     const mainBoosts = boostsNow()
     const privReply = await importBoostFromFile(privEnv)
     const fromFile = parseBoostFile(text)

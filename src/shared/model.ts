@@ -466,6 +466,11 @@ export interface Boost {
   textCase?: BoostTextCase
   /** Invert the lightness of the page (a dark mode), images and videos excepted. */
   invert?: boolean
+  /**
+   * Set once, when the Tweak came in from a file of the community: when (ms since the epoch) and who the file says made it. It is what the list
+   * of Tweaks says under the name ("Importée le … par …, non vérifié"): the name is the author's own claim, never checked.
+   */
+  imported?: { at: number; author: string }
 }
 
 /** What the UI sends to save a Tweak: everything but the host is optional (a missing id creates one). */

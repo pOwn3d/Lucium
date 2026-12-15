@@ -20,6 +20,7 @@
 import { BOOST_TEXT_CASES, ZAP_SELECTOR, fontById } from './boost'
 import { controlCharacterLine, hasHiddenCharacter, hiddenCharacterLine, scanBoostCss, unreadableCode, type CssRefusal } from './boost-css'
 import { BOOST_ZAP_MAX, BOOST_ZOOM_MAX, BOOST_ZOOM_MIN, NEUTRAL_TINT, type Boost, type BoostTextCase, type BoostTint } from './model'
+import type { CommunityRead } from './boost-community'
 import { printable } from './state-clean'
 import { cleanTheme, type SpaceTheme } from './theme'
 import { encodeThemeCode, parseThemeCode } from './theme-code'
@@ -698,6 +699,9 @@ function refusalSentence(refusal: ShareRefusal): string {
 /** The extension a file of Tweaks is written with, without its dot. A file dropped or opened is taken only with this one. */
 export const BOOST_FILE_EXTENSION = 'lucium-boost'
 
+/** The digest of the text a preview was made from: a SHA-256 in lower-case hexadecimal. */
+export const COMMUNITY_DIGEST = /^[0-9a-f]{64}$/
+
 /** The longest path taken from a request of the interface (the longest a system accepts is about this much). */
 export const COMMUNITY_PATH_MAX = 4096
 
@@ -719,10 +723,19 @@ export function isCommunityFilePath(path: unknown): path is string {
 
 /**
  * The buttons that share a Tweak. `import-file` and `import-link` bring one in (a file chosen in a dialog, or the clipboard), `export-file`
- * and `copy-link` send one out, `export-all` sends all the Tweaks out in one file (`import-file` reads that file too). `import-community-file` brings in a
- * file of the community that the person dropped (the path only: the shell reads it, within its limits, with the community profile). The interface never sends the text to read: the shell reads the file or the clipboard itself.
+ * and `copy-link` send one out, `export-all` sends all the Tweaks out in one file (`import-file` reads that file too). The two `community` kinds bring in a
+ * file of the community that the person dropped, in two steps: `read-community-file` returns what the file holds (the path only: the shell reads it, within its limits,
+ * with the community profile, and installs nothing), then `import-community-file` installs it, with the digest of what was shown (a file that changed in between is
+ * refused) and whether the person switched it on in the sheet. The interface never sends the text to read: the shell reads the file or the clipboard itself.
  */
-export type BoostShareRequest = { kind: 'import-file' } | { kind: 'import-link' } | { kind: 'import-community-file'; path: string } | { kind: 'export-file'; boostId: string } | { kind: 'copy-link'; boostId: string } | { kind: 'export-all' }
+export type BoostShareRequest =
+  | { kind: 'import-file' }
+  | { kind: 'import-link' }
+  | { kind: 'read-community-file'; path: string }
+  | { kind: 'import-community-file'; path: string; digest: string; activate: boolean }
+  | { kind: 'export-file'; boostId: string }
+  | { kind: 'copy-link'; boostId: string }
+  | { kind: 'export-all' }
 
 /** What the shell answers: the sentence to show, whether it worked, and the Tweak that was installed (the editor then opens it). A person who closed a dialog is not an error: `cancelled`, no sentence. */
 export interface ShareReply {
@@ -732,15 +745,21 @@ export interface ShareReply {
   cancelled?: boolean
   /** A dialog has already told the person (a refusal with its reason): the caller does not say it twice. */
   shown?: boolean
+  /** The answer to `read-community-file`: what the file holds, to be shown in the import sheet. Nothing is installed yet. */
+  community?: CommunityRead
 }
 
-/** Reads a request from the interface; anything that is not exactly one of the six is refused. */
+/** Reads a request from the interface; anything that is not exactly one of the seven is refused. */
 export function parseBoostShareRequest(raw: unknown): BoostShareRequest | null {
   if (!isRecord(raw)) return null
   const keys = Object.keys(raw)
   if (raw['kind'] === 'import-file' || raw['kind'] === 'import-link' || raw['kind'] === 'export-all') return keys.length === 1 ? { kind: raw['kind'] } : null
   // A file dropped in the settings or opened by a double click: the path comes from the interface, so it is checked here and again by the shell.
-  if (raw['kind'] === 'import-community-file') return keys.length === 2 && isCommunityFilePath(raw['path']) ? { kind: 'import-community-file', path: raw['path'] } : null
+  if (raw['kind'] === 'read-community-file') return keys.length === 2 && isCommunityFilePath(raw['path']) ? { kind: 'read-community-file', path: raw['path'] } : null
+  if (raw['kind'] === 'import-community-file') {
+    const { path, digest, activate } = raw
+    return keys.length === 4 && isCommunityFilePath(path) && typeof digest === 'string' && COMMUNITY_DIGEST.test(digest) && typeof activate === 'boolean' ? { kind: 'import-community-file', path, digest, activate } : null
+  }
   if (raw['kind'] === 'export-file' || raw['kind'] === 'copy-link') {
     const id = raw['boostId']
     if (keys.length !== 2 || typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null

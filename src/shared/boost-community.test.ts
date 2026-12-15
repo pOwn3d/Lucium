@@ -1,7 +1,7 @@
 // The community Tweak: what is shown before it is installed (whole, with its site and its author), and the rule that it comes in switched off.
 
 import { describe, expect, it } from 'vitest'
-import { communityPreview, communityPreviewText } from './boost-community'
+import { communityCaution, communityPreview, communityRefusalMessage, communitySampleDocument, foldTargets } from './boost-community'
 import { COMMUNITY_CSS_MAX, COMMUNITY_FILE_MAX_BYTES, SHARE_FILE_MAX_BYTES, isCommunityFilePath, parseBoostFile, parseBoostFiles, shareRefusalMessage, type ShareRefusal, type SharedBoost } from './boost-share'
 import { frenchSpaces } from './french-typography'
 import { setLanguage, t } from './i18n'
@@ -26,7 +26,7 @@ const importCommunity = (state: SidebarState, boost: SharedBoost, id = 'communit
 describe('boost/import with the community profile', () => {
   it('installs the Tweak switched OFF, with everything the file held that a Tweak keeps', () => {
     const state = importCommunity(start(), community())
-    expect(state.boosts).toEqual([{ id: 'community-1', name: 'Colonne calme', host: 'example.com', enabled: false, css: 'body { max-width: 40em; margin: auto }', js: '', zoom: 1.2, zap: ['#ad'], tint: NEUTRAL_TINT }])
+    expect(state.boosts).toEqual([{ id: 'community-1', name: 'Colonne calme', host: 'example.com', enabled: false, css: 'body { max-width: 40em; margin: auto }', js: '', zoom: 1.2, zap: ['#ad'], tint: NEUTRAL_TINT, imported: { at: 1, author: 'Alice' } }])
   })
 
   it('comes in switched off even when the Tweak says it is on', () => {
@@ -106,7 +106,7 @@ describe('the preview of a community Tweak', () => {
 
   it('says whom it is from, the site it targets with its subdomains, what it changes, and that it starts switched off', () => {
     const preview = communityPreview(read())!
-    expect(preview).toMatchObject({ name: 'Colonne calme', about: ABOUT, sites: { host: 'example.com', subdomains: true }, startsEnabled: false, warnings: [] })
+    expect(preview).toMatchObject({ name: 'Colonne calme', about: ABOUT, targets: [{ host: 'example.com', sensitive: false }], caution: null, startsEnabled: false, warnings: [] })
     expect(preview.changes).toHaveLength(3)
     expect(preview.changes.join('\n')).toContain('1 ligne')
   })
@@ -120,24 +120,8 @@ describe('the preview of a community Tweak', () => {
     expect(preview.css).toBe(css)
     expect(preview.cssLines).toBe(css.trimEnd().split('\n').length)
     expect(preview.cssLines).toBeGreaterThan(8)
-    // The text form of the preview carries it whole too, to its last rule.
-    expect(communityPreviewText(preview)).toContain(css)
-    expect(communityPreviewText(preview)).toContain(rule(preview.cssLines - 1).trim())
-  })
-
-  it('names the author, the licence, the site and the rule of the switch in its text', () => {
-    const text = communityPreviewText(communityPreview(read())!)
-    expect(text).toContain('example.com')
-    expect(text).toContain('Alice')
-    expect(text).toContain('CC0-1.0')
-    expect(text).toContain('A calmer reading column.')
-    expect(text).toContain(t('boostshare.communaute-installee-desactivee-a-activer-apres-lecture'))
-    expect(text).toContain(t('boostshare.ce-fichier-ne-declenche-aucune-requete-le-css-est'))
-  })
-
-  it('has no line about a script: a community Tweak has none', () => {
-    const text = communityPreviewText(communityPreview(read())!)
-    expect(text).not.toMatch(/javascript/i)
+    // What the sample page applies carries it whole too, to its last rule.
+    expect(preview.previewCss).toContain(css)
   })
 
   it('is refused (null) for a Tweak that was not read with the community profile, so that it is never shown as one', () => {
@@ -149,7 +133,6 @@ describe('the preview of a community Tweak', () => {
   it('warns of an invisible character in the stylesheet, with the line to read again', () => {
     const preview = communityPreview(read({ css: `a { color: red }\nb { color: red${String.fromCharCode(0x200b)} }` }))!
     expect(preview.warnings).toEqual([t('boostshare.le-css-contient-des-caracteres-invisibles-ligne-line', { line: 2 })])
-    expect(communityPreviewText(preview)).toContain(preview.warnings[0]!)
   })
 })
 
@@ -230,5 +213,115 @@ describe('what a community file is refused for, each with its own reason', () =>
     expect(parseBoostFile(fileOf({ name: 'x', host: '*.example.com', css: '', about: ABOUT }), 'community')).toMatchObject({ ok: false, reason: 'host-invalid' })
     const many = JSON.stringify({ format: 1, kind: 'boosts', boosts: Array.from({ length: 21 }, (_, n) => ({ name: `s${n}`, host: `site${n}.example.com`, css: '', about: ABOUT })) })
     expect(parseBoostFiles(many, 'community')).toMatchObject({ ok: false, reason: 'bundle-in-community-file' })
+  })
+})
+
+describe('the warning before a Tweak of the community is imported', () => {
+  const read = (host: string): SharedBoost => {
+    const parsed = parseBoostFile(fileOf({ name: 'x', host, css: 'a { color: red }', about: ABOUT }), 'community')
+    if (!parsed.ok) throw new Error(`refused: ${JSON.stringify(parsed)}`)
+    return parsed.boost
+  }
+
+  it('flags a sensitive site, and its subdomains, in the preview', () => {
+    expect(communityPreview(read('paypal.com'))).toMatchObject({ caution: 'sensitive', targets: [{ host: 'paypal.com', sensitive: true }] })
+    expect(communityPreview(read('login.paypal.com'))).toMatchObject({ caution: 'sensitive' })
+  })
+
+  it('does not flag a site that only looks like a listed one', () => {
+    expect(communityPreview(read('maboutique-paypal.com'))).toMatchObject({ caution: null, targets: [{ sensitive: false }] })
+    expect(communityPreview(read('paypal.com.evil.fr'))).toMatchObject({ caution: null })
+  })
+
+  it('warns for a Tweak aimed at every site or at more than twenty, and names a sensitive site first', () => {
+    const sites = (n: number): Array<{ host: string; sensitive: boolean }> => Array.from({ length: n }, (_, i) => ({ host: `s${i}.example.com`, sensitive: false }))
+    expect(communityCaution(sites(20))).toBeNull()
+    expect(communityCaution(sites(21))).toBe('broad')
+    expect(communityCaution([{ host: '*', sensitive: false }])).toBe('broad')
+    expect(communityCaution([...sites(21), { host: 'paypal.com', sensitive: true }])).toBe('sensitive')
+  })
+})
+
+describe('what the sheet shows of a list of sites and of a refused file', () => {
+  it('folds the sites beyond the fifth, and folds nothing up to five', () => {
+    const eight = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+    expect(foldTargets(eight)).toEqual({ shown: ['a', 'b', 'c', 'd', 'e'], folded: ['f', 'g', 'h'] })
+    expect(foldTargets(eight.slice(0, 5))).toEqual({ shown: ['a', 'b', 'c', 'd', 'e'], folded: [] })
+  })
+
+  it('says one of the three sentences of the designer for a file that is not a Tweak, a file too heavy, and a script or an address', () => {
+    const NOT_A_TWEAK = frenchSpaces('Ce fichier n’est pas une retouche Lucium')
+    const refusal = (text: string): ShareRefusal => {
+      const result = parseBoostFile(text, 'community')
+      if (result.ok) throw new Error('read, but it should be refused')
+      return result
+    }
+    expect(communityRefusalMessage(refusal('not json'))).toBe(NOT_A_TWEAK)
+    expect(communityRefusalMessage(refusal(JSON.stringify({ hello: 'world' })))).toBe(NOT_A_TWEAK)
+    expect(communityRefusalMessage(refusal(fileOf({ name: 'x', host: 'example.com', css: '', js: 'a()', about: ABOUT })))).toBe(frenchSpaces('Ce fichier contient du JavaScript ou une adresse externe : il ne peut pas être importé.'))
+    expect(communityRefusalMessage(refusal(fileOf({ name: 'x', host: 'example.com', css: 'a{background:url(https://e.example/x)}', about: ABOUT })))).toBe(frenchSpaces('Ce fichier contient du JavaScript ou une adresse externe : il ne peut pas être importé.'))
+    const heavy = `${fileOf({ name: 'x', host: 'example.com', css: '', about: ABOUT })}${' '.repeat(COMMUNITY_FILE_MAX_BYTES)}`
+    expect(communityRefusalMessage(refusal(heavy))).toBe(frenchSpaces('Fichier trop lourd (200 Ko au plus)'))
+    // Any other reason keeps the reader's own sentence.
+    expect(communityRefusalMessage(refusal(fileOf({ name: 'x', host: 'example.com', css: '' })))).toMatch(/dire qui l’a fait/)
+  })
+})
+
+describe('the page the preview is drawn on', () => {
+  const SAMPLE = { title: 'Titre', text: 'Texte & <b>gras</b>', link: 'Lien', button: 'Bouton' }
+
+  it('carries the stylesheet after the Tweak, and none before it', () => {
+    expect(communitySampleDocument('h1 { color: red }', SAMPLE)).toContain('h1 { color: red }')
+    expect(communitySampleDocument('', SAMPLE)).not.toContain('color: red')
+  })
+
+  it('forbids everything but its own style, and writes the words of the window as text, not as markup', () => {
+    const doc = communitySampleDocument('', SAMPLE)
+    expect(doc).toContain(`default-src 'none'; style-src 'unsafe-inline'`)
+    expect(doc).toContain('Texte &amp; &lt;b&gt;gras&lt;/b&gt;')
+    expect(doc).not.toContain('<b>')
+  })
+
+  it('does not let the file’s text close its own style element', () => {
+    const doc = communitySampleDocument('a{} </style><script>alert(1)</script><style>', SAMPLE)
+    expect(doc).not.toMatch(/<\/style><script/i)
+    expect(doc.match(/<\/style>/gi)).toHaveLength(2)
+  })
+})
+
+describe('who a community Tweak came from', () => {
+  it('is written at the import, with the day and the author the file names, and by no other import', () => {
+    const state = importCommunity(start(), community())
+    expect(state.boosts[0]).toMatchObject({ enabled: false, imported: { at: 1, author: 'Alice' } })
+    const own = run(start(), { type: 'boost/import', id: 'own', boost: community() })
+    expect(own.boosts[0]!.imported).toBeUndefined()
+  })
+
+  it('is kept when the Tweak is saved again, and cannot be written or changed by a save', () => {
+    const state = importCommunity(start(), community())
+    const imported = state.boosts[0]!
+    const saved = run(state, { type: 'boost/save', boost: { ...imported, enabled: true } })
+    expect(saved.boosts[0]).toMatchObject({ enabled: true, imported: { at: 1, author: 'Alice' } })
+    // A save that says nothing of it, or that says something else, leaves what the import wrote.
+    const { imported: _gone, ...bare } = imported
+    expect(run(state, { type: 'boost/save', boost: bare }).boosts[0]!.imported).toEqual({ at: 1, author: 'Alice' })
+    expect(run(state, { type: 'boost/save', boost: { ...imported, imported: { at: 9, author: 'Mallory' } } }).boosts[0]!.imported).toEqual({ at: 1, author: 'Alice' })
+    // A Tweak of one's own cannot be given the mark of a community one.
+    const own = run(start(), { type: 'boost/save', boost: { host: 'example.com', imported: { at: 9, author: 'Mallory' } } as never })
+    expect(own.boosts[0]!.imported).toBeUndefined()
+  })
+
+  it('survives a reload of the state, and a mark that is not one is dropped', () => {
+    const state = importCommunity(start(), community())
+    expect(normalize(JSON.parse(JSON.stringify(state))).boosts[0]!.imported).toEqual({ at: 1, author: 'Alice' })
+    const damaged = JSON.parse(JSON.stringify(state)) as { boosts: Array<Record<string, unknown>> }
+    for (const bad of [null, 'Alice', { at: 'now', author: 'A' }, { at: -1, author: 'A' }, { at: Number.NaN, author: 'A' }, []]) {
+      damaged.boosts[0]!['imported'] = bad
+      expect(normalize(damaged as unknown as SidebarState).boosts[0]!.imported, JSON.stringify(bad)).toBeUndefined()
+    }
+    damaged.boosts[0]!['imported'] = { at: 5, author: `Al\nice${'x'.repeat(200)}` }
+    const author = normalize(damaged as unknown as SidebarState).boosts[0]!.imported!.author
+    expect(author).not.toContain('\n')
+    expect(author.length).toBeLessThanOrEqual(80)
   })
 })

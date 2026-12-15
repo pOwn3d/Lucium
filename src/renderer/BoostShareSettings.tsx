@@ -8,8 +8,9 @@ import type { BoostScriptImport, Settings } from '@shared/model'
 import { api } from './api'
 import { Check, Group, Row } from './settings-parts'
 import { Select } from './ui/Select'
-import { t } from '@shared/i18n'
+import { getLanguage, t } from '@shared/i18n'
 import { actionName } from './action-name'
+import { CommunityDropZone, ImportedMenu, importedLine } from './CommunityImport'
 
 // (A function and getters, not constants: the texts are looked up when the pane draws, in the language chosen then.)
 const scriptChoices = (): Array<[BoostScriptImport, string]> => [
@@ -30,6 +31,8 @@ export function BoostShareSettings({ snapshot, update }: { snapshot: UiSnapshot;
   const [pickedId, setPickedId] = useState('')
   // The list of the Tweaks, to send one out (the button of a Tweak in the site panel is the other way in): the first one until the person picks.
   const boosts = snapshot.state.boosts
+  // One list for the Tweaks written here and the ones that came from a file of the community, by name.
+  const byName = [...boosts].sort((a, b) => a.name.localeCompare(b.name, getLanguage()))
   const picked = boosts.find((b) => b.id === pickedId) ?? boosts[0]
   const run = (request: BoostShareRequest) => {
     setNote('')
@@ -64,11 +67,12 @@ export function BoostShareSettings({ snapshot, update }: { snapshot: UiSnapshot;
         {t('boost-share-settings.toutes-mes-retouches')} · {boosts.length}
       </div>
       {boosts.length === 0 && <div className="pref-row pref-message">{t('boost-share-settings.aucune-retouche-pour-le-moment')}</div>}
-      {boosts.map((boost) => (
+      {byName.map((boost) => (
         <div key={boost.id} className="pref-row">
           <div className="pref-label">
             {boost.name}
             <div className="pref-hint">{boost.host}</div>
+            {boost.imported && <div className="ci-imported">{importedLine(boost.imported)}</div>}
           </div>
           <div className="pref-control">
             <button className="link-button" aria-label={actionName(boost.enabled ? t('boost-share-settings.desactiver') : t('boost-share-settings.activer'), boost.name)} onClick={() => void api().dispatch({ type: 'boost/save', boost: { ...boost, enabled: !boost.enabled } })}>
@@ -77,9 +81,12 @@ export function BoostShareSettings({ snapshot, update }: { snapshot: UiSnapshot;
             <button className="link-button" aria-label={actionName(t('boost-share-settings.modifier'), boost.name)} onClick={() => api().openOverlay({ panel: 'boost', host: boost.host, id: boost.id })}>
               {t('boost-share-settings.modifier')}
             </button>
+            {boost.imported && <ImportedMenu boost={boost} />}
           </div>
         </div>
       ))}
+      {/* A file of the community: dropped here or chosen, shown whole in a sheet, imported switched off. */}
+      <CommunityDropZone disabled={unavailable} />
       <Row label={t('boostshare.importer-une-retouche')} hint={t('boost-share-settings.un-fichier-choisi-dans-une-fenetre-ou-le')}>
         <button className="button" disabled={unavailable} onClick={() => run({ kind: 'import-file' })}>
           {t('boost-share-settings.importer-une-retouche')}

@@ -7,12 +7,13 @@
 //      suffix list, and a refusal is shown with its reason: nothing was written;
 //   3. the person sees what the Tweak holds and says yes, or no, or "without the script";
 //   4. only then is the `boost/import` action dispatched, and the reducer reads the Tweak once more.
-//   A file of the community (`importCommunityBoostFromPath`) follows the same steps with the stricter reading profile, a preview that shows the whole
-//   stylesheet, and an installation switched off.
+//   A file of the community follows the same steps with the stricter reading profile, in two requests: `readCommunityBoostFromPath` answers what the file holds
+//   (the settings window draws it whole in its import sheet, no native dialog), `importCommunityBoostFromPath` installs it switched off, if the file is still the one shown.
 // Nothing is ever fetched: a link is a text, a file is a file.
 
+import { createHash } from 'node:crypto'
 import { THEME_FILE_MAX_BYTES, BOOST_BUNDLE_MAX_BYTES, BOOST_FILE_EXTENSION, COMMUNITY_FILE_MAX_BYTES, boostFileText, boostLink, boostsFileText, importBundlePreview, importPreview, isCommunityFilePath, parseBoostFile, parseBoostFiles, parseBoostLink, parseThemeFile, scriptExportWarning, shareFileName, shareRefusalMessage, shareableBoost, shareableBoosts, themeFileText, type BoostShareRequest, type ImportPreview, type SharedBoost, type ShareReply } from '@shared/boost-share'
-import { communityPreview, type CommunityPreview } from '@shared/boost-community'
+import { communityPreview, communityRefusalMessage, communityTooLargeMessage, type CommunityPreview } from '@shared/boost-community'
 import type { SidebarState } from '@shared/model'
 import type { Action } from '@shared/sidebar'
 import type { SpaceTheme } from '@shared/theme'
@@ -55,8 +56,6 @@ export interface ShareEnvironment {
   writeFile(path: string, text: string): Promise<void>
   /** The sheet that shows a Tweak before it is installed. */
   confirmImport(preview: ImportPreview): Promise<ImportChoice>
-  /** The sheet that shows a Tweak of the community, whole, before it is installed switched off; true when the person agrees. */
-  confirmCommunityImport(preview: CommunityPreview): Promise<boolean>
   /**
    * The sheet that says a Tweak holds a script before it goes into a file or a link. For a file of all the Tweaks, `scripted` names the ones
    * that hold a script (and `boostName` is not used): one sheet for the whole file, with the same three answers.
@@ -177,35 +176,60 @@ export function importBoostFromFile(env: ShareEnvironment): Promise<ShareReply> 
   })
 }
 
+/** What was read from a community file: the Tweak, what the sheet shows of it, and the digest of the text it comes from. */
+type CommunityFile = { boost: SharedBoost; preview: CommunityPreview; digest: string }
+
 /**
- * A file of the community that the person dropped in the settings or opened by a double click: only its path comes in. The file is read by the
- * shell, within 200 KB, only if it is a regular file named `.lucium-boost`, with the community profile (no script, a short
- * stylesheet with nothing to load, one site, an `about` block). The person reads it whole, and it is installed switched OFF: they turn it on after.
+ * The file of the community at `path`, read by the shell within 200 KB, only if it is a regular file named `.lucium-boost`, with the community profile (no
+ * script, a short stylesheet with nothing to load, one site, an `about` block). A refusal is a sentence for the banner under the drop zone: nothing was written.
  */
-export function importCommunityBoostFromPath(env: ShareEnvironment, path: string): Promise<ShareReply> {
+async function readCommunityFile(env: ShareEnvironment, path: string): Promise<CommunityFile | { refusal: string }> {
+  // The path is judged again here: the interface is not trusted to have done it.
+  if (!isCommunityFilePath(path)) return { refusal: t('boostshare.communaute-seul-un-fichier-lucium-boost-peut-etre-depose') }
+  const read = await env.readFile(path, COMMUNITY_FILE_MAX_BYTES)
+  if (!read.ok) return { refusal: read.reason === 'too-large' ? communityTooLargeMessage() : fileFailureMessage(read, COMMUNITY_FILE_MAX_BYTES) }
+  const parsed = parseBoostFile(read.text, 'community')
+  if (!parsed.ok) return { refusal: communityRefusalMessage(parsed) }
+  if (env.isWideHost(parsed.boost.host)) return { refusal: shareRefusalMessage({ ok: false, reason: 'host-too-wide', detail: parsed.boost.host }) }
+  const preview = communityPreview(parsed.boost)
+  if (!preview) return { refusal: t('boostshare.cette-retouche-n-a-pas-pu-etre-installee') }
+  return { boost: parsed.boost, preview, digest: createHash('sha256').update(read.text).digest('hex') }
+}
+
+/**
+ * First step of a file of the community that the person dropped in the settings (or chose there): what it holds, for the import sheet, with the digest
+ * of the text. Nothing is installed and no dialog opens: a refusal is the sentence of the banner under the drop zone.
+ */
+export function readCommunityBoostFromPath(env: ShareEnvironment, path: string): Promise<ShareReply> {
   return exclusive(env, async () => {
     if (env.isPrivate()) return fail(inPrivate())
-    const title = t('boostshare.retouche-refusee')
-    // The path is judged again here: the interface is not trusted to have done it.
-    if (!isCommunityFilePath(path)) return problem(env, title, t('boostshare.communaute-seul-un-fichier-lucium-boost-peut-etre-depose'))
-    const read = await env.readFile(path, COMMUNITY_FILE_MAX_BYTES)
-    if (!read.ok) return problem(env, title, fileFailureMessage(read, COMMUNITY_FILE_MAX_BYTES))
-    const parsed = parseBoostFile(read.text, 'community')
-    if (!parsed.ok) return problem(env, title, shareRefusalMessage(parsed))
-    if (env.isWideHost(parsed.boost.host)) return problem(env, title, shareRefusalMessage({ ok: false, reason: 'host-too-wide', detail: parsed.boost.host }))
-    const preview = communityPreview(parsed.boost)
-    if (!preview) return problem(env, title, t('boostshare.cette-retouche-n-a-pas-pu-etre-installee'))
-    if (!(await env.confirmCommunityImport(preview))) return cancelled()
+    const file = await readCommunityFile(env, path)
+    if ('refusal' in file) return fail(file.refusal)
+    return { ok: true, message: '', community: { preview: file.preview, digest: file.digest } }
+  })
+}
+
+/**
+ * Second step, once the person has read the sheet and said « Importer »: the file is read again (it may have changed), and installed only if it is
+ * the one that was shown (same digest). It comes in switched OFF, whatever the file says; `activate` is the switch of the sheet, off unless the
+ * person turned it on there after reading the stylesheet.
+ */
+export function importCommunityBoostFromPath(env: ShareEnvironment, path: string, digest: string, activate: boolean): Promise<ShareReply> {
+  return exclusive(env, async () => {
     if (env.isPrivate()) return fail(inPrivate())
+    const file = await readCommunityFile(env, path)
+    if ('refusal' in file) return fail(file.refusal)
+    if (file.digest !== digest) return fail(t('communityimport.le-fichier-a-change-depuis-sa-lecture-deposez-le-a-nouveau'))
 
     const id = env.newId()
-    env.dispatch({ type: 'boost/import', id, boost: parsed.boost, profile: 'community' })
+    env.dispatch({ type: 'boost/import', id, boost: file.boost, profile: 'community' })
     const installed = env.state().boosts.find((b) => b.id === id)
     if (!installed) {
-      console.error(`[share] the community Tweak "${parsed.boost.name}" for ${parsed.boost.host} was not installed: the reducer refused it`)
-      return problem(env, title, t('boostshare.cette-retouche-n-a-pas-pu-etre-installee'))
+      console.error(`[share] the community Tweak "${file.boost.name}" for ${file.boost.host} was not installed: the reducer refused it`)
+      return fail(t('boostshare.cette-retouche-n-a-pas-pu-etre-installee'))
     }
-    const message = t('boostshare.communaute-retouche-name-installee-desactivee', { name: installed.name })
+    if (activate) env.dispatch({ type: 'boost/save', boost: { ...installed, enabled: true } })
+    const message = activate ? t('boostshare.retouche-name-installee', { name: installed.name }) : t('boostshare.communaute-retouche-name-installee-desactivee', { name: installed.name })
     env.toast(message)
     return { ok: true, message, boostId: installed.id }
   })
@@ -346,8 +370,10 @@ export function runBoostShareRequest(env: ShareEnvironment, request: BoostShareR
       return importBoostFromFile(env)
     case 'import-link':
       return importBoostFromClipboard(env)
+    case 'read-community-file':
+      return readCommunityBoostFromPath(env, request.path)
     case 'import-community-file':
-      return importCommunityBoostFromPath(env, request.path)
+      return importCommunityBoostFromPath(env, request.path, request.digest, request.activate)
     case 'export-file':
       return exportBoostToFile(env, request.boostId)
     case 'copy-link':

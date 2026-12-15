@@ -149,13 +149,27 @@ export function textCaseLabel(current: BoostTextCase | undefined): string {
   return current === 'upper' ? 'AA' : current === 'lower' ? 'aa' : current === 'capitalize' ? 'Aa' : t('boost.casse')
 }
 
+const IMPORTED_AUTHOR_MAX = 80
+
+/** The mark of a community import as it is kept: a date and a short plain author; anything else is no mark. */
+function cleanImported(raw: unknown): Boost['imported'] {
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const { at, author } = raw as { at?: unknown; author?: unknown }
+  if (typeof at !== 'number' || !Number.isFinite(at) || at <= 0) return undefined
+  // No control character in a name that is drawn on a row (a line break would split it).
+  const name = typeof author === 'string' ? author.replace(/\p{C}/gu, ' ').trim().slice(0, IMPORTED_AUTHOR_MAX) : ''
+  return { at: Math.floor(at), author: name }
+}
+
 /**
  * The optional fields a Tweak carries beyond the original ones, reduced to what is safe to keep: a known font id, a known
  * case, a true flag, and the one value of `jsEnabled` that means something (`false`: the script waits). Anything else is dropped
  * (the result has no `undefined` keys, so the saved JSON stays clean).
  */
-export function cleanBoostExtras(input: { fontFamily?: unknown; textCase?: unknown; invert?: unknown; jsEnabled?: unknown }): Pick<Boost, 'fontFamily' | 'textCase' | 'invert' | 'jsEnabled'> {
+export function cleanBoostExtras(input: { fontFamily?: unknown; textCase?: unknown; invert?: unknown; jsEnabled?: unknown; imported?: unknown }): Pick<Boost, 'fontFamily' | 'textCase' | 'invert' | 'jsEnabled' | 'imported'> {
+  const imported = cleanImported(input.imported)
   return {
+    ...(imported ? { imported } : {}),
     ...(fontById(input.fontFamily) ? { fontFamily: input.fontFamily as string } : {}),
     ...(BOOST_TEXT_CASES.includes(input.textCase as BoostTextCase) ? { textCase: input.textCase as BoostTextCase } : {}),
     ...(input.invert === true ? { invert: true } : {}),

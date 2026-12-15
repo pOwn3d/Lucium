@@ -683,28 +683,41 @@ describe('what the interface may ask', () => {
     expect(parseBoostShareRequest(raw)).toBeNull()
   })
 
-  it('accepts a dropped community file by its absolute path only, with the Tweak extension', () => {
+  const DIGEST = 'a'.repeat(64)
+
+  it('accepts a dropped community file by its absolute path only, with the Tweak extension: to read it, then to import it with the digest of what was shown', () => {
     for (const path of ['/Users/a/Downloads/dark.lucium-boost', '/tmp/UPPER.LUCIUM-BOOST', 'C:\\Users\\a\\dark.lucium-boost', 'C:/Users/a/dark.lucium-boost', '\\\\nas\\share\\dark.lucium-boost']) {
-      expect(parseBoostShareRequest({ kind: 'import-community-file', path }), path).toEqual({ kind: 'import-community-file', path })
+      expect(parseBoostShareRequest({ kind: 'read-community-file', path }), path).toEqual({ kind: 'read-community-file', path })
+      expect(parseBoostShareRequest({ kind: 'import-community-file', path, digest: DIGEST, activate: false }), path).toEqual({ kind: 'import-community-file', path, digest: DIGEST, activate: false })
     }
+    expect(parseBoostShareRequest({ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: DIGEST, activate: true })).toMatchObject({ activate: true })
   })
 
   it.each([
-    [{ kind: 'import-community-file' }, 'no path'],
-    [{ kind: 'import-community-file', path: 5 }, 'not a text'],
-    [{ kind: 'import-community-file', path: '' }, 'empty'],
-    [{ kind: 'import-community-file', path: 'dark.lucium-boost' }, 'relative'],
-    [{ kind: 'import-community-file', path: '../dark.lucium-boost' }, 'relative, going up'],
-    [{ kind: 'import-community-file', path: '~/dark.lucium-boost' }, 'home, not expanded here'],
-    [{ kind: 'import-community-file', path: '/etc/passwd' }, 'not a Tweak file'],
-    [{ kind: 'import-community-file', path: '/tmp/dark.json' }, 'other extension'],
-    [{ kind: 'import-community-file', path: '/tmp/dark.lucium-boost.html' }, 'extension is not last'],
-    [{ kind: 'import-community-file', path: '/tmp/dark\u0000.txt.lucium-boost' }, 'NUL byte'],
-    [{ kind: 'import-community-file', path: '/tmp/dark\n.lucium-boost' }, 'line break'],
-    [{ kind: 'import-community-file', path: `/${'a'.repeat(COMMUNITY_PATH_MAX)}.lucium-boost` }, 'too long'],
-    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', text: '{}' }, 'a text to read'],
-    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', profile: 'own' }, 'a profile chosen by the interface'],
-    [{ kind: 'import-community-file', path: ['/tmp/a.lucium-boost'] }, 'a list']
+    [{ kind: 'read-community-file' }, 'no path'],
+    [{ kind: 'read-community-file', path: 5 }, 'not a text'],
+    [{ kind: 'read-community-file', path: '' }, 'empty'],
+    [{ kind: 'read-community-file', path: 'dark.lucium-boost' }, 'relative'],
+    [{ kind: 'read-community-file', path: '../dark.lucium-boost' }, 'relative, going up'],
+    [{ kind: 'read-community-file', path: '~/dark.lucium-boost' }, 'home, not expanded here'],
+    [{ kind: 'read-community-file', path: '/etc/passwd' }, 'not a Tweak file'],
+    [{ kind: 'read-community-file', path: '/tmp/dark.json' }, 'other extension'],
+    [{ kind: 'read-community-file', path: '/tmp/dark.lucium-boost.html' }, 'extension is not last'],
+    [{ kind: 'read-community-file', path: '/tmp/dark\u0000.txt.lucium-boost' }, 'NUL byte'],
+    [{ kind: 'read-community-file', path: '/tmp/dark\n.lucium-boost' }, 'line break'],
+    [{ kind: 'read-community-file', path: `/${'a'.repeat(COMMUNITY_PATH_MAX)}.lucium-boost` }, 'too long'],
+    [{ kind: 'read-community-file', path: '/tmp/a.lucium-boost', text: '{}' }, 'a text to read'],
+    [{ kind: 'read-community-file', path: '/tmp/a.lucium-boost', profile: 'own' }, 'a profile chosen by the interface'],
+    [{ kind: 'read-community-file', path: ['/tmp/a.lucium-boost'] }, 'a list'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost' }, 'no digest and no choice of the switch'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: DIGEST }, 'no choice of the switch'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', activate: false }, 'no digest'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: 'abc', activate: false }, 'a digest that is not one'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: DIGEST.toUpperCase(), activate: false }, 'a digest in capitals'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: DIGEST, activate: 'yes' }, 'a switch that is not a flag'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: DIGEST, activate: false, profile: 'own' }, 'a profile chosen by the interface'],
+    [{ kind: 'import-community-file', path: '/etc/passwd', digest: DIGEST, activate: false }, 'not a Tweak file'],
+    [{ kind: 'import-community-file', path: '/tmp/dark.json', digest: DIGEST, activate: false }, 'other extension']
   ])('refuses the dropped file %j (%s)', (raw, _why) => {
     expect(parseBoostShareRequest(raw)).toBeNull()
   })
