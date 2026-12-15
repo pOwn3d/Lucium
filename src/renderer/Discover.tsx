@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
+  DISCOVER_BACK,
   DISCOVER_LEVELS,
   DISCOVER_TASKS,
   TASK_LABELS,
@@ -108,19 +109,20 @@ export function Discover() {
   }
   /** « Essayer » on a card that makes a call: leaves the panel, so that the effect (a new tab, a capture, a save box) is seen. */
   const tryCall = (call: DiscoverCall): void => {
-    act.closeOverlay()
+    act.closeOverlay(DISCOVER_BACK)
     CALLS[call](act)
   }
-  /** Leaves the panel for the place: a panel replaces it, the Settings window opens beside the window. */
-  const go = (request: OverlayRequest): void => {
-    act.closeOverlay()
+  /** Leaves the panel for the place: a panel replaces it, the Settings window opens beside the window. `back`: « Essayer », which leaves a message that comes back here. */
+  const go = (request: OverlayRequest, back = false): void => {
+    if (back) act.closeOverlay(DISCOVER_BACK)
+    else act.closeOverlay()
     act.openOverlay(request)
   }
 
   /** The « Essayer » of the tip and of the path: the same thing as the card's button (a setting leads to its page, as « Régler » does). */
   const runEntry = (entry: DiscoverEntry): void => {
     tried(entry)
-    if (entry.try.kind === 'open') go(entry.try.request)
+    if (entry.try.kind === 'open') go(entry.try.request, true)
     else if (entry.try.kind === 'call') tryCall(entry.try.call)
     else go(discoverSettingsRequest(entry))
   }

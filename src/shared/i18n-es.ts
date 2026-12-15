@@ -7307,6 +7307,8 @@ export const es: Record<MessageKey, string> = {
   'discover.nouvelle-identite-nom': 'Nueva identidad',
   'discover.nouvelle-identite-resume': 'Lo borra todo como «Borrar todo», cierra las pestañas del perfil, vacía su archivo y abre una ventana nueva: un nuevo comienzo, previa confirmación.',
   'discover.titre': 'Descubre Lucium',
+  'discover.retour-message': 'Descubre Lucium se cerró para que lo pruebes.',
+  'discover.retour-action': 'Volver a la lista',
   'discover.intro': 'Todo lo que Lucium puede hacer, ordenado según lo que quieras hacer. Cada función indica dónde encontrarla y su atajo, y te deja probarla al instante.',
   'discover.chercher-label': 'Buscar una función',
   'discover.chercher-placeholder': 'Busca: «marcadores», «captura», «contraseña»…',

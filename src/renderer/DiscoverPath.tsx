@@ -46,7 +46,7 @@ export function DiscoverPath({ settings, run }: { settings: Settings; run: (entr
               {(adjustOnly || kind === 'open' || kind === 'call') && (
                 <button
                   type="button"
-                  className={`tk-btn${ticked ? '' : ' primary'}`}
+                  className="tk-btn"
                   aria-label={t(adjustOnly ? 'discover.regler-nom' : 'discover.essayer-nom', { name })}
                   onClick={() => {
                     save(tickStepPatch(path, entry.id, true))

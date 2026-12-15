@@ -7310,6 +7310,8 @@ export const en: Record<MessageKey, string> = {
   'discover.nouvelle-identite-nom': 'New identity',
   'discover.nouvelle-identite-resume': 'Clears everything like “Clear all”, closes the profile’s tabs, empties their archive and opens a new window: a fresh start, after confirmation.',
   'discover.titre': 'Discover Lucium',
+  'discover.retour-message': 'Discover Lucium closed so you can try it.',
+  'discover.retour-action': 'Back to the list',
   'discover.intro': 'Everything Lucium can do, sorted by what you want to do. Each feature says where to find it and its shortcut, and lets you try it right away.',
   'discover.chercher-label': 'Search for a feature',
   'discover.chercher-placeholder': 'Search: “bookmarks”, “screenshot”, “password”…',

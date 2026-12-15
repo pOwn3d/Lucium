@@ -7314,6 +7314,8 @@ export const fr = {
   'discover.nouvelle-identite-nom': 'Nouvelle identité',
   'discover.nouvelle-identite-resume': 'Efface tout comme « Tout effacer », ferme les onglets du profil, vide leur archive et ouvre une nouvelle fenêtre : on repart de zéro, après confirmation.',
   'discover.titre': 'Découvrir Lucium',
+  'discover.retour-message': 'Découvrir Lucium s’est fermé pour l’essai.',
+  'discover.retour-action': 'Revenir à la liste',
   'discover.intro': 'Tout ce que Lucium sait faire, rangé par ce que vous voulez faire. Chaque fonction dit où la trouver et son raccourci, et vous laisse l’essayer tout de suite.',
   'discover.chercher-label': 'Chercher une fonction',
   'discover.chercher-placeholder': 'Chercher : « signets », « capture », « mot de passe »…',

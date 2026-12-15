@@ -7,6 +7,7 @@ import type { BlockedHost } from './blocked-hosts'
 import type { OllamaModelList } from './ollama'
 import type { TranslateRequest, TranslateView } from './translate-local'
 import type { HistoryEntry } from './model'
+import type { DISCOVER_BACK } from './discover'
 import type { PageMatch } from './page-index'
 import type { HistoryRange } from './history-range'
 import type { Action } from './sidebar'
@@ -61,7 +62,8 @@ export interface LuciumApi {
   dispatch(action: Action): Promise<void>
   nav(command: NavCommand): void
   openOverlay(request: OverlayRequest): void
-  closeOverlay(): void
+  /** `comeBack: 'discover'` (« Essayer » of Découvrir Lucium): the panel closes and a message offers the way back to it (main/shell/discover-return.ts). */
+  closeOverlay(comeBack?: typeof DISCOVER_BACK): void
   /** `instant` opens the first result of each comma-separated search instead of the results page (⇧↩). `privately`: in a private tab of this window, or not at all. */
   submitUrl(url: string, mode: CommandBarMode, instant?: boolean, privately?: boolean): void
   loadExtension(): Promise<void>

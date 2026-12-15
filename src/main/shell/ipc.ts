@@ -94,6 +94,7 @@ import { systemDefaultBrowserPorts } from './default-browser-ports'
 import { tabCloseAction } from '@shared/tab-close'
 import { settingsPath } from '@shared/settings-path'
 import { noteExport } from './file-library'
+import { closeOverlayOffering } from './discover-return'
 
 const HISTORY_LIMIT_MAX = 500
 /** The longest text a search of the history takes, over the addresses and titles as over the words of the pages. */
@@ -386,7 +387,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (validOverlay(request, store)) browser.openOverlay(request)
   })
 
-  on<[]>(Channel.closeOverlay, () => browser.closeOverlay())
+  on<[unknown]>(Channel.closeOverlay, (comeBack) => closeOverlayOffering(browser, comeBack))
 
   on<[string, CommandBarMode, boolean | undefined, unknown]>(Channel.submitUrl, (url, mode, instant, privately) => {
     // Anything but « absent » or `false` asks for privacy: a malformed flag must not turn into an ordinary tab, which is saved.

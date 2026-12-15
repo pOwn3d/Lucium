@@ -20,7 +20,7 @@ const api: LuciumApi = {
   dispatch: (action) => ipcRenderer.invoke(Channel.dispatch, action),
   nav: (command) => ipcRenderer.send(Channel.nav, command),
   openOverlay: (request) => ipcRenderer.send(Channel.openOverlay, request),
-  closeOverlay: () => ipcRenderer.send(Channel.closeOverlay),
+  closeOverlay: (comeBack) => (comeBack === undefined ? ipcRenderer.send(Channel.closeOverlay) : ipcRenderer.send(Channel.closeOverlay, comeBack)),
   submitUrl: (url, mode, instant, privately) => ipcRenderer.send(Channel.submitUrl, url, mode, instant, privately),
   loadExtension: () => ipcRenderer.invoke(Channel.loadExtension),
   find: (text, options) => ipcRenderer.send(Channel.find, text, options),

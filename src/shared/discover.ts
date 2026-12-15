@@ -30,6 +30,14 @@ import { shipsBuiltinBackgrounds } from './builtin-backgrounds'
 /** The panel, as Aide › Découvrir Lucium, the command bar and the links of the welcome sheets ask for it. The interface may ask for it. */
 export const DISCOVER_REQUEST: OverlayRequest = { panel: 'discover' }
 
+/**
+ * What « Essayer » tells the main process when it closes the panel (`closeOverlay('discover')`): the panel leaves the screen for the function to be tried, and a
+ * message with « Revenir à la liste » stays for `DISCOVER_RETURN_MS`. Nothing is kept: the notice is in memory and the list opens again at its top, as from the menu.
+ */
+export const DISCOVER_BACK = 'discover'
+/** How long the way back stays: long enough to try a function, and still stopped while the pointer or the focus is on it (shared/toast.ts). */
+export const DISCOVER_RETURN_MS = 30_000
+
 /** What a person wants to do: the chips of the panel, in its order. */
 export const DISCOVER_TASKS = ['fast', 'organise', 'read', 'keep', 'focus', 'protect'] as const
 export type DiscoverTask = (typeof DISCOVER_TASKS)[number]
