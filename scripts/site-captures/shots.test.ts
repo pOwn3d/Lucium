@@ -45,7 +45,7 @@ describe('the list of shots', () => {
     expect(ids).toEqual(
       expect.arrayContaining([
         'main-window', 'space-switch', 'space-projects', 'command-bar-calc', 'command-bar-tab', 'split-view', 'split-view-4', 'peek', 'little-window',
-        'resource-panel', 'resource-panel-asleep', 'settings-privacy', 'settings-privacy-off', 'settings-guide', 'settings-guide-recap', 'first-launch',
+        'settings-privacy', 'settings-privacy-off', 'settings-guide', 'settings-guide-recap', 'first-launch',
         'import', 'import-done', 'community', 'community-voted', 'reader-mode', 'pdf-viewer', 'translate', 'quick-notes', 'space-themes',
         'vault-touch-id', 'extensions'
       ])
@@ -116,7 +116,6 @@ describe('the list of shots', () => {
     expect(byId('quick-notes').scene.tab).toBe(NOTES_PAGE)
     expect(byId('vault-touch-id').scene.tab).toBe(VAULT_PAGE)
     expect(byId('community-voted').scene.community).toBe('voted')
-    expect(byId('resource-panel-asleep').scene.resourcePanel).toBe('asleep')
     expect(byId('import').scene.importBookmarks).toBe('preview')
     expect(byId('import-done').scene.importBookmarks).toBe('done')
   })
@@ -181,9 +180,7 @@ describe('the list of shots', () => {
     expect(order.slice(firstSettings).every((kind) => kind === 'settings')).toBe(true)
   })
 
-  it('puts every tab but the one on screen to sleep only in the last shot of the main window, and the blocker off before it is on', () => {
-    const main = SHOTS.filter((s) => s.session === 'demo' && s.window === 'main')
-    expect(main.at(-1)!.id).toBe('resource-panel-asleep')
+  it('puts the blocker off before it is on, and the import preview before its confirmation', () => {
     expect(SHOTS.indexOf(byId('settings-privacy-off'))).toBeLessThan(SHOTS.indexOf(byId('settings-privacy')))
     expect(SHOTS.indexOf(byId('import'))).toBeLessThan(SHOTS.indexOf(byId('import-done')))
   })
@@ -226,9 +223,9 @@ describe('the plan of a run', () => {
     expect(plan.flatMap((p) => p.shots.map((s) => s.id))).toEqual(['peek'])
   })
 
-  it('takes, in a full run, 27 shots in each language and theme: 108 in all', () => {
+  it('takes, in a full run, 25 shots in each language and theme: 100 in all', () => {
     const plan = planSessions(SHOTS, { langs: LANGS, themes: THEMES })
-    expect(plan.reduce((n, p) => n + p.shots.length, 0)).toBe(108)
+    expect(plan.reduce((n, p) => n + p.shots.length, 0)).toBe(100)
   })
 })
 

@@ -299,10 +299,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
       'la build de développement que l’outil pilote n’a pas le module de déchiffrement (seule la variante DRM empaquetée l’installe), et une vidéo protégée ' +
       'demande un service réel et un compte : la démonstration ne montre rien de juste ici'
   },
-  shot('fn-sleep', 'sleep', t('Mettre en veille les onglets inactifs', 'Put inactive tabs to sleep'), 'resource-panel-asleep', t(
-    'Le panneau des ressources juste après « Tout mettre en veille sauf l’onglet affiché » : 18 onglets mis en veille, leurs icônes pâlies, la mémoire plus basse',
-    'The resource panel right after “Put every other tab to sleep”: 18 tabs put to sleep, their icons faded, memory lower'
-  )),
+  // The demonstration turns sleep off (demo.ts); the row shows the default of the application. The resource panel that used to show it is gone.
+  setting('fn-sleep', 'sleep', t('Mettre en veille les onglets inactifs', 'Put inactive tabs to sleep'), 'tabs', 'sleepAfterMinutes', { patch: { sleepAfterMinutes: 30 }, why: background }),
   // The demonstration turns archiving off (demo.ts); the row shows the default of the application.
   setting('fn-auto-archive', 'auto-archive', t('Archiver les onglets du jour inactifs', 'Archive inactive tabs of the day'), 'tabs', 'autoArchiveHours', { label: t('Archiver les onglets du jour inactifs', 'Archive inactive Today tabs'), patch: { autoArchiveHours: 12 }, why: background }),
   // At the foot of the image, the rows of the split view above it: under it comes the group of the extension tab groups, whose row names the API of
@@ -843,7 +841,6 @@ export function shows(scenario: FeatureScenario): string {
   if (scene?.click) parts.push(`clic sur ${scene.click.selector}`)
   if (scene?.patch) parts.push(`${Object.keys(scene.patch).join(', ')} activé`)
   if (scene?.importBookmarks) parts.push(`import ${scene.importBookmarks}`)
-  if (scene?.resourcePanel) parts.push(`panneau des ressources ${scene.resourcePanel}`)
   return `${windowOf(scenario) === 'main' ? 'fenêtre principale' : `fenêtre ${windowOf(scenario)}`}${parts.length > 0 ? ` : ${parts.join(', ')}` : ''}`
 }
 
