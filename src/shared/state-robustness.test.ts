@@ -252,6 +252,7 @@ function rich(): SidebarState {
     blockScriptlets: true,
     reduceFingerprint: true,
     fingerprintStrict: true,
+    fingerprintGenericLocale: true,
     fingerprintExceptions: ['exemple.org'],
     blockThirdPartyCookies: true,
     thirdPartyCookieExceptions: ['exemple.org'],
@@ -594,6 +595,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   blockScriptlets: bool,
   reduceFingerprint: bool,
   fingerprintStrict: bool,
+  fingerprintGenericLocale: bool,
   fingerprintExceptions: hostList(200),
   blockThirdPartyCookies: bool,
   thirdPartyCookieExceptions: hostList(200),
@@ -1276,7 +1278,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))
@@ -1291,7 +1293,7 @@ describe('a state written by an older build', () => {
     expect(settings.spellCheck).toBe('auto')
     expect([settings.siteAutoplay, settings.siteDataClearOnClose, settings.siteDataClearOnQuit, settings.customFilterLists]).toEqual([{}, [], false, []])
     // The extended blocking and the fingerprint protection ask for a page to be changed: a file from before them has both off.
-    expect([settings.blockScriptlets, settings.reduceFingerprint, settings.fingerprintStrict, settings.fingerprintExceptions]).toEqual([false, false, false, []])
+    expect([settings.blockScriptlets, settings.reduceFingerprint, settings.fingerprintStrict, settings.fingerprintGenericLocale, settings.fingerprintExceptions]).toEqual([false, false, false, false, []])
     // Third-party cookies are cut only when asked: a file from before the option lets them through.
     expect([settings.blockThirdPartyCookies, settings.thirdPartyCookieExceptions]).toEqual([false, []])
     // Links are unwrapped only when asked, for every site.

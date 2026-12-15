@@ -5,7 +5,7 @@ import { defaultSettings, type Settings } from '@shared/model'
 import type { WebRtcPolicy } from '@shared/fingerprint'
 import type { GuardPlan } from '@shared/page-guard'
 import type { ScriptletCall } from '@shared/scriptlets'
-import type { InnerGuardProvider, PageGuardProvider, ResponsePolicy } from '../engine/types'
+import type { GenericLocaleProvider, InnerGuardProvider, PageGuardProvider, ResponsePolicy } from '../engine/types'
 import { PageGuard, SiteSeeds } from './page-guard'
 
 function setup(initial: Partial<Settings> = {}) {
@@ -13,6 +13,7 @@ function setup(initial: Partial<Settings> = {}) {
   const guards: Array<PageGuardProvider | null> = []
   const policies: Array<ResponsePolicy | null> = []
   const inners: Array<InnerGuardProvider | null> = []
+  const locales: Array<GenericLocaleProvider | null> = []
   // The blocker answers with its rule only while the ads switch is on, as the real one does.
   const scriptlets = vi.fn((_url: string, s: Settings): ScriptletCall[] => (adsBlockingOn(s) ? [{ id: 'abort-on-property-read', args: ['adsbygoogle'] }] : []))
   const cspFor = vi.fn((_url: string, _settings: Settings): string | null => "script-src 'none'")
@@ -20,7 +21,7 @@ function setup(initial: Partial<Settings> = {}) {
   const pages = new Map<string, Entry>()
   const guard = new PageGuard({
     settings: () => settings,
-    engine: { setPageGuard: (p) => void guards.push(p), setInnerGuard: (p) => void inners.push(p), setResponsePolicy: (p) => void policies.push(p) },
+    engine: { setPageGuard: (p) => void guards.push(p), setInnerGuard: (p) => void inners.push(p), setGenericLocale: (p) => void locales.push(p), setResponsePolicy: (p) => void policies.push(p) },
     blocker: () => ({ scriptletCalls: scriptlets, cspFor }),
     seeds: new SiteSeeds(() => Buffer.alloc(16, 7)),
     pages: () => [...pages].map(([id, value]) => ({ id, ...value }))
@@ -30,7 +31,7 @@ function setup(initial: Partial<Settings> = {}) {
     pages.set(id, entry)
     return entry
   }
-  return { guard, guards, policies, inners, scriptlets, cspFor, page, set: (patch: Partial<Settings>) => void (settings = { ...settings, ...patch }) }
+  return { guard, guards, policies, inners, locales, scriptlets, cspFor, page, set: (patch: Partial<Settings>) => void (settings = { ...settings, ...patch }) }
 }
 
 const planOf = (provider: PageGuardProvider | null, url: string): GuardPlan => provider!({ pageUrl: url })
@@ -189,6 +190,30 @@ describe('the page guard of a window', () => {
     expect(inners[0]!()).toBeNull()
     guard.configure()
     expect(inners.map((p) => p !== null)).toEqual([true, false])
+  })
+
+  it('asks the engine for the generic time zone and language only with the strict mode and its option, for the protected pages, and takes it away with either', () => {
+    const { guard, locales, set } = setup({ reduceFingerprint: true, fingerprintGenericLocale: true, fingerprintExceptions: ['left.test'] })
+    // The option alone, without the strict mode, asks for nothing: the engine is not called.
+    guard.configure()
+    expect(locales).toEqual([])
+    set({ fingerprintStrict: true })
+    guard.configure()
+    guard.configure()
+    expect(locales).toHaveLength(1)
+    const wants = (url: string): boolean => locales[0]!({ pageUrl: url })
+    expect([wants('https://news.test/a'), wants('https://www.left.test/'), wants('lucium://settings'), wants('')]).toEqual([true, false, false, false])
+    // Read from the settings of the moment: a site added to the list is left out at its next navigation, with no new provider.
+    set({ fingerprintExceptions: ['left.test', 'news.test'] })
+    expect(wants('https://news.test/a')).toBe(false)
+    set({ fingerprintStrict: false })
+    guard.configure()
+    set({ fingerprintStrict: true, fingerprintGenericLocale: false })
+    guard.configure()
+    expect(locales.map((p) => p !== null)).toEqual([true, false])
+    set({ fingerprintGenericLocale: true, reduceFingerprint: false })
+    guard.configure()
+    expect(locales.map((p) => p !== null)).toEqual([true, false])
   })
 
   it('gives nothing to a site left out, nor to a page that is not a web page', () => {

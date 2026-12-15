@@ -57,6 +57,7 @@ export const GUEST_INHERITED = [
   'blockScriptlets',
   'reduceFingerprint',
   'fingerprintStrict',
+  'fingerprintGenericLocale',
   'httpsUpgrade',
   'sendGpc',
   'stripTrackingParams',

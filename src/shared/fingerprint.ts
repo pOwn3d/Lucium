@@ -49,6 +49,18 @@ export function fingerprintFallback(settings: Pick<Settings, 'reduceFingerprint'
   return { ...FINGERPRINT_LEVELS[settings.fingerprintStrict ? 'strict' : 'standard'], seed: Number.isInteger(salt) && salt >= 0 && salt <= 0xffffffff ? salt : 0 }
 }
 
+type WantedLocale = Wanted & Pick<Settings, 'fingerprintGenericLocale'>
+
+/** Whether the generic time zone and language are asked for at all: an option of the strict mode, which means nothing while that mode is off. */
+export const genericLocaleOn = (settings: Pick<Settings, 'reduceFingerprint' | 'fingerprintStrict' | 'fingerprintGenericLocale'>): boolean =>
+  settings.reduceFingerprint && settings.fingerprintStrict && settings.fingerprintGenericLocale
+
+/**
+ * Whether a document of this address reads the generic time zone (UTC) and language (en-US), which the engine asks Chromium for
+ * (src/main/engine/generic-locale.ts): the option is on and the document is protected (a web page, not on a site left out).
+ */
+export const genericLocaleFor = (settings: WantedLocale, pageUrl: string | null | undefined): boolean => genericLocaleOn(settings) && isFingerprintProtected(settings, pageUrl)
+
 /**
  * Chromium's WebRTC policy for a page: `default_public_interface_only` keeps the addresses of the machine's other interfaces out of the
  * candidates a page can read (calls still work on the default route). `null` leaves Chromium's own policy. (`disable_non_proxied_udp` would
@@ -60,11 +72,12 @@ export function webRtcPolicyFor(settings: Wanted, pageUrl: string | null | undef
 }
 
 /** The settings of this file's features as a saved file may hold them: flags are true only when they are `true`, and the site list is cleaned. */
-export function cleanFingerprintSettings(settings: Settings): Pick<Settings, 'blockScriptlets' | 'reduceFingerprint' | 'fingerprintStrict' | 'fingerprintExceptions'> {
+export function cleanFingerprintSettings(settings: Settings): Pick<Settings, 'blockScriptlets' | 'reduceFingerprint' | 'fingerprintStrict' | 'fingerprintGenericLocale' | 'fingerprintExceptions'> {
   return {
     blockScriptlets: settings.blockScriptlets === true,
     reduceFingerprint: settings.reduceFingerprint === true,
     fingerprintStrict: settings.fingerprintStrict === true,
+    fingerprintGenericLocale: settings.fingerprintGenericLocale === true,
     fingerprintExceptions: cleanFingerprintExceptions(settings.fingerprintExceptions)
   }
 }

@@ -5,12 +5,12 @@
 import { createHmac, randomBytes } from 'node:crypto'
 import { adsBlockingOn, blockerIsOn } from '@shared/blocker'
 import type { Settings } from '@shared/model'
-import { fingerprintConfigFor, fingerprintFallback, webRtcPolicyFor, type WebRtcPolicy } from '@shared/fingerprint'
+import { fingerprintConfigFor, fingerprintFallback, genericLocaleFor, genericLocaleOn, webRtcPolicyFor, type WebRtcPolicy } from '@shared/fingerprint'
 import type { GuardPlan } from '@shared/page-guard'
 import { siteOf } from '@shared/party'
 import { javascriptPolicyFor } from '@shared/site-javascript'
 import type { ScriptletCall } from '@shared/scriptlets'
-import type { InnerGuardProvider, PageGuardProvider, ResponsePolicy } from '../engine/types'
+import type { GenericLocaleProvider, InnerGuardProvider, PageGuardProvider, ResponsePolicy } from '../engine/types'
 
 /**
  * Per-site seeds for the noise of the fingerprint protection. The key is drawn at random the first time a seed is asked for, kept in memory only,
@@ -40,6 +40,7 @@ export class SiteSeeds {
 export interface GuardEngine {
   setPageGuard(provider: PageGuardProvider | null): void
   setInnerGuard(provider: InnerGuardProvider | null): void
+  setGenericLocale(provider: GenericLocaleProvider | null): void
   setResponsePolicy(policy: ResponsePolicy | null): void
 }
 
@@ -66,6 +67,7 @@ export class PageGuard {
   /** What the engine was last given. Both start "off": a window whose features are off never calls the engine for them. */
   private guardOn = false
   private innerOn = false
+  private localeOn = false
   private cspOn = false
   /** The WebRTC policy each page was last given; absent means Chromium's default. */
   private readonly webRtc = new Map<string, WebRtcPolicy>()
@@ -87,6 +89,12 @@ export class PageGuard {
     if (innerOn !== this.innerOn) {
       this.innerOn = innerOn
       this.deps.engine.setInnerGuard(innerOn ? () => fingerprintFallback(this.deps.settings(), this.deps.seeds.salt()) : null)
+    }
+    // The generic time zone and language: an option of the strict mode, read from the settings of the moment at each navigation.
+    const localeOn = genericLocaleOn(settings)
+    if (localeOn !== this.localeOn) {
+      this.localeOn = localeOn
+      this.deps.engine.setGenericLocale(localeOn ? ({ pageUrl }) => genericLocaleFor(this.deps.settings(), pageUrl) : null)
     }
     // The hook is on while the blocker has a policy to add or a site has its JavaScript off; with neither, no answer is looked at for it.
     const policyOn = scriptlets || settings.siteJavascriptOff.length > 0

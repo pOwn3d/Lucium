@@ -181,6 +181,7 @@ export function defaultSettings(): Settings {
     blockScriptlets: false,
     reduceFingerprint: false,
     fingerprintStrict: false,
+    fingerprintGenericLocale: false,
     fingerprintExceptions: [],
     blockThirdPartyCookies: false,
     thirdPartyCookieExceptions: [],

@@ -218,6 +218,11 @@ export interface Settings {
   reduceFingerprint: boolean
   /** …with the stricter figures (rounded screen, generic graphics card, no list of local fonts). Means nothing while `reduceFingerprint` is off. */
   fingerprintStrict: boolean
+  /**
+   * …and, with the strict mode, the generic time zone (UTC) and language (en-US), asked of Chromium for each protected document (see
+   * engine/generic-locale.ts). Off by default: the sites then show times in UTC and may answer in English. Means nothing while the strict mode is off.
+   */
+  fingerprintGenericLocale: boolean
   /** Sites (host and subdomains) where the fingerprint protection is left off, because it broke them. */
   fingerprintExceptions: string[]
   /** Third-party cookies are neither sent nor kept (see third-party-cookies.ts). Off by default: some sign-ins and embedded services need them. */
