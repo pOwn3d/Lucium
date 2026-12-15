@@ -2,7 +2,7 @@
 
 Étude du 15 décembre 2026. Electron 45.5.0, Chromium 156.0.8078.109 (verrou du dépôt). macOS, Mac du mainteneur, écran principal Retina.
 
-**État : décision prise le 15 décembre 2026 au second passage : « on code avec ces limites ».** Le premier passage n'avait rien mesuré (voir « Premier passage »). Le second, joué une fois avec les corrections, a mesuré toutes les surfaces ; la table, les limites et la décision sont plus bas.
+**État : décision prise le 15 décembre 2026 au second passage : « on code avec ces limites ».** Construit par LUC-617 (option « Fuseau horaire et langue génériques » du mode strict, coupée par défaut) : voir [fonctions.md](fonctions.md), section de l'empreinte ; le contrôle moteur `generic-locale` (`src/main/smoke-generic-locale.ts`) est écrit et n'a pas encore été lancé. Le premier passage n'avait rien mesuré (voir « Premier passage »). Le second, joué une fois avec les corrections, a mesuré toutes les surfaces ; la table, les limites et la décision sont plus bas.
 
 ## La question
 
