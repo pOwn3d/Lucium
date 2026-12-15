@@ -299,9 +299,6 @@ export function spaceColorVars(theme: SpaceTheme, appearance: Scheme): Record<st
   return vars
 }
 
-/** The roles a window reads for a theme: the repaired ones of a ready theme, else the default ones of the stylesheet (what `:root` gives it). */
-export const rolesOfTheme = (theme: SpaceTheme, appearance: Scheme): ThemeRoles => (readyThemeOf(theme) ? themeRoles(theme, appearance).roles : DEFAULT_ROLES[appearance])
-
 // ---------- the colour of a space as text (§ 15.2) ----------
 
 /**

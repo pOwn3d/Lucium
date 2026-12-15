@@ -9,7 +9,7 @@ import { contrastRatio } from './contrast'
 import { tokenValues, type Scheme } from './design-tokens'
 import { defaultTheme, hexToHsl, hexToRgb, luminance, type SpaceTheme } from './theme'
 import { READY_THEMES } from './theme-presets'
-import { DEFAULT_ROLES, ROLE_NAMES, ROLE_PAIRS, SHARED_NAMES, SPACE_TOKEN_NAMES, adjustUntil, deriveRoles, fixRoles, readyThemeRoleVars, rolesOfTheme, roleFailures, roleVars, spaceColorVars, spaceTextContrast, spaceTokens, themeNeedsAdjusting, themeRoles, type RoleName } from './theme-roles'
+import { DEFAULT_ROLES, ROLE_NAMES, ROLE_PAIRS, SHARED_NAMES, SPACE_TOKEN_NAMES, adjustUntil, deriveRoles, fixRoles, readyThemeRoleVars, roleFailures, roleVars, spaceColorVars, spaceTextContrast, spaceTokens, themeNeedsAdjusting, themeRoles, type RoleName } from './theme-roles'
 
 const SCHEMES: readonly Scheme[] = ['light', 'dark']
 const values = (scheme: Scheme, scopes: string[] = ['.lu']) => tokenValues([tokensCss, uiTokensCss], { scheme, hue: 250, scopes })
@@ -194,12 +194,6 @@ describe('the colour of a space (§ 1.2)', () => {
     expect(spaceColorVars(theme, 'light')).toBe(vars)
     expect(spaceColorVars(theme, 'dark')['--espace']).not.toBe(vars['--espace'])
     expect(spaceColorVars({ ...defaultTheme(), baseColors: ['not a colour'] }, 'light')).toEqual({})
-  })
-
-  it('reads the roles of a ready theme repaired, and those of the stylesheet for any other', () => {
-    const ready = READY_THEMES[0]!
-    expect(rolesOfTheme(ready.theme, asScheme(ready.theme.appearance))).toEqual(themeRoles(ready.theme, asScheme(ready.theme.appearance)).roles)
-    expect(rolesOfTheme(defaultTheme(), 'dark')).toBe(DEFAULT_ROLES.dark)
   })
 })
 
