@@ -5,6 +5,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ACTION_ICON_WIDTH, actionListKey, planActionBar, rightGroupRoom, samePlan, type ActionBarPlan } from '@shared/extension-overflow'
 import { api, useSnapshot } from './api'
+import { dressActionTiles } from './extension-action-tile'
 import { tipProps } from './tooltip'
 import { t } from '@shared/i18n'
 
@@ -45,6 +46,8 @@ export function ExtensionActions({ partition, profileId, bar, left, right }: Pro
   // arrived late, a second render came by itself when the list changed; a snapshot already there at the first render left the bar without its plan.)
   const [committed, setCommitted] = useState(false)
   useLayoutEffect(() => setCommitted(true), [])
+  // An extension with no icon is a tile of the interface, not the library's grey letter. Again for each list: a new key makes a new element.
+  useLayoutEffect(() => dressActionTiles(list.current?.shadowRoot), [listKey])
 
   useLayoutEffect(() => {
     const [host, root, leftGroup, rightGroup, wrap] = [list.current, bar.current, left.current, right.current, wrapper.current]

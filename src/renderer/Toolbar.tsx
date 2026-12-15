@@ -481,7 +481,6 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           <>
             {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
             {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
-            <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
             {annotate && (
               <button className="tb-button" aria-label={t('toolbar.annoter-la-page')} {...tip(t('toolbar.annoter-la-page-titre'), 'annotate')} onClick={() => api().annotatePage()}>
                 <PencilIcon />
@@ -503,7 +502,10 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
                 <SidebarIcon />
               </button>
             )}
-            <BarEnd />
+            {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
+            <BarEnd>
+              <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
+            </BarEnd>
           </>
         )}
         {/* The room for the buttons of the system over the end of the bar: empty, as wide as what of them lies over this bar (the stylesheet knows it). It is in the group so that the address, which is centred, keeps clear of it too. */}
@@ -564,13 +566,14 @@ function SiteActions({ current, tip }: { current: TabItem | undefined; tip: (tex
   )
 }
 
-/** The end of the bar (design handoff § 6.1): a rule, « Extensions » (the pinning of the icons and the page of the extensions) and « Plus d'actions ». */
-function BarEnd() {
+/** The end of the bar (design handoff § 6.1): a rule, the pinned extension icons (`children`), « Extensions » (the pinning of the icons and the page of the extensions) and « Plus d'actions ». */
+function BarEnd({ children }: { children?: ReactNode }) {
   const snapshot = useSnapshot()
   const act = api()
   return (
     <>
       <span className="tb-rule" aria-hidden="true" />
+      {children}
       {/* A private window has no extensions: nothing to pin or to manage there. The menu is the one of the « button, with no icon that did not fit. */}
       {snapshot?.private !== true && (
         <button className="tb-button tb-extensions" aria-label={t('toolbar.extensions')} aria-haspopup="menu" {...tipProps(t('toolbar.extensions'))} onClick={() => act.showMenu({ kind: 'extensions', id: 'overflow', hidden: [] })}>

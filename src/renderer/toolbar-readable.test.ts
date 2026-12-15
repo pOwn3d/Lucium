@@ -110,7 +110,9 @@ describe('the button in the toolbar of a window', () => {
     // Nothing between it and the site control center: they are neighbours. And it is not inside the box of the extension icons, so that the width
     // ExtensionActions measures (`rightGroup` less its own box) counts it among the fixed buttons.
     expect(markup.slice(markup.indexOf('</button>', at(frenchSpaces('Contraste de la page : Original'))), at('Infos et protection du site'))).toMatch(/^<\/button><button class="tb-button tb-control" $/)
-    expect(markup.slice(markup.indexOf('class="tb-actions"'), at(frenchSpaces('Contraste de la page : Original')))).toContain('</browser-action-list></div>')
+    const box = markup.indexOf('class="tb-actions"')
+    expect(box).toBeGreaterThan(-1)
+    expect(markup.slice(box, markup.indexOf('</browser-action-list></div>', box))).not.toContain('Contraste de la page')
   })
 
   it('shows the mode of the site on screen in its icon and its name: its own choice over the default', () => {
