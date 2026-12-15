@@ -66,7 +66,7 @@ export function shareEnvironment(browser: Browser, store: StateStore, win: Brows
       return answer.response === 0
     },
     async showProblem(title, sentence) {
-      await dialog.showMessageBox(win, { type: 'warning', message: title, detail: sentence, buttons: ['OK'], noLink: true })
+      await dialog.showMessageBox(win, { type: 'warning', message: title, detail: sentence, buttons: [t('page-dialog.ok')], noLink: true })
     }
   }
 }

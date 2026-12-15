@@ -220,7 +220,7 @@ export function showPrivacyPolicy({ win }: FocusedWindow): void {
         t('menu-actions.a-votre-demande-seulement-le-chrome-web-store'),
         t('menu-actions.la-liste-complete-avec-l-interrupteur-de-chaque')
       ].join('\n\n'),
-      buttons: ['OK', t('menu-actions.ouvrir-le-readme')],
+      buttons: [t('page-dialog.ok'), t('menu-actions.ouvrir-le-readme')],
       defaultId: 0,
       cancelId: 0
     })
