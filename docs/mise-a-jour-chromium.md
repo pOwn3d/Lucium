@@ -11,7 +11,7 @@ Principes :
 ## 1. Les rythmes à connaître
 
 - **Chromium** publie une version stable toutes les deux semaines, avec des correctifs de sécurité entre deux stables.
-- **Electron** publie une majeure toutes les huit semaines, le jour de la version stable de Chromium à un ou deux jours près ; une majeure couvre plusieurs jalons de Chromium. Les trois dernières majeures sont soutenues : la plus récente reçoit tous les correctifs, la plus ancienne seulement ceux de sécurité. Les correctifs de sécurité de Chromium sont rétroportés tous les quelques jours. Entre deux majeures, Electron reste sur un jalon : les fonctions nouvelles de Chromium attendent la majeure suivante. Sources : `releases.json` et `schedule.json` de <https://releases.electronjs.org>, `docs/tutorial/electron-timelines.md` d'Electron.
+- **Electron** publie une majeure toutes les huit semaines, le jour de la version stable de Chromium à un ou deux jours près ; une majeure couvre plusieurs jalons de Chromium. Les trois dernières majeures sont soutenues : la plus récente reçoit tous les correctifs, la plus ancienne seulement ceux de sécurité. Les correctifs de sécurité de Chromium sont rétroportés tous les quelques jours. Entre deux majeures, Electron reste sur un jalon : les fonctions nouvelles de Chromium attendent la majeure suivante. Sources : `releases.json` et `schedule.json` de <https://releases.electronjs.org>, `docs/tutorial/electron-timelines.md` du dépôt `electron/electron` (absent de Lucium).
 - **castLabs** suit d'ordinaire une version d'Electron à un à cinq jours, par lots mensuels, sans engagement (« best-effort ») et pas pour chaque version ; la première version stable d'une nouvelle majeure peut arriver plusieurs semaines après Electron. Quand castLabs ne publie pas une version précise, la variante DRM passe à la suivante.
 
 D'où la règle : **la ligne principale suit Electron sans attendre ; la variante DRM suit castLabs quand il publie.**
@@ -59,7 +59,7 @@ Autres options : `--dry-run` (affiche ce que chaque étape lancerait, n'écrit r
 
 ### Ce qu'une majeure casse d'habitude
 
-Lire `docs/breaking-changes.md` d'Electron pour la version visée, puis chercher chaque API citée dans `src/`. Une majeure demande en général de relire une liste de cinq à dix points et d'en corriger quelques-uns ; un correctif ne demande rien, sauf un changement de comportement de Chromium vu par le contrat moteur. Points connus pour Electron 46 :
+Lire `docs/breaking-changes.md` du dépôt `electron/electron` (absent de Lucium) pour la version visée, puis chercher chaque API citée dans `src/`. Une majeure demande en général de relire une liste de cinq à dix points et d'en corriger quelques-uns ; un correctif ne demande rien, sauf un changement de comportement de Chromium vu par le contrat moteur. Points connus pour Electron 46 :
 
 - `capturePage()` rend une image à l'échelle de la page (tailles en DIP, plus en pixels) : les octets PNG ne changent pas, mais `getSize()`, `crop()` et `resize()` changent d'unité sur un écran Retina. À essayer : captures, vignettes de ⌃Tab, aperçus.
 - `unload` ne s'exécute plus sur les pages http(s) : l'interface, en `file://`, n'est pas concernée.
