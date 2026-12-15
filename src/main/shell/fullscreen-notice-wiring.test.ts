@@ -45,7 +45,7 @@ function windowInFullScreen(options: { pageGone?: boolean } = {}) {
     sidePanel: null,
     webPanel: null,
     floating: { want: () => undefined, current: () => undefined },
-    win: { getContentBounds: () => content, contentView: { children: [] } },
+    win: { isDestroyed: () => false, getContentBounds: () => content, contentView: { children: [] } },
     stackOnTop: (views: unknown[]) => void stacked.push(views),
     activePage: () => undefined
   }
