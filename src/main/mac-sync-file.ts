@@ -23,7 +23,6 @@ import { isRecord } from '@shared/record'
 import { parseSnapshot, SNAPSHOT_LIMITS, type SyncSnapshot } from '@shared/sync-snapshot'
 import { replaceFileDurably } from './durable-write'
 import {
-  EXPORT_FILE_MAX,
   SCRYPT_DEFAULT,
   PASSPHRASE_MAX,
   deriveKeys,
@@ -58,13 +57,27 @@ const LENGTH_BYTES = 4
 // The sealed JSON is `{ kind, mac, sequence, …, snapshot }`: eight levels above the value of a field, whose own depth `parseSnapshot` bounds to `MAX_JSON_DEPTH`.
 const MAX_PAYLOAD_DEPTH = MAX_JSON_DEPTH + 8
 
+/** The most the sealed bytes of a content of at most `contentBytes` bytes can weigh (the frame is padded, then the tag follows). */
+const sealedMax = (contentBytes: number): number => paddedLength(LENGTH_BYTES + contentBytes) + TAG_BYTES
+
+/** What the clear part of an envelope (the format, the cost of the key, the salt, the nonce, the check) may weigh, with room to spare: about 400 bytes are written. */
+const ENVELOPE_HEADER_ALLOWANCE_BYTES = 4096
+
+/**
+ * The most a file can weigh when its sealed content is at most `contentBytes` bytes: the sealed bytes in base64 (four characters for three bytes) and the clear part. A file
+ * of this kind is never heavier, so a heavier one is refused before it is read; it is NOT the 64 MiB an export may weigh (docs/etude-synchro-mac.md §5.4).
+ */
+export const envelopeMax = (contentBytes: number): number => Math.ceil(sealedMax(contentBytes) / 3) * 4 + ENVELOPE_HEADER_ALLOWANCE_BYTES
+
+const CONTENT_BYTES_MAX = MAX_SNAPSHOT_BYTES + METADATA_ALLOWANCE_BYTES
+
 /** What a file may weigh, what its sealed JSON may weigh, how many values it may hold. A test passes smaller ones. */
 export interface MacSyncLimits {
   fileBytes: number
   contentBytes: number
   values: number
 }
-export const MAC_SYNC_LIMITS: MacSyncLimits = { fileBytes: EXPORT_FILE_MAX, contentBytes: MAX_SNAPSHOT_BYTES + METADATA_ALLOWANCE_BYTES, values: MAX_SESSION_VALUES }
+export const MAC_SYNC_LIMITS: MacSyncLimits = { fileBytes: envelopeMax(CONTENT_BYTES_MAX), contentBytes: CONTENT_BYTES_MAX, values: MAX_SESSION_VALUES }
 
 export type MacSyncErrorKind =
   | 'weak-passphrase'
@@ -133,7 +146,12 @@ export interface OpenOptions {
   limits?: Partial<MacSyncLimits>
 }
 
-const limitsOf = (limits?: Partial<MacSyncLimits>): MacSyncLimits => ({ ...MAC_SYNC_LIMITS, ...limits })
+/** The limits of a file: the defaults, a given bound replacing its own; the weight of a file follows the bound of its content unless it is given too. */
+export const macSyncLimits = (limits?: Partial<MacSyncLimits>): MacSyncLimits => {
+  const contentBytes = limits?.contentBytes ?? MAC_SYNC_LIMITS.contentBytes
+  return { ...MAC_SYNC_LIMITS, fileBytes: envelopeMax(contentBytes), ...limits }
+}
+const limitsOf = macSyncLimits
 
 /** The passphrase is a text of at least `MAC_SYNC_PASSPHRASE_MIN` characters (blank ones count: it is the user's secret, not ours to trim). */
 export function checkMacSyncPassphrase(passphrase: unknown): string {
@@ -186,9 +204,6 @@ function readContent(value: unknown, limits: MacSyncLimits): Omit<MacSyncRead, '
 function headerBytes(params: ScryptParams, salt: Buffer, nonce: Buffer): Buffer {
   return Buffer.from(JSON.stringify([MAC_SYNC_FORMAT, MAC_SYNC_VERSION, 'scrypt', params.N, params.r, params.p, salt.toString('base64'), 'aes-256-gcm', nonce.toString('base64')]), 'utf8')
 }
-
-/** The most the sealed bytes of a content of at most `contentBytes` bytes can weigh (the frame is padded, then the tag follows). */
-const sealedMax = (contentBytes: number): number => paddedLength(LENGTH_BYTES + contentBytes) + TAG_BYTES
 
 /**
  * The text of the file for `content`, sealed with `passphrase`. Refuses what a reader would refuse (the same checks run on what is about to be written), so that no
@@ -284,12 +299,53 @@ async function openEnvelope(value: unknown, passphrase: string, limits: MacSyncL
   return plain.toString('utf8')
 }
 
+/** An envelope has at most this many members and elements in all (about ten are written): a file with more is not one, and is not parsed. */
+const ENVELOPE_MEMBERS_MAX = 32
+/** `{ format, …, kdf: { … }, cipher: { … } }`: two levels of objects, no array. */
+const ENVELOPE_DEPTH_MAX = 2
+
+/**
+ * Whether the text has the SHAPE of an envelope, looked at without building anything: no array, objects nested at most twice, a handful of members. `JSON.parse` of a
+ * file the folder holds is the first thing done with it, before any key and before any check of its form, and its memory is not bounded by the size of the file but by what
+ * the file says: 64 MiB of `[` or of `[],` or of `"1":1,` are hundreds of times as many bytes of objects. What the envelope has in large is ONE string, and a string is
+ * skipped by looking for its closing quote. Throws `MacSyncError('not-a-mac-file')`.
+ */
+export function assertEnvelopeShape(text: string): void {
+  const refuse = (): never => {
+    throw new MacSyncError('not-a-mac-file', 'not the shape of a file of a Mac')
+  }
+  let depth = 0
+  let members = 0
+  for (let at = 0; at < text.length; at++) {
+    const code = text.charCodeAt(at)
+    if (code === 0x22) {
+      // A string: its end is the next quote that no backslash escapes (an odd run of backslashes before it escapes it).
+      let end = at
+      for (;;) {
+        end = text.indexOf('"', end + 1)
+        if (end === -1) return refuse()
+        let slashes = 0
+        while (text.charCodeAt(end - 1 - slashes) === 0x5c) slashes++
+        if (slashes % 2 === 0) break
+      }
+      at = end
+    } else if (code === 0x7b) {
+      if (++depth > ENVELOPE_DEPTH_MAX) return refuse()
+    } else if (code === 0x7d) {
+      if (--depth < 0) return refuse()
+    } else if (code === 0x5b) return refuse()
+    else if (code === 0x2c && ++members > ENVELOPE_MEMBERS_MAX) return refuse()
+  }
+}
+
 /**
  * What the text of a file holds (the file as it was read): opened with the passphrase, bounded, read through `parseSnapshot`, cleaned for this Mac, and refused when
  * its sequence is not above the last one seen for that Mac. Throws `MacSyncError`; nothing is recorded: the caller records `sequence` once it has applied the file.
  */
 export async function openMacSyncText(text: string, passphrase: string, options: OpenOptions): Promise<MacSyncRead> {
   const limits = limitsOf(options.limits)
+  // Before anything is built from the text: a file of the folder is hostile and nobody has proven yet that it was sealed with the phrase.
+  assertEnvelopeShape(text)
   let parsed: unknown
   try {
     parsed = JSON.parse(text.replace(/^﻿/, ''))

@@ -8,12 +8,15 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { restoredState } from '@shared/sidebar-state'
 import type { SyncSnapshot } from '@shared/sync-snapshot'
-import { ExportCryptoError, checkEnvelope, decryptExport, deriveKeys, encryptExport, frame, isEncryptedExport, macOf, type ScryptParams } from './export-crypto'
+import { EXPORT_FILE_MAX, ExportCryptoError, checkEnvelope, decryptExport, deriveKeys, encryptExport, frame, isEncryptedExport, macOf, type ScryptParams } from './export-crypto'
 import {
   MAC_SYNC_FORMAT,
+  MAC_SYNC_LIMITS,
   MAC_SYNC_PASSPHRASE_MIN,
   MacSyncError,
+  assertEnvelopeShape,
   checkMacSyncPassphrase,
+  envelopeMax,
   openMacSyncText,
   readMacSyncFile,
   sealMacSyncFile,
@@ -308,6 +311,56 @@ describe('a file made by hand', () => {
     mkdirSync(folder)
     expect(await kindOf(() => readMacSyncFile(folder, PHRASE, OPEN))).toBe('not-a-mac-file')
     await expect(readMacSyncFile(join(dir, 'missing'), PHRASE, OPEN)).rejects.toThrow(/cannot read/)
+  })
+})
+
+describe('a file of the folder is hostile: its shape and its weight are looked at before anything is built from its text', () => {
+  /** The calls of `JSON.parse` on this very text: what the memory of a hostile file is spent on. */
+  const parsesOf = (spy: { mock: { calls: unknown[][] } }, text: string): number => spy.mock.calls.filter(([one]) => one === text).length
+
+  it.each([
+    ['nothing but opening brackets', '['.repeat(1_048_576)],
+    ['a million empty arrays', `[${'[],'.repeat(350_000)}[]]`],
+    ['objects nested three deep', '{"a":{"b":{"c":1}}}'],
+    ['a list in the envelope', '{"format":"lucium-mac-sync","kdf":{"salt":[1]}}'],
+    ['a million members', `{${Array.from({ length: 150_000 }, (_, index) => `"k${index}":1`).join(',')}}`],
+    ['a closing brace that opens nothing', '}}}}{{{{{{'],
+    ['a string that never ends', '{"format":"lucium-mac-sync'],
+    ['a string whose quote is escaped to the end', '{"format":"a\\\"b']
+  ])('refuses %s without parsing it', async (_what, text) => {
+    const parse = vi.spyOn(JSON, 'parse')
+    expect(await kindOf(() => openMacSyncText(text, PHRASE, OPEN))).toBe('not-a-mac-file')
+    expect(parsesOf(parse, text)).toBe(0)
+    expect(() => assertEnvelopeShape(text)).toThrow(MacSyncError)
+  })
+
+  it('reads a file of this kind, and what is inside its strings is not counted: brackets, braces, commas and quotes escaped in a name', async () => {
+    // A name of the Mac is sealed, but the clear part holds strings too: the shape check must skip them, whatever they hold.
+    const odd = '{"format":"x[{,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,","note":"a \\\" ] }} ,","kdf":{"n":1},"cipher":{"n":1}}'
+    expect(() => assertEnvelopeShape(odd)).not.toThrow()
+    expect(() => assertEnvelopeShape(`\ufeff${odd}`)).not.toThrow()
+    const text = await seal()
+    expect(() => assertEnvelopeShape(text)).not.toThrow()
+    await expect(openMacSyncText(text, PHRASE, OPEN)).resolves.toMatchObject({ sequence: 3 })
+  })
+
+  it('does not parse a hostile file chosen by hand either', async () => {
+    const path = join(dir, 'hostile.lucium-sync')
+    const text = '['.repeat(1_048_576)
+    writeFileSync(path, text)
+    const parse = vi.spyOn(JSON, 'parse')
+    expect(await kindOf(() => readMacSyncFile(path, PHRASE, OPEN))).toBe('not-a-mac-file')
+    expect(parsesOf(parse, text)).toBe(0)
+  })
+
+  it('weighs a file at most what an envelope of a content of the largest size can weigh, not what an export may (64 MiB)', async () => {
+    expect(MAC_SYNC_LIMITS.fileBytes).toBe(envelopeMax(MAC_SYNC_LIMITS.contentBytes))
+    expect(MAC_SYNC_LIMITS.fileBytes).toBeLessThan(EXPORT_FILE_MAX)
+    // No honest file is heavier than the bound of its content says: a content of exactly the bound, sealed.
+    for (const bytes of [1, 1000, 5000, 70_000, 1_000_000]) {
+      const text = await sealRaw('x'.repeat(bytes))
+      expect(Buffer.byteLength(text, 'utf8')).toBeLessThanOrEqual(envelopeMax(bytes))
+    }
   })
 })
 

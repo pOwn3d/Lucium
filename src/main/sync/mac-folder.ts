@@ -20,7 +20,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { closeSync, constants, fstatSync, opendirSync, openSync, readSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { MAC_FILE_CATEGORIES } from '../mac-sync-exchange'
-import { MacSyncError, checkMacSyncPassphrase, openMacSyncText, sealMacSyncFile, MAC_SYNC_LIMITS, type MacSyncLimits, type MacSyncRead, type SealOptions } from '../mac-sync-file'
+import { MacSyncError, checkMacSyncPassphrase, macSyncLimits, openMacSyncText, sealMacSyncFile, type MacSyncLimits, type MacSyncRead, type SealOptions } from '../mac-sync-file'
 import { replaceFileDurably } from '../durable-write'
 import { applyRemoteSnapshot, type SessionHost } from './apply-snapshot'
 import type { BaseStore } from './bases'
@@ -153,14 +153,15 @@ export const nodeFolderFs: FolderFs = {
       if (info.size > maxBytes) return { ok: false, reason: 'too-large' }
       // A file that has a size and no block on the disk is one whose content is elsewhere (fetched on demand): reading it would wait for it. To be tried on a real Mac (card 7).
       if (info.size > 0 && info.blocks === 0) return { ok: false, reason: 'not-downloaded' }
-      // Read to the end, never past the bound: a file that grew since the look is refused too.
-      const buffer = Buffer.alloc(maxBytes + 1)
+      // Read to the end into a buffer of the size the look gave (and one byte more), never of the bound: a file that grew since the look is refused too, and what a hostile
+      // file costs is what it weighs.
+      const buffer = Buffer.alloc(info.size + 1)
       let length = 0
       for (;;) {
         const got = readSync(fd, buffer, length, buffer.length - length, null)
         if (got === 0) break
         length += got
-        if (length > maxBytes) return { ok: false, reason: 'too-large' }
+        if (length > info.size) return { ok: false, reason: 'too-large' }
       }
       return { ok: true, bytes: buffer.subarray(0, length) }
     } finally {
@@ -450,7 +451,7 @@ export class MacFolderSync {
   // ---------- one reading ----------
 
   private limits(): MacSyncLimits {
-    return { ...MAC_SYNC_LIMITS, ...this.ports.limits }
+    return macSyncLimits(this.ports.limits)
   }
 
   private async open(bytes: Buffer, passphrase: string, base: MacSyncRead['snapshot'] | null): Promise<MacSyncRead> {

@@ -9,10 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SidebarState, TabItem } from '@shared/model'
 import { reduce } from '@shared/sidebar'
 import type { ScryptParams } from '../export-crypto'
-import { MacSyncError } from '../mac-sync-file'
+import { MacSyncError, type MacSyncLimits } from '../mac-sync-file'
 import { tempDir } from '../temp-dir'
 import { BaseStore } from './bases'
-import { MARKS_DELAY_MS, MacFolderSync, folderFileName, nodeFolderFs, type FolderFs, type FolderStatus, type FolderTimers } from './mac-folder'
+import { MARKS_DELAY_MS, MacFolderSync, folderFileName, nodeFolderFs, type FolderFs, type FolderRead, type FolderStatus, type FolderTimers } from './mac-folder'
 import { MarkStore } from './mark-store'
 import type { SecretBox } from './secret-box'
 import { NOW, stateOf, type Seed } from './session-rig.test-support'
@@ -73,6 +73,7 @@ class Mac {
   appLocked = false
   readonly store: SyncStore
   folder: MacFolderSync
+  limits: Partial<MacSyncLimits> | undefined = undefined
   /** Called while this Mac seals its file (before the key is derived): a test locks the application there. */
   duringSeal: (() => void) | null = null
 
@@ -112,6 +113,7 @@ class Mac {
       fs,
       timers: this.timers,
       newId: () => this.id,
+      ...(this.limits !== undefined ? { limits: this.limits } : {}),
       seal: {
         params: CHEAP,
         random: (bytes) => {
@@ -575,6 +577,22 @@ describe('what is read of the folder', () => {
     await a.read(NOW + 1000)
     expect(reads.filter((path) => path.endsWith(folderFileName('mac-c')))).toEqual([])
     expect(a.tab('t-mac-c')).toBeUndefined()
+  })
+
+  it('does not read a file heavier than a file of the group can be, and opens nothing of it', async () => {
+    const { folder } = sharedFolder()
+    const reads: FolderRead[] = []
+    const fs: FolderFs = { ...nodeFolderFs, read: (path, max) => (reads.push(nodeFolderFs.read(path, max)), reads[reads.length - 1] as FolderRead) }
+    const a = new Mac('mac-a', {}, folder, 'mac-a', fs)
+    a.limits = { fileBytes: 2000 }
+    a.folder = a.make(fs)
+    writeFileSync(join(folder, folderFileName('mac-b')), 'x'.repeat(5000))
+    const status = await a.join({ create: false })
+    // Refused from its size alone, before a byte of it is read: no key was derived for it (the log says nothing of an opening).
+    expect(reads.length).toBeGreaterThan(0)
+    expect(reads.every((one) => !one.ok && one.reason === 'too-large')).toBe(true)
+    expect(status.files).toEqual([{ id: 'mac-b', state: 'unreadable' }])
+    expect(logged.some((line) => line.includes('is not read'))).toBe(false)
   })
 
   it('writes its file again only when what it holds changed', async () => {
