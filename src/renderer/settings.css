@@ -33,7 +33,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* The sidebar at the left, 200 px (SPEC § 8.1); the page takes the rest of the width (580 px in a window of 780) */
 .settings-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .settings-nav { display: flex; flex-direction: column; min-height: 0; padding: 10px; overflow-y: auto; overflow-x: hidden; border-right: 1px solid var(--line); background: var(--surface-2); }
-.settings-window .settings-nav input.field.settings-search { flex: none; height: 30px; margin: 0 0 10px; font-size: var(--t-s); }
+.settings-window .settings-nav input.field.settings-search { flex: none; height: 30px; margin: 0 0 10px; font-size: var(--t-m); }
 /* the pages, one under the other: a pictogram and a name that wraps rather than being cut when the text is larger */
 .settings-cats { flex: 1 0 auto; display: flex; flex-direction: column; gap: 1px; }
 .settings-cat { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 30px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--text); text-align: left; font-size: var(--t-m); line-height: 16px; }
@@ -190,7 +190,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-section > h3:focus { outline: none; }
 .pref-section > h3:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .pref-group { border-radius: 8px; background: var(--s-card); border: 1px solid var(--s-line); }
-.pref-note { margin: 6px 10px 0; font-size: var(--t-xs); line-height: 14px; color: var(--text-3); }
+.pref-note { margin: 6px 10px 0; font-size: var(--t-s); line-height: 16px; color: var(--text-3); }
 @media (prefers-contrast: more) { .pref-section > h3, .more-settings { border-color: var(--line-strong); } }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] .pref-section > h3, :root[data-contrast='more'] .more-settings { border-color: var(--line-strong); }
