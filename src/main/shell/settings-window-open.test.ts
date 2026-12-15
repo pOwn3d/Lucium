@@ -65,6 +65,11 @@ describe('the anchor from the window that asks to the Settings window', () => {
   const ownWindows = readFileSync(fileURLToPath(new URL('./own-windows-wiring.ts', import.meta.url)), 'utf8')
   const windows = readFileSync(fileURLToPath(new URL('./windows.ts', import.meta.url)), 'utf8')
 
+  it('keeps the size and the place of the Settings window in the data folder, and brings its default height down to 85 % of a short screen', () => {
+    expect(ownWindows).toContain("memory: fileMemory(join(app.getPath('userData'), 'settings-window.json')")
+    expect(ownWindows).toContain('height: defaultSettingsHeight(area.height)')
+  })
+
   it('goes through for the main window', () => {
     expect(ownWindows).toContain('browser.setSettingsOpener((pane, anchor) => settings.open(pane, anchor))')
   })

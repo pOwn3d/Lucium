@@ -226,10 +226,11 @@ describe('the category shown', () => {
   it('has "Rétablir" under its rows: asleep while nothing moved, awake with the count when something did, with the lists it leaves alone told in its tooltip', () => {
     const quiet = draw('#tabs')
     expect(quiet).toContain('Rien n’a été modifié dans cette catégorie.')
-    expect(quiet).toMatch(/<button class="button" type="button" disabled=""[^>]*>Rétablir les valeurs par défaut<\/button>/)
+    // Nothing to put back, no button (SPEC § 19.12).
+    expect(quiet).not.toContain('Rétablir les valeurs par défaut')
     const moved = draw('#tabs', { sleepMode: 'freeze', sleepNotify: true })
     expect(moved).toContain('2 réglages modifiés dans cette catégorie.')
-    expect(moved).not.toMatch(/disabled=""[^>]*>Rétablir/)
+    expect(moved).toMatch(/<button class="button" type="button" aria-describedby="reset-info"[^>]*>Rétablir les valeurs par défaut<\/button>/)
     expect(moved).toContain(frenchSpaces('title="Ne sont pas touchés : les listes de sites, les règles, les raccourcis, ce que vous avez saisi, le verrouillage, les conteneurs et ce que chaque profil règle à part."'))
     expect(draw('#tabs', { sleepMode: 'freeze' })).toContain('1 réglage modifié dans cette catégorie.')
   })

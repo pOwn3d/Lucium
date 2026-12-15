@@ -145,6 +145,7 @@ describe('the tokens of the new interface', () => {
     expect([light.get('--surface'), dark.get('--surface'), light.get('--danger'), dark.get('--info')]).toEqual(['#ffffff', '#1e2027', '#c93a2f', '#6ea2ff'])
     expect(light.get('--accent')).toMatch(/^hsl\(250 /)
     expect(light.get('--surface-2')).toMatch(/^hsl\(250 /)
-    expect(light.get('--focus')).toBe(light.get('--accent'))
+    // The ring takes the value of the handoff at once (the graphiste's answer of 15 December), for the light and the dark scheme.
+    expect([light.get('--focus'), dark.get('--focus')]).toEqual(['#3B2FC9', '#9DB2FF'])
   })
 })

@@ -278,7 +278,6 @@ export function FeaturesPage({ snapshot, update }: PageProps) {
   return (
     <>
       <p className="pref-intro">{tp('settings.fonctions-allumees', featuresOn(settings, snapshot.platform), { all })}</p>
-      <p className="pref-note features-off-note">{t('settings.fonctions-coupee-ne-coute-rien')}</p>
       {!searching && (
         <>
           <div className="features-tools">

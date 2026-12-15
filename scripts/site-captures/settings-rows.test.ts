@@ -92,7 +92,8 @@ function shownText(row: Element): string {
 function namesOf(target: Element): string[] {
   const rows = [...(target.matches('.pref-row') ? [target] : []), ...target.querySelectorAll('.pref-row')]
   return [
-    ...rows.map((row) => row.querySelector('.pref-label')?.firstChild?.textContent ?? ''),
+    // A line of « Fonctions en option » has its name in the head of the line, with its « i » and its cost tags beside it.
+    ...rows.map((row) => row.querySelector('.pref-feature-head > label')?.textContent ?? row.querySelector('.pref-label')?.firstChild?.textContent ?? ''),
     ...[...target.querySelectorAll('h3 .pref-title, button')].map((element) => element.textContent ?? '')
   ].map((name) => name.trim())
 }

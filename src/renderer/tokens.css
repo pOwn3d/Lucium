@@ -57,7 +57,7 @@
   --surface-relief: light-dark(var(--surface), #3a3a60);
   --overlay: light-dark(rgb(255 255 255 / 0.92), rgb(30 32 39 / 0.94));
   --line: light-dark(rgb(20 24 40 / 0.1), rgb(255 255 255 / 0.1));
-  --line-strong: light-dark(rgb(20 24 40 / 0.18), rgb(255 255 255 / 0.2));
+  --line-strong: light-dark(#8E8A9C, #7C7A8C); /* a control's outline: >= 3:1 (design handoff § 1.1, --ligne-forte) */
   --tile: light-dark(rgb(20 24 40 / 0.07), rgb(255 255 255 / 0.09));
   --tile-hover: light-dark(rgb(20 24 40 / 0.11), rgb(255 255 255 / 0.14));
   --tile-active: light-dark(rgb(20 24 40 / 0.16), rgb(255 255 255 / 0.2));
@@ -76,7 +76,7 @@
   /* ---- text: AA on the surfaces and on the background of the space ---- */
   --text: light-dark(#16181f, #f1f2f6);
   --text-2: light-dark(#4b5060, #b9bcc8);
-  --text-3: light-dark(#62677a, #9498a6); /* 5.2:1 on --surface-2 in light (was #6e7383, 4.4); 5.0:1 in dark (was #8b8f9c, 4.5 on the edge) */
+  --text-3: light-dark(#68657A, #A9A7B7); /* help, domains, hours: 4.5:1 on the window and the surface (design handoff, --texte-3) */
   --text-on-space: light-dark(#1a1d2b, #f1f2f6);
   --text-on-space-2: light-dark(rgb(26 29 43 / 0.74), rgb(241 242 246 / 0.7)); /* 5.4:1 on --space-a in light (was 0.66, 4.3) */
   /* The secondary text written on a tile laid over the space, and the glyphs of a quiet header on the space. A window that draws the theme of a
@@ -94,6 +94,7 @@
   --ok: light-dark(#166e3c, #4fc47f);
   --warn: light-dark(#8a5000, #f0b24a);
   --danger: light-dark(#c93a2f, #ff6b5e);
+  --sur-danger: light-dark(#FFFFFF, #2A0E0B); /* the text of a button filled with --danger (design handoff, --sur-danger) */
   --info: light-dark(#2868d3, #6ea2ff); /* #2a6fdb was 4.4:1 on a window background */
   /* text on a tint of the same colour at 16 %: >= 5.7:1 measured */
   --ok-ink: light-dark(#14633a, #8fe0ad);
@@ -108,7 +109,7 @@
   /* ---- roles: a stylesheet speaks of these ---- */
   --surface-raised: var(--surface); /* card, panel */
   --text-muted: var(--text-3); /* help, meta: >= 4.5:1 on --surface and --surface-2 */
-  --focus: var(--accent);
+  --focus: light-dark(#3B2FC9, #9DB2FF); /* the keyboard ring, 2 px: 3:1 on the grounds (design handoff, --focus) */
   --link: var(--accent-text);
 
   /* ---- names the stylesheets used before the tokens (the shells still set their own, inline): same roles ---- */
@@ -128,7 +129,7 @@
   --accent: light-dark(hsl(var(--hue) 78% var(--accent-l)), hsl(var(--hue) 80% 70%)); /* the dark one carries dark ink: 70 % is light enough at every hue */
   --accent-strong: light-dark(hsl(var(--hue) 78% calc(var(--accent-l) - 6%)), hsl(var(--hue) 80% 75%)); /* hover: darker in light, lighter in dark */
   --accent-text: light-dark(hsl(var(--hue) 70% calc(var(--accent-l) - 14%)), hsl(var(--hue) 70% 78%)); /* the accent as text, link or icon */
-  --accent-soft: light-dark(hsl(var(--hue) 70% 92%), hsl(var(--hue) 40% 22%));
+  --accent-soft: light-dark(hsl(var(--hue) 70% 92%), #2F2B50); /* dark: design handoff --accent-doux */
   --space-a: light-dark(hsl(var(--hue) 72% 84%), hsl(var(--hue) 36% 18%)); /* the background of the space (one end of its gradient) */
   --space-b: light-dark(hsl(calc(var(--hue) + 40) 60% 88%), hsl(calc(var(--hue) + 40) 28% 14%));
   --surface-2: light-dark(hsl(var(--hue) 20% 97%), #262932); /* window background, rail */

@@ -113,7 +113,7 @@ describe('the design tokens', () => {
 
   it('measure what they say: a token made too pale makes the test fail', () => {
     // The two greys as they were before their correction, put back: 4.4:1 and 4.3:1, below AA.
-    const regressed = css.replace('--text-3: light-dark(#62677a,', '--text-3: light-dark(#6e7383,').replace('rgb(26 29 43 / 0.74)', 'rgb(26 29 43 / 0.66)')
+    const regressed = css.replace('--text-3: light-dark(#68657A,', '--text-3: light-dark(#6e7383,').replace('rgb(26 29 43 / 0.74)', 'rgb(26 29 43 / 0.66)')
     expect(regressed).not.toBe(css)
     const lines = failures({ scheme: 'light', hue: 222 }).length
     expect(lines).toBe(0)

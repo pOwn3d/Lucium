@@ -181,7 +181,7 @@
 .bx-site:disabled { opacity: 1; cursor: default; }
 .bx-site:not(:disabled):hover { background: var(--tile-hover); }
 .bx-site.new { border: 1px dashed var(--line-strong); }
-.bx-site.danger { background: var(--danger); color: var(--on-accent); }
+.bx-site.danger { background: var(--danger); color: var(--sur-danger); }
 /* The cross is a target of its own: 24 px, beside the name and not over it, which keeps less room on its side for that. */
 .bx-site:has(+ .bx-site-x) { padding-right: 4px; }
 .bx-site-x { display: grid; place-items: center; width: 24px; height: 24px; margin-left: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: 0.7; }

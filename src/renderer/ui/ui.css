@@ -38,13 +38,13 @@
 .lu-field { display: flex; flex-direction: column; gap: var(--e-1); }
 .lu-field label { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
 .lu-field input { height: 30px; padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); }
-.lu-field input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.lu-field input:focus-visible { border-color: transparent; outline: 2px solid var(--accent); outline-offset: -1px; }
 .lu-field input[aria-invalid='true'] { border-color: var(--danger); outline: 2px solid var(--danger); outline-offset: -1px; }
 /* Wrong and focused: the red border stays, the ring of the focus stands off it. */
 .lu-field input[aria-invalid='true']:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .lu-field-error { font-size: var(--t-aide); color: var(--danger); }
 .lu-search { display: inline-flex; align-items: center; gap: var(--e-1); width: 180px; height: 26px; padding: 0 var(--e-2); border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte-2); }
-.lu-search:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.lu-search:focus-within { border-color: transparent; outline: 2px solid var(--accent); outline-offset: -1px; }
 .lu-search .lu-icon svg { width: 14px; height: 14px; }
 .lu-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--texte); }
 /* `.lu :focus-visible` (0,2,0) beats the `outline: 0` above (0,1,1) and drew a square ring inside the rounded container; this rule weighs 0,2,1.
