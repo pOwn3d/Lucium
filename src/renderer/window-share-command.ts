@@ -4,6 +4,7 @@
 
 import './styles.css'
 import './settings.css'
+import './ui/ui.css'
 import { t } from '@shared/i18n'
 import { languageFromAddress } from './document-language'
 import { shareNoticeOf, shortcutHintKey, type ShareRefusal, type ShareSource, type ShareState, type WindowShareApi } from '@shared/window-share'

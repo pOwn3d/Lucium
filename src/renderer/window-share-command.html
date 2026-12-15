@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="./tokens.css" />
     <title>Lucium</title>
   </head>
-  <body class="settings-window window-share-body">
+  <body class="settings-window window-share-body lu">
     <main class="window-share-command">
       <header class="ws-head">
         <h1 id="window-share-title" class="ws-title"></h1>
@@ -70,58 +70,63 @@
       <p id="window-share-shortcut-hint" class="ws-message" role="status"></p>
     </main>
     <style>
-      /* The page is built from the design tokens (tokens.css): roles and sizes, never colours of its own. The window is 400 px wide. */
+      /* The annotation palette of the share (design handoff § 14): a Lucium popover of 280 px (§ 4.7) in a window of its own, drawn with the tokens of the
+         new interface (ui/ui-tokens.css, read inside `.lu`), never a colour of its own. Every control is at least 26 px high, every text at least 12 px:
+         window-share-command.test.ts reads these rules. The window is 280 px wide (main/shell/window-share.ts). */
       body.window-share-body {
-        background: var(--surface-2);
-        color: var(--text);
-        font: var(--t-m) / 1.35 var(--font);
+        margin: 0;
+        background: var(--surface);
+        color: var(--texte);
+        font: var(--t-texte) / 1.4 var(--police);
         overflow: auto;
         user-select: none;
       }
       .window-share-command [hidden] {
         display: none !important;
       }
-      .window-share-command :focus-visible {
-        outline: var(--focus-width) solid var(--focus);
-        outline-offset: 2px;
-      }
       .window-share-command {
         display: flex;
         flex-direction: column;
-        gap: var(--sp-3);
-        box-sizing: border-box;
-        padding: var(--sp-3) var(--sp-4) var(--sp-4);
+        gap: var(--e-3);
+        padding: 0 var(--e-3) var(--e-3);
       }
       .ws-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: var(--sp-2);
+        gap: var(--e-2);
+        min-height: 44px;
+        border-bottom: 1px solid var(--ligne);
+        margin: 0 calc(-1 * var(--e-3));
+        padding: 0 var(--e-3);
       }
       .ws-title {
         margin: 0;
-        font-size: var(--t-l);
-        font-weight: var(--w-semibold);
+        min-width: 0;
+        font-size: var(--t-texte);
+        font-weight: var(--g-fort);
+        overflow-wrap: anywhere;
       }
       .ws-pill {
+        flex: none;
         margin: 0;
-        padding: 2px 9px;
+        padding: 2px var(--e-2);
         border-radius: 999px;
-        background: var(--tile);
-        color: var(--text-2);
-        font-size: var(--t-xs);
-        font-weight: var(--w-semibold);
+        background: var(--surface-2);
+        color: var(--texte-2);
+        font-size: var(--t-aide);
+        font-weight: var(--g-fort);
       }
       .ws-pill[data-state='on'] {
-        background: var(--accent-soft);
-        color: var(--text);
+        background: var(--accent-doux);
+        color: var(--texte);
       }
       .ws-section,
       .ws-group,
       .ws-style-block {
         display: flex;
         flex-direction: column;
-        gap: var(--sp-2);
+        gap: var(--e-2);
         min-width: 0;
         margin: 0;
         padding: 0;
@@ -133,19 +138,17 @@
       .ws-caption {
         margin: 0;
         padding: 0;
-        color: var(--text-3);
-        font-size: var(--t-xs);
-        font-weight: var(--w-semibold);
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
+        color: var(--texte-3);
+        font-size: var(--t-aide);
+        font-weight: var(--g-fort);
       }
       .ws-caption:empty {
         display: none;
       }
       .ws-muted {
         margin: 0;
-        color: var(--text-2);
-        font-size: var(--t-s);
+        color: var(--texte-2);
+        font-size: var(--t-aide);
       }
       .ws-muted:empty {
         display: none;
@@ -153,28 +156,28 @@
       .ws-message {
         margin: 0;
         min-height: 1.2em;
-        color: var(--text-2);
-        font-size: var(--t-s);
+        color: var(--texte-2);
+        font-size: var(--t-aide);
       }
       .ws-hint {
         margin: 0;
-        color: var(--text-3);
-        font-size: var(--t-xs);
+        color: var(--texte-3);
+        font-size: var(--t-aide);
       }
       .ws-row {
         display: flex;
         align-items: center;
-        gap: var(--sp-2);
+        gap: var(--e-2);
       }
       .ws-row > select {
         flex: 1;
         min-width: 0;
-        height: var(--target);
-        padding: 0 var(--sp-2);
-        border: 1px solid var(--line-strong);
-        border-radius: var(--r-s);
+        height: 28px;
+        padding: 0 var(--e-2);
+        border: 1px solid var(--ligne-forte);
+        border-radius: var(--r-moyen);
         background: var(--surface);
-        color: var(--text);
+        color: var(--texte);
         font: inherit;
       }
       .ws-row-actions > .ws-button {
@@ -186,23 +189,29 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        min-height: var(--target);
-        padding: 0 var(--sp-3);
-        border: 1px solid var(--line-strong);
-        border-radius: var(--r-s);
-        background: var(--surface);
-        color: var(--text);
-        font-weight: var(--w-semibold);
+        min-height: 28px;
+        padding: 0 var(--e-3);
+        border: 0;
+        border-radius: var(--r-moyen);
+        background: var(--surface-2);
+        box-shadow: inset 0 0 0 1px var(--ligne);
+        color: var(--texte);
+        font-weight: 500;
         white-space: nowrap;
+        transition: background-color var(--duree-courte) var(--courbe);
       }
       .ws-icon-button {
-        width: var(--target);
+        width: 28px;
         padding: 0;
         flex: none;
       }
       .ws-button:hover:not(:disabled),
       .ws-icon-button:hover:not(:disabled) {
-        background: var(--surface-3);
+        background-image: linear-gradient(var(--survol), var(--survol));
+      }
+      .ws-button:active:not(:disabled),
+      .ws-icon-button:active:not(:disabled) {
+        background-image: linear-gradient(var(--presse), var(--presse));
       }
       .ws-button:disabled,
       .ws-icon-button:disabled {
@@ -210,152 +219,162 @@
       }
       .ws-primary {
         flex: 1;
-        min-height: 34px;
-        border-color: transparent;
+        min-height: 32px;
+        box-shadow: none;
         background: var(--accent);
-        color: var(--on-accent);
-      }
-      .ws-primary:hover:not(:disabled) {
-        background: var(--accent-strong);
+        color: var(--sur-accent);
+        font-weight: var(--g-fort);
       }
       .ws-primary[data-action='stop'] {
         background: var(--surface);
-        border-color: var(--danger);
+        box-shadow: inset 0 0 0 1px var(--danger);
         color: var(--danger);
-      }
-      .ws-primary[data-action='stop']:hover:not(:disabled) {
-        background: var(--surface-3);
       }
       .ws-notice {
         display: flex;
-        padding: var(--sp-2) var(--sp-3);
-        border-left: 3px solid var(--warn);
-        border-radius: var(--r-s);
-        background: var(--surface);
+        padding: var(--e-2) var(--e-3);
+        border-radius: var(--r-moyen);
+        background: var(--attention-doux);
       }
       .ws-notice p {
         margin: 0;
-        color: var(--text);
-        font-size: var(--t-s);
+        color: var(--texte);
+        font-size: var(--t-aide);
       }
       .ws-segment {
         display: flex;
         gap: 2px;
         padding: 2px;
-        border-radius: var(--r-m);
-        background: var(--surface-3);
+        border-radius: var(--r-moyen);
+        background: var(--surface-2);
       }
       .ws-segment button {
         flex: 1;
+        min-width: 0;
         min-height: 26px;
-        border-radius: var(--r-inner);
-        color: var(--text-2);
-        font-weight: var(--w-semibold);
+        border: 0;
+        border-radius: var(--r-petit);
+        background: transparent;
+        color: var(--texte-2);
+        font-weight: var(--g-fort);
       }
       .ws-segment button:hover:not(:disabled) {
-        color: var(--text);
+        color: var(--texte);
       }
       .ws-segment button[aria-pressed='true'] {
         background: var(--surface);
-        color: var(--text);
-        box-shadow: var(--shadow-s);
+        color: var(--texte);
+        box-shadow: var(--ombre-petite);
       }
+      /* Nine tools in five columns: one row of nine would leave each under 26 px in 280. */
       .ws-tools {
         display: grid;
-        grid-template-columns: repeat(9, 1fr);
-        gap: 3px;
-        padding: 3px;
-        border: 1px solid var(--line);
-        border-radius: var(--r-m);
-        background: var(--surface);
+        grid-template-columns: repeat(5, 1fr);
+        gap: 2px;
+        padding: 2px;
+        border-radius: var(--r-moyen);
+        background: var(--surface-2);
       }
       .ws-tools button {
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 32px;
-        border-radius: var(--r-s);
-        color: var(--text-2);
+        min-height: 28px;
+        border: 0;
+        border-radius: var(--r-petit);
+        background: transparent;
+        color: var(--texte-2);
       }
       .ws-tools button:hover:not(:disabled) {
-        background: var(--surface-3);
-        color: var(--text);
+        background: var(--survol);
+        color: var(--texte);
       }
       .ws-tools button[aria-pressed='true'] {
         background: var(--accent);
-        color: var(--on-accent);
+        color: var(--sur-accent);
       }
       .ws-style {
         display: flex;
-        gap: var(--sp-4);
+        flex-wrap: wrap;
+        gap: var(--e-2) var(--e-4);
       }
       .ws-swatches,
       .ws-widths {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: var(--sp-2);
-        min-height: 30px;
+        gap: var(--e-2);
+        min-height: 28px;
       }
       .ws-swatch {
-        width: 22px;
-        height: 22px;
+        width: 26px;
+        height: 26px;
         padding: 0;
-        border: 1px solid var(--line-strong);
+        border: 1px solid var(--ligne-forte);
         border-radius: 50%;
       }
       .ws-swatch[aria-pressed='true'] {
-        box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 4px var(--text);
+        box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--texte);
       }
       .ws-width {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 40px;
-        height: 30px;
-        border: 1px solid var(--line-strong);
-        border-radius: var(--r-s);
-        background: var(--surface);
-        color: var(--text);
+        width: 36px;
+        height: 28px;
+        border: 0;
+        border-radius: var(--r-moyen);
+        background: var(--surface-2);
+        box-shadow: inset 0 0 0 1px var(--ligne);
+        color: var(--texte);
       }
       .ws-width[aria-pressed='true'] {
-        background: var(--accent-soft);
-        border-color: var(--accent);
+        background: var(--accent-doux);
+        box-shadow: inset 0 0 0 1px var(--accent);
       }
       .ws-width span {
         display: block;
-        width: 22px;
+        width: 20px;
         border-radius: 999px;
         background: currentColor;
       }
       .ws-edit {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: var(--sp-2);
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--e-2);
       }
       .ws-edit .ws-button {
-        padding: 0 var(--sp-2);
-        font-weight: var(--w-regular);
+        flex: 1 1 auto;
+        padding: 0 var(--e-2);
+        font-weight: var(--g-normal);
       }
       .ws-icon {
         flex: none;
-        width: 16px;
-        height: 16px;
+        width: var(--icone);
+        height: var(--icone);
         fill: none;
         stroke: currentColor;
-        stroke-width: var(--icon-stroke);
+        stroke-width: var(--trait);
         stroke-linecap: round;
         stroke-linejoin: round;
       }
       .ws-check {
         display: flex;
         align-items: center;
-        gap: var(--sp-2);
-        color: var(--text-2);
-        font-size: var(--t-s);
+        gap: var(--e-2);
+        min-height: 26px;
+        color: var(--texte-2);
+        font-size: var(--t-aide);
       }
       .ws-check input {
         accent-color: var(--accent);
         margin: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ws-button,
+        .ws-icon-button {
+          transition: none;
+        }
       }
     </style>
     <script type="module" src="./window-share-command.ts"></script>

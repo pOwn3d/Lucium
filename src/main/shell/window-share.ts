@@ -70,6 +70,9 @@ function nativeIds(windows: ReadonlyArray<BrowserWindow | null>): Set<string> {
   return ids
 }
 
+/** The width of the command window, the annotation palette of the share (design handoff § 14: a popover of 280 px). */
+export const COMMAND_WIDTH = 280
+
 export class WindowShare {
   private command: BrowserWindow | null = null
   private view: BrowserWindow | null = null
@@ -150,9 +153,9 @@ export class WindowShare {
       return
     }
     const win = new BrowserWindow({
-      // Compact, and tall enough for every section of the panel (see renderer/window-share-command.html).
-      width: 400,
-      height: 560,
+      // The annotation palette is a Lucium popover of 280 px (design handoff § 14), tall enough for every section of it (renderer/window-share-command.html).
+      width: COMMAND_WIDTH,
+      height: 640,
       resizable: false,
       maximizable: false,
       fullscreenable: false,

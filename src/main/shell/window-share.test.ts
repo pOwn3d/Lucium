@@ -39,10 +39,12 @@ vi.mock('electron', () => {
   class BrowserWindow {
     webContents: WebContentsMock
     title?: string
+    width?: number
     destroyed = false
     private listeners = new Map<string, Array<() => void>>()
-    constructor(options: { title?: string }) {
+    constructor(options: { title?: string; width?: number }) {
       this.title = options.title
+      this.width = options.width
       const loads: Array<() => void> = []
       this.webContents = {
         id: (electron.windows.length + 1) * 10,
@@ -152,6 +154,13 @@ beforeEach(() => {
   native.onScreen.mockReset().mockReturnValue(true)
   native.activate.mockReset().mockReturnValue(true)
   native.click.mockReset().mockReturnValue(true)
+})
+
+describe('the command window', () => {
+  it('opens as the annotation palette of the share, 280 px wide (design handoff § 14)', () => {
+    openShare()
+    expect((electron.windows[0] as unknown as { width?: number }).width).toBe(280)
+  })
 })
 
 describe('the list of the command window', () => {
