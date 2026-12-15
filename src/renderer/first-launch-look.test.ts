@@ -108,6 +108,12 @@ describe('the stylesheets of the guide', () => {
     expect(chosen).not.toMatch(/\b[4-9]px/)
   })
 
+  it('keeps one ring only on the chosen colour taken by keyboard: the thin ring is dropped so the focus outline stands alone', () => {
+    const focused = ruleOf(firstLaunchCss, '.lu .color-chip.selected:focus-visible')
+    expect(focused).not.toBeNull()
+    expect(focused).toMatch(/box-shadow:\s*none/)
+  })
+
   it('centres a sheet in the layer from top to bottom, as it is from side to side', () => {
     expect(ruleOf(uiCss, '.backdrop:has(> .lu-scrim)')).toContain('align-items: center')
   })
