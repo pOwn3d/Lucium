@@ -18,6 +18,8 @@ const NEVER_OFF_MAC = new Set([
   'import-sheet.ouvrir-reglages-systeme', 'import.liste-de-proprietes-illisible',
   // The Finder's own name: shared/platform.ts `revealLabel` picks another key elsewhere.
   'panels.afficher-dans-le-finder',
+  // The same for the copy of the sheet « données d'une version plus récente »: renderer/NewerDataSheet.tsx `revealCopyKey` picks the Explorer or the folder elsewhere.
+  'newer-data.afficher-finder',
   // Notes of shortcuts that are only made on macOS (shared/shortcut-view.ts).
   'settings-shortcuts.note-macos', 'settings-shortcuts.note-mission-control',
   // The picture of an icon missing from the Dock: no Dock elsewhere (main/shell/app-icon.ts).
@@ -30,7 +32,7 @@ const NEVER_OFF_MAC = new Set([
   'pwd-touch.phrase-pour-activer', 'pwd-touch.activer', 'pwd-touch.desactiver', 'pwd-touch.pas-maintenant', 'pwd-touch.pas-maintenant-court',
   // Touch ID once it can be turned on or was asked: never offered elsewhere (main/platform/index.ts NO_TOUCH_ID).
   'lock-service.touch-id-n-a-pas-abouti-saisissez-la-phrase', 'lock-service.touch-id-n-est-pas-disponible-saisissez-la-phrase',
-  'lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue',
+  'lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue', 'lock-screen.deverrouiller-avec-touch-id',
   // « Touch ID à chaque remplissage »: its row, its refusal and its line of the security check exist only where the system has Touch ID.
   'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on',
   // The file passed by hand between two Macs: its two entries of the Help menu exist on macOS only (main/shell/menu-bar-app.ts), and nothing else reaches it.
