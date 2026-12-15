@@ -47,14 +47,14 @@ describe('the import sheet while the import is being written', () => {
     expect(sheet.importCommit).toHaveBeenCalledWith('preview-1')
 
     expect(overlayHeld()).toBe(true)
-    expect(button(sheet.container, t('import-sheet.annuler')).disabled).toBe(true)
+    expect(button(sheet.container, t('import-sheet.annuler')).getAttribute('aria-disabled')).toBe('true')
     sheet.escape()
     expect(sheet.closeOverlay).not.toHaveBeenCalled()
 
     await sheet.finish(DONE)
     expect(overlayHeld()).toBe(false)
     const done = button(sheet.container, t('settings.termine'))
-    expect(done.disabled).toBe(false)
+    expect(done.getAttribute('aria-disabled')).toBeNull()
     await click(done)
     expect(sheet.closeOverlay).toHaveBeenCalledTimes(1)
   })

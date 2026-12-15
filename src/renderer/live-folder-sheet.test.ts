@@ -84,6 +84,6 @@ describe('the sheet of a live folder opened on a folder', () => {
     await arrive()
     expect(field(container, 'source')!.value).toBe('')
     expect(field(container, 'name')!.value).toBe('')
-    expect(button(container, t('live-folder-sheet.creer-le-dossier')).disabled).toBe(true)
+    expect(button(container, t('live-folder-sheet.creer-le-dossier')).getAttribute('aria-disabled')).toBe('true')
   })
 })
