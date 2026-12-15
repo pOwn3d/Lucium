@@ -88,6 +88,8 @@ interface ToolbarProps {
   menu?: boolean
   /** The buttons of the system lie over the end of this bar (the window's top right): its last group leaves them room (the stylesheet reads their width from the system). */
   underControls?: boolean
+  /** The menu « Plus d'actions » has an entry (the QR code, setting `qrCode`): without one the button is not drawn, a click would open nothing. */
+  moreActions?: boolean
 }
 
 /** A bar that is not told the shortcuts in force draws its tooltips without keys: no system is assumed, so no glyph of another one is shown. */
@@ -103,7 +105,7 @@ const armsLongPress = (e: { button: number; ctrlKey: boolean }): boolean => e.bu
  * The bar above the page (the toolbar): navigation on the left, the address in the middle, extensions and page
  * controls on the right. Its height is TOOLBAR_BAR_HEIGHT; the page view sits right below it.
  */
-function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, badges = false, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false }: ToolbarProps) {
+function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, badges = false, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false, moreActions = false }: ToolbarProps) {
   const act = api()
   // A tooltip with the keys of its command as they are set now; a command the user left without a shortcut shows its text alone.
   // Where the keys do not fit the capsules (away from macOS) the shortcut follows the text in words: « Actualiser (Ctrl+R) ». The label read aloud stays the name alone.
@@ -271,7 +273,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             </button>
           )}
           {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
-          <BarEnd>
+          <BarEnd moreActions={moreActions}>
             <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
           </BarEnd>
         </>
@@ -309,7 +311,7 @@ function ZoomMark({ mark, keys, suffix }: { mark: string; keys: readonly string[
 }
 
 /** The end of the bar (design handoff § 6.1): a rule, the pinned extension icons (`children`), « Extensions » (the pinning of the icons and the page of the extensions) and « Plus d'actions ». */
-function BarEnd({ children }: { children?: ReactNode }) {
+function BarEnd({ children, moreActions }: { children?: ReactNode; moreActions: boolean }) {
   const snapshot = useSnapshot()
   const act = api()
   return (
@@ -322,9 +324,11 @@ function BarEnd({ children }: { children?: ReactNode }) {
           <UiIcon name="puzzle" />
         </button>
       )}
-      <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={() => act.showMenu({ kind: 'toolbar', id: 'more' })}>
-        <UiIcon name="more" />
-      </button>
+      {moreActions && (
+        <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={() => act.showMenu({ kind: 'toolbar', id: 'more' })}>
+          <UiIcon name="more" />
+        </button>
+      )}
     </>
   )
 }

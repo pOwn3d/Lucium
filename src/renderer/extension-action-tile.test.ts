@@ -27,7 +27,7 @@ const tab = (id: string, spaceId: string): TabItem => ({ id, spaceId, url: `http
 function windowMarkup(): string {
   const base = createInitialState({ now: 1, newId: () => 'id' })
   const spaceId = base.activeSpaceId
-  const state = { ...base, tabs: [tab('a', spaceId)], activeTabBySpace: { ...base.activeTabBySpace, [spaceId]: 'a' } }
+  const state = { ...base, tabs: [tab('a', spaceId)], activeTabBySpace: { ...base.activeTabBySpace, [spaceId]: 'a' }, settings: { ...base.settings, qrCode: true } }
   holder.snapshot = { state, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [], platform: 'darwin' }
   return renderToStaticMarkup(createElement(App))
 }

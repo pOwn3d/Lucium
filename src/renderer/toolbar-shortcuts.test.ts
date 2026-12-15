@@ -138,14 +138,20 @@ describe('the buttons of the bar (design handoff § 6.1)', () => {
     for (const platform of ['darwin', 'linux']) {
       const markup = windowOf({ notes: true, notesListButton: true, translateLocal: true }, platform).markup
       for (const text of ['Retoucher ce site', 'Partager', 'Annoter la page', 'Toutes les notes', 'Traduction de la page', 'Ajouter une vue scindée']) expect(label(markup, text), `${platform}: ${text}`).toBe(false)
-      for (const text of ['Extensions', 'Plus d’actions', 'Infos et protection du site']) expect(label(markup, text), `${platform}: ${text}`).toBe(true)
+      for (const text of ['Extensions', 'Infos et protection du site']) expect(label(markup, text), `${platform}: ${text}`).toBe(true)
     }
   })
 
   it('draws no button that a narrow window folds into « Plus d’actions »: nothing is folded any more', () => {
     const markup = windowOf({}, 'darwin').markup
     expect(markup).not.toContain('tb-fold')
-    expect(markup).toMatch(/class="tb-button tb-more"/)
+    expect(windowOf({ qrCode: true }, 'darwin').markup).toMatch(/class="tb-button tb-more"/)
+  })
+
+  it('draws « Plus d’actions » only while it holds something (the QR code): never a button that opens an empty menu, and no capture button', () => {
+    expect(label(windowOf({}, 'darwin').markup, 'Plus d’actions')).toBe(false)
+    expect(label(windowOf({ qrCode: true }, 'darwin').markup, 'Plus d’actions')).toBe(true)
+    expect(windowOf({ qrCode: true }, 'darwin').markup).not.toMatch(/aria-label="Captur/)
   })
 })
 

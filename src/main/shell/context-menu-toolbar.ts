@@ -48,14 +48,14 @@ export function extensionsMenuItems(target: Extract<MenuTarget, { kind: 'extensi
   ]
 }
 
-// The button « Plus d'actions » (…) of the toolbar: the capture and the QR code of the page, the same actions as the tiles of the site panel.
+// The button « Plus d'actions » (…) of the toolbar: the QR code of the page. The capture is not here (the chief does not want it on the bar): it stays a shortcut, an entry of the File menu and a command of the bar.
 // The entries come from the main process's own state (the tab on screen), never from the request.
 export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, browser: Browser, store: StateStore): MenuItemConstructorOptions[] {
   if (target.id !== 'more') return []
   const state = store.get()
   const tab = activeTab(state)
   const page = tab !== undefined && /^https?:/i.test(tab.url) ? tab.url : null
-  const items: MenuItemConstructorOptions[] = [{ label: t('menu.capturer'), enabled: tab !== undefined, click: () => browser.openOverlay({ panel: 'capture' }) }]
+  const items: MenuItemConstructorOptions[] = []
   if (state.settings.qrCode) items.push({ label: t('menu.code-qr-de-cette-page'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'qr', text: page }) })
   return items
 }

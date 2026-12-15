@@ -1,4 +1,4 @@
-// The menu of the button « Plus d'actions » (…) of the toolbar (context-menu-toolbar.ts `moreMenuItems`, kind `toolbar`): the capture and the QR code of the page
+// The menu of the button « Plus d'actions » (…) of the toolbar (context-menu-toolbar.ts `moreMenuItems`, kind `toolbar`): the QR code of the page, never the capture (it stays a shortcut, a menu entry of File and a command of the bar)
 // (« Retoucher ce site », « Partager » and the other page actions are tiles of the site panel). The page it acts on is the tab on screen, read here from the state of the main process.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -39,15 +39,15 @@ beforeEach(() => {
 })
 
 describe('the menu « Plus d’actions » of the toolbar', () => {
-  it('holds the capture and the QR code of the page, and never the actions that moved into the site panel', () => {
+  it('holds the QR code of the page, and never the capture nor the actions that moved into the site panel', () => {
     const state = stateWith([tab()], { qrCode: true })
-    expect(menu({ kind: 'toolbar', id: 'more' }, state).labels).toEqual(['Capturer…', 'Code QR de cette page'])
+    expect(menu({ kind: 'toolbar', id: 'more' }, state).labels).toEqual(['Code QR de cette page'])
     // The request no longer carries a « folded » flag: a forged one changes nothing.
-    expect(menu({ kind: 'toolbar', id: 'more', folded: true } as never, state).labels).toEqual(['Capturer…', 'Code QR de cette page'])
+    expect(menu({ kind: 'toolbar', id: 'more', folded: true } as never, state).labels).toEqual(['Code QR de cette page'])
   })
 
-  it('leaves the QR code out while its function is off', () => {
-    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels).toEqual(['Capturer…'])
+  it('leaves the QR code out while its function is off, and so has nothing to show', () => {
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels).toEqual([])
   })
 
   it('has no entry for an id it does not know, whatever the interface asks', () => {
