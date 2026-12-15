@@ -895,14 +895,11 @@ export async function runEngineSmoke(
   // The space menu: every entry does what it says, and a right click on the sidebar itself opens it.
   const spaceMenu = menuItems({ kind: 'space', id: spaceId }, browser, store, win, { headers: true })
   const labels = spaceMenu.filter((item) => item.type !== 'header').map((item) => item.label ?? '')
-  check('the space menu offers one "Personnaliser l’espace…" (icon, colour, name, profile), then the name and the profile', JSON.stringify(labels.slice(0, 3)) === JSON.stringify(['Personnaliser l’espace…', 'Renommer l’espace…', 'Définir le profil']) && !labels.includes('Changer l’icône de l’espace…') && !labels.includes('Modifier la couleur du thème…'), labels.join(' | '))
+  check('the space menu offers one "Personnaliser l’espace…" (icon, colour, name, profile), then the profile, and no "Renommer l’espace…"', JSON.stringify(labels.slice(0, 2)) === JSON.stringify(['Personnaliser l’espace…', 'Définir le profil']) && !labels.includes('Renommer l’espace…') && !labels.includes('Changer l’icône de l’espace…') && !labels.includes('Modifier la couleur du thème…'), labels.join(' | '))
   const entry = (label: string) => spaceMenu.find((item) => item.label === label)
   const press = (label: string) => (entry(label)?.click as (() => void) | undefined)?.()
   press('Personnaliser l’espace…')
   check('"Personnaliser l’espace…" opens the panel of the space', JSON.stringify(browser.currentOverlay()) === JSON.stringify({ panel: 'space', spaceId }), JSON.stringify(browser.currentOverlay()))
-  browser.closeOverlay()
-  press('Renommer l’espace…')
-  check('"Renommer l’espace…" opens the space editor on its name', JSON.stringify(browser.currentOverlay()) === JSON.stringify({ panel: 'space', spaceId, focus: 'name' }), JSON.stringify(browser.currentOverlay()))
   browser.closeOverlay()
   const profileMenu = (entry('Définir le profil')?.submenu ?? []) as Electron.MenuItemConstructorOptions[]
   check('the profile submenu ticks the space\'s profile and offers a new one', profileMenu.some((item) => item.type === 'radio' && item.checked === true) && profileMenu.at(-1)?.label === 'Nouveau profil…', profileMenu.map((item) => `${item.label}${item.checked ? '*' : ''}`).join(' | '))
@@ -916,10 +913,12 @@ export async function runEngineSmoke(
   ;(folderMenu.find((i) => i.label === 'Dupliquer')?.click as () => void)()
   check('"Dupliquer" makes a copy of the folder', store.get().folders.some((f) => f.name === 'Nouveau dossier (copie)'))
   for (const f of store.get().folders.filter((f) => f.name.startsWith('Nouveau dossier'))) browser.dispatch({ type: 'folder/delete', id: f.id })
+  // The header is hidden by default (§ 20.2): the menu offers to show it, then to hide it again.
   const spaceNow = store.get().spaces.find((sp) => sp.id === spaceId)!
+  ;(menuItems({ kind: 'space', id: spaceId }, browser, store, win).find((i) => i.label === 'Afficher l’en-tête de l’espace')?.click as () => void)()
+  check('"Afficher l’en-tête de l’espace" shows the space header, hidden by default', store.get().spaces.find((sp) => sp.id === spaceId)?.hideHeader === false && spaceNow.hideHeader !== false)
   ;(menuItems({ kind: 'space', id: spaceId }, browser, store, win).find((i) => i.label === 'Masquer l’en-tête de l’espace')?.click as () => void)()
-  check('"Masquer l’en-tête de l’espace" hides the space header', store.get().spaces.find((sp) => sp.id === spaceId)?.hideHeader === true && !spaceNow.hideHeader)
-  browser.dispatch({ type: 'space/header', id: spaceId, visible: true })
+  check('"Masquer l’en-tête de l’espace" hides it again', store.get().spaces.find((sp) => sp.id === spaceId)?.hideHeader === true)
 
   // A real right click in the sidebar UI (the native menu itself is not opened: its template is recorded).
   const opened: string[][] = []

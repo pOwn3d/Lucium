@@ -65,9 +65,12 @@ function ResetBar({ count, onReset }: { count: number; onReset: () => void }) {
   return (
     <div className="reset-bar">
       <span id="reset-info">{count === 0 ? t('settings.reset-none') : tp('settings.reset-some', count)}</span>
-      <button className="button" type="button" disabled={count === 0} aria-describedby="reset-info" onClick={onReset} title={t('settings.reset-kept')}>
-        {t('settings.reset-button')}
-      </button>
+      {/* Nothing to put back, nothing to press (SPEC § 19.12): the button is not there. */}
+      {count > 0 && (
+        <button className="button" type="button" aria-describedby="reset-info" onClick={onReset} title={t('settings.reset-kept')}>
+          {t('settings.reset-button')}
+        </button>
+      )}
     </div>
   )
 }

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
 import { platformOf } from '@shared/platform'
 import type { PlusAnchor } from '@shared/plus-menu'
-import { stepSpaceMenu } from '@shared/space-menu'
+import { isListedTab } from '@shared/model'
+import { spaceMenuEnabled, spaceMenuRefusal, spaceMenuRun, spaceMenuShortcut, SPACE_MENU_ENTRIES, stepSpaceMenu, type SpaceMenuEntryId } from '@shared/space-menu'
 import { spaceListPlacement } from '@shared/space-bar'
 import { themeHue } from '@shared/theme'
 import { spaceIconKind } from '@shared/space-icon'
@@ -18,7 +19,9 @@ const LIST_WIDTH = 236
 
 /**
  * The list of the spaces (SPEC § 5.5), hung from the name of the space in the foot of the sidebar, from its counter or from its tile in the icons-only bar:
- * the icon of each space (emoji, letters or picture) and its name, then a dot of its colour (a space with no icon keeps the dot alone, before its name), its shortcut, a check on the one on screen; then « Nouvel espace… » and « Gérer les espaces… ». It opens
+ * the icon of each space (emoji, letters or picture) and its name, then a dot of its colour (a space with no icon keeps the dot alone, before its name), its shortcut, a check on the one on screen; then « Nouvel espace… »,
+ * a rule, and the actions of the space on screen (SPEC § 20.2: « Personnaliser l’espace… » (the name is edited there), « Nouveau dossier », « Vider les onglets du jour »,
+ * « Gérer les espaces… »). It is the one door to the space, as the header above the tabs is hidden by default. It opens
  * above its button, towards the page. The arrows, Home and End move between the rows, Return takes one, Escape closes it (the host closes it on a click outside).
  */
 export function SpaceList({ anchor }: { anchor: PlusAnchor }) {
@@ -31,6 +34,10 @@ export function SpaceList({ anchor }: { anchor: PlusAnchor }) {
   const platform = platformOf(snapshot?.platform)
   const current = state ? Math.max(0, state.spaces.findIndex((s) => s.id === state.activeSpaceId)) : 0
   const drawn = state !== undefined
+  const space = state?.spaces[current]
+  const entries = SPACE_MENU_ENTRIES().filter((entry) => entry.id !== 'header')
+  const todayCount = state && space ? state.tabs.filter((tab) => tab.spaceId === space.id && isListedTab(tab) && !tab.pinned).length : 0
+  const context = { todayCount, locked: space !== undefined && snapshot?.lock?.lockedSpaces.includes(space.id) === true }
 
   useEffect(() => {
     if (!drawn) return
@@ -42,8 +49,8 @@ export function SpaceList({ anchor }: { anchor: PlusAnchor }) {
 
   if (!state) return null
   const spaces = state.spaces
-  const total = spaces.length + 2
-  const enabled = Array.from({ length: total }, () => true)
+  // The rows: the spaces, « Nouvel espace… », then the actions of the space on screen (the ones the lock or an empty Today greys out stay in place).
+  const enabled = [...spaces.map(() => true), true, ...entries.map((entry) => spaceMenuEnabled(entry.id, context))]
 
   const run = (action: () => void) => {
     act.closeOverlay()
@@ -65,6 +72,13 @@ export function SpaceList({ anchor }: { anchor: PlusAnchor }) {
 
   const place = spaceListPlacement(anchor, { width: window.innerWidth, height: window.innerHeight }, width)
   const style = { left: place.left, bottom: place.bottom, top: 'auto' } as CSSProperties
+  const runEntry = (id: SpaceMenuEntryId) => {
+    if (!space) return
+    const outcome = spaceMenuRun(id, space.id)
+    if (outcome.kind === 'overlay') return act.openOverlay(outcome.request)
+    act.closeOverlay()
+    void act.dispatch(outcome.action)
+  }
   const bind = (index: number) => (node: HTMLButtonElement | null) => {
     rows.current[index] = node
   }
@@ -87,13 +101,31 @@ export function SpaceList({ anchor }: { anchor: PlusAnchor }) {
           </button>
         )
       })}
-      <div className="sm-separator" role="separator" />
       <button ref={bind(spaces.length)} type="button" role="menuitem" className="sm-row" data-entry="new" onClick={() => run(() => act.openOverlay({ panel: 'spacecreate' }))}>
         <span className="sm-label">{t('sidebar.bottom.list-new')}</span>
       </button>
-      <button ref={bind(spaces.length + 1)} type="button" role="menuitem" className="sm-row" data-entry="manage" onClick={() => run(() => act.openOverlay({ panel: 'spaces' }))}>
-        <span className="sm-label">{t('sidebar.bottom.list-manage')}</span>
-      </button>
+      <div className="sm-separator" role="separator" />
+      {entries.map((entry, n) => {
+        const index = spaces.length + 1 + n
+        const shortcut = spaceMenuShortcut(entry, state.settings.keyBindings, platform)
+        return (
+          <button
+            key={entry.id}
+            ref={bind(index)}
+            type="button"
+            role="menuitem"
+            className="sm-row"
+            data-entry={entry.id}
+            // Not `disabled`: a disabled button swallows the pointer, and the click would fall through to the host and close the card.
+            aria-disabled={!enabled[index]}
+            title={spaceMenuRefusal(entry.id, context) ?? undefined}
+            onClick={() => enabled[index] && runEntry(entry.id)}
+          >
+            <span className="sm-label">{entry.label}</span>
+            {shortcut && <kbd className="sm-key">{shortcut}</kbd>}
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -49,8 +49,9 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* the foot of the sidebar: « Réglages modifiés » */
 .settings-nav-foot { flex: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 
-/* ---- Content: a scrolling column of cards ---- */
+/* ---- Content: a scrolling column of cards, 720 px at most and at the left, next to the navigation (SPEC § 19.4) ---- */
 .settings-content { position: relative; overflow-y: auto; overflow-x: hidden; padding: 16px 20px 24px; scroll-padding-top: 8px; user-select: text; }
+.settings-content > * { max-width: 720px; }
 .settings-content::-webkit-scrollbar { width: 12px; }
 .settings-content::-webkit-scrollbar-track { background: var(--tile); border: 3px solid transparent; background-clip: padding-box; border-radius: 8px; }
 .settings-content::-webkit-scrollbar-thumb { border-radius: 8px; border: 3px solid transparent; border-right-width: 3px; background: var(--text-3); background-clip: padding-box; min-height: 40px; }
@@ -270,7 +271,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
    the label of the row readable. */
 .settings-window .lu-select.pop .lu-select-btn { min-width: 154px; }
 .settings-window input.field { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--ligne-forte, var(--text-3)); background: var(--surface); color: var(--s-text); font-size: 13px; }
-.settings-window input.field:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
+.settings-window input.field:focus { border-color: transparent; outline: 2px solid var(--focus); outline-offset: -1px; } /* the ring replaces the contour of the field (SPEC § 19.3) */
 .settings-window input.field::placeholder { color: var(--text-3); }
 .settings-window input.field[aria-invalid='true'] { border-color: var(--s-danger); }
 .settings-window .field.wide { width: 100%; max-width: none; }
@@ -304,6 +305,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-icon.green { background: #30d158; }
 .pref-icon.red { background: #ff4245; }
 .pref-icon.purple { background: #db34f2; }
+/* A row of the page without a colour of its own: the glyph in the second text colour, as the other rows (SPEC § 19.12). */
+.pref-icon.neutral { background: transparent; color: var(--text-2); }
 /* « Augmenter le contraste » (the system's, or forced in General): the accessible variants of the same system colours, as macOS draws them then; the white glyph reads 4.4:1 or more. */
 @media (prefers-contrast: more) { .pref-icon.blue { background: #0040dd; } .pref-icon.green { background: #248a3d; } .pref-icon.red { background: #d70015; } .pref-icon.purple { background: #8944ab; } }
 :root[data-contrast='more'] .pref-icon.blue { background: #0040dd; }
@@ -569,7 +572,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .panel-screen-choice { color: var(--s-muted); font-variant-numeric: tabular-nums; }
 
 /* ---- « Fonctions en option »: a line a feature (its name is the label of its switch), what it costs in a sentence, the whole text behind a button ---- */
-.pref-cost { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+.pref-feature-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; row-gap: 2px; }
+.pref-cost { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 0 4px; padding: 0; list-style: none; }
 .pref-more-toggle { display: block; margin: 2px 0 0; padding: 0; min-height: 20px; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: var(--t-xs); line-height: 16px; text-align: left; cursor: pointer; }
 .pref-more-toggle:hover { text-decoration: underline; }
 .pref-more-toggle:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }

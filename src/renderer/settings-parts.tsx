@@ -345,6 +345,10 @@ export type MoreParagraphs = string | readonly string[]
 
 const paragraphsOf = (more: MoreParagraphs | undefined): readonly string[] => (more === undefined ? [] : typeof more === 'string' ? [more] : more).filter((text) => text !== '')
 
+/** Past this many characters (the 90 of a line of help, SPEC § 8.2), or with a second paragraph, a text behind « i » is a long help; shorter, a row that has a visible line of help needs no button. */
+export const LONG_HELP_CHARS = 90
+export const isLongHelp = (paragraphs: readonly string[]): boolean => paragraphs.length > 1 || paragraphs.join(' ').length > LONG_HELP_CHARS
+
 /**
  * « En savoir plus »: the button that unfolds the whole text of a row, of a feature or of the note of a group (the mechanism, the limits, the cases
  * apart), under its one line of help. One mechanism for every line of the window. `name`: the id of what the button is about, read with it by a screen
@@ -389,7 +393,7 @@ export function MoreText({ more, name }: { more: MoreParagraphs | undefined; nam
  * the search reads it as the long text of the row (settings-filter.ts, never the button). The lines of « Fonctions en option » keep `MoreText`.
  * No link to a documentation: Lucium has no online documentation to point at (nothing leaves the machine unasked).
  */
-export function LearnMore({ more, name, title }: { more: MoreParagraphs | undefined; name?: string; title?: string }) {
+export function LearnMore({ more, name, title, hasHint }: { more: MoreParagraphs | undefined; name?: string; title?: string; hasHint?: boolean }) {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const [anchor, setAnchor] = useState<PlusAnchor | null>(null)
@@ -400,6 +404,15 @@ export function LearnMore({ more, name, title }: { more: MoreParagraphs | undefi
   if (paragraphs.length === 0) return null
   const [buttonId, textId] = [`${id}-more-button`, `${id}-more`]
   const open = anchor !== null
+  // SPEC § 8.2: the « i » is for a long help. A row that already says its short help in a visible line has no button; the text stays in the page for the search.
+  if (hasHint && !isLongHelp(paragraphs))
+    return (
+      <div className="pref-more-text" id={textId} hidden>
+        {paragraphs.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+      </div>
+    )
   return (
     <>
       <button
@@ -506,7 +519,7 @@ export function Row({ label, hint, info, more, icon, children, className, resetB
         {icon}
         <div className="pref-label">
           {hasMore ? <span id={nameId}>{label}</span> : label}
-          {hasMore && <LearnMore more={more} name={nameId} title={typeof label === 'string' ? label : undefined} />}
+          {hasMore && <LearnMore more={more} name={nameId} title={typeof label === 'string' ? label : undefined} hasHint={!!hint} />}
           {info && <InfoTip text={info} id={infoId} />}
           <ChangedMark keys={keys} scope={scope} />
           {resetBeside && <span className="pref-reset-slot">{reset}</span>}
@@ -561,7 +574,7 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
             <label htmlFor={id} id={`${id}-name`}>
               {label}
             </label>
-            <LearnMore more={more} name={`${id}-name`} title={label} />
+            <LearnMore more={more} name={`${id}-name`} title={label} hasHint={!!hint} />
             {info && <InfoTip text={info} id={infoId} />}
             <ChangedMark keys={keys} scope={scope} />
             {hint && (
@@ -606,22 +619,24 @@ export function FeatureCheck({ label, hint, costs, more, checked, disabled, onCh
     <>
       <div className="pref-row pref-check pref-check-split pref-feature" {...rowAttributes({ settingKey })}>
         <div className="pref-label">
-          <label htmlFor={id} id={nameId}>
-            {label}
-          </label>
-          <ChangedMark keys={keys} />
+          {/* Three lines at most (SPEC § 19.12): the name with its « i » and the cost tags at its right, the line of help, nothing else. The sentence « Une fonction coupée ne coûte rien » is said once, under the title of the page. */}
+          <div className="pref-feature-head">
+            <label htmlFor={id} id={nameId}>
+              {label}
+            </label>
+            <LearnMore more={more} name={nameId} title={label} />
+            <ChangedMark keys={keys} />
+            <ul className="pref-cost" id={costId} aria-label={t('settings.fonctions-cout-allumee')}>
+              {costs.map((cost) => (
+                <li key={cost}>
+                  <Tag>{cost}</Tag>
+                </li>
+              ))}
+            </ul>
+          </div>
           <div className="pref-hint" id={hintId}>
             {hint}
           </div>
-          {/* What it costs while it is on, as tags (design handoff § 8.4): the sentence « Une fonction coupée ne coûte rien » is said once, at the top of the page. */}
-          <ul className="pref-cost" id={costId} aria-label={t('settings.fonctions-cout-allumee')}>
-            {costs.map((cost) => (
-              <li key={cost}>
-                <Tag>{cost}</Tag>
-              </li>
-            ))}
-          </ul>
-          <MoreText more={more} name={nameId} />
           <OpenIn settingKey={settingKey} />
         </div>
         <div className="pref-control">
@@ -642,12 +657,19 @@ export function Choice({ value, choices, onChange, label, className, disabled, '
 }
 
 /** A coloured square carrying a pictogram, the way the Advanced and Profiles panes label their rows. */
-export function RowIcon({ color, children }: { color: 'blue' | 'green' | 'red' | 'purple' | 'yellow' | 'orange'; children: ReactNode }) {
-  return (
-    <span className={`pref-icon ${color}`} aria-hidden="true">
+export function RowIcon({ color, children, glyph }: { color: 'blue' | 'green' | 'red' | 'purple' | 'yellow' | 'orange' | 'neutral'; children?: ReactNode; glyph?: string }) {
+  // `neutral` with a `glyph`: no coloured tile, a glyph of the icon set in the second text colour, as the rows of a page that have none (SPEC § 19.12).
+  const drawing =
+    glyph !== undefined ? (
+      <Icon name={glyph} />
+    ) : (
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.400" strokeLinecap="round" strokeLinejoin="round">
         {children}
       </svg>
+    )
+  return (
+    <span className={`pref-icon ${color}`} aria-hidden="true">
+      {drawing}
     </span>
   )
 }

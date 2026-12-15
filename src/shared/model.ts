@@ -28,7 +28,7 @@ export interface Space {
   theme: SpaceTheme
   /** Chromium profile: spaces sharing a profileId share cookies and storage. */
   profileId: string
-  /** Hide the space header. The header is the space's name above its tabs. */
+  /** Show or hide the space header (the space's name above its tabs). Absent = hidden (SPEC § 20.2: the button in the foot is the one door to the space); only an explicit `false` shows it. */
   hideHeader?: boolean
   /** A picture the user chose for the space, shown in place of its emoji: the name of a file in the data folder (see space-image.ts). Absent = the emoji. */
   image?: string
@@ -123,6 +123,9 @@ export interface TabItem {
 }
 
 /** Whether the sidebar lists the tab: the page of a favourite is not a row, its tile stands for it. */
+/** Whether the header of the space is drawn above its tabs: hidden unless the space says `hideHeader: false` (a profile that never chose gets the default). */
+export const isSpaceHeaderShown = (space: Pick<Space, 'hideHeader'>): boolean => space.hideHeader === false
+
 export const isListedTab = (tab: Pick<TabItem, 'favoriteId'>): boolean => tab.favoriteId === undefined
 
 /** What the sidebar and the command bar call a tab: the user's name for it, else the page's title. */

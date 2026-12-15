@@ -5,18 +5,20 @@ import type { Browser } from './browser'
 import { currentPlatform } from '../platform'
 import type { WindowSizes } from '@shared/panel-scale'
 import { t } from '@shared/i18n'
+import type { Rect } from '@shared/window-layout'
+import { restoredSettingsBounds, SETTINGS_WINDOW_MIN, SETTINGS_WINDOW_SIZE } from '@shared/settings-window-bounds'
 
 /**
- * How the window looks: 684 x 650 was too small for the 14 categories (almost every pane scrolled, with a bar beside it), so it opens at 780 x 760 inside,
- * and one can resize it down to 684 x 650. The title and the tabs are drawn by the page under the traffic lights. Its colours are the tokens', light or dark
+ * How the window looks: it opens at 920 x 760 inside and can be resized down to 720 x 520 (SPEC § 19.4); the size and the place it was left at are kept
+ * (`SettingsWindowMemory`). The title and the tabs are drawn by the page under the traffic lights. Its colours are the tokens', light or dark
  * like the system: the background is not here, it is given when the window is created (`panelWindowBackground`), because the appearance is
  * known then and not before.
  */
 export const SETTINGS_WINDOW_OPTIONS: BrowserWindowConstructorOptions & WindowSizes = {
-  width: 780,
-  height: 760,
-  minWidth: 684,
-  minHeight: 520,
+  width: SETTINGS_WINDOW_SIZE.width,
+  height: SETTINGS_WINDOW_SIZE.height,
+  minWidth: SETTINGS_WINDOW_MIN.width,
+  minHeight: SETTINGS_WINDOW_MIN.height,
   useContentSize: true,
   resizable: true,
   maximizable: false,
@@ -26,7 +28,17 @@ export const SETTINGS_WINDOW_OPTIONS: BrowserWindowConstructorOptions & WindowSi
   ...currentPlatform().windowFrame({ x: 9, y: 9 })
 }
 
+/** Where the window was left: read when it opens, written when it closes. */
+export interface SettingsWindowMemory {
+  load(): Rect | null
+  save(bounds: Rect): void
+  /** The part of each screen a window may use, to bring back a window saved on a screen that is gone. */
+  workAreas(): Rect[]
+}
+
 export interface SettingsWindowDeps {
+  /** Without it the window opens at its default size, centred. */
+  memory?: SettingsWindowMemory
   browser: Browser
   /** Webcontents allowed to call the privileged IPC. */
   trusted: Set<number>
@@ -71,6 +83,9 @@ export class SettingsWindow {
     const place = pane !== undefined ? { pane, anchor } : (this.resume ?? { pane: 'home' as const })
     const win = this.deps.createWindow(place.pane, place.anchor)
     this.win = win
+    const saved = this.deps.memory?.load()
+    const placed = saved ? restoredSettingsBounds(saved, this.deps.memory!.workAreas()) : null
+    if (placed) win.setBounds(placed)
     const id = win.webContents.id
     this.deps.trusted.add(id)
     this.deps.browser.addSurface(win.webContents)
@@ -84,6 +99,8 @@ export class SettingsWindow {
     win.once('ready-to-show', () => win.show())
     // Read while the page is still there: the address says the page and the subpage it shows (the window keeps it up to date as one moves).
     win.on('close', () => {
+      // A window that is full screen, maximized or minimized has no bounds of its own to keep.
+      if (this.deps.memory && !win.isMinimized() && !win.isMaximized() && !win.isFullScreen()) this.deps.memory.save(win.getBounds())
       if (!win.webContents.isDestroyed()) this.resume = settingsResumePlace(win.webContents.getURL())
     })
     win.on('closed', () => {

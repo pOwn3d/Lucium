@@ -67,7 +67,7 @@ describe('« Lire plus tard » as a sheet', () => {
     const container = panel((state) => ({ ...state, readLater: [] }))
     expect(container.querySelector('.lu-empty h3')?.textContent).toBe('Rien à lire plus tard')
     expect(container.querySelector('.lu-empty p')?.textContent).toBe('Menu d’un onglet › Plus › Lire plus tard.')
-    expect(container.querySelector('[data-action="clear"]')?.getAttribute('aria-disabled')).toBe('true')
+    expect(container.querySelector('[data-action="clear"]')).toBeNull()
     expect(container.querySelector('input[type="search"]')).toBeNull()
   })
 })

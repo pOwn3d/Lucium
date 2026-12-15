@@ -2,7 +2,7 @@
 // the floating video (« Image dans l'image »), Réglages, the task manager and À propos, with what tells the browser and the
 // engine how to open them. Called once, after the first window and its browser exist. (The Extensions page is no window: it is a tab, Browser.openExtensionsTab.)
 
-import { BrowserWindow, nativeTheme, screen, WebContentsView, type WebContents, type WebPreferences } from 'electron'
+import { app, BrowserWindow, nativeTheme, screen, WebContentsView, type WebContents, type WebPreferences } from 'electron'
 import { FLOATING_MIN_WIDTH } from '@shared/floating-video'
 import { t } from '@shared/i18n'
 import type { SettingsAnchor, SettingsPane } from '@shared/ipc'
@@ -23,6 +23,9 @@ import { LittleArc } from './little'
 import { electronDisplays, PanelScaling } from './panel-scaling'
 import { setTaskManagerOpener } from './resource-ipc'
 import { SETTINGS_WINDOW_OPTIONS, SettingsWindow } from './settings-window'
+import { fileMemory } from './settings-window-memory'
+import { defaultSettingsHeight } from '@shared/settings-window-bounds'
+import { join } from 'node:path'
 import type { Surface } from './surface-load'
 import { TaskManager } from './task-manager'
 import { getSyncService } from '../sync/registry'
@@ -191,8 +194,13 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
   const settings = new SettingsWindow({
     browser,
     trusted,
+    // The size and the place it was left at (SPEC § 19.4), in the data folder.
+    memory: fileMemory(join(app.getPath('userData'), 'settings-window.json'), () => screen.getAllDisplays().map((display) => display.workArea)),
     createWindow: (pane: SettingsPane, anchor?: SettingsAnchor) => {
-      const sw = panelScaling.open(SETTINGS_WINDOW_OPTIONS, (options) => new BrowserWindow({ ...options, backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors), webPreferences }), true)
+      // 760 high, or 85 % of the screen it opens on when that is shorter.
+      const around = BrowserWindow.getFocusedWindow()?.getBounds()
+      const area = (around ? screen.getDisplayMatching(around) : screen.getPrimaryDisplay()).workArea
+      const sw = panelScaling.open({ ...SETTINGS_WINDOW_OPTIONS, height: defaultSettingsHeight(area.height) }, (options) => new BrowserWindow({ ...options, backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors), webPreferences }), true)
       load(sw.webContents, { page: 'settings', hash: settingsHash(pane, anchor) })
       return sw
     },

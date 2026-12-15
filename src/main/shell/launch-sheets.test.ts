@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OverlayRequest } from '@shared/ipc'
 import { defaultSettings } from '@shared/model'
-import { LAUNCH_SHEET_DELAY_MS, scheduleLaunchSheet, showLaunchSheet, watchFirstLoad, whatsNewRequest } from './launch-sheets'
+import { isFirstSession, LAUNCH_SHEET_DELAY_MS, resetFirstSessionForTest, scheduleLaunchSheet, showLaunchSheet, watchFirstLoad, whatsNewRequest } from './launch-sheets'
 
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('../../../package.json', import.meta.url)), 'utf8')) as { version: string }
 
@@ -16,6 +16,20 @@ function launch(patch: Partial<ReturnType<typeof defaultSettings>>, version = '0
   const result = showLaunchSheet({ newProfile, settings: () => settings, update, open: (request) => opened.push(request) }, version)
   return { result, opened, update, settings: () => settings }
 }
+
+describe('the first session', () => {
+  beforeEach(() => resetFirstSessionForTest())
+  it('is the one that opened the first-launch guide or the welcome, and no other (SPEC § 19.5)', () => {
+    expect(isFirstSession()).toBe(false)
+    launch({}, '0.2.0', false)
+    expect(isFirstSession()).toBe(false)
+    launch({}, '0.2.0', true)
+    expect(isFirstSession()).toBe(true)
+    resetFirstSessionForTest()
+    launch({ welcomeDone: false, firstLaunchDone: true, lastSeenVersion: '' }, '0.2.0', true)
+    expect(isFirstSession()).toBe(true)
+  })
+})
 
 describe('the first launch', () => {
   it('opens the legacy welcome sheet for a fresh profile whose guide is already noted as shown', () => {

@@ -185,7 +185,6 @@ function HistoryList({ profileId }: { profileId: string }) {
           setChosen(null)
         },
         label: t('manage-panels.rechercher-dans-l-historique'),
-        placeholder: t('manage-panels.rechercher-dans-l-historique'),
         onSubmit: (behind) => rows[0] && open(rows[0].url, behind)
       }}
       state={entries === null ? 'loading' : 'ready'}

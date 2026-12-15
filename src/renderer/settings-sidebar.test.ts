@@ -186,18 +186,17 @@ describe('« Fonctions en option »', () => {
     expect(written()).toEqual([{ webPanels: true }])
   })
 
-  it('unfolds the whole description with « En savoir plus », and folds it again, without touching the switch', async () => {
+  it('opens the whole description behind the « i », without touching the switch', async () => {
     const window = await open('#features')
     const row = window.querySelector<HTMLElement>('main .pref-feature[data-setting="tabTree"]')!
-    const toggle = row.querySelector<HTMLButtonElement>('button.pref-more-toggle')!
+    // The « i » at the right of the name opens the whole description in a popover (SPEC § 19.12); the text stays in the page, hidden, for the search.
+    const toggle = row.querySelector<HTMLButtonElement>('button.pref-learn')!
     const text = row.querySelector<HTMLElement>('.pref-more-text')!
-    expect(toggle.getAttribute('aria-controls')).toBe(text.id)
-    expect([toggle.getAttribute('aria-expanded'), text.hidden]).toEqual(['false', true])
+    expect([toggle.getAttribute('aria-expanded'), text.hidden, text.textContent]).toEqual(['false', true, featureById('tab-tree').description])
     await click(toggle)
-    expect([toggle.getAttribute('aria-expanded'), text.hidden]).toEqual(['true', false])
-    expect(text.textContent).toBe(featureById('tab-tree').description)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('.pref-learn-body')?.textContent).toBe(featureById('tab-tree').description)
     await click(toggle)
-    expect([toggle.getAttribute('aria-expanded'), text.hidden]).toEqual(['false', true])
     expect(written()).toEqual([])
   })
 

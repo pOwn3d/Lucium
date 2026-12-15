@@ -109,7 +109,7 @@
 .sd-sheet .sd-note { margin: -4px 0 0; color: var(--text-3); font-size: var(--t-xs); line-height: 1.4; }
 .sd-sheet .sd-error { margin: 0; color: var(--danger); font-size: var(--t-s); }
 .sd-sheet .sd-cta {
-  display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 10px 0 16px; border-radius: var(--r-m); background: var(--danger); color: var(--on-accent);
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 10px 0 16px; border-radius: var(--r-m); background: var(--danger); color: var(--sur-danger);
   font-size: 13.5px; font-weight: var(--w-semibold); transition: filter var(--dur), box-shadow var(--dur), transform 0.1s;
 }
 .sd-sheet .sd-cta:hover:not(:disabled) { box-shadow: 0 6px 20px color-mix(in srgb, var(--danger) 35%, transparent); filter: brightness(1.08); }

@@ -44,7 +44,7 @@ export function DemoList({ hue }: { hue?: number }) {
       icon={<ArchiveGlyph />}
       count={shown.length}
       hue={hue}
-      search={{ value: filter, onChange: setFilter, label: 'Rechercher dans l’historique', placeholder: 'Titre ou adresse', onSubmit: noop }}
+      search={{ value: filter, onChange: setFilter, label: 'Rechercher dans l’historique', onSubmit: noop }}
       filters={
         <button type="button" className="tk-chip" aria-pressed={pressed} onClick={() => setPressed(!pressed)}>
           Hier seulement

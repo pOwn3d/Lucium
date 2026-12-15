@@ -125,12 +125,15 @@
 
 /* « Aujourd’hui », its count and « Tout archiver », in a header of 28 px: the count and the way to empty Today are always in view (spec § 5.1 and § 5.4).
    The title of a group is 12 px semi-bold in the ordinary case (spec § 2: no more spaced capitals); the count is 12 px regular, folders included. */
-.sidebar .today-head { display: flex; align-items: center; gap: var(--sp-2); height: 28px; margin: var(--sp-1) 0 0; padding: 0 4px 0 8px; color: var(--sb-dim); font-size: var(--t-s); font-weight: var(--w-semibold); font-variant-numeric: tabular-nums; }
-.sidebar .today-count { font-weight: var(--w-regular); }
-.sidebar .today-all { display: inline-flex; align-items: center; gap: var(--sp-1); margin-left: auto; min-height: var(--cible); padding: 0 var(--sp-2); border-radius: var(--r-petit); color: var(--sb-dim); font: var(--w-semibold) var(--t-s) / 1 var(--font); letter-spacing: 0; text-transform: none; }
+.sidebar .today-head { display: flex; align-items: center; gap: var(--sp-2); height: 28px; margin: var(--sp-1) 0 0; padding: 0 4px 0 8px; color: var(--sb-dim); font-size: var(--t-s); font-weight: var(--w-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sidebar .today-count { flex: none; font-weight: var(--w-regular); }
+.sidebar .today-title { flex: none; }
+/* Icon-only header: the bare number is drawn, the sentence (« 2 onglets ») is for a screen reader. */
+.sidebar .today-count-words { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sidebar .today-all { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: var(--sp-1); margin-left: auto; min-height: var(--cible); padding: 0 var(--sp-2); border-radius: var(--r-petit); color: var(--sb-dim); font: var(--w-semibold) var(--t-s) / 1 var(--font); letter-spacing: 0; text-transform: none; }
 .sidebar .today-all:hover { background: var(--tile-hover); color: var(--text-on-space); }
 .sidebar .today-all:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
-/* Under 240 px the link is an icon button: its words stay for a screen reader and are its bubble (Sidebar.tsx puts `narrow` on the sidebar). */
+/* When its words do not fit in the header (measured, spec § 20.3) the link is an icon button: its words stay for a screen reader and are its bubble (Sidebar.tsx puts `narrow` on the sidebar). */
 .sidebar.narrow .today-all { justify-content: center; width: var(--cible); padding: 0; }
 .sidebar.narrow .today-all-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* "Ranger les onglets…": a small icon button before "Tout archiver" (it takes the push to the right, "Tout archiver" then follows it). */
@@ -399,8 +402,9 @@
 .sidebar .space-button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 4px; border-radius: 8px; background: color-mix(in srgb, var(--espace-plein, var(--accent)) 24%, transparent); color: var(--text-on-space); font-size: 13px; font-weight: 600; line-height: 18px; text-align: left; }
 .sidebar button.space-button:hover { background: color-mix(in srgb, var(--espace-plein, var(--accent)) 34%, transparent); }
 .sidebar .space-button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
-.sidebar .space-button-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar .space-button > .lu-icon { flex: none; color: var(--sb-glyph); }
+/* The name is written in full in a sidebar of 280 px; it is cut with « … » past 220 px (the button's tooltip says it whole). The chevron stays at the right edge. */
+.sidebar .space-button-name { flex: 0 1 auto; min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar .space-button > .lu-icon { flex: none; margin-left: auto; color: var(--sb-glyph); }
 .sidebar .space-tile { position: relative; flex: none; display: grid; place-items: center; width: var(--space-tile, 24px); height: var(--space-tile, 24px); border-radius: 6px; background: var(--espace-plein, var(--accent)); color: var(--sur-espace-plein, var(--sur-accent)); font-size: 14px; font-weight: 400; line-height: 1; overflow: hidden; }
 /* The dots: a 14 x 28 target around a dot of 8 px, in the colour of its space; the one on screen is a capsule of 18 x 8 in the full colour. At most six: beyond, the counter. */
 .sidebar .spaces { display: flex; flex: none; align-items: center; }

@@ -29,6 +29,7 @@ import { ACTION_NOTICE_MS } from '@shared/toast'
 import { panelIsScaled, screenOf } from '@shared/panel-scale'
 import { isFindPanel, SPLIT_DRAG_GRACE_MS, VEIL_JPEG_QUALITY } from './browser-base'
 import { ScreenWatch, SETTLE_DELAY_MS, SHOWN_DELAY_MS } from './screen-notice'
+import { isFirstSession } from './launch-sheets'
 import { BrowserSite } from './browser-site'
 import { expectLookalikeWarning } from './typo-warn'
 import { typoGate } from '../engine/typo-gate'
@@ -45,7 +46,8 @@ export abstract class BrowserOverlay extends BrowserSite {
       this.screenWatch = new ScreenWatch({
         screen: () => screenOf(screen.getDisplayMatching(this.win.getBounds())),
         sizes: () => this.store.get().settings.panelSizes,
-        busy: () => this.overlayRequest !== null || getLockService()?.isAppLocked() === true || this.isWindowLocked() || !this.win.isVisible() || this.win.isMinimized(),
+        // A sheet or a dialog open, and the whole first session, hold the suggestion back (SPEC § 19.5): it is looked at again at the next event.
+        busy: () => this.overlayRequest !== null || isFirstSession() || getLockService()?.isAppLocked() === true || this.isWindowLocked() || !this.win.isVisible() || this.win.isMinimized(),
         show: (kind, info) => {
           // Remembered first: whatever happens to the notice, it is not offered twice.
           this.dispatch({ type: 'panel-size/noticed', screen: info })

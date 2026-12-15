@@ -193,16 +193,12 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
       hue={themeHue(space.theme)}
       onCancel={finish}
       cancelLabel={null}
-      primary={{ label: t('templates.termine') }}
+      primary={{ label: t('templates.termine'), title: t('space-customize.termine-echap') }}
       onSubmit={finish}
       footStart={
         <span className="sc-foot">
           <span className="sc-hint" role="status" aria-live="polite">
-            {said || (
-              <>
-                <kbd className="tk-kbd">{t('space-create.touche-echap')}</kbd> {t('space-create.hint-fermer')}
-              </>
-            )}
+            {said}
           </span>
           {changed && (
             <button type="button" className="tk-btn quiet" onClick={revert}>

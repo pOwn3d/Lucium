@@ -84,29 +84,25 @@ export function frameLayout(input: FrameInput): Frame {
   return { stage, panel, panelHeader: header }
 }
 
+/** Under this width of the page area, sheets, dialogs and the command bar are centred on the window instead (SPEC § 19.6). */
+export const PAGE_AREA_MIN_WIDTH = 560
+
 /**
  * What the page card leaves of the window at each side (CSS pixels), so that a card centred in the page area (the command bar) is centred on the page and
  * not on the window: the sidebar's column (or the docked panel) at one side, the margin at the other. Never negative, whole pixels.
  */
 export function pageInsets(window: { width: number }, stage: { x: number; width: number }): { left: number; right: number } {
+  // A page area narrower than a sheet gives it no room to be centred in: the window is the reference then (SPEC § 19.6).
+  if (stage.width < PAGE_AREA_MIN_WIDTH) return { left: 0, right: 0 }
   const left = Math.max(0, Math.round(stage.x))
   return { left, right: Math.max(0, Math.round(window.width - stage.x - stage.width)) }
 }
 
 /**
- * The centred panels that are NOT drawn with the shared Sheet or Dialog, so that the page insets mean nothing to them: the lists and the small forms still on the
- * old `tk-panel` frame (centred by the layer's backdrop alone), and the HTTP login, which is a popover hung from the toolbar. Each has its reason; moving one onto the shared
+ * The centred panels that are NOT centred on the page area: the full-window grid of tabs, the small form still on the old `tk-panel` frame, and the HTTP login, which is a popover hung from the toolbar. Each has its reason; moving one onto the shared
  * Sheet takes it off this table (`sheets-page-centre.test.ts` fails while it stays).
  */
 export const NOT_PAGE_CENTRED_PANELS: Readonly<Record<string, string>> = {
-  filelibrary: 'list panel on the old frame',
-  archive: 'list panel on the old frame',
-  history: 'list panel on the old frame',
-  spaces: 'list panel on the old frame',
-  sessions: 'list panel on the old frame',
-  bookmarks: 'list panel on the old frame',
-  notes: 'list panel on the old frame',
-  discover: 'full panel on the old frame',
   tabgrid: 'full panel on the old frame',
   shortcut: 'small form on the old frame',
   auth: 'popover hung from the toolbar'

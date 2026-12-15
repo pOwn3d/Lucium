@@ -38,13 +38,13 @@
 .lu-field { display: flex; flex-direction: column; gap: var(--e-1); }
 .lu-field label { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
 .lu-field input { height: 30px; padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); }
-.lu-field input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.lu-field input:focus-visible { border-color: transparent; outline: 2px solid var(--accent); outline-offset: -1px; }
 .lu-field input[aria-invalid='true'] { border-color: var(--danger); outline: 2px solid var(--danger); outline-offset: -1px; }
 /* Wrong and focused: the red border stays, the ring of the focus stands off it. */
 .lu-field input[aria-invalid='true']:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .lu-field-error { font-size: var(--t-aide); color: var(--danger); }
-.lu-search { display: inline-flex; align-items: center; gap: var(--e-1); width: 180px; height: 26px; padding: 0 var(--e-2); border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte-2); }
-.lu-search:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.lu-search { display: inline-flex; align-items: center; gap: var(--e-1); width: 220px; min-width: 220px; height: 26px; padding: 0 var(--e-2); border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte-2); }
+.lu-search:focus-within { border-color: transparent; outline: 2px solid var(--accent); outline-offset: -1px; }
 .lu-search .lu-icon svg { width: 14px; height: 14px; }
 .lu-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--texte); }
 /* `.lu :focus-visible` (0,2,0) beats the `outline: 0` above (0,1,1) and drew a square ring inside the rounded container; this rule weighs 0,2,1.
@@ -75,10 +75,14 @@
 .lu-check input[type='radio']:checked { border: 5px solid var(--accent); }
 
 /* 4.5 Menu: opaque, no blur. The chosen entry is the one that has the focus, which the pointer moves too. */
-.lu-menu { position: relative; min-width: 220px; max-width: 320px; max-height: 100vh; overflow-y: auto; padding: 5px; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
+.lu-menu { position: relative; width: max-content; min-width: 200px; max-width: 320px; max-height: 100vh; overflow-y: auto; padding: 5px; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
 .lu-menu-row { display: flex; align-items: center; gap: var(--e-2); height: var(--ligne-menu); padding: 0 10px; border-radius: var(--r-petit); cursor: default; white-space: nowrap; }
 .lu .lu-menu-row:focus, .lu .lu-menu-row.active { outline: 0; background: var(--accent); color: var(--sur-accent); }
 .lu-menu-row.danger { color: var(--danger); }
+/* A menu opened by the pointer shows no line chosen until the pointer or a key touches it (`data-quiet`, ui/Menu.tsx; spec § 20.4). The first line has the focus all
+   the same, for the keyboard and for a screen reader: reached from the keyboard it wears the fill (`:focus-visible`), reached by a click it does not. */
+.lu .lu-menu[data-quiet] .lu-menu-row:focus:not(:focus-visible) { background: transparent; color: var(--texte); }
+.lu .lu-menu[data-quiet] .lu-menu-row.danger:focus:not(:focus-visible) { color: var(--danger); }
 .lu .lu-menu-row.danger:focus { background: var(--danger); color: var(--sur-danger); }
 .lu-menu-mark { display: inline-flex; flex: none; width: var(--icone); }
 .lu-menu-img { width: var(--icone); height: var(--icone); object-fit: contain; }
@@ -120,9 +124,9 @@
 .lu-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); background: var(--voile); }
 /* In the overlay layer the host's backdrop already dims the window and closes the panel on a click beside it: the sheet sits straight in it, its own scrim gives way. */
 .backdrop > .lu-scrim { display: contents; }
-/* In the overlay layer, the backdrop (styles.css) already dims and centres: a sheet that brings its own scrim takes that role, so the page is dimmed once.
+/* In the overlay layer, the backdrop (styles.css) already dims and centres: a sheet that brings its own scrim takes that role: the backdrop wears the veil of the sheets (--voile), so the page is dimmed once and by the same veil for every sheet (SPEC § 19.6).
    The backdrop of the old panels is aligned to the top (`flex-start`, with a margin of 12vh); a sheet or a dialog is centred, as its own scrim centred it. */
-.backdrop:has(> .lu-scrim) { align-items: center; background: transparent; padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); }
+.backdrop:has(> .lu-scrim) { align-items: center; background: var(--voile); padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); }
 .lu-sheet { display: flex; flex-direction: column; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); max-height: 80vh; border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
 /* 300 for « Traduire la page », 420 for the phrase of the lock, 440 for the first launch (§ 11 to § 13). */
 .lu-sheet[data-width='300'] { width: 300px; }

@@ -45,7 +45,7 @@ const MENU_ENTRIES: Record<string, string[]> = {
   Affichage: ['Apparence', 'Masquer la barre latérale', 'Masquer la barre d’outils', 'Replier les dossiers épinglés', 'Arrêter le chargement', 'Actualiser la page', 'Actualisation forcée', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Ajouter une vue scindée', 'Fermer ce volet scindé', 'Séparer la page de la vue scindée', 'Agrandir la vue scindée actuelle', 'Taille réelle', 'Zoom avant', 'Zoom arrière', 'Développeur', 'Activer le mode plein écran'],
   'Affichage › Apparence': ['Automatique', 'Clair', 'Sombre'],
   'Affichage › Développeur': ['Afficher la source', 'Outils de développement', 'Inspecter les éléments', 'Console JavaScript', 'Inspecteur réseau'],
-  Espaces: ['Nouvel espace…', 'Modifier le thème…', 'Renommer l’espace…', 'Changer de profil', 'Espace suivant', 'Espace précédent', 'Gérer les espaces…'],
+  Espaces: ['Nouvel espace…', 'Modifier le thème…', 'Personnaliser l’espace…', 'Changer de profil', 'Espace suivant', 'Espace précédent', 'Gérer les espaces…'],
   Onglets: ['Nouvel onglet…', 'Nouveau dossier…', 'Onglet suivant', 'Onglet précédent', 'Révéler l’onglet dans la barre latérale', 'Aller à l’élément 1 de la barre latérale', 'Aller à l’élément 9 de la barre latérale', 'Vider les onglets du jour', 'Réinitialiser tous les onglets épinglés de cet espace'],
   Archive: ['Page précédente', 'Page suivante', 'Afficher l’historique', 'Afficher l’archive…', 'Vider l’archive'],
   Extensions: ['Ajouter une extension…', 'Gérer les extensions…'],

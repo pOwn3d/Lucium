@@ -8,8 +8,10 @@ import { t } from '@shared/i18n'
 import type { ExtensionInfo, UiSnapshot } from '@shared/ipc'
 import type { SidebarState } from '@shared/model'
 import { createInitialState, reduce } from '@shared/sidebar'
+import { STORE_URL } from '@shared/web-store'
 import { click, installBridge, mount, settle, type Mounted } from './dom.test-support'
 import { ExtensionsPopover } from './ExtensionsPopover'
+import css from './extensions-popover.css?raw'
 
 const A = 'a'.repeat(32)
 const B = 'b'.repeat(32)
@@ -80,20 +82,72 @@ describe('the rows', () => {
     expect(rowOf(container, A).querySelector('.xm-letter')?.textContent).toBe('A')
   })
 
-  it('says it plainly when the profile has no extension, and still offers « Gérer les extensions… »', async () => {
+  it('lists the pinned extensions first, then the others, each group in alphabetical order (“a” and “B” as a reader sorts them, not by code point)', async () => {
+    const named = (id: string, name: string): ExtensionInfo => ({ ...ALPHA, id: id.repeat(32), name })
+    const list = [named('d', 'zeta'), named('e', 'Beta'), named('f', 'alpha'), named('g', 'Omega'), named('h', 'Gamma')]
+    // Beta and alpha are unpinned: they come after the three pinned ones, which are in order too.
+    const { container } = await popover(list, { unpinnedExtensions: ['e'.repeat(32), 'f'.repeat(32)] })
+    expect([...container.querySelectorAll('.xm-name')].map((name) => name.textContent)).toEqual(['Gamma', 'Omega', 'zeta', 'alpha', 'Beta'])
+  })
+
+  it('keeps every row, in a list that scrolls, past eight rows', async () => {
+    const many = Array.from({ length: 12 }, (_, n) => ({ ...ALPHA, id: String.fromCharCode(97 + n).repeat(32), name: `Ext ${String(n).padStart(2, '0')}` }))
+    const { container } = await popover(many)
+    expect(container.querySelectorAll('.xm-row')).toHaveLength(12)
+    expect(container.querySelector('.lu-popover-foot')?.textContent).toBe(t('menu.gerer-les-extensions'))
+  })
+})
+
+describe('with no extension in the profile', () => {
+  it('says « Aucune extension », one sentence, a button for the store, and still offers « Gérer les extensions… »', async () => {
     const { container } = await popover([ELSEWHERE])
-    expect(container.querySelector('.xm-empty')?.textContent).toBe(t('extmenu.empty'))
-    expect(container.querySelector('.xm-manage')).not.toBeNull()
+    expect(container.querySelector('.xm-empty h3')?.textContent).toBe(t('extmenu.empty-title'))
+    expect(container.querySelector('.xm-empty p')?.textContent).toBe(t('extmenu.empty-text'))
+    expect(container.querySelector('.xm-empty .lu-btn.secondary')?.textContent).toBe(t('extension-settings.ouvrir-le-chrome-web-store'))
+    expect(container.querySelector('.xm-list')).toBeNull()
+    expect(container.querySelector('.lu-popover-foot')?.textContent).toBe(t('menu.gerer-les-extensions'))
+  })
+
+  it('opens the page of the store in a tab by the usual way, and closes the popover: nothing else', async () => {
+    const { container, calls } = await popover([])
+    await click(container.querySelector<HTMLElement>('[data-action="extensions-store"]')!)
+    expect(calls.dispatched).toEqual([{ type: 'tab/open', url: STORE_URL }])
+    expect(calls.closed).toBe(1)
+    expect(calls.activate).toEqual([])
+  })
+
+  it('has the texts in the three catalogues', async () => {
+    for (const key of ['extmenu.empty-title', 'extmenu.empty-text'] as const) {
+      expect(t(key)).not.toBe(key)
+    }
+  })
+})
+
+describe('the measures of the designer (card 1775)', () => {
+  const rule = (selector: string): string => css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.[\]()']/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
+
+  it('is 320 px wide, at most 364 px high (so that the list scrolls past eight rows), with rows of 36 px', () => {
+    expect(rule('.lu-popover.xm')).toMatch(/width: 320px/)
+    expect(rule('.lu-popover.xm')).toMatch(/max-height: 364px/)
+    expect(rule('.xm-row')).toMatch(/height: 36px/)
+    expect(rule('.xm-row')).not.toMatch(/min-height/)
+  })
+
+  it('shows the pin all the time (never only on hover), full when the extension is pinned and in outline when it is not', () => {
+    expect(rule('.xm-pin')).not.toMatch(/opacity|visibility|display: none/)
+    expect(css).not.toMatch(/\.xm-row:hover \.xm-pin|\.xm-pin\s*\{[^}]*opacity: 0/)
+    expect(css).toMatch(/\.xm-pin\[aria-pressed='true'\] svg path \{ fill: currentColor; \}/)
+    expect(css).not.toMatch(/\.xm-pin(?!\[aria-pressed='true'\])[^{]*svg path\s*\{[^}]*fill: currentColor/)
   })
 })
 
 describe('the pin', () => {
-  it('is pressed for a pinned icon, with the tooltip « Désépingler », and not pressed for an unpinned one, with « Épingler »', async () => {
+  it('is pressed for a pinned icon, and not pressed for an unpinned one, both with the tooltip of their name', async () => {
     const { container } = await popover([ALPHA, BETA], { unpinnedExtensions: [B] })
     expect(pin(container, A).getAttribute('aria-pressed')).toBe('true')
-    expect(pin(container, A).title).toBe(t('extmenu.unpin'))
+    expect(pin(container, A).title).toBe(t('extmenu.pin-named', { name: 'Alpha' }))
     expect(pin(container, B).getAttribute('aria-pressed')).toBe('false')
-    expect(pin(container, B).title).toBe(t('extmenu.pin'))
+    expect(pin(container, B).title).toBe(t('extmenu.pin-named', { name: 'Beta' }))
     // The name of the button says what it pins; its state is aria-pressed, not a second wording.
     expect(pin(container, B).getAttribute('aria-label')).toBe(t('extmenu.pin-named', { name: 'Beta' }))
   })

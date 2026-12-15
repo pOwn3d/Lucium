@@ -158,7 +158,9 @@ export function windowsElectron(): Record<string, unknown> {
       on: () => undefined,
       removeListener: () => undefined
     },
-    nativeTheme: { shouldUseDarkColors: false, on: () => undefined }
+    nativeTheme: { shouldUseDarkColors: false, on: () => undefined },
+    // The Settings window keeps its bounds in the data folder; nothing is written while the fake windows do not close.
+    app: { getPath: () => process.env['TMPDIR'] ?? '/tmp' }
   }
   const base = fakeElectron()
   return new Proxy(base, { has: () => true, get: (target, member: string) => (member in own ? own[member] : (target[member] as unknown)) })

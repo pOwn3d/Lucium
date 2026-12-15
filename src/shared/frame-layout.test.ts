@@ -258,6 +258,10 @@ describe('pageInsets', () => {
     const right = frameLayout({ width: 1200, height: 800, sideInset: 260, sidebarRight: true, panelWidth: null, top: 50 })
     expect(pageInsets({ width: 1200 }, right.stage)).toEqual({ left: PAGE_MARGIN, right: 260 })
   })
+  it('centres on the window when the page area is narrower than 560 px, and still on the page at 560 (SPEC § 19.6)', () => {
+    expect(pageInsets({ width: 800 }, { x: 260, width: 559 })).toEqual({ left: 0, right: 0 })
+    expect(pageInsets({ width: 840 }, { x: 260, width: 560 })).toEqual({ left: 260, right: 20 })
+  })
   it('never goes negative', () => {
     expect(pageInsets({ width: 100 }, { x: -5, width: 200 })).toEqual({ left: 0, right: 0 })
   })

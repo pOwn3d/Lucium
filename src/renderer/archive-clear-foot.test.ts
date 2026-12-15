@@ -59,9 +59,9 @@ describe('« Vider l’archive… » at the foot of Archive', () => {
     expect(holder.dispatched).toEqual([{ type: 'archive/clear' }])
   })
 
-  it('has nothing to empty when the archive is empty', async () => {
+  it('leaves « Vider l’archive… » out when the archive is empty (SPEC § 19.2)', async () => {
     const container = panel([])
-    await click(foot(container, 'clear')!)
+    expect(foot(container, 'clear')).toBeNull()
     expect(container.querySelector('[role="alert"]')).toBeNull()
     expect(holder.dispatched).toEqual([])
   })

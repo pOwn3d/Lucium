@@ -5,8 +5,8 @@
  */
 
 /* ---- the card ---- */
-.guide-card { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; padding: 12px 14px; border-radius: var(--r-l); border: 1px solid var(--line); background: linear-gradient(135deg, var(--accent-soft), var(--surface-2)); }
-.guide-card-mark { flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle, var(--surface) 0 16%, var(--accent) 42%, var(--accent-soft) 70%, transparent 72%); }
+.guide-card { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; padding: 12px 14px; border-radius: var(--r-l); border: 1px solid var(--line); background: var(--surface); }
+.guide-card-mark { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-m); background: var(--surface-2); color: var(--text-2); }
 .guide-card-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .guide-card-text > b { font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
 .guide-card-text > span { font-size: var(--t-s); line-height: 16px; color: var(--text-2); }

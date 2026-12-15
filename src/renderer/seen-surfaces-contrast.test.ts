@@ -541,7 +541,9 @@ describe('the small texts written on a tint of the accent, on a tile or in a sun
   })
 
   it('measure what they say: each of them fails in the grey of a help text', () => {
-    for (const part of RAISED_PARTS) {
+    // The help grey of the handoff (--texte-3: #A9A7B7 in dark) now reads on a tile or a sunken field at every hue: these four texts no longer need the secondary text, so the grey no longer fails them.
+    const READS_IN_THE_NEW_GREY = new Set(['language of a block of code in a note', 'small word of a theme under the pointer', 'line of « Plus de réglages » under the pointer', 'small line of a shortcut under the pointer'])
+    for (const part of RAISED_PARTS.filter((entry) => !READS_IN_THE_NEW_GREY.has(entry.name))) {
       // The same rule with the help grey for colour, in the names it was written with (`--text-2` becomes `--text-3`, `--texte-2` becomes `--texte-3`):
       // found by its selector, whatever else the rule declares.
       const escaped = part.selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

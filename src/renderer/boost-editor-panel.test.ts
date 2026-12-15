@@ -46,7 +46,8 @@ describe('the Tweak editor', () => {
 
   it('offers the export in its foot only when sharing is on, and not before there is something to send', () => {
     expect(render({ sharing: false })).not.toContain('Exporter…')
-    expect(render({ sharing: true })).toMatch(/<button class="bx-export" disabled="">Exporter…<\/button>/)
+    // Left out, not greyed (SPEC § 20.10).
+    expect(render({ sharing: true })).not.toContain('Exporter…')
     expect(render({ sharing: true, boosts: [boost('a', 'Lecture sombre')], id: 'a' })).toMatch(/<button class="bx-export">Exporter…<\/button>/)
   })
 
@@ -66,12 +67,20 @@ describe('the Tweak editor', () => {
     }
   })
 
-  it('gives the cross that deletes a Tweak of the site a target of 24 px that does not overlap the chip it sits beside', () => {
+  it('gives the cross that deletes a Tweak of the site a target of 26 px that does not overlap the chip it sits beside', () => {
     const rule = /\n\.bx-site-x \{([^}]*)\}/.exec(css)?.[1] ?? ''
     const length = (name: string): number => Number(new RegExp(`(?:^|;)\\s*${name}:\\s*(-?\\d+(?:\\.\\d+)?)px`).exec(rule)?.[1] ?? NaN)
-    expect(length('width')).toBeGreaterThanOrEqual(24)
-    expect(length('height')).toBeGreaterThanOrEqual(24)
+    expect(length('width')).toBeGreaterThanOrEqual(26)
+    expect(length('height')).toBeGreaterThanOrEqual(26)
     expect(rule).not.toMatch(/margin[^;]*-\d/)
+  })
+
+  it('is a popover of 360 px, whose controls are 26 px or more and whose text is 12 px or more (SPEC § 20.10)', () => {
+    expect(ZAP_PANEL.width).toBe(360)
+    expect(/\n\.bx \{[^}]*?\bwidth: 360px/.exec(css)).not.toBeNull()
+    const minHeight = (selector: string): number => Number(new RegExp(`\\n${selector.replace(/[.]/g, '\\.')} \\{[^}]*?min-height: (\\d+)px`).exec(css)?.[1] ?? NaN)
+    for (const selector of ['.bx-site', '.bx-export', '.bx-tabs button, .bx-seg button']) expect(minHeight(selector), selector).toBeGreaterThanOrEqual(26)
+    for (const size of css.matchAll(/font(?:-size)?:[^;}]*?\b(\d+(?:\.\d+)?)px/g)) expect(Number(size[1]), size[0]).toBeGreaterThanOrEqual(12)
   })
 
   it('has a stylesheet with the width and the height the shell gives the zap layer', () => {

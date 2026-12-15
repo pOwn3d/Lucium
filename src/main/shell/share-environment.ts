@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, clipboard, dialog, nativeTheme, type BrowserWindow } from 'electron'
 import type { ImportPreview } from '@shared/boost-share'
+import { communityPreviewText, type CommunityPreview } from '@shared/boost-community'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { getLockService } from '../lock-service'
@@ -47,6 +48,11 @@ export function shareEnvironment(browser: Browser, store: StateStore, win: Brows
       const answer = await dialog.showMessageBox(win, { type: preview.hasScript ? 'warning' : 'question', message: preview.message, detail: preview.detail, buttons, defaultId: buttons.length - 1, cancelId: buttons.length - 1, noLink: true })
       if (answer.response === buttons.length - 1) return 'cancel'
       return preview.hasScript && answer.response === 1 ? 'install-without-script' : preview.scriptDropped ? 'install-without-script' : 'install'
+    },
+    async confirmCommunityImport(preview: CommunityPreview): Promise<boolean> {
+      // The way out is the default button, as for any Tweak; the whole stylesheet is in the detail (the sheet of the settings will draw it itself).
+      const answer = await dialog.showMessageBox(win, { type: 'question', message: t('boostshare.installer-la-retouche-name', { name: preview.name }), detail: communityPreviewText(preview), buttons: [t('share-environment.installer-desactivee'), t('confirm-box.annuler')], defaultId: 1, cancelId: 1, noLink: true })
+      return answer.response === 0
     },
     async confirmExportScript(boostName, warning, scripted): Promise<ExportChoice> {
       // For a file of all the Tweaks: one sheet that names the ones with a script (the first few, then how many more).

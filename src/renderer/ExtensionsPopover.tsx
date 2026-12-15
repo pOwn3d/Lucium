@@ -7,8 +7,10 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { t } from '@shared/i18n'
 import { extensionInitial, extensionRows, pinPatch, type ExtensionRow } from '@shared/extensions-popover'
+import { STORE_URL } from '@shared/web-store'
 import type { PlusAnchor } from '@shared/plus-menu'
 import { api, useSnapshot } from './api'
+import { Button } from './ui/controls'
 import { Icon } from './ui/Icon'
 import { Popover } from './ui/surfaces'
 import './extensions-popover.css'
@@ -32,8 +34,8 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
   const mains = useRef<Array<HTMLButtonElement | null>>([])
   const pins = useRef<Array<HTMLButtonElement | null>>([])
   const manage = useRef<HTMLButtonElement>(null)
-  // The row the Tab key stops at (a list is one stop, like a menu); the arrows move it.
-  const [stop, setStop] = useState(0)
+  // The row the Tab key stops at (a list is one stop, like a menu); the arrows move it. It is kept by id: a pin moves its row, and the stop goes with it.
+  const [stopId, setStopId] = useState<string | null>(null)
   if (!snapshot) return null
 
   const { state } = snapshot
@@ -43,7 +45,7 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
   const rows = extensionRows(snapshot.extensions, profileId, unpinned)
   // With « Menu des icônes d'extensions » off the bar shows every icon: a pin would change nothing, so it is not offered (as the menu of the icon's right click).
   const canPin = state.settings.extensionOverflow
-  const current = Math.min(stop, Math.max(0, rows.length - 1))
+  const current = Math.max(0, rows.findIndex((row) => row.id === stopId))
 
   const leave = (): void => act.closeOverlay()
   const goManage = (): void => {
@@ -51,7 +53,8 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
     act.openOverlay({ panel: 'settings', pane: 'tools', anchor: 'extensions' })
   }
   const focusRow = (index: number, onPin: boolean): void => {
-    setStop(index)
+    const row = rows[index]
+    if (row) setStopId(row.id)
     const target = onPin && canPin ? pins.current[index] : mains.current[index]
     target?.focus()
   }
@@ -87,6 +90,11 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
     // A switched-off extension has no popup to open; the main process closes this layer itself for the others, so that the popup opens on the page.
     if (row.enabled) act.activateExtension(row.id)
   }
+  // « Ajoutez-en depuis le Chrome Web Store »: the store's own page in a tab, by the way every page is opened (`tab/open`). Nothing is fetched here.
+  const openStore = (): void => {
+    act.closeOverlay()
+    void act.dispatch({ type: 'tab/open', url: STORE_URL })
+  }
   const pin = (row: ExtensionRow): void => void act.dispatch({ type: 'settings/update', patch: pinPatch(unpinned, row) })
 
   return (
@@ -107,11 +115,16 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
       }
     >
       {rows.length === 0 ? (
-        <p className="xm-empty">{t('extmenu.empty')}</p>
+        <div className="xm-empty">
+          <h3>{t('extmenu.empty-title')}</h3>
+          <p>{t('extmenu.empty-text')}</p>
+          <Button variant="secondary" dataAction="extensions-store" onClick={openStore}>
+            {t('extension-settings.ouvrir-le-chrome-web-store')}
+          </Button>
+        </div>
       ) : (
         <ul className="xm-list" aria-label={t('toolbar.extensions')} onKeyDown={onListKey}>
           {rows.map((row, index) => {
-            const pinLabel = row.pinned ? t('extmenu.unpin') : t('extmenu.pin')
             const roving = index === current ? 0 : -1
             return (
               <li key={row.id} className={row.enabled ? 'xm-row' : 'xm-row off'} data-row={index} data-extension={row.id} data-pinned={row.pinned ? 'true' : 'false'}>
@@ -124,8 +137,8 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
                   tabIndex={roving}
                   aria-disabled={row.enabled ? undefined : true}
                   aria-label={row.enabled ? row.name : t('extmenu.off-named', { name: row.name })}
-                  title={row.enabled ? row.name : t('extmenu.off-named', { name: row.name })}
-                  onFocus={() => setStop(index)}
+                  title={row.enabled ? undefined : t('extmenu.off-named', { name: row.name })}
+                  onFocus={() => setStopId(row.id)}
                   onClick={() => open(row)}
                 >
                   <RowIcon row={row} />
@@ -141,8 +154,8 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
                     tabIndex={roving}
                     aria-pressed={row.pinned}
                     aria-label={t('extmenu.pin-named', { name: row.name })}
-                    title={pinLabel}
-                    onFocus={() => setStop(index)}
+                    title={t('extmenu.pin-named', { name: row.name })}
+                    onFocus={() => setStopId(row.id)}
                     onClick={() => pin(row)}
                   >
                     <Icon name="pin" />

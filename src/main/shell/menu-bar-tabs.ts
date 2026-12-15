@@ -37,7 +37,7 @@ export function spacesMenu({ browser, store, actions, options, state, acc, kept,
     submenu: [
       { label: t('menu.nouvel-espace'), accelerator: acc('newSpace'), ...kept, click: () => browser.openOverlay({ panel: 'spacecreate' }) },
       { label: t('menu.modifier-le-theme'), accelerator: acc('editTheme'), ...kept, click: () => browser.openOverlay({ panel: 'theme', spaceId: state().activeSpaceId }) },
-      { label: t('menu.renommer-l-espace'), accelerator: acc('renameSpace'), ...kept, click: () => browser.openOverlay({ panel: 'space', spaceId: state().activeSpaceId, focus: 'name' }) },
+      { label: t('ctx.personnaliser-l-espace'), accelerator: acc('renameSpace'), ...kept, click: () => browser.openOverlay({ panel: 'space', spaceId: state().activeSpaceId, focus: 'name' }) },
       {
         label: t('menu.changer-de-profil'),
         ...kept,

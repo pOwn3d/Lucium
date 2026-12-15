@@ -1,8 +1,8 @@
 // The sidebar: toolbar corner, favourites, the space header, pinned tabs and folders, Today, the media player, toasts and the
 // footer (downloads, spaces, "+").
 
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from 'react'
-import { isListedTab, type Folder, type Space, type TabItem } from '@shared/model'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { isListedTab, isSpaceHeaderShown, type Folder, type Space, type TabItem } from '@shared/model'
 import { NO_DROP, canDrop, draggedIds, planDrop, showsFolderBottomZone, type DragSource, type DropPlan, type Located } from '@shared/dnd'
 import { folderLinkCount, sideOfFolder } from '@shared/folders'
 import { NO_SELECTION, clickSelection, pruneSelection, selectedInOrder, tabStop, type Selection } from '@shared/selection'
@@ -16,7 +16,8 @@ import { favoritesOfSpace } from '@shared/favorite-scope'
 import { shownWorkViews } from '@shared/work-views'
 import { compactAddress, isCompact } from '@shared/compact'
 import { foldedAway, treeRows } from '@shared/tab-tree'
-import { isNarrowSidebar, todayCount } from '@shared/today-count'
+import { archiveAllIconOnly, todayCount } from '@shared/today-count'
+import { freshDefaultFolder } from '@shared/new-folder'
 import { CONNECTION_MARKS, addressLabel, connectionState, hostOf } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
 import { sidebarLeft } from '@shared/frame-layout'
@@ -421,6 +422,32 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const swipeLive = state.settings.spaceSwipe && !snapshot.private && state.spaces.length > 1
   const swipeNow = useRef({ state, privateWindow: snapshot.private === true, busy: false })
   swipeNow.current = { state, privateWindow: snapshot.private === true, busy: drag !== null || foreign !== null }
+  // The header of Today is one line (spec § 20.3): « Tout archiver » keeps its words while they fit, measured on the header itself.
+  const headRef = useRef<HTMLDivElement>(null)
+  const headNeeds = useRef(0)
+  const [iconOnly, setIconOnly] = useState(false)
+  useLayoutEffect(() => {
+    const head = headRef.current
+    if (!head) return
+    const measure = (): void => {
+      if (!iconOnly) headNeeds.current = head.scrollWidth
+      const next = archiveAllIconOnly(iconOnly, head.clientWidth, head.scrollWidth, headNeeds.current)
+      if (next !== iconOnly) setIconOnly(next)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(head)
+    return () => observer.disconnect()
+  }, [iconOnly, state.settings.sidebarWidth, state.tabs, state.folders])
+  // A folder made from nothing (the « + » menu, the menu of the space, the command bar) opens its name for typing (spec § 20.7).
+  const knownFolders = useRef<Set<string> | null>(null)
+  const [renameFolderId, setRenameFolderId] = useState<string | null>(null)
+  useEffect(() => {
+    const fresh = freshDefaultFolder(knownFolders.current, state.folders, t('menu.nouveau-dossier-2'))
+    knownFolders.current = new Set(state.folders.map((folder) => folder.id))
+    if (fresh) setRenameFolderId(fresh)
+  }, [state.folders])
   useEffect(() => {
     const box = list.current
     if (!box || !swipeLive) return
@@ -634,7 +661,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     })
   /** A folder with its own tabs, then the folders inside it. `side`: a root folder at the start of Today or under its tabs. */
   const folderTree = (folder: Folder, first: boolean, side?: 'today-start' | 'bottom'): ReactNode => (
-    <FolderBlock key={folder.id} folder={folder} first={first} side={side} count={folderLinkCount(folders, listed, folder.id)} failure={state.settings.liveFolders ? folder.live?.failure : undefined}>
+    <FolderBlock key={folder.id} folder={folder} first={first} side={side} count={folderLinkCount(folders, listed, folder.id)} failure={state.settings.liveFolders ? folder.live?.failure : undefined} autoEdit={folder.id === renameFolderId} onAutoEdited={() => setRenameFolderId(null)}>
       {rowsOf(pinned.filter((t) => t.folderId === folder.id))}
       {folders.filter((f) => f.parentId === folder.id).map((child, i) => folderTree(child, i === 0))}
       {/* Live folders (setting `liveFolders`, off by default): nothing is drawn for them while it is off, so the sidebar is unchanged. */}
@@ -684,8 +711,9 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const style = { '--sidebar-width': `${state.settings.sidebarWidth}px`, ...textVars } as unknown as CSSProperties
   const systemReduceMotion = useSystemReducedMotion()
   // The count of Today (the tabs of its folders included) and the narrow sidebar, where « Tout archiver » is an icon (spec § 5.4).
-  const todayTotals = todayCount(today, folders, listed, [...startFolders, ...bottomFolders].map((folder) => folder.id))
-  const narrow = isNarrowSidebar(state.settings.sidebarWidth)
+  const todayTotals = todayCount(today, folders, listed, [...startFolders, ...bottomFolders].map((folder) => folder.id), snapshot.private === true)
+  // « Tout archiver » is its icon when its words do not fit in the header (measured, not a width of the sidebar), and the count is then the bare number.
+  const narrow = iconOnly
 
   return (
     <SidebarUiContext.Provider value={rowsUi}>
@@ -833,7 +861,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           }}
         >
           <div ref={listContent} className="scroll-content">
-            {!space.hideHeader &&
+            {isSpaceHeaderShown(space) &&
               (snapshot.private ? (
                 // A private window has a single space and keeps nothing: no menu to offer.
                 <div className="space-header">
@@ -895,11 +923,18 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
             {hasPinned && <div className="section-divider" role="separator" />}
 
             <Section>
-              <div className="today-head">
+              <div className="today-head" ref={headRef}>
                 <span className="today-title">{t('sidebar.aujourd-hui')}</span>
                 {/* « 5 onglets », the tabs of the folders of Today included; the bubble says how many of them are in folders. */}
                 <span className="today-count" title={todayTotals.inFolders > 0 ? tp('sidebar.aujourd-hui-dont-dossiers', todayTotals.inFolders) : undefined}>
-                  {tp('sidebar.aujourd-hui-onglets', todayTotals.total)}
+                  {narrow ? (
+                    <>
+                      <span aria-hidden="true">{todayTotals.total}</span>
+                      <span className="today-count-words">{tp('sidebar.aujourd-hui-onglets', todayTotals.total)}</span>
+                    </>
+                  ) : (
+                    tp('sidebar.aujourd-hui-onglets', todayTotals.total)
+                  )}
                 </span>
                 {tidyable && (
                   <button className="today-tidy" title={t('sidebar.ranger-les-onglets')} aria-label={t('sidebar.ranger-les-onglets')} onClick={() => act.openOverlay({ panel: 'tidy', spaceId: space.id })}>
@@ -1004,6 +1039,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 className="space-button"
                 aria-haspopup="menu"
                 aria-label={t('sidebar.bottom.space-list', { name: space.name })}
+                // The full name when « … » cuts it (the tooltip says more than the label: it names what a click does).
+                {...tipProps(t('sidebar.bottom.space-list', { name: space.name }))}
                 onClick={(e) => act.openOverlay({ panel: 'spacelist', anchor: rectOf(e.currentTarget) })}
                 onContextMenu={(e) => {
                   e.preventDefault()
@@ -1097,15 +1134,15 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 <Icon name="history" />
               </button>
             )}
-            {!snapshot.private && (
-              <button className="footer-side footer-library" data-tip={t('sidebar.bottom.library')} aria-label={t('sidebar.bottom.library')} onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
-                <Icon name="library" />
-              </button>
-            )}
             {/* "Lire plus tard" had no way in but the menu: the list opens from here (a private window keeps none). */}
             {!snapshot.private && (
               <button className="footer-side footer-readlater" data-tip={tip(t('menu.lire-plus-tard'), readLaterKeys)} aria-label={tip(t('menu.lire-plus-tard'), readLaterKeys)} onClick={() => act.openOverlay({ panel: 'readlater' })}>
                 <Icon name="book" />
+              </button>
+            )}
+            {!snapshot.private && (
+              <button className="footer-side footer-library" data-tip={t('sidebar.bottom.library')} aria-label={t('sidebar.bottom.library')} onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+                <Icon name="library" />
               </button>
             )}
             {!snapshot.private && <ProxyPilotChip settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onOpen={() => void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: false })} />}

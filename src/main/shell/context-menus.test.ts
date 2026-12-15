@@ -119,9 +119,9 @@ const press = (item: Item): void => (item.click as unknown as () => void)()
 /** What every menu offered before it was set in blocks (labels, then those of the submenus, in the order they were shown), and the entries added to a tab's menu since. */
 const BEFORE: Record<string, string[]> = {
   'space': [
-    'Changer l’icône de l’espace…', 'Renommer l’espace…', 'Modifier la couleur du thème…', 'Définir le profil', '  Profil par défaut', '  Nouveau profil…',
+    'Changer l’icône de l’espace…', 'Modifier la couleur du thème…', 'Définir le profil', '  Profil par défaut', '  Nouveau profil…',
     'Copier le thème', 'Coller le thème', 'Appliquer ce thème à tous les espaces', 'Exporter le thème dans un fichier…', 'Importer un thème depuis un fichier…',
-    'Nouveau dossier', 'Masquer l’en-tête de l’espace', 'Aperçu dans la carte de survol', 'Vider les onglets du jour', 'Volets web',
+    'Nouveau dossier', 'Afficher l’en-tête de l’espace', 'Aperçu dans la carte de survol', 'Vider les onglets du jour', 'Volets web',
     '  Ajouter la page en volet web', '  Retirer un volet web', '  Fermer le volet web', 'Mettre l’espace de côté…', 'Verrouiller l’espace…', 'Gérer les espaces…',
     'Supprimer l’espace…'
   ],
@@ -238,7 +238,7 @@ describe('the blocks', () => {
   it('the menu of a space: Personnaliser, Thème, Organiser, then Supprimer', () => {
     const { items } = menu({ kind: 'space', id: f.space }, f.state)
     expect(titles(items)).toEqual(['Personnaliser', 'Thème', 'Organiser', 'Supprimer'])
-    expect(flat(blockOf(items, 'Personnaliser'))).toEqual(['Personnaliser l’espace…', 'Renommer l’espace…', 'Définir le profil', '  Profil par défaut', '  Nouveau profil…'])
+    expect(flat(blockOf(items, 'Personnaliser'))).toEqual(['Personnaliser l’espace…', 'Définir le profil', '  Profil par défaut', '  Nouveau profil…'])
     expect(flat(blockOf(items, 'Supprimer'))).toEqual(['Vider les onglets du jour', 'Supprimer l’espace…'])
   })
 
@@ -431,14 +431,23 @@ describe('"Personnaliser l’espace…"', () => {
     expect(overlays).toEqual([{ panel: 'space', spaceId: f.other }])
   })
 
-  it('leaves "Renommer l’espace…" on the name and "Nouveau profil…" on the profile', () => {
+  it('has no "Renommer l’espace…" (the name is edited in "Personnaliser l’espace…") and leaves "Nouveau profil…" on the profile', () => {
     const { items, overlays } = menu({ kind: 'space', id: f.space }, f.state)
-    press(find(items, 'Renommer l’espace…'))
+    expect(flat(items)).not.toContain('Renommer l’espace…')
     press(find((find(items, 'Définir le profil').submenu as Item[]) ?? [], 'Nouveau profil…'))
-    expect(overlays).toEqual([
-      { panel: 'space', spaceId: f.space, focus: 'name' },
-      { panel: 'space', spaceId: f.space, focus: 'profile' }
-    ])
+    expect(overlays).toEqual([{ panel: 'space', spaceId: f.space, focus: 'profile' }])
+  })
+
+  it('offers "Afficher l’en-tête de l’espace" by default (the header is hidden), and "Masquer…" once a space shows it', () => {
+    const hidden = menu({ kind: 'space', id: f.space }, f.state)
+    expect(flat(hidden.items)).toContain('Afficher l’en-tête de l’espace')
+    expect(flat(hidden.items)).not.toContain('Masquer l’en-tête de l’espace')
+    press(find(hidden.items, 'Afficher l’en-tête de l’espace'))
+    expect(hidden.dispatched).toEqual([{ type: 'space/header', id: f.space, visible: true }])
+    const shown = menu({ kind: 'space', id: f.space }, { ...f.state, spaces: f.state.spaces.map((sp) => (sp.id === f.space ? { ...sp, hideHeader: false } : sp)) })
+    expect(flat(shown.items)).toContain('Masquer l’en-tête de l’espace')
+    press(find(shown.items, 'Masquer l’en-tête de l’espace'))
+    expect(shown.dispatched).toEqual([{ type: 'space/header', id: f.space, visible: false }])
   })
 })
 
@@ -916,7 +925,7 @@ describe('the menu of a locked space', () => {
     const locked = menu({ kind: 'space', id: f.space }, f.state)
     expect(find(blockOf(locked.items, 'Organiser'), 'Nouveau dossier')).toMatchObject({ enabled: false, toolTip: t('lock.deverrouillez-l-espace-d-abord') })
     // The entries the lock already greyed out say the same.
-    expect(find(blockOf(locked.items, 'Personnaliser'), 'Renommer l’espace…')).toMatchObject({ enabled: false, toolTip: t('lock.deverrouillez-l-espace-d-abord') })
+    expect(find(blockOf(locked.items, 'Personnaliser'), 'Personnaliser l’espace…')).toMatchObject({ enabled: false, toolTip: t('lock.deverrouillez-l-espace-d-abord') })
     // The other space is not locked: a folder can still be made in it.
     expect(find(blockOf(menu({ kind: 'space', id: f.other }, f.state).items, 'Organiser'), 'Nouveau dossier').enabled).not.toBe(false)
   })

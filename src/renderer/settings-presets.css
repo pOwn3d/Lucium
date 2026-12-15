@@ -15,7 +15,7 @@
 .preset-buttons { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: var(--r-m); background: var(--tile); }
 .preset-buttons > button { min-height: 28px; padding: 4px 8px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-m); font-weight: var(--w-semibold); line-height: 16px; text-align: center; cursor: pointer; }
 .preset-buttons > button:hover:not([aria-checked='true']) { color: var(--text); background: var(--tile); }
-.preset-buttons > button[aria-checked='true'] { background: var(--surface); color: var(--accent-text); box-shadow: var(--shadow-s), inset 0 0 0 1.5px var(--accent); }
+.preset-buttons > button[aria-checked='true'] { background: var(--surface); color: var(--text); font-weight: var(--w-semibold); box-shadow: var(--shadow-s); } /* the choice is a relief, not a ring: the ring is the keyboard's alone (SPEC § 19.3) */
 .preset-buttons > button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 .preset-menu { max-width: 100%; align-self: flex-start; }
 

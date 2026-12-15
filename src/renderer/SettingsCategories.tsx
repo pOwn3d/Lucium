@@ -457,7 +457,7 @@ function ToolsCategory({ snapshot, update }: PaneProps) {
       <Group className="with-icons">
         <Check
           settingKey="boostsEnabled"
-          icon={<RowIcon color="purple">{ROW_ICONS.boost}</RowIcon>}
+          icon={<RowIcon color="neutral" glyph="brush" />}
           label={t('settings.activer-les-retouches-sur-les-sites-web-que')}
           info={t('settings.desactive-aucune-retouche-ne-s-applique')}
           checked={settings.boostsEnabled}

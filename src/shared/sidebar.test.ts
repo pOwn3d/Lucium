@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Boost, BoostInput, Folder, SidebarState, TabItem } from './model'
-import { BOOST_JS_MAX, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_LEGACY, STATE_REVISION, tabName } from './model'
+import { BOOST_JS_MAX, isSpaceHeaderShown, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_LEGACY, STATE_REVISION, tabName } from './model'
 import { activeTab, createInitialState, normalize, reduce, sidebarOrder, stepSpace, stepTab, visibleTabOrder, type Action, type Ctx } from './sidebar'
 import { FOLDER_MAX_DEPTH, folderDepth } from './folders'
 import { PERMISSIONS_PER_SITE_MAX, SITE_PERMISSIONS_MAX, cleanSitePermissions } from './state-clean'
@@ -1023,7 +1023,18 @@ describe('space header and folder copies', () => {
     expect(s.spaces.find((sp) => sp.id === one)?.hideHeader).toBe(true)
     expect(s.spaces.find((sp) => sp.id === two)).not.toHaveProperty('hideHeader')
     s = run(ctx, s, { type: 'space/header', id: one!, visible: true })
-    expect(s.spaces.find((sp) => sp.id === one)).not.toHaveProperty('hideHeader')
+    // Showing is written down: an absent value means « hidden » (§ 20.2), so only an explicit `false` brings the header back.
+    expect(s.spaces.find((sp) => sp.id === one)?.hideHeader).toBe(false)
+  })
+
+  it('hides the header of a space by default: only an explicit `false` shows it, and a saved value is kept', () => {
+    const ctx = makeCtx()
+    const s = run(ctx, createInitialState(ctx), { type: 'space/create', name: 'Deux', emoji: '2', hue: 10 })
+    const [one, two] = s.spaces
+    expect(one).not.toHaveProperty('hideHeader')
+    expect(isSpaceHeaderShown(one!)).toBe(false)
+    expect(isSpaceHeaderShown({ ...two!, hideHeader: true })).toBe(false)
+    expect(isSpaceHeaderShown({ ...two!, hideHeader: false })).toBe(true)
   })
 
   it('duplicates a folder with copies of its tabs, right after it, and leaves the original alone', () => {

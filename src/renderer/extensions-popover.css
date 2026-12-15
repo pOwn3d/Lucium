@@ -2,14 +2,14 @@
  * The popover of the « Extensions » button (ExtensionsPopover.tsx): the shared popover of ui/surfaces.tsx (title, 12 px corners, the shadow of the panels' popovers,
  * 320 px), a row for each extension (its icon, its name, the pin at the right) and « Gérer les extensions… » in the foot, after a rule. Tokens only.
  */
-.lu-popover.xm { width: 320px; }
-.xm .lu-popover-body { gap: 0; padding: 0 var(--e-2) var(--e-2); }
-/* The foot is a rule and one row of the same height as the others. */
-.xm .lu-popover-foot { display: block; padding: var(--e-2); }
-.xm-foot { display: flex; }
+.lu-popover.xm { width: 320px; /* 44 head + 8 rows of 36 + 32 foot: the 9th row and the next ones scroll. */ max-height: 364px; }
+.xm .lu-popover-body { gap: 0; padding: 0 var(--e-2); }
+/* The foot is a rule and one row, always there (with no extension too): 32 px with its rule. */
+.xm .lu-popover-foot { display: flex; flex: none; box-sizing: border-box; height: 32px; padding: 0 var(--e-2); }
+.xm-foot { display: flex; flex: 1; }
 
-.xm-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.xm-row { display: flex; align-items: center; gap: var(--e-1); min-height: 40px; border-radius: var(--r-moyen); }
+.xm-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.xm-row { display: flex; align-items: center; gap: var(--e-1); height: 36px; flex: none; border-radius: var(--r-moyen); }
 /* The soft veil of the lists, never the filled accent: the pointer and the focus take the same one. */
 .xm-row:hover, .xm-row:focus-within { background: var(--survol); }
 
@@ -37,10 +37,13 @@
 .xm-pin[aria-pressed='true']:hover { background: var(--accent-doux); color: var(--accent); }
 .xm-pin[aria-pressed='true'] svg path { fill: currentColor; }
 
-.xm-empty { margin: 0; padding: var(--e-2) var(--e-2) var(--e-3); color: var(--texte-2); font-size: var(--t-aide); line-height: 1.45; }
+/* Nothing installed: a title, one sentence, and the button that opens the store; the foot below stays. */
+.xm-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); padding: var(--e-2) var(--e-2) var(--e-3); }
+.xm-empty h3 { margin: 0; color: var(--texte); font-size: var(--t-texte); font-weight: var(--g-fort); }
+.xm-empty p { margin: 0; color: var(--texte-2); font-size: var(--t-aide); line-height: 1.45; }
 
 .xm-manage {
-  display: flex; flex: 1; align-items: center; gap: var(--e-3); min-height: 40px; padding: 0 var(--e-2);
+  display: flex; flex: 1; align-items: center; gap: var(--e-3); min-height: 0; padding: 0 var(--e-2);
   border: 0; border-radius: var(--r-moyen); background: transparent; color: var(--texte); font: inherit; font-size: var(--t-texte); text-align: left; cursor: pointer;
 }
 .xm-manage:hover { background: var(--survol); }

@@ -82,7 +82,8 @@ describe('the focus after « Rétablir »', () => {
     pageReset.focus()
     await click(pageReset)
     arrive(snapshotWith())
-    expect(page.querySelector<HTMLButtonElement>('main .reset-bar button')?.disabled).toBe(true)
+    // Nothing is left to put back: the button is not drawn any more (SPEC § 19.12).
+    expect(page.querySelector('main .reset-bar button')).toBeNull()
     expect(document.activeElement).toBe(undo(page))
   })
 

@@ -597,9 +597,9 @@ describe('the optional features', () => {
     for (const id of CATALOGUE_FEATURES) {
       const feature = featureById(id)
       const row = rowOf(html, feature.key)
-      if (!row.includes('class="pref-more-toggle"')) continue
+      if (!row.includes('class="pref-learn"')) continue
       toggled.push(id)
-      expect(row, id).toMatch(/<button type="button" class="pref-more-toggle" id="[^"]+" aria-expanded="false" aria-controls="[^"]+" aria-labelledby="[^"]+">En savoir plus<\/button><div class="pref-more-text" id="[^"]+" hidden="">/)
+      expect(row, id).toMatch(/<button type="button" class="pref-learn" id="[^"]+" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="[^"]+">.*?<\/button><div class="pref-more-text" id="[^"]+" hidden="">/)
       // The whole description is there when it says more than the line.
       if (featureLine(feature) !== feature.description) expect(row, id).toContain(`<p>${escaped(feature.description)}</p>`)
     }
