@@ -108,12 +108,14 @@
 /* 4.6 Sheet, 4.8 Dialogue */
 /* The scrim sits above everything the page positions (rows of Settings, sticky heads, drop-down lists at 20, the toast at 30): without a z-index of its own, a
    positioned element drawn after the sheet in the document paints over it and the page shows through. */
-.lu-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--voile); }
+/* --page-l and --page-r are what the page card leaves of the window at each side: 0 by default, set inline on the root by the overlay layer. A sheet is centred on the page area, not on the window. */
+:root { --page-l: 0px; --page-r: 0px; }
+.lu-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); background: var(--voile); }
 /* In the overlay layer the host's backdrop already dims the window and closes the panel on a click beside it: the sheet sits straight in it, its own scrim gives way. */
 .backdrop > .lu-scrim { display: contents; }
 /* In the overlay layer, the backdrop (styles.css) already dims and centres: a sheet that brings its own scrim takes that role, so the page is dimmed once. */
-.backdrop:has(> .lu-scrim) { background: transparent; padding-top: 0; }
-.lu-sheet { display: flex; flex-direction: column; max-width: calc(100vw - var(--e-6)); max-height: 80vh; border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
+.backdrop:has(> .lu-scrim) { background: transparent; padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); }
+.lu-sheet { display: flex; flex-direction: column; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); max-height: 80vh; border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
 /* 300 for « Traduire la page », 420 for the phrase of the lock, 440 for the first launch (§ 11 to § 13). */
 .lu-sheet[data-width='300'] { width: 300px; }
 .lu-sheet[data-width='400'] { width: 400px; }
@@ -136,7 +138,7 @@
 .lu-sheet-form { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-1) var(--e-4) var(--e-2); }
 .lu-sheet-form p { margin: 0; font-size: var(--t-texte); line-height: 1.45; color: var(--texte-2); }
 .lu-sheet-form .lu-help { font-size: var(--t-aide); color: var(--texte-3); }
-.lu-dialog { display: flex; flex-direction: column; gap: var(--e-3); width: 400px; max-width: calc(100vw - var(--e-6)); padding: var(--e-5); border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
+.lu-dialog { display: flex; flex-direction: column; gap: var(--e-3); width: 400px; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); padding: var(--e-5); border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
 .lu-dialog h2 { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
 .lu-dialog-text { color: var(--texte-2); }
 /* "{site} asks:" sits close to the text it introduces: the gap of the dialog is taken back. */

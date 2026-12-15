@@ -14,6 +14,7 @@ import { planDrop, veilFor, veilRefusal, type DropHost, type SplitDropZone, type
 import { gridPictures } from '@shared/tab-grid'
 import { firstSelection, stepSelection, visibleRecentCards, type CycleKey } from '@shared/tab-cycle'
 import { heldModifiers, physicalKey } from '@shared/keybindings'
+import { PAGE_CENTRED_PANELS } from '@shared/frame-layout'
 import { currentPlatform } from '../platform'
 import { activeTab, splitFor, splitIsFull, tabOpenedSince } from '@shared/sidebar'
 import { isNavigableUrl, isNonWebAddress, resolveInput } from '@shared/url'
@@ -156,6 +157,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (request.panel === 'arcguide' && !this.store.get().settings.arcGuideSeen) this.dispatch({ type: 'settings/update', patch: { arcGuideSeen: true } })
     // The command bar is centred on the page area, not on the window: the sidebar (open, closed or at the right) is not part of the page.
     if (request.panel === 'commandbar' && request.mode !== 'little') request = { ...request, page: this.pageInsetsCss() }
+    // The sheets and dialogs are centred the same way. A page in full screen has the whole window: nothing to leave out.
+    if (PAGE_CENTRED_PANELS.has(request.panel) && !this.fullscreenTab) request = { ...request, page: this.pageInsetsCss() }
     this.overlayRequest = request
     if (request.panel === 'permission') this.permissionShown = { id: request.request.id, at: Date.now() }
     // A yes that also hands over the proxy waits like the yes to a permission: it must have been seen.

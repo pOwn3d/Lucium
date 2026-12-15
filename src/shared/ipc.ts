@@ -164,7 +164,7 @@ export const COMMAND_BAR_MODES = ['new', 'current', 'little', 'split', 'tabs'] a
 export type CommandBarMode = (typeof COMMAND_BAR_MODES)[number]
 
 /** What the single overlay surface should display. Modal panels cover the window, small ones do not. */
-export type OverlayRequest =
+type OverlayPanelRequest =
   /** `page`: what the page card leaves of the window at each side, in CSS pixels, set by the main process so that the card is centred on the page (`pageInsets`). */
   | { panel: 'commandbar'; mode: CommandBarMode; initial: string; page?: { left: number; right: number } }
   /** The sheet of the shortcuts by context (⌘/, setting `shortcutHelp`). */
@@ -319,6 +319,12 @@ export type OverlayRequest =
    * even when the page on screen has notes; absent, the panel picks its own choice (`defaultNotesScope`).
    */
   | { panel: 'notes'; compose?: true; scope?: 'all' }
+
+/**
+ * What the layer is asked to show. `page` (set by the main process, never by the caller): what the page card leaves of the window at each side, in CSS pixels
+ * of the interface, so that a sheet or a dialog is centred on the page area and not on the window (`pageInsets`, `PAGE_CENTRED_PANELS`).
+ */
+export type OverlayRequest = OverlayPanelRequest & { page?: { left: number; right: number } }
 
 /** The longest passphrase any field takes (the main process refuses a longer one). */
 export const PASSPHRASE_MAX_LENGTH = 1024

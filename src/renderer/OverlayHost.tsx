@@ -159,6 +159,14 @@ export function OverlayHost() {
     }
   }, [])
 
+  // A sheet or a dialog is centred on the page area: the main process gives what the page card leaves of the window at each side, and the style of the
+  // shared surfaces (ui/ui.css) reads it. Without a request, or for a panel that is not centred on the page, both are 0.
+  useEffect(() => {
+    const root = document.documentElement.style
+    root.setProperty('--page-l', `${request?.page?.left ?? 0}px`)
+    root.setProperty('--page-r', `${request?.page?.right ?? 0}px`)
+  }, [request])
+
   // A panel with no field leaves the focus on nothing, and then Escape and Tab reach no one: the panel itself (a dialog or a menu) takes the focus.
   // Some panels draw nothing until the first snapshot has arrived, and a row that is removed takes the focus away with it: the panel is watched
   // for as long as it is open (overlay-focus.ts).
