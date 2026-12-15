@@ -31,12 +31,13 @@
 
 /* With "Increase contrast" on (macOS Accessibility › Display), the greys of the sidebar are the text itself: 7 : 1 or more on every theme
    (src/main/shell/contrast.test.ts measures this block against the backgrounds of all the themes). The secondary inks of the space are set by
-   the window on the shell itself (shared/theme.ts): `!important` is what lets a stylesheet answer over them. */
+   the window on the shell itself (shared/theme.ts): `!important` is what lets a stylesheet answer over them. Under the pointer the grey is the text
+   measured on the wash of a hovered row (`--text-on-tile-hover`), not the text alone: « Sable » in dark gave 4.46:1 there (seen-surfaces-contrast.test.ts). */
 @media (prefers-contrast: more) {
-  .shell { --sb-dim: var(--text-on-space); --sb-dim-tile: var(--text-on-space); --sb-dim-hover: var(--text-on-space); --sb-faint: var(--text-on-space); --sb-glyph: var(--text-on-space); --muted: var(--text-on-space) !important; --text-on-space-2: var(--text-on-space) !important; --text-on-tile-2: var(--text-on-space) !important; --glyph-on-space: var(--text-on-space) !important; }
+  .shell { --sb-dim: var(--text-on-space); --sb-dim-tile: var(--text-on-space); --sb-dim-hover: var(--text-on-tile-hover); --sb-faint: var(--text-on-space); --sb-glyph: var(--text-on-space); --muted: var(--text-on-space) !important; --text-on-space-2: var(--text-on-space) !important; --text-on-tile-2: var(--text-on-space) !important; --glyph-on-space: var(--text-on-space) !important; }
 }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
-:root[data-contrast='more'] .shell { --sb-dim: var(--text-on-space); --sb-dim-tile: var(--text-on-space); --sb-dim-hover: var(--text-on-space); --sb-faint: var(--text-on-space); --sb-glyph: var(--text-on-space); --muted: var(--text-on-space) !important; --text-on-space-2: var(--text-on-space) !important; --text-on-tile-2: var(--text-on-space) !important; --glyph-on-space: var(--text-on-space) !important; }
+:root[data-contrast='more'] .shell { --sb-dim: var(--text-on-space); --sb-dim-tile: var(--text-on-space); --sb-dim-hover: var(--text-on-tile-hover); --sb-faint: var(--text-on-space); --sb-glyph: var(--text-on-space); --muted: var(--text-on-space) !important; --text-on-space-2: var(--text-on-space) !important; --text-on-tile-2: var(--text-on-space) !important; --glyph-on-space: var(--text-on-space) !important; }
 
 /* ---- the sidebar goes and comes in about 0.1 s: the slot gives its width to the page card (ease-out), the sidebar slides 10 px further than its width ---- */
 /* A flex container so that the sidebar, which is not a flex item of the shell any more, still fills the height of the window. */
