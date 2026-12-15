@@ -4,6 +4,9 @@
 
 import { mayOnlyForget } from './open-with'
 import { LOCK_SETTING_KEYS } from './lock'
+import type { Action } from './sidebar-actions'
+import type { Settings } from './model-settings'
+import { AGREEMENT_ACTION_TYPES, CHECKED_SETTING_KEYS, INTERFACE_ACTION_TYPES, INTERFACE_SETTING_KEYS } from './ipc-dispatch-classes'
 
 /**
  * Dispatched by the menu and the importers inside the main process only. A custom filter list is added and removed by the main process,
@@ -26,15 +29,39 @@ import { LOCK_SETTING_KEYS } from './lock'
  * Not in this list, on purpose: `permission/set` and `container/permission` grant or refuse a permission to a site without a question, and
  * they are the interface's to send: that is what the site panel and the permissions of the settings do when the user changes an answer.
  */
-export const MAIN_ONLY_ACTIONS: ReadonlySet<string> = new Set(['permission/visit', 'permission/sweep', 'permission/forget-visits', 'state/restore', 'import/merge', 'import/revert', 'backup/restore', 'space/import', 'boost/import', 'filterlist/add', 'filterlist/remove', 'space/image', 'bookmarks/import', 'livefolder/result', 'split/restore', 'tabs/untidy', 'archive/forget-pages', 'tab/image', 'favicon/fill', 'profile/revert-missing', 'sidepanel/behavior', 'view/restore', 'sync/apply', 'extension/set-proxy-route', 'extension/forget-proxy-control', 'readlater/put', 'readlater/update', 'extension/set-new-tab'])
+export const MAIN_ONLY_ACTION_TYPES = ['permission/visit', 'permission/sweep', 'permission/forget-visits', 'state/restore', 'import/merge', 'import/revert', 'backup/restore', 'space/import', 'boost/import', 'filterlist/add', 'filterlist/remove', 'space/image', 'bookmarks/import', 'livefolder/result', 'split/restore', 'tabs/untidy', 'archive/forget-pages', 'tab/image', 'favicon/fill', 'profile/revert-missing', 'sidepanel/behavior', 'view/restore', 'sync/apply', 'extension/set-proxy-route', 'extension/forget-proxy-control', 'readlater/put', 'readlater/update', 'extension/set-new-tab'] as const satisfies readonly Action['type'][]
+
+export const MAIN_ONLY_ACTIONS: ReadonlySet<string> = new Set(MAIN_ONLY_ACTION_TYPES)
 
 const ACTION_TYPE_MAX = 64
 
 /** What the person switches on for an extension (shared/profiles.ts `consentsOf`). `extension/set-new-tab` is the main process' either way. */
-const AGREEMENT_ACTIONS: ReadonlySet<string> = new Set(['extension/set-proxy-control', 'extension/set-user-scripts', 'extension/set-tab-capture'])
+const AGREEMENT_ACTIONS: ReadonlySet<string> = new Set(AGREEMENT_ACTION_TYPES)
 
-/** The settings of the lock (lock.ts) change through the lock's own handler, which checks who asks: a patch that names one is the main process' to send. */
-const LOCK_KEYS: ReadonlySet<string> = new Set(LOCK_SETTING_KEYS)
+/** The actions the interface may send; any other type, known to the reducer or not, is refused (ipc-dispatch-classes.ts). */
+const INTERFACE_ACTIONS: ReadonlySet<string> = new Set(INTERFACE_ACTION_TYPES)
+
+/**
+ * The settings a patch of the interface never names:
+ * - `customFilterLists`: a custom filter list is added and removed by the main process, which reads the file first (`filterlist/*`);
+ * - `containers`, `containerRules`: a container is created, renamed and deleted by its own actions: a patch could drop one without its data being erased, or hand a page a container's permissions;
+ * - `translateModelsDir`: the folder the translation models are kept in is chosen in the system's folder box by the main process: a path the interface sends is never kept;
+ * - `retiredProfileIds`: a deleted profile's id is retired by the main process once its data is erased (profile-retire.ts): the interface could free one whose folder is on disk;
+ * - `protectionBaseline`: what « modified » and « Rétablir » go back to, set when the profile is made or its file first read, never by the interface;
+ * - `updateFeedUrl`: the address the updates are read at has no control in the interface, by design: it is written by hand in the state file, never sent;
+ * - the settings of the lock (lock.ts) change through the lock's own handler, which checks who asks.
+ */
+export const MAIN_ONLY_SETTING_KEYS = ['customFilterLists', 'containers', 'containerRules', 'translateModelsDir', 'retiredProfileIds', 'protectionBaseline', 'updateFeedUrl', ...LOCK_SETTING_KEYS] as const satisfies readonly (keyof Settings)[]
+
+/** The keys a patch of the interface may name; any other one, a setting of the main process or a key the settings do not have, is refused. */
+const INTERFACE_SETTINGS: ReadonlySet<string> = new Set([...INTERFACE_SETTING_KEYS, ...CHECKED_SETTING_KEYS])
+
+// The classes cover the whole reducer and the whole settings: the type check fails for an action type or a setting key that is in none (`[never]` when all are in one).
+type Unclassified<All, Classified> = [Exclude<All, Classified>] extends [never] ? true : Exclude<All, Classified>
+const actionsClassified: Unclassified<Action['type'], (typeof INTERFACE_ACTION_TYPES)[number] | (typeof AGREEMENT_ACTION_TYPES)[number] | (typeof MAIN_ONLY_ACTION_TYPES)[number]> = true
+const settingsClassified: Unclassified<keyof Settings, (typeof INTERFACE_SETTING_KEYS)[number] | (typeof CHECKED_SETTING_KEYS)[number] | (typeof MAIN_ONLY_SETTING_KEYS)[number]> = true
+void actionsClassified
+void settingsClassified
 
 /** The folders a profile may be told to download into: the ones the user picked in the system's folder box, and the ones already in use. */
 export interface KnownFolders {
@@ -96,6 +123,7 @@ export function interfaceMayDispatch(action: unknown, currentExtensionPaths: rea
   const { type, patch } = action as { type?: unknown; patch?: unknown }
   if (typeof type !== 'string' || type.length === 0 || type.length > ACTION_TYPE_MAX) return false
   if (MAIN_ONLY_ACTIONS.has(type)) return false
+  if (!INTERFACE_ACTIONS.has(type) && !AGREEMENT_ACTIONS.has(type)) return false
   // Taking an agreement back is the interface's (« Arrêter » of the proxy). Giving one goes through the request of the Extensions page, which the
   // main process checks against an installed extension, never through an action.
   if (AGREEMENT_ACTIONS.has(type) && (action as { allowed?: unknown }).allowed !== false) return false
@@ -108,20 +136,10 @@ export function interfaceMayDispatch(action: unknown, currentExtensionPaths: rea
   if (type === 'settings/update') {
     if (typeof patch !== 'object' || patch === null || Array.isArray(patch)) return false
     if (Object.hasOwn(patch, '__proto__')) return false
-    if (Object.hasOwn(patch, 'customFilterLists')) return false
-    // A container is created, renamed and deleted by its own actions: a patch could drop one without its data being erased, or hand a page a container's permissions.
-    if (Object.hasOwn(patch, 'containers') || Object.hasOwn(patch, 'containerRules')) return false
-    // The folder the translation models are kept in is chosen in the system's folder box by the main process: a path the interface sends is never kept.
-    if (Object.hasOwn(patch, 'translateModelsDir')) return false
-    // A deleted profile's id is retired by the main process once its data is erased (profile-retire.ts): the interface could free one whose folder is on disk.
-    if (Object.hasOwn(patch, 'retiredProfileIds')) return false
-    // The protection a profile began with is what « modified » and « Rétablir » go back to: set when the profile is made or its file first read, never by the interface.
-    if (Object.hasOwn(patch, 'protectionBaseline')) return false
-    // The address the updates are read at has no control in the interface, by design: it is written by hand in the state file, never sent.
-    if (Object.hasOwn(patch, 'updateFeedUrl')) return false
+    // A closed list: a setting of the main process, or a key the settings do not have, is never written by the interface.
+    if (Object.keys(patch).some((key) => !INTERFACE_SETTINGS.has(key))) return false
     // The folder a profile downloads into is picked in the system's folder box: the interface hands back the path it was given there.
     if (!downloadFoldersKnown((patch as { profiles?: unknown }).profiles, folders)) return false
-    if (Object.keys(patch).some((key) => LOCK_KEYS.has(key))) return false
     const paths = (patch as { extensionPaths?: unknown }).extensionPaths
     if (paths !== undefined) {
       if (!Array.isArray(paths) || !paths.every((p) => typeof p === 'string' && currentExtensionPaths.includes(p))) return false
