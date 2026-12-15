@@ -141,6 +141,9 @@ describe('the passphrase', () => {
     expect(MAC_SYNC_PASSPHRASE_MIN).toBe(12)
     expect(await kindOf(() => seal({}, 'x'.repeat(11)))).toBe('weak-passphrase')
     expect(await kindOf(() => seal({}, 'é'.repeat(11)))).toBe('weak-passphrase')
+    // Eleven letters written as a letter and its accent are twenty-two code points, and eleven characters once normalized: counted after NFKC, they are too few.
+    expect(await kindOf(() => seal({}, 'e\u0301'.repeat(11)))).toBe('weak-passphrase')
+    await expect(seal({}, 'e\u0301'.repeat(12))).resolves.toContain(MAC_SYNC_FORMAT)
     expect(await kindOf(async () => checkMacSyncPassphrase(undefined))).toBe('weak-passphrase')
     expect(await kindOf(() => seal({}, 'x'.repeat(2000)))).toBe('weak-passphrase')
     expect(checkMacSyncPassphrase('x'.repeat(12))).toHaveLength(12)
@@ -167,12 +170,16 @@ describe('the sequence', () => {
     const lastSeen = (id: string): number | null => (id === 'mac-b' ? 99 : null)
     await expect(openMacSyncText(await seal({ sequence: 1 }), PHRASE, { ...OPEN, lastSeen })).resolves.toMatchObject({ sequence: 1 })
     await expect(openMacSyncText(await seal({ sequence: 1 }), PHRASE, OPEN)).resolves.toMatchObject({ sequence: 1 })
+    // The other way round: a file of the Mac that was seen at 99 is judged against 99, not against what is known of another Mac.
+    const fromB = await seal({ mac: { id: 'mac-b', name: 'Autre Mac' }, sequence: 1 })
+    expect(await kindOf(() => openMacSyncText(fromB, PHRASE, { ...OPEN, lastSeen }))).toBe('stale-sequence')
   })
 
   it('cannot be rewritten from outside: it is sealed with the content', async () => {
     const text = JSON.parse(await seal({ sequence: 1 })) as { data: string }
     const swapped = { ...(JSON.parse(await seal({ sequence: 9 })) as object), data: text.data }
-    expect(await kindOf(() => openMacSyncText(JSON.stringify(swapped), PHRASE, OPEN))).toBe('wrong-passphrase')
+    // The header is the one of the file of sequence 9, so the passphrase is the right one; the content under it is not the one it seals.
+    expect(await kindOf(() => openMacSyncText(JSON.stringify(swapped), PHRASE, OPEN))).toBe('tampered')
   })
 })
 
@@ -217,9 +224,12 @@ describe('a file made by hand', () => {
 
   it('is refused when the sealed bytes were altered, or cut short', async () => {
     const good = JSON.parse(await seal()) as { data: string }
-    const at = Math.floor(good.data.length / 2)
-    const flipped = good.data.slice(0, at) + (good.data[at] === 'A' ? 'B' : 'A') + good.data.slice(at + 1)
-    expect(await kindOf(() => openMacSyncText(JSON.stringify({ ...good, data: flipped }), PHRASE, OPEN))).toBe('tampered')
+    // One character changed in the padding that follows the content (the middle), and one inside the content itself (near the start): only the
+    // authentication tag of the cipher catches the second, the frame catches the first.
+    for (const at of [Math.floor(good.data.length / 2), 24]) {
+      const flipped = good.data.slice(0, at) + (good.data[at] === 'A' ? 'B' : 'A') + good.data.slice(at + 1)
+      expect(await kindOf(() => openMacSyncText(JSON.stringify({ ...good, data: flipped }), PHRASE, OPEN)), `at ${at}`).toBe('tampered')
+    }
     expect(await kindOf(() => openMacSyncText(JSON.stringify({ ...good, data: good.data.slice(0, 8) }), PHRASE, OPEN))).toBe('not-a-mac-file')
   })
 
@@ -286,6 +296,10 @@ describe('a file made by hand', () => {
     writeFileSync(path, await seal())
     expect(await kindOf(() => readMacSyncFile(path, PHRASE, { ...OPEN, limits: { fileBytes: 200 } }))).toBe('too-large')
     expect(await kindOf(() => openMacSyncText(readFileSync(path, 'utf8'), PHRASE, { ...OPEN, limits: { contentBytes: 1000 } }))).toBe('too-large')
+    // The sealed bytes are weighed from their text before they are decoded: a file whose sealed part is far over what the bound allows says so, rather than
+    // being taken for a malformed one.
+    const heavy = await sealRaw(rawContent({ withheld: Array.from({ length: 900 }, (_, index) => `space-${index}-${'x'.repeat(30)}`) }))
+    expect(await kindOf(() => openMacSyncText(heavy, PHRASE, { ...OPEN, limits: { contentBytes: 1000 } }))).toBe('too-large')
     await expect(readMacSyncFile(path, PHRASE, OPEN)).resolves.toMatchObject({ sequence: 3 })
   })
 
