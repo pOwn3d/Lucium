@@ -515,11 +515,18 @@ describe('the icons', () => {
   })
 
   it('draws the entries that erase, close or remove in red, as pictures that keep their colour, and the others as template images', () => {
-    const red = new Set(['Vider les onglets du jour', 'Supprimer l’espace…', 'Fermer l’onglet', 'Fermer les autres onglets du jour', 'Fermer 2 onglets', 'Retirer des favoris', 'Supprimer le dossier (garder les onglets)'])
+    const red = new Set(['Vider les onglets du jour', 'Supprimer l’espace…', 'Fermer les autres onglets du jour', 'Retirer des favoris', 'Supprimer le dossier (garder les onglets)'])
     const seen = new Set<string>()
+    let closeTabSeen = false
     for (const [, target] of targets) {
       for (const item of menu(target, f.state).items) {
         if (!item.icon) continue
+        // Closing one tab can be undone (⇧⌘T, the archive): not red (SPEC § 20.4).
+        if (item.label === 'Fermer l’onglet' || item.label === 'Fermer 2 onglets') {
+          closeTabSeen = true
+          expect(item.icon.template, item.label).toBe(true)
+          expect(Object.values(MENU_ICON_RED_PNG) as string[], item.label).not.toContain(item.icon.png)
+        }
         if (red.has(item.label!)) {
           seen.add(item.label!)
           expect(item.icon.template, item.label).toBe(false)
@@ -531,6 +538,7 @@ describe('the icons', () => {
       }
     }
     expect([...seen].sort()).toEqual([...red].sort())
+    expect(closeTabSeen).toBe(true)
   })
 
   it('puts the red entries in the last block of the menu', () => {
