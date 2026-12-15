@@ -29,7 +29,7 @@ export { windowSidebarActions, windowSidebarChangeOf, jotCandidate, bookmarkCand
 export { actionToDispatch, candidateDispatches } from './command-bar-actions'
 export { candidateHint, actionShortcut, actionDetail } from './command-bar-shortcuts'
 export { type CandidateGroup, candidateGroup, groupCandidates, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, BAR_FILTERS, nextBarFilter, splitScope, inScope } from './command-bar-groups'
-export { BAR_WIDTH, PREVIEW_WIDTH, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox, cleanBarWidthPercent, barBoxFor, BAR_SCALE_MIN, BAR_SCALE_MAX } from './command-bar-box'
+export { BAR_WIDTH, PREVIEW_WIDTH, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox, cleanBarWidthPercent, barBoxFor } from './command-bar-box'
 export { BAR_PASTE_MAX, type PasteResult, pasteIntoBar, textToCopy } from './command-bar-clipboard'
 export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview, hasPreview } from './command-bar-preview'
 export { footReminders, rowSpaceName, noLocalMatch, type FootReminder, type FootContext } from './command-bar-rows'

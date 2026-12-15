@@ -219,11 +219,13 @@ describe('the size and the shape of the card', () => {
       delete windowStub().innerWidth
     })
 
-    it('takes over from the size: the card is that share of the window wide, and its text and rows are scaled by a variable the style sheet zooms them with', () => {
+    it('takes over from the size: the card is that share of the window wide, and its text and rows are scaled by the size, with a variable the style sheet zooms them with', () => {
       windowStub().innerWidth = 2240
       const markup = bar({ commandBarSize: 's', commandBarWidthPercent: 50 }, { initial: ALONE })
-      expect(cardVariables(markup)).toMatchObject({ '--cb-width': '1120px', '--cb-list': '380px', '--cb-preview': '250px', '--cb-scale': '1.75' })
+      expect(cardVariables(markup)).toMatchObject({ '--cb-width': '1120px', '--cb-list': '380px', '--cb-preview': '250px', '--cb-scale': '0.875' })
       expect(markup).toContain('cb-scaled')
+      windowStub().innerWidth = 800
+      expect(cardVariables(bar({ commandBarSize: 's', commandBarWidthPercent: 50 }, { initial: ALONE }))).toMatchObject({ '--cb-scale': '0.875' })
     })
 
     it('draws the card of the size, with no scale, while no share is chosen (a profile that never chose, or a damaged value)', () => {
@@ -237,7 +239,7 @@ describe('the size and the shape of the card', () => {
 
     it('applies to the bar of a split view too, and leaves the Mini-fenêtre alone', () => {
       windowStub().innerWidth = 2240
-      expect(cardVariables(bar({ commandBarWidthPercent: 50 }, { mode: 'split' }))).toMatchObject({ '--cb-width': '1120px', '--cb-scale': '1.75' })
+      expect(cardVariables(bar({ commandBarSize: 'xl', commandBarWidthPercent: 50 }, { mode: 'split' }))).toMatchObject({ '--cb-width': '1120px', '--cb-scale': '1.45' })
       holder.snapshot = snapshotWith({ commandBarWidthPercent: 50 })
       const little = renderToStaticMarkup(createElement(CommandBar, { mode: 'current', initial: '', little: { id: 'little-1' } }))
       expect(little).not.toContain('--cb-scale')

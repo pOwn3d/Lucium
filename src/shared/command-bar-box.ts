@@ -56,20 +56,16 @@ export { cleanBarWidthPercent }
 
 /** The room the card leaves at each side of the window (the style sheet's `100% - 16px`). */
 const WINDOW_MARGIN = 8
-/** The scale of the text and of the rows in the width-in-percent mode never goes under S (a narrow card stays readable) nor over this (a huge one stays readable). */
-export const BAR_SCALE_MIN = 0.875
-export const BAR_SCALE_MAX = 2.2
-
 /**
  * The card when its width is set as a share of the window: the width in pixels (never beyond the window less its margins), and the `scale` by which the
- * style sheet zooms the text and the rows, which is that width over the 640 px of the size M, kept between `BAR_SCALE_MIN` and `BAR_SCALE_MAX`.
+ * style sheet zooms the text and the rows, which is the factor of the size chosen (S to XXL), never the width: resizing the window must not resize the text.
  * `list` and `previewWidth` are in the unscaled units of the style sheet (the zoom multiplies them); the shape still changes the height of the list
  * and the preview column, not the width, which is the one asked for.
  */
-export function barBoxByPercent(percent: number, shape: CommandBarShape, windowWidth: number): { width: number; list: number; previewWidth: number; scale: number } {
+export function barBoxByPercent(percent: number, size: CommandBarSize, shape: CommandBarShape, windowWidth: number): { width: number; list: number; previewWidth: number; scale: number } {
   const { width: shapeWidth, height } = SHAPE_FACTOR[cleanBarShape(shape)]
   const width = Math.max(0, Math.round(Math.min((windowWidth * percent) / 100, windowWidth - 2 * WINDOW_MARGIN)))
-  const scale = Math.round(Math.min(BAR_SCALE_MAX, Math.max(BAR_SCALE_MIN, width / BAR_WIDTH.field)) * 1000) / 1000
+  const scale = SIZE_FACTOR[cleanBarSize(size)]
   return { width, list: Math.round(BAR_LIST_HEIGHT * height), previewWidth: Math.round(PREVIEW_WIDTH * shapeWidth), scale }
 }
 
@@ -80,5 +76,5 @@ export function barBoxByPercent(percent: number, shape: CommandBarShape, windowW
 export function barBoxFor(size: CommandBarSize, shape: CommandBarShape, percent: unknown, windowWidth: number): { width: number; list: number; previewWidth: number; scale: number } {
   const share = cleanBarWidthPercent(percent)
   if (share === null || !Number.isFinite(windowWidth) || windowWidth <= 0) return { ...barBox(size, shape, false), scale: 1 }
-  return barBoxByPercent(share, shape, windowWidth)
+  return barBoxByPercent(share, size, shape, windowWidth)
 }

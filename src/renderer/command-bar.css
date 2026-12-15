@@ -47,7 +47,7 @@ body:is(.overlay, .little) .palette:not(.cb-little) {
 }
 body:is(.overlay, .little) .palette.cb-wide { --cb-width: 720px; }
 /* A width given as a share of the window (Settings › Recherche › Apparence › Largeur): the card keeps the width the bar computed (still inside the window), and the
-   text and the rows of what is in it grow by --cb-scale (its width over the 640 px of the size M, kept between S and 2.2). The width and the place of the card
+   text and the rows of what is in it follow --cb-scale (the factor of the size S to XXL, never the width). The width and the place of the card
    are not zoomed, only what it holds; --cb-list and --cb-preview are then in unscaled units, and the list's own ceiling (the room under the card) is divided by the zoom. */
 body:is(.overlay, .little) .palette.cb-scaled:not(.cb-little) > * { zoom: var(--cb-scale); }
 body:is(.overlay, .little) .palette.cb-scaled:not(.cb-little) .results { max-height: min(var(--cb-list), calc((100vh - var(--cb-top)) / var(--cb-scale) - 210px)); }

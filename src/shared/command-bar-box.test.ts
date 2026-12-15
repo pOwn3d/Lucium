@@ -2,7 +2,7 @@
 // `barBox` turns the two settings into the three numbers the style sheet reads. The default (M, balanced) must be the card the bar always had.
 
 import { describe, expect, it } from 'vitest'
-import { BAR_LIST_HEIGHT, BAR_SCALE_MAX, BAR_SCALE_MIN, BAR_WIDTH, PREVIEW_WIDTH, barBox, barBoxFor, barLayout, cleanBarShape, cleanBarSize, cleanBarWidthPercent } from './command-bar'
+import { BAR_LIST_HEIGHT, BAR_WIDTH, PREVIEW_WIDTH, barBox, barBoxFor, barLayout, cleanBarShape, cleanBarSize, cleanBarWidthPercent } from './command-bar'
 import { GUEST_INHERITED, createGuestState } from './guest-window'
 import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, defaultSettings, type CommandBarShape, type CommandBarSize } from './model'
 import { createInitialState } from './sidebar'
@@ -150,26 +150,20 @@ describe('the guest window', () => {
 })
 
 describe('the width of the card as a share of the window (Settings › Largeur en % de la fenêtre)', () => {
-  it('takes over from the size: the width is that share of the window, and the scale is that width over the 640 px of M', () => {
-    // A window of an ultra-wide screen split in three (2240 px): half of it is 1120 px, 1.75 times the card of M.
-    expect(barBoxFor('m', 'balanced', 50, 2240)).toEqual({ width: 1120, list: 380, previewWidth: 250, scale: 1.75 })
-    // Whatever the size said: the size is not read once a share is chosen.
-    expect(barBoxFor('s', 'balanced', 50, 2240)).toEqual(barBoxFor('xxl', 'balanced', 50, 2240))
-    expect(barBoxFor('xxl', 'balanced', 50, 2240).width).toBe(1120)
+  it('takes the width from the share of the window and the text scale from the size, never from the width', () => {
+    // A window of an ultra-wide screen split in three (2240 px): half of it is 1120 px.
+    expect(barBoxFor('m', 'balanced', 50, 2240)).toEqual({ width: 1120, list: 380, previewWidth: 250, scale: 1 })
+    expect(barBoxFor('s', 'balanced', 50, 2240).scale).toBe(0.875)
+    expect(barBoxFor('xxl', 'balanced', 50, 2240)).toMatchObject({ width: 1120, scale: 1.8 })
   })
 
-  it('keeps the card readable: the scale never goes under S nor over 2.2, whatever the width', () => {
-    expect(BAR_SCALE_MAX).toBe(2.2)
-    expect(barBoxFor('m', 'balanced', 90, 6720).scale).toBe(2.2)
-    expect(barBoxFor('m', 'balanced', 90, 6720).width).toBe(6048)
-    expect(barBoxFor('m', 'balanced', 20, 1000).scale).toBe(BAR_SCALE_MIN)
-    expect(barBoxFor('m', 'balanced', 20, 1000).width).toBe(200)
+  it('keeps the same text scale whatever the window width', () => {
+    for (const width of [400, 1000, 2240, 6720]) expect(barBoxFor('l', 'balanced', 50, width).scale, String(width)).toBe(1.1875)
   })
 
   it('never goes beyond the window less its margins (8 px at each side), as the style sheet does', () => {
     expect(barBoxFor('m', 'balanced', 90, 100).width).toBe(84)
     expect(barBoxFor('m', 'balanced', 90, 800).width).toBe(720)
-    expect(barBoxFor('m', 'balanced', 90, 800).scale).toBe(1.125)
   })
 
   it('keeps the height and the preview column of the shape, in the unscaled units the zoom multiplies', () => {
