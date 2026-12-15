@@ -1,9 +1,9 @@
 // The pure part of the probe of the time zone and the language at the level of the engine (smoke-tz-locale.ts): the pages and scripts it serves, and
 // how a reading is told apart from the real value. Electron-free, so that a unit test reads it.
 //
-// The question (card LUC-588): can the strict mode give the pages UTC and en-US through the commands of the protocol session of the page
+// The question can the strict mode give the pages UTC and en-US through the commands of the protocol session of the page
 // (`Emulation.setTimezoneOverride`, `Emulation.setLocaleOverride`, `Emulation.setUserAgentOverride` with `acceptLanguage`), instead of rewriting
-// the functions in the page (LUC-582)? Every surface reads the same function, so a reading is comparable from one to the next.
+// the functions in the page? Every surface reads the same function, so a reading is comparable from one to the next.
 
 /** What every document and worker reads. */
 export interface Reading {

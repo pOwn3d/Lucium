@@ -1,4 +1,4 @@
-// A probe, not a guard: can the engine give a page UTC and en-US through the protocol session of the page (card LUC-588, study docs/etude-mode-strict-fuseau-langue.md)?
+// A probe, not a guard: can the engine give a page UTC and en-US through the protocol session of the page (study docs/etude-mode-strict-fuseau-langue.md)?
 // It sends `Emulation.setTimezoneOverride` (UTC), `Emulation.setLocaleOverride` (en-US) and `Emulation.setUserAgentOverride` (`acceptLanguage`, the user agent left
 // as it is) on the DevTools session of a window of its own, and reads the same function (smoke-tz-locale-kit.ts) on every surface a page has:
 //  - the page, a frame of its site, a `srcdoc` frame, a frame of another site (the other host of this machine), a dedicated worker started after the commands and one

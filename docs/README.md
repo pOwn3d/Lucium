@@ -43,7 +43,7 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 
 Chacun est écrit à une date et n'est pas remis à jour : à lire comme l'état du jour, pas comme la description du code d'aujourd'hui. Une étude ne dit pas que la chose est en place.
 
-- [etude-mode-strict-fuseau-langue.md](etude-mode-strict-fuseau-langue.md) : le mode strict, le fuseau et la langue au niveau du moteur (LUC-588, 15 décembre 2026).
+- [etude-mode-strict-fuseau-langue.md](etude-mode-strict-fuseau-langue.md) : le mode strict, le fuseau et la langue au niveau du moteur (15 décembre 2026).
 - [etude-rust.md](etude-rust.md) : passer des parties de Lucium en Rust ; l'avis de l'étude est de ne pas en introduire, la décision est celle du responsable (§ 7).
 - [etude-synchro-mac.md](etude-synchro-mac.md) : synchroniser les Mac d'une même personne sans compte ni serveur (carte 1590, 14 décembre 2026) ; étude seule.
 - [securite-synchronisation.md](securite-synchronisation.md) : la revue de sécurité de la synchronisation Mac et iPhone (carte 448, 18 et 19 novembre 2026).

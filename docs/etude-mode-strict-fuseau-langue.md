@@ -1,12 +1,12 @@
-# Mode strict : fuseau et langue au niveau du moteur (LUC-588)
+# Mode strict : fuseau et langue au niveau du moteur
 
 Étude du 15 décembre 2026. Electron 45.5.0, Chromium 156.0.8078.109 (verrou du dépôt). macOS, Mac du mainteneur, écran principal Retina.
 
-**État : décision prise le 15 décembre 2026 au second passage : « on code avec ces limites ».** Construit par LUC-617 (option « Fuseau horaire et langue génériques » du mode strict, coupée par défaut) : voir [fonctions.md](fonctions.md), section de l'empreinte ; le contrôle moteur `generic-locale` (`src/main/smoke-generic-locale.ts`) est écrit et n'a pas encore été lancé. Le premier passage n'avait rien mesuré (voir « Premier passage »). Le second, joué une fois avec les corrections, a mesuré toutes les surfaces ; la table, les limites et la décision sont plus bas.
+**État : décision prise le 15 décembre 2026 au second passage : « on code avec ces limites ».** Construit (option « Fuseau horaire et langue génériques » du mode strict, coupée par défaut) : voir [fonctions.md](fonctions.md), section de l'empreinte ; le contrôle moteur `generic-locale` (`src/main/smoke-generic-locale.ts`) est écrit et n'a pas encore été lancé. Le premier passage n'avait rien mesuré (voir « Premier passage »). Le second, joué une fois avec les corrections, a mesuré toutes les surfaces ; la table, les limites et la décision sont plus bas.
 
 ## La question
 
-Le mode strict peut-il donner aux pages le fuseau UTC et la langue en-US **au niveau du moteur**, par les commandes de la session DevTools de la page, plutôt qu'en réécrivant les fonctions dans la page (méthode de LUC-582, contournée cinq fois) ?
+Le mode strict peut-il donner aux pages le fuseau UTC et la langue en-US **au niveau du moteur**, par les commandes de la session DevTools de la page, plutôt qu'en réécrivant les fonctions dans la page (méthode de la version précédente, contournée cinq fois) ?
 
 Commandes essayées :
 
@@ -14,7 +14,7 @@ Commandes essayées :
 - `Emulation.setLocaleOverride { locale: 'en-US' }` ;
 - `Emulation.setUserAgentOverride { userAgent: '', acceptLanguage: 'en-US,en' }` (le User-Agent vide ne doit rien remplacer ; c'est aussi une chose à vérifier).
 
-L'hypothèse de la note de faisabilité (lecture de code, carte LUC-588) : le fuseau et la locale d'`Intl` valent pour tout un **processus** de rendu, pas par cible ; `navigator.language` est par cible ; l'en-tête `Accept-Language` des workers n'est pas atteint par le moteur seul ; les service workers ne sont pas garantis.
+L'hypothèse de la note de faisabilité (lecture de code) : le fuseau et la locale d'`Intl` valent pour tout un **processus** de rendu, pas par cible ; `navigator.language` est par cible ; l'en-tête `Accept-Language` des workers n'est pas atteint par le moteur seul ; les service workers ne sont pas garantis.
 
 ## Ce que la sonde mesure
 
@@ -108,7 +108,7 @@ Le premier script de la page de A, B et D lit UTC. Le service worker vit dans le
 ### Pas mesuré dans ce passage
 
 - `Sec-CH-UA` et connexion Google (les mesures de User-Agent sont les seules lues).
-- Workers partagés, `chrome.debugger` attaché, DevTools ouverts, textes des verdicts LUC-582 rejoués, champs de date.
+- Workers partagés, `chrome.debugger` attaché, DevTools ouverts, textes des verdicts rejoués, champs de date.
 - La mutation (retirer chaque commande, la sonde doit échouer) : le test pur a été vu échouer au premier passage ; la sonde elle-même n'a pas été mutée.
 - Windows, Linux : code Blink commun, aucun essai hors macOS.
 

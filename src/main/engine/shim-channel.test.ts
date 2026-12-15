@@ -93,7 +93,7 @@ describe('what is sent on the chrome.* channel', () => {
     expect(warn).toHaveBeenCalledWith(`[ext-shim] refused a call of ${EXT} (frame:5): the arguments are too large`)
   })
 
-  it('lets the answer of a worker to a lent page through up to LENT_PAYLOAD_MAX, where another API is held to 4 Mi (LUC-529 F3)', async () => {
+  it('lets the answer of a worker to a lent page through up to LENT_PAYLOAD_MAX, where another API is held to 4 Mi', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const { shimHandler, engine, fromWorker } = await rig()
     engine.manifests.set(`default:${EXT}`, { manifest_version: 3, permissions: ['history', 'scripting', 'activeTab'] })

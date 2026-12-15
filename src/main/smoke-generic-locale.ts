@@ -1,4 +1,4 @@
-// The engine check of the generic time zone and language of the strict mode (LUC-617, study docs/etude-mode-strict-fuseau-langue.md): with the
+// The engine check of the generic time zone and language of the strict mode (study docs/etude-mode-strict-fuseau-langue.md): with the
 // option on, the tabs of Lucium itself read UTC and en-US from the first line of each document, in the page, a frame of the same site, a `srcdoc`, a
 // frame of another site and dedicated workers; a site left out reads its real values, before and after a protected one; the user agent is unchanged;
 // with the option off, nothing changes. It drives the real engine through the settings, as the user does. Not part of the chain: it opens tabs of the
