@@ -19,13 +19,13 @@ Reste :
 
 ## Carte 1701 : avis et écrans du § 14
 
-Fait : feuille de mise à jour, feuille « données d'une version plus récente », demande d'autorisations d'extension, en-tête 36 px du panneau latéral d'extension, avis « rendu sans carte graphique » de Linux avec « Ne plus me le dire ».
+Fait : feuille de mise à jour, feuille « données d'une version plus récente », demande d'autorisations d'extension, en-tête 36 px du panneau latéral d'extension, avis « rendu sans carte graphique » de Linux avec « Ne plus me le dire », palette d'annotation sans cadre (15 décembre).
 
 Reste :
 
 - **§ 14, Extensions** : les icônes épinglées après un filet, avant « Toutes les extensions », dans une tuile 22 px `--accent-doux` pour une extension sans icône. Non vu dans le code de la barre d'outils.
 - **§ 14, Partage d'écran** : retirer les touches dessinées de « Partager ». `SharePicker.tsx` dessine toujours `<kbd>↑ ↓ ← →</kbd>`, `<kbd>↵</kbd>` et `<kbd>Esc</kbd>` (lignes 228 à 234).
-- **§ 14, Partage d'écran** : la palette d'annotation en popover Lucium de 280 px, contrôles de 26 px au moins, texte de 12 px au moins. Aucun fichier d'annotation n'a été touché.
+- **§ 14, Partage d'écran** : la palette d'annotation est un popover sans cadre de 280 px (`share-palette-window.ts`, `window-share.ts`) : déplaçable par son en-tête, bouton et Échap (canal `window-share:close`, relu côté principal), toujours au-dessus, hors Dock et sélecteurs de fenêtres, focus rendu à la fenêtre d'origine. À essayer à l'écran, jamais vu : le déplacement par l'en-tête sous Wayland, le maintien au-dessus sous Wayland (impossible à demander), la présence dans Alt+Tab sous Windows (`skipTaskbar` ne la retire que de la barre des tâches), le rendu de la bordure de 1 px et des coins sans cadre sous Windows 10 et Linux, le retour du focus à la page ou à la barre depuis macOS, et qu'un Échap pendant un partage termine bien le partage voulu. Aucun contrôle moteur (smoke) n'existe pour ce partage : l'application de test n'a pas d'accès à la palette.
 - **§ 14, Linux** : la barre des menus dans la fenêtre, avec les mêmes menus que macOS (`MENUS.md` § 4). Le seul `autoHideMenuBar` du code est celui des fenêtres surgissantes (`src/main/engine/popup-windows.ts`).
 - **§ 14, Windows** : bouton « ≡ » en tête de barre latérale qui ouvre les menus, boutons de fenêtre à droite de la barre d'outils, Ctrl/Alt/Maj écrits en toutes lettres. Non fait, et jamais vu sur un Windows réel.
 - **§ 14, Appel** : l'état vide avec « Ramener l'appel ici » existe (`CallAway.tsx`) ; il n'a pas été revu par cette carte ni vu à l'écran.
