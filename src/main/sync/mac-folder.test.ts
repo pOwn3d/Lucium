@@ -72,7 +72,11 @@ class Mac {
   clock = NOW
   appLocked = false
   readonly store: SyncStore
+  readonly bases = new BaseStore(this.data)
+  readonly marks = new MarkStore(join(this.data, 'mac-folder-marks.json'))
   folder: MacFolderSync
+  /** The identifier this Mac takes when it makes a new one (its own, unless a test says otherwise). */
+  newId = (): string => this.id
   limits: Partial<MacSyncLimits> | undefined = undefined
   /** Called while this Mac seals its file (before the key is derived): a test locks the application there. */
   duringSeal: (() => void) | null = null
@@ -81,7 +85,7 @@ class Mac {
     readonly id: string,
     seed: Seed,
     readonly shared: string,
-    readonly machine = id,
+    public machine = id,
     fs: FolderFs = nodeFolderFs
   ) {
     this.state = stateOf(seed)
@@ -92,7 +96,8 @@ class Mac {
   make(fs: FolderFs = nodeFolderFs): MacFolderSync {
     return new MacFolderSync({
       store: this.store,
-      box: keychainOf(this.machine),
+      // The keychain of the machine as it is at each call: a test changes `machine` while a key is being derived.
+      box: { available: () => true, seal: (plain) => keychainOf(this.machine).seal(plain), open: (sealed) => keychainOf(this.machine).open(sealed) },
       host: {
         state: () => this.state,
         apply: (patch) => {
@@ -106,13 +111,13 @@ class Mac {
         this.listeners.add(listener)
         return () => this.listeners.delete(listener)
       },
-      marks: new MarkStore(join(this.data, 'mac-folder-marks.json')),
-      bases: new BaseStore(this.data),
+      marks: this.marks,
+      bases: this.bases,
       deviceName: () => `Mac ${this.id}`,
       now: () => this.clock,
       fs,
       timers: this.timers,
-      newId: () => this.id,
+      newId: () => this.newId(),
       ...(this.limits !== undefined ? { limits: this.limits } : {}),
       seal: {
         params: CHEAP,
@@ -341,19 +346,55 @@ describe('§7 abuse 3: an older file put back, and a clone', () => {
     expect(logged.some((line) => line.includes('another Mac uses this identity'))).toBe(true)
   })
 
-  it('makes a new identifier on a Mac whose keychain cannot open the sealed one (a profile copied to another Mac)', async () => {
+  it('does not make an identifier of its own when its keychain cannot open the sealed one (a profile copied to another Mac): nothing is read or written until the person asks', async () => {
     const { folder } = sharedFolder()
     const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder)
     await a.join({ create: true })
+    const theirs = readFileSync(a.file(), 'utf8')
     const copy = new Mac('mac-copy', {}, folder, 'another-machine')
     copyFileSync(join(a.data, 'sync.json'), join(copy.data, 'sync.json'))
     Object.assign(copy, { store: new SyncStore(join(copy.data, 'sync.json')) })
     copy.folder = copy.make()
+    const sealed = copy.store.macFolder().sealedId
     const status = await copy.join({ create: false })
-    expect(status.state).toBe('ok')
+    expect(status).toMatchObject({ state: 'identity-unreadable', wrote: false, read: 0, files: [] })
+    expect(readdirSync(folder)).toEqual([folderFileName('mac-a')])
+    expect(readFileSync(a.file(), 'utf8')).toBe(theirs)
+    expect(copy.store.macFolder()).toMatchObject({ sealedId: sealed, sequence: 1 })
+    expect(logged.filter((line) => line.includes('cannot be opened on this Mac'))).toHaveLength(1)
+    // The person asks for an identity of its own (the page of card 5): this Mac joins the group under it, and the file of the other Mac is left as it is.
+    copy.folder.newIdentity()
+    expect(await copy.read()).toMatchObject({ state: 'ok', wrote: true })
     expect(readdirSync(folder).sort()).toEqual([folderFileName('mac-a'), folderFileName('mac-copy')])
     expect(copy.store.macFolder().sequence).toBe(1)
-    expect(logged.some((line) => line.includes('cannot be opened on this Mac'))).toBe(true)
+    expect(readFileSync(a.file(), 'utf8')).toBe(theirs)
+  })
+
+  it('leaves no file behind when the keychain refuses for a while: four Macs, one of them cannot open its identifier, then can again, and goes on under its own', async () => {
+    const { folder } = sharedFolder()
+    const [a, b, c] = three(folder) as [Mac, Mac, Mac]
+    const d = new Mac('mac-d', {}, folder)
+    await a.join({ create: true })
+    await b.join({ create: false })
+    await c.join({ create: false })
+    expect((await d.join({ create: false })).state).toBe('ok')
+    expect(readdirSync(folder)).toHaveLength(4)
+    const before = d.store.macFolder()
+    // Another keychain answers (a keychain made again, a restore): a new identifier made on the spot would be a fifth file and stop this Mac at « too many files ».
+    d.machine = 'keychain-made-again'
+    d.newId = () => 'mac-d-again'
+    d.folder.dispose()
+    d.folder = d.make()
+    expect(await d.join({ create: false })).toMatchObject({ state: 'identity-unreadable', wrote: false })
+    expect(d.store.macFolder()).toMatchObject({ sealedId: before.sealedId, sequence: before.sequence })
+    expect(readdirSync(folder).sort()).toEqual(['mac-a', 'mac-b', 'mac-c', 'mac-d'].map(folderFileName))
+    // The keychain answers again: it is the same Mac, with the same file.
+    d.machine = 'mac-d'
+    d.folder.dispose()
+    d.folder = d.make()
+    expect(await d.join({ create: false })).toMatchObject({ state: 'ok', read: 3 })
+    expect(readdirSync(folder).sort()).toEqual(['mac-a', 'mac-b', 'mac-c', 'mac-d'].map(folderFileName))
+    expect(d.store.macFolder().sealedId).toBe(before.sealedId)
   })
 })
 
@@ -593,6 +634,76 @@ describe('what is read of the folder', () => {
     expect(reads.every((one) => !one.ok && one.reason === 'too-large')).toBe(true)
     expect(status.files).toEqual([{ id: 'mac-b', state: 'unreadable' }])
     expect(logged.some((line) => line.includes('is not read'))).toBe(false)
+  })
+
+  it('tries a file again at the next reading when this Mac could not write its base after taking it, without the file having to change', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main', customTitle: 'Venu de A' }] }, folder)
+    const b = new Mac('mac-b', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder)
+    await a.join({ create: true })
+    vi.spyOn(b.bases, 'save').mockImplementationOnce(() => {
+      throw new Error('disk full')
+    })
+    const bytes = readFileSync(a.file(), 'utf8')
+    // The first attempt (the one the phrase starts) fails; the reading that asked for the second finds the same bytes and tries again.
+    const status = await b.join({ create: false })
+    expect(logged.some((line) => line.includes('was not taken: internal'))).toBe(true)
+    expect(readFileSync(a.file(), 'utf8')).toBe(bytes)
+    expect(status.files).toEqual([expect.objectContaining({ id: 'mac-a', state: 'read', sequence: 1 })])
+    expect(b.store.macFolder().seen).toEqual({ 'mac-a': 1 })
+  })
+
+  it('takes nothing of a file whose key was being derived when the phrase was forgotten by hand', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main', customTitle: 'Un' }] }, folder)
+    const b = new Mac('mac-b', { tabs: [{ id: 't1', spaceId: 'sp-main', customTitle: 'Un' }] }, folder)
+    await a.join({ create: true })
+    await b.join({ create: false })
+    a.edit('t1', { customTitle: 'Deux' }, NOW + 1000)
+    await a.read(NOW + 2000)
+    const reading = b.read(NOW + 3000)
+    b.folder.forgetPassphrase()
+    expect(await reading).toMatchObject({ wrote: false })
+    expect(b.tab('t1')?.customTitle).toBe('Un')
+    expect(b.store.macFolder().seen).toEqual({ 'mac-a': 1 })
+    // The phrase given again: the file is read as if it had never been tried.
+    b.folder.setPassphrase(PHRASE, { create: false })
+    await b.read(NOW + 4000)
+    expect(b.tab('t1')?.customTitle).toBe('Deux')
+  })
+
+  it('does not write a file that holds a space locked while it was being sealed', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { spaces: [{ id: 'sp-x', name: 'Privé' }], tabs: [{ id: 'tx', spaceId: 'sp-x' }] }, folder)
+    await a.join({ create: true })
+    const before = readFileSync(a.file(), 'utf8')
+    a.edit('tx', { customTitle: 'Après' }, NOW + 1000)
+    a.duringSeal = () => a.locked.add('sp-x')
+    expect(await a.read(NOW + 2000)).toMatchObject({ wrote: false })
+    expect(readFileSync(a.file(), 'utf8')).toBe(before)
+    // The next reading writes it, the space set aside.
+    a.duringSeal = null
+    expect(await a.read(NOW + 3000)).toMatchObject({ wrote: true })
+    const b = new Mac('mac-b', {}, folder)
+    await b.join({ create: false })
+    expect(b.tab('tx')).toBeUndefined()
+  })
+
+  it('keeps the marks of the reading under the identifier it began with, even when the keychain refuses while a key is being derived', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main', customTitle: 'Un' }] }, folder)
+    const b = new Mac('mac-b', { tabs: [{ id: 't1', spaceId: 'sp-main', customTitle: 'Un' }] }, folder)
+    await a.join({ create: true })
+    await b.join({ create: false })
+    a.edit('t1', { customTitle: 'Deux' }, NOW + 1000)
+    await a.read(NOW + 2000)
+    const load = vi.spyOn(b.marks, 'load')
+    const reading = b.read(NOW + 3000)
+    b.machine = 'keychain-made-again'
+    await reading
+    expect(b.tab('t1')?.customTitle).toBe('Deux')
+    // Never the book of the other Mac (the identifier of the file read).
+    expect(load.mock.calls.map(([device]) => device).filter((device) => device !== 'mac-b')).toEqual([])
   })
 
   it('writes its file again only when what it holds changed', async () => {
