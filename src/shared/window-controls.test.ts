@@ -41,7 +41,6 @@ describe('the ink of the symbols of the system buttons', () => {
 
   it('is light over the blue bar of a private window, whatever the page declares', () => {
     expect(controlsSymbolColor(back({ appearance: 'light', privateBar: true }))).toBe(CONTROLS_SYMBOL.onDark)
-    expect(controlsSymbolColor(back({ appearance: 'light', privateBar: true }))).toBe(CONTROLS_SYMBOL.onDark)
   })
 
   it('follows the window itself, not a bar that is not there, when the toolbar is hidden', () => {

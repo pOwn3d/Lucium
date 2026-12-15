@@ -556,7 +556,7 @@ export async function runEngineSmoke(
   check('the palette reaches pages once allowed', await waitFor(() => /^theme:#[0-9a-f]{6}$/.test(paletteOf())), paletteOf())
   const paletteBefore = paletteOf()
   const themeTabId = store.get().tabs.find((t) => t.title.startsWith('theme:'))?.id
-  check('the toolbar takes the colour a page declares', !!themeTabId && (await waitFor(() => browser.snapshot().runtime.tabs[themeTabId]?.color === '#336699', 5000)), String(themeTabId && browser.snapshot().runtime.tabs[themeTabId]?.color))
+  check('the page\'s declared colour is read (it tints the panels, not the bar)', !!themeTabId && (await waitFor(() => browser.snapshot().runtime.tabs[themeTabId]?.color === '#336699', 5000)), String(themeTabId && browser.snapshot().runtime.tabs[themeTabId]?.color))
 
   browser.openOverlay({ panel: 'theme', spaceId })
   const ui = overlayView.webContents
