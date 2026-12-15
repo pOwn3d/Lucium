@@ -39,6 +39,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { crc32, deflateSync } from 'node:zlib'
+import { readBarRows } from './site-captures/bar-rows.ts'
 import * as capture from './site-captures/capture.ts'
 import * as community from './site-captures/community.ts'
 import * as demo from './site-captures/demo.ts'
@@ -649,17 +650,9 @@ const bridge = (page, method, ...args) => page.evaluate(([name, values]) => glob
 const dispatch = (page, action) => bridge(page, 'dispatch', action)
 const snapshotOf = (page) => bridge(page, 'getSnapshot')
 
-/** The lines of the command bar, with the title of the group each is listed under (tests/e2e/helpers.ts `barRows`). */
-const barRows = (overlay) =>
-  overlay.evaluate(() => {
-    const rows = []
-    let group = ''
-    for (const li of document.querySelectorAll('.results li')) {
-      if (li.classList.contains('group-title')) group = li.textContent ?? ''
-      else if (li.getAttribute('role') === 'option') rows.push({ label: li.querySelector('.label')?.textContent ?? '', group })
-    }
-    return rows
-  })
+/** The lines of the command bar, with the title of the group each is listed under and the chosen one (site-captures/bar-rows.ts, run on the real markup by its test). */
+const barRows = (overlay) => overlay.evaluate(readBarRows)
+const chosenRow = async (overlay) => (await barRows(overlay)).find((row) => row.selected)
 const OPEN_TABS_GROUP = /^(Onglets ouverts|Open tabs)$/
 
 /**
@@ -952,28 +945,18 @@ async function setScene(run, ctx, shot, cleanups) {
         return row !== undefined && row.label.startsWith(name) && row.label.includes(word)
       }
       await until(first, `la ligne de l’extension « ${name} » en tête de la barre de commandes`)
-      const selected = await overlay.evaluate(() => document.querySelector('.results li[role="option"][aria-selected="true"] .label')?.textContent ?? '')
+      const selected = (await chosenRow(overlay))?.label ?? ''
       if (!selected.startsWith(name)) throw new Error(`la ligne choisie de la barre de commandes est « ${selected} », pas celle de l’extension « ${name} »`)
     }
     else if (scene.commandBar.expect === 'rows') {
       // The first line is the web search, whose preview names the search engine: the first command is chosen with the arrows, as a person does.
       const commands = labels.COMMAND_GROUP[lang]
       await until(async () => (await barRows(overlay)).some((row) => row.group === commands), `les commandes que « ${text} » trouve`)
-      const chosenGroup = () =>
-        overlay.evaluate(() => {
-          let group = ''
-          for (const li of document.querySelectorAll('.results li')) {
-            if (li.classList.contains('group-title')) group = li.textContent ?? ''
-            else if (li.getAttribute('aria-selected') === 'true') return group
-          }
-          return ''
-        })
       // The line labelled `pick` (with the spaces French typography gives it on screen), or else the first command.
       const pick = scene.commandBar.pick?.[lang]
       const chosen = async () => {
-        const group = await chosenGroup()
-        const label = await overlay.evaluate(() => document.querySelector('.results li[role="option"][aria-selected="true"] .label')?.textContent ?? '')
-        return pick ? labels.sameText(label, pick) : group === commands
+        const row = await chosenRow(overlay)
+        return pick ? labels.sameText(row?.label ?? '', pick) : row?.group === commands
       }
       for (let step = 0; step < 12 && !(await chosen()); step++) await overlay.keyboard.press('ArrowDown')
       if (!(await chosen())) throw new Error(`la ligne « ${pick ?? commands} » n’a pas pu être choisie dans la barre de commandes`)
@@ -983,7 +966,7 @@ async function setScene(run, ctx, shot, cleanups) {
       await until(async () => (await barRows(overlay)).some((row) => OPEN_TABS_GROUP.test(row.group) && row.label.includes(title)), `l’onglet ouvert « ${title} »`)
       // The line of the tab is chosen with the arrows, as a person does: the preview shows the tab, not the first line (a search, whose preview
       // names the search engine, or an address).
-      const chosen = () => overlay.evaluate(() => document.querySelector('.results li[role="option"][aria-selected="true"] .label')?.textContent ?? '')
+      const chosen = async () => (await chosenRow(overlay))?.label ?? ''
       for (let step = 0; step < 8 && !(await chosen()).includes(title); step++) await overlay.keyboard.press('ArrowDown')
       if (!(await chosen()).includes(title)) ctx.warnings.push(`${shot.id} : la ligne de l’onglet « ${title} » n’a pas pu être choisie ; l’aperçu montre une autre ligne`)
     }
