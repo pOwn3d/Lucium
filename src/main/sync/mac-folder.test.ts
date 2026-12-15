@@ -481,8 +481,10 @@ describe('what is read of the folder', () => {
     writeFileSync(away, '')
     truncateSync(away, 4096)
     const status = await a.read(NOW + 1000)
-    expect(status).toMatchObject({ notDownloaded: 1, unreadable: 0 })
-    expect(status.files).toEqual([{ id: 'mac-away', state: 'not-downloaded' }])
+    // Windows gives no block count to tell by (mac-folder.ts): the file is read there, holds nothing but zeros and is refused.
+    const state = process.platform === 'win32' ? 'unreadable' : 'not-downloaded'
+    expect(status).toMatchObject(state === 'unreadable' ? { notDownloaded: 0, unreadable: 1 } : { notDownloaded: 1, unreadable: 0 })
+    expect(status.files).toEqual([{ id: 'mac-away', state }])
   })
 
   it('does not follow a link put under the name of a Mac, even to a good file of the group', async () => {

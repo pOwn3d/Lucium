@@ -223,11 +223,12 @@ describe('SyncStore: the shared folder of the Macs', () => {
     expect(store.macFolder().path).toBeNull()
   })
 
-  // The dialog of Windows gives a drive path: only the system that has drives can tell it is absolute (the unit tests of Windows run this one).
-  it.skipIf(process.platform !== 'win32')('takes the absolute path of a drive as a folder', () => {
+  // The dialog gives the absolute path of its system: a drive path on Windows (the unit tests of Windows run that side).
+  it('takes an absolute path of this system as a folder', () => {
+    const folder = process.platform === 'win32' ? 'C:\\Users\\example\\Dossier partagé' : '/Users/example/Dossier partagé'
     const store = new SyncStore(fresh().path)
-    store.setMacFolderPath('C:\\Users\\example\\Dossier partagé')
-    expect(store.macFolder().path).toBe('C:\\Users\\example\\Dossier partagé')
+    store.setMacFolderPath(folder)
+    expect(store.macFolder().path).toBe(folder)
   })
 
   it.each([
