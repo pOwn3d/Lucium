@@ -3,6 +3,7 @@
 // then the sidebar, the panel docked beside the page, the floating sidebar and the popovers all swap sides. `sidebarRight` is the side of the
 // window being laid out: its own choice, else the setting (window-sidebar.ts, `sidebarPlacement`). A docked sidebar is a column `DOCK_WIDTH` wide.
 
+import { PANEL_PLACEMENT } from './panel-scale'
 import { FLOATING_INSET, PAGE_MARGIN, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
 
 export interface Box {
@@ -92,11 +93,34 @@ export function pageInsets(window: { width: number }, stage: { x: number; width:
   return { left, right: Math.max(0, Math.round(window.width - stage.x - stage.width)) }
 }
 
-/** The panels drawn with the shared Sheet or Dialog over the window: they are centred on the page area (`pageInsets`), not on the window. Popovers and the panels that hang from a button are not. */
-export const PAGE_CENTRED_PANELS: ReadonlySet<string> = new Set([
-  'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'welcome', 'arcguide', 'restore', 'problemreport',
-  'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'passphrase', 'extreview', 'passwords'
-])
+/**
+ * The centred panels that are NOT drawn with the shared Sheet or Dialog, so that the page insets mean nothing to them: the lists and the small forms still on the
+ * old `tk-panel` frame (centred by the layer's backdrop alone), and the HTTP login, which is a popover hung from the toolbar. Each has its reason; moving one onto the shared
+ * Sheet takes it off this table (`sheets-page-centre.test.ts` fails while it stays).
+ */
+export const NOT_PAGE_CENTRED_PANELS: Readonly<Record<string, string>> = {
+  filelibrary: 'list panel on the old frame',
+  archive: 'list panel on the old frame',
+  history: 'list panel on the old frame',
+  spaces: 'list panel on the old frame',
+  sessions: 'list panel on the old frame',
+  bookmarks: 'list panel on the old frame',
+  notes: 'list panel on the old frame',
+  discover: 'full panel on the old frame',
+  tabgrid: 'full panel on the old frame',
+  shortcut: 'small form on the old frame',
+  auth: 'popover hung from the toolbar'
+}
+
+/**
+ * The panels drawn with the shared Sheet or Dialog over the window: they are centred on the page area (`pageInsets`), not on the window. It is every centred panel
+ * (`PANEL_PLACEMENT`) but the ones of `NOT_PAGE_CENTRED_PANELS`, so that a panel added to the table is covered unless it is named there. The editors that can hang from
+ * an anchor (`tab`, `favorite`, `workview`, `windowname`, `autoreload`) are in: with no anchor they are the shared Sheet, and with one the insets touch nothing
+ * (`page` only moves the scrim, the sheet and the dialog, not the Popover). The panels that hang from a button are not centred, so not in.
+ */
+export const PAGE_CENTRED_PANELS: ReadonlySet<string> = new Set(
+  (Object.keys(PANEL_PLACEMENT) as Array<keyof typeof PANEL_PLACEMENT>).filter((panel) => PANEL_PLACEMENT[panel] === 'centred' && !(panel in NOT_PAGE_CENTRED_PANELS))
+)
 
 /** The floating sidebar's view: the panel (inset FLOATING_INSET from the edges) and the transparent margin its shadow needs, at the sidebar's side. */
 export function floatingBox(o: { width: number; height: number; sidebarWidth: number; sidebarRight: boolean }): Box {

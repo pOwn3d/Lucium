@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { PAGE_CENTRED_PANELS } from '../../shared/frame-layout'
+import { NOT_PAGE_CENTRED_PANELS, PAGE_CENTRED_PANELS } from '../../shared/frame-layout'
+import { PANEL_PLACEMENT } from '../../shared/panel-scale'
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -11,16 +12,34 @@ describe('sheets and dialogs centred on the page area', () => {
     expect(source).toContain('PAGE_CENTRED_PANELS.has(request.panel) && !this.fullscreenTab')
     expect(source).toContain('request = { ...request, page: this.pageInsetsCss() }')
   })
-  it('leaves the anchored editors, the popovers and the legacy sheets where they are', () => {
-    for (const panel of ['tab', 'favorite', 'windowname', 'autoreload', 'workview', 'site', 'downloads', 'plus', 'commandbar', 'shortcut']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(false)
-    for (const panel of ['leave', 'dialog', 'sitedata', 'cookies', 'share', 'passwords']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)
+  it('centres every shared sheet on the page, the editors that can hang from an anchor and the « what is new » sheet included', () => {
+    for (const panel of ['whatsnew', 'workview', 'windowname', 'autoreload', 'tab', 'favorite', 'leave', 'dialog', 'sitedata', 'cookies', 'share', 'passwords']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)
+  })
+  it('leaves out the panels that hang from a button and the centred ones still on the old frame', () => {
+    for (const panel of ['site', 'downloads', 'plus', 'commandbar', 'shortcut', 'auth', 'history', 'archive', 'notes', 'tabgrid']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(false)
+  })
+  it('names every centred panel, in the set or in the table of the exceptions, so that none is forgotten', () => {
+    const centred = Object.entries(PANEL_PLACEMENT).filter(([, placement]) => placement === 'centred').map(([panel]) => panel)
+    for (const panel of centred) expect(PAGE_CENTRED_PANELS.has(panel) !== (panel in NOT_PAGE_CENTRED_PANELS), panel).toBe(true)
+    // An exception is a centred panel, and a panel that hangs from a button is in neither.
+    for (const panel of Object.keys(NOT_PAGE_CENTRED_PANELS)) expect(centred, panel).toContain(panel)
+    for (const panel of PAGE_CENTRED_PANELS) expect(PANEL_PLACEMENT[panel as keyof typeof PANEL_PLACEMENT], panel).toBe('centred')
   })
   it('keeps every panel of the set, so that none can be dropped unnoticed', () => {
     const expected = [
       'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'welcome', 'arcguide', 'restore', 'problemreport',
-      'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'passphrase', 'extreview', 'passwords'
+      'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'passphrase', 'extreview', 'passwords',
+      'whatsnew', 'workview', 'windowname', 'autoreload', 'tab', 'favorite'
     ]
     expect([...PAGE_CENTRED_PANELS].sort()).toEqual([...expected].sort())
+  })
+  it('does not keep a panel in the exceptions once its file draws the shared Sheet or Dialog', () => {
+    // The panels that have a file of their own: a list or a form on the old frame never renders the shared surfaces.
+    const files: Record<string, string> = { filelibrary: 'FileLibrary', sessions: 'Sessions', bookmarks: 'Bookmarks', notes: 'NotesPanel', discover: 'Discover', tabgrid: 'TabGrid', shortcut: 'ShortcutSheet' }
+    for (const [panel, file] of Object.entries(files)) {
+      expect(panel in NOT_PAGE_CENTRED_PANELS, panel).toBe(true)
+      expect(read(`../../renderer/${file}.tsx`), file).not.toMatch(/<(?:Sheet|SheetFrame|Dialog)\b/)
+    }
   })
   it('reads them in the layer and sets them for the style of the shared surfaces', () => {
     expect(read('../../renderer/OverlayHost.tsx')).toContain("root.setProperty('--page-l', `${request?.page?.left ?? 0}px`)")
