@@ -34,7 +34,7 @@ function on(platform: PlatformId): void {
 afterEach(() => vi.unstubAllGlobals())
 
 const reveal = (platform: PlatformId): string => revealLabel(platform)
-const shareTile = (): boolean => renderToStaticMarkup(createElement(SitePanel)).includes(`aria-label="${t('keybindings.partager')}"`)
+const shareTile = (): boolean => renderToStaticMarkup(createElement(SitePanel)).includes(`class="scc-tile" aria-label="${t('toolbar.partager')}"`)
 
 describe.each(['darwin', 'win32', 'linux'] as const)('the interface on %s', (platform) => {
   it('names the file manager of the system in the bubble and in the list of the downloads', () => {
@@ -48,9 +48,9 @@ describe.each(['darwin', 'win32', 'linux'] as const)('the interface on %s', (pla
   it('offers "Share" in the page actions and in the menu of a note only with a share menu', () => {
     on(platform)
     const mac = platform === 'darwin'
-    // The page actions left the shield panel for the list menu of the toolbar: the panel draws no share tile on any system, and the list
-    // offers « Partager » where the system has a share menu.
-    expect(shareTile()).toBe(false)
+    // The shield panel draws its action tiles again (card 1793): « Partager » is a tile there, in the list of the page actions and in the menu of
+    // a note only where the system has a share menu.
+    expect(shareTile()).toBe(mac)
     const state = (holder.snapshot as { state: ReturnType<typeof createInitialState> }).state
     const offered = siteActions({ url: 'https://exemple.fr/a', host: 'exemple.fr', privateTab: false, privateWindow: false, settings: state.settings, shareSheet: PLATFORM_FACTS[platform].shareSheet, annotateEnabled: false })
     expect(offered.includes('share')).toBe(mac)
