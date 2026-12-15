@@ -197,12 +197,6 @@ describe('the name and the tooltip of an icon button', () => {
   // The tooltip may add the shortcut after it (« Fermer (Échap) », « Reculer de 10 s · ← »), which is no part of a name. Only the buttons that take both from the
   // catalogue with a plain `t('key')` are compared here; a name with the item in it (`{ name }`) or a tooltip that is built (a ternary, `tip(…)`) is read by eye.
   const attributeKey = (attribute: string) => new RegExp(`(?:^|\\s)${attribute}=\\{t\\('([^']+)'\\)\\}`)
-  /** Reviewed one by one, kept as they are: the aria-label key of the button, and why. Each of them goes away when its text is made one. */
-  const REVIEWED: Record<string, string> = {
-    'extpage.recharger': 'the tooltip is the sentence that says what reloading does to an extension',
-    'find-replace.tout-remplacer': 'a text button: its visible text is the name, the tooltip says more',
-    'littlearc.replier-la-liste-des-espaces': 'the tooltip says the key, the name says what folds'
-  }
   const texts = fr as Record<string, unknown>
 
   /** The icon buttons of a source whose tooltip is neither their name nor their name and a shortcut. */
@@ -212,7 +206,7 @@ describe('the name and the tooltip of an icon button', () => {
       if (hasLabelInside(tag.children)) continue
       const tooltipKey = attributeKey('title').exec(tag.attributes)?.[1]
       const nameKey = attributeKey('aria-label').exec(tag.attributes)?.[1]
-      if (!tooltipKey || !nameKey || nameKey in REVIEWED) continue
+      if (!tooltipKey || !nameKey) continue
       const tooltip = texts[tooltipKey]
       const name = texts[nameKey]
       if (typeof tooltip !== 'string' || typeof name !== 'string') continue
@@ -241,37 +235,80 @@ describe('the name and the tooltip of an icon button', () => {
     return undefined
   }
 
-  // The files of the cards that redo them (the Settings, the sidebar and the toolbar, the split view and the mini window): their buttons are aligned there.
-  const OTHER_CARDS = /^(Settings\w*|\w+Settings|settings-parts|Sidebar|SidebarRows|Toolbar\w*|littlearc|SplitBar)\.tsx$/
+  /** The first argument of a call, as written, and the position of its closing parenthesis; `from` is just after the opening one. */
+  function readCall(text: string, from: number): { first: string; end: number } {
+    let depth = 0
+    let quote = ''
+    let first = ''
+    let firstEnd = -1
+    for (let i = from; i < text.length; i++) {
+      const ch = text[i]!
+      if (quote) {
+        if (ch === quote && text[i - 1] !== '\\') quote = ''
+        continue
+      }
+      if (ch === '"' || ch === "'" || ch === '`') quote = ch
+      else if (ch === '(' || ch === '[' || ch === '{') depth++
+      else if (ch === ',' && depth === 0 && firstEnd === -1) firstEnd = i
+      else if (ch === ')' && depth === 0) return { first: text.slice(from, firstEnd === -1 ? i : firstEnd).trim(), end: i }
+      else if (ch === ')' || ch === ']' || ch === '}') depth--
+    }
+    return { first: first || text.slice(from).trim(), end: text.length }
+  }
+
+  /**
+   * An expression with its shortcut helpers taken out: `tip(label, key)`, `withKey(label, command)` and `tipProps(label, keys)` say their label first and the
+   * shortcut after it, so `label` is what is compared with the name.
+   */
+  function withoutShortcutHelpers(expression: string): string {
+    let out = expression
+    for (;;) {
+      const call = /\b(?:tip|tipProps|withKey)\(/.exec(out)
+      if (!call) return out
+      const { first, end } = readCall(out, call.index + call[0].length)
+      out = out.slice(0, call.index) + first + out.slice(end + 1)
+    }
+  }
+
+  /**
+   * The tooltip of a button as written: its `title`, or what the capsule of the shell is given (`{...tipProps(label, keys)}`, and `{...tip(label, command)}` in the
+   * toolbar, where the helper adds the suffix of the shortcut), written as an expression between braces like the other attributes.
+   */
+  function tooltipOf(attributes: string): string | undefined {
+    const title = attributeValue(attributes, 'title')
+    if (title !== undefined) return withoutShortcutHelpers(title)
+    const spread = /\{\s*\.\.\.(?:tipProps|tip)\(/.exec(attributes)
+    return spread ? `{${readCall(attributes, spread.index + spread[0].length).first}}` : undefined
+  }
 
   /**
    * The icon buttons of a source whose tooltip, as written, is not built on their name: the same expression, the name followed by a shortcut
-   * (`${name} (⌥↑)`), or the name unless a refusal says why the button is greyed out (`refusal ?? name`, SPEC § 4.1). Read on the code, so a name or a
-   * tooltip held in a variable or built from the item is judged too.
+   * (`${name} (⌥↑)`, `${name}${suffix}`, `tip(name, key)`), or the name unless a refusal says why the button is greyed out (`refusal ?? name`, SPEC § 4.1). Read on
+   * the code, so a name or a tooltip held in a variable or built from the item is judged too.
    */
   function writtenApart(file: string, source: string): string[] {
     const problems: string[] = []
     for (const tag of tagsOf(withoutComments(source), ['button'])) {
       if (hasLabelInside(tag.children)) continue
-      const tooltip = attributeValue(tag.attributes, 'title')
+      const tooltip = tooltipOf(tag.attributes)
       const name = attributeValue(tag.attributes, 'aria-label')
       if (!tooltip || !name || tooltip === name) continue
-      const nameKey = attributeKey('aria-label').exec(tag.attributes)?.[1]
-      if (nameKey !== undefined && nameKey in REVIEWED) continue
       if (mismatches(file, `<button title=${tooltip} aria-label=${name}><i /></button>`).length === 0 && /^\{t\('[^']+'\)\}$/.test(tooltip) && /^\{t\('[^']+'\)\}$/.test(name)) continue
       // The same choice on both sides (`cut ? t('…-m') : t('…')`): each branch is judged on its texts, as a plain pair is.
       const branches = (value: string) => /^\{(.+?) \? (t\('[^']+'\)) : (t\('[^']+'\))\}$/.exec(value)
       const [tip, said] = [branches(tooltip), branches(name)]
       if (tip && said && tip[1] === said[1] && [2, 3].every((i) => mismatches(file, `<button title={${tip[i]}} aria-label={${said[i]}}><i /></button>`).length === 0)) continue
       const inner = name.startsWith('{') ? name.slice(1, -1) : name
-      if (tooltip.includes(`\${${inner}} (`) || tooltip.includes(`\${${inner}} ·`) || tooltip.includes(`?? ${inner}`) || tooltip.includes(`: ${inner}}`)) continue
+      if (tooltip.startsWith(`{\`\${${inner}}\${`) && /^\w*suffix/i.test(tooltip.slice(inner.length + 7)) || tooltip.includes(`\${${inner}} (`) || tooltip.includes(`\${${inner}} ·`) || tooltip.includes(`?? ${inner}`)) continue
+      // A toggle keeps its name and says its state with `aria-pressed`; its tooltip says what a click does now (« Réactiver le son » on a tab that is muted).
+      if (hasAttribute(tag, 'aria-pressed') && tooltip.includes(`: ${inner}}`)) continue
       problems.push(`${file}:${tag.line} title=${tooltip} aria-label=${name}`)
     }
     return problems
   }
 
-  it('builds the tooltip of every icon button on its name, whatever the name is made of, outside the files other cards redo', () => {
-    expect(sources().filter(([name]) => !OTHER_CARDS.test(name)).flatMap(([name, source]) => writtenApart(name, source))).toEqual([])
+  it('builds the tooltip of every icon button on its name, whatever the name is made of', () => {
+    expect(sources().flatMap(([name, source]) => writtenApart(name, source))).toEqual([])
   })
 
   it('reads a tooltip built apart from its name as one, wherever the name comes from', () => {
@@ -287,9 +324,25 @@ describe('the name and the tooltip of an icon button', () => {
     expect(writtenApart('H.tsx', `<button title={cut ? t('floating-video.couper-le-son-m') : t('floating-video.reactiver-le-son-m')} aria-label={cut ? t('floating-video.reactiver-le-son') : t('floating-video.couper-le-son')}><i /></button>`)).toHaveLength(1)
   })
 
-  it('keeps no reviewed exception whose button is gone', () => {
-    const all = sources().map(([, source]) => source).join('\n')
-    for (const key of Object.keys(REVIEWED)) expect(all, key).toContain(`aria-label={t('${key}')}`)
+  it('reads the tooltip the shell draws (`{...tipProps(label, keys)}`, `{...tip(label, command)}`) and the helpers that add a shortcut to a title', () => {
+    // The toolbar, the docked sidebar and the bar of a pane give their capsule through a spread, not a `title`: the label is the first argument.
+    expect(writtenApart('A.tsx', `<button aria-label={t('toolbar.precedent')} {...tip(t('toolbar.page-precedente'), 'back')}><i /></button>`)).toEqual([
+      "A.tsx:1 title={t('toolbar.page-precedente')} aria-label={t('toolbar.precedent')}"
+    ])
+    expect(writtenApart('B.tsx', `<button aria-label={t('toolbar.precedent')} {...tip(t('toolbar.precedent'), 'back')}><i /></button>`)).toEqual([])
+    expect(writtenApart('C.tsx', `<button aria-label={t('toolbar.precedent')} {...tipProps(t('toolbar.suivant'), keys.length > 0 ? [...keys] : undefined, undefined, side)}><i /></button>`)).toHaveLength(1)
+    // The name and a suffix for the shortcut, as the toolbar builds it.
+    expect(writtenApart('D.tsx', `<button aria-label={t('toolbar.precedent')} {...tipProps(\`\${t('toolbar.precedent')}\${suffix}\`, keys)}><i /></button>`)).toEqual([])
+    expect(writtenApart('E.tsx', `<button aria-label={t('toolbar.precedent')} {...tipProps(\`\${t('toolbar.suivant')}\${suffix}\`, keys)}><i /></button>`)).toHaveLength(1)
+    // `tip(label, key)` and `withKey(label, command)` in a title: the label is judged, the shortcut is not.
+    expect(writtenApart('F.tsx', `<button aria-label={t('toolbar.precedent')} title={tip(t('toolbar.precedent'), key('x'))}><i /></button>`)).toEqual([])
+    expect(writtenApart('G.tsx', `<button aria-label={t('toolbar.precedent')} title={tip(t('toolbar.suivant'), key('x'))}><i /></button>`)).toHaveLength(1)
+    expect(writtenApart('H.tsx', `<button aria-label={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} title={copied ? t('panels.adresse-copiee') : withKey(t('panels.copier-l-adresse'), 'copyUrl')}><i /></button>`)).toEqual([])
+    // A button with a visible text keeps its tooltip as a complement.
+    // A toggle (`aria-pressed`) keeps its name, and its tooltip may say what a click does now; a button that is no toggle may not.
+    expect(writtenApart('K.tsx', `<button aria-pressed={muted} aria-label={t('sidebar.couper-le-son-de-l-onglet')} title={muted ? t('sidebar.reactiver-le-son-de-l-onglet') : t('sidebar.couper-le-son-de-l-onglet')}><i /></button>`)).toEqual([])
+    expect(writtenApart('L.tsx', `<button aria-label={t('sidebar.couper-le-son-de-l-onglet')} title={muted ? t('sidebar.reactiver-le-son-de-l-onglet') : t('sidebar.couper-le-son-de-l-onglet')}><i /></button>`)).toHaveLength(1)
+    expect(writtenApart('J.tsx', `<button aria-label={t('toolbar.precedent')} {...tipProps(t('toolbar.suivant'))}>Texte</button>`)).toEqual([])
   })
 
   it('accepts the name alone and the name followed by a shortcut, and refuses another sentence', () => {
