@@ -299,7 +299,7 @@ describe('the sheet', () => {
     draw()
     await settle()
     const markup = markupOf()
-    expect(markup).toContain('Start without bringing anything over')
+    expect(markup).toContain('Start fresh')
     expect(markup).toContain('Step 1 of 3')
     expect(markup).not.toMatch(/Suivant|Retour|Couleur|profil|espace|Étape/)
   })

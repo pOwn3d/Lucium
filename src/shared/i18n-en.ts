@@ -6464,7 +6464,7 @@ export const en: Record<MessageKey, string> = {
   'summary.nom-sans-adresse-privee': 'The name {host} does not lead to a private address of your local network: nothing is sent to it.',
   'summary.reseau-prive': 'This page is private: its text does not leave this computer, and Ollama is set to another computer. To summarize it, give Ollama an address of this computer in {settingsPath}.',
   'first-launch.recherche': 'Looking for browsers on this computer…',
-  'first-launch.commencer-vide': 'Start without bringing anything over',
+  'first-launch.commencer-vide': 'Start fresh',
   'first-launch.commencer-vide-aide': 'Start empty. You can bring your data over later: Lucium › Import from Another Browser…',
   'first-launch.couleur-de-l-espace': 'Color of the Space “{name}”',
   'first-launch.couleur-actuelle': 'Current color',
