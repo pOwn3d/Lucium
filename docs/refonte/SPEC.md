@@ -518,9 +518,9 @@ Quand le fond de la barre latérale est une image ou une vidéo :
 1. À chaque changement d'image (et une fois par seconde au plus pour une vidéo), mesurer la luminance moyenne et l'écart-type de la zone sous la colonne de texte, sur une vignette réduite à 32 px de large.
 2. Choisir la couleur du voile : `--fenetre` du thème.
 3. Opacité = la plus petite valeur, par pas de 5 %, pour laquelle le contraste entre `--texte` et le mélange (voile + luminance la plus défavorable = moyenne ± 1,5 écart-type) atteint 4,5:1. Minimum 40 %, maximum 92 %.
-4. Flou de 14 px derrière le voile. Avec « Réduire la transparence » : opacité 100 %, sans flou.
+4. Ni flou ni saturation derrière le voile : l'image se voit telle quelle (décision du chef, 15 décembre 2026, carte 1733 ; le flou de 14 px et la saturation de 1,5 sont retirés, la lisibilité repose sur le voile seul). Avec « Réduire la transparence » : opacité 100 %.
 5. Le voile couvre la colonne de lignes et la barre du bas ; les bords (8 px) et les zones vides gardent l'image.
-6. Correctif de la carte 1728 (fond vidéo grisé) : la couleur du voile est `--fenetre` mélangée pour moitié à `--espace` (au lieu de `--fenetre` seul), l'opacité de l'étape 3 est calculée sur ce mélange ; le flou de 14 px s'accompagne d'une saturation de 1,5 derrière le voile ; le voile s'efface (24 px) sous la dernière ligne de la liste, la partie vide de la colonne garde l'image. Avec « Réduire la transparence » : `--fenetre` seul, 100 %, sans flou. Limite connue : en thème clair sur une vidéo sombre, le texte foncé exige toujours un voile clair (40 % à 65 %).
+6. Correctif de la carte 1728 (fond vidéo grisé) : la couleur du voile est `--fenetre` mélangée pour moitié à `--espace` (au lieu de `--fenetre` seul), l'opacité de l'étape 3 est calculée sur ce mélange ; le voile s'efface (24 px) sous la dernière ligne de la liste, la partie vide de la colonne garde l'image. Avec « Réduire la transparence » : `--fenetre` seul, 100 %. Limite connue : en thème clair sur une vidéo sombre, le texte foncé exige toujours un voile clair (40 % à 65 %).
 
 ---
 

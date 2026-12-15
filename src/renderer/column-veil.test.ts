@@ -16,11 +16,11 @@ const rule = (selector: string): string => {
 }
 
 describe('the veil of § 15.3 in the stylesheet of the sidebar', () => {
-  it('is the tinted colour at the measured opacity, blurred and re-saturated behind it, with the picture bare in 8 px at each side', () => {
+  it('is the tinted colour at the measured opacity, with no blur and no saturation behind it, and with the picture bare in 8 px at each side', () => {
     const veil = rule('.sidebar .sidebar-background.veil-auto::after, .sidebar .space-background.veil-auto::after')
     expect(veil).toContain('inset: 0 8px;')
     expect(veil).toContain('color-mix(in srgb, var(--veil-auto-color) var(--veil-auto-opacity), transparent)')
-    expect(veil).toContain('backdrop-filter: blur(var(--veil-auto-blur)) saturate(var(--veil-auto-saturate))')
+    expect(veil).not.toMatch(/backdrop-filter|blur|saturate/)
   })
 
   it('fades out under the last row of the list, so the empty part of the column keeps the picture (card 1728)', () => {
@@ -29,8 +29,8 @@ describe('the veil of § 15.3 in the stylesheet of the sidebar', () => {
     expect(veil).toContain('-webkit-mask-image: linear-gradient(to bottom, currentcolor calc(var(--veil-auto-reach) - 24px), transparent var(--veil-auto-reach))')
   })
 
-  it('stands at 92 %, 14 px, `--fenetre` and the whole column before the first measure, which is what the pure code gives without one', () => {
-    expect(rule('.sidebar .sidebar-background.veil-auto, .sidebar .space-background.veil-auto')).toContain('--veil-auto-opacity: 92%; --veil-auto-blur: 14px; --veil-auto-color: var(--fenetre); --veil-auto-saturate: 1.5; --veil-auto-reach: 100%;')
+  it('stands at 92 %, `--fenetre` and the whole column before the first measure, which is what the pure code gives without one', () => {
+    expect(rule('.sidebar .sidebar-background.veil-auto, .sidebar .space-background.veil-auto')).toContain('--veil-auto-opacity: 92%; --veil-auto-color: var(--fenetre); --veil-auto-reach: 100%;')
   })
 
   it('has the text of the list read `--texte` over it, and not the ink worked out for the gradient of the space', () => {

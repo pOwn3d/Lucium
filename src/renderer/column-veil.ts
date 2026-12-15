@@ -55,7 +55,7 @@ function useListReach(layer: RefObject<HTMLElement | null>, on: boolean): number
 }
 
 /**
- * The custom properties of the veil of a layer of background (`--veil-auto-opacity`, `--veil-auto-blur`), or null while the background is not one that
+ * The custom properties of the veil of a layer of background (`--veil-auto-color`, `--veil-auto-opacity`), or null while the background is not one that
  * gets it (`on` false). Until the first measure, and when a measure fails (a line in the console says why), the veil is the strongest: the text reads
  * whatever the picture is. `roles` are the `--texte` and `--fenetre` the window is drawn with.
  */

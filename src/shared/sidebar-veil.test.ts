@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { AA_TEXT } from './contrast'
-import { THUMBNAIL_WIDTH, VEIL_BLUR_PX, VEIL_EDGE_PX, VEIL_MAX, VEIL_MIN, VEIL_REACH_FADE_PX, VEIL_SATURATE, VEIL_STEP, VEIL_TINT, measureZone, shouldMeasureVideo, sidebarVeil, thumbnailSize, usesColumnVeil, veilGround, veilOpacity, veilReach, veilRegion, veilVars, veiledContrast } from './sidebar-veil'
+import { THUMBNAIL_WIDTH, VEIL_EDGE_PX, VEIL_MAX, VEIL_MIN, VEIL_REACH_FADE_PX, VEIL_STEP, VEIL_TINT, measureZone, shouldMeasureVideo, sidebarVeil, thumbnailSize, usesColumnVeil, veilGround, veilOpacity, veilReach, veilRegion, veilVars, veiledContrast } from './sidebar-veil'
 
 const DARK = { texte: '#F2F2F6', fenetre: '#1E1E25' }
 const LIGHT = { texte: '#1B1A24', fenetre: '#F5F4F8' }
@@ -88,15 +88,15 @@ describe('the opacity of the veil', () => {
 })
 
 describe('the veil', () => {
-  it('is the colour of the window, with a blur of 14 px', () => {
+  it('is the colour of the window, with no blur and no saturation (the picture shows as it is behind it)', () => {
     const veil = sidebarVeil({ mean: 0.5, deviation: 0.1 }, DARK, false)
     expect(veil.color).toBe(DARK.fenetre)
-    expect(veil.blur).toBe(VEIL_BLUR_PX)
+    expect(veil).not.toHaveProperty('blur')
     expect(veil.opacity).toBe(veilOpacity({ mean: 0.5, deviation: 0.1 }, DARK.texte, DARK.fenetre))
   })
 
-  it('is opaque and without blur when the system reduces transparency', () => {
-    expect(sidebarVeil({ mean: 0, deviation: 0 }, DARK, true)).toEqual({ color: DARK.fenetre, opacity: 1, blur: 0 })
+  it('is opaque when the system reduces transparency', () => {
+    expect(sidebarVeil({ mean: 0, deviation: 0 }, DARK, true)).toEqual({ color: DARK.fenetre, opacity: 1 })
   })
 })
 
@@ -143,9 +143,9 @@ describe('the zone under the column of text', () => {
     expect(veilRegion({ width: 1600, height: 800 }, { width: 10, height: 700 })).toBeNull()
   })
 
-  it('gives the stylesheet the opacity in whole percents and the blur in px', () => {
-    expect(veilVars({ color: '#1E1E25', opacity: 0.65, blur: 14 })).toEqual({ '--veil-auto-color': '#1E1E25', '--veil-auto-opacity': '65%', '--veil-auto-blur': '14px' })
-    expect(veilVars(sidebarVeil(null, DARK, true))).toEqual({ '--veil-auto-color': DARK.fenetre, '--veil-auto-opacity': '100%', '--veil-auto-blur': '0px' })
+  it('gives the stylesheet the colour and the opacity in whole percents, and no blur', () => {
+    expect(veilVars({ color: '#1E1E25', opacity: 0.65 })).toEqual({ '--veil-auto-color': '#1E1E25', '--veil-auto-opacity': '65%' })
+    expect(veilVars(sidebarVeil(null, DARK, true))).toEqual({ '--veil-auto-color': DARK.fenetre, '--veil-auto-opacity': '100%' })
   })
 })
 
@@ -177,7 +177,7 @@ describe('a veil that keeps the video alive (card 1728)', () => {
   })
 
   it('is opaque in the plain `--fenetre` when the system reduces transparency, the space colour or not', () => {
-    expect(sidebarVeil(ZONES[1]!, ROLES, true)).toEqual({ color: ROLES.fenetre, opacity: 1, blur: 0 })
+    expect(sidebarVeil(ZONES[1]!, ROLES, true)).toEqual({ color: ROLES.fenetre, opacity: 1 })
   })
 
   it('ends under the last row of the list, with a fade, and covers the whole column when the list reaches the bottom or is not measured', () => {
@@ -198,9 +198,6 @@ describe('a veil that keeps the video alive (card 1728)', () => {
     expect(veilVars(sidebarVeil(ZONES[1]!, ROLES, true), 324)).not.toHaveProperty('--veil-auto-reach')
   })
 
-  it('gives back the colour of what is behind the frost', () => {
-    expect(VEIL_SATURATE).toBeGreaterThan(1)
-  })
 })
 
 // The values of the handoff (§ 15.3), written out: the tests above compare to the constants of the module, which would follow them if they changed.
@@ -223,7 +220,7 @@ describe('the values of § 15.3', () => {
     expect(steps.some((thousandths) => thousandths % 100 === 50)).toBe(true)
   })
 
-  it('blurs by 14 px', () => {
-    expect(sidebarVeil({ mean: 0.5, deviation: 0.1 }, DARK, false).blur).toBe(14)
+  it('does not blur', () => {
+    expect(Object.keys(sidebarVeil({ mean: 0.5, deviation: 0.1 }, DARK, false)).sort()).toEqual(['color', 'opacity'])
   })
 })

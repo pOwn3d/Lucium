@@ -239,7 +239,7 @@ function SpaceBackgroundLayer({ space, className = 'space-background', enabled =
   const background = space.background
   // A layer that is not drawn (the footer's buttons) does not load its picture or video: the file is read only when it shows.
   const src = useSpaceBackgroundMedia(background, enabled)
-  // The veil of § 15.3 (`--fenetre` tinted with the colour of the space, at the opacity the text needs over the zone under it, blurred, and ending under the last row): over a picture or a video whose look was not set by hand.
+  // The veil of § 15.3 (`--fenetre` tinted with the colour of the space, at the opacity the text needs over the zone under it, with no blur, and ending under the last row): over a picture or a video whose look was not set by hand.
   // It replaces the fixed veil of the Fond panel for those, and the text over it is `--texte` (sidebar.css, `.veil-auto`).
   const layer = useRef<HTMLSpanElement>(null)
   const systemDark = useSystemDark()
