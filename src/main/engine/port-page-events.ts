@@ -127,6 +127,11 @@ export interface PageEvents {
   mediaChanged?(): void
   /** The page went full screen (a video's own button, `requestFullscreen()`) or left it. Electron puts the window in full screen but leaves the page where it was: the shell gives the page the window. Only wired for the pages of tabs. */
   fullscreen?(on: boolean): void
+  /**
+   * The address of the link under the pointer changed (Chromium's `update-target-url`): '' when the pointer left the link. The shell shows it in a bubble at
+   * the foot of the page while the pointer is on the link (docs/refonte/SPEC.md § 6.2). Only wired for the pages of tabs.
+   */
+  hoverLink?(url: string): void
   /** Whether the page menu of a link offers "Ouvrir sans l’enregistrer" now (the setting is on). Asked each time the menu opens. */
   canOpenUnsaved?(): boolean
   /** Escape was pressed inside this page. Only wired when provided (the Glance preview closes on it). */

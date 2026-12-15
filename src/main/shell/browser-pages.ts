@@ -3,7 +3,9 @@
 
 
 import { containerSessionKey } from '@shared/private-route'
-import { shell } from 'electron'
+import { screen, shell } from 'electron'
+import { linkBubbleText } from '@shared/link-bubble'
+import { LinkBubble } from './link-bubble'
 import type { ClosedHistory, SidebarState, TabItem } from '@shared/model'
 import { failedAfter } from '@shared/tab-state'
 import { sameData } from '@shared/row-equality'
@@ -179,6 +181,9 @@ export abstract class BrowserPages extends BrowserTools {
       },
       fullscreen: (on) => {
         if (current()) this.htmlFullscreen(tab.id, on)
+      },
+      hoverLink: (url) => {
+        if (current()) this.hoverLink(tab.id, url)
       },
       // The page closed itself: the tab goes with it, as a window closes when its page calls window.close().
       closed: () => this.dispatch({ type: 'tab/close', id: tab.id }),
@@ -701,8 +706,26 @@ export abstract class BrowserPages extends BrowserTools {
     if (changed) this.publish()
   }
 
+  /** The address of a hovered link, in a bubble at the foot of its page (SPEC § 6.2; shared/link-bubble.ts). */
+  protected readonly linkBubble = new LinkBubble(this.win)
+
+  /**
+   * The link under the pointer of a tab's page changed (`url`, '' when the pointer left it): its address is shown at the foot of the page, out of the way of
+   * the pointer, for a page on screen only and never over a page in full screen; anything else takes the bubble off.
+   */
+  protected hoverLink(tabId: string, url: string): void {
+    const text = linkBubbleText(url)
+    const bounds = text !== null && this.visible.has(tabId) && this.fullscreenTab === null ? this.pages.get(tabId)?.shownBounds?.() : null
+    if (text === null || !bounds) return this.linkBubble.hide()
+    const cursor = screen.getCursorScreenPoint()
+    const content = this.win.getContentBounds()
+    void this.linkBubble.show(text, bounds, { x: cursor.x - content.x, y: cursor.y - content.y })
+  }
+
   /** A page went in or out of HTML full screen: while one holds the window it fills it (shared/html-fullscreen.ts). */
   private htmlFullscreen(tabId: string, on: boolean): void {
+    // A page that takes or gives back the window moves the foot of the page the bubble of a hovered link was drawn at: the next link shows it again.
+    this.linkBubble.hide()
     // A page lent to the call mini window has no window to fill: it is asked out at once (the window of its tab would go full screen without it).
     if (on && this.leader.callWindow?.tab() === tabId) return void this.leaveHtmlFullscreen(tabId)
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)

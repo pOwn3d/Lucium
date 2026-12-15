@@ -218,6 +218,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // HTML full screen: Electron makes the window full screen but does not move the page's view, so the shell is told (`PageEvents.fullscreen`).
     wc.on('enter-html-full-screen', () => events.fullscreen?.(true))
     wc.on('leave-html-full-screen', () => events.fullscreen?.(false))
+    // The link under the pointer ('' when it leaves it): the shell shows its address in a bubble at the foot of the page (SPEC § 6.2).
+    wc.on('update-target-url', (_e, url) => events.hoverLink?.(url))
     wc.on('media-paused', () => events.mediaChanged?.())
     // A real click, not the `focus` event: Chromium also focuses a freshly attached view without any user action. `input-event` only hears the frames the
     // page's own process draws: a click in a frame of another site says nothing here (the commands then ask `hasFocus`, see shared/split.ts `commandPane`).

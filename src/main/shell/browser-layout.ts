@@ -148,6 +148,8 @@ export abstract class BrowserLayout extends BrowserPages {
     if (changed) this.reconcileSidePanel()
     // A menu drawn by Lucium is about the tab that was on screen: a shortcut that changes the tab while it is open closes it.
     if (changed) drawnMenus()?.closeIn(this.win)
+    // The bubble of a hovered link was about the page that left the screen.
+    if (changed) this.linkBubble.hide()
     this.reconcileWebPanel()
     for (const id of nextVisible) {
       const tab = state.tabs.find((t) => t.id === id)

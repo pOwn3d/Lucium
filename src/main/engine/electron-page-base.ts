@@ -277,6 +277,10 @@ export abstract class ElectronPageBase {
     return this.radius
   }
 
+  shownBounds(): Bounds | null {
+    return this.attached && !this.loan && !this.win.isDestroyed() ? this.view.getBounds() : null
+  }
+
   raise(): void {
     if (!this.loan && this.attached && !this.win.isDestroyed()) {
       this.win.contentView.addChildView(this.view)
