@@ -8,7 +8,7 @@
 
 import { Children, cloneElement, Fragment, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { FEATURES, type Feature } from '@shared/features'
-import { illustrationOf } from '@shared/settings-illustrations'
+import { illustrationOfRow } from '@shared/settings-illustrations'
 import type { SettingsSubpage, UiSnapshot } from '@shared/ipc'
 import { isModified, settingsPaneLabel, type SettingKey } from '@shared/settings-catalog'
 import { placementOf, type RowPlacement } from '@shared/settings-placement'
@@ -66,10 +66,11 @@ function ResetButton({ keys, label, scope }: { keys: readonly SettingKey[]; labe
   )
 }
 
-/** The "Voir l'effet" button of a setting that has a card, and the card under its row. Null for any other setting, or outside the window. */
+/** The "Voir l'effet" button of a setting that has a card, and the card under its row. Null for any other setting, for a page that has the live preview instead, or outside the window. */
 function useIllustration(settingKey: string | undefined, label: string) {
   const state = useContext(IllustrationContext)
-  const illustration = illustrationOf(settingKey)
+  const page = useContext(PaneContext)
+  const illustration = illustrationOfRow(settingKey, page)
   const panel = useId()
   if (!state || !illustration) return null
   const open = state.open === illustration.key
