@@ -35,6 +35,7 @@ import type { OmniboxAnswer, OmniboxInputRequest, OmniboxRequest } from './omnib
 import type { BackupListing, BackupRestoreResult } from './session-backups'
 import type { LockConfig, LockReply, UnlockRequest } from './lock'
 import type { CookieName, CookieRemoval, CookieSite } from './cookies'
+import type { CertificateReport } from './certificate-info'
 import type { ProxyTestResult } from './proxy'
 import type { UserScriptReply, UserScriptRequest } from './userscript'
 import type { HardwareReply, HardwareRequest } from './web-hardware'
@@ -376,6 +377,8 @@ export interface LuciumApi {
   backUpNow(): Promise<{ ok: boolean; message: string }>
   /** Espaces › Mettre l’espace de côté… for the space on screen (the command bar's route): the shell asks before it closes the pages. */
   asideSpace(): void
+  /** What the page on screen came over (« Certificat » of the site panel): the main process reads it from the active page, this names no address. */
+  pageCertificate(): Promise<CertificateReport>
   /** The cookies of the profile of the space on screen grouped by site (no value). Rejects in a private window, and while the view is off. */
   cookieSites(): Promise<CookieSite[]>
   /** The cookies one site set, by name, with their sizes. */

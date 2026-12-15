@@ -17,6 +17,9 @@ export interface CertificateLike {
   issuerName: string
   validStart: number
   validExpiry: number
+  /** The PEM and the issuer, which the certificate sheet reads (page-certificate.ts); optional: the error page needs neither. */
+  data?: string
+  issuerCert?: CertificateLike
 }
 
 export interface CertificateErrorListenerOptions {
@@ -35,6 +38,8 @@ export interface CertificateErrorListenerOptions {
   strictTransport?: (host: string) => boolean
   /** A certificate refused for the main frame: the page that follows the failure shows it. */
   refused: (host: string, facts: CertificateFacts) => void
+  /** Every certificate error, whatever came of it: what the certificate sheet shows for a page that was refused or let through (page-certificate.ts). */
+  seen?: (host: string, error: string, certificate: CertificateLike) => void
   /** An invalid certificate was let through for a page of `pageHost` (its own, or one of what it loads): the page is not secure. */
   accepted?: (pageHost: string) => void
   /** How the answer is postponed. Only the tests change it. */
@@ -54,6 +59,7 @@ export function certificateErrorListener(options: CertificateErrorListenerOption
   const defer = options.defer ?? ((run: () => void) => void setImmediate(run))
   return (event, url, error, certificate, callback, isMainFrame) => {
     const site = exceptionHost(url)
+    options.seen?.(site, errorName(0, error), certificate)
     const facts: CertificateFacts = {
       fingerprint: certificate.fingerprint,
       subject: certificate.subjectName,

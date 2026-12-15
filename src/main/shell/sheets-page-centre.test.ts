@@ -31,7 +31,7 @@ describe('sheets and dialogs centred on the page area', () => {
   it('keeps every panel of the set, so that none can be dropped unnoticed', () => {
     const expected = [
       'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'welcome', 'arcguide', 'restore', 'problemreport',
-      'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'passphrase', 'extreview', 'passwords',
+      'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'certificate', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'passphrase', 'extreview', 'passwords',
       'whatsnew', 'workview', 'windowname', 'autoreload', 'tab', 'favorite',
       'filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover'
     ]

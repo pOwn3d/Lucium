@@ -217,6 +217,7 @@ const api: LuciumApi = {
   restoreBackup: (id) => ipcRenderer.invoke(Channel.restoreBackup, id),
   backUpNow: () => ipcRenderer.invoke(Channel.backUpNow),
   asideSpace: () => ipcRenderer.send(Channel.asideSpace),
+  pageCertificate: () => ipcRenderer.invoke(Channel.pageCertificate),
   cookieSites: () => ipcRenderer.invoke(Channel.cookieSites),
   cookieNames: (host) => ipcRenderer.invoke(Channel.cookieNames, host),
   removeCookieSite: (host) => ipcRenderer.invoke(Channel.cookieRemoveSite, host),

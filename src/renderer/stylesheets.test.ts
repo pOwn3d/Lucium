@@ -68,6 +68,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'space-menu.css': {},
   'tidy-panel.css': {},
   'dead-tabs.css': {},
+  'certificate.css': {},
   'restore-sheet.css': {},
   'sync-conflict.css': {},
   // The bar over each pane of a split view (SPEC § 18.5).

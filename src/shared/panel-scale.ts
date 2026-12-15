@@ -300,6 +300,7 @@ export const PANEL_PLACEMENT: Record<OverlayRequest['panel'], 'centred' | 'place
   passphrase: 'centred',
   qr: 'centred',
   json: 'centred',
+  certificate: 'centred',
   translate: 'centred',
   translatepop: 'placed',
   translateselection: 'placed',

@@ -11,6 +11,9 @@ import { findPattern, usesOwnEngine } from '@shared/regex-find'
 import { physicalKey } from '@shared/keybindings'
 import { isClosedPageUrl } from '@shared/closed-history'
 import type { LoadFailure } from '@shared/dead-tabs'
+import type { CertificateReport } from '@shared/certificate-info'
+import { pageCertificate } from './page-certificate'
+import { ownSessionOf, sharedDebugger } from './own-session'
 import { inspectDevToolsAt, showDevTools } from './devtools-open'
 import { restorableHistory } from './history-restore'
 import type { ReaderOutcome } from './reader-mode'
@@ -299,6 +302,44 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
   }
   showsError(): boolean {
     return this.errors.showsErrorPage()
+  }
+  certificate(): Promise<CertificateReport> {
+    if (this.gone) return Promise.resolve({ state: 'none', reason: 'unavailable' })
+    return pageCertificate({
+      url: () => this.webContents.getURL(),
+      failure: () => this.errors.loadFailure(),
+      untrusted: () => this.errors.certificateUntrusted(),
+      seen: (host) => this.errors.seenCertificate(host),
+      chain: (origin) => this.certificateChain(origin)
+    })
+  }
+  /**
+   * The certificates Chromium holds for the origin of the page (`Network.getCertificate`): read through the protocol session Lucium shares on the page
+   * (own-session.ts), joined for this one command and left at once; someone else's session (an extension's, DevTools) is used as it is, never taken.
+   * Null when the protocol cannot say: the sheet then says the certificate could not be read.
+   * LIMIT, measured on Chromium 159 (headless, a page over a local TLS server): `Network.getCertificate` answers only for responses that came while the
+   * `Network` domain was enabled (enable before the load: one certificate; enable after it: none). Lucium enables nothing, so for a page that loaded without
+   * error this answers an empty list unless an extension's debugger or the DevTools had the domain on. Not measured on Electron 45 itself (no window may be
+   * opened here). The variant that would hold for every page is a recorder in `session.setCertificateVerifyProc` (it gets the certificate and its issuers for
+   * each verification and answers -3, Chromium's own verdict): it changes the verification path of every session, so it waits for a decision and an engine run.
+   */
+  private async certificateChain(origin: string): Promise<readonly unknown[] | null> {
+    const wc = this.webContents
+    const dbg = sharedDebugger(ownSessionOf(wc, wc.debugger), wc.debugger, 'certificate', () => undefined)
+    let joined = false
+    try {
+      if (!dbg.isAttached()) {
+        dbg.attach()
+        joined = true
+      }
+      const answer = (await dbg.sendCommand('Network.getCertificate', { origin })) as { tableNames?: unknown } | null
+      return Array.isArray(answer?.tableNames) ? answer.tableNames : null
+    } catch (error) {
+      console.warn(`[certificate] page ${this.id}: the certificate of ${new URL(origin).host} could not be read:`, error instanceof Error ? error.message : String(error))
+      return null
+    } finally {
+      if (joined && !this.gone) dbg.detach()
+    }
   }
   crashed(): boolean {
     return !this.gone && this.webContents.isCrashed()

@@ -47,7 +47,8 @@ describe('the foot of the panel', () => {
     const container = await panel()
     expect(container.querySelector('.scc-more')).toBeNull()
     expect(container.querySelector('.scc-site-settings')).toBeNull()
-    expect(container.querySelector('.scc-footer button')).toBeNull()
+    // The only button of the foot opens the certificate sheet; none of them acts on the data of the site.
+    expect([...container.querySelectorAll('.scc-footer button')].map((one) => one.className)).toEqual(['scc-cert'])
     await open(container, 'data')
     expect([...container.querySelectorAll('.scc-setting strong')].map((one) => one.textContent)).toContain(t('site-panel.effacer-les-donnees'))
   })

@@ -528,6 +528,13 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
           <SizedIcon name={CONNECTION_GLYPHS[connection]} size={14} />
           {connection === 'secure' ? t('site-panel.securise') : untrusted && connection === 'insecure' ? t('site-panel.non-securise-certificat-accepte') : connection === 'insecure' ? t('site-panel.non-securise') : t('site-panel.page-locale')}
         </span>
+        {/* The certificate of the page on screen, read by the main process: an https page has one, an http page says it has none. A page of no server has nothing to show. */}
+        {connection !== 'none' && (
+          <button type="button" className="scc-cert" onClick={() => act.openOverlay({ panel: 'certificate' })}>
+            {t('site-panel.certificat')}
+            <SizedIcon name="chevron-right" size={12} />
+          </button>
+        )}
       </div>
     </div>
   )

@@ -3,6 +3,7 @@
 
 
 import type { LittleOrigin } from '@shared/little'
+import type { CertificateReport } from '@shared/certificate-info'
 import { fakeFillPlan, generateIdentity } from '@shared/fake-fill'
 import { clipboard, type WebContentsView } from 'electron'
 import { parseMessagesSize } from '@shared/message-view'
@@ -83,6 +84,21 @@ export abstract class BrowserCommands extends BrowserOverlay {
   isDeveloperPage(): boolean {
     const state = this.store.get()
     return isDeveloperUrl(activeTab(state)?.url, state.settings.developerHosts)
+  }
+
+  /**
+   * What the page on screen came over, for the certificate sheet. The page is this window's active one: nothing the interface sends says which. A page that cannot
+   * say (gone, the protocol refused) is « unavailable », and the journal says why.
+   */
+  async activeCertificate(): Promise<CertificateReport> {
+    const page = this.activePage()
+    if (!page) return { state: 'none', reason: 'local' }
+    try {
+      return await page.certificate()
+    } catch (error) {
+      console.warn('[certificate] the certificate of the page on screen could not be read:', error instanceof Error ? error.message : String(error))
+      return { state: 'none', reason: 'unavailable' }
+    }
   }
 
   /** Runs a script in the selected tab's page (the menu's page commands: transformations, jump to selection…). */

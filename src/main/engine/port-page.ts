@@ -6,6 +6,7 @@ import type { FormFieldHint } from '@shared/fake-fill'
 import type { FindOptions } from '@shared/ipc'
 import type { PageProbe } from '@shared/sleep'
 import type { LoadFailure } from '@shared/dead-tabs'
+import type { CertificateReport } from '@shared/certificate-info'
 import type { DevToolsOutcome, DevToolsRequest } from '@shared/devtools-request'
 import type { WebRtcPolicy } from '@shared/fingerprint'
 import type { PageTools, ToolCommand } from '@shared/page-tools'
@@ -70,6 +71,12 @@ export interface PageNavigation {
    * certificate refused, or the error status of its main document. Null for a page that loaded (shared/dead-tabs.ts decides which make a dead tab).
    */
   loadFailure(): LoadFailure | null
+  /**
+   * What the page on screen came over, for the certificate sheet (« Certificat » of the site panel): the certificate it was accepted with, the one that was
+   * refused or let through, or why there is none (an http address, a page of no server). Read from the page itself, never from an address given by the caller;
+   * nothing goes over the network.
+   */
+  certificate(): Promise<CertificateReport>
   /** Whether one of our error pages is on screen or on its way (the site does not answer, a certificate is refused, the page crashed): what the page now shows is not a page of the site. */
   showsError(): boolean
   /** Whether the renderer of the page is gone after a crash: its document, and anything typed in it, no longer exists. */

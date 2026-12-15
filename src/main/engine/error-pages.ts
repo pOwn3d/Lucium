@@ -34,7 +34,8 @@ import {
 } from '@shared/error-pages'
 import { isNavigableUrl } from '@shared/url'
 import type { LoadFailure } from '@shared/dead-tabs'
-import { certificateErrorListener } from './certificate-error'
+import { certificateErrorListener, type CertificateLike } from './certificate-error'
+import type { SeenCertificate } from './page-certificate'
 import { strictTransportHosts } from './strict-transport'
 import { strictTransportStore, type StoredSession } from './strict-transport-store'
 import type { UpgradeFailure } from './https-upgrade'
@@ -44,6 +45,9 @@ import { focusGate } from './focus-gate'
 import { safeGate } from './safe-gate'
 import { typoGate } from './typo-gate'
 import type { Bounds } from './types'
+
+/** How many hosts' certificates a page remembers for the certificate sheet. */
+const SEEN_CERTIFICATES_MAX = 20
 
 /** After a hung renderer is ended on purpose to reload the page, the « gone » it reports within this long is ours, not a crash to show. */
 const ENDED_ON_PURPOSE_MS = 5000
@@ -121,6 +125,7 @@ export class PageErrors {
         refused: (site, facts) => {
           this.lastCertificate = { host: site, facts }
         },
+        seen: (site, error, certificate) => this.noteSeenCertificate(site, error, certificate),
         accepted: () => host.certificateAccepted?.()
       })
     )
@@ -197,6 +202,20 @@ export class PageErrors {
    */
   certificateUntrusted(): boolean {
     return !this.wc.isDestroyed() && certificateExceptions.isUntrusted(this.wc.session, exceptionHost(this.wc.getURL()))
+  }
+
+  /** The last certificate each host showed that was not trusted, with the error: the certificate sheet reads it (page-certificate.ts). Bounded, oldest first out. */
+  private readonly seenCertificates = new Map<string, SeenCertificate>()
+
+  private noteSeenCertificate(host: string, error: string, certificate: CertificateLike): void {
+    this.seenCertificates.delete(host)
+    this.seenCertificates.set(host, { error, certificate })
+    if (this.seenCertificates.size > SEEN_CERTIFICATES_MAX) this.seenCertificates.delete(this.seenCertificates.keys().next().value!)
+  }
+
+  /** What the `certificate-error` event last gave for `host` on this page, or null. */
+  seenCertificate(host: string): SeenCertificate | null {
+    return this.seenCertificates.get(host) ?? null
   }
 
   /** Whether one of our error pages is on screen or on its way: its buttons carry the nonce that lets a certificate error through, which the DevTools protocol could read. */

@@ -1,0 +1,18 @@
+/*
+ * « Certificat » (CertificateSheet.tsx): the sheet of ui/surfaces.tsx with a list of facts. Tokens only; the sheet gives the header, the foot and the
+ * scrolling of the body, this lays the facts out as a label over its value. The hashes are long and unbroken: they wrap instead of widening the sheet.
+ */
+.lu .cert-body { display: flex; flex-direction: column; gap: var(--e-3); padding: 0 var(--e-4) var(--e-2); }
+.lu .cert-reason { display: block; margin-top: var(--e-1); }
+.lu .cert-note { margin: 0; font-size: var(--t-aide); color: var(--texte-2); }
+.lu .cert-note.failed { color: var(--danger); }
+.lu .cert-facts { display: flex; flex-direction: column; gap: var(--e-3); margin: 0; }
+.lu .cert-fact { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; }
+.lu .cert-fact dt { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
+.lu .cert-fact dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); margin: 0; min-width: 0; color: var(--texte); overflow-wrap: anywhere; }
+.lu .cert-main { font-weight: var(--g-fort); }
+.lu .cert-sub { color: var(--texte-2); }
+.lu .cert-names, .lu .cert-chain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-1); width: 100%; }
+.lu .cert-chain li { display: flex; flex-direction: column; gap: var(--e-1); }
+.lu .cert-print { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
+.lu .cert-hash { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--t-aide); overflow-wrap: anywhere; word-break: break-all; }

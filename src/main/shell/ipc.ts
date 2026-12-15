@@ -63,6 +63,7 @@ import { startClearEverything } from './clear-everything'
 import { ExportCryptoError, PASSPHRASE_MAX, exportErrorMessage } from '../export-crypto'
 import { exportText, parseExportRequest } from '../export-file'
 import { registerPrivacyIpc } from './privacy-ipc'
+import { registerCertificateIpc } from './certificate-ipc'
 import { getWindowManager } from './window-manager-holder'
 import { registerHardwareIpc } from './hardware-ipc'
 import { registerClipboardIpc } from './clipboard-ipc'
@@ -216,6 +217,9 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
       return store.get().settings.translateLocal && isPlusAnchor(r.anchor)
     case 'qr':
       return typeof r.text === 'string' && r.text.length > 0 && r.text.length <= QR_TEXT_MAX && store.get().settings.qrCode
+    // Nothing to choose: the sheet asks for the certificate of the page on screen (`pageCertificate`), so a request that carries something is no more than ignored.
+    case 'certificate':
+      return true
     // Off by default; a private window may open it (it keeps nothing, and the text never crosses a channel).
     case 'json':
       return store.get().settings.jsonFormatter
@@ -752,6 +756,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerSyncIpc(ipcMain, guard, browser)
   registerFileLibraryIpc(ipcMain, guard, browser)
   registerPasswordIpc(ipcMain, guard, browser)
+  registerCertificateIpc(ipcMain, guard, browser)
   registerPrivacyIpc(ipcMain, guard, browser, store, () => void getWindowManager().openPrivate({ commandBar: true }))
   registerHardwareIpc(ipcMain, guard, browser)
   registerClipboardIpc(ipcMain, guard, clipboard)

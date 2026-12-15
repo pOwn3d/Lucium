@@ -177,6 +177,8 @@ export const Channel = {
   passwords: 'lucium:passwords',
   /** The file library: list, open, show (shell/file-library.ts). Ids only, never a path of the interface's own. */
   fileLibrary: 'lucium:file-library',
+  /** The certificate of the page on screen, for the sheet of the site panel (shell/certificate-ipc.ts). No argument: the main process reads the active page. */
+  pageCertificate: 'lucium:page-certificate',
   cookieSites: 'lucium:cookie-sites',
   cookieNames: 'lucium:cookie-names',
   cookieRemoveSite: 'lucium:cookie-remove-site',

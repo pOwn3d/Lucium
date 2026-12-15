@@ -292,6 +292,8 @@ type OverlayPanelRequest =
   | { panel: 'qr'; text: string }
   /** Outils › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
   | { panel: 'json' }
+  /** « Certificat » of the site panel: the certificate of the page on screen, read by the main process (`pageCertificate`). Carries nothing: the interface names no address. */
+  | { panel: 'certificate' }
   /** Page › Traduire cette page… (only while the function is on): translates the text of the page on screen on this computer. */
   | { panel: 'translate' }
   /** « Traduire la sélection » (page menu): the bubble at the place of the click. Main-only: it carries the translated text; no `text` and no `error`: under way. */
