@@ -460,3 +460,39 @@ describe('the mark of a tab an extension captures the sound of', () => {
     expect(browser.names()).not.toContain('stopTabCapture')
   })
 })
+
+describe('the ids the interface names', () => {
+  const TAB = 'tab-1'
+  const long = (): string => 'x'.repeat(257)
+  /** The requests that name one id, with the call each makes on the browser. */
+  const requests: ReadonlyArray<readonly [string, (id: unknown) => unknown[], string]> = [
+    [Channel.tabMute, (id) => [id], 'toggleMute'],
+    [Channel.sleepTab, (id) => [id], 'sleepNow'],
+    [Channel.thawTab, (id) => [id], 'thawTab'],
+    [Channel.tabAddress, (id) => [id, 'https://a.example/'], 'setTabAddress'],
+    [Channel.floatingVideoTab, (id) => [id, 'show'], 'floatingVideoTab'],
+    [Channel.stopTabCapture, (id) => [id], 'stopTabCapture'],
+    [Channel.togglePhonePreview, (id) => [id], 'togglePhonePreview'],
+    [Channel.blockedHosts, (id) => [id], 'blockedHosts'],
+    [Channel.blockedCount, (id) => [id], 'blockedCount'],
+    [Channel.tabResources, (id) => [id], 'tabResources'],
+    [Channel.answerPermission, (id) => [id, true, false], 'answerPermissionFromPanel'],
+    [Channel.answerAuth, (id) => [id, { username: 'a', password: 'b' }], 'answerAuth'],
+    [Channel.answerDialog, (id) => [id, { value: 'x' }], 'answerDialog'],
+    [Channel.answerLeave, (id) => [id, true], 'answerLeave'],
+    [Channel.answerPassphrase, (id) => [id, 'x'], 'answerPassphrase'],
+    [Channel.answerExtensionReview, (id) => [id, true], 'answerExtensionReviewFromPanel'],
+    [Channel.setScrollSynced, (id) => [id, true], 'setScrollSynced'],
+    [Channel.zapStart, (id) => ['a.example', id], 'startZap']
+  ]
+
+  it.each(requests)('%s takes an id of a request, and no text of a document, a number or an empty text', async (channel, argsOf, call) => {
+    await message(UI, channel, ...argsOf(TAB))
+    expect(browser.names(), channel).toContain(call)
+    for (const wrong of [long(), 'x'.repeat(5_000_000), '', '__proto__', 12, null, {}, [TAB]]) {
+      browser.calls.length = 0
+      await message(UI, channel, ...argsOf(wrong))
+      expect(browser.names(), `${channel}: ${typeof wrong}`).not.toContain(call)
+    }
+  })
+})

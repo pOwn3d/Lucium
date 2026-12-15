@@ -37,6 +37,9 @@ export const isRecordKey = (value: unknown): value is string => typeof value ===
 
 export const cleanId = (value: unknown): string | null => (typeof value === 'string' && value !== '' && value.length <= ID_MAX && value !== '__proto__' ? value : null)
 
+/** Whether a value the interface sends can be the id of a tab, a request, a split or a profile: a text of 1 to 256 characters, so that a huge one is never cloned, compared or logged. */
+export const isId = (value: unknown): value is string => cleanId(value) !== null
+
 const CONTROL = /\p{Cc}/gu
 /** A line of text shown in the interface: control characters (a stray newline, NUL, escape) become spaces, and it stops at `max`. */
 export const printable = (value: unknown, max: number): string | null => (typeof value === 'string' ? cutText(value.replace(CONTROL, ' '), max) : null)

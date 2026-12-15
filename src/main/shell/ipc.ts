@@ -88,7 +88,7 @@ import { LOCAL_FILES_MAX, localFileUrls } from '@shared/local-documents'
 import { DROPPED_LINKS_MAX, droppedLinkUrls } from '@shared/dropped-links'
 import { isHistoryDay } from '@shared/history-days'
 import { isHistoryRange } from '@shared/history-range'
-import { HISTORY_URL_MAX, TAB_URL_MAX } from '@shared/state-clean'
+import { HISTORY_URL_MAX, TAB_URL_MAX, isId } from '@shared/state-clean'
 import type { DefaultBrowserOutcome } from '@shared/default-browser'
 import { isDefaultBrowser, makeDefaultBrowser } from './default-browser'
 import { systemDefaultBrowserPorts } from './default-browser-ports'
@@ -242,7 +242,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     })
   // A tab the interface names by its id, for a request that acts outside the reducer: the interface was never shown a tab a lock hides, so an id of one
   // (forged, or kept from before the lock) reaches nothing, as for the menus and the readable mode.
-  const shownTab = (tabId: unknown): tabId is string => typeof tabId === 'string' && !browser.namesLockedTarget({ id: tabId })
+  const shownTab = (tabId: unknown): tabId is string => isId(tabId) && !browser.namesLockedTarget({ id: tabId })
 
   ipcMain.handle(Channel.getSnapshot, (e) => (guard(e.sender, Channel.getSnapshot) ? browser.snapshot() : null))
 
@@ -362,7 +362,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
   on<[string, unknown]>(Channel.answerPassphrase, (id, passphrase) => {
     // The passphrase goes to the question that asked for it (the restore of an encrypted export) and nowhere else.
-    if (typeof id === 'string' && (passphrase === null || (typeof passphrase === 'string' && passphrase.length <= PASSPHRASE_MAX))) browser.answerPassphrase(id, passphrase)
+    if (isId(id) && (passphrase === null || (typeof passphrase === 'string' && passphrase.length <= PASSPHRASE_MAX))) browser.answerPassphrase(id, passphrase)
   })
   ipcMain.handle(Channel.exportBookmarks, async (e, raw: unknown) => {
     if (!guard(e.sender, Channel.exportBookmarks)) return { path: null, message: t('feature.demande-refusee') }
@@ -411,10 +411,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   // The button « Contraste de la page » of the toolbar: a click on it. The tab is the interface's word, so a tab a lock hides is left alone, as for a menu.
   on<[unknown]>(Channel.togglePhonePreview, (id) => {
-    if (typeof id === 'string' && !browser.namesLockedTarget({ id })) browser.togglePhonePreview(id)
+    if (shownTab(id)) browser.togglePhonePreview(id)
   })
-  on<[string]>(Channel.toggleReadable, (id) => {
-    if (typeof id === 'string' && !browser.namesLockedTarget({ id })) toggleReadableSite(browser, store, id)
+  on<[unknown]>(Channel.toggleReadable, (id) => {
+    if (shownTab(id)) toggleReadableSite(browser, store, id)
   })
 
   on<[string, DownloadCommand]>(Channel.downloadAction, (id, command) => {
@@ -438,17 +438,17 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
 
   on<[string, boolean, boolean]>(Channel.answerPermission, (id, allow, remember) => {
-    if (typeof id === 'string') browser.answerPermissionFromPanel(id, allow === true, remember === true)
+    if (isId(id)) browser.answerPermissionFromPanel(id, allow === true, remember === true)
   })
 
   // The credentials stay in this handler's arguments: they are never logged, stored or put in the state.
   on<[string, unknown]>(Channel.answerAuth, (id, credentials) => {
-    if (typeof id === 'string') browser.answerAuth(id, credentialsOf(credentials))
+    if (isId(id)) browser.answerAuth(id, credentialsOf(credentials))
   })
 
   // The sheet of an extension (install or update from the Web Store): the answer of the window that shows it; any other id does nothing.
   on<[unknown, unknown, unknown]>(Channel.answerExtensionReview, (id, allow, proxy) => {
-    if (typeof id === 'string' && typeof allow === 'boolean') browser.answerExtensionReviewFromPanel(id, allow, proxy === true)
+    if (isId(id) && typeof allow === 'boolean') browser.answerExtensionReviewFromPanel(id, allow, proxy === true)
   })
 
   // The sheet « Lucium {version} est disponible »: one word of three, read again by the browser; any other message does nothing.
@@ -493,7 +493,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   // The value typed in the box of a page's prompt() stays in this handler's arguments: it goes to the page, and is never logged or stored.
   on<[string, unknown]>(Channel.answerDialog, (id, answer) => {
-    if (typeof id !== 'string') return
+    if (!isId(id)) return
     const parsed = parsePromptAnswer(answer)
     // An answer that is not one is a cancel, not a box left open: the page is waiting for it.
     if (!parsed) console.warn('[dialog] the interface sent an answer that is not one; the box is cancelled')
@@ -508,7 +508,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   // The panel of ⌃Tab shows the same pictures as the hover card (none while the cards are switched off). A picture of a page of a locked space is a
   // picture of what the lock hides: `Thumbnails.get` gives none, for the card as for the panel.
   browser.setThumbnailSource({ get: (tabId) => thumbnails.current()?.get(tabId) ?? null, forgetLocked: () => thumbnails.current()?.forgetLocked() })
-  ipcMain.handle(Channel.tabThumbnail, (e, tabId: unknown) => (guard(e.sender, Channel.tabThumbnail) && typeof tabId === 'string' ? (thumbnails.current()?.get(tabId) ?? null) : null))
+  ipcMain.handle(Channel.tabThumbnail, (e, tabId: unknown) => (guard(e.sender, Channel.tabThumbnail) && isId(tabId) ? (thumbnails.current()?.get(tabId) ?? null) : null))
 
   ipcMain.handle(Channel.blockedCount, (e, tabId: unknown) => (guard(e.sender, Channel.blockedCount) && shownTab(tabId) ? browser.blockedCount(tabId) : 0))
   ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && shownTab(tabId) ? browser.blockedHosts(tabId) : []))
@@ -542,7 +542,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   on<[unknown, unknown]>(Channel.moveTabsToSpace, (ids, spaceId) => {
     // A tab the lock hides is not the interface's to move: it never saw it.
-    if (Array.isArray(ids) && ids.length <= TAB_IDS_MAX && ids.every((id) => typeof id === 'string') && typeof spaceId === 'string' && !browser.namesLockedTarget({ ids })) moveTabsToSpace(browser, store, win, ids as string[], spaceId)
+    if (Array.isArray(ids) && ids.length <= TAB_IDS_MAX && ids.every(isId) && isId(spaceId) && !browser.namesLockedTarget({ ids })) moveTabsToSpace(browser, store, win, ids as string[], spaceId)
   })
 
   // Tab rows of the sidebar start or end a drag: the other windows take a drop of them (the drop names a place of the list, never the tabs).
@@ -657,7 +657,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
   // "Quitter ce site ?": only an explicit true leaves the page; anything else is staying.
   on<[string, unknown]>(Channel.answerLeave, (id, leave) => {
-    if (typeof id === 'string') browser.answerLeave(id, leave === true)
+    if (isId(id)) browser.answerLeave(id, leave === true)
   })
   on<[]>(Channel.whatsNewDismiss, () => browser.dismissWhatsNew())
 
@@ -671,7 +671,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[]>(Channel.closeSidePanel, () => browser.closeSidePanel())
 
   on<[string, string]>(Channel.zapStart, (host, id) => {
-    if (typeof host === 'string' && host.length > 0 && host.length < 254 && typeof id === 'string') void browser.startZap(host, id)
+    if (typeof host === 'string' && host.length > 0 && host.length < 254 && isId(id)) void browser.startZap(host, id)
   })
 
   on<[]>(Channel.clearSiteData, () => {
@@ -708,7 +708,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   // A tab row of the sidebar starts or ends a drag; the veil over the page answers with the zone of the drop. Anything else does nothing.
   on<[unknown, unknown]>(Channel.splitDrag, (phase, tabId) => {
-    if (phase === 'start' && typeof tabId === 'string' && tabId.length > 0 && tabId.length <= 256) browser.beginSplitDrag(tabId)
+    if (phase === 'start' && isId(tabId)) browser.beginSplitDrag(tabId)
     else if (phase === 'end') browser.endSplitDrag()
   })
   on<[unknown]>(Channel.splitDrop, (zone) => {
@@ -735,13 +735,13 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
   // The mark of a tab an extension captures the sound of: the person stops the capture. Only a tab id is taken; the browser asks the engine what runs.
   on<[unknown]>(Channel.stopTabCapture, (tabId) => {
-    if (typeof tabId === 'string' && tabId.length > 0 && tabId.length <= 256 && shownTab(tabId)) browser.stopTabCapture(tabId)
+    if (shownTab(tabId)) browser.stopTabCapture(tabId)
   })
   on<[unknown]>(Channel.sleepTab, (tabId) => {
     if (shownTab(tabId)) void browser.sleepNow(tabId)
   })
-  on<[string]>(Channel.thawTab, (tabId) => {
-    if (typeof tabId === 'string') void browser.thawTab(tabId)
+  on<[unknown]>(Channel.thawTab, (tabId) => {
+    if (isId(tabId)) void browser.thawTab(tabId)
   })
   on<[unknown, unknown]>(Channel.tabAddress, (tabId, input) => {
     if (shownTab(tabId) && typeof input === 'string') browser.setTabAddress(tabId, input.slice(0, 2048))
@@ -752,7 +752,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
 
   on<[string, boolean]>(Channel.setScrollSynced, (splitId, on) => {
-    if (typeof splitId === 'string' && typeof on === 'boolean') browser.setScrollSynced(splitId, on)
+    if (isId(splitId) && typeof on === 'boolean') browser.setScrollSynced(splitId, on)
   })
 
   registerFeatureIpc(ipcMain, guard, browser, store, win)

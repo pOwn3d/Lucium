@@ -52,6 +52,6 @@ describe('the channel of the hosts blocked on a tab', () => {
     expect(Channel.blockedHosts).toBe('lucium:blocked-hosts')
     expect(source('../../preload/index.ts')).toContain('blockedHosts: (tabId) => ipcRenderer.invoke(Channel.blockedHosts, tabId)')
     expect(source('ipc.ts')).toContain("ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && shownTab(tabId) ? browser.blockedHosts(tabId) : []))")
-    expect(source('ipc.ts')).toContain("const shownTab = (tabId: unknown): tabId is string => typeof tabId === 'string' && !browser.namesLockedTarget({ id: tabId })")
+    expect(source('ipc.ts')).toContain("const shownTab = (tabId: unknown): tabId is string => isId(tabId) && !browser.namesLockedTarget({ id: tabId })")
   })
 })

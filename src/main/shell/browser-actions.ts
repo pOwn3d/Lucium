@@ -370,7 +370,7 @@ export abstract class BrowserActions extends BrowserNetwork {
 
   /** Erases a profile's cookies, storage, cache, container sessions and visit history; its open tabs reload so they do not keep showing a signed-in page (see `eraseProfile`). */
   async clearProfile(profileId: string, keepHosts: readonly string[] = [], erased: readonly string[] = [profileId]): Promise<void> {
-    if (!PROFILE_ID.test(profileId)) throw new Error(`Invalid profile id: ${profileId}`)
+    if (!PROFILE_ID.test(profileId)) throw new Error(`Invalid profile id: ${JSON.stringify(String(profileId)).slice(0, 40)}`)
     await eraseProfile(
       {
         // The pages read in this profile's session and kept for later go whole, the spared sites too, like the history.
