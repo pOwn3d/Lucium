@@ -633,11 +633,6 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'La page Extensions, ouverte dans un onglet, avec l’extension Surligneur chargée depuis un dossier',
     'The Extensions page, open in a tab, with the Highlighter extension loaded from a folder'
   )),
-  // The panel is cropped whole: its section of the extensions is the one unfolded, with the puzzle-piece button at the end of the row.
-  direct('fn-extensions-page', undefined, t('Page Extensions depuis le panneau du site', 'Extensions page from the site panel'), t(
-    'Le panneau « Infos et réglages du site » : la rangée des extensions et son bouton en pièce de puzzle qui ouvre la page Extensions',
-    'The “Site Info and Settings” panel: the extensions row and its puzzle-piece button that opens the Extensions page'
-  ), { space: 'work', tab: 'notes', siteExtensions: true }, overlayCrop('.scc')),
   direct('fn-gestionnaire-taches', undefined, t('Gestionnaire de tâches', 'Task manager'), t(
     'Le gestionnaire de tâches de Lucium : chaque onglet et chaque processus, avec sa mémoire et son processeur',
     'The Lucium task manager: each tab and each process, with its memory and CPU'

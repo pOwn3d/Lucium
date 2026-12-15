@@ -1134,30 +1134,6 @@ async function setScene(run, ctx, shot, cleanups) {
     })
   }
 
-  if (scene.siteExtensions) {
-    // The same extension, then the panel of the site with its section of the extensions unfolded (folded again after the shot: the choice is kept by the panel).
-    const name = demo.extensionManifest(lang).name
-    await loadExtensionFolder(run, ctx, name, ctx.extensions[lang], cleanups)
-    await bridge(shell, 'openOverlay', { panel: 'site' })
-    const overlay = await overlayPage(run)
-    await overlay.locator('.scc').waitFor({ timeout: 15_000 })
-    const section = overlay.locator('.scc-section').filter({ has: overlay.locator('.scc-section-title', { hasText: new RegExp(`^${labels.EXTENSIONS_SECTION[lang]}$`) }) })
-    const head = section.locator('.scc-section-head')
-    const unfolded = (await head.getAttribute('aria-expanded')) !== 'true'
-    if (unfolded) await head.click()
-    const row = section.locator('.scc-extensions')
-    await row.locator('.scc-ext').first().waitFor({ timeout: 15_000 })
-    // A tile draws the icon of the extension, or its initial when the picture fails to load: either way, no picture is still on its way.
-    await until(() => row.locator('.scc-ext .scc-tile').evaluateAll((tiles) => tiles.length > 0 && tiles.every((tile) => { const icon = tile.querySelector('img.scc-ext-icon'); return icon === null || (icon.complete && icon.naturalWidth > 0) })), 'l’icône de l’extension dans la rangée')
-    await row.scrollIntoViewIfNeeded()
-    await overlay.locator('.scc').evaluate((card) => Promise.allSettled(card.getAnimations({ subtree: true }).map((animation) => animation.finished)))
-    await overlay.evaluate(() => document.fonts?.ready.then(() => true))
-    await overlay.mouse.move(1, 1)
-    cleanups.push(() => bridge(shell, 'closeOverlay'))
-    // Run before the panel closes (the cleanups run backwards).
-    if (unfolded) cleanups.push(() => head.click())
-  }
-
   if (scene.framing) {
     // « Personnaliser l'espace » of the space on screen, a video wider than the sidebar added in it, and its frame moved with the arrow keys.
     const id = demo.spaceId(scene.space)

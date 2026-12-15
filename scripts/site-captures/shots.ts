@@ -101,11 +101,6 @@ export interface Scene {
    */
   extension?: true
   /**
-   * The panel of the site (« Infos et réglages du site »), its section of the extensions unfolded, once the same extension is loaded: its row ends with the
-   * puzzle-piece button that opens the Extensions page. The section is folded again afterwards.
-   */
-  siteExtensions?: true
-  /**
    * « Personnaliser l'espace » of the space on screen, a video wider than the sidebar put in it (demo.ts `FRAMING_VIDEO`, through the panel's file field as a
    * person adds theirs), its frame moved to the right with the arrow keys `moves` times (`POSITION_STEP` of src/shared/space-media.ts, 5 % each): the frame
    * the shape of the sidebar over the whole video, and « Recentrer la vidéo », which only an off-centre frame offers. The space gets its own background back.
