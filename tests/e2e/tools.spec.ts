@@ -90,7 +90,7 @@ test('translate-local: the panel of the translation opens on a page while on; of
 test('password-manager: the panel of the passwords opens while on; off, nothing opens', async () => {
   await setSettings(running.page, { passwordManager: true })
   await requestPanel(running.page, { panel: 'passwords' })
-  await waitForPanel(running.app, '.card.passwords')
+  await waitForPanel(running.app, '[data-sheet="passwords"]')
   await closePanel()
   await setSettings(running.page, { passwordManager: false })
   await opensNothing({ panel: 'passwords' })

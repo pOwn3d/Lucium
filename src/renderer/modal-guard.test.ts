@@ -12,7 +12,6 @@ const LEGACY = [
   'CommandBar.tsx',
   'Discover.tsx',
   'Panels.tsx',
-  'PasswordsPanel.tsx',
   'ResourcePanel.tsx',
   'ShortcutSheet.tsx',
   'SitePanel.tsx',

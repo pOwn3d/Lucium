@@ -169,7 +169,7 @@ export async function smokePasswords(ctx: SmokeContext, check: Check): Promise<v
     check('on: the entries of the menu show', await waitFor(() => menuItem('Mots de passe…')?.visible === true && menuItem('Remplir l’identifiant et le mot de passe')?.visible === true))
     browser.openOverlay({ panel: 'passwords' })
     check('on: the panel opens', browser.currentPanel() === 'passwords')
-    check('on: …and shows the creation of the vault, since there is none', await waitFor(async () => (await evaluate<string>(ui, `document.querySelector('.passwords h2')?.textContent ?? ''`)) === 'Mots de passe' && (await evaluate<boolean>(ui, `!!document.querySelector('#pw-again')`))))
+    check('on: …and shows the creation of the vault, since there is none', await waitFor(async () => (await evaluate<string>(ui, `document.querySelector('[data-sheet="passwords"] h2')?.textContent ?? ''`)) === 'Mots de passe' && (await evaluate<boolean>(ui, `!!document.querySelector('#pw-again')`))))
     browser.closeOverlay()
 
     const status = await ask({ kind: 'status' })

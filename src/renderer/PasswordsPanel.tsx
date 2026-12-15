@@ -10,6 +10,9 @@ import { t, tp } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipc-error'
 import { fieldError } from './field-error'
 import { useCountdown } from './use-countdown'
+import { enterRuns } from './enter-key'
+import { Button } from './ui/controls'
+import { Sheet } from './ui/surfaces'
 import { settingsPath } from '@shared/settings-path'
 
 /** Rows drawn at once: the filter is there to find the others. */
@@ -165,38 +168,25 @@ export function PasswordsPanel() {
 
   if (failure !== null) {
     return (
-      <div className="card sitedata passwords" role="dialog" aria-label={t('passwords-panel.mots-de-passe')}>
-        <h2>{t('passwords-panel.mots-de-passe')}</h2>
+      <PasswordsSheet actions={<Button variant="primary" onClick={() => api().closeOverlay()}>{t('passwords-panel.fermer')}</Button>}>
         <p className="muted warning" role="alert">
           {t('passwords-panel.le-gestionnaire-ne-repond-pas-failure', { failure })}
         </p>
-        <div className="row end">
-          <button className="button primary" onClick={() => api().closeOverlay()}>
-            {t('passwords-panel.fermer')}
-          </button>
-        </div>
-      </div>
+      </PasswordsSheet>
     )
   }
   if (view === null) {
     return (
-      <div className="card sitedata passwords" role="dialog" aria-label={t('passwords-panel.mots-de-passe')}>
-        <h2>{t('passwords-panel.mots-de-passe')}</h2>
+      <PasswordsSheet actions={<Button variant="primary" onClick={() => api().closeOverlay()}>{t('passwords-panel.fermer')}</Button>}>
         <p className="muted">{t('passwords-panel.lecture')}</p>
-      </div>
+      </PasswordsSheet>
     )
   }
   if (!view.enabled) {
     return (
-      <div className="card sitedata passwords" role="dialog" aria-label={t('passwords-panel.mots-de-passe')}>
-        <h2>{t('passwords-panel.mots-de-passe')}</h2>
+      <PasswordsSheet actions={<Button variant="primary" autoFocus onClick={() => api().closeOverlay()}>{t('passwords-panel.fermer')}</Button>}>
         <p className="muted">{t('passwords-panel.gestionnaire-desactive', { settingsPath: settingsPath('passwords') })}</p>
-        <div className="row end">
-          <button className="button primary" autoFocus onClick={() => api().closeOverlay()}>
-            {t('passwords-panel.fermer')}
-          </button>
-        </div>
-      </div>
+      </PasswordsSheet>
     )
   }
 
@@ -248,9 +238,21 @@ export function PasswordsPanel() {
   }
 
   return (
-    <div className="card sitedata passwords" role="dialog" aria-label={t('passwords-panel.mots-de-passe')}>
-      <h2>{t('passwords-panel.mots-de-passe')}</h2>
-
+    <PasswordsSheet
+      busy={busy}
+      actions={
+        <>
+          {unlocked && (
+            <Button disabled={busy} onClick={() => void ask({ kind: 'lock' })}>
+              {t('passwords-panel.verrouiller')}
+            </Button>
+          )}
+          <Button variant="primary" onClick={() => api().closeOverlay()}>
+            {t('passwords-panel.fermer')}
+          </Button>
+        </>
+      }
+    >
       {view.capture && (
         <div className="passwords-capture" role="group" aria-label={t('passwords-panel.identifiant-a-enregistrer')}>
           <p>
@@ -272,13 +274,7 @@ export function PasswordsPanel() {
       )}
 
       {view.vault === 'none' && (
-        <form
-          className="passwords-form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void create()
-          }}
-        >
+        <div className="passwords-form" role="group" aria-label={t('passwords-panel.creer-le-coffre')} onKeyDown={enterRuns(!busy && phraseProblem(phrase) === null && phrase === again, () => void create())}>
           <p className="muted">{t('passwords-panel.coffre-chiffre-sur-ce-mac')}</p>
           <label className="field-label" htmlFor="pw-phrase">
             {t('passwords-panel.phrase-du-coffre-phrasemin-caracteres-au-moins', { phraseMin: PASSWORD_LIMITS.phraseMin })}
@@ -294,21 +290,15 @@ export function PasswordsPanel() {
             </p>
           )}
           <div className="row end">
-            <button className="button primary" type="submit" aria-describedby={phraseHint ? phraseErrorId : undefined} disabled={busy || phraseProblem(phrase) !== null || phrase !== again}>
+            <button className="button primary" type="button" aria-describedby={phraseHint ? phraseErrorId : undefined} disabled={busy || phraseProblem(phrase) !== null || phrase !== again} onClick={() => void create()}>
               {t('passwords-panel.creer-le-coffre')}
             </button>
           </div>
-        </form>
+        </div>
       )}
 
       {view.vault === 'locked' && (
-        <form
-          className="passwords-form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void unlock()
-          }}
-        >
+        <div className="passwords-form" role="group" aria-label={t('passwords-panel.deverrouiller')} onKeyDown={enterRuns(!busy && !waiting && phrase !== '', () => void unlock())}>
           <label className="field-label" htmlFor="pw-phrase">
             {t('passwords-panel.phrase-du-coffre')}
           </label>
@@ -333,11 +323,11 @@ export function PasswordsPanel() {
                 {t('pwd-touch.bouton')}
               </button>
             )}
-            <button className="button primary" type="submit" aria-describedby={waiting ? phraseErrorId : undefined} disabled={busy || waiting || phrase === ''}>
+            <button className="button primary" type="button" aria-describedby={waiting ? phraseErrorId : undefined} disabled={busy || waiting || phrase === ''} onClick={() => void unlock()}>
               {t('passwords-panel.deverrouiller')}
             </button>
           </div>
-        </form>
+        </div>
       )}
 
       {unlocked && (
@@ -465,13 +455,7 @@ export function PasswordsPanel() {
                       </div>
                     )}
                     {!row.totp && totpFor === row.id && (
-                      <form
-                        className="passwords-totp passwords-form"
-                        onSubmit={(e) => {
-                          e.preventDefault()
-                          void saveTotp(row.id)
-                        }}
-                      >
+                      <div className="passwords-totp passwords-form" role="group" aria-label={t('passwords-panel.totp-cle')} onKeyDown={enterRuns(!busy && totpKey.trim() !== '', () => void saveTotp(row.id))}>
                         <label className="field-label" htmlFor={`pw-totp-${row.id}`}>
                           {t('passwords-panel.totp-cle')}
                         </label>
@@ -481,11 +465,11 @@ export function PasswordsPanel() {
                           <button type="button" className="button" disabled={busy} onClick={() => (setTotpKey(''), setTotpFor(null))}>
                             {t('passwords-panel.annuler')}
                           </button>
-                          <button type="submit" className="button primary" disabled={busy || totpKey.trim() === ''}>
+                          <button type="button" className="button primary" disabled={busy || totpKey.trim() === ''} onClick={() => void saveTotp(row.id)}>
                             {t('passwords-panel.totp-enregistrer-la-cle')}
                           </button>
                         </div>
-                      </form>
+                      </div>
                     )}
                   </li>
                 )
@@ -505,15 +489,7 @@ export function PasswordsPanel() {
           </div>
 
           {section === 'add' && (
-            <form
-              id={sectionId('add')}
-              aria-label={sectionLabel('add')}
-              className="passwords-form"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void add()
-              }}
-            >
+            <div id={sectionId('add')} role="group" aria-label={sectionLabel('add')} className="passwords-form" onKeyDown={enterRuns(!busy && draft.address.trim() !== '' && draft.password !== '', () => void add())}>
               <input className="field" spellCheck={false} aria-label={t('passwords-panel.adresse-du-site')} placeholder={t('passwords-panel.adresse-du-site-exemple-fr')} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />
               <input className="field" spellCheck={false} autoComplete="off" aria-label={t('passwords-panel.identifiant')} placeholder={t('passwords-panel.identifiant')} value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} />
               <div className="passwords-secret">
@@ -530,11 +506,11 @@ export function PasswordsPanel() {
                 </button>
               </div>
               <div className="row end">
-                <button className="button primary" type="submit" disabled={busy || draft.address.trim() === '' || draft.password === ''}>
+                <button className="button primary" type="button" disabled={busy || draft.address.trim() === '' || draft.password === ''} onClick={() => void add()}>
                   {t('passwords-panel.enregistrer')}
                 </button>
               </div>
-            </form>
+            </div>
           )}
 
           {section === 'contact' && view.contact && <ContactSection key={String(view.contact.enabled)} id={sectionId('contact')} contact={view.contact} busy={busy} ask={ask} />}
@@ -665,16 +641,15 @@ export function PasswordsPanel() {
         </p>
       )}
 
-      <div className="row end">
-        {unlocked && (
-          <button className="button" disabled={busy} onClick={() => void ask({ kind: 'lock' })}>
-            {t('passwords-panel.verrouiller')}
-          </button>
-        )}
-        <button className="button primary" onClick={() => api().closeOverlay()}>
-          {t('passwords-panel.fermer')}
-        </button>
-      </div>
-    </div>
+    </PasswordsSheet>
+  )
+}
+
+/** The window of the passwords: the shared Sheet, its body in the layout of the panel. Escape and the layer close it. */
+function PasswordsSheet({ busy, actions, children }: { busy?: boolean; actions: ReactNode; children: ReactNode }) {
+  return (
+    <Sheet width={560} name="passwords" icon="key" title={t('passwords-panel.mots-de-passe')} busy={busy} actions={actions} onCancel={() => api().closeOverlay()}>
+      <div className="sitedata passwords">{children}</div>
+    </Sheet>
   )
 }
