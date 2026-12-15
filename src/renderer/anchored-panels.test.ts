@@ -166,10 +166,10 @@ describe('the permission popover', () => {
     expect(ask({ origin: 'file://' })).not.toContain('lu-check')
   })
 
-  // Escape and a click outside refuse, as the bubble did: the request is never left open by a key.
+  // Escape and a click outside refuse, as the bubble did: the request is never left open by a key. Since the redesign both go through the
+  // `onClose` of the popover (ui/surfaces.tsx); permission-prompt-leave.test.ts presses them on the mounted prompt.
   it('refuses on Escape and on a click outside, and says what it is to the screen readers', () => {
     const source = readFileSync(new URL('./Panels.tsx', import.meta.url), 'utf8')
-    expect(source).toContain('useLeaveKey(() => answer(false))')
     expect(source).toContain('onClose={() => answer(false)}')
     expect(ask()).toContain('role="dialog"')
   })
