@@ -150,6 +150,29 @@ const SKIP_MARK = 'skipped: '
  */
 export const skippedBecause = (reason: string): string => `${SKIP_MARK}${reason}`
 
+/**
+ * The entry of this label in a menu template, its submenus included: « Plus › » holds what is beyond twelve entries (MENUS.md § 1). A plain entry comes
+ * before a submenu of the same name (« Mettre en veille › » holds « Mettre en veille »), and the first level before what is under it.
+ */
+export function findMenuEntry<T extends { label?: string; submenu?: unknown }>(items: readonly T[], label: string): T | undefined {
+  const all: T[] = []
+  for (let level: readonly T[] = items; level.length > 0; level = level.flatMap((item) => (Array.isArray(item.submenu) ? (item.submenu as T[]) : []))) all.push(...level)
+  return all.find((item) => item.label === label && !item.submenu) ?? all.find((item) => item.label === label)
+}
+
+/** The labels of the submenu of an entry, separators written « —— »; empty when there is no such submenu. */
+export function submenuLabels<T extends { label?: string; submenu?: unknown }>(items: readonly T[], label: string): string[] {
+  const submenu = items.find((item) => item.label === label)?.submenu
+  return Array.isArray(submenu) ? (submenu as T[]).map((item) => item.label ?? '——') : []
+}
+
+/** An overlay request without `page`, which the main process adds to centre a panel on the page area (OverlayRequest): what a check compares is what was asked. */
+export function requestOf(overlay: object | null | undefined): string {
+  if (!overlay) return 'null'
+  const { page: _page, ...asked } = overlay as Record<string, unknown>
+  return JSON.stringify(asked)
+}
+
 /** What a suite leaves to the run: its count, its checks in the order they were made, and the facts it measured without judging them. */
 export interface Ledger {
   tally: Tally
@@ -745,3 +768,9 @@ export const menuEntriesOn = (entries: readonly string[], system: PlatformId = S
 /** An application as each system names one (shared/open-with.ts, `isApplicationPath`): no file has to exist, the suite opens nothing. */
 export const applicationOf = (name: string, system: PlatformId = SYSTEM): string =>
   system === 'win32' ? `C:\\Program Files\\${name}\\${name}.exe` : system === 'linux' ? `/usr/share/applications/${name}.desktop` : `/Applications/${name}.app`
+
+/** The entries of « Plus › » of a context menu, where what is past the twelve of the first level stands (MENUS.md § 1, rule 1); none for a menu without it. */
+export const inPlus = <T extends { label?: string; submenu?: unknown }>(items: readonly T[]): T[] => {
+  const plus = items.find((item) => item.label === 'Plus')
+  return Array.isArray(plus?.submenu) ? (plus.submenu as T[]) : []
+}

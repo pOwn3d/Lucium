@@ -14,7 +14,7 @@ import { FOLDER_MAX_DEPTH } from '@shared/folders'
 import { activeTab } from '@shared/sidebar'
 import { menuItems } from './shell/context-menus'
 import type { SmokeContext } from './smoke'
-import { skippedBecause, sleep, waiterOf, primaryModifier } from './smoke-kit'
+import { findMenuEntry, skippedBecause, sleep, submenuLabels, waiterOf, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 
@@ -152,7 +152,9 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   check('⇧-click selects the rows between the last clicked tab and the one clicked', (await titles('.tab.selected')).join() === 'Charlie,Delta,Echo', (await titles('.tab.selected')).join())
   const selectedRow = await evaluate<string>(`getComputedStyle(${rowEl('Delta')}).backgroundColor`)
   const activeRow = await evaluate<string>(`getComputedStyle(${rowEl('Bravo')}).backgroundColor`)
-  check('a selected row has the background of the active one', selectedRow === activeRow && selectedRow !== 'rgba(0, 0, 0, 0)', `${selectedRow} / ${activeRow}`)
+  // The row on screen is raised, not washed (spec § 5.2): the wash (--row-active) is what the other rows of the selection wear.
+  const wash = await evaluate<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--row-active)'; document.querySelector('.sidebar').appendChild(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour })()`)
+  check('a selected row has the wash of the selection, and the one on screen is raised', selectedRow === wash && selectedRow !== 'rgba(0, 0, 0, 0)' && activeRow !== selectedRow && activeRow !== 'rgba(0, 0, 0, 0)', `${selectedRow} / ${activeRow}, wash ${wash}`)
   await shot('selection')
 
   const groupLabels = await rightClickRow('Delta')
@@ -195,15 +197,22 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   const newFolder = store.get().folders.find((f) => f.spaceId === spaceId)
   check('"Nouveau dossier avec la sélection" makes a folder holding the three tabs, pinned', !!newFolder && restored.every((id) => store.get().tabs.find((t) => t.id === id)?.folderId === newFolder.id && store.get().tabs.find((t) => t.id === id)?.pinned))
   check('and the sidebar shows them inside it', await waitFor(async () => (await titles('.folder .folder-body .tab')).join() === 'Charlie,Delta,Echo'), (await titles('.folder .folder-body .tab')).join())
+  // A folder just made opens its name for typing (spec § 20.7). Escape keeps the name: the row is a drop target again only once the field is gone.
+  const closeFolderField = async (): Promise<boolean> => {
+    const opened = await waitFor(() => evaluate<boolean>(`!!document.querySelector('.folder-input')`), 3000)
+    await evaluate(`document.querySelector('.folder-input')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+    return opened && (await waitFor(() => evaluate<boolean>(`!document.querySelector('.folder-input')`), 3000))
+  }
+  check('the new folder opens its name for typing, and Escape closes the field', await closeFolderField())
 
   // ======== nested folders ========
   const subMenu = menuItems({ kind: 'folder', id: newFolder!.id }, browser, store, win, { headers: true })
   const folderLabels = subMenu.map((i) => i.label ?? '——')
-  check('the folder menu offers a sub-folder, the links, a copy, archiving and deletion, in blocks', JSON.stringify(folderLabels) === JSON.stringify(['Créer et copier', 'Nouveau sous-dossier', frenchSpaces('Transformer « Nouveau dossier » en espace'), 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Personnaliser', 'Changer l’icône…', 'Renommer…', 'Organiser', 'Dupliquer', 'Mettre au début d’Aujourd’hui', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement', 'Archiver le dossier', 'Supprimer', 'Supprimer le dossier (garder les onglets)']), folderLabels.join(' | '))
+  check('the folder menu offers a sub-folder, the links, a copy, archiving and deletion, in blocks', JSON.stringify(folderLabels) === JSON.stringify(['Ouvrir', 'Nouveau sous-dossier', 'Copier et partager', 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Organiser', 'Mettre au début d’Aujourd’hui', frenchSpaces('Transformer « Nouveau dossier » en espace'), 'Personnaliser', 'Renommer…', 'Changer l’icône…', 'Archiver et fermer', 'Archiver le dossier', 'Supprimer le dossier…', 'Plus']) && JSON.stringify(submenuLabels(subMenu, 'Plus')) === JSON.stringify(['Dupliquer', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement']), `${folderLabels.join(' | ')} // ${submenuLabels(subMenu, 'Plus').join(' | ')}`)
   click(subMenu, 'Nouveau sous-dossier')
   const child = store.get().folders.find((f) => f.parentId === newFolder!.id)
   check('"Nouveau sous-dossier" creates a folder inside it', !!child && child.spaceId === spaceId)
-  await sleep(300)
+  check('the new sub-folder opens its name for typing too', await closeFolderField())
   const indents = await evaluate<{ parent: number; child: number } | null>(`(() => { const titles = [...document.querySelectorAll('.folder-title')]; return titles.length >= 2 ? { parent: titles[0].getBoundingClientRect().left, child: titles[1].getBoundingClientRect().left } : null })()`)
   check('the sub-folder is indented by 16 px', !!indents && Math.round(indents.child - indents.parent) === 16, JSON.stringify(indents))
   await shot('nested-folders')
@@ -478,7 +487,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
     browser.dispatch({ type: 'settings/update', patch: { hoverCards: true } })
   } else check('the Bravo row can be found for the hover card', false)
   const spaceMenu = menuItems({ kind: 'space', id: spaceId }, browser, store, win)
-  const toggle = spaceMenu.find((i) => i.label === 'Aperçu dans la carte de survol')
+  const toggle = findMenuEntry(spaceMenu, 'Aperçu dans la carte de survol')
   check('the space menu has a checked "Aperçu dans la carte de survol"', toggle?.type === 'checkbox' && toggle.checked === true)
   ;(toggle?.click as (() => void) | undefined)?.()
   check('and choosing it turns the cards off', store.get().settings.hoverCards === false)

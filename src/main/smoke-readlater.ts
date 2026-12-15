@@ -14,7 +14,7 @@ import type { SmokeContext } from './smoke'
 import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
 import { loadState } from './store'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { inPlus, noteCheck, sleep, waiterOf } from './smoke-kit'
 import { iconSource } from '@shared/site-icon'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 
@@ -61,7 +61,8 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
     return found
   }
   const fileEntry = (label: string) => menuItem(label === 'Liste de lecture…' ? 'Historique' : 'Page', label)
-  const tabMenuEntry = (id: string, label: string) => menuItems({ kind: 'tab', id }, browser, store, win).find((i) => i.label === label)
+  // « Lire plus tard » is in « Plus › » of the tab menu (MENUS.md § 1.1), the closing entries on its first level.
+  const tabMenuEntry = (id: string, label: string) => inPlus(menuItems({ kind: 'tab', id }, browser, store, win)).find((i) => i.label === label)
   const chooseTabMenu = (id: string, label: string) => (tabMenuEntry(id, label)?.click as (() => void) | undefined)?.()
   const toast = () => browser.snapshot().toast
   const tabOf = (url: string) => state().tabs.find((t) => t.url === url)
@@ -193,7 +194,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   const second = await openTab('/second', 'Second article')
   await sleep(500)
   const secondEntry = second ? tabMenuEntry(second.id, 'Lire plus tard') : undefined
-  check('the menu of a tab has "Lire plus tard" for a web page, above the entry that closes it', secondEntry?.enabled === true && (() => { const labels = menuItems({ kind: 'tab', id: second?.id ?? '' }, browser, store, win).map((i) => i.label); const closing = labels.findIndex((label) => label === 'Fermer l’onglet' || label === 'Archiver l’onglet'); return labels.includes('Lire plus tard') && closing > -1 && labels.indexOf('Lire plus tard') < closing })())
+  check('the menu of a tab has "Lire plus tard" for a web page, in « Plus », the entries that close it staying on the first level', secondEntry?.enabled === true && (() => { const labels = menuItems({ kind: 'tab', id: second?.id ?? '' }, browser, store, win).map((i) => i.label); return !labels.includes('Lire plus tard') && labels.includes('Archiver l’onglet') && labels.includes('Fermer l’onglet') })())
   if (second) chooseTabMenu(second.id, 'Lire plus tard')
   check('choosing it saves the page at the top of the list and closes its tab', state().readLater[0]?.url === `${base}/second` && state().readLater[0]?.title === 'Second article' && state().readLater.length === savedBefore + 2 && !state().tabs.some((t) => t.id === second?.id))
   check('a page that declares no icon keeps the default address the engine reports for it (the panel falls back to a letter)', state().readLater[0]?.faviconUrl === `${base}/favicon.ico`, JSON.stringify(state().readLater[0]).slice(0, 200))
@@ -375,7 +376,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   check('the private window refuses to save: the tab stays, the list stays empty', priv.store.get().readLater.length === 0 && priv.store.get().tabs.some((t) => t.id === privTab?.id))
   priv.browser.openOverlay({ panel: 'readlater' })
   check('…and does not open the list', priv.browser.currentPanel() === null)
-  check('the menu of a tab of the private window has no "Lire plus tard"', !!privTab && menuItems({ kind: 'tab', id: privTab.id }, priv.browser, priv.store, priv.win).every((i) => i.label !== 'Lire plus tard'))
+  check('the menu of a tab of the private window has no "Lire plus tard"', !!privTab && (() => { const items = menuItems({ kind: 'tab', id: privTab.id }, priv.browser, priv.store, priv.win); return items.length > 0 && [...items, ...inPlus(items)].every((i) => i.label !== 'Lire plus tard') })())
   priv.win.emit('focus')
   await waitFor(() => fileEntry('Lire plus tard')?.enabled === false)
   check('with the private window in front, both Page entries are greyed out', fileEntry('Lire plus tard')?.enabled === false && fileEntry('Liste de lecture…')?.enabled === false)

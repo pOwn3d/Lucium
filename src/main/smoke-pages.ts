@@ -209,10 +209,11 @@ export async function smokePages(
     const r = await rectOf(selector)
     return r ? `${r.width}x${r.height}` : 'missing'
   }
-  check('boost: the panel is 400 x 400 (or as tall as the window allows), radius 14, on the surface token', !!bx && bx.width === 400 && bx.height <= 400 && bx.height >= 300 && (await styleOf('.bx-card', 'borderRadius')) === '14px', JSON.stringify(bx))
-  check('boost: the header is 44 px tall, with the Style and Code tabs', (await sized('.bx-head')) === '400x44' && (await run<string>(`[...document.querySelectorAll('.bx-tabs button')].map((b) => b.textContent).join('|')`)) === 'Style|Code')
-  check('boost: pad 147 x 147, tools 42 x 38 / 43 x 38 / 42 x 38, fonts 205 x 118 (second column)', (await sized('.bx-pad')) === '147x147' && (await run<string>(`[...document.querySelectorAll('.bx-tool')].map((b) => b.offsetWidth + 'x' + b.offsetHeight).join()`)) === '42x38,43x38,42x38' && (await sized('.bx-fonts')) === '205x118')
-  check('boost: thirty font cells (twenty system fonts and the ten of Lucium), Size and Case 38 high side by side, Eraser 205 x 38', (await count('.bx-font')) === 30 && (await sized('.bx-size')).endsWith('x38') && (await sized('.bx-case')).endsWith('x38') && (await sized('.bx-zap')) === '205x38')
+  // The popover is 480 px wide in every view (SPEC § 22: a popover that changes width jumps).
+  check('boost: the panel is 480 x 400 (or as tall as the window allows), radius 14, on the surface token', !!bx && bx.width === 480 && bx.height <= 400 && bx.height >= 300 && (await styleOf('.bx-card', 'borderRadius')) === '14px', JSON.stringify(bx))
+  check('boost: the header is 44 px tall, with the Style and Code tabs', (await sized('.bx-head')) === '480x44' && (await run<string>(`[...document.querySelectorAll('.bx-tabs button')].map((b) => b.textContent).join('|')`)) === 'Style|Code')
+  check('boost: pad 147 x 147, tools 42 x 38 / 43 x 38 / 42 x 38, fonts 285 x 118 (second column)', (await sized('.bx-pad')) === '147x147' && (await run<string>(`[...document.querySelectorAll('.bx-tool')].map((b) => b.offsetWidth + 'x' + b.offsetHeight).join()`)) === '42x38,43x38,42x38' && (await sized('.bx-fonts')) === '285x118')
+  check('boost: thirty font cells (twenty system fonts and the ten of Lucium), Size and Case 38 high side by side, Eraser 285 x 38', (await count('.bx-font')) === 30 && (await sized('.bx-size')).endsWith('x38') && (await sized('.bx-case')).endsWith('x38') && (await sized('.bx-zap')) === '285x38')
   check('boost: the title is the default name, and nothing is saved before a change', (await textOf('.bx-title span')) === 'Ma Retouche' && boosts().length === 0)
   const headBottom = (await rectOf('.bx-head'))!.y + 44
   const padBox = (await rectOf('.bx-pad'))!
@@ -296,9 +297,9 @@ export async function smokePages(
 
   // Code
   await click('.bx-tabs button:nth-child(2)')
-  check('boost: "Code" widens the panel to 480 px towards the left', (await waitFor(async () => (await rectOf('.bx'))?.width === 480)) && (await exists('.bx-text')) && (await sized('.bx-foot')).endsWith('x69'))
+  check('boost: "Code" makes the panel taller and keeps it 480 px wide', (await waitFor(async () => ((await rectOf('.bx'))?.height ?? 0) > bx!.height)) && (await rectOf('.bx'))!.width === 480 && (await exists('.bx-text')) && (await sized('.bx-foot')).endsWith('x69'), `${bx!.height} -> ${await sized('.bx')}`)
   const right = (await rectOf('.bx'))!.x + 480
-  check('boost: its right edge stays where it was', Math.abs(right - (bx!.x + 400)) < 1, `${right} vs ${bx!.x + 400}`)
+  check('boost: its right edge stays where it was', Math.abs(right - (bx!.x + 480)) < 1, `${right} vs ${bx!.x + 480}`)
   check('boost: the code field has CSS, JS and Eraser tabs', (await exists('.bx-text')) && (await run<string>(`[...document.querySelectorAll('.bx-seg button')].map((b) => b.textContent).join('|')`)) === 'CSS|JS|Gomme')
   await typeText('qq')
   check('boost: CSS typed in the field is saved as it is typed', await waitFor(() => boosts()[0]?.css === 'qq'), JSON.stringify(boosts()[0]?.css))
@@ -318,7 +319,7 @@ export async function smokePages(
   await click('.bx-script-draft .bx-link')
   check('boost: "Lancer l’aperçu" runs the draft once in the page shown, and saves nothing', (await waitFor(async () => (await ranIn()) === '7')) && boosts()[0]?.js === '' && (await sameDocument()) === 'yes', JSON.stringify(boosts()[0]?.js))
   await click('.bx-tabs button:nth-child(1)')
-  check('boost: the Style tab gives the 400 px panel back', await waitFor(async () => (await rectOf('.bx'))?.width === 400))
+  check('boost: the Style tab gives the 400 px tall panel back', await waitFor(async () => (await rectOf('.bx'))?.height === bx!.height), await sized('.bx'))
   await click('.bx-done')
   check('boost: "Terminé" closes the editor and keeps the draft a draft', (await waitPanel(null)) && boosts()[0]?.js === '' && boosts()[0]?.jsDraft === SCRIPT, JSON.stringify([boosts()[0]?.js, boosts()[0]?.jsDraft]))
   // A new document of the site, loaded while the script is only a draft: it must not run it.
@@ -364,9 +365,10 @@ export async function smokePages(
   await click('.bx-title')
   await click('.bx-menu-item:nth-child(5)')
   await waitFor(() => exists('[data-dialog=confirm]'))
-  // The box is drawn on the surface of the interface (the token `--surface`, light or dark with the appearance of the machine), not on a colour of its own.
-  const surfaceToken = run<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--surface)'; document.body.append(probe); const color = getComputedStyle(probe).backgroundColor; probe.remove(); return color })()`)
-  check('boost: "Supprimer" asks first, in a dialog on the opaque surface', (await styleOf('[data-dialog=confirm]', 'backgroundColor')) === (await surfaceToken), `${await styleOf('[data-dialog=confirm]', 'backgroundColor')} vs ${await surfaceToken}`)
+  // The box is drawn on the surface of the interface (the token `--surface` as it reads inside the box: the shared components have their own), not on a
+  // colour of its own, and that surface is opaque.
+  const surfaceToken = run<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--surface)'; document.querySelector('[data-dialog=confirm]').append(probe); const color = getComputedStyle(probe).backgroundColor; probe.remove(); return color })()`)
+  check('boost: "Supprimer" asks first, in a dialog on the opaque surface', (await styleOf('[data-dialog=confirm]', 'backgroundColor')) === (await surfaceToken) && (await surfaceToken).startsWith('rgb('), `${await styleOf('[data-dialog=confirm]', 'backgroundColor')} vs ${await surfaceToken}`)
   check('boost: the box says what it deletes (in French) and offers Annuler (Escape) and Supprimer (no key: Return does not delete)', (await textOf('[data-dialog=confirm] h2')) === frenchSpaces('Supprimer cette Retouche ?') && (await textOf('[data-dialog=confirm] .lu-dialog-text p')) === 'Cette action est irréversible.' && (await textOf('[data-dialog=confirm] [data-action=cancel]')) === 'Annuler' && (await textOf('[data-dialog=confirm] [data-action=confirm]')) === 'Supprimer')
   await key('Escape')
   check('boost: Escape cancels: the box goes, the Tweak stays', (await waitFor(async () => !(await exists('[data-dialog=confirm]')))) && boosts().length === 1 && browser.currentPanel() === 'boost')
@@ -416,25 +418,29 @@ export async function smokePages(
   const W = littleWin()!.getContentBounds().width
   const lbox = (selector: string) => inLittle<Box | null>(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
   const header = await lbox('.la-header')
-  check('little: the header is 40 px tall (E19 B), with a 28 px banner of the archiving delay under it', header?.height === 40 && (await lbox('.la-strip'))?.height === 28 && (await lbox('.la-strip'))?.y === 40, JSON.stringify({ header, strip: await lbox('.la-strip') }))
+  check('little: the header is 32 px tall (SPEC § 18.6), with a 28 px banner of the archiving delay under it', header?.height === 32 && (await lbox('.la-strip'))?.height === 28 && (await lbox('.la-strip'))?.y === 32, JSON.stringify({ header, strip: await lbox('.la-strip') }))
   const field = await lbox('.la-field')
-  check('little: the field of the page (icon, title, address) starts at x = 80, 32 px tall, centred in the header (y = 4)', !!field && field.x === onMac(80, 8) && field.height === 32 && field.y === 4, JSON.stringify({ field, W }))
+  check('little: the field of the page (icon, title, address) starts at x = 80, 28 px tall, centred in the header (y = 2)', !!field && field.x === onMac(80, 8) && field.height === 28 && field.y === 2, JSON.stringify({ field, W }))
   const pill = await lbox('.la-open')
   const pin = await lbox('.la-pin')
-  check('little: the "open in" pill is 32 px tall and the pin "Garder ouvert" is a 32 px square at the right end, 8 px from the edge', !!pill && !!pin && pill.height === 32 && pill.y === 4 && pin.width === 32 && pin.height === 32 && Math.abs(pin.x + pin.width - (W - 8)) < 1 && pill.x + pill.width <= pin.x, JSON.stringify({ pill, pin, W }))
+  check('little: the "open in" pill is 24 px tall and the pin "Garder ouvert" is a 24 px square at the right end, 8 px from the edge', !!pill && !!pin && pill.height === 24 && pill.y === 4 && pin.width === 24 && pin.height === 24 && Math.abs(pin.x + pin.width - (W - 8)) < 1 && pill.x + pill.width <= pin.x, JSON.stringify({ pill, pin, W }))
   const shown = await inLittle<string>(`[...document.querySelectorAll('.la-title, .la-host')].map((el) => el.textContent).join('|')`)
   check('little: the title of the page leads, and the address (host alone, without scheme or path) follows unless it is the title itself', shown.split('|').includes(`${host}:${new URL(base).port}`) || shown === `${host}:${new URL(base).port}`, JSON.stringify({ shown, littleTitled, document: littleWin()?.webContents.getURL(), state: little.states().find((st) => st.id === littleId) }))
   const spaceOf = state().spaces.find((s) => s.id === state().activeSpaceId)!
-  check('little: the pill says "Ouvrir dans" and the current space (its emoji too), with ⌘O', (await inLittle<string>(`document.querySelector('.la-open-main').textContent`)) === `Ouvrir dans${`${spaceOf.emoji} ${spaceOf.name}`.trim()}${onMac('⌘O', 'Ctrl+O')}`, await inLittle<string>(`document.querySelector('.la-open-main').textContent`))
+  // The pill is as wide as its words (SPEC § 18.6): the space it opens in is said by its tooltip.
+  const openSaid = await inLittle<{ text: string; title: string }>(`(() => { const b = document.querySelector('.la-open-main'); return { text: b.textContent, title: b.title } })()`)
+  check('little: the pill says "Ouvrir dans la fenêtre" with ⌘O, and its tooltip names the current space', openSaid.text === `Ouvrir dans la fenêtre${onMac('⌘O', 'Ctrl+O')}` && openSaid.title.startsWith(`Ouvrir dans ${spaceOf.name} (`), JSON.stringify(openSaid))
   check('little: the banner says "Fermée et archivée après 12 h sans activité" with the link "Modifier le délai", and the pin kept it says so', (await inLittle<string>(`document.querySelector('.la-strip-text').textContent`)).startsWith('Fermée et archivée après') && (await inLittle<string>(`document.querySelector('.la-strip-link').textContent`)) === 'Modifier le délai')
   await inLittle(`document.querySelector('.la-pin').click()`)
   check('little: the pin "Garder ouvert" keeps the window out of the archiving: the window says so (state, pressed button, banner)', (await waitFor(() => little.states().find((st) => st.id === littleId)?.kept === true)) && (await waitFor(async () => (await inLittle<string>(`document.querySelector('.la-pin').getAttribute('aria-pressed')`)) === 'true')) && (await waitFor(async () => (await inLittle<string>(`document.querySelector('.la-strip-text').textContent`)).startsWith('Gardée ouverte'))))
   await inLittle(`document.querySelector('.la-pin').click()`)
   check('little: pressing it again puts the window back under the archiving', await waitFor(() => little.states().find((st) => st.id === littleId)?.kept === false))
   const chevron = await lbox('.la-open-more')
-  check('little: the chevron zone is 29 px wide at the right end of the pill, after a 1 px rule', !!chevron && !!pill && chevron.width === 29 && Math.abs(chevron.x + chevron.width - (pill.x + pill.width)) < 1 && (await lbox('.la-open-sep'))?.width === 1)
+  check('little: the chevron zone is 24 px wide at the right end of the pill, after a 1 px rule', !!chevron && !!pill && chevron.width === 24 && Math.abs(chevron.x + chevron.width - (pill.x + pill.width)) < 1 && (await lbox('.la-open-sep'))?.width === 1)
   check('little: there is no back or forward button before the page has a history', (await inLittle<number>(`document.querySelectorAll('.la-nav .la-sq:not(.la-reload)').length`)) === 0)
-  check('little: its colours: pill #060627, field a veil over the theme (white at 8 % in a dark space)', (await inLittle<string>(`getComputedStyle(document.querySelector('.la-open')).backgroundColor`)) === 'rgb(6, 6, 39)' && /^rgba\((255, 255, 255|0, 0, 0), 0\.0[78]\)$/.test(await inLittle<string>(`getComputedStyle(document.querySelector('.la-field')).backgroundColor`)))
+  // The main action wears the accent of the space, like every main button (SPEC § 18.6).
+  const accent = await inLittle<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--accent)'; document.querySelector('.la').appendChild(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour })()`)
+  check('little: its colours: the pill is the accent, the field a veil over the theme (white at 8 % in a dark space)', (await inLittle<string>(`getComputedStyle(document.querySelector('.la-open')).backgroundColor`)) === accent && accent !== 'rgba(0, 0, 0, 0)' && /^rgba\((255, 255, 255|0, 0, 0), 0\.0[78]\)$/.test(await inLittle<string>(`getComputedStyle(document.querySelector('.la-field')).backgroundColor`)))
 
   // The chevron opens the space picker, a view of its own over the window. A main process that does not have it yet shows the native
   // menu instead, which blocks the whole test: look for the picker before clicking.

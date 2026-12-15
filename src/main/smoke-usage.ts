@@ -11,6 +11,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { BrowserWindow, Menu, webContents as allWebContents, type MenuItem, type WebContents } from 'electron'
 import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
+import { PANE_BAR_HEIGHT } from '@shared/ipc'
 import { COMMANDS } from '@shared/keybindings'
 import { SIDEBAR_WIDTH_DEFAULT, type Settings } from '@shared/model'
 import { activeTab } from '@shared/sidebar'
@@ -143,8 +144,9 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
   try {
     // ======================= the commands that had no shortcut =======================
     await section('shortcuts', async () => {
-      patch({ keyBindings: {} })
-      await waitFor(() => menuItem('Dupliquer l’onglet') !== undefined)
+      // « Nommer la fenêtre… » is in the Fenêtre menu, and only while windows can be named (MENUS.md § 3): named here for the two checks of the entries.
+      patch({ keyBindings: {}, nameWindows: true })
+      await waitFor(() => menuItem('Dupliquer l’onglet') !== undefined && menuItem('Nommer la fenêtre…') !== undefined)
       check('shortcuts: the registry lists the twelve new commands, each once', NEW_COMMANDS.every(([id]) => COMMANDS.filter((c) => c.id === id).length === 1))
       const withKey = NEW_COMMANDS.filter(([, label]) => menuItem(label)?.accelerator)
       check('shortcuts: by default none of them has a shortcut (Arc shows none), and each has its entry in the menu bar', withKey.length === 0 && NEW_COMMANDS.every(([, label]) => menuItem(label) !== undefined), withKey.map(([id]) => id).join(', '))
@@ -153,6 +155,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       await waitFor(() => menuItem('Dupliquer l’onglet')?.accelerator === ACCELERATORS['duplicateTab'])
       const unhosted = NEW_COMMANDS.filter(([id, label]) => menuItem(label)?.accelerator !== ACCELERATORS[id] || menuItem(label)?.registerAccelerator === false)
       check('shortcuts: given a key in Réglages, each command is the shortcut of its entry, registered once', unhosted.length === 0, unhosted.map(([id]) => id).join(', '))
+      patch({ nameWindows: original.nameWindows })
 
       // ---- spaces: a single one first (the move entries are greyed out), then three ----
       const first = state().activeSpaceId
@@ -357,10 +360,10 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
 
     // ======================= naming windows =======================
     await section('window names', async () => {
-      // Off by default: the Window menu is the system's own, File's entry is hidden and greyed out, nobody is told a name.
+      // Off by default: the Window menu is the system's own, no menu has the entry (so its shortcut is dead), nobody is told a name.
       patch({ nameWindows: false })
       check('names: by default the Window menu is the system’s own, with no entry to name a window', await waitFor(() => !windowMenuLabels().includes('Nommer la fenêtre…') && windowMenuLabels().length > 0), windowMenuLabels().join(' | '))
-      check('names: …the entry (which hosts the command’s shortcut) is hidden and greyed out, and no window is told any name', menuItem('Nommer la fenêtre…')?.visible === false && menuItem('Nommer la fenêtre…')?.enabled === false && browser.snapshot().windows === undefined)
+      check('names: …the entry (which hosts the command’s shortcut) is hidden and greyed out, and no window is told any name', menuItem('Nommer la fenêtre…') === undefined && browser.snapshot().windows === undefined)
       patch({ nameWindows: true })
       const second = manager.openWindow({ commandBar: false })
       extraWindows.push(second)
@@ -657,7 +660,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
         const r = rings[idle]!
         const tabOfPane = state().splits[0]!.tabIds[idle]!
         const v = pageBounds(tabOfPane)!
-        const e = [v.x - r.x * k125, v.y - (r.y + 32) * k125, v.width - r.width * k125, v.height - (r.height - 32) * k125].map((n) => Math.round(n * 10) / 10)
+        const e = [v.x - r.x * k125, v.y - (r.y + PANE_BAR_HEIGHT) * k125, v.width - r.width * k125, v.height - (r.height - PANE_BAR_HEIGHT) * k125].map((n) => Math.round(n * 10) / 10)
         check('size: 125 % in a split view the page of a pane sits under its strip, inside the card the interface draws', e.every((n) => Math.abs(n) <= 2.5), JSON.stringify({ e, ring: r, view: v }))
       } else check('size: 125 % in a split view the page of a pane sits under its strip, inside the card the interface draws', false, JSON.stringify({ rings, views }))
       browser.dispatch({ type: 'split/remove', tabId: page.id })

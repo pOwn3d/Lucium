@@ -10,7 +10,7 @@ import { createServer } from 'node:http'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
-import { screen, systemPreferences } from 'electron'
+import { screen, systemPreferences, type WebContentsView } from 'electron'
 import { frenchSpaces } from '@shared/french-typography'
 import { prefersReducedMotion } from './shell/motion'
 import { smokeSidebar } from './smoke-sidebar'
@@ -167,9 +167,11 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const tiles = await evaluate<Box[]>(`[...document.querySelectorAll('.favorite')].map((el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } })`)
   check('the eight favourites are tiles inside the sidebar, none over another', tiles.length === 8 && tiles.every((t) => within(t, sidebar)) && tiles.every((t, i) => tiles.every((o, j) => i === j || !overlap(t, o))), tiles.map(fmt).join(' | '))
 
+  // The header of the list is hidden until a person asks for it: the foot names the space (§ 5.5).
   const header = await rect('.space-header')
-  const headerName = await evaluate<string>(`document.querySelector('.space-header-name')?.textContent ?? ''`)
-  check('the space header shows the name of the space, under the favourites', headerName === 'Barre ISO' && !!header && tiles.every((t) => t.y + t.h <= header.y + 0.5), `${headerName} ${fmt(header)}`)
+  const spaceName = await evaluate<string>(`document.querySelector('.footer .space-button-name')?.textContent ?? ''`)
+  const spaceButton = await rect('.footer .space-button')
+  check('the foot shows the name of the space, under the favourites, and the space header is hidden', spaceName === 'Barre ISO' && !header && !!spaceButton && tiles.every((t) => t.y + t.h <= spaceButton.y + 0.5), `${spaceName} ${fmt(spaceButton)} / header ${fmt(header)}`)
 
   const todayRows = await evaluate<Box[]>(`[...document.querySelectorAll('.new-tab ~ .tab')].map((el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } })`)
   check('Today lists its five tabs', todayRows.length === 5, String(todayRows.length))
@@ -199,11 +201,11 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const sides = await evaluate<Box[]>(`[...document.querySelectorAll('.footer-side')].map((el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } })`)
   check('the footer is at the bottom of the window', near((footer?.y ?? 0) + (footer?.h ?? 0), windowHeight), fmt(footer))
   check('its footer actions are inside the footer', sides.length >= 3 && sides.every((b) => within(b, footer)), sides.map(fmt).join(' | '))
-  const spaces = await evaluate<Box[]>(`[...document.querySelectorAll('.space')].map((el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } })`)
+  const spaces = await evaluate<Box[]>(`[...document.querySelectorAll('.space-dot')].map((el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } })`)
   check('the space icons are inside the footer, clear of its buttons', spaces.length >= 2 && spaces.every((s) => within(s, footer) && sides.every((b) => !overlap(s, b))), `${spaces.map(fmt).join(' | ')} / ${sides.map(fmt).join(' | ')}`)
-  const currentSpace = await style('.space.current', ['filter', 'opacity'])
-  const otherSpace = await style('.space:not(.current)', ['filter', 'opacity'])
-  check('the active space remains visually distinguished from the others', !!currentSpace && !!otherSpace && (currentSpace.filter !== otherSpace.filter || currentSpace.opacity !== otherSpace.opacity), JSON.stringify({ currentSpace, otherSpace }))
+  const currentSpace = await style('.space-dot.current .space-dot-mark', ['width'])
+  const otherSpace = await style('.space-dot:not(.current) .space-dot-mark', ['width'])
+  check('the active space remains visually distinguished from the others', !!currentSpace && !!otherSpace && parseFloat(currentSpace.width ?? '0') > parseFloat(otherSpace.width ?? '0'), JSON.stringify({ currentSpace, otherSpace }))
   const noEdge = await evaluate<boolean>(`!document.querySelector('.footer.edge')`)
   check('with room to spare the footer draws no line over itself', noEdge)
 
@@ -230,7 +232,8 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   mouse('mouseMove', tilePoint.x + 30, tilePoint.y + 20)
   await sleep(150)
   const hoveredTileAfter = await evaluate<string>(`getComputedStyle(document.querySelector('.favorite')).backgroundColor`)
-  check('a favourite keeps its static fill under the pointer, without a hover effect', hoveredTile === hoveredTileAfter, `${hoveredTile} / ${hoveredTileAfter}`)
+  const tileWash = await evaluate<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--tile-hover)'; document.querySelector('.favorite').appendChild(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour })()`)
+  check('a favourite takes the wash of a row under the pointer', hoveredTile !== hoveredTileAfter && hoveredTileAfter === tileWash, `${hoveredTile} / ${hoveredTileAfter}, wash ${tileWash}`)
   mouse('mouseMove', newTab!.x + 100, newTab!.y + 18)
   check('the new-tab row shows a hover highlight without changing the label colour', (await waitFor(async () => (await style('.new-tab', ['backgroundColor']))?.backgroundColor !== 'rgba(0, 0, 0, 0)')) && (await style('.new-tab', ['color']))?.color !== 'rgba(0, 0, 0, 0)')
   await park()
@@ -250,7 +253,16 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   await clickAt(cross!.x + cross!.w / 2, cross!.y + cross!.h / 2)
   check('a click on the cross archives the tab', !tabsOf().some((t) => t.customTitle === 'Trois') && store.get().archive.length === archivedBefore + 1, String(store.get().archive.length - archivedBefore))
   check('and shows the toast that undoes it', browser.snapshot().toast?.action === 'Annuler')
-  check('the toast sits above the footer, inside the sidebar', await waitFor(() => evaluate<boolean>(`(() => { const t = document.querySelector('.toast'); const f = document.querySelector('.footer'); const s = document.querySelector('.sidebar'); if (!t || !f || !s) return false; const a = t.getBoundingClientRect(); const b = f.getBoundingClientRect(); const c = s.getBoundingClientRect(); return a.bottom <= b.top + 1 && a.left >= c.left - 0.5 && a.right <= c.right + 0.5 })()`)))
+  // The notice is drawn by the view of the messages (§ 4.9), laid at the foot of the page area.
+  const messages = () => (browser as unknown as { messagesView: { current(): WebContentsView | null } | null }).messagesView?.current() ?? null
+  const laidOut = (): Electron.Rectangle | undefined => {
+    const view = messages()
+    return view && win.contentView.children.includes(view) ? view.getBounds() : undefined
+  }
+  check('the toast sits at the bottom left of the page area, clear of the sidebar', await waitFor(() => {
+    const bounds = laidOut()
+    return !!bounds && bounds.width > 0 && bounds.height > 0 && bounds.x >= SIDEBAR_WIDTH - 1 && bounds.x <= SIDEBAR_WIDTH + 24 && bounds.y + bounds.height <= win.getContentBounds().height && bounds.y > win.getContentBounds().height / 2
+  }), JSON.stringify(laidOut()))
   browser.runToastAction(browser.snapshot().toast!.id)
   await sleep(400)
   const restored = tabsOf().find((t) => t.url.endsWith('/trois'))
@@ -463,7 +475,7 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
       const over = new DragEvent('dragover', init)
       target.dispatchEvent(over)
       await wait(60)
-      const mark = [...document.querySelectorAll('.folder-title')].filter((t) => /drop-(before|after|inside)/.test(t.className)).map((t) => t.className.match(/drop-(?:before|after|inside)/)[0] + ':' + t.textContent.trim()).join('|')
+      const mark = [...document.querySelectorAll('.folder-title')].filter((t) => /drop-(before|after|inside)/.test(t.className)).map((t) => t.className.match(/drop-(?:before|after|inside)/)[0] + ':' + t.querySelector('.folder-name')?.textContent).join('|')
       if (${drop}) target.dispatchEvent(new DragEvent('drop', init))
       await wait(100)
       if (source.isConnected) source.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: data }))
@@ -510,9 +522,9 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const bareSpace = store.get().activeSpaceId
   for (const n of ['a', 'b']) browser.dispatch({ type: 'tab/open', url: `${base}/bare-${n}`, background: true })
   // The sidebar has drawn the new space as the current one: what follows reads that drawing.
-  await waitFor(() => evaluate<boolean>(`!!document.querySelector(${JSON.stringify(`.space.current[data-space="${bareSpace}"]`)})`))
+  await waitFor(() => evaluate<boolean>(`!!document.querySelector(${JSON.stringify(`.space-dot.current[data-space="${bareSpace}"]`)})`))
   check('with three spaces the icons are still inside the footer, clear of its buttons', await waitFor(async () => {
-    const dock = await evaluate<Box[]>(`[...document.querySelectorAll('.space')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })`)
+    const dock = await evaluate<Box[]>(`[...document.querySelectorAll('.space-dot')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })`)
     const buttons = await evaluate<Box[]>(`[...document.querySelectorAll('.footer-side')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })`)
     const bar = await rect('.footer')
     return dock.length >= 3 && dock.every((d) => within(d, bar) && buttons.every((b) => !overlap(d, b)))

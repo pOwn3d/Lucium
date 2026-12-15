@@ -136,19 +136,23 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     await openPanel({ panel: 'spacecreate' }, nameField)
     check('the sheet opens as a modal overlay panel', browser.currentOverlay()?.panel === 'spacecreate')
     check('it puts the cursor in the name field', await evaluate<boolean>(ui, `document.activeElement === document.querySelector(${JSON.stringify(nameField)})`))
-    const createDisabled = () => evaluate<boolean>(ui, `(document.querySelector('.spacecreate .lu-btn.primary')?.getAttribute('aria-disabled') ?? 'true') === 'true'`)
+    // An enabled button carries no `aria-disabled` (ui/controls.tsx): the button is read, and a button that is not there is neither on nor off.
+    const createState = () => evaluate<string>(ui, `(() => { const b = document.querySelector('.spacecreate .lu-btn.primary'); return !b ? 'missing' : b.getAttribute('aria-disabled') === 'true' ? 'off' : 'on' })()`)
+    const createDisabled = async () => (await createState()) === 'off'
     check('“Créer l’espace” is off while the name is empty, and the foot says why', (await createDisabled()) && (await textOf(ui, '.spacecreate .sc-hint')) === 'Donnez un nom pour créer')
 
     await typeKeys(ui, 'atelier')
     check('typing fills the name, and the preview shows it', (await evaluate<string>(ui, `document.querySelector(${JSON.stringify(nameField)}).value`)) === 'atelier' && (await textOf(ui, '.spacecreate-title')) === 'atelier', await textOf(ui, '.spacecreate-title'))
-    check('with a name, “Créer l’espace” is on', !(await createDisabled()))
+    check('with a name, “Créer l’espace” is on', (await createState()) === 'on')
 
-    const gradientBefore = await evaluate<string>(ui, `getComputedStyle(document.querySelector('.spacecreate-preview')).backgroundImage`)
+    // The window of a space is one flat colour (§ 18.3), and so is its preview.
+    const groundOf = () => evaluate<string>(ui, `getComputedStyle(document.querySelector('.spacecreate-preview')).backgroundColor`)
+    const groundBefore = await groundOf()
     check('a click on an emoji picks it, and the preview follows', (await clickOn(ui, '.spacecreate .sc-emoji button', '🎨')) && (await textOf(ui, '.spacecreate-icon')) === '🎨')
     const preset = NAMED_COLORS.find((color) => color.id === 'coral')!.hex
     check('a click on a named colour picks it', (await clickOn(ui, '.spacecreate-swatch[aria-label="Corail"]')) && (await evaluate<string>(ui, `document.querySelector('.spacecreate-swatch[aria-pressed=true]')?.getAttribute('aria-label') ?? ''`)) === 'Corail')
-    const gradientAfter = await evaluate<string>(ui, `getComputedStyle(document.querySelector('.spacecreate-preview')).backgroundImage`)
-    check('the preview shows the new colours live', gradientAfter !== gradientBefore && gradientAfter.includes('linear-gradient'), `${gradientBefore} -> ${gradientAfter}`)
+    const groundAfter = await groundOf()
+    check('the preview shows the new colours live', groundAfter !== groundBefore && groundAfter !== 'rgba(0, 0, 0, 0)', `${groundBefore} -> ${groundAfter}`)
 
     await chooseIn(ui, '.spacecreate [role="combobox"]', '__new__')
     check('“Nouveau profil…” asks for a name and moves the cursor to it', (await waitRect(ui, '.spacecreate input.new-profile')) !== null && (await evaluate<boolean>(ui, `document.activeElement === document.querySelector('.spacecreate input.new-profile')`)))
@@ -157,7 +161,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     check('a profile name that is taken says so, whatever its case', (await textOf(ui, '.spacecreate [role=alert]')) === 'Un profil de ce nom existe déjà.' && (await createDisabled()), await textOf(ui, '.spacecreate [role=alert]'))
     await setValue(ui, '.spacecreate input.new-profile', '')
     await typeKeys(ui, 'clients')
-    check('a free name clears the message and turns “Créer l’espace” on', (await textOf(ui, '.spacecreate [role=alert]')) === '' && !(await createDisabled()))
+    check('a free name clears the message and turns “Créer l’espace” on', (await textOf(ui, '.spacecreate [role=alert]')) === '' && (await createState()) === 'on')
 
     await clickOn(ui, '.spacecreate .lu-btn.primary', 'Créer l’espace')
     check('“Créer l’espace” creates one space and closes the sheet', (await waitFor(() => store.get().spaces.length === spacesBefore + 1)) && (await waitFor(() => browser.currentOverlay() === null)), `${spacesBefore} -> ${store.get().spaces.length}`)

@@ -9,7 +9,7 @@ import { BrowserWindow as ElectronWindow, type WebContents } from 'electron'
 import type { Settings } from '@shared/model'
 import { menuItems } from './shell/context-menus'
 import type { SmokeContext } from './smoke'
-import { chooseInDropDown, sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, findMenuEntry, sleep, submenuLabels, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -115,7 +115,13 @@ export async function smokeSleep({ browser, store, win }: SmokeContext, check: C
     return blockerOf(id)
   }
   const menu = (id: string) => menuItems({ kind: 'tab', id }, browser, store, win, { headers: true })
-  const entry = (id: string, label: string) => menu(id).find((i) => i.label === label)
+  // The sleep entries are in « Plus › Mettre en veille › » (MENUS.md § 1.1): looked for wherever the menu puts them.
+  const entry = (id: string, label: string) => findMenuEntry(menu(id), label)
+  /** The entries of « Mettre en veille › », under « Plus ». */
+  const sleepEntries = (id: string): string[] => {
+    const more = findMenuEntry(menu(id), 'Plus')?.submenu
+    return submenuLabels(Array.isArray(more) ? more : [], 'Mettre en veille')
+  }
   const click = (id: string, label: string) => (entry(id, label)?.click as (() => void) | undefined)?.()
   /** A script run in the page; a frozen page never answers, which is what this tells apart. */
   const ask = <T>(id: string, js: string): Promise<T | 'unanswered'> => {
@@ -343,7 +349,7 @@ export async function smokeSleep({ browser, store, win }: SmokeContext, check: C
   await section('the tab menu', async () => {
     const x = await open(`${base}/sl-x`)
     const y = await open(`${base}/sl-y`)
-    check('the entries are in their own block, "Veille", before the block that closes', (() => { const labels = menu(x).map((i) => i.label ?? '——'); const at = labels.indexOf('Mettre en veille'); return at > 0 && labels[at - 1] === 'Veille' && labels[at + 1] === 'Geler (garde la page en mémoire)' && labels[at + 2] === 'Ne jamais mettre cet onglet en veille' && labels[at + 3] === 'Garder un onglet de ce site éveillé' && labels[at + 4] === 'Archiver et fermer' && labels.indexOf('Fermer l’onglet') > at + 4 })(), menu(x).map((i) => i.label ?? '——').join(' | '))
+    check('the entries are in their own submenu, "Mettre en veille", of « Plus », in the block that closes', (() => { const labels = menu(x).map((i) => i.label ?? '——'); return JSON.stringify(sleepEntries(x)) === JSON.stringify(['Mettre en veille', 'Geler (garde la page en mémoire)', 'Ne jamais mettre cet onglet en veille', 'Garder un onglet de ce site éveillé']) && labels.indexOf('Plus') > labels.indexOf('Archiver et fermer') && !labels.includes('Mettre en veille') })(), `${menu(x).map((i) => i.label ?? '——').join(' | ')} // ${sleepEntries(x).join(' | ')}`)
     check('"Mettre en veille" and "Geler" are greyed out for the selected tab', entry(y, 'Mettre en veille')?.enabled === false && entry(y, 'Geler (garde la page en mémoire)')?.enabled === false)
     check('and available for another tab', entry(x, 'Mettre en veille')?.enabled !== false && entry(x, 'Geler (garde la page en mémoire)')?.enabled !== false)
     // The user asking beats what they protected: mark the tab and its site, then put it to sleep by hand.
@@ -357,8 +363,8 @@ export async function smokeSleep({ browser, store, win }: SmokeContext, check: C
     browser.dispatch({ type: 'sleep/exclude-site', site: base, excluded: false })
     // A pinned tab keeps its usual "Mettre en veille" (its close), and none is added.
     browser.dispatch({ type: 'tab/pin', id: y })
-    const labels = menu(y).map((i) => i.label)
-    check('a pinned tab has a single "Mettre en veille"', labels.filter((l) => l === 'Mettre en veille').length === 1 && labels.includes('Geler (garde la page en mémoire)'))
+    const labels = sleepEntries(y)
+    check('a pinned tab has a single "Mettre en veille"', labels.filter((l) => l === 'Mettre en veille').length === 1 && labels.includes('Geler (garde la page en mémoire)') && !menu(y).some((i) => i.label === 'Mettre en veille' && !i.submenu), labels.join(' | '))
     browser.dispatch({ type: 'tab/unpin', id: y })
   })
 

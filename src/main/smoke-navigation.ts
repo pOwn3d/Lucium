@@ -223,7 +223,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       }
       const closed1 = await waitFor(() => !tabsHere().some((t) => t.id === b1))
       check('back-closes: a real click on Back closes the tab and shows the origin again', closed1 && activeId() === a, JSON.stringify({ closed1, active: activeId() }))
-      check('back-closes: the closed tab is archived, with the notice that brings it back', archived().some((u) => u.includes('k=blank')) && toast() === '1 onglet archivé', `${toast()} ${JSON.stringify(archived().slice(0, 2))}`)
+      check('back-closes: the closed tab is archived, with the notice that brings it back', archived().some((u) => u.includes('k=blank')) && toast() === 'Onglet archivé', `${toast()} ${JSON.stringify(archived().slice(0, 2))}`)
       check('back-closes: the sidebar lists only the origin again', (await sidebarTabs()).join('|') === 'Origine', (await sidebarTabs()).join('|'))
 
       // 2. rel=noopener: the page cannot reach its opener (window.opener is null) and still goes back
@@ -983,8 +983,13 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       check(`veil at ${factor * 100} %: the layer is the page card in points, the veil is drawn in the layer's CSS pixels (points ÷ ${factor})`, zoomed && near(cssSize.width * factor, zoomLayer.width, 1.5) && near(cssSize.height * factor, zoomLayer.height, 1.5), JSON.stringify({ cssSize, zoomLayer, zoom: ui.getZoomFactor() }))
       await veilEvent('dragover', Math.round(cssSize.width * 0.3), Math.round(cssSize.height * 0.5))
       await sleep(DROP_VEIL.moveMs + 150)
-      const zoomParts = await veilParts()
       const zoomExpected = dropLayout('left', cssSize)
+      // The animation may still run after its own duration on a slow machine (the figures read were those of its way): its end is waited for, the check below decides.
+      await waitFor(async () => {
+        const parts = await veilParts()
+        return sameRect(parts.box, zoomExpected.box) && sameRect(parts.page, zoomExpected.page)
+      }, 3000)
+      const zoomParts = await veilParts()
       check(`veil at ${factor * 100} %: the box and the reduced page keep the figures of the layout model in CSS pixels`, sameRect(zoomParts.box, zoomExpected.box) && sameRect(zoomParts.page, zoomExpected.page), `${show(zoomParts.box)} | ${show(zoomParts.page)} expected ${show(zoomExpected.box)} | ${show(zoomExpected.page)}`)
       await sidebarDrag('dragend', 'Bravo')
       await waitFor(() => browser.currentPanel() === null, 2000)
