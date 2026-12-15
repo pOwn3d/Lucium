@@ -484,7 +484,7 @@ La documentation d'Apple lue ne donne **aucune limite** pour `WKContentRuleList`
 Un convertisseur **écrit pour le projet** (TypeScript pur, sans dépendance ajoutée) traduit chaque liste au format Adblock Plus en règles de WebKit **à la préparation d'une build**, jamais sur l'appareil. **Décision de la carte** sur les convertisseurs existants (ceux d'AdGuard et de Brave : **non lus ni essayés ici**, leur licence non vérifiée) : un convertisseur à nous, parce qu'il garde la chaîne en Node (ni Swift ni Rust à installer pour une contribution), n'ajoute aucune dépendance à `docs/licences-tierces.md`, et compte **chaque filtre écarté et sa raison**, ce qu'on ne peut pas exiger d'un outil qu'on ne maîtrise pas.
 
 ```
-node scripts/ios-filter-lists.mjs            télécharge les listes (GET public, rien d'envoyé), convertit, écrit ios/Lucium/FilterLists/
+node scripts/ios-filter-lists.mjs            télécharge les listes (GET public, rien d'envoyé), convertit, écrit ios/Lucium/FilterLists/ (produit par le script, absent du dépôt)
 node scripts/ios-filter-lists.mjs --from DIR lit DIR/<id>.txt : aucun réseau
 node scripts/ios-filter-lists.mjs --fixture  reconvertit la liste d'essai de ios/LuciumTests/Fixtures/ (versionnée)
 ```
@@ -732,7 +732,7 @@ nice -n 15 scripts/ios-archive.sh      # archive Release, signature automatique,
 
 **Ce que fait le script** :
 
-1. **Refuse sans les listes** (§6.3). Il lit `ios/Lucium/FilterLists/` : le registre se lit et est complet, il nomme les neuf listes de l'application (un dossier fait avec `--only` est refusé), et chaque fichier qu'il nomme est là, tel qu'écrit (SHA-256) et avec son nombre de règles. Il vérifie aussi que le garde de page (`ios/Lucium/Guard/`) est là. Si une chose manque, rien n'est construit et le message dit la commande à lancer.
+1. **Refuse sans les listes** (§6.3). Il lit `ios/Lucium/FilterLists/` (produit par `scripts/ios-filter-lists.mjs`, absent du dépôt) : le registre se lit et est complet, il nomme les neuf listes de l'application (un dossier fait avec `--only` est refusé), et chaque fichier qu'il nomme est là, tel qu'écrit (SHA-256) et avec son nombre de règles. Il vérifie aussi que le garde de page (`ios/Lucium/Guard/`) est là. Si une chose manque, rien n'est construit et le message dit la commande à lancer.
 2. Génère le projet (`xcodegen generate`).
 3. Archive en **Release** avec l'équipe, **un numéro de build qui monte à chaque envoi** et `-allowProvisioningUpdates`. Le numéro (`CFBundleVersion`) est le nombre de minutes depuis le 1er janvier 2026 (UTC) : environ 462 600 le 18 novembre 2026. Il n'est écrit nulle part (aucun commit, aucun compteur à tenir) ; deux envois dans la même minute auraient le même numéro, et `--build` en donne un autre. La **version** (`MARKETING_VERSION`) est dans `ios/project.yml` et porte le même numéro que le Mac (`version` de `package.json`) : `src/shared/ios-store-listing.test.ts` échoue quand les deux diffèrent, donc le changement de version du Mac change aussi ce champ.
 4. **Relit l'archive** avant de l'exporter : c'est la bonne application, avec le numéro de build demandé, et elle embarque le registre, les fichiers de chaque liste et le garde de page. Sinon, rien n'est exporté.
