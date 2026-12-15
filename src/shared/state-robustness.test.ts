@@ -443,7 +443,7 @@ function rich(): SidebarState {
     siteReadableMode: { 'banque.example': 'original', 'nuit.example': 'light' },
     readableToolbarButton: false,
     windowVibrancy: 'sidebar',
-    sidebarOpacity: 70,
+    sidebarOpacity: 90,
     windowBorder: 4,
     cardOutline: true,
     backClosesOpenedTab: false,

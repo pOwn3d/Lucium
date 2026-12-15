@@ -77,8 +77,8 @@ describe('the visual settings of the Appearance and Search pages reach the windo
   })
 
   it('shows the opacity of the window only once a material is behind it', () => {
-    expect(previewModel({ ...LOOK, sidebarOpacity: 60 }).opacity).toBe(100)
-    expect(previewModel({ ...LOOK, windowVibrancy: 'sidebar', sidebarOpacity: 60 }).opacity).toBe(60)
+    expect(previewModel({ ...LOOK, sidebarOpacity: 90 }).opacity).toBe(100)
+    expect(previewModel({ ...LOOK, windowVibrancy: 'sidebar', sidebarOpacity: 90 }).opacity).toBe(90)
   })
 })
 

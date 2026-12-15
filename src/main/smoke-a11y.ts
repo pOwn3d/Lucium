@@ -604,7 +604,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y window: …and the interface carries no variable or class of the look (its markup is the one of before)', await evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return !s.classList.contains('translucent') && !s.classList.contains('outlined') && s.style.getPropertyValue('--window-border') === '' && s.style.getPropertyValue('--window-alpha') === '' })()`))
 
     check('a11y window: the window starts with the default look (no material, opaque)', browser.currentWindowLook() === 'none|opaque', browser.currentWindowLook())
-    patch({ sidebarOpacity: 50 })
+    patch({ sidebarOpacity: 85 })
     check('a11y window: an opacity alone changes nothing (without a material it would only darken the window)', browser.currentWindowLook() === 'none|opaque' && (await evaluate<boolean>(chrome, `!document.querySelector('.shell').classList.contains('translucent')`)))
     patch({ windowVibrancy: 'sidebar' })
     checkWhere(check, FACTS.vibrancy, 'no material behind the window on this system')('a11y window: a material with 50 % opacity makes the window translucent', await waitFor(() => browser.currentWindowLook() === 'sidebar|clear', 4000), browser.currentWindowLook())

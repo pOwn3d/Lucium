@@ -12,7 +12,7 @@ const CARDS = ['app-icon', 'glass-effect']
 const changed: Settings = {
   ...defaultSettings(),
   windowVibrancy: 'sidebar',
-  sidebarOpacity: 60,
+  sidebarOpacity: 90,
   raiseAllWindows: false,
   appIcon: 'sombre',
   dockUnreadBadge: true,

@@ -244,7 +244,7 @@ describe('the stylesheet of the buttons of the system', () => {
 })
 
 describe('the glass of a window by system', () => {
-  const glass: Partial<Settings> = { windowVibrancy: 'sidebar', sidebarOpacity: 60 }
+  const glass: Partial<Settings> = { windowVibrancy: 'sidebar', sidebarOpacity: 90 }
 
   it('draws the interface translucent on macOS', () => {
     expect(windowWith(glass, { platform: 'darwin' })).toContain('--window-alpha')

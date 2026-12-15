@@ -21,7 +21,7 @@ interface Props {
 }
 
 // Built when the pane draws (not when the module loads): the texts follow the language chosen.
-const opacityChoices = (): Array<[number, string]> => [100, 90, 80, 70, 60, 50, SIDEBAR_OPACITY_MIN].map((percent) => [percent, percent === 100 ? t('appearance-settings.100-opaque') : t('appearance-settings.percent', { percent })])
+const opacityChoices = (): Array<[number, string]> => [100, 95, 90, SIDEBAR_OPACITY_MIN].map((percent) => [percent, percent === 100 ? t('appearance-settings.100-opaque') : t('appearance-settings.percent', { percent })])
 const borderChoices = (): Array<[number, string]> => [0, 2, 4, 6, 8, WINDOW_BORDER_DEFAULT, 12, 16, WINDOW_BORDER_MAX].map((px) => [px, px === WINDOW_BORDER_DEFAULT ? t('appearance-settings.px-par-defaut', { px }) : px === 0 ? t('appearance-settings.aucune') : `${px} px`])
 
 export function AppearanceSettings({ snapshot, update }: Props) {

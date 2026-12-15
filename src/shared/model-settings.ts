@@ -803,7 +803,8 @@ export interface PageWatch {
 /** Materials of the window's background (a subset of Electron's `vibrancy` values that make sense behind a sidebar). */
 export type WindowVibrancy = 'none' | 'sidebar' | 'under-window' | 'hud'
 export const WINDOW_VIBRANCIES: readonly WindowVibrancy[] = ['none', 'sidebar', 'under-window', 'hud']
-export const SIDEBAR_OPACITY_MIN = 40
+/** Handoff § 18.2: below 85 % the text contrast depends too much on the desktop behind the window. */
+export const SIDEBAR_OPACITY_MIN = 85
 export const SIDEBAR_OPACITY_DEFAULT = 100
 export const WINDOW_BORDER_MAX = 20
 /** The border around the page card: the page is inset 10 px from the window's edges. */

@@ -11,7 +11,7 @@ const shell = methodsOf(Browser.prototype)
 afterEach(resetPlayedPlatform)
 
 function backgrounds(): unknown[] {
-  const settings = { ...defaultSettings(), windowVibrancy: 'sidebar' as const, sidebarOpacity: 60 }
+  const settings = { ...defaultSettings(), windowVibrancy: 'sidebar' as const, sidebarOpacity: 90 }
   const colours: unknown[] = []
   const win = { isDestroyed: () => false, setVibrancy: () => undefined, setBackgroundColor: (colour: unknown) => void colours.push(colour) }
   shell['applyWindowLookHere']!.call(fakeBrowser({ store: { get: () => ({ settings }) }, win, windowLook: 'none|opaque', options: {} }).self)
