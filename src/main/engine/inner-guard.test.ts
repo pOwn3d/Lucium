@@ -416,6 +416,35 @@ describe('the generic time zone and language of the strict mode, over the same s
     expect(off.coordinator.size).toBe(0)
   })
 
+  it('does not remember a request made while the page is not protected: protected later, it is asked nothing until it asks again', async () => {
+    const { guard, dbg, coordinator } = localeSetup()
+    guard.setGenericLocale(true)
+    guard.set(NEWS)
+    await settle()
+    expect(dbg.sent.some((c) => c.method.startsWith('Emulation.'))).toBe(false)
+    expect(coordinator.size).toBe(0)
+    guard.setGenericLocale(true)
+    await settle()
+    expect(dbg.sent.filter((c) => c.method.startsWith('Emulation.'))).toHaveLength(3)
+  })
+
+  it('gives the generic values to frames and dedicated workers only: a service worker that slipped through, or an unknown target, is let go with none', async () => {
+    const { guard, emulation, methods, coordinator, attach } = localeSetup()
+    guard.set(NEWS)
+    guard.setGenericLocale(true)
+    await settle()
+    attach('service_worker', 'S1')
+    attach('other', 'O1', 'F9')
+    await settle()
+    await settle()
+    expect(emulation('S1')).toEqual([])
+    expect(emulation('O1')).toEqual([])
+    expect(methods('S1')).toEqual(['Runtime.runIfWaitingForDebugger'])
+    expect(methods('O1')).toEqual(['Runtime.runIfWaitingForDebugger'])
+    // Only the page is in the coordinator: a session that is detached at once must never be asked to hold a process.
+    expect(coordinator.size).toBe(1)
+  })
+
   it('asks the page for UTC and en-US once, and holds its process; the same document again asks nothing more', async () => {
     const { guard, emulation, coordinator, warn } = localeSetup()
     guard.set(NEWS)
