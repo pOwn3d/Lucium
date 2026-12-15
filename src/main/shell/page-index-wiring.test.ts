@@ -230,7 +230,7 @@ describe('forgetting', () => {
     expect(book.of('default').size()).toBe(1)
   })
 
-  it('forgetting a page, or a day, takes its text out of the index', () => {
+  it('forgetting a page, or a span, takes its text out of the index', () => {
     book.of('default').add({ url: URL_A, title: 'Tatin', text: BODY, at: 1 })
     book.of('default').add({ url: 'https://b.example/', title: 'B', text: BODY, at: 2 })
     book.of('default').add({ url: 'https://c.example/', title: 'C', text: BODY, at: 3 })
@@ -238,7 +238,7 @@ describe('forgetting', () => {
     const self = shell({ store: { get: () => ({ settings: { profiles: {}, profileNames: {} }, spaces: [{ id: 's1', profileId: 'default' }], sessions: [], activeSpaceId: 's1', commandBarUsage: {} }) }, history: { of: () => log } })
     method('forgetHistory').call(self, URL_A, 'default')
     expect(book.of('default').size()).toBe(2)
-    method('forgetHistoryDay').call(self, 0, 10, 'default')
+    method('forgetHistoryRange').call(self, 'all', 'default')
     expect(book.of('default').size()).toBe(0)
   })
 })

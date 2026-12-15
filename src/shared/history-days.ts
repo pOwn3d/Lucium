@@ -31,25 +31,6 @@ export function shownFilter(todayCount: number, chosen: HistoryFilter | null, se
   return 'today'
 }
 
-/** The bounds of a calendar day (local time) given by its key: from its midnight (included) to the next one (excluded). Null for what is not a day's key. */
-export function dayBounds(key: string): { from: number; to: number } | null {
-  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key)
-  if (!parts) return null
-  const [year, month, day] = [Number(parts[1]), Number(parts[2]), Number(parts[3])]
-  const from = new Date(year, month - 1, day)
-  // A date that does not exist (the 31st of a month of 30 days) rolls over to another day: it is no day's key.
-  if (from.getFullYear() !== year || from.getMonth() !== month - 1 || from.getDate() !== day) return null
-  return { from: from.getTime(), to: new Date(year, month - 1, day + 1).getTime() }
-}
-
-/** The longest a day lasts: 25 hours, when the clocks go back. */
-const DAY_MAX_MS = 25 * 3_600_000
-
-/** Whether `from` and `to` can be the bounds of one day: two moments in order, no further apart than a day is long. */
-export function isHistoryDay(from: unknown, to: unknown): boolean {
-  return typeof from === 'number' && typeof to === 'number' && Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to > from && to - from <= DAY_MAX_MS
-}
-
 /** The time of a visit, and with `withDay` its date before it (the list of every page). */
 export function visitTime(time: number, withDay: boolean): string {
   const clock = new Date(time).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })

@@ -298,12 +298,12 @@ describe('the history panel names the profile it lists', () => {
       expect(dispatch).not.toHaveBeenCalled()
     })
 
-    it('a whole day forgotten takes its pages out of the ranking of the profile the panel lists', () => {
+    it('a span forgotten takes its pages out of the ranking of the profile the panel lists', () => {
       const { logs, self, dispatch } = ranked()
       const between = vi.fn(() => [{ url: A }, { url: 'https://b.example/' }])
       Object.assign(logs.default, { between })
-      expect(method('forgetHistoryDay').call(self, 100, 200, 'default')).toBe(3)
-      expect(between).toHaveBeenCalledWith(100, 200)
+      expect(method('forgetHistoryRange').call(self, 'hour', 'default')).toBe(3)
+      expect(between).toHaveBeenCalledTimes(1)
       expect(between.mock.invocationCallOrder[0]!).toBeLessThan(logs.default.removeBetween.mock.invocationCallOrder[0]!)
       expect(dispatch.mock.calls).toEqual([[{ type: 'commandbar/forget', profileId: 'default', urls: [A, 'https://b.example/'] }]])
     })
@@ -319,10 +319,10 @@ describe('the history panel names the profile it lists', () => {
     warn.mockRestore()
   })
 
-  it('forgets a whole day in the history the panel lists, not in the one of the space now on screen, and says how many pages went', () => {
+  it('forgets a span in the history the panel lists, not in the one of the space now on screen, and says how many pages went', () => {
     const { logs, self } = window()
-    expect(method('forgetHistoryDay').call(self, 100, 200, 'default')).toBe(3)
-    expect(logs.default.removeBetween).toHaveBeenCalledWith(100, 200)
+    expect(method('forgetHistoryRange').call(self, 'hour', 'default')).toBe(3)
+    expect(logs.default.removeBetween).toHaveBeenCalledTimes(1)
     expect(logs.work.removeBetween).not.toHaveBeenCalled()
   })
 
@@ -361,16 +361,6 @@ describe('the history panel names the profile it lists', () => {
       // Every profile, not only the one on screen: the delay is the person's, for the whole browser.
       expect(on.logs.work.removeBetween).toHaveBeenCalledWith(0, on.now - 30 * 86_400_000)
     })
-  })
-
-  it('forgets no day, and says so, for a profile that does not exist', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const { logs, self } = window()
-    expect(method('forgetHistoryDay').call(self, 100, 200, 'gone')).toBe(0)
-    expect(logs.default.removeBetween).not.toHaveBeenCalled()
-    expect(logs.work.removeBetween).not.toHaveBeenCalled()
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('which does not exist: nothing is forgotten'))
-    warn.mockRestore()
   })
 
   it('forgets nothing, and says so, for a profile that does not exist', () => {

@@ -1,6 +1,6 @@
 // "Effacer l'historique" over a span of time (the last hour, today, 7 days, 4 weeks, everything) and the automatic purge ("garder N jours").
 // The interface names a span by one of five words, never by two moments: the main process works the bounds out itself, so that a message cannot
-// ask for any span but these (the same care as `isHistoryDay`). Pure, so that the bounds are measured without a window.
+// ask for any span but these. Pure, so that the bounds are measured without a window.
 
 import type { MessageKey } from './i18n'
 

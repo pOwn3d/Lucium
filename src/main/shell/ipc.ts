@@ -86,7 +86,6 @@ import { rendererHosts } from './renderer-hosts'
 import { t, tp } from '@shared/i18n'
 import { LOCAL_FILES_MAX, localFileUrls } from '@shared/local-documents'
 import { DROPPED_LINKS_MAX, droppedLinkUrls } from '@shared/dropped-links'
-import { isHistoryDay } from '@shared/history-days'
 import { isHistoryRange } from '@shared/history-range'
 import { HISTORY_URL_MAX, TAB_URL_MAX, isId } from '@shared/state-clean'
 import type { DefaultBrowserOutcome } from '@shared/default-browser'
@@ -289,15 +288,6 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
       return false
     }
     return browser.putBackHistory(url, profileId)
-  })
-  // « Oublier ce jour »: the bounds of one day, never a wider span (a message that names a year would empty the history), in a named profile.
-  ipcMain.handle(Channel.forgetHistoryDay, (e, from: unknown, to: unknown, profileId: unknown) => {
-    if (!guard(e.sender, Channel.forgetHistoryDay)) return 0
-    if (typeof from !== 'number' || typeof to !== 'number' || !isHistoryDay(from, to) || typeof profileId !== 'string') {
-      console.warn('[ipc] a request to forget a day of the history was refused: its bounds are not those of one day, or it names no profile')
-      return 0
-    }
-    return browser.forgetHistoryDay(from, to, profileId)
   })
 
   // « Effacer l'historique » over a span: one of five words and a named profile, never two moments (a message cannot name a span of its own).

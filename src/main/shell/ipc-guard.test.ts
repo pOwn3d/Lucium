@@ -349,22 +349,6 @@ describe('the door of a window while the application is locked', () => {
     expect(browser.names()).not.toContain('forgetHistoryRange')
     lock.locked = false
   })
-
-  it('forgets a day of the history only between the bounds of one day, in a profile that is named', async () => {
-    lock.locked = false
-    const DAY = 86_400_000
-    const from = new Date(2026, 9, 28).getTime()
-    await message(UI, Channel.forgetHistoryDay, from, from + DAY, 'work')
-    expect(browser.calls.find((call) => call.name === 'forgetHistoryDay')?.args).toEqual([from, from + DAY, 'work'])
-    browser.calls.length = 0
-    // A span wider than a day (it would empty the history), what is not a moment, no profile: refused, said in the journal.
-    for (const args of [[0, Number.MAX_SAFE_INTEGER, 'work'], [from, from + 40 * DAY, 'work'], [from, from, 'work'], [String(from), from + DAY, 'work'], [from, null, 'work'], [from, from + DAY], [from, from + DAY, { id: 'work' }]]) {
-      vi.mocked(console.warn).mockClear()
-      expect(await message(UI, Channel.forgetHistoryDay, ...args), JSON.stringify(args)).toBe(0)
-      expect(browser.names(), JSON.stringify(args)).not.toContain('forgetHistoryDay')
-      expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('a request to forget a day of the history was refused'))
-    }
-  })
 })
 
 describe('the door of a window that holds a lock of its own (a private window left alone)', () => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { HistoryEntry } from './model'
 import { setLanguage } from './i18n'
-import { dayBounds, dayKey, historyList, isHistoryDay, isToday, shownFilter, visitTime } from './history-days'
+import { dayKey, historyList, isToday, shownFilter, visitTime } from './history-days'
 
 afterEach(() => setLanguage('fr'))
 
@@ -20,39 +20,6 @@ describe('the days of the history', () => {
     expect(isToday(at(28, 0), now)).toBe(true)
     expect(isToday(at(28, 23), now)).toBe(true)
     expect(isToday(at(27, 23), now)).toBe(false)
-  })
-})
-
-describe('the bounds of a day (the main process forgets a day between them, over the whole history)', () => {
-  it('go from the midnight of the day to the next one, in local time, and hold every moment keyed to that day and no other', () => {
-    const bounds = dayBounds('2026-10-28')!
-    expect(bounds.from).toBe(new Date(2026, 9, 28).getTime())
-    expect(bounds.to).toBe(new Date(2026, 9, 29).getTime())
-    expect(dayKey(bounds.from)).toBe('2026-10-28')
-    expect(dayKey(bounds.to - 1)).toBe('2026-10-28')
-    expect(dayKey(bounds.to)).toBe('2026-10-29')
-    expect(dayKey(bounds.from - 1)).toBe('2026-10-27')
-  })
-
-  it('are those of no day for what is not the key of a day: the column of every day, a date that does not exist', () => {
-    for (const key of ['all', '', '2026-10', '2026-02-30', '2026-13-01', '2026-10-28T00:00', ' 2026-10-28']) expect(dayBounds(key), key).toBeNull()
-  })
-
-  it('are accepted by the main process as one day, the day the clocks go back included (25 hours), and nothing wider', () => {
-    const { from, to } = dayBounds('2026-10-28')!
-    expect(isHistoryDay(from, to)).toBe(true)
-    expect(isHistoryDay(from, from + 25 * 3_600_000)).toBe(true)
-    expect(isHistoryDay(from, from + 25 * 3_600_000 + 1)).toBe(false)
-    // A year, everything, an empty or reversed span, what is not a moment.
-    expect(isHistoryDay(from, from + 365 * 86_400_000)).toBe(false)
-    expect(isHistoryDay(0, Number.MAX_SAFE_INTEGER)).toBe(false)
-    expect(isHistoryDay(from, from)).toBe(false)
-    expect(isHistoryDay(to, from)).toBe(false)
-    expect(isHistoryDay(-1, 10)).toBe(false)
-    expect(isHistoryDay(Number.NaN, to)).toBe(false)
-    expect(isHistoryDay(from, Number.POSITIVE_INFINITY)).toBe(false)
-    expect(isHistoryDay(String(from), to)).toBe(false)
-    expect(isHistoryDay(from, undefined)).toBe(false)
   })
 })
 
