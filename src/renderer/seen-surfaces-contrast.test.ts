@@ -303,7 +303,8 @@ interface SpaceSheets {
 }
 
 const spaceParts = (s: SpaceSheets): readonly SpacePart[] => [
-  { name: 'title of a sleeping tab', ink: () => color(s.sidebar, '.sidebar .tab.asleep:not(.active):not(.selected) .tab-title'), min: AA_TEXT },
+  // A sleeping tab has the title of any tab (spec § 5.2: its moon says it sleeps): the colour of the row, no rule of its own.
+  { name: 'title of a sleeping tab', ink: () => color(s.sidebar, '.sidebar .tab'), min: AA_TEXT },
   { name: '« Aujourd’hui »', ink: () => color(s.sidebar, '.sidebar .today-head'), min: AA_TEXT },
   { name: 'title of a group of Today (« Onglets privés »)', ink: () => color(s.sidebar, '.sidebar .today-group'), min: AA_TEXT },
   { name: '« Nouvel onglet »', ink: () => color(s.sidebar, '.sidebar .new-tab'), min: AA_TEXT },
@@ -366,8 +367,9 @@ describe('what is written on the background of a space, whatever colour the spac
       return { ...rest, '--muted': scheme === 'dark' ? 'rgb(241 241 245 / 0.6)' : 'rgb(28 28 34 / 0.62)' }
     }
     const lines = spaceFailures(sheets, before).join('\n')
-    expect(lines).toMatch(/title of a sleeping tab on #[0-9a-f]{6} \(sand, dark\)/)
-    expect(lines).toMatch(/title of a sleeping tab on #[0-9a-f]{6} \(yellow, dark\)/)
+    // The title of a sleeping tab used to be the secondary ink and failed there; it is the text of the space now (spec § 5.2), which reads: the secondary ink is measured on « Aujourd’hui ».
+    expect(lines).toMatch(/« Aujourd’hui » on #[0-9a-f]{6} \(sand, dark\)/)
+    expect(lines).toMatch(/« Aujourd’hui » on #[0-9a-f]{6} \(yellow, dark\)/)
     expect(lines).toMatch(/name of a favourite on its tile on #[0-9a-f]{6} \(yellow, dark\)/)
     expect(lines).toMatch(/text of the empty page on #[0-9a-f]{6} \(night, light\)/)
     expect(lines).toMatch(/address of the mini window on #[0-9a-f]{6} \(sand, dark\)/)

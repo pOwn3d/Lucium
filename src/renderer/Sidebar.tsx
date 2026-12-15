@@ -15,6 +15,7 @@ import { favoritesOfSpace } from '@shared/favorite-scope'
 import { shownWorkViews } from '@shared/work-views'
 import { isCompact } from '@shared/compact'
 import { foldedAway, treeRows } from '@shared/tab-tree'
+import { isNarrowSidebar, todayCount } from '@shared/today-count'
 import { CONNECTION_MARKS, addressLabel, connectionState, hostOf } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
 import { sidebarLeft } from '@shared/frame-layout'
@@ -677,11 +678,14 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const textVars = ink ? { '--text-on-space': ink[0], '--text-on-space-2': ink[1], '--text-on-tile-2': ink[1], '--sb-text': ink[0], '--sb-text-hover': ink[0], '--sb-dim': ink[1], '--sb-dim-tile': ink[1], '--sb-dim-hover': ink[1], '--sb-faint': ink[1], '--sb-glyph': ink[1] } : {}
   const style = { '--sidebar-width': `${state.settings.sidebarWidth}px`, ...textVars } as unknown as CSSProperties
   const systemReduceMotion = useSystemReducedMotion()
+  // The count of Today (the tabs of its folders included) and the narrow sidebar, where « Tout archiver » is an icon (spec § 5.4).
+  const todayTotals = todayCount(today, folders, listed, [...startFolders, ...bottomFolders].map((folder) => folder.id))
+  const narrow = isNarrowSidebar(state.settings.sidebarWidth)
 
   return (
     <SidebarUiContext.Provider value={rowsUi}>
       <aside
-        className={`sidebar ${FLOATING ? 'floating' : ''} ${bg?.textHalo ? 'text-halo' : ''} ${ink ? 'custom-text' : ''}`}
+        className={`sidebar ${FLOATING ? 'floating' : ''} ${compact ? 'compact' : ''} ${narrow ? 'narrow' : ''} ${bg?.textHalo ? 'text-halo' : ''} ${ink ? 'custom-text' : ''}`}
         style={style}
         // The floating copy keeps itself open while the pointer is in its view, not only on its panel (App.tsx, `FloatingShell`): the panel is inset from the
         // window's edge and slides in under a pointer resting there, which would have left it and hidden the copy over and over.
@@ -870,18 +874,31 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
               </div>
             )}
 
+            {/* The line between what is pinned and Today (spec § 5.1): there is one only when something is pinned. */}
+            {hasPinned && <div className="section-divider" role="separator" />}
+
             <Section>
               <div className="today-head">
-                <span>{t('sidebar.aujourd-hui-count', { count: today.length })}</span>
+                <span className="today-title">{t('sidebar.aujourd-hui')}</span>
+                {/* « 5 onglets », the tabs of the folders of Today included; the bubble says how many of them are in folders. */}
+                <span className="today-count" title={todayTotals.inFolders > 0 ? tp('sidebar.aujourd-hui-dont-dossiers', todayTotals.inFolders) : undefined}>
+                  {tp('sidebar.aujourd-hui-onglets', todayTotals.total)}
+                </span>
                 {tidyable && (
                   <button className="today-tidy" title={t('sidebar.ranger-les-onglets')} aria-label={t('sidebar.ranger-les-onglets')} onClick={() => act.openOverlay({ panel: 'tidy', spaceId: space.id })}>
                     <TidyGlyph small />
                   </button>
                 )}
                 {today.length > 0 && (
-                  <button className="today-all" title={tip(t('cmd.vider-les-onglets-du-jour'), key('clearToday'))} onClick={() => void act.dispatch({ type: 'today/clear' })}>
+                  <button
+                    className="today-all"
+                    // Narrow, the button is its icon: its words are its name and its bubble.
+                    title={narrow ? tip(t('sidebar.tout-archiver'), key('clearToday')) : tip(t('cmd.vider-les-onglets-du-jour'), key('clearToday'))}
+                    aria-label={narrow ? t('sidebar.tout-archiver') : undefined}
+                    onClick={() => void act.dispatch({ type: 'today/clear' })}
+                  >
                     <ArchiveBoxGlyph small />
-                    {t('sidebar.tout-archiver')}
+                    <span className="today-all-label">{t('sidebar.tout-archiver')}</span>
                   </button>
                 )}
               </div>

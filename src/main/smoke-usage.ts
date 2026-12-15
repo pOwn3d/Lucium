@@ -12,7 +12,7 @@ import type { AddressInfo } from 'node:net'
 import { BrowserWindow, Menu, webContents as allWebContents, type MenuItem, type WebContents } from 'electron'
 import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
 import { COMMANDS } from '@shared/keybindings'
-import type { Settings } from '@shared/model'
+import { SIDEBAR_WIDTH_DEFAULT, type Settings } from '@shared/model'
 import { activeTab } from '@shared/sidebar'
 import { usableSession } from '@shared/window-session'
 import { selectionOf } from '@shared/window-selection'
@@ -621,7 +621,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
         const s = m.stage
         const err = v && s ? [v.x - s.x * k, v.y - s.y * k, v.width - s.width * k, v.height - (s.height - LOCAL_STRIP_HEIGHT - LOCAL_STRIP_GAP) * k].map((n) => Math.round(n * 10) / 10) : null
         check(`size: ${percent} % the page card sits where the zoomed interface draws it (to within 2 or 3 points)`, !!err && err.every((n, i) => Math.abs(n) <= (i === 1 || i === 3 ? 3 : 2)), JSON.stringify({ err, view: v, stage: s }))
-        check(`size: ${percent} % the sidebar is ${percent} % as wide, and the card starts at its edge`, !!m.sidebar && !!v && Math.abs(m.sidebar.width * k - 323 * k) <= 1 && Math.abs(v.x - Math.round(323 * k)) <= 1, JSON.stringify({ sidebar: m.sidebar, x: v?.x }))
+        check(`size: ${percent} % the sidebar is ${percent} % as wide, and the card starts at its edge`, !!m.sidebar && !!v && Math.abs(m.sidebar.width * k - SIDEBAR_WIDTH_DEFAULT * k) <= 1 && Math.abs(v.x - Math.round(SIDEBAR_WIDTH_DEFAULT * k)) <= 1, JSON.stringify({ sidebar: m.sidebar, x: v?.x }))
         const lights = browser.trafficLights().position
         check(`size: ${percent} % the traffic lights follow the header`, lights.x === Math.round(baseline.lights.x * k) && lights.y === Math.round(baseline.lights.y * k), JSON.stringify(lights))
         // The find panel: the layer is placed from the scaled constants, the panel inside it is zoomed with the surface.

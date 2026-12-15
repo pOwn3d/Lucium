@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { screen, systemPreferences } from 'electron'
+import { frenchSpaces } from '@shared/french-typography'
 import { prefersReducedMotion } from './shell/motion'
 import { smokeSidebar } from './smoke-sidebar'
 import type { SmokeContext } from './smoke'
@@ -173,6 +174,11 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const todayRows = await evaluate<Box[]>(`[...document.querySelectorAll('.new-tab ~ .tab')].map((el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } })`)
   check('Today lists its five tabs', todayRows.length === 5, String(todayRows.length))
   check('its rows are inside the sidebar, one under the other without overlap', todayRows.every((r, i) => within(r, sidebar) && (i === 0 || r.y >= todayRows[i - 1]!.y + todayRows[i - 1]!.h - 0.5)), todayRows.map(fmt).join(' | '))
+  // The measures of the spec (§ 5.1): rows of 32 px, 2 px apart, an icon of 16 px, a text of 13 px; tiles of 36 px, 6 px apart, four to a row.
+  check('a row of the list is 32 px high, and the rows are 34 px apart (2 px between them)', todayRows.length === 5 && todayRows.every((r) => near(r.h, 32)) && todayRows.slice(1).every((r, i) => near(r.y - todayRows[i]!.y, 34)), todayRows.map(fmt).join(' | '))
+  const rowLook = await evaluate<{ icon: number; fontSize: string; radius: string }>(`(() => { const r = ${row('Un')}; const s = getComputedStyle(r); return { icon: r.querySelector('.tab-icon').getBoundingClientRect().width, fontSize: s.fontSize, radius: s.borderTopLeftRadius } })()`)
+  check('its icon is 16 px, its text 13 px and its corners 8 px', near(rowLook.icon, 16) && rowLook.fontSize === '13px' && rowLook.radius === '8px', JSON.stringify(rowLook))
+  check('the favourites are tiles 36 px high, 6 px apart, four to a row', tiles.length === 8 && tiles.every((t) => near(t.h, 36)) && near(tiles[1]!.x - (tiles[0]!.x + tiles[0]!.w), 6) && near(tiles[4]!.y - (tiles[0]!.y + tiles[0]!.h), 6) && near(tiles[4]!.x, tiles[0]!.x), tiles.map(fmt).join(' | '))
   const longTitle = await evaluate<{ clipped: boolean; ellipsis: string }>(`(() => { const t = ${row('Deux avec un titre très long qui doit être tronqué avec des points de suspension')}.querySelector('.tab-title'); return { clipped: t.scrollWidth > t.clientWidth, ellipsis: getComputedStyle(t).textOverflow } })()`)
   check('a long title ends with an ellipsis', longTitle.clipped && longTitle.ellipsis === 'ellipsis', JSON.stringify(longTitle))
 
@@ -320,7 +326,11 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   // The header of Today is a row of its own now (the title, then « Ranger » and « Tout archiver » at the right): the old line under it, which shortened when the pointer came, is gone.
   const headBox = await rect('.today-head')
   const clearBox = await rect('.today-all')
-  check('the Today header is a row of the sidebar, with no divider line any more', within(headBox, sidebar) && (await evaluate<boolean>(`!document.querySelector('.section-divider')`)), fmt(headBox))
+  // Something is pinned here: the 1 px line of the spec (§ 5.1) lies between the pinned part and Today, its margin 4 px on each side, and the header under it is 28 px.
+  const divider = await rect('.section-divider')
+  check('the Today header is a row of the sidebar, 28 px high, under a line of 1 px that ends what is pinned', within(headBox, sidebar) && near(headBox?.h, 28) && !!divider && near(divider.h, 1) && near(divider.w, SIDEBAR_WIDTH - 16 - 8) && divider.y < headBox!.y, `${fmt(headBox)} / ${fmt(divider)}`)
+  const todayCount = await evaluate<{ title: string; count: string; bubble: string }>(`(() => { const c = document.querySelector('.today-count'); return { title: document.querySelector('.today-title')?.textContent ?? '', count: c?.textContent ?? '', bubble: c?.getAttribute('title') ?? '' } })()`)
+  check('it reads « Aujourd’hui » then the count of the tabs of Today, with no folder of Today here to count: no bubble', todayCount.title === 'Aujourd’hui' && todayCount.count === `${todayRows.length} onglets` && todayCount.bubble === '', JSON.stringify(todayCount))
   check('the current action is the Today header button "Tout archiver", at the right end of that row', !!clearBox && !!headBox && clearBox.x > headBox.x + headBox.w / 2 && clearBox.x + clearBox.w <= headBox.x + headBox.w + 1, `${fmt(clearBox)} in ${fmt(headBox)}`)
   check('and there is no legacy per-line or per-header clear button in this runtime', await evaluate<boolean>(`!document.querySelector('.section-divider .space-clear') && !document.querySelector('.space-header .space-clear')`))
   await park()
@@ -424,8 +434,11 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   check('and a new address for the icon gets it another try', await waitFor(() => evaluate<boolean>(`!!${row('Cinq')}.querySelector('.tab-icon img')`)))
 
   // ======== a tab that was never shown is asleep: dimmed ========
-  const sleeping = await evaluate<{ icon: string; title: string; awakeTitle: string; row: string }>(`({ icon: getComputedStyle(${row('Dans le dossier')}.querySelector('.tab-icon')).opacity, title: getComputedStyle(${row('Dans le dossier')}.querySelector('.tab-title')).color, awakeTitle: getComputedStyle(${row('Trois')}.querySelector('.tab-title')).color, row: getComputedStyle(${row('Dans le dossier')}).opacity })`)
-  check('a sleeping tab has its icon dimmed and its title in the secondary colour, not its row', Number(sleeping.icon) < 1 && sleeping.title !== sleeping.awakeTitle && sleeping.row === '1', JSON.stringify(sleeping))
+  const sleeping = await evaluate<{ icon: string; title: string; awakeTitle: string; row: string }>(`({ icon: getComputedStyle(${row('Dans le dossier')}.querySelector('.tab-icon > :not(.tab-moon)')).opacity, title: getComputedStyle(${row('Dans le dossier')}.querySelector('.tab-title')).color, awakeTitle: getComputedStyle(${row('Trois')}.querySelector('.tab-title')).color, row: getComputedStyle(${row('Dans le dossier')}).opacity })`)
+  check('a sleeping tab has its icon dimmed and its title in the colour of any title (spec § 5.2), not its row', Number(sleeping.icon) < 1 && sleeping.title === sleeping.awakeTitle && sleeping.row === '1', JSON.stringify(sleeping))
+  const moon = await evaluate<{ box: Box | null; bubble: string; pill: number | null }>(`(() => { const icon = ${row('Dans le dossier')}.querySelector('.tab-icon'); const moon = icon.querySelector('.tab-moon'); const r = moon?.getBoundingClientRect(); const i = icon.getBoundingClientRect(); return { box: r ? { x: +(r.x - i.x).toFixed(2), y: +(r.y - i.y).toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } : null, bubble: icon.getAttribute('title') ?? '', pill: moon ? Number(getComputedStyle(moon).opacity) : null } })()`)
+  check('it wears a moon of 12 px at the bottom right of its icon, at full strength, and the icon says what it means', !!moon.box && near(moon.box.w, 12) && near(moon.box.h, 12) && moon.box.x > 8 && moon.box.y > 8 && moon.pill === 1 && moon.bubble === frenchSpaces('En veille : se recharge à l’ouverture'), JSON.stringify(moon))
+  check('and the tab on screen wears none', await evaluate<boolean>(`!${row('Un')}.querySelector('.tab-moon')`))
 
   // The media player at the foot of the sidebar has its own file: smoke-iso-media.ts.
 

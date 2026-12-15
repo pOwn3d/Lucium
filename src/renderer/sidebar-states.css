@@ -35,14 +35,18 @@
   50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent); }
 }
 
-/* Sound: the button is a 28 px target and says what it does in a bubble (the title of the row's button waited, and was cut by the list). */
-.sidebar .tab-sound[data-label] { position: relative; width: 28px; height: 28px; margin-right: -5px; border-radius: 7px; }
+/* Sound: the button is a 24 px target and says what it does in a bubble (the title of the row's button waited, and was cut by the list). */
+.sidebar .tab-sound[data-label] { position: relative; margin: 0; }
 .sidebar .tab-sound[data-label]:hover, .sidebar .tab-sound[data-label]:focus-visible { background: var(--tile-active); color: var(--text-on-space); }
 .sidebar .tab-sound[data-label]::after {
   content: attr(data-label); position: absolute; right: 0; bottom: calc(100% + var(--sp-1)); padding: 3px var(--sp-2); border-radius: 6px; background: var(--surface); color: var(--text);
   font-size: var(--t-xs); font-weight: var(--w-semibold); white-space: nowrap; box-shadow: var(--shadow-s); opacity: 0; pointer-events: none; z-index: 6;
 }
 .sidebar .tab-sound[data-label]:hover::after, .sidebar .tab-sound[data-label]:focus-visible::after { opacity: 1; }
+/* At rest the sound button is the state (spec § 5.3): the bars in the glyph colour of the space while the tab plays, the crossed speaker in the second text once muted. */
+.sidebar .tab-sound { color: var(--espace-glyphe, var(--sb-text)); }
+.sidebar .tab-sound[aria-pressed='true'] { color: var(--sb-glyph); }
+.sidebar .tab-sound:hover { color: var(--text-on-space); }
 
 /* Failed: a red dot on the icon, the title in the grey of the labels; the words are in the name of the row and in the card. */
 .sidebar .tab-error-dot { position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); }

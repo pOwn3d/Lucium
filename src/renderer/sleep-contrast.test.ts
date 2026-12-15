@@ -1,59 +1,89 @@
-// The title of a tab that sleeps stays readable: it takes the secondary text of the space, measured at 4.5:1 on
-// the colours of a space, instead of 55 % of the text laid over it after the measure (3.1:1 in the light appearance).
+// The title of a tab that sleeps (spec § 5.2): it keeps the colour of any title. What says that the tab sleeps is the icon at 55 % with its moon, and the bubble
+// « En veille : se recharge à l’ouverture », not a faded title. Before, the title took the secondary text of the space (4.5:1 measured, in place of 55 % of the
+// text, 3.1:1 in light); now it takes the text of the space, which the tests below measure at rest and under the pointer, on the colours of a space, at every hue.
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import sidebarCss from './sidebar.css?raw'
 import tokensCss from './tokens.css?raw'
 import { AA_TEXT, compositeOver, contrastRatio, parseColor, type Rgba } from '@shared/contrast'
-import { TOKEN_PAIRS, colorOf, pairRatio, tokenValues, type Scheme } from '@shared/design-tokens'
+import { colorOf, tokenValues, type Scheme } from '@shared/design-tokens'
 import { presetTheme } from '@shared/space-creation'
 import { backgroundColors, themeVars } from '@shared/theme'
 import { NAMED_COLORS } from '@shared/theme-colors'
 
-/** The declarations of every rule whose selector names a sleeping tab and this part of its row. */
-const declarationsFor = (part: string): string[] =>
-  [...sidebarCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    // A text colour the user chose for a media background is the user's: it is not measured on the tokens (and keeps its own rule).
-    .filter(([, selector]) => /\.(tab|split-pill)\.asleep/.test(selector!) && selector!.includes(part) && !selector!.includes('.custom-text'))
-    .map(([, , body]) => body!.trim())
+/** The rules of the sheet, comments taken out, as `selector { declarations }`. */
+const rulesOf = (css: string): Array<{ selector: string; body: string }> => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body!.trim() }))
+
+/** The declarations of every rule whose selector names a sleeping tab or pane and this part of its row. */
+const declarationsFor = (part: string): string[] => rulesOf(sidebarCss).filter(({ selector }) => /\.(tab|split-pill)\.asleep/.test(selector) && selector.includes(part)).map(({ body }) => body)
+
+/** The ratio of an ink on a colour of a space once the wash of a hovered row is laid over it. */
+const underThePointer = (ink: string | Rgba, ground: string | Rgba, scheme: Scheme): number => {
+  const values = tokenValues(tokensCss, { scheme, hue: 250 })
+  return contrastRatio(ink, compositeOver(colorOf(values, 'var(--tile-hover)', scheme), typeof ground === 'string' ? parseColor(ground)! : ground))
+}
 
 describe('the title of a tab that sleeps', () => {
-  it('is drawn in the secondary text of the space, not faded by an opacity', () => {
-    const rules = declarationsFor('.tab-title')
-    expect(rules.length).toBeGreaterThan(0)
-    for (const body of rules) expect(body, body).not.toMatch(/opacity/)
-    expect(rules.join(' ')).toContain('color: var(--sb-dim)')
-    expect(sidebarCss).toMatch(/--sb-dim:\s*var\(--text-on-space-2\)/)
+  it('is drawn like any title: no rule of a sleeping tab or pane sets its colour apart or fades it, with a text colour chosen for a picture or without', () => {
+    expect(declarationsFor('.tab-title')).toEqual([])
+    expect(sidebarCss.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/asleep[^{]*\.tab-title/)
+    // The only opacity a sleeping tab or pane carries is the one on the picture of its icon: none on the row, which would fade the title with the rest.
+    const faded = rulesOf(sidebarCss).filter(({ selector, body }) => /asleep/.test(selector) && /(?<![-\w])opacity:/.test(body)).map(({ selector }) => selector)
+    expect(faded.length).toBeGreaterThan(0)
+    for (const selector of faded) expect(selector, selector).toMatch(/ \.tab-icon > :not\(\.tab-moon\)$/)
   })
 
-  it('reaches 4.5:1 on the colours of a space, in both appearances and at every hue', () => {
-    const pairs = TOKEN_PAIRS.filter((pair) => pair.fg === 'var(--text-on-space-2)' && (pair.bg === 'var(--space-a)' || pair.bg === 'var(--space-b)'))
-    expect(pairs.length).toBe(2)
+  it('has its icon at 55 %, and the moon spared by that fade: the moon is the mark, it keeps its full strength', () => {
+    const icon = rulesOf(sidebarCss).filter(({ selector }) => /^\.sidebar \.(tab|split-pill)\.asleep[^,]* \.tab-icon > :not\(\.tab-moon\)$/.test(selector) && !selector.includes('custom-text'))
+    expect(icon.map(({ selector }) => selector)).toEqual(['.sidebar .tab.asleep:not(.active):not(.selected) .tab-icon > :not(.tab-moon)', '.sidebar .split-pill.asleep .tab-icon > :not(.tab-moon)'])
+    for (const { body } of icon) expect(body).toMatch(/opacity:\s*0\.55/)
+    expect(declarationsFor('.tab-icon').join(' ')).toMatch(/opacity:\s*0\.55/)
+    expect(rulesOf(sidebarCss).find(({ selector }) => selector === '.sidebar .tab-moon')?.body).not.toMatch(/opacity/)
+  })
+
+  it('wears a moon of 12 px, round, at the bottom right of the icon, in the colours of the tokens', () => {
+    const moon = rulesOf(sidebarCss).find(({ selector }) => selector === '.sidebar .tab-moon')?.body ?? ''
+    expect(moon).toMatch(/width:\s*12px;\s*height:\s*12px/)
+    expect(moon).toMatch(/border-radius:\s*50%/)
+    expect(moon).toMatch(/right:\s*-5px;\s*bottom:\s*-5px/)
+    expect(moon).toMatch(/background:\s*var\(--surface\)/)
+    expect(moon).toMatch(/color:\s*var\(--text-2\)/)
+  })
+
+  it('says what it means on its icon, in the three languages of the interface, and in the description of its button for a screen reader', () => {
+    const rows = readFileSync(new URL('./SidebarRows.tsx', import.meta.url), 'utf8')
+    expect(rows).toContain(`title={asleep ? t('sidebar.en-veille-info-bulle') : undefined}`)
+    expect(rows).toContain(`aria-description={moon && !states.includes('asleep') ? t('sidebar.en-veille-info-bulle') : undefined}`)
+    // A sleeping row of the list and a sleeping pane of a split view draw it; the tab on screen does not.
+    expect(rows).toContain('asleep={moon}')
+    expect(rows).toContain(`asleep={runtime.tabs[tab.id]?.awake === false && tab.id !== activeId}`)
+    expect(rows).toContain('const moon = dimmed && !active')
+  })
+
+  // The ink of the title is the text of the space: measured on the two ends of the background of every space, as the title of any other tab is.
+  it('reaches 4.5:1 at rest on the colours of a space, in both appearances and at every hue', () => {
     const low: string[] = []
     for (const scheme of ['light', 'dark'] as Scheme[]) {
       for (let hue = 0; hue < 360; hue += 5) {
         const values = tokenValues(tokensCss, { scheme, hue })
-        for (const pair of pairs) {
-          const ratio = pairRatio(values, pair, scheme)
-          if (ratio < AA_TEXT) low.push(`${scheme} ${hue}: ${pair.bg} ${ratio.toFixed(2)}`)
+        for (const ground of ['var(--space-a)', 'var(--space-b)']) {
+          const ratio = contrastRatio(colorOf(values, 'var(--text-on-space)', scheme), colorOf(values, ground, scheme))
+          if (ratio < AA_TEXT) low.push(`${scheme} ${hue}: ${ground} ${ratio.toFixed(2)}`)
         }
       }
     }
     expect(low).toEqual([])
   })
 
-  // The tokens above are the colours of a hue. A person picks one of the named colours, whose background is not one of them: the window then
-  // writes the ink itself (shared/theme.ts), raised where the one of the tokens does not read (« Sable » and « Jaune » in the dark appearance).
-  it('reaches 4.5:1 on both ends of the background of every colour a space can be given by name, in both appearances', () => {
-    expect(NAMED_COLORS.map((color) => color.id)).toEqual(expect.arrayContaining(['sand', 'yellow']))
+  it('reaches 4.5:1 at rest on both ends of the background of every colour a space can be given by name, in both appearances', () => {
     const measured: string[] = []
     const low: string[] = []
     for (const appearance of ['light', 'dark'] as const) {
       for (const color of NAMED_COLORS) {
         const theme = presetTheme(color.hex)
-        // What `--sb-dim` is on the shell of a window that wears this theme.
-        const ink = themeVars(theme, appearance)['--text-on-space-2']!
+        // What `--sb-text` is on the shell of a window that wears this theme.
+        const ink = themeVars(theme, appearance)['--text-on-space']!
         for (const ground of backgroundColors(theme, appearance)) {
           const ratio = contrastRatio(ink, ground)
           measured.push(`${appearance} ${color.id}`)
@@ -65,92 +95,30 @@ describe('the title of a tab that sleeps', () => {
     expect(low).toEqual([])
   })
 
-  // Under the pointer the row is washed (`--tile-hover`), more than a tile at rest: the title is measured on that ground too.
-  const hoverRules = (): string[] =>
-    [...sidebarCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter(([, selector]) => /\.(tab|split-pill)\.asleep[^ ]*:hover \.tab-title/.test(selector!) && !selector!.includes('.custom-text'))
-      .map(([, selector, body]) => `${selector!.trim()} { ${body!.trim()} }`)
-
-  it('takes, under the pointer, the ink measured on the wash of a hovered row: a tab of the list and a pane of a split view', () => {
-    expect(hoverRules()).toEqual([
-      '.sidebar .tab.asleep:not(.active):not(.selected):hover .tab-title { color: var(--sb-dim-hover); }',
-      '.sidebar .split-pill.asleep:hover .tab-title { color: var(--sb-dim-hover); }'
-    ])
-    expect(sidebarCss).toMatch(/--sb-dim-hover:\s*var\(--text-on-tile-hover-2\)/)
-    // The ground the ink is measured on is the one these rows really take.
-    expect(sidebarCss).toContain('.sidebar .tab:hover { background: var(--tile-hover); }')
-    expect(sidebarCss).toContain('.sidebar .split-pill:hover { background: var(--tile-hover); }')
+  it('takes, at rest, the ink of the row (`--sb-text`) and, under the pointer, the ink measured on the wash: the same two rules as an awake tab, a pane of a split view included', () => {
+    const hover = rulesOf(sidebarCss).filter(({ selector, body }) => selector.includes(':hover .tab-title') && body.includes('--sb-text-hover'))
+    // No rule says `:not(.asleep)` any more: a sleeping row takes them too.
+    expect(hover.map(({ selector }) => selector)).toEqual(['.sidebar .tab:not(.active):not(.selected):not(.private-tab):hover .tab-title', '.sidebar .split-pill:not(.active):hover .tab-title'])
+    expect(sidebarCss).toMatch(/\.sidebar \.tab \{[^}]*color: var\(--sb-text\)/)
+    expect(sidebarCss).toMatch(/\.sidebar \.split-pill \{[^}]*color: var\(--sb-text\)/)
+    expect(sidebarCss).toMatch(/--sb-text:\s*var\(--text-on-space\)/)
   })
 
-  /** The ratio of an ink on a colour of a space once the wash of a hovered row is laid over it. */
-  const underThePointer = (ink: string | Rgba, ground: string | Rgba, scheme: Scheme): number => {
-    const values = tokenValues(tokensCss, { scheme, hue: 250 })
-    return contrastRatio(ink, compositeOver(colorOf(values, 'var(--tile-hover)', scheme), typeof ground === 'string' ? parseColor(ground)! : ground))
-  }
-
-  it('reaches 4.5:1 under the pointer on the colours of a space, in both appearances and at every hue', () => {
-    const low: string[] = []
-    const atRest: string[] = []
-    for (const scheme of ['light', 'dark'] as Scheme[]) {
-      for (let hue = 0; hue < 360; hue += 5) {
-        const values = tokenValues(tokensCss, { scheme, hue })
-        for (const ground of ['var(--space-a)', 'var(--space-b)']) {
-          const ratio = underThePointer(colorOf(values, 'var(--text-on-tile-hover-2)', scheme), colorOf(values, ground, scheme), scheme)
-          if (ratio < AA_TEXT) low.push(`${scheme} ${hue}: ${ground} ${ratio.toFixed(2)}`)
-          if (underThePointer(colorOf(values, 'var(--text-on-space-2)', scheme), colorOf(values, ground, scheme), scheme) < AA_TEXT) atRest.push(`${scheme} ${hue}`)
-        }
-      }
-    }
-    expect(low).toEqual([])
-    // The ink of a title at rest does not read there: the hovered row needs its own.
-    expect(atRest.length).toBeGreaterThan(0)
-  })
-
-  it('reaches 4.5:1 under the pointer on both ends of the background of every colour a space can be given by name, in both appearances', () => {
-    const measured: string[] = []
-    const low: string[] = []
-    const atRest: string[] = []
-    for (const appearance of ['light', 'dark'] as const) {
-      for (const color of NAMED_COLORS) {
-        const theme = presetTheme(color.hex)
-        // What `--sb-dim-hover` is on the shell of a window that wears this theme.
-        const vars = themeVars(theme, appearance)
-        const ink = vars['--text-on-tile-hover-2']!
-        for (const ground of backgroundColors(theme, appearance)) {
-          const ratio = underThePointer(ink, ground, appearance)
-          measured.push(`${appearance} ${color.id}`)
-          if (ratio < AA_TEXT) low.push(`${color.id}, ${appearance}: ${ink} on ${ground} under the pointer is ${ratio.toFixed(2)}:1`)
-          if (underThePointer(vars['--text-on-space-2']!, ground, appearance) < AA_TEXT) atRest.push(`${color.id}, ${appearance}`)
-        }
-      }
-    }
-    expect(measured.length).toBe(NAMED_COLORS.length * 2 * 2)
-    expect(low).toEqual([])
-    // With the ink of a title at rest, several dark colours were under the minimum once the pointer was on the row.
-    expect(new Set(atRest).size).toBeGreaterThanOrEqual(6)
-  })
-
-  it('keeps its icon faded: only the title had to be readable', () => {
+  it('keeps its icon faded: only the icon, not the title', () => {
     expect(declarationsFor('.tab-icon').join(' ')).toMatch(/opacity:\s*0\.55/)
   })
 })
 
-// The title of an awake tab is written in the text of the space. Under the pointer the row takes the same wash as a sleeping one: the text is held
-// at 4.5:1 there too, the ground unchanged (« Sable » in the dark appearance gave 4.46:1 with the text of the rest of the sidebar).
-describe('the title of an awake tab under the pointer', () => {
-  /** The ratio of an ink on a colour of a space once the wash of a hovered row is laid over it. */
-  const underThePointer = (ink: string | Rgba, ground: string | Rgba, scheme: Scheme): number => {
-    const values = tokenValues(tokensCss, { scheme, hue: 250 })
-    return contrastRatio(ink, compositeOver(colorOf(values, 'var(--tile-hover)', scheme), typeof ground === 'string' ? parseColor(ground)! : ground))
-  }
-
-  it('takes the ink measured on the wash of a hovered row, a tab of the list and a pane of a split view, and the ground stays the wash', () => {
-    const rules = [...sidebarCss.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter(([, selector, body]) => selector!.includes(':hover .tab-title') && body!.includes('--sb-text-hover'))
-      .map(([, selector, body]) => `${selector!.trim()} { ${body!.trim()} }`)
+// The title of a tab, asleep or not, is written in the text of the space. Under the pointer the row takes a wash: the text is held at 4.5:1 there too,
+// the ground unchanged (« Sable » in the dark appearance gave 4.46:1 with the text of the rest of the sidebar).
+describe('the title of a tab under the pointer', () => {
+  it('takes the ink measured on the wash of a hovered row, a tab of the list and a pane of a split view, asleep or not, and the ground stays the wash', () => {
+    const rules = rulesOf(sidebarCss)
+      .filter(({ selector, body }) => selector.includes(':hover .tab-title') && body.includes('--sb-text-hover'))
+      .map(({ selector, body }) => `${selector} { ${body} }`)
     expect(rules).toEqual([
-      '.sidebar .tab:not(.asleep):not(.active):not(.selected):not(.private-tab):hover .tab-title { color: var(--sb-text-hover); }',
-      '.sidebar .split-pill:not(.asleep):not(.active):hover .tab-title { color: var(--sb-text-hover); }'
+      '.sidebar .tab:not(.active):not(.selected):not(.private-tab):hover .tab-title { color: var(--sb-text-hover); }',
+      '.sidebar .split-pill:not(.active):hover .tab-title { color: var(--sb-text-hover); }'
     ])
     expect(sidebarCss).toMatch(/--sb-text-hover:\s*var\(--text-on-tile-hover\)/)
     expect(sidebarCss).toContain('.sidebar .tab:hover { background: var(--tile-hover); }')

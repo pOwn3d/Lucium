@@ -1,6 +1,6 @@
 /*
  * Sidebar interactions: multiple selection, drag and drop (the picture dragged along, the insertion mark, the targets).
- * Loaded with sidebar.css, whose geometry it follows: rows 36 px high and 5 px apart, corners 10 px, folders 16 px deeper at each level.
+ * Loaded with sidebar.css, whose geometry it follows: rows 32 px high (28 in compact mode) and 2 px apart, corners 8 px, folders 16 px deeper at each level.
  * Rules that must win over styles.css carry the `.sidebar` prefix.
  */
 
@@ -18,18 +18,18 @@
   background: var(--surface); color: var(--text); box-shadow: var(--shadow);
 }
 .sidebar .drag-ghost.stack { box-shadow: 3px 4px 0 -1px var(--tile-active), 6px 8px 0 -2px var(--tile-hover), var(--shadow); }
-.sidebar .drag-ghost.favorite { height: 47px; width: 70px; border-radius: 12px; display: grid; place-items: center; }
+.sidebar .drag-ghost.favorite { height: 36px; width: 60px; border-radius: var(--r-moyen); display: grid; place-items: center; }
 .sidebar .drag-count { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center; background: var(--text); color: var(--surface); font-size: var(--t-xs); font-weight: var(--w-semibold); }
 
-/* The insertion mark: a 2 px line in the gap between two rows (the gap is 5 px, so it sits 1.5 px from each). */
+/* The insertion mark: a 2 px line in the gap between two rows (the gap is 2 px: the line fills it). */
 .sidebar .tab.drop-before::before, .sidebar .tab.drop-after::after,
 .sidebar .split-row.drop-before::before, .sidebar .split-row.drop-after::after,
 .sidebar .folder-title.drop-before::before, .sidebar .folder-title.drop-after::after,
 .sidebar .new-tab.drop-after::after {
   content: ''; position: absolute; left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--text-on-space); pointer-events: none; z-index: 3;
 }
-.sidebar .tab.drop-before::before, .sidebar .split-row.drop-before::before, .sidebar .folder-title.drop-before::before { top: -3.5px; }
-.sidebar .tab.drop-after::after, .sidebar .split-row.drop-after::after, .sidebar .folder-title.drop-after::after, .sidebar .new-tab.drop-after::after { bottom: -3.5px; }
+.sidebar .tab.drop-before::before, .sidebar .split-row.drop-before::before, .sidebar .folder-title.drop-before::before { top: -2px; }
+.sidebar .tab.drop-after::after, .sidebar .split-row.drop-after::after, .sidebar .folder-title.drop-after::after, .sidebar .new-tab.drop-after::after { bottom: -2px; }
 
 /* A dragged folder dropped on the new-tab row of Today goes under it: the button holds the line of the rows, drawn under it. */
 .sidebar .new-tab.drop-after { position: relative; }
@@ -40,22 +40,22 @@
 
 /* The zone that appears while dragging when nothing is pinned yet. */
 .sidebar .pin-drop {
-  height: 36px; margin: 2px 0 3px 16px; border-radius: 10px; display: grid; place-items: center;
-  border: 1.5px dashed var(--sb-dim); color: var(--sb-dim); font-size: 13px; font-weight: var(--w-regular);
+  height: var(--ligne-barre); margin: 1px 0 1px 16px; border-radius: var(--r-moyen); display: grid; place-items: center;
+  border: 1.5px dashed var(--sb-dim); color: var(--sb-dim); font-size: var(--t-texte); font-weight: var(--w-regular);
 }
 /* The zone under everything that appears while a folder is dragged: the same dashed row, lit like the others when the folder is over it. */
 .sidebar .folder-bottom-drop {
-  height: 36px; margin: 2px 0 3px; border-radius: 10px; display: grid; place-items: center;
-  border: 1.5px dashed var(--sb-dim); color: var(--sb-dim); font-size: 13px; font-weight: var(--w-regular);
+  height: var(--ligne-barre); margin: 1px 0; border-radius: var(--r-moyen); display: grid; place-items: center;
+  border: 1.5px dashed var(--sb-dim); color: var(--sb-dim); font-size: var(--t-texte); font-weight: var(--w-regular);
 }
 .sidebar .folder-bottom-drop.drop-inside { background: var(--row-active); box-shadow: inset 0 0 0 1.5px var(--text-on-space); color: var(--text-on-space); }
 
-/* Favourites: a vertical mark between two tiles (they are 8.7 px apart), and an empty row to drop the first one on. */
+/* Favourites: a vertical mark between two tiles (they are 6 px apart), and an empty row to drop the first one on. */
 .sidebar .favorite.drop-before::before, .sidebar .favorite.drop-after::after { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--text-on-space); pointer-events: none; }
-.sidebar .favorite.drop-before::before { left: -5.3px; }
-.sidebar .favorite.drop-after::after { right: -5.3px; }
+.sidebar .favorite.drop-before::before { left: -4px; }
+.sidebar .favorite.drop-after::after { right: -4px; }
 .sidebar .favorites.empty-drop {
-  display: grid; grid-template-columns: 1fr; place-items: center; height: 47px; margin: 8px 9px 8px 8px; border-radius: 12px;
-  border: 1.5px dashed var(--sb-dim); color: var(--sb-dim); font-size: 13px; font-weight: var(--w-regular);
+  display: grid; grid-template-columns: 1fr; place-items: center; height: 36px; margin: 10px 8px 8px; border-radius: var(--r-moyen);
+  border: 1.5px dashed var(--sb-dim); color: var(--sb-dim); font-size: var(--t-texte); font-weight: var(--w-regular);
 }
 .sidebar .favorites.empty-drop.drop-inside { background: var(--row-active); border-color: var(--text-on-space); color: var(--text-on-space); }

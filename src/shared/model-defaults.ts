@@ -25,9 +25,9 @@ export const SIDE_PANEL_WIDTH_MIN = 280
 export const SIDE_PANEL_WIDTH_MAX = 720
 export const SIDEBAR_WIDTH_MIN = 200
 export const SIDEBAR_WIDTH_MAX = 420
-/** The sidebar is 323 px wide whatever the size of the window. */
-export const SIDEBAR_WIDTH_DEFAULT = 323
-/** The width Lucium used before 323 px: a file that still holds it was never resized by hand and takes the new one. */
+/** The sidebar is 280 px wide whatever the size of the window (spec § 5.1: 280 current, 220 narrow, 200 at the least). A file that holds another width keeps it: it is the user's. */
+export const SIDEBAR_WIDTH_DEFAULT = 280
+/** The width Lucium used long before: a file that still holds it, with no revision, was never resized by hand and takes the default. */
 export const SIDEBAR_WIDTH_LEGACY = 264
 
 export const DEFAULT_SITE_SEARCHES: SiteSearch[] = [

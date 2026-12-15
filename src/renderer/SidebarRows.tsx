@@ -132,11 +132,19 @@ export function Favicon({ tab }: { tab: Pick<TabItem, 'faviconUrl' | 'url' | 'ti
   return <FaviconIcon className="favicon favicon-icon-fallback" />
 }
 
-/** The icon of a tab: its picture or its emoji when the user chose one, else its favicon (TabPicture.tsx); a developer tab wears a badge. */
-function TabIcon({ tab, developer, container, proxy, failed = false }: { tab: TabItem; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean }) {
+/**
+ * The icon of a tab: its picture or its emoji when the user chose one, else its favicon (TabPicture.tsx); a developer tab wears a badge. A tab that sleeps
+ * wears a moon (spec § 5.2) and says on the pointer what that means; its title is not faded, the icon is (sidebar.css).
+ */
+function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false }: { tab: TabItem; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean }) {
   return (
-    <span className="tab-icon">
+    <span className="tab-icon" title={asleep ? t('sidebar.en-veille-info-bulle') : undefined}>
       <TabMark tab={tab} />
+      {asleep && (
+        <span className="tab-moon" aria-hidden="true">
+          <MoonGlyph size={9} />
+        </span>
+      )}
       {developer && <DeveloperBadge />}
       {tab.private && <PrivateBadge />}
       {container && <ContainerBadge name={container.name} color={container.color} />}
@@ -238,7 +246,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   // A frozen page can run again from its row (« Dégeler l'onglet »), without being shown or reloaded.
   const frozen = info?.frozen === true
   // With a speaker, a "back" or a thaw button on the row, the cross keeps its place (hidden) so nothing moves under the pointer when it arrives.
-  const aux = !!(info?.audible || info?.muted) || info?.capturedBy !== undefined || away || frozen
+  const aux = !!(info?.audible || info?.muted) || info?.capturedBy !== undefined || away || frozen || info?.floating === true || info?.callOut !== undefined
   // Compact mode: the tab on screen is the address (its title is a click away in the menu: Renommer…).
   const address = active ? ui.compact : undefined
   const classes = ['tab', tree && tree.depth > 0 && 'tree-child', address && 'address', aux && 'has-aux', tab.private && 'private-tab tk-dark', tab.pinned && 'pinned', active && 'active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
@@ -251,6 +259,8 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   // The words of the states join the name of the row (a page that failed, one that sleeps, its turn in a reload): the loading ring and the sound button have names of their own.
   const spoken = states.filter((state) => state === 'error' || state === 'asleep' || state === 'frozen')
   const said = [...spoken.map(tabStateLabel), ...reloadMarkWords(markSaid)]
+  // A sleeping row wears its moon whatever the setting of the badges: its description says what it means (with the badges on, the words of the state are in its name).
+  const moon = dimmed && !active
   const rowName = said.length > 0 ? [tabName(tab), ...said].join(', ') : tabName(tab)
 
   // The keys of the row's button, the one stop of the Tab key on it (the way a list of tabs does). Return and Space click the button, as any button does
@@ -280,7 +290,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   }
   const icon = (
     <>
-      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} />
+      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} />
       {inSplit && <span className="split-mark" title={t('sidebar.dans-une-vue-scindee')}>⫼</span>}
     </>
   )
@@ -323,7 +333,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
           <RenameField tab={tab} onDone={() => setEditing(false)} />
         </>
       ) : (
-        <button type="button" className="tab-main" tabIndex={tabbable ? 0 : -1} aria-label={rowName} aria-current={active ? 'true' : undefined} onKeyDown={onKey}>
+        <button type="button" className="tab-main" tabIndex={tabbable ? 0 : -1} aria-label={rowName} aria-description={moon && !states.includes('asleep') ? t('sidebar.en-veille-info-bulle') : undefined} aria-current={active ? 'true' : undefined} onKeyDown={onKey}>
           {icon}
           <span className="tab-title">{address ? compactAddress(tab.url, address.fullUrl) : tabName(tab)}</span>
         </button>
@@ -410,21 +420,6 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
           </span>
         </button>
       )}
-      {/* Its video floats in Lucium's window: the mark brings that window to the front (the place of its page offers to bring the video back). */}
-      {(info?.floating === true || info?.callOut !== undefined) && (
-        <button
-          type="button"
-          className="tab-button tab-floating"
-          title={info.callOut ? t('call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
-          aria-label={info.callOut ? t('call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
-          onClick={(e) => {
-            e.stopPropagation()
-            act.floatingVideoTab(tab.id, 'show')
-          }}
-        >
-          <FloatingVideoGlyph />
-        </button>
-      )}
       {/* An extension captures the sound of this tab: the mark says who, and a click stops the capture. */}
       {info?.capturedBy !== undefined && (
         <button
@@ -441,6 +436,36 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
           <CapturedGlyph />
         </button>
       )}
+      {/* The buttons that end a row have a fixed order (spec § 5.3): the floating video, the sound, the cross. The one before them (back to the pinned address) is
+          not one of the three. At rest only the sound shows: it is the state and the button; the others come with the pointer, the focus and the row on screen. */}
+      {away && (
+        <button
+          className="tab-button hover-only"
+          title={t('sidebar.revenir-a-l-adresse-epinglee')}
+          aria-label={t('sidebar.revenir-a-l-adresse-epinglee')}
+          onClick={(e) => {
+            e.stopPropagation()
+            void act.dispatch({ type: 'tab/back-to-anchor', id: tab.id })
+          }}
+        >
+          <BackToPinGlyph />
+        </button>
+      )}
+      {/* Its video floats in Lucium's window: the mark brings that window to the front (the place of its page offers to bring the video back). */}
+      {(info?.floating === true || info?.callOut !== undefined) && (
+        <button
+          type="button"
+          className="tab-button tab-floating hover-only"
+          title={info.callOut ? t('call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
+          aria-label={info.callOut ? t('call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
+          onClick={(e) => {
+            e.stopPropagation()
+            act.floatingVideoTab(tab.id, 'show')
+          }}
+        >
+          <FloatingVideoGlyph />
+        </button>
+      )}
       {(info?.audible || info?.muted) && (
         <button
           className="tab-button tab-sound"
@@ -455,19 +480,6 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
           }}
         >
           <SpeakerGlyph muted={!!info.muted} />
-        </button>
-      )}
-      {away && (
-        <button
-          className="tab-button hover-only"
-          title={t('sidebar.revenir-a-l-adresse-epinglee')}
-          aria-label={t('sidebar.revenir-a-l-adresse-epinglee')}
-          onClick={(e) => {
-            e.stopPropagation()
-            void act.dispatch({ type: 'tab/back-to-anchor', id: tab.id })
-          }}
-        >
-          <BackToPinGlyph />
         </button>
       )}
       <button
@@ -575,7 +587,7 @@ function SplitRowView({ tabs, anchor, activeId, runtime, view }: { tabs: TabItem
               act.showMenu({ kind: 'tab', id: tab.id, anchor: rectOf(e.currentTarget) })
             }}
           >
-            <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} />
+            <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} asleep={runtime.tabs[tab.id]?.awake === false && tab.id !== activeId} />
             <span className="tab-title">{tabName(tab)}</span>
           </button>
         </Fragment>
