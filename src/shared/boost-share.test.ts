@@ -282,7 +282,6 @@ describe('the site a Tweak targets', () => {
     ['a query', 'example.com?x=1'],
     ['a space', 'exam ple.com'],
     ['an underscore', 'ex_ample.com'],
-    ['a star', '*.example.com'],
     ['a letter with an accent', 'exämple.com'],
     ['nothing', ''],
     ['spaces', '   '],
@@ -309,7 +308,24 @@ describe('the site a Tweak targets', () => {
   })
 
   it('refuses what is not a text', () => {
-    for (const value of [undefined, null, 5, {}, ['example.com']]) expect(refusal(parseShareHost(value)).reason).toBe('host-invalid')
+    for (const value of [undefined, null, 5, {}]) expect(refusal(parseShareHost(value)).reason).toBe('host-invalid')
+  })
+
+  // One site per Tweak: each way of aiming at several has its own reason, not the generic "not a valid name".
+  it.each([
+    ['every site', '*'],
+    ['a wildcard subdomain', '*.example.com'],
+    ['a wildcard extension', '*.com'],
+    ['a pattern', 'example.*'],
+    ['two sites with a comma', 'a.example.com,b.example.com'],
+    ['two sites with a comma and a space', 'a.example.com, b.example.com'],
+    ['two sites with a space', 'a.example.com b.example.com'],
+    ['two sites with a semicolon', 'a.example.com;b.example.com'],
+    ['two sites with a bar', 'a.example.com|b.example.com'],
+    ['a list', ['a.example.com', 'b.example.com']],
+    ['a list of one', ['example.com']]
+  ])('refuses %s as more than one site', (_name, text) => {
+    expect(refusal(parseShareHost(text))).toMatchObject({ reason: 'host-not-single', field: 'host' })
   })
 
   it('says what is wrong in a sentence', () => {
@@ -599,6 +615,7 @@ describe('the sentences of a refusal', () => {
     'invalid-field',
     'hidden-characters',
     'host-invalid',
+    'host-not-single',
     'host-too-wide',
     'css-too-large',
     'js-too-large',

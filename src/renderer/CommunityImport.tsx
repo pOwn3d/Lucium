@@ -265,7 +265,7 @@ export function CommunityImportSheet({ read, busy, onCancel, onImport }: { read:
         </section>
 
         <section className="ci-section">
-          <h3>{t('community-import.sites-title')}</h3>
+          <h3>{t('community-import.site-title')}</h3>
           <ul className="ci-sites">
             {sites.map((site) => (
               <li key={site.host} className="ci-site">

@@ -97,6 +97,8 @@ export type ShareRefusalReason =
   | 'invalid-field'
   | 'hidden-characters'
   | 'host-invalid'
+  /** The file aims at several sites or at a wildcard (`*`, `*.example.com`, a list): an imported Tweak aims at one exact site. */
+  | 'host-not-single'
   | 'host-too-wide'
   | 'css-too-large'
   | 'js-too-large'
@@ -136,6 +138,12 @@ const refuse = (reason: ShareRefusalReason, extra: Partial<Omit<ShareRefusal, 'o
 
 const IPV4 = /^(?:0|[1-9]\d{0,2})(?:\.(?:0|[1-9]\d{0,2})){3}$/
 
+/** A wildcard (`*`, `*.example.com`), a separator of a list (`,` `;` `|`), or two names with a dot side by side: more than one site. */
+function aimsAtSeveralSites(text: string): boolean {
+  if (/[*,;|]/.test(text)) return true
+  return text.split(/\s+/).filter((part) => part.includes('.')).length > 1
+}
+
 /**
  * The host a shared Tweak targets, spelled as Tweaks spell it (lower case, no "www."). A Tweak matches its host and every subdomain,
  * so what is accepted is a real site: a name made of letters, digits and hyphens with at least one dot, `localhost`, or a plain
@@ -143,7 +151,10 @@ const IPV4 = /^(?:0|[1-9]\d{0,2})(?:\.(?:0|[1-9]\d{0,2})){3}$/
  * shorthand a browser would read differently. (A name that is only a public suffix, `co.uk`, is the shell's to refuse: it needs the list.)
  */
 export function parseShareHost(text: unknown): { ok: true; host: string } | ShareRefusal {
+  // A list is several sites, not a missing one: the person is told so, with the wildcard, rather than "not a valid name".
+  if (Array.isArray(text)) return refuse('host-not-single', { field: 'host' })
   if (typeof text !== 'string') return refuse('host-invalid', { field: 'host', detail: 'missing' })
+  if (aimsAtSeveralSites(text)) return refuse('host-not-single', { field: 'host' })
   const host = text.trim().toLowerCase().replace(/^www\./, '')
   if (!/^[a-z0-9.-]{1,253}$/.test(host)) return refuse('host-invalid', { field: 'host', detail: host.slice(0, 80) })
   const labels = host.split('.')
@@ -670,6 +681,8 @@ function refusalSentence(refusal: ShareRefusal): string {
       return t('boostshare.le-champ-field-line-contient-des-caracteres-invisibles', { field, line: lineOf(refusal.line) })
     case 'host-invalid':
       return t('boostshare.le-site-vise-host-n-est-pas-un-nom-de-site-valide', { host: refusal.detail && refusal.detail !== 'missing' ? t('boostshare.host-entre-parentheses', { host: refusal.detail }) : '' })
+    case 'host-not-single':
+      return t('boostshare.ce-fichier-vise-plusieurs-sites-ou-un-joker')
     case 'host-too-wide':
       return t('boostshare.le-site-vise-host-est-trop-large', { host: refusal.detail ?? '' })
     case 'css-too-large':

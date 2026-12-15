@@ -208,11 +208,32 @@ describe('what a community file is refused for, each with its own reason', () =>
     expect(parseBoostFile(padded(SHARE_FILE_MAX_BYTES + 1))).toMatchObject({ ok: false, reason: 'too-large', max: SHARE_FILE_MAX_BYTES })
   })
 
-  it('has no way to aim at every site or at more than one: “*” is no site, and a file of several Tweaks is refused', () => {
-    expect(parseBoostFile(fileOf({ name: 'x', host: '*', css: '', about: ABOUT }), 'community')).toMatchObject({ ok: false, reason: 'host-invalid' })
-    expect(parseBoostFile(fileOf({ name: 'x', host: '*.example.com', css: '', about: ABOUT }), 'community')).toMatchObject({ ok: false, reason: 'host-invalid' })
+  it('has no way to aim at every site or at more than one: “*”, a wildcard, a list and a file of several Tweaks are refused, each with its own reason', () => {
+    const hostRefusal = (host: unknown): ReturnType<typeof parseBoostFile> => parseBoostFile(fileOf({ name: 'x', host, css: '', about: ABOUT }), 'community')
+    for (const host of ['*', '*.example.com', '*.com', 'a.example.com, b.example.com', ['a.example.com', 'b.example.com']]) {
+      expect(hostRefusal(host), JSON.stringify(host)).toMatchObject({ ok: false, reason: 'host-not-single', field: 'host' })
+    }
+    // An empty host is no site either (it names nothing), and a missing one neither.
+    for (const host of ['', '   ', undefined]) expect(hostRefusal(host), JSON.stringify(host)).toMatchObject({ ok: false, reason: 'host-invalid' })
+    expect(hostRefusal('example.com')).toMatchObject({ ok: true })
+    // A subdomain is covered only when it is written in full.
+    expect(hostRefusal('shop.example.com')).toMatchObject({ ok: true, boost: { host: 'shop.example.com' } })
     const many = JSON.stringify({ format: 1, kind: 'boosts', boosts: Array.from({ length: 21 }, (_, n) => ({ name: `s${n}`, host: `site${n}.example.com`, css: '', about: ABOUT })) })
     expect(parseBoostFiles(many, 'community')).toMatchObject({ ok: false, reason: 'bundle-in-community-file' })
+  })
+
+  it('says it in the banner under the drop zone, in the three languages: several sites or a wildcard, one exact site', () => {
+    const refusal = parseBoostFile(fileOf({ name: 'x', host: '*.example.com', css: '', about: ABOUT }), 'community')
+    if (refusal.ok) throw new Error('read, but it should be refused')
+    expect(communityRefusalMessage(refusal)).toBe(frenchSpaces('Ce fichier vise plusieurs sites ou un joker : une retouche importée vise un site exact.'))
+    try {
+      setLanguage('en')
+      expect(communityRefusalMessage(refusal)).toBe('This file targets several sites or a wildcard: an imported Tweak targets one exact site.')
+      setLanguage('es')
+      expect(communityRefusalMessage(refusal)).toBe('Este archivo apunta a varios sitios o a un comodín: un retoque importado apunta a un sitio exacto.')
+    } finally {
+      setLanguage('fr')
+    }
   })
 })
 

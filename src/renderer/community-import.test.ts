@@ -198,6 +198,19 @@ describe('the import sheet', () => {
     expect(html).not.toContain(t('community-import.sensitive'))
   })
 
+  it('names one site, in the singular, on one line, tagged only when that site is a sensitive one', () => {
+    const html = sheet(READ({ targets: [{ host: 'shop.example.com', sensitive: false }] }))
+    expect(html).toContain(frenchSpaces('Site visé (et ses sous-domaines)'))
+    expect(html).not.toContain('Sites visés')
+    expect(html.match(/class="ci-site"/g)).toHaveLength(1)
+    expect(html).toContain('shop.example.com')
+    expect(html).not.toContain(t('community-import.sensitive'))
+    expect(html).not.toContain('Afficher')
+    const sensitive = sheet(READ({ caution: 'sensitive', targets: [{ host: 'paypal.com', sensitive: true }] }))
+    expect(sensitive.match(/class="ci-site"/g)).toHaveLength(1)
+    expect(sensitive).toContain(t('community-import.sensitive'))
+  })
+
   it('shows five sites, and folds the others behind « Afficher les n autres »', () => {
     const many = Array.from({ length: 8 }, (_, n) => ({ host: `site${n}.example.com`, sensitive: false }))
     const html = sheet(READ({ targets: many }))

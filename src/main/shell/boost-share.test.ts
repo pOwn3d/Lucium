@@ -190,6 +190,9 @@ describe('importing a Tweak from a file', () => {
       ['loads a picture', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'example.com', css: 'a { background: url(https://evil.example/?l) }' } }), /url\(…\)/],
       ['hides what it loads by an escape', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'example.com', css: 'a { background: \\75 rl(https://evil.example/) }' } }), /url\(…\)/],
       ['aims at a bare word', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'com' } }), /nom de site valide/],
+      ['aims at every site', JSON.stringify({ format: 1, kind: 'boost', boost: { host: '*' } }), /plusieurs sites ou un joker/],
+      ['aims at a wildcard subdomain', JSON.stringify({ format: 1, kind: 'boost', boost: { host: '*.example.com' } }), /plusieurs sites ou un joker/],
+      ['aims at two sites', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'a.example.com, b.example.com' } }), /plusieurs sites ou un joker/],
       ['aims at a public suffix', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'co.uk' } }), /trop large/],
       ['aims at a hosting family', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'github.io' } }), /trop large/],
       ['has a zoom out of bounds', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'example.com', zoom: 50 } }), /taille du texte/],
@@ -992,6 +995,17 @@ describe('importing a file of the community', () => {
       expect((await runBoostShareRequest(waiting(fileOf()).env, { kind: 'take-opened-file' })).openedPath).toBe(DROPPED)
     })
   })
+
+  it.each([['every site', '*'], ['a wildcard subdomain', '*.example.com'], ['two sites', 'a.example.com, b.example.com'], ['a list of sites', ['a.example.com', 'b.example.com']]])(
+    'refuses a file that aims at %s, with the precise reason, and shows nothing',
+    async (_name, host) => {
+      const w = environment({ files: { [DROPPED]: fileOf({ host }) } })
+      const reply = await runBoostShareRequest(w.env, { kind: 'read-community-file', path: DROPPED })
+      expect(reply).toMatchObject({ ok: false, message: frenchSpaces('Ce fichier vise plusieurs sites ou un joker : une retouche importée vise un site exact.') })
+      expect(reply.community).toBeUndefined()
+      expect(w.log.dispatched).toEqual([])
+    }
+  )
 
   it('reads the file for the sheet, whole, and installs nothing: no dialog, no change of the state', async () => {
     const text = fileOf()
