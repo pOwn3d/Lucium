@@ -23,6 +23,7 @@ import { PROMPT_CANCELLED, parsePromptAnswer } from '@shared/page-dialog'
 import { OPEN_WHILE_LOCKED, hiddenIds } from '@shared/lock'
 import { DownloadFolders, interfaceMayDispatch } from '@shared/ipc-policy'
 import { isPlusAnchor } from '@shared/plus-menu'
+import { hasRatioPicker } from '@shared/split-bar'
 import { isSplitDropZone } from '@shared/split-drop'
 import { parseCycleKey } from '@shared/tab-cycle'
 import { parseKeyLayout } from '@shared/keybindings'
@@ -163,6 +164,9 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     // The media player's popover: the bars it holds are the ones the snapshot says are open, whatever the request carries.
     case 'mediaplayer':
       return isPlusAnchor(r.anchor)
+    // The popover of proportions: a split view that exists and has two panes (the only one it can set), and the divider it hangs from.
+    case 'splitratios':
+      return typeof r.splitId === 'string' && store.get().splits.some((split) => split.id === r.splitId && hasRatioPicker(split)) && isPlusAnchor(r.anchor)
     case 'spacemenu':
       return typeof r.spaceId === 'string' && store.get().spaces.some((s) => s.id === r.spaceId) && isPlusAnchor(r.anchor)
     // The proposal is worked out in the panel from the state it is shown; the request only names the space it is for.

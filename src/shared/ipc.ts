@@ -205,6 +205,8 @@ export type OverlayRequest =
   | { panel: 'spacelist'; anchor: PlusAnchor }
   /** The media player as a popover of 280 px, from its button in the foot of the sidebar (a window too small for its row, SPEC § 18.4) or in the icons-only bar; `anchor` is that button. */
   | { panel: 'mediaplayer'; anchor: PlusAnchor }
+  /** The popover of proportions of a split view of two (SPEC § 18.5), hung from its divider: 50/50 · 60/40 · 70/30 · 1/3 and « Inverser les côtés ». */
+  | { panel: 'splitratios'; splitId: string; anchor: PlusAnchor }
   /** "Ranger les onglets…" (the button of the Today header): the folders proposed for the Today tabs of a space, to validate before anything moves (tab-grouping.ts). */
   | { panel: 'tidy'; spaceId: string }
   /** The tabs whose site no longer answers, after « Actualiser tous les onglets » or the load of every tab at launch (shared/dead-tabs.ts): opened by the main process only. */

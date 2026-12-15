@@ -61,3 +61,57 @@ export function paneClosedUndo(before: SidebarState, after: SidebarState, action
   if (now?.tabIds.includes(tab.id)) return null
   return { notice: t('split-bar.volet-title-ferme', { title: clipTitle(tabName(tab)) }), undo: { type: 'split/restore', split } }
 }
+
+/**
+ * The popover of proportions of a split view of two (SPEC § 18.5): a segmented choice 50/50 · 60/40 · 70/30 · 1/3 (the share of the first pane)
+ * and « Inverser les côtés ». It opens from the divider, by a double click or by Enter; a split view of more panes has none.
+ */
+export const SPLIT_RATIO_CHOICES = [
+  { value: 'half', first: 0.5, label: '50/50' },
+  { value: 'sixty', first: 0.6, label: '60/40' },
+  { value: 'seventy', first: 0.7, label: '70/30' },
+  { value: 'third', first: 1 / 3, label: '1/3' }
+] as const
+
+export type SplitRatioChoice = (typeof SPLIT_RATIO_CHOICES)[number]['value']
+
+/** Whether a split view offers the popover: the one of two panes, the same as has the layout bar. */
+export const hasRatioPicker = (split: Pick<SplitView, 'tabIds'>): boolean => hasSplitBar(split)
+
+/** The choice the shares of the split view are on now, or null when a drag left them between two. */
+export function ratioChoiceOf(split: SplitView): SplitRatioChoice | null {
+  if (!hasRatioPicker(split)) return null
+  const first = split.ratios[0] ?? 0.5
+  return SPLIT_RATIO_CHOICES.find((choice) => Math.abs(first - choice.first) < PRESET_TOLERANCE)?.value ?? null
+}
+
+/** The reducer action of a choice of the popover; null for a split view that has no popover or a choice that does not exist. */
+export function ratioChoiceAction(split: SplitView, value: string): Action | null {
+  const choice = SPLIT_RATIO_CHOICES.find((candidate) => candidate.value === value)
+  if (!choice || !hasRatioPicker(split)) return null
+  return { type: 'split/ratios', id: split.id, ratios: [choice.first, 1 - choice.first] }
+}
+
+/** « Inverser les côtés »: the two pages trade places, as the « Échanger » of the layout bar. */
+export const swapSidesAction = (split: SplitView): Action | null => splitBarAction(split, { kind: 'swap' })
+
+/**
+ * Whether a key pressed on the divider of a split view opens the popover: Enter, alone, on the divider of a split view of two. Anywhere else Enter keeps
+ * sharing the two neighbours equally (shared/split.ts, `dividerKeyRatios`).
+ */
+export const opensRatioPicker = (split: Pick<SplitView, 'tabIds'>, key: string, modified: boolean): boolean => key === 'Enter' && !modified && hasRatioPicker(split)
+
+/** The bubble shown while the divider of a split view of two is dragged: « 62 / 38 ». Null for more panes. */
+export const dragShareLabel = (split: Pick<SplitView, 'tabIds' | 'ratios'>): string | null => (hasRatioPicker(split) ? presetLabel(split.ratios[0] ?? 0.5) : null)
+
+/** The length of the handle of a divider (4 × 24 px, SPEC § 18.5): the popover hangs from it, not from the whole height of the divider. */
+const HANDLE_LENGTH = 24
+
+/**
+ * What the popover of proportions hangs from: the handle in the middle of the divider, in window coordinates (`rect` is the divider's). Side by
+ * side the divider is a column and its handle a 24 px stretch of it; stacked, a row.
+ */
+export function ratioPickerAnchor(rect: { x: number; y: number; width: number; height: number }, orientation: SplitView['orientation']): { x: number; y: number; width: number; height: number } {
+  if (orientation === 'horizontal') return { x: rect.x, y: rect.y + rect.height / 2 - HANDLE_LENGTH / 2, width: rect.width, height: HANDLE_LENGTH }
+  return { x: rect.x + rect.width / 2 - HANDLE_LENGTH / 2, y: rect.y, width: HANDLE_LENGTH, height: rect.height }
+}

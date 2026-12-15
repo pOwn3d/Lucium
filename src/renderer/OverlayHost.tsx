@@ -43,6 +43,7 @@ import { SiteData } from './SiteData'
 import { CookieManager } from './CookieManager'
 import { SpaceCreate } from './SpaceCreate'
 import { SplitDrop } from './SplitDrop'
+import { SplitRatios } from './SplitRatios'
 import { TabCycle } from './TabCycle'
 import { TabGrid } from './TabGrid'
 import { AutoReloadPanel } from './AutoReloadPanel'
@@ -227,6 +228,8 @@ export function OverlayHost() {
         return <SpaceList key={version} anchor={request.anchor} />
       case 'mediaplayer':
         return <MediaPopover key={version} anchor={request.anchor} />
+      case 'splitratios':
+        return <SplitRatios key={version} splitId={request.splitId} anchor={request.anchor} />
       case 'tidy':
         return <TidyPanel key={version} spaceId={request.spaceId} />
       case 'deadtabs':

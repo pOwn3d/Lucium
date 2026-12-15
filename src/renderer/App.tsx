@@ -27,6 +27,7 @@ import { phoneNoteZoom } from '@shared/phone-preview'
 import { LockScreen } from './LockScreen'
 import { spaceGlyph } from '@shared/space-icon'
 import { SplitBar, SyncGlyph } from './SplitBar'
+import { dragShareLabel, hasRatioPicker, opensRatioPicker, ratioPickerAnchor } from '@shared/split-bar'
 import { FLOATING, Sidebar } from './Sidebar'
 import './window.css'
 import './sidebar-right.css'
@@ -122,6 +123,16 @@ export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVi
   const strip = splitBarRect(size, split)
   // Linked scrolling shows as a badge on the divider, but only while the setting that offers it is on.
   const linked = scrollSync && synced
+  // While the divider of a split view of two is dragged, a bubble says the shares (« 62 / 38 »). It sits in the strip under the panes, the only
+  // part of the stage no page is drawn over, under the divider.
+  const [dragging, setDragging] = useState(false)
+  const bubble = dragging && strip ? dragShareLabel(split) : null
+  const bubbleX = dividers[0] && horizontal ? dividers[0].x + dividers[0].width / 2 : (strip?.width ?? 0) / 2
+  // The popover of proportions (SPEC § 18.5), hung from the handle of the divider it was asked from.
+  const openRatios = (divider: HTMLElement) => {
+    const { x, y, width, height } = divider.getBoundingClientRect()
+    act.openOverlay({ panel: 'splitratios', splitId: split.id, anchor: ratioPickerAnchor({ x, y, width, height }, split.orientation) })
+  }
 
   return (
     <div ref={ref} className="split-layer">
@@ -186,12 +197,14 @@ export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVi
         return (
           <div
             key={i}
-            // A divider is a window splitter: it takes the keyboard (← → side by side, ↑ ↓ stacked), double-click shares equally, and a screen reader reads both shares.
+            // A divider is a window splitter: it takes the keyboard (← → side by side, ↑ ↓ stacked, by 5 %), and a screen reader reads both shares. Between two
+            // panes a double click or Enter opens the popover of proportions; between more, they share the two neighbours equally.
             className={`divider ${split.orientation}`}
             role="separator"
             tabIndex={0}
             aria-orientation={horizontal ? 'vertical' : 'horizontal'}
             aria-label={t('split-bar.redimensionner-les-volets')}
+            aria-keyshortcuts={hasRatioPicker(split) ? 'Enter' : undefined}
             {...(values ? { 'aria-valuenow': values.now, 'aria-valuemin': values.min, 'aria-valuemax': values.max, 'aria-valuetext': t('split-bar.valeur-des-volets', { first: i + 1, second: i + 2, a: values.first, b: values.second }) } : {})}
             style={{ left: d.x, top: d.y, width: d.width, height: d.height }}
             onPointerDown={(e) => {
@@ -199,14 +212,23 @@ export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVi
               e.currentTarget.focus({ preventScroll: true })
               const origin = horizontal ? e.clientX : e.clientY
               const startRatios = split.ratios
-              startDrag((event) => {
-                if (available <= 0) return
-                const delta = ((horizontal ? event.clientX : event.clientY) - origin) / available
-                void api().dispatch({ type: 'split/ratios', id: split.id, ratios: resizeRatios(startRatios, i, delta) })
-              })
+              setDragging(true)
+              startDrag(
+                (event) => {
+                  if (available <= 0) return
+                  const delta = ((horizontal ? event.clientX : event.clientY) - origin) / available
+                  void api().dispatch({ type: 'split/ratios', id: split.id, ratios: resizeRatios(startRatios, i, delta) })
+                },
+                () => setDragging(false)
+              )
             }}
-            onDoubleClick={() => void api().dispatch({ type: 'split/ratios', id: split.id, ratios: balancePair(split.ratios, i) })}
+            onDoubleClick={(e) => (hasRatioPicker(split) ? openRatios(e.currentTarget) : void api().dispatch({ type: 'split/ratios', id: split.id, ratios: balancePair(split.ratios, i) }))}
             onKeyDown={(e) => {
+              if (opensRatioPicker(split, e.key, e.metaKey || e.ctrlKey || e.altKey)) {
+                e.preventDefault()
+                openRatios(e.currentTarget)
+                return
+              }
               const next = dividerKeyRatios(split.ratios, i, e.key, split.orientation, e.metaKey || e.ctrlKey || e.altKey)
               if (!next) return
               e.preventDefault()
@@ -223,6 +245,11 @@ export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVi
       })}
       {grid && <GridDividers split={split} grid={grid} room={room} linked={linked} />}
       {strip && <SplitBar split={split} scrollSync={scrollSync} synced={synced} style={{ left: strip.x, top: strip.y, width: strip.width, height: strip.height }} />}
+      {bubble && strip && (
+        <div className="split-share-bubble num" style={{ left: strip.x + bubbleX, top: strip.y + strip.height / 2 }} aria-hidden="true">
+          {bubble}
+        </div>
+      )}
     </div>
   )
 }

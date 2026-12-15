@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SidebarState } from './model'
 import { activeTab, createInitialState, reduce, type Action, type Ctx } from './sidebar'
-import { SPLIT_PRESETS, paneClosedUndo, presetLabel, splitBarAction, splitBarItems } from './split-bar'
+import { SPLIT_PRESETS, SPLIT_RATIO_CHOICES, dragShareLabel, opensRatioPicker, paneClosedUndo, ratioPickerAnchor, presetLabel, ratioChoiceAction, ratioChoiceOf, splitBarAction, splitBarItems, swapSidesAction } from './split-bar'
 import { frenchSpaces } from './french-typography'
 
 function makeCtx(): Ctx {
@@ -224,5 +224,66 @@ describe('split/restore refuses what is no longer true', () => {
     const spaceId = after.tabs[0]!.spaceId
     const next = run(ctx, after, { type: 'split/restore', split: { id: 'x', spaceId, tabIds: [ids[0], ids[1]], orientation: 'horizontal', ratios: [0.01, 0.99] } })
     expect(next.splits[0]!.ratios).toEqual([0.5, 0.5])
+  })
+})
+
+describe('the popover of proportions (SPEC § 18.5)', () => {
+  it('offers 50/50, 60/40, 70/30 and 1/3, in that order', () => {
+    expect(SPLIT_RATIO_CHOICES.map((choice) => choice.label)).toEqual(['50/50', '60/40', '70/30', '1/3'])
+  })
+
+  it('sets the share of the first pane of a choice, and shows the choice the panes are on', () => {
+    const { ctx, s } = setup()
+    const split = s.splits[0]!
+    expect(ratioChoiceOf(split)).toBe('half')
+    const sixty = ratioChoiceAction(split, 'sixty')
+    expect(sixty).toEqual({ type: 'split/ratios', id: split.id, ratios: [0.6, 0.4] })
+    const third = run(ctx, s, ratioChoiceAction(split, 'third')!)
+    expect(third.splits[0]!.ratios[0]).toBeCloseTo(1 / 3)
+    expect(ratioChoiceOf(third.splits[0]!)).toBe('third')
+    // A drag stops between two choices: none is shown.
+    expect(ratioChoiceOf(run(ctx, s, { type: 'split/ratios', id: split.id, ratios: [0.42, 0.58] }).splits[0]!)).toBeNull()
+  })
+
+  it('refuses a choice that does not exist', () => {
+    const { s } = setup()
+    expect(ratioChoiceAction(s.splits[0]!, '80')).toBeNull()
+  })
+
+  it('has nothing for a split view of three panes: no popover, no choice, no swap, no bubble', () => {
+    const { ctx, s, ids } = setup()
+    const three = run(ctx, s, { type: 'split/create', tabId: ids[0], withTabId: ids[2] }).splits[0]!
+    expect(three.tabIds).toHaveLength(3)
+    expect(opensRatioPicker(three, 'Enter', false)).toBe(false)
+    expect(ratioChoiceOf(three)).toBeNull()
+    expect(ratioChoiceAction(three, 'half')).toBeNull()
+    expect(swapSidesAction(three)).toBeNull()
+    expect(dragShareLabel(three)).toBeNull()
+  })
+
+  it('swaps the sides: the two pages trade places', () => {
+    const { ctx, s, ids } = setup()
+    const after = run(ctx, s, swapSidesAction(s.splits[0]!)!)
+    expect(after.splits[0]!.tabIds).toEqual([ids[1], ids[0]])
+  })
+
+  it('opens on Enter alone, not on another key nor with ⌘, ⌃ or ⌥', () => {
+    const { s } = setup()
+    const split = s.splits[0]!
+    expect(opensRatioPicker(split, 'Enter', false)).toBe(true)
+    expect(opensRatioPicker(split, 'Enter', true)).toBe(false)
+    expect(opensRatioPicker(split, ' ', false)).toBe(false)
+  })
+
+  it('says the shares in the bubble of a drag: « 62 / 38 »', () => {
+    const { ctx, s } = setup()
+    expect(dragShareLabel(run(ctx, s, { type: 'split/ratios', id: s.splits[0]!.id, ratios: [0.62, 0.38] }).splits[0]!)).toBe('62 / 38')
+  })
+})
+
+describe('ratioPickerAnchor', () => {
+  it('hangs the popover from the 24 px handle in the middle of the divider, a column side by side and a row stacked', () => {
+    expect(ratioPickerAnchor({ x: 500, y: 40, width: 10, height: 600 }, 'horizontal')).toEqual({ x: 500, y: 328, width: 10, height: 24 })
+    expect(ratioPickerAnchor({ x: 0, y: 300, width: 800, height: 10 }, 'vertical')).toEqual({ x: 388, y: 300, width: 24, height: 10 })
   })
 })

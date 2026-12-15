@@ -1,4 +1,5 @@
 @import './palette.css';
+@import './ui/ui-tokens.css';
 /*
  * The layout bar of a split view of two panes: a 36 px pill centred in the strip under the
  * panes. The strip is free of native pages (shared/split.ts). It rides on the window's own palette (--text, --muted, --hover, --active come with the
@@ -24,8 +25,17 @@
 .sb-btn[aria-pressed='true'] { background: var(--active); color: var(--text-on-space); box-shadow: inset 0 0 0 1px var(--text-on-tile-2); }
 .sb-btn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .sb-sep { width: 1px; height: 16px; margin: 0 3px; background: var(--active); flex: none; }
+/* The bubble of a drag of the divider of a split view of two (SPEC § 18.5, the message of § 4.9): « 62 / 38 » in the inverse ink, centred under the
+   divider in the strip under the panes (no page is drawn there). It appears and goes with the drag, with no motion. */
+.split-share-bubble {
+  position: absolute; z-index: 2; transform: translate(-50%, -50%); box-sizing: border-box; height: 28px; padding: 0 10px; display: grid; place-items: center;
+  border-radius: 10px; background: var(--inverse); color: var(--texte-inverse); box-shadow: var(--ombre);
+  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none;
+}
 @media (prefers-contrast: more) {
   .split-bar { border-color: var(--text); }
+  .split-share-bubble { box-shadow: 0 0 0 1px var(--ligne-forte); }
 }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] .split-bar { border-color: var(--text); }
+:root[data-contrast='more'] .split-share-bubble { box-shadow: 0 0 0 1px var(--ligne-forte); }

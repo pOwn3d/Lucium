@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { SETTINGS_PANES, SETTINGS_SUBPAGES } from '@shared/ipc'
 import { defaultSettings } from '@shared/model'
 import { NEW_NOTE_REQUEST, NOTES_LIST_REQUEST } from '@shared/notes'
-import { createInitialState } from '@shared/sidebar'
+import { createInitialState, reduce, type Action } from '@shared/sidebar'
 
 // ipc.ts reaches Electron only when a message arrives; the check under test is a pure function.
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
@@ -129,6 +129,36 @@ describe('the popover of the media player the interface may open', () => {
   it('refuses a missing or mad anchor', () => {
     for (const request of [{ panel: 'mediaplayer' }, { panel: 'mediaplayer', anchor: { x: 'a', y: 1, width: 1, height: 1 } }, { panel: 'mediaplayer', anchor: { x: 1e9, y: 1, width: 1, height: 1 } }]) {
       expect(validOverlay(request, store), JSON.stringify(request)).toBe(false)
+    }
+  })
+})
+
+describe('the popover of proportions of a split view the interface may open (SPEC § 18.5)', () => {
+  const ctx = (() => {
+    let n = 0
+    return { now: 0, newId: () => `s${++n}` }
+  })()
+  const opened = (urls: string[]) => urls.reduce((state, url) => reduce(state, { type: 'tab/open', url }, ctx), createInitialState(ctx))
+  const base = opened(['https://a.fr/', 'https://b.fr/', 'https://c.fr/'])
+  const [a, b, c] = base.tabs.map((tab) => tab.id) as [string, string, string]
+  const run = (...actions: Action[]) => actions.reduce((state, action) => reduce(state, action, ctx), base)
+  const two = run({ type: 'split/create', tabId: a, withTabId: b })
+  const three = run({ type: 'split/create', tabId: a, withTabId: b }, { type: 'split/create', tabId: a, withTabId: c })
+  const storeOf = (state: typeof base) => ({ get: () => ({ ...state, settings: defaultSettings() }) })
+  const anchor = { x: 600, y: 300, width: 8, height: 24 }
+
+  it('opens for a split view of two that exists, hung from its divider, in a private window too', async () => {
+    expect(validOverlay({ panel: 'splitratios', splitId: two.splits[0]!.id, anchor }, storeOf(two))).toBe(true)
+    const { canOpenInPrivate } = await import('@shared/private-window')
+    expect(canOpenInPrivate('splitratios')).toBe(true)
+  })
+
+  it('refuses a split view of three panes, one that does not exist, and a missing or mad anchor', () => {
+    expect(three.splits[0]!.tabIds).toHaveLength(3)
+    expect(validOverlay({ panel: 'splitratios', splitId: three.splits[0]!.id, anchor }, storeOf(three))).toBe(false)
+    const id = two.splits[0]!.id
+    for (const request of [{ panel: 'splitratios', splitId: 'nowhere', anchor }, { panel: 'splitratios', splitId: 42, anchor }, { panel: 'splitratios', splitId: id }, { panel: 'splitratios', splitId: id, anchor: { x: 1e9, y: 1, width: 1, height: 1 } }]) {
+      expect(validOverlay(request, storeOf(two)), JSON.stringify(request)).toBe(false)
     }
   })
 })

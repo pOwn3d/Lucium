@@ -94,6 +94,8 @@ export interface PopoverProps {
   align?: BubbleAlign
   /** A request of a site is a little wider. */
   wide?: boolean
+  /** 240 px: the popover of proportions of a split view (SPEC § 18.5). */
+  narrow?: boolean
   /** The icon before the title (18 px, § 10: a request of a site says what it is about). */
   icon?: string
   title: string
@@ -105,7 +107,7 @@ export interface PopoverProps {
   children?: ReactNode
 }
 
-export function Popover({ anchor, side, align, wide, icon, title, link, foot, onClose, children }: PopoverProps) {
+export function Popover({ anchor, side, align, wide, narrow, icon, title, link, foot, onClose, children }: PopoverProps) {
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   useFocusScope(root)
@@ -118,7 +120,7 @@ export function Popover({ anchor, side, align, wide, icon, title, link, foot, on
   }, [onClose])
   return (
     <AnchoredBubble anchor={anchor} side={side} align={align}>
-      <div ref={root} className={`lu lu-popover${wide ? ' wide' : ''}${icon ? ' with-icon' : ''}`} role="dialog" aria-labelledby={titleId} onKeyDown={leaveOnEscape(onClose)}>
+      <div ref={root} className={`lu lu-popover${wide ? ' wide' : ''}${narrow ? ' narrow' : ''}${icon ? ' with-icon' : ''}`} role="dialog" aria-labelledby={titleId} onKeyDown={leaveOnEscape(onClose)}>
         <header className="lu-popover-head">
           {icon && <Icon name={icon} />}
           <h2 id={titleId}>{title}</h2>
