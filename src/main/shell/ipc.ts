@@ -73,12 +73,10 @@ import { registerScreensIpc } from './screens-ipc'
 import { registerNewerDataIpc } from './newer-data-ipc'
 import { problemReportEnv, registerProblemReportIpc } from './problem-report'
 import { registerSharePickerIpc } from './share-picker'
-import { hasShareMenu, popupShareMenu } from './share-menu'
 import { registerExtensionsIpc } from './extensions-ipc'
 import { ExtensionsService } from './extensions-service'
 import { extensionsEnv } from './extensions-env'
 import { moveTabsToSpace, showMenu } from './context-menus'
-import { notifyAnnotateRequest } from './page-annotate'
 import { FeatureGates } from './feature-gate'
 import { noteFailure } from './failure-notice'
 import { Thumbnails, gateThumbnails } from './thumbnails'
@@ -568,7 +566,6 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
 
   // The toolbar's button of this window: the page annotation starts or ends here (shell/page-annotate.ts decides which window may).
-  on<[]>(Channel.annotatePage, () => notifyAnnotateRequest(browser.annotationSource()))
 
   on<[]>(Channel.captureFullPage, () => void captureFromLayer(browser, true))
 
@@ -656,10 +653,6 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
   on<[]>(Channel.whatsNewDismiss, () => browser.dismissWhatsNew())
 
-  on<[]>(Channel.shareSite, () => {
-    const tab = browser.snapshot().state.tabs.find((t) => t.id === browser.snapshot().state.activeTabBySpace[browser.snapshot().state.activeSpaceId])
-    if (tab && /^https?:/i.test(tab.url) && hasShareMenu()) popupShareMenu({ urls: [tab.url] }, { window: win })
-  })
   on<[]>(Channel.openDevTools, () => browser.devTools('tools'))
   on<[unknown, unknown]>(Channel.localSiteAction, (tabId, action) => runLocalSiteAction(browser, tabId, action))
 

@@ -143,8 +143,6 @@ export interface LuciumApi {
   captureRegion(rect: { x: number; y: number; width: number; height: number }): void
   /** The whole page from top to bottom (the button of the selection layer), as the menu's "Capturer la page entière" does. */
   captureFullPage(): void
-  /** The toolbar's « Annoter » button: starts or ends the annotation of the page, in this window (on by default; LUCIUM_ANNOTATE=0 turns it off). */
-  annotatePage(): void
   /** The part of the page that is on screen now (the picture of the capture bar's « Fenêtre visible »). */
   captureVisible(): void
   /** The picture the annotation sheet is for (a `data:` URL of the capture), or null when that sheet is not the one open or the id is not its. */
@@ -205,8 +203,6 @@ export interface LuciumApi {
   listProcesses(): Promise<ProcessRow[]>
   /** Ends the process of a tab (it reloads when selected again). */
   killProcess(pid: number): Promise<void>
-  /** Opens the system share menu for the current page. */
-  shareSite(): void
   /** Opens the developer tools of the current page. */
   openDevTools(): void
   /** A button of the strip of a local site, for the tab the strip is under (shared/local-site.ts). */

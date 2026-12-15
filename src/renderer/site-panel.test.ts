@@ -18,7 +18,6 @@ vi.mock('./api', () => ({
   api: () => ({
     openOverlay: (request: unknown) => holder.asked.push({ call: 'openOverlay', request }),
     closeOverlay: () => holder.asked.push({ call: 'closeOverlay' }),
-    shareSite: () => holder.asked.push({ call: 'shareSite' }),
     dispatch: (action: unknown) => holder.asked.push({ call: 'dispatch', request: action })
   }),
   useSnapshot: () => holder.snapshot
