@@ -336,7 +336,9 @@ describe('the title bar of an application window', () => {
   })
 
   it('leaves the system title bar on Windows and Linux when no buttons are asked for: a hidden bar there would leave the window with no button to close it', () => {
-    for (const id of ['win32', 'linux'] as const) expect(webAppWindowFrame(createPlatform(id))).toEqual({})
+    expect(webAppWindowFrame(createPlatform('win32'))).toEqual({})
+    // On Linux the system frame keeps the menu bar of the window shown for good (MENUS.md § 4, SPEC § 14).
+    expect(webAppWindowFrame(createPlatform('linux'))).toEqual({ autoHideMenuBar: false })
   })
 
   it('lays the three buttons of Windows over the header, as high as the header, in the colours given', () => {
@@ -347,7 +349,7 @@ describe('the title bar of an application window', () => {
 
   it('keeps the system title bar on Linux and the lights on macOS even when the buttons are asked for', () => {
     const overlay = controlsOverlay({ kind: 'app', margin: 0, toolbar: false, split: false, privateBar: false, appearance: 'light' })
-    expect(webAppWindowFrame(createPlatform('linux'), overlay)).toEqual({})
+    expect(webAppWindowFrame(createPlatform('linux'), overlay)).toEqual({ autoHideMenuBar: false })
     expect(webAppWindowFrame(createPlatform('darwin'), overlay)).toEqual({ titleBarStyle: 'hidden', trafficLightPosition: { x: 12, y: Math.round((WEB_APP_HEADER_HEIGHT - 14) / 2) } })
   })
 })
