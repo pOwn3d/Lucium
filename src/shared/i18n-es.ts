@@ -7785,5 +7785,6 @@ export const es: Record<MessageKey, string> = {
   'extmenu.unpin': 'Dejar de fijar',
   'extmenu.pin-named': 'Fijar «{name}» en la barra de herramientas',
   'extmenu.off-named': '«{name}» (desactivada)',
-  'extmenu.empty': 'No hay ninguna extensión en este perfil.',
+  'extmenu.empty-title': 'Ninguna extensión',
+  'extmenu.empty-text': 'Añada alguna desde Chrome Web Store.',
 } as const

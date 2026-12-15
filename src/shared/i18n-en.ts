@@ -7785,5 +7785,6 @@ export const en: Record<MessageKey, string> = {
   'extmenu.unpin': 'Unpin',
   'extmenu.pin-named': 'Pin “{name}” to the toolbar',
   'extmenu.off-named': '“{name}” (turned off)',
-  'extmenu.empty': 'No extension in this profile.',
+  'extmenu.empty-title': 'No extension',
+  'extmenu.empty-text': 'Add some from the Chrome Web Store.',
 } as const

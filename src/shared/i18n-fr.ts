@@ -7789,5 +7789,6 @@ export const fr = {
   'extmenu.unpin': 'Désépingler',
   'extmenu.pin-named': 'Épingler « {name} » à la barre d’outils',
   'extmenu.off-named': '« {name} » (désactivée)',
-  'extmenu.empty': 'Aucune extension dans ce profil.',
+  'extmenu.empty-title': 'Aucune extension',
+  'extmenu.empty-text': 'Ajoutez-en depuis le Chrome Web Store.',
 } as const
