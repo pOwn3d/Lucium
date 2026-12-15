@@ -23,12 +23,13 @@ async function shimmed(namespaces: Record<string, unknown>): Promise<Record<stri
   proc.contextIsolated = true
   await import('./extension-shims')
   const call = contextBridge.executeInMainWorld.mock.calls.map(([script]) => script).find((script) => script.args !== undefined)
-  const manifest = { manifest_version: 3, permissions: ['privacy', 'proxy'] }
+  const manifest = { manifest_version: 3, permissions: ['privacy', 'proxy', 'identity'] }
   const chrome: Record<string, any> = { runtime: { id: 'abcdefghijklmnopabcdefghijklmnop', getManifest: () => manifest, onConnect: { addListener: vi.fn() } }, storage: {}, ...namespaces }
   g['chrome'] = chrome
   // The main process, as it answers an extension the person did not allow (main/engine/proxy-pilot.ts): the proxy and the WebRTC policy are asked there.
   g['__luciumShim'] = {
     call: vi.fn(async (_id: string, api: string, method: string) => {
+      if (api === 'identity') throw new Error(`chrome.identity.${method} is not supported in Lucium: it has no browser account`)
       if (method === 'get' || method === 'webRtcGet') return { value: api === 'proxy' ? { mode: 'system' } : 'default', levelOfControl: 'not_controllable' }
       if (method === 'set' || method === 'webRtcSet') throw new Error('Lucium does not let an extension change this setting of the browser.')
       return undefined
@@ -94,6 +95,25 @@ describe('the settings of the browser an extension may ask to control', () => {
       await expect(read(chrome, setting, 'set')).rejects.toThrow('does not let an extension change')
       await expect(setting.clear({})).resolves.toBeUndefined()
       await expect(read(chrome, setting, 'get')).resolves.toMatchObject({ levelOfControl: 'not_controllable' })
+    }
+  })
+
+  it('says clearly that no extension turns off the password manager, and leaves the setting unchanged', async () => {
+    const chrome = await shimmed(vpnNamespaces())
+    const setting = chrome['privacy'].services.passwordSavingEnabled
+    await expect(setting.set({ value: false })).rejects.toThrow('does not let an extension turn off the password manager')
+    await expect(read(chrome, setting, 'set', { value: false })).rejects.toThrow('turn off the password manager')
+    await expect(setting.get({})).resolves.toEqual({ value: true, levelOfControl: 'not_controllable' })
+    // Another setting keeps the general refusal.
+    await expect(chrome['privacy'].services.autofillAddressEnabled.set({ value: false })).rejects.toThrow('change this setting of the browser')
+  })
+
+  it('answers the account methods of chrome.identity with an error, not a TypeError', async () => {
+    const chrome = await shimmed({ ...vpnNamespaces(), identity: {} })
+    for (const name of ['getAuthToken', 'getProfileUserInfo', 'getAccounts', 'clearAllCachedAuthTokens', 'removeCachedAuthToken']) {
+      expect(typeof chrome['identity'][name], name).toBe('function')
+      await expect(chrome['identity'][name]({}), name).rejects.toThrow(`chrome.identity.${name} is not supported in Lucium`)
+      await expect(read(chrome, chrome['identity'], name), name).rejects.toThrow('not supported in Lucium')
     }
   })
 

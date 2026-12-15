@@ -35,6 +35,8 @@ const asObject = (value: unknown): Record<string, unknown> => (typeof value === 
 const MAX_DOWNLOADS_KEPT = 200
 /** Without a timeout of its own, a flow that needs no interaction gives up after this. */
 const DEFAULT_AUTH_TIMEOUT_MS = 10_000
+/** The chrome.identity methods that need a browser account, which Lucium does not have. */
+const ACCOUNT_METHODS: ReadonlySet<string> = new Set(['getAuthToken', 'getProfileUserInfo', 'getAccounts', 'clearAllCachedAuthTokens', 'removeCachedAuthToken'])
 const MAX_AUTH_TIMEOUT_MS = 60_000
 
 /**
@@ -914,6 +916,8 @@ export class ExtensionShims {
   // ---- chrome.identity ----
 
   private async identity({ extensionId, profileId, method, args }: ShimCall): Promise<unknown> {
+    // Lucium has no browser account: these answer with a reason instead of a TypeError, and read nothing of the person (no token, no email, no account list).
+    if (ACCOUNT_METHODS.has(method)) throw new Error(`chrome.identity.${method} is not supported in Lucium: it has no browser account and gives no sign-in token. Use chrome.identity.launchWebAuthFlow.`)
     if (method !== 'launchWebAuthFlow') throw new Error(`chrome.identity.${method} is not supported in Lucium.`)
     const details = asObject(args[0])
     if (!isAuthPageUrl(details.url)) throw new Error(AUTH_ERRORS.invalidUrl)

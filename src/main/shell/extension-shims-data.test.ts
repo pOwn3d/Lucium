@@ -253,6 +253,14 @@ describe('the setting that gives these APIs to extensions', () => {
     const r = rig({ extensionDataApis: false })
     await expect(r.call('identity', 'getAuthToken')).rejects.toThrow('not supported in Lucium')
   })
+
+  it('refuses the account methods of chrome.identity with the reason, and any other unknown one plainly', async () => {
+    const r = rig({})
+    for (const method of ['getAuthToken', 'getProfileUserInfo', 'getAccounts', 'clearAllCachedAuthTokens', 'removeCachedAuthToken']) {
+      await expect(r.call('identity', method), method).rejects.toThrow(`chrome.identity.${method} is not supported in Lucium: it has no browser account`)
+    }
+    await expect(r.call('identity', 'somethingElse')).rejects.toThrow('chrome.identity.somethingElse is not supported in Lucium.')
+  })
 })
 
 describe('the permission, one level down', () => {
