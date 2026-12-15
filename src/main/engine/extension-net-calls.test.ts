@@ -988,6 +988,7 @@ describe('what the workers of an extension answer for the scripts it runs in len
   })
 
   // A worker may answer anything: a string of 150 MiB, an array of twenty million items. It is received whole; what is not done is writing it out, copying it and handing it to the page.
+  // The door of the shim calls (shared/shim-call.ts) refuses the first two for their size; the page is answered all the same, now, by the error.
   it('replaces an answer of the worker that is longer than is handed over by an error, without writing it out: the value is measured, not copied', async () => {
     const { lents, world, fromTab, grants, asked, call, attach, asks } = lentEngine()
     grants.grant(EXT, 7, LENT)
@@ -999,8 +1000,8 @@ describe('what the workers of an extension answer for the scripts it runs in len
     const write = vi.spyOn(JSON, 'stringify')
     let written: unknown[] = []
     try {
-      await call('lentTab', 'answer', [ids[0], { ok: true, value: 'x'.repeat(17 * 1024 * 1024) }], 'worker:3')
-      await call('lentTab', 'answer', [ids[1], { ok: true, value: { big: new Array(20_000_000).fill(1) } }], 'worker:3')
+      await expect(call('lentTab', 'answer', [ids[0], { ok: true, value: 'x'.repeat(17 * 1024 * 1024) }], 'worker:3')).rejects.toThrow('the arguments are too large')
+      await expect(call('lentTab', 'answer', [ids[1], { ok: true, value: { big: new Array(20_000_000).fill(1) } }], 'worker:3')).rejects.toThrow('the arguments are too large')
       await call('lentTab', 'answer', [ids[2], { ok: true, value: { big: new Uint8Array(3_000_000) } }], 'worker:3')
       await later()
       written = write.mock.calls.map(([value]) => value)

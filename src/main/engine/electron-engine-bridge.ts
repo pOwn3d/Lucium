@@ -14,7 +14,7 @@ import { Channel } from '@shared/ipc-channels'
 import { updateContextMenuItem, WINDOW_ID_NONE } from './ece-router'
 import { insideFolder } from './extension-net'
 import { TabCaptures, type TabCaptureEvent } from './tab-capture'
-import { LENT_PAYLOAD_MAX, sizeAtMost } from '@shared/lent-tab-runtime'
+import { LENT_PAYLOAD_MAX, TOO_LONG, sizeAtMost } from '@shared/lent-tab-runtime'
 import { LentAsks } from './lent-asks'
 import { LentTabs } from './lent-tabs'
 import { openCaptureHelper, openHelperPage } from './tab-capture-helper'
@@ -747,6 +747,9 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     const request = readShimRequest(sentId, sentApi, sentMethod, sentArgs)
     if (typeof request === 'string') {
       console.warn(`[ext-shim] refused a call of ${senderExtensionId} (${context}): ${request}`)
+      // An answer of a worker refused for its size still ends the ask it answers, with the error of a text too long: the script of the lent tab is told now,
+      // instead of waiting for ANSWER_WAIT_MS. Only an ask of this extension in this profile can be ended so (LentAsks.answer checks it), and nothing is read of the value.
+      if (sentApi === 'lentTab' && sentMethod === 'answer' && context.startsWith('worker:') && sentId === senderExtensionId && Array.isArray(sentArgs)) this.lentAsks.answer(profileId, senderExtensionId, sentArgs[0], { ok: false, error: TOO_LONG }, -1)
       throw new Error(`Malformed chrome.* call: ${request}`)
     }
     const { extensionId: claimedId, api, method, args } = request
