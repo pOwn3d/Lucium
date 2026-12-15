@@ -67,7 +67,7 @@ Garde du port : `src/main/engine-port.test.ts` échoue si un nouveau fichier de 
 
 ## Extensions et performance : deux pistes
 
-Mesure faite sur Electron 45 + `electron-chrome-extensions` 4.9.0, avec **Chrome Toolkit chargé tel quel** (21 modules, service worker module) :
+Mesure faite sur Electron 45 + `electron-chrome-extensions` 4.9.0 (le projet épingle aujourd'hui 4.10.0 : la mesure n'a pas été rejouée), avec **Chrome Toolkit chargé tel quel** (21 modules, service worker module) :
 
 - Service worker démarré, **aucune erreur console**.
 - 73 API présentes et appels réels réussis : `storage.local/session/sync`, `alarms`, `tabs.query/create/remove/update/sendMessage`, `windows`, `scripting` (dont `registerContentScripts`), `contextMenus`, `offscreen`, `cookies`, `system.memory`.
