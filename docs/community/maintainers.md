@@ -20,7 +20,7 @@ If you cannot keep up, say so on the pull request instead of staying silent.
 
 1. **Scope and fit.** Does it serve the project's goals? Is it in the excluded scope (AI assistant, online AI service, account, cloud sync, telemetry)? Is it one topic?
 2. **No reuse.** Anything that looks copied from another browser or another proprietary product: code, an icon, an image, a font, a string table, a plist? Compare with what the author says in the template. If in doubt, ask for the source. Copied material is removed, and history rewritten if needed.
-3. **Conventions** ([CONTRIBUTING.md](../../CONTRIBUTING.md)): pure logic in `src/shared/` and tested; changes through the reducer; engine port respected; IPC revalidated in the main process; every new text in both catalogues, French and English; every new color a token.
+3. **Conventions** ([CONTRIBUTING.md](../../CONTRIBUTING.md)): pure logic in `src/shared/` and tested; changes through the reducer; engine port respected; IPC revalidated in the main process; every new text in the three catalogues, French, English and Spanish; every new color a token.
 4. **Tests.** Every guard has a test. Ask whether the author checked by mutation (removed the guard, saw the test fail). When in doubt, do it yourself: it takes a minute.
 5. **Measured UI changes.** UI changes give their values and how they were observed, or say they are a deliberate addition. Observations follow the method of the measuring section of [CONTRIBUTING.md](../../CONTRIBUTING.md#measuring-a-browser-without-touching-your-data) and contain no personal data.
 6. **Security.** New IPC channels, new `chrome.*` APIs, new URL schemes, file reads, imports, anything that loads or executes content: read the code, not only the description.

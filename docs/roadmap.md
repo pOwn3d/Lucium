@@ -24,7 +24,7 @@ Ce que Lucium fait aujourd'hui, ce qui est prévu et ce qui est exclu. Le détai
 
 ## Prévu
 
-- **Essais à la main de Windows et de Linux** : la version 1.1.16 n'a pas été essayée à la main sur ces systèmes. Restent à faire, sur de vraies machines x64 et sur un bureau Linux ([`plateformes.md`](plateformes.md), §8.2 et §8.3).
+- **Essais à la main de Windows et de Linux** : aucune version de la bêta n'a été essayée à la main sur une machine réelle. Restent à faire, sur de vraies machines x64 et sur un bureau Linux ([`plateformes.md`](plateformes.md), §8.2 et §8.3).
 - **Finitions de l'interface** : quelques états restent à finir (dossier épinglé ouvert ou fermé, onglet épinglé actif ou survolé, menus de favori et de dossier, animations, lecteur multimédia, thème clair de la barre de commandes).
 - **Extensions** : couverture plus large des API `chrome.*` ([`extensions-compatibilite.md`](extensions-compatibilite.md) dit ce qui marche aujourd'hui).
 - **Clés d'accès dans le gestionnaire de mots de passe** : à l'étude ([`cles-d-acces.md`](cles-d-acces.md), section 4).

@@ -19,7 +19,7 @@ The person you work for is using the machine. These commands start a real applic
 
 Never run one of them on your own initiative. Ask first, say what will open and for how long, and wait for the answer. Never quit, restart or reinstall the Lucium that is installed on the machine.
 
-What you may run freely opens nothing: `pnpm typecheck`, `pnpm lint`, `pnpm test` (Vitest, pure logic). If a change can only be shown by a real application, write the check (`src/main/smoke-*.ts`, `tests/e2e/`), say that you did not run it, and leave the run to the person or to the scheduled workflows (the end-to-end tests every night, the engine chain every week).
+What you may run freely opens nothing: `pnpm typecheck`, `pnpm lint`, `pnpm test` (Vitest, pure logic). If a change can only be shown by a real application, write the check (`src/main/smoke-*.ts`, `tests/e2e/`), say that you did not run it, and leave the run to the person or to the scheduled workflows (the end-to-end tests every night, the engine chain every night on macOS and every week on Linux and Windows).
 
 ## 2. Prove every fix: a test, then a mutation
 
@@ -34,16 +34,16 @@ The same holds for every guard you add (a size limit, a URL filter, a permission
 
 No error is swallowed: a `catch` has a visible consequence (a message, a log line with its context, or the error passed on), and a test forces it.
 
-## 3. Every text of the interface in French and in English
+## 3. Every text of the interface in French, in English and in Spanish
 
-The interface is in both languages, read from two catalogues with exactly the same keys: `src/shared/i18n-fr.ts` and `src/shared/i18n-en.ts`.
+The interface is in three languages, read from three catalogues with exactly the same keys: `src/shared/i18n-fr.ts`, `src/shared/i18n-en.ts` and `src/shared/i18n-es.ts`.
 
-- A new text gets a key in **both** files, in the same commit, and is read with `t('area.key')`. Never write a visible text in the code.
+- A new text gets a key in **all three** files, in the same commit, and is read with `t('area.key')`. Never write a visible text in the code.
 - Write whole sentences. Do not build one from pieces whose order depends on grammar; a count is a pair `key.one` / `key.other`; no text in an image.
 - Translate the meaning, in plain words. French is not a copy of English, nor the reverse.
 - `src/shared/i18n.test.ts` fails when a key is in one catalogue only, when the `{variables}` differ, or when French is left in the English catalogue. See [docs/community/translations.md](docs/community/translations.md).
 
-Code comments are in English and say why, not what. The documents of `docs/` are in French, those of `docs/community/` and of the root in English. Documents that exist in both languages change together: `README`, `CONTRIBUTING`, `GOVERNANCE`, `TRADEMARKS`, `CHANGELOG`.
+Code comments are in English and say why, not what. The documents of `docs/` are in French, those of `docs/community/` and of the root in English. Documents that exist in both languages change together: `README`, `CONTRIBUTING`, `GOVERNANCE`, `TRADEMARKS`, `NOTICE-MEDIA`, `CHANGELOG`.
 
 A release note is one file per change, in both languages: `changelog.d/en/<name>.md` and `changelog.d/fr/<name>.md` ([changelog.d/README.md](changelog.d/README.md)). Do not add lines to `CHANGELOG.md` or `CHANGELOG.fr.md`: they are assembled at release time.
 

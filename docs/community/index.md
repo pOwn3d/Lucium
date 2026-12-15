@@ -15,7 +15,7 @@ You do not have to write code.
 | Improve the documentation | Pull request. Most of `docs/` is in French; English translations are welcome |
 | Review pull requests | Comment on open pull requests; a second pair of eyes helps the maintainer, who is alone to review |
 | Test extensions | Try your extensions and report what works or not, with the extension name and version |
-| Translate | The interface is in French and in English, read from two catalogues: improve a text, or add a language ([translations.md](translations.md)) |
+| Translate | The interface is in French, English and Spanish, read from three catalogues: improve a text, or add a language ([translations.md](translations.md)) |
 
 ## Where to talk
 

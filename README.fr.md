@@ -25,7 +25,7 @@
 
 ## Ce qu'est Lucium
 
-Lucium est un navigateur web pour macOS : un logiciel libre sous licence GPL-3.0-or-later, gratuit, sans compte, sans télémétrie et sans assistant IA. Seule exception à ce dernier point : un résumé de page écrit par un modèle qui tourne sur votre ordinateur, en option et éteint par défaut.
+Lucium est un navigateur web pour macOS : un logiciel libre sous licence GPL-3.0-or-later, gratuit, sans compte, sans télémétrie et sans assistant IA. Seule exception à ce dernier point : un résumé de page écrit par un modèle qui tourne sur votre ordinateur ou sur un autre ordinateur de votre réseau local, en option et éteint par défaut.
 
 - **Gratuit pour de bon.** Il n'y a ni édition payante, ni publicité, ni lien d'affiliation, et il n'y en aura pas.
 - **Sans compte.** Rien à quoi se connecter, et rien de synchronisé par un serveur.
@@ -37,7 +37,7 @@ Lucium n'est pas un fork de Chromium. Il tourne sur [Electron](https://www.elect
 
 ## Télécharger et installer
 
-**Ce qu'il faut :** un Mac à puce Apple (M1 ou plus récent) et macOS 13 Ventura ou plus récent. Il n'existe pas de version pour les Mac Intel. Pour Windows et Linux, voir la [bêta non signée](#windows-et-linux-bêta-non-signée) plus bas ; le reste de cette section concerne le Mac, sauf mention contraire.
+**Ce qu'il faut :** un Mac à puce Apple (M1 ou plus récent) et macOS 13 Ventura ou plus récent. Les Mac Intel n'ont qu'une bêta x64, jamais essayée sur un Mac Intel (voir la [FAQ](#y-a-t-il-une-version-pour-windows-linux-ou-les-mac-intel)). Pour Windows et Linux, voir la [bêta non signée](#windows-et-linux-bêta-non-signée) plus bas ; le reste de cette section concerne le Mac, sauf mention contraire.
 
 1. Téléchargez l'image disque sur [lucium.app/telecharger](https://lucium.app/telecharger/) : `Lucium-<version>-arm64.dmg`.
 2. Ouvrez-la et glissez Lucium dans le dossier Applications.
@@ -47,15 +47,15 @@ Lucium n'est pas un fork de Chromium. Il tourne sur [Electron](https://www.elect
 
 ### Windows et Linux (bêta non signée)
 
-**Bêta, non signée.** La bêta en cours est Lucium 1.1.16 (Release du 6 décembre 2026). Ses fichiers sont joints à la [Release v1.1.16](https://github.com/pOwn3d/Lucium/releases/tag/v1.1.16), et la [page de téléchargement](https://lucium.app/telecharger/) y renvoie :
+**Bêta, non signée.** Les fichiers de la bêta sont joints à la Release de leur version, sur la [page Releases](https://github.com/pOwn3d/Lucium/releases) (les notes de la Release disent laquelle les porte), et la [page de téléchargement](https://lucium.app/telecharger/) y renvoie. Les noms de fichiers portent la version :
 
-- Windows, x64 : `Lucium-Setup-1.1.16-x64-beta-unsigned.exe` ;
-- Linux, x64 et arm64 : `Lucium-1.1.16-linux-<arch>-beta-unsigned.deb` ou `.AppImage` ;
+- Windows, x64 : `Lucium-Setup-<version>-x64-beta-unsigned.exe` ;
+- Linux, x64 et arm64 : `Lucium-<version>-linux-<arch>-beta-unsigned.deb` ou `.AppImage` ;
 - les sommes SHA-256 : `SHA256SUMS.txt`. Comparez-les avant de lancer un fichier.
 
-Rien n'est signé : Windows affiche un avertissement SmartScreen à chaque installation (**Informations complémentaires**, puis **Exécuter quand même**). **Les mises à jour se font à la main** : aucun fichier de mise à jour n'est publié pour ces systèmes ; téléchargez les fichiers plus récents et installez-les par-dessus l'ancienne version.
+Rien n'est signé : Windows affiche un avertissement SmartScreen à chaque installation (**Informations complémentaires**, puis **Exécuter quand même**). **Les mises à jour se font à la main** : il n'existe pas de flux de mise à jour stable pour ces systèmes ; téléchargez les fichiers plus récents et installez-les par-dessus l'ancienne version.
 
-La bêta est construite par GitHub Actions. Pour la 1.1.16, la Release ne consigne aucun essai à la main : l'installeur n'a pas été essayé sur une vraie machine x64, et les paquets Linux x64 ont été construits et testés en CI et en machines virtuelles. La lecture des vidéos protégées n'est pas attendue (pas de module Widevine), et certaines fonctions sont réservées au Mac ; la page de téléchargement les liste, avec les commandes d'installation ([docs/plateformes.md](docs/plateformes.md)).
+La bêta est construite par GitHub Actions. Aucune machine réelle n'a servi : l'installeur n'a pas été essayé sur un vrai PC Windows x64, et les paquets Linux ont été construits et testés en CI et en machines virtuelles. La lecture des vidéos protégées n'est pas attendue (pas de module Widevine), et certaines fonctions sont réservées au Mac ; la page de téléchargement les liste, avec les commandes d'installation ([docs/plateformes.md](docs/plateformes.md)).
 
 ### Vérifier le téléchargement
 
@@ -210,7 +210,7 @@ Deux autres choses sur la vie privée sous iOS. Le retrait des **paramètres de 
 
 ## Utiliser Lucium
 
-L'interface est en **français** ou en **anglais** : elle suit la langue de macOS, et *Réglages › Pour commencer › Langue* la choisit (« Automatique (langue du système) » par défaut).
+L'interface est en **français**, en **anglais** ou en **espagnol** : elle suit la langue de macOS, et *Réglages › Pour commencer › Langue* la choisit (« Automatique (langue du système) » par défaut).
 
 | Raccourci | Action |
 |---|---|
@@ -320,7 +320,7 @@ Les limites, dites simplement :
 
 ### Y a-t-il une version pour Windows, Linux ou les Mac Intel ?
 
-Pour Windows et Linux, oui, en [bêta non signée](#windows-et-linux-bêta-non-signée). Lucium est écrit et mesuré sur macOS avec une puce Apple ; Windows et Linux ont été essayés en machines virtuelles et par des tests automatiques, pas sur du matériel réel. Pour les Mac Intel, non : des paquets sont configurés dans le dépôt, et aucun n'est distribué ([docs/plateformes.md](docs/plateformes.md)). Aucune date n'est promise.
+Pour Windows et Linux, oui, en [bêta non signée](#windows-et-linux-bêta-non-signée). Lucium est écrit et mesuré sur macOS avec une puce Apple ; Windows et Linux ont été essayés en machines virtuelles et par des tests automatiques, pas sur du matériel réel. Pour les Mac Intel, il existe une bêta x64 sur le canal de test de lucium.app (pas sur la page Releases), jamais essayée sur un Mac Intel : les vidéos protégées comme Netflix n'y sont pas vérifiées ([docs/plateformes.md](docs/plateformes.md)). Aucune date n'est promise pour la suite. Ce qui manque : un essai sur un vrai Mac Intel.
 
 ### Comment Lucium se met-il à jour ?
 
@@ -343,7 +343,7 @@ Non : la synchronisation demanderait un serveur, et Lucium n'en a pas. L'export
 - **Quelques possibilités du web manquent ou sont réduites** : les notifications poussées quand la page est fermée (Web Push), le Bluetooth, les certificats client, le partage d'un onglet seul ou du son sur macOS. La liste et les raisons sont dans [`docs/limites-web.md`](docs/limites-web.md).
 - **Annotation de la page** : la page ne lit ni les traits ni le texte que vous posez sur elle, sauf dans un cas. Une page qui écoutait déjà le clavier avant le début de l'annotation reçoit encore les touches : le texte d'une annotation tapé sur cette page peut être lu par elle. N'y tapez rien de confidentiel ([docs/fonctions.md](docs/fonctions.md), « ⌥⌘M et l'annotation de la page »).
 - **Clés d'accès (passkeys)** : les clés d'accès du Mac marchent sur le seul Mac où elles ont été essayées (un MacBook Pro à Touch ID, macOS 27) : macOS affiche sa propre fenêtre, et la création ou la connexion réussit quand vous la validez par Touch ID ou par votre mot de passe. Pas encore essayé : de vrais comptes sur de vrais sites (l'essai s'est fait sur une page locale), une clé de sécurité (USB ou NFC), un téléphone par code QR, d'autres Mac et d'autres versions de macOS. Tant que ce n'est pas mesuré, gardez un mot de passe ou une autre méthode de connexion sur les comptes que vous ouvrez dans Lucium ([`docs/cles-d-acces.md`](docs/cles-d-acces.md)).
-- **La documentation technique du dossier `docs/` est en français.** Ce README, le guide de contribution, la gouvernance et la politique de marque existent dans les deux langues ; la politique de sécurité, le code de conduite et la page d'aide sont en anglais. Les traductions sont bienvenues ([docs/community/translations.md](docs/community/translations.md)).
+- **La documentation technique du dossier `docs/` est en français.** Ce README, le guide de contribution, la gouvernance, la politique de marque et la notice des médias existent dans les deux langues ; la politique de sécurité, le code de conduite et la page d'aide sont en anglais. Les traductions sont bienvenues ([docs/community/translations.md](docs/community/translations.md)).
 
 ## Licence, droit d'auteur et marque
 
