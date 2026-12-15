@@ -230,6 +230,8 @@ Points de la PR que j'ai vérifiés et **qui sont justes** : la Fondation émet 
 
 ### Texte final proposé (anglais, comme `docs/community/`) : à mettre dans `docs/community/code-signing-policy.md`
 
+`docs/community/code-signing-policy.md` **n'existe pas encore** : ce bloc est le texte à y mettre (la version à jour est dans [signature-windows-candidature.md](signature-windows-candidature.md)). Les liens relatifs du bloc sont écrits pour `docs/community/` ; lus depuis `docs/`, ils ne mènent nulle part (c'est voulu : ne pas les réécrire avant la copie).
+
 Deux variantes pour la puce « licence », selon la décision de la section 7. Le reste est commun.
 
 ````markdown
