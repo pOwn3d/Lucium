@@ -7,6 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
+import uiSheet from './ui/ui.css?raw'
 
 const dispatch = vi.fn()
 const closeOverlay = vi.fn()
@@ -46,6 +47,8 @@ describe('the popover of proportions of a split view', () => {
     snapshot = { state: two }
     mount()
     expect(host.querySelector('.lu-popover')!.classList.contains('narrow')).toBe(true)
+    // The width the class gives, read from the sheet of the components (happy-dom lays nothing out): one rule, 240 px.
+    expect([...uiSheet.matchAll(/\.lu-popover\.narrow\s*\{([^}]*)\}/g)].map((rule) => rule[1]!.trim())).toEqual(['width: 240px;'])
     const segments = [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
     expect(segments.map((segment) => segment.textContent)).toEqual(['50/50', '60/40', '70/30', '1/3'])
     expect(segments.map((segment) => segment.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false'])
