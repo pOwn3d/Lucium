@@ -673,7 +673,7 @@ describe('the animated cards', () => {
     return renderToStaticMarkup(pass === undefined ? content : createElement(FoldPassContext.Provider, { value: pass }, content))
   }
 
-  // SPEC § 8.3: « Voir l'effet » is removed from every row; only the card « Aperçu en direct » of three pages shows the effect.
+  // SPEC § 8.3: « Voir l'effet » is removed from every row; only the card « Aperçu en direct » of four pages (the home page and three categories) shows the effect.
   it('draws no "Voir l’effet" button on any row of any page', () => {
     for (const pane of SETTINGS_CATEGORIES.map((category) => category.id) as SettingsPage[]) {
       for (const pass of [undefined, 'page', 'more'] as const) {
@@ -686,6 +686,13 @@ describe('the animated cards', () => {
   })
 
   // The rows are drawn without a provider in these tests, so a button that came back behind a context would pass the test above: the sources are read too.
+  // SPEC § 8.3: the pages that hold visual settings carry the card; the page of the command bar's size, shape and width (« navigation ») is one of them.
+  it('draws the card « Aperçu en direct » at the top of the three categories that hold visual settings (« Pour commencer » is the fourth page, not a category), and of no other', () => {
+    const withCard = SETTINGS_CATEGORIES.map((category) => category.id).filter((pane) => cardsOf(pane as SettingsPage, 'page').includes('preview-card'))
+    expect(withCard).toEqual(['appearance', 'tabs', 'navigation'])
+    expect(cardsOf('navigation', 'page').indexOf('preview-card')).toBeLessThan(cardsOf('navigation', 'page').indexOf('pref-section'))
+  })
+
   it('keeps no code that draws the button, and no text for it, in the window or the catalogues', () => {
     const read = (path: string): string => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
     for (const path of ['./settings-parts.tsx', './SettingsWindow.tsx', './settings-context.ts']) {

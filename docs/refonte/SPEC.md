@@ -381,7 +381,7 @@ Ces règles s'appliquent mécaniquement aux 11 pages et aux sections « Plus de 
 
 | Élément actuel | Devient |
 |---|---|
-| « Voir l'effet » sur une ligne | supprimé ; la page qui contient des réglages visuels (Apparence, Onglets et fenêtres, Pour commencer) gagne en tête une carte « Aperçu en direct » (vignette de la fenêtre, 168 × 96, détail § 18.9) qui change avec chaque réglage |
+| « Voir l'effet » sur une ligne | supprimé ; la page qui contient des réglages visuels (Apparence, Onglets et fenêtres, Pour commencer, Navigation, où se règlent la taille, la forme et la largeur de la barre de commandes) gagne en tête une carte « Aperçu en direct » (vignette de la fenêtre, 168 × 96, détail § 18.9) qui change avec chaque réglage |
 | « En savoir plus » | bouton ⓘ 20 px à droite du libellé ; ouvre l'aide dans un popover (300 px) avec un lien vers la documentation |
 | Point bleu + « Rétablir » | étiquette « Modifié » (`--accent-doux`/`--accent`) + bouton texte « Rétablir », visibles sans survol |
 | `profil « Profil par défaut »` sous un libellé | une seule mention en tête de page : « Pour le profil « {profil} » » avec un menu pour en changer |
