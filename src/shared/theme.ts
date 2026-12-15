@@ -160,26 +160,6 @@ export const pageSchemeOf = (websiteAppearance: unknown): 'light' | 'dark' | nul
 // ---------- editing (what the colour wheel does) ----------
 // Each helper returns a patch for `space/update`; `cleanTheme` then re-derives anything a harmony decides.
 
-/** How many colours each harmony shows by default (a complementary pair, an analogous or triadic trio...). */
-const HARMONY_COLORS: Record<Exclude<Harmony, 'custom'>, number> = { complementary: 2, analogous: 3, triadic: 3, monochrome: 2 }
-
-/** Picks a harmony: the colours follow the primary one, except `custom` which keeps what is there. */
-export function withHarmony(theme: SpaceTheme, harmony: Harmony): Pick<SpaceTheme, 'harmony' | 'baseColors'> {
-  const primary = theme.baseColors[0]!
-  return { harmony, baseColors: harmony === 'custom' ? theme.baseColors : harmonize(primary, harmony, HARMONY_COLORS[harmony]) }
-}
-
-/** Adds (+) or removes (-) a colour, one to three in all. */
-export function withColorCount(theme: SpaceTheme, count: number): Pick<SpaceTheme, 'baseColors'> {
-  const wanted = clamp(Math.round(count), 1, MAX_THEME_COLORS)
-  const colors = theme.baseColors
-  if (theme.harmony !== 'custom') return { baseColors: harmonize(colors[0]!, theme.harmony, wanted) }
-  if (wanted <= colors.length) return { baseColors: colors.slice(0, wanted) }
-  const last = hexToHsl(colors[colors.length - 1]!)
-  const added = Array.from({ length: wanted - colors.length }, (_, i) => hslToHex({ ...last, h: last.h + 60 * (i + 1) }))
-  return { baseColors: [...colors, ...added] }
-}
-
 /**
  * Moves one dot of the wheel. With a derived harmony only the primary colour is free (the others follow it);
  * dragging a companion would be lost on the next clean-up, so it is refused.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   backgroundColors, cleanTheme, defaultTheme, harmonize, hexToHsl, hslToHex, isHex, luminance, mix, noiseImage,
   colorAtPadPoint, pagePaletteCss, pagePaletteVars, parseCssColor, sitePaletteCss, resolveAppearance, themeFromArc, themeFromHue, themeHue, themeVars,
-  padPointOf, pageSchemeOf, themeSourceOf, toolbarTint, withColorAt, withColorCount, withHarmony,
+  padPointOf, pageSchemeOf, themeSourceOf, toolbarTint, withColorAt,
   SPACE_HOVER, SPACE_INK, SPACE_WASH, spaceGround, spaceInks, type ResolvedAppearance, type SpaceTheme
 } from './theme'
 import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, type Rgba } from './contrast'
@@ -212,34 +212,6 @@ describe('parseCssColor', () => {
 describe('editing helpers', () => {
   // The number of base colours is the number of dots: two here, the second one derived from the first.
   const base = cleanTheme({ baseColors: ['#ff3300', '#000000'], harmony: 'complementary' })
-
-  it('switches harmony by re-deriving colours from the primary one', () => {
-    const triad = withHarmony(base, 'triadic')
-    expect(triad.baseColors).toHaveLength(3)
-    expect(triad.baseColors[0]).toBe('#ff3300')
-    expect(withHarmony(base, 'monochrome').baseColors).toHaveLength(2)
-  })
-
-  it('keeps the colours when switching to a custom harmony', () => {
-    const colors = withHarmony(base, 'custom').baseColors
-    expect(colors).toEqual(base.baseColors)
-  })
-
-  it('adds and removes colours within one to three, for derived and custom harmonies', () => {
-    expect(withColorCount(base, 3).baseColors).toHaveLength(3)
-    expect(withColorCount(base, 9).baseColors).toHaveLength(3)
-    expect(withColorCount(base, 0).baseColors).toEqual(['#ff3300'])
-    expect(withColorCount(base, 1).baseColors).toEqual(['#ff3300'])
-    const custom = cleanTheme({ baseColors: ['#112233', '#445566'], harmony: 'custom' })
-    const grown = withColorCount(custom, 3).baseColors
-    expect(grown.slice(0, 2)).toEqual(['#112233', '#445566'])
-    expect(grown).toHaveLength(3)
-    expect(grown[2]).not.toBe(grown[1])
-    expect(withColorCount(custom, 1).baseColors).toEqual(['#112233'])
-    // A custom palette is bounded too: never empty, never more than three.
-    expect(withColorCount(custom, 9).baseColors).toHaveLength(3)
-    expect(withColorCount(custom, 0).baseColors).toEqual(['#112233'])
-  })
 
   it('moves the primary dot and lets the others follow, but refuses to move a companion of a derived harmony', () => {
     const moved = withColorAt(base, 0, '#00FF88')!

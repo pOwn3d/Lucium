@@ -79,7 +79,6 @@ const KNOWN: readonly string[] = [
   'sync-conflicts.ts serializeJournal',
   'tab-tree.ts TREE_INDENT',
   'tab-tree.ts treeDepth',
-  'theme-presets.ts readyThemeOf',
   'translate-local.ts batchIndices',
   'translate-local.ts isTranslatable',
   'translate-local.ts splitPadding',

@@ -1,8 +1,8 @@
 // The optional features of Lucium: what a user may reasonably want to switch off, and what each one costs while it is on.
 //
 // One source of truth: the switch of a feature is an ordinary setting of `Settings` (model.ts), and the setting stays the key. This list only
-// describes it (label, group, cost) and links it to the interface: the features to add are listed in « Fonctions en option » with their cost said in
-// a sentence (`costSentence`), the others are switched in their category of the Settings (settings-catalog.ts). There is no second set of flags.
+// describes it (label, group, cost) and links it to the interface: the features to add are listed in « Fonctions en option » with their cost shown as
+// labels (settings-parts.tsx), the others are switched in their category of the Settings (settings-catalog.ts). There is no second set of flags.
 // Rule of design: a feature that is off costs nothing (no timer, listener, request, memory or code run at launch). Main-process code that
 // has a cost binds itself to its setting through `FeatureGates` (main/shell/feature-gate.ts), which starts it and stops it with the setting.
 //
@@ -13,7 +13,7 @@
 import { adsBlockingOn, adsBlockingPatch } from './blocker'
 import { interfaceMayDispatch } from './ipc-policy'
 import { defaultSettings, type Settings } from './model'
-import { getLanguage, t, type MessageKey } from './i18n'
+import { t, type MessageKey } from './i18n'
 import { settingsPath } from './settings-path'
 import { MIN_FONT_SIZE_ON } from './min-font-size'
 import { UNUSED_PERMISSION_DAYS_DEFAULT } from './unused-permissions'
@@ -1373,29 +1373,6 @@ export function defaultFeaturesPatch(): Partial<Settings> {
     Object.assign(patch, feature.kind !== 'threshold' && feature.held ? feature.held.patch(isFeatureOn(defaults, id)) : { [feature.key]: defaults[feature.key] })
   }
   return patch
-}
-
-/** The costs in the order a sentence says them: what reaches out of the Mac first, then what it keeps, then what merely runs. */
-const COST_ORDER: ReadonlyArray<Exclude<FeatureCost, 'none'>> = ['network', 'memory', 'process', 'disk', 'timer', 'listeners']
-
-/** What each cost does while the feature is on, as the end of « Allumée : … » (a verb whose subject is the feature). */
-const COST_WORDS: Readonly<Record<Exclude<FeatureCost, 'none'>, MessageKey>> = {
-  network: 'features-settings.cout-network',
-  memory: 'features-settings.cout-memory',
-  process: 'features-settings.cout-process',
-  disk: 'features-settings.cout-disk',
-  timer: 'features-settings.cout-timer',
-  listeners: 'features-settings.cout-listeners'
-}
-
-/**
- * What a feature costs, said in one sentence (« Fonctions en option »): what it does while it is on, and nothing while it is off, which is the rule of
- * design of every feature (the header of this file); a feature that costs nothing even on says so.
- */
-export function costSentence(feature: Feature): string {
-  const costs = COST_ORDER.filter((cost) => feature.cost.includes(cost))
-  if (costs.length === 0) return t('features-settings.cout-rien')
-  return t('features-settings.cout-allumee', { costs: new Intl.ListFormat(getLanguage(), { type: 'conjunction' }).format(costs.map((cost) => t(COST_WORDS[cost]))) })
 }
 
 /**
