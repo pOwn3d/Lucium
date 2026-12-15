@@ -3,6 +3,7 @@
 import { canonicalAccelerator as platformAccelerator, defaultAcceleratorFor, formatAcceleratorFor, type PlatformId } from './platform'
 import { PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT } from './page-annotate'
 import { t } from './i18n'
+import { TOOLTIP_KEY_MAX } from './tooltip'
 
 export interface CommandDef {
   id: string
@@ -585,9 +586,8 @@ export function formatAccelerator(accelerator: string, platform: PlatformId): st
   return formatAcceleratorFor(accelerator, platform)
 }
 
-/** The most capsules a tooltip draws, and the longest text of one (shared/tooltip.ts refuses a tooltip that has more). */
+/** The most capsules a tooltip draws, and the longest text of one (`TOOLTIP_KEY_MAX`, which shared/tooltip.ts also enforces). */
 const TIP_KEYS_MAX = 5
-const TIP_KEY_LENGTH_MAX = 3
 
 /**
  * The keys of a shortcut, one capsule each, as a tooltip draws them: "CmdOrCtrl+Alt+E" → ⌥ ⌘ E. Empty without a shortcut, or when one of its keys has
@@ -598,7 +598,7 @@ export function acceleratorKeys(accelerator: string | undefined, platform: Platf
   const shown = formatAccelerator(accelerator, platform)
   const modifiers = /^[⌃⌥⇧⌘]*/.exec(shown)![0]
   const keys = (modifiers.length > 0 ? [...modifiers, shown.slice(modifiers.length)] : shown.split('+')).filter((key) => key !== '')
-  return keys.length <= TIP_KEYS_MAX && keys.every((key) => key.length <= TIP_KEY_LENGTH_MAX) ? keys : []
+  return keys.length <= TIP_KEYS_MAX && keys.every((key) => key.length <= TOOLTIP_KEY_MAX) ? keys : []
 }
 
 /**

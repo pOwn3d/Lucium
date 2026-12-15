@@ -66,7 +66,7 @@ describe('the shortcuts the functions of the keybindings draw', () => {
     expect(labelWithShortcut('Recharger', 'reload', undefined, 'linux')).toBe('Recharger (Ctrl+R)')
     expect(acceleratorKeys('CmdOrCtrl+Alt+E', 'darwin')).toEqual(['⌥', '⌘', 'E'])
     expect(toolbarKeys(undefined, 'darwin').reload).toEqual(['⌘', 'R'])
-    // A capsule of a tooltip holds three characters at most (shared/tooltip.ts): away from macOS the words do not fit, and the tooltip says its text alone, never a symbol of macOS.
+    // A capsule of a tooltip holds four characters at most (shared/tooltip.ts): away from macOS it draws the words, never a symbol of macOS.
     for (const platform of ['linux', 'win32'] as const) expect(Object.values(toolbarKeys(undefined, platform)).flat().filter((key) => MAC_SYMBOLS.test(key))).toEqual([])
   })
 
@@ -77,27 +77,50 @@ describe('the shortcuts the functions of the keybindings draw', () => {
   })
 })
 
-describe('the tooltips of the toolbar: the shortcut in words where a capsule cannot hold it', () => {
+describe('the tooltips of the toolbar: the shortcut in words where a capsule cannot hold a key', () => {
   it('are empty on macOS, where the capsules draw the keys', () => {
     expect(Object.values(toolbarSuffixes(undefined, 'darwin')).filter((suffix) => suffix !== '')).toEqual([])
   })
 
-  it('follow the text away from macOS, as « Actualiser la page (Ctrl+R) »', () => {
+  it('are empty away from macOS for the default shortcuts: their words fit a capsule of four characters', () => {
     for (const platform of ['linux', 'win32'] as const) {
-      expect(toolbarSuffixes(undefined, platform).reload, platform).toBe(' (Ctrl+R)')
-      expect(toolbarSuffixes(undefined, platform).annotate, platform).toMatch(/^ \(Ctrl\+/)
-      // What the capsules cannot draw is what the tooltip says in words: never both.
-      const capsules = toolbarKeys(undefined, platform) as Record<string, readonly string[]>
-      for (const [id, suffix] of Object.entries(toolbarSuffixes(undefined, platform))) if (suffix !== '') expect(capsules[id] ?? [], `${platform} ${id}`).toEqual([])
-      expect(Object.values(toolbarSuffixes(undefined, platform)).filter((suffix) => MAC_SYMBOLS.test(suffix))).toEqual([])
+      expect(Object.values(toolbarSuffixes(undefined, platform)).filter((suffix) => suffix !== '').filter((suffix) => !/Entrée|Espace|Suppr|Retour/.test(suffix)), platform).toEqual([])
     }
   })
 
-  it('follow a shortcut changed in the Settings, and are empty for a command left without one or one a capsule holds', () => {
-    expect(toolbarSuffixes({ reload: 'CmdOrCtrl+Alt+R' }, 'linux').reload).toBe(' (Ctrl+Alt+R)')
+  it('follow the text for a key too long for a capsule, and never say a shortcut twice', () => {
+    for (const platform of ['linux', 'win32'] as const) {
+      expect(toolbarKeys({ reload: 'CmdOrCtrl+Alt+Return' }, platform).reload, platform).toEqual([])
+      expect(toolbarSuffixes({ reload: 'CmdOrCtrl+Alt+Return' }, platform).reload, platform).toBe(' (Ctrl+Alt+Entrée)')
+      const capsules = toolbarKeys(undefined, platform) as Record<string, readonly string[]>
+      for (const [id, suffix] of Object.entries(toolbarSuffixes(undefined, platform))) if (suffix !== '') expect(capsules[id] ?? [], `${platform} ${id}`).toEqual([])
+    }
+  })
+
+  it('are empty for a command left without a shortcut or one a capsule holds', () => {
+    expect(toolbarSuffixes({ reload: 'CmdOrCtrl+Alt+R' }, 'linux').reload).toBe('')
     expect(toolbarSuffixes({ reload: '' }, 'linux').reload).toBe('')
     expect(toolbarSuffixes({ reload: 'F5' }, 'linux').reload).toBe('')
     expect(toolbarKeys({ reload: 'F5' }, 'linux').reload).toEqual(['F5'])
+  })
+})
+
+describe('the capsules of the tooltips of the toolbar away from macOS', () => {
+  it('draw the words of the shortcut, « Ctrl » included (the limit is four characters, as shared/tooltip.ts reads it)', () => {
+    for (const platform of ['linux', 'win32'] as const) {
+      expect(toolbarKeys({ toggleSidebar: 'CmdOrCtrl+Shift+S' }, platform).toggleSidebar, platform).toEqual(['Ctrl', 'Maj', 'S'])
+      expect(toolbarKeys(undefined, platform).reload, platform).toEqual(['Ctrl', 'R'])
+    }
+  })
+
+  it('keep the capsules of macOS as they were', () => {
+    expect(toolbarKeys({ toggleSidebar: 'CmdOrCtrl+Shift+S' }, 'darwin').toggleSidebar).toEqual(['⇧', '⌘', 'S'])
+    expect(toolbarKeys(undefined, 'darwin').reload).toEqual(['⌘', 'R'])
+  })
+
+  it('refuse a key of five characters or more: the tooltip says its text alone', () => {
+    expect(acceleratorKeys('CmdOrCtrl+Return', 'linux')).toEqual([])
+    expect(acceleratorKeys('CmdOrCtrl+Space', 'win32')).toEqual([])
   })
 })
 

@@ -101,25 +101,24 @@ describe('the tooltips of the toolbar', () => {
 })
 
 describe('the tooltips of the toolbar away from macOS', () => {
-  // The keys are words there (« Ctrl », « Maj »): they do not fit a capsule of three characters, so the tooltip used to say its text alone.
-  it('say the shortcut in words after the text, with no capsule', () => {
+  // The keys are words there (« Ctrl », « Maj »): a capsule holds four characters, so they are drawn like the symbols of macOS.
+  it('draw the shortcut as capsules, with no text added after the name', () => {
     for (const platform of ['linux', 'win32']) {
       const tips = tipsOfWindow({}, platform)
-      expect(tips.has('Actualiser la page (Ctrl+R)'), platform).toBe(true)
-      expect(tips.get('Actualiser la page (Ctrl+R)'), platform).toBeUndefined()
-      // The text alone is no longer there.
-      expect(tips.has('Actualiser la page'), platform).toBe(false)
+      expect(tips.get('Actualiser la page'), platform).toEqual(['Ctrl', 'R'])
+      expect([...tips.keys()].filter((text) => /\(.*\)$/.test(text)), platform).toEqual([])
     }
   })
 
-  it('follow a shortcut changed in the Settings, and say the text alone for a command left without one', () => {
-    const tips = tipsOfWindow({ keyBindings: { reload: 'CmdOrCtrl+Alt+R', copyUrl: '' } }, 'linux')
-    expect(tips.has('Actualiser la page (Ctrl+Alt+R)')).toBe(true)
+  it('follow a shortcut changed in the Settings, say the text alone for a command left without one, and the words after the text for a key too long', () => {
+    const tips = tipsOfWindow({ keyBindings: { reload: 'CmdOrCtrl+Alt+R', copyUrl: '', addSplit: 'CmdOrCtrl+Return' } }, 'linux')
+    expect(tips.get('Actualiser la page')).toEqual(['Ctrl', 'Alt', 'R'])
+    expect(tips.get('Copier l’adresse')).toBeUndefined()
     expect(tips.has('Copier l’adresse')).toBe(true)
   })
 
   it('change nothing on macOS: the capsules, and the text alone', () => {
-    const tips = tipsOfWindow({}, 'darwin')
+    const tips = tipsOfWindow({ keyBindings: { reload: 'CmdOrCtrl+R' } }, 'darwin')
     expect(tips.get('Actualiser la page')).toEqual(['⌘', 'R'])
     expect([...tips.keys()].filter((text) => /\(.*\)$/.test(text))).toEqual([])
   })
