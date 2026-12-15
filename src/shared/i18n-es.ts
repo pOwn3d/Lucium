@@ -7068,7 +7068,7 @@ export const es: Record<MessageKey, string> = {
   'cmd.barre-laterale-a-gauche-dans-cette-fenetre': 'Barra lateral a la izquierda en esta ventana',
   'cmd.barre-laterale-comme-les-nouvelles-fenetres': 'Barra lateral como las ventanas nuevas',
   'panel-size.titre': 'Tamaño de las ventanas y los paneles',
-  'panel-size.note': 'Los paneles (Notas, Traducir, Novedades…) y las ventanas independientes (Ajustes, Extensiones) toman un tamaño adecuado a la pantalla en la que se abren, que se recuerda para cada pantalla. El texto también lo sigue, igual que el tamaño de la interfaz; las páginas conservan su propio zoom.',
+  'panel-size.note': 'Los paneles (Notas, Traducir, Novedades…) y las ventanas independientes (Extensiones, Administrador de tareas) toman un tamaño adecuado a la pantalla en la que se abren, que se recuerda para cada pantalla. El texto también lo sigue, igual que el tamaño de la interfaz; las páginas conservan su propio zoom. La ventana de Ajustes se queda al 100 % en «Automático» y sigue un tamaño elegido a mano.',
   'panel-size.les-panneaux-et-les-fenetres-a-part-prennent': 'Los paneles y las ventanas independientes adoptan un tamaño adaptado a cada pantalla.',
   'panel-size.taille-sur-cet-ecran': 'Tamaño en esta pantalla',
   'panel-size.automatique-aide': 'Automático: según el tamaño de la pantalla en la que está la ventana, sin superar nunca el de la ventana.',

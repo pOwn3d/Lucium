@@ -7075,7 +7075,7 @@ export const fr = {
   'cmd.barre-laterale-a-gauche-dans-cette-fenetre': 'Barre latérale à gauche dans cette fenêtre',
   'cmd.barre-laterale-comme-les-nouvelles-fenetres': 'Barre latérale comme les nouvelles fenêtres',
   'panel-size.titre': 'Taille des fenêtres et des panneaux',
-  'panel-size.note': 'Les panneaux (Notes, Traduire, Nouveautés…) et les fenêtres à part (Réglages, Extensions) prennent une taille adaptée à l’écran où ils s’ouvrent, retenue pour chaque écran. Le texte suit aussi, comme avec la taille de l’interface ; les pages gardent leur zoom.',
+  'panel-size.note': 'Les panneaux (Notes, Traduire, Nouveautés…) et les fenêtres à part (Extensions, gestionnaire de tâches) prennent une taille adaptée à l’écran où ils s’ouvrent, retenue pour chaque écran. Le texte suit aussi, comme avec la taille de l’interface ; les pages gardent leur zoom. La fenêtre des Réglages reste à 100 % en « Automatique » et suit un choix manuel.',
   'panel-size.les-panneaux-et-les-fenetres-a-part-prennent': 'Les panneaux et les fenêtres à part prennent une taille adaptée à chaque écran.',
   'panel-size.taille-sur-cet-ecran': 'Taille sur cet écran',
   'panel-size.automatique-aide': 'Automatique : selon la taille de l’écran où s’ouvre la fenêtre, jamais plus grande que la fenêtre.',

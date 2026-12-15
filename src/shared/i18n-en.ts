@@ -7071,7 +7071,7 @@ export const en: Record<MessageKey, string> = {
   'cmd.barre-laterale-a-gauche-dans-cette-fenetre': 'Sidebar on the left in this window',
   'cmd.barre-laterale-comme-les-nouvelles-fenetres': 'Sidebar like new windows',
   'panel-size.titre': 'Size of windows and panels',
-  'panel-size.note': 'Panels (Notes, Translate, What’s New…) and separate windows (Settings, Extensions) take a size suited to the screen they open on, remembered for each screen. Text follows too, like the interface size; pages keep their own zoom.',
+  'panel-size.note': 'Panels (Notes, Translate, What’s New…) and separate windows (Extensions, Task Manager) take a size suited to the screen they open on, remembered for each screen. Text follows too, like the interface size; pages keep their own zoom. The Settings window stays at 100% on Automatic and follows a size you choose.',
   'panel-size.les-panneaux-et-les-fenetres-a-part-prennent': 'Panels and separate windows take a size suited to each screen.',
   'panel-size.taille-sur-cet-ecran': 'Size on this screen',
   'panel-size.automatique-aide': 'Automatic: based on the size of the screen the window is on, never larger than the window.',

@@ -180,6 +180,21 @@ describe('a window of its own at its creation', () => {
     expect(setup({ sizes: ultrawide(150), around: ON_ULTRAWIDE }).make(SETTINGS).options).toMatchObject({ width: 1170, height: 1140 })
   })
 
+  it('keeps a window opened with manualOnly (Réglages) at 100 % on Automatique, and follows a size chosen for the screen', () => {
+    const key = { key: 'LG UltraWide|3440x1440@1', label: 'LG UltraWide', internal: false, width: 3440, height: 1440, scaleFactor: 1 }
+    const auto = setup({ around: ON_ULTRAWIDE })
+    const made = auto.scaling.open(SETTINGS, (o) => new FakeWindow({ x: 0, y: 0, width: o.width, height: o.height }), true)
+    expect(made.zoom).toBe(1)
+    expect(made.content).toEqual({ width: 780, height: 760 })
+    // The other windows keep Automatique (125 % here).
+    expect(auto.make(ABOUT).win.zoom).toBe(1.25)
+    // A manual choice applies, live too.
+    const manual = setup({ sizes: withPanelSize({}, key, 150, 1), around: ON_ULTRAWIDE })
+    expect(manual.scaling.open(SETTINGS, (o) => new FakeWindow({ x: 0, y: 0, width: o.width, height: o.height }), true).zoom).toBe(1.5)
+    auto.choose(withPanelSize({}, key, 150, 1))
+    expect(made.zoom).toBe(1.5)
+  })
+
   it('is never larger than the work area, and the factor falls to what lets its minimum fit: Très grande on a small laptop', () => {
     const small = data('Built-in', true, 1280, 800, 2, 0)
     const sizes = withPanelSize({}, { key: 'built-in|1280x800@2', label: '', internal: true, width: 1280, height: 800, scaleFactor: 2 }, 160, 1)

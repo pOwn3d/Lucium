@@ -192,7 +192,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
     browser,
     trusted,
     createWindow: (pane: SettingsPane, anchor?: SettingsAnchor) => {
-      const sw = panelScaling.open(SETTINGS_WINDOW_OPTIONS, (options) => new BrowserWindow({ ...options, backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors), webPreferences }))
+      const sw = panelScaling.open(SETTINGS_WINDOW_OPTIONS, (options) => new BrowserWindow({ ...options, backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors), webPreferences }), true)
       load(sw.webContents, { page: 'settings', hash: settingsHash(pane, anchor) })
       return sw
     },
