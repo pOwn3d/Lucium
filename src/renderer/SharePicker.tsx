@@ -12,6 +12,7 @@ import { usePlatform } from './use-platform'
 import { Button } from './ui/controls'
 import { Sheet } from './ui/surfaces'
 import './share-picker.css'
+import { Icon } from './ui/Icon'
 
 /** How many cards sit on one row of the grid, read from the layout: the arrows up and down move by that many. */
 function columnsOf(list: HTMLElement | null): number {
@@ -177,10 +178,7 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
       </p>
       <label className="sp-search">
         <span className="sp-sr">{t('share-picker.rechercher-un-ecran-ou-une-fenetre')}</span>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <circle cx="7" cy="7" r="4.5" />
-          <path d="M10.5 10.5 14 14" />
-        </svg>
+        <Icon name="search" />
         <input ref={search} type="search" value={query} placeholder={t('share-picker.rechercher-un-ecran-ou-une-fenetre')} onChange={(e) => setQuery(e.target.value)} />
       </label>
       <div className="sp-scroll">

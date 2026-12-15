@@ -27,6 +27,7 @@ import { Sheet } from './templates'
 import { Select } from './ui/Select'
 import './space-customize.css'
 import { useTransient } from './transient'
+import { SizedIcon } from './ui/SizedIcon'
 
 const NEW_PROFILE = '__new__'
 /** How long the sheet says that the changes were undone. */
@@ -223,9 +224,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
         >
           <SpaceMark space={space} className="header" />
           <span className="sc-badge" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="11" height="11" focusable="false">
-              <path d="M10.5 2.5a1.4 1.4 0 0 1 2 2L5 12l-2.5.5L3 10z" />
-            </svg>
+            <SizedIcon name="rename" size={11} />
           </span>
         </button>
         <input
@@ -463,9 +462,7 @@ function Details({ title, status, open, onToggle, children }: { title: string; s
   return (
     <details className="sc-sec" open={open} onToggle={onToggle}>
       <summary>
-        <svg className="sc-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-          <path d="m6 3.5 4.5 4.5L6 12.500" />
-        </svg>
+        <SizedIcon name="chevron-right" size={14} className="sc-chev" />
         {title}
         <span className="sc-status">{status}</span>
       </summary>

@@ -431,40 +431,16 @@ export function SpacesPanel() {
 }
 
 function GripGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <g fill="currentColor" stroke="none">
-        <circle cx="6" cy="4" r="1" />
-        <circle cx="10" cy="4" r="1" />
-        <circle cx="6" cy="8" r="1" />
-        <circle cx="10" cy="8" r="1" />
-        <circle cx="6" cy="12" r="1" />
-        <circle cx="10" cy="12" r="1" />
-      </g>
-    </svg>
-  )
+  return <UiIcon name="grip" />
 }
 function ArrowGlyph({ up }: { up?: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <path d={up ? 'M8 13V3.500M4 7l4-4 4 4' : 'M8 3v9.500M4 9l4 4 4-4'} />
-    </svg>
-  )
+  return <UiIcon name={up ? 'arrow-up' : 'arrow-down'} />
 }
 function EditGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <path d="M10.500 2.500a1.400 1.400 0 0 1 2 2L5 12l-2.500.500L3 10z" />
-    </svg>
-  )
+  return <UiIcon name="rename" />
 }
 function RestoreGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <path d="M2.500 8a5.500 5.500 0 1 0 1.800-4.100L2.500 5.500" />
-      <path d="M2.500 2.500v3h3" />
-    </svg>
-  )
+  return <UiIcon name="reload" />
 }
 
 // ---------- Tab name and icon (tab menu › Renommer… / Changer l'icône…) ----------

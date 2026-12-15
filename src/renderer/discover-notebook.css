@@ -27,7 +27,7 @@
 .dvn-card.unfound { border: 1px dashed var(--text-3); background: var(--surface); }
 .dvn-glyph { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-l); background: var(--accent); color: var(--on-accent); }
 .dvn-card.unfound .dvn-glyph { background: var(--surface-3); color: var(--text-3); }
-.dvn-glyph svg { width: 30px; height: 30px; fill: currentColor; }
+.dvn-glyph svg { width: 30px; height: 30px; }
 .dvn-text { display: grid; gap: var(--sp-2); justify-items: start; min-width: 0; font-size: var(--t-m); line-height: 1.5; }
 .dvn-text h4 { font-size: var(--t-l); font-weight: var(--w-semibold); }
 .dvn-text p { user-select: text; }

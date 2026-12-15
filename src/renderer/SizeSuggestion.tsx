@@ -3,6 +3,7 @@ import type { ScreenKind } from '@shared/panel-scale'
 import { api } from './api'
 import { useActionNotice } from './notice-hold'
 import './suggestion.css'
+import { SizedIcon } from './ui/SizedIcon'
 
 /**
  * « Les panneaux vous semblent trop petits ? Régler… » (SPEC § 19.5): a notice at the bottom centre of the page area, in a small layer of its own
@@ -26,9 +27,7 @@ export function SizeSuggestion({ kind }: { kind: ScreenKind }) {
         {t('panel-size.regler')}
       </button>
       <button type="button" className="size-suggestion-close" aria-label={t('translate.close')} title={t('translate.close')} onClick={close}>
-        <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-          <path d="m2.5 2.5 7 7m0-7-7 7" />
-        </svg>
+        <SizedIcon name="close" size={10} />
       </button>
     </div>
   )

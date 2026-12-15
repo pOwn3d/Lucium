@@ -12,6 +12,8 @@ import { api, useSnapshot } from './api'
 import { Favicon } from './SidebarRows'
 import { hideTooltip, tipProps } from './tooltip'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
+import { Icon } from './ui/Icon'
+import { SizedIcon } from './ui/SizedIcon'
 import './media-player.css'
 
 /** The slider sends a value at most this often while it is dragged (each one reaches every frame of the page), and the last one always. */
@@ -22,23 +24,15 @@ const VOLUME_STEP = 0.05
 
 // The pictograms are drawn here, at these sizes: previous and next 14 x 11, the speaker 19 x 14 (crossed 13 x 13), picture in picture 16 x 13,
 // the cross 11 x 11. Play (11 x 12) and pause (9 x 12) are in media-glyphs.tsx: every play and pause of Lucium is this one.
-const fill = { fill: 'currentColor', stroke: 'currentColor', strokeLinejoin: 'round', strokeWidth: 1.5, 'aria-hidden': true } as const
-const line = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 function PreviousGlyph() {
   return (
-    <svg viewBox="0 0 14 11" width="14" height="11" {...fill} strokeWidth="1.2">
-      <rect x="0.6" y="0.6" width="1.7" height="9.8" rx="0.5" />
-      <path d="M12.9 1.4v8.2L4.6 5.5z" />
-    </svg>
+    <SizedIcon name="skip-back" size={14} />
   )
 }
 function NextGlyph() {
   return (
-    <svg viewBox="0 0 14 11" width="14" height="11" {...fill} strokeWidth="1.2">
-      <rect x="11.7" y="0.6" width="1.7" height="9.8" rx="0.5" />
-      <path d="M1.1 1.4v8.2l8.3-4.1z" />
-    </svg>
+    <SizedIcon name="skip-forward" size={14} />
   )
 }
 function SpeakerGlyph({ crossed }: { crossed: boolean }) {
@@ -57,17 +51,12 @@ function SpeakerGlyph({ crossed }: { crossed: boolean }) {
 }
 function PipGlyph() {
   return (
-    <svg viewBox="0 0 16 13" width="16" height="13" {...line} strokeWidth="1.3">
-      <path d="M1.4 8.6V2.7c0-.8.6-1.4 1.4-1.4h8.4c.8 0 1.4.6 1.4 1.4v2.2" />
-      <rect x="5.1" y="5.6" width="9.6" height="6.2" rx="1.4" />
-    </svg>
+    <Icon name="pip" />
   )
 }
 function CrossGlyph() {
   return (
-    <svg viewBox="0 0 11 11" width="11" height="11" {...line} strokeWidth="1.3">
-      <path d="M1 1l9 9M10 1 1 10" />
-    </svg>
+    <SizedIcon name="close" size={11} />
   )
 }
 /** A note that flies off the site's icon while the tab plays. */

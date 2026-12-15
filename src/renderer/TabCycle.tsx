@@ -8,11 +8,10 @@ import { api } from './api'
 import './tab-cycle.css'
 import { t, tp } from '@shared/i18n'
 import { iconSource } from '@shared/site-icon'
+import { SizedIcon } from './ui/SizedIcon'
 
 const EYE_OFF = (
-  <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 3l18 18M10.6 5.1A9.6 9.6 0 0 1 12 5c5 0 8.600 4.200 9.700 6.100a1.900 1.900 0 0 1 0 1.800 15 15 0 0 1-2.600 3.100M6.700 6.800A15 15 0 0 0 2.300 11.900a1.900 1.900 0 0 0 0 1.800C3.400 15.600 7 19.800 12 19.800a9.400 9.400 0 0 0 4.200-1M9.900 9.900a3 3 0 0 0 4.200 4.200" />
-  </svg>
+  <SizedIcon name="eye-off" size={30} />
 )
 
 /** The little icon of a tab: its emoji, its site icon, or a grey square. */

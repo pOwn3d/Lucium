@@ -7,23 +7,20 @@ import type { Settings } from '@shared/model'
 import type { PlatformId } from '@shared/platform'
 import { api } from './api'
 import { ForgetMarks, KnownBox, MarkBadge } from './DiscoverMarks'
+import { SizedIcon } from './ui/SizedIcon'
 import './discover-notebook.css'
 
-/** One drawing for each family, made for Lucium. */
+/** One icon of the family (§ 3) for each family. */
 const GLYPHS: Readonly<Record<DiscoverTask, string>> = {
-  fast: 'M13 2 4 14h6l-1 8 9-12h-6z',
-  organise: 'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z',
-  read: 'M4 4h7a2 2 0 0 1 1 .3A2 2 0 0 1 13 4h7v14h-7a2 2 0 0 0-1 1.5A2 2 0 0 0 11 18H4z',
-  keep: 'M5 3h14v18l-7-4-7 4z',
-  focus: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8z',
-  protect: 'M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z'
+  fast: 'bolt',
+  organise: 'grid',
+  read: 'book',
+  keep: 'bookmark',
+  focus: 'focus',
+  protect: 'shield'
 }
 
-const Glyph = ({ family }: { family: DiscoverTask }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d={GLYPHS[family]} />
-  </svg>
-)
+const Glyph = ({ family }: { family: DiscoverTask }) => <SizedIcon name={GLYPHS[family]} size={30} />
 
 /** The gauge of a family: one piece per card. Decoration only, the sentence beside it says the same. */
 const Gauge = ({ done, total }: { done: number; total: number }) => (

@@ -27,15 +27,11 @@ import { useActionNotice } from './notice-hold'
 import { TAKES_FILES_ATTRIBUTE } from './surface'
 import { ListEmpty, ListGroup, ListPanel, ListRow, TrashGlyph, activeSpaceHue, useUndoQueue } from './templates'
 import { Button } from './ui/controls'
+import { Icon } from './ui/Icon'
 import './notes.css'
 
 /** The glyph of the panel: a sheet with its lines (the family of the templates: 1.5 px on a 16 grid). Decorative. */
-export const NoteGlyph = (): ReactNode => (
-  <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" focusable="false">
-    <path d="M4 2.5h5.5L12.5 5.5v8a1 1 0 0 1-1 1h-7.5a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" />
-    <path d="M9.5 2.5v3h3M5.5 8.5h5M5.5 11h3.5" />
-  </svg>
-)
+export const NoteGlyph = (): ReactNode => <Icon name="document" />
 
 /** The note being written: a new one (`id` null) or one of the list. */
 export interface NoteDraft {
@@ -205,18 +201,10 @@ export function NoteMoreMenu({ items, onPick, defaultOpen = false }: { items: re
 }
 
 /** Three dots: more actions. Decorative. */
-const MoreGlyph = (): ReactNode => (
-  <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" focusable="false">
-    <path d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth={2.5} strokeLinecap="round" />
-  </svg>
-)
+const MoreGlyph = (): ReactNode => <Icon name="more" />
 
 /** The share sheet's mark: a box with an arrow going up out of it. Decorative. */
-const ShareGlyph = (): ReactNode => (
-  <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" focusable="false">
-    <path d="M8 1.8v8.4M5.3 4.3 8 1.8l2.7 2.5M5.5 6.5H4a1 1 0 0 0-1 1v5.8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V7.5a1 1 0 0 0-1-1h-1.5" />
-  </svg>
-)
+const ShareGlyph = (): ReactNode => <Icon name="share" />
 
 interface EditorProps {
   draft: NoteDraft

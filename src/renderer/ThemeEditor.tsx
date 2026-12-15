@@ -3,6 +3,7 @@
 // everything else (the colour pad, the codes) stays under "Contrôles de couleur avancés". The sidebar behind the panel is the live preview of what is
 // chosen: the changes reach the main process at most once per frame. "Terminé" keeps them, Escape and "Réinitialiser" go back to the theme the panel opened with.
 
+import { SizedIcon } from './ui/SizedIcon'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { t } from '@shared/i18n'
 import { radioGroupKeys } from './radio-keys'
@@ -344,9 +345,7 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
               void api().openOverlay({ panel: 'space', spaceId })
             }}
           >
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-              <path d="M10 3.500 5.500 8l4.500 4.500" />
-            </svg>
+            <SizedIcon name="chevron-left" size={14} />
           </button>
         )}
         <h2>{t('panels.theme')}</h2>

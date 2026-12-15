@@ -9,6 +9,8 @@ import { isGridKey, moveGridSelection, selectionAfterClose } from '@shared/tab-g
 import { api, useSnapshot } from './api'
 import { SearchGlyph, activeSpaceHue, hueProps, useFocusScope } from './templates'
 import './tab-grid.css'
+import { Icon } from './ui/Icon'
+import { SizedIcon } from './ui/SizedIcon'
 
 /** How many cards sit on a row: the cards that share the top of the first one (the grid wraps by itself, the keys follow what is drawn). */
 function columnsOf(list: HTMLElement | null): number {
@@ -123,9 +125,7 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
             {said ? ` · ${said}` : ''}
           </span>
           <button type="button" className="tk-btn quiet icon" aria-label={t('tabgrid.fermer-echap')} title={t('tabgrid.fermer-echap')} onClick={() => act.closeOverlay()}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4 4l8 8M12 4l-8 8" />
-            </svg>
+            <Icon name="close" />
           </button>
         </div>
         <div className="tk-search" role="search">
@@ -193,9 +193,7 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
                     </span>
                   </button>
                   <button type="button" className="tg-close" tabIndex={i === current ? 0 : -1} aria-label={t('tabgrid.fermer-l-onglet', { title: row.title })} title={t('tabgrid.fermer-l-onglet', { title: row.title })} onClick={() => close(row, i)}>
-                    <svg viewBox="0 0 12 12" aria-hidden="true">
-                      <path d="m2 2 8 8m0-8-8 8" />
-                    </svg>
+                    <SizedIcon name="close" size={10} />
                   </button>
                 </li>
               )

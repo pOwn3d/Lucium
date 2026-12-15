@@ -23,63 +23,35 @@ import { READABLE_LABELS, isReadableWebPage, siteReadableOf, type ReadableMode }
 import { blockingFacts, pageStorage, readSections, sectionSummary, sectionTitle, toggleSection, writeSections, type SectionSummary, type SiteFacts, type SiteSectionId } from '@shared/site-sections'
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
-import { EXTENSIONS_PUZZLE_PATH } from './components/favicon-icon'
+import { Icon } from './ui/Icon'
+import { SizedIcon } from './ui/SizedIcon'
 import { Shields } from './Shields'
 import { SitePermissionRows } from './SitePermissions'
 import './site-panel.css'
 import { settingsPath } from '@shared/settings-path'
 import { platformOf } from '@shared/platform'
 
-const GLYPH = { viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
-
-/** Glyphs of the setting rows, drawn in the disc: a hammer, a gear, an eraser, a bell, a moon, a speaker and two sheets. */
+/** Icons (names of the family) of the setting rows, drawn in the disc. */
 const ROW_GLYPHS = {
-  developer: 'm4 16 7.500-7.500M9 5l3-2 4.500 4.500-2 3-2.500-.500L9.500 7.500z',
-  pip: 'M10 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5ZM10 2.500v2M10 15.500v2M2.500 10h2M15.500 10h2M4.700 4.700l1.400 1.400M13.900 13.900l1.400 1.400M4.700 15.300l1.400-1.400M13.900 6.100l1.400-1.400',
-  erase: 'M3.500 12.500 10 6l5 5-4.500 4.500H7zM7 15.500h8M8 8l5 5',
-  speaker: 'M3 8.500h2.500L9 5.500v9l-3.500-3H3zM12 7.500a3.500 3.500 0 0 1 0 5M14.500 5.500a6.500 6.500 0 0 1 0 9',
-  sound: 'M4 8.500h2.500L10 5.500v9l-3.500-3H4zM13 7.500a3.500 3.500 0 0 1 0 5',
-  code: 'M7 6 3 10l4 4M13 6l4 4-4 4M11.500 4l-3 12',
-  copy: 'M7 7h9v9H7zM13 7V4H4v9h3',
-  bell: 'M5 14.500h10l-1.500-2V9a3.500 3.500 0 0 0-7 0v3.500zM8.500 16.500a1.500 1.500 0 0 0 3 0',
-  moon: 'M16 11.500A6.500 6.500 0 1 1 8.500 4a5.200 5.200 0 0 0 7.500 7.500z'
-} as const
-
-/**
- * The buttons of a Tweak's row, each a picture of what it does: a pencil with its band near the end, a tray with an arrow leaving it, and a bin
- * with its lid, its handle and two lines on its side. Drawn on the grid of the panel, side by side, never on top of one another.
- */
-const BOOST_ACTION_GLYPHS = {
-  edit: 'M4 16l.5-3.180 9.360-9.360a1.900 1.900 0 0 1 2.680 2.680L7.180 15.500zM12.160 5.160l2.680 2.680',
-  export: 'M10 3.500v9M6.500 7 10 3.500 13.500 7M4 12v2.500A1.500 1.500 0 0 0 5.500 16h9a1.500 1.500 0 0 0 1.500-1.500V12',
-  delete: 'M4 6h12M8 6V4.500a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6M5.500 6l.750 9.600A1.500 1.500 0 0 0 7.750 17h4.500a1.500 1.500 0 0 0 1.500-1.400L14.500 6M8.500 9.200v4.600M11.500 9.200v4.600'
+  developer: 'bug',
+  pip: 'pip',
+  erase: 'clean',
+  speaker: 'sound',
+  sound: 'sound',
+  code: 'code',
+  copy: 'copy',
+  bell: 'bell',
+  moon: 'sleep'
 } as const
 
 /** How long a click on the name of a Tweak waits for a second one before it flips the switch: a double-click there renames the Tweak. */
 export const NAME_DOUBLE_CLICK_MS = 300
 
 const Disc = ({ on, children }: { on?: boolean; children: ReactNode }) => <span className={`scc-badge ${on ? 'on' : ''}`}>{children}</span>
-const RowGlyph = ({ path }: { path: string }) => (
-  <svg {...GLYPH} width="16" height="16">
-    <path d={path} />
-  </svg>
-)
+const RowGlyph = ({ path }: { path: string }) => <Icon name={path} />
 
 /** The glyph of the footer for each state of the connection: a padlock, a warning triangle, and the "i" of a page that has none. */
-const CONNECTION_GLYPHS = {
-  secure: 'M5.500 9V6.500a4.500 4.500 0 0 1 9 0V9M4.500 9h11v7.500h-11z',
-  insecure: 'M10 3 18 16.500H2zM10 8.500v4M10 14.500v.01',
-  none: 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM10 9.500v4M10 6.500v.01'
-} as const
-
-/**
- * The glyphs of the row of the extensions: a folder with the brackets of code in it (an extension loaded from a folder, which reads apart from
- * the « + » beside it and from the picture of an extension), and the barred disc of an extension that is off.
- */
-const EXTENSION_GLYPHS = {
-  folder: 'M2 15V5a1.500 1.500 0 0 1 1.500-1.500h3.300a1.500 1.500 0 0 1 1.100.500L9.400 5.500h7.100A1.500 1.500 0 0 1 18 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 2 15ZM8.300 8.800 6 11l2.300 2.200M11.700 8.800 14 11l-2.300 2.200',
-  off: 'M10 16.500a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM5.400 14.600l9.200-9.200'
-} as const
+const CONNECTION_GLYPHS = { secure: 'lock', insecure: 'warning', none: 'info' } as const
 
 /**
  * The extensions of the profile of the tab, each a tile, then « + » and, while the Chrome Web Store is on, the folder that loads an unpacked
@@ -231,17 +203,11 @@ function SiteExtensions({ extensions, profileId, settings }: { extensions: Exten
                   }}
                 />
                 {!extension.enabled && (
-                  <svg className="scc-ext-off" {...GLYPH} width="12" height="12" strokeWidth={2}>
-                    <path d={EXTENSION_GLYPHS.off} />
-                  </svg>
+                  <SizedIcon name="offline" size={12} className="scc-ext-off" />
                 )}
               </button>
               <button type="button" className="scc-ext-more" title={actions} aria-label={actions} aria-haspopup="menu" aria-expanded={opened} aria-controls={opened ? menuId : undefined} onClick={() => toggle(extension.id)}>
-                <svg viewBox="0 0 20 20" width="12" height="12" fill="currentColor" aria-hidden="true">
-                  <circle cx="4" cy="10" r="1.700" />
-                  <circle cx="10" cy="10" r="1.700" />
-                  <circle cx="16" cy="10" r="1.700" />
-                </svg>
+                <SizedIcon name="more" size={12} />
               </button>
             </div>
           )
@@ -260,22 +226,16 @@ function SiteExtensions({ extensions, profileId, settings }: { extensions: Exten
             loadFolder()
           }}
         >
-          <svg {...GLYPH} width="16" height="16">
-            <path d="M10 4v12M4 10h12" />
-          </svg>
+          <Icon name="plus" />
         </button>
         {settings.webStoreInstall && (
           <button type="button" className="scc-tile small scc-ext-folder" title={t('site-panel.charger-une-extension-non-empaquetee')} aria-label={t('site-panel.charger-une-extension-non-empaquetee')} onClick={loadFolder}>
-            <svg {...GLYPH} width="16" height="16">
-              <path d={EXTENSION_GLYPHS.folder} />
-            </svg>
+            <Icon name="folder" />
           </button>
         )}
         {/* The page of the extensions (the address chrome://extensions stands for): always there, whether or not the Web Store is on. The puzzle piece is drawn on a wider grid than the 20 of the others, so that its knobs are not cut. */}
         <button type="button" className="scc-tile small scc-ext-page" title={t('site-panel.ouvrir-la-page-extensions')} aria-label={t('site-panel.ouvrir-la-page-extensions')} onClick={openPage}>
-          <svg {...GLYPH} viewBox="1 1 22 22" strokeWidth={1.75} width="16" height="16">
-            <path d={EXTENSIONS_PUZZLE_PATH} />
-          </svg>
+          <Icon name="puzzle" />
         </button>
       </div>
       {/* Under the row, in the flow of the panel: never cut by the edge of the card, never over a tile. */}
@@ -350,9 +310,7 @@ export function SiteSection({ id, open, summary, onToggle, children }: { id: Sit
   return (
     <section className={`scc-section ${open ? 'open' : ''}`}>
       <button type="button" className="scc-section-head" aria-expanded={open} aria-controls={open ? body : undefined} onClick={onToggle}>
-        <svg className="scc-section-chevron" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m6 3 5 5-5 5" />
-        </svg>
+        <SizedIcon name="chevron-right" size={12} className="scc-section-chevron" />
         <span className="scc-section-title">{title}</span>
         {summary && <span className={`scc-section-sum ${summary.tone ?? ''}`}>{summary.text}</span>}
       </button>
@@ -718,9 +676,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
                   onClick={(e) => flipBoost(b, e)}
                 >
                   <Disc on={b.enabled}>
-                    <svg {...GLYPH} width="16" height="16">
-                      <path d="M4 16 12 8M11 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" />
-                    </svg>
+                    <Icon name="sparkle" />
                   </Disc>
                   <span className="scc-setting-text">
                     <strong className="scc-boost-name" onDoubleClick={() => rename(b)}>
@@ -738,9 +694,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
                     aria-label={t('site-panel.modifier-name', { name: b.name })}
                     onClick={() => act.openOverlay({ panel: 'boost', host: b.host, id: b.id })}
                   >
-                    <svg {...GLYPH} width="16" height="16" strokeWidth={1.6}>
-                      <path d={BOOST_ACTION_GLYPHS.edit} />
-                    </svg>
+                    <Icon name="rename" />
                   </button>
                   {state.settings.boostSharing && !snapshot.private && (
                     <button
@@ -750,9 +704,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
                       aria-label={t('site-panel.exporter-name', { name: b.name })}
                       onClick={() => void act.boostShare({ kind: 'export-file', boostId: b.id }).catch((error: unknown) => console.error('[boost] sharing failed:', error))}
                     >
-                      <svg {...GLYPH} width="16" height="16" strokeWidth={1.6}>
-                        <path d={BOOST_ACTION_GLYPHS.export} />
-                      </svg>
+                      <Icon name="share" />
                     </button>
                   )}
                   <button
@@ -767,9 +719,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
                     aria-label={t('site-panel.supprimer-name', { name: b.name })}
                     onClick={() => setDeleting(b.id)}
                   >
-                    <svg {...GLYPH} width="16" height="16" strokeWidth={1.6}>
-                      <path d={BOOST_ACTION_GLYPHS.delete} />
-                    </svg>
+                    <Icon name="trash" />
                   </button>
                 </div>
               </div>
@@ -786,9 +736,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
       <div className="scc-footer">
         {/* Only http: warns. A page with no connection to judge (a file, about:blank, a page of an extension) says what it is, not that it is unsafe. */}
         <span className={`scc-secure ${connection === 'insecure' ? 'warning' : ''}`}>
-          <svg {...GLYPH} width="14" height="14" strokeWidth={1.6}>
-            <path d={CONNECTION_GLYPHS[connection]} />
-          </svg>
+          <SizedIcon name={CONNECTION_GLYPHS[connection]} size={14} />
           {connection === 'secure' ? t('site-panel.securise') : untrusted && connection === 'insecure' ? t('site-panel.non-securise-certificat-accepte') : connection === 'insecure' ? t('site-panel.non-securise') : t('site-panel.page-locale')}
         </span>
       </div>

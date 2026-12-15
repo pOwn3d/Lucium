@@ -31,6 +31,7 @@ import './ui/ui.css'
 import { iconSource } from '@shared/site-icon'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { useActionNotice } from './notice-hold'
+import { SizedIcon } from './ui/SizedIcon'
 
 const HISTORY_DEBOUNCE_MS = 60
 const SUGGEST_DEBOUNCE_MS = 140
@@ -72,9 +73,7 @@ const placeholder = (): string => t('cmd.rechercher-ou-saisir-une-adresse')
 
 /** The key drawn in the white square of the highlighted row: an arrow to go somewhere, the return key to run. */
 const KEY_ARROW = (
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 8h10M9 4l4 4-4 4" />
-  </svg>
+  <SizedIcon name="chevron-right" size={14} />
 )
 const KEY_RETURN = (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -768,9 +767,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         <div className="cb-strip">
           <span>{t('cmd.vue-scindee-volet-de-droite')}</span>
           <button type="button" className="cb-strip-close" aria-label={t('cmd.annuler-echap')} title={t('cmd.annuler-echap')} onMouseDown={(e) => e.preventDefault()} onClick={dismiss}>
-            <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" aria-hidden="true">
-              <path d="m2 2 8 8m0-8-8 8" />
-            </svg>
+            <SizedIcon name="close" size={10} />
           </button>
         </div>
       )}
@@ -818,10 +815,8 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           onKeyDown={onKeyDown}
         />
         {little ? (
-          <button className="palette-close" title={t('cmd.fermer-la-fenetre-echap')} aria-label={t('cmd.fermer-la-fenetre')} onClick={dismiss}>
-            <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" aria-hidden="true">
-              <path d="m2 2 8 8m0-8-8 8" />
-            </svg>
+          <button className="palette-close" title={t('cmd.fermer-la-fenetre-echap')} aria-label={t('cmd.fermer-la-fenetre-echap')} onClick={dismiss}>
+            <SizedIcon name="close" size={10} />
           </button>
         ) : null}
       </div>

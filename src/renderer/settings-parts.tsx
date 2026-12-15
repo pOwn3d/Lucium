@@ -20,6 +20,7 @@ import { Tag } from './ui/controls'
 import { Icon } from './ui/Icon'
 import { Select } from './ui/Select'
 import { Popover } from './ui/surfaces'
+import { SizedIcon } from './ui/SizedIcon'
 
 /** The settings whose change a row shows and puts back: the ones it says (`changeKeys`), else its own. */
 const changeKeysOf = (settingKey: SettingKey | undefined, changeKeys: readonly SettingKey[] | undefined): readonly SettingKey[] => changeKeys ?? (settingKey === undefined ? [] : [settingKey])
@@ -208,16 +209,8 @@ export function Place({ at, children }: { at: RowPlacement; children: ReactNode 
 
 // ---------- the subpages ----------
 
-const CHEVRON_RIGHT = (
-  <svg className="subpage-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.500" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M6 3.500 10.500 8 6 12.500" />
-  </svg>
-)
-export const CHEVRON_LEFT = (
-  <svg className="subpage-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.500" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M10 3.500 5.500 8 10 12.500" />
-  </svg>
-)
+const CHEVRON_RIGHT = <SizedIcon name="chevron-right" size={14} className="subpage-chevron" />
+export const CHEVRON_LEFT = <SizedIcon name="chevron-left" size={14} className="subpage-chevron" />
 
 /**
  * The row that opens a subpage (shared/settings-subpages.ts), in a group of its page: its name, its state at its right (« 3 sites », « Automatique »),
@@ -465,11 +458,7 @@ export function LearnMore({ more, name, title, hasHint }: { more: MoreParagraphs
 export function InfoTip({ text, id }: { text: string; id?: string }) {
   return (
     <span className="pref-info" id={id} title={text} data-tip={text} role="img" aria-label={text} tabIndex={0}>
-      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.100" strokeLinecap="round" aria-hidden="true">
-        <circle cx="7" cy="7" r="5.800" />
-        <path d="M7 6.200v3.400" />
-        <circle cx="7" cy="4.200" r="0.350" fill="currentColor" />
-      </svg>
+      <SizedIcon name="info" size={14} />
     </span>
   )
 }
@@ -691,44 +680,21 @@ export const ROW_ICONS = {
   trash: <path d="M3 4.500h10M6.200 4.500V3h3.600v1.500M4.200 4.500l.6 8.300h6.400l.6-8.300M6.700 7v3.600M9.300 7v3.600" />
 } as const
 
-export const ARROW_RIGHT = (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.300" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M2 8h11M9 4l4 4-4 4" />
-  </svg>
-)
-export const PLUS = (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.200" strokeLinecap="round" aria-hidden="true">
-    <path d="M8 3v10M3 8h10" />
-  </svg>
-)
+export const ARROW_RIGHT = <SizedIcon name="chevron-right" size={14} />
+export const PLUS = <SizedIcon name="plus" size={14} />
 export const MINUS = (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.200" strokeLinecap="round" aria-hidden="true">
     <path d="M3 8h10" />
   </svg>
 )
-export const RENAME = (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.100" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M9.800 4.200H3.300a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h8.400a1 1 0 0 0 1-1V8.500M4.800 8h.01M7 8h.01M9.200 8h.01M10.500 7.200 14 3.700" strokeWidth="1.300" />
-  </svg>
-)
-export const SEARCH = (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.300" strokeLinecap="round" aria-hidden="true">
-    <circle cx="7" cy="7" r="4.600" />
-    <path d="m10.500 10.500 3 3" />
-  </svg>
-)
+export const RENAME = <SizedIcon name="rename" size={14} />
+export const SEARCH = <SizedIcon name="search" size={14} />
 export const COMMAND = (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.300" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M6 6V4.200A1.700 1.700 0 1 0 4.300 5.900H6zm0 0h4m-4 0v4m4-4V4.200a1.700 1.700 0 1 1 1.700 1.700H10zm0 0v4M6 10H4.300A1.700 1.700 0 1 0 6 11.800zm0 0h4m0 0v1.800a1.700 1.700 0 1 0 1.700-1.800z" />
   </svg>
 )
-export const DOTS = (
-  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-    <circle cx="3.500" cy="8" r="1.200" />
-    <circle cx="8" cy="8" r="1.200" />
-    <circle cx="12.500" cy="8" r="1.200" />
-  </svg>
-)
+export const DOTS = <SizedIcon name="more" size={14} />
 
 /**
  * What takes the focus when a box opens: its first field; in a box with no field, the first button of its foot (« Annuler » where there is one,

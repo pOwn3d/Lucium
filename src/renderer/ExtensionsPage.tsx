@@ -43,6 +43,7 @@ import { captureOffLine, captureSwitch } from '@shared/tab-capture'
 import { userScriptsSwitch } from '@shared/extension-user-scripts'
 import { api, useSnapshot } from './api'
 import { SearchGlyph } from './templates/glyphs'
+import { SizedIcon } from './ui/SizedIcon'
 import { Select } from './ui/Select'
 import { getLanguage, t, tp } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipc-error'
@@ -70,15 +71,10 @@ function navigate(target: ExtensionsTarget): void {
 
 // ---- small pieces ----
 
-const glyph = (d: string, size = 14) => (
-  <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" focusable="false">
-    <path d={d} />
-  </svg>
-)
-const BackGlyph = () => glyph('M10 3 5 8l5 5')
-const ForwardGlyph = () => glyph('m6 3 5 5-5 5', 12)
-const MenuGlyph = () => glyph('M2.5 4.5h11M2.5 8h11M2.5 11.5h11', 16)
-const ReloadGlyph = () => glyph('M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3')
+const BackGlyph = () => <SizedIcon name="chevron-left" size={14} />
+const ForwardGlyph = () => <SizedIcon name="chevron-right" size={12} />
+const MenuGlyph = () => <SizedIcon name="more" size={16} />
+const ReloadGlyph = () => <SizedIcon name="reload" size={14} />
 
 /** One "Supprimer" for both kinds: a Web Store extension is uninstalled from its profile, a folder is taken out of every profile. */
 function removalOf(info: ExtensionInfo): { request: ExtensionsRequest; title: string } {

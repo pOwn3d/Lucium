@@ -42,7 +42,6 @@ const spaceGlyphOf = (space: Space | undefined): string => (space ? spaceGlyph(s
 
 // ---------- Find in page ----------
 
-const GLYPH = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 /** What the whole-words button shows: two letters, underlined, whatever the language. */
 const WORD_FACE = 'ab'
@@ -140,16 +139,16 @@ export function FindBar() {
             <span className={find?.error ? 'fb-count fb-error' : noMatch ? 'fb-count fb-none' : 'fb-count'} aria-hidden="true" title={find?.error ? REGEX_ERROR_DETAILS[find.error] : undefined}>
               {counter}
             </span>
-            <button className="fb-btn fb-prev" title={t('panels.occurrence-precedente')} aria-label={t('menu.occurrence-precedente')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(false)}>
+            <button className="fb-btn fb-prev" title={t('panels.occurrence-precedente')} aria-label={t('panels.occurrence-precedente')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(false)}>
               <UiIcon name="arrow-up" />
             </button>
-            <button className="fb-btn fb-next" title={t('panels.occurrence-suivante')} aria-label={t('menu.occurrence-suivante')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(true)}>
+            <button className="fb-btn fb-next" title={t('panels.occurrence-suivante')} aria-label={t('panels.occurrence-suivante')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(true)}>
               <UiIcon name="arrow-down" />
             </button>
             <span className="fb-sep" />
           </>
         )}
-        <button className="fb-btn fb-close" title={t('panels.fermer-la-recherche-echap')} aria-label={t('panels.fermer-la-recherche')} onClick={() => api().closeOverlay()}>
+        <button className="fb-btn fb-close" title={t('panels.fermer-la-recherche-echap')} aria-label={t('panels.fermer-la-recherche-echap')} onClick={() => api().closeOverlay()}>
           <UiIcon name="close" />
         </button>
         <span className="lu-sr fb-status" role="status">
@@ -522,29 +521,17 @@ export function PromptDialog({ request }: { request: DialogRequest }) {
 export { BoostEditor } from './BoostEditor'
 import { t, tp } from '@shared/i18n'
 import { iconSource } from '@shared/site-icon'
+import { SizedIcon } from './ui/SizedIcon'
 
 // ---------- Glance ----------
 
 type Rect = { x: number; y: number; width: number; height: number }
 
 /** The glyphs of the header's buttons (16 px grid, 1.5 px stroke). */
-const PEEK_ICON = {
-  back: 'M10 3 5 8l5 5',
-  forward: 'm6 3 5 5-5 5',
-  reload: 'M13 8a5 5 0 1 1-1.500-3.500M13 2.500v3h-3',
-  stop: 'M4 4h8v8H4z',
-  link: 'M7 9a3 3 0 0 0 4.200 0l2-2A3 3 0 0 0 9 2.800l-.800.800M9 7a3 3 0 0 0-4.200 0l-2 2A3 3 0 0 0 7 13.200l.800-.800',
-  copy: 'M5.500 5.500V3.500a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M3.500 5.500h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z',
-  done: 'm3 8.500 3.200 3.200L13 4.800',
-  split: 'M3.500 3h9a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 2 11.500v-7A1.500 1.500 0 0 1 3.500 3ZM8 3v10'
-} as const
+const PEEK_ICON = { back: 'back', forward: 'forward', reload: 'reload', stop: 'close', copy: 'copy', done: 'check', split: 'split' } as const
 
-function PeekIcon({ path, size = 14 }: { path: string; size?: number }) {
-  return (
-    <svg viewBox="0 0 16 16" width={size} height={size} {...GLYPH} strokeWidth={1.5}>
-      <path d={path} />
-    </svg>
-  )
+function PeekIcon({ name, size = 14 }: { name: string; size?: number }) {
+  return <SizedIcon name={name} size={size} />
 }
 
 /**
@@ -611,13 +598,13 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
           {navigable && (
             <div className="pk-nav">
               <button className="pk-nav-btn" title={t('toolbar.precedent')} aria-label={t('toolbar.precedent')} disabled={!peek?.canGoBack} onClick={() => act.peekAction('back')}>
-                <PeekIcon path={PEEK_ICON.back} />
+                <PeekIcon name={PEEK_ICON.back} />
               </button>
               <button className="pk-nav-btn" title={t('toolbar.suivant')} aria-label={t('toolbar.suivant')} disabled={!peek?.canGoForward} onClick={() => act.peekAction('forward')}>
-                <PeekIcon path={PEEK_ICON.forward} />
+                <PeekIcon name={PEEK_ICON.forward} />
               </button>
               <button className="pk-nav-btn" title={reloadLabel} aria-label={reloadLabel} onClick={() => act.peekAction(stopOrReload)}>
-                <PeekIcon path={PEEK_ICON[stopOrReload]} />
+                <PeekIcon name={PEEK_ICON[stopOrReload]} />
               </button>
             </div>
           )}
@@ -632,7 +619,7 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
               </span>
             </span>
             <button className="pk-copy" title={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} aria-label={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} onClick={copy}>
-              <PeekIcon path={copied ? PEEK_ICON.done : PEEK_ICON.copy} />
+              <PeekIcon name={copied ? PEEK_ICON.done : PEEK_ICON.copy} />
             </button>
           </div>
           <button className="pk-btn primary" onClick={() => act.peekAction('open-in-tab')}>
@@ -640,7 +627,7 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
             <kbd>{commandPress('↩', platform)}</kbd>
           </button>
           <button className="pk-btn split" title={t('ctx.ouvrir-en-vue-scindee')} aria-label={t('ctx.ouvrir-en-vue-scindee')} onClick={() => act.peekAction('open-in-split')}>
-            <PeekIcon path={PEEK_ICON.split} />
+            <PeekIcon name={PEEK_ICON.split} />
             <span className="pk-btn-label">{t('peek.vue-scindee')}</span>
           </button>
           <button className="pk-btn quiet" aria-label={t('panels.fermer-l-apercu-echap')} onClick={() => act.peekAction('close')}>

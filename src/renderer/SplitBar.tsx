@@ -8,23 +8,19 @@ import { t } from '@shared/i18n'
 import { presetLabel, splitBarAction, splitBarItems, type SplitBarItem } from '@shared/split-bar'
 import { api } from './api'
 import './split-bar.css'
+import { SizedIcon } from './ui/SizedIcon'
 
-const GLYPH = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 /** The icons of the two buttons that have one (16 px, 1.5 px stroke). */
 export function SwapGlyph() {
   return (
-    <svg viewBox="0 0 16 16" width="14" height="14" {...GLYPH}>
-      <path d="M3 5.500h10m-3-3 3 3-3 3M13 10.500H3m3-3-3 3 3 3" />
-    </svg>
+    <SizedIcon name="swap" size={14} />
   )
 }
 
 export function SyncGlyph({ size = 14 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 16 16" width={size} height={size} {...GLYPH}>
-      <path d="M5.500 3v10M3 10.500 5.500 13 8 10.500M10.500 13V3M8 5.500 10.500 3 13 5.500" />
-    </svg>
+    <SizedIcon name="sync-scroll" size={size} />
   )
 }
 

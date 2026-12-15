@@ -17,6 +17,7 @@ import { AnchoredBubble } from './templates/AnchoredBubble'
 import { useFocusScope } from './templates/useFocusScope'
 import './templates/primitives.css'
 import './translate.css'
+import { SizedIcon } from './ui/SizedIcon'
 
 /** What the popover shows for the window's snapshot: the page's offer, its sentence, the two switches (none where nothing may be written), the other languages. */
 export interface PopoverModel {
@@ -55,9 +56,7 @@ export function popoverModel(snapshot: Pick<UiSnapshot, 'state' | 'runtime' | 'p
 
 /** The glyph of the header: the 文 and the A of the toolbar button, without its colour. */
 const Glyph = () => (
-  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-    <path d="M3 5h8M7 3v2M5 5c0 3 2 5 5 6M9 5c0 2-2 5-5 6M11 17l3.5-8L18 17M12.2 14.5h4.6" />
-  </svg>
+  <SizedIcon name="translate" size={18} />
 )
 
 export function TranslatePopover({ anchor }: { anchor: PlusAnchor }) {

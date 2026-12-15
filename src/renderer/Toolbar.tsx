@@ -17,52 +17,20 @@ import './toolbar.css'
 import './ui/ui.css'
 import { COPIED_MS, useTransient } from './transient'
 
-/** Line icons on a 20 px grid with a 1.5 px stroke: the weight and size of SF Symbols in a toolbar. */
-function Icon({ children, size = 20, stroke = 1.5 }: { children: ReactNode; size?: number; stroke?: number }) {
-  return (
-    <svg viewBox="0 0 20 20" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {children}
-    </svg>
-  )
-}
+/** The sidebar button: the frame of the window with its sidebar (family of the handoff, § 3). */
+export const SidebarIcon = () => <UiIcon name="sidebar" size={20} />
 
-/** SF Symbols' `sidebar.left`: a rounded frame, a divider, three ticks in the narrow part. */
-export const SidebarIcon = () => (
-  <Icon size={20}>
-    <rect x="2.500" y="3.500" width="15" height="13" rx="3" />
-    <path d="M8 3.500v13M4.800 7h1.400M4.800 10h1.400M4.800 13h1.400" />
-  </Icon>
-)
+/** « Plier la barre »: the sidebar, the same drawing as its button (mirrored with the window). */
+export const FoldSidebarIcon = () => <UiIcon name="sidebar" size={20} />
 
-/** « Plier la barre »: the frame of the window with its sidebar, and a chevron that folds it towards the sidebar's edge (mirrored with the window). */
-export const FoldSidebarIcon = () => (
-  <Icon>
-    <rect x="3" y="3.500" width="14" height="13" rx="2.500" />
-    <path d="M8 3.500v13M13.500 8l-2 2 2 2" />
-  </Icon>
-)
+/** « Déplier la barre », at the foot of the docked column: a chevron towards the page (drawn for a column at the left; mirrored at the right). */
+export const UnfoldSidebarIcon = () => <UiIcon name="chevron-right" size={20} />
 
-/** « Déplier la barre », at the foot of the docked column: two chevrons towards the page (drawn for a column at the left; mirrored at the right). */
-export const UnfoldSidebarIcon = () => (
-  <Icon>
-    <path d="M5 5l5 5-5 5M10 5l5 5-5 5" />
-  </Icon>
-)
+// Reload every tab of every space: it lives in the sidebar header (next to the sidebar button).
+export const ReloadAllIcon = () => <UiIcon name="reload" size={20} />
 
-// Two arrows chasing each other: it lives in the sidebar header (next to the sidebar button), the icon is kept with the others.
-export const ReloadAllIcon = () => (
-  <Icon>
-    <path d="M4 9.500a6 6 0 0 1 10.500-3.600M16 3.500v3.400h-3.400M16 10.500a6 6 0 0 1-10.500 3.600M4 16.500v-3.400h3.400" />
-  </Icon>
-)
-
-// One arrow with a dot in it: the tabs of this space only (the other icon, two arrows, is every space).
-export const ReloadSpaceIcon = () => (
-  <Icon>
-    <path d="M16 10a6 6 0 1 1-1.800-4.300M16 3.500v3.400h-3.400" />
-    <circle cx="10" cy="10" r="1.200" fill="currentColor" />
-  </Icon>
-)
+// Reload the tabs of this space only (the tooltip tells it apart from the one above).
+export const ReloadSpaceIcon = () => <UiIcon name="reload" size={20} />
 
 interface ToolbarProps {
   space: Space
@@ -248,13 +216,9 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           {zoomMark && <ZoomMark mark={zoomMark} keys={keys.zoomReset} suffix={suffixes.zoomReset} />}
           <button className="tb-link" aria-label={t('toolbar.copier-l-adresse')} disabled={!current} {...tip(t('toolbar.copier-l-adresse'), 'copyUrl')} onClick={copy}>
             {copied ? (
-              <Icon size={16}>
-                <path d="M4.500 10.500l3.500 3.500 7.500-8" />
-              </Icon>
+              <UiIcon name="check" />
             ) : (
-              <Icon size={16}>
-                <path d="M8.500 11.500a3.500 3.500 0 0 0 5 0l2.500-2.500a3.500 3.500 0 0 0-5-5L9.500 5M11.500 8.500a3.500 3.500 0 0 0-5 0L4 11a3.500 3.500 0 0 0 5 5l1-1" />
-              </Icon>
+              <UiIcon name="link" />
             )}
           </button>
         </div>
@@ -293,10 +257,11 @@ export const Toolbar = memo(ToolbarView, sameToolbar)
 export function CaptureMark({ by, tabId }: { by: string; tabId: string }) {
   return (
     <button className="tb-button tb-capture" aria-label={t('tab-capture.arreter-la-capture-du-son-par-name', { name: by })} aria-description={t('tab-capture.name-capte-le-son-de-cet-onglet', { name: by })} {...tipProps(t('tab-capture.arreter-la-capture-du-son-par-name', { name: by }))} onClick={() => api().stopTabCapture(tabId)}>
-      <Icon size={16}>
+      {/* The ring of a recording has no equal in the family (a dot inside a ring, solid): it stays drawn here. */}
+      <svg viewBox="0 0 20 20" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
         <circle cx="10" cy="10" r="6.500" />
         <circle cx="10" cy="10" r="2.500" fill="currentColor" stroke="none" />
-      </Icon>
+      </svg>
     </button>
   )
 }

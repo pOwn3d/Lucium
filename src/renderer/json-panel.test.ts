@@ -30,7 +30,7 @@ describe('JsonPanel', () => {
     setLanguage('fr')
     const markup = render()
     expect(markup).toContain('Rien à formater')
-    expect(markup).toMatch(/aria-disabled="true"[^>]*>(<svg[\s\S]*?<\/svg>)?Copier</)
+    expect(markup).toMatch(/aria-disabled="true"[^>]*>(<span class="lu-icon"[^>]*><svg[\s\S]*?<\/svg><\/span>)?Copier</)
     expect(markup).toMatch(/aria-disabled="true"[^>]*>Compacter</)
     expect(markup).toContain('data-autofocus')
     expect(markup).toContain(`placeholder="${t('json-panel.saisie-placeholder')}"`)

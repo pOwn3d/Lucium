@@ -5,6 +5,7 @@ import { getKeyPlatform, t, tp } from '@shared/i18n'
 import { formatAccelerator } from '@shared/keybindings'
 import { JSON_INPUT_MAX, JSON_MAX_DEPTH, copyResult, errorExcerpt, formatJson, lineCount, minifyJson, type JsonIndent, type JsonResult } from '@shared/json-format'
 import { api } from './api'
+import { Icon } from './ui/Icon'
 import { JsonGlyph, Sheet, useSpaceHue } from './templates'
 import './json.css'
 
@@ -27,33 +28,8 @@ const COPY = 'CmdOrCtrl+C'
 
 type CopyState = 'idle' | 'copied' | 'failed' | 'too-long'
 
-const CHECK = <path d="m3.5 8.5 3 3 6-7" />
-const ICONS: Record<'ok' | 'error' | 'warn' | 'neutral', ReactNode> = {
-  ok: CHECK,
-  error: (
-    <>
-      <circle cx="8" cy="8" r="6" />
-      <path d="M8 4.8v3.8M8 11v.1" />
-    </>
-  ),
-  warn: (
-    <>
-      <path d="M8 2.5 14 13H2z" />
-      <path d="M8 6.5v3M8 11.3v.1" />
-    </>
-  ),
-  neutral: (
-    <>
-      <circle cx="8" cy="8" r="6" />
-      <path d="M8 7.2v4M8 4.9v.1" />
-    </>
-  )
-}
-const icon = (children: ReactNode): ReactNode => (
-  <svg viewBox="0 0 16 16" aria-hidden="true">
-    {children}
-  </svg>
-)
+const ICONS: Record<'ok' | 'error' | 'warn' | 'neutral', string> = { ok: 'check', error: 'danger', warn: 'warning', neutral: 'info' }
+const icon = (name: string): ReactNode => <Icon name={name} />
 
 const size = (text: string): string => tp('json-panel.taille', lineCount(text), { size: formatBytes(text.length) })
 
@@ -257,17 +233,12 @@ export function JsonPanel() {
             <span className="jp-tools">
               {copy === 'copied' && (
                 <span className="jp-copied" role="status">
-                  {icon(CHECK)}
+                  {icon('check')}
                   {t('json-panel.copie')}
                 </span>
               )}
               <button type="button" className="tk-btn" aria-disabled={copyDisabled} onClick={doCopy}>
-                {icon(
-                  <>
-                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-                    <path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4.5A1.5 1.5 0 0 0 3 4.5V9a1.5 1.5 0 0 0 1.5 1.5h1" />
-                  </>
-                )}
+                {icon('copy')}
                 {t('json-panel.copier')}
               </button>
             </span>

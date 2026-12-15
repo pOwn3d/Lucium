@@ -62,7 +62,7 @@ describe('the preview of the command bar', () => {
 
   it('shows the glyph of the line when no icon is known', () => {
     const column = preview({ icon: false })
-    expect(column).toContain('<span class="cb-glyph"><svg')
+    expect(column).toContain('<span class="cb-glyph"><span class="result-icon"><span class="lu-icon" data-size="16"><svg')
     expect(column).not.toContain('result-favicon')
   })
 })

@@ -253,7 +253,7 @@ describe('Invite', () => {
   it('names who asks above the title, and says the risk with an icon and a role, not a colour alone', () => {
     const markup = invite({ kicker: 'Message de exemple.org', banner: { text: 'La connexion n’est pas chiffrée.', tone: 'danger', alert: true } })
     expect(markup).toContain('<span class="iv-kicker">Message de exemple.org</span>')
-    expect(markup).toMatch(/<p class="tk-banner iv-banner danger" role="alert"><svg[^>]*aria-hidden="true"/)
+    expect(markup).toMatch(/<p class="tk-banner iv-banner danger" role="alert"><span class="lu-icon" data-size="16"><svg[^>]*aria-hidden="true"/)
     expect(invite({ banner: { text: 'x' } })).toContain('role="note"')
   })
 
@@ -348,7 +348,7 @@ describe('the panels moved onto the templates', () => {
   it('PassphrasePrompt says that the phrase was wrong, as an alert, when the main process says so', () => {
     vi.stubGlobal('window', { lucium: {} })
     const markup = html(createElement(PassphrasePrompt, { request: { id: 'r1', title: 'Phrase secrète', message: 'Cette sauvegarde est chiffrée.', problem: 'Phrase incorrecte.' } }))
-    expect(markup).toMatch(/<p class="tk-banner iv-banner warn" role="alert"><svg[^>]*>.*<\/svg><span>Phrase incorrecte\.<\/span><\/p>/)
+    expect(markup).toMatch(/<p class="tk-banner iv-banner warn" role="alert"><span class="lu-icon" data-size="16"><svg[^>]*>.*<\/svg><\/span><span>Phrase incorrecte\.<\/span><\/p>/)
   })
 })
 

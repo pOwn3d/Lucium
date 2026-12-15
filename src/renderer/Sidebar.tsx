@@ -66,6 +66,7 @@ import './sidebar-interactions.css'
 import './sidebar-states.css'
 import './space-image.css'
 import './tabs-ui.css'
+import { SizedIcon } from './ui/SizedIcon'
 
 /** The floating copy of the sidebar (shown over the page while the real one is hidden) is loaded with `#float`. */
 export const FLOATING = typeof location !== 'undefined' && location.hash === '#float'
@@ -290,9 +291,7 @@ export function SidebarToast({ toast, act }: { toast: NonNullable<UiSnapshot['to
         title={crossName}
         onClick={() => (toast.secondAsCross ? act.toastAction(toast.id, true) : act.toastDismiss(toast.id))}
       >
-        <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" aria-hidden="true">
-          <path d="m2.500 2.500 7 7m0-7-7 7" />
-        </svg>
+        <SizedIcon name="close" size={10} />
       </button>
       {/* A job that goes on fills a bar in place of the time line (the words above say the same, for a screen reader). */}
       {toast.progress ? (

@@ -28,10 +28,7 @@ const FILTER_LABELS: Record<LibraryKind | 'all', () => string> = {
 }
 
 const RevealGlyph = () => (
-  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="9" cy="9" r="5" />
-    <path d="m13 13 4 4" />
-  </svg>
+  <UiIcon name="search" />
 )
 
 export function FileLibrary() {

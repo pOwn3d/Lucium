@@ -5,16 +5,12 @@ import { hostOf } from '@shared/url'
 import { api } from './api'
 import { focusSibling } from './SidebarRows'
 import './live-folders.css'
+import { SizedIcon } from './ui/SizedIcon'
 import { t } from '@shared/i18n'
 
 /** A page, small: the glyph at the head of an item of a live folder. */
 function ItemGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 2.500h5.500L12.500 5.500v8a1 1 0 0 1-1 1h-7.500a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" />
-      <path d="M9.500 2.500v3h3M5.500 8.500h5M5.500 11h3.500" />
-    </svg>
-  )
+  return <SizedIcon name="document" size={14} />
 }
 
 /**

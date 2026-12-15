@@ -13,6 +13,9 @@
 .lu-icon { display: inline-flex; flex: none; }
 /* The icons of 16 px follow `--icone`: 20 px once « Taille de l'interface » is above 125 % (ui-tokens.css). The 20 and 24 px ones, and the small ones set below, keep their size. */
 :where(.lu-icon[data-size='16']) svg { width: var(--icone); height: var(--icone); }
+/* The family drawn at the size of a small control (SizedIcon.tsx): the size is the control's, the stroke stays 1.5. A sheet of a control that sets its own size still wins. */
+:where(.lu-sized) { --glyph-size: 16px; display: inline-flex; flex: none; }
+:where(.lu-sized) svg { width: var(--glyph-size); height: var(--glyph-size); }
 
 /* 4.1 Buttons */
 .lu-btn, .lu-icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); flex: none; border: 0; border-radius: var(--r-moyen); background: transparent; color: var(--texte); cursor: pointer; white-space: nowrap; transition: background-color var(--duree-courte) var(--courbe); }

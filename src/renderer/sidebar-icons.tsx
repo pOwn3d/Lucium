@@ -104,9 +104,7 @@ export function SpeakerGlyph({ muted }: { muted: boolean }) {
 /** "Back to the pinned address": an arrow that turns back. */
 export function BackToPinGlyph() {
   return (
-    <svg viewBox="0 0 16 16" width="14" height="14" {...base} strokeWidth="1.4">
-      <path d="M6 3.6 2.9 6.5 6 9.4M3.3 6.5h6.2c2.2 0 3.6 1.3 3.6 3.2s-1.4 3.1-3.6 3.1H6.6" />
-    </svg>
+    <Glyph name="back" size={14} />
   )
 }
 
@@ -124,11 +122,7 @@ export function DeveloperBadge() {
 /** The pair of glasses of everything private. */
 export function PrivateGlyph({ size }: { size: number }) {
   return (
-    <svg viewBox="0 0 12 12" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="3.4" cy="7.4" r="2" />
-      <circle cx="8.6" cy="7.4" r="2" />
-      <path d="M5.4 7.2h1.2M1.4 7 2 3.6h2M10.6 7 10 3.6H8" />
-    </svg>
+    <Glyph name="mask" size={size} />
   )
 }
 
@@ -198,9 +192,7 @@ export function LoadingRing({ arc }: { arc: boolean }) {
 /** « Actualisé »: a tick, the mark a row of « Actualiser tous les onglets » keeps a moment after its reload (12 px, in the colour the row gives it). */
 export function ReloadedGlyph() {
   return (
-    <svg viewBox="0 0 16 16" width="12" height="12" {...base} strokeWidth="1.8">
-      <path d="m3.5 8.4 3 3 6-6.6" />
-    </svg>
+    <Glyph name="check" size={12} />
   )
 }
 

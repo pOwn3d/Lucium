@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { t } from '@shared/i18n'
 import type { CallWindowCommand, CallWindowState } from '@shared/call-window'
 import { api } from './api'
+import { Icon } from './ui/Icon'
 
 export function CallBand({ state, act }: { state: CallWindowState | null; act: (command: CallWindowCommand) => void }) {
   const title = state?.site ? t('call-window.titre', { site: state.site }) : t('call-window.titre-sans-site')
@@ -14,11 +15,11 @@ export function CallBand({ state, act }: { state: CallWindowState | null; act: (
         <span className="cw-grip" aria-hidden="true">⠿</span>
         <span className="cw-name">{title}</span>
         <button type="button" className="cw-back" onClick={() => act({ kind: 'back' })}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H4M7.5 4.5L4 8l3.5 3.5" /></svg>
+          <Icon name="back" />
           {t('floating-video.revenir-a-l-onglet')}
         </button>
         <button type="button" className="cw-close" aria-label={t('call-window.fermer')} title={t('call-window.fermer')} onClick={() => act({ kind: 'close' })}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+          <Icon name="close" />
         </button>
       </div>
       {state?.warning && (

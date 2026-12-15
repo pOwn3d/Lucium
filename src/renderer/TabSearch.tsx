@@ -28,6 +28,7 @@ import './command-bar.css'
 import { iconSource } from '@shared/site-icon'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { useActionNotice } from './notice-hold'
+import { SizedIcon } from './ui/SizedIcon'
 
 const STATE_LABEL: Record<TabStateFilter, () => string> = {
   asleep: () => t('tabsearch.en-veille'),
@@ -156,9 +157,7 @@ export function TabSearch() {
         </span>
         <span className="cb-strip-spacer" />
         <button type="button" className="cb-strip-close" aria-label={t('tabsearch.fermer-echap')} title={t('tabsearch.fermer-echap')} onMouseDown={(e) => e.preventDefault()} onClick={() => act.closeOverlay()}>
-          <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" aria-hidden="true">
-            <path d="m2 2 8 8m0-8-8 8" />
-          </svg>
+          <SizedIcon name="close" size={10} />
         </button>
       </div>
       <div className="palette-head">

@@ -16,6 +16,7 @@ import { radioGroupKeys } from './radio-keys'
 import { Sheet, SheetField, useSpaceHue } from './templates'
 import { Select } from './ui/Select'
 import './work-views.css'
+import { Icon } from './ui/Icon'
 
 /** The icons offered for a view: one line of a day's work each, eight to a row. */
 export const WORK_VIEW_EMOJIS = ['💼', '☀️', '🌙', '📧', '📅', '💬', '📝', '📚', '🛠️', '🪚', '🎧', '🧪', '🎨', '🛒', '💰', '🚀']
@@ -23,10 +24,7 @@ export const WORK_VIEW_EMOJIS = ['💼', '☀️', '🌙', '📧', '📅', '💬
 /** Two panes side by side: the glyph of the sheet. */
 function WorkViewGlyph() {
   return (
-    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2.500" y="4" width="8" height="12" rx="2" />
-      <rect x="12.500" y="4" width="5" height="12" rx="2" />
-    </svg>
+    <Icon name="work-view" size={20} />
   )
 }
 
