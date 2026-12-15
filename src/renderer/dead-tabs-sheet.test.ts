@@ -58,7 +58,7 @@ function sheet(state: SidebarState, entries: DeadTabEntry[], off?: ReadonlySet<s
   const button = (label: string): Element => elements.find((element) => element.type === 'button' && (text(element) === label || element.props['aria-label'] === label))!
   const submit = (): void => (elements.find((element) => element.type === 'form')!.props['onSubmit'] as (event: { preventDefault(): void }) => void)({ preventDefault: () => undefined })
   const dispatched = (): Action[] => holder.asked.filter(([name]) => name === 'dispatch').map(([, args]) => args[0] as Action)
-  const escape = (): void => (elements.find((element) => element.type === 'form')!.props['onKeyDown'] as (event: unknown) => void)({ nativeEvent: { key: 'Escape', defaultPrevented: false }, stopPropagation: () => undefined })
+  const escape = (): void => (elements.find((element) => element.type === 'form')!.props['onKeyDown'] as (event: unknown) => void)({ nativeEvent: { key: 'Escape', defaultPrevented: false }, preventDefault: () => undefined, stopPropagation: () => undefined })
   return { markup, button, submit, escape, dispatched, asked: () => holder.asked.map(([name]) => name) }
 }
 
@@ -73,12 +73,29 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     // The picture is the copy the main process keeps of the icon: the sheet asks the site for nothing.
     expect(markup).toContain(`src="${iconSource('https://icon.example/favicon.ico')}"`)
     expect(markup).not.toContain('src="https://')
-    expect(markup.match(/<input type="checkbox"[^>]*\bchecked=""/g)).toHaveLength(3)
+    expect(markup.match(/<input class="dt-box" type="checkbox"[^>]*\bchecked=""/g)).toHaveLength(3)
     expect(markup).toContain(frenchSpaces('aria-label="Fermer « Ancien test »"'))
-    expect(markup).toContain(frenchSpaces('aria-label="Afficher l’onglet « Refus »"'))
-    expect(markup).toContain('>Fermer les onglets cochés</button>')
-    expect(markup).toContain('>Tout garder</button>')
+    // The actions are those of the chosen row, the first one at the start (§ 4.4): no other row has them.
+    expect(markup).toContain(frenchSpaces('aria-label="Afficher l’onglet « Ancien test »"'))
+    expect(markup).not.toContain(frenchSpaces('aria-label="Afficher l’onglet « Refus »"'))
+    expect(markup.match(/>Afficher<\/button>/g)).toHaveLength(1)
+    // The main button is « Archiver {n} onglets »; « Tout garder » is a text button of the foot, on the left.
+    expect(markup).toContain('>Archiver 3 onglets</button>')
+    expect(markup).toMatch(/lu-foot-start[^>]*><button[^>]*>Tout garder<\/button><\/span>/)
     expect(markup).toContain('3 onglets cochés')
+  })
+
+  it('tells the reason of each row in a tag, never by colour alone', () => {
+    const { state, ids } = fixture()
+    const { markup } = sheet(state, ENTRIES(ids))
+    expect(markup).toContain('lu-tag danger">Adresse introuvable</span>')
+    expect(markup).toContain('lu-tag danger">Connexion refusée</span>')
+  })
+
+  it('makes the number of the main button follow the boxes', () => {
+    const { state, ids } = fixture()
+    expect(sheet(state, ENTRIES(ids), new Set([ids[0]!])).markup).toContain('>Archiver 2 onglets</button>')
+    expect(sheet(state, ENTRIES(ids), new Set([ids[0]!, ids[1]!])).markup).toContain('>Archiver 1 onglet</button>')
   })
 
   it('does not name the space when the window has only one', () => {
@@ -102,8 +119,8 @@ describe('the sheet of the tabs whose site no longer answers', () => {
   it('closes one tab with its own button, without ticking, and the sheet stays for the others', () => {
     const { state, ids } = fixture()
     const view = sheet(state, ENTRIES(ids))
-    ;(view.button(frenchSpaces('Fermer maintenant « Refus »')).props['onClick'] as () => void)()
-    expect(view.dispatched()).toEqual([{ type: 'tabs/archive-many', ids: [ids[1]] }])
+    ;(view.button(frenchSpaces('Fermer maintenant « Ancien test »')).props['onClick'] as () => void)()
+    expect(view.dispatched()).toEqual([{ type: 'tabs/archive-many', ids: [ids[0]] }])
     expect(view.asked()).not.toContain('closeOverlay')
   })
 
@@ -126,15 +143,16 @@ describe('the sheet of the tabs whose site no longer answers', () => {
   it('cannot close anything once every row is unticked', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids), new Set(ids))
-    expect(markup).toMatch(/<button type="submit" class="tk-btn primary" disabled="">Fermer les onglets cochés<\/button>/)
+    // Off, the button stays reachable (a tooltip can say why) and does nothing.
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true">Archiver 0 onglet<\/button>/)
     expect(markup).toContain('0 onglet coché')
   })
 
   it('shows a tab behind the sheet with « Afficher », and the sheet stays', () => {
     const { state, ids } = fixture()
     const view = sheet(state, ENTRIES(ids))
-    ;(view.button(frenchSpaces('Afficher l’onglet « Refus »')).props['onClick'] as () => void)()
-    expect(view.dispatched()).toEqual([{ type: 'tab/select', id: ids[1] }])
+    ;(view.button(frenchSpaces('Afficher l’onglet « Ancien test »')).props['onClick'] as () => void)()
+    expect(view.dispatched()).toEqual([{ type: 'tab/select', id: ids[0] }])
     expect(view.asked()).not.toContain('closeOverlay')
   })
 
@@ -158,7 +176,7 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     expect(at('Avec icône')).toBeLessThan(at('>Aujourd’hui</h3>'))
     expect(at('Ancien test')).toBeGreaterThan(at('>Aujourd’hui</h3>'))
     // The pinned one is ticked as well: the button of the sheet asks first. Its box says that it leaves the pinned tabs.
-    expect(markup.match(/<input type="checkbox"[^>]*\bchecked=""/g)).toHaveLength(3)
+    expect(markup.match(/<input class="dt-box" type="checkbox"[^>]*\bchecked=""/g)).toHaveLength(3)
     expect(markup).toContain(frenchSpaces('aria-label="Retirer « Avec icône » des onglets épinglés"'))
     expect(markup).toContain(frenchSpaces('aria-label="Fermer « Ancien test »"'))
   })
@@ -198,6 +216,6 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     setLanguage('en')
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids))
-    for (const words of ['>Sites that no longer respond</h2>', 'Address not found', '>Close the checked tabs</button>', '>Keep all</button>', '3 tabs checked']) expect(markup, words).toContain(words)
+    for (const words of ['>Sites that no longer respond</h2>', 'Address not found', '>Archive 3 tabs</button>', '>Keep all</button>', '3 tabs checked']) expect(markup, words).toContain(words)
   })
 })

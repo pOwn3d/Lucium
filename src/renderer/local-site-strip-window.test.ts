@@ -29,7 +29,7 @@ const shown = (state: SidebarState): string => state.activeTabBySpace[state.acti
 const strips = (state: SidebarState, tabRuntime: Record<string, unknown> = {}, lockedSpaces: string[] = []): number => {
   const runtime = { tabs: { [shown(state)]: tabRuntime }, canGoBack: false, canGoForward: false } as unknown as RuntimeState
   holder.snapshot = { state, runtime, platform: 'darwin', lock: { appLocked: false, lockedSpaces, lockableSpaces: [] } }
-  return renderToStaticMarkup(createElement(App)).split('class="local-strip"').length - 1
+  return renderToStaticMarkup(createElement(App)).split('class="local-strip lu"').length - 1
 }
 
 describe('the strip of a local site in the window', () => {

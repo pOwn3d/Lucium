@@ -330,7 +330,8 @@ export function OverlayHost() {
   const className = `backdrop ${POPOVER_CLASS[request.panel] ?? ''}${bubble ? ' bubble-host' : ''}`
   const onKeyDown = (e: React.KeyboardEvent) =>
     e.key === 'Escape' && !popover && !overlayHeld() && !panelIsBusy(e.currentTarget) && api().closeOverlay()
-  const onMouseDown = (e: React.MouseEvent) => e.target === e.currentTarget && !panelIsBusy(e.currentTarget) && dismiss()
+  // The sheets of the new interface (ui/surfaces.tsx) draw their own dimming layer over the backdrop: a click on that layer is a click outside.
+  const onMouseDown = (e: React.MouseEvent) => (e.target === e.currentTarget || (e.target instanceof Element && e.target.classList.contains('lu-scrim'))) && !panelIsBusy(e.currentTarget) && dismiss()
   if (request.panel === 'site' || request.panel === 'downloads') {
     return (
       <SideBackdrop backdrop={backdrop} className={className} onKeyDown={onKeyDown} onMouseDown={onMouseDown} strip={request.panel === 'site' ? request.anchor : undefined}>

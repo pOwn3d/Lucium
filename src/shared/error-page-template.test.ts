@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import tokensCss from '../renderer/tokens.css?raw'
-import { ERROR_PAGE_STYLE, ERROR_TONES, errorButton, errorFrame, escapeText } from './error-page-template'
+import { ERROR_PAGE_STYLE, ERROR_TONES, errorButton, errorFrame, errorMore, escapeText } from './error-page-template'
 import { errorActionUrl, renderErrorPage } from './error-pages'
 import { tokenValues, type TokenContext } from './design-tokens'
 
@@ -66,10 +66,25 @@ describe('the stylesheet of an error page', () => {
   })
 })
 
+describe('the frame of design handoff § 10', () => {
+  it('is a column of 440 px with a 40 px tile, a 20 px icon and a 22 px title', () => {
+    expect(ERROR_PAGE_STYLE).toContain('max-width:440px')
+    expect(ERROR_PAGE_STYLE).toMatch(/\.ep-icon\{[^}]*width:40px;height:40px/)
+    expect(ERROR_PAGE_STYLE).toContain('.ep-icon svg{width:20px;height:20px}')
+    expect(ERROR_PAGE_STYLE).toMatch(/h1\{[^}]*font-size:var\(--t-2xl\)[^}]*font-weight:var\(--w-semibold\)/)
+  })
+
+  it('folds « Plus d’options » under a text link, and has nothing to fold when there is nothing', () => {
+    expect(errorMore('Plus', '<a>x</a>')).toBe('<details class="more"><summary>Plus</summary><div><a>x</a></div></details>')
+    expect(errorMore('Plus', '')).toBe('')
+    expect(errorButton('h', 'Ouvrir', 'link')).toBe('<a class="link" href="h">Ouvrir</a>')
+  })
+})
+
 describe('the pages built on the frame', () => {
   const load = renderErrorPage({ kind: 'load', url: 'https://exemple.fr/', name: 'ERR_CONNECTION_REFUSED', nonce: 'n1' })
   it('are drawn in it, with the retry button where the engine looks for it', () => {
-    expect(load.body).toContain('<div class="ep-icon danger">')
+    expect(load.body).toContain('<div class="ep-icon neutral">')
     expect(load.body).toContain(`<a class="button" href="${errorActionUrl('retry', 'n1')}">`)
     expect(load.head).toContain('.ep-icon.danger')
   })

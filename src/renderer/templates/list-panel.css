@@ -1,43 +1,76 @@
 /*
- * The panel of a list: a header with its glyph, title, count, search and one action; groups of rows 44 px tall;
- * a foot that is the same everywhere (the destructive action on the left, a single "Terminé" on the right); an empty, a loading and an error
- * state; the notice that takes a deletion back for eight seconds. 560 x 480, scrolling inside.
+ * The panel of a list, as the sheet of the redesign (handoff § 4.6, § 4.12, § 4.13 and the table of § 9): a header with its icon, title, counter in plain
+ * text, search and one action; groups of rows 40 px tall; a foot with the secondary action on the left and « Fermer » on the right; an empty, a loading
+ * and an error state; the notice that takes a deletion back for eight seconds. 560 or 720 wide, scrolling inside. The root carries `lu` (tokens of the
+ * new interface), so the names of the new tokens are read here and the frame of `.tk-panel` is put aside.
  */
-.lp { position: relative; display: flex; flex-direction: column; width: 560px; max-width: calc(100% - 2 * var(--sp-4)); height: 480px; max-height: calc(100% - 2 * var(--sp-4)); overflow: hidden; }
-.lp-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
-.lp-head h2 { display: flex; align-items: baseline; gap: 6px; margin: 0; font-size: var(--t-l); font-weight: var(--w-semibold); white-space: nowrap; }
-.lp-head h2 .lp-count { font-size: var(--t-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.lp-head .tk-search { flex: 1; max-width: 248px; margin-left: auto; }
+.lp.lu { position: relative; display: flex; flex-direction: column; width: 560px; max-width: calc(100% - 2 * var(--e-4)); height: 480px; max-height: min(80%, calc(100% - 2 * var(--e-4))); overflow: hidden; border: 0; border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); backdrop-filter: none; font: var(--t-texte)/1.45 var(--police); color: var(--texte); }
+.lp.lu[data-width='720'] { width: 720px; }
+.lp-head { display: flex; align-items: center; gap: var(--e-2); min-height: 52px; padding: 0 var(--e-4); }
+.lp-icon { display: inline-flex; flex: none; color: var(--texte-2); }
+.lp-icon svg { width: 16px; height: 16px; }
+.lp-head h2 { display: flex; align-items: baseline; gap: var(--e-2); margin: 0; font-size: var(--t-dialogue); font-weight: var(--g-fort); white-space: nowrap; }
+.lp-head h2 .lp-count { font-size: var(--t-texte); font-weight: var(--g-normal); color: var(--texte-3); font-variant-numeric: tabular-nums; }
+.lp-head .tk-search { flex: 1; max-width: 200px; margin-left: auto; }
+.lp-head .tk-search .tk-field { height: 26px; padding-left: 28px; border-color: var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); font-size: var(--t-texte); }
+.lp-head .tk-search .tk-field::placeholder { color: var(--texte-3); }
+.lp-head .tk-search .tk-field:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.lp-head .tk-search svg { color: var(--texte-2); }
 .lp-head .lp-action { margin-left: auto; white-space: nowrap; }
 .lp-head .tk-search + .lp-action { margin-left: 0; }
-.lp-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--sp-2) var(--sp-2) 0; }
-.lp-body { flex: 1; min-height: 0; overflow: auto; padding: var(--sp-1) var(--sp-2) var(--sp-2); }
-.lp-foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
+.lp-filters { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0 var(--e-4) 10px; }
+/* The filters that stay chips (the tags of the bookmarks): the chosen one is told by the accent, with the text made for it. */
+.lp .tk-chip { background: var(--surface-2); color: var(--texte-2); }
+.lp .tk-chip:hover { background: var(--survol); }
+.lp .tk-chip[aria-pressed='true'], .lp .tk-chip[aria-checked='true'] { background: var(--accent); color: var(--sur-accent); }
+/* One filter chosen at a time is the segmented selector of § 4.3: a rail, the chosen segment in relief (the contour stays the mark of the keyboard). */
+.lp-filters[role='radiogroup'] { display: flex; width: fit-content; max-width: calc(100% - 2 * var(--e-4)); gap: 2px; padding: 2px; border-radius: var(--r-moyen); background: var(--surface-2); }
+.lp-filters[role='radiogroup'] .tk-chip { min-height: 26px; padding: 0 var(--e-3); border-radius: var(--r-petit); background: transparent; font-weight: var(--g-normal); }
+.lp-filters[role='radiogroup'] .tk-chip:hover { background: var(--survol); }
+.lp-filters[role='radiogroup'] .tk-chip[aria-checked='true'] { background: var(--surface); box-shadow: var(--ombre-petite); color: var(--texte); font-weight: var(--g-fort); }
+.lp-body { flex: 1; min-height: 0; overflow: auto; padding: var(--e-1) 0; }
+.lp-foot { display: flex; align-items: center; gap: var(--e-2); min-height: 52px; padding: 0 var(--e-4); border-top: 1px solid var(--ligne); }
 .lp-foot .lp-spacer { flex: 1; }
+/* The secondary action of the foot is a text button; the one that erases is red (§ 4.1). */
+.lp-foot .tk-btn { min-height: 24px; padding: 0 6px; border-color: transparent; background: transparent; color: var(--texte-2); font-weight: var(--g-normal); }
+.lp-foot .tk-btn:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
+.lp-foot .tk-btn.danger, .lp-foot .tk-btn.quiet.danger:hover:not(:disabled) { color: var(--danger); }
+.lp-body .tk-status { padding-left: var(--e-4); padding-right: var(--e-4); color: var(--texte-3); }
+.lp-body .tk-status.error { color: var(--danger); }
 
-.lp-group h3 { margin: var(--sp-3) var(--sp-2) var(--sp-1); font-size: var(--t-xs); font-weight: var(--w-semibold); color: var(--text-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.lp-group h3 { margin: var(--e-3) var(--e-4) var(--e-1); font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
 .lp-list { list-style: none; margin: 0; padding: 0; }
-.lp-row { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding-right: var(--sp-2); border-radius: var(--r-m); }
-.lp-row:hover, .lp-row:focus-within { background: var(--tile); }
-.lp-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: var(--sp-1) var(--sp-2); border: 0; border-radius: var(--r-m); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.lp-main:active { background: var(--tile-active); }
+.lp-row { display: flex; align-items: center; gap: var(--e-2); min-height: var(--ligne-liste); padding-right: var(--e-4); }
+.lp-row:hover, .lp-row:focus-within { background: var(--survol); }
+.lp-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--e-2); min-height: var(--ligne-liste); padding: var(--e-1) 0 var(--e-1) var(--e-4); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lp-main:active { background: var(--presse); }
 .lp-main:focus-visible { outline-offset: -2px; }
-.lp-ico { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 7px; background: var(--tile); color: var(--text-2); font-size: var(--t-s); font-weight: var(--w-semibold); }
-.lp-ico svg { width: 16px; height: 16px; }
+.lp-ico { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 5px; background: var(--surface-2); color: var(--texte-2); font-size: var(--t-etiquette); font-weight: var(--g-fort); }
+.lp-ico svg { width: 14px; height: 14px; }
 .lp-text { flex: 1; min-width: 0; line-height: 1.3; }
 .lp-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lp-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.lp-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-aide); color: var(--texte-3); font-variant-numeric: tabular-nums; }
+/* The wash of a hovered or focused row takes contrast from the faintest ink. */
+.lp-row:hover .lp-sub, .lp-row:focus-within .lp-sub, .lp-row:hover .lp-meta, .lp-row:focus-within .lp-meta { color: var(--texte-2); }
 .lp-sub .err { color: var(--danger); }
-.lp-sub .tag { color: var(--link); }
-.lp-meta { flex: none; display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: 0 var(--sp-1); font-size: var(--t-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.lp-actions { display: flex; flex: none; gap: var(--sp-1); opacity: 0; transition: opacity 0.12s; }
+.lp-sub .tag { color: var(--accent); }
+.lp-meta { flex: none; display: flex; align-items: center; gap: var(--e-2); min-height: var(--cible); padding: 0 var(--e-1); font-size: var(--t-aide); color: var(--texte-3); font-variant-numeric: tabular-nums; }
+/* Only the row that is hovered or has the focus shows its actions; the keyboard reaches them by choosing the row. */
+.lp-actions { display: flex; flex: none; gap: var(--e-1); opacity: 0; transition: opacity var(--duree-courte); }
 .lp-row:hover .lp-actions, .lp-row:focus-within .lp-actions, .lp-row.pinned .lp-actions { opacity: 1; }
 @media (hover: none) { .lp-actions { opacity: 1; } }
 
-/* the notice of a deletion that can be taken back, above the foot */
-.lp-undo { position: absolute; left: 50%; bottom: 64px; display: flex; align-items: center; gap: var(--sp-3); min-height: 36px; max-width: calc(100% - 2 * var(--sp-4)); padding: 6px var(--sp-2) 6px 14px; transform: translateX(-50%); border-radius: 999px; background: var(--text); color: var(--surface); font-size: var(--t-s); box-shadow: var(--shadow); }
-.lp-undo .tk-btn { min-height: var(--target); padding: 0 10px; border: 0; border-radius: 999px; background: var(--surface); color: var(--text); }
-.lp-undo .tk-kbd { background: transparent; border-color: var(--line-strong); color: inherit; }
+/* The empty state (§ 4.13): an icon in a tile of the soft accent, a title, one sentence, an action. */
+.lp .tk-empty { gap: var(--e-2); padding: 56px var(--e-6); color: var(--texte-2); }
+.lp .tk-empty .tk-empty-ico { background: var(--accent-doux); color: var(--accent); }
+.lp .tk-empty b { font-size: var(--t-dialogue); color: var(--texte); }
 
-.lp-skeleton .lp-ico { background: var(--tile); }
-.lp-skeleton .lp-line { display: block; height: 10px; margin: 3px 0; border-radius: 5px; background: var(--tile); }
+/* The notice of a deletion that can be taken back (§ 4.9): the inverted surface, above the foot. */
+.lp-undo { position: absolute; left: 50%; bottom: 64px; display: flex; align-items: center; gap: var(--e-3); height: 40px; max-width: calc(100% - 2 * var(--e-4)); padding: 0 var(--e-2) 0 var(--e-3); transform: translateX(-50%); border-radius: 10px; background: var(--inverse); color: var(--texte-inverse); box-shadow: var(--ombre); }
+.lp-undo .tk-btn { min-height: var(--cible); padding: 0 var(--e-2); border: 0; border-radius: var(--r-petit); background: transparent; color: inherit; text-decoration: underline; }
+.lp-undo .tk-btn:hover:not(:disabled) { background: transparent; color: inherit; }
+.lp-undo :focus-visible { outline-color: currentColor; }
+.lp-undo .tk-kbd { background: transparent; border-color: currentColor; color: inherit; }
+
+.lp-skeleton .lp-ico { background: var(--surface-2); }
+.lp-skeleton .lp-line { display: block; height: 10px; margin: 3px 0; border-radius: 5px; background: var(--surface-2); }

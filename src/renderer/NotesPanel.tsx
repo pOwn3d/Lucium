@@ -25,7 +25,8 @@ import { commandPress, PLATFORM_FACTS } from '@shared/platform'
 import { NoteTextEditor } from './NoteTextEditor'
 import { useActionNotice } from './notice-hold'
 import { TAKES_FILES_ATTRIBUTE } from './surface'
-import { ListEmpty, ListGroup, ListPanel, ListRow, PlusGlyph, TrashGlyph, activeSpaceHue, useUndoQueue } from './templates'
+import { ListEmpty, ListGroup, ListPanel, ListRow, TrashGlyph, activeSpaceHue, useUndoQueue } from './templates'
+import { Button } from './ui/controls'
 import './notes.css'
 
 /** The glyph of the panel: a sheet with its lines (the family of the templates: 1.5 px on a 16 grid). Decorative. */
@@ -530,7 +531,7 @@ export function NotesView(props: NotesViewProps) {
     >
       <ListPanel
         className="notes-panel"
-        icon={<NoteGlyph />}
+        icon="document"
         title={t('notes.notes')}
         count={notes === null ? undefined : shownCount}
         hue={props.hue}
@@ -546,10 +547,11 @@ export function NotesView(props: NotesViewProps) {
             else startNew(query.trim())
           }
         }}
-        action={
-          <button type="button" className="tk-btn" onClick={() => startNew()} disabled={notes === null}>
-            <PlusGlyph /> {t('notes.nouvelle-note')}
-          </button>
+        // The one main action of the panel (handoff § 9): in the foot, after « Fermer ».
+        primary={
+          <Button variant="primary" disabled={notes === null} onClick={() => startNew()}>
+            {t('notes.nouvelle-note')}
+          </Button>
         }
         // What the list shows, once there are notes to choose among: one choice at a time, the arrows move and choose.
         filters={
@@ -597,7 +599,7 @@ export function NotesView(props: NotesViewProps) {
             hint={t('notes.une-note-reste-sur-ce-mac')}
             action={
               // Nothing to look for yet: the focus leaves the search for the way to write the first note (Return or Space opens the editor).
-              <button type="button" className="tk-btn primary" autoFocus onClick={() => startNew()}>
+              <button type="button" className="tk-btn" autoFocus onClick={() => startNew()}>
                 {t('notes.nouvelle-note')}
               </button>
             }

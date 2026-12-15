@@ -3,7 +3,7 @@ import { archiveBuckets } from '@shared/archive'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
 import { commandPress, platformOf, revealLabel } from '@shared/platform'
 import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent } from '@shared/peek'
-import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
+import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findHasNoMatch, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
 import { activeTab } from '@shared/sidebar'
 import { spaceGlyph } from '@shared/space-icon'
@@ -16,9 +16,13 @@ import { canPauseDownload, downloadProgress, downloadStatus, fileExtension, fini
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
-import { AnchoredBubble, ArchiveGlyph, BellGlyph, CameraGlyph, InfoGlyph, Invite, ListGroup, ListPanel, ListRow, PinGlyph, activeSpaceHue, useSpaceHue, type InviteTone } from './templates'
+import { AnchoredBubble, BellGlyph, CameraGlyph, InfoGlyph, Invite, ListEmpty, ListGroup, ListPanel, ListRow, PinGlyph, useSpaceHue, type InviteTone } from './templates'
+import { Icon as UiIcon } from './ui/Icon'
+import { archiveDelayLabel, profileArchiveHours } from '@shared/profiles'
 import { authText, type AuthRequest } from '@shared/http-auth'
 import { PROMPT_VALUE_MAX, promptTitle, safeDialogsMessage, type DialogRequest } from '@shared/page-dialog'
+// The tokens of the new interface, for the find bar and the Glance (`.lu`).
+import './ui/ui.css'
 import './find-peek.css'
 import './find-bar.css'
 import './arc-dialog.css'
@@ -61,6 +65,8 @@ export function FindBar() {
   const find = snapshot?.find
   const searching = text !== ''
   const matches = find?.matches ?? 0
+  const noMatch = findHasNoMatch(find)
+  const counter = findCounterText(find)
   // The buttons (case, whole words, accents, ".*") exist only when Settings ask for them; the panel otherwise keeps its default layout.
   const available = snapshot?.state.settings.findRegex === true
   const panel = findPanelFor({ findRegex: available })
@@ -84,7 +90,7 @@ export function FindBar() {
   return (
     <div className="fb-host">
       <div
-        className="fb"
+        className="fb lu"
         role="search"
         aria-label={t('cmd.rechercher-dans-la-page')}
         style={{ '--fb-shadow': `${panel.shadow}px`, width: panel.width, height: panel.height } as React.CSSProperties}
@@ -95,30 +101,31 @@ export function FindBar() {
           }
         }}
       >
-        <span className="fb-icon">
-          <svg viewBox="0 0 16 16" width="13" height="13" {...GLYPH}>
-            <circle cx="7" cy="7" r="5" />
-            <path d="m11 11 3.500 3.500" />
-          </svg>
+        {/* The field of § 4.2, 28 px: a miss gives it the contour of the danger, and the words « Aucun résultat » say it too (never the colour alone). */}
+        <span className={searching && noMatch ? 'fb-field none' : 'fb-field'}>
+          <span className="fb-icon">
+            <UiIcon name="search" />
+          </span>
+          <input
+            ref={input}
+            className="fb-input"
+            value={text}
+            placeholder={t('panels.rechercher-dans-la-page')}
+            aria-label={t('cmd.rechercher-dans-la-page')}
+            aria-invalid={searching && noMatch ? true : undefined}
+            spellCheck={false}
+            onChange={(e) => {
+              typed.current = true
+              setText(e.target.value)
+              api().find(e.target.value, optionsFor({}))
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return
+              e.preventDefault()
+              if (searching) step(!e.shiftKey)
+            }}
+          />
         </span>
-        <input
-          ref={input}
-          className="fb-input"
-          value={text}
-          placeholder={t('panels.rechercher-dans-la-page')}
-          aria-label={t('cmd.rechercher-dans-la-page')}
-          spellCheck={false}
-          onChange={(e) => {
-            typed.current = true
-            setText(e.target.value)
-            api().find(e.target.value, optionsFor({}))
-          }}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return
-            e.preventDefault()
-            if (searching) step(!e.shiftKey)
-          }}
-        />
         {available &&
           FIND_BUTTONS.map(({ key, label, face }) => (
             <button key={key} className="fb-toggle" data-find-toggle={key} title={label} aria-label={label} aria-pressed={toggles[key]} onMouseDown={keepFocus} onClick={() => toggle(key)}>
@@ -127,27 +134,25 @@ export function FindBar() {
           ))}
         {searching && (
           <>
-            <span className={find?.error ? 'fb-count fb-error' : 'fb-count'} aria-live="polite" title={find?.error ? REGEX_ERROR_DETAILS[find.error] : undefined}>
-              {findCounterText(find)}
+            {/* The counter is drawn; the line under it is the one a screen reader hears (a region that stays in the page, so that its change is announced). */}
+            <span className={find?.error ? 'fb-count fb-error' : noMatch ? 'fb-count fb-none' : 'fb-count'} aria-hidden="true" title={find?.error ? REGEX_ERROR_DETAILS[find.error] : undefined}>
+              {counter}
             </span>
             <button className="fb-btn fb-prev" title={t('panels.occurrence-precedente')} aria-label={t('menu.occurrence-precedente')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(false)}>
-              <svg viewBox="0 0 12 12" width="11" height="11" {...GLYPH}>
-                <path d="m2.500 7.500 3.500-3.500 3.500 3.500" />
-              </svg>
+              <UiIcon name="arrow-up" />
             </button>
             <button className="fb-btn fb-next" title={t('panels.occurrence-suivante')} aria-label={t('menu.occurrence-suivante')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(true)}>
-              <svg viewBox="0 0 12 12" width="11" height="11" {...GLYPH}>
-                <path d="m2.500 4.500 3.500 3.500 3.500-3.500" />
-              </svg>
+              <UiIcon name="arrow-down" />
             </button>
             <span className="fb-sep" />
           </>
         )}
         <button className="fb-btn fb-close" title={t('cmd.fermer-echap')} aria-label={t('panels.fermer-la-recherche')} onClick={() => api().closeOverlay()}>
-          <svg viewBox="0 0 12 12" width="10" height="10" {...GLYPH}>
-            <path d="m2.500 2.500 7 7m0-7-7 7" />
-          </svg>
+          <UiIcon name="close" />
         </button>
+        <span className="lu-sr fb-status" role="status">
+          {searching ? counter : ''}
+        </span>
       </div>
     </div>
   )
@@ -637,7 +642,7 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
     <div className="pk-host" onMouseDown={(e) => e.target === e.currentTarget && act.peekAction('close')}>
       <div className="pk-scrim" style={scrim} />
       <div
-        className={`pk-card ${dark ? 'dark' : 'light'}`}
+        className={`pk-card lu ${dark ? 'dark' : 'light'}`}
         role="dialog"
         aria-modal="true"
         aria-label={t('peek.coup-d-oeil-title', { title: title || address })}
@@ -706,6 +711,8 @@ export function ArchivePanel() {
   const bySource = source === 'all' ? archive : archive.filter((a) => (a.source ?? 'auto') === source)
   const shown = needle ? bySource.filter((a) => a.title.toLowerCase().includes(needle) || a.url.toLowerCase().includes(needle)) : bySource
   const buckets = archiveBuckets(shown, Date.now())
+  // How long a tab of Today waits before it arrives here: the delay of the profile of the space on screen.
+  const delayHours = profileArchiveHours(snapshot.state.settings, spaces.find((space) => space.id === activeSpaceId)?.profileId ?? 'default')
   const restore = (id: string) => {
     void act.dispatch({ type: 'archive/restore', id })
     act.closeOverlay()
@@ -714,18 +721,27 @@ export function ArchivePanel() {
   return (
     <ListPanel
       title={t('menu.archive')}
-      icon={<ArchiveGlyph />}
-      hue={activeSpaceHue(spaces, activeSpaceId)}
+      icon="archive"
+      count={archive.length}
       search={{ value: filter, onChange: setFilter, label: t('panels.filtrer-l-archive'), placeholder: t('panels.filtrer-l-archive'), onSubmit: () => shown[0] && restore(shown[0].id) }}
+      // One origin at a time (handoff § 9): a segmented selector, which the arrows move and choose.
+      filtersRole="radiogroup"
+      filtersLabel={t('panels.origine-de-l-archive')}
       filters={archiveSources().map(([id, label]) => (
-        <button key={id} type="button" className="tk-chip" aria-pressed={source === id} onClick={() => setSource(id)}>
+        <button key={id} type="button" role="radio" className="tk-chip" aria-checked={source === id} tabIndex={source === id ? 0 : -1} onClick={() => setSource(id)}>
           {label}
         </button>
       ))}
-      doneLabel={t('extpage.fermer')}
       onDone={() => act.closeOverlay()}
     >
-      {archive.length === 0 && <p className="tk-status">{t('panels.rien-d-archive', { settingsPath: settingsPath('archive') })}</p>}
+      {archive.length === 0 && (
+        <ListEmpty
+          icon={<UiIcon name="archive" size={20} />}
+          title={t('empty.archive.title')}
+          hint={delayHours > 0 ? t('empty.archive.text', { delay: archiveDelayLabel(delayHours) }) : t('panels.rien-d-archive', { settingsPath: settingsPath('archive') })}
+        />
+      )}
+      {archive.length > 0 && shown.length === 0 && <ListEmpty icon={<UiIcon name="search" size={20} />} title={t('manage-panels.aucun-resultat')} />}
       {buckets.map((bucket) => (
         <ListGroup key={bucket.id} title={bucket.label}>
           {bucket.items.map((item) => (

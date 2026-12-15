@@ -14,7 +14,8 @@ import { SpaceMark } from './SpaceMark'
 import { TabMark } from './TabPicture'
 import { pictureNote } from '@shared/space-customize'
 import { useActionNotice } from './notice-hold'
-import { ArchiveGlyph, ClockGlyph, ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, TabGlyph, TrashGlyph, activeSpaceHue, useSpaceHue, useUndoQueue } from './templates'
+import { ArchiveGlyph, ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, TabGlyph, TrashGlyph, activeSpaceHue, useSpaceHue, useUndoQueue } from './templates'
+import { Icon as UiIcon } from './ui/Icon'
 import './manage-panels.css'
 import './space-manage.css'
 import { actionName } from './action-name'
@@ -57,7 +58,7 @@ interface HistoryViewProps {
 export function HistoryView({ columns, query, onPick, onOpen, onForget }: HistoryViewProps) {
   const { alive, days, day, rows } = columns
   if (alive.length === 0) {
-    return <ListEmpty icon={<ClockGlyph />} title={query ? t('manage-panels.aucun-resultat') : t('manage-panels.aucune-page-visitee')} />
+    return query ? <ListEmpty icon={<UiIcon name="search" size={20} />} title={t('manage-panels.aucun-resultat')} /> : <ListEmpty icon={<UiIcon name="history" size={20} />} title={t('empty.history.title')} hint={t('empty.history.text')} />
   }
   return (
     <div className="hist-cols">
@@ -212,7 +213,7 @@ function HistoryList({ profileId }: { profileId: string }) {
   return (
     <ListPanel
       className="hist-panel"
-      icon={<ClockGlyph />}
+      icon="history"
       title={t('manage-panels.historique')}
       count={entries === null ? undefined : alive.length}
       hue={snapshot ? activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId) : undefined}
@@ -347,12 +348,12 @@ export function SpacesPanel() {
   return (
     <ListPanel
       className="sm-panel"
-      icon={<SpacesGlyph />}
+      icon="space"
       title={t('manage-panels.gerer-les-espaces')}
       count={summary}
-      hue={activeSpaceHue(state.spaces, state.activeSpaceId)}
-      action={
-        <button type="button" className="tk-btn" onClick={() => act.openOverlay({ panel: 'spacecreate' })}>
+      // The secondary action of the sheet (handoff § 9): « Nouvel espace… » in the foot, as a text button.
+      footStart={
+        <button type="button" className="tk-btn quiet" onClick={() => act.openOverlay({ panel: 'spacecreate' })}>
           {t('space-manage.nouvel-espace')}
         </button>
       }
@@ -471,14 +472,6 @@ export function SpacesPanel() {
   )
 }
 
-function SpacesGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <rect x="2" y="2.500" width="12" height="11" rx="2.500" />
-      <path d="M6 2.500v11M3.500 6h1M3.500 8h1" />
-    </svg>
-  )
-}
 function GripGlyph() {
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">

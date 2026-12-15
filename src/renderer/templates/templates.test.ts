@@ -13,6 +13,7 @@ import { partHasFocus } from './useFocusScope'
 import { ERROR_TONES } from '@shared/error-page-template'
 import { defaultTheme, themeFromHue } from '@shared/theme'
 import primitivesCss from './primitives.css?raw'
+import listPanelCss from './list-panel.css?raw'
 
 const noop = (): void => undefined
 const html = (node: ReactNode): string => renderToStaticMarkup(node)
@@ -50,25 +51,31 @@ function reachesSvg(selector: string, classes: readonly string[]): boolean {
 describe('ListPanel', () => {
   it('is a dialog named by its title, with the count beside it', () => {
     const markup = list({ count: 12 })
-    expect(markup).toMatch(/<div class="lp tk-panel"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="([^"]+)"/)
+    expect(markup).toMatch(/<div class="lp tk-panel lu"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="([^"]+)"/)
     const id = /aria-labelledby="([^"]+)"/.exec(markup)![1]
     expect(markup).toContain(`<h2 id="${id}">Archive<span class="lp-count">12</span></h2>`)
   })
 
-  it('puts "Terminé" last in the foot, after the destructive action: the same place in every list', () => {
+  it('puts "Fermer" last in the foot, after the secondary action: the same place in every list', () => {
     const markup = list({ footStart: createElement('button', { className: 'tk-btn quiet danger' }, 'Vider l’archive'), footOption: createElement('span', null, 'option') })
     const foot = markup.slice(markup.indexOf('<footer'))
     expect(foot.indexOf('Vider l’archive')).toBeLessThan(foot.indexOf('option'))
-    expect(foot.indexOf('option')).toBeLessThan(foot.indexOf('Terminé'))
-    expect(foot).toContain('<button type="button" class="tk-btn primary">Terminé</button>')
+    expect(foot.indexOf('option')).toBeLessThan(foot.indexOf('Fermer'))
+    expect(foot).toContain('<button type="button" class="lu lu-btn primary">Fermer</button>')
   })
 
-  it('writes the label of the done button it is given, and reads "Done" in English', async () => {
-    expect(list({ doneLabel: 'Fermer' })).toContain('>Fermer</button></footer>')
+  it('has one main button: with a main action of its own, "Fermer" is a plain button and the action stands after it', () => {
+    const foot = list({ primary: createElement('button', { className: 'lu lu-btn primary' }, 'Nouvelle note') }).split('<footer')[1]!
+    expect(foot).toContain('<button type="button" class="lu lu-btn secondary">Fermer</button><button class="lu lu-btn primary">Nouvelle note</button>')
+    expect((foot.match(/lu-btn primary/g) ?? []).length).toBe(1)
+  })
+
+  it('writes the label of the done button it is given, and reads "Close" in English', async () => {
+    expect(list({ doneLabel: 'Terminé' })).toContain('>Terminé</button></footer>')
     const { setLanguage } = await import('@shared/i18n')
     setLanguage('en')
     try {
-      expect(list()).toContain('>Done</button></footer>')
+      expect(list()).toContain('>Close</button></footer>')
     } finally {
       setLanguage('fr')
     }
@@ -87,7 +94,7 @@ describe('ListPanel', () => {
   it('shows the notice of a deletion that can be taken back, with ⌘Z, and only then', () => {
     setKeyPlatform('darwin')
     const markup = list({ undo: { message: 'Page oubliée', onUndo: noop } })
-    expect(markup).toContain('<div class="lp-undo" role="status"><span>Page oubliée</span>')
+    expect(markup).toContain('<div class="lp-undo lu" role="status"><span>Page oubliée</span>')
     expect(markup).toContain('Annuler <kbd class="tk-kbd">⌘Z</kbd>')
     expect(list({ undo: null })).not.toContain('lp-undo')
   })
@@ -117,9 +124,25 @@ describe('ListPanel', () => {
     expect(list({ state: 'error', statusText: 'Lecture impossible.' })).not.toContain('Réessayer')
   })
 
-  it('takes the hue of the space as its accent', () => {
-    expect(list({ hue: 140 })).toMatch(/class="lp tk-panel tk-hue"[^>]*style="--hue:140"/)
-    expect(list()).not.toContain('tk-hue')
+  it('keeps the accent of the interface whatever the space: it takes no hue of its own (handoff § 0)', () => {
+    expect(list({ hue: 140 })).not.toMatch(/tk-hue|--hue/)
+  })
+
+  it('is 560 wide for a list and 720 for a tool with a preview, and draws a plain icon, not a pastille', () => {
+    expect(list()).toContain('data-width="560"')
+    expect(list({ width: 720 })).toContain('data-width="720"')
+    expect(list({ icon: 'archive' })).toMatch(/<span class="lp-icon" aria-hidden="true"><span class="lu-icon" data-size="16">/)
+    expect(list()).not.toContain('tk-glyph')
+  })
+
+  it('is drawn on the tokens of the new interface: the sheet frame, a counter in plain text, group titles in normal case, rows of 40 px', () => {
+    const rule = (selector: string): string => listPanelCss.split('\n').find((line) => line.startsWith(`${selector} {`)) ?? ''
+    expect(rule('.lp.lu')).toContain('border-radius: var(--r-feuille)')
+    expect(rule('.lp-head h2 .lp-count')).toContain('color: var(--texte-3)')
+    expect(rule('.lp-group h3')).not.toMatch(/text-transform|letter-spacing/)
+    expect(rule('.lp-group h3')).toContain('font-weight: var(--g-fort)')
+    expect(rule('.lp-row')).toContain('min-height: var(--ligne-liste)')
+    expect(rule('.lp-undo')).toContain('background: var(--inverse)')
   })
 
   it('names its filters as a group, and its rows with a main button each', () => {

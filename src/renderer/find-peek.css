@@ -8,8 +8,8 @@
  * The card follows the appearance of the window (`.dark` / `.light` on it) with its own variables, to be pointed at the shared tokens
  * once those are in. `--pk-accent` and `--pk-on-accent` come from the hue of the space. */
 .pk-host { position: fixed; inset: 0; background: transparent; user-select: none; }
-/* The page card turns 44 % darker; the sidebar is not touched. */
-.pk-scrim { position: absolute; border-radius: 10px; background: var(--fixed-000000-44); pointer-events: none; }
+/* The page card is dimmed by the veil of the sheets (§ 18.6: --voile); the sidebar is not touched. */
+.pk-scrim { position: absolute; border-radius: 10px; background: var(--voile); pointer-events: none; }
 @media (prefers-contrast: more) { .pk-scrim { background: var(--fixed-000000-60); } }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] .pk-scrim { background: var(--fixed-000000-60); }
@@ -42,8 +42,9 @@
 /* The actions, written out: the main one in the accent of the space, "Fermer" quiet. */
 .pk-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--pk-line-strong); border-radius: 8px; background: var(--pk-tile); color: var(--pk-text); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .pk-btn:hover { background: var(--pk-tile-hover); }
-.pk-btn.primary { background: var(--pk-accent); border-color: transparent; color: var(--pk-on-accent); }
-.pk-btn.primary:hover { background: var(--pk-accent); filter: brightness(0.94); }
+/* « Ouvrir en onglet » is the one main action of the bar: the accent of the interface (`lu` on the card gives it), not the hue of the space. */
+.pk-btn.primary { background: var(--accent); border-color: transparent; color: var(--sur-accent); }
+.pk-btn.primary:hover { background: var(--accent); filter: brightness(0.94); }
 .pk-btn.primary:focus-visible { outline-color: var(--pk-text); outline-offset: 2px; }
 .pk-btn.quiet { background: transparent; border-color: transparent; color: var(--pk-text-2); }
 .pk-btn.quiet:hover { background: var(--pk-tile); color: var(--pk-text); }

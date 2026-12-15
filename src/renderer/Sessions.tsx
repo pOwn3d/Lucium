@@ -5,7 +5,7 @@ import { SESSIONS_MAX, SESSION_NAME_MAX, SESSION_TABS_MAX, autoSessionName, clea
 import { sessionSourceTabs } from '@shared/sidebar'
 import { SPACE_UNDO_MS } from '@shared/space-manage'
 import { api, useSnapshot } from './api'
-import { ListGroup, ListPanel, TabGlyph, activeSpaceHue, useUndoQueue } from './templates'
+import { ListGroup, ListPanel, activeSpaceHue, useUndoQueue } from './templates'
 import './sessions.css'
 import { settingsPath } from '@shared/settings-path'
 
@@ -145,7 +145,7 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
   return (
     <ListPanel
       className="sessions"
-      icon={<TabGlyph />}
+      icon="window"
       title={t('sessions.sessions')}
       count={sessions.length}
       hue={activeSpaceHue(state.spaces, state.activeSpaceId)}

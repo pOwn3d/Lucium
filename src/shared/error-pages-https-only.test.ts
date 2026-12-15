@@ -26,7 +26,7 @@ describe('the page of « HTTPS seul »', () => {
     setLanguage('fr')
     const page = renderErrorPage(only)
     expect(page.body).not.toContain('<b>')
-    expect(page.body).toContain('Continuer en HTTP (non sécurisé)')
+    expect(page.body).toContain('Continuer en HTTP…')
     setLanguage('en')
   })
 

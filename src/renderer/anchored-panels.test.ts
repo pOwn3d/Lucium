@@ -185,7 +185,8 @@ describe('the history in two columns', () => {
     expect(view(['https://b.example.org/'])).not.toContain('Notes')
     expect(view(['day:2026-10-28'])).not.toContain('Tableau de bord')
     const none = html(createElement(HistoryView, { columns: historyColumns([], new Set(), null, false, at(28, 16)), query: '', onPick: () => undefined, onOpen: () => undefined, onForget: () => undefined }))
-    expect(none).toContain('Aucune page visitée.')
+    // The empty state of the redesign (handoff § 4.13): a title and one sentence, not a bare line.
+    expect(none).toContain('<b>Aucune page visitée</b><p>Les pages que vous ouvrez s’afficheront ici.</p>')
     expect(html(createElement(HistoryView, { columns: historyColumns([], new Set(), null, true, at(28, 16)), query: 'zzz', onPick: () => undefined, onOpen: () => undefined, onForget: () => undefined }))).toContain('Aucun résultat.')
   })
 

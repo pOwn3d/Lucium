@@ -246,7 +246,7 @@ export class PageErrors {
     const model = this.pending
     if (!model || this.wc.isDestroyed()) return
     this.pending = null
-    const shown: ErrorPageModel = model.kind === 'certificate' || model.kind === 'focus' || model.kind === 'unsafe' || model.kind === 'https-only' || model.kind === 'typo' ? { ...model, canGoBack: this.wc.navigationHistory.canGoBack() } : model
+    const shown: ErrorPageModel = model.kind === 'certificate' || model.kind === 'focus' || model.kind === 'unsafe' || model.kind === 'https-only' || model.kind === 'typo' || (model.kind === 'load' && model.name === 'ERR_BLOCKED_BY_CLIENT') ? { ...model, canGoBack: this.wc.navigationHistory.canGoBack() } : model
     this.shown = shown
     const page = renderErrorPage(shown)
     const markup = `<head>${page.head}</head><body>${page.body}</body>`
@@ -293,7 +293,7 @@ export class PageErrors {
       this.host.reload()
     } else if (action === 'retry' && shown.kind !== 'crash') {
       this.host.reload()
-    } else if (action === 'back' && (shown.kind === 'certificate' || shown.kind === 'status' || shown.kind === 'focus' || shown.kind === 'unsafe' || shown.kind === 'https-only' || shown.kind === 'typo')) {
+    } else if (action === 'back' && (shown.kind === 'certificate' || shown.kind === 'status' || shown.kind === 'focus' || shown.kind === 'unsafe' || shown.kind === 'https-only' || shown.kind === 'typo' || (shown.kind === 'load' && shown.canGoBack === true))) {
       this.host.goBack()
     } else if (action === 'home' && shown.kind === 'status') {
       // The home of the site the answer came from (its origin, a web address by construction): the page that answered goes, and so does our page with it.
@@ -316,6 +316,12 @@ export class PageErrors {
       // The way on: the host is let through for the run, then the address that was held is asked for again.
       typoGate.allow(shown.url)
       this.host.reload()
+    } else if (action === 'typo-similar' && shown.kind === 'typo') {
+      // The site the person knows, by its host name as the typo guard found it among their own sites: only a plain host name is opened, over https.
+      const target = `https://${shown.similar}/`
+      if (URL.canParse(target) && new URL(target).hostname === shown.similar.toLowerCase()) {
+        this.wc.loadURL(target).catch((error: unknown) => console.warn('[engine] cannot open the site the address looks like:', (error as Error).message))
+      }
     } else if (action === 'http' && shown.kind === 'https-only') {
       // The address the user asked for, in http: only this click opens it, once.
       this.host.continueOverHttp?.(shown.http)

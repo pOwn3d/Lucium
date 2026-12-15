@@ -45,4 +45,3 @@
 .sp-primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .sp-btn[disabled] { opacity: 0.55; cursor: not-allowed; }
 .share-pick kbd { font: var(--t-xs)/1 var(--font); padding: 2px 5px; border-radius: 4px; background: var(--tile-hover); color: inherit; }
-.sp-primary kbd { background: color-mix(in srgb, var(--on-accent) 22%, transparent); }

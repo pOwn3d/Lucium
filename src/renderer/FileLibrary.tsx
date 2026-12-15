@@ -8,8 +8,10 @@ import { formatWhen } from '@shared/engine-status'
 import { t, tp } from '@shared/i18n'
 import { platformOf, revealLabel } from '@shared/platform'
 import { api, useSnapshot } from './api'
-import { DownloadsIcon } from './sidebar-icons'
 import { ListEmpty, ListGroup, ListPanel, ListRow, activeSpaceHue } from './templates'
+import { IconButton } from './ui/controls'
+import { Banner } from './ui/surfaces'
+import { Icon as UiIcon } from './ui/Icon'
 import './file-library.css'
 
 const KIND_LABELS: Record<LibraryKind, () => string> = {
@@ -40,6 +42,8 @@ export function FileLibrary() {
   const [notice, setNotice] = useState('')
   const [kind, setKind] = useState<LibraryKind | 'all'>('all')
   const [query, setQuery] = useState('')
+  // The explanation that used to stand under the list sits behind the ⓘ of the header (handoff § 4.6).
+  const [info, setInfo] = useState(false)
 
   const ask = useCallback(async (request: LibraryRequest) => {
     try {
@@ -65,10 +69,11 @@ export function FileLibrary() {
   return (
     <ListPanel
       title={t('file-library.titre')}
-      icon={<DownloadsIcon />}
+      icon="library"
       count={view ? shown.length : undefined}
       hue={activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId)}
       className="filelibrary"
+      action={<IconButton icon="info" label={t('library.info.a11y')} pressed={info} onClick={() => setInfo(!info)} />}
       search={{ value: query, onChange: setQuery, label: t('file-library.rechercher-un-fichier'), placeholder: t('file-library.rechercher-un-fichier'), onSubmit: () => shown[0] && open(shown[0]) }}
       filtersRole="radiogroup"
       filtersLabel={t('file-library.filtrer-par-type')}
@@ -85,9 +90,13 @@ export function FileLibrary() {
           {t('file-library.ouvrir-le-dossier-des-captures')}
         </button>
       }
-      doneLabel={t('extpage.fermer')}
       onDone={() => act.closeOverlay()}
     >
+      {view && info && (
+        <div className="filelibrary-note">
+          <Banner gravity="info">{t('file-library.ce-que-la-liste-contient')}</Banner>
+        </div>
+      )}
       {notice && (
         <p className="tk-status error" role="alert">
           {notice}
@@ -98,10 +107,10 @@ export function FileLibrary() {
           {t('file-library.captures-illisibles')}
         </p>
       )}
-      {view && entries.length === 0 && <ListEmpty icon={<DownloadsIcon />} title={t('file-library.aucun-fichier')} hint={t('file-library.aucun-fichier-aide')} />}
+      {view && entries.length === 0 && <ListEmpty icon={<UiIcon name="library" size={20} />} title={t('file-library.aucun-fichier')} hint={t('file-library.aucun-fichier-aide')} />}
       {entries.length > 0 && shown.length === 0 && (
         <ListEmpty
-          icon={<DownloadsIcon />}
+          icon={<UiIcon name="search" size={20} />}
           title={t('file-library.aucun-resultat')}
           action={
             <button type="button" className="tk-btn" onClick={() => (setQuery(''), setKind('all'))}>
@@ -135,7 +144,6 @@ export function FileLibrary() {
         </ListGroup>
       )}
       {total > entries.length && <p className="tk-status">{tp('file-library.plus-anciens', total - entries.length)}</p>}
-      {view && <p className="filelibrary-note">{t('file-library.ce-que-la-liste-contient')}</p>}
     </ListPanel>
   )
 }

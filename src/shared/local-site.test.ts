@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import strip from '../renderer/local-site.css?raw'
 import { isDeveloperUrl } from './developer-mode'
 import { isLocalSiteAction, isLocalSiteUrl, localStripAddress, localStripPresent, localStripShown, LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT, stageAboveStrip } from './local-site'
 
@@ -90,6 +91,11 @@ describe('the strip of a local site', () => {
     expect(stageAboveStrip(stage, 1)).toEqual({ ...stage, height: 600 - LOCAL_STRIP_HEIGHT - LOCAL_STRIP_GAP })
     expect(stageAboveStrip(stage, 2).height).toBe(600 - 2 * (LOCAL_STRIP_HEIGHT + LOCAL_STRIP_GAP))
     expect(stageAboveStrip({ height: 10 }, 1).height).toBe(0)
+  })
+
+  it('is 28 px tall (design handoff § 18.7): the stylesheet and the room the shell keeps say the same', () => {
+    expect(LOCAL_STRIP_HEIGHT).toBe(28)
+    expect(strip).toMatch(/\.local-strip \{[^}]*height: 28px/)
   })
 
   it('knows its four actions and no other', () => {

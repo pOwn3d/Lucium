@@ -21,6 +21,8 @@ export interface ButtonProps {
   /** The button stays reachable, so that a tooltip can say why; it does nothing. */
   disabled?: boolean
   autoFocus?: boolean
+  /** A stable name for what the button does, for the checks that drive the window (the text of a button changes with the language). */
+  dataAction?: string
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
@@ -30,9 +32,9 @@ const guard = (off: boolean, onClick?: (event: MouseEvent<HTMLButtonElement>) =>
   else onClick?.(event)
 }
 
-export function Button({ children, variant = 'secondary', large, type = 'button', icon, busy, disabled, autoFocus, onClick }: ButtonProps) {
+export function Button({ children, variant = 'secondary', large, type = 'button', icon, busy, disabled, autoFocus, dataAction, onClick }: ButtonProps) {
   return (
-    <button type={type} className={`lu lu-btn ${variant}${large ? ' large' : ''}`} aria-disabled={disabled || undefined} aria-busy={busy || undefined} data-autofocus={autoFocus || undefined} onClick={guard(Boolean(disabled || busy), onClick)}>
+    <button type={type} className={`lu lu-btn ${variant}${large ? ' large' : ''}`} aria-disabled={disabled || undefined} aria-busy={busy || undefined} data-autofocus={autoFocus || undefined} data-action={dataAction} onClick={guard(Boolean(disabled || busy), onClick)}>
       {busy ? <span className="lu-spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
       {children}
     </button>
@@ -47,12 +49,14 @@ export interface IconButtonProps {
   keys?: string[]
   disabled?: boolean
   pressed?: boolean
+  /** A stable name for the action, for the checks that drive the window. */
+  dataAction?: string
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
-export function IconButton({ icon, label, keys, disabled, pressed, onClick }: IconButtonProps) {
+export function IconButton({ icon, label, keys, disabled, pressed, dataAction, onClick }: IconButtonProps) {
   return (
-    <button type="button" className="lu lu-icon-btn" aria-label={label} aria-disabled={disabled || undefined} aria-pressed={pressed} {...tipProps(label, keys)} onClick={guard(Boolean(disabled), onClick)}>
+    <button type="button" className="lu lu-icon-btn" aria-label={label} aria-disabled={disabled || undefined} aria-pressed={pressed} data-action={dataAction} {...tipProps(label, keys)} onClick={guard(Boolean(disabled), onClick)}>
       <Icon name={icon} />
     </button>
   )
@@ -86,11 +90,11 @@ export function Field({ label, hideLabel, error, onChange, ...input }: FieldProp
 }
 
 /** The search field of a header: 26 px, a magnifier, its label for screen readers. */
-export function SearchField({ label, value, onChange, autoFocus }: { label: string; value: string; onChange: (value: string) => void; autoFocus?: boolean }) {
+export function SearchField({ label, value, onChange, autoFocus, onEnter }: { label: string; value: string; onChange: (value: string) => void; autoFocus?: boolean; onEnter?: () => void }) {
   return (
     <span className="lu lu-search">
       <Icon name="search" />
-      <input type="search" aria-label={label} placeholder={label} value={value} data-autofocus={autoFocus || undefined} onChange={(event) => onChange(event.target.value)} />
+      <input type="search" aria-label={label} placeholder={label} value={value} data-autofocus={autoFocus || undefined} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && onEnter && (event.preventDefault(), onEnter())} />
     </span>
   )
 }

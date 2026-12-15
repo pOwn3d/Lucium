@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FIND_TEXT_MAX, REGEX_ERROR_DETAILS, REGEX_ERROR_LABELS, REGEX_PATTERN_MAX, NO_FIND_TOGGLES, allowedFindOptions, findCounterText, findPanelFor, findPattern, findRequest, parseFindOptions, usesOwnEngine } from './regex-find'
+import { FIND_TEXT_MAX, REGEX_ERROR_DETAILS, REGEX_ERROR_LABELS, REGEX_PATTERN_MAX, NO_FIND_TOGGLES, allowedFindOptions, findCounterText, findHasNoMatch, findPanelFor, findPattern, findRequest, parseFindOptions, usesOwnEngine } from './regex-find'
 import { FIND_PANEL, FIND_PANEL_WIDE } from './ipc'
 
 describe('parseFindOptions', () => {
@@ -20,10 +20,21 @@ describe('parseFindOptions', () => {
 
 describe('findCounterText', () => {
   it('says ordinal and count, with a "+" when the count stopped', () => {
-    expect(findCounterText({ matches: 12, ordinal: 3 })).toBe('3/12')
-    expect(findCounterText({ matches: 2000, ordinal: 1, more: true })).toBe('1/2000+')
-    expect(findCounterText(null)).toBe('0/0')
-    expect(findCounterText(undefined)).toBe('0/0')
+    expect(findCounterText({ matches: 12, ordinal: 3 })).toBe('3 sur 12')
+    expect(findCounterText({ matches: 2000, ordinal: 1, more: true })).toBe('1 sur 2000+')
+  })
+
+  it('says "Aucun résultat" for an answered search with no match, and nothing while no answer came', () => {
+    expect(findCounterText({ matches: 0, ordinal: 0 })).toBe('Aucun résultat')
+    expect(findCounterText(null)).toBe('')
+    expect(findCounterText(undefined)).toBe('')
+  })
+
+  it('puts the field in the danger state for an answered miss only', () => {
+    expect(findHasNoMatch({ matches: 0 })).toBe(true)
+    expect(findHasNoMatch({ matches: 3 })).toBe(false)
+    expect(findHasNoMatch({ matches: 0, error: 'invalid' })).toBe(false)
+    expect(findHasNoMatch(null)).toBe(false)
   })
 
   it('says why there is no count, for each reason', () => {

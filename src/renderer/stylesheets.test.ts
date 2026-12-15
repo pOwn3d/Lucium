@@ -115,6 +115,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   // The view of the menu of a page drawn by Lucium: a transparent cover, the menu's look is ui/ui.css.
   'drawn-menu.css': {},
   'call-window.css': {},
+  // The place of a page whose call is in the mini window: the empty state of the new interface and the notes under it.
+  'call-away.css': {},
   'find-peek.css': {},
   'split-drop.css': {},
   // The ring of the resources at the foot of the sidebar and its panel (the function resource-gauge).
@@ -268,7 +270,8 @@ describe('the sheets of the templates', () => {
   })
 
   it('refer only to tokens or to their own properties', () => {
-    const tokens = declared(tokensCss)
+    // The panels of a list read the tokens of the new interface (their root carries `lu`): ui-tokens.css counts as a sheet of tokens.
+    const tokens = new Set([...declared(tokensCss), ...declared(uiSheets['./ui/ui-tokens.css']!)])
     for (const [name, sheet] of Object.entries(templateSheets)) {
       const own = declared(sheet)
       expect(used(sheet).filter((property) => !tokens.has(property) && !own.has(property)), name).toEqual([])

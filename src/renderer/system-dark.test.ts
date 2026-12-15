@@ -85,10 +85,10 @@ describe('the card of a peek over a space whose appearance is automatic', () => 
     expect(state.spaces[0]?.theme.appearance ?? 'auto').toBe('auto')
     holder.snapshot = { state, peek: { url: 'https://exemple.org/page', title: 'Page' } } as unknown as UiSnapshot
     mounted = mount(createElement(PeekHeader, { rect: { x: 0, y: 0, width: 800, height: 600 } }))
-    expect(card()).toBe('pk-card light')
+    expect(card()).toBe('pk-card lu light')
     now.turn(true)
-    expect(card()).toBe('pk-card dark')
+    expect(card()).toBe('pk-card lu dark')
     now.turn(false)
-    expect(card()).toBe('pk-card light')
+    expect(card()).toBe('pk-card lu light')
   })
 })

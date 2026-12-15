@@ -2,7 +2,7 @@
 // (`kind: 'space'`). The interface is given a skeleton state meanwhile (shared/lock.ts, redactForLock): there is nothing behind this to uncover.
 // A phrase typed here goes to the main process, which checks it against the hash it keeps; Touch ID, where the Mac has it, is asked for first.
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import type { Space } from '@shared/model'
 import type { LockTarget } from '@shared/lock'
 import { PASSPHRASE_MAX_LENGTH, type UiSnapshot } from '@shared/ipc'
@@ -10,15 +10,10 @@ import { spaceGlyph } from '@shared/space-icon'
 import { resolveAppearance, themeVars } from '@shared/theme'
 import { api } from './api'
 import { useCountdown } from './use-countdown'
+import { Icon } from './ui/Icon'
+import './ui/ui.css'
 import './lock.css'
-import { t } from '@shared/i18n'
-
-const LOCK_ICON = (
-  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="5" y="10.500" width="14" height="9.500" rx="2" />
-    <path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" />
-  </svg>
-)
+import { t, tp } from '@shared/i18n'
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -40,6 +35,9 @@ export function LockScreen({ snapshot, kind, space, systemDark }: { snapshot: Ui
   const [until, setUntil] = useState(() => Date.now() + (lock?.retryInMs ?? 0))
   const seconds = useCountdown(until)
   const asked = useRef(false)
+  const fieldId = useId()
+  // A refused phrase shakes the field twice (lock.css, which leaves it still for « Réduire les animations »); the class goes when the shake ends.
+  const [shaking, setShaking] = useState(false)
 
   const unlock = async (withPhrase: string | undefined) => {
     setBusy(true)
@@ -47,6 +45,7 @@ export function LockScreen({ snapshot, kind, space, systemDark }: { snapshot: Ui
       const reply = await api().lockUnlock({ target, ...(withPhrase !== undefined ? { phrase: withPhrase } : {}) })
       if (!reply.ok) {
         setMessage(reply.message)
+        if (withPhrase !== undefined) setShaking(true)
         if (reply.retryInMs) setUntil(Date.now() + reply.retryInMs)
       }
     } catch (error) {
@@ -68,9 +67,15 @@ export function LockScreen({ snapshot, kind, space, systemDark }: { snapshot: Ui
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // What the lock hides, said by the name of the space on screen and the number of the others (design handoff § 12.1); a locked space names itself.
+  const themedSpace = space ?? snapshot.state.spaces.find((s) => s.id === snapshot.state.activeSpaceId) ?? snapshot.state.spaces[0]
+  const others = Math.max(0, snapshot.state.spaces.length - 1)
+  const covered = themedSpace ? (others > 0 ? tp('lock-screen.espace-name-et-n-autres', others, { name: themedSpace.name }) : t('lock-screen.espace-name', { name: themedSpace.name })) : ''
+  const touchId = lock?.touchId === true
+
   const card = (
     <form
-      className="lock-card"
+      className="lu lock-card"
       aria-label={kind === 'app' ? t('lock-screen.lucium-est-verrouille') : t('lock-screen.name-est-verrouille', { name: space?.name ?? t('lock-screen.cet-espace') })}
       onSubmit={(e) => {
         e.preventDefault()
@@ -83,21 +88,37 @@ export function LockScreen({ snapshot, kind, space, systemDark }: { snapshot: Ui
         if (phrase !== '' && seconds === 0 && !busy) void unlock(phrase)
       }}
     >
-      <div className="lock-icon">{LOCK_ICON}</div>
+      <div className="lock-tile">
+        <Icon name="lock" size={24} />
+      </div>
       <h1>{kind === 'app' ? t('lock-screen.lucium-est-verrouille') : `${space ? spaceGlyph(space) : ''} ${t('lock-screen.name-est-verrouille', { name: space?.name ?? t('lock-screen.cet-espace') })}`}</h1>
-      <p className="lock-sub">{kind === 'app' ? t('lock-screen.saisissez-la-phrase-du-verrou-pour-afficher-vos') : t('lock-screen.ses-onglets-sont-masques-et-ses-pages-en-veille')}</p>
-      <input
-        className="lock-field"
-        type="password"
-        aria-label={t('lock-settings.phrase-du-verrou')}
-        placeholder={t('lock-settings.phrase-du-verrou')}
-        autoFocus
-        autoComplete="off"
-        spellCheck={false}
-        maxLength={PASSPHRASE_MAX_LENGTH}
-        value={phrase}
-        onChange={(e) => setPhrase(e.target.value)}
-      />
+      <p className="lock-sub">{kind === 'app' ? covered : t('lock-screen.ses-onglets-sont-masques-et-ses-pages-en-veille')}</p>
+      {touchId && (
+        <button type="button" className="lu lu-btn primary large lock-button" data-touch-id="" aria-busy={busy || undefined} disabled={busy} onClick={() => void unlock(undefined)}>
+          <Icon name="unlock" />
+          {t('lock-screen.deverrouiller-avec-touch-id')}
+        </button>
+      )}
+      <div className="lock-phrase">
+        {/* With Touch ID the field is the other way in and says so; without it, it is the way in and its name is for screen readers only. */}
+        <label htmlFor={fieldId} className={touchId ? 'lock-label' : 'lu-sr'}>
+          {touchId ? t('lock-screen.ou-saisir-la-phrase-du-verrou') : t('lock-settings.phrase-du-verrou')}
+        </label>
+        <input
+          id={fieldId}
+          className={shaking ? 'lock-field shake' : 'lock-field'}
+          type="password"
+          placeholder={t('lock-settings.phrase-du-verrou')}
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={PASSPHRASE_MAX_LENGTH}
+          value={phrase}
+          aria-invalid={message ? true : undefined}
+          onAnimationEnd={() => setShaking(false)}
+          onChange={(e) => setPhrase(e.target.value)}
+        />
+      </div>
       {(message || seconds > 0) && (
         // The alert is said once, when it comes. The seconds that tick are a timer, which a screen reader reads on demand and never by itself:
         // as plain text of the alert they were said again at every second of the wait.
@@ -110,25 +131,19 @@ export function LockScreen({ snapshot, kind, space, systemDark }: { snapshot: Ui
           )}
         </p>
       )}
-      <div className="lock-actions">
-        {lock?.touchId && (
-          <button type="button" className="lock-button" disabled={busy} onClick={() => void unlock(undefined)}>
-            Touch ID
-          </button>
-        )}
-        <button type="submit" className="lock-button primary" disabled={busy || phrase === '' || seconds > 0}>
-          {t('lock-screen.deverrouiller')}
-        </button>
-      </div>
+      {/* The main action is Touch ID where there is one; the phrase's button is then the second one, and the main action without it. */}
+      <button type="submit" className={`lu lu-btn ${touchId ? 'secondary' : 'primary large'} lock-button`} disabled={busy || phrase === '' || seconds > 0}>
+        {t('lock-screen.deverrouiller')}
+      </button>
     </form>
   )
 
-  if (kind === 'space') return <div className="lock-stage">{card}</div>
-  const themed = space ?? snapshot.state.spaces.find((s) => s.id === snapshot.state.activeSpaceId) ?? snapshot.state.spaces[0]
+  if (kind === 'space') return <div className="lu lock-stage">{card}</div>
+  const themed = themedSpace
   const appearance = themed ? resolveAppearance(themed.theme, systemDark) : 'dark'
   const style = themed ? ({ ...themeVars(themed.theme, appearance) } as CSSProperties) : undefined
   return (
-    <div className={`shell ${appearance} lock-app`} style={style}>
+    <div className={`lu shell ${appearance} lock-app`} style={style}>
       {card}
     </div>
   )

@@ -5,6 +5,9 @@ import { hostOf } from '@shared/url'
 import { api, useSnapshot } from './api'
 import { useNoticeHold } from './notice-hold'
 import { useUndoQueue } from './templates/useUndoQueue'
+import { Button, IconButton, SearchField } from './ui/controls'
+import { Icon } from './ui/Icon'
+import { Sheet, EmptyState, ListRow } from './ui/surfaces'
 import './read-later.css'
 
 /** The icon of a saved page: its favicon, or the initial of its site when it has none (or the image cannot be shown). */
@@ -44,6 +47,8 @@ export function ReadLater() {
   const nameEnded = useRef(false)
   const [dragged, setDragged] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
+  // The row that shows its actions (design handoff § 4.12): the one the pointer or the keyboard chose last. The keyboard reaches the actions by choosing the row.
+  const [chosen, setChosen] = useState<string | null>(null)
   // The ages are computed once per opening of the panel: they do not need to tick while it is on screen.
   const [now] = useState(() => Date.now())
   const undo = useUndoQueue()
@@ -93,16 +98,13 @@ export function ReadLater() {
   // A copy whose entry is gone (removed from another window) or whose setting went off is no longer shown.
   if (reading && offline && list.some((item) => item.id === reading.id)) {
     return (
-      <div className="card readlater reading" role="dialog" aria-label={t('read-later.copie-hors-ligne-de-title', { title: reading.title })}>
-        <div className="row between readlater-reading-head">
-          <button type="button" className="link-button" autoFocus data-action="back" onClick={() => setReading(null)}>
-            {t('read-later.retour-a-la-liste')}
-          </button>
-          <span className="muted">{t('read-later.texte-seul-sans-images-ni-liens')}</span>
+      <Sheet width={720} icon="book" title={t('read-later.copie-hors-ligne-de-title', { title: reading.title })} footStart={<Button variant="text" autoFocus dataAction="back" onClick={() => setReading(null)}>{t('read-later.retour-a-la-liste')}</Button>} actions={<Button variant="primary" onClick={() => act.closeOverlay()}>{t('templates.fermer')}</Button>} onCancel={() => act.closeOverlay()}>
+        <div className="readlater readlater-reading">
+          <p className="readlater-reading-note">{t('read-later.texte-seul-sans-images-ni-liens')}</p>
+          {/* No script, no navigation, no network: an empty sandbox, and the document's own policy. */}
+          <iframe className="readlater-copy" sandbox="" srcDoc={reading.document} title={t('read-later.copie-hors-ligne-de-title', { title: reading.title })} />
         </div>
-        {/* No script, no navigation, no network: an empty sandbox, and the document's own policy. */}
-        <iframe className="readlater-copy" sandbox="" srcDoc={reading.document} title={t('read-later.copie-hors-ligne-de-title', { title: reading.title })} />
-      </div>
+      </Sheet>
     )
   }
 
@@ -136,45 +138,19 @@ export function ReadLater() {
   const stepButton = (item: ReadLaterItem, group: readonly ReadLaterItem[], direction: 'up' | 'down') => {
     const step = readLaterStep(group, item.id, direction)
     return (
-      <button
-        className="readlater-button readlater-step"
-        data-action={direction === 'up' ? 'move-up' : 'move-down'}
-        aria-label={t(direction === 'up' ? 'read-later.monter-name' : 'read-later.descendre-name', { name: item.title })}
-        title={t(direction === 'up' ? 'read-later.monter' : 'read-later.descendre')}
+      <IconButton
+        icon={direction === 'up' ? 'arrow-up' : 'arrow-down'}
+        label={t(direction === 'up' ? 'read-later.monter-name' : 'read-later.descendre-name', { name: item.title })}
+        dataAction={direction === 'up' ? 'move-up' : 'move-down'}
         disabled={step === null}
         onClick={() => step && move(item.id, item.folderId ?? null, step.beforeId)}
-      >
-        <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d={direction === 'up' ? 'm2.500 7.500 3.500-4 3.500 4' : 'm2.500 4.500 3.500 4 3.500-4'} />
-        </svg>
-      </button>
+      />
     )
   }
 
-  const row = (item: ReadLaterItem, _index: number, group: readonly ReadLaterItem[]) => (
-    <li
-      key={item.id}
-      className={`readlater-row${dragged === item.id ? ' dragging' : ''}${over === `before:${item.id}` ? ' drop-before' : ''}`}
-      data-id={item.id}
-      draggable={useFolders && !filtering}
-      onDragStart={(e) => {
-        e.dataTransfer.setData(DRAG_READLATER_TYPE, item.id)
-        e.dataTransfer.effectAllowed = 'move'
-        setDragged(item.id)
-      }}
-      onDragEnd={() => {
-        setDragged(null)
-        setOver(null)
-      }}
-      {...(useFolders ? dropHandlers({ key: `before:${item.id}`, folderId: item.folderId ?? null, beforeId: item.id }) : {})}
-    >
-      <ItemIcon item={item} />
-      <span className="readlater-text" title={item.url}>
-        <span className="readlater-title">{item.title}</span>
-        <span className="readlater-meta">
-          {hostOf(item.url)} · {readLaterAge(item.savedAt, now)}
-        </span>
-      </span>
+  // The actions of a row are those of the chosen row alone (§ 4.12): the keyboard reaches them by choosing the row, which its main button does when it takes the focus.
+  const rowActions = (item: ReadLaterItem, group: readonly ReadLaterItem[]) => (
+    <span className="readlater-actions">
       {useFolders && folders.length > 0 && (
         <select
           className="readlater-folder-select"
@@ -194,21 +170,46 @@ export function ReadLater() {
       {useFolders && !filtering && stepButton(item, group, 'up')}
       {useFolders && !filtering && stepButton(item, group, 'down')}
       {copies.has(item.id) && (
-        <button className="readlater-button" data-action="read-offline" aria-label={t('read-later.lire-hors-ligne-name', { name: item.title })} onClick={() => readOffline(item)}>
+        <Button variant="text" dataAction="read-offline" onClick={() => readOffline(item)}>
           {t('read-later.lire-hors-ligne')}
-        </button>
+        </Button>
       )}
-      <button className="readlater-button" data-action="open" aria-label={t('read-later.ouvrir-name', { name: item.title })} onClick={() => open(item.id)}>
+      <Button variant="secondary" dataAction="open" onClick={() => open(item.id)}>
         {t('read-later.ouvrir')}
-      </button>
-      <button
-        className="readlater-button danger"
-        data-action="remove"
-        aria-label={t('read-later.supprimer-name', { name: item.title })}
-        onClick={() => undo.remove(item.id, t('read-later.page-retiree-title', { title: item.title }), () => void act.dispatch({ type: 'readlater/remove', id: item.id }))}
-      >
+      </Button>
+      <Button variant="text-danger" dataAction="remove" onClick={() => undo.remove(item.id, t('read-later.page-retiree-title', { title: item.title }), () => void act.dispatch({ type: 'readlater/remove', id: item.id }))}>
         {t('read-later.supprimer')}
-      </button>
+      </Button>
+    </span>
+  )
+
+  const row = (item: ReadLaterItem, _index: number, group: readonly ReadLaterItem[]) => (
+    <li
+      key={item.id}
+      className={`readlater-row${dragged === item.id ? ' dragging' : ''}${over === `before:${item.id}` ? ' drop-before' : ''}`}
+      data-id={item.id}
+      title={item.url}
+      draggable={useFolders && !filtering}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DRAG_READLATER_TYPE, item.id)
+        e.dataTransfer.effectAllowed = 'move'
+        setDragged(item.id)
+      }}
+      onDragEnd={() => {
+        setDragged(null)
+        setOver(null)
+      }}
+      {...(useFolders ? dropHandlers({ key: `before:${item.id}`, folderId: item.folderId ?? null, beforeId: item.id }) : {})}
+    >
+      <ListRow
+        icon={<ItemIcon item={item} />}
+        title={item.title}
+        subtitle={`${hostOf(item.url)} · ${readLaterAge(item.savedAt, now)}`}
+        selected={chosen === item.id}
+        onSelect={() => setChosen(item.id)}
+        onOpen={() => open(item.id)}
+        action={rowActions(item, group)}
+      />
     </li>
   )
 
@@ -230,19 +231,18 @@ export function ReadLater() {
       <li key={folder.id} className="readlater-folder" data-folder={folder.id}>
         <div className={`readlater-folder-head${over === `into:${folder.id}` ? ' drop-into' : ''}`} {...dropHandlers({ key: `into:${folder.id}`, folderId: folder.id })}>
           <button
+            type="button"
             className="readlater-fold"
             data-action="fold"
             aria-expanded={!folded}
             aria-label={folded ? t('read-later.deplier-name', { name: folder.name }) : t('read-later.replier-name', { name: folder.name })}
             onClick={() => void act.dispatch({ type: 'readlater-folder/collapse', id: folder.id, collapsed: !folded })}
           >
-            <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d={folded ? 'm4.500 2.500 4 3.500-4 3.500' : 'm2.500 4.500 3.500 4 3.500-4'} />
-            </svg>
+            <Icon name={folded ? 'chevron-right' : 'chevron'} />
           </button>
           {editing ? (
             <input
-              className="field readlater-folder-name"
+              className="readlater-folder-name"
               aria-label={t('sidebar.nom-du-dossier')}
               autoFocus
               maxLength={READ_LATER_FOLDER_NAME_MAX}
@@ -260,24 +260,20 @@ export function ReadLater() {
             />
           ) : (
             <span className="readlater-folder-title" onDoubleClick={beginRename}>
-              {folder.name} <span className="muted">{items.length}</span>
+              {folder.name} <span className="readlater-folder-count">{items.length}</span>
             </span>
           )}
-          <button className="readlater-button" data-action="rename-folder" aria-label={t('read-later.renommer-le-dossier', { name: folder.name })} onClick={beginRename}>
+          <Button variant="text" dataAction="rename-folder" onClick={beginRename}>
             {t('read-later.renommer')}
-          </button>
-          <button
-            className="readlater-button danger"
-            data-action="delete-folder"
-            aria-label={t('read-later.supprimer-le-dossier-name', { name: folder.name })}
-            title={t('read-later.les-pages-du-dossier-restent-dans-la-liste')}
-            onClick={() => void act.dispatch({ type: 'readlater-folder/delete', id: folder.id })}
-          >
+            <span className="lu-sr"> {folder.name}</span>
+          </Button>
+          <Button variant="text-danger" dataAction="delete-folder" onClick={() => void act.dispatch({ type: 'readlater-folder/delete', id: folder.id })}>
             {t('read-later.supprimer')}
-          </button>
+            <span className="lu-sr"> {folder.name}</span>
+          </Button>
         </div>
         {!folded && items.length > 0 && <ul className="readlater-list inner">{items.map(row)}</ul>}
-        {!folded && items.length === 0 && !filtering && <p className="muted readlater-empty folder-empty">{t('read-later.glissez-des-pages-ici')}</p>}
+        {!folded && items.length === 0 && !filtering && <p className="readlater-empty folder-empty">{t('read-later.glissez-des-pages-ici')}</p>}
       </li>
     )
   }
@@ -291,39 +287,63 @@ export function ReadLater() {
   // A search hides the folders that hold nothing it found.
   const visibleFolders = groups.folders.filter((g) => !filtering || g.items.length > 0)
 
+  // The foot (§ 9): « Tout effacer… » at the left, « Fermer » alone at the right. « Annuler » takes the place « Tout effacer… » had: the second click of a double
+  // click lands on it, not on the button that empties the list.
+  const footStart = confirmClear ? (
+    <span className="readlater-foot-start">
+      <Button variant="text" dataAction="clear-cancel" onClick={() => setConfirmClear(false)}>
+        {t('read-later.annuler')}
+      </Button>
+      <Button
+        variant="danger"
+        dataAction="clear-confirm"
+        onClick={() => {
+          setConfirmClear(false)
+          undo.remove(CLEARED, t('read-later.liste-videe'), () => void act.dispatch({ type: 'readlater/clear' }))
+        }}
+      >
+        {tp('read-later.retirer-les-pages', list.length)}
+      </Button>
+    </span>
+  ) : (
+    <Button variant="text-danger" dataAction="clear" disabled={list.length === 0} onClick={() => setConfirmClear(true)}>
+      {t('read-later.tout-effacer')}
+    </Button>
+  )
+
   return (
-    <div className="card readlater" role="dialog" aria-label={t('menu.lire-plus-tard')}>
-      <h2>
-        {t('menu.lire-plus-tard')} <span className="muted readlater-count">{filtering ? `${shown.length} / ${list.length}` : list.length}</span>
-      </h2>
-      {list.length > 0 && (
-        <input
-          className="field"
-          autoFocus
-          spellCheck={false}
-          aria-label={t('read-later.filtrer-la-liste')}
-          placeholder={t('read-later.filtrer-la-liste')}
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && shown[0] && open(shown[0].id)}
-        />
-      )}
+    <Sheet
+      width={560}
+      icon="book"
+      title={t('menu.lire-plus-tard')}
+      count={filtering ? `${shown.length} / ${list.length}` : String(list.length)}
+      tools={list.length > 0 ? <SearchField label={t('read-later.filtrer-la-liste')} value={filter} onChange={setFilter} autoFocus onEnter={() => shown[0] && open(shown[0].id)} /> : undefined}
+      footStart={footStart}
+      actions={
+        <Button variant="primary" onClick={() => act.closeOverlay()}>
+          {t('templates.fermer')}
+        </Button>
+      }
+      onCancel={() => act.closeOverlay()}
+    >
+      <div className="readlater">
       {useFolders && (
         <div className="readlater-tools">
           {naming === null ? (
-            <button
-              className="link-button"
-              data-action="new-folder"
+            <Button
+              variant="text"
+              icon="folder-plus"
+              dataAction="new-folder"
               onClick={() => {
                 nameEnded.current = false
                 setNaming('')
               }}
             >
               {t('read-later.nouveau-dossier')}
-            </button>
+            </Button>
           ) : (
             <input
-              className="field readlater-folder-name"
+              className="readlater-folder-name"
               data-field="new-folder"
               autoFocus
               aria-label={t('read-later.nom-du-nouveau-dossier')}
@@ -345,10 +365,16 @@ export function ReadLater() {
         </div>
       )}
       {list.length === 0 && folders.length === 0 && (
-        <p className="muted readlater-empty">{t('read-later.aucune-page-enregistree')}</p>
+        <EmptyState icon="book" title={t('read-later.rien-a-lire-plus-tard')}>
+          {t('read-later.vide-explication')}
+        </EmptyState>
       )}
-      {unreadable && <p className="muted readlater-empty" role="alert">{unreadable}</p>}
-      {list.length > 0 && shown.length === 0 && <p className="muted readlater-empty">{t('manage-panels.aucun-resultat')}</p>}
+      {unreadable && (
+        <p className="readlater-empty" role="alert">
+          {unreadable}
+        </p>
+      )}
+      {list.length > 0 && shown.length === 0 && <p className="readlater-empty">{t('manage-panels.aucun-resultat')}</p>}
       <ul className="readlater-list">
         {useFolders ? (
           <>
@@ -367,39 +393,13 @@ export function ReadLater() {
       {undo.notice && (
         <div className="readlater-undo" role="status" {...undoHold}>
           <span className="readlater-undo-text">{undo.notice.message}</span>
-          <button type="button" className="link-button" data-action="undo" onClick={() => undo.undo()}>
+          <button type="button" className="readlater-undo-action" data-action="undo" onClick={() => undo.undo()}>
             {t('templates.annuler')}
           </button>
         </div>
       )}
-      <div className="row between">
-        {confirmClear ? (
-          <span className="row tight">
-            {/* « Annuler » takes the place « Tout effacer » had: the second click of a double click lands on it, not on the button that empties the list. */}
-            <button className="link-button" data-action="clear-cancel" onClick={() => setConfirmClear(false)}>
-              {t('read-later.annuler')}
-            </button>
-            <button
-              className="button readlater-confirm"
-              data-action="clear-confirm"
-              onClick={() => {
-                setConfirmClear(false)
-                undo.remove(CLEARED, t('read-later.liste-videe'), () => void act.dispatch({ type: 'readlater/clear' }))
-              }}
-            >
-              {tp('read-later.retirer-les-pages', list.length)}
-            </button>
-          </span>
-        ) : (
-          <button className="link-button" data-action="clear" disabled={list.length === 0} onClick={() => setConfirmClear(true)}>
-            {t('read-later.tout-effacer')}
-          </button>
-        )}
-        <button className="button primary" onClick={() => act.closeOverlay()}>
-          {t('settings.termine')}
-        </button>
       </div>
-    </div>
+    </Sheet>
   )
 }
 

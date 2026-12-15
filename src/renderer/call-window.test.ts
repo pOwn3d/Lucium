@@ -81,6 +81,15 @@ describe('the place of the page of a call that is out', () => {
     expect(asked).toEqual([['meet', 'back'], ['meet', 'show']])
   })
 
+  it('is the empty state of the new interface: « Ramener l’appel ici » is the main button, « Montrer la mini-fenêtre » the second one', () => {
+    const host = render(createElement(CallAway, { tabId: 'meet', onTop: true }))
+    expect(host.querySelector('.lu-empty h3')?.textContent).toBe(t('call-window.dans-la-mini-fenetre'))
+    const buttons = [...host.querySelectorAll('.floating-away-actions button')]
+    expect(buttons.map((button) => button.textContent)).toEqual([t('call-window.ramener-ici'), t('call-window.montrer')])
+    expect(buttons[0]!.className).toContain('primary')
+    expect(buttons[1]!.className).not.toContain('primary')
+  })
+
   it('says the window may go behind where the system does not hold it on top', () => {
     expect(render(createElement(CallAway, { tabId: 'meet', onTop: false })).textContent).toContain(t('call-window.derriere'))
   })

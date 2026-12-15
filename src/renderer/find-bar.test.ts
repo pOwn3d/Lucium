@@ -18,9 +18,9 @@ import { FindBar } from './Panels'
 
 let mounted: Mounted | null = null
 
-function bar(findRegex: boolean) {
+function bar(findRegex: boolean, find: unknown = null) {
   const base = createInitialState({ now: 0, newId: () => 'x' })
-  holder.snapshot = { state: { ...base, settings: { ...base.settings, findRegex } }, find: null }
+  holder.snapshot = { state: { ...base, settings: { ...base.settings, findRegex } }, find }
   mounted = mount(createElement(FindBar))
   return mounted.container
 }
@@ -73,5 +73,39 @@ describe('the buttons of the find bar', () => {
     expect(holder.finds).toEqual([])
     type(container.querySelector<HTMLInputElement>('.fb-input')!, 'a+')
     expect(holder.finds.at(-1)).toEqual(['a+', { regex: true }])
+  })
+})
+
+describe('the counter of the find bar (design handoff § 18.6)', () => {
+  it('reads « 3 sur 12 » and keeps the field in its normal state', () => {
+    const container = bar(false, { text: 'a', matches: 12, ordinal: 3 })
+    type(container.querySelector<HTMLInputElement>('.fb-input')!, 'a')
+    expect(container.querySelector('.fb-count')!.textContent).toBe('3 sur 12')
+    expect(container.querySelector('.fb-field')!.classList.contains('none')).toBe(false)
+    expect(container.querySelector('.fb-input')!.hasAttribute('aria-invalid')).toBe(false)
+  })
+
+  it('says « Aucun résultat » for a miss, takes the danger contour, and announces it in a region that stays in the page', () => {
+    const container = bar(false, { text: 'zzz', matches: 0, ordinal: 0 })
+    type(container.querySelector<HTMLInputElement>('.fb-input')!, 'zzz')
+    expect(container.querySelector('.fb-count')!.textContent).toBe('Aucun résultat')
+    expect(container.querySelector('.fb-field')!.classList.contains('none')).toBe(true)
+    expect(container.querySelector('.fb-input')!.getAttribute('aria-invalid')).toBe('true')
+    expect(container.querySelector('[role="status"]')!.textContent).toBe('Aucun résultat')
+    // The drawn counter is hidden from screen readers: the region is the one that speaks, so the miss is said once.
+    expect(container.querySelector('.fb-count')!.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('does not claim a miss while the search has not answered yet', () => {
+    const container = bar(false, null)
+    type(container.querySelector<HTMLInputElement>('.fb-input')!, 'abc')
+    expect(container.querySelector('.fb-field')!.classList.contains('none')).toBe(false)
+    expect(container.querySelector('[role="status"]')!.textContent).toBe('')
+  })
+
+  it('draws its arrows and its close button with the icons of the new family', () => {
+    const container = bar(false, { text: 'a', matches: 2, ordinal: 1 })
+    type(container.querySelector<HTMLInputElement>('.fb-input')!, 'a')
+    for (const selector of ['.fb-prev', '.fb-next', '.fb-close']) expect(container.querySelector(`${selector} .lu-icon svg`), selector).not.toBeNull()
   })
 })

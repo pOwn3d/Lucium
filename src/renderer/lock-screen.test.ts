@@ -1,0 +1,87 @@
+// The lock screen (LockScreen.tsx, design handoff § 12.1) drawn with no window: the tile and the words of the card, the way in (Touch ID as the main
+// action where there is one, the phrase otherwise), and the sheet that carries no colour of its own.
+
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLanguage } from '@shared/i18n'
+import type { UiSnapshot } from '@shared/ipc'
+import { createInitialState, reduce } from '@shared/sidebar'
+import lockCss from './lock.css?raw'
+
+vi.mock('./api', () => ({ api: () => new Proxy({}, { get: () => () => undefined }), useSnapshot: () => null }))
+
+import { LockScreen } from './LockScreen'
+
+beforeEach(() => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }) })
+  setLanguage('fr')
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  setLanguage('fr')
+})
+
+function screen(options: { touchId: boolean; spaces: number; kind?: 'app' | 'space' }): string {
+  let n = 0
+  const ctx = { now: 1, newId: () => `id${++n}` }
+  let state = createInitialState(ctx)
+  for (let i = 1; i < options.spaces; i++) state = reduce(state, { type: 'space/create', name: `Autre ${i}`, emoji: '🏡', hue: 100 }, ctx)
+  state = { ...state, activeSpaceId: state.spaces[0]!.id }
+  const snapshot = { state, runtime: { tabs: {} }, extensions: [], platform: 'darwin', lock: { active: true, appLocked: true, lockedSpaces: [], guardedSpaces: [], touchId: options.touchId, retryInMs: 0 } } as unknown as UiSnapshot
+  return renderToStaticMarkup(createElement(LockScreen, { snapshot, kind: options.kind ?? 'app', systemDark: false }))
+}
+
+describe('the lock screen', () => {
+  it('has a tile with the lock, the title, and the space it hides with the number of the others', () => {
+    const markup = screen({ touchId: false, spaces: 3 })
+    expect(markup).toContain('class="lock-tile"')
+    expect(markup).toContain('>Lucium est verrouillé</h1>')
+    expect(markup).toMatch(/lock-sub">Espace «[^<]+» et 2 autres<\/p>/)
+    expect(markup).toMatch(/aria-label="Lucium est verrouillé"/)
+  })
+
+  it('says « et 1 autre » for a single other space, and names the space alone when there is no other', () => {
+    expect(screen({ touchId: false, spaces: 2 })).toMatch(/lock-sub">Espace «[^<]+» et 1 autre<\/p>/)
+    expect(screen({ touchId: false, spaces: 1 })).toMatch(/lock-sub">Espace «[^<]+»<\/p>/)
+  })
+
+  it('makes Touch ID the main action where the Mac has it, the phrase becoming the other way in', () => {
+    const markup = screen({ touchId: true, spaces: 1 })
+    expect(markup).toMatch(/<button type="button" class="lu lu-btn primary large lock-button" data-touch-id=""[^>]*><span class="lu-icon"[\s\S]*?Déverrouiller avec Touch ID<\/button>/)
+    expect(markup).toContain('>ou saisir la phrase du verrou</label>')
+    // The button of the phrase is then the second one.
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn secondary lock-button"/)
+  })
+
+  it('makes the phrase the way in without Touch ID: the field keeps its name for screen readers and the button is the main one', () => {
+    const markup = screen({ touchId: false, spaces: 1 })
+    expect(markup).not.toContain('data-touch-id')
+    expect(markup).toMatch(/<label for="[^"]+" class="lu-sr">Phrase du verrou<\/label>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary large lock-button"/)
+  })
+
+  it('is written in the language of the interface', () => {
+    setLanguage('en')
+    const markup = screen({ touchId: true, spaces: 3 })
+    expect(markup).toContain('>Lucium is locked</h1>')
+    expect(markup).toMatch(/space and 2 others<\/p>/)
+    expect(markup).toContain('Unlock with Touch ID')
+  })
+})
+
+describe('the sheet of the lock screen', () => {
+  it('shakes a refused phrase twice, and not when the animations are reduced', () => {
+    expect(lockCss).toMatch(/\.lock-field\.shake \{ animation: lock-shake [^;]*\b2;/)
+    expect(lockCss).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.lock-field\.shake \{ animation: none; \} \}/)
+    expect(lockCss).toMatch(/:root\[data-motion='reduce'\] \.lock-field\.shake \{ animation: none; \}/)
+  })
+
+  it('is a card of 320 px at 88 % of the surface over a blur of 20 px, opaque when the transparency is reduced', () => {
+    expect(lockCss).toMatch(/width: 320px/)
+    expect(lockCss).toContain('color-mix(in srgb, var(--surface) 88%, transparent)')
+    expect(lockCss).toContain('blur(20px)')
+    expect(lockCss).toMatch(/prefers-reduced-transparency: reduce\) \{ \.lock-card \{ background: var\(--surface\)/)
+    expect(lockCss).toMatch(/data-transparency='reduce'\] \.lock-card \{ background: var\(--surface\)/)
+  })
+})

@@ -49,7 +49,11 @@ afterEach(() => {
 describe('the offline copies in « Lire plus tard »', () => {
   it('offers to read the entries that have a copy, and shows it in a frame that can run and reach nothing', async () => {
     const container = await panel(true)
+    // Only the chosen row shows its actions; the entry without a copy does not offer one.
+    await click(container.querySelector('[data-id="b"] .lu-row-main')!)
+    expect(container.querySelector('[data-id="b"] [data-action="open"]')).not.toBeNull()
     expect(container.querySelector('[data-id="b"] [data-action="read-offline"]')).toBeNull()
+    await click(container.querySelector('[data-id="a"] .lu-row-main')!)
     await click(container.querySelector<HTMLButtonElement>('[data-id="a"] [data-action="read-offline"]')!)
     const frame = container.querySelector('iframe')!
     expect(frame.getAttribute('sandbox')).toBe('')
@@ -62,6 +66,7 @@ describe('the offline copies in « Lire plus tard »', () => {
   it('asks nothing and offers nothing with the setting off', async () => {
     const container = await panel(false)
     expect(holder.asked).toEqual([])
+    await click(container.querySelector('[data-id="a"] .lu-row-main')!)
     expect(container.querySelector('[data-action="read-offline"]')).toBeNull()
   })
 })

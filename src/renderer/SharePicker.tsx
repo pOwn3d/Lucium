@@ -218,9 +218,9 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
         <button type="button" className="sp-btn" onClick={() => act.closeOverlay()}>
           {t('menu.annuler')}
         </button>
+        {/* No key drawn in a button (design handoff § 4.1): Return is told in the line of the keys below. */}
         <button type="button" className="sp-btn sp-primary" disabled={selected === null} onClick={() => share()}>
           {t('share-picker.partager')}
-          <kbd>↵</kbd>
         </button>
       </div>
       <p className="sp-keys">
