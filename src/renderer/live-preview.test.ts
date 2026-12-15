@@ -39,7 +39,19 @@ describe('« Aperçu en direct »', () => {
   })
 
   it('follows the system for an automatic appearance: no scheme is forced', () => {
-    expect(thumb(draw(inPass('page'))).getAttribute('style')).toBeNull()
+    expect(thumb(draw(inPass('page'))).getAttribute('style')).not.toContain('color-scheme')
+  })
+
+  it('hands the size of the command bar, the border, the opacity and the scale of the interface to the drawing', () => {
+    const style = (patch: Partial<ReturnType<typeof defaultSettings>>) => thumb(draw(inPass('page', patch))).style
+    expect([style({}).getPropertyValue('--pv-bar-width'), style({}).getPropertyValue('--pv-bar-height')]).toEqual(['50%', '55%'])
+    mounted!.unmount()
+    expect(style({ commandBarWidthPercent: 80 }).getPropertyValue('--pv-bar-width')).toBe('80%')
+    mounted!.unmount()
+    const look = style({ uiScale: 150, windowBorder: 4, windowVibrancy: 'sidebar', sidebarOpacity: 70, cardOutline: true })
+    expect([look.getPropertyValue('--pv-scale'), look.getPropertyValue('--pv-border'), look.getPropertyValue('--pv-opacity')]).toEqual(['1.5', '4', '70'])
+    expect(thumb(mounted!.container).dataset['outline']).toBe('true')
+    expect(mounted!.container.querySelector('.pv-bar .pv-bar-field')).not.toBeNull()
   })
 
   it('draws no sidebar when it is hidden, and no toolbar when the toolbar is', () => {

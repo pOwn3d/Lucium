@@ -5,13 +5,28 @@ import { setLanguage } from './i18n'
 import { previewDescription, previewModel, type PreviewLook } from './settings-preview'
 import { NBSP } from './french-typography'
 
-const LOOK: PreviewLook = { sidebarRight: false, sidebarVisible: true, showToolbar: true, compactMode: false, interfaceAppearance: 'auto' }
+const LOOK: PreviewLook = {
+  sidebarRight: false,
+  sidebarVisible: true,
+  showToolbar: true,
+  compactMode: false,
+  interfaceAppearance: 'auto',
+  uiScale: 100,
+  windowBorder: 10,
+  windowVibrancy: 'none',
+  sidebarOpacity: 100,
+  cardOutline: false,
+  commandBarSize: 'm',
+  commandBarShape: 'balanced',
+  commandBarWidthPercent: 0
+}
+const BAR_M = { width: 50, height: 55 }
 
 beforeEach(() => setLanguage('fr'))
 
 describe('the window of the preview', () => {
   it('is the usual window with the default settings: the bar on the left, the toolbar, rows of 4 px', () => {
-    expect(previewModel(LOOK)).toEqual({ side: 'left', sidebar: 'full', toolbar: true, rows: 4, scheme: 'auto' })
+    expect(previewModel(LOOK)).toEqual({ side: 'left', sidebar: 'full', toolbar: true, rows: 4, scheme: 'auto', scale: 1, border: 10, opacity: 100, outline: false, bar: BAR_M })
   })
 
   it('puts the bar on the side the setting says', () => {
@@ -29,10 +44,39 @@ describe('the window of the preview', () => {
   })
 
   it('is a thin strip with rows of 3 px when the window is compact, which is when the function is on and both bars are away', () => {
-    expect(previewModel({ ...LOOK, compactMode: true, sidebarVisible: false, showToolbar: false })).toEqual({ side: 'left', sidebar: 'strip', toolbar: false, rows: 3, scheme: 'auto' })
+    expect(previewModel({ ...LOOK, compactMode: true, sidebarVisible: false, showToolbar: false })).toMatchObject({ side: 'left', sidebar: 'strip', toolbar: false, rows: 3, scheme: 'auto' })
     // The function on with the bars shown is not a compact window; the bars away with the function off is a window without bars.
     expect(previewModel({ ...LOOK, compactMode: true }).rows).toBe(4)
     expect(previewModel({ ...LOOK, sidebarVisible: false, showToolbar: false }).sidebar).toBe('none')
+  })
+})
+
+describe('the visual settings of the Appearance and Search pages reach the window', () => {
+  it('draws the card of the command bar larger or smaller with its size and its shape', () => {
+    const bar = (patch: Partial<PreviewLook>) => previewModel({ ...LOOK, ...patch }).bar
+    expect(bar({ commandBarSize: 's' }).width).toBeLessThan(BAR_M.width)
+    expect(bar({ commandBarSize: 'xl' }).width).toBeGreaterThan(BAR_M.width)
+    expect(bar({ commandBarSize: 'xl' }).height).toBeGreaterThan(BAR_M.height)
+    // A wide card is wider and shorter, a tall one narrower and taller.
+    expect(bar({ commandBarShape: 'wide' }).width).toBeGreaterThan(BAR_M.width)
+    expect(bar({ commandBarShape: 'wide' }).height).toBeLessThan(BAR_M.height)
+    expect(bar({ commandBarShape: 'tall' }).height).toBeGreaterThan(BAR_M.height)
+  })
+
+  it('takes the width of the command bar from its share of the window, which takes over from the size', () => {
+    expect(previewModel({ ...LOOK, commandBarWidthPercent: 70 }).bar.width).toBe(70)
+    expect(previewModel({ ...LOOK, commandBarSize: 'xl', commandBarWidthPercent: 30 }).bar.width).toBe(30)
+  })
+
+  it('follows the size of the interface, the border and the hairline of the window', () => {
+    expect(previewModel({ ...LOOK, uiScale: 150 }).scale).toBe(1.5)
+    expect(previewModel({ ...LOOK, windowBorder: 0 }).border).toBe(0)
+    expect(previewModel({ ...LOOK, cardOutline: true }).outline).toBe(true)
+  })
+
+  it('shows the opacity of the window only once a material is behind it', () => {
+    expect(previewModel({ ...LOOK, sidebarOpacity: 60 }).opacity).toBe(100)
+    expect(previewModel({ ...LOOK, windowVibrancy: 'sidebar', sidebarOpacity: 60 }).opacity).toBe(60)
   })
 })
 

@@ -603,7 +603,7 @@ Carte de réglage (§ 8.2) avec, à gauche, une vignette 168 × 96 rayon 8, cont
 - bas de barre 12 px (deux rangées de 5 px) ;
 - barre d'outils 10 px (masquée si le réglage la masque), avec un champ d'adresse 60 × 5 ;
 - page : `--surface`, trois traits de texte gris ;
-- mode compact : lignes de 3 px au lieu de 4 ; taille d'interface : la vignette ne change pas, seule la densité change.
+- mode compact : lignes de 3 px au lieu de 4 ; taille d'interface : la barre, la barre d'outils et les lignes grandissent avec elle ; bordure de la fenêtre, opacité (seulement avec une matière derrière) et contour de la carte : dessinés sur la page ; barre de commandes : une carte en haut de la page, large et haute comme le font sa taille, sa forme et sa largeur en pourcentage.
 Changement animé en fondu 120 ms (aucun si animations réduites). VoiceOver : « Aperçu : barre à gauche, thème sombre, couleur Lavande, mode compact ». Planche prévue, § 18.12.
 
 ### 18.10 Fonctions en option : longueur

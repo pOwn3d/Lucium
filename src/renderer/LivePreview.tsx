@@ -3,7 +3,7 @@
 // capture. What the window looks like is decided in shared/settings-preview.ts. Only the top of a page draws it: a search, « Réglages modifiés » and
 // « Plus de réglages » show settings, not this card.
 
-import { useContext } from 'react'
+import { useContext, type CSSProperties } from 'react'
 import type { Settings } from '@shared/model'
 import { previewDescription, previewModel } from '@shared/settings-preview'
 import { t } from '@shared/i18n'
@@ -19,6 +19,15 @@ export function LivePreview({ settings }: { settings: Settings }) {
   const pass = useContext(FoldPassContext)
   if (pass !== 'page') return null
   const model = previewModel(settings)
+  // The continuous settings reach the stylesheet as custom properties; the scheme is forced only when the interface setting forces it.
+  const style = {
+    ...(model.scheme === 'auto' ? {} : { colorScheme: model.scheme }),
+    '--pv-scale': String(model.scale),
+    '--pv-border': String(model.border),
+    '--pv-opacity': String(model.opacity),
+    '--pv-bar-width': `${model.bar.width}%`,
+    '--pv-bar-height': `${model.bar.height}%`
+  } as CSSProperties
   return (
     <div className="preview-card">
       {/* The picture is one image for a screen reader, which is told what it shows; the forced scheme is the one of the interface setting. */}
@@ -31,7 +40,8 @@ export function LivePreview({ settings }: { settings: Settings }) {
         data-toolbar={model.toolbar}
         data-rows={model.rows}
         data-scheme={model.scheme}
-        style={model.scheme === 'auto' ? undefined : { colorScheme: model.scheme }}
+        data-outline={model.outline}
+        style={style}
       >
         {model.sidebar !== 'none' && (
           <div className="pv-sidebar" aria-hidden="true">
@@ -52,15 +62,23 @@ export function LivePreview({ settings }: { settings: Settings }) {
           </div>
         )}
         <div className="pv-main" aria-hidden="true">
-          {model.toolbar && (
-            <div className="pv-toolbar">
-              <span className="pv-address" />
+          <div className="pv-card">
+            {model.toolbar && (
+              <div className="pv-toolbar">
+                <span className="pv-address" />
+              </div>
+            )}
+            <div className="pv-page">
+              <span />
+              <span />
+              <span />
+              {/* The card of the command bar, at the size, the shape and the width the Search settings give it. */}
+              <div className="pv-bar">
+                <span className="pv-bar-field" />
+                <span className="pv-bar-row" />
+                <span className="pv-bar-row" />
+              </div>
             </div>
-          )}
-          <div className="pv-page">
-            <span />
-            <span />
-            <span />
           </div>
         </div>
       </div>
