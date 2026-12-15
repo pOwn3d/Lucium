@@ -33,22 +33,31 @@ describe('the label of a split row', () => {
   const noop = (): void => undefined
   const modified = { ...defaultSettings(), littleArcShortcut: !defaultSettings().littleArcShortcut }
 
-  /** Draws a row under the sheet of the Settings and reads how its label is laid out, and that the dot comes right after it. */
-  function drawn(row: ReturnType<typeof createElement>): { display: string; dotFollows: boolean } {
+  /**
+   * Draws a row under the sheet of the Settings and reads how its label is laid out, and what follows it on its line (§ 8.2: the label, its ⓘ when
+   * it has a long help, then « Modifié »; the help itself is hidden until the ⓘ opens it).
+   */
+  function drawn(row: ReturnType<typeof createElement>): { display: string; dotFollows: boolean; learnFollows: boolean } {
     const style = document.head.appendChild(document.createElement('style'))
     style.textContent = settingsCss
     const host = document.body.appendChild(document.createElement('div'))
     host.innerHTML = renderToStaticMarkup(createElement(SettingsStateContext.Provider, { value: modified }, createElement(IllustrationContext.Provider, { value: { open: null, toggle: noop } }, row)))
     const label = host.querySelector('.pref-check-split label')!
-    const found = { display: getComputedStyle(label).display, dotFollows: label.nextElementSibling?.className === 'pref-changed' }
+    const shown = (element: Element | null): Element | null => (element && element.hasAttribute('hidden') ? shown(element.nextElementSibling) : element)
+    const after = shown(label.nextElementSibling)
+    const learn = after?.classList.contains('pref-learn') ? after : null
+    const dot = learn ? shown(learn.nextElementSibling) : after
+    const found = { display: getComputedStyle(label).display, dotFollows: dot?.className === 'pref-changed', learnFollows: learn !== null }
     host.remove()
     style.remove()
     return found
   }
 
-  it('stays on the line of its dot in a row with « En savoir plus » and in a line of « Fonctions en option »', () => {
+  it('stays on the line of its « Modifié » in a row with « En savoir plus » (its ⓘ between them) and in a line of « Fonctions en option »', () => {
     const more = drawn(createElement(Check, { settingKey: 'littleArcShortcut', label: 'Nom', more: 'Long texte', checked: true, onChange: noop }))
     const feature = drawn(createElement(FeatureCheck, { settingKey: 'littleArcShortcut', label: 'Nom', hint: 'Aide', costs: ['Coût'], checked: true, onChange: noop }))
+    expect(more.learnFollows).toBe(true)
+    expect(feature.learnFollows).toBe(false)
     for (const row of [more, feature]) {
       expect(row.dotFollows).toBe(true)
       expect(row.display).not.toBe('block')

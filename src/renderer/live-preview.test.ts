@@ -8,6 +8,7 @@ import { defaultSettings } from '@shared/model'
 import { FoldPassContext, type FoldPass } from './settings-context'
 import { LivePreview } from './LivePreview'
 import { mount, type Mounted } from './dom.test-support'
+import { NBSP } from '@shared/french-typography'
 
 let mounted: Mounted | null = null
 beforeEach(() => setLanguage('fr'))
@@ -27,7 +28,7 @@ describe('« Aperçu en direct »', () => {
   it('draws the window as the settings are now, and says it as one image', () => {
     const root = draw(inPass('page', { sidebarRight: true, interfaceAppearance: 'dark' }))
     expect(thumb(root).getAttribute('role')).toBe('img')
-    expect(thumb(root).getAttribute('aria-label')).toBe('Aperçu : barre à droite, thème sombre')
+    expect(thumb(root).getAttribute('aria-label')).toBe(`Aperçu${NBSP}: barre à droite, thème sombre`)
     expect([thumb(root).dataset['side'], thumb(root).dataset['sidebar'], thumb(root).dataset['rows']]).toEqual(['right', 'full', '4'])
     // The scheme of the interface is the one of the thumbnail; the rows, the favourites and the page are drawn.
     expect(thumb(root).getAttribute('style')).toContain('color-scheme: dark')
@@ -45,7 +46,7 @@ describe('« Aperçu en direct »', () => {
     const root = draw(inPass('page', { sidebarVisible: false, showToolbar: false }))
     expect(root.querySelector('.pv-sidebar')).toBeNull()
     expect(root.querySelector('.pv-toolbar')).toBeNull()
-    expect(thumb(root).getAttribute('aria-label')).toBe('Aperçu : barre masquée, thème automatique, sans barre d’outils')
+    expect(thumb(root).getAttribute('aria-label')).toBe(`Aperçu${NBSP}: barre masquée, thème automatique, sans barre d’outils`)
   })
 
   it('is a thin strip with rows of 3 px for a compact window', () => {

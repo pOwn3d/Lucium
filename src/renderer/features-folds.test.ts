@@ -3,7 +3,7 @@
 // first, what a person opens or closes is kept, a text typed in « Filtrer les fonctions » or a cost tag keeps the lines that answer it and opens the
 // sections that have one, and every line says its cost with tags.
 
-import { createElement } from 'react'
+import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { costTagsOf, FEATURES_FOLD_KEY } from '@shared/features-sections'
 import { featureById, isFeatureShownOn } from '@shared/features'
@@ -119,8 +119,11 @@ describe('« Filtrer les fonctions »', () => {
     type(field(window), laterFeature.label)
     await settle()
     const section = sections(window).find((one) => one.dataset['theme'] === later.id)!
-    await click(headOf(section))
-    expect(section.open).toBe(true)
+    // A browser folds the section only once the click has passed every listener and none refused it (the activation of the summary). The test DOM
+    // folds it as the click bubbles through the section, before React's listener on the root can refuse it: what is read is the refusal itself.
+    const press = new MouseEvent('click', { bubbles: true, cancelable: true })
+    await act(async () => void headOf(section).dispatchEvent(press))
+    expect(press.defaultPrevented).toBe(true)
     expect(window.ownerDocument.defaultView!.localStorage.getItem(FEATURES_FOLD_KEY)).toBeNull()
     // Cleared, the sections are as they were: only the first is open.
     type(field(window), '')

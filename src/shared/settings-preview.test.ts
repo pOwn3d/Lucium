@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { setLanguage } from './i18n'
 import { previewDescription, previewModel, type PreviewLook } from './settings-preview'
+import { NBSP } from './french-typography'
 
 const LOOK: PreviewLook = { sidebarRight: false, sidebarVisible: true, showToolbar: true, compactMode: false, interfaceAppearance: 'auto' }
 
@@ -37,15 +38,16 @@ describe('the window of the preview', () => {
 
 describe('what a screen reader is told of it', () => {
   it('says the side, the theme, and what is particular', () => {
-    expect(previewDescription(previewModel({ ...LOOK, interfaceAppearance: 'dark' }))).toBe('Aperçu : barre à gauche, thème sombre')
-    expect(previewDescription(previewModel({ ...LOOK, sidebarRight: true }))).toBe('Aperçu : barre à droite, thème automatique')
-    expect(previewDescription(previewModel({ ...LOOK, interfaceAppearance: 'light', showToolbar: false }))).toBe('Aperçu : barre à gauche, thème clair, sans barre d’outils')
-    expect(previewDescription(previewModel({ ...LOOK, sidebarVisible: false }))).toBe('Aperçu : barre masquée, thème automatique')
+    // t() writes French as it is printed: a no-break space before the colon (french-typography.ts).
+    expect(previewDescription(previewModel({ ...LOOK, interfaceAppearance: 'dark' }))).toBe(`Aperçu${NBSP}: barre à gauche, thème sombre`)
+    expect(previewDescription(previewModel({ ...LOOK, sidebarRight: true }))).toBe(`Aperçu${NBSP}: barre à droite, thème automatique`)
+    expect(previewDescription(previewModel({ ...LOOK, interfaceAppearance: 'light', showToolbar: false }))).toBe(`Aperçu${NBSP}: barre à gauche, thème clair, sans barre d’outils`)
+    expect(previewDescription(previewModel({ ...LOOK, sidebarVisible: false }))).toBe(`Aperçu${NBSP}: barre masquée, thème automatique`)
   })
 
   it('says « mode compact » once for a compact window, not the toolbar too', () => {
     const compact = previewModel({ ...LOOK, interfaceAppearance: 'dark', compactMode: true, sidebarVisible: false, showToolbar: false })
-    expect(previewDescription(compact)).toBe('Aperçu : barre à gauche, thème sombre, mode compact')
+    expect(previewDescription(compact)).toBe(`Aperçu${NBSP}: barre à gauche, thème sombre, mode compact`)
   })
 
   it('speaks English too', () => {

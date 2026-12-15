@@ -177,7 +177,8 @@ describe('choosing a phrase', () => {
     expect(fields(container)).toHaveLength(0)
     await click(button(container, t('lock-settings.choisir-une-phrase')))
     expect(fields(container).map((field) => field.value)).toEqual(['', ''])
-    expect(lockConfigure).not.toHaveBeenCalled()
+    // Only the phrase the main process refused was ever sent: giving up sends nothing.
+    expect(lockConfigure).toHaveBeenCalledTimes(1)
   })
 })
 
