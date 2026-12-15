@@ -11,6 +11,7 @@ import type { Settings } from '@shared/model'
 import { getLanguage, t, tp } from '@shared/i18n'
 import { allModifiedKeys, categoryResetPlan, modifiedKeys, resetPlanOf, resolveSettingsTarget, SETTINGS_CATEGORIES, settingsPaneLabel, settingsPaneShortLabel, type SettingKey } from '@shared/settings-catalog'
 import { activeProfileId } from '@shared/profiles'
+import { DEFAULT_FEATURE_VIEW, type FeatureView } from '@shared/features-sections'
 import { matchesWords, queryWords, searchSuggestions } from '@shared/settings-search'
 import { settingsAnswer } from '@shared/settings-answers'
 import { platformOf } from '@shared/platform'
@@ -153,8 +154,14 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
   const openMore = useCallback((at: SettingsPage, open = true) => setMoreOpen((current) => (current[at] === open ? current : { ...current, [at]: open })), [])
   // The filter of « Fonctions en option » (« Toutes / Allumées / Coupées »): kept while one goes to its subpages and back, put back to « Toutes » by any
   // other arrival (another page, a result, the page chosen again), so that nothing a link leads to is filtered out.
+  // The text and the cost tag that filter the same lines (« Filtrer les fonctions », the tags) are held and put back with it.
   const [featureFilter, setFeatureFilter] = useState<FeatureFilter>('all')
-  const featureFilterHeld = useMemo(() => ({ filter: featureFilter, choose: setFeatureFilter }), [featureFilter])
+  const [featureView, setFeatureView] = useState<FeatureView>(DEFAULT_FEATURE_VIEW)
+  const resetFeatureView = useCallback(() => {
+    setFeatureFilter('all')
+    setFeatureView(DEFAULT_FEATURE_VIEW)
+  }, [])
+  const featureFilterHeld = useMemo(() => ({ filter: featureFilter, choose: setFeatureFilter, view: featureView, setView: setFeatureView }), [featureFilter, featureView])
   const shownPane = useRef(pane)
   shownPane.current = pane
   // The arrival the window has landed already (the category, its anchor, the visit, the search): a fold opened by hand afterwards does not land again.
@@ -169,7 +176,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
     // Going to a place (a link of a pane, the menu, the command bar) leaves the search and shuts the card that was open, and the questions.
     const onHash = () => {
       const next = parseHash()
-      if (next.pane !== 'features' || shownPane.current !== 'features') setFeatureFilter('all')
+      if (next.pane !== 'features' || shownPane.current !== 'features') resetFeatureView()
       setLocation(next)
       setVisit((count) => count + 1)
       setQuery('')
@@ -181,7 +188,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
     if (isGuideAddress(parseHash())) forgetGuideAddress()
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [])
+  }, [resetFeatureView])
 
   const words = queryWords(query)
   const searching = words.length > 0
@@ -204,6 +211,8 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
     // The fold opens, and the window lands once it is drawn open (this runs again).
     if (group && inClosedFold(group)) return openMore(pane)
     landed.current = arrival
+    // A group in a folded section (« Fonctions en option ») opens it first: a closed one has no place to scroll to.
+    for (let fold = group?.closest('details') ?? null; fold; fold = fold.parentElement?.closest('details') ?? null) fold.open = true
     const end = landOnGroup(el, group)
     if (sub !== null) document.getElementById('pane-heading')?.focus({ preventScroll: true })
     else if (group) focusLanding(group)
@@ -353,10 +362,10 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
     setOpen(null)
     setGuide(null)
     setView('page')
-    setFeatureFilter('all')
+    resetFeatureView()
     if (location.hash === `#${hash}` || (location.hash === '' && hash === HOME)) setQuery('')
     else location.hash = hash
-  }, [])
+  }, [resetFeatureView])
   // The row of a subpage opens it, at its address; its way back leads to the page, where the row takes the focus again.
   const openSubpage = useCallback((id: SettingsSubpage) => {
     location.hash = `${subpageById(id).pane}/${id}`
@@ -443,7 +452,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
       setQuery('')
       setOpen(null)
       setGuide(null)
-      setFeatureFilter('all')
+      resetFeatureView()
       content.current?.scrollTo({ top: 0 })
     } else location.hash = id
     if (focus) requestAnimationFrame(() => cats.current?.querySelector<HTMLElement>(`[data-cat="${id}"]`)?.focus())

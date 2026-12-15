@@ -157,6 +157,11 @@ export async function openMoreSettings(settings: Page): Promise<void> {
     if (toggle && !toggle.closest('[data-empty]')) toggle.click()
   })
   await expect(settings.locator('main.settings-content .more-settings:not([data-empty]) .more-settings-toggle[aria-expanded="false"]')).toHaveCount(0)
+  // The themes of « Fonctions en option » are sections that fold, only the first one open: the others are opened too, so that every line is on screen.
+  await settings.evaluate(() => {
+    for (const fold of document.querySelectorAll<HTMLDetailsElement>('main.settings-content details.feature-fold:not([open])')) fold.open = true
+  })
+  await expect(settings.locator('main.settings-content details.feature-fold:not([open])')).toHaveCount(0)
 }
 
 /** The subpages whose row the page of the Settings shown draws (src/shared/settings-subpages.ts), by their name: the lists and the editors. */

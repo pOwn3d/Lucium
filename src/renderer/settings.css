@@ -184,7 +184,30 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-intro { margin: 0 0 19px; font-size: 13px; line-height: 16px; color: var(--text-2); }
 .pref-intro a { color: var(--accent-text); text-decoration: none; cursor: pointer; }
 /* The filter of « Fonctions en option » (FeaturesPage.tsx), under the count of the features that are on. */
-.features-filter { width: 288px; margin: -7px 0 0; }
+.features-filter { margin: 0; }
+.features-off-note { margin: -13px 0 12px; }
+.features-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); }
+.features-tools .lu-search { width: 200px; }
+/* The cost tags that filter the lines: pressed, the tag keeps the lines that carry it. */
+.features-costs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--sp-2); }
+.features-cost { min-height: 24px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-s); cursor: pointer; }
+.features-cost:hover { background: var(--tile-hover); color: var(--text); }
+.features-cost[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent-text); color: var(--accent-text); font-weight: var(--w-semibold); }
+.features-cost:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.features-none { margin: var(--sp-2) 0; }
+/* A theme of « Fonctions en option » is a section that folds: a header of 36 px (title, how many are on, chevron) over its card. */
+.feature-fold { margin: 0 0 var(--sp-2); }
+.feature-fold-head { display: flex; align-items: center; gap: var(--sp-2); min-height: 36px; padding: 0 4px; border-bottom: 1px solid var(--line); list-style: none; cursor: pointer; scroll-margin-top: 60px; }
+.feature-fold-head::-webkit-details-marker { display: none; }
+.feature-fold-head h3 { margin: 0; font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
+.feature-fold-count { margin-left: auto; font-size: var(--t-s); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.feature-fold-head .lu-icon { display: inline-flex; color: var(--text-2); transition: transform var(--dur); }
+.feature-fold:not([open]) > .feature-fold-head .lu-icon { transform: rotate(-90deg); }
+.feature-fold-head:hover { background: var(--tile-hover); }
+.feature-fold-head:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; border-radius: var(--r-s); }
+.feature-fold-body { padding-top: var(--sp-2); }
+.feature-fold-body > .pref-section { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .feature-fold-head .lu-icon { transition: none; } }
 .pref-intro a:hover { text-decoration: underline; }
 
 /* A row is 35 px tall (41 with a button or a menu in it), the line under it inset by 8 px. */
@@ -546,7 +569,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .panel-screen-choice { color: var(--s-muted); font-variant-numeric: tabular-nums; }
 
 /* ---- « Fonctions en option »: a line a feature (its name is the label of its switch), what it costs in a sentence, the whole text behind a button ---- */
-.pref-cost { margin-top: 2px; font-size: var(--t-xs); line-height: 14px; color: var(--text-3); }
+.pref-cost { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
 .pref-more-toggle { display: block; margin: 2px 0 0; padding: 0; min-height: 20px; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: var(--t-xs); line-height: 16px; text-align: left; cursor: pointer; }
 .pref-more-toggle:hover { text-decoration: underline; }
 .pref-more-toggle:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }

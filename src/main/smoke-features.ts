@@ -16,7 +16,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BrowserWindow, ipcMain, net, session, type WebContents } from 'electron'
 import { adsBlockingPatch } from '@shared/blocker'
-import { costSentence, defaultFeaturesPatch, featureById, featurePatch, FEATURES, isFeatureOn, isFeatureShownOn, type FeatureId } from '@shared/features'
+import { costTagsOf } from '@shared/features-sections'
+import { t } from '@shared/i18n'
+import { defaultFeaturesPatch, featureById, featurePatch, FEATURES, isFeatureOn, isFeatureShownOn, type FeatureId } from '@shared/features'
 import { SETTINGS_PAGES, type SettingsPage } from '@shared/ipc'
 import { MEDIA_BRIDGE } from '@shared/media-player'
 import { defaultSettings, type Settings } from '@shared/model'
@@ -515,9 +517,9 @@ async function smokePane(ctx: SmokeContext, check: Check, set: (patch: Partial<S
   check('Fonctions en option is shown', await show('features'), JSON.stringify(await current()))
   const lines = await run<Array<{ key: string; checked: boolean; label: string; cost: string }>>(
     wc,
-    `[...document.querySelectorAll('.settings-content .pref-feature')].map((row) => ({ key: row.dataset.setting, checked: row.querySelector('input[role=switch]').checked, label: row.querySelector('input[role=switch]').getAttribute('aria-label'), cost: row.querySelector('.pref-cost')?.textContent ?? '' }))`
+    `[...document.querySelectorAll('.settings-content .pref-feature')].map((row) => ({ key: row.dataset.setting, checked: row.querySelector('input[role=switch]').checked, label: row.querySelector('input[role=switch]').getAttribute('aria-label'), cost: [...row.querySelectorAll('.pref-cost li')].map((tag) => tag.textContent).join('|') }))`
   )
-  const expected = CATALOGUE_FEATURES.map((id) => ({ key: featureById(id).key, checked: isFeatureShownOn(settings(), id), label: labelOf(id), cost: costSentence(featureById(id)) }))
+  const expected = CATALOGUE_FEATURES.map((id) => ({ key: featureById(id).key, checked: isFeatureShownOn(settings(), id), label: labelOf(id), cost: costTagsOf(featureById(id)).map((tag) => t(`settings.fonctions-cout-${tag}`)).join('|') }))
   check('…one line for each feature to add, in its order, with its name, the state of its setting and its cost in a sentence', JSON.stringify(lines) === JSON.stringify(expected), JSON.stringify(lines.filter((line, n) => JSON.stringify(line) !== JSON.stringify(expected[n]))))
 
   // The lock changes only through its own handler (the interface is refused a patch that names it): Vie privée et sécurité shows it with a button that

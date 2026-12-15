@@ -5,7 +5,8 @@
 
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
-import { costSentence, featureById, featureLine, featureShownPatch, featureSummary, featureSwitchable, featureWritable, isFeatureShownOn, unmetNeeds, type Feature, type FeatureId } from '@shared/features'
+import { costTagsOf } from '@shared/features-sections'
+import { featureById, featureLine, featureShownPatch, featureSummary, featureSwitchable, featureWritable, isFeatureShownOn, unmetNeeds, type Feature, type FeatureId } from '@shared/features'
 import { Check, FeatureCheck } from './settings-parts'
 import { getLanguage, quoted, t, type MessageKey } from '@shared/i18n'
 
@@ -82,7 +83,7 @@ export function CatalogueFeature({ id, snapshot, update }: SwitchProps) {
       settingKey={feature.key}
       label={feature.label}
       hint={first}
-      cost={costSentence(feature)}
+      costs={costTagsOf(feature).map((tag) => t(`settings.fonctions-cout-${tag}`))}
       more={more.length === 0 ? undefined : more}
       checked={isFeatureShownOn(settings, id)}
       disabled={!featureSwitchable(settings, id)}

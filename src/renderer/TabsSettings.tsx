@@ -9,6 +9,7 @@ import type { Settings, SleepMode } from '@shared/model'
 import { checkSleepHost } from '@shared/sleep'
 import { ArchiveRow } from './CurrentProfileSettings'
 import { FeatureSwitch } from './FeaturesSettings'
+import { LivePreview } from './LivePreview'
 import { PRESETS } from '@shared/settings-presets'
 import { PresetRow } from './PresetSettings'
 import { Check, Choice, Group, ROW_ICONS, Row, RowIcon, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
@@ -117,6 +118,7 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   return (
     <>
+      <LivePreview settings={settings} />
       <Group title={t('settings.archivage-et-organisation')}>
         <ArchiveRow snapshot={snapshot} update={update} profileId={activeProfileId(snapshot.state)} place="category" />
         <Check settingKey="tidyPinnedTitles" label={t('settings.epurer-les-titres-des-onglets-epingles')} hint={t('settings.un-onglet-epingle-perd-le-compteur-de-son-titre')} more={t('settings.un-onglet-epingle-affiche-le-nom-du-site')} checked={settings.tidyPinnedTitles} onChange={(tidyPinnedTitles) => update({ tidyPinnedTitles })} />

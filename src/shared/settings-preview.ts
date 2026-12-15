@@ -1,0 +1,48 @@
+// The card « Aperçu en direct » of the Settings (design handoff § 18.9): a schematic window, 168 x 96, drawn with the settings as they are now, that changes
+// with each one. This file says what the window looks like (which bar, on which side, in which scheme, how tight) and how a screen reader says it; the
+// renderer (renderer/LivePreview.tsx) draws it. The interface size is not in it: the thumbnail does not change with it, and neither does the colour of the
+// space, which the thumbnail takes from the interface (the settings window has no space).
+
+import { isCompact } from './compact'
+import { t } from './i18n'
+import type { Settings } from './model'
+
+/** What of the settings the preview looks at. */
+export type PreviewLook = Pick<Settings, 'sidebarRight' | 'sidebarVisible' | 'showToolbar' | 'compactMode' | 'interfaceAppearance'>
+
+/**
+ * The window of the thumbnail. `sidebar`: the full bar (44 px of the 168), the thin strip a compact window keeps at its edge (12 px), or none (the bar is
+ * hidden). `toolbar`: the bar of the address. `rows`: the height of a row of the sidebar, 4 px, or 3 px in a compact window. `scheme`: the one the
+ * interface is forced to, or `auto` to follow the system.
+ */
+export interface PreviewModel {
+  side: 'left' | 'right'
+  sidebar: 'full' | 'strip' | 'none'
+  toolbar: boolean
+  rows: 3 | 4
+  scheme: 'auto' | 'light' | 'dark'
+}
+
+export function previewModel(look: PreviewLook): PreviewModel {
+  const compact = isCompact(look)
+  return {
+    side: look.sidebarRight ? 'right' : 'left',
+    // A compact window has both bars away; the thumbnail keeps the strip at the edge where the sidebar comes back from.
+    sidebar: compact ? 'strip' : look.sidebarVisible ? 'full' : 'none',
+    toolbar: look.showToolbar,
+    rows: compact ? 3 : 4,
+    scheme: look.interfaceAppearance
+  }
+}
+
+/** « Aperçu : barre à gauche, thème sombre, mode compact »: the words a screen reader says in place of the picture, each part a whole phrase. */
+export function previewDescription(model: PreviewModel): string {
+  const parts = [
+    model.sidebar === 'none' ? t('settings.apercu-barre-masquee') : model.side === 'right' ? t('settings.apercu-barre-droite') : t('settings.apercu-barre-gauche'),
+    model.scheme === 'dark' ? t('settings.apercu-theme-sombre') : model.scheme === 'light' ? t('settings.apercu-theme-clair') : t('settings.apercu-theme-auto'),
+    // A compact window has no toolbar by its nature: « mode compact » says it.
+    ...(model.toolbar || model.rows === 3 ? [] : [t('settings.apercu-sans-barre-d-outils')]),
+    ...(model.rows === 3 ? [t('settings.apercu-mode-compact')] : [])
+  ]
+  return t('settings.apercu-description', { details: parts.join(', ') })
+}

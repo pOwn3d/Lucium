@@ -3,6 +3,7 @@
 
 import { createContext } from 'react'
 import type { SettingsPane, SettingsSubpage } from '@shared/ipc'
+import type { FeatureView } from '@shared/features-sections'
 import type { Settings } from '@shared/model'
 import type { PlatformId } from '@shared/platform'
 import type { SettingKey } from '@shared/settings-catalog'
@@ -85,4 +86,4 @@ export type FeatureFilter = 'all' | 'on' | 'off'
  * The filter of « Fonctions en option », held by the window (SettingsWindow.tsx), which puts it back to « Toutes » whenever it leads somewhere: a result
  * of a search, an address, another page. Without it (the page drawn alone), the page keeps its own.
  */
-export const FeatureFilterContext = createContext<{ filter: FeatureFilter; choose: (filter: FeatureFilter) => void } | null>(null)
+export const FeatureFilterContext = createContext<{ filter: FeatureFilter; choose: (filter: FeatureFilter) => void; view: FeatureView; setView: (view: FeatureView) => void } | null>(null)

@@ -311,7 +311,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     check('settings: « À droite » turns sidebarRight on, and « À gauche » off', right && left)
     /** The names of the switches of the group titled `title` on the page shown. */
     const switchesIn = (title: string) =>
-      evaluate<string[]>(sw, `(() => { const section = [...document.querySelectorAll('.settings-content .pref-section')].find((s) => s.querySelector(':scope > h3 > .pref-title')?.textContent === ${JSON.stringify(title)}); return [...(section?.querySelectorAll('input[role=switch]') ?? [])].map((i) => i.getAttribute('aria-label')) })()`)
+      evaluate<string[]>(sw, `(() => { const section = [...document.querySelectorAll('.settings-content .pref-section, .settings-content details.feature-fold')].find((s) => (s.querySelector(':scope > h3 > .pref-title') ?? s.querySelector(':scope > summary > h3 > .pref-title'))?.textContent === ${JSON.stringify(title)}); return [...(section?.querySelectorAll('input[role=switch]') ?? [])].map((i) => i.getAttribute('aria-label')) })()`)
     // The window draws one page at a time: the group of the catalogue is read on the page « Fonctions en option ».
     await showPage('features')
     const panels = await switchesIn('Barre latérale et fenêtres')

@@ -127,6 +127,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'private.css': {},
   'host-text.css': {},
   'extension-settings.css': {},
+  // The card « Aperçu en direct » of the Settings: a schematic window drawn with the tokens (the space colour included), never a colour of its own.
+  'live-preview.css': {},
   // Forced colours: system colour keywords only, inside `@media (forced-colors: active)` (forced-colors.test.ts).
   'forced-colors.css': {}
 }

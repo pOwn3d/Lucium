@@ -19,6 +19,7 @@ import type { SearchId } from '@shared/settings-synonyms'
 import { t } from '@shared/i18n'
 import { FoldPassContext, GroupContext, IllustrationContext, MirrorsContext, PaneContext, PlatformContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, subpageOfPass } from './settings-context'
 import { SettingIllustration } from './SettingIllustration'
+import { Tag } from './ui/controls'
 
 /** The settings whose change a row shows and puts back: the ones it says (`changeKeys`), else its own. */
 const changeKeysOf = (settingKey: SettingKey | undefined, changeKeys: readonly SettingKey[] | undefined): readonly SettingKey[] => changeKeys ?? (settingKey === undefined ? [] : [settingKey])
@@ -149,9 +150,10 @@ const groupId = (pane: string | null, title: string | undefined, id: string | un
  * A group of rows: its title (17 px, a rule, the count of its settings), its card, its footnote. `keys`: the settings the group as a whole stands for (a list
  * and its form). `placement`: given outright for a group whose rows say nothing of theirs; otherwise the group waits in « Plus de réglages » when every
  * setting it holds does. A page is drawn twice (FoldPassContext): at its top a group draws the rows placed there, and in the fold the others, under the
- * same title; a group draws nothing in a part where it has no row. Drawn alone (a test, a search) it draws every row.
+ * same title; a group draws nothing in a part where it has no row. Drawn alone (a test, a search) it draws every row. `bare`: its title is drawn by
+ * what holds it (the folded sections of « Fonctions en option »), the group keeps it for its anchor and for the path of a result.
  */
-export function Group({ title, footnote, more, children, className, keys, id, placement, searchKey }: { title?: string; footnote?: ReactNode; more?: MoreParagraphs; children: ReactNode; className?: string; keys?: readonly SettingKey[]; id?: string; placement?: RowPlacement; searchKey?: SearchId }) {
+export function Group({ title, footnote, more, children, className, keys, id, placement, searchKey, bare }: { title?: string; footnote?: ReactNode; more?: MoreParagraphs; children: ReactNode; className?: string; keys?: readonly SettingKey[]; id?: string; placement?: RowPlacement; searchKey?: SearchId; bare?: boolean }) {
   const titleId = `${useId()}-title`
   const pass = useContext(FoldPassContext)
   const pane = useContext(PaneContext)
@@ -205,7 +207,7 @@ export function Group({ title, footnote, more, children, className, keys, id, pl
   return (
     <GroupContext.Provider value={context}>
       <section className="pref-section" id={sectionId} data-setting={ownKeys.length > 0 ? ownKeys.join(' ') : undefined} data-search={part === 'more' && groupPlacement === 'page' ? undefined : searchKey} data-placement={groupPlacement}>
-        {title && !repeated && (
+        {title && !repeated && !bare && (
           <h3>
             <span className="pref-title">{title}</span>
             {count > 0 && <span className="pref-count">{count}</span>}
@@ -581,7 +583,7 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
  * the button leaves it as it is; the search reads the name as the row's name, the first sentence as its help, the whole text with the rest, and never
  * the words of the cost or of the button (settings-filter.ts), which every line has.
  */
-export function FeatureCheck({ label, hint, cost, more, checked, disabled, onChange, settingKey }: { label: string; hint: string; cost: string; more?: readonly string[]; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; settingKey: SettingKey }) {
+export function FeatureCheck({ label, hint, costs, more, checked, disabled, onChange, settingKey }: { label: string; hint: string; costs: readonly string[]; more?: readonly string[]; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; settingKey: SettingKey }) {
   const id = useId()
   const illustration = useIllustration(settingKey, label)
   const keys = [settingKey]
@@ -597,9 +599,14 @@ export function FeatureCheck({ label, hint, cost, more, checked, disabled, onCha
           <div className="pref-hint" id={hintId}>
             {hint}
           </div>
-          <div className="pref-cost" id={costId}>
-            {cost}
-          </div>
+          {/* What it costs while it is on, as tags (design handoff § 8.4): the sentence « Une fonction coupée ne coûte rien » is said once, at the top of the page. */}
+          <ul className="pref-cost" id={costId} aria-label={t('settings.fonctions-cout-allumee')}>
+            {costs.map((cost) => (
+              <li key={cost}>
+                <Tag>{cost}</Tag>
+              </li>
+            ))}
+          </ul>
           <MoreText more={more} name={nameId} />
           <OpenIn settingKey={settingKey} />
         </div>

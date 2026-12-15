@@ -48,7 +48,7 @@ describe('the label of a split row', () => {
 
   it('stays on the line of its dot in a row with « En savoir plus » and in a line of « Fonctions en option »', () => {
     const more = drawn(createElement(Check, { settingKey: 'littleArcShortcut', label: 'Nom', more: 'Long texte', checked: true, onChange: noop }))
-    const feature = drawn(createElement(FeatureCheck, { settingKey: 'littleArcShortcut', label: 'Nom', hint: 'Aide', cost: 'Coût', checked: true, onChange: noop }))
+    const feature = drawn(createElement(FeatureCheck, { settingKey: 'littleArcShortcut', label: 'Nom', hint: 'Aide', costs: ['Coût'], checked: true, onChange: noop }))
     for (const row of [more, feature]) {
       expect(row.dotFollows).toBe(true)
       expect(row.display).not.toBe('block')

@@ -14,7 +14,8 @@
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { costSentence, featureById, featureDefault, featureLine, FEATURES } from '@shared/features'
+import { featureById, featureDefault, featureLine, FEATURES } from '@shared/features'
+import { costTagsOf } from '@shared/features-sections'
 import { setLanguage, t, type MessageKey } from '@shared/i18n'
 import { SETTINGS_ANCHORS, SETTINGS_PAGES, type SettingsPage, type UiSnapshot } from '@shared/ipc'
 import { defaultSettings, type Settings } from '@shared/model'
@@ -498,7 +499,8 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
           const html = markup(pane, snapshot, pass)
           expect(html, `${pane} ${pass}`).not.toMatch(/<section[^>]*hidden/)
           // The only <details> a category draws are the explanations of a row (« Voir l’effet » is a button, the legend of the costs is the window's).
-          expect(html.match(/<details/g) ?? [], `${pane} ${pass}`).toEqual([])
+          // The one exception: the themes of « Fonctions en option » are sections that fold (design handoff § 18.10), drawn whole in its own page.
+          expect((html.match(/<details/g) ?? []).length, `${pane} ${pass}`).toBe(pane === 'features' ? (html.match(/<details class="feature-fold"/g) ?? []).length : 0)
         }
       }
     }
@@ -574,8 +576,9 @@ describe('the optional features', () => {
       expect(row, id).toContain(`role="switch" aria-label="${escaped(feature.label)}"`)
       expect(row, id).toContain(`<div class="pref-hint" id="`)
       expect(row, id).toContain(`>${escaped(featureLine(feature))}</div>`)
-      expect(row, id).toContain(`<div class="pref-cost" id="`)
-      expect(row, id).toContain(`>${escaped(costSentence(feature))}</div>`)
+      // The cost is said with tags (design handoff § 8.4), one a cost, in their order.
+      expect(row, id).toContain(`<ul class="pref-cost" id="`)
+      expect([...row.split('class="pref-cost"')[1]!.split('</ul>')[0]!.matchAll(/<span class="lu lu-tag neutral">([^<]*)<\/span>/g)].map((tag) => tag[1]), id).toEqual(costTagsOf(feature).map((tag) => escaped(t(`settings.fonctions-cout-${tag}`))))
     }
   })
 
