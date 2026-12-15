@@ -156,6 +156,15 @@ describe('the catalogues', () => {
     expect(said('en', 'browser.donnees-de-conteneurs-supprimes-non-effacees', 2)).toBe('The data of 2 deleted containers couldn’t be cleared.')
     expect(said('fr', 'space-manage.espace-supprime', 1, { name: 'Travail' })).toBe('Espace « Travail » supprimé, 1 onglet fermé')
     expect(said('en', 'space-manage.espace-supprime', 5, { name: 'Work' })).toBe('Space “Work” deleted, 5 tabs closed')
+    // The counts that may be 0 or 1 (a log with one line, one visible tab) agree too, in both languages.
+    expect(said('fr', 'engine-status.journal-count-lignes-non-incluses', 1)).toBe('Journal : 1 ligne (non incluse)')
+    expect(said('fr', 'engine-status.journal-count-lignes-non-incluses', 0)).toBe('Journal : 0 ligne (non incluse)')
+    expect(said('en', 'engine-status.journal-count-lignes-non-incluses', 1)).toBe('Log: 1 line (not included)')
+    expect(said('en', 'engine-status.journal-copie-count-lignes', 1)).toContain('Log copied (1 line).')
+    expect(said('fr', 'engine-status.journal-copie-count-lignes', 2)).toContain('Journal copié (2 lignes).')
+    expect(said('fr', 'settings-illustrations.scene-visible', 1)).toBe('Visibles : 1 onglet')
+    expect(said('en', 'settings-illustrations.scene-visible', 1)).toBe('Visible: 1 tab')
+    expect(said('en', 'settings-illustrations.scene-visible', 3)).toBe('Visible: 3 tabs')
   })
 
   it('give one French text one English wording, whatever the key: only the case of the surface, an article or the final « … » may differ', () => {

@@ -142,7 +142,7 @@ export function EngineStatus({ snapshot }: { snapshot: UiSnapshot }) {
           <>
             <NamedText className="insight-log" name={t('engine-status.journal-des-erreurs')} text={host.log.join('\n')} />
             <Row label={<span className="muted">{tp('engine-status.count-lignes', host.log.length)}</span>}>
-              <button className="button" onClick={() => copy(host.log.join('\n'), t('engine-status.journal-copie-count-lignes', { count: host.log.length }))}>
+              <button className="button" onClick={() => copy(host.log.join('\n'), tp('engine-status.journal-copie-count-lignes', host.log.length))}>
                 {t('engine-status.copier-le-journal')}
               </button>
               <button className="button" onClick={() => api().clearErrorLog().then(read).catch((error: unknown) => console.warn('[status] the log could not be cleared:', error))}>

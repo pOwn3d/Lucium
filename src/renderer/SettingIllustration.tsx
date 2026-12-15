@@ -3,7 +3,7 @@
 // open. The words in a scene are the catalogue's, in the language of the window.
 
 import { useContext, useState, type CSSProperties, type ReactNode } from 'react'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import { illustrationTip, type Illustration } from '@shared/settings-illustrations'
 import { modifierCaps } from '@shared/platform'
 import { PlatformContext, SettingsStateContext } from './settings-context'
@@ -49,7 +49,7 @@ function words() {
     idle: t('settings-illustrations.scene-idle'),
     order: t('settings-illustrations.scene-order'),
     recent: t('settings-illustrations.scene-recent'),
-    visible: (count: number) => t('settings-illustrations.scene-visible', { count }),
+    visible: (count: number) => tp('settings-illustrations.scene-visible', count),
     mail: t('settings-illustrations.scene-mail'),
     mini: t('settings-illustrations.scene-mini'),
     ad: t('settings-illustrations.scene-ad'),

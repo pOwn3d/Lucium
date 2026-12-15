@@ -97,6 +97,6 @@ export function buildReport(input: StatusInput): string {
     t('engine-status.extensions-line', { extensions: input.extensions.length, profiles, boosts: input.boosts, tabs: input.tabs }),
     t('engine-status.memoire-line', { memory: number(host.memoryMb), processes: host.processes }),
     input.modified.length > 0 ? t('engine-status.reglages-hors-defaut-noms-seulement', { names: [...input.modified].sort().join(', ') }) : t('engine-status.tous-les-reglages-sont-par-defaut'),
-    t('engine-status.journal-count-lignes-non-incluses', { count: host.log?.length ?? 0 })
+    tp('engine-status.journal-count-lignes-non-incluses', host.log?.length ?? 0)
   ].join('\n')
 }
