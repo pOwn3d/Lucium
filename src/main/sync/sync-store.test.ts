@@ -198,3 +198,54 @@ describe('SyncStore: a file that is not one of ours', () => {
     log.mockRestore()
   })
 })
+
+describe('SyncStore: the shared folder of the Macs', () => {
+  it('is OFF with no folder, no identifier and no sequence by default, and keeps what is set across a restart', () => {
+    const { path } = fresh()
+    const store = new SyncStore(path)
+    expect(store.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+    store.setMacFolderEnabled(true)
+    store.setMacFolderPath('/Users/moi/Dossier partagé')
+    store.setMacFolderIdentity('c2VhbGVk')
+    store.recordMacFolderWritten(3)
+    store.recordMacFolderWritten(2)
+    store.recordMacFolderSeen('mac-b', 7)
+    store.recordMacFolderSeen('mac-b', 5)
+    expect(new SyncStore(path).macFolder()).toEqual({ enabled: true, path: '/Users/moi/Dossier partagé', sealedId: 'c2VhbGVk', sequence: 3, seen: { 'mac-b': 7 } })
+    // A new identifier starts its own sequence.
+    store.setMacFolderIdentity('YXV0cmU=')
+    expect(store.macFolder().sequence).toBe(0)
+  })
+
+  it.each(['relatif/dossier', '/Users/moi/../autre', '/Users/./moi', '/Users/moi\nx', `/${'a'.repeat(1024)}`, 42])('refuses %j as a folder', (bad) => {
+    const store = new SyncStore(fresh().path)
+    expect(() => store.setMacFolderPath(bad as string)).toThrow('absolute path')
+    expect(store.macFolder().path).toBeNull()
+  })
+
+  it('switches the folder OFF, says so and keeps the paired iPhones, when its settings in the file are not right', () => {
+    const { path } = fresh()
+    const store = new SyncStore(path)
+    store.addPeer(peer(1))
+    store.setMacFolderEnabled(true)
+    const written = JSON.parse(readFileSync(path, 'utf8'))
+    for (const macFolder of [{ ...written.macFolder, path: '../ailleurs' }, { ...written.macFolder, enabled: 'oui' }, { ...written.macFolder, seen: { '../x': 1 } }, { ...written.macFolder, sequence: -1 }, { ...written.macFolder, sealedId: 'pas du base64 !' }]) {
+      writeFileSync(path, JSON.stringify({ ...written, macFolder }))
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const again = new SyncStore(path)
+      expect(again.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+      expect(again.peers()).toHaveLength(1)
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('the folder is switched off'), expect.any(String))
+      warn.mockRestore()
+    }
+  })
+
+  it('remembers at most 16 other Macs, forgetting the one seen first', () => {
+    const store = new SyncStore(fresh().path)
+    for (let n = 0; n < 18; n++) store.recordMacFolderSeen(`mac-${n}`, n + 1)
+    const seen = store.macFolder().seen
+    expect(Object.keys(seen)).toHaveLength(16)
+    expect(seen['mac-0']).toBeUndefined()
+    expect(seen['mac-17']).toBe(18)
+  })
+})

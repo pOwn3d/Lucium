@@ -36,18 +36,79 @@ export interface PeerRecord {
   lastSessionAt: number | null
 }
 
+/**
+ * The folder shared by the Macs of one person (docs/etude-synchro-mac.md §5, sync/mac-folder.ts): its own switch, OFF by default; the folder the person chose (never typed:
+ * the system's dialog gives it); the identifier of this Mac for the folder, sealed by the keychain (a copied profile does not bring it); the sequence of the last file this
+ * Mac wrote and of the last file it took from each other Mac. Never the passphrase: it stays in memory (§5.6, decision Q2 of 15 December 2026).
+ */
+export interface MacFolderConfig {
+  enabled: boolean
+  path: string | null
+  /** The identifier of this Mac for the folder, sealed (base64 of `SecretBox.seal`), or null before the first use. */
+  sealedId: string | null
+  /** The sequence of the last file this Mac wrote in the folder (0: none yet). */
+  sequence: number
+  /** The sequence of the last file taken from each other Mac. */
+  seen: Record<string, number>
+}
+
+/** Four Macs at most in a folder (decision Q3 of the study): this one and three others; more ids remembered than that is a file that is not one of ours. */
+export const MAX_FOLDER_SEEN = 16
+/** The longest folder path kept (macOS paths stop at 1024 bytes). */
+const MAX_FOLDER_PATH_CHARS = 1024
+const SEALED_ID_MAX_CHARS = 1024
+
 export interface SyncConfig {
   version: typeof VERSION
   enabled: boolean
   categories: Record<SyncCategory, boolean>
   port: number | null
   peers: PeerRecord[]
+  macFolder: MacFolderConfig
 }
 
 const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/
 const FINGERPRINT = /^[0-9a-f]{64}$/
 
-const defaults = (): SyncConfig => ({ version: VERSION, enabled: false, categories: { ...DEFAULT_CATEGORIES }, port: null, peers: [] })
+const folderDefaults = (): MacFolderConfig => ({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+const defaults = (): SyncConfig => ({ version: VERSION, enabled: false, categories: { ...DEFAULT_CATEGORIES }, port: null, peers: [], macFolder: folderDefaults() })
+
+/** An absolute path the dialog of the system gave: no control character, no `..` part, bounded. */
+export function isFolderPath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.startsWith('/') &&
+    value.length <= MAX_FOLDER_PATH_CHARS &&
+    !/[\u0000-\u001f\u007f]/.test(value) &&
+    !value.split('/').some((part) => part === '..' || part === '.')
+  )
+}
+
+const isSequence = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+
+/** The settings of the folder, or the defaults (OFF) when they are not right: the paired iPhones of the rest of the file are not lost for a part that is not ours. */
+function readMacFolder(value: unknown): MacFolderConfig {
+  if (value === undefined) return folderDefaults()
+  try {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('not an object')
+    const { enabled, path, sealedId, sequence, seen } = value as Record<string, unknown>
+    if (typeof enabled !== 'boolean') throw new Error('the switch is not a boolean')
+    if (path !== null && !isFolderPath(path)) throw new Error('the folder is not an absolute path')
+    if (sealedId !== null && (typeof sealedId !== 'string' || sealedId.length > SEALED_ID_MAX_CHARS || !/^[A-Za-z0-9+/]+={0,2}$/.test(sealedId))) throw new Error('the sealed identifier is not base64')
+    if (!isSequence(sequence)) throw new Error('the sequence is not a whole number')
+    if (typeof seen !== 'object' || seen === null || Array.isArray(seen) || Object.keys(seen).length > MAX_FOLDER_SEEN) throw new Error('seen is not a short record')
+    const kept: Record<string, number> = {}
+    for (const [id, one] of Object.entries(seen)) {
+      if (!DEVICE_ID.test(id) || !isSequence(one)) throw new Error('a sequence seen is not valid')
+      kept[id] = one
+    }
+    return { enabled, path, sealedId, sequence, seen: kept }
+  } catch (error) {
+    // Said, and the folder starts again OFF: the switch never turns itself on from a file it cannot read.
+    console.warn('[sync] the settings of the shared folder are not valid; the folder is switched off:', (error as Error).message)
+    return folderDefaults()
+  }
+}
 
 function readPeer(value: unknown): PeerRecord | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
@@ -79,7 +140,7 @@ function parseConfig(text: string): SyncConfig {
   if (peers.some((peer) => peer === null)) throw new Error('a device of the list is not valid')
   const list = peers as PeerRecord[]
   if (new Set(list.map((peer) => peer.fingerprint)).size !== list.length || new Set(list.map((peer) => peer.id)).size !== list.length) throw new Error('a device is listed twice')
-  return { version: VERSION, enabled: r['enabled'] === true, categories, port, peers: list }
+  return { version: VERSION, enabled: r['enabled'] === true, categories, port, peers: list, macFolder: readMacFolder(r['macFolder']) }
 }
 
 export class SyncStore {
@@ -102,7 +163,12 @@ export class SyncStore {
 
   /** A copy: what the caller changes is not the store's. */
   config(): SyncConfig {
-    return { ...this.current, categories: { ...this.current.categories }, peers: this.current.peers.map((peer) => ({ ...peer })) }
+    return {
+      ...this.current,
+      categories: { ...this.current.categories },
+      peers: this.current.peers.map((peer) => ({ ...peer })),
+      macFolder: { ...this.current.macFolder, seen: { ...this.current.macFolder.seen } }
+    }
   }
 
   /** The new configuration is written first and only then becomes the current one: a write that fails leaves the store as it was, and throws. */
@@ -168,6 +234,43 @@ export class SyncStore {
   /** The list is forgotten whole (an identity that was replaced: the fingerprints it listed were of the old one). */
   clearPeers(): void {
     if (this.current.peers.length > 0) this.change((draft) => void (draft.peers = []))
+  }
+
+  macFolder(): MacFolderConfig {
+    return this.config().macFolder
+  }
+
+  setMacFolderEnabled(enabled: boolean): void {
+    this.change((draft) => void (draft.macFolder.enabled = enabled))
+  }
+
+  /** The folder the dialog of the system gave. Throws on a path that is not absolute and plain. */
+  setMacFolderPath(path: string | null): void {
+    if (path !== null && !isFolderPath(path)) throw new Error('the folder is not an absolute path')
+    this.change((draft) => void (draft.macFolder.path = path))
+  }
+
+  /** A new identifier for the folder: the sequence starts again (it is the one of that identifier). */
+  setMacFolderIdentity(sealedId: string): void {
+    this.change((draft) => {
+      draft.macFolder.sealedId = sealedId
+      draft.macFolder.sequence = 0
+    })
+  }
+
+  recordMacFolderWritten(sequence: number): void {
+    if (!isSequence(sequence)) throw new Error('not a sequence')
+    this.change((draft) => void (draft.macFolder.sequence = Math.max(draft.macFolder.sequence, sequence)))
+  }
+
+  recordMacFolderSeen(id: string, sequence: number): void {
+    if (!DEVICE_ID.test(id) || !isSequence(sequence)) throw new Error('not a Mac and a sequence')
+    this.change((draft) => {
+      const seen = draft.macFolder.seen
+      seen[id] = Math.max(seen[id] ?? 0, sequence)
+      // Bounded: the Macs seen first are forgotten first (an object keeps its keys in the order they were added).
+      for (const old of Object.keys(seen).slice(0, Math.max(0, Object.keys(seen).length - MAX_FOLDER_SEEN))) delete seen[old]
+    })
   }
 
   /** The end of a session that went through: when the list shows « il y a 2 min ». */

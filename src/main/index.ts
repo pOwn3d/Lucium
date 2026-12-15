@@ -71,7 +71,9 @@ import { LockService, NO_TOUCH_ID, setLockService, type PowerEvent } from './loc
 import { LockStore } from './lock-store'
 import { STATE_VERSION } from '@shared/model'
 import { setSyncService } from './sync/registry'
-import { createSyncService } from './sync/sync-wiring'
+import { createMacFolderSync, createSyncService, SYNC_FILES } from './sync/sync-wiring'
+import { SyncStore } from './sync/sync-store'
+import type { SessionHost } from './sync/apply-snapshot'
 import { restoreRefusal } from '@shared/lock'
 import { createBlockHandlerFollower } from './block-handlers'
 import { lastWindowClosedStep } from './window-lifecycle'
@@ -371,12 +373,17 @@ async function main(): Promise<void> {
   app.on('will-quit', () => lock.stop())
   // Settings › Téléchargements et fichiers › Synchronisation: the service holds a switch that is OFF and opens nothing until the person turns it on. Switched on and with an
   // iPhone paired, the Mac listens for as long as Lucium is unlocked (docs/synchronisation.md §6.1): a lock closes the door and an unlock opens it; the quit closes it.
+  // One store of sync.json for the iPhone and for the folder of the Macs: two would each write over what the other changed.
+  const syncStore = new SyncStore(join(app.getPath('userData'), SYNC_FILES.config))
+  // The state of the normal windows, written through the browser (the action `sync/apply` of the reducer) so that what it closes or opens follows.
+  const syncHost: SessionHost = { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked() }
   const sync = createSyncService({
     userData: app.getPath('userData'),
     isLocked: () => lock.isAppLocked(),
-    // The exchange of the data (docs/synchronisation.md §8): the state of the normal windows, written through the browser so that what it closes or opens follows.
+    store: syncStore,
+    // The exchange of the data (docs/synchronisation.md §8).
     session: {
-      host: { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked() },
+      host: syncHost,
       subscribe: (listener) => sharedStore.subscribe(() => listener()),
       appVersion: app.getVersion(),
       stateVersion: STATE_VERSION
@@ -386,6 +393,12 @@ async function main(): Promise<void> {
   sync.start()
   lock.subscribe(() => void sync.lockChanged().catch((error: unknown) => console.error('[sync] the door could not be set as it should be when the application locked or unlocked:', error)))
   app.on('will-quit', () => void sync.dispose().catch((error: unknown) => console.error('[sync] the door could not be closed at the quit:', error)))
+  // The folder shared by the Macs of the person (docs/etude-synchro-mac.md §5): OFF by default, and while it is off, without a folder or without a passphrase, it reads and writes
+  // nothing. The passphrase is in memory only: forgotten at the lock and at the quit.
+  const macFolder = createMacFolderSync({ userData: app.getPath('userData'), store: syncStore, host: syncHost, subscribe: (listener) => sharedStore.subscribe(() => listener()) })
+  macFolder.start()
+  lock.subscribe(() => macFolder.lockChanged(lock.isAppLocked()))
+  app.on('will-quit', () => macFolder.dispose())
   // What costs something while it runs (timers, listeners, requests) is tied to its setting by these gates and stops with it (docs/fonctions.md).
   const gates = new FeatureGates(store)
   // Settings › Vie privée et sécurité › Mots de passe: the vault, its Touch ID, the gate of the page bridge, and what closes it (shell/password-wiring.ts). Its will-quit handler is installed here.

@@ -1,0 +1,605 @@
+// The folder shared by the Macs of one person (docs/etude-synchro-mac.md §5 to §7): Macs of this code, each with its own state, data folder, keychain and clock, write and
+// read real sealed files in one real temporary folder. What is asserted is what a person would see: the same spaces and tabs on every Mac whatever the order of the readings,
+// nothing written while the switch is off, nothing written outside the folder, and every abuse of §7 refused with nothing of it taken.
+
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { randomBytes } from 'node:crypto'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { SidebarState, TabItem } from '@shared/model'
+import { reduce } from '@shared/sidebar'
+import type { ScryptParams } from '../export-crypto'
+import { MacSyncError } from '../mac-sync-file'
+import { tempDir } from '../temp-dir'
+import { BaseStore } from './bases'
+import { MARKS_DELAY_MS, MacFolderSync, folderFileName, nodeFolderFs, type FolderFs, type FolderStatus, type FolderTimers } from './mac-folder'
+import { MarkStore } from './mark-store'
+import type { SecretBox } from './secret-box'
+import { NOW, stateOf, type Seed } from './session-rig.test-support'
+import { SyncStore } from './sync-store'
+
+const CHEAP: ScryptParams = { N: 2 ** 14, r: 8, p: 1 }
+const PHRASE = 'une phrase de groupe assez longue'
+const OTHER_PHRASE = 'une autre phrase tout aussi longue'
+
+let logged: string[] = []
+beforeEach(() => {
+  logged = []
+  for (const method of ['log', 'info', 'warn', 'error'] as const) vi.spyOn(console, method).mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(' ')))
+})
+afterEach(() => vi.restoreAllMocks())
+
+/** The keychain of one machine: what it seals, only it opens (safeStorage seals with a key of this Mac's keychain). */
+const keychainOf = (machine: string): SecretBox => ({
+  available: () => true,
+  seal: (plain) => Buffer.from(`${machine}:${plain.toString('base64')}`),
+  open: (sealed) => {
+    const text = sealed.toString()
+    if (!text.startsWith(`${machine}:`)) throw new Error('sealed by another keychain')
+    return Buffer.from(text.slice(machine.length + 1), 'base64')
+  }
+})
+
+/** Timers run by hand: the delay of the marks after a gesture, nothing else unless asked. */
+class HandTimers implements FolderTimers {
+  pending = new Map<number, { run: () => void; ms: number }>()
+  private next = 1
+  set(run: () => void, ms: number): unknown {
+    const handle = this.next++
+    this.pending.set(handle, { run, ms })
+    return { handle, unref: () => undefined }
+  }
+  clear(handle: unknown): void {
+    this.pending.delete((handle as { handle: number }).handle)
+  }
+  runDelay(ms: number): void {
+    for (const [handle, timer] of [...this.pending]) {
+      if (timer.ms !== ms) continue
+      this.pending.delete(handle)
+      timer.run()
+    }
+  }
+}
+
+/** One Mac: its state moves only through the reducer; its data folder, keychain and clock are its own; the folder is shared. */
+class Mac {
+  state: SidebarState
+  readonly data = tempDir('lucium-folder-mac-')
+  readonly timers = new HandTimers()
+  readonly listeners = new Set<() => void>()
+  readonly applied: unknown[] = []
+  readonly locked = new Set<string>()
+  clock = NOW
+  appLocked = false
+  readonly store: SyncStore
+  folder: MacFolderSync
+  /** Called while this Mac seals its file (before the key is derived): a test locks the application there. */
+  duringSeal: (() => void) | null = null
+
+  constructor(
+    readonly id: string,
+    seed: Seed,
+    readonly shared: string,
+    readonly machine = id,
+    fs: FolderFs = nodeFolderFs
+  ) {
+    this.state = stateOf(seed)
+    this.store = new SyncStore(join(this.data, 'sync.json'))
+    this.folder = this.make(fs)
+  }
+
+  make(fs: FolderFs = nodeFolderFs): MacFolderSync {
+    return new MacFolderSync({
+      store: this.store,
+      box: keychainOf(this.machine),
+      host: {
+        state: () => this.state,
+        apply: (patch) => {
+          this.applied.push(patch)
+          this.change(reduce(this.state, { type: 'sync/apply', patch }, { now: this.clock, newId: () => 'made' }))
+        },
+        isSpaceLocked: (spaceId) => this.locked.has(spaceId),
+        isAppLocked: () => this.appLocked
+      },
+      subscribe: (listener) => {
+        this.listeners.add(listener)
+        return () => this.listeners.delete(listener)
+      },
+      marks: new MarkStore(join(this.data, 'mac-folder-marks.json')),
+      bases: new BaseStore(this.data),
+      deviceName: () => `Mac ${this.id}`,
+      now: () => this.clock,
+      fs,
+      timers: this.timers,
+      newId: () => this.id,
+      seal: {
+        params: CHEAP,
+        random: (bytes) => {
+          this.duringSeal?.()
+          return randomBytes(bytes)
+        }
+      }
+    })
+  }
+
+  private change(next: SidebarState): void {
+    this.state = next
+    for (const listener of [...this.listeners]) listener()
+  }
+
+  /** The person changes a tab at `at`: the marks take the time of the gesture (sync-tracker.ts). */
+  edit(tabId: string, fields: Partial<TabItem>, at: number): void {
+    this.clock = at
+    this.change({ ...this.state, tabs: this.state.tabs.map((tab) => (tab.id === tabId ? { ...tab, ...fields } : tab)) })
+    this.timers.runDelay(MARKS_DELAY_MS)
+  }
+
+  /** Switched on, in the shared folder, with the phrase of the group. */
+  async join(options: { create: boolean; phrase?: string }): Promise<FolderStatus> {
+    this.folder.start()
+    this.folder.setEnabled(true)
+    await this.folder.chooseFolder(async () => this.shared)
+    this.folder.setPassphrase(options.phrase ?? PHRASE, { create: options.create })
+    return this.folder.readNow()
+  }
+
+  read = (at?: number): Promise<FolderStatus> => {
+    if (at !== undefined) this.clock = at
+    return this.folder.readNow()
+  }
+
+  tab = (id: string): TabItem | undefined => this.state.tabs.find((tab) => tab.id === id)
+  /** What a person sees of the spaces and tabs, in a fixed order. */
+  view = (): unknown => ({
+    spaces: this.state.spaces.map((space) => [space.id, space.name]).sort(),
+    tabs: this.state.tabs.map((tab) => [tab.id, tab.spaceId, tab.customTitle ?? null, tab.icon ?? null, tab.keepAwake ?? false]).sort()
+  })
+  file = (): string => join(this.shared, folderFileName(this.id))
+}
+
+/** Counts every call to the disk of the folder. */
+const spyFs = (): FolderFs & { calls: string[] } => {
+  const calls: string[] = []
+  return {
+    calls,
+    isFolder: (path) => (calls.push('isFolder'), nodeFolderFs.isFolder(path)),
+    list: (path) => (calls.push('list'), nodeFolderFs.list(path)),
+    read: (path, max) => (calls.push('read'), nodeFolderFs.read(path, max)),
+    write: (path, text) => (calls.push('write'), nodeFolderFs.write(path, text))
+  }
+}
+
+const sharedFolder = (): { root: string; folder: string } => {
+  const root = tempDir('lucium-folder-root-')
+  const folder = join(root, 'Dossier partagé')
+  writeFileSync(join(root, 'voisin.txt'), 'à ne pas toucher')
+  mkdirSync(folder)
+  return { root, folder }
+}
+
+const three = (folder: string): Mac[] => [
+  new Mac('mac-a', { spaces: [{ id: 'sa', name: 'Travail' }], tabs: [{ id: 'ta', spaceId: 'sa' }] }, folder),
+  new Mac('mac-b', { spaces: [{ id: 'sb', name: 'Maison' }], tabs: [{ id: 'tb', spaceId: 'sb' }] }, folder),
+  new Mac('mac-c', { spaces: [{ id: 'sc', name: 'Voyage' }], tabs: [{ id: 'tc', spaceId: 'sc' }] }, folder)
+]
+
+const permutations = <T>(items: T[]): T[][] => (items.length <= 1 ? [items] : items.flatMap((item, index) => permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest])))
+
+describe('off by default: nothing is read, written or listed', () => {
+  it('starts OFF, and while it is off, without a folder or without a phrase, the disk of the folder is never touched and no timer runs', async () => {
+    const { folder } = sharedFolder()
+    const fs = spyFs()
+    const mac = new Mac('mac-a', {}, folder, 'mac-a', fs)
+    expect(mac.store.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+    mac.folder.start()
+    mac.folder.setPassphrase(PHRASE, { create: true })
+    await mac.folder.chooseFolder(async () => folder)
+    expect((await mac.read()).state).toBe('off')
+    expect(mac.listeners.size).toBe(0)
+    expect(mac.timers.pending.size).toBe(0)
+    // On, but the phrase is not given yet.
+    mac.folder.forgetPassphrase()
+    mac.folder.setEnabled(true)
+    expect((await mac.read()).state).toBe('no-passphrase')
+    // On, a phrase, no folder.
+    await mac.folder.chooseFolder(async () => null)
+    const bare = new Mac('mac-b', {}, folder, 'mac-b', fs)
+    bare.folder.start()
+    bare.folder.setEnabled(true)
+    bare.folder.setPassphrase(PHRASE, { create: true })
+    expect((await bare.read()).state).toBe('no-folder')
+    expect(fs.calls).toEqual([])
+    expect(readdirSync(folder)).toEqual([])
+    // Switched off again: every listener and timer goes.
+    mac.folder.setEnabled(false)
+    expect(mac.listeners.size).toBe(0)
+    expect(mac.timers.pending.size).toBe(0)
+  })
+
+  it('has no way to the network: the module imports no network module', () => {
+    const source = readFileSync(join(__dirname, 'mac-folder.ts'), 'utf8')
+    const imports = [...source.matchAll(/from '([^']+)'/g)].map((match) => match[1])
+    expect(imports.filter((name) => /^(node:)?(net|http|https|http2|dns|tls|dgram)$|^electron$/.test(name ?? ''))).toEqual([])
+  })
+})
+
+describe('three Macs in one folder converge, whatever the order of the readings', () => {
+  it.each(permutations([0, 1, 2]))('order %j', async (...order) => {
+    const { root, folder } = sharedFolder()
+    const macs = three(folder)
+    const [a, b, c] = macs as [Mac, Mac, Mac]
+    await a.join({ create: true })
+    await b.join({ create: false })
+    await c.join({ create: false })
+    // Each one changes something, without reading the others.
+    a.edit('ta', { customTitle: 'Rapport' }, NOW + 1000)
+    b.edit('tb', { icon: '📚' }, NOW + 2000)
+    c.edit('tc', { keepAwake: true }, NOW + 3000)
+    for (const round of [1, 2]) for (const index of order) await macs[index]!.read(NOW + 10_000 * round + index)
+    const seen = macs.map((mac) => mac.view())
+    expect(seen[1]).toEqual(seen[0])
+    expect(seen[2]).toEqual(seen[0])
+    expect(a.tab('ta')?.customTitle).toBe('Rapport')
+    expect(a.tab('tb')?.icon).toBe('📚')
+    expect(a.tab('tc')?.keepAwake).toBe(true)
+    expect(a.view()).toMatchObject({ spaces: [['sa', 'Travail'], ['sb', 'Maison'], ['sc', 'Voyage']] })
+    // The status says « 2 fichiers lus, 0 illisible ».
+    expect(await c.read(NOW + 40_000)).toMatchObject({ state: 'ok', read: 2, unreadable: 0, notDownloaded: 0, oldVersions: 0 })
+    // Nothing outside the folder; in it, one file per Mac and nothing else.
+    expect(readdirSync(root).sort()).toEqual(['Dossier partagé', 'voisin.txt'])
+    expect(readFileSync(join(root, 'voisin.txt'), 'utf8')).toBe('à ne pas toucher')
+    expect(readdirSync(folder).sort()).toEqual(macs.map((mac) => folderFileName(mac.id)).sort())
+  })
+})
+
+describe('§6: the same pinned tab changed on two Macs that do not see each other', () => {
+  const seed: Seed = { spaces: [{ id: 'S' }], tabs: [{ id: 'T', spaceId: 'S', customTitle: 'Docs', icon: '📄', keepAwake: false }] }
+
+  it.each([['BUR', 'POR'], ['POR', 'BUR']])('ends as « Docs perso », 📚, kept awake on both, when %s reads first', async (first, second) => {
+    const { folder } = sharedFolder()
+    const bureau = new Mac('BUR', seed, folder)
+    const portable = new Mac('POR', seed, folder)
+    // The base: both read each other once.
+    await bureau.join({ create: true })
+    await portable.join({ create: false })
+    await bureau.read(NOW + 5000)
+    bureau.edit('T', { customTitle: 'Docs équipe' }, 1_790_000_010_250)
+    bureau.edit('T', { keepAwake: true }, 1_790_000_012_000)
+    portable.edit('T', { customTitle: 'Docs perso' }, 1_790_000_020_100)
+    portable.edit('T', { icon: '📚' }, 1_790_000_021_000)
+    const macs = { BUR: bureau, POR: portable }
+    const one = macs[first as 'BUR']
+    const other = macs[second as 'BUR']
+    // Each writes its file of the gestures (the other's file it reads is the old one, already taken)...
+    await one.read(1_790_000_030_000)
+    // ...the other reads it, merges and writes; the first reads that.
+    await other.read(1_790_000_031_000)
+    await one.read(1_790_000_032_000)
+    for (const mac of [bureau, portable]) expect(mac.tab('T')).toMatchObject({ customTitle: 'Docs perso', icon: '📚', keepAwake: true })
+    // Idempotent: more readings change nothing.
+    await other.read(1_790_000_033_000)
+    await one.read(1_790_000_034_000)
+    expect(portable.view()).toEqual(bureau.view())
+    expect(bureau.tab('T')).toMatchObject({ customTitle: 'Docs perso', icon: '📚', keepAwake: true })
+  })
+})
+
+describe('§7 abuse 3: an older file put back, and a clone', () => {
+  it('refuses an older file of a Mac put back over a newer one, and takes nothing of it', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main', customTitle: 'Un' }] }, folder)
+    const b = new Mac('mac-b', {}, folder)
+    await a.join({ create: true })
+    await b.join({ create: false })
+    const kept = join(tempDir('lucium-folder-copy-'), 'old.json')
+    copyFileSync(a.file(), kept)
+    a.edit('t1', { customTitle: 'Deux' }, NOW + 1000)
+    await a.read(NOW + 2000)
+    await b.read(NOW + 3000)
+    expect(b.tab('t1')?.customTitle).toBe('Deux')
+    // The copy of the folder from before is put back.
+    copyFileSync(kept, a.file())
+    const status = await b.read(NOW + 4000)
+    expect(status).toMatchObject({ oldVersions: 1, read: 0 })
+    expect(status.files).toEqual([expect.objectContaining({ id: 'mac-a', state: 'old-version', sequence: 1 })])
+    expect(b.tab('t1')?.customTitle).toBe('Deux')
+  })
+
+  it('does not take again the file it already took when it is read again after a launch, and does not call it old', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder)
+    const b = new Mac('mac-b', {}, folder)
+    await a.join({ create: true })
+    await b.join({ create: false })
+    const before = b.applied.length
+    b.folder.dispose()
+    b.folder = b.make()
+    const status = await b.join({ create: false })
+    expect(status.files).toEqual([expect.objectContaining({ id: 'mac-a', state: 'read' })])
+    expect(b.applied.length).toBe(before)
+  })
+
+  it('stops writing when a file under its own identifier is newer than the last one it wrote (a profile copied with its keychain)', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder)
+    await a.join({ create: true })
+    // The same profile and the same keychain on a second Mac: same identifier, same sequence.
+    const twin = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main', customTitle: 'Jumeau' }] }, folder)
+    copyFileSync(join(a.data, 'sync.json'), join(twin.data, 'sync.json'))
+    twin.folder = twin.make()
+    Object.assign(twin, { store: new SyncStore(join(twin.data, 'sync.json')) })
+    twin.folder = twin.make()
+    expect((await twin.join({ create: false })).wrote).toBe(true)
+    const theirs = readFileSync(a.file(), 'utf8')
+    a.edit('t1', { customTitle: 'Original' }, NOW + 1000)
+    const status = await a.read(NOW + 2000)
+    expect(status.state).toBe('clone')
+    expect(status.wrote).toBe(false)
+    expect(readFileSync(a.file(), 'utf8')).toBe(theirs)
+    expect(logged.some((line) => line.includes('another Mac uses this identity'))).toBe(true)
+  })
+
+  it('makes a new identifier on a Mac whose keychain cannot open the sealed one (a profile copied to another Mac)', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder)
+    await a.join({ create: true })
+    const copy = new Mac('mac-copy', {}, folder, 'another-machine')
+    copyFileSync(join(a.data, 'sync.json'), join(copy.data, 'sync.json'))
+    Object.assign(copy, { store: new SyncStore(join(copy.data, 'sync.json')) })
+    copy.folder = copy.make()
+    const status = await copy.join({ create: false })
+    expect(status.state).toBe('ok')
+    expect(readdirSync(folder).sort()).toEqual([folderFileName('mac-a'), folderFileName('mac-copy')])
+    expect(copy.store.macFolder().sequence).toBe(1)
+    expect(logged.some((line) => line.includes('cannot be opened on this Mac'))).toBe(true)
+  })
+})
+
+describe('the passphrase', () => {
+  it('a Mac whose phrase opens no file of the folder writes nothing, even when it says it starts a group: a typo makes no second group', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await a.join({ create: true })
+    const b = new Mac('mac-b', {}, folder)
+    for (const create of [false, true]) {
+      const status = await b.join({ create, phrase: OTHER_PHRASE })
+      expect(status).toMatchObject({ state: 'not-joined', wrote: false, read: 0, unreadable: 1 })
+      expect(status.files).toEqual([{ id: 'mac-a', state: 'wrong-passphrase' }])
+    }
+    expect(readdirSync(folder)).toEqual([folderFileName('mac-a')])
+  })
+
+  it('does not open again a file that did not open, while its bytes are the same (no key derived in a loop)', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await a.join({ create: true })
+    const b = new Mac('mac-b', {}, folder)
+    await b.join({ create: false, phrase: OTHER_PHRASE })
+    const opened = (): number => logged.filter((line) => line.includes('the file of mac-a is not read')).length
+    expect(opened()).toBe(1)
+    await b.read(NOW + 1000)
+    await b.read(NOW + 2000)
+    expect(opened()).toBe(1)
+  })
+
+  it('is forgotten at the lock and at the quit: nothing is read or written until it is given again', async () => {
+    const { folder } = sharedFolder()
+    const fs = spyFs()
+    const a = new Mac('mac-a', {}, folder, 'mac-a', fs)
+    await a.join({ create: true })
+    a.folder.lockChanged(true)
+    expect(a.folder.hasPassphrase()).toBe(false)
+    let calls = fs.calls.length
+    a.folder.lockChanged(false)
+    expect((await a.read(NOW + 1000)).state).toBe('no-passphrase')
+    expect(fs.calls.length).toBe(calls)
+    a.folder.setPassphrase(PHRASE, { create: false })
+    expect((await a.read(NOW + 2000)).state).toBe('ok')
+    calls = fs.calls.length
+    a.folder.dispose()
+    expect(a.folder.hasPassphrase()).toBe(false)
+    expect((await a.read(NOW + 3000)).state).toBe('no-passphrase')
+    expect(fs.calls.length).toBe(calls)
+  })
+
+  it('is written nowhere: neither sync.json, the marks, the bases, the files of the folder, the status, a log line nor an error message', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder)
+    const b = new Mac('mac-b', {}, folder)
+    await a.join({ create: true })
+    await b.join({ create: false, phrase: OTHER_PHRASE })
+    await b.join({ create: false })
+    let error: unknown
+    try {
+      a.folder.setPassphrase('court', { create: false })
+    } catch (caught) {
+      error = caught
+    }
+    expect(error).toBeInstanceOf(MacSyncError)
+    const everything = [
+      ...[a, b].flatMap((mac) => readdirSync(mac.data).map((name) => readFileSync(join(mac.data, name), 'utf8'))),
+      ...readdirSync(folder).map((name) => readFileSync(join(folder, name), 'utf8')),
+      JSON.stringify([a.folder.status(), b.folder.status()]),
+      ...logged,
+      String((error as Error).message)
+    ].join('\n')
+    for (const phrase of [PHRASE, OTHER_PHRASE, 'court']) expect(everything).not.toContain(phrase)
+    expect(readFileSync(join(a.data, 'sync.json'), 'utf8')).toContain('"macFolder"')
+  })
+})
+
+describe('what is read of the folder', () => {
+  it('says a file whose content is not on the disk yet is not downloaded, and reads nothing of it', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await a.join({ create: true })
+    // A file with a size and no block on the disk: what a folder whose files are fetched on demand shows.
+    const away = join(folder, folderFileName('mac-away'))
+    writeFileSync(away, '')
+    truncateSync(away, 4096)
+    const status = await a.read(NOW + 1000)
+    expect(status).toMatchObject({ notDownloaded: 1, unreadable: 0 })
+    expect(status.files).toEqual([{ id: 'mac-away', state: 'not-downloaded' }])
+  })
+
+  it('does not follow a link put under the name of a Mac, even to a good file of the group', async () => {
+    const { root, folder } = sharedFolder()
+    const elsewhere = join(root, 'ailleurs')
+    mkdirSync(elsewhere)
+    const c = new Mac('mac-c', { tabs: [{ id: 'secret-tab', spaceId: 'sp-main' }] }, elsewhere)
+    await c.join({ create: true })
+    const a = new Mac('mac-a', {}, folder)
+    await a.join({ create: true })
+    symlinkSync(c.file(), join(folder, folderFileName('mac-c')))
+    const status = await a.read(NOW + 1000)
+    expect(status.files).toEqual([{ id: 'mac-c', state: 'unreadable' }])
+    expect(a.tab('secret-tab')).toBeUndefined()
+  })
+
+  it('refuses a file under the name of one Mac written by another', async () => {
+    const { root, folder } = sharedFolder()
+    const elsewhere = join(root, 'ailleurs')
+    mkdirSync(elsewhere)
+    const c = new Mac('mac-c', { tabs: [{ id: 'ct', spaceId: 'sp-main' }] }, elsewhere)
+    await c.join({ create: true })
+    const a = new Mac('mac-a', {}, folder)
+    await a.join({ create: true })
+    copyFileSync(c.file(), join(folder, folderFileName('mac-d')))
+    const status = await a.read(NOW + 1000)
+    expect(status.files).toEqual([{ id: 'mac-d', state: 'unreadable' }])
+    expect(a.tab('ct')).toBeUndefined()
+  })
+
+  it('refuses an identifier that is not a file name: nothing is written outside the folder', async () => {
+    const { root, folder } = sharedFolder()
+    const a = new Mac('../dehors', {}, folder)
+    await expect(a.join({ create: true })).rejects.toThrow('not a file name')
+
+    expect(readdirSync(root).sort()).toEqual(['Dossier partagé', 'voisin.txt'])
+    expect(readdirSync(folder)).toEqual([])
+  })
+
+  it('says in the log that a reading it started on its own failed (a folder the system refuses to list)', async () => {
+    const { folder } = sharedFolder()
+    const refusing: FolderFs = {
+      ...nodeFolderFs,
+      list: () => {
+        throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' })
+      }
+    }
+    const a = new Mac('mac-a', {}, folder, 'mac-a', refusing)
+    await expect(a.join({ create: true })).rejects.toThrow('EACCES')
+    await vi.waitFor(() => expect(logged.some((line) => line.includes('[mac-folder] the reading of the folder failed') && line.includes('EACCES'))).toBe(true))
+  })
+
+  it('says the folder is missing when it is gone (a disk taken out), and creates nothing', async () => {
+    const { root, folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, join(root, 'disque-absent'))
+    expect((await a.join({ create: true })).state).toBe('folder-missing')
+    expect(readdirSync(root).sort()).toEqual(['Dossier partagé', 'voisin.txt'])
+    expect(readdirSync(folder)).toEqual([])
+  })
+
+  it('writes its own file again, and says so, when the one in the folder does not open any more', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder)
+    await a.join({ create: true })
+    writeFileSync(a.file(), 'abîmé')
+    expect(await a.read(NOW + 1000)).toMatchObject({ state: 'ok', wrote: true })
+    expect(logged.some((line) => line.includes('the file of this Mac in the folder does not open'))).toBe(true)
+    expect(readFileSync(a.file(), 'utf8')).toContain('"lucium-mac-sync"')
+  })
+
+  it('reads no file and writes none when the folder holds more Macs than four', async () => {
+    const { folder } = sharedFolder()
+    for (const id of ['m1', 'm2', 'm3', 'm4']) writeFileSync(join(folder, folderFileName(id)), '{}')
+    const a = new Mac('mac-a', {}, folder)
+    const status = await a.join({ create: true })
+    expect(status.state).toBe('too-many-files')
+    expect(existsSync(a.file())).toBe(false)
+  })
+
+  it('stops a reading under way at the lock: what is left of it neither reads another file nor writes', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    const b = new Mac('mac-b', { tabs: [{ id: 'tb', spaceId: 'sp-main' }] }, folder)
+    await a.join({ create: true })
+    await b.join({ create: false })
+    const before = readFileSync(b.file(), 'utf8')
+    const sequence = b.store.macFolder().sequence
+    b.edit('tb', { customTitle: 'Après' }, NOW + 1000)
+    const reading = b.read(NOW + 2000)
+    b.appLocked = true
+    b.folder.lockChanged(true)
+    const status = await reading
+    expect(status.wrote).toBe(false)
+    expect(readFileSync(b.file(), 'utf8')).toBe(before)
+    // Not even a number taken: the file was not sealed.
+    expect(b.store.macFolder().sequence).toBe(sequence)
+  })
+
+  it('does not write the file it was sealing when the application locked during the key derivation', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 'ta', spaceId: 'sp-main' }] }, folder)
+    await a.join({ create: true })
+    const before = readFileSync(a.file(), 'utf8')
+    a.edit('ta', { customTitle: 'Après' }, NOW + 1000)
+    a.duringSeal = () => {
+      a.appLocked = true
+      a.folder.lockChanged(true)
+    }
+    expect((await a.read(NOW + 2000)).wrote).toBe(false)
+    expect(readFileSync(a.file(), 'utf8')).toBe(before)
+  })
+
+  it('reads no other file once the application locked during a reading', async () => {
+    const { folder } = sharedFolder()
+    const reads: string[] = []
+    let lockAt: string | null = null
+    const fs: FolderFs = {
+      ...nodeFolderFs,
+      read: (path, max) => {
+        reads.push(path)
+        if (lockAt !== null && path.endsWith(lockAt)) {
+          a.appLocked = true
+          a.folder.lockChanged(true)
+        }
+        return nodeFolderFs.read(path, max)
+      }
+    }
+    const a = new Mac('mac-a', {}, folder, 'mac-a', fs)
+    await a.join({ create: true })
+    for (const id of ['mac-b', 'mac-c']) await new Mac(id, { tabs: [{ id: `t-${id}`, spaceId: 'sp-main' }] }, folder).join({ create: false })
+    reads.length = 0
+    lockAt = folderFileName('mac-b')
+    await a.read(NOW + 1000)
+    expect(reads.filter((path) => path.endsWith(folderFileName('mac-c')))).toEqual([])
+    expect(a.tab('t-mac-c')).toBeUndefined()
+  })
+
+  it('writes its file again only when what it holds changed', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder)
+    expect((await a.join({ create: true })).state).toBe('ok')
+    expect(a.store.macFolder().sequence).toBe(1)
+    expect((await a.read(NOW + 1000))).toMatchObject({ state: 'ok', wrote: false })
+    a.edit('t1', { customTitle: 'Nouveau' }, NOW + 2000)
+    expect((await a.read(NOW + 3000)).wrote).toBe(true)
+    expect(a.store.macFolder().sequence).toBe(2)
+  })
+})
+
+describe('when it reads (§5.3)', () => {
+  it('reads at once when switched on, every minute after, and 30 s after a change of this Mac', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder)
+    await a.join({ create: true })
+    const delays = (): number[] => [...a.timers.pending.values()].map((timer) => timer.ms).sort((x, y) => x - y)
+    expect(delays()).toEqual([60_000])
+    a.edit('t1', { customTitle: 'Changé' }, NOW + 1000)
+    expect(delays()).toEqual([30_000, 60_000])
+    a.timers.runDelay(30_000)
+    await vi.waitFor(() => expect(a.folder.status().at).toBe(NOW + 1000))
+    expect(a.folder.status().wrote).toBe(true)
+  })
+})
