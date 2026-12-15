@@ -47,6 +47,9 @@
 .lu-search:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
 .lu-search .lu-icon svg { width: 14px; height: 14px; }
 .lu-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--texte); }
+/* `.lu :focus-visible` (0,2,0) beats the `outline: 0` above (0,1,1) and drew a square ring inside the rounded container; this rule weighs 0,2,1.
+   The focus is shown by `.lu-search:focus-within`, whose outline also stays in forced-colours mode (the system recolours it). */
+.lu-search input:focus-visible { outline: 0; }
 .lu-passphrase { display: flex; flex-direction: column; gap: var(--e-2); }
 .lu-gauge { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e-1); }
 .lu-gauge span { height: 4px; border-radius: 2px; background: var(--ligne); }
