@@ -48,6 +48,9 @@ const KNOWN: readonly string[] = [
   'i18n.ts diffCatalogues',
   'i18n.ts isConsistent',
   'login-form.ts LOGIN_FIELDS_MAX',
+  // The message queue (design handoff § 4.9): the component reads messageDurationMs and toastMessage; the stack rules are called by the tests until the main process pushes messages.
+  'message-queue.ts dismissMessage',
+  'message-queue.ts pushMessage',
   'note-markdown.ts noteSource',
   'note-markdown.ts pasteEdit',
   'page-annotate.ts PAGE_EPHEMERAL_TOOLS',
@@ -77,6 +80,7 @@ const KNOWN: readonly string[] = [
   'sync-conflicts.ts parseJournal',
   'sync-conflicts.ts removeFromJournal',
   'sync-conflicts.ts serializeJournal',
+  'suggestion-layer.ts suggestionBounds',
   'tab-tree.ts TREE_INDENT',
   'tab-tree.ts treeDepth',
   'translate-local.ts batchIndices',

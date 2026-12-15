@@ -39,6 +39,8 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/index.ts', code: 'if (!smoke && stateTrusted) sweepBackgroundMedia(', doc: "balayage des fonds d'espace inutilisés" },
   { file: 'src/main/index.ts', code: "else if (!smoke) console.warn('[media] no background is deleted", doc: "balayage des fonds d'espace inutilisés" },
   { file: 'src/main/index.ts', code: 'profileRecordsHistory(sharedStore.get().settings, profileId), !smoke)', doc: "l'historique est écrit d'un bloc" },
+  // The marker left by « Quitter en gardant les fenêtres » is read only by a real launch: the suites never restore the windows of a previous run.
+  { file: 'src/main/index.ts', code: 'const keptByQuit = !smoke && takeKeepWindows(', doc: 'la restauration des fenêtres au lancement' },
   { file: 'src/main/index.ts', code: 'const restoreWindows = !smoke && ', doc: 'la restauration des fenêtres au lancement' },
   { file: 'src/main/index.ts', code: 'touchId: smoke ? NO_TOUCH_ID :', doc: 'Touch ID (pour le verrou' },
   { file: 'src/main/index.ts', code: '...smokeWindowOptions(smoke),', doc: "la fenêtre principale qui peut dépasser l'écran" },
