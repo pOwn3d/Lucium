@@ -99,7 +99,7 @@ test('password-manager: the panel of the passwords opens while on; off, nothing 
 test('live-folders: the sheet of a new live folder opens while on; off, nothing opens', async () => {
   await setSettings(running.page, { liveFolders: true })
   await requestPanel(running.page, { panel: 'livefolder' })
-  await waitForPanel(running.app, '.card.livefolder')
+  await waitForPanel(running.app, '[data-sheet="livefolder"]')
   await closePanel()
   await setSettings(running.page, { liveFolders: false })
   await opensNothing({ panel: 'livefolder' })

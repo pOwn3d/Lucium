@@ -149,6 +149,7 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
   return (
     <Sheet
       width={560}
+      name="cookies"
       icon="cookie"
       title={t('cookie-manager.titre')}
       count={sites === null ? undefined : tp('site-data.count-sites', sites.length)}

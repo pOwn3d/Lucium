@@ -246,8 +246,8 @@ test('cookie-manager: the panel of the cookies lists the site that set one while
   await bindShortcut(running.page, 'cookieManager', 'CmdOrCtrl+Alt+Shift+K')
   await setSettings(running.page, { cookieManager: true })
   await chooseMenuEntry(running.app, 'CmdOrCtrl+Alt+Shift+K')
-  const overlay = await waitForPanel(running.app, '.card.cookies')
-  await expect(overlay.locator('.card.cookies')).toContainText('127.0.0.1')
+  const overlay = await waitForPanel(running.app, '[data-sheet="cookies"]')
+  await expect(overlay.locator('[data-sheet="cookies"]')).toContainText('127.0.0.1')
   await running.page.evaluate(() => (globalThis as unknown as { lucium: { closeOverlay(): void } }).lucium.closeOverlay())
 
   await setSettings(running.page, { cookieManager: false })
