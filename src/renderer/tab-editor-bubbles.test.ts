@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // « Modifier l’onglet », mounted (design handoff § 9): the four bubbles it once opened (name the window, QR code, translate, live folder) are gone from it. The
-// editor keeps the name, the icon and the address, and opens no other sheet: each of the four has its own entry elsewhere (the menu of the window, the web tools,
+// editor keeps the name and the icon, and opens no other sheet: each of the four has its own entry elsewhere (the menu of the window, the web tools,
 // the translation popover, the live folders). The rest of the editor is in tab-editor.test.ts.
 
 import { createElement } from 'react'
@@ -30,12 +30,12 @@ async function editor() {
 }
 
 describe('the four bubbles of « Modifier l’onglet »', () => {
-  it('are no buttons of the editor any more: it shows the name, the address and the icon only', async () => {
+  it('are no buttons of the editor any more: it shows the name and the icon only', async () => {
     const e = await editor()
     const labels = [...e.container.querySelectorAll('button')].map((one) => one.textContent)
     for (const gone of ['window-name.nommer-la-fenetre', 'qr-panel.code-qr', 'translate.translate', 'ctx.bloc-dossier-en-direct'] as const) expect(labels, gone).not.toContain(t(gone))
     expect(e.container.querySelector('.tab-editor-bubbles')).toBeNull()
-    expect(e.container.querySelectorAll('input.tk-field')).toHaveLength(2)
+    expect(e.container.querySelectorAll('input.tk-field')).toHaveLength(1)
   })
 
   it('leave « Enregistrer » to open no other sheet', async () => {

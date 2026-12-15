@@ -2823,7 +2823,6 @@ export const fr = {
   'login-form.l-adresse-de-la-page-a-change-rien-n-a-ete-rempli': 'L’adresse de la page a changé : rien n’a été rempli.',
   'login-form.seule-la-page-elle-meme-est-remplie-jamais-un': 'Seule la page elle-même est remplie, jamais un cadre qu’elle contient.',
   'manage-panels.actions-de-l-onglet': 'Actions de l’onglet',
-  'manage-panels.adresse': 'Adresse',
   'manage-panels.aucun-resultat': 'Aucun résultat.',
   'manage-panels.choisir-une-image': 'Choisir une image…',
   'manage-panels.gerer-les-espaces': 'Gérer les espaces',

@@ -2819,7 +2819,6 @@ export const es: Record<MessageKey, string> = {
   'login-form.l-adresse-de-la-page-a-change-rien-n-a-ete-rempli': 'La dirección de la página cambió: no se rellenó nada.',
   'login-form.seule-la-page-elle-meme-est-remplie-jamais-un': 'Solo se rellena la propia página, nunca un marco que contenga.',
   'manage-panels.actions-de-l-onglet': 'Acciones de la pestaña',
-  'manage-panels.adresse': 'Dirección',
   'manage-panels.aucun-resultat': 'Sin resultados.',
   'manage-panels.choisir-une-image': 'Elegir una imagen…',
   'manage-panels.gerer-les-espaces': 'Gestionar espacios',

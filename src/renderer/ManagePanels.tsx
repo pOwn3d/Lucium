@@ -518,9 +518,8 @@ export const TAB_EMOJIS = ['🏠', '💼', '📚', '🛠️', '🎧', '💬', '�
 
 /**
  * The name and the icon of a tab: the sheet of the small editors, hung from the row that was right-clicked when it knows it (`anchor`).
- * Nothing is kept before "Enregistrer": Escape, "Annuler" and a click outside leave the tab as it was. One of the four bubbles that takes the
- * place of the editor keeps the name and the icon chosen so far, never the address: that would send the tab to another page on a click
- * that asked for something else.
+ * Nothing is kept before "Enregistrer": Escape, "Annuler" and a click outside leave the tab as it was. The address is not edited here (§ 9):
+ * the address bar does it.
  */
 export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; focus?: 'name' | 'icon'; anchor?: PlusAnchor }) {
   const snapshot = useSnapshot()
@@ -528,8 +527,6 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
   const [name, setName] = useState<string | null>(null)
   // '' is "the icon of the site"; null is "not touched".
   const [icon, setIcon] = useState<string | null>(null)
-  // The address as typed, null while it is untouched: saved only when it differs from the page's.
-  const [address, setAddress] = useState<string | null>(null)
   // « Choisir une image… »: the dialog of the main process is open; what went wrong, in words.
   const [picking, setPicking] = useState(false)
   const [pictureMessage, setPictureMessage] = useState('')
@@ -564,7 +561,6 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
   }
   const save = () => {
     keep()
-    if (address !== null && address.trim() !== '' && address.trim() !== tab.url) act.setTabAddress(tab.id, address.trim())
     act.closeOverlay()
   }
 
@@ -589,11 +585,9 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
       <SheetField label={t('templates.nom')} help={t('manage-panels.laissez-vide-pour-reprendre-le-titre-de-la-page')}>
         {(field) => <input className="tk-field" {...field} value={name ?? tab.customTitle ?? ''} placeholder={tab.title} data-autofocus={focus === 'name' ? '' : undefined} onChange={(e) => setName(e.target.value)} />}
       </SheetField>
-      <SheetField label={t('manage-panels.adresse')}>
-        {(field) => <input className="tk-field" {...field} type="text" spellCheck={false} value={address ?? tab.url} onChange={(e) => setAddress(e.target.value)} />}
-      </SheetField>
-      {/* The name, the icon and the address only (design handoff § 9): « Nommer la fenêtre », « Code QR », « Traduire » and « Dossier en direct » are no longer
-          buttons of this editor; each has its own entry (the menu of the window, the web tools, the translation popover, the live folders). */}
+      {/* The name and the icon only (design handoff § 9): the address is changed in the address bar, and « Nommer la fenêtre », « Code QR », « Traduire » and
+          « Dossier en direct » are no longer buttons of this editor; each has its own entry (the menu of the window, the web tools, the translation popover,
+          the live folders). */}
       <div className="sh-field" role="radiogroup" onKeyDown={radioGroupKeys} aria-label={t('manage-panels.icone-de-l-onglet')}>
         <span className="tab-editor-icon-head">
           {t('settings.pane-icon')}

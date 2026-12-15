@@ -2819,7 +2819,6 @@ export const en: Record<MessageKey, string> = {
   'login-form.l-adresse-de-la-page-a-change-rien-n-a-ete-rempli': 'The address of the page changed: nothing was filled in.',
   'login-form.seule-la-page-elle-meme-est-remplie-jamais-un': 'Only the page itself is filled, never a frame it contains.',
   'manage-panels.actions-de-l-onglet': 'Tab actions',
-  'manage-panels.adresse': 'Address',
   'manage-panels.aucun-resultat': 'No results.',
   'manage-panels.choisir-une-image': 'Choose an Image…',
   'manage-panels.gerer-les-espaces': 'Manage Spaces',

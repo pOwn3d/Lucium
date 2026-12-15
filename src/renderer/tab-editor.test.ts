@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// « Modifier l’onglet », mounted (design handoff § 9): the icon (24 emoji, then « Tous les émojis… » and « Choisir une image… ») and « Enregistrer », the only
-// button that sends the address. The four bubbles it once held are checked in tab-editor-bubbles.test.ts.
+// « Modifier l’onglet », mounted (design handoff § 9): the name and the icon only (24 emoji, then « Tous les émojis… » and « Choisir une image… »), and
+// « Enregistrer », which sends what was chosen and never an address. The four bubbles it once held are checked in tab-editor-bubbles.test.ts.
 
 import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -11,7 +11,6 @@ import { TAB_EMOJIS, TabEditor } from './ManagePanels'
 import { button, click, mount, settle, type, type Mounted } from './dom.test-support'
 
 const PAGE = 'https://a.example.org/page'
-const ELSEWHERE = 'https://elsewhere.example/'
 
 let mounted: Mounted | null = null
 afterEach(() => {
@@ -31,8 +30,8 @@ async function editor() {
   ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = bridge as unknown as Partial<LuciumApi>
   mounted = mount(createElement(TabEditor, { tabId }))
   await settle()
-  const [name, address] = [...mounted.container.querySelectorAll<HTMLInputElement>('input.tk-field')]
-  return { container: mounted.container, tabId, name: name!, address: address!, dispatch, setTabAddress, closeOverlay }
+  const fields = [...mounted.container.querySelectorAll<HTMLInputElement>('input.tk-field')]
+  return { container: mounted.container, tabId, fields, name: fields[0]!, dispatch, setTabAddress, closeOverlay }
 }
 
 describe('the icon of « Modifier l’onglet »', () => {
@@ -55,13 +54,20 @@ describe('the icon of « Modifier l’onglet »', () => {
 })
 
 describe('« Enregistrer »', () => {
-  it('sends the address typed, with the name, and closes the editor', async () => {
+  it('sends the name typed, and closes the editor', async () => {
     const e = await editor()
     type(e.name, 'Mon onglet')
-    type(e.address, ELSEWHERE)
     await click(button(e.container, t('templates.enregistrer')))
-    expect(e.setTabAddress).toHaveBeenCalledWith(e.tabId, ELSEWHERE)
     expect(e.dispatch).toHaveBeenCalledWith({ type: 'tab/rename', id: e.tabId, title: 'Mon onglet' })
     expect(e.closeOverlay).toHaveBeenCalledTimes(1)
+  })
+
+  // § 9: « Nom » and « Icône » only. The address is changed in the address bar; the editor has no field for it and sends none.
+  it('has no field of the address, and sends no address', async () => {
+    const e = await editor()
+    expect(e.fields).toHaveLength(1)
+    expect(e.container.querySelector(`input[value="${PAGE}"]`)).toBeNull()
+    await click(button(e.container, t('templates.enregistrer')))
+    expect(e.setTabAddress).not.toHaveBeenCalled()
   })
 })
