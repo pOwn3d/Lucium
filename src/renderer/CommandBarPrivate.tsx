@@ -20,7 +20,7 @@ export function PrivateModeButton({ on, onToggle, keys, tab = false }: { on: boo
       onClick={tab ? undefined : onToggle}
     >
       <PrivateGlyph size={14} />
-      <span>{t('cmd.prive')}</span>
+      <span className="cb-private-label">{t('cmd.prive')}</span>
     </button>
   )
 }

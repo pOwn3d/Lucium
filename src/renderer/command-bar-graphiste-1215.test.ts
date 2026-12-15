@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import commandBarCss from './command-bar.css?raw'
 import settingsCss from './settings.css?raw'
 import { keyParts } from '@shared/command-bar'
+import { PrivateModeButton } from './CommandBarPrivate'
 
 const rule = (css: string, selector: string): string => {
   const start = css.indexOf(`${selector} {`)
@@ -21,6 +22,22 @@ describe('the « Privé » button of the bar, on', () => {
     expect(on).toContain('background: var(--inverse)')
     expect(on).toContain('color: var(--texte-inverse)')
     expect(on).not.toMatch(/--accent|--on-accent/)
+  })
+})
+
+describe('the « Privé » button of the bar is never drawn empty', () => {
+  const html = renderToStaticMarkup(createElement(PrivateModeButton, { on: false, onToggle: () => undefined }))
+
+  it('draws the glasses and names the button with the word', () => {
+    expect(html).toContain('<svg')
+    expect(html).toContain('>Privé<')
+  })
+
+  it('hides only its label on a narrow card: the glasses are drawn inside spans, a rule on every span left an empty square', () => {
+    const hiding = [...commandBarCss.matchAll(/([^{}]*\.cb-private[^{}]*)\{[^}]*(?:clip-path|width: 1px)[^}]*\}/g)].map((m) => m[1]!.trim())
+    expect(hiding.length).toBeGreaterThan(0)
+    for (const selector of hiding) expect(selector).toMatch(/\.cb-private-label$/)
+    expect(html).toContain('class="cb-private-label"')
   })
 })
 

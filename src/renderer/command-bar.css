@@ -126,10 +126,10 @@ body:is(.overlay, .little) .palette .cb-private[aria-disabled='true'] { cursor: 
 body:is(.overlay, .little) .palette .cb-chips.has-private { column-gap: 6px; container-type: inline-size; }
 body:is(.overlay, .little) .palette .cb-chips.has-private .cb-genres { gap: 4px; }
 body:is(.overlay, .little) .palette .cb-chips.has-private .cb-genres button { gap: 4px; padding: 0 6px; }
-/* Narrow card: the glasses alone; the word stays the accessible name and the tooltip says what it does. */
+/* Narrow card: the glasses alone. Only the label is hidden, never a `span` in general: the glasses are drawn inside spans too, and a clipped one left an empty square. The word stays the accessible name and the tooltip says what it does. */
 @container (max-width: 600px) {
   body:is(.overlay, .little) .palette .cb-private { justify-content: center; min-width: var(--target); gap: 0; }
-  body:is(.overlay, .little) .palette .cb-private span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body:is(.overlay, .little) .palette .cb-private .cb-private-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 body:is(.overlay, .little) .palette.cb-priv { border-color: var(--accent); }
 body:is(.overlay, .little) .palette .cb-strip.cb-strip-private { text-transform: none; letter-spacing: 0; font-size: var(--t-s); color: var(--accent-text); }
