@@ -36,3 +36,31 @@ describe('the default bar', () => {
     expect(rule('.page-toolbar')).toMatch(/background-color: var\(--toolbar-bg\); background-image: var\(--toolbar-texture\)/)
   })
 })
+
+// SPEC § 6.1: the address is the flexible part of the row, between the two groups. It used to be laid over the bar (absolute) with a room reserved on both sides by a
+// width the component measured: whenever that figure was wrong or the groups were unequal, the field ran over the buttons of the right group (« Plus », the
+// extensions) up to the edge of the bar, or left a wide empty space after the buttons of the left one.
+describe('the address between the two groups', () => {
+  it('is a flexible item of the row, not a box laid over the bar', () => {
+    const address = rule('.tb-address')
+    expect(address).not.toMatch(/position:\s*absolute/)
+    expect(address).toMatch(/flex:\s*1 1 0/)
+    expect(address).toMatch(/min-width:\s*0/)
+    // Too narrow a bar clips the field to its room instead of letting its content spill over the neighbouring buttons.
+    expect(address).toMatch(/overflow:\s*hidden/)
+  })
+
+  it('keeps a margin on each side, so that it never touches a button', () => {
+    expect(rule('.tb-address')).toMatch(/margin:\s*0 var\(--e-2\)/)
+  })
+
+  it('leaves the two groups at the width of their buttons: only the address gives way', () => {
+    expect(rule('.tb-left, .tb-right')).toMatch(/flex:\s*none/)
+  })
+
+  it('has no measured reserve left in the component or in the stylesheet', () => {
+    const component = readFileSync(fileURLToPath(new URL('./Toolbar.tsx', import.meta.url)), 'utf8')
+    expect(component).not.toContain('--tb-side')
+    expect(css).not.toContain('--tb-side')
+  })
+})

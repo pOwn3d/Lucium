@@ -17,10 +17,10 @@
 
 /* The end of the bar of the card: an empty element in its right group, as wide as what of the buttons lies over this bar. The card ends `--card-gap-right`
    from the window's edge (the border, the docked panel, or the sidebar at the right), the bar keeps 5 px of padding, so the buttons start `--controls-w`
-   from the edge and the group stops short of them by the difference. The address, centred on the bar, measures the group with it. */
+   from the edge and the group stops short of them by the difference. The address, which fills the row between the groups, keeps clear of it too. */
 .tb-controls-room { flex: none; width: max(0px, calc(var(--controls-w, 0px) - var(--card-gap-right, 0px) - 5px)); margin-left: -4px; }
 
-/* The address is centred on the bar and takes what the two groups leave (`--tb-side`, measured by the bar). In a narrow strip, such as the pane of a split view,
+/* The address takes what the two groups leave (toolbar.css). In a narrow strip, such as the pane of a split view,
    the room for the buttons of the system leaves it nothing: it would overflow, to the right, under them. It is clipped to its room, and put away when that is
    less than the link glyph and a few letters. */
 :root[data-controls='overlay'] .tb-address { container-type: inline-size; overflow: hidden; }

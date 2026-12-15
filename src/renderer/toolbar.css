@@ -1,7 +1,7 @@
 @import './palette.css';
 /* ---- The toolbar above the page ----
    32 px tall (y = 10 → 42 in a 1680 x 888 window), buttons 28 x 28 with a radius of 7, four px apart, the address
-   centred on the bar. The colour of a bar is the page's `theme-color` (set inline by toolbarTint); a page that declares none
+   filling the row between the two groups of buttons. The colour of a bar is the page's `theme-color` (set inline by toolbarTint); a page that declares none
    keeps the default bar: --surface-3 in a dark window, --surface-2 in a light one, but the colour of the window's theme in a private window (see below).
    Under a light bar a 1 px line (black at 5 %) closes it. */
 
@@ -46,7 +46,7 @@ html.private .shell {
 .page-toolbar.draggable { -webkit-app-region: drag; }
 .page-toolbar.draggable button, .page-toolbar.draggable browser-action-list, .page-toolbar.draggable .tb-actions { -webkit-app-region: no-drag; }
 
-.tb-left, .tb-right { display: flex; align-items: center; min-width: 0; }
+.tb-left, .tb-right { display: flex; align-items: center; flex: none; }
 .tb-left { gap: 4px; }
 .tb-right { gap: 4px; justify-content: flex-end; }
 
@@ -67,12 +67,12 @@ html.private .shell {
 /* In a split pane the close button follows the others without the usual gap (x = 1602 then 1634). */
 .tb-close { margin-left: -4px; }
 
-/* The address: centred on the bar, between the two groups. The wider group sets the room on both sides (`--tb-side`, measured by
-   the component; the bar's own 5 px of padding and a 6 px gap come on top: the address starts 6 px after the last button), and the
-   whole address never takes more than 38 % of the window. A 24 px slot on each side of the text keeps the
-   text itself centred (the left one is the link glyph, which copies the URL). */
+/* The address (design handoff § 6.1: « adresse (flexible) »): the flexible part of the row, between the group of the left and the one of the right. The groups keep
+   the width of their buttons and the address takes what is left, with 8 px on each side, so that it can neither run over a button (« Plus », the extensions) nor
+   touch the edge of the bar, and leaves no empty stretch after the buttons of the left. Nothing is measured: the browser lays the row out. In a bar too narrow
+   for its buttons the field is clipped to its room, it never spills over them. */
 .tb-address {
-  position: absolute; top: 0; bottom: 0; left: calc(var(--tb-side, 0px) + 11px); right: calc(var(--tb-side, 0px) + 11px);
+  flex: 1 1 0; min-width: 0; align-self: stretch; margin: 0 var(--e-2); overflow: hidden;
   display: flex; align-items: center; justify-content: center; pointer-events: none;
 }
 .tb-address > * { pointer-events: auto; }

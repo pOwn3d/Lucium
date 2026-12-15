@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { memo, useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { toolbarTint } from '@shared/theme'
 import { connectionIcon, toolbarAddress, toolbarFolds } from '@shared/toolbar'
@@ -278,18 +278,6 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
 
-  // The address is centred on the bar and may not run into either group: it gets the room left by the wider of the two.
-  useLayoutEffect(() => {
-    const [root, left, right] = [rootRef.current, leftRef.current, rightRef.current]
-    if (!root || !left || !right) return
-    const measure = () => root.style.setProperty('--tb-side', `${Math.ceil(Math.max(left.offsetWidth + leading, right.offsetWidth))}px`)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(left)
-    observer.observe(right)
-    return () => observer.disconnect()
-  }, [leading])
-
   // A long press (or a right click) on back or forward lists the pages this tab went through.
   const press = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressed = useRef(false)
@@ -468,7 +456,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
           </BarEnd>
         </>
-        {/* The room for the buttons of the system over the end of the bar: empty, as wide as what of them lies over this bar (the stylesheet knows it). It is in the group so that the address, which is centred, keeps clear of it too. */}
+        {/* The room for the buttons of the system over the end of the bar: empty, as wide as what of them lies over this bar (the stylesheet knows it). It is in the group so that the address, which fills the row between the groups, keeps clear of it too. */}
         {underControls && <span className="tb-controls-room" aria-hidden="true" />}
       </div>
       {/* A line of 2 px under the bar while this page loads: it has no figure to show (the shell knows loading or not), so it moves. Only with the marks of `tabStateBadges` on. */}
