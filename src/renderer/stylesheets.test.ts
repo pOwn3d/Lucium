@@ -315,6 +315,54 @@ describe('the sheets of the new interface (ui/)', () => {
   })
 })
 
+describe('the layers that dim the page behind a sheet or a dialog', () => {
+  const ui = code(uiSheets['./ui/ui.css']!)
+  const uiTokens = code(uiSheets['./ui/ui-tokens.css']!)
+  const ruleOf = (css: string, selector: string): string => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\>]/g, '\\$&')
+    return new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
+  }
+  const layers: Array<[string, string]> = [
+    ['.lu-scrim', ui],
+    ['.dialog-backdrop', code(sheets['./settings.css']!)],
+    ['.adlg-scrim', code(sheets['./arc-dialog.css']!)]
+  ]
+  /** The highest z-index the Settings page and the drawn components give to something that can sit on the page under a sheet (rows, lists, toast). */
+  const highestOfThePage = (): number => {
+    const own = new Set(layers.map(([selector]) => selector))
+    const levels: number[] = []
+    for (const css of [ui, code(sheets['./settings.css']!)])
+      for (const rule of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+        if (own.has(rule[1]!.trim())) continue
+        const level = /(?:^|;)\s*z-index:\s*(-?\d+)/.exec(rule[2]!)?.[1]
+        if (level !== undefined) levels.push(Number(level))
+      }
+    return Math.max(...levels)
+  }
+
+  it('are fixed over the window and above everything the page positions: a row of Settings drawn after the sheet must not paint over it (carte 1740)', () => {
+    const page = highestOfThePage()
+    expect(page).toBeGreaterThan(0)
+    for (const [selector, css] of layers) {
+      const rule = ruleOf(css, selector)
+      expect(rule, selector).toMatch(/position:\s*fixed/)
+      expect(rule, selector).toMatch(/inset:\s*0/)
+      const level = Number(/(?:^|;)\s*z-index:\s*(-?\d+)/.exec(rule)?.[1])
+      expect(level, `${selector} has a z-index`).toBeGreaterThan(page)
+    }
+  })
+
+  it('dim the page behind with a token of the veil', () => {
+    for (const [selector, css] of layers) expect(ruleOf(css, selector), selector).toMatch(/background:\s*var\(--(?:voile|scrim)\)/)
+  })
+
+  it('give the sheet and the dialog an opaque ground: --surface, never a colour with an alpha channel', () => {
+    for (const selector of ['.lu-sheet', '.lu-dialog']) expect(ruleOf(ui, selector), selector).toMatch(/background:\s*var\(--surface\)/)
+    const surface = /\.lu\s*\{[^}]*--surface:\s*var\(--theme-surface,\s*light-dark\((#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)\)/.exec(uiTokens)
+    expect(surface, '--surface of .lu is two plain hex colours').not.toBeNull()
+  })
+})
+
 /** The px of a spacing token of tokens.css. */
 const spacing = new Map([...code(tokensCss).matchAll(/(--sp-\d+):\s*(\d+(?:\.\d+)?)px/g)].map((match) => [match[1]!, Number(match[2])]))
 

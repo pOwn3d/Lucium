@@ -106,7 +106,9 @@
 @keyframes lu-appear { from { opacity: 0; transform: translateY(-4px); } }
 
 /* 4.6 Sheet, 4.8 Dialogue */
-.lu-scrim { position: fixed; inset: 0; display: grid; place-items: center; background: var(--voile); }
+/* The scrim sits above everything the page positions (rows of Settings, sticky heads, drop-down lists at 20, the toast at 30): without a z-index of its own, a
+   positioned element drawn after the sheet in the document paints over it and the page shows through. Same level as `.adlg-scrim` (arc-dialog.css). */
+.lu-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--voile); }
 /* In the overlay layer the host's backdrop already dims the window and closes the panel on a click beside it: the sheet sits straight in it, its own scrim gives way. */
 .backdrop > .lu-scrim { display: contents; }
 /* In the overlay layer, the backdrop (styles.css) already dims and centres: a sheet that brings its own scrim takes that role, so the page is dimmed once. */
