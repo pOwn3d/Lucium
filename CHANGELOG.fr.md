@@ -270,6 +270,7 @@ Windows et Linux n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordo
 - **Fenêtre translucide** : la fenêtre est dessinée opaque quand macOS a « Réduire la transparence » ou « Augmenter le contraste » activé, quel que soit le réglage de l’application.
 - **Notifications sous Windows** : Lucium dit désormais à Windows quelle application il est, avec l’identifiant de ses raccourcis installés, pour que ses notifications lui soient rattachées.
 - **Réglages, « Pour commencer » et Téléchargements** : les deux pages disent de nouveau pour quel profil sont leurs réglages.
+- **Lecteur média après la fermeture d’un autre** : le lecteur qui glisse sous le pointeur se déplie au premier mouvement, et son bouton de volume redevient accessible.
 
 ### Sécurité
 
