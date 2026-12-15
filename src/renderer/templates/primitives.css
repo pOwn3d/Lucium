@@ -32,7 +32,7 @@
 .tk-btn.quiet { border-color: transparent; background: transparent; color: var(--text-2); }
 .tk-btn.quiet:hover:not(:disabled) { background: var(--tile); color: var(--text); }
 .tk-btn.danger { color: var(--danger); }
-.tk-btn.quiet.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.tk-btn.quiet.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger-ink); }
 .tk-btn.primary.danger { background: var(--danger); color: var(--on-accent); }
 .tk-btn.primary.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger), var(--text) 12%); }
 .tk-btn.icon { width: var(--target); padding: 0; }

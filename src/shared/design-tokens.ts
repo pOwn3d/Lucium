@@ -386,6 +386,8 @@ export const TOKEN_PAIRS: readonly TokenPair[] = [
   text('danger', 'surface-2', 'error text on a window background'),
   text('info', 'surface-2', 'information text on a window background'),
   ...(['ok', 'warn', 'danger', 'info'] as const).map((name): TokenPair => ({ fg: `var(--${name}-ink)`, bg: tint(name), min: AA_TEXT, use: `${name} chip` })),
+  // The quiet « danger » button on hover (templates/primitives.css): its text is `danger-ink`, not `danger`, which falls to 4.27:1 on this tint in the light scheme.
+  ...(['surface', 'surface-2'] as const).map((over): TokenPair => ({ fg: 'var(--danger-ink)', bg: 'color-mix(in srgb, var(--danger) 12%, transparent)', over: `var(--${over})`, min: AA_TEXT, use: `quiet danger button on hover, on ${over}` })),
   // controls and icons: the accent against what it sits on, the glyphs of meaning, the grey of a glyph
   control('accent', 'surface', 'switch on, focus ring, primary button edge'),
   control('accent', 'surface-2', 'switch on, focus ring on a window background'),
