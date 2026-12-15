@@ -1,6 +1,8 @@
 // What an extension sends for a chrome.* call Electron lacks (SHIM_CALL_CHANNEL). It comes from the extension's own process, so the
 // TypeScript types of the handler promise nothing: the main process reads each part again before anything is done with it.
 
+import { LENT_PAYLOAD_MAX } from './lent-tab-runtime'
+
 /** The longest extension id (32 letters in Chrome), API name or method name that is read. */
 export const SHIM_NAME_MAX = 64
 /** The most arguments of one call: the preload sends four at most, and an extension may add a few that the API ignores. */
@@ -20,21 +22,32 @@ export const SHIM_LARGE_APIS: ReadonlySet<string> = new Set(['declarativeNetRequ
 export const SHIM_ARGS_NODES_MAX = 1_000_000
 export const SHIM_ARGS_DEPTH_MAX = 64
 
+/**
+ * The calls of an extension about the pages lent to it (`lentTab`: the answer of its worker to a script, a message for a script) carry what the extension platform lets a message carry, up to
+ * LENT_PAYLOAD_MAX, and the handlers of these calls refuse more themselves. The door must not be narrower than that limit, or a legitimate answer between the two is lost with an error. At
+ * least three characters of JSON make a value ("" and a comma), so no more values than a third of the budget can be within it.
+ */
+export const SHIM_LENT_ARGS_SIZE_MAX = LENT_PAYLOAD_MAX
+export const SHIM_LENT_ARGS_NODES_MAX = Math.ceil(LENT_PAYLOAD_MAX / 3)
+
 /** The size budget of a call to `api`. */
-export const shimArgsSizeMax = (api: string): number => (SHIM_LARGE_APIS.has(api) ? SHIM_ARGS_SIZE_LARGE : SHIM_ARGS_SIZE_MAX)
+export const shimArgsSizeMax = (api: string): number => (api === 'lentTab' ? SHIM_LENT_ARGS_SIZE_MAX : SHIM_LARGE_APIS.has(api) ? SHIM_ARGS_SIZE_LARGE : SHIM_ARGS_SIZE_MAX)
+
+/** The most values the arguments of a call to `api` may have. */
+export const shimArgsNodesMax = (api: string): number => (api === 'lentTab' ? SHIM_LENT_ARGS_NODES_MAX : SHIM_ARGS_NODES_MAX)
 
 /**
- * Whether `value` stays within `size` units, `SHIM_ARGS_NODES_MAX` values and `SHIM_ARGS_DEPTH_MAX` levels. The walk stops as soon as a bound is passed, so
+ * Whether `value` stays within `size` units, `nodesMax` values and `SHIM_ARGS_DEPTH_MAX` levels. The walk stops as soon as a bound is passed, so
  * its cost is that of the budget, never of what was sent; an object met twice (the structured clone keeps shared references and cycles) counts once.
  */
-export function shimArgsWithin(value: unknown, size: number): 'ok' | 'size' | 'depth' {
+export function shimArgsWithin(value: unknown, size: number, nodesMax: number = SHIM_ARGS_NODES_MAX): 'ok' | 'size' | 'depth' {
   let left = size
   let nodes = 0
   const seen = new Set<object>()
   const stack: Array<[unknown, number]> = [[value, 0]]
   while (stack.length > 0) {
     const [item, depth] = stack.pop()!
-    if (++nodes > SHIM_ARGS_NODES_MAX) return 'size'
+    if (++nodes > nodesMax) return 'size'
     if (typeof item === 'string') left -= item.length
     else if (typeof item !== 'object' || item === null) left -= 8
     else if (seen.has(item)) continue
@@ -72,7 +85,7 @@ export function readShimRequest(extensionId: unknown, api: unknown, method: unkn
   if (!isName(method)) return 'the method name is not a short string'
   if (!Array.isArray(args)) return 'the arguments are not a list'
   if (args.length > SHIM_ARGS_MAX) return 'there are too many arguments'
-  const within = shimArgsWithin(args, shimArgsSizeMax(api))
+  const within = shimArgsWithin(args, shimArgsSizeMax(api), shimArgsNodesMax(api))
   if (within === 'size') return 'the arguments are too large'
   if (within === 'depth') return 'the arguments are nested too deep'
   return { extensionId, api, method, args }

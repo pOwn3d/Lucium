@@ -38,7 +38,7 @@ async function rig() {
   workers.emit('running-status-changed', { runningStatus: 'starting', versionId: 1 })
   const fromWorker = async (sent: unknown[]): Promise<unknown> => inWorker!({}, ...sent)
 
-  return { shimHandler, fromPage, fromWorker }
+  return { engine, shimHandler, fromPage, fromWorker }
 }
 
 const search = (claimed: string = EXT): unknown[] => [claimed, 'history', 'search', [{ text: '' }]]
@@ -91,5 +91,22 @@ describe('what is sent on the chrome.* channel', () => {
     expect(warn).toHaveBeenCalledWith(`[ext-shim] refused a call of ${EXT} (frame:5): the method name is not a short string`)
     expect(warn).toHaveBeenCalledWith(`[ext-shim] refused a call of ${EXT} (worker:1): there are too many arguments`)
     expect(warn).toHaveBeenCalledWith(`[ext-shim] refused a call of ${EXT} (frame:5): the arguments are too large`)
+  })
+
+  it('lets the answer of a worker to a lent page through up to LENT_PAYLOAD_MAX, where another API is held to 4 Mi (LUC-529 F3)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { shimHandler, engine, fromWorker } = await rig()
+    engine.manifests.set(`default:${EXT}`, { manifest_version: 3, permissions: ['history', 'scripting', 'activeTab'] })
+    const answer = vi.spyOn(engine.lentAsks, 'answer').mockImplementation(() => undefined)
+    // 6 Mi characters: legitimate for the handler of `lentTab` (it takes 16 Mi), and over what the door gives any other API.
+    const value = { ok: true, value: 'x'.repeat(6 * 1024 * 1024) }
+    await expect(fromWorker([EXT, 'lentTab', 'answer', [7, value]])).resolves.toBeUndefined()
+    expect(answer).toHaveBeenCalledWith('default', EXT, 7, value, expect.any(Number))
+    await expect(fromWorker([EXT, 'history', 'search', [value]])).rejects.toThrow('Malformed chrome.* call: the arguments are too large')
+    expect(shimHandler).not.toHaveBeenCalled()
+    // Over LENT_PAYLOAD_MAX the door still refuses, and the script that waits is told at once.
+    answer.mockClear()
+    await expect(fromWorker([EXT, 'lentTab', 'answer', [8, 'x'.repeat(16 * 1024 * 1024 + 1)]])).rejects.toThrow('the arguments are too large')
+    expect(answer).toHaveBeenCalledWith('default', EXT, 8, { ok: false, error: expect.any(String) }, -1)
   })
 })

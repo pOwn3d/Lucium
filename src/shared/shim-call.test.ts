@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readShimRequest, SHIM_ARGS_DEPTH_MAX, SHIM_ARGS_MAX, SHIM_ARGS_NODES_MAX, SHIM_ARGS_SIZE_LARGE, SHIM_ARGS_SIZE_MAX, SHIM_NAME_MAX, shimArgsWithin } from './shim-call'
+import { readShimRequest, SHIM_ARGS_DEPTH_MAX, SHIM_ARGS_MAX, SHIM_ARGS_NODES_MAX, SHIM_ARGS_SIZE_LARGE, SHIM_ARGS_SIZE_MAX, SHIM_LENT_ARGS_NODES_MAX, SHIM_LENT_ARGS_SIZE_MAX, SHIM_NAME_MAX, shimArgsWithin } from './shim-call'
 
 const longest = 'a'.repeat(SHIM_NAME_MAX)
 const tooLong = `${longest}a`
@@ -58,6 +58,19 @@ describe('the size of the arguments of a call', () => {
       expect(readShimRequest('id', api, 'call', ['x'.repeat(SHIM_ARGS_SIZE_LARGE + 1)]), api).toBe('the arguments are too large')
     }
     expect(readShimRequest('id', 'storage', 'set', [rules])).toBe('the arguments are too large')
+  })
+
+  it('gives the calls about a lent page the room of LENT_PAYLOAD_MAX, no more, and no other API (this fails if lentTab keeps the default budget)', () => {
+    // An answer of a worker of 8 Mi characters is legitimate (the handler takes up to LENT_PAYLOAD_MAX) and is far above the default budget.
+    const answerArgs = [1, { ok: true, value: 'x'.repeat(SHIM_LENT_ARGS_SIZE_MAX / 2) }]
+    expect(typeof readShimRequest('id', 'lentTab', 'answer', answerArgs)).toBe('object')
+    expect(typeof readShimRequest('id', 'lentTab', 'toTab', [1, 'x'.repeat(SHIM_ARGS_SIZE_LARGE / 8)])).toBe('object')
+    // Still a bound: past what a message may hold, in size, in values or in depth.
+    expect(readShimRequest('id', 'lentTab', 'answer', [1, 'x'.repeat(SHIM_LENT_ARGS_SIZE_MAX + 1)])).toBe('the arguments are too large')
+    expect(readShimRequest('id', 'lentTab', 'answer', [1, new Array(SHIM_LENT_ARGS_NODES_MAX).fill('')])).toBe('the arguments are too large')
+    expect(readShimRequest('id', 'lentTab', 'answer', [1, nested(SHIM_ARGS_DEPTH_MAX + 1)])).toBe('the arguments are nested too deep')
+    // The other channels keep their bound: the same text is refused for them.
+    for (const api of ['storage', 'tabs', 'history']) expect(readShimRequest('id', api, 'call', answerArgs), api).toBe('the arguments are too large')
   })
 
   it('refuses arguments nested too deep, and counts a shared or cyclic object once without looping', () => {
