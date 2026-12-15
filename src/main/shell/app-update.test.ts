@@ -356,6 +356,70 @@ describe('offerInstall: what the user sees', () => {
     expect(updater.calls.at(-1)).toBe('quitAndInstall')
   })
 
+  describe('as a sheet (design handoff § 14)', () => {
+    const host = (shown: boolean) => {
+      const asked: Array<{ sheet: { version: string; current: string; size?: string; points: string[] }; answer: (choice: 'install' | 'later' | 'notes') => void }> = []
+      const showToast = vi.fn()
+      return { asked, showToast, browser: { showToast, offerUpdateSheet: (sheet: never, answer: never) => (asked.push({ sheet, answer }), shown) } }
+    }
+
+    it('shows the sheet with the two versions, the size and three points of the notes, and no box of the system', async () => {
+      const { installer } = setup()
+      const { asked, browser } = host(true)
+      await offerInstall({ win: win as never, browser }, { ...offer, notes: '- Un\n- Deux\n- Trois\n- Quatre' }, '0.2.0', installer)
+      expect(electron.showMessageBox).not.toHaveBeenCalled()
+      expect(asked).toHaveLength(1)
+      expect(asked[0]!.sheet).toMatchObject({ version: '0.2.1', current: '0.2.0', points: ['Un', 'Deux', 'Trois'] })
+      expect(asked[0]!.sheet.size).toMatch(/Mo/)
+    })
+
+    it('downloads on « Télécharger et installer » only, opens the page of the release for « Toutes les nouveautés », and does nothing for « Plus tard »', async () => {
+      const { updater, installer } = setup()
+      const { asked, browser, showToast } = host(true)
+      electron.openExternal.mockResolvedValue(undefined)
+      await offerInstall({ win: win as never, browser }, offer, '0.2.0', installer)
+      asked[0]!.answer('later')
+      asked[0]!.answer('notes')
+      await flush()
+      expect(showToast).not.toHaveBeenCalled()
+      expect(updater.calls).toEqual([])
+      expect(electron.openExternal.mock.calls).toEqual([['https://test.lucium.app/telecharger/']])
+      asked[0]!.answer('install')
+      expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/^Téléchargement de Lucium 0\.2\.1/), undefined, expect.any(Number))
+    })
+
+    it('logs, with its cause, a page of the news that could not be opened', async () => {
+      const { installer } = setup()
+      const { asked, browser } = host(true)
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+      electron.openExternal.mockRejectedValue(new Error('no handler'))
+      await offerInstall({ win: win as never, browser }, offer, '0.2.0', installer)
+      asked[0]!.answer('notes')
+      await flush()
+      expect(logged).toHaveBeenCalledWith('[update] the page of the news could not be opened:', expect.objectContaining({ message: 'no handler' }))
+      logged.mockRestore()
+    })
+
+    it('asks with the box of the system when the window is not the one in front (the button of the About window asks for the window behind it)', async () => {
+      const { installer } = setup()
+      const { asked, browser } = host(true)
+      electron.showMessageBox.mockResolvedValue({ response: 1 })
+      await offerInstall({ win: { isDestroyed: () => false, isFocused: () => false } as never, browser }, offer, '0.2.0', installer)
+      expect(asked).toEqual([])
+      expect(electron.showMessageBox).toHaveBeenCalledTimes(1)
+      await offerInstall({ win: { isDestroyed: () => false, isFocused: () => true } as never, browser }, offer, '0.2.0', installer)
+      expect(asked).toHaveLength(1)
+    })
+
+    it('asks with the box of the system when the window cannot show the sheet now (another panel is open), or has no sheet', async () => {
+      const { installer } = setup()
+      electron.showMessageBox.mockResolvedValue({ response: 1 })
+      await offerInstall({ win: win as never, browser: host(false).browser }, offer, '0.2.0', installer)
+      await offerInstall({ win: win as never, browser: { showToast: vi.fn() } }, offer, '0.2.0', installer)
+      expect(electron.showMessageBox).toHaveBeenCalledTimes(2)
+    })
+  })
+
   it('downloads nothing on « Plus tard », and leaves the update for the next quit on « À la prochaine fermeture »', async () => {
     const { updater, installer } = setup()
     electron.showMessageBox.mockResolvedValueOnce({ response: 1 })

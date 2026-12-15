@@ -41,6 +41,17 @@ describe('the notice of the sidebar', () => {
     expect(document.querySelector('.toast-timer')).not.toBeNull()
   })
 
+  it('draws the second action as the cross when the notice says so (§ 14, « Ne plus me le dire »): one button less, the cross named by it, and it answers with the second action', async () => {
+    const { calls } = draw({ id: 8, message: 'Rendu sans carte graphique', action: 'Relancer', secondAction: 'Ne plus me le dire', secondAsCross: true, durationMs: 30000 })
+    expect(buttons().map((one) => one.textContent || one.getAttribute('aria-label'))).toEqual(['Relancer', 'Ne plus me le dire'])
+    expect(bubble().classList.contains('has-second')).toBe(false)
+    const cross = document.querySelector<HTMLButtonElement>('.toast-close')!
+    expect(cross.title).toBe('Ne plus me le dire')
+    await click(cross)
+    expect(calls.action).toHaveBeenCalledWith(8, true)
+    expect(calls.dismiss).not.toHaveBeenCalled()
+  })
+
   it('asks the main process to wait while the pointer is on it, and to go on when it leaves', () => {
     const { calls } = draw()
     pointerOver(bubble())

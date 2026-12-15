@@ -268,6 +268,16 @@ export type OverlayRequest =
   | { panel: 'notices'; items?: NoticeEntry[] }
   /** The sheet that lists what an extension asks for before it is installed (or updated): `answerExtensionReview`; closing it is a refusal. */
   | { panel: 'extreview'; request: ExtensionReviewRequest }
+  /**
+   * « Ces données viennent de Lucium {version} » (§ 14): this version read the state of a more recent one, and a copy was made before anything was written. Main-only (the
+   * start-up notice, shell/announce-persistence.ts). It carries the two versions and no path: « Afficher la copie » is `revealNewerDataCopy`, which the main process answers with the copy it made.
+   */
+  | { panel: 'newerdata'; writer: string; running: string }
+  /**
+   * « Lucium {version} est disponible » (§ 14): the check found a newer version Squirrel can install. Main-only (Aide › Rechercher les mises à jour…, shell/app-update.ts). The
+   * answer is `answerUpdateOffer` (« Télécharger et installer », « Plus tard », « Toutes les nouveautés »); closing the sheet is « Plus tard ». `size` is already written for the person.
+   */
+  | { panel: 'updateoffer'; version: string; current: string; size?: string; points: string[] }
   /** The main process asks for a passphrase (the encrypted export being restored): the panel answers with `answerPassphrase`; closing it without answering gives up. */
   | { panel: 'passphrase'; request: PassphraseRequest }
   /** The QR code of an address (File › Code QR de cette page, a link's menu); `text` is what the code holds. */
@@ -440,6 +450,8 @@ export interface ToastState {
   action?: string
   /** A second button, after the first ("Ouvrir la liste" beside "Annuler"). */
   secondAction?: string
+  /** The second action is the cross of the notice (« Ne plus me le dire » of the graphics notice, § 14): it is drawn as the cross, named by its words, and there is no other. */
+  secondAsCross?: boolean
   /** How long the notice stays, in ms (shared/toast.ts): the time line under it runs this long, and stops while the pointer or the focus is on it. */
   durationMs: number
   /** A second line, under the message (the phase of « Actualiser tous les onglets »). */

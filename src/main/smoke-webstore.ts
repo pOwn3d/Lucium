@@ -208,14 +208,14 @@ export async function smokeWebStore(ctx: SmokeContext, check: Check): Promise<vo
     win.webContents.executeJavaScript(`JSON.stringify([...document.querySelectorAll('browser-action-list')].map((l) => ({ partition: l.getAttribute('partition'), ids: [...(l.shadowRoot?.querySelectorAll('[id]') ?? [])].map((e) => e.id).filter((id) => id.length === 32) })))`) as Promise<string>
   const sheetText = (): Promise<{ title: string; items: string[]; focus: string; warning: string; foot: string }> =>
     overlayView.webContents.executeJavaScript(`(() => ({
-      title: document.querySelector('.adlg-ext .adlg-title')?.textContent ?? '',
+      title: document.querySelector('[data-sheet="extension-review"] .lu-sheet-head h2')?.textContent ?? '',
       items: [...document.querySelectorAll('.ext-list li')].map((li) => li.textContent ?? ''),
       focus: document.activeElement?.textContent ?? '',
-      warning: document.querySelector('.ext-warning')?.textContent ?? '',
+      warning: document.querySelector('.ext-review .lu-banner')?.textContent ?? '',
       foot: document.querySelector('.ext-foot')?.textContent ?? ''
     }))()`) as Promise<{ title: string; items: string[]; focus: string; warning: string; foot: string }>
   const clickSheet = (label: string): Promise<boolean> =>
-    overlayView.webContents.executeJavaScript(`(() => { const b = [...document.querySelectorAll('.adlg-ext .adlg-btn')].find((x) => x.textContent.startsWith(${JSON.stringify(label)})); b?.click(); return !!b })()`) as Promise<boolean>
+    overlayView.webContents.executeJavaScript(`(() => { const b = [...document.querySelectorAll('[data-sheet="extension-review"] .lu-sheet-foot .lu-btn')].find((x) => x.textContent.startsWith(${JSON.stringify(label)})); b?.click(); return !!b })()`) as Promise<boolean>
   const askedForReview = async (): Promise<boolean> => {
     const shown = await waitFor(() => browser.currentPanel() === 'extreview', 15_000)
     if (!shown) console.log(`[smoke-webstore] no sheet: notices=${JSON.stringify(notices.slice(-3))} warnings=${JSON.stringify(warnings.slice(-3))}`)

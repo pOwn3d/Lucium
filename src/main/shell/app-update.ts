@@ -19,6 +19,7 @@
 
 import { BrowserWindow, autoUpdater, clipboard, dialog, shell, type MessageBoxOptions } from 'electron'
 import { downloadedVersion, type UpdateOffer } from '@shared/update-check'
+import { updatePoints, type UpdateChoice } from '@shared/update-sheet'
 import { UPDATE_NOTICE_MS, droppedUpdateText, updateNoticeText, type DropOutcome, type DroppedNotice, type InstallerState, type UpdateNotice } from '@shared/auto-update'
 import { installFailureReason, type InstallError } from '@shared/update-install'
 import { formatSize } from '@shared/translate-local'
@@ -305,11 +306,16 @@ export interface ToastHost {
   showToast(message: string, action?: ToastAction, durationMs?: number): void
 }
 
+/** What shows the sheet « Lucium {version} est disponible » (Browser.offerUpdateSheet): false when it cannot be shown now. */
+export interface UpdateSheetHost {
+  offerUpdateSheet(sheet: { version: string; current: string; size?: string; points: string[] }, answer: (choice: UpdateChoice) => void): boolean
+}
+
 export interface InstallContext {
   /** The window that asked (the focused one, or the About window): the boxes hang from it while it is open. */
   win: BrowserWindow
-  /** The sidebar that shows the notice of the download. */
-  browser?: ToastHost
+  /** The sidebar that shows the notice of the download, and the sheet of the offer when the window can show it (else the offer is a box of the system). */
+  browser?: ToastHost & Partial<UpdateSheetHost>
 }
 
 /** A box on the window that asked, or on the focused one when it was closed meanwhile, or on none. */
@@ -329,6 +335,15 @@ export async function offerInstall(context: InstallContext, offer: UpdateOffer, 
     await box(context, { type: 'info', message: t('app-update.le-telechargement-de-lucium-version-est-deja', { version: offer.version }), detail: t('app-update.lucium-vous-previent-des-que-la-mise-a-jour-est-prete') })
     return
   }
+  // The sheet of the design handoff (§ 14) when this window can show it: « Télécharger et installer » starts the download as the box did, « Toutes les nouveautés » opens the
+  // page of the release (the address the feed gave, as « Télécharger manuellement » does), « Plus tard » and leaving the sheet do nothing. The box below stays for every other case.
+  // Only on the window in front: the button of the About window asks on behalf of the window behind it, where a sheet would never be seen (the box hangs from it as before).
+  const inFront = typeof context.win.isFocused !== 'function' || context.win.isFocused()
+  const sheet = inFront && context.browser?.offerUpdateSheet?.({ version: offer.version, current, ...(offer.size ? { size: formatSize(offer.size) } : {}), points: updatePoints(offer.notes) }, (choice) => {
+    if (choice === 'install') startDownload(context, offer, current, installer)
+    else if (choice === 'notes') void shell.openExternal(offer.url).catch((error: unknown) => console.error('[update] the page of the news could not be opened:', error))
+  })
+  if (sheet) return
   const notes = offer.notes.trim()
   const detail = [
     t('app-update.vous-utilisez-lucium-current', { current }),

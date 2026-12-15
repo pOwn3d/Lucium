@@ -28,6 +28,7 @@ import { SidebarTrace, sidebarFacts, type SidebarFacts } from './sidebar-trace'
 import { blockingService } from '../blocking'
 import { BlockerCss } from './blocker-css'
 import type { ExtensionReviewRequest } from '@shared/extension-review'
+import type { UpdateChoice } from '@shared/update-sheet'
 import { ExtensionActions } from './extension-actions'
 import type { ExtensionFolderSync } from './extension-folders'
 import { visibleTabIds } from '@shared/window-selection'
@@ -427,6 +428,8 @@ export abstract class BrowserBase {
   protected readonly authAnswers = new Map<string, { pageId: string; resolve: (credentials: Credentials | null) => void }>()
   protected readonly authPages = new Map<string, { tail: Promise<void>; pending: number; refused: AuthRequest[] }>()
   protected authCounter = 0
+  /** What to do with the answer of the sheet « Lucium {version} est disponible » on screen (browser-dialogs.ts `offerUpdateSheet`): null when none is waiting for one. */
+  protected updateAnswer: ((choice: UpdateChoice) => void) | null = null
   /** Extension sheets (before an install or an update from the Web Store): shown one at a time, after what is on screen. */
   protected readonly reviewQueue: ExtensionReviewRequest[] = []
   protected readonly reviewAnswers = new Map<string, (allow: boolean) => void>()
@@ -827,7 +830,7 @@ export abstract class BrowserBase {
   abstract applySiteMutes(): void
   protected abstract sendMissedSnapshot(): void
   protected abstract requestFilter(): RequestBlocker | null
-  abstract showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void } }, durationMs?: number, more?: ToastMore): void
+  abstract showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more?: ToastMore): void
   abstract reviseToast(id: number, message: string, more?: ToastMore & { second?: { label: string; run: () => void } }): boolean
   abstract snapshot(): UiSnapshot
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]

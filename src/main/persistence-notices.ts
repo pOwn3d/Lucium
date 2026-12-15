@@ -58,6 +58,25 @@ export function onPersistenceNotice(listener: Listener): () => void {
 /** The notices still waiting for a listener, emptied (for tests and for a window that wants them all at once). */
 export const takePersistenceNotices = (): PersistenceNotice[] => pending.splice(0)
 
+// The copy made when a more recent version's state was read (`older-version`), for the sheet « Ces données viennent de Lucium {version} »: the window never
+// names it, it asks the main process to show it (`revealNewerDataCopy`).
+let newerDataCopy: string | null = null
+
+/** Notes the copy that the sheet of a more recent version's data stands for. */
+export function rememberNewerDataCopy(copy: string): void {
+  newerDataCopy = copy
+}
+
+/**
+ * « Afficher la copie » of that sheet: shows the copy noted above, and only while the sheet is the panel on screen (`shown`), so that a window that has no such
+ * sheet cannot make the main process open a file manager. Nothing the window sends is read. False when nothing was shown.
+ */
+export function revealNewerDataCopy(shown: boolean, reveal: (path: string) => void): boolean {
+  if (!shown || newerDataCopy === null) return false
+  reveal(newerDataCopy)
+  return true
+}
+
 // `history.json` is the history of the default profile and `history-<id>.json` that of another profile: only that one is concerned.
 // Each sort of data has its own whole sentences: nothing is put inside a sentence that changes its grammar.
 type DataSort = 'history' | 'profileHistory' | 'state'

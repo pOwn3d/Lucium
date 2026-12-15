@@ -460,7 +460,7 @@ async function driveProbes(ctx: SmokeContext, check: CheckFn, net: { id: string 
         const gesture = (): void => win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Shift' })
         const sheetShown = (ms: number): Promise<boolean> => waitFor(() => browser.currentPanel() === 'extreview', ms)
         const clickSheet = (label: string): Promise<boolean> =>
-          overlayView.webContents.executeJavaScript(`(() => { const b = [...document.querySelectorAll('.adlg-ext .adlg-btn')].find((x) => x.textContent.startsWith(${JSON.stringify(label)})); b?.click(); return !!b })()`) as Promise<boolean>
+          overlayView.webContents.executeJavaScript(`(() => { const b = [...document.querySelectorAll('[data-sheet="extension-review"] .lu-sheet-foot .lu-btn')].find((x) => x.textContent.startsWith(${JSON.stringify(label)})); b?.click(); return !!b })()`) as Promise<boolean>
 
         check('optional permissions: the worker of the probe answers the page', await awake(optionalProbe.id))
         const before = await stateNow()
@@ -500,7 +500,7 @@ async function driveProbes(ctx: SmokeContext, check: CheckFn, net: { id: string 
           return overlayView.webContents.executeJavaScript(`(() => { window.lucium.answerExtensionReview(${JSON.stringify(id)}, true); return true })()`) as Promise<boolean>
         }
         const armedYes = async (): Promise<boolean> => {
-          await waitFor(() => overlayView.webContents.executeJavaScript(`!!document.querySelector('.adlg-ext .adlg-confirm[aria-disabled="false"]')`) as Promise<boolean>, 8000)
+          await waitFor(() => overlayView.webContents.executeJavaScript(`!!document.querySelector('[data-sheet="extension-review"] [data-action="allow"]:not([aria-disabled="true"])')`) as Promise<boolean>, 8000)
           return clickSheet('Autoriser')
         }
         gesture()

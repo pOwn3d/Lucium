@@ -274,7 +274,7 @@ export type ToastActions = Pick<LuciumApi, 'toastHold' | 'toastDismiss' | 'toast
 export function SidebarToast({ toast, act }: { toast: NonNullable<UiSnapshot['toast']>; act: ToastActions }) {
   const hold = useNoticeHold((held) => act.toastHold(toast.id, held))
   return (
-    <div className={`toast ${toast.secondAction ? 'has-second' : ''}`} style={{ '--toast-ms': `${toast.durationMs}ms` } as CSSProperties} {...hold} onKeyDown={(e) => e.key === 'Escape' && act.toastDismiss(toast.id)}>
+    <div className={`toast ${toast.secondAction && !toast.secondAsCross ? 'has-second' : ''}`} style={{ '--toast-ms': `${toast.durationMs}ms` } as CSSProperties} {...hold} onKeyDown={(e) => e.key === 'Escape' && act.toastDismiss(toast.id)}>
       <span className="toast-text">
         {toast.message}
         {toast.detail && <span className="toast-detail">{toast.detail}</span>}
@@ -284,12 +284,18 @@ export function SidebarToast({ toast, act }: { toast: NonNullable<UiSnapshot['to
           {toast.action}
         </button>
       )}
-      {toast.secondAction && (
+      {toast.secondAction && !toast.secondAsCross && (
         <button className="toast-action" onClick={() => act.toastAction(toast.id, true)}>
           {toast.secondAction}
         </button>
       )}
-      <button className="toast-close" aria-label={t('translate.close')} onClick={() => act.toastDismiss(toast.id)}>
+      {/* The cross is the second action when the notice says so (the graphics notice: « Ne plus me le dire »): its name and its tooltip are those words. */}
+      <button
+        className="toast-close"
+        aria-label={toast.secondAsCross && toast.secondAction ? toast.secondAction : t('translate.close')}
+        title={toast.secondAsCross && toast.secondAction ? toast.secondAction : undefined}
+        onClick={() => (toast.secondAsCross ? act.toastAction(toast.id, true) : act.toastDismiss(toast.id))}
+      >
         <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" aria-hidden="true">
           <path d="m2.500 2.500 7 7m0-7-7 7" />
         </svg>

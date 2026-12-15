@@ -114,7 +114,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
    * Shows a notice at the foot of the sidebar; `action` runs when the user clicks its button. It stays 5 s, 8 s at least when it offers an action (shared/toast.ts), and
    * waits while the pointer or the focus is in it (`holdToast`).
    */
-  showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void } }, durationMs?: number, more: ToastMore = {}): void {
+  showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more: ToastMore = {}): void {
     if (this.toastTimer) clearTimeout(this.toastTimer)
     const stays = toastDurationMs(action !== undefined, durationMs)
     this.toast = {
@@ -122,7 +122,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
       message: this.guestWords(message),
       durationMs: stays,
       ...(action ? { action: action.label, run: action.run } : {}),
-      ...(action?.second ? { secondAction: action.second.label, runSecond: action.second.run } : {}),
+      ...(action?.second ? { secondAction: action.second.label, runSecond: action.second.run, ...(action.second.cross ? { secondAsCross: true } : {}) } : {}),
       ...(more.detail !== undefined ? { detail: this.guestWords(more.detail) } : {}),
       ...(more.progress ? { progress: { ...more.progress } } : {})
     }

@@ -15,8 +15,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
     why: 'the sheet that makes a direct shortcut: built on the tokens of the other sheets, with no colour of its own',
   },
   'styles.css': {
-    exempt: [/\.hue-slider/, /\.side-panel-/, /body\.little/, /\.capture-box/],
-    why: 'the hue ramp is a picture, the header of the extension side panel is dark in every theme, the Mini-fenêtre has its own ground, and the selection box of a capture is a fixed pink'
+    exempt: [/\.hue-slider/, /body\.little/, /\.capture-box/],
+    why: 'the hue ramp is a picture, the Mini-fenêtre has its own ground, and the selection box of a capture is a fixed pink (the header of the side panel follows the theme since § 14: no exception)'
   },
   'settings.css': { exempt: [/\.pref-icon/, /\.keycap/, /input\[type='checkbox'\]\[role='switch'\]::after/], why: 'the coloured tiles and the two pictures of the panes, and the white thumb of a switch' },
   'annotate.css': { exempt: [/\.annotate-text/], why: 'the text typed over a screenshot is drawn over a picture, not over the interface' },
@@ -99,6 +99,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'problem-report.css': {},
   // « Notifications récentes »: the notices of the window, in the same card as the news.
   'notices.css': {},
+  // « Lucium {version} est disponible » (§ 14): the points of the news.
+  'update-offer.css': {},
   'first-launch.css': { exempt: [/\.color-chip/], why: 'the palette of the first-launch guide is intentionally fixed to a few brand colours' },
   // The Tweak editor: once a light panel with fixed colours, now on the tokens like the other editors.
   'boosts-editor.css': {},

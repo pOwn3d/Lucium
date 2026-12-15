@@ -154,8 +154,9 @@ describe('the keys of the sheet that reviews an extension (aria-modal)', () => {
   })
 
   it('is what the sheet listens with, on its own box', () => {
-    expect(extensionReviewSource).toContain('useEffect(() => listenReviewKeys(window, { box: () => box.current, active: () => document.activeElement,')
-    expect(extensionReviewSource).toMatch(/<div ref=\{box\} className="adlg adlg-ext" role="alertdialog" aria-modal="true"/)
+    // The sheet is the one of the new interface (role "dialog", modal): the keys go round the whole of it, its foot included.
+    expect(extensionReviewSource).toContain("useEffect(() => listenReviewKeys(window, { box: () => mark.current?.closest<HTMLElement>('.lu-sheet') ?? null, active: () => document.activeElement,")
+    expect(extensionReviewSource).toMatch(/<Sheet\s+width=\{460\}\s+name="extension-review"/)
   })
 })
 

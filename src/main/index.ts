@@ -663,7 +663,8 @@ async function main(): Promise<void> {
     } else win.show()
     if (measuring) console.log(formatMarker({ kind: 'shown', uptimeMs: process.uptime() * 1000 }))
     // A file that could not be read or written at start-up (or since) is told in a dialog on this window; the engine test has no one to answer it.
-    if (!smoke) announcePersistenceNotices(win, () => newestCopyAt(backups.list()))
+    // The state of a more recent version is told in a sheet of the layer of the panels (§ 14), shown once that layer has drawn its first page.
+    if (!smoke) announcePersistenceNotices(win, () => newestCopyAt(backups.list()), { whenReady: (show) => scheduleLaunchSheet({ windowGone: () => win.isDestroyed() || overlay.webContents.isDestroyed(), whenLayerLoaded: whenOverlayLoaded }, show), open: (request) => (browser.openOverlay(request), browser.currentPanel() === request.panel) })
     // The welcome of the first launch, or the news of an update, once the overlay has drawn its first page: it listens for requests by then (renderer/overlay-requests.ts).
     if (!smoke) {
       scheduleLaunchSheet(

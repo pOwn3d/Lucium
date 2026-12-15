@@ -30,13 +30,15 @@ const SHEET_FOCUS = [
 ] as const
 
 export interface SheetProps {
-  /** 400 to type or confirm, 560 for a list, 720 for a tool with a preview; 300 (translation), 420 (phrase of the lock) and 440 (first launch) are the ones the handoff names. */
-  width?: 300 | 400 | 420 | 440 | 560 | 720
+  /** 400 to type or confirm, 560 for a list, 720 for a tool with a preview; 300 (translation), 420 (phrase of the lock), 440 (first launch) and 460 (update, data of a newer version, permissions of an extension: § 14) are the ones the handoff names. */
+  width?: 300 | 400 | 420 | 440 | 460 | 560 | 720
   /** A stable name for the checks that drive the window (what the sheet says changes with the language). */
   name?: string
   /** A work is under way: the dialog says so, and the layer then does not close it on a stray Escape or click. */
   busy?: boolean
   icon: string
+  /** A sheet that warns (§ 14, « Ces données viennent de Lucium {version} »): its icon takes the colour of the gravity. */
+  gravity?: Gravity
   title: string
   count?: string
   /** The right of the header: a search field, an info button. */
@@ -52,7 +54,7 @@ export interface SheetProps {
   children?: ReactNode
 }
 
-export function Sheet({ width = 560, name, busy, icon, title, count, tools, filters, footStart, actions, onCancel, onSubmit, children }: SheetProps) {
+export function Sheet({ width = 560, name, busy, icon, gravity, title, count, tools, filters, footStart, actions, onCancel, onSubmit, children }: SheetProps) {
   const root = useRef<HTMLFormElement>(null)
   const titleId = useId()
   useFocusScope(root, { trap: true, initial: SHEET_FOCUS })
@@ -64,7 +66,13 @@ export function Sheet({ width = 560, name, busy, icon, title, count, tools, filt
     <div className="lu lu-scrim">
       <form ref={root} className="lu lu-sheet" data-width={width} data-sheet={name} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined} onSubmit={submit} onKeyDown={leaveOnEscape(onCancel)} noValidate>
         <header className="lu-sheet-head">
-          <Icon name={icon} />
+          {gravity ? (
+            <span className={`lu-gravity ${gravity}`}>
+              <Icon name={icon} />
+            </span>
+          ) : (
+            <Icon name={icon} />
+          )}
           <h2 id={titleId}>{title}</h2>
           {count && <span className="lu-counter">{count}</span>}
           {tools && <span className="lu-sheet-tools">{tools}</span>}

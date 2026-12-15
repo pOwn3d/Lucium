@@ -98,6 +98,7 @@
 .lu-sheet[data-width='400'] { width: 400px; }
 .lu-sheet[data-width='420'] { width: 420px; }
 .lu-sheet[data-width='440'] { width: 440px; }
+.lu-sheet[data-width='460'] { width: 460px; }
 .lu-sheet[data-width='560'] { width: 560px; }
 .lu-sheet[data-width='720'] { width: 720px; }
 @keyframes lu-sheet-in { from { opacity: 0; transform: scale(0.98); } }

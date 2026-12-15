@@ -40,6 +40,8 @@ const api: LuciumApi = {
   answerPermission: (id, allow, remember) => ipcRenderer.send(Channel.answerPermission, id, allow, remember),
   answerAuth: (id, credentials) => ipcRenderer.send(Channel.answerAuth, id, credentials),
   answerExtensionReview: (id, allow, proxy) => ipcRenderer.send(Channel.answerExtensionReview, id, allow, proxy === true),
+  revealNewerDataCopy: () => ipcRenderer.send(Channel.revealNewerDataCopy),
+  answerUpdateOffer: (choice) => ipcRenderer.send(Channel.answerUpdateOffer, choice),
   openWebStore: () => ipcRenderer.send(Channel.openWebStore),
   pathOfDroppedFile: (file) => {
     try {

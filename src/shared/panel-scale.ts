@@ -293,6 +293,8 @@ export const PANEL_PLACEMENT: Record<OverlayRequest['panel'], 'centred' | 'place
   problemreport: 'centred',
   notices: 'centred',
   extreview: 'centred',
+  newerdata: 'centred',
+  updateoffer: 'centred',
   passphrase: 'centred',
   qr: 'centred',
   json: 'centred',

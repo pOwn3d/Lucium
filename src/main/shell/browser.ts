@@ -543,6 +543,7 @@ export class Browser extends BrowserLayout {
             durationMs: this.toast.durationMs,
             ...(this.toast.action ? { action: this.toast.action } : {}),
             ...(this.toast.secondAction ? { secondAction: this.toast.secondAction } : {}),
+            ...(this.toast.secondAsCross ? { secondAsCross: true } : {}),
             ...(this.toast.detail !== undefined ? { detail: this.toast.detail } : {}),
             ...(this.toast.progress ? { progress: { ...this.toast.progress } } : {})
           }

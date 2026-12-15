@@ -1,31 +1,23 @@
 /*
- * The sheet before an extension of the Chrome Web Store is installed or updated: the standard box (arc-dialog.css: 450 px wide,
- * radius 16, #151c30) with a header, the warning, the list of what the extension asks for and the two buttons, in the flow of the box
- * instead of at fixed offsets because its height follows the list.
+ * The sheet before an extension of the Chrome Web Store is installed or updated, or before it is given a permission (ExtensionReview.tsx, design handoff § 14):
+ * a sheet of 460 px of the new interface (ui/surfaces.tsx), its header, the list of what the extension asks for with a tag on the rows that are broad or
+ * sensitive, the profile it holds for, and the two buttons in the foot. The height follows the list, which scrolls inside the body of the sheet. Tokens only.
  */
-.adlg.adlg-ext { min-height: 0; max-height: calc(100vh - 48px); overflow-y: visible; padding: 28px 28px 24px; }
-.adlg-ext .adlg-title { margin: 0; }
-.adlg-ext .adlg-actions { margin-top: 18px; padding-top: 0; }
-.ext-head { display: flex; gap: 14px; align-items: center; }
-.ext-icon { flex: none; width: 40px; height: 40px; border-radius: 9px; object-fit: contain; background: var(--surface-2); }
-.ext-letter { display: grid; place-items: center; font: 700 20px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: var(--text-2); }
-.ext-titles { min-width: 0; }
-.ext-sub { margin: 3px 0 0; font-size: 12px; line-height: 16px; color: var(--text-3); }
-.ext-description { margin: 14px 0 0; font-size: 13px; line-height: 17px; color: var(--text-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.ext-warning { margin: 14px 0 0; padding: 9px 12px; border-radius: 9px; background: color-mix(in srgb, var(--danger) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger-ink); font-size: 13px; line-height: 17px; font-weight: 600; }
-.ext-intro { margin: 16px 0 6px; font-size: 14px; line-height: 18px; color: var(--text); }
-.ext-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; border-radius: 9px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.ext-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; padding: 9px 12px; font-size: 13px; line-height: 17px; color: var(--text); }
-.ext-list li + li { border-top: 1px solid var(--line); }
+.ext-review { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-1) var(--e-4) var(--e-2); }
+.ext-review p { margin: 0; }
+.ext-head { display: flex; gap: var(--e-3); align-items: center; }
+.ext-icon { flex: none; width: 40px; height: 40px; border-radius: var(--r-grand); object-fit: contain; background: var(--surface-2); }
+.ext-letter { display: grid; place-items: center; font: var(--g-fort) 20px/1 var(--police); color: var(--texte-2); }
+.ext-sub { font-size: var(--t-aide); line-height: 16px; color: var(--texte-3); }
+.ext-description { font-size: var(--t-texte); line-height: 17px; color: var(--texte-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ext-intro { font-size: var(--t-texte); line-height: 18px; color: var(--texte); }
+.ext-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; border-radius: var(--r-moyen); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); }
+.ext-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--e-2); align-items: baseline; padding: var(--e-2) var(--e-3); font-size: var(--t-texte); line-height: 17px; color: var(--texte); }
+.ext-list li + li { border-top: 1px solid var(--ligne); }
 .ext-what { overflow-wrap: anywhere; }
-.ext-level { font-size: 11px; line-height: 14px; padding: 1px 7px; border-radius: 7px; white-space: nowrap; }
-.ext-broad .ext-level { background: var(--danger); color: var(--on-accent); }
-.ext-sensitive .ext-level { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); }
-.ext-broad .ext-what { font-weight: 600; color: var(--text); }
-.ext-patterns { grid-column: 1 / -1; font: 11px/14px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-3); overflow-wrap: anywhere; user-select: text; }
-.ext-foot { margin: 12px 0 0; font-size: 12px; line-height: 16px; color: var(--text-3); }
+.ext-broad .ext-what { font-weight: var(--g-fort); }
+.ext-patterns { grid-column: 1 / -1; font: var(--t-etiquette) / 14px var(--police-code); color: var(--texte-3); overflow-wrap: anywhere; user-select: text; }
+.ext-foot { font-size: var(--t-aide); line-height: 16px; color: var(--texte-3); }
 .ext-foot:empty { display: none; }
-.ext-proxy { display: flex; gap: 9px; align-items: flex-start; margin: 12px 0 0; font-size: 13px; line-height: 17px; color: var(--text); }
-.ext-proxy input { flex: none; margin: 1px 0 0; accent-color: var(--accent); }
-.ext-proxy span { display: grid; gap: 2px; }
-.ext-proxy small { font-size: 12px; line-height: 16px; color: var(--text-2); }
+.ext-proxy { display: flex; flex-direction: column; gap: 2px; }
+.ext-proxy small { margin-left: var(--e-6); font-size: var(--t-aide); line-height: 16px; color: var(--texte-2); }

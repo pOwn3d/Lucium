@@ -726,11 +726,11 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const pv = panelView()
     check('panels: the site is loaded in a view of its own, not in a tab', !!pv && pv.webContents.getURL() === `${base}/wp-a`, pv?.webContents.getURL())
     const pb = pv?.getBounds()
-    check('panels: the view is docked at the right: 10 px from the window edge, 400 px wide, under the 40 px header, down to the bottom margin', !!pb && pb.x === W - PAGE_MARGIN - 400 && pb.width === 400 && pb.y === PAGE_MARGIN + 40 && pb.y + pb.height === H - PAGE_MARGIN, JSON.stringify(pb))
+    check('panels: the view is docked at the right: 10 px from the window edge, 400 px wide, under the 36 px header, down to the bottom margin', !!pb && pb.x === W - PAGE_MARGIN - 400 && pb.width === 400 && pb.y === PAGE_MARGIN + 36 && pb.y + pb.height === H - PAGE_MARGIN, JSON.stringify(pb))
     const activeView = tabViewOf(store.get().activeTabBySpace[mirrorSpace]!)?.getBounds()
     check('panels: the page card gave up 400 px and a margin on each side of the panel', !!activeView && activeView.x === 323 && activeView.x + activeView.width === W - 400 - 2 * PAGE_MARGIN, JSON.stringify(activeView))
     const headerStrip = await rectOf(chrome, '.side-panel-header')
-    check('panels: the header strip is drawn above it with the site\'s title', !!headerStrip && near(headerStrip.width, 400, 0.6) && near(headerStrip.height, 40, 0.6) && (await textOf(chrome, '.side-panel-title')) === 'Volet A', show(headerStrip))
+    check('panels: the header strip is drawn above it with the site\'s title', !!headerStrip && near(headerStrip.width, 400, 0.6) && near(headerStrip.height, 36, 0.6) && (await textOf(chrome, '.side-panel-title')) === 'Volet A', show(headerStrip))
 
     // The session of the space's profile: its cookie is the panel's.
     const cookieSession = (browser.pageFor(tabCookie.id) as unknown as { webContents: WebContents }).webContents.session
@@ -889,7 +889,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     browser.openWebPanel(panelA.id)
     await sleep(900)
     const pbm = panelView()?.getBounds()
-    check('mirror + panels: the panel is docked at the left (x = 10), 400 px wide, under the header', !!pbm && pbm.x === PAGE_MARGIN && pbm.width === 400 && pbm.y === PAGE_MARGIN + 40, JSON.stringify(pbm))
+    check('mirror + panels: the panel is docked at the left (x = 10), 400 px wide, under the header', !!pbm && pbm.x === PAGE_MARGIN && pbm.width === 400 && pbm.y === PAGE_MARGIN + 36, JSON.stringify(pbm))
     const cardM = tabViewOf(store.get().activeTabBySpace[mirrorSpace]!)?.getBounds()
     check('mirror + panels: the page card sits between the panel and the sidebar', !!cardM && cardM.x === PAGE_MARGIN + 400 + PAGE_MARGIN && cardM.x + cardM.width === W - 323, JSON.stringify(cardM))
     const headerM = await rectOf(chrome, '.side-panel-header')

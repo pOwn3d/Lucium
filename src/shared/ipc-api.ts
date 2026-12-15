@@ -104,6 +104,13 @@ export interface LuciumApi {
   answerAuth(id: string, credentials: { username: string; password: string } | null): void
   /** The extension sheet's answer: install (or update), or refuse. The renderer is not trusted: only the pending request of that id is answered. */
   answerExtensionReview(id: string, allow: boolean, proxy?: boolean): void
+  /** « Afficher la copie » of the sheet « Ces données viennent de Lucium {version} »: the main process shows the copy it made, which the window never names (no path crosses this channel). */
+  revealNewerDataCopy(): void
+  /**
+   * The answer of the sheet « Lucium {version} est disponible »: 'install', 'later' or 'notes' (shared/update-sheet.ts). The main process reads the word again and acts only on the
+   * offer it made itself, while that sheet is on screen: the window names no version, no address and no file.
+   */
+  answerUpdateOffer(choice: 'install' | 'later' | 'notes'): void
   /** Opens the Chrome Web Store in a tab of the main window (when installing from it is allowed). */
   openWebStore(): void
   /** The path on disk of a file dropped on the window: the page is no longer given it by Electron. An empty text when there is none. */

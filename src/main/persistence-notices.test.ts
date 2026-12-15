@@ -332,3 +332,60 @@ describe('the whole French text of every notice', () => {
     `)
   })
 })
+
+describe('the data of a more recent version, told in a sheet (design handoff § 14)', () => {
+  const newer = { kind: 'older-version', file: 'state.json', copy: '/data/state.json.from-1.1.21', writer: '1.1.21', running: '1.1.20' } as const
+  const window = { isDestroyed: () => false, isVisible: () => true }
+  const host = (opens = true) => ({ whenReady: vi.fn((show: () => void) => show()), open: vi.fn(() => opens) })
+
+  it('opens the sheet with the two versions and no path, once the layer of the panels is ready, and shows no dialog', () => {
+    showMessageBox.mockClear()
+    const sheet = host()
+    const stop = announcePersistenceNotices(window as never, () => null, sheet)
+    reportPersistenceNotice(newer)
+    stop()
+    expect(sheet.whenReady).toHaveBeenCalledTimes(1)
+    expect(sheet.open.mock.calls).toEqual([[{ panel: 'newerdata', writer: '1.1.21', running: '1.1.20' }]])
+    expect(JSON.stringify(sheet.open.mock.calls)).not.toContain('/data/')
+    expect(showMessageBox).not.toHaveBeenCalled()
+  })
+
+  it('keeps the dialog for every other notice, and for this one when no sheet can be given', () => {
+    showMessageBox.mockClear()
+    const sheet = host()
+    const stop = announcePersistenceNotices(window as never, () => null, sheet)
+    reportPersistenceNotice(saveFailed('state.json'))
+    reportPersistenceNotice({ kind: 'older-version-kept', file: 'state.json', writer: '1.1.21', running: '1.1.20', reason: 'EACCES' })
+    stop()
+    expect(sheet.open).not.toHaveBeenCalled()
+    expect(showMessageBox).toHaveBeenCalledTimes(2)
+    showMessageBox.mockClear()
+    const stopAlone = announcePersistenceNotices(window as never, () => null)
+    reportPersistenceNotice(newer)
+    stopAlone()
+    expect(showMessageBox).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the dialog when the window does not show the sheet (the application is locked, the panel was refused): the notice is never lost', () => {
+    showMessageBox.mockClear()
+    const sheet = host(false)
+    const stop = announcePersistenceNotices(window as never, () => null, sheet)
+    reportPersistenceNotice(newer)
+    stop()
+    expect(sheet.open).toHaveBeenCalledTimes(1)
+    expect(showMessageBox).toHaveBeenCalledTimes(1)
+    expect((showMessageBox.mock.calls[0] as unknown as [unknown, { detail: string }])[1].detail).toContain('1.1.21')
+  })
+
+  it('shows the copy it made, and only while the sheet is on screen', async () => {
+    const { revealNewerDataCopy } = await import('./persistence-notices')
+    const stop = announcePersistenceNotices(window as never, () => null, host())
+    reportPersistenceNotice(newer)
+    stop()
+    const reveal = vi.fn()
+    expect(revealNewerDataCopy(false, reveal)).toBe(false)
+    expect(reveal).not.toHaveBeenCalled()
+    expect(revealNewerDataCopy(true, reveal)).toBe(true)
+    expect(reveal.mock.calls).toEqual([['/data/state.json.from-1.1.21']])
+  })
+})

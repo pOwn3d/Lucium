@@ -4,7 +4,8 @@ import type { KeyEventLike } from '@shared/confirm-box'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
 import { api } from './api'
 import { focusNextIn } from './templates/useFocusScope'
-import './arc-dialog.css'
+import { Button, Checkbox, Tag } from './ui/controls'
+import { Banner, Sheet } from './ui/surfaces'
 import './extension-review.css'
 import { t, tp } from '@shared/i18n'
 
@@ -39,7 +40,8 @@ export function listenReviewKeys(target: KeyTarget, sheet: { box(): HTMLElement 
  * The sheet that comes before an extension of the Chrome Web Store is installed or updated: what its package asks for, in plain words,
  * the wide permissions first. It is drawn from the manifest of the package that was downloaded, never from what the store page claims.
  * The same sheet asks before an installed extension is granted a permission its manifest lists as facultative (`optional`): only what it asks for is listed.
- * Escape refuses. Return presses the button that has the focus, which is "Annuler" when the extension asks for wide access: a stray
+ * Design handoff § 14: a sheet of 460 px, a tag for the rows that are broad or sensitive, the profile it holds for, « Refuser » and « Autoriser ».
+ * Escape refuses. Return presses the button that has the focus, which is the refusal when the extension asks for wide access: a stray
  * key press cannot accept it. Tab stays inside the sheet.
  */
 export function ExtensionReview({ request }: { request: ExtensionReviewRequest }) {
@@ -62,18 +64,14 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
     if (offered) act.answerExtensionReview(request.id, allow, allow && proxy)
     else act.answerExtensionReview(request.id, allow)
   }
-  const cancel = useRef<HTMLButtonElement>(null)
-  const confirm = useRef<HTMLButtonElement>(null)
-  const box = useRef<HTMLDivElement>(null)
+  // The keys go round the whole sheet, its foot included: the sheet is found from a mark in the body.
+  const mark = useRef<HTMLDivElement>(null)
 
-  // Escape and Tab belong to the sheet while it is open, wherever the focus is.
-  useEffect(() => listenReviewKeys(window, { box: () => box.current, active: () => document.activeElement, refuse: () => act.answerExtensionReview(request.id, false) }), [act, request.id])
+  // Escape and Tab belong to the sheet while it is open, wherever the focus is. Where the focus starts is the sheet's own rule: the button marked
+  // `autoFocus` below, which is the refusal when the extension asks for wide access, so that a stray key press cannot accept it.
+  useEffect(() => listenReviewKeys(window, { box: () => mark.current?.closest<HTMLElement>('.lu-sheet') ?? null, active: () => document.activeElement, refuse: () => act.answerExtensionReview(request.id, false) }), [act, request.id])
 
-  useEffect(() => {
-    ;(review.broad ? cancel : confirm).current?.focus()
-  }, [review.broad])
-
-  const title = mode === 'update' ? t('extension-review.mettre-a-jour-name', { name: review.name }) : mode === 'optional' ? t('extension-review.accorder-ce-que-name-demande', { name: review.name }) : t('extension-review.ajouter-name-a-lucium', { name: review.name })
+  const title = mode === 'update' ? t('extension-review.mettre-a-jour-name', { name: review.name }) : mode === 'optional' ? t('extension-review.autoriser-name', { name: review.name }) : t('extension-review.ajouter-name-a-lucium', { name: review.name })
   const intro =
     mode === 'update'
       ? t('extension-review.la-version-version-demande-des-acces-que-la', { version: review.version })
@@ -81,32 +79,44 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
         ? t('extension-review.cette-extension-demande-en-plus-de-ce-qu-elle-a-deja')
         : t('extension-review.cette-extension-pourra')
   const nothing = review.permissions.length === 0 && review.sites.scope === 'none'
+  // A refusal is « Refuser » when the sheet asks for a permission (§ 14); an installation or an update keeps « Annuler », since nothing was granted yet.
+  const refuseLabel = mode === 'optional' ? t('permissions.refuser') : t('confirm-box.annuler')
+  const allowLabel = mode === 'update' ? t('passwords-panel.mettre-a-jour') : mode === 'optional' ? t('permissions.autoriser') : t('settings.ajouter')
+  // The level is told by its word, never by its colour alone.
+  const levelTag = (level: PermissionLevel) => (level === 'broad' ? <Tag tone="danger">{LEVEL_LABEL.broad}</Tag> : level === 'sensitive' ? <Tag tone="attention">{LEVEL_LABEL.sensitive}</Tag> : null)
 
   return (
-    <div className="adlg-scrim" onMouseDown={(e) => e.stopPropagation()}>
-      <div ref={box} className="adlg adlg-ext" role="alertdialog" aria-modal="true" aria-label={title} aria-describedby="adlg-ext-intro">
+    <Sheet
+      width={460}
+      name="extension-review"
+      icon="puzzle"
+      title={title}
+      onCancel={() => answer(false)}
+      actions={
+        <>
+          <Button dataAction="refuse" autoFocus={review.broad} onClick={() => answer(false)}>
+            {refuseLabel}
+          </Button>
+          <Button dataAction="allow" variant="primary" autoFocus={!review.broad} disabled={!armed} onClick={() => answer(true)}>
+            {allowLabel}
+          </Button>
+        </>
+      }
+    >
+      <div ref={mark} className="ext-review">
         <div className="ext-head">
           {request.icon ? <img className="ext-icon" src={request.icon} alt="" width={40} height={40} /> : <div className="ext-icon ext-letter" aria-hidden="true">{review.name.slice(0, 1).toUpperCase()}</div>}
-          <div className="ext-titles">
-            <h2 className="adlg-title">{title}</h2>
-            {/* An extension that asks for more may come from a folder: only the sheets of the store name it. */}
-            <p className="ext-sub">{mode === 'optional' ? t('extension-review.version-version', { version: review.version }) : t('extension-review.version-chrome-web-store', { version: review.version })}</p>
-          </div>
+          {/* An extension that asks for more may come from a folder: only the sheets of the store name it. */}
+          <p className="ext-sub">{mode === 'optional' ? t('extension-review.version-version', { version: review.version }) : t('extension-review.version-chrome-web-store', { version: review.version })}</p>
         </div>
         {review.description && <p className="ext-description">{review.description}</p>}
-        {review.warning && (
-          <p className="ext-warning" role="note">
-            {review.warning}
-          </p>
-        )}
-        <p className="ext-intro" id="adlg-ext-intro">
-          {intro}
-        </p>
+        {review.warning && <Banner gravity="danger">{review.warning}</Banner>}
+        <p className="ext-intro">{intro}</p>
         <ul className="ext-list" aria-label={t('extension-review.autorisations-demandees')}>
           {review.sites.scope !== 'none' && (
             <li className={review.sites.scope === 'all' ? 'ext-broad' : 'ext-sensitive'}>
               <span className="ext-what">{review.sites.line}</span>
-              {review.sites.scope === 'all' ? <b className="ext-level">{LEVEL_LABEL.broad}</b> : <b className="ext-level">{LEVEL_LABEL.sensitive}</b>}
+              {levelTag(review.sites.scope === 'all' ? 'broad' : 'sensitive')}
               {review.sites.scope === 'specific' && review.sites.patterns.length > 0 && (
                 <small className="ext-patterns">
                   {review.sites.patterns.join('  ')}
@@ -118,20 +128,17 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
           {review.permissions.map((permission) => (
             <li key={permission.id} className={`ext-${permission.level}`}>
               <span className="ext-what">{permission.label}</span>
-              {LEVEL_LABEL[permission.level] && <b className="ext-level">{LEVEL_LABEL[permission.level]}</b>}
+              {levelTag(permission.level)}
               <small className="ext-patterns">{permission.id}</small>
             </li>
           ))}
           {nothing && <li className="ext-normal">{t('extension-review.aucune-autorisation-particuliere')}</li>}
         </ul>
         {offered && (
-          <label className="ext-proxy">
-            <input type="checkbox" checked={proxy} onChange={(e) => setUntickedFor(e.target.checked ? null : request.id)} />
-            <span>
-              <b>{t('extpage.laisser-piloter-le-proxy')}</b>
-              <small>{t('extpage.tout-le-trafic-de-ce-profil-passera')}</small>
-            </span>
-          </label>
+          <div className="ext-proxy">
+            <Checkbox label={t('extpage.laisser-piloter-le-proxy')} checked={proxy} onChange={(checked) => setUntickedFor(checked ? null : request.id)} />
+            <small>{t('extpage.tout-le-trafic-de-ce-profil-passera')}</small>
+          </div>
         )}
         {request.proxy && request.proxy.heldBy !== null && <p className="ext-foot ext-proxy-held">{t('extpage.proxy-deja-pilote-par-name', { name: request.proxy.heldBy })}</p>}
         <p className="ext-foot">
@@ -141,16 +148,7 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
             review.optionalCount > 0 ? tp('extension-review.autorisations-facultatives-demandees-plus-tard', review.optionalCount) : ''
           ].filter((sentence) => sentence !== '').join(' ')}
         </p>
-        <div className="adlg-actions">
-          <button ref={cancel} type="button" className="adlg-btn adlg-cancel" onClick={() => answer(false)}>
-            {t('confirm-box.annuler')}
-            <kbd>ESC</kbd>
-          </button>
-          <button ref={confirm} type="button" className="adlg-btn adlg-confirm" aria-disabled={!armed} onClick={() => answer(true)}>
-            {mode === 'update' ? t('passwords-panel.mettre-a-jour') : mode === 'optional' ? t('permissions.autoriser') : t('settings.ajouter')}
-          </button>
-        </div>
       </div>
-    </div>
+    </Sheet>
   )
 }

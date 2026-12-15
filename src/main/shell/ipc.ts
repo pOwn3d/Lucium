@@ -68,6 +68,7 @@ import { registerUsageIpc } from './usage-ipc'
 import { registerKeyExtIpc } from './key-ext-ipc'
 import { registerAboutIpc } from './about'
 import { registerScreensIpc } from './screens-ipc'
+import { registerNewerDataIpc } from './newer-data-ipc'
 import { problemReportEnv, registerProblemReportIpc } from './problem-report'
 import { registerSharePickerIpc } from './share-picker'
 import { hasShareMenu, popupShareMenu } from './share-menu'
@@ -443,6 +444,9 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (typeof id === 'string' && typeof allow === 'boolean') browser.answerExtensionReviewFromPanel(id, allow, proxy === true)
   })
 
+  // The sheet « Lucium {version} est disponible »: one word of three, read again by the browser; any other message does nothing.
+  on<[unknown]>(Channel.answerUpdateOffer, (choice) => browser.answerUpdateOffer(choice))
+
   // Files dropped on a window open in tabs of the main window. The interface sends paths and is not trusted: they are read again here, a type a tab
   // would download is refused, and the user is told when something was left out (the drop would otherwise do nothing, and look broken).
   on<[unknown]>(Channel.openLocalFiles, (paths) => {
@@ -757,6 +761,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerKeyExtIpc(ipcMain, guard, browser, store)
   registerAboutIpc(ipcMain, guard, browser, win, store)
   registerScreensIpc(ipcMain, guard, win)
+  registerNewerDataIpc(ipcMain, guard, browser)
   registerProblemReportIpc(ipcMain, guard, problemReportEnv(browser, store, win))
   // « Partager avec … »: the answer of the picker and the request for its pictures.
   registerSharePickerIpc(ipcMain, guard, browser)

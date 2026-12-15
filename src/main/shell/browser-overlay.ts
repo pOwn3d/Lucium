@@ -212,6 +212,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     // Dismissing « Partager avec … » without answering is refusing the share.
     if (closing.panel === 'share') this.shareQuestions.cancel(closing.request.id)
     if (closing.panel === 'extreview') this.answerExtensionReview(closing.request.id, false, true)
+    // Leaving the sheet of an update with no choice is « Plus tard »: nothing is downloaded, and the offer is made again at the next check.
+    if (closing.panel === 'updateoffer') this.updateAnswer = null
     if (closing.panel === 'passphrase') this.answerPassphrase(closing.request.id, null, true)
     // Closing the editor while erasing puts the page back as it was (the picks so far are kept).
     if (closing.panel === 'boost' && this.zapping) this.endZap()

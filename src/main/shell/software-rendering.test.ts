@@ -219,6 +219,8 @@ describe('the notice of software rendering', () => {
     expect(n.showToast).toHaveBeenCalledWith(frenchSpaces('Lucium dessine sans la carte graphique : il peut être lent.'), expect.anything(), SOFTWARE_NOTICE_MS, undefined)
     expect(n.action().label).toBe('Relancer Lucium')
     expect(n.action().second!.label).toBe('Ne plus me le dire')
+    // « Ne plus me le dire » is the cross of the notice, not a second text button beside « Relancer » (design handoff § 14).
+    expect((n.action().second as { cross?: boolean }).cross).toBe(true)
     expect(n.deps.restart).not.toHaveBeenCalled()
     expect(n.deps.mute).not.toHaveBeenCalled()
     n.action().run()

@@ -163,6 +163,8 @@ export const Channel = {
   backUpNow: 'lucium:back-up-now',
   asideSpace: 'lucium:aside-space',
   answerExtensionReview: 'lucium:answer-extension-review',
+  revealNewerDataCopy: 'lucium:reveal-newer-data-copy',
+  answerUpdateOffer: 'lucium:answer-update-offer',
   openWebStore: 'lucium:open-web-store',
   openLocalFiles: 'lucium:open-local-files',
   openDroppedLinks: 'lucium:open-dropped-links',
