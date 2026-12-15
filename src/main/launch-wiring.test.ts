@@ -347,8 +347,14 @@ describe('the sheets of a launch', () => {
 // tested mounted (renderer/sidebar-toast.test.ts); here, that the sidebar draws that component, one for each notice, and nothing of its own beside it.
 describe('the notices with an action', () => {
   it('are drawn by the component that waits for the pointer and the focus, once for each notice', () => {
+    // The notice left the sidebar for the view of the messages (design handoff § 4.9): the component hands the hold of the pointer and the focus to the
+    // main process clock, and the view draws one message per notice.
+    const view = readFileSync(new URL('../renderer/messages.tsx', import.meta.url), 'utf8')
+    expect(view).toContain('messages={messages}')
+    expect(view).toContain('toastMessage(toast)')
+    expect(view).toContain('onHold={(id, held) => act.toastHold(id, held)}')
     const sidebar = readFileSync(new URL('../renderer/Sidebar.tsx', import.meta.url), 'utf8')
-    expect(sidebar).toMatch(/\{toast && <SidebarToast key=\{toast\.id\} toast=\{toast\} act=\{act\} \/>\}/)
+    expect(sidebar).not.toContain('SidebarToast')
     expect(sidebar).not.toMatch(/onMouseEnter=\{\(\) => act\.toastHold/)
   })
 })

@@ -6,7 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import type { DownloadInfo } from '@shared/model'
-import { bubbleRevealLabel, revealLabel, type PlatformId } from '@shared/platform'
+import { PLATFORM_FACTS, bubbleRevealLabel, revealLabel, type PlatformId } from '@shared/platform'
+import { siteActions } from '@shared/site-actions'
 import { createInitialState, reduce } from '@shared/sidebar'
 import { bubbleView } from '@shared/download-status'
 
@@ -44,10 +45,15 @@ describe.each(['darwin', 'win32', 'linux'] as const)('the interface on %s', (pla
     expect(renderToStaticMarkup(createElement(DownloadsPanel))).toContain(`aria-label="${reveal(platform)}"`)
   })
 
-  it('offers "Share" in the site panel and in the menu of a note only with a share menu', () => {
+  it('offers "Share" in the page actions and in the menu of a note only with a share menu', () => {
     on(platform)
     const mac = platform === 'darwin'
-    expect(shareTile()).toBe(mac)
+    // The page actions left the shield panel for the list menu of the toolbar: the panel draws no share tile on any system, and the list
+    // offers « Partager » where the system has a share menu.
+    expect(shareTile()).toBe(false)
+    const state = (holder.snapshot as { state: ReturnType<typeof createInitialState> }).state
+    const offered = siteActions({ url: 'https://exemple.fr/a', host: 'exemple.fr', privateTab: false, privateWindow: false, settings: state.settings, shareSheet: PLATFORM_FACTS[platform].shareSheet, annotateEnabled: false })
+    expect(offered.includes('share')).toBe(mac)
     expect(noteMenuItems('x', false, mac).some((item) => item.id === 'share')).toBe(mac)
   })
 })

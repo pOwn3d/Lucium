@@ -86,8 +86,9 @@ describe('a name followed by the shortcut of its command', () => {
   it('fills the texts that name a key, which read well with and without it', () => {
     expect(t('site-panel.mode-developpeur-pour-ce-site-d', { shortcut: shortcutSuffix('developerMode', { developerMode: 'Ctrl+Alt+D' }, 'darwin') })).toMatch(/^Mode développeur pour ce site \(⌃⌥D\) : /)
     expect(t('site-panel.mode-developpeur-pour-ce-site-d', { shortcut: '' })).toMatch(/^Mode développeur pour ce site : /)
-    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: shortcutSuffix('notes', {}, 'darwin') })).toContain('Fichier › Notes (⇧⌘E) l’ouvre sur celles de la page')
-    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: '' })).toContain('Fichier › Notes l’ouvre sur celles de la page')
+    // The notes entry moved from File to Tools with the twelve menus of the menu bar (MENUS.md § 3).
+    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: shortcutSuffix('notes', {}, 'darwin') })).toContain('Outils › Notes (⇧⌘E) l’ouvre sur celles de la page')
+    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: '' })).toContain('Outils › Notes l’ouvre sur celles de la page')
   })
 
   it('is what the mini window, the site panel, the setting of the notes and the empty window hand their texts', () => {
@@ -97,7 +98,7 @@ describe('a name followed by the shortcut of its command', () => {
     expect(little).toContain('labelWithShortcut(label, command, snapshot?.state.settings.keyBindings')
     expect(sitePanel).toContain("t('site-panel.mode-developpeur-pour-ce-site-d', { shortcut: shortcutSuffix('developerMode', state.settings.keyBindings")
     expect(features).toContain("t('notes.bouton-toutes-les-notes-hint', { shortcut: shortcutSuffix('notes', settings.keyBindings")
-    expect(app).toContain('<EmptyWindow spaceName={space.name} newTabKeys={newTabKeys ? formatAccelerator(newTabKeys, platform) : null}')
+    expect(app).toContain('<EmptyWindow privateWindow={snapshot.private === true} spaceName={space.name} newTabKeys={newTabKeys ? formatAccelerator(newTabKeys, platform) : null}')
   })
 })
 

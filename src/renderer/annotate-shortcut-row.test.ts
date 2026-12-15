@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
+import { helpOf } from './settings-parts'
 
 vi.mock('./api', () => ({ api: () => new Proxy({}, { get: () => () => Promise.resolve(undefined) }), useSnapshot: () => null }))
 
@@ -23,19 +24,26 @@ afterEach(() => setLanguage('fr'))
 
 describe.each(['fr', 'en', 'es'] as const)('the row of ⌥⌘M from any application, in %s', (language) => {
   const text = (key: Parameters<typeof t>[0]): string => renderToStaticMarkup(createElement('i', null, t(key))).slice(3, -4)
+  // A long help is cut where the row draws it (settings-parts.tsx helpOf): its first sentence in the line, the rest behind the « i ». Both are read.
+  const pieces = (key: Parameters<typeof t>[0]): string[] => {
+    const help = helpOf(t(key), undefined)
+    return [help.hint ?? '', ...(help.more === undefined ? [] : [help.more].flat())].map((piece) => renderToStaticMarkup(createElement('i', null, piece)).slice(3, -4))
+  }
+  const shows = (html: string, key: Parameters<typeof t>[0]): void => pieces(key).forEach((piece) => expect(html).toContain(piece))
+  const hides = (html: string, key: Parameters<typeof t>[0]): void => expect(html).not.toContain(pieces(key)[0])
 
   it('says the system refused the keys, and leaves the setting on', () => {
     setLanguage(language)
     const html = draw({ annotateGlobalTaken: true })
-    expect(html).toContain(text('settings.annotate-shortcut-taken'))
-    expect(html).not.toContain(text('settings.m-annote-la-page-meme-depuis-une-autre'))
+    shows(html, 'settings.annotate-shortcut-taken')
+    hides(html, 'settings.m-annote-la-page-meme-depuis-une-autre')
     expect(html).toContain('checked=""')
   })
 
   it('keeps the usual text when nothing was refused', () => {
     setLanguage(language)
-    expect(draw({})).toContain(text('settings.m-annote-la-page-meme-depuis-une-autre'))
-    expect(draw({})).not.toContain(text('settings.annotate-shortcut-taken'))
+    shows(draw({}), 'settings.m-annote-la-page-meme-depuis-une-autre')
+    hides(draw({}), 'settings.annotate-shortcut-taken')
   })
 
   it('adds the Wayland caution under a shortcut that is held, and nowhere else', () => {

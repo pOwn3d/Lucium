@@ -687,7 +687,9 @@ describe('the lock of a space alone and the mini windows (shell/little.ts)', () 
     const { windows } = await worlds()
     const lock = (await import('./lock-service')).getLockService()!
     vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
-    expect(await sendLink(main)).toHaveLength(0)
+    // The notice that tells the link went to a tab is drawn by the on-demand view of the messages (a view, not a window): it is no mini window.
+    const made = await sendLink(main)
+    expect(made.filter((window) => window.constructor.name !== 'MadeView')).toHaveLength(0)
     const sender = { id: windows.made[0]!.webContents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }
     const { engine } = await worlds()
     const snapshot = (await engine.ipcHandle.get(Channel.getSnapshot)!({ sender, senderFrame: sender.mainFrame })) as UiSnapshot
