@@ -66,7 +66,8 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/blocking/service.ts', code: "if (!argv.includes('--smoke')) throw new Error('useForTests", plumbing: 'a door of the suites, refused to the application' },
   { file: 'src/main/shell/favicon-service.ts', code: "if (!argv.includes('--smoke')) throw new Error('allowHostsForTest", plumbing: 'a door of the suites, refused to the application' },
   { file: 'src/main/shell/browser-base.ts', code: "slideEnabled = !process.argv.includes('--smoke')", doc: 'le glissement de la barre latérale' },
-  { file: 'src/main/shell/browser-overlay.ts', code: "if (!this.isPrivate() && !process.argv.includes('--smoke')) {\n      this.screenWatch = new ScreenWatch(", doc: "le suivi de l'écran de la fenêtre" }
+  { file: 'src/main/shell/browser-overlay.ts', code: "if (!this.isPrivate() && !process.argv.includes('--smoke')) {\n      this.screenWatch = new ScreenWatch(", doc: "le suivi de l'écran de la fenêtre" },
+  { file: 'src/main/shell/own-windows-wiring.ts', code: "if (!process.argv.includes('--smoke')) {\n    setDrawnMenus(", doc: "le menu d'une page dessiné par Lucium" }
 ]
 
 /** Files that name the switch without reading it for the application: its definition, and the checks that the built application refuses it. */
