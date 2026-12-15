@@ -76,7 +76,7 @@ export const SETTINGS_KEYS = {
   // Accessibilité · Interface · Taille des fenêtres et des panneaux · Barre latérale · Fenêtre · Sites web
   appearance: [
     'uiScale', 'minimumFontSize', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
-    'hoverCards', 'interfaceAppearance', 'showZoomIndicator', 'fullUrlInToolbar', 'readableToolbarButton',
+    'hoverCards', 'interfaceAppearance', 'showZoomIndicator', 'fullUrlInToolbar',
     'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad',
     'windowVibrancy', 'sidebarOpacity', 'windowBorder', 'cardOutline',
     'websiteAppearance', 'readableMode', 'siteReadableMode', 'allowThemeToSites'

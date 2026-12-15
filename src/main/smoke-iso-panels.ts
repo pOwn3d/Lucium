@@ -14,6 +14,7 @@ import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, s
 import type { SmokeContext } from './smoke'
 import { clickThePageGets, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
+import { siteActions, type SiteActionId } from '@shared/site-actions'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -283,10 +284,12 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await sleep(900)
   const scc = (await rectOf(ui, '.scc'))!
   check('site panel: the card is inside the window, at its right', scc.x >= 0 && scc.y >= 0 && scc.x + scc.width <= W && scc.x > W / 2, JSON.stringify(scc))
-  // The four actions of the site, then « Traduire » and the QR code while their function is on (translation is on by default since 0.2.15).
+  // The page actions of the site as `siteActions` lists them for this page (the same pure function the panel draws from), in that order.
   const tileTitles = await evaluate<string[]>(ui, `[...document.querySelectorAll('.scc-tiles .scc-tile')].map((el) => el.getAttribute('aria-label'))`)
-  const wantedTiles = [...(FACTS.shareSheet ? ['Partager'] : []), 'Retoucher ce site', 'Capturer…', 'Rechercher dans la page', ...(state().settings.translateLocal ? ['Traduire'] : []), ...(state().settings.qrCode ? ['Code QR'] : [])]
-  check('site panel: the four buttons of the top row are there, then one for each web tool that is on (translation, QR code)', JSON.stringify(tileTitles) === JSON.stringify(wantedTiles), JSON.stringify({ tileTitles, wantedTiles }))
+  const tabNow = state().tabs.find((tab) => tab.id === white)!
+  const tileLabels: Record<SiteActionId, string> = { find: 'Rechercher dans la page', capture: 'Capturer…', translate: 'Traduire', json: 'Formateur JSON', tweak: 'Retoucher ce site', share: 'Partager', annotate: 'Annoter la page', notes: 'Toutes les notes', split: 'Ajouter une vue scindée', qr: 'Code QR de cette page' }
+  const wantedTiles = siteActions({ url: tabNow.url, host: new URL(tabNow.url).hostname, privateTab: tabNow.private === true, privateWindow: browser.snapshot().private === true, settings: state().settings, shareSheet: FACTS.shareSheet, annotateEnabled: browser.snapshot().annotateEnabled === true }).map((id) => tileLabels[id])
+  check('site panel: the tiles are the page actions of `siteActions` for this page, in its order', JSON.stringify(tileTitles) === JSON.stringify(wantedTiles), JSON.stringify({ tileTitles, wantedTiles }))
   // The panel is made of sections that fold, in the order of the panel: the blocker first, the extensions last; those of the permissions and of the Tweaks only
   // when the site has some. The panel remembers which are open.
   const sectionOrder = ['Blocage', 'Autorisations', 'Cookies et données', 'Affichage', 'Retouches', 'Extensions']

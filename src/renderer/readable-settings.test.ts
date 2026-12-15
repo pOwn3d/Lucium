@@ -7,7 +7,6 @@ import { setLanguage } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
-import { frenchSpaces } from '@shared/french-typography'
 import { Select } from './ui/Select'
 
 type El = ReactElement<Record<string, unknown>>
@@ -70,26 +69,9 @@ describe('the readable mode in the settings', () => {
     expect(markup).toContain('Les pages sombres sont éclaircies')
   })
 
-  const buttonSwitch = (elements: El[]): El | undefined => elements.find((element) => element.props['settingKey'] === 'readableToolbarButton')
-
-  it('has a switch for the toolbar button, in Apparence, on by default, named in the language of the interface', async () => {
-    const { elements, markup } = await appearance({})
-    const row = buttonSwitch(elements)
-    expect(row?.props['checked']).toBe(true)
-    expect(row?.props['label']).toBe(frenchSpaces('Bouton « Contraste de la page » dans la barre d’outils'))
-    // One line under the switch; where the button sits is said behind « En savoir plus ».
-    expect(String(row?.props['hint'])).toBe(frenchSpaces('Un clic sur ce bouton passe la page en mode sombre, clair ou original.'))
-    expect(String(row?.props['more'])).toContain('à côté de «\u00a0Infos et réglages du site\u00a0»')
-    expect(markup).toContain(frenchSpaces('Bouton « Contraste de la page » dans la barre d’outils'))
-    expect(buttonSwitch((await appearance({ readableToolbarButton: false })).elements)?.props['checked']).toBe(false)
-  })
-
-  it('writes the switch of the toolbar button through the settings, off and on again', async () => {
-    const { elements, updates } = await appearance({})
-    const change = buttonSwitch(elements)!.props['onChange'] as (value: boolean) => void
-    change(false)
-    change(true)
-    expect(updates).toEqual([{ readableToolbarButton: false }, { readableToolbarButton: true }])
+  it('has no switch for a toolbar button, which is gone: the contrast is changed from the site panel and the menus', async () => {
+    const { elements } = await appearance({})
+    expect(elements.find((element) => element.props['settingKey'] === 'readableToolbarButton')).toBeUndefined()
   })
 
   it('shows the list of sites even while the default is Original, empty with a sentence that says where to set one', async () => {

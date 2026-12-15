@@ -121,32 +121,13 @@ export function readableModeFor(settings: ReadableChoice, pageUrl: string | null
 }
 
 /**
- * What the toolbar button « Contraste de la page » shows for the page on screen, or null where the button is not drawn: the mode the page is given (its site's
- * own choice, else the default, `auto` resolved by `systemDark`). Only for a web page that is not a PDF, with the button's setting on, and never for a
- * private tab or in a private window (their sites are not written to the settings, as the site control center says).
+ * The mode the page on screen is given (its site's own choice, else the default, `auto` resolved by `systemDark`), or null where the contrast entry of the
+ * split view menu is not offered: only for a web page that is not a PDF, and never for a private tab or in a private window (their sites are not written to the
+ * settings, as the site control center says).
  */
-export function readableButtonMode(settings: ReadableChoice & Pick<Settings, 'readableToolbarButton'>, tab: Pick<TabItem, 'url' | 'private'> | undefined, privateWindow: boolean, systemDark: boolean): ReadableMode | null {
-  if (!settings.readableToolbarButton || privateWindow || !tab || tab.private === true || !takesReadableMode(tab.url)) return null
+export function readableButtonMode(settings: ReadableChoice, tab: Pick<TabItem, 'url' | 'private'> | undefined, privateWindow: boolean, systemDark: boolean): ReadableMode | null {
+  if (privateWindow || !tab || tab.private === true || !takesReadableMode(tab.url)) return null
   return readableModeFor(settings, tab.url, systemDark)
-}
-
-/** The mode a click on the toolbar button « Contraste de la page » moves a page to: Original, then Dark, then Light, then Original again. */
-export const READABLE_NEXT: Readonly<Record<ReadableMode, ReadableMode>> = { original: 'dark', dark: 'light', light: 'original' }
-
-/**
- * What a click on the toolbar button « Contraste de la page » sets for the page's site, or null where the button does nothing (a page that takes no mode): the
- * mode after the one the page has (`READABLE_NEXT`). `mode` is what `readable/site` is given: null takes the site's entry out, so that the site follows the
- * default, and is chosen when the default already gives the next mode and the entry is the site's own alone (the list stays clean). An entry of a parent
- * domain also covers other sites, so a click on a subdomain never takes it out: the subdomain gets an entry of its own instead.
- */
-export function readableToggle(settings: ReadableChoice, pageUrl: string | null | undefined, systemDark: boolean): { mode: ReadableMode | null } | null {
-  const host = hostOfPage(pageUrl)
-  if (host === null || !takesReadableMode(pageUrl)) return null
-  const target = READABLE_NEXT[readableModeFor(settings, pageUrl, systemDark)]
-  const byDefault = readableModeFor({ readableMode: settings.readableMode, siteReadableMode: {} }, pageUrl, systemDark)
-  const covering = Object.keys(settings.siteReadableMode).filter((key) => host === key || host.endsWith(`.${key}`))
-  const ownEntryAlone = covering.length === 1 && covering[0] === host
-  return { mode: byDefault === target && ownEntryAlone ? null : target }
 }
 
 /** Whether any page can be given a mode other than Original: the common case (nothing chosen) is told without looking at a page. */

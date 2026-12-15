@@ -286,13 +286,6 @@ export function DisplaySettings({ snapshot, update }: PaneProps) {
         checked={settings.fullUrlInToolbar}
         onChange={(fullUrlInToolbar) => update({ fullUrlInToolbar })}
       />
-      <Check
-        settingKey="readableToolbarButton"
-        label={t('settings.bouton-contraste-de-la-page-dans-la-barre-d-outils')}
-        hint={t('settings.un-clic-sur-ce-bouton-passe-la-page-en-mode')} more={t('settings.un-bouton-a-cote-de-infos-et-reglages-du-site')}
-        checked={settings.readableToolbarButton}
-        onChange={(readableToolbarButton) => update({ readableToolbarButton })}
-      />
     </Group>
   )
 }

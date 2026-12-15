@@ -105,7 +105,7 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   lecture: ['readAloud', 'useReadLaterFolders', 'autoplayPolicy'],
   lent: ['sleepAfterMinutes', 'batterySaver'],
   // The former name of « Contraste de la page » ("Mode lisible", "Readable mode"), which the window no longer writes.
-  lisible: ['readableMode', 'siteReadableMode', 'readableToolbarButton'],
+  lisible: ['readableMode', 'siteReadableMode'],
   little: ['littleArcShortcut', 'externalLinksInLittleArc', 'littleArcArchiveHours', 'littleArcNewTabLinks', 'littleArcModifier'],
   mdp: ['passwordManager'],
   memoire: ['sleepAfterMinutes', 'showTabMemory', 'resourceGauge'],
@@ -145,7 +145,7 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   qwant: ['searchUrlTemplate'],
   raccourci: ['keyBindings', 'littleArcShortcut', 'shortcutHelp', 'tabCycleRecent', 'tabSearch'],
   ram: ['sleepAfterMinutes', 'showTabMemory', 'sleepMode', 'resourceGauge'],
-  readable: ['readableMode', 'siteReadableMode', 'readableToolbarButton'],
+  readable: ['readableMode', 'siteReadableMode'],
   regex: ['findRegex'],
   'reglage guide': ['guidedSetup'],
   reseau: ['proxyEnabled', 'dohCustom', 'httpsUpgrade'],

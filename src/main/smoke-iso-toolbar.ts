@@ -259,9 +259,6 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   // View › Appearance › Dark (the application keeps nativeTheme in step with this setting: setting nativeTheme itself would be undone).
   const appearanceBefore = store.get().settings.interfaceAppearance
   browser.dispatch({ type: 'settings/update', patch: { interfaceAppearance: 'dark' } })
-  // The « Contraste de la page » button widens the right group of every web page and crowds the address: it is put away for this run.
-  const readableButtonBefore = store.get().settings.readableToolbarButton
-  browser.dispatch({ type: 'settings/update', patch: { readableToolbarButton: false } })
   win.setSize(1680, 888)
   win.showInactive()
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true, showToolbar: true, fullUrlInToolbar: false } })
@@ -281,8 +278,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const reload = await rectByLabel('Actualiser')
   check('toolbar: back, forward and reload are in the bar, in this order, without overlapping', inside(back, bar) && inside(forward, bar) && inside(reload, bar) && leftOf(back, forward) && leftOf(forward, reload), `${fmt(back)} | ${fmt(forward)} | ${fmt(reload)}`)
   const control = await rectByLabel('Infos et réglages du site')
-  const splitButton = await rectByLabel('Ajouter une vue scindée')
-  check('toolbar: the control centre and the split button are in the bar, in this order, without overlapping', inside(control, bar) && inside(splitButton, bar) && leftOf(control, splitButton), `${fmt(control)} | ${fmt(splitButton)}`)
+  check('toolbar: the control centre is in the bar (the page actions are tiles of its panel, not buttons of the bar)', inside(control, bar), fmt(control))
   const link = await rectByLabel('Copier l’adresse')
   const urlText = await rectOf('.tb-host')
   check('toolbar: the link glyph comes right before the address text, both inside the bar', inside(link, bar) && inside(urlText, bar) && leftOf(link, urlText), `${fmt(link)} | ${fmt(urlText)}`)
@@ -556,7 +552,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   await smokeMenus()
 
   server.close()
-  browser.dispatch({ type: 'settings/update', patch: { interfaceAppearance: appearanceBefore, readableToolbarButton: readableButtonBefore } })
+  browser.dispatch({ type: 'settings/update', patch: { interfaceAppearance: appearanceBefore } })
   await sleep(400)
 }
 
