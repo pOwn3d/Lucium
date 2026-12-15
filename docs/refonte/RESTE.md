@@ -1,0 +1,90 @@
+# Refonte : ce qui reste à faire
+
+État au 15 décembre 2026, relevé sur la branche `travail/fix4-1215` (base `main` à `0ce544a0`), à partir des verdicts du vérificateur sur les cartes 1693, 1696, 1697, 1699, 1701, 1703, 1704 et 1708, et d'une relecture du code. La [SPEC](SPEC.md) fait foi. Cette page dit ce qui n'est **pas** dans le code ; elle ne dit pas quand ce sera fait.
+
+Chaque point cite le paragraphe de la SPEC et, quand il existe, l'endroit du code où il se trouverait.
+
+## Carte 1699 : vue scindée, mini-fenêtre, Coup d'œil (§ 18.5, § 18.6)
+
+Fait : séparateur (trait 1 px, poignée 4 × 24 px), contours des panneaux sans accent, boutons 24 px et « Ouvrir dans » en bouton principal de la mini-fenêtre, Coup d'œil à 36 px et rayon 12.
+
+Reste :
+
+- **§ 18.5, barre de panneau** : 28 px, fond `--fenetre` (inactif) ou `--surface` (actif), filet bas `--ligne`, icône du site 14 px, domaine 12/600 `--texte-2`, boutons 22 px (Agrandir ce panneau, Plus, Fermer le panneau) visibles au survol et toujours dans le panneau actif. Rien de cela dans `SplitBar.tsx` ni `split-bar.css`.
+- **§ 18.5, séparateur** : zone de prise de 8 px ; au clavier, focusable, ←/→ (ou ↑/↓) par pas de 5 %, Entrée ouvre le sélecteur. `src/shared/split-bar.ts` et `SplitBar.tsx` ne traitent aucune de ces touches.
+- **§ 18.5, sélecteur de proportions** : popover 240 px ouvert par double-clic ou Entrée, sélecteur segmenté 50/50 · 60/40 · 70/30 · 1/3 et « Inverser les côtés » ; bulle « 62 / 38 » pendant un glisser. Absent.
+- **§ 18.6, mini-fenêtre** : barre de 32 px (`LITTLE_HEADER_HEIGHT` vaut toujours 40 dans `src/shared/ipc-layout.ts`, lu par `littlearc.tsx` et `src/main/little.ts`), rayon 10 et `--ombre-grande` (`little.css` garde les couleurs fixes `--fixed-*`), libellé « Ouvrir dans la fenêtre » (le code écrit « Ouvrir dans … »). La faisabilité du rayon et de l'ombre sur une fenêtre transparente d'Electron n'est pas établie.
+- **§ 18.6, Coup d'œil** : « Ouvrir en onglet » en bouton principal, non touché.
+- Le tableau des contrastes demandé par la carte (paires de `split-bar.css` et `little.css`) n'existe pas.
+
+## Carte 1701 : avis et écrans du § 14
+
+Fait : feuille de mise à jour, feuille « données d'une version plus récente », demande d'autorisations d'extension, en-tête 36 px du panneau latéral d'extension, avis « rendu sans carte graphique » de Linux avec « Ne plus me le dire ».
+
+Reste :
+
+- **§ 14, Extensions** : les icônes épinglées après un filet, avant « Toutes les extensions », dans une tuile 22 px `--accent-doux` pour une extension sans icône. Non vu dans le code de la barre d'outils.
+- **§ 14, Partage d'écran** : retirer les touches dessinées de « Partager ». `SharePicker.tsx` dessine toujours `<kbd>↑ ↓ ← →</kbd>`, `<kbd>↵</kbd>` et `<kbd>Esc</kbd>` (lignes 228 à 234).
+- **§ 14, Partage d'écran** : la palette d'annotation en popover Lucium de 280 px, contrôles de 26 px au moins, texte de 12 px au moins. Aucun fichier d'annotation n'a été touché.
+- **§ 14, Linux** : la barre des menus dans la fenêtre, avec les mêmes menus que macOS (`MENUS.md` § 4). Le seul `autoHideMenuBar` du code est celui des fenêtres surgissantes (`src/main/engine/popup-windows.ts`).
+- **§ 14, Windows** : bouton « ≡ » en tête de barre latérale qui ouvre les menus, boutons de fenêtre à droite de la barre d'outils, Ctrl/Alt/Maj écrits en toutes lettres. Non fait, et jamais vu sur un Windows réel.
+- **§ 14, Appel** : l'état vide avec « Ramener l'appel ici » existe (`CallAway.tsx`) ; il n'a pas été revu par cette carte ni vu à l'écran.
+- Non vérifié : que la préférence « Ne plus me le dire » passe par le réducteur (`src/shared/sidebar.ts`).
+
+## Carte 1697 : Réglages (§ 8)
+
+Fait : navigation 200 px sans points, « Réglages modifiés {n} » en texte, mention unique du profil, ⓘ et popover 300 px, étiquette « Modifié », curseur de taille d'interface. Le 15 décembre : fond `--surface` des champs (contour à 3,35 : 1), tests des Réglages réécrits sur le nouveau balisage.
+
+Reste :
+
+- **§ 8.3, menus déroulants natifs** : « Menu déroulant natif → menu Lucium (même rendu que § 4.5), bouton 28 px ». Les `<select>` natifs restent dans le composant partagé `settings-parts.tsx:692` et dans ces pages des Réglages : `AISettings.tsx`, `AppearanceSettings.tsx` (4), `BlockingSettings.tsx` (2), `BoostShareSettings.tsx` (2), `ContainersSettings.tsx` (2), `CurrentProfileSettings.tsx` (2), `ExtensionSettings.tsx`, `FeaturesPage.tsx`, `FocusSettings.tsx`, `GeneralSettings.tsx`, `LanguageSettings.tsx`, `LinksSettings.tsx`, `PresetSettings.tsx`, `PrivacyExtraSettings.tsx` (3), `ProxyEditor.tsx`, `SearchSettings.tsx` (3), `SettingsCategories.tsx`, `SitePrivacySettings.tsx` (3), `SpacesSettings.tsx`, `TabsSettings.tsx` (2), `TranslateSettings.tsx`, `WebToolsSettings.tsx` (2).
+- Hors des Réglages, d'autres `<select>` natifs restent (§ 8.3 ne les vise pas ; à trancher avec leurs propres paragraphes) : `AutoReloadPanel.tsx`, `BoostEditor.tsx`, `ExtensionsPage.tsx`, `FirstLaunchSheet.tsx`, `ImportSheet.tsx`, `LiveFolderSheet.tsx`, `ManagePanels.tsx`, `ReadLater.tsx`, `Shields.tsx`, `SitePermissions.tsx`, `SpaceCreate.tsx`, `SpaceCustomize.tsx`, `ThemeEditor.tsx`, `TranslatePanel.tsx` (2), `TranslatePopover.tsx`, `WhatsNewSheet.tsx`, `WorkViewSheet.tsx`.
+- Non vérifié : rendu clair, sombre, contraste élevé et animations réduites ; ratios de « Modifié » et du surlignage de recherche ; lignes-liens avec chevron.
+
+## Carte 1703 : couleurs d'espace et voile (§ 15.3, § 18.3)
+
+Fait : les quatre jetons d'espace, le voile automatique, et depuis le 15 décembre des tests qui écrivent 40 %, 92 %, le pas de 5 % et le flou de 14 px.
+
+Reste :
+
+- **§ 18.3, aplat** : la fenêtre lit toujours `--bg-gradient` ; l'aplat `--espace` et la migration « un espace qui avait un dégradé garde sa première couleur » ne sont pas faits.
+- `sidebar.css` lit encore surtout les anciens jetons (relevé du vérificateur : 14 nouveaux, 96 anciens) ; seule la classe `.veil-auto` bascule ses variables.
+- Non vérifié : mesure réelle du voile (canvas, vidéo une fois par seconde), lisibilité sur une photo claire ou sombre, « Réduire la transparence ».
+
+## Carte 1704 : accessibilité (§ 16)
+
+Fait : contours en `--ligne-forte`, pistes d'interrupteurs, rechargement automatique, dossier en direct au clavier, curseur de luminosité, grandes icônes au-delà de 125 %. Le 15 décembre : les champs des Réglages passent à 3,35 : 1 ; `a11y-source.test.ts` ne lit plus les commentaires.
+
+Reste :
+
+- Environ quatre-vingts boutons dont le `title` diffère du nom accessible (liste dans `docs/accessibilite.md`) ; le test ne couvre pas tout le critère « aucun title différent de aria-label ».
+- Écart carte / SPEC sur les icônes au-delà de 125 % (la carte disait « plafonnées », la SPEC § 2 dit 20 px) : appliqué selon la SPEC, à juger à l'écran.
+- Non vérifié : rendu réel, lecteur d'écran.
+
+## Carte 1693 : écrans ponctuels (§ 9)
+
+Fait le 15 décembre : l'éditeur d'onglet ne garde que Nom et Icône ; `scripts/site-captures/labels.ts` cherche « Actions ».
+
+Reste :
+
+- Non vérifié : rendu réel (720, 560, 320 px), états du popover Téléchargements face à `MENUS.md` § 2.8, filtre de thèmes de Découvrir.
+- `scripts/site-captures.mjs` lit aussi les titres de groupe de la barre de commandes par `.results li.group-title` : non rejoué sur la barre refaite.
+- La commande `setTabAddress` (canal `lucium:tab-address`) n'a plus d'appelant dans l'interface ; elle reste utilisée par `smoke-extensions-page.ts`.
+
+## Carte 1696 : demandes de site, dialogues, page figée (§ 10)
+
+Fait le 15 décembre : le test de la demande d'autorisation presse Échap et un clic dehors sur la demande montée.
+
+Reste :
+
+- Non vérifié : la demande ne doit pas prendre le clavier à la page (commentaire de `Panels.tsx`), alors que « Refuser » a le focus et que le popover garde le focus ; à essayer sur une build d'essai. Rendu à 150 %, lecteur d'écran, page figée réelle.
+
+## Carte 1708 : relecture
+
+- Le tableau clé / texte / verdict des clés espagnoles `cookie-manager.*` n'est pas dans le dépôt.
+- Fonctions retirées sur toute la refonte 1 à 10 : seules les huit cartes ont été relues.
+
+## Tests encore rouges, hors de ce lot
+
+- **Barre latérale, menus, barre d'outils** (corrigés à part, branche `travail/fix3-1215`) : `docked-sidebar-window`, `seen-surfaces-contrast` (5), `sidebar-badges`, `sidebar-bottom`, `sidebar-finishes`, `sleep-contrast`, `toolbar-readable`, `toolbar-shortcuts` (2).
+- **Synchronisation entre Mac** (`acd8a0c1`, hors refonte) : `src/shared/keys-off-mac.test.ts` et `src/shared/off-mac-texts.test.ts` (Linux et Windows) refusent les phrases `mac-sync.*` qui nomment le Mac. Le menu Aide les montre sur tous les systèmes (`src/main/shell/menu-bar-app.ts`) : il faut choisir entre cacher ces entrées hors de macOS et leur écrire des variantes `.hors-mac` dans les trois catalogues.
