@@ -202,9 +202,10 @@ describe('the interface of the windows, as it is drawn', () => {
     expect(app).toMatch(/synced=\{snapshot\.scrollSyncedSplits\?\.includes\(activeSplit\.id\) === true\}/)
   })
 
-  it('gives every divider the keyboard, a double-click that shares equally, and the words a screen reader reads', () => {
+  it('gives every divider the keyboard, a double-click that opens the proportions of two panes or shares more equally, and the words a screen reader reads', () => {
     expect(app).toMatch(/role="separator"\n\s+tabIndex=\{0\}/)
-    expect(app).toMatch(/onDoubleClick=\{\(\) => void api\(\)\.dispatch\(\{ type: 'split\/ratios', id: split\.id, ratios: balancePair\(split\.ratios, i\) \}\)\}/)
+    // Between two panes the double click opens the popover of proportions (SPEC § 18.5); between more, it shares the two neighbours equally.
+    expect(app).toMatch(/onDoubleClick=\{\(e\) => \(hasRatioPicker\(split\) \? openRatios\(e\.currentTarget\) : void api\(\)\.dispatch\(\{ type: 'split\/ratios', id: split\.id, ratios: balancePair\(split\.ratios, i\) \}\)\)\}/)
     expect(app).toMatch(/dividerKeyRatios\(split\.ratios, i, e\.key, split\.orientation, e\.metaKey \|\| e\.ctrlKey \|\| e\.altKey\)/)
   })
 
