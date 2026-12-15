@@ -52,8 +52,10 @@ afterEach(() => {
   setLanguage('fr')
 })
 
-/** The declarations of the rule written exactly with this selector, in one of the sheets. */
-const rule = (css: string, selector: string): string => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors!.trim() === selector)?.[2]?.trim() ?? ''
+/** The declarations of the rule written exactly with this selector, in one of the sheets. An `@import` at the head of a sheet ends at its semicolon: it is taken
+ * out with the comments, or it would be read as the start of the first selector (« @import './palette.css'; .media-players »). */
+const rule = (css: string, selector: string): string =>
+  [...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;{}]*;/g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors!.trim() === selector)?.[2]?.trim() ?? ''
 
 describe('the foot of the sidebar (§ 5.5)', () => {
   it('is two rows: the space and its dots above, the tools and « Nouvel espace » below, 76 px in all', () => {
