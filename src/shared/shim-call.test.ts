@@ -69,6 +69,49 @@ describe('the size of the arguments of a call', () => {
     expect(shimArgsWithin(list, 38, 12)).toBe('size')
   })
 
+  it('refuses a text in an object by its length, without listing its keys (this fails if it goes through Object.keys)', () => {
+    // The structured clone keeps the wrapper: it reaches the main process as one.
+    const wrapped: unknown = structuredClone(new String('x'.repeat(5_000_000)))
+    expect(wrapped).toBeInstanceOf(String)
+    const before = process.memoryUsage().heapUsed
+    expect(readShimRequest('abc', 'storage', 'set', [wrapped])).toBe('the arguments are too large')
+    // Listing the five million keys takes about a gigabyte.
+    expect(process.memoryUsage().heapUsed - before).toBeLessThan(100 * 1024 * 1024)
+    // The same count as the text itself.
+    expect(shimArgsWithin(new String('abcd'), 4)).toBe('ok')
+    expect(shimArgsWithin(new String('abcd'), 3)).toBe('size')
+  })
+
+  it.each([
+    ['the message of an error', new Error('x'.repeat(SHIM_ARGS_SIZE_MAX + 1))],
+    ['the cause of an error', new Error('short', { cause: 'x'.repeat(SHIM_ARGS_SIZE_MAX + 1) })],
+    ['the source of a pattern', new RegExp('x'.repeat(SHIM_ARGS_SIZE_MAX + 1))],
+    ['a huge bigint', 1n << BigInt(SHIM_ARGS_SIZE_MAX * 8 + 8)],
+    ['a huge bigint in an object', Object(1n << BigInt(SHIM_ARGS_SIZE_MAX * 8 + 8))],
+    ['the buffer behind a short view', new Uint8Array(new ArrayBuffer(SHIM_ARGS_SIZE_MAX + 1), 0, 1)]
+  ])('counts %s, which no listed key shows (this fails if it counts for nothing)', (_what, value) => {
+    expect(readShimRequest('abc', 'storage', 'set', [structuredClone(value)])).toBe('the arguments are too large')
+  })
+
+  it('counts a small bigint as a number, and a buffer shared by views once', () => {
+    expect(shimArgsWithin(-(1n << 63n), 8)).toBe('ok')
+    const buffer = new ArrayBuffer(1000)
+    expect(shimArgsWithin([new Uint8Array(buffer), new Uint16Array(buffer), buffer], 1100)).toBe('ok')
+  })
+
+  it.each([
+    ['map', new Map(Array.from({ length: 10 }, (_, i) => [i, i]))],
+    ['set', new Set(Array.from({ length: 20 }, (_, i) => i))]
+  ])('refuses a %s with more entries than the values still allowed, before going through it (this fails if its entries are read first)', (_what, value) => {
+    let read = false
+    value[Symbol.iterator] = () => {
+      read = true
+      return [][Symbol.iterator]() as never
+    }
+    expect(shimArgsWithin(value, 1000, 20)).toBe('size')
+    expect(read).toBe(false)
+  })
+
   it('gives more room to the APIs that carry rules or code, and still a bound', () => {
     const rules = 'x'.repeat(SHIM_ARGS_SIZE_MAX * 2)
     for (const api of ['declarativeNetRequest', 'userScripts', 'scripting', 'nativeMessaging', 'clipboard']) {

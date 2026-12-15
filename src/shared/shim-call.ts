@@ -10,7 +10,7 @@ export const SHIM_ARGS_MAX = 32
 
 /**
  * How much the arguments of one call may hold, counted as `shimArgsWithin` counts (a character of a text or of a key is one, a number eight, a byte of
- * binary data one): the data of an ordinary call is a few kilobytes. A few APIs carry more by nature: the request rules of an extension (up to tens of
+ * binary data one, a large bigint its bytes): the data of an ordinary call is a few kilobytes. A few APIs carry more by nature: the request rules of an extension (up to tens of
  * thousands), the code of its user scripts (`USER_SCRIPT_LIMITS.code` for a whole profile), the code it runs in a tab, a message to a program of the
  * computer, a picture put on the clipboard. Beyond these, the call is refused before anything is done with it: an extension cannot make the main process
  * keep or work through hundreds of megabytes.
@@ -36,6 +36,13 @@ export const shimArgsSizeMax = (api: string): number => (api === 'lentTab' ? SHI
 /** The most values the arguments of a call to `api` may have. */
 export const shimArgsNodesMax = (api: string): number => (api === 'lentTab' ? SHIM_LENT_ARGS_NODES_MAX : SHIM_ARGS_NODES_MAX)
 
+/** The bytes of a bigint, to the next power of two from eight, without making a text of it; it stops once `max` is passed. */
+function bigintSize(value: bigint, max: number): number {
+  let bytes = 8
+  while (bytes <= max && BigInt.asIntN(bytes * 8, value) !== value) bytes *= 2
+  return bytes
+}
+
 /**
  * Whether `value` stays within `size` units, `nodesMax` values and `SHIM_ARGS_DEPTH_MAX` levels. The walk stops as soon as a bound is passed, so
  * its cost is that of the budget, never of what was sent; an object met twice (the structured clone keeps shared references and cycles) counts once.
@@ -49,6 +56,7 @@ export function shimArgsWithin(value: unknown, size: number, nodesMax: number = 
     const [item, depth] = stack.pop()!
     if (++nodes > nodesMax) return 'size'
     if (typeof item === 'string') left -= item.length
+    else if (typeof item === 'bigint') left -= bigintSize(item, left)
     else if (typeof item !== 'object' || item === null) left -= 8
     else if (seen.has(item)) continue
     else {
@@ -56,10 +64,26 @@ export function shimArgsWithin(value: unknown, size: number, nodesMax: number = 
       seen.add(item)
       // An array longer than the values still allowed cannot be within: refused at once, instead of listing its keys (a list of twenty million items made gigabytes of them).
       if (Array.isArray(item) && item.length > nodesMax - nodes) return 'size'
-      if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) left -= item.byteLength
-      else if (item instanceof Map) for (const [key, entry] of item) stack.push([key, depth + 1], [entry, depth + 1])
-      else if (item instanceof Set) for (const entry of item) stack.push([entry, depth + 1])
-      else if (item instanceof Blob) left -= item.size
+      // What the structured clone delivers with much content, or many keys, is measured without listing anything of it.
+      // A view comes with its whole buffer, however short the view is; the buffer is counted once.
+      if (ArrayBuffer.isView(item)) {
+        if (!seen.has(item.buffer)) left -= item.buffer.byteLength
+        seen.add(item.buffer)
+      } else if (item instanceof ArrayBuffer) left -= item.byteLength
+      // A text in an object has one key for each character: listing five million of them took a gigabyte.
+      else if (item instanceof String) left -= item.length
+      else if (item instanceof BigInt) stack.push([item.valueOf(), depth])
+      else if (item instanceof RegExp) left -= item.source.length
+      // Its message, stack and cause are no listed keys, and are all cloned.
+      else if (item instanceof Error) {
+        for (const part of [item.message, item.stack, item.cause]) if (part !== undefined) stack.push([part, depth + 1])
+      } else if (item instanceof Map) {
+        if (item.size * 2 > nodesMax - nodes) return 'size'
+        for (const [key, entry] of item) stack.push([key, depth + 1], [entry, depth + 1])
+      } else if (item instanceof Set) {
+        if (item.size > nodesMax - nodes) return 'size'
+        for (const entry of item) stack.push([entry, depth + 1])
+      } else if (item instanceof Blob) left -= item.size
       else
         for (const key of Object.keys(item)) {
           left -= key.length
