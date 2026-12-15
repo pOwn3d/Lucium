@@ -686,7 +686,8 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       const H = stage.height
       const zoneAt = async (fx: number, fy: number, expected: BoxSide | 'ring' | 'none', label: string) => {
         await veilEvent('dragover', Math.round(W * fx), Math.round(H * fy))
-        await sleep(DROP_VEIL.moveMs + 120)
+        // The zone shows DROP_VEIL.appearMs after the pointer came onto the page (§ 13), then moves for moveMs.
+        await sleep(DROP_VEIL.appearMs + DROP_VEIL.moveMs + 120)
         parts = await veilParts()
         if (expected === 'none') return check(`split-drag: ${label}: nothing is armed`, !parts.ring && parts.boxStyle?.['opacity'] === '0' && sameRect(parts.page, { x: 0, y: 0, width: W, height: H }), JSON.stringify(parts))
         if (expected === 'ring') return check(`split-drag: ${label}: the page is whole inside a ring`, parts.ring && parts.ringStyle?.['border-top-width'] === `${DROP_VEIL.ringWidth}px` && parts.ringStyle['border-top-color'] !== 'rgba(0, 0, 0, 0)' && sameRect(parts.page, { x: 0, y: 0, width: W, height: H }) && parts.boxStyle?.['opacity'] === '0', JSON.stringify(parts))

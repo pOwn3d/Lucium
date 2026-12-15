@@ -4,7 +4,7 @@
 // picture of each pane, and the box opens in the very cell the tab would take, outlined like the focused pane it will be: at a side of the split
 // view, or in a corner, the pictures moving to where the grid will have them. Over a split view of four it only says that it takes no more.
 
-import { useRef, useState, type CSSProperties, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react'
 import { PAGE_RADIUS } from '@shared/split'
 import { PANE_BAR_HEIGHT } from '@shared/ipc'
 import { isJoinZone, type JoinZone } from '@shared/split-grid'
@@ -63,7 +63,21 @@ export function SplitDrop({ size, snapshot, sidebarRight = false, split }: Props
   const [side, setSide] = useState<JoinZone>(split?.grid ? 'bottom-right' : split?.orientation === 'vertical' ? 'bottom' : 'right')
   const root = useRef<HTMLDivElement>(null)
   const latest = useRef<DropState>(NO_DROP_STATE)
+  // The zone under the pointer is drawn once it has been on the page for DROP_VEIL.appearMs (SPEC § 13); until then it is only followed. Leaving the
+  // page starts the wait again. « Réduire les animations » keeps the wait (nothing moves during it) and the zone then takes its place at once (split-drop.css).
+  const shown = useRef(false)
+  const wait = useRef<ReturnType<typeof setTimeout> | null>(null)
   const full = split?.full === true
+
+  const show = (state: DropState) => {
+    setDrop(state)
+    if (isJoinZone(state.zone)) setSide(state.zone)
+  }
+  const stopWaiting = () => {
+    if (wait.current) clearTimeout(wait.current)
+    wait.current = null
+  }
+  useEffect(() => stopWaiting, [])
 
   /** Only a drag that started in the sidebar (a tab row) is of interest; anything else is left to the surface guard. */
   const ours = (event: DragEvent) => Array.from(event.dataTransfer.types).includes(DRAG_TYPE)
@@ -76,16 +90,23 @@ export function SplitDrop({ size, snapshot, sidebarRight = false, split }: Props
     const box = root.current?.getBoundingClientRect()
     if (!box) return
     const next = nextZone(latest.current, { x: event.clientX - box.left, y: event.clientY - box.top }, { width: box.width, height: box.height }, sidebarRight, split)
+    if (!shown.current && !wait.current)
+      wait.current = setTimeout(() => {
+        wait.current = null
+        shown.current = true
+        show(latest.current)
+      }, DROP_VEIL.appearMs)
     const before = latest.current
     if (next.zone === before.zone && next.horizontal === before.horizontal && next.vertical === before.vertical) return
     latest.current = next
-    setDrop(next)
-    if (isJoinZone(next.zone)) setSide(next.zone)
+    if (shown.current) show(next)
   }
 
   const leave = (event: DragEvent<HTMLDivElement>) => {
     // Moving onto a child is not leaving.
     if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return
+    stopWaiting()
+    shown.current = false
     latest.current = NO_DROP_STATE
     setDrop(NO_DROP_STATE)
   }
