@@ -121,6 +121,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'call-window.css': {},
   // The place of a page whose call is in the mini window: the empty state of the new interface and the notes under it.
   'call-away.css': {},
+  // The window whose space has no tab open (§ 11, § 4.13): its actions and the keycap of « Nouvel onglet ».
+  'empty-window.css': {},
   'find-peek.css': {},
   'split-drop.css': {},
   // The ring of the resources at the foot of the sidebar and its panel (the function resource-gauge).

@@ -3,7 +3,7 @@ import { canUndoImport, categoryLabel, defaultCategories, importSource, type Imp
 import { adsBlockingOn } from '@shared/privacy-dashboard'
 import type { Settings } from '@shared/model'
 import { api, useSnapshot } from './api'
-import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchFollowUp, firstLaunchRequest, runFirstLaunchImport, type FirstLaunchChoices, type FirstLaunchColor } from './first-launch'
+import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchRequest, runFirstLaunchImport, type FirstLaunchChoices, type FirstLaunchColor } from './first-launch'
 import { t } from '@shared/i18n'
 import { Button, Segmented, Switch } from './ui/controls'
 import { Select } from './ui/Select'
@@ -101,12 +101,8 @@ export function FirstLaunchSheet() {
   const close = () => {
     if (!busy) act.closeOverlay()
   }
-  // The end of the guide (not « Plus tard »): the complete configuration follows when its box was ticked.
-  const done = () => {
-    close()
-    const next = firstLaunchFollowUp(choices)
-    if (next) act.openOverlay(next)
-  }
+  // The end of the guide closes it: the questions that set up the rest are a link of the empty window that follows (EmptyWindow.tsx, § 11).
+  const done = close
 
   /** Runs one import request of the sheet and shows its answer; a failure of the request is shown the same way, and logged. */
   const importing = async (work: () => Promise<ImportReport>) => {
@@ -371,11 +367,6 @@ export function FirstLaunchSheet() {
               </span>
               <Switch label={t('settings.bloquer-les-bannieres-de-cookies')} checked={banners} onChange={(value) => change({ cookieBanners: value })} />
             </div>
-
-            <label className="lu lu-check">
-              <input type="checkbox" checked={choices.quickSetup} onChange={(e) => change({ quickSetup: e.target.checked })} />
-              <span>{t('first-launch.ensuite-configuration-rapide')}</span>
-            </label>
           </>
         )}
 

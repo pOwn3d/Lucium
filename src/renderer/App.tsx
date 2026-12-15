@@ -1,4 +1,5 @@
 import { CallAway } from './CallAway'
+import { EmptyWindow } from './EmptyWindow'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { RuntimeState, SplitGrid, SplitView, TabItem } from '@shared/model'
 import { getLanguage } from '@shared/i18n'
@@ -27,7 +28,6 @@ import { localStripPresent } from '@shared/local-site'
 import { PhoneNote } from './PhoneNote'
 import { phoneNoteZoom } from '@shared/phone-preview'
 import { LockScreen } from './LockScreen'
-import { spaceGlyph } from '@shared/space-icon'
 import { SplitBar, SyncGlyph } from './SplitBar'
 import { dragShareLabel, hasRatioPicker, opensRatioPicker, ratioPickerAnchor } from '@shared/split-bar'
 import { FLOATING, Sidebar } from './Sidebar'
@@ -399,15 +399,8 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
         {current && !spaceLocked && localStripPresent({ settings: state.settings, splits: state.splits, tab: current, runtime: runtime.tabs[current.id] }) && (
           <LocalSiteStrip key={`${current.id} ${current.url}`} tabId={current.id} url={current.url} />
         )}
-        {!current && !spaceLocked && (
-          <div className="empty">
-            <h1>
-              {spaceGlyph(space)} {space.name}
-            </h1>
-            {/* The key that opens a tab, as it is set now; no line for a command left without a shortcut. */}
-            {newTabKeys && <p>{t('app.t-pour-ouvrir-un-onglet', { keys: formatAccelerator(newTabKeys, platform) })}</p>}
-          </div>
-        )}
+        {/* The key that opens a tab, as it is set now; none for a command left without a shortcut. */}
+        {!current && !spaceLocked && <EmptyWindow spaceName={space.name} newTabKeys={newTabKeys ? formatAccelerator(newTabKeys, platform) : null} open={(request) => act.openOverlay(request)} />}
       </main>
     </div>
   )

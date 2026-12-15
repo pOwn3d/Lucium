@@ -4,10 +4,8 @@
 
 import type { Action } from '@shared/sidebar'
 import type { ImportCategory, ImportReport, ImportRequest } from '@shared/import-sources'
-import type { OverlayRequest } from '@shared/ipc'
 import type { Settings, SidebarState } from '@shared/model'
 import { adsBlockingPatch } from '@shared/privacy-dashboard'
-import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
 
 /** The colours the guide offers for the first space, by name: the one the space has now comes first and changes nothing. */
 export const FIRST_LAUNCH_COLORS = [
@@ -29,11 +27,9 @@ export interface FirstLaunchChoices {
   source: string | null
   profile?: string
   categories: ImportCategory[]
-  /** Once the guide is done, open the complete configuration of the Settings (offered, never ticked for the user). */
-  quickSetup: boolean
 }
 
-export const NO_CHOICES: FirstLaunchChoices = { appearance: null, blocker: null, cookieBanners: null, color: null, source: null, categories: [], quickSetup: false }
+export const NO_CHOICES: FirstLaunchChoices = { appearance: null, blocker: null, cookieBanners: null, color: null, source: null, categories: [] }
 
 /** The actions that record the choices: the settings changed, and the colour of the space on screen. Nothing for a choice left as it was. */
 export function firstLaunchActions(choices: FirstLaunchChoices, state: Pick<SidebarState, 'spaces' | 'activeSpaceId'>): Action[] {
@@ -49,11 +45,6 @@ export function firstLaunchActions(choices: FirstLaunchChoices, state: Pick<Side
   // The first colour of the theme drives the others (its harmony): every colour of the gradient takes the one chosen, the harmony derives the rest.
   if (hex && space) actions.push({ type: 'space/update', id: space.id, patch: { theme: { baseColors: space.theme.baseColors.map(() => hex) } } })
   return actions
-}
-
-/** What opens when the guide is done (its last button, or « Terminé » after the import): the complete configuration when it was asked for. */
-export function firstLaunchFollowUp(choices: Pick<FirstLaunchChoices, 'quickSetup'>): OverlayRequest | null {
-  return choices.quickSetup ? GUIDED_SETUP_REQUEST : null
 }
 
 /** The request of the import the guide asks for, or null when no browser is chosen or nothing of it is ticked. */

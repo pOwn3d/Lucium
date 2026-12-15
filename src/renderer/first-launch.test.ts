@@ -10,8 +10,7 @@ import { setLanguage, t } from '@shared/i18n'
 import { createInitialState } from '@shared/sidebar'
 import type { ImportReport, ImportRequest, ImportSourceInfo } from '@shared/import-sources'
 import type { SidebarState } from '@shared/model'
-import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
-import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchFollowUp, firstLaunchRequest, runFirstLaunchImport } from './first-launch'
+import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchRequest, runFirstLaunchImport } from './first-launch'
 import { Button, Segmented, Switch } from './ui/controls'
 import { Select } from './ui/Select'
 import { Sheet } from './ui/surfaces'
@@ -137,12 +136,6 @@ describe('the sheet', () => {
     const found = draw().find((element) => (element.type === 'button' || element.type === Button) && textOf(element) === label)
     expect(found, label).toBeDefined()
     return found!.props['onClick'] as () => unknown
-  }
-  /** The box of the complete configuration, on the last step. */
-  const quickSetupBox = () => {
-    const label = draw().find((element) => element.type === 'label' && textOf(element) === t('first-launch.ensuite-configuration-rapide'))
-    expect(label).toBeDefined()
-    return elementsOf(label!.props['children'] as ReactNode).find((element) => element.type === 'input')!
   }
   const radioOf = (name: string) => {
     const label = draw().find((element) => element.type === 'label' && textOf(element).startsWith(name))
@@ -277,36 +270,23 @@ describe('the sheet', () => {
     }
   })
 
-  // The complete configuration of the Settings is offered, never forced: its box starts unticked, and only the end of the guide opens it.
-  it('opens the complete configuration once the guide is done, only when its box is ticked', async () => {
-    expect(firstLaunchFollowUp(NO_CHOICES)).toBeNull()
-    expect(firstLaunchFollowUp({ ...NO_CHOICES, quickSetup: true })).toEqual(GUIDED_SETUP_REQUEST)
+  // The questions that set up the rest are no box of the last step any more (§ 11): they are a link of the empty window that follows (EmptyWindow.tsx).
+  it('ends on its last step without a box for the questions, and opens nothing after it', async () => {
     draw()
     await settle()
     button(t('first-launch.suivant'))()
     button(t('first-launch.suivant'))()
-    expect(quickSetupBox().props['checked']).toBe(false)
+    expect(draw().some((element) => element.type === 'input' && element.props['type'] === 'checkbox')).toBe(false)
     await button(t('first-launch.c-est-pret'))()
     expect(calls.closed).toBe(1)
     expect(calls.opened).toEqual([])
-    // Ticked, then « C'est prêt »: the sheet closes and the Settings open on the questions.
-    hooks.slots = []
-    draw()
-    await settle()
-    button(t('first-launch.suivant'))()
-    button(t('first-launch.suivant'))()
-    ;(quickSetupBox().props['onChange'] as (event: unknown) => void)({ target: { checked: true } })
-    await button(t('first-launch.c-est-pret'))()
-    expect(calls.closed).toBe(2)
-    expect(calls.opened).toEqual([GUIDED_SETUP_REQUEST])
   })
 
-  it('« Plus tard » opens nothing, the box ticked or not', async () => {
+  it('« Plus tard » opens nothing', async () => {
     draw()
     await settle()
     button(t('first-launch.suivant'))()
     button(t('first-launch.suivant'))()
-    ;(quickSetupBox().props['onChange'] as (event: unknown) => void)({ target: { checked: true } })
     button(t('first-launch.plus-tard'))()
     expect(calls.opened).toEqual([])
     expect(calls.dispatched).toEqual([])

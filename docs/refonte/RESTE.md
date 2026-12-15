@@ -74,6 +74,17 @@ Reste :
 - `scripts/site-captures.mjs` lit aussi les titres de groupe de la barre de commandes par `.results li.group-title` : non rejoué sur la barre refaite.
 - La commande `setTabAddress` (canal `lucium:tab-address`) n'a plus d'appelant dans l'interface ; les tests de bout en bout (`tests/e2e/tabs-effects.spec.ts`, `tests/e2e/tools.spec.ts`) l'appellent encore par le préchargement, `smoke-extensions-page.ts` par le processus principal. Le 15 décembre, `src/shared/ipc-policy.test.ts` la liste avec cette raison parmi les canaux que l'interface n'appelle pas.
 
+## Carte 1698 : premier lancement, verrou, export, états (§ 11 à § 13)
+
+Fait le 15 décembre : la case « Ensuite, régler le reste… » quitte l'étape 3 du premier lancement ; la fenêtre vide (§ 4.13, `EmptyWindow.tsx`) montre le nom de l'espace, « Rien d'ouvert pour l'instant. », « Nouvel onglet » avec son raccourci, « Importer depuis un navigateur », « Découvrir Lucium », puis le lien « Régler le reste en quelques questions… ».
+
+Reste :
+
+- Hypothèse : le lien est montré dans toute fenêtre vide, pas seulement celle qui suit le premier lancement (rien dans l'état ne retient que les questions ont été faites) ; à trancher à l'écran.
+- **§ 13, glisser** : le délai d'apparition de 150 ms de la zone de dépôt (marqué « proposition » par la SPEC) n'est pas dans `SplitDrop.tsx`.
+- `docs/refonte/textes/textes.csv` n'a pas les clés ajoutées par la carte.
+- Non vu à l'écran : la fenêtre vide (clair, sombre, contraste élevé, fenêtre étroite où les trois boutons passent à la ligne).
+
 ## Carte 1696 : demandes de site, dialogues, page figée (§ 10)
 
 Fait le 15 décembre : le test de la demande d'autorisation presse Échap et un clic dehors sur la demande montée.

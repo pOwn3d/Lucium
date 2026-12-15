@@ -88,7 +88,6 @@ describe('a name followed by the shortcut of its command', () => {
     expect(t('site-panel.mode-developpeur-pour-ce-site-d', { shortcut: '' })).toMatch(/^Mode développeur pour ce site : /)
     expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: shortcutSuffix('notes', {}, 'darwin') })).toContain('Fichier › Notes (⇧⌘E) l’ouvre sur celles de la page')
     expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: '' })).toContain('Fichier › Notes l’ouvre sur celles de la page')
-    expect(t('app.t-pour-ouvrir-un-onglet', { keys: '⌥⌘T' })).toBe('⌥⌘T pour ouvrir un onglet')
   })
 
   it('is what the mini window, the site panel, the setting of the notes and the empty window hand their texts', () => {
@@ -98,7 +97,7 @@ describe('a name followed by the shortcut of its command', () => {
     expect(little).toContain('labelWithShortcut(label, command, snapshot?.state.settings.keyBindings')
     expect(sitePanel).toContain("t('site-panel.mode-developpeur-pour-ce-site-d', { shortcut: shortcutSuffix('developerMode', state.settings.keyBindings")
     expect(features).toContain("t('notes.bouton-toutes-les-notes-hint', { shortcut: shortcutSuffix('notes', settings.keyBindings")
-    expect(app).toContain("{newTabKeys && <p>{t('app.t-pour-ouvrir-un-onglet', { keys: formatAccelerator(newTabKeys, platform) })}</p>}")
+    expect(app).toContain('<EmptyWindow spaceName={space.name} newTabKeys={newTabKeys ? formatAccelerator(newTabKeys, platform) : null}')
   })
 })
 
