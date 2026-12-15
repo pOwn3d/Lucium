@@ -632,6 +632,13 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-tz-locale')).runTzLocaleSmoke(context)
   },
   {
+    name: 'generic-locale',
+    chain: false,
+    what: 'The generic time zone and language of the strict mode (LUC-617), through the settings and the tabs of Lucium: with the option on, the page, its frames (same site, srcdoc, other site) and its dedicated workers read UTC and en-US from their first line, the user agent is unchanged; a site left out reads its real values over 4 round trips; with the option off, nothing changes.',
+    order: 'Not in the chain yet: written with the feature and not run (no window without the agreement of the person); to be run alone once, with LUCIUM_SMOKE_ONLY=generic-locale, then put in the chain if it is steady. It opens tabs of the smoke profile and a local server on 127.0.0.1 and localhost.',
+    run: async (context) => (await import('./smoke-generic-locale')).runGenericLocaleSmoke(context)
+  },
+  {
     name: 'webstore-live',
     chain: false,
     driver: true,
