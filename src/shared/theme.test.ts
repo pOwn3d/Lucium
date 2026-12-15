@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   backgroundColors, cleanTheme, defaultTheme, harmonize, hexToHsl, hslToHex, isHex, luminance, mix, noiseImage,
   colorAtPadPoint, pagePaletteCss, pagePaletteVars, parseCssColor, sitePaletteCss, resolveAppearance, themeFromArc, themeFromHue, themeHue, themeVars,
-  padPointOf, pageSchemeOf, themeSourceOf, toolbarTint, withColorAt,
+  padPointOf, pageSchemeOf, themeSourceOf, withColorAt,
   SPACE_HOVER, SPACE_INK, SPACE_WASH, spaceGround, spaceInks, type ResolvedAppearance, type SpaceTheme
 } from './theme'
 import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, type Rgba } from './contrast'
@@ -10,7 +10,6 @@ import { colorOf, tokenValues } from './design-tokens'
 import { presetTheme } from './space-creation'
 import { NAMED_COLORS } from './theme-colors'
 import { READY_THEMES } from './theme-presets'
-import { toolbarIsLight } from './toolbar'
 import tokensCss from '../renderer/tokens.css?raw'
 
 describe('colour maths', () => {
@@ -242,75 +241,6 @@ describe('editing helpers', () => {
     expect(back.l).toBeCloseTo(hsl.l, 1)
   })
 
-})
-
-describe('toolbarTint', () => {
-  it('takes the page colour and keeps text readable on it: dark text on a light page, light text on a dark one', () => {
-    expect(toolbarTint('#ffffff')).toMatchObject({ '--toolbar-bg': '#ffffff', '--text': '#1c1c22' })
-    expect(toolbarTint('#101018')).toMatchObject({ '--toolbar-bg': '#101018', '--text': '#f1f1f5' })
-  })
-
-  it('switches between the two where black starts to contrast more than white (a mid grey already carries black)', () => {
-    expect(toolbarTint('#f0f0f0')['--text']).toBe('#1c1c22')
-    expect(toolbarTint('#202020')['--text']).toBe('#f1f1f5')
-    expect(toolbarTint('#808080')['--tb-icon']).toMatch(/^rgb\(0 0 0 \//)
-    expect(toolbarTint('#6a6a6a')['--tb-icon']).toMatch(/^rgb\(255 255 255 \//)
-  })
-
-  it("keeps the opacities read off the pixels where they are readable: white 67 / 75 / 62.5 % on a dark bar, black 55 / 60 % on a light one", () => {
-    expect(toolbarTint('#3f3f3f')).toMatchObject({ '--tb-icon': 'rgb(255 255 255 / 0.67)', '--tb-text': 'rgb(255 255 255 / 0.75)', '--tb-rest': 'rgb(255 255 255 / 0.625)', '--tb-icon-off': 'rgb(255 255 255 / 0.25)' })
-    expect(toolbarTint('#ffffff')).toMatchObject({ '--tb-icon': 'rgb(0 0 0 / 0.55)', '--tb-text': 'rgb(0 0 0 / 0.6)', '--tb-icon-off': 'rgb(0 0 0 / 0.25)' })
-  })
-
-  it('raises an opacity just enough where the design is under the minimum: the rest of the address on a white bar was black at 50 % (3.98:1)', () => {
-    expect(toolbarTint('#ffffff')['--tb-rest']).toBe('rgb(0 0 0 / 0.54)')
-    expect(contrastRatio('rgb(0 0 0 / 0.5)', '#ffffff')).toBeLessThan(AA_TEXT)
-    expect(contrastRatio('rgb(0 0 0 / 0.53)', '#ffffff')).toBeLessThan(AA_TEXT + 0.05)
-  })
-
-  /** What the bar draws with each ink, and what WCAG 2.2 AA asks of it: 3:1 for a glyph, 4.5:1 for text. */
-  const INKS: ReadonlyArray<[name: string, min: number]> = [['--tb-icon', AA_CONTROL], ['--tb-text', AA_TEXT], ['--tb-rest', AA_TEXT], ['--text', AA_TEXT], ['--muted', AA_TEXT]]
-  /** The inks of a bar under their minimum, as readable lines. */
-  const unreadable = (color: string, tint: Record<string, string> = toolbarTint(color)): string[] =>
-    INKS.filter(([name, min]) => contrastRatio(tint[name]!, color) < min).map(([name, min]) => `${color}: ${name} ${tint[name]} is ${contrastRatio(tint[name]!, color).toFixed(2)}:1, needs ${min}`)
-  // Colours that sites declare, which the design left under 3:1: mid-tone blues, reds and greens, and a mid grey.
-  const BRANDS = ['#1da1f2', '#ff0000', '#1877f2', '#ff4500', '#4285f4', '#34a853', '#1db954', '#25d366', '#5865f2', '#0a66c2', '#bbbbbb']
-
-  it('keeps the glyphs at 3:1 and the host, the rest of the address and the text at 4.5:1 on any colour a page can declare', () => {
-    const lines: string[] = BRANDS.flatMap((color) => unreadable(color))
-    // A grid of the whole cube, every 15 levels of each channel, and every grey.
-    const hex = (...channels: number[]): string => `#${channels.map((v) => v.toString(16).padStart(2, '0')).join('')}`
-    for (let r = 0; r < 256; r += 15) for (let g = 0; g < 256; g += 15) for (let b = 0; b < 256; b += 15) lines.push(...unreadable(hex(r, g, b)))
-    for (let grey = 0; grey < 256; grey++) lines.push(...unreadable(hex(grey, grey, grey)))
-    expect(lines.slice(0, 8)).toEqual([])
-  })
-
-  it('measures what it says: the opacities of the design alone, with white up to the middle of the luminance scale, fail on those colours', () => {
-    const designed = (color: string): Record<string, string> => {
-      const light = luminance(color) > 0.5
-      return { '--tb-icon': light ? 'rgb(0 0 0 / 0.55)' : 'rgb(255 255 255 / 0.67)', '--tb-text': light ? 'rgb(0 0 0 / 0.6)' : 'rgb(255 255 255 / 0.75)', '--tb-rest': light ? 'rgb(0 0 0 / 0.5)' : 'rgb(255 255 255 / 0.625)', '--text': light ? '#1c1c22' : '#f1f1f5', '--muted': light ? 'rgb(28 28 34 / 0.62)' : 'rgb(241 241 245 / 0.6)' }
-    }
-    for (const color of BRANDS) expect(unreadable(color, designed(color)).length, color).toBeGreaterThan(0)
-    expect(unreadable('#1da1f2', designed('#1da1f2'))[0]).toContain('--tb-icon rgb(255 255 255 / 0.67) is 2.02:1')
-  })
-
-  it('leaves the bar the colour of the page, and the line under it to the bars that toolbarIsLight calls light (the page is placed by that rule)', () => {
-    for (const color of [...BRANDS, '#ffffff', '#c0c0c0', '#808080', '#3f3f3f']) {
-      const tint = toolbarTint(color)
-      expect(tint['--toolbar-bg']).toBe(color)
-      expect(tint['--toolbar-line'] !== 'transparent', color).toBe(toolbarIsLight(color, 'dark'))
-    }
-  })
-
-  it("drops the window's texture: a page that declares its own colour is plain (the stripes of a private window are for a bar with no colour)", () => {
-    expect(toolbarTint('#ffffff')['--toolbar-texture']).toBe('none')
-    expect(toolbarTint('#3f3f3f')['--toolbar-texture']).toBe('none')
-  })
-
-  it('draws the 1 px line (black at 5 %: #f2f2f2 on white) under a light bar only, and hovers a light bar with the same 5 %', () => {
-    expect(toolbarTint('#ffffff')).toMatchObject({ '--toolbar-line': 'rgb(0 0 0 / 0.05)', '--tb-hover': 'rgb(0 0 0 / 0.05)' })
-    expect(toolbarTint('#3f3f3f')['--toolbar-line']).toBe('transparent')
-  })
 })
 
 describe('the two appearances of the settings', () => {

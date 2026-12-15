@@ -1,6 +1,5 @@
 import { memo, useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
-import { toolbarTint } from '@shared/theme'
 import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
 import { addressLabel, saysNotSecure } from '@shared/url'
@@ -175,9 +174,6 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const addressName = current ? address.host || addressLabel(current.url) : ''
   const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true) : false
   const connection = current ? connectionIcon(current.url, insecure) : null
-  // The bar takes the colour the page declares.
-  const color = current ? tabInfo?.color : undefined
-  const tint = color ? toolbarTint(color) : {}
   // The main process copies (it does not depend on this window having the focus) and says so in a toast; the glyph confirms it too.
   const copy = () => {
     if (!current) return
@@ -189,7 +185,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
     <div
       ref={rootRef}
       className={`page-toolbar ${draggable ? 'draggable' : ''}`}
-      style={{ ...tint, ...(leading > 0 ? { paddingLeft: 5 + leading } : {}) } as CSSProperties}
+      style={(leading > 0 ? { paddingLeft: 5 + leading } : undefined) as CSSProperties | undefined}
     >
       <div className="tb-left" ref={leftRef}>
         {menu && <AppMenuButton className="tb-button" />}

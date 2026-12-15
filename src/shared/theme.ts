@@ -419,44 +419,6 @@ function inkOpacity(ink: string, bar: string, designed: number, needed: number):
   return 1
 }
 
-/**
- * The toolbar above a page takes the page's colour, and glyphs, text and highlight that stay readable
- * on it. The opacities of the design (read off the pixels): on a dark bar the glyphs are white at 67 %
- * (disabled 25 %), the host white at 75 % and the rest of the address at 62 %; on a light bar they are black at 55 % (25 %),
- * 60 % and 50 %. The line under a light bar is black at 5 % (#f2f2f2 on white); a dark bar has none.
- *
- * A page can declare any colour, so the ink is chosen by measure: white or black, whichever contrasts more with the bar (a mid-tone
- * such as a brand blue, red or green carries black, on which white would stay under 3:1), and each opacity is raised just enough for
- * 3:1 (glyphs) or 4.5:1 (host, rest of the address, text). The bar itself keeps the colour of the page. A glyph that cannot act is
- * exempt (WCAG 1.4.3) and keeps its 25 %.
- */
-export function toolbarTint(color: string): Record<string, string> {
-  // The line and the row it takes follow `toolbarIsLight` (shared/toolbar.ts), which the main process places the page with.
-  const light = luminance(color) > 0.5
-  const darkInk = contrastOf('#000000', color) >= contrastOf('#ffffff', color)
-  const ink = darkInk ? '#000000' : '#ffffff'
-  const channels = darkInk ? '0 0 0' : '255 255 255'
-  const inked = (designed: number, needed: number): string => `rgb(${channels} / ${inkOpacity(ink, color, designed, needed)})`
-  // The text of the roles: the soft black or white of the themes where it reads, else the plain one.
-  const soft = darkInk ? '#1c1c22' : '#f1f1f5'
-  const text = contrastOf(soft, color) >= BAR_TEXT_CONTRAST + BAR_CONTRAST_MARGIN ? soft : ink
-  const { r, g, b } = hexToRgb(text)
-  return {
-    '--toolbar-bg': color,
-    // The window's texture (private window) is for a bar that has no colour of its own.
-    '--toolbar-texture': 'none',
-    '--toolbar-line': light ? 'rgb(0 0 0 / 0.05)' : 'transparent',
-    '--tb-icon': inked(darkInk ? 0.55 : 0.67, BAR_GLYPH_CONTRAST),
-    '--tb-icon-off': `rgb(${channels} / 0.25)`,
-    '--tb-text': inked(darkInk ? 0.6 : 0.75, BAR_TEXT_CONTRAST),
-    '--tb-rest': inked(darkInk ? 0.5 : 0.625, BAR_TEXT_CONTRAST),
-    '--tb-hover': darkInk ? 'rgb(0 0 0 / 0.05)' : 'rgb(255 255 255 / 0.08)',
-    '--text': text,
-    '--muted': `rgb(${r} ${g} ${b} / ${inkOpacity(text, color, darkInk ? 0.62 : 0.6, BAR_TEXT_CONTRAST)})`,
-    '--hover': darkInk ? 'rgb(0 0 0 / 0.07)' : 'rgb(255 255 255 / 0.1)'
-  }
-}
-
 // ---------- import from Arc ----------
 
 interface ArcColor { red?: number; green?: number; blue?: number }

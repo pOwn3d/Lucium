@@ -91,13 +91,14 @@ describe('pickThemeColor', () => {
 })
 
 describe('toolbarIsLight', () => {
-  it('follows the colour of the page when it has one, whatever the appearance', () => {
-    expect(toolbarIsLight('#ffffff', 'dark')).toBe(true)
-    expect(toolbarIsLight('#3f3f3f', 'light')).toBe(false)
+  it('follows the appearance of the window alone: a light bar in a light window, the dark one in a dark window', () => {
+    expect(toolbarIsLight('light')).toBe(true)
+    expect(toolbarIsLight('dark')).toBe(false)
   })
 
-  it("falls back on the default bar of the appearance: #3f3f3f in a dark window", () => {
-    expect(toolbarIsLight(undefined, 'dark')).toBe(false)
-    expect(toolbarIsLight(undefined, 'light')).toBe(true)
+  it('never follows the colour a page declares: a white theme-color does not make a dark window light, a dark one does not darken a light window', () => {
+    const asked = toolbarIsLight as unknown as (appearance: 'light' | 'dark', declared?: string) => boolean
+    expect(asked('dark', '#ffffff')).toBe(false)
+    expect(asked('light', '#000000')).toBe(true)
   })
 })

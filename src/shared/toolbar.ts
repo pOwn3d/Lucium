@@ -2,7 +2,6 @@
 
 import { DISPLAY_ORIGIN, displayAddress, isInternalPageUrl } from './internal-page'
 import { registrableDomain } from './tab-grouping'
-import { luminance } from './theme'
 
 /** The address as the toolbar draws it: the host in bold, then (with "show the full URL") the rest in the regular weight. */
 export interface ToolbarAddress {
@@ -54,7 +53,7 @@ export interface ThemeColorMeta {
 }
 
 /**
- * The colour a page asks for. Several tags may exist, each for a colour scheme (`media`): the first one that applies wins, as
+ * The colour a page asks for (it tints the panels over the page, never the toolbar). Several tags may exist, each for a colour scheme (`media`): the first one that applies wins, as
  * in Chromium. Anything else about the page (its background) does NOT tint the bar: the toolbar stays #3f3f3f above a white
  * page that declares no colour.
  */
@@ -75,9 +74,10 @@ export const READ_THEME_COLORS_SCRIPT = `(() => {
 })()`
 
 /**
- * Whether the bar is a light one: the colour the page asked for, else the default bar of the window's appearance (#3f3f3f in a
- * dark one). A light bar has dark glyphs and a 1 px line under it (#f2f2f2 on white); a dark bar has neither the line nor dark glyphs.
+ * Whether the bar is a light one: the default bar of the window's appearance (light in a light window, #3f3f3f in a dark one). A light bar
+ * has a 1 px line under it (#f2f2f2 on white); a dark bar has none. The colour a page declares (`theme-color`) never decides: the bar keeps the
+ * colour of the Lucium theme, so it does not jump from white to black from one page to the next.
  */
-export function toolbarIsLight(color: string | undefined, appearance: 'light' | 'dark'): boolean {
-  return color ? luminance(color) > 0.5 : appearance === 'light'
+export function toolbarIsLight(appearance: 'light' | 'dark'): boolean {
+  return appearance === 'light'
 }

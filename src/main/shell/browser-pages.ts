@@ -760,7 +760,7 @@ export abstract class BrowserPages extends BrowserTools {
     }
   }
 
-  /** Reads the colour a page declares (its `theme-color`) once it has loaded: the toolbar above it takes that colour; a page that declares none keeps the default bar. */
+  /** Reads the colour a page declares (its `theme-color`) once it has loaded: the panels over the page follow it; the toolbar above does not (it keeps the colour of the theme). */
   protected async refreshPageColor(id: string): Promise<void> {
     const page = this.pages.get(id)
     if (!page) return

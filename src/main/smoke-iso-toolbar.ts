@@ -286,19 +286,20 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const enabled = await styleOf('.page-toolbar [aria-label="Actualiser"]', ['color'])
   check('toolbar: a button that cannot act is drawn in the muted glyph colour (--tb-icon-off), an active one in the normal glyph colour (--tb-icon)', disabled?.['color'] === (await barToken('--tb-icon-off', 'color')) && enabled?.['color'] === (await barToken('--tb-icon', 'color')), JSON.stringify({ disabled, enabled, off: await barToken('--tb-icon-off', 'color'), on: await barToken('--tb-icon', 'color') }))
 
-  // ---- 2. the bar takes the colour a page DECLARES, and only that ----
+  // ---- 2. the bar keeps the colour of the theme, whatever the page DECLARES (card 1754) ----
   check('white page opened', await open('/white', 'white'))
+  const themeBar = await pageToken('--surface-3')
   const whiteBar = await barColor()
   const whiteGlyph = await styleOf('.page-toolbar [aria-label="Actualiser"]', ['color'])
-  check('a page with theme-color #ffffff: a white bar, with glyphs darker than the bar', whiteBar === 'rgb(255, 255, 255)' && !!whiteGlyph && brightness(whiteGlyph['color']) < brightness(whiteBar), JSON.stringify({ whiteBar, whiteGlyph }))
+  check('a page with theme-color #ffffff: the bar keeps the colour of the theme (not white), glyphs lighter than the bar', whiteBar === themeBar && !!whiteGlyph && brightness(whiteGlyph['color']) > brightness(whiteBar), JSON.stringify({ whiteBar, themeBar, whiteGlyph }))
   const whiteToolbar = await rectOf('.page-toolbar')
   const whiteStage = pageViews().find((p) => p.view.webContents.getURL().endsWith('/white'))?.bounds ?? null
-  check('… and the page is not covered by the bar or its line', !!whiteToolbar && !!whiteStage && whiteStage.y >= whiteToolbar.y + whiteToolbar.height - 1, `${fmt(whiteToolbar)} | ${fmt(whiteStage)}`)
+  check('… and the page is not covered by the bar', !!whiteToolbar && !!whiteStage && whiteStage.y >= whiteToolbar.y + whiteToolbar.height - 1, `${fmt(whiteToolbar)} | ${fmt(whiteStage)}`)
   check('red page opened', await open('/color', 'color'))
   const redGlyph = await styleOf('.page-toolbar [aria-label="Actualiser"]', ['color'])
-  check('a page with theme-color #c8102e: a red bar, with glyphs lighter than the bar', (await barColor()) === 'rgb(200, 16, 46)' && !!redGlyph && brightness(redGlyph['color']) > brightness('rgb(200, 16, 46)'), JSON.stringify({ redGlyph }))
-  check('a white page that declares no colour keeps the default dark bar (--surface-3 above a white page)', (await open('/whitebody', 'whitebody')) && (await barColor()) === (await pageToken('--surface-3')), `${await barColor()} ${JSON.stringify(Object.entries(browser.snapshot().runtime.tabs).map(([id, t]) => [id.slice(0, 4), t.color]))} active ${activeTabId().slice(0, 4)}`)
-  check('two theme-color tags, one per colour scheme: the one of the window\'s scheme wins (dark: navy)', (await open('/scheme', 'scheme')) && (await waitFor(async () => (await barColor()) === 'rgb(0, 0, 128)', 2000)), await barColor())
+  check('a page with theme-color #c8102e: the bar keeps the colour of the theme (not red), the glyphs stay as readable', (await barColor()) === themeBar && !!redGlyph && whiteGlyph?.['color'] === redGlyph['color'], JSON.stringify({ redGlyph, whiteGlyph }))
+  check('a white page that declares no colour keeps the same bar (--surface-3 above a white page)', (await open('/whitebody', 'whitebody')) && (await barColor()) === themeBar, `${await barColor()} ${JSON.stringify(Object.entries(browser.snapshot().runtime.tabs).map(([id, t]) => [id.slice(0, 4), t.color]))} active ${activeTabId().slice(0, 4)}`)
+  check('two theme-color tags, one per colour scheme: the bar is still the one of the theme (not navy)', (await open('/scheme', 'scheme')) && (await barColor()) === themeBar, await barColor())
 
   // ---- 2b. narrower windows: the sidebar keeps its width, the card gives way, and the address gives way to the buttons ----
   await open('/plain', 'plain')

@@ -1030,7 +1030,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       await waitFor(() => privateRecord!.store.get().tabs.length === 2 && privateRecord!.browser.snapshot().runtime.tabs[privateRecord!.store.get().tabs[1]!.id]?.color === '#ffffff', 10_000)
       await sleep(500)
       const privateTinted = await privateRecord.win.webContents.executeJavaScript(`(() => { const s = getComputedStyle(document.querySelector('.page-toolbar')); return { color: s.backgroundColor, image: s.backgroundImage } })()`) as { color: string; image: string }
-      check('toolbar: a page that declares its own colour keeps it in a private window, without the stripes', privateTinted.color === 'rgb(255, 255, 255)' && privateTinted.image === 'none', JSON.stringify(privateTinted))
+      check('toolbar: a page that declares its own colour (white) leaves the private bar as it was, stripes included', privateTinted.color === privateBar.color && privateTinted.image.startsWith('repeating-linear-gradient'), JSON.stringify(privateTinted))
     }
   } finally {
     if (privateRecord && !privateRecord.win.isDestroyed()) privateRecord.win.close()

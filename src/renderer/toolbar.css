@@ -1,8 +1,7 @@
 @import './palette.css';
 /* ---- The toolbar above the page ----
    32 px tall (y = 10 → 42 in a 1680 x 888 window), buttons 28 x 28 with a radius of 7, four px apart, the address
-   filling the row between the two groups of buttons. The colour of a bar is the page's `theme-color` (set inline by toolbarTint); a page that declares none
-   keeps the default bar: --surface-3 in a dark window, --surface-2 in a light one, but the colour of the window's theme in a private window (see below).
+   filling the row between the two groups of buttons. The bar keeps the colour of the Lucium theme whatever the page declares (its `theme-color` tints no bar): --surface-3 in a dark window, --surface-2 in a light one, but the colour of the window's theme in a private window (see below).
    Under a light bar a 1 px line (black at 5 %) closes it. */
 
 .shell {

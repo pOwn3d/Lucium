@@ -390,7 +390,7 @@ export abstract class BrowserLayout extends BrowserPages {
     if (!active || splitFor(state, active.id)) return false
     const space = state.spaces.find((s) => s.id === active.spaceId)
     const appearance = space ? resolveAppearance(space.theme, this.systemDark) : 'dark'
-    return toolbarIsLight(this.runtime.tabs[active.id]?.color, appearance)
+    return toolbarIsLight(appearance)
   }
 
   private overlayBounds(request: OverlayRequest): Bounds {
@@ -474,7 +474,6 @@ export abstract class BrowserLayout extends BrowserPages {
       scale: this.k(),
       toolbar: state.settings.showToolbar && !overSidebar,
       split: !!active && !!splitFor(state, active.id),
-      pageColor: active ? this.runtime.tabs[active.id]?.color : undefined,
       appearance: space ? resolveAppearance(space.theme, this.systemDark) : 'dark',
       privateBar: this.isPrivate()
     })

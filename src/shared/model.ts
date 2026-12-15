@@ -539,7 +539,7 @@ export interface TabRuntime {
   unreadMark?: '!' | '*'
   /** The page's icon moved away from the one the tab had while the tab was in the background (the dot of the row, with `tabStateBadges`). Absent once the tab is shown. */
   changedIcon?: true
-  /** The colour the page declares in `<meta name="theme-color">`, as hex: the toolbar takes it (a page that declares none keeps the default bar). */
+  /** The colour the page declares in `<meta name="theme-color">`, as hex: it tints the panels over the page; the toolbar never takes it (it keeps the colour of the Lucium theme). */
   color?: string
   /** Whether this tab's own page can go back / forward: the toolbar of each pane of a split view shows its own page's state. */
   canGoBack?: boolean

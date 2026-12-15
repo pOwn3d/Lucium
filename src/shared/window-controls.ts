@@ -8,7 +8,6 @@
 
 import { TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
 import type { Settings } from './model'
-import { contrastOf } from './theme'
 import { uiFactor } from './ui-scale'
 import { pageMargin } from './window-look'
 
@@ -39,8 +38,6 @@ export interface ControlsBackdrop {
   toolbar: boolean
   /** A split view: its strips follow the appearance of the window, whatever colour the page asked for. */
   split: boolean
-  /** The colour the page asked for its bar (`theme-color`), hex; none for a page that declares none. */
-  pageColor?: string
   /** A private window's bar, which has the colour of the private theme (a blue) when the page has none. */
   privateBar: boolean
 }
@@ -50,8 +47,6 @@ export function controlsSymbolColor(back: ControlsBackdrop): string {
   const onScheme = (appearance: 'light' | 'dark'): string => (appearance === 'light' ? CONTROLS_SYMBOL.onLight : CONTROLS_SYMBOL.onDark)
   if (!back.toolbar) return onScheme(back.appearance)
   if (back.split) return onScheme(back.appearance)
-  // Black or white, whichever reads more on the bar the page chose: the rule of the glyphs of the toolbar (shared/theme.ts, `toolbarTint`).
-  if (back.pageColor) return contrastOf(CONTROLS_SYMBOL.onLight, back.pageColor) >= contrastOf(CONTROLS_SYMBOL.onDark, back.pageColor) ? CONTROLS_SYMBOL.onLight : CONTROLS_SYMBOL.onDark
   return back.privateBar ? CONTROLS_SYMBOL.onDark : onScheme(back.appearance)
 }
 
