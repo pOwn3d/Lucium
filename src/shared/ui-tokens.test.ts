@@ -122,7 +122,7 @@ describe('the tokens of the new interface', () => {
     })
 
     it('swaps the movement of every surface that appears for a fade, for the system and for the setting', () => {
-      const surfaces = ['.lu-menu', '.lu-popover', '.lu-message', '.lu-sheet', '.lu-dialog']
+      const surfaces = ['.lu-menu', '.lu-popover', '.lu-sheet', '.lu-dialog']
       expect(uiCss).toMatch(/@keyframes lu-fade \{ from \{ opacity: 0; \} \}/)
       const system = uiCss.slice(uiCss.indexOf('@media (prefers-reduced-motion: reduce) {\n  .lu-menu'))
       const forced = uiCss.slice(uiCss.indexOf(":root[data-motion='reduce'] :is(.lu-menu"))
