@@ -512,13 +512,17 @@
   background: linear-gradient(90deg, color-mix(in srgb, var(--veil-color, var(--veil-dark)) var(--veil, 70%), transparent) 0%, color-mix(in srgb, var(--veil-color, var(--veil-dark)) calc(var(--veil, 70%) * 0.7), transparent) 55%, color-mix(in srgb, var(--veil-color, var(--veil-dark)) calc(var(--veil, 70%) * 0.15), transparent) 100%);
 }
 /* The veil of spec § 15.3, in place of the one above for a picture or a video whose look was not set by hand (shared/sidebar-veil.ts, column-veil.ts): `--fenetre`
-   at the least opacity at which `--texte` reads over the worst of the zone under the column, blurred behind it, the picture bare in the 8 px at each side.
-   The script sets the two properties (92 % and 14 px are what stands before the first measure); « Réduire la transparence » makes them 100 % and 0 there. */
-.sidebar .sidebar-background.veil-auto, .sidebar .space-background.veil-auto { --veil-auto-opacity: 92%; --veil-auto-blur: 14px; }
+   tinted with the colour of the space (a plain grey veil over a video made it dull, card 1728), at the least opacity at which `--texte` reads over the worst of
+   the zone under the column, blurred and re-saturated behind it, the picture bare in the 8 px at each side and under the last row of the list.
+   The script sets the properties (92 %, 14 px, `--fenetre` and the whole column are what stands before the first measure); « Réduire la transparence » makes
+   the opacity 100 % and the blur 0 there, and the colour the plain `--fenetre`. */
+.sidebar .sidebar-background.veil-auto, .sidebar .space-background.veil-auto { --veil-auto-opacity: 92%; --veil-auto-blur: 14px; --veil-auto-color: var(--fenetre); --veil-auto-saturate: 1.5; --veil-auto-reach: 100%; }
 .sidebar .sidebar-background.veil-auto::after, .sidebar .space-background.veil-auto::after {
   inset: 0 8px;
-  background: color-mix(in srgb, var(--fenetre) var(--veil-auto-opacity), transparent);
-  -webkit-backdrop-filter: blur(var(--veil-auto-blur)); backdrop-filter: blur(var(--veil-auto-blur));
+  background: color-mix(in srgb, var(--veil-auto-color) var(--veil-auto-opacity), transparent);
+  -webkit-backdrop-filter: blur(var(--veil-auto-blur)) saturate(var(--veil-auto-saturate)); backdrop-filter: blur(var(--veil-auto-blur)) saturate(var(--veil-auto-saturate));
+  /* Under the last row of the list the veil fades out (script: `--veil-auto-reach`): the empty part of the column keeps the picture (§ 15.3, point 5). */
+  -webkit-mask-image: linear-gradient(to bottom, currentcolor calc(var(--veil-auto-reach) - 24px), transparent var(--veil-auto-reach)); mask-image: linear-gradient(to bottom, currentcolor calc(var(--veil-auto-reach) - 24px), transparent var(--veil-auto-reach));
 }
 /* Over that veil the sidebar reads the new tokens: the text of the list is `--texte` (the secondary text too, which the veil is not measured for), and the
    glyph of a sound is not tied to the tint of the space, which the picture hides. */

@@ -14,11 +14,22 @@ import { clamp } from './clamp'
 import { greyOf, keepsHandLook, type FramePixels, type Region } from './auto-veil'
 import { AA_TEXT, compositeOver, contrastRatio, parseColor } from './contrast'
 import type { SpaceBackground } from './space-media'
+import { mix } from './theme'
 
 export const VEIL_MIN = 0.4
 export const VEIL_MAX = 0.92
 export const VEIL_STEP = 0.05
 export const VEIL_BLUR_PX = 14
+/**
+ * How much of the colour of the space goes into the veil, the rest being `--fenetre`. A veil of the neutral `--fenetre` alone, at 60 % to 90 % over a video,
+ * turns it grey and dull (card 1728); with the colour of the space the veil is the sidebar's own colour, frosted, and the picture keeps its warmth.
+ * The opacity is worked out on the colour this makes, so the contrast is measured, not assumed.
+ */
+export const VEIL_TINT = 0.5
+/** What the picture behind the veil is saturated by (`backdrop-filter`, sidebar.css): the frost takes colour out, this gives it back (luminance is kept). */
+export const VEIL_SATURATE = 1.5
+/** How far under the last row of the list the veil fades out: the empty part of the column below the rows keeps the picture bare (§ 15.3, point 5). */
+export const VEIL_REACH_FADE_PX = 24
 /** How many standard deviations from the mean the worst pixel is taken. */
 export const VEIL_DEVIATIONS = 1.5
 export const THUMBNAIL_WIDTH = 32
@@ -90,10 +101,19 @@ export function veilOpacity(zone: ZoneLuminance | null, texte: string, fenetre: 
   return OPACITIES.find((opacity) => worst.every((luminance) => veiledContrast(texte, fenetre, opacity, luminance) >= AA_TEXT)) ?? VEIL_MAX
 }
 
-/** The veil for a zone: its colour, opacity and blur; opaque and without blur when the system asks to reduce transparency. */
-export function sidebarVeil(zone: ZoneLuminance | null, roles: { texte: string; fenetre: string }, reduceTransparency: boolean): SidebarVeil {
+/** The colour of the veil: `--fenetre` taken VEIL_TINT of the way to the colour of the space (`--espace`); `--fenetre` alone without one, or if it is not a colour. */
+export function veilGround(fenetre: string, espace?: string): string {
+  return espace && parseColor(espace) && parseColor(fenetre) ? mix(fenetre, espace, VEIL_TINT) : fenetre
+}
+
+/**
+ * The veil for a zone: its colour, opacity and blur; opaque, without blur and in the plain `--fenetre` when the system asks to reduce transparency (nothing of
+ * the picture is seen then, so there is nothing to keep).
+ */
+export function sidebarVeil(zone: ZoneLuminance | null, roles: { texte: string; fenetre: string; espace?: string }, reduceTransparency: boolean): SidebarVeil {
   if (reduceTransparency) return { color: roles.fenetre, opacity: 1, blur: 0 }
-  return { color: roles.fenetre, opacity: veilOpacity(zone, roles.texte, roles.fenetre), blur: VEIL_BLUR_PX }
+  const color = veilGround(roles.fenetre, roles.espace)
+  return { color, opacity: veilOpacity(zone, roles.texte, color), blur: VEIL_BLUR_PX }
 }
 
 // ---------- what the renderer needs to draw it ----------
@@ -123,7 +143,22 @@ export function veilRegion(natural: { width: number; height: number }, box: { wi
   return { x: (natural.width - shown.width) * (clamp(position.x, 0, 100) / 100) + edge, y: (natural.height - shown.height) * (clamp(position.y, 0, 100) / 100), width, height: shown.height }
 }
 
-/** The custom properties the stylesheet reads the veil from (`.veil-auto` in sidebar.css); its colour is `--fenetre` there. */
-export function veilVars(veil: SidebarVeil): Record<string, string> {
-  return { '--veil-auto-opacity': `${Math.round(veil.opacity * 100)}%`, '--veil-auto-blur': `${veil.blur}px` }
+/**
+ * Where the veil ends, in px from the top of the layer of the background: under the last row of the list, plus the fade. Null (the whole column) when the
+ * list is not measured, or when the picture is bare anyway (a veil of 100 % is the window's own colour, nothing to keep).
+ */
+export function veilReach(listBottom: number, layerHeight: number): number | null {
+  if (!(listBottom > 0 && layerHeight > 0) || !Number.isFinite(listBottom) || !Number.isFinite(layerHeight)) return null
+  const reach = Math.ceil(listBottom + VEIL_REACH_FADE_PX)
+  return reach >= layerHeight ? null : reach
+}
+
+/** The custom properties the stylesheet reads the veil from (`.veil-auto` in sidebar.css): its colour, strength, blur and where it ends. */
+export function veilVars(veil: SidebarVeil, reach: number | null = null): Record<string, string> {
+  return {
+    '--veil-auto-color': veil.color,
+    '--veil-auto-opacity': `${Math.round(veil.opacity * 100)}%`,
+    '--veil-auto-blur': `${veil.blur}px`,
+    ...(reach === null || veil.opacity >= 1 ? {} : { '--veil-auto-reach': `${reach}px` })
+  }
 }

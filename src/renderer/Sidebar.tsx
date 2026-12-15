@@ -42,7 +42,7 @@ import { useSystemDark } from './system-dark'
 import { useColumnVeil } from './column-veil'
 import { usesColumnVeil } from '@shared/sidebar-veil'
 import { rolesOfTheme } from '@shared/theme-roles'
-import { resolveAppearance } from '@shared/theme'
+import { resolveAppearance, spaceGround } from '@shared/theme'
 import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { videoHeldStill } from '@shared/video-load-pause'
 import { drawnBackground } from '@shared/builtin-backgrounds'
@@ -239,11 +239,12 @@ function SpaceBackgroundLayer({ space, className = 'space-background', enabled =
   const background = space.background
   // A layer that is not drawn (the footer's buttons) does not load its picture or video: the file is read only when it shows.
   const src = useSpaceBackgroundMedia(background, enabled)
-  // The veil of § 15.3 (`--fenetre` at the opacity the text needs over the zone under it, blurred): over a picture or a video whose look was not set by hand.
+  // The veil of § 15.3 (`--fenetre` tinted with the colour of the space, at the opacity the text needs over the zone under it, blurred, and ending under the last row): over a picture or a video whose look was not set by hand.
   // It replaces the fixed veil of the Fond panel for those, and the text over it is `--texte` (sidebar.css, `.veil-auto`).
   const layer = useRef<HTMLSpanElement>(null)
   const systemDark = useSystemDark()
-  const columnVeil = useColumnVeil(layer, enabled && usesColumnVeil(background), src, background, rolesOfTheme(space.theme, resolveAppearance(space.theme, systemDark)), forceReduceTransparency)
+  const appearance = resolveAppearance(space.theme, systemDark)
+  const columnVeil = useColumnVeil(layer, enabled && usesColumnVeil(background), src, background, { ...rolesOfTheme(space.theme, appearance), espace: spaceGround(space.theme, appearance) }, forceReduceTransparency)
   if (!enabled || !background) return null
   const style = background.type === 'color' ? { backgroundColor: background.value } : columnVeil ? (columnVeil as CSSProperties) : background.veil !== undefined ? ({ '--veil': `${background.veil}%` } as CSSProperties) : undefined
   // The text of the tabs: the space's choice (Clair / Sombre), else the one that reads over the veil colour, else the theme's. Over the veil of § 15.3 it is `--texte`.

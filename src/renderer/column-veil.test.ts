@@ -16,15 +16,21 @@ const rule = (selector: string): string => {
 }
 
 describe('the veil of § 15.3 in the stylesheet of the sidebar', () => {
-  it('is `--fenetre` at the measured opacity, blurred behind it, with the picture bare in 8 px at each side', () => {
+  it('is the tinted colour at the measured opacity, blurred and re-saturated behind it, with the picture bare in 8 px at each side', () => {
     const veil = rule('.sidebar .sidebar-background.veil-auto::after, .sidebar .space-background.veil-auto::after')
     expect(veil).toContain('inset: 0 8px;')
-    expect(veil).toContain('color-mix(in srgb, var(--fenetre) var(--veil-auto-opacity), transparent)')
-    expect(veil).toContain('backdrop-filter: blur(var(--veil-auto-blur))')
+    expect(veil).toContain('color-mix(in srgb, var(--veil-auto-color) var(--veil-auto-opacity), transparent)')
+    expect(veil).toContain('backdrop-filter: blur(var(--veil-auto-blur)) saturate(var(--veil-auto-saturate))')
   })
 
-  it('stands at 92 % and 14 px before the first measure, which is what the pure code gives without one', () => {
-    expect(rule('.sidebar .sidebar-background.veil-auto, .sidebar .space-background.veil-auto')).toContain('--veil-auto-opacity: 92%; --veil-auto-blur: 14px;')
+  it('fades out under the last row of the list, so the empty part of the column keeps the picture (card 1728)', () => {
+    const veil = rule('.sidebar .sidebar-background.veil-auto::after, .sidebar .space-background.veil-auto::after')
+    expect(veil).toContain('mask-image: linear-gradient(to bottom, currentcolor calc(var(--veil-auto-reach) - 24px), transparent var(--veil-auto-reach))')
+    expect(veil).toContain('-webkit-mask-image: linear-gradient(to bottom, currentcolor calc(var(--veil-auto-reach) - 24px), transparent var(--veil-auto-reach))')
+  })
+
+  it('stands at 92 %, 14 px, `--fenetre` and the whole column before the first measure, which is what the pure code gives without one', () => {
+    expect(rule('.sidebar .sidebar-background.veil-auto, .sidebar .space-background.veil-auto')).toContain('--veil-auto-opacity: 92%; --veil-auto-blur: 14px; --veil-auto-color: var(--fenetre); --veil-auto-saturate: 1.5; --veil-auto-reach: 100%;')
   })
 
   it('has the text of the list read `--texte` over it, and not the ink worked out for the gradient of the space', () => {
@@ -56,6 +62,13 @@ describe('the veil in the drawing', () => {
   it('follows « Réduire la transparence »: the system query, and the switch of the Réglages', () => {
     expect(veilSource).toContain('(prefers-reduced-transparency: reduce)')
     expect(veilSource).toContain('useSystemReducedTransparency() || forceReduceTransparency')
+  })
+
+  it('gives the veil the colour of the space and reads where the list ends, again when the list or the layer changes size', () => {
+    expect(sidebarSource).toContain('espace: spaceGround(space.theme, appearance)')
+    expect(veilSource).toContain("closest('.sidebar')?.querySelector('.scroll-content')")
+    expect(veilSource).toContain('new ResizeObserver(read)')
+    expect(veilSource).toContain('veilVars(sidebarVeil(zone, { texte: roles.texte, fenetre: roles.fenetre, espace: roles.espace }, reduce), reach)')
   })
 
   it('has the window give the four tokens of the colour of its space, whatever the theme', () => {

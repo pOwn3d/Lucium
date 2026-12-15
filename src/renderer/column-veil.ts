@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { SpaceBackground } from '@shared/space-media'
-import { measureZone, shouldMeasureVideo, sidebarVeil, thumbnailSize, veilRegion, veilVars, type ZoneLuminance } from '@shared/sidebar-veil'
+import { measureZone, shouldMeasureVideo, sidebarVeil, thumbnailSize, veilReach, veilRegion, veilVars, type ZoneLuminance } from '@shared/sidebar-veil'
 
 const QUERY = '(prefers-reduced-transparency: reduce)'
 
@@ -28,6 +28,33 @@ function positionOf(background: SpaceBackground): { x: number; y: number } | und
 }
 
 /**
+ * Where the list of the sidebar ends, as the veil needs it (shared/sidebar-veil.ts `veilReach`): the veil is not drawn under the last row, so the empty part of
+ * the column keeps the picture. Read again when the list or the layer changes size; null when the list is not found.
+ */
+function useListReach(layer: RefObject<HTMLElement | null>, on: boolean): number | null {
+  const [reach, setReach] = useState<number | null>(null)
+  useEffect(() => {
+    const element = layer.current
+    const content = on ? element?.closest('.sidebar')?.querySelector('.scroll-content') : null
+    if (!element || !content) {
+      setReach(null)
+      return
+    }
+    const read = (): void => {
+      const next = veilReach(content.getBoundingClientRect().bottom - element.getBoundingClientRect().top, element.getBoundingClientRect().height)
+      setReach((before) => (before === next ? before : next))
+    }
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(read)
+    observer.observe(content)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [on, layer])
+  return reach
+}
+
+/**
  * The custom properties of the veil of a layer of background (`--veil-auto-opacity`, `--veil-auto-blur`), or null while the background is not one that
  * gets it (`on` false). Until the first measure, and when a measure fails (a line in the console says why), the veil is the strongest: the text reads
  * whatever the picture is. `roles` are the `--texte` and `--fenetre` the window is drawn with.
@@ -37,7 +64,7 @@ export function useColumnVeil(
   on: boolean,
   src: string | null,
   background: SpaceBackground | undefined,
-  roles: { texte: string; fenetre: string },
+  roles: { texte: string; fenetre: string; espace?: string },
   forceReduceTransparency: boolean
 ): Record<string, string> | null {
   const [zone, setZone] = useState<ZoneLuminance | null>(null)
@@ -98,6 +125,7 @@ export function useColumnVeil(
     }
     // `layer` is a ref; the position is read through its own ref and starts a new measure by its key only.
   }, [on, src, positionKey, layer])
-  const vars = useMemo(() => veilVars(sidebarVeil(zone, { texte: roles.texte, fenetre: roles.fenetre }, reduce)), [zone, roles.texte, roles.fenetre, reduce])
+  const reach = useListReach(layer, on)
+  const vars = useMemo(() => veilVars(sidebarVeil(zone, { texte: roles.texte, fenetre: roles.fenetre, espace: roles.espace }, reduce), reach), [zone, roles.texte, roles.fenetre, roles.espace, reduce, reach])
   return on ? vars : null
 }

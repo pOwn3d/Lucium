@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { AA_TEXT } from './contrast'
-import { THUMBNAIL_WIDTH, VEIL_BLUR_PX, VEIL_EDGE_PX, VEIL_MAX, VEIL_MIN, VEIL_STEP, measureZone, shouldMeasureVideo, sidebarVeil, thumbnailSize, usesColumnVeil, veilOpacity, veilRegion, veilVars, veiledContrast } from './sidebar-veil'
+import { THUMBNAIL_WIDTH, VEIL_BLUR_PX, VEIL_EDGE_PX, VEIL_MAX, VEIL_MIN, VEIL_REACH_FADE_PX, VEIL_SATURATE, VEIL_STEP, VEIL_TINT, measureZone, shouldMeasureVideo, sidebarVeil, thumbnailSize, usesColumnVeil, veilGround, veilOpacity, veilReach, veilRegion, veilVars, veiledContrast } from './sidebar-veil'
 
 const DARK = { texte: '#F2F2F6', fenetre: '#1E1E25' }
 const LIGHT = { texte: '#1B1A24', fenetre: '#F5F4F8' }
@@ -144,8 +144,62 @@ describe('the zone under the column of text', () => {
   })
 
   it('gives the stylesheet the opacity in whole percents and the blur in px', () => {
-    expect(veilVars({ color: '#1E1E25', opacity: 0.65, blur: 14 })).toEqual({ '--veil-auto-opacity': '65%', '--veil-auto-blur': '14px' })
-    expect(veilVars(sidebarVeil(null, DARK, true))).toEqual({ '--veil-auto-opacity': '100%', '--veil-auto-blur': '0px' })
+    expect(veilVars({ color: '#1E1E25', opacity: 0.65, blur: 14 })).toEqual({ '--veil-auto-color': '#1E1E25', '--veil-auto-opacity': '65%', '--veil-auto-blur': '14px' })
+    expect(veilVars(sidebarVeil(null, DARK, true))).toEqual({ '--veil-auto-color': DARK.fenetre, '--veil-auto-opacity': '100%', '--veil-auto-blur': '0px' })
+  })
+})
+
+// Card 1728: over a video the veil of the neutral `--fenetre` at 60 % to 92 % over the whole column turned the picture grey and dull.
+describe('a veil that keeps the video alive (card 1728)', () => {
+  // A violet space: its colour is far from the neutral grey of the window.
+  const ROLES = { ...DARK, espace: '#3A2A5C' }
+  const ZONES = [{ mean: 0.15, deviation: 0.1 }, { mean: 0.4, deviation: 0.15 }, { mean: 0.7, deviation: 0.1 }]
+
+  it('is tinted with the colour of the space: half way from `--fenetre`, and `--fenetre` alone without one', () => {
+    expect(VEIL_TINT).toBe(0.5)
+    const veil = sidebarVeil(ZONES[1]!, ROLES, false)
+    expect(veil.color).toBe(veilGround(ROLES.fenetre, ROLES.espace))
+    expect(veil.color.toLowerCase()).not.toBe(ROLES.fenetre.toLowerCase())
+    expect(veil.color.toLowerCase()).not.toBe(ROLES.espace.toLowerCase())
+    expect(veilGround(ROLES.fenetre)).toBe(ROLES.fenetre)
+    expect(veilGround(ROLES.fenetre, 'not a colour')).toBe(ROLES.fenetre)
+    expect(sidebarVeil(ZONES[1]!, DARK, false).color).toBe(DARK.fenetre)
+  })
+
+  it('still keeps the text at 4.5:1 over the worst pixel of the zone, measured on the tinted colour itself', () => {
+    for (const roles of [ROLES, { ...LIGHT, espace: '#DCD3F0' }]) {
+      for (const zone of ZONES) {
+        const veil = sidebarVeil(zone, roles, false)
+        const worst = [Math.max(0, zone.mean - 1.5 * zone.deviation), Math.min(1, zone.mean + 1.5 * zone.deviation)]
+        if (veil.opacity < VEIL_MAX) for (const luminance of worst) expect(veiledContrast(roles.texte, veil.color, veil.opacity, luminance)).toBeGreaterThanOrEqual(AA_TEXT)
+      }
+    }
+  })
+
+  it('is opaque in the plain `--fenetre` when the system reduces transparency, the space colour or not', () => {
+    expect(sidebarVeil(ZONES[1]!, ROLES, true)).toEqual({ color: ROLES.fenetre, opacity: 1, blur: 0 })
+  })
+
+  it('ends under the last row of the list, with a fade, and covers the whole column when the list reaches the bottom or is not measured', () => {
+    expect(VEIL_REACH_FADE_PX).toBe(24)
+    expect(veilReach(300, 700)).toBe(324)
+    expect(veilReach(300.2, 700)).toBe(325)
+    expect(veilReach(690, 700)).toBeNull()
+    expect(veilReach(0, 700)).toBeNull()
+    expect(veilReach(Number.NaN, 700)).toBeNull()
+    expect(veilReach(300, 0)).toBeNull()
+  })
+
+  it('gives the stylesheet the colour and, when the list is short, where the veil ends; nothing of it when the veil is opaque', () => {
+    const veil = sidebarVeil(ZONES[1]!, ROLES, false)
+    expect(veilVars(veil, 324)['--veil-auto-reach']).toBe('324px')
+    expect(veilVars(veil, null)).not.toHaveProperty('--veil-auto-reach')
+    expect(veilVars(veil)['--veil-auto-color']).toBe(veil.color)
+    expect(veilVars(sidebarVeil(ZONES[1]!, ROLES, true), 324)).not.toHaveProperty('--veil-auto-reach')
+  })
+
+  it('gives back the colour of what is behind the frost', () => {
+    expect(VEIL_SATURATE).toBeGreaterThan(1)
   })
 })
 
