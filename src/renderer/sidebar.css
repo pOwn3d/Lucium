@@ -513,15 +513,13 @@
 }
 /* The veil of spec § 15.3, in place of the one above for a picture or a video whose look was not set by hand (shared/sidebar-veil.ts, column-veil.ts): `--fenetre`
    tinted with the colour of the space (a plain grey veil over a video made it dull, card 1728), at the least opacity at which `--texte` reads over the worst of
-   the zone under the column, with no blur and no saturation (the picture is seen as it is through it), the picture bare in the 8 px at each side and under the last row of the list.
+   the zone under the column, with no blur and no saturation (the picture is seen as it is through it), the picture bare in the 8 px at each side. The veil is one uniform layer down to the foot of the column: no fade, mask or blur under the last row (card 1758).
    The script sets the properties (92 %, `--fenetre` and the whole column are what stands before the first measure); « Réduire la transparence » makes
    the opacity 100 % there, and the colour the plain `--fenetre`. */
 .sidebar .sidebar-background.veil-auto, .sidebar .space-background.veil-auto { --veil-auto-opacity: 92%; --veil-auto-color: var(--fenetre); --veil-auto-reach: 100%; }
 .sidebar .sidebar-background.veil-auto::after, .sidebar .space-background.veil-auto::after {
   inset: 0 8px;
   background: color-mix(in srgb, var(--veil-auto-color) var(--veil-auto-opacity), transparent);
-  /* Under the last row of the list the veil fades out (script: `--veil-auto-reach`): the empty part of the column keeps the picture (§ 15.3, point 5). */
-  -webkit-mask-image: linear-gradient(to bottom, currentcolor calc(var(--veil-auto-reach) - 24px), transparent var(--veil-auto-reach)); mask-image: linear-gradient(to bottom, currentcolor calc(var(--veil-auto-reach) - 24px), transparent var(--veil-auto-reach));
 }
 /* Over that veil the sidebar reads the new tokens: the text of the list is `--texte` (the secondary text too, which the veil is not measured for), and the
    glyph of a sound is not tied to the tint of the space, which the picture hides. */

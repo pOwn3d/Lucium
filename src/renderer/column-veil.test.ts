@@ -23,10 +23,15 @@ describe('the veil of § 15.3 in the stylesheet of the sidebar', () => {
     expect(veil).not.toMatch(/backdrop-filter|blur|saturate/)
   })
 
-  it('fades out under the last row of the list, so the empty part of the column keeps the picture (card 1728)', () => {
-    const veil = rule('.sidebar .sidebar-background.veil-auto::after, .sidebar .space-background.veil-auto::after')
-    expect(veil).toContain('mask-image: linear-gradient(to bottom, currentcolor calc(var(--veil-auto-reach) - 24px), transparent var(--veil-auto-reach))')
-    expect(veil).toContain('-webkit-mask-image: linear-gradient(to bottom, currentcolor calc(var(--veil-auto-reach) - 24px), transparent var(--veil-auto-reach))')
+  it('stays one uniform layer down to the foot of the column: no mask, no gradient, no blur under the last row of the list (card 1758)', () => {
+    for (const selector of [
+      '.sidebar .sidebar-background.veil-auto::after, .sidebar .space-background.veil-auto::after',
+      '.sidebar .sidebar-background::after,\n.sidebar .space-background::after'
+    ]) {
+      const veil = rule(selector)
+      expect(veil, selector).not.toMatch(/mask|gradient|blur|backdrop-filter/)
+    }
+    expect(rule('.sidebar .sidebar-background,\n.sidebar .space-background')).not.toMatch(/mask|gradient|blur|backdrop-filter|inset 0 -/)
   })
 
   it('stands at 92 %, `--fenetre` and the whole column before the first measure, which is what the pure code gives without one', () => {
