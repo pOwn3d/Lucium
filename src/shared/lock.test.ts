@@ -214,12 +214,14 @@ describe('requests from the interface are hostile', () => {
   it('parses each change of the lock, and refuses anything else', () => {
     expect(parseLockConfig({ op: 'set-phrase', phrase: 'abcdefgh' })).toEqual({ op: 'set-phrase', phrase: 'abcdefgh' })
     expect(parseLockConfig({ op: 'set-phrase', phrase: 'abcdefgh', current: 'old' })).toEqual({ op: 'set-phrase', phrase: 'abcdefgh', current: 'old' })
+    expect(parseLockConfig({ op: 'set-phrase', phrase: 'abcdefgh', confirmation: 'abcdefgh' })).toEqual({ op: 'set-phrase', phrase: 'abcdefgh', confirmation: 'abcdefgh' })
+    expect(parseLockConfig({ op: 'set-phrase', phrase: 'abcdefgh', current: 'old', confirmation: 'abcdefgh' })).toEqual({ op: 'set-phrase', phrase: 'abcdefgh', current: 'old', confirmation: 'abcdefgh' })
     expect(parseLockConfig({ op: 'disable', current: 'abc' })).toEqual({ op: 'disable', current: 'abc' })
     expect(parseLockConfig({ op: 'app', value: true })).toEqual({ op: 'app', value: true })
     expect(parseLockConfig({ op: 'touch-id', value: false })).toEqual({ op: 'touch-id', value: false })
     expect(parseLockConfig({ op: 'space', spaceId: 'work', locked: true })).toEqual({ op: 'space', spaceId: 'work', locked: true })
     expect(parseLockConfig({ op: 'lock-now' })).toEqual({ op: 'lock-now' })
-    const hostile = [null, 'lock-now', [], {}, { op: 'nope' }, { op: 'set-phrase' }, { op: 'set-phrase', phrase: 3 }, { op: 'set-phrase', phrase: 'abcdefgh', current: 3 }, { op: 'disable' }, { op: 'app', value: 'true' }, { op: 'touch-id' }, { op: 'space', spaceId: 'w', locked: 1 }, { op: 'space', locked: true }, { op: 'set-phrase', phrase: 'x'.repeat(LOCK_PHRASE_MAX + 1) }]
+    const hostile = [null, 'lock-now', [], {}, { op: 'nope' }, { op: 'set-phrase' }, { op: 'set-phrase', phrase: 3 }, { op: 'set-phrase', phrase: 'abcdefgh', current: 3 }, { op: 'set-phrase', phrase: 'abcdefgh', confirmation: 3 }, { op: 'set-phrase', phrase: 'abcdefgh', confirmation: 'x'.repeat(LOCK_PHRASE_MAX + 1) }, { op: 'disable' }, { op: 'app', value: 'true' }, { op: 'touch-id' }, { op: 'space', spaceId: 'w', locked: 1 }, { op: 'space', locked: true }, { op: 'set-phrase', phrase: 'x'.repeat(LOCK_PHRASE_MAX + 1) }]
     for (const raw of hostile) expect(parseLockConfig(raw), JSON.stringify(raw)).toBeNull()
     const longest = 'x'.repeat(LOCK_PHRASE_MAX)
     expect(parseLockConfig({ op: 'set-phrase', phrase: longest, current: longest })).toEqual({ op: 'set-phrase', phrase: longest, current: longest })

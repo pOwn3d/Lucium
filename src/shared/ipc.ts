@@ -8,6 +8,7 @@ import type { LeaveRequest } from './leave-sheet'
 import type { SharePickerRequest } from './display-media'
 import type { ArcImported } from './arc-guide'
 import type { WhatsNewSheet } from './whats-new'
+import type { PhraseConfirmationProblem } from './phrase-confirmation'
 import type { NoticeEntry } from './notice-log'
 import type { ExtensionReviewRequest } from './extension-review'
 import type { NamedWindow } from './window-names'
@@ -346,13 +347,17 @@ export interface PassphraseRequest {
   seal?: boolean
 }
 
-/** What "Exporter les données" is asked to do: a passphrase seals the file (an empty or absent one writes the plain JSON). */
+/**
+ * What "Exporter les données" is asked to do: a passphrase seals the file (an empty or absent one writes the plain JSON). A passphrase comes with its
+ * `confirmation` (the same text typed a second time): the main process refuses a sealed export when it is absent or different.
+ */
 export interface ExportRequest {
   passphrase?: string
+  confirmation?: string
 }
 
 /** How an export went: `null` is a cancelled dialog. */
-export type ExportReply = { ok: true; path: string; encrypted: boolean } | { ok: false; message: string } | null
+export type ExportReply = { ok: true; path: string; encrypted: boolean } | { ok: false; message: string; reason?: PhraseConfirmationProblem } | null
 
 export type MenuTarget =
   /**

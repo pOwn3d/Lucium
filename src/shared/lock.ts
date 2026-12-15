@@ -8,6 +8,7 @@
 import { defaultSettings, type RuntimeState, type Settings, type SidebarState, type Space } from './model'
 import { cleanId } from './state-clean'
 import { t } from './i18n'
+import type { PhraseConfirmationProblem } from './phrase-confirmation'
 import { PRIVATE_IDLE_CHOICES } from './private-lock'
 
 /** The settings only the lock's own handler may change (the interface cannot patch them, see ipc-policy.ts). */
@@ -255,7 +256,7 @@ export interface UnlockRequest {
 }
 
 /** The answer to an unlock or a configuration request. `retryInMs` tells how long the phrase is refused for. */
-export type LockReply = { ok: true } | { ok: false; message: string; retryInMs?: number }
+export type LockReply = { ok: true } | { ok: false; message: string; retryInMs?: number; reason?: PhraseConfirmationProblem }
 
 export function parseUnlockRequest(raw: unknown): UnlockRequest | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
@@ -271,7 +272,8 @@ export function parseUnlockRequest(raw: unknown): UnlockRequest | null {
 
 /** The changes the interface may ask for (see LockService.configure for who may do what). */
 export type LockConfig =
-  | { op: 'set-phrase'; phrase: string; current?: string }
+  /** `confirmation` is the phrase typed a second time: the IPC handler refuses a request without it (shell/lock-ipc.ts); the service's own callers need none. */
+  | { op: 'set-phrase'; phrase: string; current?: string; confirmation?: string }
   | { op: 'disable'; current: string }
   | { op: 'app'; value: boolean }
   | { op: 'touch-id'; value: boolean }
@@ -285,7 +287,9 @@ export function parseLockConfig(raw: unknown): LockConfig | null {
   const text = (value: unknown): value is string => typeof value === 'string' && value.length <= LOCK_PHRASE_MAX
   switch (r['op']) {
     case 'set-phrase':
-      return text(r['phrase']) && (r['current'] === undefined || text(r['current'])) ? { op: 'set-phrase', phrase: r['phrase'], ...(r['current'] !== undefined ? { current: r['current'] as string } : {}) } : null
+      return text(r['phrase']) && (r['current'] === undefined || text(r['current'])) && (r['confirmation'] === undefined || text(r['confirmation']))
+        ? { op: 'set-phrase', phrase: r['phrase'], ...(r['current'] !== undefined ? { current: r['current'] as string } : {}), ...(r['confirmation'] !== undefined ? { confirmation: r['confirmation'] as string } : {}) }
+        : null
     case 'disable':
       return text(r['current']) ? { op: 'disable', current: r['current'] } : null
     case 'app':

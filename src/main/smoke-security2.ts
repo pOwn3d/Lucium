@@ -219,7 +219,7 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       check('export: without a passphrase the file is the plain JSON of before', plainReply.ok === true && plainReply.encrypted === false && plain?.version === 1 && stateText(savePath).includes('export-secret-page'), JSON.stringify(plainReply))
 
       savePath = join(work, 'sealed.json')
-      const sealedReply = await call<{ ok: boolean; path?: string; encrypted?: boolean; message?: string }>(ui, `window.lucium.exportData({ passphrase: ${JSON.stringify(EXPORT_PHRASE)} })`)
+      const sealedReply = await call<{ ok: boolean; path?: string; encrypted?: boolean; message?: string }>(ui, `window.lucium.exportData({ passphrase: ${JSON.stringify(EXPORT_PHRASE)}, confirmation: ${JSON.stringify(EXPORT_PHRASE)} })`)
       const sealedText = existsSync(savePath) ? stateText(savePath) : ''
       const envelope = sealedText ? (JSON.parse(sealedText) as { format?: string; version?: number; kdf?: { N?: number; name?: string }; cipher?: { name?: string } }) : null
       check('export: with a passphrase the file is a versioned AES-256-GCM envelope with scrypt', sealedReply.ok === true && sealedReply.encrypted === true && envelope?.format === EXPORT_FORMAT && envelope.version === 1 && envelope.kdf?.name === 'scrypt' && envelope.kdf.N === 2 ** 17 && envelope.cipher?.name === 'aes-256-gcm', JSON.stringify(sealedReply))
@@ -227,12 +227,15 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       checkPrivateFile(check, 'export: the file can be read by its owner only', savePath, 'closed')
 
       savePath = join(work, 'weak.json')
-      const weak = await call<{ ok: boolean; message?: string }>(ui, `window.lucium.exportData({ passphrase: 'court' })`)
+      const weak = await call<{ ok: boolean; message?: string }>(ui, `window.lucium.exportData({ passphrase: 'court', confirmation: 'court' })`)
       check('export: a passphrase that is too short is refused with a sentence, and no file is written', weak.ok === false && /au moins 8/.test(weak.message ?? '') && !existsSync(savePath), JSON.stringify(weak))
+      const unconfirmed = await call<{ ok: boolean; reason?: string }>(ui, `window.lucium.exportData({ passphrase: ${JSON.stringify(EXPORT_PHRASE)} })`)
+      const mistyped = await call<{ ok: boolean; reason?: string }>(ui, `window.lucium.exportData({ passphrase: ${JSON.stringify(EXPORT_PHRASE)}, confirmation: ${JSON.stringify(`${EXPORT_PHRASE}x`)} })`)
+      check('export: a passphrase without its confirmation, or with a different one, is refused and no file is written', unconfirmed.ok === false && unconfirmed.reason === 'confirmation-missing' && mistyped.ok === false && mistyped.reason === 'confirmation-different' && !existsSync(savePath), JSON.stringify([unconfirmed, mistyped]))
       const hostile = await call<{ ok: boolean }>(ui, `window.lucium.exportData({ passphrase: 42 })`)
       check('export: a request that is not a passphrase is refused', hostile.ok === false)
       savePath = null
-      const cancelled = await call<unknown>(ui, 'window.lucium.exportData({ passphrase: "une phrase assez longue" })')
+      const cancelled = await call<unknown>(ui, 'window.lucium.exportData({ passphrase: "une phrase assez longue", confirmation: "une phrase assez longue" })')
       check('export: cancelling the dialog writes nothing and answers null', cancelled === null)
 
       // The controls of Settings › Téléchargements et fichiers (the export is the last part of its « Plus de réglages »), with a real click and real keys.
@@ -409,9 +412,9 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       check('lock: the menu has no "Verrouiller maintenant" while it is off', findMenuItem('Verrouiller maintenant') === undefined)
 
       const lockFile = join(userData, 'lock.json')
-      const weakPhrase = await lockCall({ op: 'set-phrase', phrase: 'court' })
+      const weakPhrase = await lockCall({ op: 'set-phrase', phrase: 'court', confirmation: 'court' })
       check('lock: a phrase that is too short is refused', weakPhrase.ok === false && !existsSync(lockFile), JSON.stringify(weakPhrase))
-      const set = await lockCall({ op: 'set-phrase', phrase: PHRASE })
+      const set = await lockCall({ op: 'set-phrase', phrase: PHRASE, confirmation: PHRASE })
       check('lock: choosing a phrase switches the lock on', set.ok === true && store.get().settings.lockEnabled === true && lockView()?.active === true, JSON.stringify(set))
       const lockText = existsSync(lockFile) ? readFileSync(lockFile, 'utf8') : ''
       check('lock: the file holds a hash, owner-only, and not the phrase', lockText.includes('"hash"') && !lockText.includes(PHRASE) && !lockText.includes('verrou') && isClosedToOthers(statSync(lockFile).mode, platformOf(process.platform)))

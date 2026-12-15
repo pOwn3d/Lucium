@@ -330,7 +330,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   ipcMain.handle(Channel.exportData, async (e, raw: unknown): Promise<ExportReply> => {
     if (!guard(e.sender, Channel.exportData)) return null
     const request = parseExportRequest(raw)
-    if (!request.ok) return { ok: false, message: request.message }
+    if (!request.ok) return { ok: false, message: request.message, ...(request.reason ? { reason: request.reason } : {}) }
     // The file holds every space: while one is locked, its tabs would leave in it in the clear.
     if ((getLockService()?.lockedSpaces().length ?? 0) > 0) return { ok: false, message: t('ipc.deverrouillez-vos-espaces-avant-d-exporter') }
     // An empty passphrase is the plain export of before.

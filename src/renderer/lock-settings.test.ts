@@ -70,7 +70,7 @@ describe('choosing a phrase', () => {
     type(again!, PHRASE)
     await click(button(container, t('lock-settings.activer')))
     expect(lockConfigure).toHaveBeenCalledTimes(1)
-    expect(lockConfigure).toHaveBeenCalledWith({ op: 'set-phrase', phrase: PHRASE })
+    expect(lockConfigure).toHaveBeenCalledWith({ op: 'set-phrase', phrase: PHRASE, confirmation: PHRASE })
     expect(alertOf(container)).toBeNull()
     // Back to the single button: the form is gone, and with it what was typed.
     expect(fields(container)).toHaveLength(0)
@@ -212,7 +212,7 @@ describe('a lock that is on', () => {
     expect(lockConfigure).not.toHaveBeenCalled()
     type(again!, 'another phrase, long enough')
     await click(button(container, t('lock-settings.changer')))
-    expect(lockConfigure).toHaveBeenCalledWith({ op: 'set-phrase', phrase: 'another phrase, long enough', current: PHRASE })
+    expect(lockConfigure).toHaveBeenCalledWith({ op: 'set-phrase', phrase: 'another phrase, long enough', confirmation: 'another phrase, long enough', current: PHRASE })
   })
 
   it('locks now, and turns the lock at launch and Touch ID on with what the boxes say', async () => {

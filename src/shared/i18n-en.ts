@@ -3366,6 +3366,7 @@ export const en: Record<MessageKey, string> = {
   'passwords-panel.l-adresse-de-la-page-n-est-pas-exactement-celle': 'The page address isn’t exactly this login’s address',
   'passwords-panel.le-coffre-est-vide': 'The vault is empty.',
   'passwords-panel.lecture': 'Reading…',
+  'phrase-confirmation.confirmez-la-phrase-en-la-saisissant-une-seconde-fois': 'Confirm the passphrase by typing it a second time.',
   'passwords-panel.les-deux-phrases-ne-sont-pas-identiques': 'The two passphrases don’t match.',
   'passwords-panel.mettre-a-jour': 'Update',
   'passwords-panel.mots-de-passe': 'Passwords',

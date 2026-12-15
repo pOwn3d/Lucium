@@ -3370,6 +3370,7 @@ export const fr = {
   'passwords-panel.l-adresse-de-la-page-n-est-pas-exactement-celle': 'L’adresse de la page n’est pas exactement celle de cet identifiant',
   'passwords-panel.le-coffre-est-vide': 'Le coffre est vide.',
   'passwords-panel.lecture': 'Lecture…',
+  'phrase-confirmation.confirmez-la-phrase-en-la-saisissant-une-seconde-fois': 'Confirmez la phrase en la saisissant une seconde fois.',
   'passwords-panel.les-deux-phrases-ne-sont-pas-identiques': 'Les deux phrases ne sont pas identiques.',
   'passwords-panel.mettre-a-jour': 'Mettre à jour',
   'passwords-panel.mots-de-passe': 'Mots de passe',

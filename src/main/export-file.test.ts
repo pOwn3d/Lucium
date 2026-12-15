@@ -83,8 +83,33 @@ describe('parseExportRequest', () => {
     expect(parseExportRequest(undefined)).toEqual({ ok: true, passphrase: null })
     expect(parseExportRequest(null)).toEqual({ ok: true, passphrase: null })
     expect(parseExportRequest({})).toEqual({ ok: true, passphrase: null })
-    expect(parseExportRequest({ passphrase: 'abc' })).toEqual({ ok: true, passphrase: 'abc' })
-    for (const hostile of ['text', 42, [], { passphrase: 42 }, { passphrase: {} }, { passphrase: ['a'] }]) expect(parseExportRequest(hostile).ok, JSON.stringify(hostile)).toBe(false)
+    expect(parseExportRequest({ passphrase: 'abc', confirmation: 'abc' })).toEqual({ ok: true, passphrase: 'abc' })
+    for (const hostile of ['text', 42, [], { passphrase: 42 }, { passphrase: {} }, { passphrase: ['a'] }, { passphrase: 'abc', confirmation: 42 }, { confirmation: {} }]) expect(parseExportRequest(hostile).ok, JSON.stringify(hostile)).toBe(false)
+  })
+
+  it('refuses a passphrase without its confirmation, and says it is missing', () => {
+    for (const raw of [{ passphrase: 'abcdefgh' }, { passphrase: 'abcdefgh', confirmation: '' }]) {
+      expect(parseExportRequest(raw), JSON.stringify(raw)).toEqual({ ok: false, message: expect.any(String), reason: 'confirmation-missing' })
+    }
+  })
+
+  it('refuses a confirmation that is not the passphrase, and says they differ', () => {
+    expect(parseExportRequest({ passphrase: 'abcdefgh', confirmation: 'abcdefgH' })).toEqual({ ok: false, message: expect.any(String), reason: 'confirmation-different' })
+  })
+
+  it('accepts a confirmed passphrase, and asks nothing of the plain export (no passphrase, or an empty one)', () => {
+    expect(parseExportRequest({ passphrase: 'abcdefgh', confirmation: 'abcdefgh' })).toEqual({ ok: true, passphrase: 'abcdefgh' })
+    expect(parseExportRequest(undefined)).toEqual({ ok: true, passphrase: null })
+    expect(parseExportRequest({})).toEqual({ ok: true, passphrase: null })
+    expect(parseExportRequest({ passphrase: '' })).toEqual({ ok: true, passphrase: '' })
+  })
+
+  it('never puts the passphrase in the sentence of a refusal', () => {
+    for (const raw of [{ passphrase: 'abcdefgh' }, { passphrase: 'abcdefgh', confirmation: 'zzzzzzzz' }]) {
+      const reply = parseExportRequest(raw)
+      expect(reply.ok).toBe(false)
+      if (!reply.ok) expect(reply.message).not.toContain('abcdefgh')
+    }
   })
 })
 

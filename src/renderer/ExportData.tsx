@@ -27,7 +27,7 @@ export function ExportData({ leading }: { leading?: ReactNode } = {}) {
     setBusy(true)
     setStatus({ text: sealed ? t('export-data.chiffrement-en-cours') : '', error: false })
     try {
-      const reply = await api().exportData(sealed ? { passphrase } : undefined)
+      const reply = await api().exportData(sealed ? { passphrase, confirmation: again } : undefined)
       if (reply === null) setStatus({ text: '', error: false })
       else setStatus(reply.ok ? { text: t('export-data.enregistre-dans', { path: reply.path }) + (reply.encrypted ? t('export-data.chiffre-garder-la-phrase') : ''), error: false } : { text: reply.message, error: true })
     } catch (error) {

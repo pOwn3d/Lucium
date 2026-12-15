@@ -61,7 +61,7 @@ export function LockSettings({ snapshot }: { snapshot: UiSnapshot }) {
   const submitPhrase = () => {
     const problem = phraseProblem()
     if (problem) return setMessage(problem)
-    void send({ op: 'set-phrase', phrase, ...(mode === 'change' ? { current } : {}) }, () => setMode('idle'))
+    void send({ op: 'set-phrase', phrase, confirmation: again, ...(mode === 'change' ? { current } : {}) }, () => setMode('idle'))
   }
 
   const guarded = spaces.filter((space) => lock?.guardedSpaces.includes(space.id))
