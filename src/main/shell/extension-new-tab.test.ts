@@ -69,6 +69,6 @@ describe('the switch of the data of the person', () => {
   it('covers the reading list', async () => {
     const handle = ExtensionShims.prototype.handle
     const shims = { store: { get: () => ({ settings: { extensionDataApis: false } }) } }
-    await expect(handle.call(shims as never, { api: 'readingList', method: 'query', args: [{}] } as never)).rejects.toThrow('chrome.readingList is switched off')
+    await expect(handle.call(shims as never, { api: 'readingList', method: 'query', args: [{}] } as never)).rejects.toThrow('chrome.readingList est désactivé dans Lucium')
   })
 })
