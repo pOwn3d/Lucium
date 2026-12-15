@@ -157,6 +157,10 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'site':
       return r.anchor === undefined || isPlusAnchor(r.anchor)
     case 'plus':
+    // The list of the spaces: nothing but the button it hangs from (the list itself is drawn from the state the panel is shown).
+    case 'spacelist':
+    // The media player's popover: the bars it holds are the ones the snapshot says are open, whatever the request carries.
+    case 'mediaplayer':
       return isPlusAnchor(r.anchor)
     case 'spacemenu':
       return typeof r.spaceId === 'string' && store.get().spaces.some((s) => s.id === r.spaceId) && isPlusAnchor(r.anchor)

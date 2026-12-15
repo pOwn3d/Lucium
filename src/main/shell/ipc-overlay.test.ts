@@ -98,6 +98,41 @@ describe('the menu of a space the interface may open', () => {
   })
 })
 
+describe('the list of the spaces the interface may open', () => {
+  const anchor = { x: 8, y: 700, width: 200, height: 32 }
+
+  it('opens when it hangs from a button that is a rectangle of the window', () => {
+    expect(validOverlay({ panel: 'spacelist', anchor }, store)).toBe(true)
+  })
+
+  it('refuses a missing or mad anchor', () => {
+    for (const request of [{ panel: 'spacelist' }, { panel: 'spacelist', anchor: { x: 'a', y: 1, width: 1, height: 1 } }, { panel: 'spacelist', anchor: { x: 1e9, y: 1, width: 1, height: 1 } }, { panel: 'spacelist', anchor: null }]) {
+      expect(validOverlay(request, store), JSON.stringify(request)).toBe(false)
+    }
+  })
+
+  it('is not one of the panels a private window may open: it keeps a single space', async () => {
+    const { canOpenInPrivate } = await import('@shared/private-window')
+    expect(canOpenInPrivate('spacelist')).toBe(false)
+  })
+})
+
+describe('the popover of the media player the interface may open', () => {
+  const anchor = { x: 8, y: 700, width: 26, height: 26 }
+
+  it('opens when it hangs from a button that is a rectangle of the window, in a private window too (its tabs play sound as well)', async () => {
+    expect(validOverlay({ panel: 'mediaplayer', anchor }, store)).toBe(true)
+    const { canOpenInPrivate } = await import('@shared/private-window')
+    expect(canOpenInPrivate('mediaplayer')).toBe(true)
+  })
+
+  it('refuses a missing or mad anchor', () => {
+    for (const request of [{ panel: 'mediaplayer' }, { panel: 'mediaplayer', anchor: { x: 'a', y: 1, width: 1, height: 1 } }, { panel: 'mediaplayer', anchor: { x: 1e9, y: 1, width: 1, height: 1 } }]) {
+      expect(validOverlay(request, store), JSON.stringify(request)).toBe(false)
+    }
+  })
+})
+
 describe('"Ranger les onglets…" the interface may open', () => {
   const spaceId = store.get().spaces[0]!.id
 

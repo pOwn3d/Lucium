@@ -201,6 +201,10 @@ export type OverlayRequest =
   | { panel: 'plus'; anchor: PlusAnchor }
   /** The menu of a space, hung from its header in the sidebar (rename, customise, new folder, empty Today, hide the header, manage the spaces); `anchor` is the header button. */
   | { panel: 'spacemenu'; spaceId: string; anchor: PlusAnchor }
+  /** The list of the spaces, hung from the name of the space in the foot of the sidebar (or from its counter, or its tile in the icons-only bar); `anchor` is that button. */
+  | { panel: 'spacelist'; anchor: PlusAnchor }
+  /** The media player as a popover of 280 px, from its button in the foot of the sidebar (a window too small for its row, SPEC § 18.4) or in the icons-only bar; `anchor` is that button. */
+  | { panel: 'mediaplayer'; anchor: PlusAnchor }
   /** "Ranger les onglets…" (the button of the Today header): the folders proposed for the Today tabs of a space, to validate before anything moves (tab-grouping.ts). */
   | { panel: 'tidy'; spaceId: string }
   /** The tabs whose site no longer answers, after « Actualiser tous les onglets » or the load of every tab at launch (shared/dead-tabs.ts): opened by the main process only. */

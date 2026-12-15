@@ -1,0 +1,238 @@
+// The foot of the sidebar and the bar in icons only (spec § 5.5 to § 5.7), and the media player's row (§ 18.4). The sheets are read for what they declare (a number
+// that goes back fails here), the markup is the real sidebar's, drawn with no window. Written with the change, not run by it: the tests run once with the rest of the night.
+
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { frenchSpaces } from '@shared/french-typography'
+import { setLanguage, t } from '@shared/i18n'
+import { fr } from '@shared/i18n-fr'
+import { MEDIA_PLAYER } from '@shared/media-player'
+import { DOCK_WIDTH } from '@shared/frame-layout'
+import { createInitialState, reduce, type Action } from '@shared/sidebar'
+import { tabName, type SidebarState } from '@shared/model'
+import type { UiSnapshot } from '@shared/ipc'
+import dockedCss from './docked-sidebar.css?raw'
+import mediaPlayerCss from './media-player.css?raw'
+import sidebarCss from './sidebar.css?raw'
+import statesCss from './sidebar-states.css?raw'
+
+vi.mock('./api', () => ({
+  api: () => ({ spaceBackgroundMedia: async () => ({ ok: false }) }),
+  useSnapshot: () => null
+}))
+
+import { Sidebar } from './Sidebar'
+import { DockedSidebar } from './DockedSidebar'
+import { MediaPlayer, MediaPlayerButton, MediaPlayers } from './MediaPlayer'
+
+let n = 0
+const ctx = { now: 1, newId: () => `id${++n}` }
+const run = (state: SidebarState, ...actions: Action[]): SidebarState => actions.reduce((s, a) => reduce(s, a, ctx), state)
+/** `count` spaces, the first one on screen (creating a space may bring it to the screen: the counter and the dots say which one is). */
+const withSpaces = (count: number): SidebarState => {
+  const first = createInitialState(ctx)
+  const created = run(first, ...Array.from({ length: count - 1 }, (_, i): Action => ({ type: 'space/create', name: `Espace ${i + 2}`, emoji: '📚', hue: 20 + i * 30 })))
+  return run(created, { type: 'space/select', id: first.spaces[0]!.id })
+}
+
+function snapshotOf(state: SidebarState, patch: Record<string, unknown> = {}): UiSnapshot {
+  return { state, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', ...patch } as unknown as UiSnapshot
+}
+const spaceOf = (state: SidebarState) => state.spaces.find((space) => space.id === state.activeSpaceId)!
+const footer = (state: SidebarState, patch: Record<string, unknown> = {}): string => /<footer[\s\S]*?<\/footer>/.exec(renderToStaticMarkup(createElement(Sidebar, { snapshot: snapshotOf(state, patch), space: spaceOf(state) })))?.[0] ?? ''
+
+beforeEach(() => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), innerWidth: 1200, innerHeight: 800, lucium: {} })
+  vi.stubGlobal('location', { hash: '' })
+  setLanguage('fr')
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  setLanguage('fr')
+})
+
+/** The declarations of the rule written exactly with this selector, in one of the sheets. */
+const rule = (css: string, selector: string): string => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors!.trim() === selector)?.[2]?.trim() ?? ''
+
+describe('the foot of the sidebar (§ 5.5)', () => {
+  it('is two rows: the space and its dots above, the tools and « Nouvel espace » below, 76 px in all', () => {
+    const body = rule(sidebarCss, '.sidebar .footer')
+    expect(body).toContain('flex-direction: column')
+    expect(body).toContain('height: 76px')
+    expect(body).toContain('gap: 4px')
+    expect(rule(sidebarCss, '.sidebar .footer-space')).toContain('height: 32px')
+    expect(rule(sidebarCss, '.sidebar .footer-tools')).toContain('height: 32px')
+    const markup = footer(createInitialState(ctx))
+    expect(markup.indexOf('footer-space')).toBeGreaterThan(0)
+    expect(markup.indexOf('footer-tools')).toBeGreaterThan(markup.indexOf('footer-space'))
+  })
+
+  it('has the name of the space as a button that opens the list of the spaces, named for a screen reader', () => {
+    const state = createInitialState(ctx)
+    const markup = footer(state)
+    expect(markup).toMatch(/<button type="button" class="space-button" aria-haspopup="menu" aria-label="Espace [^"]+, afficher la liste des espaces">/)
+    expect(markup).toContain(`<span class="space-button-name">${spaceOf(state).name}</span>`)
+    const button = rule(sidebarCss, '.sidebar .space-button')
+    expect(button).toContain('height: 32px')
+    expect(button).toContain('border-radius: 8px')
+    expect(button).toContain('var(--espace-plein, var(--accent)) 24%')
+    expect(button).toContain('font-size: 13px')
+    expect(button).toContain('font-weight: 600')
+    const tile = rule(sidebarCss, '.sidebar .space-tile')
+    expect(tile).toContain('width: var(--space-tile, 24px)')
+    expect(tile).toContain('background: var(--espace-plein, var(--accent))')
+    expect(tile).toContain('color: var(--sur-espace-plein, var(--sur-accent))')
+  })
+
+  it('has a dot per space up to six, 14 x 28 around a dot of 8 px, the one on screen a capsule of 18 x 8', () => {
+    const six = footer(withSpaces(6))
+    expect(six.match(/class="space-dot /g)).toHaveLength(6)
+    expect(six).not.toContain('space-counter')
+    expect(six.match(/class="space-dot current/g)).toHaveLength(1)
+    expect(six).toMatch(/aria-label="Aller à l’espace [^"]+"/)
+    expect(rule(sidebarCss, '.sidebar .space-dot')).toMatch(/width: 14px; height: 28px/)
+    expect(rule(sidebarCss, '.sidebar .space-dot-mark')).toMatch(/width: 8px; height: 8px/)
+    expect(rule(sidebarCss, '.sidebar .space-dot.current .space-dot-mark')).toContain('width: 18px')
+    expect(rule(sidebarCss, '.sidebar .space-dot.current .space-dot-mark')).toContain('var(--espace-plein, var(--accent))')
+  })
+
+  it('swaps the dots for the counter « 1 / 10 » beyond six spaces, which opens the same list', () => {
+    const seven = footer(withSpaces(7))
+    expect(seven).not.toContain('space-dot')
+    expect(seven).toMatch(/<button type="button" class="space-counter" aria-haspopup="menu" aria-label="Espace 1 sur 7, afficher la liste">1 \/ 7<\/button>/)
+    expect(footer(withSpaces(10))).toContain('>1 / 10</button>')
+  })
+
+  it('has the tools in the order of the spec, a free room, then « Nouvel espace » (the square in dotted lines)', () => {
+    const markup = footer(createInitialState(ctx))
+    const order = ['footer-archive', 'footer-history', 'footer-library', 'footer-readlater', 'footer-downloads', 'footer-new-space'].map((name) => markup.indexOf(name))
+    expect(order.every((at) => at > 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(markup).toContain('data-tip="Nouvel espace"')
+    // The dotted square is the icon of the family `space-new`; the + of a tab stays the row « Nouvel onglet ».
+    expect(markup).toContain('stroke-dasharray')
+    expect(rule(sidebarCss, '.sidebar .footer-tools .footer-tail')).toBe('margin-left: auto;')
+    expect(rule(sidebarCss, '.sidebar .footer-side')).toContain('width: 26px; height: 26px')
+  })
+
+  it('keeps no history, library, reading list or list of spaces in a private window, which has one space and keeps nothing', () => {
+    const markup = footer(createInitialState(ctx), { private: true })
+    expect(markup).toContain('footer-archive')
+    expect(markup).toContain('footer-downloads')
+    expect(markup).not.toMatch(/footer-history|footer-library|footer-readlater|space-dot|space-counter/)
+    expect(markup).toContain('class="space-button private"')
+  })
+
+  it('moves nothing when the bar is at the right: the sheet has no rule that mirrors the foot', () => {
+    expect(sidebarCss).not.toMatch(/\.sidebar\.(?:at-)?right[^{]*\.footer/)
+  })
+
+  it('shrinks the tile of the space to 22 px in compact mode', () => {
+    expect(rule(sidebarCss, '.sidebar.compact')).toBe('--ligne-barre: var(--ligne-barre-compacte);')
+    expect(sidebarCss).toMatch(/\.sidebar\.compact \{ --space-tile: 22px; \}/)
+  })
+})
+
+describe('the four states of the icon of the downloads (§ 5.6)', () => {
+  it('has the colours of the end and of the failure, the segment in the colour of the space, and no ring', () => {
+    expect(rule(statesCss, '.sidebar .dlc.done')).toBe('color: var(--succes);')
+    expect(rule(statesCss, '.sidebar .dlc.fail')).toBe('color: var(--danger);')
+    expect(rule(statesCss, '.sidebar .dlc-segment')).toBe('stroke: var(--espace-glyphe, var(--accent));')
+    expect(statesCss).not.toMatch(/dlc-arc/)
+  })
+
+  it('stands the sliding segment still with less motion', () => {
+    const reduced = [...statesCss.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((match) => match[1]!).join('\n')
+    expect(reduced).toContain('.sidebar .dlc-segment.unknown { animation: none; }')
+  })
+
+  it('says the four states to a screen reader as the spec words them, in the three languages', () => {
+    for (const key of ['downloads-progress', 'downloads-running', 'downloads-done', 'downloads-failed'] as const) {
+      expect(fr[`sidebar.bottom.${key}`], key).toContain('Téléchargements')
+    }
+    expect(t('sidebar.bottom.downloads-progress', { n: 1, p: 62 })).toBe(frenchSpaces('Téléchargements : 1 en cours, 62 %'))
+    setLanguage('en')
+    expect(t('sidebar.bottom.downloads-progress', { n: 1, p: 62 })).toBe('Downloads: 1 in progress, 62%')
+    expect(t('sidebar.bottom.downloads-failed')).toBe('Downloads: failed')
+    setLanguage('es')
+    expect(t('sidebar.bottom.downloads-done')).toBe('Descargas: terminada')
+  })
+})
+
+describe('the bar in icons only (§ 5.7)', () => {
+  const docked = (patch: Record<string, unknown> = {}): string => {
+    const state = createInitialState(ctx)
+    const snapshot = snapshotOf(state, patch)
+    return renderToStaticMarkup(createElement(DockedSidebar, { snapshot, space: spaceOf(state), right: false }))
+  }
+
+  it('is 52 px wide', () => {
+    expect(DOCK_WIDTH).toBe(52)
+  })
+
+  it('ends in a column: the tile of the space, then the tools stacked, « Nouvel espace », « Nouvel onglet » and « Déplier »', () => {
+    const markup = docked()
+    const order = [markup.indexOf('dock-space'), ...(['archive', 'history', 'library', 'downloads', 'new-space'] as const).map((name) => markup.indexOf(`aria-label="${t(`sidebar.bottom.${name}`)}"`))]
+    expect(order.every((at) => at > 0), JSON.stringify(order)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(markup.indexOf(t('sidebar.nouvel-onglet'))).toBeGreaterThan(order[5]!)
+    expect(markup.indexOf(t('docked.deplier-la-barre'))).toBeGreaterThan(markup.indexOf(t('sidebar.nouvel-onglet')))
+    expect(rule(dockedCss, '.sidebar .dock-tool')).toContain('width: 26px; height: 26px')
+  })
+
+  it('has no history or library in a private window', () => {
+    const markup = docked({ private: true })
+    expect(markup).not.toContain(`aria-label="${t('sidebar.bottom.history')}"`)
+    expect(markup).not.toContain('dock-space')
+  })
+})
+
+describe('the media player (§ 18.4)', () => {
+  const state = run(createInitialState(ctx), { type: 'tab/open', url: 'https://exemple.fr/musique', background: true })
+  const tab = state.tabs.find((candidate) => candidate.url === 'https://exemple.fr/musique')!
+  const info = { audible: true, playing: true, previous: true, next: false, video: false }
+  const runtime = { tabs: { [tab.id]: info }, media: [tab.id], canGoBack: false, canGoForward: false } as never
+
+  it('is a row of 40 px, 6 px above the foot, on the surface-2 of the theme with corners of 8 px', () => {
+    expect(rule(mediaPlayerCss, '.media-players')).toContain('margin: 0 8px 6px')
+    expect(rule(mediaPlayerCss, '.media-player .mp-controls')).toContain('height: 40px')
+    const clip = rule(mediaPlayerCss, '.media-player .mp-clip')
+    expect(clip).toContain('background: var(--surface-2)')
+    expect(clip).toContain('border-radius: 8px')
+    expect(MEDIA_PLAYER.row).toBe(40)
+  })
+
+  it('has a thumbnail of 24 px with corners of 4, the title at 12 px semi-bold and the site at 12 px in the third text colour', () => {
+    expect(rule(mediaPlayerCss, '.media-player .mp-thumb-box')).toMatch(/width: 24px; height: 24px; border-radius: 4px/)
+    expect(rule(mediaPlayerCss, '.media-player .mp-title')).toMatch(/font-size: 12px; font-weight: 600/)
+    expect(rule(mediaPlayerCss, '.media-player .mp-origin')).toMatch(/font-size: 12px/)
+    expect(rule(mediaPlayerCss, '.media-player .mp-origin')).toContain('color: var(--text-3)')
+  })
+
+  it('draws the title, the site, previous, play or pause and next in the row, and keeps the speed, the picture in picture, the volume and the cross', () => {
+    const markup = renderToStaticMarkup(createElement(MediaPlayer, { tab, info: info as never }))
+    expect(markup).toContain('class="mp-origin">exemple.fr</span>')
+    for (const name of ['mp-site', 'mp-previous', 'mp-toggle', 'mp-next', 'mp-rate', 'mp-pip', 'mp-volume-button', 'mp-close', 'mp-slider']) expect(markup, name).toContain(name)
+    // The row comes first, then what unfolds under it.
+    expect(markup.indexOf('mp-controls')).toBeLessThan(markup.indexOf('mp-header'))
+    expect(markup.indexOf('mp-header')).toBeLessThan(markup.indexOf('mp-volume-row'))
+    expect(markup).toContain(`aria-label="${t('media-player.lecteur-title-site', { title: tabName(tab), site: 'exemple.fr' })}"`)
+  })
+
+  it('is folded away into a button of 26 px when a small window asks, and nothing is drawn in the column then', () => {
+    expect(renderToStaticMarkup(createElement(MediaPlayers, { state, runtime, folded: true }))).toBe('')
+    expect(renderToStaticMarkup(createElement(MediaPlayers, { state, runtime }))).toContain('data-media-player')
+    const button = renderToStaticMarkup(createElement(MediaPlayerButton, { state, runtime }))
+    expect(button).toContain('class="footer-side footer-player"')
+    expect(button).toContain('aria-haspopup="dialog"')
+    expect(button).toContain('data-playing="true"')
+    expect(mediaPlayerCss).toMatch(/\.sidebar \.footer-player \{ color: var\(--espace-glyphe, var\(--sb-text\)\); \}/)
+    expect(MEDIA_PLAYER.foldedButton).toBe(26)
+    expect(MEDIA_PLAYER.popoverWidth).toBe(280)
+  })
+
+  it('draws nothing when no bar is open', () => {
+    expect(renderToStaticMarkup(createElement(MediaPlayerButton, { state, runtime: { ...(runtime as object), media: [] } as never }))).toBe('')
+  })
+})

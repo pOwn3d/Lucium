@@ -262,6 +262,8 @@ export const PANEL_PLACEMENT: Record<OverlayRequest['panel'], 'centred' | 'place
   spacecreate: 'centred',
   plus: 'placed',
   spacemenu: 'placed',
+  spacelist: 'placed',
+  mediaplayer: 'placed',
   tidy: 'centred',
   deadtabs: 'centred',
   sitedata: 'centred',

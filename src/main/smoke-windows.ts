@@ -286,7 +286,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
       header: document.querySelector('.space-header-name')?.textContent ?? '',
       dark: !!document.querySelector('.shell.dark'),
       background: getComputedStyle(document.querySelector('.shell')).backgroundImage,
-      switcher: getComputedStyle(document.querySelector('.footer .spaces')).display,
+      switcher: document.querySelector('.footer .spaces') ? getComputedStyle(document.querySelector('.footer .spaces')).display : 'none',
       actionList: !!customElements.get('browser-action-list'),
       privateClass: document.documentElement.classList.contains('private')
     })`

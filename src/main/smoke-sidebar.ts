@@ -367,13 +367,13 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   const targetSpace = store.get().activeSpaceId
   browser.dispatch({ type: 'space/select', id: spaceId })
   await sleep(400)
-  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space[data-space="${targetSpace}"]')`, 0.5, { drop: false })
+  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space-dot[data-space="${targetSpace}"]')`, 0.5, { drop: false })
   check('a tab dragged over the icon of another space lights it up', flow.mark.startsWith('drop-inside:') && flow.prevented, flow.mark)
   const outsideFlow = await dragFlow(rowEl('Echo'), 'document.querySelector(".toolbar")', 0.5, { drop: true })
   check('a drop outside any target does nothing', !outsideFlow.prevented && tabs().some((t) => t.customTitle === 'Echo') && !(await evaluate<boolean>(`!!document.querySelector('.dragging, .drop-before, .drop-after, .drop-inside')`)), outsideFlow.mark)
-  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space[data-space="${spaceId}"]')`, 0.5, { drop: false })
+  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space-dot[data-space="${spaceId}"]')`, 0.5, { drop: false })
   check('the icon of the current space is not a target', !flow.prevented, flow.mark)
-  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space[data-space="${targetSpace}"]')`, 0.5, { drop: true })
+  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space-dot[data-space="${targetSpace}"]')`, 0.5, { drop: true })
   check('dropping a tab on a space moves it there', await waitFor(() => store.get().tabs.find((t) => t.customTitle === 'Echo')?.spaceId === targetSpace, 4000), String(store.get().tabs.find((t) => t.customTitle === 'Echo')?.spaceId))
   check('and it leaves this sidebar', !(await titles('.tab')).includes('Echo'))
 

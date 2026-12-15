@@ -92,8 +92,8 @@ describe('the rows of split views in the sidebar', () => {
 
 // The tip of the second button of the foot ("Téléchargements (⇧⌘J)") was centred on it and cut by the edge of the window.
 describe('the tips of the foot of the sidebar', () => {
-  it('start at the button for the first three (archive, Lire plus tard, downloads), whose centred tip would leave the window on the left', () => {
-    expect(sidebar).toMatch(/\.sidebar \.footer > \[data-tip\]:nth-child\(-n\+3\)::after,\s*\.sidebar \.footer > :nth-child\(-n\+3\) \[data-tip\]::after\s*\{\s*left:\s*0;\s*transform:\s*none/)
+  it('start at the button for the first three of the row of the tools (archive, history, library), whose centred tip would leave the window on the left', () => {
+    expect(sidebar).toMatch(/\.sidebar \.footer-tools > \[data-tip\]:nth-child\(-n\+3\)::after,\s*\.sidebar \.footer-tools > :nth-child\(-n\+3\) \[data-tip\]::after\s*\{\s*left:\s*0;\s*transform:\s*none/)
   })
 
   it('does the same for the button of the downloads when it sits in the group of the chip, as it does with the chip on', () => {
@@ -106,7 +106,9 @@ describe('the tips of the foot of the sidebar', () => {
   })
 
   it('end at the button for the last, whose centred tip would leave it on the right', () => {
-    expect(rule('.sidebar .footer > [data-tip]:last-child::after')).toMatch(/right:\s*0/)
+    expect(rule('.sidebar .footer-tools > [data-tip]:last-child::after')).toMatch(/right:\s*0/)
+    // The button that stands for the media player's bar sits before it, and it can be the one pushed to the right edge: same tip.
+    expect(rule('.sidebar .footer-tools > .footer-tail[data-tip]::after')).toMatch(/right:\s*0/)
   })
 })
 

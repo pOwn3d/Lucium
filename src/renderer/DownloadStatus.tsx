@@ -11,7 +11,8 @@ import { bubbleDelay, bubbleView, chipAnnouncement, chipLabel, chipView, dismiss
 import { t } from '@shared/i18n'
 import { revealLabel } from '@shared/platform'
 import { useDrawnPlatform } from './use-platform'
-import { ArrowDownGlyph, CloseGlyph, DownloadsIcon, RetryGlyph, TickGlyph, WarnGlyph } from './sidebar-icons'
+import { CloseGlyph, RetryGlyph, TickGlyph, WarnGlyph } from './sidebar-icons'
+import { Icon } from './ui/Icon'
 
 export interface FooterDownloadsProps {
   /** Setting `downloadStatusChip`. */
@@ -46,7 +47,7 @@ export function PlainDownloadsButton({ downloads, panelLabel, onOpenPanel }: Pic
   const running = progressing(downloads)
   return (
     <button className="footer-side footer-downloads" data-tip={panelLabel ?? t('sidebar.telechargements')} aria-label={t('sidebar.telechargements')} onClick={onOpenPanel}>
-      <DownloadsIcon />
+      <Icon name="download" />
       {running > 0 && <span className="footer-count">{running}</span>}
     </button>
   )
@@ -57,36 +58,56 @@ export function FooterDownloads(props: FooterDownloadsProps) {
   return <DownloadStatus {...props} />
 }
 
-/** The chip, from its view: the icon alone at rest, an arrow in a ring while a file comes, a tick or a warning once the bubble speaks of its end. */
+/**
+ * What the button says to a screen reader (SPEC § 5.6): « Téléchargements » at rest, then how many come and how far, or that they are over, or that one failed.
+ * The bubble (data-tip) keeps naming the file.
+ */
+export function chipAriaLabel(view: ChipView): string {
+  switch (view.state) {
+    case 'none':
+      return t('sidebar.telechargements')
+    case 'progress':
+      return view.percent === null ? t('sidebar.bottom.downloads-running', { n: view.count }) : t('sidebar.bottom.downloads-progress', { n: view.count, p: view.percent })
+    case 'done':
+      return t('sidebar.bottom.downloads-done')
+    case 'fail':
+      return t('sidebar.bottom.downloads-failed')
+  }
+}
+
+/**
+ * The icon of a download under way (`download-progress`): the arrow, the line it stands on, and on that line a segment that fills with the share that has come
+ * (10.5 px is the whole line). With a size not known the segment is 3 px and slides along the line (it stands still with less motion: dlc-slide, sidebar-states.css).
+ */
+export function DownloadProgressGlyph({ percent }: { percent: number | null }) {
+  const length = percent === null ? 3 : (Math.min(100, Math.max(0, percent)) * 10.5) / 100
+  return (
+    <span className="lu-icon" data-size="16">
+      <svg width={16} height={16} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        <path d="M8 2.25v7.5M5 6.9 8 9.9l3-3" />
+        <path d="M2.75 13.25h10.5" opacity=".3" />
+        <path className={`dlc-segment ${percent === null ? 'unknown' : ''}`} d={`M2.75 13.25h${length.toFixed(2)}`} />
+      </svg>
+    </span>
+  )
+}
+
+/** The chip, from its view: the icon of the downloads at rest, the one with a line that fills while a file comes, then the end or the failure in their own colours (§ 5.6). */
 export function DownloadChip({ view, speed = null, panelLabel, onOpenPanel, onCancel }: { view: ChipView; speed?: number | null; panelLabel?: string | undefined; onOpenPanel(): void; onCancel(id: string): void }) {
   const label = chipLabel(view, panelLabel)
   const idle = view.state === 'none'
-  const percent = view.percent ?? 0
   return (
     <div className={`dlc-group ${view.state}`}>
       <button
         type="button"
         className={`footer-side footer-downloads dlc ${idle ? 'idle' : 'busy'} ${view.state}`}
-        // At rest the name is the one the button always had; the tooltip adds the shortcut. While a file comes the name is the file and how far it is.
-        aria-label={idle ? t('sidebar.telechargements') : label}
+        // The name says how many come and how far (the file is in the bubble and in the live region below).
+        aria-label={chipAriaLabel(view)}
         data-tip={view.state === 'progress' ? withSpeed(label, speed) : label}
-        // The ring is the share of the file that has come; with an unknown size it turns instead.
-        style={view.state === 'progress' && view.percent !== null ? ({ '--p': percent } as React.CSSProperties) : undefined}
         onClick={onOpenPanel}
       >
-        {idle ? (
-          <DownloadsIcon />
-        ) : (
-          <>
-            <span className="dlc-ic">
-              <ArrowDownGlyph size={13} />
-              <i className={`dlc-arc ${view.state} ${view.state === 'progress' && view.percent === null ? 'unknown' : ''}`} />
-            </span>
-            {view.state === 'progress' && <span className="dlc-n">{view.count}</span>}
-            {view.state === 'done' && <TickGlyph size={12} />}
-            {view.state === 'fail' && <WarnGlyph size={12} />}
-          </>
-        )}
+        {view.state === 'progress' ? <DownloadProgressGlyph percent={view.percent} /> : <Icon name={view.state === 'done' ? 'download-done' : view.state === 'fail' ? 'download-failed' : 'download'} />}
+        {view.state === 'progress' && view.count > 1 && <span className="footer-count">{view.count}</span>}
       </button>
       {view.state === 'progress' && view.subject && (
         <button type="button" className="dlc-cancel" aria-label={t('download-status.annuler-name', { name: view.subject.filename })} onClick={() => onCancel(view.subject!.id)}>

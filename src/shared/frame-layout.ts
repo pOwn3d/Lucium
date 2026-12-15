@@ -21,8 +21,8 @@ export const FLOAT_SHADOW = 12
  */
 export const LIGHTS_CLEARANCE = 76
 
-/** The docked sidebar (« barre collée », window-sidebar.ts): a column of site icons this wide takes the place of the sidebar, at its side. */
-export const DOCK_WIDTH = 56
+/** The docked sidebar (« barre collée », window-sidebar.ts; the bar in icons only, SPEC § 5.7): a column of site icons this wide (52 px) takes the place of the sidebar, at its side. */
+export const DOCK_WIDTH = 52
 
 /**
  * Distance from the top of the window to the page card. The toolbar takes a row above it (one more under a light bar, for its line). In a

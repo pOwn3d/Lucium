@@ -4,7 +4,7 @@
  *  - rows 32 px high (28 in compact mode: `--ligne-barre`), 2 px apart, corners 8 px, padding 0 4px 0 8px; icon 16 px, 8 px before a title of 13 px;
  *    the buttons at the right of a row are 24 px;
  *  - favourites: 4 columns of tiles 36 px high, 6 px apart, corners 8 px; a 1 px line, margin 10px 4px 6px, between the pinned tabs and Today;
- *    the header of Today is 28 px; space header 36 px; footer 51 px (buttons 32 x 32, 9 px from the edges).
+ *    the header of Today is 28 px; space header 36 px; foot 76 px (§ 5.5: the name of the space and its dots, then the tools of 26 px; 122 px with the media player).
  * Loaded by Sidebar.tsx; styles.css comes after it in the bundle, so every rule here carries the `.sidebar` prefix to win over a shared one.
  */
 
@@ -377,28 +377,47 @@
 @media (prefers-reduced-motion: reduce) { .sidebar .toast-timer { display: none; } }
 :root[data-motion='reduce'] .sidebar .toast-timer { display: none; }
 
-/* ---- the footer: 51 px, with the line of the list edge only when the list runs under it ---- */
-.sidebar .footer { flex: none; display: flex; justify-content: space-between; align-items: center; height: 51px; padding: 9px 8px; border-top: 1px solid transparent; }
+/* ---- the foot (SPEC § 5.5): the line of the list edge only when the list runs under it; two rows of 32 px, 4 px apart, 76 px in all (122 px under the media player's
+   40 + 6: § 18.4 counts on that total). The spec's padding of 6 px and its 76 px do not add up with two rows of 32 and a gap of 4 (that is 80): the total is kept, the
+   padding takes what is left (3 px above the line, 4 px below). ---- */
+.sidebar .footer { flex: none; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; height: 76px; padding: 3px 8px 4px; border-top: 1px solid transparent; }
 .sidebar .footer.edge { border-top-color: var(--sb-line); }
-.sidebar .footer-side { position: relative; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--sb-glyph); }
+/* Row 1: the name of the space (it opens the list of the spaces) and its dots, or its counter. */
+.sidebar .footer-space { display: flex; align-items: center; gap: 4px; height: 32px; min-width: 0; }
+/* Row 2: the tools of 26 px, then « Nouvel espace » at the right (`.footer-tail` takes the free room before it, and before the button of the media player). */
+.sidebar .footer-tools { display: flex; align-items: center; gap: 2px; height: 32px; min-width: 0; }
+.sidebar .footer-tools .footer-tail { margin-left: auto; }
+.sidebar .footer-side { position: relative; width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; flex: none; color: var(--sb-glyph); }
 .sidebar .footer-side:hover:not(:disabled) { color: var(--text-on-space); background: var(--tile-hover); }
-/* While its popover is open the plus is a cross. */
-.sidebar .footer-plus svg { transition: transform var(--dur) ease-out; }
-.sidebar .footer-plus.open svg { transform: rotate(45deg); }
+/* « Nouvel espace »: while its popover is open the square stays pressed. */
+.sidebar .footer-plus.open { background: var(--tile-hover); color: var(--text-on-space); }
 /* The count of the plain button: the text colour of the space on a solid pill, whatever the accent (white on a green accent is 1.7 : 1). */
 .sidebar .footer-count { position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--text-on-space); color: var(--surface); font-size: var(--t-xs); font-weight: var(--w-semibold); line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
-/* The icons of the spaces: 34 x 32 each, the current one in colour on a soft tile, the others grey and half faded. */
-.sidebar .spaces { display: flex; flex: 0 1 auto; min-width: 0; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
-.sidebar .spaces::-webkit-scrollbar { display: none; }
-:root[data-scrollbars='always'] .sidebar .spaces { scrollbar-width: thin; scrollbar-color: var(--text-3) transparent; }
+/* The name of the space: flexible, 32 px, corners 8, the colour of the space at 24 %, a tile of 24 px in the full colour with the icon of the space on it, the name 13 px
+   semi-bold, the chevron. (`--espace-plein` and `--sur-espace-plein` come from the colour class of the space once the window carries it; the accent of the theme until then.) */
+.sidebar .space-button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 4px; border-radius: 8px; background: color-mix(in srgb, var(--espace-plein, var(--accent)) 24%, transparent); color: var(--text-on-space); font-size: 13px; font-weight: 600; line-height: 18px; text-align: left; }
+.sidebar button.space-button:hover { background: color-mix(in srgb, var(--espace-plein, var(--accent)) 34%, transparent); }
+.sidebar .space-button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+.sidebar .space-button-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar .space-button > .lu-icon { flex: none; color: var(--sb-glyph); }
+.sidebar .space-tile { position: relative; flex: none; display: grid; place-items: center; width: var(--space-tile, 24px); height: var(--space-tile, 24px); border-radius: 6px; background: var(--espace-plein, var(--accent)); color: var(--sur-espace-plein, var(--sur-accent)); font-size: 14px; font-weight: 400; line-height: 1; overflow: hidden; }
+/* The dots: a 14 x 28 target around a dot of 8 px, in the colour of its space; the one on screen is a capsule of 18 x 8 in the full colour. At most six: beyond, the counter. */
+.sidebar .spaces { display: flex; flex: none; align-items: center; }
+.sidebar .space-dot { position: relative; flex: none; width: 14px; height: 28px; border-radius: 6px; display: grid; place-items: center; }
+.sidebar .space-dot.current { width: 18px; }
+.sidebar .space-dot:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+.sidebar .space-dot-mark { display: block; width: 8px; height: 8px; border-radius: 4px; background: var(--accent); transition: width var(--dur) ease-out; }
+.sidebar .space-dot.current .space-dot-mark { width: 18px; background: var(--espace-plein, var(--accent)); }
+/* Beyond six spaces: « 1 / 10 », which opens the same list. */
+.sidebar .space-counter { flex: none; height: 28px; padding: 0 8px; border-radius: 6px; color: var(--sb-dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sidebar .space-counter:hover { background: var(--tile-hover); color: var(--text-on-space); }
+.sidebar .space-counter:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 .sidebar { position: relative; }
-.sidebar .space { position: relative; flex: none; width: 34px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 15px; line-height: 1; filter: grayscale(1); opacity: 0.55; overflow: hidden; isolation: isolate; }
-.sidebar .space:hover { opacity: 0.85; }
-.sidebar .space:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; opacity: 1; }
-.sidebar .space.current { filter: none; opacity: 1; background: color-mix(in srgb, var(--text-on-space) 8%, transparent); }
+/* Compact mode (§ 5.7): the tile of the space is 22 px. */
+.sidebar.compact { --space-tile: 22px; }
 .sidebar .sidebar-background,
 .sidebar .space-background { position: absolute; inset: 0; display: block; border-radius: inherit; background: color-mix(in srgb, var(--text-on-space) 8%, transparent); overflow: hidden; z-index: 0; }
-.sidebar .sidebar-background { border-radius: 0; inset: 0 0 51px 0; }
+.sidebar .sidebar-background { border-radius: 0; inset: 0 0 76px 0; }
 .sidebar .sidebar-background.color,
 .sidebar .space-background.color { background: var(--space-backdrop, color-mix(in srgb, var(--text-on-space) 8%, transparent)); }
 .sidebar .sidebar-background img, .sidebar .sidebar-background video,
@@ -413,7 +432,6 @@
 .sidebar .space-mark { display: grid; place-items: center; }
 
 /* The buttons of the footer have a bubble at once (CSS: the native `title` waited), above them, with the shortcut. The row of spaces keeps its native titles (it scrolls). */
-.sidebar .footer { gap: 2px; }
 .sidebar .footer [data-tip] { position: relative; }
 .sidebar .footer [data-tip]::after {
   content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: var(--sp-1) var(--sp-2); border-radius: 6px;
@@ -421,9 +439,10 @@
   opacity: 0; pointer-events: none; z-index: 8; transition: opacity var(--dur);
 }
 .sidebar .footer [data-tip]:hover::after, .sidebar .footer [data-tip]:focus-visible::after { opacity: 1; }
-.sidebar .footer > [data-tip]:nth-child(-n+3)::after, .sidebar .footer > :nth-child(-n+3) [data-tip]::after { left: 0; transform: none; }
-/* (the downloads button sits in the second or third place, in a group of its own when the chip is on) */
-.sidebar .footer > [data-tip]:last-child::after { left: auto; right: 0; transform: none; }
+.sidebar .footer-tools > [data-tip]:nth-child(-n+3)::after, .sidebar .footer-tools > :nth-child(-n+3) [data-tip]::after { left: 0; transform: none; }
+/* (the downloads button sits in a group of its own when the chip is on) */
+.sidebar .footer-tools > [data-tip]:last-child::after { left: auto; right: 0; transform: none; }
+.sidebar .footer-tools > .footer-tail[data-tip]::after { left: auto; right: 0; transform: none; }
 .sidebar .footer-side:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 
 /* ---- the edge of the window: the strip that opens the floating sidebar, the handle that resizes the real one ---- */

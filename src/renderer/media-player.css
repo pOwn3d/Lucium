@@ -1,17 +1,21 @@
 @import './palette.css';
 /*
- * The media player at the foot of the sidebar, at these measures (its design; smoke-iso-media.ts checks what the player does and the relations of its layout, not these numbers):
- *  - folded: 307 x 33 at 8 px from each edge (323 px sidebar), corners 12 px, on the surface of the theme (it follows the light and the dark one: it was a
- *    fixed navy) with a 1 px ring of the strong line; five 24 x 24 buttons at 5 px from the top: the site at 10 px from the left, the volume
- *    at 10 px from the right, previous / play / next centred (58 px between their centres);
- *  - unfolded by the pointer: a 33 px row of title above (13 px, the text colour, at 14 px; the speed, the picture in picture and the cross at the right);
- *    with the volume slider open: a third row below, a 6 px track and a 20 x 16 thumb, 8 px from the edges;
+ * The media player at the foot of the sidebar, at the measures of the spec (docs/refonte/SPEC.md § 18.4; shared/media-player.ts has the numbers,
+ * media-player.test.ts and sidebar-bottom.test.ts pin them; smoke-iso-media.ts checks what the player does and the relations of its layout):
+ *  - a row of 40 px, visible while a media plays or is paused, between the list of tabs and the foot: the surface-2 of the theme, corners 8 px, margin 0 8px 6px
+ *    (the foot is 76 px alone, 122 px with the row), with a 1 px ring of the strong line;
+ *  - in the row: the thumbnail of the site, 24 px, corners 4 (its icon when it has none), the title (12 px, 600, cut) and the site (12 px, the third text colour),
+ *    then the buttons of 24 px: previous, play or pause, next. A click on the title and the thumbnail takes to the tab;
+ *  - unfolded by the pointer or the keyboard, a row of 32 px under it with what the bar kept: the speed, the picture in picture, the volume and the cross; with the
+ *    volume open, a third row of 32 px with the slider (a 6 px track, a 20 x 16 thumb, 8 px from the edges);
  *  - pictograms in the second text colour; a hovered button has the wash of a row, a square of 24 px, corners 6 px; the keyboard ring is the token's;
- *  - the bar pushes the list of tabs up (it is a row of the sidebar's column, not an overlay), 8 px below it.
- * Unfolding and folding take 0.2 s (0.24 s from the slider), decelerating.
+ *  - the bar pushes the list of tabs up (it is a row of the sidebar's column, not an overlay);
+ *  - in a window too small for it (less than three lines left for the list) the row is gone and a button of 26 px stands in the foot (`.footer-player`): it opens
+ *    `.media-popover`, 280 px wide, with the same bar and its rows unfolded.
+ * Unfolding and folding take 0.2 s (0.24 s from the slider), decelerating; with less motion they are at once.
  */
 
-.media-players { flex: none; display: flex; flex-direction: column; gap: 8px; margin: 8px 8px 0; }
+.media-players { flex: none; display: flex; flex-direction: column; gap: 6px; margin: 0 8px 6px; }
 
 .media-player {
   --mp-ms: 200ms;
@@ -19,22 +23,23 @@
   position: relative; flex: none; color: var(--text-2); font-size: 13px; -webkit-app-region: no-drag; -webkit-font-smoothing: antialiased;
 }
 
-/* The box: it clips the rows that are folded away, and carries the surface of the theme and its ring. The notes are outside it so they can leave it. */
-.media-player .mp-clip { position: relative; display: flex; flex-direction: column; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
+/* The box: it clips the rows that are folded away, and carries the surface-2 of the theme and its ring. The notes are outside it so they can leave it. */
+.media-player .mp-clip { position: relative; display: flex; flex-direction: column; border-radius: 8px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
 /* The navy had a ring of its own, drawn on three sides; the ring of the theme goes all round, so that one is not drawn. */
 .media-player .mp-clip::after { display: none; }
 
-/* ---- the three rows ---- */
+/* ---- the row of the bar, and the two rows that unfold under it ---- */
+.media-player .mp-controls { position: relative; flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px; }
 .media-player .mp-header, .media-player .mp-volume-row {
   position: relative; flex: none; height: 0; opacity: 0; overflow: hidden;
   transition: height var(--mp-ms) var(--mp-ease), opacity var(--mp-ms) var(--mp-ease);
 }
-.media-player.open .mp-header, .media-player.volume .mp-header { height: 33px; opacity: 1; }
-.media-player.volume .mp-volume-row { height: 33px; opacity: 1; }
-.media-player .mp-controls { position: relative; flex: none; height: 33px; }
+.media-player .mp-header { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 0 8px; }
+.media-player.open .mp-header, .media-player.volume .mp-header { height: 32px; opacity: 1; }
+.media-player.volume .mp-volume-row { height: 32px; opacity: 1; }
 
 /* ---- the buttons ---- */
-.media-player .mp-button { position: absolute; top: 5px; width: 24px; height: 24px; padding: 0; border-radius: 6px; display: grid; place-items: center; color: inherit; background: transparent; }
+.media-player .mp-button { position: relative; flex: none; width: 24px; height: 24px; padding: 0; border-radius: 6px; display: grid; place-items: center; color: inherit; background: transparent; }
 .media-player .mp-button:hover, .media-player .mp-button.pressed { background: var(--tile-hover); }
 /* The ring of the keyboard, inside the 24 px button (the box clips what is outside it). */
 .media-player .mp-button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
@@ -42,21 +47,22 @@
 .media-player .mp-button.dim > * { opacity: 0.3; }
 /* The pause of a tab that is muted still pauses: toned down, yet 3:1 on the surface in light and in dark, as a control that works must be (0.6 gave 2.95:1 in light). */
 .media-player .mp-button.quiet > * { opacity: 0.7; }
-.media-player .mp-site { left: 10px; }
-.media-player .mp-site .favicon { width: 16px; height: 16px; border-radius: 4px; }
-.media-player .mp-site .favicon.fallback { font-size: 10px; background: var(--tile-active); color: var(--text); }
-.media-player .mp-volume-button { right: 10px; }
-.media-player .mp-transport { position: absolute; top: 0; left: 50%; display: flex; gap: 34px; transform: translateX(-50%); }
-.media-player .mp-transport .mp-button { position: static; margin-top: 5px; }
-.media-player .mp-rate { right: 58px; width: 40px; font-size: 11px; font-variant-numeric: tabular-nums; }
-.media-player .mp-pip { right: 34px; }
-.media-player .mp-close { right: 10px; }
+.media-player .mp-transport { display: flex; flex: none; gap: 2px; }
+.media-player .mp-rate { width: 40px; font-size: 11px; font-variant-numeric: tabular-nums; }
 
-/* ---- the title ---- */
-.media-player .mp-title { position: absolute; left: 14px; right: 104px; top: 8px; line-height: 16px; color: var(--text); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ---- the thumbnail, the title and the site: one button, which goes back to the tab ---- */
+.media-player .mp-site { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 0 0 -4px; padding: 0 4px; border-radius: 6px; text-align: left; color: inherit; background: transparent; }
+.media-player .mp-site:hover { background: var(--tile-hover); }
+.media-player .mp-site:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+.media-player .mp-thumb-box { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; overflow: hidden; }
+.media-player .mp-thumb-box .favicon { width: 24px; height: 24px; border-radius: 4px; }
+.media-player .mp-thumb-box .favicon.fallback { font-size: 12px; background: var(--tile-active); color: var(--text); }
+.media-player .mp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.media-player .mp-title { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-player .mp-origin { font-size: 12px; font-weight: 400; line-height: 16px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- the volume slider ---- */
-.media-player .mp-slider { position: absolute; left: 8px; right: 8px; top: 9px; height: 16px; outline: none; touch-action: none; cursor: default; }
+.media-player .mp-slider { position: absolute; left: 8px; right: 8px; top: 8px; height: 16px; outline: none; touch-action: none; cursor: default; }
 .media-player .mp-track, .media-player .mp-fill { position: absolute; top: 5px; height: 6px; border-radius: 3px; }
 .media-player .mp-track { left: 0; right: 0; background: var(--line-strong); }
 .media-player .mp-fill { left: 0; background: var(--accent); }
@@ -64,8 +70,8 @@
 .media-player .mp-thumb { position: absolute; top: 0; width: 20px; height: 16px; border-radius: 8px; background: var(--text-2); box-shadow: 0 1px 2px var(--fixed-000000-25); }
 .media-player .mp-slider:focus-visible .mp-thumb { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 
-/* ---- the notes: a few small ones fly off the icon of the site while the tab plays, rise about 30 px and fade ---- */
-.media-player .mp-notes { position: absolute; left: 0; bottom: 14px; width: 80px; height: 10px; z-index: 2; pointer-events: none; }
+/* ---- the notes: a few small ones fly off the thumbnail of the site while the tab plays, rise about 30 px and fade ---- */
+.media-player .mp-notes { position: absolute; left: 0; bottom: 18px; width: 80px; height: 10px; z-index: 2; pointer-events: none; }
 .media-player .mp-note { position: absolute; bottom: 0; color: var(--text-on-space-2); opacity: 0; }
 /* Three flights when the playing starts, not for as long as it plays: each ends faded out, as a note is at rest. */
 .media-player[data-playing='true'] .mp-note { animation: mp-note-fly 2.6s ease-out 3; }
@@ -77,6 +83,11 @@
   15% { opacity: 0.55; }
   100% { transform: translate(9px, -34px) rotate(10deg); opacity: 0; }
 }
+
+/* ---- the foot's button (the bars folded away) and its popover ---- */
+.sidebar .footer-player { color: var(--espace-glyphe, var(--sb-text)); }
+.media-popover { position: absolute; box-sizing: border-box; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow); color: var(--text); }
+.media-popover .media-players { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .media-player .mp-header, .media-player .mp-volume-row { transition: none; }

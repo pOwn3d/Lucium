@@ -1,6 +1,6 @@
 // The window around a docked sidebar (« barre collée »), drawn for real without a window (as toolbar-notes-list.test.ts draws the toolbar): the column is
-// 56 px wide, the traffic lights stay at the window's top left corner whatever its side, so the toolbar of the page leaves them room (the column at the left:
-// the card starts at 56, the lights reach 76; at the right: the card starts at the border), and a hidden toolbar leaves a bare strip for them.
+// 52 px wide, the traffic lights stay at the window's top left corner whatever its side, so the toolbar of the page leaves them room (the column at the left:
+// the card starts at 52, the lights reach 76; at the right: the card starts at the border), and a hidden toolbar leaves a bare strip for them.
 
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -45,7 +45,8 @@ function leading(markup: string): number {
 }
 
 describe('the window of a docked sidebar', () => {
-  it('gives the column its 56 px, and keeps the width of the full sidebar for when it is unfolded', () => {
+  it('gives the column its 52 px (§ 5.7), and keeps the width of the full sidebar for when it is unfolded', () => {
+    expect(DOCK_WIDTH).toBe(52)
     expect(windowWith({ docked: true })).toContain(`--sidebar-width:${DOCK_WIDTH}px`)
     expect(windowWith(undefined)).toContain('--sidebar-width:323px')
   })

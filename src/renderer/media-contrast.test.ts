@@ -32,12 +32,13 @@ const valueOf = (rule: string, property: string): string | null => new RegExp(`(
 describe('the media player of the sidebar', () => {
   // The bar follows the theme (it was a fixed navy in both): the roles of the tokens, measured in the light and in the dark appearance.
   const SCHEMES = ['light', 'dark'] as const
-  const surface = (scheme: (typeof SCHEMES)[number], contrast = false): Rgba => colorOf(tokenValues(tokensCss, { scheme, hue: 250, contrast }), 'var(--surface)', scheme)
+  // The ground of the bar is the surface-2 of the theme (§ 18.4).
+  const surface = (scheme: (typeof SCHEMES)[number], contrast = false): Rgba => colorOf(tokenValues(tokensCss, { scheme, hue: 250, contrast }), 'var(--surface-2)', scheme)
   const ink = (scheme: (typeof SCHEMES)[number], role: string, contrast = false): Rgba => colorOf(tokenValues(tokensCss, { scheme, hue: 250, contrast }), role, scheme)
 
   it('is written on the roles of the theme: the surface, the text, the accent and the lines, no fixed navy or white', () => {
     expect(valueOf(ruleOf(mediaPlayer, '.media-player'), 'color')).toBe('var(--text-2)')
-    expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-clip'), 'background')).toBe('var(--surface)')
+    expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-clip'), 'background')).toBe('var(--surface-2)')
     expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-clip'), 'box-shadow')).toBe('inset 0 0 0 1px var(--line-strong)')
     expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-title'), 'color')).toBe('var(--text)')
     expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-button:hover'), 'background')).toBe('var(--tile-hover)')
@@ -71,6 +72,9 @@ describe('the media player of the sidebar', () => {
       const ground = surface(scheme)
       expect(contrastRatio(ink(scheme, 'var(--text)'), ground), `title ${scheme}`).toBeGreaterThanOrEqual(AA_TEXT)
       expect(contrastRatio(ink(scheme, 'var(--text-2)'), ground), `speed ${scheme}`).toBeGreaterThanOrEqual(AA_TEXT)
+      // The site under the title is the third text colour (§ 18.4), also at 4.5:1 on the bar.
+      expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-origin'), 'color')).toBe('var(--text-3)')
+      expect(contrastRatio(ink(scheme, 'var(--text-3)'), ground), `site ${scheme}`).toBeGreaterThanOrEqual(AA_TEXT)
       expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-thumb'), 'background'), 'thumb').toBe('var(--text-2)')
       expect(contrastRatio(ink(scheme, 'var(--text-2)'), ground), `thumb ${scheme}`).toBeGreaterThanOrEqual(AA_CONTROL)
       expect(contrastRatio(ink(scheme, 'var(--accent)'), ground), `fill ${scheme}`).toBeGreaterThanOrEqual(AA_CONTROL)

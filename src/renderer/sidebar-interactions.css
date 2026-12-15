@@ -36,7 +36,7 @@
 
 /* Dropping on a folder, an empty zone, the new-tab row or a space of the footer lights it up instead. */
 .sidebar .folder-title.drop-inside, .sidebar .pin-drop.drop-inside, .sidebar .new-tab.drop-inside { background: var(--row-active); box-shadow: inset 0 0 0 1.5px var(--text-on-space); }
-.sidebar .space.drop-inside { background: var(--row-active); opacity: 1; filter: none; box-shadow: 0 0 0 1.5px var(--text-on-space); }
+.sidebar .space-dot.drop-inside { background: var(--row-active); box-shadow: 0 0 0 1.5px var(--text-on-space); }
 
 /* The zone that appears while dragging when nothing is pinned yet. */
 .sidebar .pin-drop {

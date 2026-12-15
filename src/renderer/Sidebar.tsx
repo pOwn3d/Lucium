@@ -46,10 +46,13 @@ import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { videoHeldStill } from '@shared/video-load-pause'
 import { drawnBackground } from '@shared/builtin-backgrounds'
 import { DRAG_FAVORITE_TYPE, DRAG_FOLDER_TYPE, DRAG_TYPE, locateInFavorites, locateInFolders, locateInList, setDragGhost } from './sidebar-dnd'
-import { ArchiveBoxGlyph, ChevronDownGlyph, PlusGlyph, ReadLaterGlyph, TidyGlyph } from './sidebar-icons'
+import { ArchiveBoxGlyph, ChevronDownGlyph, PlusGlyph, TidyGlyph } from './sidebar-icons'
+import { Icon } from './ui/Icon'
+import { themeHue } from '@shared/theme'
+import { spaceIndicator } from '@shared/space-bar'
 import { FooterDownloads } from './DownloadStatus'
 import { FooterResources } from './ResourcePanel'
-import { MediaPlayers } from './MediaPlayer'
+import { MediaPlayerButton, MediaPlayers, playerTabs, useFoldedPlayers } from './MediaPlayer'
 import { AppMenuButton } from './AppMenuButton'
 import { SpaceMark } from './SpaceMark'
 import { useControlsOverlay } from './window-controls'
@@ -340,6 +343,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const list = useRef<HTMLDivElement>(null)
   const listContent = useRef<HTMLDivElement>(null)
   const scrolls = useScrolls(list, listContent)
+  // A window too small for the row of the media player (§ 18.4: less than three lines left for the list) keeps it as a button of the foot, which opens a popover.
+  const foldedPlayers = useFoldedPlayers(list, playerTabs(state, runtime).length)
   const spacesRow = useRef<HTMLDivElement>(null)
 
   const tabs = state.tabs.filter((t) => t.spaceId === space.id)
@@ -967,7 +972,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           </div>
         </div>
 
-        <MediaPlayers state={state} runtime={runtime} />
+        <MediaPlayers state={state} runtime={runtime} folded={foldedPlayers} />
 
         {/* A video behind the space: Pause / Lire, and whether it goes on behind another window (or stands still for the battery saver). */}
         <BackgroundVideoControls space={shownSpace} reduceMotion={systemReduceMotion || state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />
@@ -980,88 +985,149 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           {toast && <SidebarToast key={toast.id} toast={toast} act={act} />}
         </div>
         <footer className={`footer ${scrolls ? 'edge' : ''}`}>
-          {/* The archive had no button (only the menu and ⌥⌘A); the tooltips are immediate and name the shortcut. */}
-          <button className="footer-side footer-archive" data-tip={tip(t('menu.archive'), archiveKeys)} aria-label={tip(t('menu.archive'), archiveKeys)} onClick={() => act.openOverlay({ panel: 'archive' })}>
-            <ArchiveBoxGlyph />
-          </button>
-          {/* "Lire plus tard" had no way in but the menu: the list opens from here (a private window keeps none). */}
-          {!snapshot.private && (
-            <button className="footer-side footer-readlater" data-tip={tip(t('menu.lire-plus-tard'), readLaterKeys)} aria-label={tip(t('menu.lire-plus-tard'), readLaterKeys)} onClick={() => act.openOverlay({ panel: 'readlater' })}>
-              <ReadLaterGlyph />
-            </button>
-          )}
-          {!snapshot.private && <ProxyPilotChip settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onOpen={() => void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: false })} />}
-          <FooterDownloads
-            enabled={state.settings.downloadStatusChip}
-            downloads={downloads}
-            buttons={{ pause: state.settings.downloadPause === true, resumeRecorded: state.settings.downloadResume === true }}
-            panelLabel={tip(t('sidebar.telechargements'), key('downloads'))}
-            onOpenPanel={() => act.openOverlay({ panel: 'downloads' })}
-            onAction={(id, command) => act.downloadAction(id, command)}
-          />
-          {/* The ring of the memory the browser holds; a click slides up the heaviest tabs (a private window has none: its tabs are its own). */}
-          {!snapshot.private && (
-            <FooterResources enabled={state.settings.resourceGauge} gauge={snapshot.memoryGauge} shown={!FLOATING || snapshot.floating === 'in'} forceReduceMotion={state.settings.forceReduceMotion} />
-          )}
-          <div
-            ref={spacesRow}
-            className="spaces"
-            role="tablist"
-            aria-label={t('menu.espaces')}
-            onKeyDown={(e) => {
-              // The spaces are tabs: ← and → move between them (and select, as clicking does); the Tab key stops on the current one only.
-              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-              const next = state.spaces[stepSpaceTab(state.spaces.length, spaceIndex, e.key)]
-              if (!next) return
-              e.preventDefault()
-              void act.dispatch({ type: 'space/select', id: next.id })
-              requestAnimationFrame(() => spacesRow.current?.querySelector<HTMLElement>(`[data-space="${next.id}"]`)?.focus())
-            }}
-          >
-            {state.spaces.map((s, n) => (
+          {/* Row 1 (SPEC § 5.5): the name of the space, which opens the list of the spaces, then a dot per space, or a counter beyond six. A private window has one space
+              and nothing to list: its name alone. A right click on the name or on a dot is the menu of that space. */}
+          <div className="footer-space">
+            {snapshot.private ? (
+              <div className="space-button private">
+                <span className="space-tile">
+                  <span className="space-mark">
+                    <SpaceMark space={space} className="footer" />
+                  </span>
+                </span>
+                <span className="space-button-name">{space.name}</span>
+              </div>
+            ) : (
               <button
-                key={s.id}
-                className={`space ${s.id === space.id ? 'current' : ''} ${markClass(mark, `space:${s.id}`)}`}
-                // A native `title`, not the CSS bubble of the other buttons: the row of spaces scrolls, and a bubble inside it would be cut.
-                title={tip(t('sidebar.space-options', { name: s.name }), n < 9 ? key(`space${n + 1}`) : undefined)}
-                role="tab"
-                // The button shows the space's emoji: the name read aloud is the space's, not the emoji's.
-                aria-label={s.name}
-                aria-selected={s.id === space.id}
-                tabIndex={s.id === space.id ? 0 : -1}
-                data-space={s.id}
-                onClick={() => void act.dispatch({ type: 'space/select', id: s.id })}
-                onDoubleClick={() => act.openOverlay({ panel: 'space', spaceId: s.id })}
-                // A dragged tab dropped on a space goes there.
-                onDragOver={(e) => hoverTarget(e, drag?.kind === 'tabs' ? { target: { kind: 'space', id: s.id }, at: `space:${s.id}`, edge: 'inside' } : null)}
-                onDrop={(e) => dropOn(e, drag?.kind === 'tabs' ? { target: { kind: 'space', id: s.id }, at: `space:${s.id}`, edge: 'inside' } : null)}
+                type="button"
+                className="space-button"
+                aria-haspopup="menu"
+                aria-label={t('sidebar.bottom.space-list', { name: space.name })}
+                onClick={(e) => act.openOverlay({ panel: 'spacelist', anchor: rectOf(e.currentTarget) })}
                 onContextMenu={(e) => {
                   e.preventDefault()
                   e.stopPropagation()
-                  act.showMenu({ kind: 'space', id: s.id })
+                  act.showMenu({ kind: 'space', id: space.id })
                 }}
               >
-                <SpaceBackgroundLayer space={s} enabled={false} />
-                <span className="space-mark">
-                  <SpaceMark space={s} className="footer" />
+                <span className="space-tile">
+                  <span className="space-mark">
+                    <SpaceMark space={space} className="footer" />
+                  </span>
                 </span>
+                <span className="space-button-name">{space.name}</span>
+                <Icon name="chevron" />
               </button>
-            ))}
+            )}
+            {!snapshot.private && spaceIndicator(state.spaces.length) === 'counter' && (
+              <button
+                type="button"
+                className="space-counter"
+                aria-haspopup="menu"
+                aria-label={t('sidebar.bottom.space-counter-list', { i: spaceIndex + 1, n: state.spaces.length })}
+                onClick={(e) => act.openOverlay({ panel: 'spacelist', anchor: rectOf(e.currentTarget) })}
+              >
+                {t('sidebar.bottom.space-counter', { i: spaceIndex + 1, n: state.spaces.length })}
+              </button>
+            )}
+            {!snapshot.private && spaceIndicator(state.spaces.length) === 'dots' && (
+              <div
+                ref={spacesRow}
+                className="spaces"
+                role="tablist"
+                aria-label={t('menu.espaces')}
+                onKeyDown={(e) => {
+                  // The dots are tabs: ← and → move between them (and select, as clicking does); the Tab key stops on the current one only.
+                  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+                  const next = state.spaces[stepSpaceTab(state.spaces.length, spaceIndex, e.key)]
+                  if (!next) return
+                  e.preventDefault()
+                  void act.dispatch({ type: 'space/select', id: next.id })
+                  requestAnimationFrame(() => spacesRow.current?.querySelector<HTMLElement>(`[data-space="${next.id}"]`)?.focus())
+                }}
+              >
+                {state.spaces.map((s, n) => (
+                  <button
+                    key={s.id}
+                    className={`space-dot ${s.id === space.id ? 'current' : ''} ${markClass(mark, `space:${s.id}`)}`}
+                    // A native `title`: a dot is too small for the bubble above it, which is drawn for the tools of the second row.
+                    title={tip(t('sidebar.space-options', { name: s.name }), n < 9 ? key(`space${n + 1}`) : undefined)}
+                    role="tab"
+                    aria-label={t('sidebar.bottom.space-dot', { name: s.name })}
+                    aria-selected={s.id === space.id}
+                    tabIndex={s.id === space.id ? 0 : -1}
+                    data-space={s.id}
+                    onClick={() => void act.dispatch({ type: 'space/select', id: s.id })}
+                    onDoubleClick={() => act.openOverlay({ panel: 'space', spaceId: s.id })}
+                    // A dragged tab dropped on a space goes there.
+                    onDragOver={(e) => hoverTarget(e, drag?.kind === 'tabs' ? { target: { kind: 'space', id: s.id }, at: `space:${s.id}`, edge: 'inside' } : null)}
+                    onDrop={(e) => dropOn(e, drag?.kind === 'tabs' ? { target: { kind: 'space', id: s.id }, at: `space:${s.id}`, edge: 'inside' } : null)}
+                    onContextMenu={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      act.showMenu({ kind: 'space', id: s.id })
+                    }}
+                  >
+                    {/* The colour of the space: `tk-hue` gives `--accent` from the hue of its theme. */}
+                    <span className="space-dot-mark tk-hue" style={{ '--hue': String(themeHue(s.theme)) } as CSSProperties} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          <button
-            className={`footer-side footer-plus ${snapshot.plusOpen ? 'open' : ''}`}
-            data-tip={snapshot.private ? tip(t('sidebar.nouvel-onglet'), newTabKeys) : t('sidebar.nouveau')}
-            aria-label={t('sidebar.nouveau-2')}
-            aria-expanded={snapshot.plusOpen === true}
-            // A private window has no popover behind the plus: it opens the command bar. Elsewhere the popover hangs from this button.
-            onClick={(e) => {
-              if (snapshot.private) return act.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })
-              const { x, y, width, height } = e.currentTarget.getBoundingClientRect()
-              act.openOverlay({ panel: 'plus', anchor: { x, y, width, height } })
-            }}
-          >
-            <PlusGlyph />
-          </button>
+          {/* Row 2 (§ 5.5): the tools, then « Nouvel espace » at the right. The archive had no button (only the menu and ⌥⌘A); the bubbles are immediate and name the shortcut. */}
+          <div className="footer-tools">
+            <button className="footer-side footer-archive" data-tip={tip(t('sidebar.bottom.archive'), archiveKeys)} aria-label={tip(t('sidebar.bottom.archive'), archiveKeys)} onClick={() => act.openOverlay({ panel: 'archive' })}>
+              <Icon name="archive" />
+            </button>
+            {/* A private window keeps no history and no file library: neither button. */}
+            {!snapshot.private && (
+              <button className="footer-side footer-history" data-tip={tip(t('sidebar.bottom.history'), key('history'))} aria-label={tip(t('sidebar.bottom.history'), key('history'))} onClick={() => act.openOverlay({ panel: 'history' })}>
+                <Icon name="history" />
+              </button>
+            )}
+            {!snapshot.private && (
+              <button className="footer-side footer-library" data-tip={t('sidebar.bottom.library')} aria-label={t('sidebar.bottom.library')} onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+                <Icon name="library" />
+              </button>
+            )}
+            {/* "Lire plus tard" had no way in but the menu: the list opens from here (a private window keeps none). */}
+            {!snapshot.private && (
+              <button className="footer-side footer-readlater" data-tip={tip(t('menu.lire-plus-tard'), readLaterKeys)} aria-label={tip(t('menu.lire-plus-tard'), readLaterKeys)} onClick={() => act.openOverlay({ panel: 'readlater' })}>
+                <Icon name="book" />
+              </button>
+            )}
+            {!snapshot.private && <ProxyPilotChip settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onOpen={() => void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: false })} />}
+            <FooterDownloads
+              enabled={state.settings.downloadStatusChip}
+              downloads={downloads}
+              buttons={{ pause: state.settings.downloadPause === true, resumeRecorded: state.settings.downloadResume === true }}
+              panelLabel={tip(t('sidebar.telechargements'), key('downloads'))}
+              onOpenPanel={() => act.openOverlay({ panel: 'downloads' })}
+              onAction={(id, command) => act.downloadAction(id, command)}
+            />
+            {/* The ring of the memory the browser holds; a click slides up the heaviest tabs (a private window has none: its tabs are its own). */}
+            {!snapshot.private && (
+              <FooterResources enabled={state.settings.resourceGauge} gauge={snapshot.memoryGauge} shown={!FLOATING || snapshot.floating === 'in'} forceReduceMotion={state.settings.forceReduceMotion} />
+            )}
+            {/* A window too small for the row of the media player (§ 18.4) keeps it here, just before « Nouvel espace »: the same controls in a popover. */}
+            {foldedPlayers && <MediaPlayerButton state={state} runtime={runtime} className="footer-side footer-player footer-tail" />}
+            {/* « Nouvel espace » is the square in dotted lines (`space-new`). The popover it opens keeps the other things one makes from nothing (a folder, a Tweak, a work view,
+                a private tab or window, a split view), which have no other button. A private window has no popover: the plus opens the command bar. */}
+            <button
+              className={`footer-side footer-plus footer-new-space ${foldedPlayers ? '' : 'footer-tail'} ${snapshot.plusOpen ? 'open' : ''}`}
+              data-tip={snapshot.private ? tip(t('sidebar.nouvel-onglet'), newTabKeys) : t('sidebar.bottom.new-space')}
+              aria-label={snapshot.private ? t('sidebar.nouveau-2') : t('sidebar.bottom.new-space')}
+              aria-expanded={snapshot.plusOpen === true}
+              onClick={(e) => {
+                if (snapshot.private) return act.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })
+                const { x, y, width, height } = e.currentTarget.getBoundingClientRect()
+                act.openOverlay({ panel: 'plus', anchor: { x, y, width, height } })
+              }}
+            >
+              <Icon name={snapshot.private ? 'plus' : 'space-new'} />
+            </button>
+          </div>
         </footer>
         {hoveredTab && hover.anchor && !drag && (
           <HoverCard key={hoveredTab.id} tab={hoveredTab} anchor={hover.anchor} runtime={runtime.tabs[hoveredTab.id]} onEnter={hover.keep} onLeave={hover.hide} onAction={(action) => cardAction(hoveredTab, action)} sidebarWidth={state.settings.sidebarWidth} sidebarLeft={sidebarLeft({ width: window.innerWidth, sidebarWidth: state.settings.sidebarWidth, sidebarRight: right, floating: FLOATING })} preview={state.settings.hoverCards} resources={state.settings.showTabMemory} badges={state.settings.tabStateBadges} />

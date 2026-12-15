@@ -129,11 +129,12 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
 
   // ---- 1. the button and what a click on it does ----
   const button = await plusButton()
-  check('before the click the + is a plus: not turned, nothing open', browser.currentPanel() === null && !browser.snapshot().plusOpen && (await style(chrome, '.footer-plus svg', ['transform']))?.['transform'] === 'none')
+  const pressed = (): Promise<boolean> => evaluate<boolean>(chrome, `document.querySelector('.footer-plus').classList.contains('open')`)
+  check('before the click « Nouvel espace » is at rest: not pressed, nothing open', browser.currentPanel() === null && !browser.snapshot().plusOpen && !(await pressed()))
   check('a real click on the + opens the popover of the overlay, not a native menu', (await openPlus()) && nativeMenus.length === 0, JSON.stringify(nativeMenus))
   check('the request carries the button as the anchor of the popover', JSON.stringify((browser.currentOverlay() as { anchor?: unknown } | null)?.anchor) === JSON.stringify({ x: button.x, y: button.y, width: button.w, height: button.h }), JSON.stringify(browser.currentOverlay()))
-  const turned = await waitFor(async () => (await style(chrome, '.footer-plus svg', ['transform']))?.['transform'] === 'matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)', 1500)
-  check('while it is open the + has turned into a cross and says it is expanded', turned && browser.snapshot().plusOpen === true && (await evaluate<string>(chrome, `document.querySelector('.footer-plus').getAttribute('aria-expanded')`)) === 'true', JSON.stringify(await style(chrome, '.footer-plus svg', ['transform'])))
+  const turned = await waitFor(pressed, 1500)
+  check('while it is open the button stays pressed and says it is expanded', turned && browser.snapshot().plusOpen === true && (await evaluate<string>(chrome, `document.querySelector('.footer-plus').getAttribute('aria-expanded')`)) === 'true')
 
   // ---- 2. the card ----
   const card = await rect(ui, '.plus-menu')
@@ -182,7 +183,7 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
   const folders = foldersOf().length
   await click(ui, centre((await rowRect('folder'))!).x, centre((await rowRect('folder'))!).y)
   check('a click on "Nouveau dossier" closes the popover and makes a folder in the space on screen', browser.currentPanel() === null && foldersOf().length === folders + 1 && foldersOf().some((f) => f.name === 'Nouveau dossier'), JSON.stringify(foldersOf().map((f) => f.name)))
-  check('… and the cross goes back to a plus', (await waitFor(() => !browser.snapshot().plusOpen, 1500)) && (await waitFor(async () => (await style(chrome, '.footer-plus svg', ['transform']))?.['transform'] === 'none', 1500)))
+  check('… and the button is released', (await waitFor(() => !browser.snapshot().plusOpen, 1500)) && (await waitFor(async () => !(await pressed()), 1500)))
   await openPlus()
   await click(ui, centre((await rowRect('space'))!).x, centre((await rowRect('space'))!).y)
   check('a click on "Nouvel espace" opens the space creation sheet', browser.currentPanel() === 'spacecreate', JSON.stringify(browser.currentOverlay()))
@@ -214,7 +215,7 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
   await openPlus()
   await key('Escape')
   check('Escape closes the popover and creates nothing', (await waitFor(() => browser.currentPanel() === null, 1500)) && foldersOf().length === folders + 1)
-  check('… and the sidebar is told: the cross is a plus again', (await waitFor(() => !browser.snapshot().plusOpen, 1500)) && (await waitFor(async () => (await style(chrome, '.footer-plus svg', ['transform']))?.['transform'] === 'none', 1500)))
+  check('… and the sidebar is told: the button is released again', (await waitFor(() => !browser.snapshot().plusOpen, 1500)) && (await waitFor(async () => !(await pressed()), 1500)))
   await openPlus()
   await click(ui, 900, 300)
   check('a click outside closes it too, with no side effect', (await waitFor(() => browser.currentPanel() === null, 1500)) && foldersOf().length === folders + 1 && !browser.snapshot().plusOpen)

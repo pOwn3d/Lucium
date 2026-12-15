@@ -16,6 +16,9 @@ import { api } from './api'
 import { rectOf } from './anchor'
 import { TabMark } from './TabPicture'
 import { PlusGlyph } from './sidebar-icons'
+import { MediaPlayerButton } from './MediaPlayer'
+import { SpaceMark } from './SpaceMark'
+import { Icon } from './ui/Icon'
 import { UnfoldSidebarIcon } from './Toolbar'
 import { tipProps } from './tooltip'
 import './docked-sidebar.css'
@@ -84,7 +87,52 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
         {column.favorites.map(tile)}
         {column.pinned.map(tile)}
       </div>
+      {/* The foot, as a column (SPEC § 5.7): the media player's button first (a bar has no room here: its controls open in a popover), the tile of the space, then the
+          tools stacked. Their bubbles open towards the page, with the title. */}
       <div className="dock-tools">
+        <MediaPlayerButton state={state} runtime={runtime} className="dock-tool dock-player" bubble={(label) => tipProps(label, undefined, undefined, side)} />
+        {!snapshot.private && (
+          <button
+            type="button"
+            className="dock-tool dock-space"
+            aria-haspopup="menu"
+            aria-label={t('sidebar.bottom.space-list', { name: space.name })}
+            {...tipProps(t('sidebar.bottom.space-list', { name: space.name }), undefined, undefined, side)}
+            onClick={(event) => act.openOverlay({ panel: 'spacelist', anchor: rectOf(event.currentTarget) })}
+            onContextMenu={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              act.showMenu({ kind: 'space', id: space.id })
+            }}
+          >
+            <span className="space-tile">
+              <span className="space-mark">
+                <SpaceMark space={space} className="footer" />
+              </span>
+            </span>
+          </button>
+        )}
+        <button className="dock-tool" aria-label={t('sidebar.bottom.archive')} {...tipProps(t('sidebar.bottom.archive'), keysOf(effectiveAccelerator('archive', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'archive' })}>
+          <Icon name="archive" />
+        </button>
+        {!snapshot.private && (
+          <button className="dock-tool" aria-label={t('sidebar.bottom.history')} {...tipProps(t('sidebar.bottom.history'), keysOf(effectiveAccelerator('history', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'history' })}>
+            <Icon name="history" />
+          </button>
+        )}
+        {!snapshot.private && (
+          <button className="dock-tool" aria-label={t('sidebar.bottom.library')} {...tipProps(t('sidebar.bottom.library'), undefined, undefined, side)} onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+            <Icon name="library" />
+          </button>
+        )}
+        <button className="dock-tool" aria-label={t('sidebar.bottom.downloads')} {...tipProps(t('sidebar.bottom.downloads'), keysOf(effectiveAccelerator('downloads', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'downloads' })}>
+          <Icon name="download" />
+        </button>
+        {!snapshot.private && (
+          <button className="dock-tool" aria-label={t('sidebar.bottom.new-space')} {...tipProps(t('sidebar.bottom.new-space'), undefined, undefined, side)} onClick={(event) => act.openOverlay({ panel: 'plus', anchor: rectOf(event.currentTarget) })}>
+            <Icon name="space-new" />
+          </button>
+        )}
         <button className="dock-tool" aria-label={t('sidebar.nouvel-onglet')} {...tipProps(t('sidebar.nouvel-onglet'), keysOf(effectiveAccelerator('newTab', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })}>
           <PlusGlyph size={16} />
         </button>

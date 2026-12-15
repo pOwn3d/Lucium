@@ -11,6 +11,7 @@ import {
   parseMediaRequest,
   parsePlaybackRate,
   PLAYBACK_RATES,
+  playersFoldToButton,
   parseSessionActions,
   parseVolume,
   prunePlayers,
@@ -145,9 +146,27 @@ describe('the volume slider', () => {
     for (const v of [0, 0.25, 0.5, 0.87, 1]) expect(volumeAt(thumbLeft(v, 291) + 10, 291)).toBe(v)
   })
 
-  it('fits three rows: 33 px each, 99 px with the slider open', () => {
-    expect(MEDIA_PLAYER.row * 3).toBe(99)
+  it('is a row of 40 px, 6 px above the foot, with the rows of the speed and of the slider (32 px) under it', () => {
+    expect([MEDIA_PLAYER.row, MEDIA_PLAYER.gap, MEDIA_PLAYER.extraRow, MEDIA_PLAYER.radius]).toEqual([40, 6, 32, 8])
+    // The foot is 76 px alone and 122 px with the bar: 76 + 40 + 6 (§ 18.4).
+    expect(76 + MEDIA_PLAYER.row + MEDIA_PLAYER.gap).toBe(122)
     expect(MEDIA_PLAYER.foldFromSliderMs).toBeGreaterThan(MEDIA_PLAYER.unfoldMs)
+  })
+})
+
+describe('the bar in a small window', () => {
+  it('stays a row while the list of tabs keeps three lines, and folds into the button of the foot below that', () => {
+    expect(playersFoldToButton(300, 1)).toBe(false)
+    // 146 px free: 146 - 46 = 100, the list keeps its three lines.
+    expect(playersFoldToButton(146, 1)).toBe(false)
+    expect(playersFoldToButton(145, 1)).toBe(true)
+    expect(playersFoldToButton(60, 1)).toBe(true)
+  })
+
+  it('counts the room of every bar on screen, and folds nothing when there is none', () => {
+    expect(playersFoldToButton(200, 1)).toBe(false)
+    expect(playersFoldToButton(200, 3)).toBe(true)
+    expect(playersFoldToButton(0, 0)).toBe(false)
   })
 })
 

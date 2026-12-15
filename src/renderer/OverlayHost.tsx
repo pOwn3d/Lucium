@@ -24,6 +24,8 @@ import { HistoryPanel, SpacesPanel, TabEditor } from './ManagePanels'
 import { PassphrasePrompt } from './PassphrasePrompt'
 import { PlusMenu } from './PlusMenu'
 import { SpaceMenu } from './SpaceMenu'
+import { SpaceList } from './SpaceList'
+import { MediaPopover } from './MediaPlayer'
 import { TidyPanel } from './TidyPanel'
 import { DeadTabsSheet } from './DeadTabsSheet'
 import { FavoriteEditor } from './FavoriteEditor'
@@ -63,10 +65,10 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'notes', 'workview', 'tabgrid', 'share', 'json'])
+const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'notes', 'workview', 'tabgrid', 'share', 'json'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
-const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host' }
+const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host', spacelist: 'plus-host', mediaplayer: 'plus-host' }
 
 /** Small editors that hang from the element that opened them when the request carries it: their layer is not dimmed, and a click on it closes them. */
 const BUBBLE_PANELS = new Set<OverlayRequest['panel']>(['tab', 'favorite', 'autoreload', 'windowname', 'translatepop', 'translateselection', 'workview'])
@@ -219,6 +221,10 @@ export function OverlayHost() {
         return <PlusMenu key={version} anchor={request.anchor} />
       case 'spacemenu':
         return <SpaceMenu key={version} spaceId={request.spaceId} anchor={request.anchor} />
+      case 'spacelist':
+        return <SpaceList key={version} anchor={request.anchor} />
+      case 'mediaplayer':
+        return <MediaPopover key={version} anchor={request.anchor} />
       case 'tidy':
         return <TidyPanel key={version} spaceId={request.spaceId} />
       case 'deadtabs':

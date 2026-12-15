@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
+import { platformOf } from '@shared/platform'
+import type { PlusAnchor } from '@shared/plus-menu'
+import { stepSpaceMenu } from '@shared/space-menu'
+import { spaceListPlacement } from '@shared/space-bar'
+import { themeHue } from '@shared/theme'
+import { t } from '@shared/i18n'
+import { api, useSnapshot } from './api'
+import { Icon } from './ui/Icon'
+import './space-menu.css'
+
+/** The narrowest the card is drawn (a longer name widens it). It keeps the look of the menu of a space (space-menu.css). */
+const LIST_WIDTH = 236
+
+/**
+ * The list of the spaces (SPEC § 5.5), hung from the name of the space in the foot of the sidebar, from its counter or from its tile in the icons-only bar:
+ * a dot of the colour of each space, its name, its shortcut, a check on the one on screen; then « Nouvel espace… » and « Gérer les espaces… ». It opens
+ * above its button, towards the page. The arrows, Home and End move between the rows, Return takes one, Escape closes it (the host closes it on a click outside).
+ */
+export function SpaceList({ anchor }: { anchor: PlusAnchor }) {
+  const snapshot = useSnapshot()
+  const act = api()
+  const rows = useRef<Array<HTMLButtonElement | null>>([])
+  const card = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(LIST_WIDTH)
+  const state = snapshot?.state
+  const platform = platformOf(snapshot?.platform)
+  const current = state ? Math.max(0, state.spaces.findIndex((s) => s.id === state.activeSpaceId)) : 0
+  const drawn = state !== undefined
+
+  useEffect(() => {
+    if (!drawn) return
+    rows.current[current]?.focus({ preventScroll: true })
+    if (card.current) setWidth(Math.max(LIST_WIDTH, card.current.offsetWidth))
+    // Opened once the state is there; the rows do not change under the pointer.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawn])
+
+  if (!state) return null
+  const spaces = state.spaces
+  const total = spaces.length + 2
+  const enabled = Array.from({ length: total }, () => true)
+
+  const run = (action: () => void) => {
+    act.closeOverlay()
+    action()
+  }
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      return act.closeOverlay()
+    }
+    if (e.key === 'Tab') return act.closeOverlay()
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+      e.preventDefault()
+      const from = rows.current.findIndex((row) => row === document.activeElement)
+      const next = stepSpaceMenu(enabled, from, e.key)
+      if (next >= 0) rows.current[next]?.focus()
+    }
+  }
+
+  const place = spaceListPlacement(anchor, { width: window.innerWidth, height: window.innerHeight }, width)
+  const style = { left: place.left, bottom: place.bottom, top: 'auto' } as CSSProperties
+  const bind = (index: number) => (node: HTMLButtonElement | null) => {
+    rows.current[index] = node
+  }
+  return (
+    <div ref={card} className="space-menu space-list" role="menu" aria-label={t('menu.espaces')} style={style} onKeyDown={onKeyDown}>
+      {spaces.map((space, n) => {
+        const shortcut = n < 9 ? effectiveAccelerator(`space${n + 1}`, state.settings.keyBindings, platform) : undefined
+        const active = space.id === state.activeSpaceId
+        return (
+          <button key={space.id} ref={bind(n)} type="button" role="menuitemradio" aria-checked={active} className="sm-row" data-space={space.id} onClick={() => run(() => void act.dispatch({ type: 'space/select', id: space.id }))}>
+            {/* The colour of the space: `tk-hue` gives `--accent` from the hue of its theme. */}
+            <span className="sl-dot tk-hue" style={{ '--hue': String(themeHue(space.theme)) } as CSSProperties} aria-hidden="true" />
+            <span className="sm-label">{space.name}</span>
+            {shortcut && <kbd className="sm-key">{formatAccelerator(shortcut, platform)}</kbd>}
+            <span className="sl-check" aria-hidden="true">{active && <Icon name="check" />}</span>
+          </button>
+        )
+      })}
+      <div className="sm-separator" role="separator" />
+      <button ref={bind(spaces.length)} type="button" role="menuitem" className="sm-row" data-entry="new" onClick={() => run(() => act.openOverlay({ panel: 'spacecreate' }))}>
+        <span className="sm-label">{t('sidebar.bottom.list-new')}</span>
+      </button>
+      <button ref={bind(spaces.length + 1)} type="button" role="menuitem" className="sm-row" data-entry="manage" onClick={() => run(() => act.openOverlay({ panel: 'spaces' }))}>
+        <span className="sm-label">{t('sidebar.bottom.list-manage')}</span>
+      </button>
+    </div>
+  )
+}

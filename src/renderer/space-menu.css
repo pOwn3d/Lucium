@@ -72,6 +72,17 @@ body.overlay .sm-separator {
   background: var(--line);
 }
 
+/* The list of the spaces (SpaceList.tsx): a dot of the colour of the space before its name, a check at the right of the one on screen. */
+body.overlay .space-list { animation-name: space-list-in; }
+@keyframes space-list-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+body.overlay .sl-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+body.overlay .sl-check { flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-left: var(--sp-2); color: var(--text-2); }
+/* With a shortcut the key takes the room (its margin pushes it right); with none the check does. */
+body.overlay .sm-label + .sl-check { margin-left: auto; }
+
 @media (prefers-reduced-motion: reduce) {
   body.overlay .space-menu { animation: none; }
 }
