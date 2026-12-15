@@ -6,6 +6,7 @@ import { api, useSnapshot } from './api'
 import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchRequest, runFirstLaunchImport, type FirstLaunchChoices, type FirstLaunchColor } from './first-launch'
 import { t } from '@shared/i18n'
 import { Button, Segmented, Switch } from './ui/controls'
+import { Icon } from './ui/Icon'
 import { Select } from './ui/Select'
 import { Sheet } from './ui/surfaces'
 import './first-launch.css'
@@ -45,6 +46,22 @@ type Appearance = Settings['interfaceAppearance']
  */
 const focusNode = (node: HTMLElement | null): void => node?.focus()
 
+/**
+ * One choice of step 1: a radio the whole card answers for. The chosen card has a 1 px accent contour and a round mark with a check (never a thick frame,
+ * never a colour alone); the name is all it says, what the browser would bring is written under the list once one is chosen.
+ */
+function ChoiceCard({ name, chosen, onChoose }: { name: string; chosen: boolean; onChoose: () => void }) {
+  return (
+    <label className={`fl-card${chosen ? ' chosen' : ''}`}>
+      <input type="radio" name="first-launch-source" checked={chosen} onChange={onChoose} />
+      <span className="fl-card-name">{name}</span>
+      <span className="fl-mark" aria-hidden="true">
+        {chosen && <Icon name="check" />}
+      </span>
+    </label>
+  )
+}
+
 export function FirstLaunchSheet() {
   const act = api()
   const snapshot = useSnapshot()
@@ -55,7 +72,8 @@ export function FirstLaunchSheet() {
     setMoved(true)
     setStep(next)
   }
-  const title = { tabIndex: -1, ...(moved ? { ref: focusNode } : {}) }
+  // `data-autofocus`: the sheet opens on the title of its first step (read aloud, no ring), not on « Suivant », whose ring was drawn before any key was pressed.
+  const title = { tabIndex: -1, 'data-autofocus': true, ...(moved ? { ref: focusNode } : {}) }
   const [sources, setSources] = useState<ImportSourceInfo[] | null>(null)
   const [choices, setChoices] = useState<FirstLaunchChoices>(NO_CHOICES)
   /** What the sheet is waiting for ('' when idle): the label of the main button while it does. */
@@ -216,7 +234,7 @@ export function FirstLaunchSheet() {
       title={t('first-launch.titre')}
       onCancel={close}
       footStart={
-        <Button variant="text" disabled={busy} onClick={close}>
+        <Button disabled={busy} onClick={close}>
           {t('first-launch.plus-tard')}
         </Button>
       }
@@ -254,27 +272,16 @@ export function FirstLaunchSheet() {
               {/* The list is the group of the radios: its items are not announced as a list inside it. */}
               {sources?.map((s) => (
                 <li key={s.id} role="presentation">
-                  <label className={`fl-card${s.id === choices.source ? ' chosen' : ''}`}>
-                    <input type="radio" name="first-launch-source" checked={s.id === choices.source} onChange={() => choose(s)} />
-                    <span className="fl-card-text">
-                      <strong>{s.name}</strong>
-                      <span>{s.blurb}</span>
-                    </span>
-                  </label>
+                  <ChoiceCard name={s.name} chosen={s.id === choices.source} onChoose={() => choose(s)} />
                 </li>
               ))}
               <li role="presentation">
-                <label className={`fl-card${choices.source === null ? ' chosen' : ''}`}>
-                  <input type="radio" name="first-launch-source" checked={choices.source === null} onChange={() => choose(null)} />
-                  <span className="fl-card-text">
-                    <strong>{t('first-launch.commencer-vide')}</strong>
-                    <span>{t('first-launch.commencer-vide-aide')}</span>
-                  </span>
-                </label>
+                <ChoiceCard name={t('first-launch.commencer-vide')} chosen={choices.source === null} onChoose={() => choose(null)} />
               </li>
             </ul>
             {source && (
               <div className="fl-what">
+                {source.blurb && <p className="lu-help">{source.blurb}</p>}
                 {source.profiles.length > 1 && (
                   // A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list.
                   <div className="fl-field">

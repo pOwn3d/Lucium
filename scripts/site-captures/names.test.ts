@@ -58,8 +58,7 @@ describe('the texts of the import the shots show', () => {
         t('import.nouvel-espace-signets', { name: t('import.signets-importes') }),
         t('import-sheet.rien-n-est-encore-importe-confirmez-pour-l'),
         t('first-launch.etape-1-intro'),
-        t('first-launch.commencer-vide'),
-        t('first-launch.commencer-vide-aide')
+        t('first-launch.commencer-vide')
       ]
       expect(browserNamesIn(texts.join('\n')), lang).toEqual([])
     }

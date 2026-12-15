@@ -6403,7 +6403,6 @@ export const es: Record<MessageKey, string> = {
   'summary.reseau-prive': 'Esta página es privada: su texto no sale de este equipo, y Ollama está configurado en otro equipo. Para resumirla, indica a Ollama una dirección de este equipo en {settingsPath}.',
   'first-launch.recherche': 'Buscando navegadores en este equipo…',
   'first-launch.commencer-vide': 'Empezar sin traer nada',
-  'first-launch.commencer-vide-aide': 'Empieza desde cero. Puedes traer tus datos más tarde: Lucium › Importar desde otro navegador…',
   'first-launch.couleur-de-l-espace': 'Color del espacio «{name}»',
   'first-launch.couleur-actuelle': 'Color actual',
   'first-launch.couleur-rouge': 'Rojo',

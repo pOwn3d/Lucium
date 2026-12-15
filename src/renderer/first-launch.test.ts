@@ -137,11 +137,11 @@ describe('the sheet', () => {
     expect(found, label).toBeDefined()
     return found!.props['onClick'] as () => unknown
   }
+  // A card of step 1 is a `ChoiceCard` (its name, whether it is chosen, what choosing it does).
   const radioOf = (name: string) => {
-    const label = draw().find((element) => element.type === 'label' && textOf(element).startsWith(name))
-    expect(label, name).toBeDefined()
-    const radio = elementsOf(label!.props['children'] as ReactNode).find((element) => element.type === 'input')!
-    return radio.props['onChange'] as () => void
+    const card = draw().find((element) => 'onChoose' in element.props && element.props['name'] === name)
+    expect(card, name).toBeDefined()
+    return card!.props['onChoose'] as () => void
   }
 
   beforeEach(() => {

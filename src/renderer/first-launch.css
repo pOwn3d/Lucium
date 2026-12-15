@@ -15,19 +15,20 @@
 .fl-segments span { width: 18px; height: 4px; border-radius: 2px; background: var(--ligne); }
 .fl-segments span.done { background: var(--accent); }
 
-/* Step 1: the browsers found, as cards: one to choose (or none). The chosen one has a 2 px accent contour and the soft accent for ground. */
-.fl-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); max-height: 240px; overflow-y: auto; }
-.fl-card { position: relative; display: flex; align-items: center; min-height: 44px; margin: 0; padding: var(--e-2) var(--e-3); border-radius: var(--r-moyen); box-shadow: inset 0 0 0 1px var(--ligne); background: transparent; color: var(--texte); cursor: pointer; }
+/* Step 1: the browsers found, as cards: one to choose (or none). A card says its name; the chosen one has a 1 px accent contour and a round mark with a check,
+   never a thick frame or a coloured ground. The cards are in the flow of the sheet: no scroll of their own (the body of the sheet scrolls if the window is short). */
+.fl-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.fl-card { position: relative; display: flex; align-items: center; gap: var(--e-3); min-height: 40px; margin: 0; padding: var(--e-2) var(--e-3); border-radius: var(--r-moyen); box-shadow: inset 0 0 0 1px var(--ligne); background: transparent; color: var(--texte); cursor: pointer; transition: background-color var(--duree-courte) var(--courbe); }
 .fl-card:hover { background: var(--survol); }
-.fl-card.chosen { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-doux); }
-/* The radio is the control and stays reachable by the keyboard; the card is what is seen, and takes the ring. */
+.fl-card.chosen { box-shadow: inset 0 0 0 1px var(--accent); }
+/* The radio is the control and stays reachable by the keyboard; the card is what is seen, and takes the one ring, inside its contour. */
 .fl-card input { position: absolute; opacity: 0; pointer-events: none; }
-.fl-card:has(input:focus-visible) { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
-.fl-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
-.fl-card-text strong { font-weight: var(--g-fort); }
-.fl-card-text span { color: var(--texte-3); font-size: var(--t-aide); }
-.fl-card.chosen .fl-card-text span { color: var(--texte-2); }
-.fl-what { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-2) var(--e-3); border-radius: var(--r-moyen); background: var(--surface-2); }
+.fl-card:has(input:focus-visible) { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
+.fl-card-name { flex: 1; min-width: 0; font-weight: var(--g-fort); overflow-wrap: anywhere; }
+.fl-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ligne-forte); }
+.fl-card.chosen .fl-mark { background: var(--accent); box-shadow: none; color: var(--sur-accent); }
+.fl-mark .lu-icon svg { width: 12px; height: 12px; }
+.fl-what { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-3); border-radius: var(--r-moyen); background: var(--surface-2); }
 /* The profile drop-down fills the column, as the native field did. */
 .fl-field .lu-select-btn { width: 100%; }
 .fl-missing { margin-left: var(--e-1); font-style: normal; color: var(--texte-3); font-size: var(--t-aide); }
@@ -39,11 +40,12 @@
 .fl-details { margin: 0; padding: 0 0 0 var(--e-4); font-size: var(--t-aide); color: var(--texte-3); user-select: text; overflow-wrap: anywhere; max-height: 160px; overflow-y: auto; }
 .lu-sheet-form .fl-problem { font-size: var(--t-aide); color: var(--danger); }
 
-/* Step 2: the colours of the space, 26 px, the chosen one ringed in the accent; its name is written under them. */
-.first-launch-colors { display: flex; gap: var(--e-2); flex-wrap: wrap; }
-.color-chip { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--ligne); cursor: pointer; transition: border-color var(--duree-courte) var(--courbe), box-shadow var(--duree-courte) var(--courbe); }
-.color-chip:hover { border-color: var(--texte); }
-.color-chip.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+/* Step 2: the colours of the space, 26 px. The chosen one has a thin accent ring set off by a gap (focused, the chip keeps the one ring of the focus alone, so that two rings never sit side by side); its name is written under them. */
+.first-launch-colors { display: flex; gap: var(--e-3); flex-wrap: wrap; padding: var(--e-1); }
+.color-chip { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--ligne-forte); cursor: pointer; transition: box-shadow var(--duree-courte) var(--courbe); }
+.color-chip:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ligne-forte); }
+.color-chip.selected, .color-chip.selected:hover { border-color: transparent; box-shadow: 0 0 0 2px var(--surface), 0 0 0 calc(2px + var(--trait)) var(--accent); }
+.lu .color-chip.selected:focus-visible { box-shadow: none; outline-offset: 2px; }
 
 .color-chip[data-color="persimmon"] { background: #D84E54; }
 .color-chip[data-color="bluegreen"] { background: #2B8E82; }

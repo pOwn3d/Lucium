@@ -6407,7 +6407,6 @@ export const fr = {
   'summary.reseau-prive': 'Cette page est privée : son texte ne quitte pas cet ordinateur, et Ollama est réglé sur un autre ordinateur. Pour la résumer, donnez à Ollama une adresse de cet ordinateur dans {settingsPath}.',
   'first-launch.recherche': 'Recherche des navigateurs sur cet ordinateur…',
   'first-launch.commencer-vide': 'Commencer sans rien reprendre',
-  'first-launch.commencer-vide-aide': 'Commencer vide. Vous pourrez reprendre vos données plus tard : Lucium › Importer depuis un autre navigateur…',
   'first-launch.couleur-de-l-espace': 'Couleur de l’espace « {name} »',
   'first-launch.couleur-actuelle': 'Couleur actuelle',
   'first-launch.couleur-rouge': 'Rouge',
