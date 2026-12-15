@@ -1408,7 +1408,7 @@ Même machine, même harnais (`testMeasuresWith200TodayTabsOnEachDevice`), TLS 1
 
 Deux Mac se mettent d'accord **sans réseau, sans dossier surveillé, sans iCloud et sans lecture périodique** : une personne écrit un fichier sur un Mac, le porte sur l'autre (clé USB, AirDrop, courriel…), le choisit. Rien de ce chemin n'ouvre une connexion ni ne tourne seul ; il n'a ni interrupteur ni ligne dans le tableau des connexions du README, puisqu'il n'en fait aucune. Décision du chef de projet du 14 décembre 2026 : ce temps-là seul.
 
-**Les deux entrées** (menu Aide, grisées en fenêtre privée) :
+**Les deux entrées** (menu Aide de macOS seulement, grisées en fenêtre privée ; décision du 15 décembre 2026 : l'idée est de Mac à Mac, et Linux et Windows ne les montrent pas, `src/main/shell/menu-bar-app.ts`) :
 
 | Entrée | Ce qu'elle fait |
 |---|---|

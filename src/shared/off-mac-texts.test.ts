@@ -32,11 +32,15 @@ const NEVER_OFF_MAC = new Set([
   'lock-service.touch-id-n-a-pas-abouti-saisissez-la-phrase', 'lock-service.touch-id-n-est-pas-disponible-saisissez-la-phrase',
   'lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue',
   // « Touch ID à chaque remplissage »: its row, its refusal and its line of the security check exist only where the system has Touch ID.
-  'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on'
+  'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on',
+  // The file passed by hand between two Macs: its two entries of the Help menu exist on macOS only (main/shell/menu-bar-app.ts), and nothing else reaches it.
+  'menu.exporter-pour-un-autre-mac'
 ])
 const NEVER_OFF_MAC_FAMILIES = [
   // The translation of macOS, in the panel that has found it.
-  /^translate\.(engine-name-system-macos|system-|msg-system-|models-other-engine|traduit-sur-ce-mac|settings-system-hint)/
+  /^translate\.(engine-name-system-macos|system-|msg-system-|models-other-engine|traduit-sur-ce-mac|settings-system-hint)/,
+  // What the export and the merge of the file between two Macs say: only main/shell/mac-sync-menu.ts reads them, from the Help menu of macOS.
+  /^mac-sync\./
 ]
 
 // Variants whose very purpose is to say that the thing exists on macOS only.

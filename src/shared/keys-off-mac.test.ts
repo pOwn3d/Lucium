@@ -172,7 +172,7 @@ describe('a shortcut recorded for a command, away from macOS', () => {
 })
 
 describe('the sentences that speak of « ce Mac »', () => {
-  // Touch ID and the translation of macOS are things of a Mac: their sentences say so. Everything else is a function of every system, and says « cet ordinateur ».
+  // Touch ID, the translation of macOS and the file passed between two Macs are things of a Mac: their sentences say so. Everything else is a function of every system, and says « cet ordinateur ».
   const MAC_ONLY = new Set([
     'lock-settings.touch-id-n-est-pas-disponible-sur-ce-mac',
     'pwd-touch.indisponible',
@@ -186,10 +186,17 @@ describe('the sentences that speak of « ce Mac »', () => {
     'translate.models-other-engine',
     'translate.system-notice',
     'translate.system-notice-selection',
-    'guide.traduction-macos-effet'
+    'guide.traduction-macos-effet',
+    // The file passed by hand from one Mac to another, offered on macOS only (main/shell/menu-bar-app.ts).
+    'mac-sync.ce-fichier-a-ete-ecrit-par-ce-mac',
+    'mac-sync.ce-fichier-n-est-pas-plus-recent-que-le-dernier-fusionne',
+    'mac-sync.le-fichier-ecrit-le-date-contient',
+    'mac-sync.rien-a-changer-name',
+    'mac-sync.suppressions.one',
+    'mac-sync.suppressions.other'
   ])
 
-  it('are, in French and in English, the sentences of Touch ID and of the translation of macOS and no other', () => {
+  it('are, in French and in English, the sentences of Touch ID, of the translation of macOS and of the file between two Macs, and no other', () => {
     for (const [language, pattern] of [['fr', /\bce Mac\b/], ['en', /\bthis Mac\b/]] as const) {
       const found = Object.entries(CATALOGUES[language]!).filter(([, text]) => pattern.test(text ?? '')).map(([key]) => key)
       expect(found.filter((key) => !MAC_ONLY.has(key)), language).toEqual([])

@@ -361,6 +361,21 @@ describe('the menus where the system has no share menu', () => {
   })
 })
 
+describe('the file passed by hand between two Macs', () => {
+  afterEach(() => resetPlayedPlatform())
+  const entries = (menu: string): string[] => menu.split('\n').filter((line) => /Exporter pour un autre Mac…|Fusionner depuis un fichier…/.test(line))
+
+  it('is offered in the Help menu of macOS', () => {
+    expect(entries(menuBar(fixture().state, true))).toHaveLength(2)
+  })
+
+  // The idea is Mac to Mac, and its sentences speak of « ce Mac » (shared/off-mac-texts.test.ts lists them as never drawn elsewhere).
+  it.each(['win32', 'linux'] as const)('is not offered at all on %s', (id) => {
+    played.id = id
+    expect(entries(menuBar(fixture().state, true))).toEqual([])
+  })
+})
+
 describe('« Ouvrir dans un autre navigateur… »', () => {
   const LABEL = 'Ouvrir dans un autre navigateur…'
   const named = (menu: string): string[] => menu.split('\n').filter((line) => line.includes(LABEL))
