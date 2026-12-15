@@ -109,3 +109,21 @@ describe('a choice and a focus are two things (§ 19.3)', () => {
     expect(sheet(uiSheet)).toMatch(/\.lu-search:focus-within \{ border-color: transparent; outline: 2px solid/)
   })
 })
+
+describe('« Aperçu en direct » is the head of the page (§ 19.12)', () => {
+  // The first group of a page is the first thing drawn after the preview card: nothing of the page comes before it, and it is drawn once.
+  const beforePreview = (hash: string): string => {
+    const html = page(hash)
+    expect(html.split('preview-card').length - 1).toBe(1)
+    const content = html.slice(html.indexOf('settings-content'))
+    return content.slice(0, content.indexOf('preview-card'))
+  }
+
+  it.each(['#appearance', '#tabs'])('puts the card first on %s, before any group of settings', (hash) => {
+    expect(beforePreview(hash)).not.toContain('pref-section')
+  })
+
+  it('draws no preview on « Pour commencer » (§ 8.3)', () => {
+    expect(page('#home')).not.toContain('preview-card')
+  })
+})

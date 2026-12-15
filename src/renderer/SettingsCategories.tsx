@@ -53,6 +53,7 @@ import { Check, Choice, Group, Place, ROW_ICONS, Row, RowIcon, Subpage, SubpageE
 import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
 import { actionName } from './action-name'
+import { LivePreview } from './LivePreview'
 import { settingsPath } from '@shared/settings-path'
 import { settingsPaneLabel } from '@shared/settings-catalog'
 
@@ -121,6 +122,8 @@ function AppearanceCategory({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   return (
     <>
+      {/* The live preview is the first card of the page (design handoff § 19.12), drawn once. */}
+      <LivePreview settings={settings} />
       <AccessibilitySettings snapshot={snapshot} update={update} />
       <DisplaySettings snapshot={snapshot} update={update} />
       <SpacesSettings snapshot={snapshot} update={update}>
@@ -486,6 +489,7 @@ export function CategoryContent({ pane, snapshot, update, goTo }: CategoryProps 
     case 'tabs':
       return (
         <>
+          <LivePreview settings={snapshot.state.settings} />
           <LaunchGroup snapshot={snapshot} update={update} />
           <SleepSettings snapshot={snapshot} update={update} />
           <TabsSettings snapshot={snapshot} update={update} />

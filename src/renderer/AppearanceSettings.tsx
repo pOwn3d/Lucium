@@ -10,7 +10,6 @@ import { VIBRANCY_LABELS } from '@shared/window-look'
 import type { UiSnapshot } from '@shared/ipc'
 import { api } from './api'
 import { Check, Choice, Group, Row, Subpage, SubpageEntry } from './settings-parts'
-import { LivePreview } from './LivePreview'
 import { Select } from './ui/Select'
 import { SiteForm } from './SitePrivacySettings'
 import { PanelSizeRows } from './PanelSizeSettings'
@@ -34,7 +33,6 @@ export function AppearanceSettings({ snapshot, update }: Props) {
 
   return (
     <>
-      <LivePreview settings={settings} />
       <Group title={t('appearance-settings.apparence-des-sites')} footnote={t('appearance-settings.les-images-et-les-videos-gardent-leurs')} more={t('appearance-settings.les-images-les-videos-et-les-lecteurs')}>
         <Row settingKey="websiteAppearance" label={t('settings.apparence-demandee-aux-sites')} hint={t('settings.le-theme-clair-ou-sombre-que-les-sites')} more={t('settings.apparence-demandee-aux-sites-hint')}>
           <Select<Settings['websiteAppearance']>
