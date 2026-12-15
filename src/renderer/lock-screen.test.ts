@@ -71,7 +71,9 @@ describe('the lock screen', () => {
     setLanguage('en')
     const markup = screen({ touchId: true, spaces: 3 })
     expect(markup).toContain('>Lucium is locked</h1>')
-    expect(markup).toMatch(/space and 2 others<\/p>/)
+    // The line under the title says what the phrase opens, as in French, and names no space (de56921c).
+    expect(markup).toContain('lock-sub">Enter the lock passphrase to show your tabs.</p>')
+    expect(markup).not.toContain('Autre 1')
     expect(markup).toContain('Unlock with Touch ID')
   })
 })
