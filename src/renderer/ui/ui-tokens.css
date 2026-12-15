@@ -61,13 +61,14 @@
   --courbe: cubic-bezier(.2, 0, 0, 1);
 }
 
+/* A ready theme (src/shared/theme-roles.ts) gives these six as --theme-<name> on the window, repaired to the contrasts of the handoff; any other space has none. */
 .lu {
-  --surface: light-dark(#FFFFFF, #2A2A33);
-  --surface-2: light-dark(#EFEEF4, #34343E);
-  --accent: light-dark(#3D2BD0, #A193F8);
-  --focus: light-dark(#3B2FC9, #9DB2FF);
-  --danger: light-dark(#B3261E, #FF8F87);
-  --info: light-dark(#1F5E9E, #8CC2FF);
+  --surface: var(--theme-surface, light-dark(#FFFFFF, #2A2A33));
+  --surface-2: var(--theme-surface-2, light-dark(#EFEEF4, #34343E));
+  --accent: var(--theme-accent, light-dark(#3D2BD0, #A193F8));
+  --focus: var(--theme-focus, light-dark(#3B2FC9, #9DB2FF));
+  --danger: var(--theme-danger, light-dark(#B3261E, #FF8F87));
+  --info: var(--theme-info, light-dark(#1F5E9E, #8CC2FF));
 }
 
 /* The colour of a space: `.espace-<name>` on the window sets its four tokens. */

@@ -128,7 +128,7 @@ export function measureFrames(frames: readonly FramePixels[]): BackgroundMeasure
 }
 
 /** A grey of this relative luminance, as an sRGB colour. */
-function greyOf(luminance: number): Rgba {
+export function greyOf(luminance: number): Rgba {
   const l = Math.min(1, Math.max(0, luminance))
   const c = l <= 0.03928 / 12.92 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055
   return { r: c * 255, g: c * 255, b: c * 255, a: 1 }

@@ -1,0 +1,235 @@
+// The roles of the new interface (src/renderer/ui/ui-tokens.css, handoff § 1.1) for a theme, and the contrast check of § 15.2. Pure.
+//
+// A theme gives `--fenetre`, `--surface`, `--texte` and `--accent` at most (§ 15.1); the others are derived with the same gaps of lightness as the default
+// theme. The pairs are those of docs/refonte/jetons/contrastes.txt (text 4.5:1, focus and outlines 3:1). A pair that fails is repaired by moving the
+// foreground, the least that passes: the same walk as the colour of a space (`adjustUntil`, outils/tokens.py). The roles a theme is rendered with are
+// always the repaired ones, so a theme read from a save or a file never reaches the screen unreadable; `roleFailures` on the raw roles tells whether
+// it needed the repair (the editor says so, an import says so once).
+//
+//   const raw = deriveRoles({ fenetre: '#282a36', accent: '#bd93f9' }, 'dark')
+//   const { roles, changed } = fixRoles(raw)        // roles reads everywhere; changed lists what was moved
+
+import { clamp } from './clamp'
+import { contrastRatio, AA_CONTROL, AA_TEXT } from './contrast'
+import { backgroundColors, hexToHsl, hslToHex, type ResolvedAppearance, type SpaceTheme } from './theme'
+import { readyThemeOf } from './theme-presets'
+
+export type Scheme = ResolvedAppearance
+
+export const ROLE_NAMES = [
+  'fenetre', 'surface', 'surface-2', 'ligne', 'ligne-forte', 'voile', 'survol', 'presse',
+  'texte', 'texte-2', 'texte-3', 'texte-inverse', 'inverse',
+  'accent', 'sur-accent', 'accent-doux', 'focus',
+  'danger', 'sur-danger', 'danger-doux', 'attention', 'attention-doux', 'succes', 'succes-doux', 'info', 'info-doux'
+] as const
+export type RoleName = (typeof ROLE_NAMES)[number]
+export type ThemeRoles = Record<RoleName, string>
+
+/** The roles of the default theme, as ui-tokens.css has them (theme-roles.test.ts keeps both equal). `voile`, `survol` and `presse` are translucent. */
+export const DEFAULT_ROLES: Record<Scheme, ThemeRoles> = {
+  light: {
+    'fenetre': '#F5F4F8', 'surface': '#FFFFFF', 'surface-2': '#EFEEF4', 'ligne': '#E4E2EA', 'ligne-forte': '#8E8A9C',
+    'voile': 'rgba(20,18,40,.32)', 'survol': 'rgba(30,28,60,.07)', 'presse': 'rgba(30,28,60,.12)',
+    'texte': '#1B1A24', 'texte-2': '#4A4757', 'texte-3': '#68657A', 'texte-inverse': '#F2F2F6', 'inverse': '#1F1E27',
+    'accent': '#3D2BD0', 'sur-accent': '#FFFFFF', 'accent-doux': '#ECE9FB', 'focus': '#3B2FC9',
+    'danger': '#B3261E', 'sur-danger': '#FFFFFF', 'danger-doux': '#FBE4E2',
+    'attention': '#8A5300', 'attention-doux': '#FCEBD2', 'succes': '#17703A', 'succes-doux': '#DDF3E4', 'info': '#1F5E9E', 'info-doux': '#DCEAFB'
+  },
+  dark: {
+    'fenetre': '#1E1E25', 'surface': '#2A2A33', 'surface-2': '#34343E', 'ligne': '#3A3A44', 'ligne-forte': '#7C7A8C',
+    'voile': 'rgba(0,0,0,.50)', 'survol': 'rgba(255,255,255,.08)', 'presse': 'rgba(255,255,255,.14)',
+    'texte': '#F2F2F6', 'texte-2': '#CFCDDA', 'texte-3': '#A9A7B7', 'texte-inverse': '#1B1A24', 'inverse': '#F2F2F6',
+    'accent': '#A193F8', 'sur-accent': '#16141F', 'accent-doux': '#2F2B50', 'focus': '#9DB2FF',
+    'danger': '#FF8F87', 'sur-danger': '#2A0E0B', 'danger-doux': '#4A2A2E',
+    'attention': '#F2C14E', 'attention-doux': '#4A3B1E', 'succes': '#6EE7A8', 'succes-doux': '#1E3D2C', 'info': '#8CC2FF', 'info-doux': '#1E3047'
+  }
+}
+
+// ---------- the pairs ----------
+
+export interface RolePair {
+  fg: RoleName
+  bg: RoleName
+  /** 4.5 for a text, 3 for a focus ring or an outline. */
+  min: number
+  use: string
+}
+const text = (fg: RoleName, ...grounds: RoleName[]): RolePair[] => grounds.map((bg) => ({ fg, bg, min: AA_TEXT, use: `${fg} on ${bg}` }))
+const control = (fg: RoleName, ...grounds: RoleName[]): RolePair[] => grounds.map((bg) => ({ fg, bg, min: AA_CONTROL, use: `${fg} on ${bg}` }))
+
+/** The 29 pairs of PAIRS in outils/tokens.py (the 58 first lines of contrastes.txt, once for each scheme). */
+export const ROLE_PAIRS: readonly RolePair[] = [
+  ...text('texte', 'fenetre', 'surface'),
+  ...text('texte-2', 'fenetre', 'surface', 'surface-2'),
+  ...text('texte-3', 'fenetre', 'surface'),
+  ...text('texte-inverse', 'inverse'),
+  ...text('accent', 'surface', 'fenetre'),
+  ...text('sur-accent', 'accent'),
+  ...text('texte', 'accent-doux'),
+  ...text('accent', 'accent-doux'),
+  ...control('focus', 'surface', 'fenetre'),
+  ...control('ligne-forte', 'surface'),
+  ...text('danger', 'surface', 'danger-doux'),
+  ...text('sur-danger', 'danger'),
+  ...text('attention', 'surface', 'attention-doux'),
+  ...text('succes', 'surface', 'succes-doux'),
+  ...text('info', 'surface', 'info-doux'),
+  ...text('texte', 'danger-doux', 'attention-doux', 'info-doux', 'succes-doux')
+]
+
+export interface RoleFailure extends RolePair {
+  ratio: number
+}
+
+/** The pairs of a set of roles that do not reach their ratio, with the ratio they have. */
+export function roleFailures(roles: ThemeRoles): RoleFailure[] {
+  return ROLE_PAIRS.flatMap((pair) => {
+    const ratio = contrastRatio(roles[pair.fg], roles[pair.bg])
+    return ratio < pair.min ? [{ ...pair, ratio }] : []
+  })
+}
+
+// ---------- the walk of lightness (the same as the colour of a space) ----------
+
+/** What the walk asks beyond the ratio itself: the engine rounds a colour to a whole channel, which can cost a hundredth. */
+const MARGIN = 0.01
+/** The share of lightness a step moves: tokens.py `adjust_until`. */
+const STEP = 0.01
+const STEPS = 100
+
+/**
+ * The colour nearest to `color` (same hue and saturation, lightness moved by a hundredth at a time, lighter or darker) that reaches `target` over
+ * every ground. The direction is the one that takes it away from the grounds; the colour itself when it passes already; plain black or white
+ * (whichever reads better) when the walk runs out.
+ */
+export function adjustUntil(color: string, grounds: readonly string[], target: number, darker?: boolean): string {
+  const passes = (candidate: string): boolean => grounds.every((ground) => contrastRatio(candidate, ground) >= target + MARGIN)
+  if (grounds.every((ground) => contrastRatio(color, ground) >= target)) return color
+  const hsl = hexToHsl(color)
+  // Away from the grounds: darker over light ones, lighter over dark ones (the middle of the scale is about 0.18 of relative luminance).
+  const toDark = darker ?? grounds.reduce((sum, ground) => sum + contrastRatio('#000000', ground) - contrastRatio('#ffffff', ground), 0) > 0
+  const step = toDark ? -STEP : STEP
+  for (let i = 1; i <= STEPS; i++) {
+    const candidate = hslToHex({ ...hsl, l: clamp(hsl.l + step * i, 0, 1) })
+    if (passes(candidate)) return candidate
+  }
+  const worst = (candidate: string): number => Math.min(...grounds.map((ground) => contrastRatio(candidate, ground)))
+  return worst('#000000') >= worst('#ffffff') ? '#000000' : '#ffffff'
+}
+
+/** `#rrggbb` of a role as upper case, which is how the stylesheet and the handoff write them. */
+const upper = (hex: string): string => hex.toUpperCase()
+
+// ---------- the derivation ----------
+
+export interface ThemeRoleSource {
+  fenetre: string
+  surface?: string
+  texte?: string
+  accent?: string
+}
+
+const lightnessGap = (scheme: Scheme, name: RoleName): number => hexToHsl(DEFAULT_ROLES[scheme][name]).l - hexToHsl(DEFAULT_ROLES[scheme].fenetre).l
+
+/** A role placed at the gap of lightness the default theme has between it and `fenetre`, on the hue and saturation of `from`. */
+function atGap(from: string, scheme: Scheme, name: RoleName): string {
+  const { h, s, l } = hexToHsl(from)
+  return upper(hslToHex({ h, s, l: clamp(l + lightnessGap(scheme, name), 0, 1) }))
+}
+
+/** A soft ground (« doux ») for an intention: the hue of the intention at the gap, and the saturation, of the default theme. */
+function soft(hue: string, scheme: Scheme, name: RoleName, fenetre: string): string {
+  const own = hexToHsl(hue)
+  const reference = hexToHsl(DEFAULT_ROLES[scheme][name])
+  return upper(hslToHex({ h: own.h, s: reference.s, l: clamp(hexToHsl(fenetre).l + lightnessGap(scheme, name), 0, 1) }))
+}
+
+/**
+ * The roles of a theme, before any repair: what the theme gives, and for the rest the default ones, or the default gaps of lightness from `fenetre`.
+ * The intentions (danger, attention, succès, info) keep their colours of the default theme: they mean the same in every theme.
+ */
+export function deriveRoles(source: ThemeRoleSource, scheme: Scheme): ThemeRoles {
+  const base = DEFAULT_ROLES[scheme]
+  const fenetre = upper(source.fenetre)
+  const accent = upper(source.accent ?? base.accent)
+  const roles: ThemeRoles = { ...base, fenetre, accent }
+  roles.surface = upper(source.surface ?? atGap(fenetre, scheme, 'surface'))
+  roles['surface-2'] = atGap(fenetre, scheme, 'surface-2')
+  roles.ligne = atGap(fenetre, scheme, 'ligne')
+  roles['ligne-forte'] = atGap(fenetre, scheme, 'ligne-forte')
+  if (source.texte) roles.texte = upper(source.texte)
+  roles.focus = source.accent ? accent : base.focus
+  for (const [ground, intention] of [['accent-doux', 'accent'], ['danger-doux', 'danger'], ['attention-doux', 'attention'], ['succes-doux', 'succes'], ['info-doux', 'info']] as const) {
+    roles[ground] = soft(roles[intention], scheme, ground, fenetre)
+  }
+  return roles
+}
+
+/** The roles a theme is rendered with: a ready theme gives the background and the accent of its palette; any other theme, the colour of its background. */
+export function sourceOfTheme(theme: SpaceTheme, appearance: Scheme): ThemeRoleSource {
+  const ready = readyThemeOf(theme)
+  return ready ? { fenetre: ready.background, accent: ready.accent } : { fenetre: backgroundColors(theme, appearance)[0]! }
+}
+
+export const rawRolesOf = (theme: SpaceTheme, appearance: Scheme): ThemeRoles => deriveRoles(sourceOfTheme(theme, appearance), appearance)
+
+// ---------- the repair ----------
+
+/** The foregrounds repaired, in the order that leaves the grounds they stand on as they are: the grounds are never moved. */
+const REPAIRED: readonly RoleName[] = ['texte', 'texte-2', 'texte-3', 'texte-inverse', 'accent', 'focus', 'ligne-forte', 'danger', 'attention', 'succes', 'info']
+/** The text on a plain colour (a button): the default one where it reads, else plain black or white. Chosen once the colour under it is final. */
+const ON_COLOR: ReadonlyArray<readonly [RoleName, RoleName]> = [['sur-accent', 'accent'], ['sur-danger', 'danger']]
+
+/**
+ * The roles with every failing pair repaired, and the roles that moved. A set of roles that passes comes back as it is (same values, nothing listed).
+ * `roleFailures(fixRoles(r).roles)` is empty for the roles of a theme: the walk ends on black or white, one of which reads at 4.58:1 on any ground,
+ * and the grounds of a theme are all light or all dark.
+ */
+export function fixRoles(raw: ThemeRoles): { roles: ThemeRoles; changed: RoleName[] } {
+  const roles: ThemeRoles = { ...raw }
+  for (const name of REPAIRED) {
+    const pairs = ROLE_PAIRS.filter((pair) => pair.fg === name)
+    roles[name] = upper(adjustUntil(roles[name], pairs.map((pair) => roles[pair.bg]), Math.max(...pairs.map((pair) => pair.min))))
+  }
+  for (const [name, ground] of ON_COLOR) {
+    const candidates = [roles[name], '#FFFFFF', '#000000']
+    roles[name] = candidates.find((candidate) => contrastRatio(candidate, roles[ground]) >= AA_TEXT + MARGIN) ?? '#000000'
+  }
+  const changed = ROLE_NAMES.filter((name) => roles[name] !== raw[name])
+  return { roles, changed }
+}
+
+/**
+ * What a theme is rendered with (its roles, repaired), the roles that moved, and the pairs the raw roles failed: the theme did not read as it came
+ * (a ready theme ships remapped, so these are the changes the remap makes; an import would be corrected the same way).
+ */
+export function themeRoles(theme: SpaceTheme, appearance: Scheme): { roles: ThemeRoles; failures: RoleFailure[]; changed: RoleName[] } {
+  const raw = rawRolesOf(theme, appearance)
+  return { ...fixRoles(raw), failures: roleFailures(raw) }
+}
+
+/**
+ * The six names the stylesheet of today already uses with other values (ui-tokens.css: they take the new value inside `.lu` only). A theme gives
+ * its value for them as `--theme-<name>`, which `.lu` reads before its own: written as `--surface` on the window, it would recolour the whole old interface.
+ */
+export const SHARED_NAMES: readonly RoleName[] = ['surface', 'surface-2', 'accent', 'focus', 'danger', 'info']
+
+/** The CSS custom properties of the roles (`--fenetre`, `--texte`...), as a style gives them; the six shared names go by `--theme-<name>`. */
+export function roleVars(roles: ThemeRoles): Record<string, string> {
+  return Object.fromEntries(ROLE_NAMES.map((name) => [SHARED_NAMES.includes(name) ? `--theme-${name}` : `--${name}`, roles[name]]))
+}
+
+const varsOfTheme = new WeakMap<SpaceTheme, Partial<Record<Scheme, Record<string, string>>>>()
+
+/**
+ * The roles a window is given for the theme of its space: those of a ready theme (one of the twenty, § 15), repaired. Any other theme keeps the
+ * tokens of the stylesheet: the colour of its space reaches the interface through `--espace`, not through the roles.
+ */
+export function readyThemeRoleVars(theme: SpaceTheme, appearance: Scheme): Record<string, string> {
+  // The window asks at every render: a theme object is the same until it is edited, and finding the ready theme it is encodes all twenty.
+  const known = varsOfTheme.get(theme)?.[appearance]
+  if (known) return known
+  const vars = readyThemeOf(theme) ? roleVars(themeRoles(theme, appearance).roles) : {}
+  varsOfTheme.set(theme, { ...varsOfTheme.get(theme), [appearance]: vars })
+  return vars
+}

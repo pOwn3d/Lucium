@@ -9,6 +9,7 @@ import { sidebarPlacement } from '@shared/window-sidebar'
 import { drawnLook, isTranslucent, pageMargin, windowLookVars } from '@shared/window-look'
 import { zoomMark } from '@shared/site-zoom'
 import { resolveAppearance, themeVars } from '@shared/theme'
+import { readyThemeRoleVars } from '@shared/theme-roles'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator, toolbarKeys, type ToolbarKeys } from '@shared/keybindings'
 import { showsNotesListButton } from '@shared/notes'
 import { readableButtonMode, type ReadableMode } from '@shared/readable-mode'
@@ -276,7 +277,8 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
   // The side and the shape of this window's sidebar: its own choice (« Barre de cette fenêtre »), else the setting, which is the side of new windows.
   const { right, docked } = sidebarPlacement(state.settings, snapshot.windowSidebar)
   const appearance = resolveAppearance(space.theme, systemDark)
-  const style = { ...themeVars(space.theme, appearance), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform)) } as CSSProperties
+  // The twenty ready themes also give the roles of the new interface (repaired to their contrasts); any other theme leaves them to the stylesheet.
+  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform)) } as CSSProperties
   const margin = pageMargin(state.settings)
   // Classes only for a window that was changed: the default window has none of them.
   const look = `${isTranslucent(drawnLook(state.settings, snapshot.platform)) ? ' translucent' : ''}${state.settings.cardOutline ? ' outlined' : ''}`
