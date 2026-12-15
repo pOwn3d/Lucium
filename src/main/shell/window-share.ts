@@ -3,7 +3,7 @@
 // passage mode sends the clicks of the view to the shared window (Accessibility, see window-share-native.ts). The frames stay in memory: nothing
 // is recorded, written to disk or sent. Built by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only (main/index.ts).
 
-import { BrowserWindow, app, desktopCapturer, globalShortcut, ipcMain, session, systemPreferences, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { BrowserWindow, app, desktopCapturer, globalShortcut, ipcMain, session, systemPreferences, webContents, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import {
   WINDOW_SHARE_CHANNEL,
   capturableWindows,
@@ -25,6 +25,9 @@ import type { NativeAccess } from './window-share-native'
 import { t } from '@shared/i18n'
 import { isFromSurface, sourceForView } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
+import { COMMAND_WIDTH, giveFocusBack, hideFromSwitchers, keepAbove, paletteWindowOptions, type Opener } from './share-palette-window'
+
+export { COMMAND_WIDTH }
 
 /** The session of the view window: in memory (no `persist:` prefix), and used by that window alone. */
 const VIEW_PARTITION = 'window-share-view'
@@ -70,11 +73,10 @@ function nativeIds(windows: ReadonlyArray<BrowserWindow | null>): Set<string> {
   return ids
 }
 
-/** The width of the command window, the annotation palette of the share (design handoff § 14: a popover of 280 px). */
-export const COMMAND_WIDTH = 280
-
 export class WindowShare {
   private command: BrowserWindow | null = null
+  /** What had the keyboard when the palette was opened; it gets it back when the palette closes. */
+  private opener: Opener | null = null
   private view: BrowserWindow | null = null
   /** The window the view shows; the display-media handler grants this one and nothing else. */
   private source: ShareSource | null = null
@@ -114,6 +116,10 @@ export class WindowShare {
     ipcMain.handle(WINDOW_SHARE_CHANNEL.stop, (event: IpcMainInvokeEvent): void => {
       if (this.fromCommand(event)) this.stop()
     })
+    // The palette has no title bar: its close button and Escape ask for the closing here. Only the palette itself may (the view and every other page are refused).
+    ipcMain.handle(WINDOW_SHARE_CHANNEL.close, (event: IpcMainInvokeEvent): void => {
+      if (this.fromCommand(event)) this.close()
+    })
     // The brush is checked against the palette before it goes anywhere: a value outside it is dropped.
     ipcMain.handle(WINDOW_SHARE_CHANNEL.brush, (event: IpcMainInvokeEvent, brush: unknown): void => {
       if (this.fromCommand(event) && isBrush(brush)) this.setBrush(brush)
@@ -152,23 +158,27 @@ export class WindowShare {
       existing.focus()
       return
     }
+    // The keyboard is given back to this window (and the page inside it) when the palette closes. Read before the new window takes it.
+    this.opener = { win: BrowserWindow.getFocusedWindow(), contents: webContents.getFocusedWebContents() }
     const win = new BrowserWindow({
-      // The annotation palette is a Lucium popover of 280 px (design handoff § 14), tall enough for every section of it (renderer/window-share-command.html).
-      width: COMMAND_WIDTH,
-      height: 640,
-      resizable: false,
-      maximizable: false,
-      fullscreenable: false,
-      show: false,
+      // A popover of Lucium without a frame (design handoff § 14), tall enough for every section of it (renderer/window-share-command.html).
+      ...paletteWindowOptions(640),
       title: t('window-share.titre-commande'),
       webPreferences: { preload: this.deps.preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
     })
+    keepAbove(win)
+    hideFromSwitchers(win, this.deps.platform ?? process.platform)
     this.command = win
     win.once('ready-to-show', () => win.show())
     // Closing the command window ends the share: nothing is left shared without its controls.
     win.on('closed', () => {
       this.command = null
+      const view = this.view
       this.stop()
+      // After the stop, which closes the view: what had the keyboard before the palette gets it back, as a window with a title bar leaves it.
+      const opener = this.opener
+      this.opener = null
+      giveFocusBack(opener, [view, win])
     })
     this.deps.load(win.webContents, 'window-share-command', { lang: this.deps.language() })
   }

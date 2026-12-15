@@ -5940,6 +5940,7 @@ export const fr = {
   'window-share.epaisseur-epaisse': 'Épaisse',
   'window-share.epaisseur-fine': 'Fine',
   'window-share.epaisseur-moyenne': 'Moyenne',
+  'window-share.fermer-palette': 'Fermer la palette',
   'window-share.fenetre-a-partager': 'Fenêtre à partager',
   'window-share.fenetre-annotee': 'Fenêtre annotée',
   'window-share.fenetre-du-partage': 'Cette fenêtre fait partie du partage et ne peut pas être partagée.',

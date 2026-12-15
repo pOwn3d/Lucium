@@ -12,6 +12,8 @@ const electron = vi.hoisted(() => ({
   unregister: vi.fn(),
   /** The annotation of a page (this application) holds ⌥⌘P: `isRegistered` says yes. */
   own: { value: false },
+  /** What has the keyboard when the palette is opened: a window and a page inside it (or nothing). */
+  focused: { win: null as unknown, contents: null as unknown },
   windows: [] as Array<{ webContents: WebContentsMock; title?: string; destroyed: boolean; close(): void; getMediaSourceId(): string }>
 }))
 
@@ -40,9 +42,15 @@ vi.mock('electron', () => {
     webContents: WebContentsMock
     title?: string
     width?: number
+    options: Record<string, unknown> = {}
+    onTop: unknown[] = []
     destroyed = false
     private listeners = new Map<string, Array<() => void>>()
+    static getFocusedWindow(): unknown {
+      return electron.focused.win
+    }
     constructor(options: { title?: string; width?: number }) {
+      this.options = options
       this.title = options.title
       this.width = options.width
       const loads: Array<() => void> = []
@@ -69,6 +77,11 @@ vi.mock('electron', () => {
     }
     show(): void {}
     focus(): void {}
+    setAlwaysOnTop(...args: unknown[]): void {
+      this.onTop = args
+    }
+    setExcludedFromShownWindowsMenu = vi.fn()
+    setHiddenInMissionControl = vi.fn()
     restore(): void {}
     isMinimized(): boolean {
       return false
@@ -92,6 +105,7 @@ vi.mock('electron', () => {
       on: (channel: string, handler: (...args: any[]) => any) => electron.listeners.set(channel, handler)
     },
     app: { focus: electron.focus },
+    webContents: { getFocusedWebContents: () => electron.focused.contents },
     globalShortcut: { register: electron.register, unregister: electron.unregister, isRegistered: () => electron.own.value },
     session: { fromPartition: () => ({ setDisplayMediaRequestHandler: electron.setDisplayMediaRequestHandler }) },
     systemPreferences: { getMediaAccessStatus: () => electron.status.value }
@@ -149,6 +163,8 @@ beforeEach(() => {
   electron.register.mockReset().mockReturnValue(true)
   electron.unregister.mockReset()
   electron.own.value = false
+  electron.focused.win = null
+  electron.focused.contents = null
   native.trusted.mockReset().mockReturnValue(true)
   native.window.mockReset().mockReturnValue({ bounds: { x: 0, y: 0, width: 1440, height: 900 }, pid: 4242 })
   native.onScreen.mockReset().mockReturnValue(true)
@@ -160,6 +176,65 @@ describe('the command window', () => {
   it('opens as the annotation palette of the share, 280 px wide (design handoff § 14)', () => {
     openShare()
     expect((electron.windows[0] as unknown as { width?: number }).width).toBe(280)
+  })
+
+  it('is a popover without a frame (§ 14): no title bar, not in the taskbar, not minimizable, above the other windows', () => {
+    openShare()
+    const win = electron.windows[0] as unknown as { options: Record<string, unknown>; onTop: unknown[] }
+    expect(win.options).toMatchObject({ frame: false, skipTaskbar: true, minimizable: false, resizable: false, movable: true })
+    expect(win.onTop).toEqual([true, 'floating'])
+  })
+
+  it('leaves the lists of windows of macOS (Window menu, Mission Control) and does not touch them elsewhere', () => {
+    openShare()
+    const mac = electron.windows[0] as unknown as { setExcludedFromShownWindowsMenu: ReturnType<typeof vi.fn>; setHiddenInMissionControl: ReturnType<typeof vi.fn> }
+    expect(mac.setExcludedFromShownWindowsMenu).toHaveBeenCalledWith(true)
+    expect(mac.setHiddenInMissionControl).toHaveBeenCalledWith(true)
+    electron.windows.length = 0
+    openShare([privateWindow], async () => nativeAccess(), 'win32')
+    const other = electron.windows[0] as unknown as { setExcludedFromShownWindowsMenu: ReturnType<typeof vi.fn> }
+    expect(other.setExcludedFromShownWindowsMenu).not.toHaveBeenCalled()
+  })
+})
+
+describe('closing the palette (it has no title bar: its button and Escape ask the main process)', () => {
+  it('closes the palette and ends the share when the palette asks', async () => {
+    const { share, call } = openShare()
+    await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
+    expect(share.isSharing()).toBe(true)
+    await call(WINDOW_SHARE_CHANNEL.close)
+    expect((electron.windows[0] as unknown as { destroyed: boolean }).destroyed).toBe(true)
+    expect(share.isSharing()).toBe(false)
+  })
+
+  it('refuses the closing asked by any other page, the view of the share included', async () => {
+    const { share, call } = openShare()
+    await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
+    const view = electron.windows[1]!
+    await electron.handlers.get(WINDOW_SHARE_CHANNEL.close)!(fromMain(view.webContents.id))
+    await electron.handlers.get(WINDOW_SHARE_CHANNEL.close)!(fromMain(9999))
+    expect((electron.windows[0] as unknown as { destroyed: boolean }).destroyed).toBe(false)
+    expect(share.isSharing()).toBe(true)
+  })
+
+  it('gives the keyboard back to the window and the page that had it before the palette opened', () => {
+    const opener = { isDestroyed: () => false, focus: vi.fn() }
+    const page = { isDestroyed: () => false, focus: vi.fn() }
+    electron.focused.win = opener
+    electron.focused.contents = page
+    const { share } = openShare()
+    expect(opener.focus).not.toHaveBeenCalled()
+    share.close()
+    expect(opener.focus).toHaveBeenCalledTimes(1)
+    expect(page.focus).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not give the keyboard back to a window that is gone', () => {
+    const opener = { isDestroyed: () => true, focus: vi.fn() }
+    electron.focused.win = opener
+    const { share } = openShare()
+    share.close()
+    expect(opener.focus).not.toHaveBeenCalled()
   })
 })
 

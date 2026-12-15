@@ -5930,6 +5930,7 @@ export const en: Record<MessageKey, string> = {
   'window-share.epaisseur-epaisse': 'Thick',
   'window-share.epaisseur-fine': 'Thin',
   'window-share.epaisseur-moyenne': 'Medium',
+  'window-share.fermer-palette': 'Close the palette',
   'window-share.fenetre-a-partager': 'Window to share',
   'window-share.fenetre-annotee': 'Annotated Window',
   'window-share.fenetre-du-partage': 'This window is part of the share and cannot be shared.',

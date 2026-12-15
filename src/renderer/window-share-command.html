@@ -12,6 +12,7 @@
       <header class="ws-head">
         <h1 id="window-share-title" class="ws-title"></h1>
         <p id="window-share-pill" class="ws-pill"></p>
+        <button id="window-share-close" type="button" class="ws-icon-button"></button>
       </header>
 
       <section class="ws-section" aria-labelledby="window-share-label">
@@ -80,6 +81,10 @@
         font: var(--t-texte) / 1.4 var(--police);
         overflow: auto;
         user-select: none;
+        /* The window has no frame: the border takes the place of its edge, on the systems that draw no shadow around a window. */
+        box-sizing: border-box;
+        min-height: 100vh;
+        border: 1px solid var(--ligne-forte);
       }
       .window-share-command [hidden] {
         display: none !important;
@@ -99,6 +104,13 @@
         border-bottom: 1px solid var(--ligne);
         margin: 0 calc(-1 * var(--e-3));
         padding: 0 var(--e-3);
+      }
+      /* The header is the handle of the window (it has no title bar): the hand drags it, and its buttons stay buttons. */
+      .ws-head {
+        -webkit-app-region: drag;
+      }
+      .ws-head button {
+        -webkit-app-region: no-drag;
       }
       .ws-title {
         margin: 0;

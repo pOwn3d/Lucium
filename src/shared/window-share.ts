@@ -18,6 +18,8 @@ export const WINDOW_SHARE_CHANNEL = {
   list: 'window-share:list',
   start: 'window-share:start',
   stop: 'window-share:stop',
+  /** Command window to main: close the palette (its button, or Escape); it has no title bar to close it by. */
+  close: 'window-share:close',
   state: 'window-share:state',
   /** Command window to main: the brush the drawing uses (checked against the palette in main). */
   brush: 'window-share:brush',
@@ -96,6 +98,8 @@ export interface WindowShareApi {
   list(): Promise<ShareList>
   start(id: string): Promise<ShareStart>
   stop(): Promise<void>
+  /** Closes the palette, which ends the share (nothing stays shared without its controls). */
+  close(): Promise<void>
   onState(listener: (state: ShareState) => void): () => void
   setBrush(brush: Brush): Promise<void>
   edit(command: EditCommand): Promise<void>

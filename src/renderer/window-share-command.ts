@@ -25,6 +25,7 @@ const api = (window as unknown as { luciumShare: WindowShareApi }).luciumShare
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 const title = $<HTMLHeadingElement>('window-share-title')
 const pill = $<HTMLParagraphElement>('window-share-pill')
+const closeButton = $<HTMLButtonElement>('window-share-close')
 const label = $<HTMLLabelElement>('window-share-label')
 const select = $<HTMLSelectElement>('window-share-windows')
 const status = $<HTMLParagraphElement>('window-share-status')
@@ -109,7 +110,7 @@ const WIDTH_BAR: Record<DrawWidth, number> = { 2: 2, 5: 5, 10: 10 }
  * The icons: one family, 16 px on a 16 grid, drawn with the stroke of the tokens (--icon-stroke). Each icon is a list of paths; no image is
  * loaded and no text is parsed, so the page needs nothing outside itself.
  */
-const ICONS: Record<DrawTool | 'refresh' | 'undo' | 'redo' | 'clear', readonly string[]> = {
+const ICONS: Record<DrawTool | 'refresh' | 'undo' | 'redo' | 'clear' | 'close', readonly string[]> = {
   select: ['M3.5 2.5l8.5 5.2-3.7 1 2.2 3.8-1.6.9-2.2-3.8-2.7 2.5z'],
   pen: ['M10.8 2.7l2.5 2.5L6 12.5 3.5 13l.5-2.5z', 'M9.4 4.1l2.5 2.5'],
   highlighter: ['M4.2 10.8l5.6-6.3 2.6 2.3-5.6 6.3H4.2z', 'M3 13.8h10'],
@@ -122,6 +123,7 @@ const ICONS: Record<DrawTool | 'refresh' | 'undo' | 'redo' | 'clear', readonly s
   refresh: ['M13 8a5 5 0 1 1-1.6-3.7', 'M13 2.8v3h-3'],
   undo: ['M5.5 4.2L2.8 7l2.7 2.8', 'M3 7h6.3a3.5 3.5 0 0 1 0 7H7'],
   redo: ['M10.5 4.2L13.2 7l-2.7 2.8', 'M13 7H6.7a3.5 3.5 0 0 0 0 7H9'],
+  close: ['M4 4l8 8', 'M12 4l-8 8'],
   clear: ['M3 4.5h10', 'M6.2 4.5V3h3.6v1.5', 'M4.5 4.5l.6 8.5h5.8l.6-8.5']
 }
 
@@ -256,6 +258,11 @@ async function listWindows(): Promise<void> {
   toggle.disabled = sharing === null && select.options.length === 0
 }
 
+/** Closes the palette (and so ends the share, as closing its window always did). */
+async function closePalette(): Promise<void> {
+  await request('the close', () => api.close())
+}
+
 async function startOrStop(): Promise<void> {
   if (sharing) {
     // « Partage arrêté » is said once the stop was done: a stop that failed says so instead.
@@ -283,6 +290,9 @@ capEdit.textContent = t('window-share.section-edition')
 noticeText.textContent = t('window-share.fenetre-masquee')
 labelled(refresh, 'refresh', t('window-share.actualiser'), true)
 refresh.addEventListener('click', () => void listWindows())
+// The palette has no title bar: this button and Escape close it, through the main process, which also ends the share and gives the keyboard back.
+labelled(closeButton, 'close', t('window-share.fermer-palette'), true)
+closeButton.addEventListener('click', () => void closePalette())
 toggle.addEventListener('click', () => void startOrStop())
 switchButton.textContent = t('window-share.changer-fenetre')
 switchButton.addEventListener('click', () => void showWindow())
@@ -317,6 +327,13 @@ api.onState((state: ShareState) => {
 })
 // The same keys as in the view window, for the edits of the whole picture (the view handles the deletion of the selection itself).
 document.addEventListener('keydown', (event) => {
+  // Escape closes the palette, as it closes every surface (§ 16). Not while a field of the page already used it (an open list of windows takes the key itself),
+  // and not while an input method composes a text.
+  if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing) {
+    event.preventDefault()
+    void closePalette()
+    return
+  }
   const action = shortcutOf(event)
   if (action === 'undo' || action === 'redo' || action === 'clear') {
     event.preventDefault()

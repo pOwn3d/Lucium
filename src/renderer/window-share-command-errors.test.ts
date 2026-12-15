@@ -15,6 +15,8 @@ const gone = (): Promise<never> => Promise.reject(new Error('the main process di
 let api: { [K in keyof WindowShareApi]: ReturnType<typeof vi.fn<WindowShareApi[K]>> }
 let tell: (state: ShareState) => void = () => undefined
 let logged: ReturnType<typeof vi.spyOn>
+/** The listeners the script puts on the document: removed after each test, or the script of an earlier test would still answer a key (the page has one script). */
+const onDocument: Array<[string, EventListenerOrEventListenerObject]> = []
 
 /** The page with its script run, as the window loads it. */
 async function page(): Promise<void> {
@@ -34,6 +36,11 @@ const press = async (id: string): Promise<void> => {
 const FAILED = (): string => t('window-share.demande-echouee')
 
 beforeEach(() => {
+  const addListener = document.addEventListener.bind(document)
+  vi.spyOn(document, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+    onDocument.push([type, listener])
+    addListener(type, listener, options)
+  })
   setLanguage('fr')
   // The document of the tests has no `Option` constructor, which the script builds the list of the windows with: the same element, made the long way.
   vi.stubGlobal('Option', function (text: string, value: string) {
@@ -47,6 +54,7 @@ beforeEach(() => {
     list: vi.fn(async () => ({ ok: true as const, windows: [{ id: 'window:1', name: 'Notes' }] })),
     start: vi.fn(async () => ({ ok: true as const })),
     stop: vi.fn(async () => undefined),
+    close: vi.fn(async () => undefined),
     onState: vi.fn((listener: (state: ShareState) => void) => {
       tell = listener
       return () => undefined
@@ -59,6 +67,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  for (const [type, listener] of onDocument.splice(0)) document.removeEventListener(type, listener)
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
@@ -143,5 +152,47 @@ describe('an error of the page that nothing caught', () => {
     Object.defineProperty(event, 'reason', { value: new Error('lost') })
     window.dispatchEvent(event)
     expect(logged).toHaveBeenCalledWith('[ui] a promise was rejected and nothing handled it:', expect.stringContaining('lost'))
+  })
+})
+
+describe('closing the palette (it has no title bar)', () => {
+  const key = (init: KeyboardEventInit): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+    document.dispatchEvent(event)
+    return event
+  }
+
+  it('asks the main process to close when its button is pressed, and the button is named', async () => {
+    await page()
+    const button = document.getElementById('window-share-close')!
+    expect(button.getAttribute('aria-label')).toBe(t('window-share.fermer-palette'))
+    expect(button.title).toBe(button.getAttribute('aria-label'))
+    await press('window-share-close')
+    expect(api.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks the main process to close on Escape', async () => {
+    await page()
+    key({ key: 'Escape' })
+    await turn()
+    expect(api.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves Escape to what already used it, and to an input method that composes a text', async () => {
+    await page()
+    const used = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    used.preventDefault()
+    document.dispatchEvent(used)
+    key({ key: 'Escape', isComposing: true })
+    await turn()
+    expect(api.close).not.toHaveBeenCalled()
+  })
+
+  it('says and logs a closing that fails', async () => {
+    api.close.mockImplementation(gone)
+    await page()
+    await press('window-share-close')
+    expect(status()).toBe(FAILED())
+    expect(logged).toHaveBeenCalledWith('[ui] the command window of the share: the close failed:', expect.stringContaining('the main process did not answer'))
   })
 })

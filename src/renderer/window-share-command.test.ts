@@ -22,6 +22,15 @@ describe('the command window', () => {
     expect(read.filter((id) => !ids.has(id))).toEqual([])
   })
 
+  it('has a header the hand drags (the window has no title bar), with its close button, which stays a button', () => {
+    const rules = rulesOf(commandHtml)
+    const head = rules.filter(({ selector }) => selector === '.ws-head').map(({ body }) => body).join(';')
+    const buttons = rules.find(({ selector }) => selector === '.ws-head button')
+    expect(head).toMatch(/-webkit-app-region:\s*drag/)
+    expect(buttons?.body).toMatch(/-webkit-app-region:\s*no-drag/)
+    expect(commandHtml).toMatch(/<header class="ws-head">[\s\S]*id="window-share-close"[\s\S]*<\/header>/)
+  })
+
   it('shows the notice of the source in its page, hidden until it is needed', () => {
     expect(commandHtml).toMatch(/id="window-share-notice"[^>]*\shidden/)
   })
