@@ -75,7 +75,21 @@ function insideLabel(source: string, tag: Tag): boolean {
   return before.lastIndexOf('<label') > before.lastIndexOf('</label>')
 }
 
-export function unnamedControls(file: string, source: string): string[] {
+/**
+ * The source with its comments blanked out, the line breaks kept so that a line found is still the line of the file: a line that is a `//` comment, a
+ * block that opens a line with `/*`, and a JSX comment `{/* … *\/}`. The header of a template shows its use in comments (`<input … />`), which is no
+ * control. A `//` after code on the same line is left alone: it may be the start of an address in a string.
+ */
+export function withoutComments(source: string): string {
+  const blank = (text: string): string => text.replace(/[^\n]/g, ' ')
+  return source
+    .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, blank)
+    .replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, blank)
+    .replace(/^[ \t]*\/\/.*$/gm, blank)
+}
+
+export function unnamedControls(file: string, code: string): string[] {
+  const source = withoutComments(code)
   const problems: string[] = []
   const at = (tag: Tag, what: string) => problems.push(`${file}:${tag.line} ${what}`)
   for (const tag of tagsOf(source, ['button'])) {
@@ -145,7 +159,9 @@ describe('what a name or a state of the sidebar is made of', () => {
   it('names a favourite and a space by their title, not by the letter or the emoji they show', () => {
     const sidebar = read('Sidebar.tsx')
     expect(sidebar).toContain('aria-label={f.title}')
-    expect(sidebar).toContain('aria-label={s.name}')
+    // Since the foot of § 5 a space is a dot whose name says where it goes, around the name of the space (« Aller à l’espace {name} »).
+    expect(sidebar).toContain("aria-label={t('sidebar.bottom.space-dot', { name: s.name })}")
+    expect(fr['sidebar.bottom.space-dot']).toBe('Aller à l’espace {name}')
   })
 
   it('makes the command bar a combobox whose chosen result is the one read aloud', () => {
@@ -255,6 +271,13 @@ describe('the scanner itself', () => {
     expect(unnamedControls('K.tsx', `<select className="field"><option>a</option></select>`)).toEqual(['K.tsx:1 <select> has no label'])
     expect(unnamedControls('L.tsx', `<label>Nom <input className="field" /></label>`)).toEqual([])
     expect(unnamedControls('M.tsx', `<label>Nom</label><input className="field" />`)).toEqual(['M.tsx:1 <input> has no label'])
+  })
+
+  it('reads no control in a comment, and keeps the line of the ones below it', () => {
+    const header = `// The use of the template:\n//   <input className="tk-field" … />\n/**\n * footStart={<button …>}\n */\n<div>{/* <img src="a.png" /> */}</div>\n<input className="field" />`
+    expect(unnamedControls('N.tsx', header)).toEqual(['N.tsx:7 <input> has no label'])
+    // A `//` after code is no comment for the scanner: it may be an address.
+    expect(unnamedControls('O.tsx', `<a href="https://exemple.org">x</a><img src="a.png" />`)).toEqual(['O.tsx:1 <img> has no alt (use alt="" for a decorative picture)'])
   })
 
   it('is not fooled by an arrow function or a greater-than sign inside a prop', () => {
