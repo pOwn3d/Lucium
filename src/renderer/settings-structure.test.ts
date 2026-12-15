@@ -114,7 +114,7 @@ const keysIn = (html: string): Set<string> => {
 const withoutEntries = (html: string): string =>
   html
     .replace(/<div class="pref-row subpage-entry"[^>]*><button[\s\S]*?<\/button><\/div>/g, '')
-    .replace(/<section class="pref-section"[^>]*>(?:<h3>(?:(?!<\/h3>)[\s\S])*<\/h3>)?<div class="pref-group[^"]*"><\/div>(?:<p class="pref-note">(?:(?!<\/p>)[\s\S])*<\/p>)?(?:<div class="pref-note pref-note-more">(?:(?!<\/section>)[\s\S])*)?<\/section>/g, '')
+    .replace(/<section class="pref-section"[^>]*>(?:<span id="[^"]*" hidden="">[^<]*<\/span>)?(?:<h3>(?:(?!<\/h3>)[\s\S])*<\/h3>)?<div class="pref-group[^"]*"><\/div>(?:<p class="pref-note">(?:(?!<\/p>)[\s\S])*<\/p>)?(?:<div class="pref-note pref-note-more">(?:(?!<\/section>)[\s\S])*)?<\/section>/g, '')
 
 /** The keys of the rows marked as mirrors of a row of another category (`data-mirror`). */
 const mirrorsIn = (html: string): Set<string> => new Set([...html.matchAll(/data-setting="([^"]*)"[^>]*data-mirror=""/g)].map((match) => match[1]!))
@@ -372,6 +372,9 @@ describe('what the categories draw', () => {
 const settled = (pane: SettingsPage, patch: Partial<Settings> = {}, pass: FoldPass = 'all') =>
   renderToStaticMarkup(createElement(SettingsStateContext.Provider, { value: snapshotWith(patch).state.settings }, createElement(FoldPassContext.Provider, { value: pass }, createElement(CategoryContent, { pane, snapshot: snapshotWith(patch), update: noop, goTo: noop }))))
 
+/** The title of a group drawn, closed by its heading: its « i » button and the popover it opens (SPEC § 8.3) may stand between the two when the group has a text behind it. */
+const titleOf = (title: string): RegExp => new RegExp(`<span class="pref-title">${title}</span>(?:<button type="button" class="pref-learn"(?:(?!</h3>)[\\s\\S])*)?</h3>`)
+
 describe('the top of a page and its fold « Plus de réglages » (shared/settings-placement.ts)', () => {
 
   /**
@@ -379,8 +382,10 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
    * the settings they stand for and the search ids they carry (a group split in two carries its own in each part), and the ids an anchor may name.
    */
   const units = (html: string): string[] => {
-    const clean = html.replace(/ (id|aria-describedby|aria-controls|aria-labelledby|for)="_[^"]*"/g, '')
-    const tags = [...clean.matchAll(/<(?!section\b)[a-z0-9]+[^>]*class="(?:pref-row|pref-callout|pref-buttons|icon-grid|pref-sep|links-text|pref-intro|pref-note)[^"]*"[^>]*>/g)].map((match) => match[0])
+    // The « i » button of a group (SPEC § 8.3) is one unit wherever it stands: in the title of the group, or, when the title is not drawn (a subpage says it
+    // once), on a line of its own. The line is only where it stands, so it is not counted; the button is.
+    const clean = html.replace(/ (id|aria-describedby|aria-controls|aria-labelledby|for)="_[^"]*"/g, '').replace(/<div class="pref-note pref-note-more">(?=<button type="button" class="pref-learn")/g, '')
+    const tags = [...clean.matchAll(/<(?!section\b)[a-z0-9]+[^>]*class="(?:pref-row|pref-callout|pref-buttons|icon-grid|pref-sep|links-text|pref-intro|pref-note|pref-learn)[^"]*"[^>]*>/g)].map((match) => match[0])
     const keys = [...clean.matchAll(/data-setting="([^"]*)"/g)].flatMap((match) => match[1]!.split(' ').map((key) => `key ${key}`))
     const searches = [...clean.matchAll(/data-search="([^"]*)"/g)].map((match) => `search ${match[1]}`)
     const ids = [...clean.matchAll(/ id="([^"]*)"/g)].map((match) => `id ${match[1]}`)
@@ -414,7 +419,8 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
   it('names every section of a fold: a group that waits there has a title, so that the line of the fold can say it', () => {
     for (const snapshot of variants()) {
       for (const pane of SETTINGS_PAGES) {
-        const untitled = [...markup(pane, snapshot, 'more').matchAll(/<section class="pref-section"[^>]*>(?!<h3>)[\s\S]{0,120}/g)].map((match) => match[0])
+        // The title may be preceded by its hidden copy, which names the « i » button of the group (SPEC § 8.3).
+        const untitled = [...markup(pane, snapshot, 'more').matchAll(/<section class="pref-section"[^>]*>(?!(?:<span id="[^"]*" hidden="">[^<]*<\/span>)?<h3>)[\s\S]{0,120}/g)].map((match) => match[0])
         expect(untitled, pane).toEqual([])
       }
     }
@@ -458,7 +464,8 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
 
   it('sends a group that waits whole to the fold, with its title and its rows; a group of no setting stays at the top', () => {
     const fold = settled('protection', {}, 'more')
-    expect(fold).toContain('<span class="pref-title">Mode de blocage</span></h3>')
+    // The title may be followed by the « i » button of its group (SPEC § 8.3), so it is read up to its span.
+    expect(fold).toContain('<span class="pref-title">Mode de blocage</span>')
     expect(fold.split('<span class="pref-title">Mode de blocage</span>')[1]!.split('</section>')[0]).toContain('data-setting="blockMode"')
     expect(settled('protection', {}, 'page')).not.toContain('Mode de blocage')
     // A group that informs, placed outright in the fold, goes there whole with no count: it holds no setting.
@@ -468,13 +475,13 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
     expect(fold).not.toContain('Listes de filtres')
     expect(settled('protection', {}, 'sub:filterlists')).toContain('data-setting="disabledFilterLists filterUpdateDays customFilterListsEnabled customFilterLists"')
     expect(settled('protection', {}, 'sub:filterlists')).not.toContain('<span class="pref-title">Listes de filtres</span>')
-    expect(settled('protection', {}, 'all')).toContain('<span class="pref-title">Listes de filtres</span></h3>')
-    expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Réseau et listes de filtres</span></h3>')
+    expect(settled('protection', {}, 'all')).toMatch(titleOf('Listes de filtres'))
+    expect(settled('protection', {}, 'page')).toMatch(titleOf('Réseau et listes de filtres'))
     // No title carries a count (SPEC § 8.3: « Langue 2 » is gone): the title is the name and, when the group has a text behind « En savoir plus », its « i ».
-    expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Protection</span></h3>')
-    expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Bloqueur</span></h3>')
-    expect(settled('navigation', {}, 'page')).toContain('<span class="pref-title">Moteur de recherche</span></h3>')
-    expect(settled('tabs', {}, 'page')).toContain('<span class="pref-title">Archivage et organisation</span></h3>')
+    expect(settled('protection', {}, 'page')).toMatch(titleOf('Protection'))
+    expect(settled('protection', {}, 'page')).toMatch(titleOf('Bloqueur'))
+    expect(settled('navigation', {}, 'page')).toMatch(titleOf('Moteur de recherche'))
+    expect(settled('tabs', {}, 'page')).toMatch(titleOf('Archivage et organisation'))
     for (const pane of SETTINGS_PAGES) for (const part of ['page', 'more', 'all'] as const) expect(settled(pane, {}, part), `${pane} ${part}`).not.toContain('pref-count')
   })
 

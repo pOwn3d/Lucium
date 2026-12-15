@@ -212,7 +212,8 @@ describe('the category shown', () => {
   it('says no cost under the blurb of a page: the cost of a feature is said on its line of « Fonctions en option » only', () => {
     for (const pane of ['about', 'protection', 'tabs', 'features']) {
       expect(draw(`#${pane}`), pane).not.toContain('legend-cost')
-      expect(draw(`#${pane}`), pane).not.toContain('<details')
+      // The sections of « Fonctions en option » fold (SPEC § 18.10): that `<details>` is theirs, and the only one a page may draw here.
+      expect(draw(`#${pane}`).replace(/<details class="feature-fold"/g, ''), pane).not.toContain('<details')
     }
   })
 
@@ -346,7 +347,8 @@ describe('the list of categories', () => {
 
 // The scale of the sheet: the title 22 px, the groups 17 px with a rule and a count, the hints 12 px; tokens only, so that the dark scheme follows.
 describe('the sheet', () => {
-  const rule = (selector: string): string => new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(settingsCss)?.[1] ?? ''
+  // The rule of a selector as written on its own (not the one of a descendant or a state of it: `.a[x] .b {}` is no rule of `.b`).
+  const rule = (selector: string): string => new RegExp(`(?:^|\\n|\\})\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(settingsCss)?.[1] ?? ''
 
   it('sets the name of a category at 22 px, the title of a group at 17 px with a rule, the hints at 12 px, from the tokens', () => {
     expect(rule('.settings-pane-title')).toContain('font-size: var(--t-2xl)')
