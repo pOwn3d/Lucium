@@ -86,28 +86,26 @@ export function isFolderPath(value: unknown): value is string {
 
 const isSequence = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 
-/** The settings of the folder, or the defaults (OFF) when they are not right: the paired iPhones of the rest of the file are not lost for a part that is not ours. */
+/**
+ * The settings of the folder, or the defaults (OFF) when there are none. Settings that are not right THROW, like any other part of the file: the file is then set aside and the
+ * person told (`SyncStore.read`). Starting the folder again from its defaults on its own would forget the identifier (the next one is another file in the folder, one of the
+ * four), the sequences (a file of the past is taken again) and the Macs seen, without a word.
+ */
 function readMacFolder(value: unknown): MacFolderConfig {
   if (value === undefined) return folderDefaults()
-  try {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('not an object')
-    const { enabled, path, sealedId, sequence, seen } = value as Record<string, unknown>
-    if (typeof enabled !== 'boolean') throw new Error('the switch is not a boolean')
-    if (path !== null && !isFolderPath(path)) throw new Error('the folder is not an absolute path')
-    if (sealedId !== null && (typeof sealedId !== 'string' || sealedId.length > SEALED_ID_MAX_CHARS || !/^[A-Za-z0-9+/]+={0,2}$/.test(sealedId))) throw new Error('the sealed identifier is not base64')
-    if (!isSequence(sequence)) throw new Error('the sequence is not a whole number')
-    if (typeof seen !== 'object' || seen === null || Array.isArray(seen) || Object.keys(seen).length > MAX_FOLDER_SEEN) throw new Error('seen is not a short record')
-    const kept: Record<string, number> = {}
-    for (const [id, one] of Object.entries(seen)) {
-      if (!DEVICE_ID.test(id) || !isSequence(one)) throw new Error('a sequence seen is not valid')
-      kept[id] = one
-    }
-    return { enabled, path, sealedId, sequence, seen: kept }
-  } catch (error) {
-    // Said, and the folder starts again OFF: the switch never turns itself on from a file it cannot read.
-    console.warn('[sync] the settings of the shared folder are not valid; the folder is switched off:', (error as Error).message)
-    return folderDefaults()
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('the settings of the folder are not an object')
+  const { enabled, path, sealedId, sequence, seen } = value as Record<string, unknown>
+  if (typeof enabled !== 'boolean') throw new Error('the switch of the folder is not a boolean')
+  if (path !== null && !isFolderPath(path)) throw new Error('the folder is not an absolute path')
+  if (sealedId !== null && (typeof sealedId !== 'string' || sealedId.length > SEALED_ID_MAX_CHARS || !/^[A-Za-z0-9+/]+={0,2}$/.test(sealedId))) throw new Error('the sealed identifier is not base64')
+  if (!isSequence(sequence)) throw new Error('the sequence of the folder is not a whole number')
+  if (typeof seen !== 'object' || seen === null || Array.isArray(seen) || Object.keys(seen).length > MAX_FOLDER_SEEN) throw new Error('seen is not a short record')
+  const kept: Record<string, number> = {}
+  for (const [id, one] of Object.entries(seen)) {
+    if (!DEVICE_ID.test(id) || !isSequence(one)) throw new Error('a sequence seen is not valid')
+    kept[id] = one
   }
+  return { enabled, path, sealedId, sequence, seen: kept }
 }
 
 function readPeer(value: unknown): PeerRecord | null {

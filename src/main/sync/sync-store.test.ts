@@ -223,21 +223,33 @@ describe('SyncStore: the shared folder of the Macs', () => {
     expect(store.macFolder().path).toBeNull()
   })
 
-  it('switches the folder OFF, says so and keeps the paired iPhones, when its settings in the file are not right', () => {
-    const { path } = fresh()
+  it.each([
+    ['a folder that is not absolute', (written: Record<string, unknown>) => ({ ...written, path: '../ailleurs' })],
+    ['a switch that is a word', (written: Record<string, unknown>) => ({ ...written, enabled: 'oui' })],
+    ['a Mac seen with a name that is not one', (written: Record<string, unknown>) => ({ ...written, seen: { '../x': 1 } })],
+    ['a negative sequence', (written: Record<string, unknown>) => ({ ...written, sequence: -1 })],
+    ['an identifier that is not base64', (written: Record<string, unknown>) => ({ ...written, sealedId: 'pas du base64 !' })],
+    ['settings that are a list', () => []]
+  ])('moves the file aside and starts again OFF, and does not reset the settings of the folder on its own, for %s', (_name, damage) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { dir, path } = fresh()
     const store = new SyncStore(path)
     store.addPeer(peer(1))
     store.setMacFolderEnabled(true)
-    const written = JSON.parse(readFileSync(path, 'utf8'))
-    for (const macFolder of [{ ...written.macFolder, path: '../ailleurs' }, { ...written.macFolder, enabled: 'oui' }, { ...written.macFolder, seen: { '../x': 1 } }, { ...written.macFolder, sequence: -1 }, { ...written.macFolder, sealedId: 'pas du base64 !' }]) {
-      writeFileSync(path, JSON.stringify({ ...written, macFolder }))
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-      const again = new SyncStore(path)
-      expect(again.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
-      expect(again.peers()).toHaveLength(1)
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('the folder is switched off'), expect.any(String))
-      warn.mockRestore()
-    }
+    store.setMacFolderIdentity('c2VhbGVk')
+    store.recordMacFolderSeen('mac-b', 7)
+    const written = JSON.parse(readFileSync(path, 'utf8')) as { macFolder: Record<string, unknown> }
+    const damaged = damage(written.macFolder)
+    writeFileSync(path, JSON.stringify({ ...written, macFolder: damaged }))
+    const again = new SyncStore(path)
+    expect(again.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+    // Not silently: the file as it was (what it held of the identifier and of the Macs seen) is kept beside, and the log says why.
+    expect(existsSync(path)).toBe(false)
+    const aside = readdirSync(dir).filter((name) => name.startsWith('sync.json'))
+    expect(aside).toHaveLength(1)
+    expect(JSON.parse(readFileSync(join(dir, aside[0] as string), 'utf8'))).toMatchObject({ macFolder: damaged, peers: [expect.objectContaining({ id: 'iphone-1' })] })
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('[sync]'))
+    log.mockRestore()
   })
 
   it('remembers at most 16 other Macs, forgetting the one seen first', () => {
