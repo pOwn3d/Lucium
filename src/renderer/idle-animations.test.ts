@@ -28,9 +28,8 @@ describe('the animations of the window at rest', () => {
     }
   })
 
-  it('still animate the badge, the equalizer and the notes, a few times', () => {
+  it('still animate the badge and the notes, a few times', () => {
     expect(sidebarStatesCss).toMatch(/\.sidebar \.tab-message-badge \{ animation: tab-badge-pulse 2s ease-in-out 2; \}/)
-    expect(sidebarCss).toMatch(/\.sidebar \.equalizer \.bar \{[^}]*animation: sidebar-equalizer 0\.9s ease-in-out 2\.5;/)
     expect(mediaPlayerCss).toMatch(/\.mp-note \{ animation: mp-note-fly 2\.6s ease-out 3; \}/)
   })
 

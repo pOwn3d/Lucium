@@ -82,23 +82,12 @@ export function CapturedGlyph() {
   )
 }
 
-/** What a tab that makes sound shows: three bars that move to the music, or a crossed speaker once it is muted. */
+/**
+ * What a tab that makes sound shows: the speaker with its waves of the icon family, or the same speaker crossed once it is muted.
+ * The two states differ by their shape (waves / slash), not by their tint alone; they replace the three moving bars nobody read as a sound button.
+ */
 export function SpeakerGlyph({ muted }: { muted: boolean }) {
-  if (!muted) {
-    return (
-      <svg className="equalizer" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
-        <rect className="bar b1" x="2.4" y="3" width="2.6" height="10" rx="1.1" />
-        <rect className="bar b2" x="6.7" y="3" width="2.6" height="10" rx="1.1" />
-        <rect className="bar b3" x="11" y="3" width="2.6" height="10" rx="1.1" />
-      </svg>
-    )
-  }
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" {...base} strokeWidth="1.3">
-      <path d="M2.6 6.2h2.2l3.1-2.5c.4-.3.9 0 .9.5v7.6c0 .5-.5.8-.9.5L4.8 9.8H2.6c-.4 0-.7-.3-.7-.7V6.9c0-.4.3-.7.7-.7z" fill="currentColor" stroke="none" />
-      <path d="M11.4 6.2l3 3.6M14.4 6.2l-3 3.6" />
-    </svg>
-  )
+  return <Glyph name={muted ? 'muted' : 'sound'} size={16} className={muted ? 'speaker-muted' : 'speaker-on'} />
 }
 
 /** "Back to the pinned address": an arrow that turns back. */

@@ -80,16 +80,28 @@ describe('a tab row, with the state marks on', () => {
     expect(markup).toContain('aria-label="Notes de réunion, Erreur"')
   })
 
-  it('gives the sound button its bubble ("Couper le son de l’onglet") in place of the slow native title, and the name of its state once muted', () => {
+  it('gives the sound button its bubble ("Couper le son de cet onglet") in place of the slow native title, and the name of its state once muted', () => {
     const playing = row(true, { ...awake, audible: true })
-    expect(playing).toMatch(/class="tab-button tab-sound"[^>]*data-label="Couper le son de l’onglet"/)
+    expect(playing).toMatch(/class="tab-button tab-sound"[^>]*data-label="Couper le son de cet onglet"/)
     expect(playing).not.toMatch(/class="tab-button tab-sound"[^>]*title=/)
-    expect(row(true, { ...awake, muted: true })).toContain('data-label="Réactiver le son de l’onglet"')
+    expect(row(true, { ...awake, muted: true })).toContain('data-label="Réactiver le son de cet onglet"')
+  })
+
+  it('draws the sound button as the speaker of the icon family (waves while it plays, crossed once muted), no longer as three bars', () => {
+    const playing = row(true, { ...awake, audible: true })
+    const muted = row(true, { ...awake, muted: true })
+    expect(playing).toContain('speaker-on')
+    expect(muted).toContain('speaker-muted')
+    // The waves are a second path the crossed speaker does not have; the slash is a path the playing one does not have.
+    expect(playing).toContain('M10.5 6.1a2.6 2.6 0 0 1 0 3.8')
+    expect(muted).toContain('m10.75 6.25 3.5 3.5')
+    expect(playing).not.toContain('m10.75 6.25 3.5 3.5')
+    expect(playing + muted).not.toContain('equalizer')
   })
 
   it('names the sound button by what it does, with its pressed state: a state alone ("Son coupé") does not say that a press brings the sound back', () => {
-    expect(row(true, { ...awake, audible: true })).toMatch(/class="tab-button tab-sound"[^>]*aria-label="Couper le son de l’onglet" aria-pressed="false"/)
-    expect(row(true, { ...awake, muted: true })).toMatch(/class="tab-button tab-sound"[^>]*aria-label="Couper le son de l’onglet" aria-pressed="true"/)
+    expect(row(true, { ...awake, audible: true })).toMatch(/class="tab-button tab-sound"[^>]*aria-label="Couper le son de cet onglet" aria-pressed="false"/)
+    expect(row(true, { ...awake, muted: true })).toMatch(/class="tab-button tab-sound"[^>]*aria-label="Couper le son de cet onglet" aria-pressed="true"/)
   })
 
   it('does not dim the page on screen (as before) and draws nothing for a tab with nothing to tell', () => {
@@ -225,7 +237,7 @@ describe('a tab row, with the state marks off', () => {
     expect(classesOf(markup).filter((name) => name.startsWith('st-'))).toEqual([])
     expect(markup).not.toMatch(/tab-zz|tab-frozen|tab-error-dot|data-label/)
     expect(markup).toContain('aria-label="Notes de réunion"')
-    expect(markup).toMatch(/class="tab-button tab-sound"[^>]*title="Couper le son de l’onglet"/)
+    expect(markup).toMatch(/class="tab-button tab-sound"[^>]*title="Couper le son de cet onglet"/)
     // A sleeping page is dimmed whatever the switch says (it always was), and a frozen one, which it never told apart, too.
     expect(classesOf(markup)).toContain('asleep')
     expect(classesOf(row(false, { ...awake, awake: false, frozen: true }))).toContain('asleep')

@@ -43,9 +43,10 @@
   font-size: var(--t-xs); font-weight: var(--w-semibold); white-space: nowrap; box-shadow: var(--shadow-s); opacity: 0; pointer-events: none; z-index: 6;
 }
 .sidebar .tab-sound[data-label]:hover::after, .sidebar .tab-sound[data-label]:focus-visible::after { opacity: 1; }
-/* At rest the sound button is the state (spec § 5.3): the bars in the glyph colour of the space while the tab plays, the crossed speaker in the second text once muted. */
-.sidebar .tab-sound { color: var(--espace-glyphe, var(--sb-text)); }
-.sidebar .tab-sound[aria-pressed='true'] { color: var(--sb-glyph); }
+/* At rest the sound button is the state (spec § 5.3): the speaker with its waves in the full text of the space while the tab plays; once muted, the crossed speaker
+   in the second text on a tile of its own, so the state is told by the shape, the tint and the tile, not by the colour alone. */
+.sidebar .tab-sound { color: var(--text-on-space); }
+.sidebar .tab-sound[aria-pressed='true'] { color: var(--sb-glyph); background: var(--tile); }
 .sidebar .tab-sound:hover { color: var(--text-on-space); }
 
 /* Failed: a red dot on the icon, the title in the grey of the labels; the words are in the name of the row and in the card. */
