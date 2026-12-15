@@ -271,9 +271,10 @@ describe('the style sheet of the command bar', () => {
     expect(rule(/\.palette:not\(\.cb-little\) \.results$/)).toContain('calc(100vh - var(--cb-top) - 210px)')
   })
 
-  it('keeps the card of a split view inside the window too: the left edge is never negative, and follows the width the card really has', () => {
-    const split = rule(/\.palette\.cb-split:not\(\.cb-little\)$/)
-    expect(split).toContain('left: max(8px, min(calc(50% - 6px), calc(100% - min(var(--cb-width), calc(100% - 16px)) - 8px)))')
+  it('centres the card of a split view like any other card, never pushed to an edge by a rule of its own', () => {
+    // The corner-at-the-middle rule put a wide card (large size, wide shape) flush against the right edge of the window.
+    expect(commandBarCss).not.toMatch(/\.palette\.cb-split[^{]*\{[^}]*\bleft:/)
+    expect(rule(/^body:is\(\.overlay, \.little\) \.palette:not\(\.cb-little\)$/)).toContain('left: max(8px, calc(50% - var(--cb-width) / 2))')
   })
 
   it('leaves the Mini-fenêtre alone: none of its rules reads a variable of the size', () => {

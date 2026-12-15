@@ -41,8 +41,7 @@ body:is(.overlay, .little) .palette:not(.cb-little) {
   -webkit-font-smoothing: antialiased;
 }
 body:is(.overlay, .little) .palette.cb-wide { --cb-width: 720px; }
-/* In a split view the card opens beside the middle of the window, its corner at the centre; a wide card (a large size) is moved left to stay in the window, never beyond its edge. */
-body:is(.overlay, .little) .palette.cb-split:not(.cb-little) { left: max(8px, min(calc(50% - 6px), calc(100% - min(var(--cb-width), calc(100% - 16px)) - 8px))); }
+/* A split view's bar is centred like every other bar (the strip inside says which pane it is for). It once started at the middle of the window, which pushed a wide card against the right edge, off the page's centre. */
 body:is(.overlay, .little) .palette:not(.cb-little) :focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 /* The field is the one thing that always has the focus: it has no ring (the caret and the highlighted line say where the keys go). */
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-input:focus-visible { outline: 0; }
