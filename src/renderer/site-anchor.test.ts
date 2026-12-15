@@ -1,6 +1,6 @@
 // The panel of the site, opened from a pane of a split view (its menu « Plus », ⌘I or the menu bar), hangs from that pane. The toolbar and the backdrop of the layer are drawn with the real components
 // (no window), and the anchor the shell finds for ⌘I is the real method of the shell on a stand-in for the window (browser.ts reaches Electron only when a
-// method runs). The pure parts are measured in shared/site-request.test.ts.
+// method runs). The pure part is measured in shared/frame-layout.test.ts (paneRightInset).
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

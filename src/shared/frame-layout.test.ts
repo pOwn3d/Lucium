@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FLOATING_INSET, PAGE_MARGIN, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
-import { DOCK_WIDTH, FLOAT_SHADOW, LIGHTS_CLEARANCE, cardLeftUnderLights, cardRightGap, floatingBox, frameLayout, lightsRoom, popoverRightInset, shownSidebarWidth, sidebarLeft, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
+import { DOCK_WIDTH, FLOAT_SHADOW, LIGHTS_CLEARANCE, cardLeftUnderLights, cardRightGap, floatingBox, frameLayout, lightsRoom, paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
 
 /** The formulas the shell used before the layout was shared (browser.ts, `stageRect` and `layout`): the left layout must keep giving exactly these. */
 function arcStage(width: number, height: number, sidebarInset: number, panelWidth: number | null, top: number) {
@@ -136,6 +136,20 @@ describe('popoverRightInset', () => {
 
   it('stops 3 px inside the sidebar\'s edge when it is at the right', () => {
     expect(popoverRightInset({ sidebarRight: true, sidebarVisible: true, sidebarWidth: 323 })).toBe(326)
+  })
+})
+
+// Seen once: the panel of the site, opened from the left pane of a split view, appeared over the right pane (it hung from the window's right edge).
+// The way the anchor reaches the popover: renderer/site-anchor.test.ts.
+describe('paneRightInset, the panel of the site opened from a pane of a split view', () => {
+  it('hangs from the right edge of that pane, 13 px inside', () => {
+    expect(paneRightInset({ x: 240, width: 600 }, 1440)).toBe(1440 - 840 + 13)
+    expect(paneRightInset({ x: 840, width: 600 }, 1440)).toBe(13)
+  })
+
+  it('keeps the usual place for a pane that cannot be believed', () => {
+    for (const bad of [undefined, { x: NaN, width: 600 }, { x: 0, width: Infinity }, { x: 0, width: 0 }, { x: 900, width: 0 }, { x: 900, width: -5 }, { x: 900, width: 900 }, { x: -50, width: 3000 }]) expect(paneRightInset(bad, 1440)).toBeNull()
+    expect(paneRightInset({ x: 0, width: 600 }, NaN)).toBeNull()
   })
 })
 
