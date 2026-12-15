@@ -47,12 +47,11 @@ describe('the picker of what to share', () => {
     expect(markup).toContain('aria-busy="true"')
   })
 
-  it('draws no key in the main button (§ 4.1): the keys are told in the line of the keys under the foot', () => {
+  it('draws no key in the sheet (design handoff § 14): the keyboard still works, its keys are not written', () => {
     const markup = view()
     expect(markup).toMatch(/<button type="button" class="sp-btn sp-primary"[^>]*>Partager<\/button>/)
-    // The line of the keys keeps its Return, Escape and the arrows.
-    expect(markup.match(/<kbd>↵<\/kbd>/g)).toHaveLength(1)
-    expect(markup).toContain('<kbd>Esc</kbd>')
+    expect(markup).not.toContain('<kbd')
+    expect(markup).not.toMatch(/[↑↓←→↵⌘]|Esc\b/)
   })
 
   it('says that the private windows cannot be shared, without naming any', () => {

@@ -218,23 +218,11 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
         <button type="button" className="sp-btn" onClick={() => act.closeOverlay()}>
           {t('menu.annuler')}
         </button>
-        {/* No key drawn in a button (design handoff § 4.1): Return is told in the line of the keys below. */}
+        {/* No key drawn in the sheet (design handoff § 4.1 and § 14): the keyboard works as before, its keys are not written. */}
         <button type="button" className="sp-btn sp-primary" disabled={selected === null} onClick={() => share()}>
           {t('share-picker.partager')}
         </button>
       </div>
-      <p className="sp-keys">
-        <span>
-          <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> {t('share-picker.clavier-parcourir')}
-        </span>
-        <span>
-          <kbd>↵</kbd> {t('share-picker.clavier-partager')}
-        </span>
-        <span>
-          <kbd>Esc</kbd> {t('share-picker.clavier-annuler')}
-        </span>
-        <span>{t('share-picker.clavier-rechercher')}</span>
-      </p>
     </section>
   )
 }

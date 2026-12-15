@@ -44,4 +44,3 @@
 .sp-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: 0 var(--sp-4); border-radius: var(--r-s); font: inherit; border: 1px solid var(--line-strong); background: var(--surface-3); color: var(--text); cursor: pointer; }
 .sp-primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .sp-btn[disabled] { opacity: 0.55; cursor: not-allowed; }
-.share-pick kbd { font: var(--t-xs)/1 var(--font); padding: 2px 5px; border-radius: 4px; background: var(--tile-hover); color: inherit; }
