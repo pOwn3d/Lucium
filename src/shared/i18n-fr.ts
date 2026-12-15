@@ -3928,7 +3928,7 @@ export const fr = {
   'search-settings.hint-taille': 'Agrandit ou réduit la barre de commandes : sa largeur, la hauteur de sa liste et la colonne d’aperçu. Elle ne dépasse jamais la fenêtre.',
   'search-settings.hint-largeur-pourcentage': 'Fixe la largeur de la barre de commandes en part de la fenêtre ; le texte et les lignes grandissent avec elle. Pour un grand écran.',
   'search-settings.more-largeur-pourcentage': 'Une fois réglée, cette largeur remplace la taille (S à XXL) ; « Rétablir » redonne la main à la taille. La hauteur des lignes et le texte suivent la largeur, jusqu’à 2,2 fois, et la barre ne dépasse jamais la fenêtre.',
-  'search-settings.largeur-en-pourcentage': 'Largeur en % de la fenêtre',
+  'search-settings.largeur-en-pourcentage': 'Largeur en pourcentage de la fenêtre',
   'search-settings.largeur-selon-la-taille': 'Selon la taille',
   'search-settings.agrandit-ou-reduit-la-barre-de-commandes': 'Agrandit ou réduit la barre de commandes, sans dépasser la fenêtre.',
   'search-settings.info-bangs': '« !w planète » ou « planète !w » cherche dans Wikipédia ; « !w » seul ouvre le site. Vos recherches dans un site passent avant la liste intégrée.',
