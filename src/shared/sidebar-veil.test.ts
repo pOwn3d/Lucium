@@ -148,3 +148,28 @@ describe('the zone under the column of text', () => {
     expect(veilVars(sidebarVeil(null, DARK, true))).toEqual({ '--veil-auto-opacity': '100%', '--veil-auto-blur': '0px' })
   })
 })
+
+// The values of the handoff (§ 15.3), written out: the tests above compare to the constants of the module, which would follow them if they changed.
+describe('the values of § 15.3', () => {
+  it('starts at 40 %, the floor over a picture the text reads on already', () => {
+    expect(veilOpacity({ mean: 0, deviation: 0 }, DARK.texte, DARK.fenetre)).toBe(0.4)
+    expect(veilOpacity({ mean: 1, deviation: 0 }, LIGHT.texte, LIGHT.fenetre)).toBe(0.4)
+  })
+
+  it('stops at 92 %, also for a picture that could not be measured', () => {
+    expect(veilOpacity(null, DARK.texte, DARK.fenetre)).toBe(0.92)
+    expect(veilOpacity({ mean: 1, deviation: 0 }, '#CCCCCC', '#FFFFFF')).toBe(0.92)
+  })
+
+  it('goes by steps of 5 %: every opacity under the cap is a multiple of 0.05, and some are not multiples of 0.1', () => {
+    const seen = new Set<number>()
+    for (let mean = 0; mean <= 1; mean += 0.01) for (const roles of [DARK, LIGHT]) seen.add(veilOpacity({ mean, deviation: 0.05 }, roles.texte, roles.fenetre))
+    const steps = [...seen].filter((opacity) => opacity !== 0.92).map((opacity) => Math.round(opacity * 1000))
+    expect(steps.every((thousandths) => thousandths % 50 === 0)).toBe(true)
+    expect(steps.some((thousandths) => thousandths % 100 === 50)).toBe(true)
+  })
+
+  it('blurs by 14 px', () => {
+    expect(sidebarVeil({ mean: 0.5, deviation: 0.1 }, DARK, false).blur).toBe(14)
+  })
+})
