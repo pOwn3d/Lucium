@@ -65,6 +65,9 @@ export interface MenuActions {
   lockNow?: () => void
   /** Help › Restore Data… */
   restoreData: () => void
+  /** Help › Export for Another Mac… and Help › Merge from File…: a file passed by hand between two Macs (shell/mac-sync-menu.ts). */
+  exportForAnotherMac: () => void
+  mergeFromMacFile: () => void
   /** Help › Troubleshooting › Record Trace: starts a recording, or stops the one under way and saves it. */
   recordTrace: () => void
   isRecordingTrace: () => boolean

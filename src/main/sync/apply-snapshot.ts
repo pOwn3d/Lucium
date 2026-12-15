@@ -76,6 +76,12 @@ export interface RemoteSnapshot {
   common: ReadonlySet<SyncCategory>
   /** Hands the digest of the merged snapshot to the other side and gives back the one it reached; another digest is a `divergence`, and nothing is written. */
   confirm: (digest: string) => Promise<string>
+  /**
+   * What is kept as the base of the two devices once the patch is written. `merged` (a session): both sides write the same merged snapshot, so it is what they hold in
+   * common. `remote` (a file between two Macs): only this side merges, the other still holds what it sent; keeping the merged snapshot would make everything only this side
+   * has look deleted by the other at its next file.
+   */
+  baseAfter?: 'merged' | 'remote'
 }
 
 export type AppliedSnapshot =
@@ -118,7 +124,7 @@ export async function applyRemoteSnapshot(input: RemoteSnapshot, deps: ApplyDeps
   }
   deps.marks.adopt(merged.snapshot, follows, (kind) => kindIsExchanged(kind, common), asideOf(trackedViewOf(deps.host.state()), aside))
   try {
-    deps.bases.save(peerId, baseOf(merged.snapshot), deps.now())
+    deps.bases.save(peerId, baseOf(input.baseAfter === 'remote' ? cleaned.snapshot : merged.snapshot), deps.now())
     deps.saveMarks()
   } catch (error) {
     console.error('[sync] the base or the marks could not be written after the state was:', error)

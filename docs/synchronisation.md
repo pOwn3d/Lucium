@@ -1403,3 +1403,30 @@ Même machine, même harnais (`testMeasuresWith200TodayTabsOnEachDevice`), TLS 1
 À une séance toutes les 30 secondes, les ≈ 10 Mio par heure et par sens du §30.3 deviennent **≈ 0,1 Mio** (séances sans changement) ; avec un onglet fermé à chaque séance, ≈ 0,4 Mio. Le temps d'une séance ne baisse pas (205 ms contre 213) : il est fait de la poignée de main TLS et des allers-retours, pas du volume. Les applications (`sync/apply`) sont les mêmes : 13 ms sur l'iPhone et 1,4 ms sur le Mac avec un changement de chaque côté. Les 911 octets d'une séance sans changement sont l'enveloppe des messages (`hello`, première partie vide avec `base` et `withheld`, `snapshot.end`, `snapshot.check`, `result`, `commit`, `bye`) dans chaque sens. Le plafond de 200 onglets, la fermeture des deux côtés et les catégories sont joués par le même essai, qui échoue maintenant si une séance sans changement dépasse 20 Kio.
 
 **Ce que ces mesures ne disent pas** : la batterie d'un vrai iPhone, la latence d'un vrai Wi-Fi (comme au §30.3) ; ni le coût CPU de la comparaison des entités avec la base, négligeable ici (400 entités, de l'ordre de la milliseconde, non mesuré à part).
+
+## 32. Entre deux Mac, par un fichier passé à la main (carte « Synchro Mac 3 », 15 décembre 2026)
+
+Deux Mac se mettent d'accord **sans réseau, sans dossier surveillé, sans iCloud et sans lecture périodique** : une personne écrit un fichier sur un Mac, le porte sur l'autre (clé USB, AirDrop, courriel…), le choisit. Rien de ce chemin n'ouvre une connexion ni ne tourne seul ; il n'a ni interrupteur ni ligne dans le tableau des connexions du README, puisqu'il n'en fait aucune. Décision du chef de projet du 14 décembre 2026 : ce temps-là seul.
+
+**Les deux entrées** (menu Aide, grisées en fenêtre privée) :
+
+| Entrée | Ce qu'elle fait |
+|---|---|
+| **Exporter pour un autre Mac…** | demande une phrase (12 caractères au moins, **saisie deux fois**, jamais gardée ni journalisée), puis l'endroit du fichier (boîte d'enregistrement du système) ; écrit le fichier scellé de `src/main/mac-sync-file.ts` (format `lucium-mac-sync`, distinct de `lucium-export` : aucun des deux n'est pris pour l'autre) |
+| **Fusionner depuis un fichier…** | choisit un fichier, demande la phrase (**5 essais** au plus), montre un résumé (espaces et onglets du fichier, conflits, éléments de ce Mac que l'autre a supprimés), et ne fusionne qu'après « Fusionner » |
+
+**Ce que le fichier porte** : la catégorie `structure` seule (espaces, dossiers, onglets, favoris). Les onglets d'« Aujourd'hui », l'archive et les réglages ne passent pas par ce chemin (ils restent à la synchronisation de l'iPhone). Les espaces **verrouillés** à l'écriture ne sont pas dans le fichier et y sont nommés (`withheld`) : l'autre Mac ne prend pas leur absence pour une suppression.
+
+**Ce que la fusion garantit** (`src/main/mac-sync-exchange.ts`, `mergeFromMacFile`) :
+
+- elle passe par le noyau « appliquer un instantané distant » (`src/main/sync/apply-snapshot.ts`), le même que la séance de l'iPhone : nettoyage entité par entité, fusion à trois voies (§11), patch, base, marques. **Elle ne passe jamais par `state/restore`** : ce qui n'existe que sur ce Mac est gardé. Un élément de ce Mac n'est supprimé que si l'autre Mac l'a supprimé **depuis le dernier fichier de lui fusionné ici** (une pierre tombale, §11.5) ; le résumé le dit avant, avec le nombre ;
+- **refusée** en fenêtre privée, application verrouillée, ou avec un espace verrouillé (`restoreRefusal`, la règle de « Restaurer les données… ») : demandé avant le choix du fichier, et **redemandé après le « Fusionner »**, au cas où un verrou serait venu pendant la question ;
+- **une copie de `state.json`** est faite avant d'écrire (`backUpBeforeRestore`, à côté du fichier, comme « Restaurer les données… ») ; sans copie possible, rien n'est fusionné ;
+- un fichier dont la **séquence** n'est pas au-dessus de la dernière déjà fusionnée pour ce Mac est refusé (un vieux fichier remis sur un plus récent défairait ce que le plus récent disait) ; un fichier écrit **par ce Mac** est refusé ;
+- le fichier est une entrée hostile : taille, coût de la clé, profondeur et nombre de valeurs sont bornés avant tout, puis `parseSnapshot` et `cleanSnapshot`.
+
+**Ce que ce Mac garde pour cela**, dans le dossier de données, hors de `state.json` (donc hors export, sauvegarde et copie de session) : `mac-sync.json` (un identifiant tiré au hasard, la séquence du dernier fichier écrit, celle du dernier fichier fusionné de chaque autre Mac : des nombres, aucun secret), `mac-sync-marks.json` (son propre livre de marques : celui de la séance de l'iPhone, qui peut être éteint, n'est pas touché) et `sync-base-<identifiant>.json` (la base de la fusion avec chaque autre Mac). Contrairement à une séance avec l'iPhone, où les deux appareils écrivent le même instantané fusionné, cette base est **le contenu du dernier fichier fusionné**, pas le résultat de la fusion : l'autre Mac n'a pas reçu ce que seul ce Mac avait, et une base fusionnée le ferait passer, au fichier suivant, pour une suppression de sa part (`baseAfter: 'remote'` de `applyRemoteSnapshot`).
+
+**Limite connue.** Sans suivi permanent, les modifications faites entre deux gestes prennent la marque du moment du geste (écriture ou fusion) : quand les deux Mac ont changé le même champ entre deux fusions, la modification **la plus récente à l'écriture du fichier ou à la fusion** l'emporte, pas la plus récente au sens de la personne. Le résumé annonce ces conflits.
+
+**Pas encore essayé dans l'application** : les boîtes de dialogue (enregistrement, choix du fichier, phrase, confirmation) et la fusion entre deux vrais Mac ne sont couvertes que par des tests de la logique (`mac-sync-exchange.test.ts`, `mac-sync-menu.test.ts`).

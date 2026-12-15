@@ -19,6 +19,7 @@ import { loadExtensionFromDialog } from './ipc'
 import { buildMenu } from './menu'
 import { applyAboutPanel } from './about'
 import * as menuDialogs from './menu-actions'
+import { exportForAnotherMacFromMenu, mergeFromMacFileFromMenu } from './mac-sync-menu'
 import { whatsNewRequest } from './launch-sheets'
 import { lockedMenu } from './lock-menu'
 import { lockedView, shownState } from './lock-state'
@@ -124,6 +125,8 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
         checkForUpdates: () => void menuDialogs.checkForUpdates(target, target.store.get().settings),
         showPrivacyPolicy: () => menuDialogs.showPrivacyPolicy(target),
         restoreData: () => void menuDialogs.restoreData(target),
+        exportForAnotherMac: () => void exportForAnotherMacFromMenu(target),
+        mergeFromMacFile: () => void mergeFromMacFileFromMenu(target),
         recordTrace: () => void menuDialogs.recordTrace(target, () => installMenu()),
         isRecordingTrace: menuDialogs.isRecordingTrace,
         openDocumentation: (what) => void menuDialogs.openDocumentation(what),

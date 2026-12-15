@@ -229,6 +229,8 @@ function menuActions(rich: boolean): MenuActions {
     checkForUpdates: () => {},
     showPrivacyPolicy: () => {},
     restoreData: () => {},
+    exportForAnotherMac: () => {},
+    mergeFromMacFile: () => {},
     recordTrace: () => {},
     isRecordingTrace: () => rich,
     openDocumentation: () => {},

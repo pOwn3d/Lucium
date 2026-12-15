@@ -109,6 +109,9 @@ export function helpMenu({ browser, actions, state, acc, alone, kept, withSecond
       { label: t('menu.configuration-rapide'), click: () => browser.openOverlay(GUIDED_SETUP_REQUEST) },
       { label: t('arc-guide.vous-venez-d-arc'), click: () => browser.openOverlay(ARC_GUIDE_REQUEST) },
       { label: t('menu.restaurer-les-donnees'), ...kept, click: actions.restoreData },
+      // Greyed out in a private window, which keeps nothing to hand over or to merge into.
+      { label: t('menu.exporter-pour-un-autre-mac'), ...kept, click: actions.exportForAnotherMac },
+      { label: t('menu.fusionner-depuis-un-fichier'), ...kept, click: actions.mergeFromMacFile },
       { type: 'separator' },
       { label: t('menu.etat-d-lucium'), click: alone(() => browser.openOverlay({ panel: 'settings', pane: 'about', anchor: 'status' })) },
       // Greyed out in a private window, which has no extension to list (shared/problem-report.ts): the report would say « aucune » where the profiles have some.

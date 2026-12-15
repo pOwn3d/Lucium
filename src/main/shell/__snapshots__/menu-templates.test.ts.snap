@@ -1024,6 +1024,8 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - label="Régler en quelques questions…" click
   - label="Vous venez d’Arc ?" click
   - enabled=true label="Restaurer les données…" click
+  - enabled=true label="Exporter pour un autre Mac…" click
+  - enabled=true label="Fusionner depuis un fichier…" click
   - type="separator"
   - label="État de Lucium…" click
   - enabled=true label="Signaler un problème…" click
@@ -1359,6 +1361,8 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - label="Régler en quelques questions…" click(brings back)
   - label="Vous venez d’Arc ?" click(brings back)
   - enabled=true label="Restaurer les données…" click(brings back)
+  - enabled=true label="Exporter pour un autre Mac…" click(brings back)
+  - enabled=true label="Fusionner depuis un fichier…" click(brings back)
   - type="separator"
   - label="État de Lucium…" click
   - enabled=true label="Signaler un problème…" click(brings back)
@@ -1684,6 +1688,8 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - label="Régler en quelques questions…" click
   - label="Vous venez d’Arc ?" click
   - enabled=false label="Restaurer les données…" click
+  - enabled=false label="Exporter pour un autre Mac…" click
+  - enabled=false label="Fusionner depuis un fichier…" click
   - type="separator"
   - label="État de Lucium…" click
   - enabled=false label="Signaler un problème…" click
@@ -2022,6 +2028,8 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - label="Régler en quelques questions…" click
   - label="Vous venez d’Arc ?" click
   - enabled=true label="Restaurer les données…" click
+  - enabled=true label="Exporter pour un autre Mac…" click
+  - enabled=true label="Fusionner depuis un fichier…" click
   - type="separator"
   - label="État de Lucium…" click
   - enabled=true label="Signaler un problème…" click
@@ -2360,6 +2368,8 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - label="Régler en quelques questions…" click
   - label="Vous venez d’Arc ?" click
   - enabled=true label="Restaurer les données…" click
+  - enabled=true label="Exporter pour un autre Mac…" click
+  - enabled=true label="Fusionner depuis un fichier…" click
   - type="separator"
   - label="État de Lucium…" click
   - enabled=true label="Signaler un problème…" click
@@ -2666,6 +2676,8 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - label="Régler en quelques questions…" click
   - label="Vous venez d’Arc ?" click
   - enabled=true label="Restaurer les données…" click
+  - enabled=true label="Exporter pour un autre Mac…" click
+  - enabled=true label="Fusionner depuis un fichier…" click
   - type="separator"
   - label="État de Lucium…" click
   - enabled=true label="Signaler un problème…" click
