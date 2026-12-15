@@ -29,8 +29,17 @@ describe('the scheme of the cards drawn over a page', () => {
     expect(schemeOf(false, '?private&guest')).toBe('<i>light</i>')
   })
 
+  // Since the redesign the command bar is opaque, on the surface of the tokens (SPEC § 7): it computes no fill from the page any more, and still
+  // says its scheme to the tokens it is drawn with. The glass of the Onglets mode (TabSearch) still comes from the page.
+  it('CommandBar.tsx draws on the surface of the tokens, in the scheme it says to them', () => {
+    const source = readFileSync(new URL('./CommandBar.tsx', import.meta.url), 'utf8')
+    expect(source).toContain('const scheme = useCardScheme()')
+    expect(source).toContain('colorScheme: scheme, ')
+    expect(source).not.toMatch(/'--cb-fill'/)
+    expect(commandBar).toMatch(/body:is\(\.overlay, \.little\) \.palette:not\(\.cb-little\) \{[^}]*background: var\(--cb-fill, var\(--surface\)\)/)
+  })
+
   it.each([
-    ['CommandBar.tsx', 'cardSurface'],
     ['TabSearch.tsx', 'cardSurface'],
     ['SitePanel.tsx', 'popoverSurface'],
     ['Panels.tsx', 'popoverSurface']
