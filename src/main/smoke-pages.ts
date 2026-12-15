@@ -105,6 +105,8 @@ export async function smokePages(
   const findTab = await openTab(`${base}/pg-find`, 'pg find')
   check('find: the panel opens with the field focused', await openPanel({ panel: 'find' }, '.fb-input') && (await run<boolean>(`document.activeElement === document.querySelector('.fb-input')`)))
   const fb = await rectOf('.fb')
+  // The focused field draws no ring of its own (`.lu :focus-visible` once did): the rounded pill around it shows the focus.
+  check('find: the focused field has no outline of its own, the pill carries the focus', await run<boolean>(`(() => { const input = document.querySelector('.fb-input'); const pill = document.querySelector('.fb-field'); const own = getComputedStyle(input); return input === document.activeElement && (own.outlineStyle === 'none' || parseFloat(own.outlineWidth) === 0) && pill.matches(':focus-within') && getComputedStyle(pill).boxShadow !== 'none' })()`))
   check('find: the panel has the size the main process reserves for it', fb?.width === FIND_PANEL.width && fb?.height === FIND_PANEL.height, JSON.stringify(fb))
   check('find: radius 8 (on the surface token since E16-barre A)', (await styleOf('.fb', 'borderRadius')) === '8px')
   check('find: the field says "Rechercher dans la page…" and shows no counter or arrows while empty', (await run<string>(`document.querySelector('.fb-input').placeholder`)) === 'Rechercher dans la page…' && !(await exists('.fb-count')) && (await count('.fb-btn')) === 1)
