@@ -15,6 +15,7 @@ import { api } from './api'
 import { Button, IconButton, Segmented, Switch, Tag } from './ui/controls'
 import { Icon } from './ui/Icon'
 import { Menu } from './ui/Menu'
+import { TAKES_FILES_ATTRIBUTE } from './surface'
 import { Banner, Dialog, Sheet } from './ui/surfaces'
 import './community-import.css'
 
@@ -94,6 +95,8 @@ export function CommunityDropZone({ disabled }: { disabled: boolean }) {
         <button
           type="button"
           className="ci-drop"
+          // The zone reads the dropped file itself: without this mark the document-wide drop lock would also open it in a tab.
+          {...{ [TAKES_FILES_ATTRIBUTE]: '' }}
           data-over={over || undefined}
           aria-disabled={disabled || undefined}
           onClick={() => !disabled && input.current?.click()}
