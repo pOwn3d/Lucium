@@ -1,6 +1,6 @@
 // Engine checks for "Lire plus tard" (the read-later list), run inside a real Electron: a real tab is saved (title and icon read from
 // the page, tab closed), the state is read back from disk, the list is opened, filtered, emptied with real mouse and key events, and
-// the entries of the File menu, the tab menu and the command bar are used. Called from the engine smoke test:
+// the entries of the Page menu, the tab menu and the command bar are used. Called from the engine smoke test:
 // `await smokeReadLater(ctx, check)`; `LUCIUM_SMOKE_ONLY=readlater` runs only this file (see index.ts).
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -60,7 +60,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
     }
     return found
   }
-  const fileEntry = (label: string) => menuItem('Fichier', label)
+  const fileEntry = (label: string) => menuItem(label === 'Liste de lecture…' ? 'Historique' : 'Page', label)
   const tabMenuEntry = (id: string, label: string) => menuItems({ kind: 'tab', id }, browser, store, win).find((i) => i.label === label)
   const chooseTabMenu = (id: string, label: string) => (tabMenuEntry(id, label)?.click as (() => void) | undefined)?.()
   const toast = () => browser.snapshot().toast
@@ -159,10 +159,10 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
     return ok ? tabOf(`${base}${path}`)! : undefined
   }
 
-  // ---- 1. a real tab is saved through File › Lire plus tard ----
+  // ---- 1. a real tab is saved through Page › Lire plus tard ----
   const entry = fileEntry('Lire plus tard')
   check('the run starts from an empty list (a fresh profile)', savedBefore === 0, String(savedBefore))
-  check('File has "Lire plus tard" and "Liste de lecture…", with no shortcut of their own (Arc has none)', !!entry && !!fileEntry('Liste de lecture…') && !entry.accelerator && !fileEntry('Liste de lecture…')?.accelerator, `${entry?.label} / ${fileEntry('Liste de lecture…')?.label}`)
+  check('Page has "Lire plus tard" and Historique has "Liste de lecture…", with no shortcut of their own (Arc has none)', !!entry && !!fileEntry('Liste de lecture…') && !entry.accelerator && !fileEntry('Liste de lecture…')?.accelerator, `${entry?.label} / ${fileEntry('Liste de lecture…')?.label}`)
   const article = await openTab('/article', 'Article à lire')
   check('a real tab loaded its title and its icon', !!article && (await waitFor(() => tabOf(`${base}/article`)?.faviconUrl === `${base}/icon.png`)), JSON.stringify(article))
   const articleId = article?.id ?? ''
@@ -242,7 +242,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
 
   // ---- 7. the list, opened from the menu bar and drawn in the overlay ----
   fileEntry('Liste de lecture…')?.click()
-  check('File › Liste de lecture… opens the panel', await waitFor(() => browser.currentPanel() === 'readlater'))
+  check('Historique › Liste de lecture… opens the panel', await waitFor(() => browser.currentPanel() === 'readlater'))
   browser.closeOverlay()
   check('the panel is also asked for by the interface itself, through the validated channel', await openPanel(true))
   await waitFor(async () => (await rows())[0]?.icon === 'letter')
@@ -378,7 +378,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   check('the menu of a tab of the private window has no "Lire plus tard"', !!privTab && menuItems({ kind: 'tab', id: privTab.id }, priv.browser, priv.store, priv.win).every((i) => i.label !== 'Lire plus tard'))
   priv.win.emit('focus')
   await waitFor(() => fileEntry('Lire plus tard')?.enabled === false)
-  check('with the private window in front, both File entries are greyed out', fileEntry('Lire plus tard')?.enabled === false && fileEntry('Liste de lecture…')?.enabled === false)
+  check('with the private window in front, both Page entries are greyed out', fileEntry('Lire plus tard')?.enabled === false && fileEntry('Liste de lecture…')?.enabled === false)
   priv.win.close()
   await waitFor(() => manager.privateWindows().length === 0)
   await manager.settled()

@@ -34,7 +34,11 @@ const waitFor = waiterOf(8000, 80)
 /** The entries each menu must have, in this order, in French. Lucium may add entries of its own, never reorder these. */
 const MENU_ENTRIES: Record<string, string[]> = {
   Lucium: ['À propos de Lucium', 'Réglages…', 'Partager Lucium', 'Définir comme navigateur par défaut', 'Importer depuis un autre navigateur…', 'Rechercher les mises à jour…', 'Services', 'Politique de confidentialité', 'Masquer Lucium', 'Masquer les autres', 'Tout afficher', 'Quitter Lucium'],
-  Fichier: ['Nouvel onglet…', 'Nouvelle fenêtre', 'Fenêtre vierge', 'Nouvelle fenêtre privée', `Nouvelle ${littleForms('fr').s}`, 'Rouvrir le dernier onglet fermé', 'Ouvrir la barre de commandes', 'Nouveau profil…', 'Fermer la fenêtre', 'Archiver l’onglet', 'Partager…', 'Capturer…', 'Capturer la page entière', 'Capturer en mode portrait', 'Enregistrer la page sous…', 'Imprimer…'],
+  Fichier: ['Nouvel onglet…', 'Nouvelle fenêtre', 'Nouvelle fenêtre privée', `Nouvelle ${littleForms('fr').s}`, 'Plus de fenêtres', 'Ouvrir la barre de commandes', 'Rouvrir le dernier onglet fermé', 'Nouveau profil…', 'Archiver l’onglet', 'Fermer la fenêtre'],
+  'Fichier › Plus de fenêtres': ['Fenêtre vierge'],
+  Page: ['Partager…', 'Capturer', 'Enregistrer sous', 'Exporter la page en Markdown…', 'Imprimer…', 'Ajouter aux signets'],
+  'Page › Capturer': ['Capturer…', 'Capturer la page entière', 'Capturer en mode portrait'],
+  'Page › Enregistrer sous': ['Enregistrer la page sous…'],
   Édition: ['Annuler', 'Rétablir', 'Couper', 'Copier', 'Copier l’adresse', 'Copier l’adresse en Markdown', 'Copier l’adresse en citation', 'Coller', 'Coller et adapter le style', 'Supprimer', 'Tout sélectionner', 'Rechercher', 'Orthographe et grammaire', 'Substitutions', 'Transformations', 'Parole', 'Format'],
   'Édition › Rechercher': ['Rechercher…', 'Trouver et remplacer', 'Occurrence suivante', 'Occurrence précédente', 'Utiliser la sélection pour rechercher', 'Aller à la sélection'],
   'Édition › Orthographe et grammaire': ['Afficher l’orthographe et la grammaire', 'Vérifier le document maintenant', 'Vérifier l’orthographe lors de la saisie', 'Vérifier la grammaire avec l’orthographe', 'Corriger l’orthographe automatiquement'],
@@ -42,12 +46,16 @@ const MENU_ENTRIES: Record<string, string[]> = {
   'Édition › Transformations': ['Mettre en majuscules', 'Mettre en minuscules', 'Mettre une majuscule à chaque mot'],
   'Édition › Parole': ['Commencer la lecture à voix haute', 'Arrêter la lecture à voix haute'],
   'Édition › Format › Police': ['Gras', 'Italique', 'Souligné'],
-  Affichage: ['Apparence', 'Masquer la barre latérale', 'Masquer la barre d’outils', 'Replier les dossiers épinglés', 'Arrêter le chargement', 'Actualiser la page', 'Actualisation forcée', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Ajouter une vue scindée', 'Fermer ce volet scindé', 'Séparer la page de la vue scindée', 'Agrandir la vue scindée actuelle', 'Taille réelle', 'Zoom avant', 'Zoom arrière', 'Développeur', 'Activer le mode plein écran'],
+  Affichage: ['Apparence', 'Masquer la barre latérale', 'Masquer la barre d’outils', 'Replier les dossiers épinglés', 'Actualiser la page', 'Actualisation forcée', 'Plus d’actualisation', 'Vue scindée', 'Taille réelle', 'Zoom avant', 'Zoom arrière', 'Développeur', 'Activer le mode plein écran'],
+  'Affichage › Plus d’actualisation': ['Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'],
+  'Affichage › Vue scindée': ['Ajouter une vue scindée', 'Fermer ce volet scindé', 'Séparer la page de la vue scindée', 'Agrandir la vue scindée actuelle'],
   'Affichage › Apparence': ['Automatique', 'Clair', 'Sombre'],
   'Affichage › Développeur': ['Afficher la source', 'Outils de développement', 'Inspecter les éléments', 'Console JavaScript', 'Inspecteur réseau'],
   Espaces: ['Nouvel espace…', 'Modifier le thème…', 'Personnaliser l’espace…', 'Changer de profil', 'Espace suivant', 'Espace précédent', 'Gérer les espaces…'],
-  Onglets: ['Nouvel onglet…', 'Nouveau dossier…', 'Onglet suivant', 'Onglet précédent', 'Révéler l’onglet dans la barre latérale', 'Aller à l’élément 1 de la barre latérale', 'Aller à l’élément 9 de la barre latérale', 'Vider les onglets du jour', 'Réinitialiser tous les onglets épinglés de cet espace'],
-  Archive: ['Page précédente', 'Page suivante', 'Afficher l’historique', 'Afficher l’archive…', 'Vider l’archive'],
+  Onglets: ['Nouvel onglet…', 'Nouveau dossier…', 'Onglet suivant', 'Onglet précédent', 'Révéler l’onglet dans la barre latérale', 'Aller à un élément', 'Vider les onglets du jour', 'Réinitialiser tous les onglets épinglés de cet espace'],
+  'Onglets › Aller à un élément': ['Aller à l’élément 1 de la barre latérale', 'Aller à l’élément 9 de la barre latérale'],
+  Historique: ['Page précédente', 'Page suivante', 'Afficher l’historique', 'Afficher l’archive…', 'Vider l’archive'],
+  Outils: ['Notes…', 'Signets…', 'Infos et réglages du site', 'Tout effacer…', 'Gestionnaire de tâches'],
   Extensions: ['Ajouter une extension…', 'Gérer les extensions…'],
   Aide: ['Premiers pas', 'Raccourcis clavier essentiels', 'Documentation de Lucium', 'Restaurer les données…', 'Dépannage'],
   'Aide › Dépannage': ['Enregistrer une trace', 'Ouvrir le gestionnaire de tâches', 'Afficher les données de Lucium', 'Copier les infos de Lucium']
@@ -56,7 +64,7 @@ const MENU_ENTRIES: Record<string, string[]> = {
 /** Where a menu draws a separator: after which entry (the labels, in French). */
 const SEPARATORS_AFTER: Record<string, string[]> = {
   Lucium: ['À propos de Lucium', 'Définir comme navigateur par défaut', 'Rechercher les mises à jour…', 'Politique de confidentialité', 'Tout afficher'],
-  Fichier: ['Rouvrir le dernier onglet fermé', 'Ouvrir la barre de commandes', 'Nouveau profil…', 'Archiver l’onglet']
+  Fichier: ['Plus de fenêtres', 'Ouvrir la barre de commandes', 'Nouveau profil…']
 }
 
 export async function smokeIsoMenus({ browser, store, engine, history, win, overlayView }: SmokeContext, check: Check): Promise<void> {
@@ -243,7 +251,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
       itemByPath('Édition', 'Rechercher', 'Trouver et remplacer')?.accelerator === (SYSTEM === 'win32' ? 'CmdOrCtrl+Alt+Shift+F' : 'CmdOrCtrl+Alt+F') &&
         // ⌃D and ⌃⇧- have no default elsewhere (NON_MAC_DEFAULTS): the entry is there, without a key.
         onMac(itemByPath('Affichage', 'Développeur', 'Activer le mode développeur pour ce site')?.accelerator === 'Ctrl+D', !itemByPath('Affichage', 'Développeur', 'Activer le mode développeur pour ce site')?.accelerator) &&
-        onMac(itemByPath('Affichage', 'Fermer ce volet scindé')?.accelerator === 'Ctrl+Shift+-', !itemByPath('Affichage', 'Fermer ce volet scindé')?.accelerator) &&
+        onMac(itemByPath('Affichage', 'Vue scindée', 'Fermer ce volet scindé')?.accelerator === 'Ctrl+Shift+-', !itemByPath('Affichage', 'Vue scindée', 'Fermer ce volet scindé')?.accelerator) &&
         itemByPath('Affichage', 'Développeur', 'Afficher la source')?.accelerator === (SYSTEM === 'win32' ? 'CmdOrCtrl+Alt+Shift+U' : 'CmdOrCtrl+Alt+U') &&
         itemByPath('Fichier', 'Fermer la fenêtre')?.accelerator === 'CmdOrCtrl+Shift+W')
 
@@ -258,12 +266,12 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     check('Back turns on once the tab has gone to a second page', await waitFor(() => enabled('Historique', 'Page précédente')))
     browser.nav('back')
     check('and Forward turns on after going back', await waitFor(() => enabled('Historique', 'Page suivante')))
-    check('the split-view entries are greyed out outside a split view', !enabled('Affichage', 'Fermer ce volet scindé') && !enabled('Affichage', 'Séparer la page de la vue scindée') && !enabled('Affichage', 'Agrandir la vue scindée actuelle'))
+    check('the split-view entries are greyed out outside a split view', !enabled('Affichage', 'Vue scindée', 'Fermer ce volet scindé') && !enabled('Affichage', 'Vue scindée', 'Séparer la page de la vue scindée') && !enabled('Affichage', 'Vue scindée', 'Agrandir la vue scindée actuelle'))
     check('Find Next and Previous are greyed out until a search is under way', !enabled('Édition', 'Rechercher', 'Occurrence suivante') && !enabled('Édition', 'Rechercher', 'Occurrence précédente'))
     browser.findInPage('iso', {})
     check('and turn on with a search', await waitFor(() => enabled('Édition', 'Rechercher', 'Occurrence suivante') && enabled('Édition', 'Rechercher', 'Occurrence précédente')))
     browser.endFind()
-    check('Stop Loading is greyed out when nothing is loading', await waitFor(() => !enabled('Affichage', 'Arrêter le chargement')))
+    check('Stop Loading is greyed out when nothing is loading', await waitFor(() => !enabled('Affichage', 'Plus d’actualisation', 'Arrêter le chargement')))
     check('the sidebar entry says what it will do (Hide / Show)', itemByPath('Affichage', 'Masquer la barre latérale') !== undefined)
     browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
     check('and says Show when the sidebar is hidden', await waitFor(() => itemByPath('Affichage', 'Afficher la barre latérale') !== undefined))
@@ -276,10 +284,10 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     check('"Définir comme navigateur par défaut" is greyed out when Lucium already is the default', enabled('Lucium', 'Définir comme navigateur par défaut') === !wasDefault)
 
     // ======================= Share =======================
-    const shareCheck = checkWhere(check, FACTS.shareSheet, 'this system has no share sheet: File has no « Partager… »')
-    shareCheck('File › Share… is on for a web page', enabled('Fichier', 'Partager…'))
+    const shareCheck = checkWhere(check, FACTS.shareSheet, 'this system has no share sheet: Page has no « Partager… »')
+    shareCheck('Page › Share… is on for a web page', enabled('Page', 'Partager…'))
     browser.dispatch({ type: 'tab/open', url: 'about:blank' })
-    shareCheck('…and greyed out for a page that is not on the web', await waitFor(() => !enabled('Fichier', 'Partager…')))
+    shareCheck('…and greyed out for a page that is not on the web', await waitFor(() => !enabled('Page', 'Partager…')))
     closeTabs((url) => url === 'about:blank')
     await sleep(150)
 
@@ -400,19 +408,19 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     const a = await openTab('/iso-a', 'iso /iso-a')
     const b = await openTab('/iso-b', 'iso /iso-b')
     browser.dispatch({ type: 'split/create', tabId: a, withTabId: b })
-    check('the split-view entries turn on inside a split view', await waitFor(() => enabled('Affichage', 'Fermer ce volet scindé') && enabled('Affichage', 'Séparer la page de la vue scindée') && enabled('Affichage', 'Agrandir la vue scindée actuelle')))
+    check('the split-view entries turn on inside a split view', await waitFor(() => enabled('Affichage', 'Vue scindée', 'Fermer ce volet scindé') && enabled('Affichage', 'Vue scindée', 'Séparer la page de la vue scindée') && enabled('Affichage', 'Vue scindée', 'Agrandir la vue scindée actuelle')))
     const ratios = () => state().splits.find((s) => s.tabIds.includes(b))?.ratios ?? []
     const focusedAt = () => state().splits.find((s) => s.tabIds.includes(b))?.tabIds.indexOf(activeId()) ?? -1
-    choose('Affichage', 'Agrandir la vue scindée actuelle')
+    choose('Affichage', 'Vue scindée', 'Agrandir la vue scindée actuelle')
     check('Expand Current Split gives the focused pane most of the space', await waitFor(() => (ratios()[focusedAt()] ?? 0) > 0.8), `${JSON.stringify(ratios())} at ${focusedAt()}`)
-    choose('Affichage', 'Agrandir la vue scindée actuelle')
+    choose('Affichage', 'Vue scindée', 'Agrandir la vue scindée actuelle')
     check('…and choosing it again gives equal shares back', await waitFor(() => Math.abs((ratios()[0] ?? 0) - 0.5) < 0.001), JSON.stringify(ratios()))
-    choose('Affichage', 'Séparer la page de la vue scindée')
+    choose('Affichage', 'Vue scindée', 'Séparer la page de la vue scindée')
     check('Separate Page from Split View ends the split and keeps both tabs', await waitFor(() => state().splits.length === 0) && state().tabs.some((t) => t.id === a) && state().tabs.some((t) => t.id === b))
     browser.dispatch({ type: 'split/create', tabId: a, withTabId: b })
-    await waitFor(() => enabled('Affichage', 'Fermer ce volet scindé'))
+    await waitFor(() => enabled('Affichage', 'Vue scindée', 'Fermer ce volet scindé'))
     const inFocus = activeId()
-    choose('Affichage', 'Fermer ce volet scindé')
+    choose('Affichage', 'Vue scindée', 'Fermer ce volet scindé')
     check('Close this Split Pane closes the page in focus and ends the split', await waitFor(() => state().splits.length === 0 && !state().tabs.some((t) => t.id === inFocus)), `${inFocus} ${state().tabs.map((t) => t.id).join()}`)
     closeTabs((url) => url.includes('/iso-a') || url.includes('/iso-b'))
 
@@ -421,7 +429,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     app.setPath('pictures', pictures)
     await openTab('/iso-portrait', 'iso /iso-portrait')
     await sleep(500)
-    choose('Fichier', 'Capturer en mode portrait')
+    choose('Page', 'Capturer', 'Capturer en mode portrait')
     const portraitFile = () => (existsSync(join(pictures, 'Lucium')) ? readdirSync(join(pictures, 'Lucium')).find((f) => f.endsWith('-portrait.png')) : undefined)
     check('Capture in Portrait Mode saves a picture of the page', await waitFor(() => portraitFile() !== undefined, 20_000))
     if (portraitFile()) {

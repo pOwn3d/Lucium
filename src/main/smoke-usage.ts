@@ -360,14 +360,14 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       // Off by default: the Window menu is the system's own, File's entry is hidden and greyed out, nobody is told a name.
       patch({ nameWindows: false })
       check('names: by default the Window menu is the system’s own, with no entry to name a window', await waitFor(() => !windowMenuLabels().includes('Nommer la fenêtre…') && windowMenuLabels().length > 0), windowMenuLabels().join(' | '))
-      check('names: …File’s entry (which hosts the command’s shortcut) is hidden and greyed out, and no window is told any name', menuItem('Nommer la fenêtre…')?.visible === false && menuItem('Nommer la fenêtre…')?.enabled === false && browser.snapshot().windows === undefined)
+      check('names: …the entry (which hosts the command’s shortcut) is hidden and greyed out, and no window is told any name', menuItem('Nommer la fenêtre…')?.visible === false && menuItem('Nommer la fenêtre…')?.enabled === false && browser.snapshot().windows === undefined)
       patch({ nameWindows: true })
       const second = manager.openWindow({ commandBar: false })
       extraWindows.push(second)
       await waitFor(() => !second.win.webContents.isLoading())
       await waitFor(async () => (await evaluate<string>(second.win.webContents, 'typeof window.lucium')) === 'object')
       check('names: a window has no name until it is given one, and its title is the application’s', second.name === undefined && manager.entries().every((e) => e.name === undefined || e.id === MAIN_WINDOW_ID))
-      check('names: with windows nameable the Window menu offers "Nommer la fenêtre…" and lists the windows, and File’s entry is shown', (await waitFor(() => windowMenuLabels().includes('Nommer la fenêtre…') && windowMenuLabels().includes(inSpace(second, 'Fenêtre 2')))) && menuItem('Nommer la fenêtre…')?.visible === true, windowMenuLabels().join(' | '))
+      check('names: with windows nameable the Window menu offers "Nommer la fenêtre…" and lists the windows, and the entry is shown', (await waitFor(() => windowMenuLabels().includes('Nommer la fenêtre…') && windowMenuLabels().includes(inSpace(second, 'Fenêtre 2')))) && menuItem('Nommer la fenêtre…')?.visible === true, windowMenuLabels().join(' | '))
 
       // The name comes from the interface of the window itself, through the preload.
       await evaluate(second.win.webContents, `window.lucium.setWindowName('  Travail  ')`)

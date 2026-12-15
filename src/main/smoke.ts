@@ -790,12 +790,12 @@ export async function runEngineSmoke(
   for (const window of little.states()) little.close(window.id)
   await waitFor(() => little.count() === littleWindowsBefore, 4000)
   const splitsBefore = store.get().splits.length
-  choose('Affichage', 'Ajouter une vue scindée')
+  choose('Affichage', 'Vue scindée', 'Ajouter une vue scindée')
   check('"Ajouter une vue scindée" asks for the second pane in the command bar', (browser.currentOverlay() as { mode?: string } | null)?.mode === 'split')
   browser.submitUrl(`${base}/two`, 'split')
   check('and pairs the new tab with the one that was open', await waitFor(() => store.get().splits.length === splitsBefore + 1, 3000), String(store.get().splits.length))
-  check('"Fermer ce volet scindé" is available inside a split view', itemByPath('Affichage', 'Fermer ce volet scindé')?.enabled === true)
-  choose('Affichage', 'Fermer ce volet scindé')
+  check('"Fermer ce volet scindé" is available inside a split view', itemByPath('Affichage', 'Vue scindée', 'Fermer ce volet scindé')?.enabled === true)
+  choose('Affichage', 'Vue scindée', 'Fermer ce volet scindé')
   check('and dissolves it', await waitFor(() => store.get().splits.length === splitsBefore, 3000), String(store.get().splits.length))
   // The page of a pinned tab asked for as the right pane: the pane is a copy (a new tab, not pinned), the pinned tab stays where it is, pinned.
   const pinnedBefore = store.get().tabs.find((tab) => tab.pinned && tab.favoriteId === undefined)

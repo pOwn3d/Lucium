@@ -100,7 +100,7 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
 
   const ask = <T>(request: unknown) => ui.executeJavaScript(`window.lucium.translate(${JSON.stringify(request)})`) as Promise<T>
   const wcOf = (id: string) => (browser.pageFor(id) as unknown as { webContents: WebContents } | undefined)?.webContents
-  const fileMenu = (): string[] => Menu.getApplicationMenu()?.items.find((item) => item.label === 'Fichier' || item.label === 'File')?.submenu?.items.map((item) => item.label) ?? []
+  const pageMenu = (): string[] => Menu.getApplicationMenu()?.items.find((item) => item.label === 'Page')?.submenu?.items.map((item) => item.label) ?? []
   const topMenu = (): string[] => Menu.getApplicationMenu()?.items.map((item) => item.label) ?? []
   const chromeText = (js: string) => win.webContents.executeJavaScript(js) as Promise<string>
 
@@ -121,14 +121,14 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
     patch({ interfaceTranslated: false, language: 'auto' })
 
     // ===================================================== the local page translation =====================================================
-    const before = fileMenu()
-    check('translate: with the function off the File menu has no "Traduire cette page…"', !before.includes('Traduire cette page…'), before.join('|'))
+    const before = pageMenu()
+    check('translate: with the function off the Page menu has no "Traduire cette page…"', !before.includes('Traduire cette page…'), before.join('|'))
     browser.openOverlay({ panel: 'translate' })
     // No wait: openOverlay decides before it returns (browser-overlay.ts), and a panel it takes is the current one at once.
     check('translate: and the panel does not open', browser.currentPanel() !== 'translate')
     check('translate: and the main process answers nothing to its channel', (await ask<TranslateView | null>({ action: 'refresh' })) === null)
 
-    // The entry of the File menu is « Traduire cette page… » only while the page on screen is not offered a translation: on a web page in another language than the
+    // The entry of the Page menu is « Traduire cette page… » only while the page on screen is not offered a translation: on a web page in another language than the
     // target it reads « Traduire en <langue> », done at once (web-tools-menu.ts). The tab on screen is whatever an earlier suite of the chain left: `search2` leaves the
     // page of a search engine, in the language the system asks it in (English on a machine in English: « Traduire en français »). So the page of this test, in French
     // like the interface, is put on screen first, and the entry is the same on every machine.
@@ -138,7 +138,7 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
     await waitFor(() => state().tabs.find((t) => t.id === id)?.title === 'Page de test' && browser.snapshot().runtime.tabs[id]?.loading === false)
 
     patch({ translateLocal: true })
-    check('translate: switched on, the File menu gets the entry', await waitFor(() => fileMenu().includes('Traduire cette page…')), fileMenu().join('|'))
+    check('translate: switched on, the Page menu gets the entry', await waitFor(() => pageMenu().includes('Traduire cette page…')), pageMenu().join('|'))
     await sleep(500)
     const inPage = <T>(js: string) => wcOf(id)!.executeJavaScript(js) as Promise<T>
     const original = await inPage<string>(`document.body.innerText`)
@@ -220,7 +220,7 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
     // The switch off: the entry goes, the panel closes for good.
     browser.closeOverlay()
     patch({ translateLocal: false })
-    check('translate: switched off again, the entry leaves the menu', await waitFor(() => !fileMenu().includes('Traduire cette page…')), fileMenu().join('|'))
+    check('translate: switched off again, the entry leaves the menu', await waitFor(() => !pageMenu().includes('Traduire cette page…')), pageMenu().join('|'))
   } finally {
     Object.assign(translateEnvironment, environment)
     patch({ interfaceTranslated: saved.interfaceTranslated, language: saved.language, translateLocal: saved.translateLocal, translateTarget: saved.translateTarget, translateModelsDir: saved.translateModelsDir })

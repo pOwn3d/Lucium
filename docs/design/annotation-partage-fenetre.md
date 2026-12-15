@@ -2,8 +2,8 @@
 
 Lucium propose deux façons d'annoter ce que l'on montre pendant une visioconférence :
 
-1. **la fenêtre annotée** (Fichier › Partager une fenêtre annotée…) : Lucium capture une fenêtre, l'affiche dans une fenêtre de vue et dessine par-dessus ; on partage la fenêtre de vue ;
-2. **l'annotation directe dans la page** (Fichier › Annoter cette page, ⌥⌘M, ou le bouton « Annoter » de la barre d'outils) : on partage la fenêtre du navigateur et l'on dessine sur la page affichée.
+1. **la fenêtre annotée** (Page › Partager une fenêtre annotée…) : Lucium capture une fenêtre, l'affiche dans une fenêtre de vue et dessine par-dessus ; on partage la fenêtre de vue ;
+2. **l'annotation directe dans la page** (Page › Annoter cette page, ⌥⌘M, ou le bouton « Annoter » de la barre d'outils) : on partage la fenêtre du navigateur et l'on dessine sur la page affichée.
 
 Les deux sont actives par défaut (`annotateShareEnabled`, `src/shared/window-share.ts`). La variable `LUCIUM_ANNOTATE=0` les éteint, depuis les sources (test moteur `--smoke` compris, qui ne tourne que depuis les sources) : l'application empaquetée retire cette variable au démarrage (`dropDevelopmentEnv`, `src/main/runtime.ts`). Éteintes, il n'y a ni module construit, ni gestionnaire IPC, ni menu ; les fichiers (pages, préloads) restent dans le paquet, mais aucune fenêtre ne les charge.
 
@@ -160,7 +160,7 @@ La barre se place où l'on veut. **Poignée** (six points sur une bande teintée
 
 - **Outils** (`PAGE_TOOLS`) : crayon (P), surligneur (H), rectangle (R), losange (D), ellipse (O), flèche (A), ligne (L), gomme (bouton « Gomme », sans touche : retire un trait), laser (K), pointeur (Q). Cinq couleurs, celles de la fenêtre annotée ; l'épaisseur est la moyenne. Pas d'outil de texte ni de sélection dans la barre.
 - **Raccourcis** (`pageKeyAction`, `src/shared/page-annotate.ts`) : les lettres des outils, E (efface la page affichée, comme « Page ») et X (efface toutes les pages, comme « Tout ») en mode dessin seulement ; ⌘Z annuler, ⇧⌘Z rétablir, ⌥⌘⌫ effacer cette page, ⇧⌥⌘⌫ effacer toutes les pages, Échap quitter, dans les deux modes. Les touches sont lues par le processus principal (`Page.watchInput`, `before-input-event`). Une lettre n'est pas prise si la page a un champ éditable en focus ou si une zone de texte du calque est ouverte. Un réglage (`annotateLetterKeys`, activé par défaut) coupe les touches d’une seule lettre (outils, E, X) : `pageKeyAction` prend alors `letters = false`, la page les garde, et la barre ne les nomme plus ; ⌘Z, ⇧⌘Z, ⌥⌘⌫, ⇧⌥⌘⌫ et Échap restent.
-- **⌥⌘P** bascule le Curseur (`globalShortcut`, tenu seulement pendant une session). **⌥⌘M** lance et arrête la session : c'est l'accélérateur de Fichier › Annoter cette page, entendu quand Lucium est au premier plan (`PAGE_TOGGLE_SHORTCUT`, `src/shared/page-annotate.ts`). Avec le réglage `annotateGlobalShortcut` (désactivé par défaut), il est tenu dans tout le système (`globalShortcut`), et le menu l'affiche alors sans le lier, pour qu'un appui ne lance pas l'annotation deux fois. Si une autre application tient l'un de ces raccourcis, le message le dit, et le menu et le bouton restent utilisables.
+- **⌥⌘P** bascule le Curseur (`globalShortcut`, tenu seulement pendant une session). **⌥⌘M** lance et arrête la session : c'est l'accélérateur de Page › Annoter cette page, entendu quand Lucium est au premier plan (`PAGE_TOGGLE_SHORTCUT`, `src/shared/page-annotate.ts`). Avec le réglage `annotateGlobalShortcut` (désactivé par défaut), il est tenu dans tout le système (`globalShortcut`), et le menu l'affiche alors sans le lier, pour qu'un appui ne lance pas l'annotation deux fois. Si une autre application tient l'un de ces raccourcis, le message le dit, et le menu et le bouton restent utilisables.
 - **Limite** : une touche ne peut pas être arrêtée avant la page (la réponse de la page arrive après) ; en mode dessin, la page reçoit donc aussi la lettre ou ⌘Z, et ses propres raccourcis peuvent réagir.
 
 ### Curseur, molette, clics et touches de maintien
@@ -203,13 +203,13 @@ Réglage **« Effacer les annotations automatiquement »** (`annotateAutoClear`,
 ### Démarrage au partage et portée
 
 - **Démarrage au partage** : quand une page (Meet, Zoom web, une visio dans une webview) demande l'écran et que la source choisie dans le menu de Lucium (`chooseShare`) est une fenêtre de Lucium du même groupe, la session démarre sans menu sur la page affichée de cette fenêtre. Le choix est transmis au navigateur de la page demandeuse (`ownWindowShared`, puis `Browser.annotateSharedWindow`), qui cherche la fenêtre dont le **numéro** (`windowNumber`, le N de `window:N:0`) correspond. Si la source est une autre application, rien ne démarre. Le journal trace chaque choix et son verdict (préfixe `[annotate-share]`).
-- **Portée : une seule fenêtre** (`canAnnotateHere`). Tant qu'aucune fenêtre n'est partagée, n'importe quelle fenêtre de Lucium peut lancer la session (⌥⌘M, bouton « Annoter », menu Fichier). Dès qu'une fenêtre est partagée, elle devient **la** fenêtre annotable : une autre fenêtre refuse de démarrer (« Partagez cette fenêtre pour annoter. »). Une session lancée ailleurs passe à la fenêtre partagée.
+- **Portée : une seule fenêtre** (`canAnnotateHere`). Tant qu'aucune fenêtre n'est partagée, n'importe quelle fenêtre de Lucium peut lancer la session (⌥⌘M, bouton « Annoter », menu Page). Dès qu'une fenêtre est partagée, elle devient **la** fenêtre annotable : une autre fenêtre refuse de démarrer (« Partagez cette fenêtre pour annoter. »). Une session lancée ailleurs passe à la fenêtre partagée.
 - **Bouton « Annoter »** de la barre d'outils (icône de crayon, « Annoter la page (⌥⌘M) ») : visible tant que la fonction est active (`annotateToolbarFlag`, champ `annotateEnabled` de l'état de la fenêtre), sans dépendre d'un partage. Il lance ou arrête l'annotation de la page affichée de sa fenêtre, comme ⌥⌘M ; il sert à reprendre l'annotation après un nouveau partage.
 - Une fenêtre hors du groupe du navigateur demandeur (un autre profil) n'est pas reconnue ; une fenêtre privée n'est pas capturable.
 
 ### Arrêt
 
-Par le bouton Quitter de la barre, par Fichier › Annoter cette page (⌥⌘M), par le bouton « Annoter », par la fermeture de la fenêtre de commande, par le verrouillage, et par la navigation de la page qui a démarré la session. **Electron ne signale pas la fin du partage** : rien n'arrête la session quand Meet ou Zoom cesse de partager, et la fenêtre partagée reste la seule annotable jusqu'à la fin de l'application ou jusqu'à un autre partage.
+Par le bouton Quitter de la barre, par Page › Annoter cette page (⌥⌘M), par le bouton « Annoter », par la fermeture de la fenêtre de commande, par le verrouillage, et par la navigation de la page qui a démarré la session. **Electron ne signale pas la fin du partage** : rien n'arrête la session quand Meet ou Zoom cesse de partager, et la fenêtre partagée reste la seule annotable jusqu'à la fin de l'application ou jusqu'à un autre partage.
 
 ### Limites (à connaître avant une réunion)
 

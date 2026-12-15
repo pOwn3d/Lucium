@@ -138,8 +138,8 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   const file = itemsOf('Fichier').map((i) => i.label || '——')
   const at = (label: string) => file.indexOf(label)
   check(
-    'File has "Sessions…" and "Enregistrer la session…" after "Nouveau profil" and before "Fermer la fenêtre", between separators',
-    at('Nouveau profil…') >= 0 && file[at('Nouveau profil…') + 1] === '——' && file[at('Nouveau profil…') + 2] === 'Sessions…' && file[at('Nouveau profil…') + 3] === 'Enregistrer la session…' && file[at('Nouveau profil…') + 4] === '——' && file[at('Nouveau profil…') + 5] === 'Fermer la fenêtre',
+    'File has "Sessions…" and "Enregistrer la session…" together, after the reopen entries and before the separator that precedes "Nouveau profil…"',
+    at('Sessions…') >= 0 && file[at('Sessions…') + 1] === 'Enregistrer la session…' && file[at('Sessions…') + 2] === '——' && file[at('Sessions…') + 3] === 'Nouveau profil…' && file[at('Sessions…') - 1] === 'Rouvrir la dernière fenêtre fermée',
     file.join(' | ')
   )
   check('both entries are on and have no shortcut of their own (Arc has none)', ['Sessions…', 'Enregistrer la session…'].every((label) => { const item = itemsOf('Fichier').find((i) => i.label === label); return item?.enabled === true && !item.accelerator }))
