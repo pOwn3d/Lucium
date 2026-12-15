@@ -7,9 +7,12 @@
 //      suffix list, and a refusal is shown with its reason: nothing was written;
 //   3. the person sees what the Tweak holds and says yes, or no, or "without the script";
 //   4. only then is the `boost/import` action dispatched, and the reducer reads the Tweak once more.
+//   A file of the community (`importCommunityBoostFromPath`) follows the same steps with the stricter reading profile, a preview that shows the whole
+//   stylesheet, and an installation switched off.
 // Nothing is ever fetched: a link is a text, a file is a file.
 
-import { THEME_FILE_MAX_BYTES, BOOST_BUNDLE_MAX_BYTES, boostFileText, boostLink, boostsFileText, importBundlePreview, importPreview, parseBoostFiles, parseBoostLink, parseThemeFile, scriptExportWarning, shareFileName, shareRefusalMessage, shareableBoost, shareableBoosts, themeFileText, type BoostShareRequest, type ImportPreview, type SharedBoost, type ShareReply } from '@shared/boost-share'
+import { THEME_FILE_MAX_BYTES, BOOST_BUNDLE_MAX_BYTES, BOOST_FILE_EXTENSION, COMMUNITY_FILE_MAX_BYTES, boostFileText, boostLink, boostsFileText, importBundlePreview, importPreview, isCommunityFilePath, parseBoostFile, parseBoostFiles, parseBoostLink, parseThemeFile, scriptExportWarning, shareFileName, shareRefusalMessage, shareableBoost, shareableBoosts, themeFileText, type BoostShareRequest, type ImportPreview, type SharedBoost, type ShareReply } from '@shared/boost-share'
+import { communityPreview, type CommunityPreview } from '@shared/boost-community'
 import type { SidebarState } from '@shared/model'
 import type { Action } from '@shared/sidebar'
 import type { SpaceTheme } from '@shared/theme'
@@ -25,7 +28,7 @@ export type ImportChoice = 'install' | 'install-without-script' | 'cancel'
 export type ExportChoice = 'with-script' | 'without-script' | 'cancel'
 
 /** The extensions the files are written with: `.lucium-boost` and `.lucium-theme`. A file is read by its content, never by its extension. */
-export const BOOST_EXTENSION = 'lucium-boost'
+export const BOOST_EXTENSION = BOOST_FILE_EXTENSION
 
 export interface ShareEnvironment {
   /** What identifies the window: one request at a time is served for it, whichever object the environment is rebuilt as. */
@@ -52,6 +55,8 @@ export interface ShareEnvironment {
   writeFile(path: string, text: string): Promise<void>
   /** The sheet that shows a Tweak before it is installed. */
   confirmImport(preview: ImportPreview): Promise<ImportChoice>
+  /** The sheet that shows a Tweak of the community, whole, before it is installed switched off; true when the person agrees. */
+  confirmCommunityImport(preview: CommunityPreview): Promise<boolean>
   /**
    * The sheet that says a Tweak holds a script before it goes into a file or a link. For a file of all the Tweaks, `scripted` names the ones
    * that hold a script (and `boostName` is not used): one sheet for the whole file, with the same three answers.
@@ -169,6 +174,40 @@ export function importBoostFromFile(env: ShareEnvironment): Promise<ShareReply> 
     const read = await env.readFile(path, BOOST_BUNDLE_MAX_BYTES)
     if (!read.ok) return problem(env, t('boostshare.retouche-refusee'), fileFailureMessage(read, BOOST_BUNDLE_MAX_BYTES))
     return installFromText(env, read.text, 'file')
+  })
+}
+
+/**
+ * A file of the community that the person dropped in the settings or opened by a double click: only its path comes in. The file is read by the
+ * shell, within 200 KB, only if it is a regular file named `.lucium-boost`, with the community profile (no script, a short
+ * stylesheet with nothing to load, one site, an `about` block). The person reads it whole, and it is installed switched OFF: they turn it on after.
+ */
+export function importCommunityBoostFromPath(env: ShareEnvironment, path: string): Promise<ShareReply> {
+  return exclusive(env, async () => {
+    if (env.isPrivate()) return fail(inPrivate())
+    const title = t('boostshare.retouche-refusee')
+    // The path is judged again here: the interface is not trusted to have done it.
+    if (!isCommunityFilePath(path)) return problem(env, title, t('boostshare.communaute-seul-un-fichier-lucium-boost-peut-etre-depose'))
+    const read = await env.readFile(path, COMMUNITY_FILE_MAX_BYTES)
+    if (!read.ok) return problem(env, title, fileFailureMessage(read, COMMUNITY_FILE_MAX_BYTES))
+    const parsed = parseBoostFile(read.text, 'community')
+    if (!parsed.ok) return problem(env, title, shareRefusalMessage(parsed))
+    if (env.isWideHost(parsed.boost.host)) return problem(env, title, shareRefusalMessage({ ok: false, reason: 'host-too-wide', detail: parsed.boost.host }))
+    const preview = communityPreview(parsed.boost)
+    if (!preview) return problem(env, title, t('boostshare.cette-retouche-n-a-pas-pu-etre-installee'))
+    if (!(await env.confirmCommunityImport(preview))) return cancelled()
+    if (env.isPrivate()) return fail(inPrivate())
+
+    const id = env.newId()
+    env.dispatch({ type: 'boost/import', id, boost: parsed.boost, profile: 'community' })
+    const installed = env.state().boosts.find((b) => b.id === id)
+    if (!installed) {
+      console.error(`[share] the community Tweak "${parsed.boost.name}" for ${parsed.boost.host} was not installed: the reducer refused it`)
+      return problem(env, title, t('boostshare.cette-retouche-n-a-pas-pu-etre-installee'))
+    }
+    const message = t('boostshare.communaute-retouche-name-installee-desactivee', { name: installed.name })
+    env.toast(message)
+    return { ok: true, message, boostId: installed.id }
   })
 }
 
@@ -307,6 +346,8 @@ export function runBoostShareRequest(env: ShareEnvironment, request: BoostShareR
       return importBoostFromFile(env)
     case 'import-link':
       return importBoostFromClipboard(env)
+    case 'import-community-file':
+      return importCommunityBoostFromPath(env, request.path)
     case 'export-file':
       return exportBoostToFile(env, request.boostId)
     case 'copy-link':

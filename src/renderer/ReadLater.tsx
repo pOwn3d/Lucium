@@ -99,7 +99,7 @@ export function ReadLater() {
   // A copy whose entry is gone (removed from another window) or whose setting went off is no longer shown.
   if (reading && offline && list.some((item) => item.id === reading.id)) {
     return (
-      <Sheet width={720} icon="book" title={t('read-later.copie-hors-ligne-de-title', { title: reading.title })} footStart={<Button variant="text" autoFocus dataAction="back" onClick={() => setReading(null)}>{t('read-later.retour-a-la-liste')}</Button>} actions={<Button variant="primary" onClick={() => act.closeOverlay()}>{t('templates.fermer')}</Button>} onCancel={() => act.closeOverlay()}>
+      <Sheet width={720} icon="book" title={t('read-later.copie-hors-ligne-de-title', { title: reading.title })} footStart={<Button variant="text" autoFocus dataAction="back" onClick={() => setReading(null)}>{t('read-later.retour-a-la-liste')}</Button>} actions={<Button variant="secondary" onClick={() => act.closeOverlay()}>{t('templates.fermer')}</Button>} onCancel={() => act.closeOverlay()}>
         <div className="readlater readlater-reading">
           <p className="readlater-reading-note">{t('read-later.texte-seul-sans-images-ni-liens')}</p>
           {/* No script, no navigation, no network: an empty sandbox, and the document's own policy. */}
@@ -283,7 +283,8 @@ export function ReadLater() {
 
   // The foot (§ 9): « Tout effacer… » at the left, « Fermer » alone at the right. « Annuler » takes the place « Tout effacer… » had: the second click of a double
   // click lands on it, not on the button that empties the list.
-  const footStart = confirmClear ? (
+  // An empty list has nothing to clear: the action is left out, not greyed (SPEC § 19.2).
+  const footStart = list.length === 0 ? undefined : confirmClear ? (
     <span className="readlater-foot-start">
       <Button variant="text" dataAction="clear-cancel" onClick={() => setConfirmClear(false)}>
         {t('read-later.annuler')}
@@ -300,7 +301,7 @@ export function ReadLater() {
       </Button>
     </span>
   ) : (
-    <Button variant="text-danger" dataAction="clear" disabled={list.length === 0} onClick={() => setConfirmClear(true)}>
+    <Button variant="text-danger" dataAction="clear" onClick={() => setConfirmClear(true)}>
       {t('read-later.tout-effacer')}
     </Button>
   )
@@ -314,7 +315,7 @@ export function ReadLater() {
       tools={list.length > 0 ? <SearchField label={t('read-later.filtrer-la-liste')} value={filter} onChange={setFilter} autoFocus onEnter={() => shown[0] && open(shown[0].id)} /> : undefined}
       footStart={footStart}
       actions={
-        <Button variant="primary" onClick={() => act.closeOverlay()}>
+        <Button variant="secondary" onClick={() => act.closeOverlay()}>
           {t('templates.fermer')}
         </Button>
       }

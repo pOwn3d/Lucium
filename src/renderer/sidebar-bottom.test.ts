@@ -106,9 +106,14 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(footer(withSpaces(10))).toContain('>1 / 10</button>')
   })
 
-  it('has the tools in the order of the spec, a free room, then « Nouvel espace » (the square in dotted lines)', () => {
+  it('draws no grey ring after « Téléchargements » by default: the gauge of the memory is a setting that starts off (spec § 19.12)', () => {
+    expect(createInitialState(ctx).settings.resourceGauge).toBe(false)
+    expect(footer(createInitialState(ctx))).not.toContain('rg-ring')
+  })
+
+  it('has the tools in the order of the spec (§ 19.12: Archives, Historique, Lire plus tard, Bibliothèque, Téléchargements), a free room, then « Nouvel espace » (the square in dotted lines)', () => {
     const markup = footer(createInitialState(ctx))
-    const order = ['footer-archive', 'footer-history', 'footer-library', 'footer-readlater', 'footer-downloads', 'footer-new-space'].map((name) => markup.indexOf(name))
+    const order = ['footer-archive', 'footer-history', 'footer-readlater', 'footer-library', 'footer-downloads', 'footer-new-space'].map((name) => markup.indexOf(name))
     expect(order.every((at) => at > 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(markup).toContain('data-tip="Nouvel espace"')

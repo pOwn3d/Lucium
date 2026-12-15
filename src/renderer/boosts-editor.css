@@ -1,5 +1,5 @@
 /*
- * Tweak editor: a panel of 400 px (480 for the code), in the tokens, so it follows the
+ * Tweak editor: a popover of 360 px (480 for the code; SPEC § 20.10), in the tokens, so it follows the
  * system and the accent of the space like the other editors. The pad, the fonts and the buttons keep fixed cotes;
  * what the width adds is a second column. overlay.tsx imports this before styles.css: every selector carries the bx- prefix so
  * no shared rule (button, .field, .card) can win over it. The sizes of the panel are BOOST_PANEL / ZAP_PANEL (src/shared/boost.ts).
@@ -19,7 +19,7 @@
 
 .bx-host { position: fixed; inset: 0; background: transparent; user-select: none; }
 .bx {
-  position: absolute; right: 44px; width: 400px; height: 400px; max-height: calc(100vh - var(--bx-top, 55px) - 22px); max-width: calc(100vw - 88px);
+  position: absolute; right: 44px; width: 360px; height: 400px; max-height: calc(100vh - var(--bx-top, 55px) - 22px); max-width: calc(100vw - 88px);
   color: var(--text); font: var(--w-semibold) 14px/1 var(--font); outline: 0;
   -webkit-font-smoothing: antialiased;
 }
@@ -127,7 +127,7 @@
 .bx-text::placeholder { color: var(--text-3); }
 /* The way out of the field, where Tab indents: under the code, in the grey of a help text. */
 .bx-keys { flex: none; margin: 0; padding: 6px 14px; border-top: 1px solid var(--line); color: var(--text-2); font: var(--w-regular) var(--t-s)/1.4 var(--font); }
-.bx-warn { flex: none; margin: 0; padding: 8px 14px 10px; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font: var(--w-regular) 11px/1.4 var(--font); user-select: text; }
+.bx-warn { flex: none; margin: 0; padding: 8px 14px 10px; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font: var(--w-regular) 12px/1.4 var(--font); user-select: text; }
 /* A script that waits for its owner (it came from a file or a link): said above the code, with the one button that lets it run. */
 .bx-script-off { flex: none; display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font: var(--w-regular) 12px/1.4 var(--font); user-select: text; }
 .bx-script-off > span { flex: 1; }
@@ -177,13 +177,13 @@
 .bx-sites { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .bx-site-chip { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-2); }
 .bx-site-chip.current { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.bx-site { min-height: 24px; max-width: 150px; padding: 0 10px; overflow: hidden; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 12px; font-weight: var(--w-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.bx-site { min-height: 26px; max-width: 150px; padding: 0 10px; overflow: hidden; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 12px; font-weight: var(--w-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .bx-site:disabled { opacity: 1; cursor: default; }
 .bx-site:not(:disabled):hover { background: var(--tile-hover); }
 .bx-site.new { border: 1px dashed var(--line-strong); }
 .bx-site.danger { background: var(--danger); color: var(--sur-danger); }
-/* The cross is a target of its own: 24 px, beside the name and not over it, which keeps less room on its side for that. */
+/* The cross is a target of its own: 26 px, beside the name and not over it, which keeps less room on its side for that. */
 .bx-site:has(+ .bx-site-x) { padding-right: 4px; }
-.bx-site-x { display: grid; place-items: center; width: 24px; height: 24px; margin-left: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: 0.7; }
+.bx-site-x { display: grid; place-items: center; width: 26px; height: 26px; margin-left: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: 0.7; }
 .bx-site-x:hover { opacity: 1; background: var(--tile-hover); }
 .bx-sites-ask { flex: 1 1 100%; font-size: 12px; font-weight: var(--w-semibold); }

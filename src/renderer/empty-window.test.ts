@@ -10,6 +10,7 @@ import { DISCOVER_REQUEST } from '@shared/discover'
 import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
 import type { OverlayRequest } from '@shared/ipc'
 import { EmptyWindow } from './EmptyWindow'
+import emptyCss from './empty-window.css?raw'
 
 afterAll(() => setLanguage('fr'))
 
@@ -65,5 +66,12 @@ describe('the empty window', () => {
     setLanguage('es')
     expect(draw().root.textContent).toContain('Nada abierto por ahora.')
     setLanguage('fr')
+  })
+})
+
+describe('the page area of a window with no tab (spec § 19.12)', () => {
+  it('is the ground of the window, not the colour of the space, which stays in the sidebar', () => {
+    expect(/\.empty-window \{[^}]*background: var\(--fenetre\)/.test(emptyCss)).toBe(true)
+    expect(emptyCss).not.toMatch(/--espace/)
   })
 })

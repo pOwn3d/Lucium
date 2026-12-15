@@ -12,6 +12,9 @@
 //     hides characters;
 //   - never copies an id, a state or a setting from the file: an imported Tweak gets a new id, is switched on, and its script, if
 //     any, is stored switched off (`jsEnabled: false`) until the person reads it and turns it on.
+// A file that comes from the community (a gallery, a person one does not know) is read with a stricter profile than a file one sends to oneself
+// (`ShareProfile`): no script at all, a stylesheet of at most `COMMUNITY_CSS_MAX` characters, one site per file, and a named `about` block
+// (description, author, licence). The caller picks the profile, never the file: a `profile` field in a file is not read.
 // Pure rules, no Electron: the dialogs, the files and the clipboard are the shell's (main/shell/boost-share.ts).
 
 import { BOOST_TEXT_CASES, ZAP_SELECTOR, fontById } from './boost'
@@ -32,6 +35,14 @@ export const SHARE_FILE_MAX_BYTES = 512 * 1024
 export const BOOST_CSS_MAX = 100_000
 export const BOOST_JS_MAX = 100_000
 export const BOOST_NAME_MAX = 60
+/** The most a file read with the community profile may hold of stylesheet: a gallery file is read whole by a person before it is turned on. */
+export const COMMUNITY_CSS_MAX = 20_000
+/** The most a community file may weigh, in bytes: a gallery file is a stylesheet and a few settings, read whole by a person. */
+export const COMMUNITY_FILE_MAX_BYTES = 200 * 1024
+export const ABOUT_DESCRIPTION_MAX = 200
+export const ABOUT_AUTHOR_MAX = 60
+/** The licences a shared Tweak may declare (SPDX identifiers). One list to change; anything else is refused. */
+export const ABOUT_LICENSES: readonly string[] = ['CC0-1.0', 'CC-BY-4.0', 'MIT', 'GPL-3.0-or-later']
 export const BOOST_ZAP_SELECTOR_MAX = 300
 /** The longest text taken for a link: the base64url form of the largest file, and the prefix. */
 export const BOOST_LINK_MAX = Math.ceil((SHARE_FILE_MAX_BYTES * 4) / 3) + BOOST_LINK_PREFIX.length + 8
@@ -41,6 +52,19 @@ export const BOOST_BUNDLE_MAX_BYTES = 8 * 1024 * 1024
 /** A theme file holds a name and a code of at most 240 characters. */
 export const THEME_FILE_MAX_BYTES = 4096
 const THEME_NAME_MAX = 60
+
+/**
+ * How strictly a file is read. `own` is a file one sends to oneself (the limits of a Tweak); `community` is one that comes from someone
+ * else (see the top of this file). The caller chooses it; any value other than `own` is read as `community`, so a doubtful profile fails closed.
+ */
+export type ShareProfile = 'own' | 'community'
+
+/** Who made a Tweak and under what licence: text only, shown to the person before they install it. Optional in a file of one's own. */
+export interface BoostAbout {
+  description?: string
+  author?: string
+  license?: string
+}
 
 /** What a Tweak carries to another person: no id, no state, no setting. An absent field is the neutral value. */
 export interface SharedBoost {
@@ -54,6 +78,8 @@ export interface SharedBoost {
   fontFamily?: string
   textCase?: BoostTextCase
   invert?: true
+  /** Present when the file has one (always, with the community profile). */
+  about?: BoostAbout
 }
 
 export type ShareRefusalReason =
@@ -74,6 +100,14 @@ export type ShareRefusalReason =
   | 'css-too-large'
   | 'js-too-large'
   | 'css-forbidden'
+  /** The community profile: a script in the file (a gallery Tweak is stylesheet and settings only). */
+  | 'js-in-community-file'
+  /** The community profile: a stylesheet that loads an address (`url()`, `@import`, a remote `@font-face`…) or runs code (`expression`, `behavior`, `binding`). Same sentence as a script: one reason for the person. */
+  | 'external-in-community-file'
+  /** The community profile: no `about` block. */
+  | 'about-missing'
+  /** The community profile: a file of several Tweaks (one file, one site). */
+  | 'bundle-in-community-file'
   | 'link-not-a-link'
   | 'link-unknown-version'
   | 'link-malformed'
@@ -91,7 +125,7 @@ export interface ShareRefusal {
   /** In a file of several Tweaks: the place (from 1) of the Tweak the refusal is about, and its name when it has one that can be shown. */
   entry?: number
   entryName?: string
-  /** For `too-large`: the limit, in bytes, that was over (the one of a Tweak, of all the Tweaks, or of a theme). */
+  /** For `too-large`: the limit, in bytes, that was over (the one of a Tweak, of all the Tweaks, or of a theme). For `css-too-large`: the limit in characters. */
   max?: number
 }
 
@@ -137,12 +171,47 @@ function readTint(raw: unknown): BoostTint | ShareRefusal {
   return tint
 }
 
+// ---------- the `about` block ----------
+
+const ABOUT_LIMITS = { description: ABOUT_DESCRIPTION_MAX, author: ABOUT_AUTHOR_MAX } as const
+
+/**
+ * Reads the `about` block field by field, like the rest of the file: text only, of the right size, with no hidden character, and a licence
+ * from the list. Optional in a file of one's own (`about: undefined` when there is none); with the community profile the block and its three fields are required.
+ */
+function readAbout(raw: unknown, community: boolean): { ok: true; about: BoostAbout | undefined } | ShareRefusal {
+  if (raw === undefined) return community ? refuse('about-missing', { field: 'about' }) : { ok: true, about: undefined }
+  if (!isRecord(raw)) return refuse('invalid-field', { field: 'about', detail: 'record' })
+  const about: BoostAbout = {}
+  for (const key of ['description', 'author', 'license'] as const) {
+    const value = raw[key]
+    const field = `about.${key}`
+    if (value === undefined) {
+      if (community) return refuse('invalid-field', { field, detail: 'required' })
+      continue
+    }
+    if (typeof value !== 'string') return refuse('invalid-field', { field, detail: 'text' })
+    if (hasHiddenCharacter(value)) return refuse('hidden-characters', { field })
+    if (key === 'license') {
+      if (!ABOUT_LICENSES.includes(value)) return refuse('invalid-field', { field, detail: 'unknown' })
+      about.license = value
+      continue
+    }
+    if (value.length > ABOUT_LIMITS[key]) return refuse('invalid-field', { field, detail: `max ${ABOUT_LIMITS[key]}` })
+    const text = (printable(value, ABOUT_LIMITS[key]) ?? '').trim()
+    if (community && text === '') return refuse('invalid-field', { field, detail: 'required' })
+    about[key] = text
+  }
+  return { ok: true, about: Object.keys(about).length > 0 ? about : undefined }
+}
+
 /**
  * Checks the Tweak of a file, of a link, or of an `import` action field by field and rebuilds it from what was checked, so that nothing
  * but the known fields is ever carried over (`__proto__` and the like included). The result is the sender's Tweak as the receiver may keep it.
  */
-export function checkSharedBoost(input: unknown): { ok: true; boost: SharedBoost } | ShareRefusal {
+export function checkSharedBoost(input: unknown, profile: ShareProfile = 'own'): { ok: true; boost: SharedBoost } | ShareRefusal {
   if (!isRecord(input)) return refuse('not-a-share', { field: 'boost' })
+  const community = profile !== 'own'
 
   const host = parseShareHost(input['host'])
   if (!host.ok) return host
@@ -152,17 +221,29 @@ export function checkSharedBoost(input: unknown): { ok: true; boost: SharedBoost
   if (typeof rawName === 'string' && hasHiddenCharacter(rawName)) return refuse('hidden-characters', { field: 'name' })
   if (typeof rawName === 'string' && rawName.length > BOOST_NAME_MAX) return refuse('invalid-field', { field: 'name', detail: `max ${BOOST_NAME_MAX}` })
   const name = (printable(rawName, BOOST_NAME_MAX) ?? '').trim() || host.host
+  // A Tweak of the community is shown by its name: a file that leaves it out is not one to take.
+  if (community && (printable(rawName, BOOST_NAME_MAX) ?? '').trim() === '') return refuse('invalid-field', { field: 'name', detail: 'required' })
+
+  const about = readAbout(input['about'], community)
+  if (!about.ok) return about
 
   // `null` is not "absent": a field is missing, or it is of its kind.
   const css = input['css'] === undefined ? '' : input['css']
   if (typeof css !== 'string') return refuse('invalid-field', { field: 'css', detail: 'text' })
   if (css.length > BOOST_CSS_MAX) return refuse('css-too-large', { field: 'css', detail: String(css.length) })
+  if (community && css.length > COMMUNITY_CSS_MAX) return refuse('css-too-large', { field: 'css', detail: String(css.length), max: COMMUNITY_CSS_MAX })
   const scan = scanBoostCss(css)
-  if (!scan.ok) return scan.rule === 'hidden-character' ? refuse('hidden-characters', { field: 'css', line: scan.line }) : refuse('css-forbidden', { field: 'css', rule: scan.rule, line: scan.line })
+  if (!scan.ok) {
+    if (scan.rule === 'hidden-character') return refuse('hidden-characters', { field: 'css', line: scan.line })
+    // A file of the community says it in one sentence, the one of a script: "JavaScript or an external address", not a rule of the stylesheet.
+    return refuse(community ? 'external-in-community-file' : 'css-forbidden', { field: 'css', rule: scan.rule, line: scan.line })
+  }
 
   const js = input['js'] === undefined ? '' : input['js']
   if (typeof js !== 'string') return refuse('invalid-field', { field: 'js', detail: 'text' })
   if (js.length > BOOST_JS_MAX) return refuse('js-too-large', { field: 'js', detail: String(js.length) })
+  // Refused at the reading, not stored switched off: a script runs in the page and reads what it shows; the community has none.
+  if (community && js !== '') return refuse('js-in-community-file', { field: 'js' })
   // The rule of every code a person reads before it runs (boost-css.ts): what reorders a line or ends one unseen is refused, and so is a control
   // character; another invisible character is taken, and the sheet shown before the installation names its line (`invisibleWarnings`).
   const unreadable = Math.min(unreadableCode(js)?.line ?? Infinity, controlCharacterLine(js) || Infinity)
@@ -200,7 +281,8 @@ export function checkSharedBoost(input: unknown): { ok: true; boost: SharedBoost
       tint,
       ...(typeof fontFamily === 'string' ? { fontFamily } : {}),
       ...(typeof textCase === 'string' ? { textCase: textCase as BoostTextCase } : {}),
-      ...(invert === true ? { invert: true as const } : {})
+      ...(invert === true ? { invert: true as const } : {}),
+      ...(about.about ? { about: about.about } : {})
     }
   }
 }
@@ -223,8 +305,10 @@ function entryNameOf(entry: unknown): { entryName?: string } {
 }
 
 /** Reads the text of a share file: JSON of the right format and kind, whatever its size, shape and content. */
-export function parseShareText(input: unknown, maxBytes = SHARE_FILE_MAX_BYTES): ShareParse {
+export function parseShareText(input: unknown, maxBytes = SHARE_FILE_MAX_BYTES, profile: ShareProfile = 'own'): ShareParse {
   if (typeof input !== 'string') return refuse('not-json')
+  // A file of the community is small, whatever the caller allows a file of one's own.
+  if (profile !== 'own') maxBytes = Math.min(maxBytes, COMMUNITY_FILE_MAX_BYTES)
   // The length in characters is a floor of the length in bytes: a text already too long is not encoded to be measured.
   if (input.length > maxBytes || utf8Length(input) > maxBytes) return refuse('too-large', { detail: String(input.length), max: maxBytes })
   // An editor may have saved the file with a byte-order mark.
@@ -241,10 +325,12 @@ export function parseShareText(input: unknown, maxBytes = SHARE_FILE_MAX_BYTES):
   if (value['kind'] === 'boost') {
     // A caller that reads files of all the Tweaks allows a bigger file: one Tweak keeps the limit of one Tweak.
     if (maxBytes > SHARE_FILE_MAX_BYTES && utf8Length(input) > SHARE_FILE_MAX_BYTES) return refuse('too-large', { detail: String(input.length), max: SHARE_FILE_MAX_BYTES })
-    const checked = checkSharedBoost(value['boost'])
+    const checked = checkSharedBoost(value['boost'], profile)
     return checked.ok ? { ok: true, kind: 'boost', boost: checked.boost } : checked
   }
   if (value['kind'] === 'boosts') {
+    // One file, one site: a gallery file is not a bundle.
+    if (profile !== 'own') return refuse('bundle-in-community-file', { field: 'boosts' })
     const list = value['boosts']
     if (!Array.isArray(list)) return refuse('invalid-field', { field: 'boosts', detail: 'list' })
     if (list.length === 0) return refuse('empty')
@@ -273,15 +359,15 @@ export function parseShareText(input: unknown, maxBytes = SHARE_FILE_MAX_BYTES):
 }
 
 /** A file that must be a Tweak. */
-export function parseBoostFile(input: unknown): { ok: true; boost: SharedBoost } | ShareRefusal {
-  const parsed = parseShareText(input)
+export function parseBoostFile(input: unknown, profile: ShareProfile = 'own'): { ok: true; boost: SharedBoost } | ShareRefusal {
+  const parsed = parseShareText(input, SHARE_FILE_MAX_BYTES, profile)
   if (!parsed.ok) return parsed
   return parsed.kind === 'boost' ? { ok: true, boost: parsed.boost } : refuse('wrong-kind', { detail: parsed.kind })
 }
 
 /** A file that is one Tweak or all the Tweaks of someone ("Importer une Retouche…" reads both): the Tweaks it holds, one or many. */
-export function parseBoostFiles(input: unknown): { ok: true; boosts: SharedBoost[]; bundle: boolean } | ShareRefusal {
-  const parsed = parseShareText(input, BOOST_BUNDLE_MAX_BYTES)
+export function parseBoostFiles(input: unknown, profile: ShareProfile = 'own'): { ok: true; boosts: SharedBoost[]; bundle: boolean } | ShareRefusal {
+  const parsed = parseShareText(input, BOOST_BUNDLE_MAX_BYTES, profile)
   if (!parsed.ok) return parsed
   if (parsed.kind === 'boost') return { ok: true, boosts: [parsed.boost], bundle: false }
   return parsed.kind === 'boosts' ? { ok: true, boosts: parsed.boosts, bundle: true } : refuse('wrong-kind', { detail: 'theme' })
@@ -523,6 +609,10 @@ const FIELD_LABEL: Readonly<Record<string, () => string>> = {
   fontFamily: () => t('boostshare.police'),
   textCase: () => t('boostshare.casse'),
   invert: () => t('boostshare.inversion'),
+  about: () => t('boostshare.a-propos'),
+  'about.description': () => t('boostshare.description'),
+  'about.author': () => t('boostshare.auteur'),
+  'about.license': () => t('boostshare.licence'),
   code: () => t('boostshare.code-du-theme'),
   boost: () => t('boost-editor.retouche')
 }
@@ -582,9 +672,16 @@ function refusalSentence(refusal: ShareRefusal): string {
     case 'host-too-wide':
       return t('boostshare.le-site-vise-host-est-trop-large', { host: refusal.detail ?? '' })
     case 'css-too-large':
-      return t('boostshare.le-css-est-trop-long-length-caracteres', { length: refusal.detail ?? '?', max: BOOST_CSS_MAX })
+      return t('boostshare.le-css-est-trop-long-length-caracteres', { length: refusal.detail ?? '?', max: refusal.max ?? BOOST_CSS_MAX })
     case 'js-too-large':
       return t('boostshare.le-javascript-est-trop-long-length-caracteres', { length: refusal.detail ?? '?', max: BOOST_JS_MAX })
+    case 'js-in-community-file':
+    case 'external-in-community-file':
+      return t('boostshare.communaute-javascript-ou-adresse-externe')
+    case 'about-missing':
+      return t('boostshare.un-fichier-de-la-communaute-doit-dire-qui-l-a-fait-description-auteur-licence')
+    case 'bundle-in-community-file':
+      return t('boostshare.un-fichier-de-la-communaute-ne-vise-qu-un-seul-site')
     case 'css-forbidden':
       return t(CSS_RULE_SENTENCE[refusal.rule ?? 'url'], { line: lineOf(refusal.line) })
     case 'link-not-a-link':
@@ -598,11 +695,34 @@ function refusalSentence(refusal: ShareRefusal): string {
 
 // ---------- what the interface asks of the shell ----------
 
+/** The extension a file of Tweaks is written with, without its dot. A file dropped or opened is taken only with this one. */
+export const BOOST_FILE_EXTENSION = 'lucium-boost'
+
+/** The longest path taken from a request of the interface (the longest a system accepts is about this much). */
+export const COMMUNITY_PATH_MAX = 4096
+
+/**
+ * Whether a text is the absolute path of a file of Tweaks: absolute (a POSIX path, a drive letter or a network share), without a control
+ * character, of a bounded length, and ending with `.lucium-boost`. It says nothing of whether the file exists or is a regular file (the shell
+ * checks that when it reads it); it only keeps a path that is not one, or that is not a Tweak file, from reaching a read.
+ */
+export function isCommunityFilePath(path: unknown): path is string {
+  if (typeof path !== 'string' || path.length === 0 || path.length > COMMUNITY_PATH_MAX) return false
+  // A control character (a NUL above all) has no place in a path.
+  for (let at = 0; at < path.length; at++) {
+    const code = path.charCodeAt(at)
+    if (code < 0x20 || code === 0x7f) return false
+  }
+  if (!/^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(path)) return false
+  return path.toLowerCase().endsWith(`.${BOOST_FILE_EXTENSION}`)
+}
+
 /**
  * The buttons that share a Tweak. `import-file` and `import-link` bring one in (a file chosen in a dialog, or the clipboard), `export-file`
- * and `copy-link` send one out, `export-all` sends all the Tweaks out in one file (`import-file` reads that file too). The interface never sends the text to read: the shell reads the file or the clipboard itself.
+ * and `copy-link` send one out, `export-all` sends all the Tweaks out in one file (`import-file` reads that file too). `import-community-file` brings in a
+ * file of the community that the person dropped (the path only: the shell reads it, within its limits, with the community profile). The interface never sends the text to read: the shell reads the file or the clipboard itself.
  */
-export type BoostShareRequest = { kind: 'import-file' } | { kind: 'import-link' } | { kind: 'export-file'; boostId: string } | { kind: 'copy-link'; boostId: string } | { kind: 'export-all' }
+export type BoostShareRequest = { kind: 'import-file' } | { kind: 'import-link' } | { kind: 'import-community-file'; path: string } | { kind: 'export-file'; boostId: string } | { kind: 'copy-link'; boostId: string } | { kind: 'export-all' }
 
 /** What the shell answers: the sentence to show, whether it worked, and the Tweak that was installed (the editor then opens it). A person who closed a dialog is not an error: `cancelled`, no sentence. */
 export interface ShareReply {
@@ -614,11 +734,13 @@ export interface ShareReply {
   shown?: boolean
 }
 
-/** Reads a request from the interface; anything that is not exactly one of the five is refused. */
+/** Reads a request from the interface; anything that is not exactly one of the six is refused. */
 export function parseBoostShareRequest(raw: unknown): BoostShareRequest | null {
   if (!isRecord(raw)) return null
   const keys = Object.keys(raw)
   if (raw['kind'] === 'import-file' || raw['kind'] === 'import-link' || raw['kind'] === 'export-all') return keys.length === 1 ? { kind: raw['kind'] } : null
+  // A file dropped in the settings or opened by a double click: the path comes from the interface, so it is checked here and again by the shell.
+  if (raw['kind'] === 'import-community-file') return keys.length === 2 && isCommunityFilePath(raw['path']) ? { kind: 'import-community-file', path: raw['path'] } : null
   if (raw['kind'] === 'export-file' || raw['kind'] === 'copy-link') {
     const id = raw['boostId']
     if (keys.length !== 2 || typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null

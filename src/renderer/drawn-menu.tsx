@@ -3,7 +3,8 @@
 
 import { useEffect, useState } from 'react'
 import { mountRoot } from './root'
-import { api, useSnapshot } from './api'
+import { api } from './api'
+import { useWindowScheme } from './card-scheme'
 import { DrawnMenuSurface } from './DrawnMenuSurface'
 import type { DrawnMenuMessage } from '@shared/page-menu'
 import { lockDocumentDrops } from './surface'
@@ -13,8 +14,8 @@ import './drawn-menu.css'
 lockDocumentDrops()
 
 function DrawnMenuPage() {
-  // Read for what it sets on the root (language, contrast, motion): the menu itself does not wait for it, or the cover would hold the window with nothing drawn.
-  useSnapshot()
+  // Read for what it sets on the root (language, contrast, motion) and for the appearance of the window the menu opens over (SPEC § 20.1); the menu itself does not wait for it, or the cover would hold the window with nothing drawn.
+  useWindowScheme()
   const [menu, setMenu] = useState<DrawnMenuMessage | null>(null)
   useEffect(() => api().onDrawnMenu(setMenu), [])
   if (!menu) return null

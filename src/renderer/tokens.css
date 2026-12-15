@@ -57,7 +57,7 @@
   --surface-relief: light-dark(var(--surface), #3a3a60);
   --overlay: light-dark(rgb(255 255 255 / 0.92), rgb(30 32 39 / 0.94));
   --line: light-dark(rgb(20 24 40 / 0.1), rgb(255 255 255 / 0.1));
-  --line-strong: light-dark(#8E8A9C, #7C7A8C); /* a control's outline: >= 3:1 (design handoff § 1.1, --ligne-forte) */
+  --line-strong: light-dark(#8e8a9c, #7c7a8c); /* = --ligne-forte, the handoff value (written out: the error page does not carry the new block): 3:1 on --surface, for the contour of a control */
   --tile: light-dark(rgb(20 24 40 / 0.07), rgb(255 255 255 / 0.09));
   --tile-hover: light-dark(rgb(20 24 40 / 0.11), rgb(255 255 255 / 0.14));
   --tile-active: light-dark(rgb(20 24 40 / 0.16), rgb(255 255 255 / 0.2));
@@ -76,7 +76,7 @@
   /* ---- text: AA on the surfaces and on the background of the space ---- */
   --text: light-dark(#16181f, #f1f2f6);
   --text-2: light-dark(#4b5060, #b9bcc8);
-  --text-3: light-dark(#68657A, #A9A7B7); /* help, domains, hours: 4.5:1 on the window and the surface (design handoff, --texte-3) */
+  --text-3: light-dark(#68657a, #a9a7b7); /* = --texte-3, the handoff value (5.1:1 on --fenetre in light, 7:1 in dark); the contrast block below still overrides it */
   --text-on-space: light-dark(#1a1d2b, #f1f2f6);
   --text-on-space-2: light-dark(rgb(26 29 43 / 0.74), rgb(241 242 246 / 0.7)); /* 5.4:1 on --space-a in light (was 0.66, 4.3) */
   /* The secondary text written on a tile laid over the space, and the glyphs of a quiet header on the space. A window that draws the theme of a
@@ -109,7 +109,7 @@
   /* ---- roles: a stylesheet speaks of these ---- */
   --surface-raised: var(--surface); /* card, panel */
   --text-muted: var(--text-3); /* help, meta: >= 4.5:1 on --surface and --surface-2 */
-  --focus: light-dark(#3B2FC9, #9DB2FF); /* the keyboard ring, 2 px: 3:1 on the grounds (design handoff, --focus) */
+  --focus: light-dark(#3b2fc9, #9db2ff); /* handoff value: the ring of the keyboard, 3:1 on --surface and --fenetre; it no longer follows the hue */
   --link: var(--accent-text);
 
   /* ---- names the stylesheets used before the tokens (the shells still set their own, inline): same roles ---- */
@@ -129,13 +129,157 @@
   --accent: light-dark(hsl(var(--hue) 78% var(--accent-l)), hsl(var(--hue) 80% 70%)); /* the dark one carries dark ink: 70 % is light enough at every hue */
   --accent-strong: light-dark(hsl(var(--hue) 78% calc(var(--accent-l) - 6%)), hsl(var(--hue) 80% 75%)); /* hover: darker in light, lighter in dark */
   --accent-text: light-dark(hsl(var(--hue) 70% calc(var(--accent-l) - 14%)), hsl(var(--hue) 70% 78%)); /* the accent as text, link or icon */
-  --accent-soft: light-dark(hsl(var(--hue) 70% 92%), #2F2B50); /* dark: design handoff --accent-doux */
+  --accent-soft: light-dark(hsl(var(--hue) 70% 92%), #2f2b50); /* the dark one is --accent-doux of the handoff */
   --space-a: light-dark(hsl(var(--hue) 72% 84%), hsl(var(--hue) 36% 18%)); /* the background of the space (one end of its gradient) */
   --space-b: light-dark(hsl(calc(var(--hue) + 40) 60% 88%), hsl(calc(var(--hue) + 40) 28% 14%));
   --surface-2: light-dark(hsl(var(--hue) 20% 97%), #262932); /* window background, rail */
   --surface-3: light-dark(hsl(var(--hue) 16% 93%), #2f323c); /* sunken field, hover of a button */
   --surface-sunken: var(--surface-2);
   --surface-inset: var(--surface-3);
+}
+
+/* ==== The tokens of the new interface (design handoff, 13 December 2026), added beside the old ones ====
+   Same values as src/renderer/ui/ui-tokens.css (src/shared/tokens-handoff.test.ts keeps the two, and the handoff's tokens.json, in step). The six names
+   already taken here (--surface, --surface-2, --accent, --focus, --danger, --info) keep their old value, except --focus, which takes the new one at
+   once; the new value of the five others is read inside `.lu` (ui-tokens.css) until the last screen has moved. --text-3, --line-strong and the dark
+   --accent-soft take the new value now; --sur-danger is new. */
+:root {
+  --fenetre: light-dark(#F5F4F8, #1E1E25); /* Fond de fenêtre, de panneau, de Réglages */
+  --ligne: light-dark(#E4E2EA, #3A3A44); /* Séparateurs, contour des surfaces (décor) */
+  --ligne-forte: light-dark(#8E8A9C, #7C7A8C); /* Contour des champs, interrupteur éteint (≥ 3:1) */
+  --voile: light-dark(rgba(20,18,40,.32), rgba(0,0,0,.50)); /* Fond derrière une feuille ou un dialogue */
+  --survol: light-dark(rgba(30,28,60,.07), rgba(255,255,255,.08)); /* Survol d'une ligne ou d'un bouton */
+  --presse: light-dark(rgba(30,28,60,.12), rgba(255,255,255,.14)); /* Bouton enfoncé, ligne cliquée */
+  --texte: light-dark(#1B1A24, #F2F2F6); /* Texte principal */
+  --texte-2: light-dark(#4A4757, #CFCDDA); /* Texte secondaire, icônes */
+  --texte-3: light-dark(#68657A, #A9A7B7); /* Aides, domaines, heures */
+  --texte-inverse: light-dark(#F2F2F6, #1B1A24); /* Texte des messages (surface inversée) */
+  --inverse: light-dark(#1F1E27, #F2F2F6); /* Fond des messages et info-bulles */
+  --sur-accent: light-dark(#FFFFFF, #16141F); /* Texte et icône sur l'accent */
+  --accent-doux: light-dark(#ECE9FB, #2F2B50); /* Fond de la ligne choisie, étiquette « Modifié » */
+  --sur-danger: light-dark(#FFFFFF, #2A0E0B); /* Texte du bouton danger */
+  --danger-doux: light-dark(#FBE4E2, #4A2A2E); /* Bannière de destruction */
+  --attention: light-dark(#8A5300, #F2C14E); /* Avertissement */
+  --attention-doux: light-dark(#FCEBD2, #4A3B1E); /* Bannière d'attention */
+  --succes: light-dark(#17703A, #6EE7A8); /* Terminé, vérifié */
+  --succes-doux: light-dark(#DDF3E4, #1E3D2C); /* Bannière de réussite */
+  --info-doux: light-dark(#DCEAFB, #1E3047); /* Bannière d'information */
+
+  /* ---- type, spacing, shape, motion (SPEC § 2) ---- */
+  --police: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable', 'Segoe UI', Cantarell, 'Noto Sans', system-ui, sans-serif;
+  --police-code: 'SF Mono', ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+  --t-etiquette: 11px; /* 600, étiquettes et touches seulement */
+  --t-aide: 12px;      /* 400 aide, 600 titre de groupe */
+  --t-texte: 13px;     /* tout texte lu : lignes, menus, réglages */
+  --t-dialogue: 15px;  /* 600, titre de dialogue et de feuille */
+  --t-section: 17px;   /* 600 */
+  --t-page: 22px;      /* 600 */
+  --g-normal: 400; --g-fort: 600;
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px;
+  --r-petit: 6px;  /* boutons-icônes, étiquettes, lignes de menu */
+  --r-moyen: 8px;  /* lignes de la barre, champs, boutons */
+  --r-grand: 12px; /* popovers, menus, cartes */
+  --r-feuille: 14px;
+  --ligne-barre: 32px; --ligne-barre-compacte: 28px; --ligne-liste: 40px; --ligne-menu: 26px;
+  --cible: 24px; /* zone cliquable minimale d'un bouton-icône (la ligne fait 32) */
+  --icone: 16px; --trait: 1.5px; --focus-largeur: 2px;
+  --ombre-petite: 0 1px 3px light-dark(rgb(10 14 30 / .18), rgb(0 0 0 / .4));
+  --ombre: 0 12px 32px light-dark(rgb(10 14 30 / .18), rgb(0 0 0 / .5)), 0 0 0 1px var(--ligne);
+  --duree-courte: 120ms; --duree: 180ms; --duree-longue: 240ms;
+  --courbe: cubic-bezier(.2, 0, 0, 1);
+}
+
+/* The colour of a space: `.espace-<name>` on the window sets its four tokens (the gradient of --space-a / --space-b stays until the screens move to the flat fill). */
+.espace-sable {
+  --espace: light-dark(#F5F3F5, #3C3B42);
+  --espace-glyphe: light-dark(#A28962, #ECE7DF);
+  --espace-plein: light-dark(#ECE7DF, #ECE7DF);
+  --sur-espace-plein: light-dark(#1B1A24, #1B1A24);
+}
+.espace-rose {
+  --espace: light-dark(#F6E5ED, #3D313C);
+  --espace-glyphe: light-dark(#E94C75, #F4A7BB);
+  --espace-plein: light-dark(#F4A7BB, #F4A7BB);
+  --sur-espace-plein: light-dark(#1B1A24, #1B1A24);
+}
+.espace-lavande {
+  --espace: light-dark(#E8DEF0, #332C3E);
+  --espace-glyphe: light-dark(#A06CBA, #B48BC9);
+  --espace-plein: light-dark(#B48BC9, #B48BC9);
+  --sur-espace-plein: light-dark(#1B1A24, #1B1A24);
+}
+.espace-corail {
+  --espace: light-dark(#F2D4D8, #3A252D);
+  --espace-glyphe: light-dark(#DB4343, #E05D5D);
+  --espace-plein: light-dark(#E05D5D, #E05D5D);
+  --sur-espace-plein: light-dark(#FFFFFF, #FFFFFF);
+}
+.espace-orange {
+  --espace: light-dark(#F6E2D4, #3D2F2A);
+  --espace-glyphe: light-dark(#CA690D, #F39C4A);
+  --espace-plein: light-dark(#F39C4A, #F39C4A);
+  --sur-espace-plein: light-dark(#1B1A24, #1B1A24);
+}
+.espace-jaune {
+  --espace: light-dark(#F6ECD4, #3D362A);
+  --espace-glyphe: light-dark(#A8800B, #F3C84A);
+  --espace-plein: light-dark(#F3C84A, #F3C84A);
+  --sur-espace-plein: light-dark(#1B1A24, #1B1A24);
+}
+.espace-vert {
+  --espace: light-dark(#D6EADD, #253430);
+  --espace-glyphe: light-dark(#3C944E, #5FBE72);
+  --espace-plein: light-dark(#5FBE72, #5FBE72);
+  --sur-espace-plein: light-dark(#1B1A24, #1B1A24);
+}
+.espace-turquoise {
+  --espace: light-dark(#D1E8F0, #22333E);
+  --espace-glyphe: light-dark(#2F8D9D, #4AB7C9);
+  --espace-plein: light-dark(#4AB7C9, #4AB7C9);
+  --sur-espace-plein: light-dark(#1B1A24, #1B1A24);
+}
+.espace-bleu {
+  --espace: light-dark(#D1D7F3, #222740);
+  --espace-glyphe: light-dark(#4B6BD6, #4B6BD6);
+  --espace-plein: light-dark(#4B6BD6, #4B6BD6);
+  --sur-espace-plein: light-dark(#FFFFFF, #FFFFFF);
+}
+.espace-nuit {
+  --espace: light-dark(#CACAD4, #1D1D2A);
+  --espace-glyphe: light-dark(#2B2F4A, #5E66A1);
+  --espace-plein: light-dark(#2B2F4A, #2B2F4A);
+  --sur-espace-plein: light-dark(#FFFFFF, #FFFFFF);
+}
+
+:root[data-icons='large'] {
+  --icone: 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duree-courte: 0ms;
+    --duree: 0ms;
+    --duree-longue: 0ms;
+  }
+}
+:root[data-motion='reduce'] {
+  --duree-courte: 0ms;
+  --duree: 0ms;
+  --duree-longue: 0ms;
+}
+
+/* "Increase contrast" (the system's, or data-contrast="more"): the decorative line takes the value of the line of a control, the faintest text the one of
+   the second text, and the ring is thicker (handoff § 16). The old names have their own block below. */
+@media (prefers-contrast: more) {
+  :root {
+    --ligne: var(--ligne-forte);
+    --texte-3: var(--texte-2);
+    --focus-largeur: 3px;
+  }
+}
+:root[data-contrast='more'] {
+  --ligne: var(--ligne-forte);
+  --texte-3: var(--texte-2);
+  --focus-largeur: 3px;
 }
 
 /* The parts that do not follow the system. */

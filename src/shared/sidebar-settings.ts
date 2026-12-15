@@ -198,14 +198,16 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
     case 'boost/import': {
       // The switch of the feature: with sharing off, nothing comes in by this door.
       if (!state.settings.boostSharing) return state
-      const checked = checkSharedBoost(action.boost)
+      // A file of the community is read again with the stricter profile and comes in switched off: only an absent or exactly `own` profile is a file of one's own.
+      const community = action.profile !== undefined && action.profile !== 'own'
+      const checked = checkSharedBoost(action.boost, community ? 'community' : 'own')
       if (!checked.ok) return state
       const shared = checked.boost
       // The setting is read here, at the last step: whatever asked for the import, a script that the person does not want in never gets in.
       const js = state.settings.boostScriptImport === 'never' ? '' : shared.js
       const taken = new Set(state.boosts.map((b) => b.id))
       const id = typeof action.id === 'string' && BOOST_ID.test(action.id) && !taken.has(action.id) ? action.id : ctx.newId()
-      const boost = cleanBoost({ ...shared, js, id, enabled: true, ...(js.trim() !== '' ? { jsEnabled: false } : {}) }, ctx.newId)
+      const boost = cleanBoost({ ...shared, js, id, enabled: !community, ...(js.trim() !== '' ? { jsEnabled: false } : {}) }, ctx.newId)
       if (taken.has(boost.id)) return state
       const names = new Set(state.boosts.filter((b) => b.host === boost.host).map((b) => b.name.trim().toLowerCase()))
       return { ...state, boosts: [...state.boosts, { ...boost, name: uniqueBoostName(boost.name, names) }] }

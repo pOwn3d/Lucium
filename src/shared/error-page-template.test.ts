@@ -47,8 +47,11 @@ describe('the stylesheet of an error page', () => {
       const application = tokenValues(tokensCss, context)
       const page = tokenValues(ERROR_PAGE_STYLE, context)
       expect(application.size).toBeGreaterThan(50)
-      expect([...page.keys()].sort()).toEqual([...application.keys()].sort())
-      for (const [name, value] of application) expect(page.get(name), `${name} ${JSON.stringify(context)}`).toBe(value)
+      // Every token of the application but the new interface's (their block of tokens.css stays out of the page, so that it does not grow).
+      const newInterface = new Set(tokensCss.slice(tokensCss.indexOf('The tokens of the new interface'), tokensCss.indexOf('The parts that do not follow the system')).match(/--[a-z0-9-]+(?=\s*:)/g)!)
+      const carried = [...application.keys()].filter((name) => !newInterface.has(name))
+      expect([...page.keys()].sort()).toEqual(carried.sort())
+      for (const name of carried) expect(page.get(name), `${name} ${JSON.stringify(context)}`).toBe(application.get(name))
     }
     // The page follows the appearance of the system: without this, light-dark() would always give the light side.
     expect(ERROR_PAGE_STYLE).toMatch(/color-scheme:\s*light dark/)
@@ -63,6 +66,9 @@ describe('the stylesheet of an error page', () => {
   it('is small enough to travel in every page: the comments and the indentation are gone', () => {
     expect(ERROR_PAGE_STYLE).not.toContain('/*')
     expect(ERROR_PAGE_STYLE.length).toBeLessThan(9000)
+    // The tokens of the new interface are not carried into every page: the frame reads the old names.
+    expect(ERROR_PAGE_STYLE).not.toContain('--espace')
+    expect(ERROR_PAGE_STYLE).not.toContain('--fenetre')
   })
 })
 

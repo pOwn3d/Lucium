@@ -228,7 +228,6 @@ export function Bookmarks() {
         value: query,
         onChange: setQuery,
         label: t('bookmarks.rechercher-dans-les-signets'),
-        placeholder: t('bookmarks.rechercher-titre-adresse-note-etiquette'),
         onSubmit: () => shown[0] && open(shown[0].id)
       }}
       action={

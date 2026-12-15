@@ -19,7 +19,7 @@ describe('« Découvrir Lucium »', () => {
   it('wears the icon of the panel in its title, and has no « × » in the header: « Fermer » is in the foot and Escape closes it', () => {
     expect(discoverSource).toMatch(/<UiIcon name="sparkle" \/>/)
     expect(discoverSource).not.toContain('fermer-echap')
-    expect(discoverSource).toMatch(/<footer className="dv-foot-note">[\s\S]*<Button variant="primary" onClick=\{leave\}>[\s\S]*templates\.fermer/)
+    expect(discoverSource).toMatch(/<footer className="dv-foot-note">[\s\S]*<Button variant="secondary" onClick=\{leave\}>[\s\S]*templates\.fermer/)
   })
 })
 

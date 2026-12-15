@@ -74,7 +74,7 @@ export function FileLibrary() {
       hue={activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId)}
       className="filelibrary"
       action={<IconButton icon="info" label={t('library.info.a11y')} pressed={info} onClick={() => setInfo(!info)} />}
-      search={{ value: query, onChange: setQuery, label: t('file-library.rechercher-un-fichier'), placeholder: t('file-library.rechercher-un-fichier'), onSubmit: () => shown[0] && open(shown[0]) }}
+      search={{ value: query, onChange: setQuery, label: t('file-library.rechercher-un-fichier'), onSubmit: () => shown[0] && open(shown[0]) }}
       filtersRole="radiogroup"
       filtersLabel={t('file-library.filtrer-par-type')}
       filters={(['all', ...LIBRARY_KINDS] as const).map((id) => (

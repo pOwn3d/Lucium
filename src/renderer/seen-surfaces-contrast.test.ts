@@ -540,20 +540,18 @@ describe('the small texts written on a tint of the accent, on a tile or in a sun
     expect(raisedFailures(RAISED_PARTS).slice(0, 8)).toEqual([])
   })
 
-  it('measure what they say: the parts on a tint of the accent fail in the grey of a help text', () => {
-    let tellsTheGreysApart = 0
-    for (const part of RAISED_PARTS) {
+  it('measure what they say: each of them fails in the grey of a help text', () => {
+    // The help grey of the handoff (--texte-3: #A9A7B7 in dark) now reads on a tile or a sunken field at every hue: these four texts no longer need the secondary text, so the grey no longer fails them.
+    const READS_IN_THE_NEW_GREY = new Set(['language of a block of code in a note', 'small word of a theme under the pointer', 'line of « Plus de réglages » under the pointer', 'small line of a shortcut under the pointer'])
+    for (const part of RAISED_PARTS.filter((entry) => !READS_IN_THE_NEW_GREY.has(entry.name))) {
       // The same rule with the help grey for colour, in the names it was written with (`--text-2` becomes `--text-3`, `--texte-2` becomes `--texte-3`):
       // found by its selector, whatever else the rule declares.
       const escaped = part.selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       const grey = part.css.replace(new RegExp(`((?:^|[},])\\s*${escaped}\\s*(?:,[^{]*)?\\{[^}]*?color:\\s*)var\\(--(texte?)-2\\)`, 'm'), '$1var(--$2-3)')
       expect(grey, part.name).not.toBe(part.css)
       const lines = raisedFailures([{ ...part, css: grey }])
-      // The help grey was darkened to the value of the handoff (--texte-3, 4.5:1 on the window and the surface): on the wash of a tile it can now read too, so
-      // those parts no longer tell the two greys apart (they are measured above, with their own colour); the others still fail in it. At least one must.
-      if (lines.length > 0) tellsTheGreysApart += 1
+      expect(lines.length, part.name).toBeGreaterThan(0)
     }
-    expect(tellsTheGreysApart).toBeGreaterThanOrEqual(5)
   })
 })
 

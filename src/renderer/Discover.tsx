@@ -308,7 +308,7 @@ export function Discover() {
       {/* The foot of a sheet (§ 4.6): the privacy note on the left, « Fermer » alone on the right, since nothing is to be validated. */}
       <footer className="dv-foot-note">
         <span className="dv-privacy">{t('discover.vie-privee')}</span>
-        <Button variant="primary" onClick={leave}>
+        <Button variant="secondary" onClick={leave}>
           {t('templates.fermer')}
         </Button>
       </footer>

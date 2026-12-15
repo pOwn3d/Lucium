@@ -4,7 +4,7 @@
 import type { ArchiveSource, AsideSpace, ClosedHistory, Favorite, Boost, BoostInput, BlockMode, Folder, PermissionDecision, Settings, SplitArrangement, SplitGrid, SplitOrientation, SplitView, SidebarState, Space, TabItem, WorkView, WorkViewTarget } from './model'
 import type { JoinZone } from './split-grid'
 import type { SyncPatch } from './sidebar-sync'
-import type { SharedBoost } from './boost-share'
+import type { SharedBoost, ShareProfile } from './boost-share'
 import type { SessionTarget } from './sessions'
 import type { SessionCopyData } from './session-backups'
 import type { LiveItem, LiveSource } from './live-folders'
@@ -412,8 +412,10 @@ export type Action =
   /**
    * Installs a Tweak that came from a file or a link (main process only, see ipc-policy.ts). The Tweak is read again here with the same
    * rules as the file reader, gets the id given (or a new one when it is taken), is switched on, and keeps its script switched off.
+   * With `profile: 'community'` (a file of the community, any value but `own` is read so) it is read with the stricter profile
+   * (no script, a short stylesheet, one site) and installed switched OFF, whatever the Tweak or the caller says.
    */
-  | { type: 'boost/import'; id: string; boost: SharedBoost }
+  | { type: 'boost/import'; id: string; boost: SharedBoost; profile?: ShareProfile }
   | { type: 'boost/delete'; id: string }
   | { type: 'commandbar/used'; key: string }
   /** Pages forgotten in the history of a profile leave its ranking of the command bar too (the main process sends it with the forgetting). */

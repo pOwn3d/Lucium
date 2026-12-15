@@ -117,4 +117,8 @@ describe('the stylesheets of the guide', () => {
   it('centres a sheet in the layer from top to bottom, as it is from side to side', () => {
     expect(ruleOf(uiCss, '.backdrop:has(> .lu-scrim)')).toContain('align-items: center')
   })
+
+  it('dims the window behind every sheet with the veil, as the library does (SPEC § 19.6)', () => {
+    expect(ruleOf(uiCss, '.backdrop:has(> .lu-scrim)')).toContain('background: var(--voile)')
+  })
 })

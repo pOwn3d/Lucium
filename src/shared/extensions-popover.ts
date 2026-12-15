@@ -17,8 +17,8 @@ export interface ExtensionRow {
 }
 
 /**
- * The extensions of `profileId`, each once (an extension of a folder is loaded in every profile, and the list holds a copy for each), in the order of the
- * list. An extension that is not in this profile is not shown: its icon would be the one of another profile's copy.
+ * The extensions of `profileId`, each once (an extension of a folder is loaded in every profile, and the list holds a copy for each), pinned first, then in the
+ * alphabetical order of their names. An extension that is not in this profile is not shown: its icon would be the one of another profile's copy.
  */
 export function extensionRows(extensions: readonly Pick<ExtensionInfo, 'id' | 'name' | 'enabled' | 'profileId'>[], profileId: string, unpinned: readonly string[]): ExtensionRow[] {
   const seen = new Set<string>()
@@ -28,7 +28,9 @@ export function extensionRows(extensions: readonly Pick<ExtensionInfo, 'id' | 'n
     seen.add(extension.id)
     rows.push({ id: extension.id, name: extension.name, enabled: extension.enabled, pinned: !unpinned.includes(extension.id), iconUrl: menuIconUrl(extensionIconUrl(extension.id, profileId)) })
   }
-  return rows
+  // The pinned ones first, then the others; each group in alphabetical order of the name (the designer's answer of card 1775). `sort` is stable, so two
+  // extensions of the same name keep the order of the list.
+  return rows.sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }))
 }
 
 /** The settings patch of a click on the pin of a row: pinned goes off the list of unpinned extensions, unpinned goes on it. */

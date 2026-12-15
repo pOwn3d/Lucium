@@ -5,6 +5,7 @@ import { sidebarPlacement } from '@shared/window-sidebar'
 import type { OverlayRequest } from '@shared/ipc'
 import { api, followSnapshots, useSnapshot } from './api'
 import { followRequests } from './overlay-requests'
+import { useWindowScheme } from './card-scheme'
 import { CommandBar } from './CommandBar'
 import { ShortcutHelp } from './ShortcutHelp'
 import { TabSearch } from './TabSearch'
@@ -133,6 +134,8 @@ export function OverlayHost() {
   // The layer is a page apart, and the language of its texts is set by the views that draw the state. Many panels draw none (they are given all
   // they show): the layer draws it itself, so that every panel is in the language of the interface from its first opening.
   useSnapshot()
+  // Everything this layer draws is of the window's appearance (its space's, else the application's): SPEC § 20.1.
+  useWindowScheme()
 
   // The closing of the site popover that is waiting for its fold to end. It closes whatever panel is shown when it fires, so it is given up as
   // soon as the layer is told anything else (another panel opened meanwhile, or the popover was closed by the main process).

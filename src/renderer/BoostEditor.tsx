@@ -515,8 +515,9 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
               <input type="checkbox" role="switch" checked={draft.enabled} aria-label={t('boost-editor.retouche-active-sur-host', { host: normalized })} onChange={() => edit({ enabled: !draft.enabled })} />
               {t('boost-editor.actif')}
             </label>
-            {sharing && (
-              <button className="bx-export" disabled={!stored.current && !modified} onClick={() => void share({ kind: 'export-file', boostId })}>
+            {/* Nothing to export yet: the button is left out, not greyed (SPEC § 20.10). */}
+            {sharing && (stored.current || modified) && (
+              <button className="bx-export" onClick={() => void share({ kind: 'export-file', boostId })}>
                 {t('boost-editor.exporter')}
               </button>
             )}

@@ -18,7 +18,7 @@ export function QrPanel({ text }: { text: string }) {
   const close = () => api().closeOverlay()
   const side = 'error' in result ? 0 : result.size + MARGIN * 2
   return (
-    <Sheet className="qr-panel" title={t('qr-panel.code-qr')} glyph={<QrGlyph />} hue={hue} onCancel={close} cancelLabel={null} primary={{ label: t('templates.fermer') }} onSubmit={close}>
+    <Sheet className="qr-panel" title={t('qr-panel.code-qr')} glyph={<QrGlyph />} hue={hue} onCancel={close} cancelLabel={t('templates.fermer')} onSubmit={close}>
       {'error' in result ? (
         <p className="muted warning" role="alert">
           {result.error}

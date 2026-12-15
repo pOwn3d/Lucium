@@ -11,7 +11,7 @@
 .lp-icon svg { width: 16px; height: 16px; }
 .lp-head h2 { display: flex; align-items: baseline; gap: var(--e-2); margin: 0; font-size: var(--t-dialogue); font-weight: var(--g-fort); white-space: nowrap; }
 .lp-head h2 .lp-count { font-size: var(--t-texte); font-weight: var(--g-normal); color: var(--texte-3); font-variant-numeric: tabular-nums; }
-.lp-head .tk-search { flex: 1; max-width: 200px; margin-left: auto; }
+.lp-head .tk-search { flex: 1; min-width: 220px; max-width: 260px; margin-left: auto; }
 .lp-head .tk-search .tk-field { height: 26px; padding-left: 28px; border-color: var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); font-size: var(--t-texte); }
 .lp-head .tk-search .tk-field::placeholder { color: var(--texte-3); }
 .lp-head .tk-search .tk-field:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }

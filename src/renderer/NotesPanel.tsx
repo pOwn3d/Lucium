@@ -539,7 +539,6 @@ export function NotesView(props: NotesViewProps) {
           value: query,
           onChange: props.onQuery,
           label: t('notes.rechercher-dans-les-notes'),
-          placeholder: t('notes.rechercher'),
           // Return opens the first note found; with none, it starts a note with what was typed.
           onSubmit: () => {
             const first = sections.page[0] ?? sections.space[0] ?? sections.others[0]
