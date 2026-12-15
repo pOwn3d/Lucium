@@ -93,7 +93,7 @@ export const SETTINGS_KEYS = {
   // · Mini-fenêtre et Coup d’œil · Ouverture des liens
   navigation: [
     'searchUrlTemplate', 'privateSearchUrlTemplate', 'searchSuggestions', 'suggestHistory', 'suggestTabs', 'goToOpenTab', 'suggestArchive', 'suggestReadLater',
-    'commandBarSize', 'commandBarShape', 'searchBangs', 'commandBarCalc', 'searchDiscovery', 'siteSearches', 'omniboxKeywords',
+    'commandBarSize', 'commandBarShape', 'commandBarWidthPercent', 'searchBangs', 'commandBarCalc', 'searchDiscovery', 'siteSearches', 'omniboxKeywords',
     'externalLinksInLittleArc', 'littleArcArchiveHours', 'littleArcNewTabLinks', 'littleArcModifier', 'littleDownloadBubble',
     'peekWithShift', 'peekOnExternalLinks', 'modifiedClickBackground', 'blankLinkBackground', 'linkRoutes'
   ],

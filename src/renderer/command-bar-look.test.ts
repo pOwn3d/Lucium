@@ -212,6 +212,39 @@ describe('the size and the shape of the card', () => {
     expect(parseInt(cardVariables(markup)!['--cb-width']!, 10)).toBeGreaterThan(640)
   })
 
+  describe('as a share of the window', () => {
+    // The window of these tests is a stub (beforeAll above): its width is set on it, and put back after each test.
+    const windowStub = () => (globalThis as unknown as { window: { innerWidth?: number } }).window
+    afterEach(() => {
+      delete windowStub().innerWidth
+    })
+
+    it('takes over from the size: the card is that share of the window wide, and its text and rows are scaled by a variable the style sheet zooms them with', () => {
+      windowStub().innerWidth = 2240
+      const markup = bar({ commandBarSize: 's', commandBarWidthPercent: 50 }, { initial: ALONE })
+      expect(cardVariables(markup)).toMatchObject({ '--cb-width': '1120px', '--cb-list': '380px', '--cb-preview': '250px', '--cb-scale': '1.75' })
+      expect(markup).toContain('cb-scaled')
+    })
+
+    it('draws the card of the size, with no scale, while no share is chosen (a profile that never chose, or a damaged value)', () => {
+      windowStub().innerWidth = 2240
+      for (const none of [0, 33, 'x' as never]) {
+        const markup = bar({ commandBarSize: 'l', commandBarWidthPercent: none }, { initial: ALONE })
+        expect(cardVariables(markup)).toMatchObject({ '--cb-width': '760px', '--cb-scale': '1' })
+        expect(markup).not.toContain('cb-scaled')
+      }
+    })
+
+    it('applies to the bar of a split view too, and leaves the Mini-fenêtre alone', () => {
+      windowStub().innerWidth = 2240
+      expect(cardVariables(bar({ commandBarWidthPercent: 50 }, { mode: 'split' }))).toMatchObject({ '--cb-width': '1120px', '--cb-scale': '1.75' })
+      holder.snapshot = snapshotWith({ commandBarWidthPercent: 50 })
+      const little = renderToStaticMarkup(createElement(CommandBar, { mode: 'current', initial: '', little: { id: 'little-1' } }))
+      expect(little).not.toContain('--cb-scale')
+      expect(little).not.toContain('cb-scaled')
+    })
+  })
+
   it('sets nothing on the card of the Mini-fenêtre, which fills its own window', () => {
     holder.snapshot = snapshotWith({ commandBarSize: 'xl', commandBarShape: 'wide' })
     const markup = renderToStaticMarkup(createElement(CommandBar, { mode: 'current', initial: '', little: { id: 'little-1' } }))
@@ -240,6 +273,12 @@ describe('the style sheet of the command bar', () => {
     expect(card).toContain('--cb-list: 380px;')
     expect(card).toContain('--cb-preview: 250px;')
     expect(rule(/^body:is\(\.overlay, \.little\) \.palette\.cb-wide$/)).toContain('--cb-width: 720px;')
+  })
+
+  it('zooms what the card holds, not the card, by --cb-scale (1 by default), and divides the room of the list by the zoom', () => {
+    expect(rule(/^body:is\(\.overlay, \.little\) \.palette:not\(\.cb-little\)$/)).toContain('--cb-scale: 1;')
+    expect(rule(/^body:is\(\.overlay, \.little\) \.palette\.cb-scaled:not\(\.cb-little\) > \*$/)).toContain('zoom: var(--cb-scale);')
+    expect(rule(/\.palette\.cb-scaled:not\(\.cb-little\) \.results$/)).toContain('/ var(--cb-scale)')
   })
 
   it('draws the card opaque, on the surface and the shadow of the tokens, with a radius of 14 px (--r-feuille)', () => {
@@ -317,6 +356,17 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
   // The options of the drop-down (ui/Select.tsx) named `label`, as « value:label », the chosen one marked with a star.
   const menu = (markup: string, label: string) => dropDown(markup, label)?.options ?? []
   const options = (list: ReturnType<typeof menu>) => list.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)
+
+  it('has a slider for the width as a share of the window beside the size: « Selon la taille » while none is set, the share and « Rétablir » once it is', () => {
+    const none = draw()
+    expect(none).toContain('data-setting="commandBarWidthPercent"')
+    expect(none).toContain('type="range" class="ui-scale-slider" aria-label="Largeur en % de la fenêtre" min="20" max="90" step="5"')
+    expect(none).toContain('Selon la taille')
+    const set = draw({ commandBarWidthPercent: 65 })
+    expect(set).toMatch(/>65\s%</)
+    expect(set).not.toContain('Selon la taille')
+    expect(set).toContain('Rétablir')
+  })
 
   it('has a group of its own, with a menu of the five sizes and a menu of the three shapes', () => {
     const markup = draw()

@@ -372,6 +372,7 @@ export function defaultSettings(): Settings {
     commandBarCalc: true,
     commandBarSize: COMMAND_BAR_SIZE_DEFAULT,
     commandBarShape: COMMAND_BAR_SHAPE_DEFAULT,
+    commandBarWidthPercent: 0,
     tabSearch: true,
     tabGrid: false,
     shortcutHelp: true,

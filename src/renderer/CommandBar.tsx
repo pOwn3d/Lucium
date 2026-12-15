@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { gotoTabCommand } from '@shared/little-picker'
-import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBox, barLayout, candidateDispatches, candidateHint, candidatePreview, completedRow, footReminders, groupCandidates, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, noLocalMatch, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type CommandAction, type FootReminder } from '@shared/command-bar'
+import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, completedRow, footReminders, groupCandidates, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, noLocalMatch, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type CommandAction, type FootReminder } from '@shared/command-bar'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import type { OmniboxAnswer } from '@shared/omnibox'
 import type { CommandBarMode } from '@shared/ipc'
@@ -95,6 +95,13 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   const scheme = useCardScheme()
   const snapshot = useSnapshot()
   const [query, setQuery] = useState(initial)
+  // The width of the window the card lives in, for the width given as a share of it (it follows a resize while the bar is open).
+  const [windowWidth, setWindowWidth] = useState(() => window.innerWidth)
+  useEffect(() => {
+    const onResize = () => setWindowWidth(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
   const [selected, setSelected] = useState(0)
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [suggestions, setSuggestions] = useState<string[]>([])
@@ -695,7 +702,8 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   const layout = barLayout(candidates.length, !!little, hasPreview(current))
   // The size and the shape the user chose (Settings › Recherche): the width, the height of the list and the preview column, which the style sheet reads.
   // The card keeps the width of its size (560, 640 or 760 px at the balanced shape) whether the column is there or not: it does not jump while the arrows go from a search to a page.
-  const box = barBox(snapshot.state.settings.commandBarSize, snapshot.state.settings.commandBarShape, false)
+  // A share of the window chosen in the settings takes over from the size; the bar then follows the width of its window.
+  const box = barBoxFor(snapshot.state.settings.commandBarSize, snapshot.state.settings.commandBarShape, snapshot.state.settings.commandBarWidthPercent, windowWidth)
   const plainPreview = !little && layout.preview && current ? candidatePreview(current, { state: snapshot.state, runtime: snapshot.runtime, history, now: Date.now(), mode, picked, platform }) : null
   const preview = plainPreview && current && canPrivate ? privatePreview(plainPreview, current, snapshot.state, privateOn, platform) : plainPreview
   const currentAddress = current ? rowAddress(current, snapshot.state) : null
@@ -726,11 +734,11 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
 
   return (
     <div
-      className={`palette lu ${layout.width === BAR_WIDTH.field ? 'cb-field' : ''} ${layout.preview ? 'cb-wide' : ''} ${mode === 'split' ? 'cb-split' : ''} ${little ? 'cb-little' : ''} ${privateOn ? 'cb-priv' : ''}`}
+      className={`palette lu ${layout.width === BAR_WIDTH.field ? 'cb-field' : ''} ${layout.preview ? 'cb-wide' : ''} ${mode === 'split' ? 'cb-split' : ''} ${little ? 'cb-little' : ''} ${!little && box.scale !== 1 ? 'cb-scaled' : ''} ${privateOn ? 'cb-priv' : ''}`}
       role="dialog"
       aria-label={t('cmd.barre-de-commandes')}
       // The card is opaque on the surface of the tokens (design handoff § 7), read in the scheme of the window. A mini window has the colours of its own window.
-      style={little ? undefined : ({ colorScheme: scheme, '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px`, '--cb-preview': `${box.previewWidth}px` } as React.CSSProperties)}
+      style={little ? undefined : ({ colorScheme: scheme, '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px`, '--cb-preview': `${box.previewWidth}px`, '--cb-scale': box.scale } as React.CSSProperties)}
     >
       {/* The mini window says where the page it opens will go: "Mini-fenêtre · 💼 Travail" (the space the main window is on, which ⌘O opens it in). */}
       {little && targetSpace && (

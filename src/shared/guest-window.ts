@@ -48,6 +48,7 @@ export const GUEST_INHERITED = [
   // The size and shape of the command bar's card are part of the look too (a large one is often a need of the eyes, not a taste): two words, nothing the owner built.
   'commandBarSize',
   'commandBarShape',
+  'commandBarWidthPercent',
   'blockAds',
   'blockCookieBanners',
   'blockCosmetic',

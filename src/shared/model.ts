@@ -6,7 +6,7 @@ import type { SpaceBackground } from './space-media'
 import type { PermissionDecision, Settings } from './model-settings'
 
 // Moved to modules of their own, still importable from here.
-export { type SiteSearch, type PermissionDecision, type SleepMode, type UpdateChannel, type BlockMode, type WebStoreUpdates, WEB_STORE_UPDATES, type LinkRoute, type BoostScriptImport, type ProtectionBaseline, type Settings, type PageWatch, type WindowVibrancy, WINDOW_VIBRANCIES, SIDEBAR_OPACITY_MIN, SIDEBAR_OPACITY_DEFAULT, WINDOW_BORDER_MAX, WINDOW_BORDER_DEFAULT, type CommandBarSize, COMMAND_BAR_SIZES, type CommandBarShape, COMMAND_BAR_SHAPES, COMMAND_BAR_SIZE_DEFAULT, COMMAND_BAR_SHAPE_DEFAULT, SEARCH_DISCOVERY_SEEN_MAX } from './model-settings'
+export { type SiteSearch, type PermissionDecision, type SleepMode, type UpdateChannel, type BlockMode, type WebStoreUpdates, WEB_STORE_UPDATES, type LinkRoute, type BoostScriptImport, type ProtectionBaseline, type Settings, type PageWatch, type WindowVibrancy, WINDOW_VIBRANCIES, SIDEBAR_OPACITY_MIN, SIDEBAR_OPACITY_DEFAULT, WINDOW_BORDER_MAX, WINDOW_BORDER_DEFAULT, type CommandBarSize, COMMAND_BAR_SIZES, type CommandBarShape, COMMAND_BAR_SHAPES, COMMAND_BAR_SIZE_DEFAULT, COMMAND_BAR_SHAPE_DEFAULT, COMMAND_BAR_WIDTH_PERCENT_MIN, COMMAND_BAR_WIDTH_PERCENT_MAX, COMMAND_BAR_WIDTH_PERCENT_STEP, cleanBarWidthPercent, SEARCH_DISCOVERY_SEEN_MAX } from './model-settings'
 export { DEFAULT_SEARCH_URL, SEARCH_ENGINES, SIDE_PANEL_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_LEGACY, DEFAULT_SITE_SEARCHES, defaultSettings } from './model-defaults'
 
 export const STATE_VERSION = 1

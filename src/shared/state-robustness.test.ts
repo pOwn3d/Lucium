@@ -323,6 +323,7 @@ function rich(): SidebarState {
     commandBarCalc: false,
     commandBarSize: 'xl',
     commandBarShape: 'wide',
+    commandBarWidthPercent: 65,
     tabSearch: false,
     tabGrid: true,
     shortcutHelp: false,
@@ -824,6 +825,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   commandBarCalc: bool,
   commandBarSize: (v) => (COMMAND_BAR_SIZES as readonly unknown[]).includes(v),
   commandBarShape: (v) => (COMMAND_BAR_SHAPES as readonly unknown[]).includes(v),
+  commandBarWidthPercent: (v) => v === 0 || (typeof v === 'number' && Number.isInteger(v) && v >= 20 && v <= 90 && v % 5 === 0),
   tabSearch: bool,
   tabGrid: bool,
   shortcutHelp: bool,
@@ -1590,6 +1592,24 @@ describe('every setting, given a value that does not fit', () => {
     // And an update from the interface goes through the same cleaning.
     const changed = reduce(norm(clone(base)), { type: 'settings/update', patch: { commandBarSize: 'huge' as never, commandBarShape: 'tall' } }, { now: 1, newId: () => 'x' })
     expect([changed.settings.commandBarSize, changed.settings.commandBarShape]).toEqual(['m', 'tall'])
+  })
+
+  it('keeps the width of the command bar as a share of the window to the steps of its slider, and gives back the size in charge for anything else', () => {
+    expect(defaults.commandBarWidthPercent).toBe(0)
+    for (const good of [20, 25, 50, 65, 90]) expect(norm({ ...clone(base), settings: { ...defaults, commandBarWidthPercent: good } }).settings.commandBarWidthPercent, String(good)).toBe(good)
+    // Between two steps, out of the range, not a whole number, a string, a list, nothing: 0 (the size is in charge, as it always was).
+    for (const bad of [15, 22, 95, 100, 50.5, NaN, Infinity, -50, '50', true, [], {}, undefined, null]) {
+      const out = norm({ ...clone(base), settings: { ...defaults, commandBarWidthPercent: bad } }).settings
+      expect(out.commandBarWidthPercent, JSON.stringify(bad)).toBe(0)
+    }
+    // A file written before this setting existed has none.
+    const { commandBarWidthPercent: _percent, ...older } = defaults
+    expect(norm({ ...clone(base), settings: older }).settings.commandBarWidthPercent).toBe(0)
+    // And an update from the interface goes through the same cleaning; 0 puts the size back in charge.
+    const set = reduce(norm(clone(base)), { type: 'settings/update', patch: { commandBarWidthPercent: 70 } }, { now: 1, newId: () => 'x' })
+    expect(set.settings.commandBarWidthPercent).toBe(70)
+    expect(reduce(set, { type: 'settings/update', patch: { commandBarWidthPercent: 33 } }, { now: 2, newId: () => 'x' }).settings.commandBarWidthPercent).toBe(0)
+    expect(reduce(set, { type: 'settings/update', patch: { commandBarWidthPercent: 0 } }, { now: 2, newId: () => 'x' }).settings.commandBarWidthPercent).toBe(0)
   })
 
   it('keeps the switch of the web hardware APIs off unless the file says true: a wrong value never turns it on', () => {

@@ -64,7 +64,7 @@ export const INTERFACE_SETTING_KEYS = [
   'windowBorder', 'cardOutline', 'backClosesOpenedTab', 'tabCycleRecent', 'spaceSwipe', 'dragToSplit', 'raiseAllWindows', 'warnBeforeClosingWindow',
   'modifiedClickBackground', 'blankLinkBackground', 'compactMode', 'tabTree', 'showZoomIndicator', 'nameWindows', 'uiScale', 'minimumFontSize', 'panelSizes',
   'showAdvancedSettings', 'suggestHistory', 'suggestTabs', 'suggestArchive', 'suggestReadLater', 'goToOpenTab', 'searchBangs', 'searchDiscovery',
-  'searchDiscoverySeen', 'commandBarCalc', 'commandBarSize', 'commandBarShape', 'tabSearch', 'tabGrid', 'shortcutHelp', 'findRegex', 'littleArcModifier',
+  'searchDiscoverySeen', 'commandBarCalc', 'commandBarSize', 'commandBarShape', 'commandBarWidthPercent', 'tabSearch', 'tabGrid', 'shortcutHelp', 'findRegex', 'littleArcModifier',
   'littleArcNewTabLinks', 'littleDownloadBubble', 'guestProfile', 'webHardware', 'annotateCapture', 'annotateGlobalShortcut', 'annotateBar',
   'annotateBarHintSeen', 'discoverTip', 'discoverTipDay', 'discoverPath', 'discoverMarks', 'discoverSeen', 'annotateAutoClear', 'annotateAutoClearSeconds',
   'annotateLetterKeys', 'urlAutomation', 'forgetUnusedPermissionsDays', 'tabReminders', 'bookmarkManager', 'liveFolders', 'webAppWindows',

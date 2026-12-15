@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { BUILTIN_BANGS } from '@shared/bangs'
 import type { UiSnapshot } from '@shared/ipc'
-import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, SEARCH_ENGINES, type CommandBarShape, type CommandBarSize, type Settings, type SiteSearch } from '@shared/model'
+import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, COMMAND_BAR_WIDTH_PERCENT_MAX, COMMAND_BAR_WIDTH_PERCENT_MIN, COMMAND_BAR_WIDTH_PERCENT_STEP, SEARCH_ENGINES, type CommandBarShape, type CommandBarSize, type Settings, type SiteSearch } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import { restoreDefaultSiteSearches, sameSiteSearches, siteSearchProblem, siteSearchProblemText } from '@shared/site-search'
 import { ArcDialog } from './ArcDialog'
@@ -20,6 +20,9 @@ interface PaneProps {
   snapshot: UiSnapshot
   update: (patch: Partial<Settings>) => void
 }
+
+/** Where the slider of the width stands while no share is chosen (the size is in charge then: the label says so). */
+const BAR_WIDTH_PERCENT_START = 50
 
 /** The arrow of « Rétablir », in the box that asks before the default searches come back (the box's own glyph is a bin, for what deletes). */
 const RESTORE_ICON = (
@@ -170,6 +173,22 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
             options={COMMAND_BAR_SIZES.map((size) => ({ value: size, label: BAR_SIZE_NAME[size]() }))}
             onChange={(commandBarSize) => update({ commandBarSize })}
           />
+        </Row>
+        {/* A share of the window: when it is set it takes over from the size above (« Rétablir » puts the size back in charge); the text and the rows follow the width. */}
+        <Row settingKey="commandBarWidthPercent" label={t('search-settings.largeur-en-pourcentage')} hint={t('search-settings.hint-largeur-pourcentage')} more={t('search-settings.more-largeur-pourcentage')}>
+          <input
+            type="range"
+            className="ui-scale-slider"
+            aria-label={t('search-settings.largeur-en-pourcentage')}
+            min={COMMAND_BAR_WIDTH_PERCENT_MIN}
+            max={COMMAND_BAR_WIDTH_PERCENT_MAX}
+            step={COMMAND_BAR_WIDTH_PERCENT_STEP}
+            value={settings.commandBarWidthPercent || BAR_WIDTH_PERCENT_START}
+            onChange={(e) => update({ commandBarWidthPercent: Number(e.target.value) })}
+          />
+          <span className="ui-scale-value" aria-live="polite">
+            {settings.commandBarWidthPercent === 0 ? t('search-settings.largeur-selon-la-taille') : t('resources.pourcent', { n: settings.commandBarWidthPercent })}
+          </span>
         </Row>
         <Row settingKey="commandBarShape" label={t('search-settings.forme')} hint={t('search-settings.hint-forme')}>
           <Select<CommandBarShape>

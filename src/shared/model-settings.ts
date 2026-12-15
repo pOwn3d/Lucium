@@ -677,6 +677,8 @@ export interface Settings {
   commandBarSize: CommandBarSize
   /** The shape of that card at that size: `balanced` as it always was, `wide` (wider, a shorter list) or `tall` (a little narrower, a longer list). */
   commandBarShape: CommandBarShape
+  /** The width of the command bar's card as a share of the window (`COMMAND_BAR_WIDTH_PERCENT_MIN` to `_MAX`, in steps of `_STEP`); text and rows follow it. `0` (never chosen: the file has none) leaves the size above in charge; a share takes over from it. */
+  commandBarWidthPercent: number
   /** ⌘⇧A: the command bar in "Onglets" mode, over the tabs of every space, with filters and the closing of duplicates. */
   tabSearch: boolean
   /** The overview of the open tabs as a grid of thumbnails, with a search, the closing and the moving of a tab (⌘⇧O). Off by default; the side column is not changed. */
@@ -815,6 +817,17 @@ export const COMMAND_BAR_SHAPES: readonly CommandBarShape[] = ['balanced', 'wide
 /** What a profile that never chose gets, and what a damaged value gives back: the card the bar always had. */
 export const COMMAND_BAR_SIZE_DEFAULT: CommandBarSize = 'm'
 export const COMMAND_BAR_SHAPE_DEFAULT: CommandBarShape = 'balanced'
+/** The range of the width of the card as a share of the window, and the step of its slider. */
+export const COMMAND_BAR_WIDTH_PERCENT_MIN = 20
+export const COMMAND_BAR_WIDTH_PERCENT_MAX = 90
+export const COMMAND_BAR_WIDTH_PERCENT_STEP = 5
+
+/** The share of the window a saved or received value stands for: a whole step of the slider (20 to 90, by 5), or `null` (nothing chosen: the size in charge). */
+export function cleanBarWidthPercent(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value)) return null
+  if (value < COMMAND_BAR_WIDTH_PERCENT_MIN || value > COMMAND_BAR_WIDTH_PERCENT_MAX) return null
+  return (value - COMMAND_BAR_WIDTH_PERCENT_MIN) % COMMAND_BAR_WIDTH_PERCENT_STEP === 0 ? value : null
+}
 
 /** Sites remembered as already offered their search; the oldest are forgotten first. */
 export const SEARCH_DISCOVERY_SEEN_MAX = 200

@@ -2,7 +2,7 @@
 // `barBox` turns the two settings into the three numbers the style sheet reads. The default (M, balanced) must be the card the bar always had.
 
 import { describe, expect, it } from 'vitest'
-import { BAR_LIST_HEIGHT, BAR_WIDTH, PREVIEW_WIDTH, barBox, barLayout, cleanBarShape, cleanBarSize } from './command-bar'
+import { BAR_LIST_HEIGHT, BAR_SCALE_MAX, BAR_SCALE_MIN, BAR_WIDTH, PREVIEW_WIDTH, barBox, barBoxFor, barLayout, cleanBarShape, cleanBarSize, cleanBarWidthPercent } from './command-bar'
 import { GUEST_INHERITED, createGuestState } from './guest-window'
 import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, defaultSettings, type CommandBarShape, type CommandBarSize } from './model'
 import { createInitialState } from './sidebar'
@@ -146,5 +146,53 @@ describe('the guest window', () => {
   it('starts from the default card when the owner kept the default', () => {
     const guest = createGuestState(owner({}), ctx)
     expect([guest.settings.commandBarSize, guest.settings.commandBarShape]).toEqual(['m', 'balanced'])
+  })
+})
+
+describe('the width of the card as a share of the window (Settings › Largeur en % de la fenêtre)', () => {
+  it('takes over from the size: the width is that share of the window, and the scale is that width over the 640 px of M', () => {
+    // A window of an ultra-wide screen split in three (2240 px): half of it is 1120 px, 1.75 times the card of M.
+    expect(barBoxFor('m', 'balanced', 50, 2240)).toEqual({ width: 1120, list: 380, previewWidth: 250, scale: 1.75 })
+    // Whatever the size said: the size is not read once a share is chosen.
+    expect(barBoxFor('s', 'balanced', 50, 2240)).toEqual(barBoxFor('xxl', 'balanced', 50, 2240))
+    expect(barBoxFor('xxl', 'balanced', 50, 2240).width).toBe(1120)
+  })
+
+  it('keeps the card readable: the scale never goes under S nor over 2.2, whatever the width', () => {
+    expect(BAR_SCALE_MAX).toBe(2.2)
+    expect(barBoxFor('m', 'balanced', 90, 6720).scale).toBe(2.2)
+    expect(barBoxFor('m', 'balanced', 90, 6720).width).toBe(6048)
+    expect(barBoxFor('m', 'balanced', 20, 1000).scale).toBe(BAR_SCALE_MIN)
+    expect(barBoxFor('m', 'balanced', 20, 1000).width).toBe(200)
+  })
+
+  it('never goes beyond the window less its margins (8 px at each side), as the style sheet does', () => {
+    expect(barBoxFor('m', 'balanced', 90, 100).width).toBe(84)
+    expect(barBoxFor('m', 'balanced', 90, 800).width).toBe(720)
+    expect(barBoxFor('m', 'balanced', 90, 800).scale).toBe(1.125)
+  })
+
+  it('keeps the height and the preview column of the shape, in the unscaled units the zoom multiplies', () => {
+    expect(barBoxFor('m', 'wide', 50, 2240)).toMatchObject({ width: 1120, list: 304, previewWidth: 300 })
+    expect(barBoxFor('m', 'tall', 50, 2240)).toMatchObject({ width: 1120, list: 513, previewWidth: 238 })
+  })
+
+  it('gives back the card of the size, at scale 1, when no share is chosen, a damaged one is saved, or the width of the window is not known', () => {
+    for (const size of COMMAND_BAR_SIZES) for (const shape of COMMAND_BAR_SHAPES) {
+      const card = { ...barBox(size, shape, false), scale: 1 }
+      for (const bad of [null, undefined, 0, 15, 22, 95, 50.5, NaN, '50', true, [], {}]) expect(barBoxFor(size, shape, bad, 2240), `${size} ${shape} ${JSON.stringify(bad)}`).toEqual(card)
+      for (const width of [0, -1, NaN, Infinity]) expect(barBoxFor(size, shape, 50, width), `${size} ${shape} ${width}`).toEqual(card)
+    }
+    expect(barBoxFor('m', 'balanced', null, 2240)).toEqual({ width: 640, list: 380, previewWidth: 250, scale: 1 })
+  })
+
+  it('cleans a share to a whole step of the slider (20 to 90, by 5), and to nothing otherwise', () => {
+    for (let value = 20; value <= 90; value += 5) expect(cleanBarWidthPercent(value)).toBe(value)
+    for (const bad of [19, 21, 92, 95, 0, -20, 50.5, NaN, '50', null, undefined, [], {}]) expect(cleanBarWidthPercent(bad), JSON.stringify(bad)).toBeNull()
+  })
+
+  it('is kept in a guest window: it is part of the look, like the size', () => {
+    expect(GUEST_INHERITED).toContain('commandBarWidthPercent')
+    expect(defaultSettings().commandBarWidthPercent).toBe(0)
   })
 })
