@@ -107,20 +107,6 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 .tb-actions { display: flex; align-items: center; flex: none; }
 .tb-overflow { width: 24px; }
 
-/* The strips of a split view follow the appearance of the window: the ground of the window for a pane at rest, the plain surface for the focused one,
-   with a line under each. Their inks are the secondary text of the tokens, not the ink of the space: they no longer sit on its colour. */
-.page-toolbar.pane {
-  right: auto;
-  --toolbar-bg: var(--surface-2); --toolbar-texture: none; --toolbar-line: transparent;
-  --tb-icon: var(--text-2); --tb-icon-off: color-mix(in srgb, var(--text) 25%, transparent); --tb-text: var(--text-2);
-  --tb-rest: var(--text-3); --tb-hover: var(--tile);
-  box-shadow: inset 0 -1px 0 var(--line);
-}
-.page-toolbar.pane:hover { --toolbar-bg: color-mix(in srgb, var(--surface-2), var(--text) 4%); }
-.page-toolbar.pane.focused { --toolbar-bg: var(--surface); }
-/* The line under a strip is its own inset shadow; the one of the window's bar is not drawn (the filler behind the page's rounded top corners stays). */
-.page-toolbar.pane::after { display: none; }
-
 /* The contour of a pane (spec 18.5), on the card's own edge, bar included: 1 px of --line for each pane, and over it 1.5 px of --line-strong for the active one
    (the page inside is inset by 2 px). No accent: it is kept for the main action and the keyboard focus. */
 .pane-edge, .pane-ring { position: absolute; pointer-events: none; box-sizing: border-box; border-radius: 8px; }

@@ -1,9 +1,9 @@
 import { CallAway } from './CallAway'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { RuntimeState, Settings, Space, SplitGrid, SplitView, TabItem } from '@shared/model'
+import type { RuntimeState, SplitGrid, SplitView, TabItem } from '@shared/model'
 import { getLanguage } from '@shared/i18n'
 import { SPLIT_GAP, balancePair, dividerKeyRatios, dividerValues, gridDividerValues, gridDividers, gridKeyShare, gridRoom, isGridCount, paneContent, resizeRatios, resizeShare, splitBarRect, splitDividers, splitLayout, splitPaneStage, type GridAxis } from '@shared/split'
-import { TOOLBAR_BAR_HEIGHT, type UiSnapshot } from '@shared/ipc'
+import { PANE_BAR_HEIGHT, type UiSnapshot } from '@shared/ipc'
 import { DOCK_WIDTH, cardLeftUnderLights, cardRightGap, lightsRoom, toolbarLeading } from '@shared/frame-layout'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import { drawnLook, isTranslucent, pageMargin, windowLookVars } from '@shared/window-look'
@@ -12,12 +12,14 @@ import { resolveAppearance, themeVars } from '@shared/theme'
 import { readyThemeRoleVars, spaceColorVars } from '@shared/theme-roles'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator, toolbarKeys, toolbarSuffixes, type ToolbarKeys, type ToolbarSuffixes } from '@shared/keybindings'
 import { showsNotesListButton } from '@shared/notes'
-import { readableButtonMode, type ReadableMode } from '@shared/readable-mode'
+import { readableButtonMode } from '@shared/readable-mode'
 import { targetLanguage } from '@shared/translate-local'
-import { translateOffer, type TranslateOffer } from '@shared/translate-quick'
+import { translateOffer } from '@shared/translate-quick'
 import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { Toolbar } from './Toolbar'
+import { PaneBar } from './PaneBar'
+import { expandPaneAction } from '@shared/split-expand'
 import { startDrag } from './drag'
 import { SidePanelFrame } from './SidePanelFrame'
 import { LocalSiteStrip } from './LocalSiteStrip'
@@ -44,7 +46,7 @@ function GridDividers({ split, grid, room, linked }: { split: SplitView; grid: S
   const send = (axis: GridAxis, share: number) => void api().dispatch({ type: 'split/grid', id: split.id, column: axis === 'column' ? share : grid.column, row: axis === 'row' ? share : grid.row })
   return (
     <>
-      {gridDividers(room, grid, split.tabIds.length, SPLIT_GAP, TOOLBAR_BAR_HEIGHT).map((d) => {
+      {gridDividers(room, grid, split.tabIds.length, SPLIT_GAP, PANE_BAR_HEIGHT).map((d) => {
         const column = d.axis === 'column'
         const share = column ? grid.column : grid.row
         const values = gridDividerValues(share)
@@ -67,7 +69,7 @@ function GridDividers({ split, grid, room, linked }: { split: SplitView; grid: S
               e.preventDefault()
               e.currentTarget.focus({ preventScroll: true })
               const origin = column ? e.clientX : e.clientY
-              const available = gridRoom(room, d.axis, SPLIT_GAP, TOOLBAR_BAR_HEIGHT)
+              const available = gridRoom(room, d.axis, SPLIT_GAP, PANE_BAR_HEIGHT)
               startDrag((event) => {
                 if (available <= 0) return
                 send(d.axis, resizeShare(share, ((column ? event.clientX : event.clientY) - origin) / available))
@@ -97,7 +99,7 @@ function GridDividers({ split, grid, room, linked }: { split: SplitView; grid: S
  * Drag handles in the gaps between the panes of a split view, and under the panes the layout bar of a split view of two. The panes
  * themselves are native views above this layer; the strip of the bar is the part of the stage they leave free.
  */
-export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVisible, fullUrl, draggable, stageLeft, lights = true, controls = false, menu = controls, zoom, scrollSync, synced, annotate, notesList, keys, suffixes, readable, translate, uiScale = 100, spaceLocked = false }: { split: SplitView; tabs: TabItem[]; activeId: string | undefined; space: Space; runtime: RuntimeState; sidebarVisible: boolean; fullUrl: boolean; draggable: boolean; stageLeft: number | null; lights?: boolean; controls?: boolean; /** The button ☰ is in the bar (not at the head of the sidebar): `sidebarHoldsMenu`. */ menu?: boolean; zoom: Pick<Settings, 'showZoomIndicator' | 'siteZoom'>; scrollSync: boolean; synced: boolean; annotate: boolean; notesList?: readonly string[]; keys?: ToolbarKeys | undefined; suffixes?: ToolbarSuffixes | undefined; readable?: ReadableMode; translate?: TranslateOffer; uiScale?: number; spaceLocked?: boolean }) {
+export function SplitDividers({ split, tabs, activeId, runtime, draggable, stageLeft, lights = true, controls = false, menu = controls, scrollSync, synced, keys, suffixes, badges = false, uiScale = 100, spaceLocked = false }: { split: SplitView; tabs: TabItem[]; activeId: string | undefined; runtime: RuntimeState; draggable: boolean; stageLeft: number | null; lights?: boolean; controls?: boolean; /** The button ☰ is in the bar (not at the head of the sidebar): `sidebarHoldsMenu`. */ menu?: boolean; scrollSync: boolean; synced: boolean; keys?: ToolbarKeys | undefined; suffixes?: ToolbarSuffixes | undefined; /** Setting `tabStateBadges`: the line of a page that loads, at the foot of its bar. */ badges?: boolean; uiScale?: number; spaceLocked?: boolean }) {
   const act = api()
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -115,11 +117,11 @@ export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVi
   const horizontal = split.orientation === 'horizontal'
   // The shell lays the panes out in the same room: the stage less the strip of the bar (shared/split.ts).
   const room = splitPaneStage(size, split)
-  const panes = splitLayout(room, split, undefined, TOOLBAR_BAR_HEIGHT)
+  const panes = splitLayout(room, split, undefined, PANE_BAR_HEIGHT)
   // A grid has its own two dividers, which each move a whole column or row.
   const grid = split.grid && isGridCount(split.tabIds.length) ? split.grid : null
   const dividers = grid ? [] : splitDividers(panes, split.orientation)
-  const available = (horizontal ? room.width : room.height) - (horizontal ? SPLIT_GAP : SPLIT_GAP + TOOLBAR_BAR_HEIGHT) * (split.ratios.length - 1)
+  const available = (horizontal ? room.width : room.height) - (horizontal ? SPLIT_GAP : SPLIT_GAP + PANE_BAR_HEIGHT) * (split.ratios.length - 1)
   const strip = splitBarRect(size, split)
   // Linked scrolling shows as a badge on the divider, but only while the setting that offers it is on.
   const linked = scrollSync && synced
@@ -139,46 +141,38 @@ export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVi
       {panes.map((pane, i) => {
         const tab = tabs.find((t) => t.id === split.tabIds[i])
         return (
-          <Toolbar
+          <PaneBar
             key={`${split.tabIds[i]}:${getLanguage()}`}
-            space={space}
-            current={tab}
+            tab={tab}
             runtime={runtime}
-            sidebarVisible={sidebarVisible}
-            canSplit={false}
-            fullUrl={fullUrl}
+            focused={tab?.id === activeId}
             draggable={draggable}
-            // With the sidebar at the right the traffic lights are over the page card: the strip that starts under them keeps clear (a bar of a
+            badges={badges}
+            // With the sidebar at the right the traffic lights are over the page card: the bar that starts under them keeps clear (a bar of a
             // lower row, in a stack or a grid, is not under them).
             leading={stageLeft === null || pane.y > 0 ? 0 : lightsRoom({ sidebarRight: true, x: stageLeft + pane.x, lights })}
-            // Windows: the strip at the window's top left holds the button ☰, the one at the top right leaves the buttons of the system room (a strip of a lower row is under neither).
+            // Windows: the bar at the window's top left holds the button ☰, the one at the top right leaves the buttons of the system room (a bar of a lower row is under neither).
             menu={menu && stripHoldsMenu(pane)}
             underControls={controls && stripUnderControls(pane, room)}
-            zoomMark={zoomMark(zoom, tab?.url)}
-            // The panes' strips carry the button « Annoter » too (the focused one): the flag must reach them, or a split view has none.
-            annotate={annotate}
-            // And the button « Nouvelle note », for the page that has the focus.
-            notesList={notesList} keys={keys} suffixes={suffixes}
-            // And the button « Contraste de la page »: the mode of the page that has the focus (the strip of the focused pane draws it).
-            readable={readable}
-            // And the button « Traduction de la page », for the page that has the focus.
-            translate={translate}
-            pane={{
-              // Side by side the bars share the row above the stage; stacked, each sits right above its own page.
-              style: { left: pane.x, width: pane.width, right: 'auto', top: pane.y - TOOLBAR_BAR_HEIGHT },
-              focused: tab?.id === activeId,
-              onSelect: () => tab && void act.dispatch({ type: 'tab/select', id: tab.id }),
-              onClose: () => tab && void act.dispatch({ type: 'split/remove', tabId: tab.id })
+            keys={keys}
+            suffixes={suffixes}
+            // Each bar sits right above its own page; one of the top row, at the foot of the row the window keeps above the stage.
+            style={{ left: pane.x, width: pane.width, top: pane.y - PANE_BAR_HEIGHT }}
+            onSelect={() => tab && void act.dispatch({ type: 'tab/select', id: tab.id })}
+            onClose={() => tab && void act.dispatch({ type: 'split/remove', tabId: tab.id })}
+            onExpand={() => {
+              const action = tab ? expandPaneAction(split, tab.id) : null
+              if (action) void act.dispatch(action)
             }}
           />
         )
       })}
       {/* Each card has its own edge (1 px); the focused one's ring is drawn over it, 1.5 px: the bar and the page, 2 px in (the shell insets that page by the same 2 px). */}
       {panes.map((pane, i) => (
-        <div key={`edge-${split.tabIds[i]}`} className="pane-edge" style={{ left: pane.x, top: pane.y - TOOLBAR_BAR_HEIGHT, width: pane.width, height: pane.height + TOOLBAR_BAR_HEIGHT }} />
+        <div key={`edge-${split.tabIds[i]}`} className="pane-edge" style={{ left: pane.x, top: pane.y - PANE_BAR_HEIGHT, width: pane.width, height: pane.height + PANE_BAR_HEIGHT }} />
       ))}
       {panes.map((pane, i) => (
-        <div key={`ring-${split.tabIds[i]}`} className="pane-ring" style={{ left: pane.x, top: pane.y - TOOLBAR_BAR_HEIGHT, width: pane.width, height: pane.height + TOOLBAR_BAR_HEIGHT, visibility: split.tabIds[i] === activeId ? 'visible' : 'hidden' }} />
+        <div key={`ring-${split.tabIds[i]}`} className="pane-ring" style={{ left: pane.x, top: pane.y - PANE_BAR_HEIGHT, width: pane.width, height: pane.height + PANE_BAR_HEIGHT, visibility: split.tabIds[i] === activeId ? 'visible' : 'hidden' }} />
       ))}
       {/* « Aperçu mobile »: each pane in preview says so beside its phone. The box is the one the shell centres that phone in. */}
       {panes.map((pane, i) => {
@@ -376,7 +370,7 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
           <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} canSplit={!!current} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} suffixes={suffixes} readable={readable} translate={translate} />
         )}
         {activeSplit && (
-          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} space={space} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} menu={menuInBar} zoom={state.settings} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} suffixes={suffixes} readable={readable} translate={translate} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
+          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} runtime={runtime} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} menu={menuInBar} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} keys={keys} suffixes={suffixes} badges={state.settings.tabStateBadges} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
         )}
         {spaceLocked && <LockScreen snapshot={snapshot} kind="space" space={space} systemDark={systemDark} />}
         {/* The page of the tab is in Lucium's floating window: its place says so, and brings the video back or the window to the front. */}

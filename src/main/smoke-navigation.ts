@@ -14,7 +14,7 @@ import type { AddressInfo } from 'node:net'
 import { Menu, type MenuItem, type NativeImage, type WebContents } from 'electron'
 import { CYCLE_PANEL, cyclePanelWidth } from '@shared/tab-cycle'
 import { DROP_VEIL, dropLayout, joinLayout, type BoxSide } from '@shared/split-drop'
-import { Channel, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
+import { Channel, PANE_BAR_HEIGHT } from '@shared/ipc'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { SHOT_DELAYS_MS } from './shell/thumbnails'
@@ -865,7 +865,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       await veilEvent('dragover', Math.round(W * 0.8), Math.round(H * 0.9))
       await sleep(DROP_VEIL.moveMs + 80)
       const corner = await veilParts()
-      const cell = joinLayout('bottom-right', cornerSize, { orientation: 'horizontal', ratios: [1 / 3, 1 / 3, 1 / 3] }, TOOLBAR_BAR_HEIGHT).box
+      const cell = joinLayout('bottom-right', cornerSize, { orientation: 'horizontal', ratios: [1 / 3, 1 / 3, 1 / 3] }, PANE_BAR_HEIGHT).box
       check('split-drag: in the bottom right corner of a row of three the box is the bottom right cell of a 2 x 2 grid, outlined in blue', cell !== null && sameRect(corner.box, cell) && corner.boxStyle?.['opacity'] === '1' && corner.boxStyle['border-top-color'] === 'rgb(47, 57, 255)', JSON.stringify({ box: corner.box, cell, style: corner.boxStyle }))
       await veilEvent('drop', Math.round(W * 0.8), Math.round(H * 0.9))
       await sidebarDrag('dragend', 'Delta')

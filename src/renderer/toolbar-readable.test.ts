@@ -6,7 +6,7 @@
 import { createElement, isValidElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RuntimeState, Settings, SplitView, TabItem } from '@shared/model'
+import type { RuntimeState, Settings, TabItem } from '@shared/model'
 import { setLanguage } from '@shared/i18n'
 import { defaultTheme } from '@shared/theme'
 import type { UiSnapshot } from '@shared/ipc'
@@ -28,7 +28,7 @@ vi.mock('./tooltip', () => ({
   }
 }))
 
-import { App, SplitDividers } from './App'
+import { App } from './App'
 import { ReadableButton, ReadableIcon, Toolbar } from './Toolbar'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -187,11 +187,9 @@ describe('the button in the toolbar of a window', () => {
 })
 
 describe('the bar with no page', () => {
-  it('draws no button for a mode when there is no tab to set it for, in a single bar and in a strip', () => {
-    const bar = (pane?: { style: unknown; focused: boolean; onSelect: () => void; onClose: () => void }): string =>
-      renderToStaticMarkup(createElement(Toolbar, { space, current: undefined, runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: false, readable: 'dark', ...(pane ? { pane: pane as never } : {}) }))
-    expect(count(bar())).toBe(0)
-    expect(count(bar({ style: {}, focused: true, onSelect: () => undefined, onClose: () => undefined }))).toBe(0)
+  it('draws no button for a mode when there is no tab to set it for', () => {
+    const bar = renderToStaticMarkup(createElement(Toolbar, { space, current: undefined, runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: false, readable: 'dark' }))
+    expect(count(bar)).toBe(0)
   })
 })
 
@@ -243,42 +241,6 @@ describe('the icon of each mode', () => {
     for (const mode of READABLE_MODES) {
       for (const number of iconOf(mode).match(/-?\d+(?:\.\d+)?/g) ?? []) expect(Math.abs(Number(number)), `${mode}: ${number}`).toBeLessThanOrEqual(20)
     }
-  })
-})
-
-describe('the button in a split view', () => {
-  const split: SplitView = { id: 'v', spaceId: 's', tabIds: ['a', 'b'], orientation: 'horizontal', ratios: [0.5, 0.5] }
-  const strip = (focused: boolean, readable?: ReadableMode): string =>
-    renderToStaticMarkup(createElement(Toolbar, { space, current: tab('a'), runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: false, readable, pane: { style: {}, focused, onSelect: () => undefined, onClose: () => undefined } }))
-  const layer = (readable: ReadableMode | undefined, activeId = 'a'): string =>
-    renderToStaticMarkup(
-      createElement(SplitDividers, { split, tabs: [tab('a'), tab('b')], activeId, space, runtime, sidebarVisible: true, fullUrl: false, draggable: false, stageLeft: null, zoom: { showZoomIndicator: false, siteZoom: {} }, scrollSync: false, synced: false, annotate: false, readable })
-    )
-
-  it('belongs to the strip of the focused pane only: the page that has the focus is the one it is for', () => {
-    expect(count(strip(true, 'dark'))).toBe(1)
-    expect(count(strip(false, 'dark'))).toBe(0)
-    expect(count(strip(true))).toBe(0)
-  })
-
-  it('is handed by the split layer to its strips: one button, over the focused pane', () => {
-    expect(count(layer('light'))).toBe(1)
-    expect(layer('light')).toContain(frenchSpaces('aria-label="Contraste de la page : Clair"'))
-    expect(count(layer(undefined))).toBe(0)
-    expect(count(layer('light', 'elsewhere'))).toBe(0)
-  })
-
-  it('is drawn for the focused page of a whole window in a split view, not for a page that is not a web page', () => {
-    const base = createInitialState({ now: 1, newId: () => 'id' })
-    const spaceId = base.activeSpaceId
-    const at = (url: string) => {
-      const state = { ...base, tabs: [tab('a', spaceId, { url }), tab('b', spaceId)], splits: [{ ...split, spaceId }], activeTabBySpace: { ...base.activeTabBySpace, [spaceId]: 'a' }, settings: { ...base.settings, readableMode: 'dark' as const } }
-      holder.snapshot = { state, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [], platform: 'darwin' } as unknown as UiSnapshot
-      return renderToStaticMarkup(createElement(App))
-    }
-    expect(count(at('https://a.example/'))).toBe(1)
-    expect(count(at('about:blank'))).toBe(0)
-    expect(count(at('https://a.example/a.pdf'))).toBe(0)
   })
 })
 

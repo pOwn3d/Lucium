@@ -1,6 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
-import { siteRequest } from '@shared/site-request'
 import { toolbarTint } from '@shared/theme'
 import { connectionIcon, toolbarAddress, toolbarFolds } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
@@ -223,8 +222,6 @@ interface ToolbarProps {
   zoomMark?: string | null
   /** Opens the command bar on the current address (clicking the address) or on a new split pane. */
   canSplit: boolean
-  /** One strip of a split view: placed over its own pane. */
-  pane?: { style: CSSProperties; focused: boolean; onSelect: () => void; onClose: () => void }
   /** The sidebar is at the right of the window: its button (when it is hidden) ends the bar instead of starting it. */
   sidebarRight?: boolean
   /** Room kept empty at the start of the bar for the traffic lights, which stay at the window's left edge when the sidebar is at the right. */
@@ -271,7 +268,7 @@ const armsLongPress = (e: { button: number; ctrlKey: boolean }): boolean => e.bu
  * The bar above the page (the toolbar): navigation on the left, the address in the middle, extensions and page
  * controls on the right. Its height is TOOLBAR_BAR_HEIGHT; the page view sits right below it.
  */
-function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, canSplit, zoomMark = null, pane, sidebarRight = false, leading = 0, badges = false, annotate = false, notesList, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, readable, translate, menu = false, underControls = false }: ToolbarProps) {
+function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, canSplit, zoomMark = null, sidebarRight = false, leading = 0, badges = false, annotate = false, notesList, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, readable, translate, menu = false, underControls = false }: ToolbarProps) {
   const act = api()
   // A tooltip with the keys of its command as they are set now; a command the user left without a shortcut shows its text alone.
   // Where the keys do not fit the capsules (away from macOS) the shortcut follows the text in words: « Actualiser la page (Ctrl+R) ». The label read aloud stays the name alone.
@@ -343,19 +340,19 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
     act.nav(command)
   }
 
-  // In a split view each strip shows its own page's state; a pane that is not the focused one takes focus on the first press.
+  // A split view draws a bar of its own over each pane (PaneBar.tsx): this one is the bar of a single page.
   const tabInfo = current ? runtime.tabs[current.id] : undefined
   // Back on the first page of a tab opened from a link closes the tab: the button stays enabled.
-  const canGoBack = pane ? tabInfo?.canGoBack === true || tabInfo?.backCloses === true : runtime.canGoBack || runtime.backCloses === true
-  const canGoForward = pane ? tabInfo?.canGoForward === true : runtime.canGoForward
+  const canGoBack = runtime.canGoBack || runtime.backCloses === true
+  const canGoForward = runtime.canGoForward
   const loading = tabInfo?.loading === true
   const address = current ? toolbarAddress(current.url, fullUrl) : { host: '', rest: '' }
   // What stands where the host is read is taken from the address alone, never from the title, which the page writes (`addressLabel`).
   const addressName = current ? address.host || addressLabel(current.url) : ''
   const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true) : false
   const connection = current ? connectionIcon(current.url, insecure) : null
-  // A split view's strips follow the window; only a single page's bar takes the colour the page declares.
-  const color = !pane && current ? tabInfo?.color : undefined
+  // The bar takes the colour the page declares.
+  const color = current ? tabInfo?.color : undefined
   const tint = color ? toolbarTint(color) : {}
   // The main process copies (it does not depend on this window having the focus) and says so in a toast; the glyph confirms it too.
   const copy = () => {
@@ -367,13 +364,12 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   return (
     <div
       ref={rootRef}
-      className={`page-toolbar ${pane ? 'pane' : ''} ${pane?.focused ? 'focused' : ''} ${draggable ? 'draggable' : ''}`}
-      style={{ ...tint, ...(leading > 0 ? { paddingLeft: 5 + leading } : {}), ...pane?.style } as CSSProperties}
-      onMouseDown={pane && !pane.focused ? pane.onSelect : undefined}
+      className={`page-toolbar ${draggable ? 'draggable' : ''}`}
+      style={{ ...tint, ...(leading > 0 ? { paddingLeft: 5 + leading } : {}) } as CSSProperties}
     >
       <div className="tb-left" ref={leftRef}>
         {menu && <AppMenuButton className="tb-button" />}
-        {!sidebarVisible && !pane && !sidebarRight && (
+        {!sidebarVisible && !sidebarRight && (
           <button className="tb-button" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
             <UiIcon name="sidebar" />
           </button>
@@ -427,7 +423,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             </span>
           )}
           {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the link glyph: « Copier l'adresse ». Both stay at the right of the field. */}
-          {zoomMark && (!pane || pane.focused) && <ZoomMark mark={zoomMark} keys={keys.zoomReset} suffix={suffixes.zoomReset} />}
+          {zoomMark && <ZoomMark mark={zoomMark} keys={keys.zoomReset} suffix={suffixes.zoomReset} />}
           <button className="tb-link" aria-label={t('toolbar.copier-l-adresse')} disabled={!current} {...tip(t('toolbar.copier-l-adresse'), 'copyUrl')} onClick={copy}>
             {copied ? (
               <Icon size={16}>
@@ -443,71 +439,35 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
       </div>
 
       <div className="tb-right" ref={rightRef}>
-        {pane ? (
-          <>
-            {/* Only the focused pane's strip carries the extension icons and the page controls (the other one has the address and ✕ only). */}
-            {/* An extension captures the sound of the page of this strip: said here, and a click stops it. */}
-            {pane.focused && current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
-            {pane.focused && <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />}
-            {/* The page annotation belongs to the focused pane's strip: the page that has the focus is the one it annotates (browser.ts annotationTarget). */}
-            {pane.focused && annotate && (
-              <button className="tb-button" aria-label={t('toolbar.annoter-la-page')} {...tip(t('toolbar.annoter-la-page-titre'), 'annotate')} onClick={() => api().annotatePage()}>
-                <PencilIcon />
-              </button>
-            )}
-            {/* The list of the notes is the same whichever pane has the focus: one button for the window, in the focused strip. */}
-            {pane.focused && notesList && <NotesListButton keys={notesList} suffix={suffixes.notes} />}
-            {/* The translation is the focused page's: the button belongs to the focused pane's strip. */}
-            {pane.focused && translate && <TranslateButton offer={translate} />}
-            {/* The mode is the focused page's, as the control center's is: the button belongs to the focused pane's strip, before it. */}
-            {pane.focused && readable && current && <ReadableButton mode={readable} tabId={current.id} />}
-            {pane.focused && (
-              <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay(siteRequest(rootRef.current))}>
-                <UiIcon name="shield" />
-              </button>
-            )}
-            {pane.focused && (
-              <button className="tb-button" aria-label={t('toolbar.options-de-la-vue-scindee')} {...tipProps(t('toolbar.options-de-la-vue-scindee'))} disabled={!current} onClick={() => current && act.showMenu({ kind: 'split', id: current.id })}>
-                <SplitIcon />
-              </button>
-            )}
-            <button className="tb-button tb-close" aria-label={t('toolbar.fermer-ce-volet')} {...tip(t('toolbar.fermer-ce-volet'), 'closeSplitPane')} onClick={pane.onClose}>
-              <Icon stroke={2}>
-                <path d="M5.500 5.500l9 9M14.500 5.500l-9 9" />
-              </Icon>
+        <>
+          {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
+          {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
+          {annotate && (
+            <button className="tb-button" aria-label={t('toolbar.annoter-la-page')} {...tip(t('toolbar.annoter-la-page-titre'), 'annotate')} onClick={() => api().annotatePage()}>
+              <PencilIcon />
             </button>
-          </>
-        ) : (
-          <>
-            {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
-            {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
-            {annotate && (
-              <button className="tb-button" aria-label={t('toolbar.annoter-la-page')} {...tip(t('toolbar.annoter-la-page-titre'), 'annotate')} onClick={() => api().annotatePage()}>
-                <PencilIcon />
-              </button>
-            )}
-            {notesList && <NotesListButton keys={notesList} suffix={suffixes.notes} />}
-            {translate && <TranslateButton offer={translate} />}
-            {readable && current && <ReadableButton mode={readable} tabId={current.id} />}
-            <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
-              <UiIcon name="shield" />
+          )}
+          {notesList && <NotesListButton keys={notesList} suffix={suffixes.notes} />}
+          {translate && <TranslateButton offer={translate} />}
+          {readable && current && <ReadableButton mode={readable} tabId={current.id} />}
+          <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
+            <UiIcon name="shield" />
+          </button>
+          {/* « Retoucher ce site » and « Partager » (they go into « Plus d'actions » in a narrow window). */}
+          <SiteActions current={current} tip={tip} />
+          <button className="tb-button" aria-label={t('toolbar.ajouter-une-vue-scindee')} {...tip(t('toolbar.ajouter-une-vue-scindee'), 'addSplit')} disabled={!canSplit} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })}>
+            <SplitIcon />
+          </button>
+          {!sidebarVisible && sidebarRight && (
+            <button className="tb-button show-sidebar" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
+              <SidebarIcon />
             </button>
-            {/* « Retoucher ce site » and « Partager » (they go into « Plus d'actions » in a narrow window). */}
-            <SiteActions current={current} tip={tip} />
-            <button className="tb-button" aria-label={t('toolbar.ajouter-une-vue-scindee')} {...tip(t('toolbar.ajouter-une-vue-scindee'), 'addSplit')} disabled={!canSplit} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })}>
-              <SplitIcon />
-            </button>
-            {!sidebarVisible && sidebarRight && (
-              <button className="tb-button show-sidebar" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
-                <SidebarIcon />
-              </button>
-            )}
-            {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
-            <BarEnd>
-              <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
-            </BarEnd>
-          </>
-        )}
+          )}
+          {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
+          <BarEnd>
+            <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
+          </BarEnd>
+        </>
         {/* The room for the buttons of the system over the end of the bar: empty, as wide as what of them lies over this bar (the stylesheet knows it). It is in the group so that the address, which is centred, keeps clear of it too. */}
         {underControls && <span className="tb-controls-room" aria-hidden="true" />}
       </div>
@@ -521,7 +481,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
 export const Toolbar = memo(ToolbarView, sameToolbar)
 
 /** An extension is capturing the sound of this page: the ring of a recording, with the name of the extension in its tooltip. A click is « Arrêter la capture du son ». */
-function CaptureMark({ by, tabId }: { by: string; tabId: string }) {
+export function CaptureMark({ by, tabId }: { by: string; tabId: string }) {
   return (
     <button className="tb-button tb-capture" aria-label={t('tab-capture.arreter-la-capture-du-son-par-name', { name: by })} aria-description={t('tab-capture.name-capte-le-son-de-cet-onglet', { name: by })} {...tipProps(t('tab-capture.arreter-la-capture-du-son-par-name', { name: by }))} onClick={() => api().stopTabCapture(tabId)}>
       <Icon size={16}>

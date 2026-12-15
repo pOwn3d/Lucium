@@ -190,7 +190,7 @@ describe('Glance: its header and its controls', () => {
 // send what the user chose. What they call is tested in its own module.
 describe('the interface of the windows, as it is drawn', () => {
   it('has the interface draw the dividers and the bar in that same room, and the bar in the strip', () => {
-    expect(app).toMatch(/const room = splitPaneStage\(size, split\)\n\s+const panes = splitLayout\(room, split, undefined, TOOLBAR_BAR_HEIGHT\)/)
+    expect(app).toMatch(/const room = splitPaneStage\(size, split\)\n\s+const panes = splitLayout\(room, split, undefined, PANE_BAR_HEIGHT\)/)
     expect(app).toMatch(/const strip = splitBarRect\(size, split\)/)
     expect(app).toMatch(/\{strip && <SplitBar split=\{split\} scrollSync=\{scrollSync\} synced=\{synced\} style=\{/)
     // A drag is measured on what the panes share, not on the stage: the bar's strip is not theirs.

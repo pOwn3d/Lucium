@@ -24,7 +24,7 @@ import type { VideoPauseReason } from './video-load-pause'
 
 // Moved to modules of their own, still importable from here.
 export { Channel, InternalChannel } from './ipc-channels'
-export { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, PAGE_MARGIN, FLOAT_LEAVE_MS, TRAFFIC_LIGHTS, FLOATING_INSET, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, PEEK_HEADER_HEIGHT, FIND_PANEL, FIND_PANEL_WIDE, FIND_REPLACE_PANEL, FIND_HIGHLIGHT_CSS, REGEX_HIGHLIGHT_CSS, TOOLTIP } from './ipc-layout'
+export { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, PAGE_MARGIN, FLOAT_LEAVE_MS, TRAFFIC_LIGHTS, FLOATING_INSET, TOOLBAR_BAR_HEIGHT, PANE_BAR_HEIGHT, TOOLBAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, PEEK_HEADER_HEIGHT, FIND_PANEL, FIND_PANEL_WIDE, FIND_REPLACE_PANEL, FIND_HIGHLIGHT_CSS, REGEX_HIGHLIGHT_CSS, TOOLTIP } from './ipc-layout'
 export { type InternalPageApi, type LuciumApi, type PageSummaryReply } from './ipc-api'
 
 /** Query parameter that marks the UI surfaces of a private window: the preload and the renderer read it. */
@@ -357,8 +357,8 @@ export type MenuTarget =
   | { kind: 'favorite'; id: string; anchor?: PlusAnchor }
   /** The tile of a work view (`id`: the view's); `anchor`: the tile, where the sheet « Modifier… » hangs from. */
   | { kind: 'workview'; id: string; anchor?: PlusAnchor }
-  /** The options button of a split pane; `id` is the pane's tab. */
-  | { kind: 'split'; id: string }
+  /** The button « Plus d'actions » of the bar of a split pane; `id` is the pane's tab, `anchor` the button, where the popover of the translation hangs from. */
+  | { kind: 'split'; id: string; anchor?: PlusAnchor }
   /** Long press on back or forward: the page history of the current tab. */
   | { kind: 'nav'; id: 'back' | 'forward' }
   /** The « button of the toolbar: `hidden` are the extensions it holds (the ones that did not fit, and the ones unpinned). */

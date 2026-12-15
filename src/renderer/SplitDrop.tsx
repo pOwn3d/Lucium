@@ -6,7 +6,7 @@
 
 import { useRef, useState, type CSSProperties, type DragEvent } from 'react'
 import { PAGE_RADIUS } from '@shared/split'
-import { TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
+import { PANE_BAR_HEIGHT } from '@shared/ipc'
 import { isJoinZone, type JoinZone } from '@shared/split-grid'
 import { DROP_VEIL, NO_DROP_STATE, closedBox, dropLayout, dropPage, isBoxSide, isSplitDropZone, joinLayout, nextZone, type BoxSide, type DropHost, type DropState, type DropZone } from '@shared/split-drop'
 import { t } from '@shared/i18n'
@@ -115,8 +115,8 @@ export function SplitDrop({ size, snapshot, sidebarRight = false, split }: Props
         </div>
       )
     // The panes where the split view has them (each picture keeps that size), and where they go when a box opens at an end.
-    const rest = joinLayout('none', size, split, TOOLBAR_BAR_HEIGHT)
-    const shown = joinLayout(drop.zone, size, split, TOOLBAR_BAR_HEIGHT)
+    const rest = joinLayout('none', size, split, PANE_BAR_HEIGHT)
+    const shown = joinLayout(drop.zone, size, split, PANE_BAR_HEIGHT)
     const box = shown.box ?? closedBox(side, size)
     return (
       <div {...handlers} className="lu split-drop">

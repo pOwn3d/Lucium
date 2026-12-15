@@ -9,7 +9,9 @@ import { t } from '@shared/i18n'
 import type { SidebarState } from '@shared/model'
 import { MENU_ICON_PNG, MENU_ICON_RED_PNG } from './menu-icons-data'
 
-const { boxes, boxAnswer } = vi.hoisted(() => ({ boxes: [] as unknown[], boxAnswer: { value: 1 } }))
+const { boxes, boxAnswer, annotated } = vi.hoisted(() => ({ boxes: [] as unknown[], boxAnswer: { value: 1 }, annotated: [] as string[] }))
+// « Annoter cette page » of the menu of a pane asks the window for the annotation: what it asks is kept here.
+vi.mock('./page-annotate', async (original) => ({ ...(await original<typeof import('./page-annotate')>()), notifyAnnotateRequest: (source: string) => void annotated.push(source) }))
 
 interface FakeIcon {
   png: string
@@ -58,6 +60,10 @@ function fakeBrowser(priv = false, windows: Array<{ id: string; label: string; t
     sleepStateOf: () => 'awake',
     isShown: () => false,
     isScrollSynced: () => false,
+    menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, sound: 'silent' }),
+    isSystemDark: () => false,
+    annotationSource: () => 'window:1',
+    navigationHistory: () => [],
     ...own
   }
   const browser = new Proxy(base, { get: (t, p: string) => (p in t ? t[p] : () => undefined) }) as never
@@ -86,8 +92,8 @@ function fixture() {
 const WITH_HEADERS: MenuContext = { clipboardText: '', headers: true }
 const WITHOUT_HEADERS: MenuContext = { clipboardText: '', headers: false }
 
-function menu(target: Parameters<typeof menuItems>[0], state: SidebarState, context: MenuContext = WITH_HEADERS, priv = false, windows: Array<{ id: string; label: string; title?: string }> = []) {
-  const { browser, dispatched, overlays, sent } = fakeBrowser(priv, windows)
+function menu(target: Parameters<typeof menuItems>[0], state: SidebarState, context: MenuContext = WITH_HEADERS, priv = false, windows: Array<{ id: string; label: string; title?: string }> = [], own: Record<string, unknown> = {}) {
+  const { browser, dispatched, overlays, sent } = fakeBrowser(priv, windows, own)
   const items = menuItems(target, browser, { get: () => state } as never, {} as never, context) as Item[]
   return { items, dispatched, overlays, sent }
 }
@@ -1045,3 +1051,94 @@ describe('the sound entry of a favourite', () => {
     expect(m.toggled).toEqual([pages[0]])
   })
 })
+
+// The bar of a pane of a split view is 28 px with « Agrandir », « Plus » and « Fermer » (SPEC § 18.5): every other control its strip had is in this menu, for
+// the pane that has the focus. Nothing was taken away.
+describe('the menu « Plus » of the bar of a pane', () => {
+  const ANCHOR = { x: 400, y: 12, width: 22, height: 22 }
+  /** The fixture with the pane b on screen (the bar selects its pane before it asks for the menu). */
+  const focusedOnB = () => {
+    const f = fixture()
+    return { f, state: run(f.state, { type: 'tab/select', id: f.b }) }
+  }
+  const facts = (over: Record<string, unknown> = {}) => ({ menuFacts: () => ({ canGoBack: true, canGoForward: false, loading: false, finding: false, sound: 'silent', ...over }) })
+
+  it('offers the page and its tools first, for the focused pane, before the blocks of the split view', () => {
+    const { f, state } = focusedOnB()
+    expect(titles(menu({ kind: 'split', id: f.b, anchor: ANCHOR }, state).items)).toEqual(['Page', 'Outils de la page', 'Ouvrir', 'Organiser', 'Retirer'])
+  })
+
+  it('has back, forward, reload and the address, greyed where the page cannot go', () => {
+    const { f, state } = focusedOnB()
+    const page = blockOf(menu({ kind: 'split', id: f.b }, state, WITH_HEADERS, false, [], facts()).items, 'Page')
+    expect(page.map((i) => i.label)).toEqual(['Page précédente', 'Page suivante', 'Actualiser la page', 'Modifier l’adresse…'])
+    expect(find(page, 'Page précédente').enabled).toBe(true)
+    expect(find(page, 'Page suivante').enabled).toBe(false)
+    // While the page loads, « Actualiser » is « Arrêter le chargement », as the button was.
+    expect(blockOf(menu({ kind: 'split', id: f.b }, state, WITH_HEADERS, false, [], facts({ loading: true })).items, 'Page').map((i) => i.label)).toContain('Arrêter le chargement')
+  })
+
+  it('lists the pages behind Back and Forward, as a long press on the buttons did, and none when there is none', () => {
+    const { f, state } = focusedOnB()
+    const went: number[] = []
+    const behind = { navigationHistory: (id: string) => (id === 'back' ? [{ index: 0, title: 'Accueil', url: 'https://b.example/' }] : []), goToHistoryIndex: (index: number) => void went.push(index) }
+    const page = blockOf(menu({ kind: 'split', id: f.b }, state, WITH_HEADERS, false, [], { ...facts(), ...behind }).items, 'Page')
+    expect(flat(page)).toContain('Pages précédentes')
+    expect(flat(page)).not.toContain('Pages suivantes')
+    press((find(page, 'Pages précédentes').submenu as Item[])[0]!)
+    expect(went).toEqual([0])
+  })
+
+  it('runs each entry on the pane: the navigation, and the address opened in the command bar', () => {
+    const { f, state } = focusedOnB()
+    const navs: string[] = []
+    const { items, overlays } = menu({ kind: 'split', id: f.b }, state, WITH_HEADERS, false, [], { ...facts(), nav: (command: string) => void navs.push(command) })
+    for (const label of ['Page précédente', 'Actualiser la page', 'Modifier l’adresse…']) press(find(blockOf(items, 'Page'), label))
+    expect(navs).toEqual(['back', 'reload'])
+    const tab = state.tabs.find((candidate) => candidate.id === f.b)!
+    expect(overlays).toEqual([{ panel: 'commandbar', mode: 'current', initial: tab.url }])
+  })
+
+  it('has the tools the focused strip carried: annotate, the notes, the contrast, the site, the extensions', () => {
+    const { f, state } = focusedOnB()
+    const extensions = [{ id: 'e1', name: 'Bloqueur', profileId: state.spaces[0]!.profileId }, { id: 'e2', name: 'Autre profil', profileId: 'elsewhere' }]
+    const activated: string[] = []
+    const { items, overlays } = menu({ kind: 'split', id: f.b }, state, WITH_HEADERS, false, [], { snapshot: () => ({ extensions }), activateExtension: (id: string) => Promise.resolve(void activated.push(id)) })
+    const tools = blockOf(items, 'Outils de la page')
+    expect(flat(tools)).toEqual(['Annoter cette page', 'Toutes les notes', 'Contraste de la page pour ce site', '  Original', '  Sombre', '  Clair', 'Infos et réglages du site', 'Extensions', '  Bloqueur', '  Gérer les extensions…'])
+    annotated.length = 0
+    press(find(tools, 'Annoter cette page'))
+    expect(annotated).toEqual(['window:1'])
+    press(find(tools, 'Toutes les notes'))
+    press(find(tools, 'Infos et réglages du site'))
+    press(find(find(tools, 'Extensions').submenu as Item[], 'Bloqueur'))
+    expect(overlays).toEqual([{ panel: 'notes', scope: 'all' }, { panel: 'site' }])
+    expect(activated).toEqual(['e1'])
+  })
+
+  it('has the translation (hung from the button), the contrast and the zoom when the page has them', () => {
+    const { f, state } = focusedOnB()
+    const tab = state.tabs.find((candidate) => candidate.id === f.b)!
+    const zoomed = run(state, { type: 'settings/update', patch: { showZoomIndicator: true, siteZoom: { [new URL(tab.url).hostname]: 1.25 }, readableToolbarButton: true } })
+    const zooms: number[] = []
+    const { items, overlays } = menu({ kind: 'split', id: f.b, anchor: ANCHOR }, zoomed, WITH_HEADERS, false, [], { ...facts({ translate: { state: 'offered', to: 'fr' } }), zoom: (step: number) => void zooms.push(step) })
+    const tools = blockOf(items, 'Outils de la page')
+    press(find(tools, 'Traduction de la page'))
+    expect(overlays).toEqual([{ panel: 'translatepop', anchor: ANCHOR }])
+    expect(find(tools, 'Contraste de la page pour ce site').submenu).toBeDefined()
+    press(find(tools, frenchSpaces('Taille réelle (zoom 125 %)')))
+    expect(zooms).toEqual([0])
+  })
+
+  it('offers no translation without the button it hangs from, and no extensions in a private window', () => {
+    const { f, state } = focusedOnB()
+    expect(flat(blockOf(menu({ kind: 'split', id: f.b }, state, WITH_HEADERS, false, [], facts({ translate: { state: 'offered', to: 'fr' } })).items, 'Outils de la page'))).not.toContain('Traduction de la page')
+    expect(flat(menu({ kind: 'split', id: f.b }, state, WITH_HEADERS, true).items)).not.toContain('Extensions')
+  })
+
+  it('offers no page and no tools for a pane that has not the focus', () => {
+    const f = fixture()
+    expect(titles(menu({ kind: 'split', id: f.b }, f.state).items)).toEqual(['Ouvrir', 'Organiser', 'Retirer'])
+  })
+})
+

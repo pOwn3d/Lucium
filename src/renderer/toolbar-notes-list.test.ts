@@ -5,9 +5,8 @@
 import { createElement, isValidElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RuntimeState, Settings, SplitView, TabItem } from '@shared/model'
+import type { RuntimeState, Settings, TabItem } from '@shared/model'
 import { setLanguage } from '@shared/i18n'
-import { defaultTheme } from '@shared/theme'
 import type { UiSnapshot } from '@shared/ipc'
 import { NEW_NOTE_REQUEST, NOTES_LIST_REQUEST, showsNotesListButton } from '@shared/notes'
 import { sameToolbar, type ToolbarInputs } from '@shared/row-equality'
@@ -24,8 +23,8 @@ vi.mock('./tooltip', () => ({
   }
 }))
 
-import { App, SplitDividers } from './App'
-import { NotesListButton, Toolbar } from './Toolbar'
+import { App } from './App'
+import { NotesListButton } from './Toolbar'
 
 beforeEach(() => {
   vi.stubGlobal('window', { lucium: {}, matchMedia: () => ({ matches: false }) })
@@ -41,7 +40,6 @@ const count = (markup: string, button = LIST): number => markup.split(button).le
 const TIP = 'Toutes les notes'
 
 const tab = (id: string, spaceId = 's'): TabItem => ({ id, spaceId, url: `https://${id}.example/`, title: id, pinned: false, createdAt: 1, lastActiveAt: 2 })
-const space = { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never
 const runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
 
 /** The window with one tab on screen: its settings changed by `settings`, private or not. */
@@ -130,28 +128,6 @@ describe('the rule of the button', () => {
     expect(sameToolbar({ ...inputs, notesList: ['⇧', '⌘', 'E'] }, inputs)).toBe(false)
     expect(sameToolbar({ ...inputs, notesList: ['⇧', '⌘', 'E'] }, { ...inputs, notesList: [] })).toBe(false)
     expect(sameToolbar({ ...inputs, notesList: ['⇧', '⌘', 'E'] }, { ...inputs, notesList: ['⌥', '⌘', 'E'] })).toBe(false)
-  })
-})
-
-describe('the button in a split view', () => {
-  const split: SplitView = { id: 'v', spaceId: 's', tabIds: ['a', 'b'], orientation: 'horizontal', ratios: [0.5, 0.5] }
-  const strip = (focused: boolean, notesList?: readonly string[]): string =>
-    renderToStaticMarkup(createElement(Toolbar, { space, current: tab('a'), runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: false, notesList, pane: { style: {}, focused, onSelect: () => undefined, onClose: () => undefined } }))
-  const layer = (notesList: readonly string[] | undefined, activeId = 'a'): string =>
-    renderToStaticMarkup(
-      createElement(SplitDividers, { split, tabs: [tab('a'), tab('b')], activeId, space, runtime, sidebarVisible: true, fullUrl: false, draggable: false, stageLeft: null, zoom: { showZoomIndicator: false, siteZoom: {} }, scrollSync: false, synced: false, annotate: false, notesList })
-    )
-
-  it('belongs to the strip of the focused pane only: one button for the window', () => {
-    expect(count(strip(true, []))).toBe(1)
-    expect(count(strip(false, []))).toBe(0)
-    expect(count(strip(true))).toBe(0)
-  })
-
-  it('is handed by the split layer to its strips: one button, over the focused pane', () => {
-    expect(count(layer([]))).toBe(1)
-    expect(count(layer(undefined))).toBe(0)
-    expect(count(layer([], 'elsewhere'))).toBe(0)
   })
 })
 

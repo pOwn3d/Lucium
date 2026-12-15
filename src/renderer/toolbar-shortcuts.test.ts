@@ -25,6 +25,7 @@ vi.mock('./tooltip', () => ({
 
 import { App } from './App'
 import { Toolbar } from './Toolbar'
+import { PaneBar } from './PaneBar'
 import toolbarSource from './Toolbar.tsx?raw'
 
 beforeEach(() => {
@@ -84,9 +85,10 @@ describe('the tooltips of the toolbar', () => {
     expect(toolbarKeys({ annotate: 'CmdOrCtrl+K' }, 'darwin').annotate).toEqual(['⌥', '⌘', 'M'])
   })
 
-  it('follow the shortcuts in the strip of a split view and on the mark of the zoom', () => {
+  it('follow the shortcuts in the bar of a pane of a split view and on the mark of the zoom', () => {
     const keys = toolbarKeys({ closeSplitPane: 'Ctrl+Alt+W', zoomReset: 'CmdOrCtrl+Alt+0' }, 'darwin')
-    renderToStaticMarkup(createElement(Toolbar, { space, current: tab('a'), runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: false, zoomMark: '125 %', keys, pane: { style: {}, focused: true, onSelect: () => undefined, onClose: () => undefined } }))
+    renderToStaticMarkup(createElement(PaneBar, { tab: tab('a'), runtime, focused: true, style: {}, keys, onSelect: () => undefined, onClose: () => undefined, onExpand: () => undefined }))
+    renderToStaticMarkup(createElement(Toolbar, { space, current: tab('a'), runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: false, zoomMark: '125 %', keys }))
     const tips = new Map(holder.tips)
     expect(tips.get('Fermer ce volet')).toEqual(['⌃', '⌥', 'W'])
     expect([...tips].find(([text]) => text.includes('125 %'))?.[1]).toEqual(['⌥', '⌘', '0'])

@@ -101,18 +101,10 @@ describe('the toolbar', () => {
     ['the sidebar being shown', (r: ToolbarInputs) => ({ ...r, sidebarVisible: false })],
     ['the zoom mark', (r: ToolbarInputs) => ({ ...r, zoomMark: '125 %' })],
     ['room for the traffic lights', (r: ToolbarInputs) => ({ ...r, leading: 70 })],
-    ['the line of loading (tabStateBadges)', (r: ToolbarInputs) => ({ ...r, badges: true })],
-    ['becoming a pane', (r: ToolbarInputs) => ({ ...r, pane: { style: { left: 0 }, focused: true } })]
+    ['the line of loading (tabStateBadges)', (r: ToolbarInputs) => ({ ...r, badges: true })]
   ])('is drawn again when %s changes', (_what, change) => {
     const before = base()
     expect(sameToolbar(before, change(copy(before)))).toBe(false)
-  })
-
-  it('tells the panes of a split view apart by their place and their focus', () => {
-    const pane = { ...base(), pane: { style: { left: 0, width: 400 }, focused: true } }
-    expect(sameToolbar(pane, copy(pane))).toBe(true)
-    expect(sameToolbar(pane, { ...copy(pane), pane: { style: { left: 0, width: 500 }, focused: true } })).toBe(false)
-    expect(sameToolbar(pane, { ...copy(pane), pane: { style: { left: 0, width: 400 }, focused: false } })).toBe(false)
   })
 })
 

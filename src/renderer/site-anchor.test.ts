@@ -1,4 +1,4 @@
-// The panel of the site, opened from a pane of a split view, hangs from that pane. The toolbar and the backdrop of the layer are drawn with the real components
+// The panel of the site, opened from a pane of a split view (its menu « Plus », ⌘I or the menu bar), hangs from that pane. The toolbar and the backdrop of the layer are drawn with the real components
 // (no window), and the anchor the shell finds for ⌘I is the real method of the shell on a stand-in for the window (browser.ts reaches Electron only when a
 // method runs). The pure parts are measured in shared/site-request.test.ts.
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
@@ -47,11 +47,11 @@ describe('the way the anchor reaches the popover', () => {
   const tab: TabItem = { id: 'a', spaceId: 's', url: 'https://notes.local/reunion', title: 'Notes', pinned: false, createdAt: 1, lastActiveAt: 2 }
   const runtime: RuntimeState = { tabs: { a: { loading: false, audible: false, muted: false, awake: true } }, canGoBack: false, canGoForward: false }
 
-  /** The elements of a toolbar: the main one, or the strip of a pane of a split view. */
-  function toolbar(pane?: { focused: boolean }): Element[] {
+  /** The elements of the toolbar of a single page. A split view opens the panel from the menu « Plus » of a pane, with no anchor: the shell finds the pane (below). */
+  function toolbar(): Element[] {
     let elements: Element[] = []
     const Probe = (): null => {
-      elements = expanded(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true, ...(pane ? { pane: { style: {}, focused: pane.focused, onSelect: () => undefined, onClose: () => undefined } } : {}) }))
+      elements = expanded(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true }))
       return null
     }
     renderToStaticMarkup(createElement(Probe))
@@ -59,24 +59,11 @@ describe('the way the anchor reaches the popover', () => {
   }
   const siteButtons = (elements: Element[]) => elements.filter((element) => element.type === 'button' && element.props['className'] === 'tb-button tb-control')
 
-  it('leaves the button of the focused pane with the strip of that pane', () => {
-    const elements = toolbar({ focused: true })
-    // The strip's root is where the page shows it: here, the right pane of a window 1440 wide.
-    const root = elements.find((element) => typeof element.type === 'string' && String(element.props['className']).startsWith('page-toolbar') && typeof element.props['ref'] === 'object' && element.props['ref'] !== null)
-    expect(root, 'the root of the strip holds a ref').toBeDefined()
-    ;(root!.props['ref'] as { current: unknown }).current = { getBoundingClientRect: () => ({ x: 840, y: 0, width: 600, height: 40 }) }
-    const [button] = siteButtons(elements)
-    ;(button!.props['onClick'] as () => void)()
-    expect(opened).toEqual([{ panel: 'site', anchor: { x: 840, y: 0, width: 600, height: 40 } }])
-  })
-
-  it('has no button on the strip of the other pane, and the main toolbar leaves the anchor to the shell', () => {
-    expect(siteButtons(toolbar({ focused: false }))).toEqual([])
+  it('the main toolbar leaves the anchor to the shell', () => {
     const [button] = siteButtons(toolbar())
     ;(button!.props['onClick'] as () => void)()
     expect(opened).toEqual([{ panel: 'site' }])
   })
-
 
   it('hangs the popover from the right edge of that strip, and from its usual place without one', () => {
     const backdrop = (strip?: { x: number; width: number }) => renderToStaticMarkup(createElement(SideBackdrop, { className: 'backdrop', onKeyDown: () => undefined, onMouseDown: () => undefined, ...(strip ? { strip } : {}), children: null }))

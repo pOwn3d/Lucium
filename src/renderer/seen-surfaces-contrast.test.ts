@@ -657,42 +657,5 @@ describe('the texts of the annotation bar', () => {
   })
 })
 
-// ---------- the strip of a pane of a split view ----------
-
-describe('the strip over a pane of a split view, in both appearances', () => {
-  /** The inks of the strip under their minimum, for a toolbar sheet: at rest, under the pointer and focused. */
-  function stripFailures(css: string): string[] {
-    const lines: string[] = []
-    const pane = '.page-toolbar.pane'
-    for (const { id, theme } of SPACE_THEMES) {
-      for (const scheme of ['light', 'dark'] as const) {
-        for (const contrast of CONTRASTS) {
-          const values = shellValues(theme, scheme, contrast, [css])
-          for (const state of [pane, `${pane}:hover`, `${pane}.focused`]) {
-            const ground = colorOf(values, declared(css, state, '--toolbar-bg'), scheme)
-            for (const [name, min] of [['--tb-text', AA_TEXT], ['--tb-rest', AA_TEXT], ['--tb-icon', AA_CONTROL]] as const) {
-              const ratio = contrastRatio(colorOf(values, declared(css, pane, name), scheme), ground)
-              if (ratio < min) lines.push(`${name} on ${state} (${id}, ${scheme}${label(contrast)}): ${ratio.toFixed(2)}:1, needs ${min}`)
-            }
-          }
-        }
-      }
-    }
-    return lines
-  }
-
-  it('reads the address at 4.5:1 and the glyphs at 3:1 at every colour of a space', () => {
-    expect(stripFailures(toolbarCss).slice(0, 8)).toEqual([])
-  })
-
-  it('is light in the light appearance', () => {
-    const values = shellValues(defaultTheme(), 'light', false, [toolbarCss])
-    expect(relativeLuminance(colorOf(values, declared(toolbarCss, '.page-toolbar.pane', '--toolbar-bg'), 'light'))).toBeGreaterThan(0.7)
-  })
-
-  it('measures what it says: a ground that stays dark under the light inks fails', () => {
-    const dark = toolbarCss.replace('--toolbar-bg: var(--surface-2); --toolbar-texture: none', '--toolbar-bg: var(--fixed-2a2a31); --toolbar-texture: none')
-    expect(dark).not.toBe(toolbarCss)
-    expect(stripFailures(dark).some((line) => line.includes('light'))).toBe(true)
-  })
-})
+// The bar of a pane of a split view (pane-bar.css) is drawn on the roles of the new interface: --texte-2 on --fenetre and on --surface, measured in
+// src/shared/ui-tokens.test.ts; pane-bar.test.ts keeps the sheet on those pairs.

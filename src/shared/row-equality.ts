@@ -45,7 +45,7 @@ export function sameSplitRow(a: SplitRowInputs, b: SplitRowInputs): boolean {
   return a.anchor === b.anchor && a.activeId === b.activeId && a.view?.emoji === b.view?.emoji && a.view?.name === b.view?.name && sameData(a.tabs, b.tabs) && a.tabs.every((tab) => a.runtime.tabs[tab.id]?.awake === b.runtime.tabs[tab.id]?.awake)
 }
 
-/** What a toolbar strip reads. The callbacks of a pane are not compared: they act on the pane's own tab, which the strip's key already names. */
+/** What the toolbar of a single page reads (a split view draws a bar of its own over each pane, PaneBar.tsx). */
 export interface ToolbarInputs {
   space: Pick<Space, 'profileId'>
   current: TabItem | undefined
@@ -55,7 +55,6 @@ export interface ToolbarInputs {
   draggable: boolean
   canSplit: boolean
   zoomMark?: string | null
-  pane?: { style: unknown; focused: boolean } | undefined
   sidebarRight?: boolean
   leading?: number
   /** Setting `tabStateBadges`: the bar draws its line of loading only with it. */
@@ -100,10 +99,7 @@ export function sameToolbar(a: ToolbarInputs, b: ToolbarInputs): boolean {
     a.runtime.canGoForward === b.runtime.canGoForward &&
     a.runtime.backCloses === b.runtime.backCloses &&
     sameData(a.current, b.current) &&
-    sameData(a.current ? a.runtime.tabs[a.current.id] : undefined, b.current ? b.runtime.tabs[b.current.id] : undefined) &&
-    a.pane?.focused === b.pane?.focused &&
-    (a.pane === undefined) === (b.pane === undefined) &&
-    sameData(a.pane?.style, b.pane?.style)
+    sameData(a.current ? a.runtime.tabs[a.current.id] : undefined, b.current ? b.runtime.tabs[b.current.id] : undefined)
   )
 }
 

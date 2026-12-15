@@ -6,9 +6,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RuntimeState, SplitView, TabItem, TabRuntime } from '@shared/model'
 import { setLanguage, t } from '@shared/i18n'
-import { defaultTheme } from '@shared/theme'
 import { SPLIT_RING, splitLayout } from '@shared/split'
-import { TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
+import { PANE_BAR_HEIGHT } from '@shared/ipc'
 
 const togglePhonePreview = vi.hoisted(() => vi.fn())
 vi.mock('./api', () => ({ api: () => ({ togglePhonePreview }), useSnapshot: () => null }))
@@ -21,7 +20,6 @@ import { SplitDividers } from './App'
 
 const STAGE = { width: 1200, height: 800 }
 const tab = (id: string): TabItem => ({ id, spaceId: 's', url: `https://${id}.local/`, title: id, pinned: false, createdAt: 1, lastActiveAt: 2 })
-const space = { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never
 const split: SplitView = { id: 'v', spaceId: 's', tabIds: ['a', 'b'], orientation: 'horizontal', ratios: [0.5, 0.5] }
 const plain: TabRuntime = { loading: false, audible: false, muted: false, awake: true }
 const phone: TabRuntime = { ...plain, phonePreview: { zoom: 1 } }
@@ -34,8 +32,7 @@ function render(tabs: Record<string, TabRuntime>, spaceLocked = false): HTMLElem
   act(() =>
     root.render(
       createElement(SplitDividers, {
-        split, tabs: [tab('a'), tab('b')], activeId: 'a', space, runtime, spaceLocked, sidebarVisible: true, fullUrl: false, draggable: false,
-        stageLeft: null, zoom: { showZoomIndicator: false, siteZoom: {} }, scrollSync: false, synced: false, annotate: false
+        split, tabs: [tab('a'), tab('b')], activeId: 'a', runtime, spaceLocked, draggable: false, stageLeft: null, scrollSync: false, synced: false
       })
     )
   )
@@ -59,7 +56,7 @@ afterEach(() => {
 })
 
 describe('the mobile preview in a split view', () => {
-  const panes = splitLayout({ width: STAGE.width, height: STAGE.height - 40 }, split, undefined, TOOLBAR_BAR_HEIGHT)
+  const panes = splitLayout({ width: STAGE.width, height: STAGE.height - 40 }, split, undefined, PANE_BAR_HEIGHT)
 
   it('shows the note and the way out in the pane in preview, inside its page room', () => {
     const [slot, ...others] = slots(render({ a: phone, b: plain }))

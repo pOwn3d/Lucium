@@ -2,7 +2,7 @@
 // views with the state, the stage, the split view, the overlay, the traffic lights, the sliding sidebar.
 
 import { Menu, screen, type View } from 'electron'
-import { FIND_REPLACE_PANEL, PEEK_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, type OverlayRequest } from '@shared/ipc'
+import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest } from '@shared/ipc'
 import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
@@ -331,7 +331,7 @@ export abstract class BrowserLayout extends BrowserPages {
 
   /** The panes of a split view inside `stage`, in points: laid out in CSS pixels (gaps and strips are measured there), then scaled. */
   protected splitPanes(stage: Bounds, split: SplitView): Bounds[] {
-    const panes = splitLayout(splitPaneStage(this.toCss(stage), split), split, undefined, TOOLBAR_BAR_HEIGHT)
+    const panes = splitLayout(splitPaneStage(this.toCss(stage), split), split, undefined, PANE_BAR_HEIGHT)
     return this.k() === 1 ? panes : panes.map((pane) => this.fromCss(pane))
   }
 
@@ -536,7 +536,7 @@ export abstract class BrowserLayout extends BrowserPages {
     } else if (split) {
       // Worked out in CSS pixels (the gaps, strips and rings are measured there, and the interface draws them the same way), then put in points.
       // The bar of a split view of two panes takes its strip off the foot of the stage: no page goes under it.
-      const panes = splitLayout(splitPaneStage(this.toCss(stage), split), split, undefined, TOOLBAR_BAR_HEIGHT)
+      const panes = splitLayout(splitPaneStage(this.toCss(stage), split), split, undefined, PANE_BAR_HEIGHT)
       split.tabIds.forEach((id, i) => {
         // The focused pane's page leaves room for its ring (drawn by the UI, under the page view, on the pane's own edge).
         const page = this.fromCss(paneContent(panes[i]!, id === active?.id))

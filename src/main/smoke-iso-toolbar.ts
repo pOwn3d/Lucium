@@ -10,7 +10,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { clipboard, Menu, type MenuItemConstructorOptions, type WebContentsView } from 'electron'
 import { menuItems } from './shell/context-menus'
-import { FLOATING_INSET, TRAFFIC_LIGHTS } from '@shared/ipc'
+import { FLOATING_INSET, PANE_BAR_HEIGHT, TRAFFIC_LIGHTS } from '@shared/ipc'
 import { SPLIT_GAP, SPLIT_RING } from '@shared/split'
 import type { SmokeContext } from './smoke'
 import { noteCheck, sleep, waiterOf, checkWhere, FACTS, onMac } from './smoke-kit'
@@ -461,9 +461,9 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   browser.dispatch({ type: 'split/create', tabId: first.id, withTabId: second.id })
   await waitFor(() => store.get().splits.length === 1)
   await sleep(1000)
-  const bars = await rectsOf('.page-toolbar')
+  const bars = await rectsOf('.pane-bar')
   const [contentWidth = 0, contentHeight = 0] = win.getContentSize()
-  check('split view: two bars side by side in one row, with room for the divider between them', bars.length === 2 && Math.abs(bars[0]!.y - bars[1]!.y) <= 0.5 && leftOf(bars[0], bars[1], SPLIT_GAP), JSON.stringify(bars))
+  check('split view: two bars of 28 px side by side in one row, with room for the divider between them (spec 18.5)', bars.length === 2 && bars.every((b) => b.height === PANE_BAR_HEIGHT) && Math.abs(bars[0]!.y - bars[1]!.y) <= 0.5 && leftOf(bars[0], bars[1], SPLIT_GAP), JSON.stringify(bars))
   const visibleRings = () => evaluate<Rect[]>(`[...document.querySelectorAll('.pane-ring')].filter((el) => el.style.visibility === 'visible').map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })`)
   const rings = await visibleRings()
   const ringStyle = await styleOf('.pane-ring', ['border-top-color', 'border-top-width'])
@@ -482,19 +482,23 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   check('split view: the focused page is inset by the ring (by its width on the sides and at the bottom) so that it shows around the page, and starts right under its bar', !!focusedView && focusedView.x === ringed.x + SPLIT_RING && focusedView.width === ringed.width - SPLIT_RING * 2 && focusedView.y === bars[0]!.y + bars[0]!.height && focusedView.y + focusedView.height === ringed.y + ringed.height - SPLIT_RING, JSON.stringify({ ringed, views }))
   const unfocused = views.find((v) => v !== focusedView)
   check('split view: the other page fills its pane under its bar and ends above the layout bar', !!unfocused && !!barBox && unfocused.y === bars[0]!.y + bars[0]!.height && unfocused.y + unfocused.height <= barBox.y + 1, JSON.stringify({ views, barBox }))
-  const barColors = await evaluate<string[]>(`[...document.querySelectorAll('.page-toolbar')].map((el) => getComputedStyle(el).backgroundColor)`)
-  const dark = await pageToken('--surface-3')
-  check('split view: the strips are dark whatever the page (--surface-3): a page declaring white does not turn them white', barColors.every((c) => c === dark), JSON.stringify({ barColors, dark }))
-  const strips = await evaluate<string[][]>(`[...document.querySelectorAll('.page-toolbar')].map((el) => [...el.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))`)
-  const focusedStrip = strips.findIndex((labels) => labels.includes('Infos et réglages du site'))
+  // The bar of a pane follows the window, whatever the page declares: the plain surface for the focused pane, the ground of the window for the other (spec 18.5).
+  const barColors = await evaluate<{ focused: boolean; color: string }[]>(`[...document.querySelectorAll('.pane-bar')].map((el) => ({ focused: el.classList.contains('focused'), color: getComputedStyle(el).backgroundColor }))`)
+  const ground = await pageToken('--fenetre', 'background-color')
+  check('split view: the bar of the pane at rest is the ground of the window (--fenetre), the focused one another surface, whatever the page declares', barColors.length === 2 && barColors.some((b) => b.focused && b.color !== ground) && barColors.some((b) => !b.focused && b.color === ground), JSON.stringify({ barColors, ground }))
+  // Each bar: the domain, « Agrandir ce volet », « Plus d'actions », « Fermer ce volet ». Everything else of the strip a pane had is in « Plus ».
+  const strips = await evaluate<string[][]>(`[...document.querySelectorAll('.pane-bar')].map((el) => [...el.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))`)
+  const focusedStrip = await evaluate<number>(`[...document.querySelectorAll('.pane-bar')].findIndex((el) => el.classList.contains('focused'))`)
   const otherStrip = focusedStrip === 0 ? 1 : 0
-  check('split view: the focused strip carries the control centre and the split options; the other one the address and ✕ only (both have back, forward, reload)', focusedStrip >= 0 && strips[focusedStrip]!.includes('Options de la vue scindée') && !strips[otherStrip]!.includes('Options de la vue scindée') && !strips[otherStrip]!.includes('Infos et réglages du site') && strips[otherStrip]!.includes('Précédent') && strips[otherStrip]!.includes('Fermer ce volet'), JSON.stringify(strips))
+  check('split view: each bar has the domain, Agrandir, Plus and Fermer, and nothing more', strips.length === 2 && strips.every((labels) => labels.length === 4 && labels[0]!.startsWith('Modifier l’adresse') && labels.slice(1).join('|') === 'Agrandir ce volet|Plus d’actions|Fermer ce volet'), JSON.stringify(strips))
+  const buttonBoxes = await rectsOf('.pane-bar .pb-button')
+  check('split view: the buttons of a bar are 22 px', buttonBoxes.length === 6 && buttonBoxes.every((r) => r.width === 22 && r.height === 22), JSON.stringify(buttonBoxes))
 
   // Stacked instead of side by side: each pane has its bar right above its own page.
   const splitId = store.get().splits[0]!.id
   browser.dispatch({ type: 'split/orientation', id: splitId, orientation: 'vertical' })
   await sleep(1000)
-  const stackedBars = (await rectsOf('.page-toolbar')).sort((a, b) => a.y - b.y)
+  const stackedBars = (await rectsOf('.pane-bar')).sort((a, b) => a.y - b.y)
   const stackedPages = pageViews().map((p) => p.bounds).sort((a, b) => a.y - b.y)
   const stackedLayoutBar = await rectOf('.split-bar')
   check('split view, stacked: two bars of the same width, and each page right under its own bar, clear of the next bar', stackedBars.length === 2 && stackedPages.length === 2 && Math.abs(stackedBars[0]!.width - stackedBars[1]!.width) <= 1 && stackedPages[0]!.y === stackedBars[0]!.y + stackedBars[0]!.height && stackedPages[1]!.y === stackedBars[1]!.y + stackedBars[1]!.height && stackedBars[1]!.y >= stackedPages[0]!.y + stackedPages[0]!.height + SPLIT_GAP, JSON.stringify({ stackedBars, stackedPages }))
@@ -507,8 +511,8 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const focusBefore = activeTabId()
   await click(otherBar.x + otherBar.width / 2, otherBar.y + 4)
   check('split view: a click on the other strip focuses its pane', await waitFor(() => activeTabId() !== focusBefore), activeTabId())
-  const closeRects = await rectsOf('.page-toolbar [aria-label="Fermer ce volet"]')
-  const barsNow = await rectsOf('.page-toolbar')
+  const closeRects = await rectsOf('.pane-bar [aria-label="Fermer ce volet"]')
+  const barsNow = await rectsOf('.pane-bar')
   check('split view: ✕ sits inside each strip', closeRects.length === 2 && barsNow.length === 2 && closeRects.every((r) => barsNow.some((b) => inside(r, b))), JSON.stringify({ closeRects, barsNow }))
   await clickRect(closeRects[1]!)
   check('split view: a click on ✕ closes that pane and leaves a single page', await waitFor(() => store.get().splits.length === 0), JSON.stringify(store.get().splits))
