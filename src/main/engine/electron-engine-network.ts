@@ -17,6 +17,7 @@ import type { UploadPart } from '@shared/extension-request-body'
 import type { FingerprintConfig } from '@shared/fingerprint'
 import { guardWorld } from '../../preload/guard-world'
 import { InnerGuard, innerGuardFor, innerGuardOf } from './inner-guard'
+import { ProcessLocales } from './generic-locale'
 import { ownSessionOf } from './own-session'
 import { STAND_IN_SCHEME, standInServed, withStandInHost } from '@shared/redirect-resources'
 import { safeRedirectTarget, withContentSecurityPolicy, type ResponseHeaders } from '@shared/blocker'
@@ -53,7 +54,7 @@ import { noteStrictTransportAnswer, strictTransportHosts } from './strict-transp
 import { strictTransportStore } from './strict-transport-store'
 import { profileDirectory, STORE_DIR } from './web-store-files'
 import { isProfileId } from '@shared/profiles'
-import type { ExtensionTabHooks, InnerGuardProvider, PageGuardProvider, PermissionPolicy, RequestBlocker, ResponsePolicy, SiteDataEngineRequest } from './types'
+import type { ExtensionTabHooks, GenericLocaleProvider, InnerGuardProvider, PageGuardProvider, PermissionPolicy, RequestBlocker, ResponsePolicy, SiteDataEngineRequest } from './types'
 import { t } from '@shared/i18n'
 import { pageGuardPath, PAGE_GUARD_ID, PAGE_GUARD_WORKER_ID, Scope, Profile } from './electron-engine-base'
 import { ElectronEnginePreloads } from './electron-engine-preloads'
@@ -112,6 +113,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   })
 
   protected readonly proxyFailureListeners: Array<(profileId: string) => void> = []
+  /** Who holds the generic time zone and language in each renderer process, for every page of every context (engine/generic-locale.ts). */
+  protected readonly locales = new ProcessLocales()
 
   onProxyFailure(handler: (profileId: string) => void): void {
     this.proxyFailureListeners.push(handler)
@@ -222,6 +225,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   setInnerGuard(provider: InnerGuardProvider | null): void {
     this.innerGuard = provider
     for (const { session: ses } of this.profiles.values()) this.syncInnerGuards(ses)
+  }
+
+  setGenericLocale(provider: GenericLocaleProvider | null): void {
+    this.genericLocale = provider
   }
 
   setHostResolver(config: HostResolverConfig | null): string | null {
@@ -1006,6 +1013,19 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     return this.innerGuard
   }
 
+  /** Whether the document at `pageUrl`, in a page of this session, reads the generic time zone and language (false when it cannot be worked out, which is told). */
+  private genericLocaleOf(ses: Session, pageUrl: string): boolean {
+    if (pageUrl === '') return false
+    let provider: GenericLocaleProvider | null = this.genericLocale
+    for (const scope of this.scopes.values()) if (scope.session === ses) provider = scope.genericLocale
+    try {
+      return provider?.({ pageUrl }) === true
+    } catch (error) {
+      console.error('[guard] cannot work out whether a page gets the generic time zone and language, so it keeps its own:', error instanceof Error ? error.message : error)
+      return false
+    }
+  }
+
   /** The strength of the moment for the pages of a session, or null while its protection is off (or cannot be worked out, which is told). */
   private innerFallbackOf(ses: Session): FingerprintConfig | null {
     try {
@@ -1020,15 +1040,33 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   private innerGuardOfContents(contents: WebContents, make: boolean): InnerGuard | undefined {
     if (!make) return innerGuardOf(contents)
     return innerGuardFor(contents, () => {
-      this.innerGuarded.add(contents)
-      contents.once('destroyed', () => this.innerGuarded.delete(contents))
-      return new InnerGuard({
+      const guard = new InnerGuard({
         debugger: contents.debugger,
         session: ownSessionOf(contents, contents.debugger),
         guardText: String(guardWorld),
         alive: () => !contents.isDestroyed(),
-        warn: (what, error) => console.warn(`[guard] ${what}:`, error instanceof Error ? error.message : String(error))
+        warn: (what, error) => console.warn(`[guard] ${what}:`, error instanceof Error ? error.message : String(error)),
+        locales: {
+          coordinator: this.locales,
+          processOf: () => {
+            const id = contents.isDestroyed() ? 0 : contents.getProcessId()
+            return id > 0 ? String(id) : null
+          }
+        }
       })
+      this.innerGuarded.add(contents)
+      // The page asks for the time zone and language of the document it goes to before that document runs a line (the study measured no race
+      // lost at this moment), and gives them back on its way to a site left out: they would stay in its process otherwise.
+      const navigating = (details: { url: string; isMainFrame: boolean; isSameDocument: boolean }): void => {
+        if (details.isMainFrame && !details.isSameDocument) guard.setGenericLocale(this.genericLocaleOf(contents.session, details.url))
+      }
+      contents.on('did-start-navigation', navigating)
+      contents.on('did-redirect-navigation', navigating)
+      contents.once('destroyed', () => {
+        this.innerGuarded.delete(contents)
+        guard.gone()
+      })
+      return guard
     })
   }
 
@@ -1046,7 +1084,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   protected syncInnerGuard(contents: WebContents, pageUrl: string, config: FingerprintConfig | null): void {
     if (contents.isDestroyed()) return
     const fallback = this.innerFallbackOf(contents.session)
-    this.innerGuardOfContents(contents, fallback !== null)?.set(fallback ? { current: { origin: pageOrigin(pageUrl), config }, fallback } : null)
+    const guard = this.innerGuardOfContents(contents, fallback !== null)
+    guard?.set(fallback ? { current: { origin: pageOrigin(pageUrl), config }, fallback } : null)
+    // Again at the start of the document: its address is the last one (after the redirections), and its process may be another one.
+    guard?.setGenericLocale(fallback !== null && config !== null && this.genericLocaleOf(contents.session, pageUrl))
   }
 
   /**

@@ -34,6 +34,13 @@ export interface EngineNetwork {
    */
   setInnerGuard(provider: InnerGuardProvider | null): void
   /**
+   * The generic time zone (UTC) and language (en-US) of the strict fingerprint protection, asked of Chromium over the protocol session the inner
+   * guard keeps on each page (engine/generic-locale.ts), so it works only while `setInnerGuard` has a provider. The provider says whether the
+   * document at an address gets them; it is read at the start of each navigation of a main frame, at a redirection, and when the document starts.
+   * `null` asks for nothing: a page that has them gives them back at its next navigation.
+   */
+  setGenericLocale(provider: GenericLocaleProvider | null): void
+  /**
    * What the engine does to the requests of this context beyond blocking: send Global Privacy Control, remove tracking parameters
    * from navigations, try http addresses over https first. `null` does none of it.
    */
@@ -84,3 +91,6 @@ export type PageGuardProvider = (request: { pageUrl: string }) => GuardPlan
  * the engine has not heard of its page yet. `null` while the protection is off.
  */
 export type InnerGuardProvider = () => FingerprintConfig | null
+
+/** Whether the document at `pageUrl` reads the generic time zone and language. Called at each navigation: it must be quick and never throw. */
+export type GenericLocaleProvider = (request: { pageUrl: string }) => boolean

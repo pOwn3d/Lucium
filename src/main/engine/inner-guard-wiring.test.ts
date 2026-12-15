@@ -8,6 +8,7 @@ import { frameGuardSource } from '@shared/inner-guard'
 import { NO_PLAN, PAGE_GUARD, type GuardPlan } from '@shared/page-guard'
 import { guardWorld } from '../../preload/guard-world'
 import { innerGuardOf } from './inner-guard'
+import { ProcessLocales } from './generic-locale'
 import { holdsOwnSession } from './own-session'
 import { fakeDebugger, settle } from './protocol.test-support'
 
@@ -52,11 +53,26 @@ function session() {
 function contents(ses: ReturnType<typeof session>, url: string) {
   const mainFrame = { url }
   const destroyed: Array<() => void> = []
-  return { session: ses, mainFrame, debugger: fakeDebugger(), isDestroyed: () => false, setWebRTCIPHandlingPolicy: vi.fn(), once: (_event: string, listener: () => void) => void destroyed.push(listener), destroyed }
+  const heard = new Map<string, Array<(details: unknown) => void>>()
+  return {
+    session: ses,
+    mainFrame,
+    debugger: fakeDebugger(),
+    isDestroyed: () => false,
+    getProcessId: () => 41,
+    setWebRTCIPHandlingPolicy: vi.fn(),
+    once: (_event: string, listener: () => void) => void destroyed.push(listener),
+    on: (event: string, listener: (details: unknown) => void) => void heard.set(event, [...(heard.get(event) ?? []), listener]),
+    /** The main frame (unless told otherwise) starts a navigation, or is redirected. */
+    navigate: (url: string, event = 'did-start-navigation', details: { isMainFrame?: boolean; isSameDocument?: boolean } = {}) => {
+      for (const listener of heard.get(event) ?? []) listener({ url, isMainFrame: true, isSameDocument: false, ...details })
+    },
+    destroyed
+  }
 }
 
 /** An engine with one session, one tab in it, and the providers a window gave it. */
-function engineWith(options: { plan?: GuardPlan; inner?: (() => FingerprintConfig | null) | null } = {}) {
+function engineWith(options: { plan?: GuardPlan; inner?: (() => FingerprintConfig | null) | null; locale?: ((request: { pageUrl: string }) => boolean) | null } = {}) {
   const ses = session()
   const tab = contents(ses, 'https://news.test/a')
   const provider = vi.fn((_request: { pageUrl: string }) => options.plan ?? NO_PLAN)
@@ -69,9 +85,11 @@ function engineWith(options: { plan?: GuardPlan; inner?: (() => FingerprintConfi
     pageOfContents: (sender: unknown) => (sender === tab ? { id: 'tab-1' } : undefined),
     webRtcGuarded: new WeakSet(),
     innerGuarded: new Set(),
-    workerGuards: new Map()
+    workerGuards: new Map(),
+    genericLocale: options.locale ?? null,
+    locales: new ProcessLocales()
   }
-  for (const name of ['guardProviderOf', 'innerProviderOf', 'innerFallbackOf', 'innerGuardOfContents', 'syncWebRtc', 'syncInnerGuard', 'syncInnerGuards', 'syncWorkerGuard', 'workerGuardPlan', 'primeInnerGuard', 'setInnerGuard']) {
+  for (const name of ['genericLocaleOf', 'setGenericLocale', 'guardProviderOf', 'innerProviderOf', 'innerFallbackOf', 'innerGuardOfContents', 'syncWebRtc', 'syncInnerGuard', 'syncInnerGuards', 'syncWorkerGuard', 'workerGuardPlan', 'primeInnerGuard', 'setInnerGuard']) {
     engine[name] = function (this: unknown, ...args: unknown[]) {
       return engineMethods[name]!.apply(this, args)
     }
@@ -266,5 +284,83 @@ describe('the fingerprint protection in the service workers of the web', () => {
     }
     call('syncWorkerGuard', ses, true)
     expect(error).toHaveBeenCalledWith(expect.stringContaining('cannot add the page guard of the service workers of a session'), 'no such file')
+  })
+})
+
+describe('the generic time zone and language, as the engine asks for them', () => {
+  const emulation = (tab: ReturnType<typeof contents>): unknown[] => tab.debugger.sent.filter((c) => c.method.startsWith('Emulation.') && c.sessionId === undefined).map((c) => c.params)
+  const wanted = (request: { pageUrl: string }): boolean => !request.pageUrl.includes('left.test')
+
+  it('asks the page for them when its document starts, and asks nothing without a provider', async () => {
+    const on = engineWith({ plan: { ...NO_PLAN, fingerprint: strict(7) }, locale: vi.fn(wanted) })
+    on.ask()
+    await settle()
+    expect(emulation(on.tab)).toEqual([{ timezoneId: 'UTC' }, { locale: 'en-US' }, { userAgent: '', acceptLanguage: 'en-US,en' }])
+    expect(on.engine['genericLocale']).toHaveBeenCalledWith({ pageUrl: 'https://news.test/a' })
+
+    const off = engineWith({ plan: { ...NO_PLAN, fingerprint: strict(7) } })
+    off.ask()
+    await settle()
+    expect(emulation(off.tab)).toEqual([])
+  })
+
+  it('asks for them at the start of a navigation of the main frame, gives them back on the way to a site left out, and reads a redirection', async () => {
+    const { tab, call } = engineWith({ locale: wanted })
+    call('primeInnerGuard', tab)
+    await settle()
+    tab.navigate('https://news.test/b')
+    await settle()
+    expect(emulation(tab)).toHaveLength(3)
+    // A frame inside the page, and a navigation within the document, change nothing.
+    tab.navigate('https://left.test/', 'did-start-navigation', { isMainFrame: false })
+    tab.navigate('https://left.test/#x', 'did-start-navigation', { isSameDocument: true })
+    await settle()
+    expect(emulation(tab)).toHaveLength(3)
+    tab.navigate('https://www.left.test/', 'did-redirect-navigation')
+    await settle()
+    expect(emulation(tab).slice(3)).toEqual([{ timezoneId: '' }, {}, { userAgent: '', acceptLanguage: '' }])
+  })
+
+  it('gives a document left out (a site in the list, a page that is not a web page) nothing, even with the option on', async () => {
+    const left = engineWith({ plan: NO_PLAN, locale: () => true })
+    left.ask()
+    await settle()
+    expect(emulation(left.tab)).toEqual([])
+
+    const local = engineWith({ plan: { ...NO_PLAN, fingerprint: strict(7) }, locale: () => true })
+    local.tab.mainFrame.url = 'file:///tmp/a.html'
+    local.ask()
+    await settle()
+    expect(emulation(local.tab)).toEqual([])
+  })
+
+  it('reads the provider of a private context for its pages, and the stand-in provider for the others', () => {
+    const { engine, ses, call } = engineWith({ locale: () => false })
+    const scoped = vi.fn(() => true)
+    ;(engine['scopes'] as Map<string, unknown>).set('private', { session: ses, genericLocale: scoped })
+    expect(call('genericLocaleOf', ses, 'https://news.test/')).toBe(true)
+    expect(call('genericLocaleOf', {}, 'https://news.test/')).toBe(false)
+    expect(call('genericLocaleOf', ses, '')).toBe(false)
+  })
+
+  it('says so, and gives the page its own values, when the provider throws', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { call, ses } = engineWith({
+      locale: () => {
+        throw new Error('broken settings')
+      }
+    })
+    expect(call('genericLocaleOf', ses, 'https://news.test/')).toBe(false)
+    expect(error).toHaveBeenCalledWith('[guard] cannot work out whether a page gets the generic time zone and language, so it keeps its own:', 'broken settings')
+  })
+
+  it('takes the page out of the coordinator when it is destroyed', async () => {
+    const { engine, tab, ask } = engineWith({ plan: { ...NO_PLAN, fingerprint: strict(7) }, locale: () => true })
+    ask()
+    await settle()
+    const locales = engine['locales'] as ProcessLocales
+    expect(locales.size).toBe(1)
+    for (const listener of tab.destroyed) listener()
+    expect(locales.size).toBe(0)
   })
 })

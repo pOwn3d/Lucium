@@ -21,6 +21,7 @@ import type {
   Page,
   OpenedWindow,
   PageEvents,
+  GenericLocaleProvider,
   InnerGuardProvider,
   PageGuardProvider,
   PermissionPolicy,
@@ -323,6 +324,10 @@ export class EphemeralScope implements EphemeralEngine {
 
   setInnerGuard(provider: InnerGuardProvider | null): void {
     this.host.scopeSetInnerGuard(this.scope, provider)
+  }
+
+  setGenericLocale(provider: GenericLocaleProvider | null): void {
+    this.host.scopeSetGenericLocale(this.scope, provider)
   }
 
   // The DNS is the application's, and a private context follows its proxy by itself (see ElectronEngine.setProxies).
