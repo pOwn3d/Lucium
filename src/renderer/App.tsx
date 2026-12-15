@@ -9,7 +9,7 @@ import { sidebarPlacement } from '@shared/window-sidebar'
 import { drawnLook, isTranslucent, pageMargin, windowLookVars } from '@shared/window-look'
 import { zoomMark } from '@shared/site-zoom'
 import { resolveAppearance, themeVars } from '@shared/theme'
-import { readyThemeRoleVars } from '@shared/theme-roles'
+import { readyThemeRoleVars, spaceColorVars } from '@shared/theme-roles'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator, toolbarKeys, toolbarSuffixes, type ToolbarKeys, type ToolbarSuffixes } from '@shared/keybindings'
 import { showsNotesListButton } from '@shared/notes'
 import { readableButtonMode, type ReadableMode } from '@shared/readable-mode'
@@ -281,7 +281,8 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
   const { right, docked } = sidebarPlacement(state.settings, snapshot.windowSidebar)
   const appearance = resolveAppearance(space.theme, systemDark)
   // The twenty ready themes also give the roles of the new interface (repaired to their contrasts); any other theme leaves them to the stylesheet.
-  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform)) } as CSSProperties
+  // Whatever the theme, the colour of the space gives its four tokens (`--espace`...: § 1.2), the ten named colours and a custom one by the same calculation.
+  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), ...spaceColorVars(space.theme, appearance), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform)) } as CSSProperties
   const margin = pageMargin(state.settings)
   // Classes only for a window that was changed: the default window has none of them.
   const look = `${isTranslucent(drawnLook(state.settings, snapshot.platform)) ? ' translucent' : ''}${state.settings.cardOutline ? ' outlined' : ''}`

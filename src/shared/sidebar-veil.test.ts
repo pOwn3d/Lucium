@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { AA_TEXT } from './contrast'
-import { THUMBNAIL_WIDTH, VEIL_BLUR_PX, VEIL_MAX, VEIL_MIN, VEIL_STEP, measureZone, shouldMeasureVideo, sidebarVeil, thumbnailSize, veilOpacity, veiledContrast } from './sidebar-veil'
+import { THUMBNAIL_WIDTH, VEIL_BLUR_PX, VEIL_EDGE_PX, VEIL_MAX, VEIL_MIN, VEIL_STEP, measureZone, shouldMeasureVideo, sidebarVeil, thumbnailSize, usesColumnVeil, veilOpacity, veilRegion, veilVars, veiledContrast } from './sidebar-veil'
 
 const DARK = { texte: '#F2F2F6', fenetre: '#1E1E25' }
 const LIGHT = { texte: '#1B1A24', fenetre: '#F5F4F8' }
@@ -97,5 +97,54 @@ describe('the veil', () => {
 
   it('is opaque and without blur when the system reduces transparency', () => {
     expect(sidebarVeil({ mean: 0, deviation: 0 }, DARK, true)).toEqual({ color: DARK.fenetre, opacity: 1, blur: 0 })
+  })
+})
+
+describe('which backgrounds get it', () => {
+  const file = { type: 'image', value: 'photo.png' } as const
+  it('is a picture, a GIF or a video, with the look that was measured or none', () => {
+    expect(usesColumnVeil(file)).toBe(true)
+    expect(usesColumnVeil({ type: 'video', value: 'film.mp4', muted: true, loop: true })).toBe(true)
+    expect(usesColumnVeil({ type: 'gif', value: 'a.gif', veilColor: '#000000', veil: 60, veilAuto: true })).toBe(true)
+  })
+
+  it('is not a plain colour, nor a space without background, nor a look the user set by hand in the Fond panel', () => {
+    expect(usesColumnVeil({ type: 'color', value: '#336699' })).toBe(false)
+    expect(usesColumnVeil(undefined)).toBe(false)
+    expect(usesColumnVeil({ ...file, veilColor: '#000000', veil: 40 })).toBe(false)
+    expect(usesColumnVeil({ ...file, textColor: '#FFFFFF' })).toBe(false)
+  })
+})
+
+describe('the zone under the column of text', () => {
+  it('is the part the sidebar shows of a wide picture, centred, less the 8 px at each side', () => {
+    // 1600 x 800 in a box of 280 x 700: scale 0.875, the box shows 320 x 800 of the picture, from x = 640.
+    const region = veilRegion({ width: 1600, height: 800 }, { width: 280, height: 700 })!
+    expect(region.height).toBeCloseTo(800, 6)
+    expect(region.x).toBeCloseTo(640 + VEIL_EDGE_PX / 0.875, 6)
+    expect(region.width).toBeCloseTo(320 - (2 * VEIL_EDGE_PX) / 0.875, 6)
+    expect(region.y).toBeCloseTo(0, 6)
+  })
+
+  it('follows the position chosen for a video, and shows all the height of a tall picture from its top to its bottom by its position', () => {
+    const left = veilRegion({ width: 1600, height: 800 }, { width: 280, height: 700 }, { x: 0, y: 50 })!
+    const right = veilRegion({ width: 1600, height: 800 }, { width: 280, height: 700 }, { x: 100, y: 50 })!
+    expect(left.x).toBeCloseTo(VEIL_EDGE_PX / 0.875, 6)
+    expect(right.x).toBeCloseTo(1600 - 320 + VEIL_EDGE_PX / 0.875, 6)
+    // 400 x 1600 in 280 x 700: scale 0.7, the box shows 400 x 1000 of it, so 600 px of height are out of view.
+    const tall = veilRegion({ width: 400, height: 1600 }, { width: 280, height: 700 }, { x: 50, y: 0 })!
+    expect(tall.y).toBeCloseTo(0, 6)
+    expect(veilRegion({ width: 400, height: 1600 }, { width: 280, height: 700 }, { x: 50, y: 100 })!.y).toBeCloseTo(600, 6)
+  })
+
+  it('is nothing for sizes that are not sizes, or for a box that the edges eat', () => {
+    expect(veilRegion({ width: 0, height: 800 }, { width: 280, height: 700 })).toBeNull()
+    expect(veilRegion({ width: 1600, height: 800 }, { width: Number.NaN, height: 700 })).toBeNull()
+    expect(veilRegion({ width: 1600, height: 800 }, { width: 10, height: 700 })).toBeNull()
+  })
+
+  it('gives the stylesheet the opacity in whole percents and the blur in px', () => {
+    expect(veilVars({ color: '#1E1E25', opacity: 0.65, blur: 14 })).toEqual({ '--veil-auto-opacity': '65%', '--veil-auto-blur': '14px' })
+    expect(veilVars(sidebarVeil(null, DARK, true))).toEqual({ '--veil-auto-opacity': '100%', '--veil-auto-blur': '0px' })
   })
 })

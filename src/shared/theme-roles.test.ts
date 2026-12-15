@@ -7,9 +7,9 @@ import tokensCss from '../renderer/tokens.css?raw'
 import uiTokensCss from '../renderer/ui/ui-tokens.css?raw'
 import { contrastRatio } from './contrast'
 import { tokenValues, type Scheme } from './design-tokens'
-import { defaultTheme, hexToHsl, luminance } from './theme'
+import { defaultTheme, hexToHsl, hexToRgb, luminance } from './theme'
 import { READY_THEMES } from './theme-presets'
-import { DEFAULT_ROLES, ROLE_NAMES, ROLE_PAIRS, SHARED_NAMES, adjustUntil, deriveRoles, fixRoles, readyThemeRoleVars, roleFailures, roleVars, themeRoles, type RoleName } from './theme-roles'
+import { DEFAULT_ROLES, ROLE_NAMES, ROLE_PAIRS, SHARED_NAMES, SPACE_TOKEN_NAMES, adjustUntil, deriveRoles, fixRoles, readyThemeRoleVars, rolesOfTheme, roleFailures, roleVars, spaceColorVars, spaceTokens, themeRoles, type RoleName } from './theme-roles'
 
 const SCHEMES: readonly Scheme[] = ['light', 'dark']
 const values = (scheme: Scheme, scopes: string[] = ['.lu']) => tokenValues([tokensCss, uiTokensCss], { scheme, hue: 250, scopes })
@@ -151,6 +151,55 @@ describe('the twenty themes', () => {
   it('give the same object for the same theme, which the window asks at every render', () => {
     const theme = READY_THEMES[0]!.theme
     expect(readyThemeRoleVars(theme, 'dark')).toBe(readyThemeRoleVars(theme, 'dark'))
+  })
+})
+
+describe('the colour of a space (§ 1.2)', () => {
+  /** The ten colours of outils/tokens.py (`SPACES`), whose four tokens the stylesheet has as `.espace-<name>`. */
+  const NAMED = { sable: '#ECE7DF', rose: '#F4A7BB', lavande: '#B48BC9', corail: '#E05D5D', orange: '#F39C4A', jaune: '#F3C84A', vert: '#5FBE72', turquoise: '#4AB7C9', bleu: '#4B6BD6', nuit: '#2B2F4A' }
+  const channels = (hex: string): number[] => [hexToRgb(hex).r, hexToRgb(hex).g, hexToRgb(hex).b]
+  /** Python rounds a half to the even number and JavaScript upwards: a channel may differ by one where the calculation lands on a half. */
+  const near = (actual: string, expected: string): boolean => channels(actual).every((channel, i) => Math.abs(channel - channels(expected)[i]!) <= 1)
+
+  it.each(Object.entries(NAMED).flatMap(([name, color]) => SCHEMES.map((scheme) => [name, color, scheme] as const)))('gives for %s (%s) in %s what the stylesheet has for .espace-%s', (name, color, scheme) => {
+    const worked = values(scheme, ['.lu', `.espace-${name}`])
+    const tokens = spaceTokens(color, scheme)
+    for (const token of SPACE_TOKEN_NAMES) expect(near(tokens[token], worked.get(`--${token}`)!), `${scheme} --${token}: ${tokens[token]} against ${worked.get(`--${token}`)}`).toBe(true)
+  })
+
+  it.each(['#FFFF00', '#000000', '#FFFFFF', '#7F7F7F', '#FF00FF', '#123456', '#33CC99'])('reaches 3:1 for the glyph and for the icon on the active space, for the custom colour %s', (color) => {
+    for (const scheme of SCHEMES) {
+      const tokens = spaceTokens(color, scheme)
+      expect(contrastRatio(tokens['espace-glyphe'], tokens.espace), `${scheme} glyph`).toBeGreaterThanOrEqual(3)
+      expect(contrastRatio(tokens['sur-espace-plein'], tokens['espace-plein']), `${scheme} icon`).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('tints the colour at 22 % over the light ground and at 16 % over the dark one, and moves the glyph the way the bar asks', () => {
+    // 22 % of #E05D5D over #F7F6FB: 247 + (224 - 247) * .22 = 241.9, 246 + (93 - 246) * .22 = 212.3, 251 + (93 - 251) * .22 = 216.2
+    expect(channels(spaceTokens('#E05D5D', 'light').espace)).toEqual([242, 212, 216])
+    // 16 % of it over #1A1A24: 26 + (224 - 26) * .16 = 57.7, 26 + (93 - 26) * .16 = 36.7, 36 + (93 - 36) * .16 = 45.1
+    expect(channels(spaceTokens('#E05D5D', 'dark').espace)).toEqual([58, 37, 45])
+    // A pale colour is made darker over the light bar, a dark one lighter over the dark bar; the hue stays.
+    expect(luminance(spaceTokens('#F3C84A', 'light')['espace-glyphe'])).toBeLessThan(luminance('#F3C84A'))
+    expect(luminance(spaceTokens('#2B2F4A', 'dark')['espace-glyphe'])).toBeGreaterThan(luminance('#2B2F4A'))
+    expect(Math.abs(hexToHsl(spaceTokens('#F3C84A', 'light')['espace-glyphe']).h - hexToHsl('#F3C84A').h)).toBeLessThan(6)
+  })
+
+  it('gives its four tokens to the window for any theme, the saved colour untouched, and the same object at every render', () => {
+    const theme = defaultTheme()
+    const vars = spaceColorVars(theme, 'light')
+    expect(Object.keys(vars).sort()).toEqual(SPACE_TOKEN_NAMES.map((name) => `--${name}`).sort())
+    expect(vars['--espace']).toBe(spaceTokens(theme.baseColors[0]!, 'light').espace)
+    expect(spaceColorVars(theme, 'light')).toBe(vars)
+    expect(spaceColorVars(theme, 'dark')['--espace']).not.toBe(vars['--espace'])
+    expect(spaceColorVars({ ...defaultTheme(), baseColors: ['not a colour'] }, 'light')).toEqual({})
+  })
+
+  it('reads the roles of a ready theme repaired, and those of the stylesheet for any other', () => {
+    const ready = READY_THEMES[0]!
+    expect(rolesOfTheme(ready.theme, asScheme(ready.theme.appearance))).toEqual(themeRoles(ready.theme, asScheme(ready.theme.appearance)).roles)
+    expect(rolesOfTheme(defaultTheme(), 'dark')).toBe(DEFAULT_ROLES.dark)
   })
 })
 

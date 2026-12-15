@@ -11,7 +11,7 @@
 
 import { clamp } from './clamp'
 import { contrastRatio, AA_CONTROL, AA_TEXT } from './contrast'
-import { backgroundColors, hexToHsl, hslToHex, type ResolvedAppearance, type SpaceTheme } from './theme'
+import { backgroundColors, hexToHsl, hslToHex, isHex, mix, type ResolvedAppearance, type SpaceTheme } from './theme'
 import { readyThemeOf } from './theme-presets'
 
 export type Scheme = ResolvedAppearance
@@ -233,3 +233,73 @@ export function readyThemeRoleVars(theme: SpaceTheme, appearance: Scheme): Recor
   varsOfTheme.set(theme, { ...varsOfTheme.get(theme), [appearance]: vars })
   return vars
 }
+
+// ---------- the colour of a space (§ 1.2) ----------
+
+/** The four tokens a colour of space sets on the window (`.espace-<name>` in ui-tokens.css). */
+export const SPACE_TOKEN_NAMES = ['espace', 'espace-glyphe', 'espace-plein', 'sur-espace-plein'] as const
+export type SpaceTokenName = (typeof SPACE_TOKEN_NAMES)[number]
+export type SpaceTokens = Record<SpaceTokenName, string>
+
+/** The ground the colour of a space is laid on, and how much of the colour shows (tokens.py `BASE`, `TINT`). */
+const SPACE_BASE: Record<Scheme, string> = { light: '#F7F6FB', dark: '#1A1A24' }
+const SPACE_TINT: Record<Scheme, number> = { light: 0.22, dark: 0.16 }
+/** What the active space carries on its solid colour: white or the near-black of the text (tokens.py, `space_tokens`). */
+const ON_SPACE_PLEIN: readonly string[] = ['#FFFFFF', '#1B1A24']
+
+/**
+ * tokens.py `adjust_until`, to the letter: the lightness of `color` moved by a hundredth at a time (up to a hundred steps) until it reaches `target` over
+ * `against`; the last colour tried when none does. Unlike `adjustUntil` it asks for no margin and has no black or white to end on: the four tokens of a
+ * space have to come out as the ten `.espace-<name>` of the stylesheet do, since a custom colour goes through the same calculation (§ 1.2).
+ */
+function adjustSpace(color: string, against: string, target: number, darker: boolean): string {
+  const { h, s, l: start } = hexToHsl(color)
+  let current = color
+  let l = start
+  for (let i = 0; i < STEPS; i++) {
+    if (contrastRatio(current, against) >= target) return current
+    l = clamp(l + (darker ? -STEP : STEP), 0, 1)
+    current = hslToHex({ h, s, l })
+  }
+  return current
+}
+
+/**
+ * The four tokens of a colour of space in a scheme (§ 1.2; `space_tokens` of outils/tokens.py):
+ *   - `espace`: the colour at 22 % over `#F7F6FB` (light) or at 16 % over `#1A1A24` (dark), the tint of the sidebar;
+ *   - `espace-glyphe`: the colour moved in lightness to 3:1 over `espace`, the icon of a space that is not the active one;
+ *   - `espace-plein`: the colour moved to 3:1 over white or over `#1B1A24`, whichever moves it the less; `sur-espace-plein` is that white or near-black.
+ */
+export function spaceTokens(color: string, scheme: Scheme): SpaceTokens {
+  const tint = upper(mix(SPACE_BASE[scheme], color, SPACE_TINT[scheme]))
+  const glyph = adjustSpace(color, tint, AA_CONTROL, scheme === 'light')
+  const startLightness = hexToHsl(color).l
+  let best: { drift: number; solid: string; on: string } | null = null
+  for (const on of ON_SPACE_PLEIN) {
+    const solid = adjustSpace(color, on, AA_CONTROL, on === '#FFFFFF')
+    const drift = Math.abs(hexToHsl(solid).l - startLightness)
+    if (best === null || drift < best.drift) best = { drift, solid, on }
+  }
+  return { 'espace': tint, 'espace-glyphe': upper(glyph), 'espace-plein': upper(best!.solid), 'sur-espace-plein': best!.on }
+}
+
+/** The colour of a space as its theme gives it: the first of the colours, the one that drives the others (`themeHue` reads it too). Null when it is not one. */
+export const spaceColorOf = (theme: SpaceTheme): string | null => (isHex(theme.baseColors[0]) ? theme.baseColors[0] : null)
+
+const spaceVarsOfTheme = new WeakMap<SpaceTheme, Partial<Record<Scheme, Record<string, string>>>>()
+
+/**
+ * The four tokens of the colour of a space as the style of its window gives them (`--espace`, `--espace-glyphe`...), for any colour: the ten named ones,
+ * the pad, a code, an import. Worked out when the window is drawn, from the colour alone, so the saved theme keeps its format; empty without a usable colour.
+ */
+export function spaceColorVars(theme: SpaceTheme, appearance: Scheme): Record<string, string> {
+  const known = spaceVarsOfTheme.get(theme)?.[appearance]
+  if (known) return known
+  const color = spaceColorOf(theme)
+  const vars = color ? Object.fromEntries(Object.entries(spaceTokens(color, appearance)).map(([name, value]) => [`--${name}`, value])) : {}
+  spaceVarsOfTheme.set(theme, { ...spaceVarsOfTheme.get(theme), [appearance]: vars })
+  return vars
+}
+
+/** The roles a window reads for a theme: the repaired ones of a ready theme, else the default ones of the stylesheet (what `:root` gives it). */
+export const rolesOfTheme = (theme: SpaceTheme, appearance: Scheme): ThemeRoles => (readyThemeOf(theme) ? themeRoles(theme, appearance).roles : DEFAULT_ROLES[appearance])

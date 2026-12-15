@@ -11,8 +11,9 @@
 // the new interface, written for the roles of a theme.
 
 import { clamp } from './clamp'
-import { greyOf, type FramePixels } from './auto-veil'
+import { greyOf, keepsHandLook, type FramePixels, type Region } from './auto-veil'
 import { AA_TEXT, compositeOver, contrastRatio, parseColor } from './contrast'
+import type { SpaceBackground } from './space-media'
 
 export const VEIL_MIN = 0.4
 export const VEIL_MAX = 0.92
@@ -93,4 +94,36 @@ export function veilOpacity(zone: ZoneLuminance | null, texte: string, fenetre: 
 export function sidebarVeil(zone: ZoneLuminance | null, roles: { texte: string; fenetre: string }, reduceTransparency: boolean): SidebarVeil {
   if (reduceTransparency) return { color: roles.fenetre, opacity: 1, blur: 0 }
   return { color: roles.fenetre, opacity: veilOpacity(zone, roles.texte, roles.fenetre), blur: VEIL_BLUR_PX }
+}
+
+// ---------- what the renderer needs to draw it ----------
+
+/** The edge of the sidebar that keeps the picture bare, on each side (§ 15.3, point 5). */
+export const VEIL_EDGE_PX = 8
+
+/**
+ * Whether the background of a space gets the veil of § 15.3: a picture, a GIF or a video, unless its look was set by hand in the Fond panel (a space the
+ * user dressed with their own veil colour, strength or text colour keeps it). The look `auto-veil.ts` measured when the file was added, and the one of the
+ * videos Lucium comes with, are the older fixed values this veil replaces.
+ */
+export const usesColumnVeil = (background: SpaceBackground | undefined): boolean => !!background && background.type !== 'color' && !keepsHandLook(background)
+
+/**
+ * The part of a picture (in its own pixels) that lies under the column of text: what a box of `box` shows of it with `object-fit: cover` at `position`
+ * (percent, the centre by default), less the edges of the sidebar. Null when the sizes are not sizes or nothing is left.
+ */
+export function veilRegion(natural: { width: number; height: number }, box: { width: number; height: number }, position: { x: number; y: number } = { x: 50, y: 50 }): Region | null {
+  const sizes = [natural.width, natural.height, box.width, box.height]
+  if (!sizes.every((size) => size > 0 && Number.isFinite(size))) return null
+  const scale = Math.max(box.width / natural.width, box.height / natural.height)
+  const shown = { width: box.width / scale, height: box.height / scale }
+  const edge = VEIL_EDGE_PX / scale
+  const width = shown.width - 2 * edge
+  if (!(width > 0)) return null
+  return { x: (natural.width - shown.width) * (clamp(position.x, 0, 100) / 100) + edge, y: (natural.height - shown.height) * (clamp(position.y, 0, 100) / 100), width, height: shown.height }
+}
+
+/** The custom properties the stylesheet reads the veil from (`.veil-auto` in sidebar.css); its colour is `--fenetre` there. */
+export function veilVars(veil: SidebarVeil): Record<string, string> {
+  return { '--veil-auto-opacity': `${Math.round(veil.opacity * 100)}%`, '--veil-auto-blur': `${veil.blur}px` }
 }

@@ -491,6 +491,22 @@
 .sidebar .sidebar-background.veil.veil-text::after, .sidebar .space-background.veil.veil-text::after {
   background: linear-gradient(90deg, color-mix(in srgb, var(--veil-color, var(--veil-dark)) var(--veil, 70%), transparent) 0%, color-mix(in srgb, var(--veil-color, var(--veil-dark)) calc(var(--veil, 70%) * 0.7), transparent) 55%, color-mix(in srgb, var(--veil-color, var(--veil-dark)) calc(var(--veil, 70%) * 0.15), transparent) 100%);
 }
+/* The veil of spec § 15.3, in place of the one above for a picture or a video whose look was not set by hand (shared/sidebar-veil.ts, column-veil.ts): `--fenetre`
+   at the least opacity at which `--texte` reads over the worst of the zone under the column, blurred behind it, the picture bare in the 8 px at each side.
+   The script sets the two properties (92 % and 14 px are what stands before the first measure); « Réduire la transparence » makes them 100 % and 0 there. */
+.sidebar .sidebar-background.veil-auto, .sidebar .space-background.veil-auto { --veil-auto-opacity: 92%; --veil-auto-blur: 14px; }
+.sidebar .sidebar-background.veil-auto::after, .sidebar .space-background.veil-auto::after {
+  inset: 0 8px;
+  background: color-mix(in srgb, var(--fenetre) var(--veil-auto-opacity), transparent);
+  -webkit-backdrop-filter: blur(var(--veil-auto-blur)); backdrop-filter: blur(var(--veil-auto-blur));
+}
+/* Over that veil the sidebar reads the new tokens: the text of the list is `--texte` (the secondary text too, which the veil is not measured for), and the
+   glyph of a sound is not tied to the tint of the space, which the picture hides. */
+.sidebar:has(.sidebar-background.veil-auto) {
+  --text-on-space: var(--texte); --text-on-space-2: var(--texte); --text-on-tile-2: var(--texte);
+  --sb-text: var(--texte); --sb-text-hover: var(--texte); --sb-dim: var(--texte); --sb-dim-tile: var(--texte); --sb-dim-hover: var(--texte); --sb-faint: var(--texte); --sb-glyph: var(--texte);
+  --espace-glyphe: var(--texte);
+}
 
 /* A shadow behind the text of the list, chosen by the space (Ombre du texte): tight around the letters and wide around the words, so they read over a bright
    or busy picture without a veil hiding it. The glyphs of the folders, of the Today header and of the new tab get it too (not those of each tab: a filter

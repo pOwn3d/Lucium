@@ -37,6 +37,11 @@ import { ResizeHandle } from './SidebarResizeHandle'
 import { HoverCard, useHoverCard, type CardAction } from './HoverCard'
 import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice, backgroundVideoOnView, veilIsDark, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
 import { useSystemReducedMotion } from './reduced-motion'
+import { useSystemDark } from './system-dark'
+import { useColumnVeil } from './column-veil'
+import { usesColumnVeil } from '@shared/sidebar-veil'
+import { rolesOfTheme } from '@shared/theme-roles'
+import { resolveAppearance } from '@shared/theme'
 import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { videoHeldStill } from '@shared/video-load-pause'
 import { drawnBackground } from '@shared/builtin-backgrounds'
@@ -225,16 +230,22 @@ export function BackgroundVideo({ src, choice, forceReduceMotion, saving = false
   return <video ref={video} src={src} autoPlay={!paused && !saving} muted loop playsInline style={objectPosition ? { objectPosition } : undefined} />
 }
 
-function SpaceBackgroundLayer({ space, className = 'space-background', enabled = true, forceReduceMotion = false, saving = false }: { space: Space; className?: string; enabled?: boolean; forceReduceMotion?: boolean; saving?: boolean }) {
+function SpaceBackgroundLayer({ space, className = 'space-background', enabled = true, forceReduceMotion = false, forceReduceTransparency = false, saving = false }: { space: Space; className?: string; enabled?: boolean; forceReduceMotion?: boolean; forceReduceTransparency?: boolean; saving?: boolean }) {
   const background = space.background
   // A layer that is not drawn (the footer's buttons) does not load its picture or video: the file is read only when it shows.
   const src = useSpaceBackgroundMedia(background, enabled)
+  // The veil of § 15.3 (`--fenetre` at the opacity the text needs over the zone under it, blurred): over a picture or a video whose look was not set by hand.
+  // It replaces the fixed veil of the Fond panel for those, and the text over it is `--texte` (sidebar.css, `.veil-auto`).
+  const layer = useRef<HTMLSpanElement>(null)
+  const systemDark = useSystemDark()
+  const columnVeil = useColumnVeil(layer, enabled && usesColumnVeil(background), src, background, rolesOfTheme(space.theme, resolveAppearance(space.theme, systemDark)), forceReduceTransparency)
   if (!enabled || !background) return null
-  const style = background.type === 'color' ? { backgroundColor: background.value } : background.veil !== undefined ? ({ '--veil': `${background.veil}%` } as CSSProperties) : undefined
-  // The text of the tabs: the space's choice (Clair / Sombre), else the one that reads over the veil colour, else the theme's.
-  const text = background.tone && background.tone !== 'auto' ? background.tone : background.veilColor ? (veilIsDark(background.veilColor) ? 'light' : 'dark') : 'auto'
+  const style = background.type === 'color' ? { backgroundColor: background.value } : columnVeil ? (columnVeil as CSSProperties) : background.veil !== undefined ? ({ '--veil': `${background.veil}%` } as CSSProperties) : undefined
+  // The text of the tabs: the space's choice (Clair / Sombre), else the one that reads over the veil colour, else the theme's. Over the veil of § 15.3 it is `--texte`.
+  const handVeil = columnVeil === null && !!background.veilColor
+  const text = columnVeil ? 'auto' : background.tone && background.tone !== 'auto' ? background.tone : background.veilColor ? (veilIsDark(background.veilColor) ? 'light' : 'dark') : 'auto'
   return (
-    <span className={`${className} ${background.type} ${background.veilColor ? 'veil' : ''} ${background.veilColor && background.veilShape === 'text' ? 'veil-text' : ''} text-${text}`} style={background.veilColor ? ({ ...(style ?? {}), '--veil-color': background.veilColor } as CSSProperties) : style} aria-hidden="true">
+    <span ref={layer} className={`${className} ${background.type} ${columnVeil ? 'veil-auto' : ''} ${handVeil ? 'veil' : ''} ${handVeil && background.veilShape === 'text' ? 'veil-text' : ''} text-${text}`} style={handVeil ? ({ ...(style ?? {}), '--veil-color': background.veilColor } as CSSProperties) : style} aria-hidden="true">
       {/* macOS « Réduire les animations » (or Lucium's): the video of a space is not started by itself, unless the user played it. */}
       {background.type === 'video' && src ? <BackgroundVideo src={src} choice={background} forceReduceMotion={forceReduceMotion} saving={saving} /> : null}
       {(background.type === 'image' || background.type === 'gif') && src ? <img src={src} alt="" draggable={false} /> : null}
@@ -697,7 +708,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           act.showMenu({ kind: 'space', id: space.id, sidebar: true })
         }}
       >
-        <SpaceBackgroundLayer space={shownSpace} className="sidebar-background" forceReduceMotion={state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} />
+        <SpaceBackgroundLayer space={shownSpace} className="sidebar-background" forceReduceMotion={state.settings.forceReduceMotion} forceReduceTransparency={state.settings.forceReduceTransparency} saving={videoHeldStill(snapshot)} />
         <div className="toolbar">
           {/* Windows, with the toolbar of the pages hidden: the button ☰ is not in a toolbar, so it starts this row (the menu bar is not there either). */}
           {controls && !showToolbar && <AppMenuButton className="icon sidebar-menu" />}
