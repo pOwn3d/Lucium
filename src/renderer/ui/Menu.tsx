@@ -9,7 +9,8 @@ import './ui.css'
 
 export interface MenuEntry {
   id: string
-  type?: 'item' | 'checkbox' | 'radio' | 'separator'
+  /** `title`: a line of text that names the entries below it; it takes no focus and cannot be chosen. */
+  type?: 'item' | 'checkbox' | 'radio' | 'separator' | 'title'
   label?: string
   icon?: string
   /** A picture of its own instead of an icon of the family: the 16 px icon of the extension an entry comes from (SPEC § 18.8). */
@@ -50,10 +51,15 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [open, setOpen] = useState<{ id: string; byKey: boolean } | null>(null)
   const [placed, setPlaced] = useState<CSSProperties | null>(null)
-  const reachable = entries.map((entry) => entry.type !== 'separator' && !entry.disabled)
+  // A menu that opens under the pointer shows no entry chosen until the pointer or a key has touched it (the first entry has the focus all the same, for the
+  // keyboard and for screen readers); a submenu opens after one of them.
+  const [touched, setTouched] = useState(Boolean(nested))
+  const reachable = entries.map((entry) => entry.type !== 'separator' && entry.type !== 'title' && !entry.disabled)
   const labels = entries.map((entry) => entry.label)
   // A group where one entry has an icon or can be checked keeps the column for every entry.
   const column = entries.some((entry) => entry.icon || entry.iconUrl || entry.type === 'checkbox' || entry.type === 'radio')
+  // The picture of an extension is drawn larger than an icon of the family, on a taller line.
+  const pictures = entries.some((entry) => entry.iconUrl)
 
   const rows = (): HTMLElement[] => Array.from(root.current?.querySelectorAll<HTMLElement>(':scope > [data-entry]') ?? [])
   const focusEntry = (index: number): void => rows().find((row) => row.dataset.entry === entries[index]?.id)?.focus()
@@ -100,6 +106,7 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
   const onKeyDown = (event: KeyboardEvent): void => {
     // A submenu answers its own keys: they must not move the menu under it.
     event.stopPropagation()
+    setTouched(true)
     const current = entries.findIndex((entry) => entry.id === (event.target as HTMLElement).dataset.entry)
     const entry = entries[current]
     if (event.key === 'Escape' || (nested && event.key === 'ArrowLeft')) onClose()
@@ -139,7 +146,8 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
 
   return (
     <>
-      <div ref={root} className={nested ? 'lu lu-menu nested' : 'lu lu-menu'}
+      <div ref={root} className={`lu lu-menu${nested ? ' nested' : ''}${pictures ? ' pictures' : ''}`}
+        data-quiet={touched ? undefined : ''}
         style={nested ? (placed ?? { visibility: 'hidden' }) : undefined}
         data-submenu-of={owner}
         role="menu"
@@ -151,6 +159,7 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
       >
         {entries.map((entry) => {
           if (entry.type === 'separator') return <div key={entry.id} className="lu-menu-sep" role="separator" />
+          if (entry.type === 'title') return <div key={entry.id} className="lu-menu-title" role="presentation">{entry.label}</div>
           const checkable = entry.type === 'checkbox' || entry.type === 'radio'
           return (
             <div
@@ -166,6 +175,7 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
               onClick={() => activate(entry)}
               onPointerEnter={(event) => {
                 clearTimeout(timer.current)
+                setTouched(true)
                 if (entry.disabled) return
                 event.currentTarget.focus()
                 timer.current = setTimeout(() => setOpen(entry.submenu ? { id: entry.id, byKey: false } : null), SUBMENU_DELAY_MS)

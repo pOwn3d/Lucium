@@ -41,6 +41,11 @@ describe('an entry of a template, drawn', () => {
     expect(entries[1]).not.toHaveProperty('iconUrl')
   })
 
+  it('carries a heading and an icon of the family from the template to the drawn entry', () => {
+    const entries = drawnTemplate([{ label: 'Extensions', enabled: false, heading: true }, { label: 'Gérer les extensions…', glyph: 'settings', click: vi.fn() }], deps, new Map(), false)
+    expect(entries).toMatchObject([{ type: 'title', label: 'Extensions' }, { label: 'Gérer les extensions…', icon: 'settings' }])
+  })
+
   it('opens the system’s share menu for « Partager », which cannot be drawn', () => {
     const share = vi.fn()
     const actions = new Map<string, () => void>()

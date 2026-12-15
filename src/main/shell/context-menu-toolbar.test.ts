@@ -16,7 +16,7 @@ vi.mock('electron', async () => {
 vi.mock('electron-chrome-extensions/browser-action', () => ({ injectBrowserAction: () => {} }))
 // The view that draws the menus: it says whether it drew one (false: no view in this window, the native menu stands in).
 vi.mock('./drawn-context-menu', () => ({ showDrawnTemplate: (_win: unknown, items: unknown[], cap: boolean) => (asked.drawn.push({ items, cap }), asked.drawnAnswer) }))
-const { NAV_MENU_MAX, navMenuItems } = await import('./context-menu-toolbar')
+const { NAV_MENU_MAX, extensionsMenuItems, navMenuItems } = await import('./context-menu-toolbar')
 const { showMenu } = await import('./context-menus')
 
 /** A history of `count` pages, the nearest first, as Browser.navigationHistory gives it. */
@@ -70,5 +70,27 @@ describe('the menu of Back and Forward', () => {
     asked.drawnAnswer = false
     showMenu({ kind: 'nav', id: 'back' }, browserWith(history(2)).browser as never, store, win)
     expect(asked.native.map((items) => items.length)).toEqual([2])
+  })
+})
+
+describe('the menu of the extensions button', () => {
+  const ID_A = 'abcdefghijklmnopabcdefghijklmnop'
+  const ID_B = 'ponmlkjihgfedcbaponmlkjihgfedcba'
+  const browser = fakeBrowser({ snapshot: () => ({ extensions: [{ id: ID_A, name: 'Alpha' }, { id: ID_B, name: 'Beta' }] }) }).self
+  type Item = { type?: string; label?: string; heading?: boolean; enabled?: boolean; iconUrl?: string; glyph?: string; submenu?: unknown[] }
+  const labels = (items: ReadonlyArray<{ type?: string; label?: string }>): string[] => items.map((item) => (item.type === 'separator' ? '──' : (item.label ?? '')))
+
+  it('is a block named « Extensions », the pin entry and « Gérer les extensions… » after a rule, each with its icon', () => {
+    const items = extensionsMenuItems({ kind: 'extensions', id: 'overflow', hidden: [ID_A] }, browser as never, store) as unknown as Item[]
+    expect(labels(items)).toEqual(['Extensions', 'Alpha', '──', 'Épingler à la barre d’outils', '──', 'Gérer les extensions…'])
+    expect(items[0]).toMatchObject({ heading: true, enabled: false })
+    expect(items[1]!.iconUrl).toMatch(/^crx:\/\/extension-icon\//)
+    expect([items[3]!.glyph, items[5]!.glyph]).toEqual(['pin', 'settings'])
+    expect(items[3]!.submenu).toHaveLength(2)
+  })
+
+  it('has no title over nothing: with no extension hidden it starts with the pin entry', () => {
+    const items = extensionsMenuItems({ kind: 'extensions', id: 'overflow', hidden: [] }, browser as never, store)
+    expect(labels(items)).toEqual(['Épingler à la barre d’outils', '──', 'Gérer les extensions…'])
   })
 })

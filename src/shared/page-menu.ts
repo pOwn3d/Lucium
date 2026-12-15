@@ -7,7 +7,8 @@ import { formatAcceleratorFor, type PlatformId } from './platform'
 /** An entry as the view draws it: the shape of the interface's menu (renderer/ui/Menu.tsx), with nothing that runs. */
 export interface DrawnEntry {
   id: string
-  type?: 'item' | 'checkbox' | 'separator'
+  /** `title`: a line of text that names the entries below it and cannot be chosen (the « Extensions » of the menu of the puzzle button, MENUS.md § 2.7). */
+  type?: 'item' | 'checkbox' | 'separator' | 'title'
   label?: string
   shortcut?: string
   checked?: boolean
@@ -15,10 +16,16 @@ export interface DrawnEntry {
   danger?: boolean
   /** The icon of the extension the entry comes from (SPEC § 18.8), as a `data:image/…` address checked by `menuIconUrl`. */
   iconUrl?: string
+  /** The name of an icon of Lucium's family drawn before the label, one of `MENU_GLYPHS`. */
+  icon?: string
   /** Stays on the first level when the menu is cut to twelve (« Fermer l'onglet », MENUS.md and SPEC § 17). */
   firstLevel?: boolean
   submenu?: DrawnEntry[]
 }
+
+/** The icons of the family a template may ask for: the view draws one by its name and throws on a name that has no file (a test reads each in ui/icons). */
+export const MENU_GLYPHS = ['pin', 'settings'] as const
+export type MenuGlyph = (typeof MENU_GLYPHS)[number]
 
 /** Lucium's own entries on the first level, separators and « Plus » not counted (MENUS.md, rule 1). */
 export const PAGE_MENU_LIMIT = 12
@@ -48,6 +55,10 @@ export interface MenuSource {
   shortcut?: string
   /** The icon of an extension's entry; anything but a small `data:image/…` address is dropped. */
   iconUrl?: string
+  /** An icon of the family, one of `MENU_GLYPHS`; any other name is dropped. */
+  glyph?: string
+  /** A line of text that names the entries below it, not an entry (`DrawnEntry.type` `title`); the system's menu shows it greyed out. */
+  heading?: boolean
   /** See `DrawnEntry.firstLevel`. */
   firstLevel?: boolean
   submenu?: readonly MenuSource[]
@@ -102,6 +113,10 @@ export function toDrawnEntries(sources: readonly MenuSource[], nextId: () => str
     }
     if (!source.label) continue
     const id = nextId()
+    if (source.heading) {
+      out.push({ id, type: 'title', label: source.label })
+      continue
+    }
     const entry: DrawnEntry = { id, label: source.label }
     if (source.type === 'checkbox' || source.type === 'radio') {
       entry.type = 'checkbox'
@@ -112,6 +127,7 @@ export function toDrawnEntries(sources: readonly MenuSource[], nextId: () => str
     if (source.shortcut) entry.shortcut = source.shortcut
     const iconUrl = menuIconUrl(source.iconUrl)
     if (iconUrl) entry.iconUrl = iconUrl
+    if (MENU_GLYPHS.some((glyph) => glyph === source.glyph)) entry.icon = source.glyph
     if (source.firstLevel) entry.firstLevel = true
     if (source.submenu) {
       const submenu = tidySeparators(toDrawnEntries(source.submenu, nextId, actions))
@@ -183,12 +199,12 @@ export function assemblePageMenu(blocks: { own: readonly DrawnEntry[]; extension
   return limitDepth([...capEntries(blocks.own, moreLabel), separator('sep-extensions'), ...tidySeparators(blocks.extensions), separator('sep-system'), ...tidySeparators(blocks.system)])
 }
 
-/** The ids of the entries that can be chosen: no separator, no entry greyed out, no entry that only opens a submenu. */
+/** The ids of the entries that can be chosen: no separator, no title, no entry greyed out, no entry that only opens a submenu. */
 export function choosableIds(entries: readonly DrawnEntry[]): Set<string> {
   const ids = new Set<string>()
   const walk = (list: readonly DrawnEntry[]): void => {
     for (const entry of list) {
-      if (isSeparator(entry) || entry.disabled) continue
+      if (isSeparator(entry) || entry.type === 'title' || entry.disabled) continue
       if (entry.submenu) walk(entry.submenu)
       else ids.add(entry.id)
     }

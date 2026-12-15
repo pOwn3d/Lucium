@@ -84,7 +84,9 @@
 .lu-menu-img { width: var(--icone); height: var(--icone); object-fit: contain; }
 .lu-menu-tick { display: inline-flex; flex: none; width: var(--icone); }
 .lu-menu-row.off .lu-menu-img { opacity: 0.45; }
-.lu-menu-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.lu-menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A line of text that names the entries below it (an entry of type `title`): quiet, not chosen, never focused. */
+.lu-menu-title { padding: var(--e-1) 10px var(--e-1); color: var(--texte-3); font-size: var(--t-etiquette); font-weight: var(--g-fort); cursor: default; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lu-menu-shortcut { font-size: var(--t-aide); color: var(--texte-3); }
 .lu-menu-row:focus .lu-menu-shortcut { color: inherit; }
 .lu-menu-sep { height: 1px; margin: var(--e-1) var(--e-2); background: var(--ligne); }

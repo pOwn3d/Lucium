@@ -6,7 +6,8 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DrawnMenuSurface } from './DrawnMenuSurface'
-import type { DrawnMenuMessage } from '@shared/page-menu'
+import { MENU_GLYPHS, type DrawnMenuMessage } from '@shared/page-menu'
+import { iconShapes } from './ui/Icon'
 
 vi.mock('./api', () => ({ api: () => ({ tooltip: () => undefined }) }))
 
@@ -81,6 +82,20 @@ describe('the entry of an extension', () => {
     const images = [...host.querySelectorAll<HTMLImageElement>('img.lu-menu-img')]
     expect(images.map((image) => [image.getAttribute('src'), image.getAttribute('width'), image.getAttribute('height'), image.getAttribute('alt')])).toEqual([[PNG, '16', '16', '']])
     expect(images[0]!.closest('.lu-menu-mark')).not.toBeNull()
+  })
+})
+
+describe('the icons an entry may ask for', () => {
+  it('all exist in the family, so that the view never throws on a name the main process sent', () => {
+    for (const name of MENU_GLYPHS) expect(iconShapes(name).length, name).toBeGreaterThan(0)
+  })
+
+  it('draws the icon of an entry in the column of the marks, and a title as a line that is no entry', () => {
+    const entries = [{ id: 't', type: 'title' as const, label: 'Extensions' }, { id: 'p', label: 'Épingler', icon: 'pin' }, { id: 'g', label: 'Gérer', icon: 'settings' }]
+    act(() => root.render(createElement(DrawnMenuSurface, { menu: { ...MENU, entries }, choose: vi.fn(), close: vi.fn() })))
+    expect([...host.querySelectorAll('.lu-menu-mark svg')]).toHaveLength(2)
+    const title = host.querySelector<HTMLElement>('.lu-menu-title')!
+    expect([title.textContent, title.getAttribute('role'), host.querySelectorAll('[role="menuitem"]').length]).toEqual(['Extensions', 'presentation', 2])
   })
 })
 

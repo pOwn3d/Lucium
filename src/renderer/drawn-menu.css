@@ -49,6 +49,69 @@ body,
   border-radius: 0 0 var(--r-grand) var(--r-grand);
 }
 
+/* The menus Lucium draws wear the soft hover of its lists: the entry under the pointer or the keys takes a veil (--survol), never the filled accent of a menu of the
+   system. A menu that opens under the pointer shows no entry chosen until the pointer or a key touches it (`data-quiet`, ui/Menu.tsx), and the entry whose
+   submenu is open keeps the veil while the focus is in the submenu. In forced colours the rules of forced-colors.css stand. */
+@media not (forced-colors: active) {
+  .drawn-menu-box .lu-menu .lu-menu-row:focus {
+    background: transparent;
+  }
+  .drawn-menu-box .lu-menu .lu-menu-row:not(.danger):focus {
+    color: var(--texte);
+  }
+  .drawn-menu-box .lu-menu .lu-menu-row.danger:focus {
+    color: var(--danger);
+  }
+  .drawn-menu-box .lu-menu:not([data-quiet]) .lu-menu-row:focus,
+  .drawn-menu-box .lu-menu .lu-menu-row[aria-expanded='true'] {
+    background: var(--survol);
+  }
+  .drawn-menu-box .lu-menu:not([data-quiet]) .lu-menu-row:focus:active {
+    background: var(--presse);
+  }
+}
+
+/* The marks, the pictures and the checks share one column each, so that the names line up. The picture of an extension is a little larger than an icon of the
+   family, on a taller line; the check of a pinned extension is a quiet mark at the right, and the name of one that is off is the quieter one. */
+.drawn-menu-box .lu-menu-mark {
+  width: calc(var(--icone) + 4px);
+  justify-content: center;
+}
+
+.drawn-menu-box .lu-menu.pictures .lu-menu-row {
+  height: calc(var(--ligne-menu) + 6px);
+}
+
+.drawn-menu-box .lu-menu-img {
+  width: calc(var(--icone) + 4px);
+  height: calc(var(--icone) + 4px);
+  border-radius: var(--r-petit);
+}
+
+.drawn-menu-box .lu-menu-tick {
+  justify-content: flex-end;
+  color: var(--texte-2);
+}
+
+.drawn-menu-box .lu-menu-row.off .lu-menu-label {
+  color: var(--texte-2);
+}
+
+.drawn-menu-box .lu-menu-row > .lu-icon:last-child {
+  color: var(--texte-3);
+}
+
+/* Sober: the menu and its submenu fade in, with no slide. */
+.drawn-menu-box .lu-menu {
+  animation: drawn-menu-in var(--duree-courte) var(--courbe);
+}
+
+@keyframes drawn-menu-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Forced colours drop the fill of the chosen entry and the shadow of the menu: an outline and a border take their place, in the system's colour. */
 @media (forced-colors: active) {
   .drawn-menu-box .lu-menu {

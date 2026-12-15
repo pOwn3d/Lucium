@@ -10,8 +10,11 @@ import { isDangerEntry, isFirstLevelEntry } from './context-menu-kit'
 import { drawnMenus } from './drawn-menu'
 import { popupShareMenu } from './share-menu'
 
-/** An entry of a template; `iconUrl` is read by the drawn menu only (the icon of an extension, page-menu.ts `menuIconUrl`), the system's menu ignores it. */
-type Template = (MenuItemConstructorOptions | MenuItem) & { iconUrl?: string }
+/**
+ * An entry of a template. The drawn menu alone reads what is added to the system's fields (the system's menu ignores it): `iconUrl`, the icon of an extension
+ * (page-menu.ts `menuIconUrl`); `glyph`, an icon of the family (`MENU_GLYPHS`); `heading`, a line of text that names the entries below it.
+ */
+export type Template = (MenuItemConstructorOptions | MenuItem) & { iconUrl?: string; glyph?: string; heading?: boolean }
 
 /** What turning a template into entries needs from outside it. */
 export interface SourceDeps {
@@ -35,6 +38,8 @@ export function templateSource(item: Template, deps: SourceDeps): MenuSource | n
   if (item.enabled === false) source.enabled = false
   if (item.checked !== undefined) source.checked = item.checked
   if (item.iconUrl) source.iconUrl = item.iconUrl
+  if (item.glyph) source.glyph = item.glyph
+  if (item.heading) source.heading = true
   if (accelerator) source.shortcut = formatAcceleratorFor(accelerator, deps.platform)
   if (isDangerEntry(item as MenuItemConstructorOptions)) source.danger = true
   if (isFirstLevelEntry(item as MenuItemConstructorOptions)) source.firstLevel = true

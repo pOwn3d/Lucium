@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { formatAcceleratorFor } from './platform'
-import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, extensionIconUrl, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, limitDepth, MENU_ICON_URL_MAX, menuIconUrl, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, placeSubmenu, scrollArrows, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
+import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, extensionIconUrl, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, limitDepth, MENU_GLYPHS, MENU_ICON_URL_MAX, menuIconUrl, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, placeSubmenu, scrollArrows, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
 
 const item = (n: number): DrawnEntry => ({ id: `i${n}`, label: `Entry ${n}` })
 const sep = (id: string): DrawnEntry => ({ id, type: 'separator' })
@@ -47,6 +47,24 @@ describe('toDrawnEntries', () => {
   it('drops an entry without a label and a submenu left empty: the view could not name them', () => {
     const { entries } = drawn([{ run: vi.fn() }, { label: 'Vide', submenu: [{ type: 'separator' }] }, { label: 'Gardée', run: vi.fn() }])
     expect(labels(entries)).toEqual(['Gardée'])
+  })
+})
+
+describe('the title and the icon of an entry of Lucium', () => {
+  it('draws a heading as a title that is no entry: it has no action and the view cannot answer it', () => {
+    const run = vi.fn()
+    const { entries, actions } = drawn([{ label: 'Extensions', enabled: false, heading: true, run }, { label: 'Alpha', run }])
+    expect(entries[0]).toEqual({ id: 'e0', type: 'title', label: 'Extensions' })
+    expect(actions.has('e0')).toBe(false)
+    expect([...choosableIds(entries)]).toEqual(['e1'])
+    // The title is a line of text, not a header of the system: a header stays a separator (MENUS.md, rule 2).
+    expect(drawn([{ label: 'Bloc', type: 'header' }]).entries).toEqual([{ id: 'e0', type: 'separator' }])
+  })
+
+  it('keeps the name of an icon of the family it knows, and drops any other', () => {
+    const { entries } = drawn([{ label: 'Réglages', glyph: 'settings', run: vi.fn() }, { label: 'Autre', glyph: '../../etc/passwd', run: vi.fn() }, { label: 'Épingler', glyph: 'pin', submenu: [{ label: 'Alpha', run: vi.fn() }] }])
+    expect(entries.map((entry) => entry.icon)).toEqual(['settings', undefined, 'pin'])
+    expect(MENU_GLYPHS).toEqual(['pin', 'settings'])
   })
 })
 

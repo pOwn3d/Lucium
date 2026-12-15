@@ -5,7 +5,7 @@ import type { MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget } from '@shared/ipc'
 import { activeTab } from '@shared/sidebar'
 import { activeProfileId } from '@shared/profiles'
-import { extensionIconUrl } from '@shared/page-menu'
+import { extensionIconUrl, type MenuGlyph } from '@shared/page-menu'
 import { t } from '@shared/i18n'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
@@ -36,15 +36,21 @@ export function extensionsMenuItems(target: Extract<MenuTarget, { kind: 'extensi
   // The icon the extension has on the bar, drawn by the menu beside its name (the system's menu leaves it out).
   const profileId = activeProfileId(state)
   const iconOf = (extension: { id: string }): { iconUrl: string } => ({ iconUrl: extensionIconUrl(extension.id, profileId) })
+  // What only the drawn menu reads (drawn-context-menu.ts `Template`): the name of the block, and an icon of the family before an entry; the system's menu leaves them out.
+  const heading = { heading: true }
+  const glyph = (name: MenuGlyph): { glyph: string } => ({ glyph: name })
   return [
+    ...(hidden.length > 0 ? [{ label: t('menu.extensions'), enabled: false, ...heading } satisfies MenuItemConstructorOptions] : []),
     ...hidden.map((extension): MenuItemConstructorOptions => ({ label: extension.name, ...iconOf(extension), click: () => void browser.activateExtension(extension.id).catch((error: unknown) => console.error(`[menu] cannot open ${extension.name}:`, error)) })),
     ...(hidden.length > 0 ? ([{ type: 'separator' }] satisfies MenuItemConstructorOptions[]) : []),
     {
       label: t('ctx.epingler-a-la-barre-d-outils'),
       enabled: loaded.length > 0,
+      ...glyph('pin'),
       submenu: loaded.map((extension): MenuItemConstructorOptions => ({ label: extension.name, type: 'checkbox', checked: !unpinned.has(extension.id), ...iconOf(extension), click: () => browser.setExtensionPinned(extension.id, unpinned.has(extension.id)) }))
     },
-    { label: t('menu.gerer-les-extensions'), click: () => browser.openOverlay({ panel: 'settings', pane: 'tools', anchor: 'extensions' }) }
+    { type: 'separator' },
+    { label: t('menu.gerer-les-extensions'), ...glyph('settings'), click: () => browser.openOverlay({ panel: 'settings', pane: 'tools', anchor: 'extensions' }) }
   ]
 }
 
