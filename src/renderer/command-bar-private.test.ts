@@ -153,7 +153,7 @@ describe('the bar opened from the address of a private tab', () => {
 })
 
 describe('the mode « Privé »', () => {
-  const on =async (c: Element): Promise<void> => click(privateButton(c)!)
+  const on = async (c: Element): Promise<void> => click(privateButton(c)!)
 
   it('says it is on: strip, pressed button, name of the field, announcement; the focus is in the field', async () => {
     const c = await bar()

@@ -49,6 +49,22 @@ describe('the windows of their own, and the size of the panels', () => {
     }
   })
 
+  it('open Réglages at 100 % on Automatique (manualOnly) while the task manager and À propos follow the size Automatique gives the screen', async () => {
+    windowsWorld.reset()
+    windowsWorld.display = ULTRAWIDE
+    windowsWorld.focused = { x: 100, y: 100, width: 1200, height: 800 }
+    const harness = await ownWindows({ settings: { panelSizes: {} } })
+    const own = harness.made as unknown as { settings: { open(): void }; taskManager: { open(): void }; aboutWindow: { open(): void } }
+    own.settings.open()
+    own.taskManager.open()
+    own.aboutWindow.open()
+    const [settingsWin, taskWin, aboutWin] = windowsWorld.made
+    expect(settingsWin!.webContents.zoom).toBe(1)
+    expect(settingsWin!.options['width']).toBe(SETTINGS_WINDOW_OPTIONS.width)
+    expect(taskWin!.webContents.zoom).toBeGreaterThan(1)
+    expect(aboutWin!.webContents.zoom).toBeGreaterThan(1)
+  })
+
   it('share one scaling, over the shared state and placed where the user works (the focused window): they follow a change of the choices, and a window opened with none in front goes by the primary screen', async () => {
     const { harness, windows } = await opened(true)
     const zoom = windows[0]!.webContents.zoom
