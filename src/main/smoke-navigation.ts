@@ -655,6 +655,10 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
               pageStyle: style(page, ['transition-duration', 'transition-timing-function', 'border-top-left-radius']),
               ringStyle: style(ring, ['border-top-width', 'border-top-color']) } })()`
         )
+      // The accent and its 8 % tint, read back from probes painted with the very tokens of split-drop.css (a hue or a scheme changes them): the box and the ring must match.
+      const accentProbe = () =>
+        evaluate<{ accent: string; tint: string }>(ui, `(() => { const root = document.querySelector('.split-drop'); const paint = (c) => { const p = document.createElement('div'); p.style.backgroundColor = c; root.appendChild(p); const v = getComputedStyle(p).backgroundColor; p.remove(); return v }; return { accent: paint('var(--accent)'), tint: paint('color-mix(in srgb, var(--accent) 8%, transparent)') } })()`)
+      const hexOf = (css: string) => { const c = parseCssColor(css); return c ? `#${c.slice(0, 3).map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}` : '' }
       const splitsNow = () => state().splits.filter((s) => s.spaceId === spaceId)
       const veilUp = () => veilReady(() => browser.currentPanel(), () => evaluate<boolean>(ui, `document.querySelector('.split-drop') !== null`), waitFor)
       const pageAttached = (id: string) => win.contentView.children.includes((browser.pageFor(id) as unknown as { view: Electron.View }).view)
@@ -690,21 +694,23 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
         await sleep(DROP_VEIL.appearMs + DROP_VEIL.moveMs + 120)
         parts = await veilParts()
         if (expected === 'none') return check(`split-drag: ${label}: nothing is armed`, !parts.ring && parts.boxStyle?.['opacity'] === '0' && sameRect(parts.page, { x: 0, y: 0, width: W, height: H }), JSON.stringify(parts))
-        if (expected === 'ring') return check(`split-drag: ${label}: the page is whole inside a ring`, parts.ring && parts.ringStyle?.['border-top-width'] === `${DROP_VEIL.ringWidth}px` && parts.ringStyle['border-top-color'] !== 'rgba(0, 0, 0, 0)' && sameRect(parts.page, { x: 0, y: 0, width: W, height: H }) && parts.boxStyle?.['opacity'] === '0', JSON.stringify(parts))
+        if (expected === 'ring') return check(`split-drag: ${label}: the page is whole inside a ring`, parts.ring && parts.ringStyle?.['border-top-width'] === '2px' && parts.ringStyle['border-top-color'] === (await accentProbe()).accent && sameRect(parts.page, { x: 0, y: 0, width: W, height: H }) && parts.boxStyle?.['opacity'] === '0', JSON.stringify(parts))
         const expectedLayout = dropLayout(expected, { width: W, height: H })
         check(`split-drag: ${label}: the box and the reduced page are where the layout model puts them (the box on the ${expected})`, sameRect(parts.box, expectedLayout.box) && sameRect(parts.page, expectedLayout.page) && parts.boxStyle?.['opacity'] === '1' && !parts.ring, `${show(parts.box)} | ${show(parts.page)} expected ${show(expectedLayout.box)} | ${show(expectedLayout.page)}`)
       }
       await zoneAt(0.3, 0.5, 'left', 'pointer left of the middle')
-      check('split-drag: the box is #0e0f14 with a 2 px outline #7d7e89 and 5 px corners, the reduced page keeps its 8 px corners', parts.boxStyle?.['background-color'] === 'rgb(14, 15, 20)' && parts.boxStyle['border-top-width'] === '2px' && parts.boxStyle['border-top-color'] === 'rgb(125, 126, 137)' && parts.boxStyle['border-top-left-radius'] === '5px' && parts.pageStyle?.['border-top-left-radius'] === '8px', JSON.stringify({ box: parts.boxStyle, page: parts.pageStyle }))
+      const accents = await accentProbe()
+      check('split-drag: the box is the accent at 8 % with a 2 px outline of the accent and 8 px corners, the reduced page keeps its 8 px corners', parts.boxStyle?.['background-color'] === accents.tint && parts.boxStyle['border-top-width'] === '2px' && parts.boxStyle['border-top-color'] === accents.accent && parts.boxStyle['border-top-left-radius'] === '8px' && parts.pageStyle?.['border-top-left-radius'] === '8px', JSON.stringify({ box: parts.boxStyle, page: parts.pageStyle, accents }))
       check('split-drag: the move lasts 0.2 s, ease-out', parts.pageStyle?.['transition-duration']?.split(',').every((d) => d.trim() === '0.2s') === true && parts.pageStyle['transition-timing-function']?.split(',').every((d) => d.trim() === 'ease-out') === true, JSON.stringify(parts.pageStyle))
       // Pixels: the box's left and right edges on the screen, at the screen's scale.
       const veilShot = await ui.capturePage()
       const expectedBox = dropLayout('left', { width: W, height: H }).box
       const row = Math.round(H / 2)
+      const accentHex = hexOf(accents.accent)
       const colorsAcross = Array.from({ length: Math.ceil(W) }, (_, x) => pixelAt(veilShot, W, x, row))
-      const firstBox = colorsAcross.findIndex((c) => c === '#7d7e89')
-      const lastBoxEdge = colorsAcross.lastIndexOf('#7d7e89', Math.round(expectedBox.width) + 4)
-      check(`split-drag: on the screen (scale ${veilShot.getSize().width / W}) the box is outlined at its left and right edges, ${expectedBox.width} px apart`, firstBox >= 0 && near(firstBox, 0, 1) && near(lastBoxEdge, expectedBox.width - 1, 2) && pixelAt(veilShot, W, expectedBox.width / 2, row) === '#0e0f14', JSON.stringify({ firstBox, lastBoxEdge, inside: pixelAt(veilShot, W, expectedBox.width / 2, row) }))
+      const firstBox = colorsAcross.findIndex((c) => c === accentHex)
+      const lastBoxEdge = colorsAcross.lastIndexOf(accentHex, Math.round(expectedBox.width) + 4)
+      check(`split-drag: on the screen (scale ${veilShot.getSize().width / W}) the box is outlined at its left and right edges, ${expectedBox.width} px apart`, accentHex !== '' && firstBox >= 0 && near(firstBox, 0, 1) && near(lastBoxEdge, expectedBox.width - 1, 2), JSON.stringify({ firstBox, lastBoxEdge, accentHex }))
       // The hysteresis: the same x gives another zone according to the way the pointer came.
       await zoneAt(0.5026, 0.5, 'left', 'at 50 % going on from the left')
       await zoneAt(0.54, 0.5, 'ring', 'a little further')
@@ -864,10 +870,10 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       await sleep(100)
       const cornerSize = (browser.currentOverlay() as { size?: { width: number; height: number } } | null)?.size ?? { width: W, height: H }
       await veilEvent('dragover', Math.round(W * 0.8), Math.round(H * 0.9))
-      await sleep(DROP_VEIL.moveMs + 80)
+      await sleep(DROP_VEIL.appearMs + DROP_VEIL.moveMs + 80)
       const corner = await veilParts()
       const cell = joinLayout('bottom-right', cornerSize, { orientation: 'horizontal', ratios: [1 / 3, 1 / 3, 1 / 3] }, PANE_BAR_HEIGHT).box
-      check('split-drag: in the bottom right corner of a row of three the box is the bottom right cell of a 2 x 2 grid, outlined in blue', cell !== null && sameRect(corner.box, cell) && corner.boxStyle?.['opacity'] === '1' && corner.boxStyle['border-top-color'] === 'rgb(47, 57, 255)', JSON.stringify({ box: corner.box, cell, style: corner.boxStyle }))
+      check('split-drag: in the bottom right corner of a row of three the box is the bottom right cell of a 2 x 2 grid, outlined in the accent', cell !== null && sameRect(corner.box, cell) && corner.boxStyle?.['opacity'] === '1' && corner.boxStyle['border-top-color'] === (await accentProbe()).accent, JSON.stringify({ box: corner.box, cell, style: corner.boxStyle }))
       await veilEvent('drop', Math.round(W * 0.8), Math.round(H * 0.9))
       await sidebarDrag('dragend', 'Delta')
       await sleep(250)
