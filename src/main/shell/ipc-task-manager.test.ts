@@ -1,6 +1,6 @@
 // What the task manager is told of the tabs (`listProcesses` of a window, run for real over a fake Electron): the lock of a space hides its tabs from
 // the interface, and the task manager is a window of the interface. A locked space destroys its pages, so every one of its tabs is a « sleeping » tab:
-// listed by name, they gave the titles the lock promises to hide to whoever opens Fenêtre › Gestionnaire de tâches. A private tab is not named either.
+// listed by name, they gave the titles the lock promises to hide to whoever opens Outils › Gestionnaire de tâches. A private tab is not named either.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Channel, type ProcessRow } from '@shared/ipc'

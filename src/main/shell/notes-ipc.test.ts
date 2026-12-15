@@ -323,7 +323,7 @@ describe('the ways into the notes in the window', () => {
     expect(on.opened).toEqual([{ panel: 'notes' }])
     expect(notesEntry(false).item).toMatchObject({ visible: false, enabled: false })
     expect(notesEntry(true, { private: true }).item).toMatchObject({ visible: false, enabled: false })
-    // File › Nouvelle note, just under Notes…, with ⌥⌘E: the panel on a new note. Hidden and dead with the function, and in a private window.
+    // Outils › Nouvelle note, just under Notes…, with ⌥⌘E: the panel on a new note. Hidden and dead with the function, and in a private window.
     const fresh = notesEntry(true, {}, 'Nouvelle note')
     expect(fresh.items.indexOf(fresh.item)).toBe(fresh.items.findIndex((i) => i.label === 'Notes…') + 1)
     expect(fresh.item).toMatchObject({ visible: true, enabled: true, accelerator: 'CmdOrCtrl+Alt+E' })

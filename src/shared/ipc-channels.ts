@@ -135,7 +135,7 @@ export const Channel = {
   importUndo: 'lucium:import-undo',
   openDiskAccessSettings: 'lucium:open-disk-access-settings',
   findReplace: 'lucium:find-replace',
-  /** Local page translation (File › Traduire cette page…): one request of the panel, one view back (see shared/translate-local.ts). */
+  /** Local page translation (Page › Traduire cette page…): one request of the panel, one view back (see shared/translate-local.ts). */
   translate: 'lucium:translate',
   tooltip: 'lucium:tooltip',
   copyUrl: 'lucium:copy-url',

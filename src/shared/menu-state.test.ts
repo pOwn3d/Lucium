@@ -24,7 +24,7 @@ describe('menuKey', () => {
     expect(key(run(base, { type: 'settings/update', patch: { shortcutHelp: !base.settings.shortcutHelp } }))).not.toBe(key())
   })
 
-  // Without these keys, File › Rappels d’onglets would stay as it was when a reminder is added or cancelled, or when the function is switched.
+  // Without these keys, Historique › Rappels d’onglets would stay as it was when a reminder is added or cancelled, or when the function is switched.
   it('changes when a reminder is added or cancelled, and when the reminders are switched on or off', () => {
     const withReminder = run(base, { type: 'reminder/add', tabId: base.tabs[0]!.id, dueAt: 10 ** 7 })
     expect(withReminder.tabReminders).toHaveLength(1)
@@ -49,7 +49,7 @@ describe('menuKey', () => {
     expect(key(run(on, { type: 'settings/update', patch: { guestProfile: false } }))).toBe(key())
   })
 
-  // File › Résumer… is greyed out for a private tab on screen once Ollama is on another computer: moving Ollama there, with that tab on
+  // Page › Résumer… is greyed out for a private tab on screen once Ollama is on another computer: moving Ollama there, with that tab on
   // screen, has to rebuild the menu, and nothing else of the summary does.
   it('changes when the address of Ollama moves to another computer while a private tab is on screen, and not for an ordinary tab', () => {
     const ollama = (url: string) => ({ type: 'settings/update', patch: { aiSummary: true, ollamaConfig: { ...base.settings.ollamaConfig, enabled: true, url } } }) as Action

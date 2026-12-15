@@ -23,7 +23,7 @@ interface MenuContext {
   report: (what: string, message?: string) => (error: unknown) => void
 }
 
-/** File › Mini-fenêtre d'appel: one call opens it directly; several are listed by name, the one that is out ticked (choosing it shows its window). */
+/** Page › Mini-fenêtre d'appel: one call opens it directly; several are listed by name, the one that is out ticked (choosing it shows its window). */
 function callFileItems(browser: Browser, calls: MenuFacts['calls']): MenuItemConstructorOptions[] {
   // `Array.isArray`: the menu tests stand in for the browser with objects that answer anything.
   const menu = callMenu(Array.isArray(calls) ? calls : [])

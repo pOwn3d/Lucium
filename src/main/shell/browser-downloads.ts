@@ -243,7 +243,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
     }
   }
 
-  /** File › "Enregistrer en PDF avec l’adresse…": the page printed, with its address and the date in the foot of every page, to the file the user chooses. */
+  /** Page › "Enregistrer en PDF avec l’adresse…": the page printed, with its address and the date in the foot of every page, to the file the user chooses. */
   async savePdfWithSource(): Promise<void> {
     if (!this.store.get().settings.pdfWithSource) return
     this.followPaneFocus()

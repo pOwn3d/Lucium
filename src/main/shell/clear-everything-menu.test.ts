@@ -31,7 +31,7 @@ function menu(options: { private?: boolean } = {}) {
   return { clicks, everything: find('Tout effacer…'), identity: find('Nouvelle identité…') }
 }
 
-describe('Archive › Tout effacer… and Nouvelle identité…', () => {
+describe('Outils › Tout effacer… and Nouvelle identité…', () => {
   it('start the flow of their own kind', () => {
     const { clicks, everything, identity } = menu()
     expect(everything?.enabled).toBe(true)

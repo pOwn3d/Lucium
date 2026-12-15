@@ -27,7 +27,7 @@ export interface MenuActions {
   exportHistory: () => void
   loadExtension: () => void
   clearHistory: () => void
-  /** Archive › Tout effacer… and Nouvelle identité…: the question, then the erasure (clear-everything.ts). */
+  /** Outils › Tout effacer… and Nouvelle identité…: the question, then the erasure (clear-everything.ts). */
   clearEverything: () => void
   newIdentity: () => void
   setDefaultBrowser: () => void
@@ -48,9 +48,9 @@ export interface MenuActions {
   privateWindow: () => void
   /** File › New Guest Window (the setting « Profil invité »). */
   guestWindow: () => void
-  /** File › Share an Annotated Window (on by default; LUCIUM_ANNOTATE=0 turns it off): the entry exists only when this is given. */
+  /** Page › Share an Annotated Window (on by default; LUCIUM_ANNOTATE=0 turns it off): the entry exists only when this is given. */
   shareWindow?: () => void
-  /** File › Annotate This Page (on by default; LUCIUM_ANNOTATE=0 turns it off; see shell/page-annotate.ts): starts or ends the annotation; checked while it runs. */
+  /** Page › Annotate This Page (on by default; LUCIUM_ANNOTATE=0 turns it off; see shell/page-annotate.ts): starts or ends the annotation; checked while it runs. */
   annotatePage?: () => void
   annotatingPage?: () => boolean
   /** File › Close Window: the window that has the focus (a private window, a Settings window…). */

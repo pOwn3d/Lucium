@@ -3,7 +3,7 @@ import { createInitialState } from '@shared/sidebar'
 import type { OverlayRequest } from '@shared/ipc'
 import { NEW_NOTE_REQUEST, NOTES_LIST_REQUEST } from '@shared/notes'
 
-// File › Notes… and File › Nouvelle note, played for real: what a click asks the browser for. File › Notes… must stay the request without a scope (the panel
+// Outils › Notes… and Outils › Nouvelle note, played for real: what a click asks the browser for. Outils › Notes… must stay the request without a scope (the panel
 // then opens on the page's notes when there are some, and the key closes it when it is on screen); the toolbar's « Toutes les notes » is the one that forces
 // « Toutes » (menu-greying.test.ts holds the same harness: the menu is the real one, Electron's `Menu` hands the template back).
 vi.mock('electron', () => {
@@ -44,7 +44,7 @@ function playedMenu(onScreen: OverlayRequest | null) {
   return { entry, opened, closed: () => closed }
 }
 
-describe('File › Notes…', () => {
+describe('Outils › Notes…', () => {
   it('asks for the panel without a scope: it opens on the page’s notes when there are some, not always on « Toutes »', () => {
     const menu = playedMenu(null)
     menu.entry('Notes…').click!()
@@ -63,7 +63,7 @@ describe('File › Notes…', () => {
   })
 })
 
-describe('File › Nouvelle note', () => {
+describe('Outils › Nouvelle note', () => {
   it('asks for the panel on a new note, without a scope', () => {
     const menu = playedMenu(null)
     menu.entry('Nouvelle note').click!()

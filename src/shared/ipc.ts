@@ -225,11 +225,11 @@ type OverlayPanelRequest =
    * automatic name, selected; `tabIds` is a multiple selection to save instead of the whole space.
    */
   | { panel: 'sessions'; focus?: 'save'; tabIds?: string[] }
-  /** The list of pages kept to be read later (File › Liste de lecture…). */
+  /** The list of pages kept to be read later (Historique › Liste de lecture…). */
   | { panel: 'readlater' }
   /** The file library: the downloads, captures and exports, read-only (shared/file-library.ts). Never in a private window. */
   | { panel: 'filelibrary' }
-  /** The bookmark library (File › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
+  /** The bookmark library (Outils › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
   | { panel: 'bookmarks' }
   /** The sheet of a live folder (setting `liveFolders`): the source of a new one, or, with `folderId`, the source and name of one that exists. */
   | { panel: 'livefolder'; folderId?: string }
@@ -288,11 +288,11 @@ type OverlayPanelRequest =
   | { panel: 'updateoffer'; version: string; current: string; size?: string; points: string[] }
   /** The main process asks for a passphrase (the encrypted export being restored): the panel answers with `answerPassphrase`; closing it without answering gives up. */
   | { panel: 'passphrase'; request: PassphraseRequest }
-  /** The QR code of an address (File › Code QR de cette page, a link's menu); `text` is what the code holds. */
+  /** The QR code of an address (Page › Code QR de cette page, a link's menu); `text` is what the code holds. */
   | { panel: 'qr'; text: string }
-  /** File › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
+  /** Outils › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
   | { panel: 'json' }
-  /** File › Traduire cette page… (only while the function is on): translates the text of the page on screen on this computer. */
+  /** Page › Traduire cette page… (only while the function is on): translates the text of the page on screen on this computer. */
   | { panel: 'translate' }
   /** « Traduire la sélection » (page menu): the bubble at the place of the click. Main-only: it carries the translated text; no `text` and no `error`: under way. */
   | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string }
@@ -301,7 +301,7 @@ type OverlayPanelRequest =
    * the page on screen or show its original, « Toujours traduire… », « Ne jamais traduire ce site », another language, the full panel.
    */
   | { panel: 'translatepop'; anchor: PlusAnchor }
-  /** File › Mots de passe… (only while the password manager is on, never in a private window): the vault, the logins, the import and the export. No password is ever in it. */
+  /** Outils › Mots de passe… (only while the password manager is on, never in a private window): the vault, the logins, the import and the export. No password is ever in it. */
   | { panel: 'passwords' }
   /**
    * A tab dragged from the sidebar is over the page (main only): the veil that shows where a split view would put it. It covers the page card
@@ -318,8 +318,8 @@ type OverlayPanelRequest =
   /** ⌃Tab (main only): the panel of pictures, kept while ⌃ is held. `index` is the entry the selection is on; it then moves through `Channel.cycleIndex`. */
   | { panel: 'tabcycle'; cards: CycleCard[]; index: number }
   /**
-   * File › Notes… (setting `notes`, never in a private window): the notes of the page on screen, of the space, then all the others. Opened by the main
-   * process (the menu, its shortcut, the command bar's `notes({ kind: 'open' })`). `compose` (File › Nouvelle note, its shortcut, the command bar): the
+   * Outils › Notes… (setting `notes`, never in a private window): the notes of the page on screen, of the space, then all the others. Opened by the main
+   * process (the menu, its shortcut, the command bar's `notes({ kind: 'open' })`). `compose` (Outils › Nouvelle note, its shortcut, the command bar): the
    * panel opens on a new note tied to the page on screen, the cursor in it. `scope` (the toolbar's « Toutes les notes »): the list opens on « Toutes »
    * even when the page on screen has notes; absent, the panel picks its own choice (`defaultNotesScope`).
    */

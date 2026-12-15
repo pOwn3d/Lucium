@@ -29,7 +29,7 @@ type StateSource = { get(): SidebarState }
 
 const reopenNow = (browser: Browser, id: string): void => browser.dispatch({ type: 'reminder/open', id })
 
-/** File › Rappels d'onglets: each pending reminder with its time, and for each "Ouvrir maintenant" and "Annuler le rappel". */
+/** Historique › Rappels d'onglets: each pending reminder with its time, and for each "Ouvrir maintenant" and "Annuler le rappel". */
 export function pendingReminderItems(browser: Browser, state: SidebarState): MenuItemConstructorOptions[] {
   if (state.tabReminders.length === 0) return [{ label: t('reminder.aucun-rappel'), enabled: false }]
   return state.tabReminders.map((r) => ({

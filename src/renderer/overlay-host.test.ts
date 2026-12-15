@@ -184,7 +184,7 @@ describe('the notes panel, asked with or without a scope', () => {
     return host({ getSnapshot: async () => snapshot, notes: async () => ({ ok: true, notes }) })
   }
 
-  it('opens on « Cette page » for the request of File › Notes, and on « Toutes » for the toolbar’s « Toutes les notes » (the scope reaches the panel)', async () => {
+  it('opens on « Cette page » for the request of Outils › Notes, and on « Toutes » for the toolbar’s « Toutes les notes » (the scope reaches the panel)', async () => {
     const container = onPage()
     await settle(() => show({ panel: 'notes' }))
     expect(checked(container)).toBe(t('notes.cette-page'))

@@ -17,7 +17,7 @@ export const PAGE_SHORTCUT = 'Alt+CmdOrCtrl+P'
 export const PAGE_CLEAR_PRESS = '⌥⌘⌫'
 export const PAGE_CLEAR_ALL_PRESS = '⇧⌥⌘⌫'
 /**
- * The shortcut that starts and stops the annotation of the page (⌥⌘M). It is the accelerator of File › Annoter cette page, heard while Lucium is
+ * The shortcut that starts and stops the annotation of the page (⌥⌘M). It is the accelerator of Page › Annoter cette page, heard while Lucium is
  * in front (a system-wide ⌥⌘M took « Réduire toutes les fenêtres » from every application). Only with the
  * setting `annotateGlobalShortcut` on is it held system-wide (main/shell/page-annotate.ts), and the menu then shows it without binding it, so
  * that one press never starts the annotation twice. Not ⌥⌘P, which switches the mode of a running annotation.

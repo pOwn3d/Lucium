@@ -1,4 +1,4 @@
-// File › Traduire cette page… : translate the text of the page on screen on this computer, put the original back, and manage the models (look up what
+// Page › Traduire cette page… : translate the text of the page on screen on this computer, put the original back, and manage the models (look up what
 // would be downloaded, download it on a click, register files placed by hand). Every action is a request to the main process; this panel holds nothing but
 // what it shows. The addresses and the size of a download are on screen before the button that downloads.
 //

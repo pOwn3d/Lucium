@@ -1,9 +1,9 @@
-// File › Notes… (setting `notes`; the command bar's "Ouvrir les notes", ⇧⌘E by default): the quick notes, on the template of the panels of a list. Under
+// Outils › Notes… (setting `notes`; the command bar's "Ouvrir les notes", ⇧⌘E by default): the quick notes, on the template of the panels of a list. Under
 // the header, what the list shows: « Cette page », « Cet espace » or « Toutes » (the notes of the page on screen first, then those of the space, then
 // all the others); it opens on the page when the page has notes, else on all of them. A search over the text and address of the notes shown; a note is
 // written in the editor at the top (⌘↩ saves it, Escape gives it up), with captures of the page on screen when wanted, opened by its row (the tab stays where it is), and deleted with eight seconds to
 // take it back (⌘Z), as in the other lists.
-// With no note yet, the focus is on the button that writes one rather than in the search. File › Nouvelle note (⌥⌘E by default, the command bar's
+// With no note yet, the focus is on the button that writes one rather than in the search. Outils › Nouvelle note (⌥⌘E by default, the command bar's
 // "Nouvelle note", the toolbar's button) opens the panel on a new note tied to the page on screen, the cursor in it; Escape on it while it is empty
 // closes the panel. The note is written in a visual editor with its toolbar (NoteTextEditor.tsx), Markdown underneath, kept as it was written: no text
 // of a note is ever read as HTML. « Partager » opens the share sheet of the Mac; « ⋯ » downloads the note as a .md file, copies it (as Markdown or as
@@ -632,7 +632,7 @@ function spaceGlyphOf(spaces: SpaceNames, id: string): string {
 }
 
 /**
- * The panel in the window: asks the main process for the notes, and for every change; what it answers is what is shown. `compose` (File › Nouvelle note):
+ * The panel in the window: asks the main process for the notes, and for every change; what it answers is what is shown. `compose` (Outils › Nouvelle note):
  * it opens on a new note tied to the page on screen, its field focused. `scope` (the toolbar's « Toutes les notes »): the list opens on « Toutes ».
  */
 export function NotesPanel({ compose = false, scope: requestedScope }: { compose?: boolean; scope?: 'all' }) {

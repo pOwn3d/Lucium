@@ -8,7 +8,7 @@ import { t } from '@shared/i18n'
 const MARGIN = 4
 
 /**
- * The QR code of an address (File › Code QR de cette page, or a link's menu), drawn here from the modules the encoder gives: nothing is
+ * The QR code of an address (Page › Code QR de cette page, or a link's menu), drawn here from the modules the encoder gives: nothing is
  * asked of a service, and the address never leaves the window. A text the code cannot hold is said so, not cut short.
  * It sits in the template of the small editors (templates/Sheet.tsx): Escape and "Fermer" leave it, the focus goes back to what had it.
  */

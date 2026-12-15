@@ -351,7 +351,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     this.showToast(t('browser.resultat-copie-text', { text }))
   }
 
-  /** File › Export the page as Markdown… (and the command bar): pick what to keep of the page, then copy it or save it (see shell/markdown-export.ts). */
+  /** Page › Export the page as Markdown… (and the command bar): pick what to keep of the page, then copy it or save it (see shell/markdown-export.ts). */
   async exportMarkdown(): Promise<void> {
     this.followPaneFocus()
     const tab = activeTab(this.store.get())
@@ -359,7 +359,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     if (tab && page) await exportPage(this.markdownTarget(tab, page))
   }
 
-  /** File › Save the page as Markdown… (and the command bar): the whole main content, a .md and its images folder, no picker (see shell/markdown-export.ts). */
+  /** Page › Save the page as Markdown… (and the command bar): the whole main content, a .md and its images folder, no picker (see shell/markdown-export.ts). */
   async saveMarkdownPage(): Promise<void> {
     this.followPaneFocus()
     const tab = activeTab(this.store.get())

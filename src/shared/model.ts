@@ -214,7 +214,7 @@ export interface ArchivedTab {
   folderId?: string
 }
 
-/** A page kept to be read later (File › Lire plus tard): what the list shows, and the address it opens. Shared by all spaces. */
+/** A page kept to be read later (Historique › Lire plus tard): what the list shows, and the address it opens. Shared by all spaces. */
 export interface ReadLaterItem {
   id: string
   /** An http(s) address: the only kind of page worth coming back to (see read-later.ts). */

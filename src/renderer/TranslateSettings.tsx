@@ -1,5 +1,5 @@
 // Settings › Extensions et outils › Traduction locale: the switch of the function, the language pages are translated into, the folder the models are kept in and the models
-// that are there. The models themselves are looked up and downloaded in the panel of File › Traduire cette page…, where the address and size are shown first.
+// that are there. The models themselves are looked up and downloaded in the panel of Page › Traduire cette page…, where the address and size are shown first.
 // « Traduction automatique »: the languages always translated and the sites never translated, which the toolbar button's popover fills; here they are removed.
 
 import { systemOffers } from '@shared/settings-platform'

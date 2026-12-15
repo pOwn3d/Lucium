@@ -24,7 +24,7 @@ export function sharablePage(store: StateStore): string | null {
   return isWebPage(url) ? url : null
 }
 
-/** File › Share…: the system's sharing menu for the page (Mail, Messages, AirDrop, Notes…), under the top right of the window. */
+/** Page › Share…: the system's sharing menu for the page (Mail, Messages, AirDrop, Notes…), under the top right of the window. */
 export function sharePage(store: StateStore, win: BrowserWindow): void {
   const url = sharablePage(store)
   if (!url || !hasShareMenu()) return

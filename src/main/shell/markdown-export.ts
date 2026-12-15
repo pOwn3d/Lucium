@@ -1,8 +1,8 @@
-// Export of a page as Markdown (File › Export the page as Markdown…, "Copy as Markdown" in the page menu, the command bar). The page side
+// Export of a page as Markdown (Page › Export the page as Markdown…, "Copy as Markdown" in the page menu, the command bar). The page side
 // (engine/markdown-picker.ts) lets the user choose what to keep and hands back a snapshot; shared/markdown-export.ts turns it into
 // Markdown; this file asks the user where it goes and puts it there: the clipboard, a .md file, or a .zip with the images of the page.
 // No state is kept anywhere: nothing here depends on the window being private. Copying writes nothing to disk, and saving writes the one
-// file the user chose, as File › Save Page As does; the images, if any, come with the session of the tab (a private window's own).
+// file the user chose, as Page › Save Page As does; the images, if any, come with the session of the tab (a private window's own).
 
 import { mkdir, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
@@ -150,7 +150,7 @@ async function finish(target: MarkdownTarget, pick: MdPick): Promise<void> {
   await save(target, result)
 }
 
-/** File › Export the page as Markdown… : the picker over the page, then the copy or the save the user asks for in its bar. */
+/** Page › Export the page as Markdown… : the picker over the page, then the copy or the save the user asks for in its bar. */
 export async function exportPage(target: MarkdownTarget): Promise<void> {
   if (!safeUrl(target.url, ['http:', 'https:'])) return target.toast(notAWebPage())
   // The keyboard goes to the page: Escape leaves the picker.
@@ -191,7 +191,7 @@ async function newImagesFolder(parent: string, wanted: string): Promise<string> 
 }
 
 /**
- * File › Save the page as Markdown… : the main content of the page, whole, no picker. A .md file with a folder `<name>-images/` beside it, the
+ * Page › Save the page as Markdown… : the main content of the page, whole, no picker. A .md file with a folder `<name>-images/` beside it, the
  * images linked by relative paths. A private tab is asked about first: the page would leave a trace on disk. The images come from the page's
  * own list, downloaded with the session of the tab, under the same caps as the archive; one that fails stays a link to its site.
  */

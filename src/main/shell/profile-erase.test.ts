@@ -234,7 +234,7 @@ describe('cleaning the unused profiles', () => {
   })
 })
 
-describe('erasing the browsing history (Archive › Effacer l’historique de navigation…)', () => {
+describe('erasing the browsing history (Historique › Effacer l’historique de navigation…)', () => {
   const history = (over: Partial<BrowsingHistoryDeps> & { recents?: string[]; offered?: string[] } = {}): BrowsingHistoryDeps & { calls: string[]; recents: string[]; offered: string[] } => {
     const calls: string[] = []
     const recents = over.recents ?? ['bank.example', 'mail.example']

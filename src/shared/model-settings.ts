@@ -459,7 +459,7 @@ export interface Settings {
   /** "auto" follows the system's language (French for French, English otherwise); effective only while `interfaceTranslated` is on. */
   language: LanguageSetting
   // ---- Local page translation (see translate-local.ts). Off by default; nothing is fetched except on a click. ----
-  /** File › Traduire cette page…: the text of a page is translated on this computer, with models the user placed or chose to download. */
+  /** Page › Traduire cette page…: the text of a page is translated on this computer, with models the user placed or chose to download. */
   translateLocal: boolean
   /** The system's own translation is tried first (macOS); off, the panel goes straight to Bergamot then the glossary. */
   translateSystemEngine: boolean
@@ -507,9 +507,9 @@ export interface Settings {
   /** The contact details of the vault (shared/contact.ts) may be kept and written into a form on request. Off by default; the details are in the vault, never in this state. */
   passwordContactFill: boolean
   // ---- Web tools (see web-tools.ts): every one is off by default and costs nothing while off ----
-  /** File › Code QR de cette page, and "Code QR de ce lien" in the menu of a link. The code is drawn here, never by a service. */
+  /** Page › Code QR de cette page, and "Code QR de ce lien" in the menu of a link. The code is drawn here, never by a service. */
   qrCode: boolean
-  /** File › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
+  /** Outils › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
   jsonFormatter: boolean
   /** A page that is a JSON document (an answer of an API, a `.json` file) is shown as a tree that can be folded, searched and copied (see json-view-engine.ts), laid in the page itself: the address, the history and the raw text stay. Off by default. */
   jsonViewer: boolean
@@ -555,7 +555,7 @@ export interface Settings {
   mouseGestureActions: Record<string, import('./gestures').GestureChoice>
   /** Full-text search in the pages visited: the text of each page read is kept in a local index, per profile (see page-index.ts). Off by default; off, the index is erased. */
   pageContentIndex: boolean
-  /** File › Surveiller cette page: the pages are fetched again now and then, and a system notice tells of a change (see page-watch.ts). */
+  /** Page › Surveiller cette page: the pages are fetched again now and then, and a system notice tells of a change (see page-watch.ts). */
   pageWatch: boolean
   /** The pages being watched, at most `PAGE_WATCH_MAX`. Never written from a private window. */
   pageWatches: PageWatch[]
@@ -580,7 +580,7 @@ export interface Settings {
   openWithApps: Record<string, string>
   /** Links get "Ouvrir sans l’enregistrer": the file goes to a temporary folder of the application, is opened, and is removed when the application quits. */
   openUnsaved: boolean
-  /** File › "Enregistrer en PDF avec l’adresse…": a PDF of the page with its address and the date in the footer of every page. */
+  /** Page › "Enregistrer en PDF avec l’adresse…": a PDF of the page with its address and the date in the footer of every page. */
   pdfWithSource: boolean
   /** The margins and the page backgrounds of that PDF (shared/pdf-source.ts). */
   pdfMargins: PdfMargins
@@ -706,7 +706,7 @@ export interface Settings {
   annotateCapture: boolean
   /**
    * ⌥⌘M starts and stops the annotation of the page from any application, as a system-wide shortcut (main/shell/page-annotate.ts). Off by
-   * default: ⌥⌘M is then the shortcut of File › Annoter cette page, heard only while Lucium is in front, and no other
+   * default: ⌥⌘M is then the shortcut of Page › Annoter cette page, heard only while Lucium is in front, and no other
    * application loses it.
    */
   annotateGlobalShortcut: boolean
@@ -767,7 +767,7 @@ export interface Settings {
   documentPictureInPicture: boolean
   /** Quick notes: short texts kept on this Mac in notes.json (main/notes-store.ts), tied to a space or a page, never in a private window. On by default; off, the file is not read. */
   notes: boolean
-  /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, File › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (File › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
+  /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, Outils › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (Outils › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
   notesListButton: boolean
   /** A notice when a page of a site that has notes opens (notes tied to the site, never in a private window). An option of `notes`. On by default. */
   notesSiteReminder: boolean

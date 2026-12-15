@@ -23,7 +23,7 @@ import './manage-panels.css'
 import './space-manage.css'
 import { actionName } from './action-name'
 
-// ---------- History (Archive › Afficher l'historique) ----------
+// ---------- History (Historique › Afficher l'historique) ----------
 // A list panel under the filter « Aujourd'hui · Tout » (SPEC § 9): the pages of today or every page found. ↑↓ go through the pages,
 // ↩ opens the page (in a new tab, and the panel closes), ⌘↩ opens it in a new tab behind and keeps the panel, ⌫ forgets it with eight seconds to take it back.
 

@@ -1,4 +1,4 @@
-// Engine checks for what the notes panel shows (File › Notes…), in a real Electron: three notes written in the file of the throw-away profile (one
+// Engine checks for what the notes panel shows (Outils › Notes…), in a real Electron: three notes written in the file of the throw-away profile (one
 // tied to a local page, one to the space on screen, one to another page), a tab on that page, the panel opened as the menu opens it, driven with real
 // clicks and keys. What is checked: the choice it opens on (« Cette page » when the page has notes, « Toutes » otherwise), the arrows of the group of
 // choices and the count of the header that follows them, a note of another page opened in the editor while the tab stays where it is, and the note

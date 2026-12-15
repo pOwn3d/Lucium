@@ -599,7 +599,7 @@ export abstract class BrowserBase {
   /** What the engine was last given as encrypted DNS and proxies (see `configureNetwork`); the starting values are "nothing configured". */
   protected dnsKey = JSON.stringify({ kind: 'default' })
   protected proxyKey = 'null'
-  /** The split views whose panes scroll together (File › Affichage; volatile: it lasts as long as the window). */
+  /** The split views whose panes scroll together (View › Split view; volatile: it lasts as long as the window). */
   protected readonly syncedSplits = new Set<string>()
   protected unsubscribeSaver: (() => void) | null = null
   protected unsubscribeScrollBars: (() => void) | null = null

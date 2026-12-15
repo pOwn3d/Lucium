@@ -1,4 +1,4 @@
-// Local page translation (File › Traduire cette page…): the rules that do not depend on Electron. The text of the page is translated on this computer, by
+// Local page translation (Page › Traduire cette page…): the rules that do not depend on Electron. The text of the page is translated on this computer, by
 // an engine that reads models the user placed or chose to download; no page text ever leaves it. What is here: the settings, detecting the language of a page,
 // which text of a page is translated and in what batches, the files of a model ("pack") and their checks, what a download is (the plan the user reads before
 // clicking), and the route from one language to another. The page scripts are in translate-page-script.ts, the files and the engines in main/translate/.

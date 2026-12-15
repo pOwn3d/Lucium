@@ -54,7 +54,7 @@ interface Note {
 }
 
 /**
- * The panel of File › Formateur JSON… (only while the function is on): paste a text, validate it, write it indented or on one line, copy it. Everything is
+ * The panel of Outils › Formateur JSON… (only while the function is on): paste a text, validate it, write it indented or on one line, copy it. Everything is
  * computed here from the text of the field (json-format.ts); the text never crosses a channel, is kept nowhere, and what is shown is written as text, never as HTML.
  * It sits in the template of the small editors (templates/Sheet.tsx), widened to hold two zones (json.css).
  */
