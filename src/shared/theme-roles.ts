@@ -11,7 +11,7 @@
 
 import { clamp } from './clamp'
 import { contrastRatio, AA_CONTROL, AA_TEXT } from './contrast'
-import { backgroundColors, hexToHsl, hslToHex, isHex, mix, type ResolvedAppearance, type SpaceTheme } from './theme'
+import { backgroundColors, hexToHsl, hslToHex, isHex, mix, SPACE_BASE, SPACE_TINT, type ResolvedAppearance, type SpaceTheme } from './theme'
 import { readyThemeOf } from './theme-presets'
 
 export type Scheme = ResolvedAppearance
@@ -241,9 +241,6 @@ export const SPACE_TOKEN_NAMES = ['espace', 'espace-glyphe', 'espace-plein', 'su
 export type SpaceTokenName = (typeof SPACE_TOKEN_NAMES)[number]
 export type SpaceTokens = Record<SpaceTokenName, string>
 
-/** The ground the colour of a space is laid on, and how much of the colour shows (tokens.py `BASE`, `TINT`). */
-const SPACE_BASE: Record<Scheme, string> = { light: '#F7F6FB', dark: '#1A1A24' }
-const SPACE_TINT: Record<Scheme, number> = { light: 0.22, dark: 0.16 }
 /** What the active space carries on its solid colour: white or the near-black of the text (tokens.py, `space_tokens`). */
 const ON_SPACE_PLEIN: readonly string[] = ['#FFFFFF', '#1B1A24']
 

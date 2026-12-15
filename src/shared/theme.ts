@@ -233,6 +233,19 @@ export function backgroundColors(theme: SpaceTheme, appearance: ResolvedAppearan
   return colors.map((c) => toBackground(c, theme, appearance))
 }
 
+/** The ground the colour of a space is laid on, and how much of the colour shows (tokens.py `BASE`, `TINT`; SPEC § 1.2). */
+export const SPACE_BASE: Record<ResolvedAppearance, string> = { light: '#F7F6FB', dark: '#1A1A24' }
+export const SPACE_TINT: Record<ResolvedAppearance, number> = { light: 0.22, dark: 0.16 }
+
+/**
+ * What the window of a space paints behind its sidebar: one flat colour, `--espace` (SPEC § 18.3), the first colour of the theme at 22 % over the
+ * light ground or 16 % over the dark one. A theme saved with a gradient keeps its colours, and is drawn with the first one: two colours would leave
+ * the contrast of the text to hold over the whole length. Lower case, as `mix` gives it; theme-roles.ts `spaceTokens` writes the same colour in capitals.
+ */
+export function spaceGround(theme: SpaceTheme, appearance: ResolvedAppearance): string {
+  return mix(SPACE_BASE[appearance], theme.baseColors[0]!, SPACE_TINT[appearance])
+}
+
 const NOISE_FREQUENCY: Record<Exclude<Overlay, 'none'>, number> = { fine: 1.4, grain: 0.9, coarse: 0.45 }
 
 /** An SVG noise tile as a data URI, or null when the texture is off. */
@@ -282,14 +295,14 @@ export const SPACE_HOVER: Record<ResolvedAppearance, { color: string; amount: nu
  * The inks of a space, measured on the colours its theme really paints. A person chooses any colour for a space (ten named ones, the pad, a
  * code, an import): the secondary text of the tokens reads at 4.5:1 on most of them and not on all (« Sable » and « Jaune » in the dark
  * appearance, the top and the bottom of the pad), and on fewer still once a tile is laid under it. So its opacity is raised just enough for
- * 4.5:1 on both ends of the gradient: once for the text written on the bare background (`secondary`), once for the text written on a tile
+ * 4.5:1 on the flat colour the window paints (`spaceGround`): once for the text written on the bare background (`secondary`), once for the text written on a tile
  * (`onTile`, which a tile makes a little harder to read); the glyphs are held at 3:1 on both. The ink itself becomes plain black or white on
  * the few backgrounds where the soft one cannot reach 4.5:1. A theme that already reads keeps the values of the tokens, to the digit.
  */
 export function spaceInks(theme: SpaceTheme, appearance: ResolvedAppearance): { text: string; secondary: string; onTile: string; onHover: string; onHoverText: string; glyph: string } {
   const { soft, plain, secondary } = SPACE_INK[appearance]
   const wash = SPACE_WASH[appearance]
-  const bare = backgroundColors(theme, appearance)
+  const bare = [spaceGround(theme, appearance)]
   const washed = bare.map((color) => mix(color, wash.color, wash.amount))
   const grounds = [...bare, ...washed]
   const text = grounds.every((ground) => contrastOf(soft, ground) >= BAR_TEXT_CONTRAST + BAR_CONTRAST_MARGIN) ? soft : plain
@@ -305,13 +318,13 @@ export function spaceInks(theme: SpaceTheme, appearance: ResolvedAppearance): { 
   }
 }
 
-/** Both ends of the gradient of a space once the wash of a row under the pointer is laid over them. */
+/** The ground of a space once the wash of a row under the pointer is laid over it. */
 const hoverGrounds = (bare: readonly string[], appearance: ResolvedAppearance): string[] => bare.map((color) => mix(color, SPACE_HOVER[appearance].color, SPACE_HOVER[appearance].amount))
 /** Whether an ink reads at 4.5:1 on every one of these grounds, with the margin the engine's rounding costs. */
 const readsOn = (grounds: readonly string[]) => (ink: string): boolean => grounds.every((ground) => contrastOf(ink, ground) >= BAR_TEXT_CONTRAST + BAR_CONTRAST_MARGIN)
 
 /**
- * The secondary text of a row under the pointer, on the colours of a space: 4.5:1 on both ends of the gradient once the hover wash is laid.
+ * The secondary text of a row under the pointer, on the colour of a space: 4.5:1 on its ground once the hover wash is laid.
  * The wash takes more contrast than a tile does, so the soft ink can fall short where it reads at rest: the plain one is then taken for this
  * text alone, and the text of the rest of the space keeps its ink. On a mid grey that the wash brings to the middle (white chosen for a
  * space, in the dark appearance) neither reads, and the plain ink of the other appearance does.
@@ -337,12 +350,13 @@ function hoverText(bare: readonly string[], appearance: ResolvedAppearance, text
 
 /** CSS custom properties the sidebar UI is styled with. */
 export function themeVars(theme: SpaceTheme, appearance: ResolvedAppearance): Record<string, string> {
-  const colors = backgroundColors(theme, appearance)
   const dark = appearance === 'dark'
   const noise = noiseImage(theme.overlay)
   const inks = spaceInks(theme, appearance)
   return {
-    '--bg-gradient': `linear-gradient(${Math.round(theme.angle)}deg, ${colors.join(', ')})`,
+    // The flat colour of the space (§ 18.3), under its old name for the sheets that still read it (sidebar.css for the floating sidebar, little.css):
+    // the window itself reads `--espace`, which theme-roles.ts `spaceColorVars` gives the same colour.
+    '--bg-gradient': spaceGround(theme, appearance),
     '--hue': String(themeHue(theme)),
     '--text': dark ? '#f1f1f5' : '#1c1c22',
     // The text written on the space itself (the sidebar, the empty page, the mini window): the roles of tokens.css, measured on this theme.

@@ -28,7 +28,7 @@ import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, relative
 import { colorOf, tokenValues, type Preference, type Scheme } from '@shared/design-tokens'
 import { privateTheme } from '@shared/private-window'
 import { presetTheme } from '@shared/space-creation'
-import { backgroundColors, cleanTheme, colorAtPadPoint, defaultTheme, hexToHsl, themeHue, themeVars, type SpaceTheme } from '@shared/theme'
+import { cleanTheme, colorAtPadPoint, defaultTheme, hexToHsl, spaceGround, themeHue, themeVars, type SpaceTheme } from '@shared/theme'
 import { NAMED_COLORS } from '@shared/theme-colors'
 
 // Every test of this file that sweeps works the tokens out at hundreds of hues, in two appearances and three settings of contrast: up to a second of
@@ -300,7 +300,7 @@ function spaceFailures(sheets: SpaceSheets, inlineOf?: (theme: SpaceTheme, schem
     for (const scheme of ['light', 'dark'] as const) {
       for (const contrast of CONTRASTS) {
         const values = shellValues(theme, scheme, contrast, [sheets.sidebar, sheets.little], inlineOf?.(theme, scheme))
-        for (const ground of backgroundColors(theme, scheme)) {
+        for (const ground of [spaceGround(theme, scheme)]) {
           const bare = parseColor(ground)!
           for (const part of parts) {
             const under = part.wash ? compositeOver(colorOf(values, part.wash(scheme), scheme), bare) : bare
@@ -322,19 +322,17 @@ describe('what is written on the background of a space, whatever colour the spac
     expect(spaceFailures(sheets).slice(0, 8)).toEqual([])
   })
 
-  it('measures what it says: with the inks of the tokens alone, « Sable » and « Jaune » fail in the dark appearance, bare and on a tile', () => {
+  it('measures what it says: with the inks of the old window, the empty page fails in the light appearance and a tile on white chosen in dark', () => {
     // What the window gave before it measured its theme: no ink of its own for the space, and the --muted of the old themeVars.
     const before = (theme: SpaceTheme, scheme: Scheme): Record<string, string> => {
       const { '--text-on-space': _text, '--text-on-space-2': _secondary, '--text-on-tile-2': _tile, '--glyph-on-space': _glyph, ...rest } = themeVars(theme, scheme)
       return { ...rest, '--muted': scheme === 'dark' ? 'rgb(241 241 245 / 0.6)' : 'rgb(28 28 34 / 0.62)' }
     }
     const lines = spaceFailures(sheets, before).join('\n')
-    // The title of a sleeping tab used to be the secondary ink and failed there; it is the text of the space now (spec § 5.2), which reads: the secondary ink is measured on « Aujourd’hui ».
-    expect(lines).toMatch(/« Aujourd’hui » on #[0-9a-f]{6} \(sand, dark\)/)
-    expect(lines).toMatch(/« Aujourd’hui » on #[0-9a-f]{6} \(yellow, dark\)/)
-    expect(lines).toMatch(/name of a favourite on its tile on #[0-9a-f]{6} \(yellow, dark\)/)
+    // On the flat colour of the space (§ 18.3) the old --muted of the light appearance is under 4.5:1 on most tints, and a tile laid on white chosen in dark asks more than the tokens.
     expect(lines).toMatch(/text of the empty page on #[0-9a-f]{6} \(night, light\)/)
-    expect(lines).toMatch(/address of the mini window on #[0-9a-f]{6} \(sand, dark\)/)
+    expect(lines).toMatch(/text of the empty page on #[0-9a-f]{6} \(default, light\)/)
+    expect(lines).toMatch(/name of a favourite on its tile on #[0-9a-f]{6} \(#ffffff alone, dark\)/)
   })
 
   it('measures what it says: a sheet that goes back to the grey of a help text, to the bare ink on a tile or to the fixed greys of the mini window fails', () => {

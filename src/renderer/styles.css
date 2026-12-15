@@ -15,7 +15,8 @@ button:disabled { opacity: 0.35; cursor: default; }
   display: flex;
   height: 100%;
   color: var(--text);
-  background: var(--bg-gradient, var(--surface-2));
+  /* The flat colour of the space (§ 18.3), which App.tsx sets from its theme; the window ground until it is. */
+  background: var(--espace, var(--fenetre));
 }
 .shell.light { color-scheme: light; }
 /* The border of the window around the page is 10 px unless Réglages › Apparence changed it (--window-border). */
@@ -23,7 +24,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 
 /* A window with a material behind it (Réglages › Apparence): the space colours are drawn translucent, on a layer of their own. */
 .shell.translucent { background: none; isolation: isolate; }
-.shell.translucent::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bg-gradient, var(--surface-2)); opacity: var(--window-alpha, 1); pointer-events: none; }
+.shell.translucent::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--espace, var(--fenetre)); opacity: var(--window-alpha, 1); pointer-events: none; }
 /* A hairline around the page card, in the border of the window (under the native page, so only its outside shows). */
 .shell.outlined .stage::before { content: ''; position: absolute; inset: 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--card-outline, transparent); pointer-events: none; }
 .shell.outlined .stage.with-toolbar::before { top: -32px; }

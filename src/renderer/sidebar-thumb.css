@@ -1,9 +1,9 @@
 /*
- * The drawing of the sidebar (SidebarThumb.tsx): the gradient, the ink and the tiles come from the theme it is given (inline, from shared/theme.ts), so the
+ * The drawing of the sidebar (SidebarThumb.tsx): the flat colour of the space (§ 18.3), the ink and the tiles come from the theme it is given (inline, from shared/theme.ts), so the
  * values below are only the ones it has before it has a theme. A picture of the sidebar, 11 px at the smallest.
  */
 .sb-thumb {
-  --th-bg: linear-gradient(155deg, var(--space-a), var(--space-b));
+  --th-bg: var(--espace, var(--fenetre));
   --th-ink: var(--text-on-space);
   --th-tile: var(--tile);
   --th-sel: var(--tile-active);

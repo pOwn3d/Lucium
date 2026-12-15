@@ -44,7 +44,8 @@ function assertSafeVars(vars: Record<string, string>, palette: Record<string, st
   const constants = new Set(Object.values(themeVars(defaultTheme(), appearance)).filter((v) => !v.startsWith('linear-gradient') && !v.startsWith('url(')))
   const textures = new Set(['none', ...(['grain', 'fine', 'coarse'] as const).map((o) => noiseImage(o)!)])
   for (const [name, value] of Object.entries(vars)) {
-    if (name === '--bg-gradient') expect(value).toMatch(/^linear-gradient\(\d{1,3}deg(, #[0-9a-f]{6}){2,3}\)$/)
+    // The flat colour of the space (§ 18.3): one colour, nothing else.
+    if (name === '--bg-gradient') expect(value).toMatch(/^#[0-9a-f]{6}$/)
     else if (name === '--hue') expect(value).toMatch(/^\d{1,3}$/)
     else if (name === '--grain-opacity') expect(value).toMatch(/^\d(\.\d{1,3})?$/)
     else if (name === '--grain-image') expect(textures.has(value), name).toBe(true)
@@ -309,6 +310,7 @@ describe('hostile input', () => {
     const palette = pagePaletteVars(defaultTheme(), 'dark')
     expect(() => assertSafeVars(vars, palette, 'dark')).not.toThrow()
     expect(() => assertSafeVars({ ...vars, '--bg-gradient': 'linear-gradient(155deg, #ff0000, url(https://evil.example/x))' }, palette, 'dark')).toThrow()
+    expect(() => assertSafeVars({ ...vars, '--bg-gradient': '#ff0000;}body{display:none' }, palette, 'dark')).toThrow()
     expect(() => assertSafeVars({ ...vars, '--text': '#fff;}body{display:none' }, palette, 'dark')).toThrow()
     expect(() => assertSafeVars({ ...vars, '--text-on-space': '#fff;}body{display:none' }, palette, 'dark')).toThrow()
     expect(() => assertSafeVars({ ...vars, '--muted': 'rgb(0 0 0 / 0.5);}body{display:none' }, palette, 'dark')).toThrow()

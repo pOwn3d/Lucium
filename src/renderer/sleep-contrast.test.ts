@@ -9,7 +9,7 @@ import tokensCss from './tokens.css?raw'
 import { AA_TEXT, compositeOver, contrastRatio, parseColor, type Rgba } from '@shared/contrast'
 import { colorOf, tokenValues, type Scheme } from '@shared/design-tokens'
 import { presetTheme } from '@shared/space-creation'
-import { backgroundColors, themeVars } from '@shared/theme'
+import { spaceGround, themeVars } from '@shared/theme'
 import { NAMED_COLORS } from '@shared/theme-colors'
 
 /** The rules of the sheet, comments taken out, as `selector { declarations }`. */
@@ -80,7 +80,7 @@ describe('the title of a tab that sleeps', () => {
     expect(low).toEqual([])
   })
 
-  it('reaches 4.5:1 at rest on both ends of the background of every colour a space can be given by name, in both appearances', () => {
+  it('reaches 4.5:1 at rest on the flat colour of every colour a space can be given by name, in both appearances', () => {
     const measured: string[] = []
     const low: string[] = []
     for (const appearance of ['light', 'dark'] as const) {
@@ -88,14 +88,15 @@ describe('the title of a tab that sleeps', () => {
         const theme = presetTheme(color.hex)
         // What `--sb-text` is on the shell of a window that wears this theme.
         const ink = themeVars(theme, appearance)['--text-on-space']!
-        for (const ground of backgroundColors(theme, appearance)) {
+        for (const ground of [spaceGround(theme, appearance)]) {
           const ratio = contrastRatio(ink, ground)
           measured.push(`${appearance} ${color.id}`)
           if (ratio < AA_TEXT) low.push(`${color.id}, ${appearance}: ${ink} on ${ground} is ${ratio.toFixed(2)}:1`)
         }
       }
     }
-    expect(measured.length).toBe(NAMED_COLORS.length * 2 * 2)
+    // One flat colour per space and appearance (§ 18.3).
+    expect(measured.length).toBe(NAMED_COLORS.length * 2)
     expect(low).toEqual([])
   })
 
@@ -145,14 +146,14 @@ describe('the title of a tab under the pointer', () => {
     expect(low).toEqual([])
   })
 
-  it('reaches 4.5:1 on both ends of the background of every colour a space can be given by name, in both appearances, « Sable » in dark included', () => {
+  it('reaches 4.5:1 on the flat colour of every colour a space can be given by name, in both appearances, « Sable » in dark included', () => {
     const measured: string[] = []
     const low: string[] = []
     const before: string[] = []
     for (const appearance of ['light', 'dark'] as const) {
       for (const color of NAMED_COLORS) {
         const vars = themeVars(presetTheme(color.hex), appearance)
-        for (const ground of backgroundColors(presetTheme(color.hex), appearance)) {
+        for (const ground of [spaceGround(presetTheme(color.hex), appearance)]) {
           const ratio = underThePointer(vars['--text-on-tile-hover']!, ground, appearance)
           measured.push(`${appearance} ${color.id}`)
           if (ratio < AA_TEXT) low.push(`${color.id}, ${appearance}: ${vars['--text-on-tile-hover']} on ${ground} under the pointer is ${ratio.toFixed(2)}:1`)
@@ -160,22 +161,23 @@ describe('the title of a tab under the pointer', () => {
         }
       }
     }
-    expect(measured.length).toBe(NAMED_COLORS.length * 2 * 2)
+    // One flat colour per space and appearance (§ 18.3).
+    expect(measured.length).toBe(NAMED_COLORS.length * 2)
     expect(low).toEqual([])
-    // With the text of the rest of the sidebar, « Sable » fell short in dark.
-    expect(before).toContain('sand, dark')
+    // On the flat colour the text of the rest of the sidebar reads under the pointer too: the hovered row has nothing to change.
+    expect(before).toEqual([])
   })
 
-  it('changes the text only where it has to: a colour where the text of the space reads keeps it, « Sable » in dark takes the plain white', () => {
+  it('changes the text only where it has to: a colour where the text of the space reads keeps it, « Sable » in dark included', () => {
     for (const appearance of ['light', 'dark'] as const) {
       for (const color of NAMED_COLORS) {
         const theme = presetTheme(color.hex)
         const vars = themeVars(theme, appearance)
-        const reads = backgroundColors(theme, appearance).every((ground) => underThePointer(vars['--text-on-space']!, ground, appearance) >= AA_TEXT + 0.05)
+        const reads = [spaceGround(theme, appearance)].every((ground) => underThePointer(vars['--text-on-space']!, ground, appearance) >= AA_TEXT + 0.05)
         if (reads) expect(vars['--text-on-tile-hover'], `${color.id}, ${appearance}`).toBe(vars['--text-on-space'])
       }
     }
     const sand = themeVars(presetTheme(NAMED_COLORS.find((color) => color.id === 'sand')!.hex), 'dark')
-    expect(sand).toMatchObject({ '--text-on-space': '#f1f2f6', '--text-on-tile-hover': '#ffffff' })
+    expect(sand).toMatchObject({ '--text-on-space': '#f1f2f6', '--text-on-tile-hover': '#f1f2f6' })
   })
 })

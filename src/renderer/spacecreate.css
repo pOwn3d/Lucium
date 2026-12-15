@@ -10,7 +10,7 @@
 
 /* preview: a slice of the sidebar painted with the theme being chosen */
 .spacecreate .spacecreate-preview {
-  --th-bg: linear-gradient(155deg, var(--space-a), var(--space-b));
+  --th-bg: var(--espace, var(--fenetre));
   --th-ink: var(--text-on-space);
   --th-tile: var(--tile);
   display: flex; flex-direction: column; gap: 8px; min-height: 78px; padding: 12px 14px; border-radius: var(--r-m); overflow: hidden;
