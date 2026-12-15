@@ -35,9 +35,9 @@ button:disabled { opacity: 0.35; cursor: default; }
 .floating-away .call-away-sub { color: var(--text-2); max-width: 46ch; }
 .floating-away .call-away-fine { color: var(--text-2); font-size: var(--t-s); }
 .floating-away-actions { display: flex; gap: var(--sp-2); justify-content: center; }
-.floating-away-actions button { min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
-.floating-away-actions button:hover { background: var(--tile-hover); }
-.floating-away-actions button:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 2px; }
+.floating-away-actions button:not(.lu-btn) { min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
+.floating-away-actions button:not(.lu-btn):hover { background: var(--tile-hover); }
+.floating-away-actions button:not(.lu-btn):focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 2px; }
 
 /* « Aperçu mobile »: beside the phone, in what the page leaves of the card. `--phone-width` follows the zoom of the page and of the interface
    (PhoneNote.tsx). A narrow side closes the paddings up; too narrow for the words of the button, the note says nothing at all (the menu

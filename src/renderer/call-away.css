@@ -2,5 +2,5 @@
 .floating-away:has(.lu-empty) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-1); }
 .floating-away .lu-empty { height: auto; }
 .floating-away .lu-empty p { color: var(--texte-2); }
-.floating-away .floating-away-actions { display: flex; gap: var(--e-2); justify-content: center; margin-top: var(--e-2); }
+.floating-away .floating-away-actions { display: flex; flex-wrap: wrap; gap: var(--e-2); justify-content: center; margin-top: var(--e-2); }
 .floating-away .call-away-fine { margin: 0; max-width: 46ch; font-size: var(--t-aide); color: var(--texte-3); }
