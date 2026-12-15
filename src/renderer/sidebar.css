@@ -76,12 +76,15 @@
 .sidebar .url-pill { flex: 1; min-width: 0; text-align: left; padding: 7px 10px; border-radius: 9px; background: var(--tile); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sidebar .url-pill:hover { background: var(--tile-hover); }
 
-/* ---- favourites: 4 tiles of 70 x 47, 8 px apart vertically; no hover effect ---- */
+/* ---- favourites: 4 tiles of 70 x 47, 8 px apart vertically; under the pointer the tile takes the wash of a row (no button: the menu is the right click) ---- */
 .sidebar .favorites { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 8.667px; margin: 8px 9px 8px 8px; }
 .sidebar .favorite { position: relative; height: 47px; border-radius: 12px; background: var(--sb-tile); display: grid; place-items: center; }
 .sidebar .favorite .favicon { width: 18px; height: 18px; }
 /* The tile of a favourite whose page is on screen. */
 .sidebar .favorite.active { background: var(--row-active); }
+/* Under the pointer: the wash of a row. The tile on screen keeps its own ground, and the name written under the icon (setting `favoriteNames`) takes the ink measured on that wash. */
+.sidebar .favorite:not(.active):hover { background: var(--tile-hover); }
+.sidebar .favorites.named .favorite:not(.active):hover .favorite-name { color: var(--sb-dim-hover); }
 /* The name of a favourite: a bubble that shows at once on the pointer and on the focus (the native one waited a second and a half), or, with the setting
    `favoriteNames`, under the icon on a taller tile (70 x 58). Its width is kept: a long title is cut with an ellipsis, never wider than the sidebar. */
 .sidebar .favorite-name {
@@ -112,8 +115,9 @@
 .sidebar .space-header-button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 .sidebar .space-header-chevron { flex: none; margin-left: 4px; color: var(--sb-glyph); }
 
-/* "Aujourd’hui · 5" and "Tout archiver", where the line between the pinned tabs and Today was: the count and the way to empty Today are always in view. */
-.sidebar .today-head { display: flex; align-items: center; gap: var(--sp-2); height: 32px; margin: var(--sp-1) 0 0; padding: 0 9px; color: var(--sb-dim); font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.05em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+/* "Aujourd’hui · 5" and "Tout archiver", where the line between the pinned tabs and Today was: the count and the way to empty Today are always in view.
+   The title of a group is 12 px semi-bold in the ordinary case (the spec, § 2 and § 5.1: no more spaced capitals). */
+.sidebar .today-head { display: flex; align-items: center; gap: var(--sp-2); height: 32px; margin: var(--sp-1) 0 0; padding: 0 9px; color: var(--sb-dim); font-size: var(--t-s); font-weight: var(--w-semibold); font-variant-numeric: tabular-nums; }
 .sidebar .today-all { display: inline-flex; align-items: center; gap: var(--sp-1); margin-left: auto; min-height: var(--target); padding: 0 var(--sp-2); border-radius: 6px; color: var(--sb-dim); font: var(--w-semibold) var(--t-s) / 1 var(--font); letter-spacing: 0; text-transform: none; }
 .sidebar .today-all:hover { background: var(--tile-hover); color: var(--text-on-space); }
 /* "Ranger les onglets…": a small icon button before "Tout archiver" (it takes the push to the right, "Tout archiver" then follows it). */
@@ -135,6 +139,12 @@
 }
 .sidebar .tab:hover { background: var(--tile-hover); }
 .sidebar .tab.active { background: var(--row-active); }
+/* A pinned tab on screen is raised, not washed: the surface of the theme, a ring and a soft shadow, the title in semi-bold. The tabs of Today keep the wash above.
+   Its inks are those of that surface (the roles of the space are measured on the background of the space, not on this one). */
+.sidebar .tab.pinned.active:not(.private-tab) {
+  --sb-text: var(--text); --text-on-space: var(--text); --sb-dim: var(--text-2); --sb-glyph: var(--text-2);
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--text-on-space-2), var(--shadow-s); font-weight: var(--w-semibold);
+}
 /* A tab that is asleep is dimmed, its icon and its title only: the row (hover, buttons) stays as it is. The title takes the secondary text of the
    space, not an opacity laid over it afterwards (55 % of the text gave 3.1:1 in light). That text reads at 4.5:1 at least on the background of
    the space, whatever colour the space was given (shared/theme.ts raises it where needed; theme.test.ts measures it). Under the pointer the row
@@ -272,9 +282,18 @@
 .sidebar .new-tab:hover { background: var(--tile-hover); color: var(--text-on-space); }
 .sidebar .new-tab-key { margin-left: auto; font: var(--w-regular) var(--t-s) / 1 var(--font); letter-spacing: 0.04em; color: var(--sb-dim); }
 
-/* ---- folders: the state is the icon (no chevron); what is inside is 16 px deeper; the body slides in about 0.2 s, without fading ---- */
+/* ---- folders: the state is the icon (no chevron); what is inside is 26 px deeper (the spec, § 5.1: the icons of the rows line up under the name of the folder: 18 px of icon and 8 of gap); the body slides in about 0.2 s, without fading ---- */
 .sidebar .folder-title { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; margin: 2px 0 3px; padding: 0 9px; border-radius: 10px; text-align: left; color: var(--sb-text); font-size: 14px; font-weight: var(--w-regular); line-height: 19px; }
 .sidebar .folder-title:hover { background: var(--tile-hover); }
+/* The ring of the keyboard is the token's, inside the row (the scroll area would cut one outside it), not the one of Chromium. */
+.sidebar .folder-title:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+/* An open folder is one tinted block: its row and what it holds. The secondary ink of what is inside is the one measured on a tile. */
+.sidebar .folder:has(> .folder-title.open) { --sb-dim: var(--sb-dim-tile); background: var(--tile); border-radius: 10px; padding: 0 4px 2px; }
+/* The number of links, at the end of the row, open or closed. Its words for a screen reader are in the row (`.folder-count-words`), out of sight. */
+.sidebar .folder-count { flex: none; margin-left: auto; font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--sb-dim); }
+.sidebar .folder-title.open .folder-count { color: var(--sb-dim-tile); }
+.sidebar .folder-title:hover .folder-count { color: var(--sb-dim-hover); }
+.sidebar .folder-count-words { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .sidebar .folder-icon { flex: none; width: 18px; height: 18px; display: grid; place-items: center; overflow: visible; }
 .sidebar .folder-emoji { font-size: 15px; line-height: 18px; }
 .sidebar .folder-glyph { display: block; flex: none; transform: translateY(-1px); }
@@ -282,7 +301,7 @@
 .sidebar .folder-asleep { flex: none; display: inline-flex; color: var(--sb-dim); opacity: 0.8; }
 .sidebar .folder-name { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar .folder-input { flex: 1; min-width: 0; height: 24px; margin: 0 -4px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--tile-hover); color: var(--text-on-space); font: inherit; outline: 0; user-select: text; }
-.sidebar .folder-body { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); margin-left: 16px; transition: grid-template-rows 0.2s cubic-bezier(0.3, 0.3, 0.5, 1); }
+.sidebar .folder-body { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); margin-left: 26px; transition: grid-template-rows 0.2s cubic-bezier(0.3, 0.3, 0.5, 1); }
 .sidebar .folder-body.expanded { grid-template-rows: 1fr; }
 /* minmax(0, 1fr) above: an `auto` grid column takes the min-content width of a nowrap title, widens the list and shifts it sideways when a folder opens. */
 .sidebar .folder-body-inner { min-height: 0; min-width: 0; overflow: hidden; }

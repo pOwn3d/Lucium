@@ -31,8 +31,39 @@ const ui: SidebarUi = {
   hoverEnd: () => undefined
 }
 
-const markup = (folder: Folder): string => renderToStaticMarkup(createElement(SidebarUiContext.Provider, { value: ui }, createElement(FolderBlock, { folder, first: true, children: null })))
+const markup = (folder: Folder, count?: number): string =>
+  renderToStaticMarkup(createElement(SidebarUiContext.Provider, { value: ui }, createElement(FolderBlock, { folder, first: true, children: null, ...(count === undefined ? {} : { count }) })))
 const base: Folder = { id: 'f1', spaceId: 's1', name: 'Anciens sites', collapsed: true }
+
+describe('the number of links of a folder', () => {
+  it('is written at the end of the row, open or closed, as a bare digit for the eye and a sentence for a screen reader', () => {
+    for (const collapsed of [true, false]) {
+      const html = markup({ ...base, collapsed }, 12)
+      expect(html, String(collapsed)).toContain('<span class="folder-count" aria-hidden="true">12</span>')
+      expect(html, String(collapsed)).toContain('<span class="folder-count-words">12 liens</span>')
+      // After the name, so that the row reads « Anciens sites, 12 liens ».
+      expect(html.indexOf('folder-name'), String(collapsed)).toBeLessThan(html.indexOf('folder-count'))
+    }
+  })
+
+  it('is said in the singular for one link, and for none a folder says so too', () => {
+    expect(markup(base, 1)).toContain('<span class="folder-count-words">1 lien</span>')
+    expect(markup(base, 0)).toContain('<span class="folder-count" aria-hidden="true">0</span>')
+  })
+
+  it('is said in English and in Spanish, with the one / other forms of each', () => {
+    setLanguage('en')
+    expect(markup(base, 1)).toContain('<span class="folder-count-words">1 link</span>')
+    expect(markup(base, 3)).toContain('<span class="folder-count-words">3 links</span>')
+    setLanguage('es')
+    expect(markup(base, 1)).toContain('<span class="folder-count-words">1 enlace</span>')
+    expect(markup(base, 3)).toContain('<span class="folder-count-words">3 enlaces</span>')
+  })
+
+  it('is not written when the row is given no count', () => {
+    expect(markup(base)).not.toContain('folder-count')
+  })
+})
 
 describe('the row of a folder', () => {
   it('carries a moon with its words when the folder is never woken by itself', () => {

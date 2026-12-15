@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { tabName, type RuntimeState, type SidebarState, type TabItem, type TabRuntime } from '@shared/model'
 import { MEDIA_PLAYER, isPlaying, mediaLabels, nextPlaybackRate, rateText, tabRate, tabVolume, thumbLeft, volumeAt, type MediaCommand, type MediaRequest } from '@shared/media-player'
+import { hostOf } from '@shared/url'
 import { api } from './api'
 import { Favicon } from './SidebarRows'
 import { hideTooltip, tipProps } from './tooltip'
@@ -199,6 +200,9 @@ export function MediaPlayer({ tab, info }: { tab: TabItem; info: TabRuntime | un
   return (
     <div
       className={`media-player ${state}`}
+      // The bar is named for a screen reader as the spec asks (§ 18.4): « Lecteur : Atelier musique, exemple.fr ».
+      role="group"
+      aria-label={t('media-player.lecteur-title-site', { title: tabName(tab), site: hostOf(tab.url) || tab.url })}
       data-media-player={tab.id}
       data-state={state}
       data-playing={playing && !muted ? 'true' : 'false'}

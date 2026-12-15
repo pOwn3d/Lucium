@@ -31,6 +31,8 @@ const SURFACES: Record<string, { selector: string; does: RegExp }> = {
   'the edge of the find bar': { selector: '.fb', does: EDGE },
   'the edge of the Glance': { selector: '.pk-card', does: EDGE },
   'the edge of the mini window': { selector: 'body.little .la-header', does: EDGE },
+  // The ring of the media player is a shadow (it follows the theme now), which forced colours drop.
+  'the edge of the media player': { selector: '.media-player .mp-clip', does: EDGE },
   'the mark of a selected row of the sidebar': { selector: '.sidebar .tab.active', does: MARK },
   'the mark of the page of Settings that is shown': { selector: ".settings-cat[aria-current='page']", does: MARK },
   'the mark of the result chosen in the command bar': { selector: '.results li.selected', does: /background:\s*Highlight/ },

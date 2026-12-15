@@ -308,6 +308,10 @@ const spaceParts = (s: SpaceSheets): readonly SpacePart[] => [
   { name: 'title of a group of Today (« Onglets privés »)', ink: () => color(s.sidebar, '.sidebar .today-group'), min: AA_TEXT },
   { name: '« Nouvel onglet »', ink: () => color(s.sidebar, '.sidebar .new-tab'), min: AA_TEXT },
   { name: 'name of a favourite on its tile', ink: () => color(s.sidebar, '.sidebar .favorites.named .favorite-name'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .favorite', 'background') },
+  { name: 'name of a favourite under the pointer', ink: () => color(s.sidebar, '.sidebar .favorites.named .favorite:not(.active):hover .favorite-name'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .favorite:not(.active):hover', 'background') },
+  { name: 'number of links of a closed folder', ink: () => color(s.sidebar, '.sidebar .folder-count'), min: AA_TEXT },
+  { name: 'number of links of an open folder, on its tinted block', ink: () => color(s.sidebar, '.sidebar .folder-title.open .folder-count'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .folder:has(> .folder-title.open)', 'background') },
+  { name: 'number of links of a folder under the pointer', ink: () => color(s.sidebar, '.sidebar .folder-title:hover .folder-count'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .folder-title:hover', 'background') },
   { name: 'note of a private window', ink: () => color(s.sidebar, '.sidebar .private-note'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .private-note', 'background') },
   { name: 'text of the empty page', ink: () => color(s.styles, '.empty'), min: AA_TEXT },
   { name: 'layout bar of a split view', ink: () => color(s.splitBar, '.split-bar'), min: AA_TEXT, wash: (scheme) => (scheme === 'light' ? declared(s.splitBar, '.shell.light .split-bar', 'background') : declared(s.splitBar, '.split-bar', 'background')) },
@@ -381,7 +385,7 @@ describe('what is written on the background of a space, whatever colour the spac
 
     const favourite = spaceFailures({ ...sheets, sidebar: swap(sidebarCss, '--sb-dim-tile: var(--text-on-tile-2);', '--sb-dim-tile: var(--text-on-space-2);') })
     expect(favourite.length).toBeGreaterThan(0)
-    for (const line of favourite) expect(line).toMatch(/^(name of a favourite on its tile|note of a private window)/)
+    for (const line of favourite) expect(line).toMatch(/^(name of a favourite on its tile|note of a private window|number of links of an open folder)/)
 
     const bar = spaceFailures({ ...sheets, splitBar: swap(splitBarCss, 'border: 1px solid var(--fixed-ffffff-14); color: var(--text-on-tile-2);', 'border: 1px solid var(--fixed-ffffff-14); color: var(--muted);') })
     expect(bar.length).toBeGreaterThan(0)

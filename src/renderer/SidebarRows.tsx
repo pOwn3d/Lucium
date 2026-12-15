@@ -241,7 +241,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   const aux = !!(info?.audible || info?.muted) || info?.capturedBy !== undefined || away || frozen
   // Compact mode: the tab on screen is the address (its title is a click away in the menu: Renommer…).
   const address = active ? ui.compact : undefined
-  const classes = ['tab', tree && tree.depth > 0 && 'tree-child', address && 'address', aux && 'has-aux', tab.private && 'private-tab tk-dark', active && 'active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
+  const classes = ['tab', tree && tree.depth > 0 && 'tree-child', address && 'address', aux && 'has-aux', tab.private && 'private-tab tk-dark', tab.pinned && 'pinned', active && 'active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
   // « Actualiser tous les onglets » marks the rows it covers: to come (a quiet ring), under way (the loading ring, from the start of its turn), and
   // « Actualisé » a moment after (a sleeping tab is asleep again by then: the mark is what says it was reloaded). Not on a page still loading or that failed.
   const reloadMark = runtime.reloadMarks?.[tab.id]
@@ -674,7 +674,7 @@ function FolderMark({ folder }: { folder: Folder }) {
 }
 
 /** A folder: its row (the state is the icon, no chevron), then its tabs and the folders inside it, 16 px deeper. */
-export function FolderBlock({ folder, first, side, children }: { folder: Folder; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; children: ReactNode }) {
+export function FolderBlock({ folder, first, side, count, children }: { folder: Folder; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; children: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const act = api()
   const ui = useSidebarUi()
@@ -723,6 +723,15 @@ export function FolderBlock({ folder, first, side, children }: { folder: Folder;
             <span className="folder-asleep" role="img" title={t('sidebar.dossier-endormi')} aria-label={t('sidebar.dossier-endormi')}>
               <MoonGlyph size={13} />
             </span>
+          )}
+          {/* The number is drawn small and dimmed; a screen reader hears the sentence (« 3 liens ») after the name, not a bare digit. */}
+          {count !== undefined && (
+            <>
+              <span className="folder-count" aria-hidden="true">
+                {count}
+              </span>
+              <span className="folder-count-words">{tp('sidebar.dossier-liens-count', count)}</span>
+            </>
           )}
         </button>
       )}

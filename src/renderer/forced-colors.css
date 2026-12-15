@@ -13,6 +13,7 @@
   .fb,
   .pk-card,
   .lp,
+  .media-player .mp-clip,
   body.little .la-header { outline: 1px solid CanvasText; outline-offset: -1px; }
 
   /* Selected and current states: a frame, since a fill is not shown. */
