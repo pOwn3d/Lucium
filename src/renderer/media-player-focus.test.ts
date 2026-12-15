@@ -6,7 +6,7 @@ import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import type { TabItem } from '@shared/model'
-import { expandedElements, rendersOf, type Element } from './render.test-support'
+import { elementsOf, expandedElements, rendersOf, type Element } from './render.test-support'
 
 vi.mock('./api', () => ({ api: () => new Proxy({}, { get: () => () => undefined }), useSnapshot: () => null }))
 
@@ -82,7 +82,8 @@ describe('the bar of a tab that plays, from the keyboard', () => {
 
 // The spec (§ 18.4): a screen reader reaches the bar as « Lecteur : {titre}, {site} », then its buttons, each with its own name.
 describe('the name of the bar for a screen reader', () => {
-  const bar = (): Element => expandedElements(createElement(MediaPlayer, { tab, info: info as never })).find((element) => element.props['data-media-player'] === 't')!
+  // Drawn inside a render (elementsOf): the bar keeps state of its own since § 18.4, which a component called outside one cannot.
+  const bar = (): Element => elementsOf(createElement(MediaPlayer, { tab, info: info as never })).find((element) => element.props['data-media-player'] === 't')!
 
   it('is a group that says the player, the tab and its site', () => {
     expect(bar().props['role']).toBe('group')
