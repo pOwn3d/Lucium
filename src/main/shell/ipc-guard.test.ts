@@ -413,6 +413,10 @@ describe('the door of a window while a space is locked', () => {
     [Channel.moveTabsToSpace, [['tab-1'], 'other-space']]
   ]
   const hides = (hidden: boolean): void => void (browser.self['namesLockedTarget'] = () => hidden)
+  // A page behind « Précédent »: since the menus of the redesign, an empty list opens no menu at all (context-menus.ts), so the request for a tab
+  // that shows would do nothing either and the refusal could not be told from it.
+  beforeEach(() => void (browser.self['navigationHistory'] = () => [{ index: 0, url: 'https://before.example/', title: 'Avant' }]))
+  afterEach(() => void (browser.self['navigationHistory'] = () => []))
 
   it.each(requests)('%s does nothing when it names what the lock hides: the interface never saw it', async (channel, args) => {
     // The menu of a tab draws its icons, which the fake Electron does not have: what it says of them is not the subject.
