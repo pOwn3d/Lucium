@@ -54,18 +54,12 @@ export function shimArgsWithin(value: unknown, size: number, nodesMax: number = 
     else {
       if (depth >= SHIM_ARGS_DEPTH_MAX) return 'depth'
       seen.add(item)
+      // An array longer than the values still allowed cannot be within: refused at once, instead of listing its keys (a list of twenty million items made gigabytes of them).
+      if (Array.isArray(item) && item.length > nodesMax - nodes) return 'size'
       if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) left -= item.byteLength
       else if (item instanceof Map) for (const [key, entry] of item) stack.push([key, depth + 1], [entry, depth + 1])
       else if (item instanceof Set) for (const entry of item) stack.push([entry, depth + 1])
       else if (item instanceof Blob) left -= item.size
-      else if (Array.isArray(item)) {
-        // An array longer than the values still allowed cannot be within: refused at once, instead of listing its keys (a list of twenty million items made gigabytes of them).
-        if (item.length > nodesMax - nodes) return 'size'
-        for (let index = 0; index < item.length; index++) {
-          left -= String(index).length
-          stack.push([item[index], depth + 1])
-        }
-      }
       else
         for (const key of Object.keys(item)) {
           left -= key.length

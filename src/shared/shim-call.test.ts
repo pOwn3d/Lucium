@@ -51,6 +51,24 @@ describe('the size of the arguments of a call', () => {
     expect(readShimRequest('id', 'storage', 'set', [half, half])).toBe('the arguments are too large')
   })
 
+  it('counts a property a list carries besides its items (this fails if only the indexes of a list are counted)', () => {
+    // The structured clone keeps such a property: it reaches the main process with the list.
+    const list: unknown[] & { payload?: string } = []
+    list.payload = 'x'.repeat(SHIM_ARGS_SIZE_MAX + 1)
+    expect(structuredClone(list).payload).toHaveLength(SHIM_ARGS_SIZE_MAX + 1)
+    expect(readShimRequest('abc', 'storage', 'set', [list])).toBe('the arguments are too large')
+  })
+
+  it('counts an ordinary dense list as the keys and the values it holds, to the unit', () => {
+    // Twelve items of two characters: 24 for the values, 14 for the keys "0" to "11".
+    const list = new Array<string>(12).fill('ab')
+    expect(shimArgsWithin(list, 38)).toBe('ok')
+    expect(shimArgsWithin(list, 37)).toBe('size')
+    // The list and its twelve items are thirteen values.
+    expect(shimArgsWithin(list, 38, 13)).toBe('ok')
+    expect(shimArgsWithin(list, 38, 12)).toBe('size')
+  })
+
   it('gives more room to the APIs that carry rules or code, and still a bound', () => {
     const rules = 'x'.repeat(SHIM_ARGS_SIZE_MAX * 2)
     for (const api of ['declarativeNetRequest', 'userScripts', 'scripting', 'nativeMessaging', 'clipboard']) {
