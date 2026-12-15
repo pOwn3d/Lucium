@@ -153,8 +153,7 @@ function LittleArc() {
 
         <div className="la-open">
           <button className="la-open-main" title={space ? t('littlearc.ouvrir-dans-name-o', { name: space.name }) : t('littlearc.ouvrir-dans-la-fenetre-principale-o')} onClick={openHere}>
-            <span className="la-open-label">{t('littlearc.ouvrir-dans')}</span>
-            <span className="la-open-space">{space ? `${space.emoji} ${space.name}`.trim() : ''}</span>
+            <span className="la-open-label">{t('littlearc.ouvrir-dans-la-fenetre')}</span>
             <kbd>{commandPress('O', platformOf(snapshot?.platform))}</kbd>
           </button>
           <span className="la-open-sep" />

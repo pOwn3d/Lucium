@@ -80,6 +80,22 @@ describe('the mini window (spec 18.6)', () => {
     expect(rule(little, '.la-sq')).toMatch(/width: 24px; height: 24px/)
   })
 
+  it('has a 32 px header whose buttons are 24 px: the pill, its chevron and the pin', () => {
+    const header = readFileSync(new URL('./littlearc.tsx', import.meta.url), 'utf8')
+    expect(header).toContain('<header className="la-header" style={{ height: LITTLE_HEADER_HEIGHT }}>')
+    expect(rule(little, '.la-open')).toMatch(/height: 24px/)
+    expect(rule(little, '.la-open button')).toMatch(/height: 24px/)
+    expect(rule(little, '.la-pin')).toMatch(/width: 24px; height: 24px/)
+    // The field holds the 24 px buttons inside the 32 px header.
+    expect(rule(little, '.la-field')).toMatch(/height: 28px/)
+  })
+
+  it('names its main button « Ouvrir dans la fenêtre », the space it opens in being said by its tooltip', () => {
+    const header = readFileSync(new URL('./littlearc.tsx', import.meta.url), 'utf8')
+    expect(header).toContain("<span className=\"la-open-label\">{t('littlearc.ouvrir-dans-la-fenetre')}</span>")
+    expect(header).toContain("t('littlearc.ouvrir-dans-name-o', { name: space.name })")
+  })
+
   it('makes « Ouvrir dans » its main button: the accent and the ink laid on it', () => {
     const open = rule(little, '.la-open')
     expect(open).toMatch(/background: var\(--accent\)/)

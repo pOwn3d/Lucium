@@ -2704,7 +2704,7 @@ export const en: Record<MessageKey, string> = {
   'littlearc.jamais-archivee-automatiquement': 'Never archived automatically',
   'littlearc.modifier-le-delai': 'Change delay',
   'littlearc.onglets-ouverts': 'Open tabs',
-  'littlearc.ouvrir-dans': 'Open in',
+  'littlearc.ouvrir-dans-la-fenetre': 'Open in Window',
   'littlearc.ouvrir-dans-la-fenetre-principale-o': 'Open in Main Window (⌘O)',
   'littlearc.ouvrir-dans-name-o': 'Open in {name} (⌘O)',
   'littlearc.ouvrir-dans-un-onglet': 'Open in a Tab',

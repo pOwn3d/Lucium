@@ -2704,7 +2704,7 @@ export const es: Record<MessageKey, string> = {
   'littlearc.jamais-archivee-automatiquement': 'Nunca se archiva automáticamente',
   'littlearc.modifier-le-delai': 'Cambiar plazo',
   'littlearc.onglets-ouverts': 'Pestañas abiertas',
-  'littlearc.ouvrir-dans': 'Abrir en',
+  'littlearc.ouvrir-dans-la-fenetre': 'Abrir en la ventana',
   'littlearc.ouvrir-dans-la-fenetre-principale-o': 'Abrir en la ventana principal (⌘O)',
   'littlearc.ouvrir-dans-name-o': 'Abrir en {name} (⌘O)',
   'littlearc.ouvrir-dans-un-onglet': 'Abrir en una pestaña',

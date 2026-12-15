@@ -18,6 +18,7 @@ import { DrawnMenus, setDrawnMenus } from './drawn-menu'
 import { keyboardLayout } from './keyboard-layout'
 import { CallWindow } from './call-window'
 import { CALL_WINDOW_MIN } from '@shared/call-window'
+import { LITTLE_TRAFFIC_LIGHTS } from '@shared/little-window'
 import { LittleArc } from './little'
 import { electronDisplays, PanelScaling } from './panel-scaling'
 import { setTaskManagerOpener } from './resource-ipc'
@@ -74,7 +75,9 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
         resizable: !bar,
         show: false,
         backgroundColor: bar ? '#18171b' : '#17171c',
-        ...platform.windowFrame({ x: 12, y: 16 }),
+        // The window buttons in the middle of the 32 px header the window draws (shared/little-window.ts). Its corners and its shadow are the system's:
+        // a window with a title bar takes no radius of its own (`roundedCorners` only switches them off on a frameless one).
+        ...platform.windowFrame(LITTLE_TRAFFIC_LIGHTS),
         webPreferences
       })
       load(lw.webContents, { page: 'littlearc', query: bar ? { id, bar: '1' } : { id } })

@@ -1,6 +1,6 @@
 @import './palette.css';
 /*
- * The header of the mini window: 40 px tall, with the page's icon, title and
+ * The header of the mini window: 32 px tall (SPEC § 18.6), with the page's icon, title and
  * address, and a 28 px banner for the archiving delay under it (shared/ipc.ts: LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT).
  * Loaded after styles.css, which still holds the older `.little-*` rules: the la- prefix keeps them out of the way.
  */
@@ -21,12 +21,12 @@ body.little { background: var(--fixed-17171c); }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] .la.themed { --la-glyph: var(--text-on-space); --la-host: var(--text-on-space); }
 
-/* The header of the mini window: 40 px, the page's icon, title and address, "Ouvrir dans <espace>" and the pin "Garder ouvert". The
+/* The header of the mini window: 32 px, the page's icon, title and address, « Ouvrir dans la fenêtre » and the pin "Garder ouvert". Its buttons are 24 px. The
    room on the left is the traffic lights'. The whole header drags the window; what can be clicked does not. */
 .la-header { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 calc(8px + var(--lights-room, 72px)); -webkit-app-region: drag; }
 .la-header button { -webkit-app-region: no-drag; color: inherit; }
 
-.la-field { position: relative; flex: 1; min-width: 96px; height: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 3px 0 8px; border-radius: 10px; background: var(--la-field); }
+.la-field { position: relative; flex: 1; min-width: 96px; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 2px 0 8px; border-radius: 8px; background: var(--la-field); }
 .la-field .wa-icon { width: 16px; height: 16px; border-radius: 4px; }
 .la-field .wa-icon.fallback { font-size: 9px; }
 /* Back, forward and reload close the field, before the copy button; reload only shows while the pointer is on the field (its place is kept, so that nothing moves). */
@@ -41,26 +41,25 @@ body.little { background: var(--fixed-17171c); }
 .la-title { min-width: 24px; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .la-host { min-width: 0; max-width: 40%; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--la-host); }
 
-/* "Open in <space>" is the main action of the window (spec 18.6): the accent of the space and the ink laid on it (--on-accent), the pair of every main button.
-   The main button and the "other spaces" chevron hover on their own. The pill is as wide as its words (the name of the space gives way). */
-.la-open { flex: none; max-width: 240px; min-width: 0; height: 32px; display: grid; grid-template-columns: minmax(0, 1fr) 1px 29px; border-radius: 10px; overflow: hidden; background: var(--accent); color: var(--on-accent); }
-.la-open button { height: 32px; }
-.la-open-main { display: flex; align-items: center; gap: 4px; padding: 0 8px 0 12px; min-width: 0; text-align: left; font-size: 13px; }
+/* « Ouvrir dans la fenêtre » is the main action of the window (spec 18.6): the accent of the space and the ink laid on it (--on-accent), the pair of every main
+   button; the space it opens in is said by its tooltip. The main button and the "other spaces" chevron hover on their own. The pill is as wide as its words. */
+.la-open { flex: none; max-width: 240px; min-width: 0; height: 24px; display: grid; grid-template-columns: minmax(0, 1fr) 1px 24px; border-radius: 6px; overflow: hidden; background: var(--accent); color: var(--on-accent); }
+.la-open button { height: 24px; }
+.la-open-main { display: flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; min-width: 0; text-align: left; font-size: 13px; }
 .la-open-main:hover, .la-open-more:hover { background: color-mix(in srgb, var(--on-accent) 14%, transparent); }
-.la-open-label { flex: none; font-weight: 400; }
-.la-open-space { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.la-open-main kbd { flex: none; margin-left: auto; padding: 0 5px; height: 18px; display: grid; place-items: center; border-radius: 4px; background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; font: 500 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+.la-open-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.la-open-main kbd { flex: none; margin-left: auto; padding: 0 5px; height: 16px; display: grid; place-items: center; border-radius: 4px; background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; font: 500 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
 .la-open-sep { background: color-mix(in srgb, var(--on-accent) 30%, transparent); }
 .la-open-more { display: grid; place-items: center; }
 .la-open button:focus-visible { outline: var(--focus-width) solid var(--on-accent); outline-offset: -3px; }
 
-/* A narrow window (the minimum is 480 px) gives the title the room of the words "Ouvrir dans": the button keeps the name of the space and the key. The address
+/* A narrow window (the minimum is 480 px) gives the title the room of the key: the button keeps its words, and its tooltip still says ⌘O. The address
    stays at every width: this header is the only place of the window that says whose page it is, and the title is the page's own words. */
 .la { container-type: inline-size; container-name: la; }
-@container la (max-width: 560px) { .la-open-label { display: none; } }
+@container la (max-width: 560px) { .la-open-main kbd { display: none; } }
 
-/* The pin "Garder ouvert": a 32 px square; pressed, it takes the soft accent of the tokens and its ink (the accent itself is the main button's). */
-.la-pin { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--la-field); color: var(--la-glyph); }
+/* The pin "Garder ouvert": a 24 px square; pressed, it takes the soft accent of the tokens and its ink (the accent itself is the main button's). */
+.la-pin { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: var(--la-field); color: var(--la-glyph); }
 .la-pin:hover { background: var(--la-hover); color: var(--la-fg); }
 .la-pin[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); }
 .la-pin:focus-visible { outline: 2px solid var(--fixed-ffffff-60); outline-offset: -2px; }

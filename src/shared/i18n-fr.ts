@@ -2708,7 +2708,7 @@ export const fr = {
   'littlearc.jamais-archivee-automatiquement': 'Jamais archivée automatiquement',
   'littlearc.modifier-le-delai': 'Modifier le délai',
   'littlearc.onglets-ouverts': 'Onglets ouverts',
-  'littlearc.ouvrir-dans': 'Ouvrir dans',
+  'littlearc.ouvrir-dans-la-fenetre': 'Ouvrir dans la fenêtre',
   'littlearc.ouvrir-dans-la-fenetre-principale-o': 'Ouvrir dans la fenêtre principale (⌘O)',
   'littlearc.ouvrir-dans-name-o': 'Ouvrir dans {name} (⌘O)',
   'littlearc.ouvrir-dans-un-onglet': 'Ouvrir dans un onglet',
