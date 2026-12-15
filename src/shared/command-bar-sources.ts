@@ -74,6 +74,7 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
     { kind: 'action', id: 'action:capture-full', label: t('cmd.capturer-la-page-entiere'), detail: actionDetail('capture-full', state, platform), action: 'capture-full' },
     { kind: 'action', id: 'action:archive', label: t('cmd.ouvrir-l-archive'), detail: actionDetail('archive', state, platform), action: 'archive' },
     { kind: 'action', id: 'action:site-info', label: t('cmd.infos-et-reglages-du-site'), detail: actionDetail('site-info', state, platform), action: 'site-info' },
+    ...copyAddressActions(state, platform),
     { kind: 'action', id: 'action:settings', label: t('cmd.reglages'), detail: actionDetail('settings', state, platform), action: 'settings' }
   )
   return list
@@ -111,6 +112,17 @@ export function readableActions(state: SidebarState, inPrivateWindow: boolean): 
       ? ([{ kind: 'action', id: 'action:readable-default', label: t('cmd.contraste-de-la-page-comme-les-autres-sites'), detail: t('cmd.action'), action: 'readable-default' }] satisfies Candidate[])
       : [])
   ]
+}
+
+/**
+ * "Copier l'adresse": the address of the tab on screen, as ⇧⌘C and the toolbar give it. Offered when typed, and only when the tab has an address to
+ * copy (not a blank tab). The candidate carries the address, so the bar copies it the way it copies the address of a line.
+ */
+export function copyAddressActions(state: SidebarState, platform: PlatformId | undefined): Candidate[] {
+  const tab = activeTab(state)
+  const url = tab?.url.trim() ?? ''
+  if (url === '' || url === 'about:blank') return []
+  return [{ kind: 'action', id: 'action:copy-address', label: t('cmd.copier-l-adresse'), detail: actionDetail('copy-address', state, platform), action: 'copy-address', url }]
 }
 
 /** "Enregistrer la page en Markdown" (whole page, one click) and "Exporter la page en Markdown" (the picker): offered when typed, and only with a web page on screen (the one kind the export reads). */

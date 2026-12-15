@@ -40,6 +40,7 @@ const ACTION_SHORTCUT: Partial<Record<CommandAction, string>> = {
   settings: 'settings',
   archive: 'archive',
   'site-info': 'siteInfo',
+  'copy-address': 'copyUrl',
   capture: 'captureVisible',
   'capture-full': 'captureFull',
   'capture-region': 'captureRegion',

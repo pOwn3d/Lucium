@@ -468,6 +468,11 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
         if (c.action === 'capture-full') return act.captureFullPage()
         if (c.action === 'capture') return act.captureVisible()
         if (c.action === 'site-info') return act.openOverlay({ panel: 'site' })
+        // As ⇧⌘C on a line: the bar stays and says the copy was made.
+        if (c.action === 'copy-address') {
+          if (c.url) copyRowAddress(c.url)
+          return
+        }
         if (c.action === 'create-shortcut' && c.url) return act.openOverlay({ panel: 'shortcut', url: c.url, title: hostOf(c.url) })
         if (c.action === 'clear-site-data') return act.openOverlay({ panel: 'sitedata' })
         if (c.action === 'export-markdown' || c.action === 'save-markdown') {

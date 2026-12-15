@@ -16,6 +16,7 @@ export type CommandAction =
   | 'settings'
   | 'archive'
   | 'site-info'
+  | 'copy-address'
   | 'create-shortcut'
   | 'capture'
   | 'capture-full'
