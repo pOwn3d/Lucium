@@ -106,6 +106,6 @@ Reste :
 - Les quatre rouges que ce lot avait laissés repassent le 15 décembre, et aucun n'était antérieur à la refonte (tous verts sur `origin/main`) :
   - `src/main/shared-exports.test.ts` : `siteRequest` n'avait plus d'appelant depuis la barre de volet de 28 px (carte 1699) ; elle est retirée, et les cas de `paneRightInset` passent dans `src/shared/frame-layout.test.ts`.
   - `src/main/engine-test-cuts.test.ts` : la lecture de `--smoke` de `own-windows-wiring.ts` (menus de page dessinés, refonte 4/10) est listée, et nommée dans `docs/architecture.md` (« Ce que le mode `--smoke` débranche »).
-  - `src/main/changelog-fragments.test.ts` : les lignes françaises de la palette d'annotation et de la barre de volet sont raccourcies pour tenir dans la feuille « Nouveautés ».
+  - `src/main/changelog-fragments.test.ts` : les lignes françaises de la palette d'annotation et de la barre de volet sont raccourcies pour tenir dans la feuille « Nouveautés » (le fragment `split-mini-contrast.md` l'est aussi, ajouté ensuite).
   - `src/renderer/settings-more.test.ts` : la mesure lit le titre d'un thème de « Fonctions en option » dans la tête de son repli (§ 18.10), comme `settings-paths.test.ts` ; elle échoue toujours si ce titre disparaît.
 - Non vérifié : les autres lecteurs de sources hors des fichiers lancés ; la suite complète n'a pas tourné.
