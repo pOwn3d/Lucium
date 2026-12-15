@@ -191,6 +191,7 @@ function Panel() {
             <Dialog
               name="sync-confirm"
               gravity="info"
+              focus="cancel"
               title={t(status.confirm.waiting ? 'sync.confirm-waiting-title' : 'sync.confirm-title')}
               cancelLabel={status.confirm.waiting ? undefined : t('sync.confirm-refuse')}
               confirmLabel={status.confirm.waiting ? t('sync.confirm-cancel') : t('sync.confirm-allow')}

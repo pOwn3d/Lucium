@@ -147,17 +147,20 @@ export interface DialogProps {
   /** A text, or a text with the key that answers it (a `<kbd>` after the words). */
   cancelLabel?: ReactNode
   confirmLabel: ReactNode
+  /** Where the focus starts. By default on "Cancel" when the dialog destroys (`danger`), else on the main action; `cancel` asks for the safe button when a stray Enter would grant something. */
+  focus?: 'cancel' | 'confirm'
   onCancel: () => void
   onConfirm: () => void
   children?: ReactNode
 }
 
 /** One question before an action that matters. When it destroys (`danger`), the focus starts on "Cancel". */
-export function Dialog({ gravity, name, title, from, cancelLabel, confirmLabel, onCancel, onConfirm, children }: DialogProps) {
+export function Dialog({ gravity, name, title, from, cancelLabel, confirmLabel, focus, onCancel, onConfirm, children }: DialogProps) {
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const textId = useId()
   const destroys = gravity === 'danger'
+  const onCancelFirst = cancelLabel ? (focus ?? (destroys ? 'cancel' : 'confirm')) === 'cancel' : false
   useFocusScope(root, { trap: true })
   return (
     <div className="lu lu-scrim">
@@ -172,11 +175,11 @@ export function Dialog({ gravity, name, title, from, cancelLabel, confirmLabel, 
         </div>
         <footer>
           {cancelLabel && (
-            <Button dataAction="cancel" onClick={onCancel} autoFocus={destroys}>
+            <Button dataAction="cancel" onClick={onCancel} autoFocus={onCancelFirst}>
               {cancelLabel}
             </Button>
           )}
-          <Button dataAction="confirm" variant={destroys ? 'danger' : 'primary'} onClick={onConfirm} autoFocus={!destroys}>
+          <Button dataAction="confirm" variant={destroys ? 'danger' : 'primary'} onClick={onConfirm} autoFocus={!onCancelFirst}>
             {confirmLabel}
           </Button>
         </footer>

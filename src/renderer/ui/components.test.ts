@@ -233,6 +233,11 @@ describe('the dialog', () => {
     expect(document.activeElement!.textContent).toBe('Delete')
   })
 
+  it('starts on "Cancel" when asked to, so a stray Enter grants nothing (the pairing request)', () => {
+    mount(createElement(Dialog, { gravity: 'info', focus: 'cancel', title: 'Pair?', cancelLabel: 'Refuse', confirmLabel: 'Allow', onCancel: vi.fn(), onConfirm: vi.fn() }))
+    expect(document.activeElement!.textContent).toBe('Refuse')
+  })
+
   // § 4.8: the dialog of a web page says who asks above the text the page wrote, which is the title.
   it('puts the line of who asks above the title', () => {
     mount(createElement(Dialog, { gravity: 'info', title: 'Vider le panier ?', from: 'boutique.example demande :', confirmLabel: 'OK', onCancel: vi.fn(), onConfirm: vi.fn() }))

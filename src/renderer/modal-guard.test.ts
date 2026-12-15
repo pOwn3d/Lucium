@@ -35,7 +35,17 @@ const handDrawn = (): string[] =>
     .map(([path]) => path.slice(2))
     .sort()
 
+// The engine checks and the end-to-end tests find a box by the name it gives itself. A name that no component declares any more (a box renamed or redrawn) makes them wait for nothing.
+const drivers = import.meta.glob(['../main/smoke-*.ts', '../../tests/e2e/**/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+
 describe('the modals of the interface', () => {
+  it('are found by the checks under a name that a Sheet or a Dialog still declares', () => {
+    const declared = new Set(Object.values(sources).flatMap((source) => [...source.matchAll(/\bname="([a-z0-9-]+)"/g)].map((m) => m[1]!)))
+    const cited = Object.entries(drivers).flatMap(([path, source]) => [...source.matchAll(/\[data-(?:sheet|dialog)=["']?([a-z0-9-]+)["']?\]/g)].map((m) => `${path.split('/').pop()}: ${m[1]}`))
+    expect(cited.length).toBeGreaterThan(0)
+    expect(cited.filter((entry) => !declared.has(entry.split(': ')[1]!))).toEqual([])
+  })
+
   it('are drawn by Sheet, Dialog or Popover: no new file writes a dialog of its own', () => {
     expect(handDrawn().filter((file) => !LEGACY.includes(file))).toEqual([])
   })

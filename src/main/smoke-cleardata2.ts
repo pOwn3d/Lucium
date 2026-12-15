@@ -135,18 +135,18 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     browser.closeOverlay()
     browser.dispatch({ type: 'tab/select', id: tabId })
     browser.openOverlay({ panel: 'sitedata' })
-    const shown = (await waitRect(ui, '.sitedata input.field')) !== null
-    await waitFor(() => evaluate<boolean>(ui, `document.activeElement === document.querySelector('.sitedata input.field')`), 3000)
+    const shown = (await waitRect(ui, '[data-sheet="site-data"] input.field')) !== null
+    await waitFor(() => evaluate<boolean>(ui, `document.activeElement === document.querySelector('[data-sheet="site-data"] input.field')`), 3000)
     await sleep(300)
     return shown
   }
   const tagsShown = () => evaluate<string[]>(ui, `[...document.querySelectorAll('.sd-tag-label')].map((e) => e.textContent)`)
   const chipsShown = () => evaluate<string[]>(ui, `[...document.querySelectorAll('.sd-recents button.sd-recent')].map((e) => e.textContent)`)
   const ticked = () => evaluate<string[]>(ui, `[...document.querySelectorAll('.sd-types li')].filter((li) => li.querySelector('input').checked).map((li) => li.querySelector('strong').textContent)`)
-  const draftValue = () => evaluate<string>(ui, `document.querySelector('.sitedata input.field')?.value ?? ''`)
+  const draftValue = () => evaluate<string>(ui, `document.querySelector('[data-sheet="site-data"] input.field')?.value ?? ''`)
   /** The line under the switches that says why nothing ran (« Entrez un domaine », « Sélectionnez au moins un type », an address that is not one). */
   const problemShown = () => evaluate<string>(ui, `document.querySelector('.sd-error')?.textContent ?? ''`)
-  const flag = (label: string) => evaluate<boolean | null>(ui, `[...document.querySelectorAll('.sitedata label.sd-switch, .sitedata label.sd-scope')].find((l) => l.textContent.includes(${JSON.stringify(label)}))?.querySelector('input').checked ?? null`)
+  const flag = (label: string) => evaluate<boolean | null>(ui, `[...document.querySelectorAll('[data-sheet="site-data"] label.sd-switch, [data-sheet="site-data"] label.sd-scope')].find((l) => l.textContent.includes(${JSON.stringify(label)}))?.querySelector('input').checked ?? null`)
   const cards = () =>
     evaluate<Array<{ host: string; score: string; lines: string[] }>>(
       ui,
@@ -164,7 +164,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     return clickOn(ui, selector, text)
   }
   const typeText = async (text: string) => {
-    await click('.sitedata input.field')
+    await click('[data-sheet="site-data"] input.field')
     await ui.insertText(text)
     await sleep(250)
   }
@@ -224,7 +224,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     await click('.sd-cta')
     check('and the button runs nothing while it is there', (await cards()).length === 0 && (await problemShown()).startsWith('Adresse non valide'), await problemShown())
     // A Backspace sent with sendInputEvent does not always reach the editor on macOS: empty the field with the editing commands of the Edit menu.
-    await click('.sitedata input.field')
+    await click('[data-sheet="site-data"] input.field')
     ui.selectAll()
     ui.delete()
     await waitFor(async () => (await draftValue()) === '' && (await problemShown()) === '')
@@ -306,17 +306,17 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     browser.dispatch({ type: 'settings/update', patch: { siteDataConfirm: true } })
     await openPanel(tabA)
     await click('.sd-cta')
-    check('Effacer then asks first, naming the site', await waitFor(() => evaluate<boolean>(ui, `document.querySelector('.sd-dialog') !== null`), 3000) && (await evaluate<string>(ui, `document.querySelector('.sd-dialog')?.textContent ?? ''`)).includes(A))
+    check('Effacer then asks first, naming the site', await waitFor(() => evaluate<boolean>(ui, `document.querySelector('[data-dialog="site-data-confirm"]') !== null`), 3000) && (await evaluate<string>(ui, `document.querySelector('[data-dialog="site-data-confirm"]')?.textContent ?? ''`)).includes(A))
     const whileAsking = await held()
     check('nothing is erased while it waits', whileAsking.cookie.includes('srv=ok') && whileAsking.ls === 'ok', JSON.stringify(whileAsking))
-    await click('.sd-no')
-    check('“Annuler” goes back to the form, with the site still there', (await evaluate<boolean>(ui, `document.querySelector('.sd-dialog') === null`)) && JSON.stringify(await tagsShown()) === JSON.stringify([A]), JSON.stringify(await tagsShown()))
+    await click('[data-dialog="site-data-confirm"] [data-action="cancel"]')
+    check('“Annuler” goes back to the form, with the site still there', (await evaluate<boolean>(ui, `document.querySelector('[data-dialog="site-data-confirm"]') === null`)) && JSON.stringify(await tagsShown()) === JSON.stringify([A]), JSON.stringify(await tagsShown()))
     const afterCancel = await held()
     check('and nothing was erased', afterCancel.cookie.includes('srv=ok') && afterCancel.ls === 'ok' && (await cards()).length === 0, JSON.stringify(afterCancel))
     check('no site was remembered by a run that did not happen', settings().siteDataRecents.length === 0, JSON.stringify(settings().siteDataRecents))
     await click('.sd-cta')
-    await waitFor(() => evaluate<boolean>(ui, `document.querySelector('.sd-dialog') !== null`), 3000)
-    await click('.sd-yes')
+    await waitFor(() => evaluate<boolean>(ui, `document.querySelector('[data-dialog="site-data-confirm"]') !== null`), 3000)
+    await click('[data-dialog="site-data-confirm"] [data-action="confirm"]')
     check('confirming erases and shows the card of the site', await waitFor(async () => (await cards()).length === 1), JSON.stringify(await cards()))
     browser.closeOverlay()
     const a3 = await probe(tabA, A)
@@ -327,7 +327,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     notices.length = 0
     await reseed(tabA, A)
     await openPanel(tabA)
-    await click('.sitedata label.sd-switch', 'Fermeture auto')
+    await click('[data-sheet="site-data"] label.sd-switch', 'Fermeture auto')
     await click('.sd-cta')
     check('with “Fermeture auto”, Effacer closes the panel', await waitFor(() => browser.currentPanel() === null, 3000), String(browser.currentPanel()))
     check('and the choice is remembered', settings().siteDataAutoClose === true)
@@ -443,7 +443,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
       const privateUi = priv.win.contentView.children.map((v) => v as Electron.WebContentsView).find((v) => v.webContents.getURL().includes('overlay'))?.webContents
       check('the private window has a panel to look at', privateUi !== undefined)
       if (privateUi) {
-        await waitRect(privateUi, '.sitedata input.field')
+        await waitRect(privateUi, '[data-sheet="site-data"] input.field')
         // The list of the types is drawn with the recent sites, in one render (SiteData.tsx): once it is there, so would they be.
         await waitFor(async () => (await evaluate<number>(privateUi, `document.querySelectorAll('.sd-types li').length`)) > 0)
         check('whose panel offers no recent site and no history to forget', (await evaluate<boolean>(privateUi, `document.querySelector('.sd-recents') === null`)) && (await evaluate<number>(privateUi, `document.querySelectorAll('.sd-types li').length`)) === SITE_DATA_TYPES.length - 1, '')
