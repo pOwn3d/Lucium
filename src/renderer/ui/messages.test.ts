@@ -1,0 +1,99 @@
+// @vitest-environment happy-dom
+// The messages (§ 4.9), mounted: the roles, the time that stops under the pointer, the action and the cross, and where the stack sits.
+
+import { act, createElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import ui from './ui.css?raw'
+import { Messages } from './Messages'
+import type { Message } from '@shared/message-queue'
+
+vi.mock('../api', () => ({ api: () => ({ tooltip: () => undefined }) }))
+
+let host: HTMLElement
+let root: Root
+const dismiss = vi.fn<(id: number) => void>()
+const action = vi.fn<(id: number) => void>()
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  dismiss.mockReset()
+  action.mockReset()
+  host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+})
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+  vi.useRealTimers()
+})
+
+const show = (messages: Message[]): void => act(() => root.render(createElement(Messages, { messages, onDismiss: dismiss, onAction: action, closeLabel: 'Fermer' })))
+const wait = (ms: number): void => act(() => void vi.advanceTimersByTime(ms))
+const rows = (): HTMLElement[] => [...host.querySelectorAll<HTMLElement>('.lu-message')]
+
+describe('the messages', () => {
+  it('say their text, announce a failure at once and the others politely', () => {
+    show([{ id: 1, text: 'Onglet archivé' }, { id: 2, text: 'Échec de la copie', failure: true }])
+    expect(rows().map((one) => one.getAttribute('role'))).toEqual(['status', 'alert'])
+    expect(rows()[0]!.textContent).toContain('Onglet archivé')
+  })
+
+  it('leave after five seconds, eight with an action', () => {
+    show([{ id: 1, text: 'Copié' }, { id: 2, text: 'Onglet archivé', action: 'Annuler' }])
+    wait(4999)
+    expect(dismiss).not.toHaveBeenCalled()
+    wait(1)
+    expect(dismiss.mock.calls).toEqual([[1]])
+    wait(3000)
+    expect(dismiss.mock.calls).toEqual([[1], [2]])
+  })
+
+  it('wait while the pointer is on them, and go on with the time they had left', () => {
+    show([{ id: 1, text: 'Copié' }])
+    wait(3000)
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
+    wait(0)
+    // The pointer left: two seconds are left, not five.
+    wait(1999)
+    expect(dismiss).not.toHaveBeenCalled()
+    wait(1)
+    expect(dismiss).toHaveBeenCalledWith(1)
+  })
+
+  it('answer the button, and the cross by the name it was given', () => {
+    show([{ id: 7, text: 'Onglet archivé', action: 'Annuler' }])
+    act(() => rows()[0]!.querySelector<HTMLButtonElement>('.lu-message-action')!.click())
+    expect(action).toHaveBeenCalledWith(7)
+    const cross = rows()[0]!.querySelector<HTMLButtonElement>('.lu-message-close')!
+    expect(cross.getAttribute('aria-label')).toBe('Fermer')
+    act(() => cross.click())
+    expect(dismiss).toHaveBeenCalledWith(7)
+  })
+
+  it('close on Escape', () => {
+    show([{ id: 3, text: 'Copié' }])
+    act(() => void rows()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(dismiss).toHaveBeenCalledWith(3)
+  })
+})
+
+describe('the place of the stack', () => {
+  const rule = (selector: string): string => new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(ui.replace(/\/\*[\s\S]*?\*\//g, ''))![1]!
+
+  it('is the bottom left of the page area, 12 px from the edge, never over the sidebar', () => {
+    const body = rule('.lu-messages')
+    expect(body).toMatch(/left:\s*calc\(var\(--page-l, 0px\) \+ 12px\)/)
+    expect(body).toMatch(/bottom:\s*12px/)
+  })
+
+  it('is a 40 px line on the inverted ground, which never wraps', () => {
+    const body = rule('.lu-message')
+    expect(body).toMatch(/height:\s*40px/)
+    expect(body).toMatch(/background:\s*var\(--inverse\)/)
+    expect(body).toMatch(/color:\s*var\(--texte-inverse\)/)
+    expect(rule('.lu-message-text')).toMatch(/white-space:\s*nowrap/)
+  })
+})

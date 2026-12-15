@@ -215,6 +215,16 @@
 .lu-empty h3 { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
 .lu-empty p { max-width: 300px; color: var(--texte-2); }
 
+/* 4.9 Messages: bottom left of the page area (never over the sidebar), 12 px from the edge, one line each, the newest at the bottom. */
+.lu-messages { position: fixed; z-index: 40; left: calc(var(--page-l, 0px) + 12px); bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - 24px); pointer-events: none; }
+.lu-message { display: flex; align-items: center; gap: var(--e-2); height: 40px; max-width: 100%; padding: 0 var(--e-2) 0 var(--e-3); border-radius: 10px; background: var(--inverse); color: var(--texte-inverse); box-shadow: var(--ombre); pointer-events: auto; animation: lu-appear var(--duree) var(--courbe); }
+.lu-message-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lu-message-action, .lu-message-close { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 26px; border: 0; border-radius: var(--r-petit); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
+.lu-message-action { padding: 0 var(--e-2); font-weight: var(--g-fort); }
+.lu-message-close { width: 26px; }
+.lu-message-action:hover, .lu-message-close:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.lu-message :focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
+
 /* 4.14 Labels and counters */
 .lu-tag { padding: 1px 6px; border-radius: 4px; background: var(--surface-2); color: var(--texte-2); font-size: var(--t-etiquette); font-weight: var(--g-fort); white-space: nowrap; }
 .lu-tag.accent { background: var(--accent-doux); color: var(--accent); }
@@ -228,6 +238,6 @@
    `animation` shorthand of each surface above would reset a name set before it. */
 @keyframes lu-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .lu-menu, .lu-popover, .lu-sheet, .lu-dialog { animation-name: lu-fade; }
+  .lu-menu, .lu-popover, .lu-sheet, .lu-dialog, .lu-message { animation-name: lu-fade; }
 }
-:root[data-motion='reduce'] :is(.lu-menu, .lu-popover, .lu-sheet, .lu-dialog) { animation-name: lu-fade; }
+:root[data-motion='reduce'] :is(.lu-menu, .lu-popover, .lu-sheet, .lu-dialog, .lu-message) { animation-name: lu-fade; }
