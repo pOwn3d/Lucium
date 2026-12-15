@@ -51,3 +51,11 @@ describe('the policy of every page of the interface', () => {
   }
 })
 
+
+// The drawn menu shows each extension with its own icon, served by the extension library under crx:. That scheme is the only origin
+// besides the page itself and inline data: a picture may come from; a remote origin would let injected markup beacon out.
+describe('the policy of the drawn menu page', () => {
+  it('lets a picture come from the application, data: and the extension library (crx:) and from nowhere else', () => {
+    expect(policyOf('drawn-menu.html')['img-src']).toEqual(["'self'", 'data:', 'crx:'])
+  })
+})
