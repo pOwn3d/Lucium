@@ -395,7 +395,11 @@ export const TOKEN_PAIRS: readonly TokenPair[] = [
   control('ok', 'surface', 'success icon'),
   control('warn', 'surface', 'warning icon'),
   control('info', 'surface', 'information icon'),
-  control('text-3', 'surface', 'icon of a button')
+  control('text-3', 'surface', 'icon of a button'),
+  // `text-3` as text stays on the surfaces. On a tile it is 4.88:1 (light) and 4.32:1 (dark) at rest, 4.48 and 3.64 on hover, 4.02 and 2.95 pressed: under 4.5, so
+  // text on a tile is `text-2` (text-3-on-tiles.test.ts reads the stylesheets for it). As a glyph it holds 3:1 at rest and on hover, not pressed.
+  control('text-3', 'tile', 'icon of a button on a row at rest'),
+  control('text-3', 'tile-hover', 'icon of a button on a row on hover')
 ]
 
 /** The contrast of a pair for the tokens of a context. */
