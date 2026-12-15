@@ -627,7 +627,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   direct('fn-shortcut-help', 'shortcut-help', t('Aide des raccourcis', 'Shortcut help'), t(
     'L’aide des raccourcis : chaque raccourci de Lucium, rangé par contexte, avec sa recherche',
     'Shortcut help: every Lucium shortcut, grouped by context, with its search'
-  ), { space: 'work', tab: 'notes', overlay: { request: { panel: 'shortcuts' }, wait: '.sk' } }, overlayCrop('.sk', 900)),
+  ), { space: 'work', tab: 'notes', overlay: { request: { panel: 'shortcuts' }, wait: '.lu-sheet .sk-cols' } }, overlayCrop('.lu-sheet', 900)),
   direct('fn-compact-mode', 'compact-mode', t('Mode compact', 'Compact mode'), t(
     'La fenêtre de Lucium en mode compact, le carnet de notes à l’écran',
     'The Lucium window in compact mode, the notebook on screen'
