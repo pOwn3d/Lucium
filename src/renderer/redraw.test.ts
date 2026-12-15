@@ -112,18 +112,20 @@ describe('the window', () => {
   async function appOf(hash: string) {
     vi.stubGlobal('location', { hash })
     vi.resetModules()
-    const [{ App }, rowsModule, { Toolbar: AppToolbar }, i18n] = await Promise.all([import('./App'), import('./SidebarRows'), import('./Toolbar'), import('@shared/i18n')])
-    const kept = new Set<unknown>([rowsModule.TabRow, rowsModule.SplitRow, AppToolbar])
+    const [{ App }, rowsModule, { Toolbar: AppToolbar }, { PaneBar: AppPaneBar }, i18n] = await Promise.all([import('./App'), import('./SidebarRows'), import('./Toolbar'), import('./PaneBar'), import('@shared/i18n')])
+    const kept = new Set<unknown>([rowsModule.TabRow, rowsModule.SplitRow, AppToolbar, AppPaneBar])
     const elements = (): Element[] =>
       rendersOf(1, () => expandedElements(createElement(App), (type) => kept.has(type)), (probe) => createElement(rowsModule.SidebarUiContext.Provider, { value: ui() }, probe))[0]!
-    return { App, AppToolbar, elements, setAppLanguage: i18n.setLanguage }
+    return { App, AppToolbar, AppPaneBar, elements, setAppLanguage: i18n.setLanguage }
   }
 
-  it('draws the toolbar of the page and those of a split view again when the language of the interface changes', async () => {
-    const { AppToolbar, elements, setAppLanguage } = await appOf('')
+  it('draws the toolbar of the page and the bars of the panes of a split view again when the language of the interface changes', async () => {
+    const { AppToolbar, AppPaneBar, elements, setAppLanguage } = await appOf('')
+    // A split view has a 28 px bar over each pane instead of a toolbar (SPEC § 18.5).
     const toolbars = (state: SidebarState): string[] => {
       holder.snapshot = snapshotOf(state)
-      return keysOf(elements(), AppToolbar)
+      const drawn = elements()
+      return [...keysOf(drawn, AppToolbar), ...keysOf(drawn, AppPaneBar)]
     }
     const split = window3()
     const [a, b] = split.tabs.map((t) => t.id) as [string, string]
