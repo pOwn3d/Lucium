@@ -115,8 +115,10 @@ describe('a condition on the headers of the answer', () => {
     expect(value('text/*', 'Text/HTML; charset=utf-8')).toBe(true)
     expect(value('text/*', 'application/json')).toBe(false)
     expect(value('*html*', 'text/html;x')).toBe(true)
-    expect(value('colou?r', 'color')).toBe(true)
+    // `?` is a wildcard for zero or one character, not a mark that makes the letter before it optional: the `u` of the pattern is still asked for.
+    expect(value('colou?r', 'color')).toBe(false)
     expect(value('colou?r', 'colour')).toBe(true)
+    expect(value('colou?r', 'colouur')).toBe(true)
     expect(value('colou?r', 'colouuur')).toBe(false)
     expect(value('a*b*c', 'a--b--c')).toBe(true)
     expect(value('a*b*c', 'a--c--b')).toBe(false)
@@ -158,6 +160,10 @@ describe('a condition on the headers of the answer', () => {
     const many = { responseHeaders: [{ header: 'x', values: [...Array.from({ length: 31 }, () => `${'?'.repeat(200)}z`), '*'] }] }
     expect(answered(many, { X: ['a'.repeat(4000)] })).toBe(false)
     expect(answered(many, { X: ['a'.repeat(100)] })).toBe(true)
+    // Out of steps on the side that excludes: the exclusion could not be judged, so the rule does not cover the answer either (it never covers one it did not finish judging).
+    const exclusion = { excludedResponseHeaders: [{ header: 'x', values: [...Array.from({ length: 31 }, () => `${'?'.repeat(200)}z`), 'nothing like it'] }] }
+    expect(answered(exclusion, { X: ['a'.repeat(4000)] })).toBe(false)
+    expect(answered(exclusion, { X: ['a'.repeat(100)] })).toBe(true)
   })
 
   it('tells the session it needs the headers of the answer, whatever the rule does with them', () => {
