@@ -14,7 +14,7 @@ vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
 
 const { validOverlay } = await import('./ipc')
 const { Browser } = await import('./browser')
-const { webToolsFileItems } = await import('./web-tools-menu')
+const { webToolsJsonItems } = await import('./web-tools-menu')
 const methods = Browser.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 
 const stateWith = (jsonFormatter: boolean) => ({ ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), jsonFormatter } as Settings })
@@ -72,10 +72,10 @@ describe('openOverlay (a shortcut, a menu, whoever asks)', () => {
   })
 })
 
-describe('the File menu', () => {
+describe('the Tools menu', () => {
   const items = (jsonFormatter: boolean) => {
     const browser = { openOverlay: vi.fn() }
-    const built = webToolsFileItems({ browser, store: storeWith(jsonFormatter), acc: () => undefined, page: null, facts: {}, report: () => () => undefined, private: false } as never)
+    const built = webToolsJsonItems({ browser, store: storeWith(jsonFormatter), acc: () => undefined, page: null, facts: {}, report: () => () => undefined, private: false } as never)
     return { built, browser }
   }
 

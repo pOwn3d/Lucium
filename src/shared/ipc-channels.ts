@@ -98,6 +98,8 @@ export const Channel = {
   toastAction: 'lucium:toast-action',
   toastDismiss: 'lucium:toast-dismiss',
   toastHold: 'lucium:toast-hold',
+  /** The view of the messages (shell/browser-layout.ts) tells how big its stack is, so that the main process lays it no bigger (shared/message-view.ts). */
+  messagesSize: 'lucium:messages-size',
   whatsNewDismiss: 'lucium:whats-new-dismiss',
   listProcesses: 'lucium:list-processes',
   killProcess: 'lucium:kill-process',

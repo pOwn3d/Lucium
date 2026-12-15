@@ -356,7 +356,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
 
     // ---------- without the panel: the menus, the shortcut, the command bar ----------
     const quick = menuItem('Effacer les données du site maintenant')
-    check('the Archive menu lists “Effacer les données du site maintenant” with ⌥⇧⌘X', quick?.accelerator === 'CmdOrCtrl+Alt+Shift+X' && Menu.getApplicationMenu()!.items.find((m) => m.label === 'Archive')?.submenu?.items.includes(quick) === true, String(quick?.accelerator))
+    check('the Outils menu lists “Effacer les données du site maintenant” with ⌥⇧⌘X', quick?.accelerator === 'CmdOrCtrl+Alt+Shift+X' && Menu.getApplicationMenu()!.items.find((m) => m.label === 'Outils')?.submenu?.items.includes(quick) === true, String(quick?.accelerator))
     check('and the Extensions menu has no entry of its own for it', menuItem('Effacer les données du domaine') === undefined)
     browser.dispatch({ type: 'settings/update', patch: { siteDataTypes: ['cookies', 'localStorage', 'sessionStorage'], siteDataReload: true } })
 

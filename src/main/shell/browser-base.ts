@@ -66,6 +66,7 @@ import { ReopenLedger } from './reopen-ledger'
 import { SleptHistory } from './slept-history'
 import type { HistoryChange } from '../history'
 import { ToastClock } from '@shared/toast'
+import type { MessagesSize } from '@shared/message-view'
 import type { Browser } from './browser'
 
 /** The colour behind an opaque window (the one the windows are created with, in index.ts). */
@@ -487,6 +488,14 @@ export abstract class BrowserBase {
   protected toastTimer: ReturnType<typeof setTimeout> | null = null
   /** The time the notice on screen has left: it stops while the pointer or the focus holds it. */
   protected readonly toastClock = new ToastClock()
+  /**
+   * The view that draws the notice at the bottom left of the page area (shell/browser-layout.ts, renderer/messages.tsx), made while a notice shows; absent in a
+   * test. `messagesSize` is what its stack last said it measures (shared/message-view.ts), null until it does.
+   */
+  protected messagesView: OnDemandView<WebContentsView> | null = null
+  protected messagesSize: MessagesSize | null = null
+  /** Whether the view of the messages was sent a snapshot showing a notice at the last publish: it is sent the one that ends it too. */
+  protected messagesShown = false
   /** The questions "Quitter ce site ?" waiting for an answer, by id, with the page that asked (see `askLeave`). */
   protected readonly leaveAnswers = new Map<string, { pageId: string; resolve: (leave: boolean) => void }>()
   protected leaveCounter = 0
@@ -816,6 +825,7 @@ export abstract class BrowserBase {
   abstract isWindowLocked(): boolean
   protected abstract k(): number
   protected abstract layout(): void
+  protected abstract syncUiZoom(force?: boolean): void
   /** Loads a folder of extension in every profile (browser-downloads.ts); the sentence of the first failure, or null when it loaded. */
   protected abstract loadExtensionFolder(folder: string): Promise<string | null>
   protected abstract noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void

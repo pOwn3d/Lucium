@@ -221,6 +221,16 @@ function floatingSidebar(webPreferences: WebPreferences, query?: Record<string, 
   })
 }
 
+/** The view of the notice of a window (§ 4.9), made while a notice shows and let go a few minutes after (shell/on-demand-view.ts); transparent, as big as its stack. */
+function messageView(webPreferences: WebPreferences, query?: Record<string, string>): OnDemandView<WebContentsView> {
+  return new OnDemandView(() => {
+    const view = new WebContentsView({ webPreferences })
+    view.setBackgroundColor('#00000000')
+    load(view.webContents, { page: 'messages', ...(query ? { query } : {}) })
+    return view
+  })
+}
+
 async function main(): Promise<void> {
   // The last error lines stay in memory for Settings › Général › État de Lucium (the console still writes as before).
   installErrorLog()
@@ -302,6 +312,8 @@ async function main(): Promise<void> {
   overlay.setBackgroundColor('#00000000')
   // The sidebar again, slid over the page when the sidebar is hidden and the pointer touches the left edge: made only while the sidebar is hidden.
   const floating = floatingSidebar(webPreferences)
+  // The notice of the window, laid over the page at its bottom left while one shows.
+  const messages = messageView(webPreferences)
 
   // Every window the engine can attach pages to: the main one and the mini windows.
   const windows = new Map<string, BrowserWindow>([['main', win]])
@@ -325,6 +337,8 @@ async function main(): Promise<void> {
   const browser = new Browser(win, overlay, floating, engine, store, history)
   const trusted = new Set([win.webContents.id, overlay.webContents.id])
   floating.trust(trusted)
+  messages.trust(trusted)
+  browser.setMessageView(messages)
   registerIpc(browser, store, win, trusted)
 
   // One handler per tab, registered once when the tab appears and forgotten when it is closed (not re-registered on every state change).
@@ -346,7 +360,7 @@ async function main(): Promise<void> {
   const { annotateShare, pageAnnotate } = installAnnotation({ sharedStore, load, preloadDir: join(__dirname, '../preload'), windowManager: () => windowManager, refreshMenu: () => refreshMenu() })
 
   // Every window that shows a browser: the main one, and the private ones opened from it (File › New Private Window); made in shell/windows-wiring.ts.
-  const windowManager = createWindowManager({ engine, sharedStore, views, history, windows, webPreferences, platform, load, floatingSidebar, settings, little })
+  const windowManager = createWindowManager({ engine, sharedStore, views, history, windows, webPreferences, platform, load, floatingSidebar, messageView, settings, little })
   windowManager.registerMain(win, browser, store)
   // The picker of what to share never offers a private window of Lucium (read each time a share is asked, the windows come and go).
   engine.setShareExclusions(() => privateWindowNumbers(windowManager.privateWindows().map(({ win: privateWin }) => privateWin)))

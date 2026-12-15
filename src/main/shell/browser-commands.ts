@@ -4,7 +4,9 @@
 
 import type { LittleOrigin } from '@shared/little'
 import { fakeFillPlan, generateIdentity } from '@shared/fake-fill'
-import { clipboard } from 'electron'
+import { clipboard, type WebContentsView } from 'electron'
+import { parseMessagesSize } from '@shared/message-view'
+import type { OnDemandView } from './on-demand-view'
 import type { NavCommand } from '@shared/ipc'
 import type { RuntimeState, TabItem } from '@shared/model'
 import type { NamedWindow } from '@shared/window-names'
@@ -110,6 +112,21 @@ export abstract class BrowserCommands extends BrowserOverlay {
 
   // ---- toasts: short notices with an optional action ----
 
+  /** The view that draws the notice over the page (made by the window, trusted by its IPC); null in a window that has none. */
+  setMessageView(view: OnDemandView<WebContentsView> | null): void {
+    this.messagesView = view
+    // A zoom the page was last left at (Chromium remembers it for the file) is put right once it has loaded.
+    view?.onMade((made) => made.webContents.once('did-finish-load', () => this.syncUiZoom(true)))
+  }
+
+  /** What the stack of the notice measures in the view (CSS pixels, shadow band included), as the view says it: anything implausible is ignored. */
+  setMessagesSize(raw: unknown): void {
+    const size = parseMessagesSize(raw)
+    if (!size || (this.messagesSize?.width === size.width && this.messagesSize.height === size.height)) return
+    this.messagesSize = size
+    if (this.toast) this.layout()
+  }
+
   /**
    * Shows a notice at the foot of the sidebar; `action` runs when the user clicks its button. It stays 5 s, 8 s at least when it offers an action (shared/toast.ts), and
    * waits while the pointer or the focus is in it (`holdToast`).
@@ -130,6 +147,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     this.toastClock.start(stays, Date.now())
     this.toastTimer = setTimeout(() => this.dismissToast(), stays)
     this.publish()
+    this.layout()
   }
 
   /**
@@ -183,7 +201,9 @@ export abstract class BrowserCommands extends BrowserOverlay {
     this.toastTimer = null
     if (!this.toast) return
     this.toast = null
+    this.messagesSize = null
     this.publish()
+    this.layout()
   }
 
   /** The user clicked the toast's button (the second one when `second`). A stale click (the toast was replaced meanwhile) does nothing. */

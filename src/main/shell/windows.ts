@@ -67,6 +67,8 @@ export interface Chrome {
   overlay: WebContentsView
   /** The floating sidebar, made only while the sidebar is hidden (see on-demand-view.ts). */
   floating: OnDemandView<WebContentsView>
+  /** The view of the notice over the page (shell/browser-layout.ts), made while a notice shows. Absent in a test. */
+  messages?: OnDemandView<WebContentsView>
 }
 
 export interface WindowManagerDeps {
@@ -455,6 +457,9 @@ export class WindowManager {
     const { id, win, browser, store } = record
     const trusted = new Set([win.webContents.id, chrome.overlay.webContents.id])
     chrome.floating.trust(trusted)
+    chrome.messages?.trust(trusted)
+    // Only a window that has the view of the notices gives it to its browser (a test's chrome has none).
+    if (chrome.messages) browser.setMessageView(chrome.messages)
     const releaseIpc = registerIpc(browser, store, win, trusted)
     browser.onPublish(() => this.notify())
     browser.onPublish(() => this.followPage(record))
@@ -496,6 +501,7 @@ export class WindowManager {
       // A view that is not attached to the window (the overlay, the floating sidebar) is not closed with it.
       if (!chrome.overlay.webContents.isDestroyed()) chrome.overlay.webContents.close()
       chrome.floating.release()
+      chrome.messages?.release()
       if (this.focusedId === id) this.focusedId = MAIN_WINDOW_ID
       this.notify()
     })

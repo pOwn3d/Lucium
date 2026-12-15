@@ -26,9 +26,8 @@ import { acceleratorKeys, effectiveAccelerator, formatAccelerator } from '@share
 import { platformOf } from '@shared/platform'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import { stepSpaceTab } from '@shared/space-menu'
-import type { LuciumApi, UiSnapshot } from '@shared/ipc'
+import type { UiSnapshot } from '@shared/ipc'
 import { api } from './api'
-import { useNoticeHold } from './notice-hold'
 import { rectOf } from './anchor'
 import { FoldSidebarIcon, ReloadAllIcon, ReloadSpaceIcon, SidebarIcon } from './Toolbar'
 import { DockedSidebar } from './DockedSidebar'
@@ -66,7 +65,6 @@ import './sidebar-interactions.css'
 import './sidebar-states.css'
 import './space-image.css'
 import './tabs-ui.css'
-import { SizedIcon } from './ui/SizedIcon'
 
 /** The floating copy of the sidebar (shown over the page while the real one is hidden) is loaded with `#float`. */
 export const FLOATING = typeof location !== 'undefined' && location.hash === '#float'
@@ -256,53 +254,6 @@ export function progressShare(progress: { done: number; total: number }): number
   return Math.min(1, Math.max(0, progress.done / progress.total))
 }
 
-/** What a notice of the sidebar asks of the window: the buttons it carries, its pause and its end (`LuciumApi` has them all). */
-export type ToastActions = Pick<LuciumApi, 'toastHold' | 'toastDismiss' | 'toastAction'>
-
-/**
- * The notice at the foot of the sidebar. Its time is the main process's (shared/toast.ts: 5 s, 8 s with an action, longer when the caller asked), and the
- * clock waits while the pointer or the focus is on it: they are kept apart (the rule of every notice with an action, renderer/notice-hold.ts), so that the
- * pointer leaving a notice that still has the focus does not start it again. It closes with its ✕ or Escape. The line under it shows the time (the CSS stops it
- * on :hover and :focus-within, as the clock does). One component for each notice (`key`): what held the one before does not hold the next.
- */
-export function SidebarToast({ toast, act }: { toast: NonNullable<UiSnapshot['toast']>; act: ToastActions }) {
-  const hold = useNoticeHold((held) => act.toastHold(toast.id, held))
-  const crossName = toast.secondAsCross && toast.secondAction ? toast.secondAction : t('translate.close')
-  return (
-    <div className={`toast ${toast.secondAction && !toast.secondAsCross ? 'has-second' : ''}`} style={{ '--toast-ms': `${toast.durationMs}ms` } as CSSProperties} {...hold} onKeyDown={(e) => e.key === 'Escape' && act.toastDismiss(toast.id)}>
-      <span className="toast-text">
-        {toast.message}
-        {toast.detail && <span className="toast-detail">{toast.detail}</span>}
-      </span>
-      {toast.action && (
-        <button className="toast-action" onClick={() => act.toastAction(toast.id)}>
-          {toast.action}
-        </button>
-      )}
-      {toast.secondAction && !toast.secondAsCross && (
-        <button className="toast-action" onClick={() => act.toastAction(toast.id, true)}>
-          {toast.secondAction}
-        </button>
-      )}
-      {/* The cross is the second action when the notice says so (the graphics notice: « Ne plus me le dire »): its name and its tooltip are those words. */}
-      <button
-        className="toast-close"
-        aria-label={crossName}
-        title={crossName}
-        onClick={() => (toast.secondAsCross ? act.toastAction(toast.id, true) : act.toastDismiss(toast.id))}
-      >
-        <SizedIcon name="close" size={10} />
-      </button>
-      {/* A job that goes on fills a bar in place of the time line (the words above say the same, for a screen reader). */}
-      {toast.progress ? (
-        <span className="toast-progress" aria-hidden="true" style={{ '--toast-progress': progressShare(toast.progress) } as CSSProperties} />
-      ) : (
-        <span className="toast-timer" aria-hidden="true" />
-      )}
-    </div>
-  )
-}
-
 /**
  * A button of « Actualiser tous les onglets ». `run`: its run goes on; the button says so (`busy`, its name says how far and that a click offers to
  * stop it), turns its icon and fills the bar under it.
@@ -317,7 +268,7 @@ export function ReloadButton({ className, label, run, onClick, children }: { cla
 }
 
 function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: Space; right: boolean }) {
-  const { state, runtime, downloads, toast } = snapshot
+  const { state, runtime, downloads } = snapshot
   const act = api()
   // The buttons of a hover card: the same actions as the row's menu, and the card closes after them.
   const cardAction = (tab: TabItem, action: CardAction) => {
@@ -1015,10 +966,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         {/* A VPN extension routes the profile of this space: said as long as it does. A private window has its tabs marked instead. */}
         {!snapshot.private && <ProxyPilotMark settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onFold={() => void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: true })} onStop={(extensionId) => void act.dispatch({ type: 'extension/set-proxy-control', profileId: space.profileId, extensionId, allowed: false })} />}
 
-        {/* The region is always there: a screen reader announces a change inside a live region, not one that arrives with its text. */}
-        <div className="toast-region" role="status" aria-live="polite" aria-atomic="true">
-          {toast && <SidebarToast key={toast.id} toast={toast} act={act} />}
-        </div>
+        {/* The notice of the window is no longer drawn here: it is the view of the messages, at the bottom left of the page area (renderer/messages.tsx). */}
         <footer className={`footer ${scrolls ? 'edge' : ''}`}>
           {/* Row 1 (SPEC § 5.5): the name of the space, which opens the list of the spaces, then a dot per space, or a counter beyond six. A private window has one space
               and nothing to list: its name alone. A right click on the name or on a dot is the menu of that space. */}

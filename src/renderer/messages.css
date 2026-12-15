@@ -1,0 +1,20 @@
+/* The view of the messages (messages.tsx): transparent, as big as the stack, at the bottom left of the page area (shell/browser-layout.ts). The look of a message
+   is the interface's (ui/ui.css, SPEC § 4.9); the band above and beside the stack is the room of its shadow. No colour is written here. */
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* The stack sits in its view 12 px in from the left and the bottom (the edges of the page area), with the band of shadow (MESSAGE_VIEW.shadow, 20 px) above and
+   to the right of it; never wider than the view less the margin and the band. */
+.messages-view .lu-messages {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100vw - 12px - 20px);
+}

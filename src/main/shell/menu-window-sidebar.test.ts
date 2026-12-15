@@ -50,20 +50,23 @@ function view(own: WindowSidebar, patch: Partial<SidebarState['settings']> = {})
   const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const store = { get: () => state } as unknown as Parameters<typeof buildMenu>[1]
   const menus = buildMenu(browser as never, store, actions as never) as unknown as Item[]
-  const items = menus.find((m) => m.label === 'Affichage')!.submenu!
+  const viewItems = menus.find((m) => m.label === 'Affichage')!.submenu!
+  // The sidebar of this window is a submenu of View, right after « Masquer la barre latérale » (MENUS.md § 3).
+  const items = viewItems.find((item) => item.label === 'Barre latérale')!.submenu!
   const entry = (label: string): Item => {
     const found = items.find((item) => item.label === label)
     if (!found) throw new Error(`no entry « ${label} » in View: ${items.map((i) => i.label).join(' | ')}`)
     return found
   }
-  return { items, entry, dispatched, changes }
+  return { items, viewItems, entry, dispatched, changes }
 }
 
 describe('View › the sidebar of this window', () => {
   it('comes right after « Masquer la barre latérale », with ⌃⌘S on « Replier la barre dans cette fenêtre »', () => {
-    const { items } = view({})
-    const at = items.findIndex((item) => item.label === 'Masquer la barre latérale')
-    expect(items.slice(at, at + 4).map((item) => item.label)).toEqual(['Masquer la barre latérale', 'Replier la barre dans cette fenêtre', 'Barre à droite dans cette fenêtre', 'Pour les nouvelles fenêtres'])
+    const { items, viewItems } = view({})
+    const at = viewItems.findIndex((item) => item.label === 'Masquer la barre latérale')
+    expect(viewItems[at + 1]!.label).toBe('Barre latérale')
+    expect(items.map((item) => item.label)).toEqual(['Replier la barre dans cette fenêtre', 'Barre à droite dans cette fenêtre', 'Pour les nouvelles fenêtres'])
     expect(view({}).entry('Replier la barre dans cette fenêtre')).toMatchObject({ type: 'checkbox', accelerator: 'Ctrl+CmdOrCtrl+S' })
   })
 

@@ -33,12 +33,14 @@ export interface WindowManagerWiring {
   load: (target: WebContents, surface: Surface) => void
   /** The floating sidebar of a window, made only while the window may show it (index.ts, `floatingSidebar`). */
   floatingSidebar: (webPreferences: WebPreferences, query?: Record<string, string>) => OnDemandView<WebContentsView>
+  /** The view of the notice of a window, made while a notice shows (index.ts, `messageView`). */
+  messageView: (webPreferences: WebPreferences, query?: Record<string, string>) => OnDemandView<WebContentsView>
   settings: SettingsWindow
   little: LittleArc
 }
 
 /** The window manager: the windows of the browser beside the first one (another window, a private one, a guest one), each with its interface. */
-export function createWindowManager({ engine, sharedStore, views, history, windows, webPreferences, platform, load, floatingSidebar, settings, little }: WindowManagerWiring): WindowManager {
+export function createWindowManager({ engine, sharedStore, views, history, windows, webPreferences, platform, load, floatingSidebar, messageView, settings, little }: WindowManagerWiring): WindowManager {
   return new WindowManager({
     engine,
     mainStore: sharedStore,
@@ -65,7 +67,7 @@ export function createWindowManager({ engine, sharedStore, views, history, windo
       const extraFloating = floatingSidebar(webPreferences, query)
       load(extra.webContents, { page: 'index', query })
       load(extraOverlay.webContents, { page: 'overlay', query })
-      return { win: extra, overlay: extraOverlay, floating: extraFloating }
+      return { win: extra, overlay: extraOverlay, floating: extraFloating, messages: messageView(webPreferences, query) }
     },
     openSettings: (pane, anchor) => settings.open(pane, anchor),
     openLittle: (url, origin) => little.openLink(url, origin),

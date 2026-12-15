@@ -134,10 +134,11 @@ describe('the source of the interface', () => {
     for (const name of ['Sidebar.tsx', 'ui/controls.tsx', 'ui/surfaces.tsx', 'ui/Menu.tsx', 'templates/ListPanel.tsx', 'templates/Sheet.tsx']) expect(names, name).toContain(name)
   })
 
-  it('has no live region added as an afterthought: the toast region is always there, not mounted with its message', () => {
-    const sidebar = sources().find(([name]) => name === 'Sidebar.tsx')![1]
-    expect(sidebar).toMatch(/<div className="toast-region" role="status" aria-live="polite" aria-atomic="true">/)
-    expect(sidebar).not.toMatch(/<div className="toast" role="status"/)
+  it('has no live region added as an afterthought: the stack of messages is always there, not mounted with its message', () => {
+    const messages = sources().find(([name]) => name === 'ui/Messages.tsx')![1]
+    expect(messages).toMatch(/<div className="lu-messages" aria-live="polite">/)
+    // The sidebar draws no notice of its own any more: no second region.
+    expect(sources().find(([name]) => name === 'Sidebar.tsx')![1]).not.toContain('toast-region')
   })
 
   it('gives every tab row a role, a name and a place in the keyboard order', () => {

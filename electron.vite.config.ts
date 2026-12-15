@@ -94,6 +94,8 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
           'floating-video': resolve(__dirname, 'src/renderer/floating-video.html'),
           // The menu of a page drawn by Lucium, laid over the whole window while it is open.
           'drawn-menu': resolve(__dirname, 'src/renderer/drawn-menu.html'),
+          // The messages of the window (§ 4.9), laid over the page at its bottom left while one shows.
+          messages: resolve(__dirname, 'src/renderer/messages.html'),
           'call-window': resolve(__dirname, 'src/renderer/call-window.html'),
           settings: resolve(__dirname, 'src/renderer/settings.html'),
           taskmanager: resolve(__dirname, 'src/renderer/taskmanager.html'),

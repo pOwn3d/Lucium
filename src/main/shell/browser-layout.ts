@@ -7,6 +7,7 @@ import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
 import { phoneBounds } from '@shared/phone-preview'
+import { messagesBounds } from '@shared/message-view'
 import { DOCK_WIDTH, floatingBox, frameLayout, pageInsets, stageTop, trafficLightsAt, type Frame } from '@shared/frame-layout'
 import { fullscreenAfterSync } from '@shared/html-fullscreen'
 import { resolveAppearance } from '@shared/theme'
@@ -376,7 +377,7 @@ export abstract class BrowserLayout extends BrowserPages {
     if (!force && this.uiZoom === k && this.layerZoom === layer) return
     this.uiZoom = k
     this.layerZoom = layer
-    for (const [wc, factor] of [[this.win.webContents, k], [this.overlay.webContents, layer], [this.floating.current()?.webContents, k]] as const) {
+    for (const [wc, factor] of [[this.win.webContents, k], [this.overlay.webContents, layer], [this.floating.current()?.webContents, k], [this.messagesView?.current()?.webContents, k]] as const) {
       if (wc && !wc.isDestroyed() && Math.abs(wc.getZoomFactor() - factor) > 0.001) wc.setZoomFactor(factor)
     }
   }
@@ -509,6 +510,25 @@ export abstract class BrowserLayout extends BrowserPages {
     for (const view of views) this.win.contentView.addChildView(view)
   }
 
+  /**
+   * The view of the notice: kept while a notice shows (made before the first one, released a few minutes after the last), laid at the foot of the page area when
+   * `allowed`, taken off otherwise. `onTop` is where the views that stay above the pages are gathered.
+   */
+  private layoutMessages(onTop: View[], stage: Bounds, k: number, allowed: boolean): void {
+    const host = this.messagesView
+    if (!host) return
+    host.want(this.toast !== null)
+    const bounds = this.toast !== null && allowed ? messagesBounds(stage, this.messagesSize ?? undefined, k) : null
+    if (bounds) {
+      const view = host.ensure()
+      view.setBounds(bounds)
+      onTop.push(view)
+      return
+    }
+    const live = host.current()
+    if (live && this.win.contentView.children.includes(live)) this.win.contentView.removeChildView(live)
+  }
+
   /** Where the traffic lights are meant to be and whether they show (the engine test reads it: Electron has no getter). */
   trafficLights(): { visible: boolean; position: { x: number; y: number } } {
     const { sidebarVisible } = this.store.get().settings
@@ -591,6 +611,9 @@ export abstract class BrowserLayout extends BrowserPages {
       this.overlay.setBounds(this.overlayBounds(this.overlayRequest))
       onTop.push(this.overlay)
     }
+    // The notice of the window, over the page at its bottom left (§ 4.9): a view of its own, as big as its stack, made while a notice shows. Under the page in full
+    // screen, which fills the window (its notice is said by `fullscreenNotice`).
+    this.layoutMessages(onTop, stage, k, fullscreenPage === undefined)
     // Above everything, the page in full screen included: what the page draws cannot cover it, and it never takes the keyboard from the page.
     const notice = this.fullscreenNotice.follow(fullscreenPage ? this.fullscreenTab : null, state.tabs.find((t) => t.id === this.fullscreenTab)?.url, this.win.getContentBounds())
     if (notice) {

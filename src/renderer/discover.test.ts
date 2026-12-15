@@ -128,7 +128,7 @@ describe('the panel', () => {
     show()
     const card = cardNamed('Captures')
     expect(card.querySelector('.dv-where')?.textContent).toContain('Où')
-    expect(card.querySelector('.dv-where')?.textContent).toContain('Fichier › Capturer')
+    expect(card.querySelector('.dv-where')?.textContent).toContain('Page › Capturer')
     expect(card.querySelector('.dv-badge.level')?.textContent).toBe('Pour débuter')
     expect(cardNamed('Capture de la page entière').textContent).toContain('Nouveau')
     expect(cardNamed('Captures').textContent).not.toContain('Nouveau')
@@ -305,7 +305,7 @@ describe('in English', () => {
     expect([...host.querySelectorAll('section.dv-group > h3')].map((h) => h.textContent).slice(0, 2)).toEqual(['Go faster', 'Organize my tabs'])
     expect(button(cardNamed('Screenshots'), 'Try it')).toBeDefined()
     expect(button(cardNamed('Screenshots'), 'Adjust')).toBeDefined()
-    expect(cardNamed('Screenshots').querySelector('.dv-where')?.textContent).toContain('Menu File › Capture')
+    expect(cardNamed('Screenshots').querySelector('.dv-where')?.textContent).toContain('Menu Page › Capture')
   })
 })
 

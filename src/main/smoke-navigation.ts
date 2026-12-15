@@ -214,7 +214,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       check('back-closes: a click on a target=_blank link opens a tab, on screen, that remembers its origin', !!b1 && activeId() === b1 && originOf(b1!) === a, JSON.stringify({ b1, active: activeId(), origin: b1 ? originOf(b1) : null }))
       check('back-closes: the new tab is at the end of Today, not next to its origin (Arc)', tabsHere().at(-1)?.id === b1)
       await waitFor(async () => (await backButtonDisabled()) === false)
-      check('back-closes: the Back button is enabled on its first page, and so is the entry of the Archive menu (⌘[)', (await backButtonDisabled()) === false && backItem()?.enabled === true && backItem()?.accelerator === 'CmdOrCtrl+[', JSON.stringify({ button: await backButtonDisabled(), menu: backItem()?.enabled, accelerator: backItem()?.accelerator }))
+      check('back-closes: the Back button is enabled on its first page, and so is the entry of the Historique menu (⌘[)', (await backButtonDisabled()) === false && backItem()?.enabled === true && backItem()?.accelerator === 'CmdOrCtrl+[', JSON.stringify({ button: await backButtonDisabled(), menu: backItem()?.enabled, accelerator: backItem()?.accelerator }))
       check('back-closes: the runtime says Back would close the tab', browser.snapshot().runtime.backCloses === true && runtimeOf(b1!)?.backCloses === true)
       const bounds = await rectIn(chrome, '.page-toolbar [aria-label="Précédent"]')
       for (const type of ['mouseMove', 'mouseDown', 'mouseUp'] as const) {

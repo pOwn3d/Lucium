@@ -220,11 +220,12 @@
 
 /* 4.9 Messages: bottom left of the page area (never over the sidebar), 12 px from the edge, one line each, the newest at the bottom. */
 .lu-messages { position: fixed; z-index: 40; left: calc(var(--page-l, 0px) + 12px); bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - 24px); pointer-events: none; }
-.lu-message { display: flex; align-items: center; gap: var(--e-2); height: 40px; max-width: 100%; padding: 0 var(--e-2) 0 var(--e-3); border-radius: 10px; background: var(--inverse); color: var(--texte-inverse); box-shadow: var(--ombre); pointer-events: auto; animation: lu-appear var(--duree) var(--courbe); }
+.lu-message { --lu-progress: 0; position: relative; overflow: hidden; display: flex; align-items: center; gap: var(--e-2); height: 40px; max-width: 100%; padding: 0 var(--e-2) 0 var(--e-3); border-radius: 10px; background: var(--inverse); color: var(--texte-inverse); box-shadow: var(--ombre); pointer-events: auto; animation: lu-appear var(--duree) var(--courbe); }
 .lu-message-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lu-message-action, .lu-message-close { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 26px; border: 0; border-radius: var(--r-petit); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
 .lu-message-action { padding: 0 var(--e-2); font-weight: var(--g-fort); }
 .lu-message-close { width: 26px; }
+.lu-message-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: currentColor; opacity: .55; transform-origin: left; transform: scaleX(var(--lu-progress, 0)); transition: transform var(--duree) var(--courbe); }
 .lu-message-action:hover, .lu-message-close:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
 .lu-message :focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
 

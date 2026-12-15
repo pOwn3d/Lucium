@@ -197,6 +197,8 @@ export interface LuciumApi {
   toastDismiss(id: number): void
   /** The pointer or the focus entered (true) or left (false) the notice: its time stops and goes on. */
   toastHold(id: number, held: boolean): void
+  /** The view of the messages: how big its stack is in CSS pixels, its band of shadow included (the main process checks it, shared/message-view.ts). */
+  messagesSize(size: { width: number; height: number }): void
   /** "Ne plus montrer" of the sheet of the news: the setting `whatsNewSheet` goes off, and a notice offers to undo it. */
   whatsNewDismiss(): void
   /** The processes of the application, for the task manager. */

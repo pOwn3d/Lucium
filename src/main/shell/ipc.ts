@@ -646,6 +646,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[number, boolean]>(Channel.toastHold, (id, held) => {
     if (Number.isInteger(id)) browser.holdToast(id, held === true)
   })
+  on<[unknown]>(Channel.messagesSize, (size) => browser.setMessagesSize(size))
   // "Quitter ce site ?": only an explicit true leaves the page; anything else is staying.
   on<[string, unknown]>(Channel.answerLeave, (id, leave) => {
     if (isId(id)) browser.answerLeave(id, leave === true)

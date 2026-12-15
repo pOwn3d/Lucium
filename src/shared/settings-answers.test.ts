@@ -46,7 +46,7 @@ describe('the answers of the search for what is not a setting', () => {
     expect(answerText(answer('homepage'), { newTab: '' })).toContain('la barre de commandes, pour')
     setLanguage('en')
     expect(answerMenu(answer('import'))).toBe('Lucium › Import from Another Browser…')
-    expect(answerText(answer('print'), {})).toBe('Printing is a command: “File › Print…” (⌘P).')
+    expect(answerText(answer('print'), {})).toBe('Printing is a command: “Page › Print…” (⌘P).')
   })
 
   it('are written folded, name a menu when their sentence does, and open a setting that has a place', () => {

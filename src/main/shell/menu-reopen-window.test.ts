@@ -50,9 +50,10 @@ function file(canReopen: boolean, options: { private?: boolean } = {}) {
 }
 
 describe('File › Rouvrir la dernière fenêtre fermée', () => {
-  it('comes after « Nouvelle fenêtre privée », with no shortcut by default', () => {
+  it('comes right after « Rouvrir le dernier onglet fermé » (what comes back), with no shortcut by default', () => {
     const { items, entry } = file(true)
-    const at = items.findIndex((item) => item.label === 'Nouvelle fenêtre privée')
+    const at = items.findIndex((item) => item.label === 'Rouvrir le dernier onglet fermé')
+    expect(at).toBeGreaterThan(-1)
     expect(items[at + 1]).toBe(entry)
     expect(entry.accelerator).toBeUndefined()
   })

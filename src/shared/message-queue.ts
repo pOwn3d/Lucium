@@ -1,6 +1,7 @@
 // The messages of the interface (design handoff § 4.9): a short line at the bottom left of the page area, with an optional action. This is the rule of the queue
 // alone, with no window and no DOM: one line of 60 characters at most, three stacked at most, the newest at the bottom, 5 s (8 s with an action).
 
+import type { ToastState } from './ipc'
 import { toastDurationMs } from './toast'
 
 /** The longest a message is: one line (§ 4.9). A longer text is a longer label to write, not a second line. */
@@ -15,6 +16,14 @@ export interface Message {
   action?: string
   /** A failure is announced at once (`role="alert"`), the others politely (`role="status"`). */
   failure?: boolean
+  /** A second button after the first (« Ouvrir la liste » beside « Annuler »). */
+  second?: string
+  /** The second action is the cross itself: named by its words, and there is no other (« Ne plus me le dire »). */
+  secondAsCross?: boolean
+  /** A job that goes on: a thin line at the foot of the message says how far it is. */
+  progress?: { done: number; total: number }
+  /** The whole text, when `text` was cut to one line: the message is named by it, so that a screen reader says everything. */
+  full?: string
 }
 
 /** `text` on one line: the white space (a break included) becomes one space, and a text over the limit is cut with an ellipsis that counts in the limit. */
@@ -28,7 +37,9 @@ export function oneLine(text: string): string {
  * and only the newest MESSAGE_STACK_MAX stay.
  */
 export function pushMessage(stack: readonly Message[], message: Message): Message[] {
-  const next = { ...message, text: oneLine(message.text) }
+  const text = oneLine(message.text)
+  const whole = message.text.replace(/\s+/g, ' ').trim()
+  const next: Message = { ...message, text, ...(text !== whole ? { full: whole } : {}) }
   const replaced = stack.some((one) => one.id === message.id)
   const all = replaced ? stack.map((one) => (one.id === message.id ? next : one)) : [...stack, next]
   return all.slice(-MESSAGE_STACK_MAX)
@@ -42,4 +53,19 @@ export function dismissMessage(stack: readonly Message[], id: number): Message[]
 /** How long a message stays: 5 s, 8 s with an action. */
 export function messageDurationMs(message: Pick<Message, 'action'>): number {
   return toastDurationMs(message.action !== undefined)
+}
+
+/**
+ * The message that says what the notice of the shell says (`ToastState`): its words and, after a dot, its second line (the phase of a long job), the buttons it
+ * carries, and how far the job is. The shell keeps the clock and the actions; this is only what the view draws (§ 4.9, SPEC § 19.11).
+ */
+export function toastMessage(toast: ToastState): Message {
+  return {
+    id: toast.id,
+    text: toast.detail ? `${toast.message} · ${toast.detail}` : toast.message,
+    ...(toast.action ? { action: toast.action } : {}),
+    ...(toast.secondAction ? { second: toast.secondAction } : {}),
+    ...(toast.secondAsCross ? { secondAsCross: true } : {}),
+    ...(toast.progress ? { progress: { ...toast.progress } } : {})
+  }
 }

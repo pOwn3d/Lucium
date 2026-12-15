@@ -117,6 +117,7 @@ const api: LuciumApi = {
   toastAction: (id, second) => ipcRenderer.send(Channel.toastAction, id, second === true),
   toastDismiss: (id) => ipcRenderer.send(Channel.toastDismiss, id),
   toastHold: (id, held) => ipcRenderer.send(Channel.toastHold, id, held),
+  messagesSize: (size) => ipcRenderer.send(Channel.messagesSize, size),
   whatsNewDismiss: () => ipcRenderer.send(Channel.whatsNewDismiss),
   listProcesses: () => ipcRenderer.invoke(Channel.listProcesses),
   killProcess: (pid) => ipcRenderer.invoke(Channel.killProcess, pid),

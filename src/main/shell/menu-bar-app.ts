@@ -79,8 +79,8 @@ export function windowMenu({ browser, actions, state, acc, alone }: MenuBarKit):
       { role: 'minimize', label: t('menu.reduire') },
       { role: 'zoom', label: t('menu.zoom') },
       { type: 'separator' },
-      // The same entry as File's: shown here with its shortcut, registered once (there).
-      { label: t('menu.nommer-la-fenetre'), accelerator: acc('nameWindow'), registerAccelerator: false, click: () => browser.openOverlay({ panel: 'windowname' }) },
+      // MENUS.md § 3: naming a window is a thing of the Window menu (File held it before).
+      { label: t('menu.nommer-la-fenetre'), accelerator: acc('nameWindow'), click: () => browser.openOverlay({ panel: 'windowname' }) },
       { label: t('menu.retirer-le-nom-de-la-fenetre'), visible: here?.name !== undefined, click: () => here && actions.setWindowName(here.id, '') },
       { type: 'separator' },
       { role: 'front', label: t('menu.tout-ramener-au-premier-plan') },
@@ -128,6 +128,7 @@ export function helpMenu({ browser, actions, state, platform, acc, alone, kept, 
         submenu: [
           { label: actions.isRecordingTrace() ? t('menu.arreter-et-enregistrer-la-trace') : t('menu.enregistrer-une-trace'), click: actions.recordTrace },
           { label: t('menu.redemarrer-sans-extensions'), click: actions.restartWithoutExtensions },
+          // Shown here with its shortcut, registered once (Outils holds the same entry).
           { label: t('menu.ouvrir-le-gestionnaire-de-taches'), accelerator: acc('taskManager'), click: actions.openTaskManager },
           { type: 'separator' },
           { label: t('menu.afficher-les-donnees-d-lucium'), click: actions.showDataFolder },

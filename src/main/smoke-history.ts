@@ -360,9 +360,9 @@ export async function smokeHistory(ctx: SmokeContext, check: Check): Promise<voi
     const show = findMenuItem('Afficher l’historique')
     browser.closeOverlay()
     show?.click()
-    check('history: Archive › Afficher l’historique opens the panel of the profile shown', show !== undefined && (await waitFor(() => browser.currentPanel() === 'history')) && (await waitFor(async () => (await panelRows()).some((r) => r.includes('beta-1')))), JSON.stringify(await panelRows()))
+    check('history: Historique › Afficher l’historique opens the panel of the profile shown', show !== undefined && (await waitFor(() => browser.currentPanel() === 'history')) && (await waitFor(async () => (await panelRows()).some((r) => r.includes('beta-1')))), JSON.stringify(await panelRows()))
     browser.closeOverlay()
-    check('history: Archive › Effacer l’historique de navigation… exists', findMenuItem('Effacer l’historique de navigation…') !== undefined)
+    check('history: Historique › Effacer l’historique de navigation… exists', findMenuItem('Effacer l’historique de navigation…') !== undefined)
     const scope = browser.historyScope()
     check('history: it works on the profile of the space shown, with that profile’s page count', scope.profileId === proProfile && scope.pages === history.of(proProfile).size(), JSON.stringify(scope))
 

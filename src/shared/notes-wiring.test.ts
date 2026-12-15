@@ -96,7 +96,7 @@ describe('"note" and a text typed in the command bar', () => {
 describe('the shortcut of a new note', () => {
   it('is ⌥⌘E: the letter of the notes, one modifier apart from ⇧⌘E, which keeps opening the panel', () => {
     expect(COMMANDS.filter((c) => c.id === 'newNote')).toHaveLength(1)
-    expect(COMMANDS.find((c) => c.id === 'newNote')).toMatchObject({ label: 'Nouvelle note', group: 'Fichier' })
+    expect(COMMANDS.find((c) => c.id === 'newNote')).toMatchObject({ label: 'Nouvelle note', group: 'Outils' })
     expect(formatAccelerator(effectiveAccelerator('newNote', {})!, 'darwin')).toBe('⌥⌘E')
     expect(formatAccelerator(effectiveAccelerator('notes', {})!, 'darwin')).toBe('⇧⌘E')
   })

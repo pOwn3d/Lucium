@@ -23,6 +23,7 @@ describe('the scheme of a floating surface', () => {
   it('the layer of panels and the drawn menu say the scheme of their window on the root', () => {
     expect(src('OverlayHost.tsx')).toContain('useWindowScheme()')
     expect(src('drawn-menu.tsx')).toContain('useWindowScheme()')
+    expect(src('messages.tsx')).toContain('useWindowScheme()')
     expect(src('card-scheme.ts')).toContain('document.documentElement.dataset.theme = scheme')
     expect(src('tokens.css')).toMatch(/\[data-theme='dark'\][^{]*\{\s*color-scheme: dark/)
   })

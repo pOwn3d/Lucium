@@ -45,13 +45,13 @@ describe('the command bar', () => {
 describe('the shortcuts', () => {
   it('lists the export, with no shortcut of its own until the user gives it one', () => {
     const command = COMMANDS.find((c) => c.id === 'exportMarkdown')
-    expect(command).toMatchObject({ label: 'Exporter la page en Markdown…', group: 'Fichier', accelerator: '' })
+    expect(command).toMatchObject({ label: 'Exporter la page en Markdown…', group: 'Page', accelerator: '' })
     expect(effectiveAccelerator('exportMarkdown', undefined)).toBeUndefined()
     expect(effectiveAccelerator('exportMarkdown', { exportMarkdown: 'CmdOrCtrl+Alt+M' })).toBe('CmdOrCtrl+Alt+M')
   })
 
   it('lists the save of the whole page, with no shortcut of its own either', () => {
-    expect(COMMANDS.find((c) => c.id === 'saveMarkdown')).toMatchObject({ label: 'Enregistrer la page en Markdown…', group: 'Fichier', accelerator: '' })
+    expect(COMMANDS.find((c) => c.id === 'saveMarkdown')).toMatchObject({ label: 'Enregistrer la page en Markdown…', group: 'Page', accelerator: '' })
     expect(effectiveAccelerator('saveMarkdown', undefined)).toBeUndefined()
   })
 })

@@ -610,7 +610,7 @@ export async function runEngineSmoke(
 
   // The application menu bar: the expected structure, one shortcut per item, and entries that do what they say.
   const bar = Menu.getApplicationMenu()!
-  check('the menu bar has the ten menus of the application, in order', JSON.stringify(bar.items.map((m) => m.label)) === JSON.stringify(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Espaces', 'Onglets', 'Archive', 'Extensions', 'Fenêtre', 'Aide']), bar.items.map((m) => m.label).join(' | '))
+  check('the menu bar has the twelve menus of the application, in order', JSON.stringify(bar.items.map((m) => m.label)) === JSON.stringify(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Espaces', 'Onglets', 'Page', 'Historique', 'Outils', 'Extensions', 'Fenêtre', 'Aide']), bar.items.map((m) => m.label).join(' | '))
   const walk = (items: MenuItem[]): MenuItem[] => items.flatMap((item) => [item, ...(item.submenu ? walk(item.submenu.items) : [])])
   const everyItem = walk(bar.items)
   const registered = everyItem.filter((item) => item.accelerator && item.registerAccelerator !== false).map((item) => String(item.accelerator))
@@ -776,7 +776,7 @@ export async function runEngineSmoke(
   taskWindow()?.close()
   check('closing it leaves no task manager window', await waitFor(() => !taskWindow(), 3000))
 
-  choose('Archive', 'Afficher l’historique')
+  choose('Historique', 'Afficher l’historique')
   check('"Afficher l’historique" opens the history panel', browser.currentPanel() === 'history')
   const historyRows = async () => Number(await ui.executeJavaScript(`document.querySelectorAll('.hist-pages li').length`))
   let rows = 0

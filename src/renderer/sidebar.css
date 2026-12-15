@@ -343,43 +343,8 @@
 .sidebar .split-row .split-close { display: none; flex: none; margin: 0; }
 .sidebar .split-row:hover .split-close, .sidebar .split-row:focus-within .split-close { display: inline-grid; }
 
-/* ---- toasts: a short notice above the footer ---- */
-.sidebar .toast-region { display: contents; }
-/* The proxy a VPN extension holds the profile to (ProxyPilotMark.tsx). */
-.sidebar .sb-proxy { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 8px 6px; padding: 5px 6px 5px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--tile); color: var(--text-on-space); font-size: var(--t-s); }
-.sidebar .sb-proxy-words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.sidebar .sb-proxy-stop { flex: none; padding: 3px 8px; border-radius: 6px; color: var(--text-on-space); font-weight: var(--w-semibold); }
-.sidebar .sb-proxy-stop:hover { background: var(--tile-hover); }
-.sidebar .sb-proxy-stop:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
-.sidebar .sb-proxy-fold { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--text-on-space); }
-.sidebar .sb-proxy-fold:hover { background: var(--tile-hover); }
-.sidebar .sb-proxy-fold:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
-.sidebar .footer-side.footer-proxy { color: var(--text-on-space); }
-.sidebar .toast { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 8px 6px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--overlay); color: var(--text); border: 1px solid var(--line); font-size: 13px; font-weight: var(--w-semibold); box-shadow: var(--shadow); animation: toast-in 0.16s ease-out; }
+/* ---- the notice of the window is no longer here: it is the view of the messages (messages.tsx, ui/ui.css § 4.9). `toast-in` stays: the bubble of a download uses it. ---- */
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-/* A notice: the text takes the room, the action and the ✕ keep theirs; the line along the bottom is the time left (it stops with the pointer or the focus, as the timer does). */
-.sidebar .toast { position: relative; overflow: hidden; }
-.sidebar .toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-/* The line under the words (the phase of « Actualiser tous les onglets »), and the bar of a job that goes on, 3 px, in place of the time line. */
-.sidebar .toast-detail { display: block; margin-top: 2px; font-size: var(--t-s); font-weight: var(--w-regular); color: var(--text-2); }
-.sidebar .toast-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--accent) 22%, transparent); }
-.sidebar .toast-progress::before { content: ''; position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--toast-progress, 0)); transition: transform 0.3s ease-out; }
-@media (prefers-reduced-motion: reduce) {
-  .sidebar .toast-progress::before { transition: none; }
-}
-.sidebar .toast-action { flex: none; }
-/* Two buttons do not fit beside the text in a narrow sidebar: the text takes a line, the buttons the next one, the ✕ at the end of it. */
-.sidebar .toast.has-second { flex-wrap: wrap; justify-content: flex-start; }
-.sidebar .toast.has-second .toast-text { flex: 1 1 100%; }
-.sidebar .toast.has-second .toast-close { margin-left: auto; }
-.sidebar .toast-close { flex: none; display: grid; place-items: center; width: var(--target); height: var(--target); border-radius: var(--r-s); color: var(--text-2); }
-.sidebar .toast-close:hover { background: var(--tile-hover); color: var(--text); }
-.sidebar .toast-close:focus-visible, .sidebar .toast-action:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
-.sidebar .toast-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent); transform-origin: left; animation: toast-time var(--toast-ms, 5s) linear forwards; }
-.sidebar .toast:hover .toast-timer, .sidebar .toast:focus-within .toast-timer { animation-play-state: paused; }
-@keyframes toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@media (prefers-reduced-motion: reduce) { .sidebar .toast-timer { display: none; } }
-:root[data-motion='reduce'] .sidebar .toast-timer { display: none; }
 
 /* ---- the foot (SPEC § 5.5): the line of the list edge only when the list runs under it; two rows of 32 px, 4 px apart, 76 px in all (122 px under the media player's
    40 + 6: § 18.4 counts on that total). The spec's padding of 6 px and its 76 px do not add up with two rows of 32 and a gap of 4 (that is 80): the total is kept, the
@@ -431,7 +396,6 @@
 .sidebar .space-background::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--scrim) 20%, transparent); }
 .sidebar .toolbar,
 .sidebar .scroll,
-.sidebar .toast-region,
 .sidebar .footer,
 .sidebar .space-mark { position: relative; z-index: 1; }
 .sidebar .space-mark { display: grid; place-items: center; }
@@ -495,11 +459,11 @@
 .floating-shell { position: relative; background: transparent; }
 .floating-shell .sidebar { position: absolute; top: 5px; bottom: 5px; left: 5px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--espace, var(--surface-2)); box-shadow: 9px 0 18px color-mix(in srgb, var(--scrim) 25%, transparent); overflow: hidden; }
 
-/* ---- less motion: what slides or fades appears at once (the folders, the slot of the sidebar, the card, the toast and the floating panel) ---- */
+/* ---- less motion: what slides or fades appears at once (the folders, the slot of the sidebar, the card and the floating panel) ---- */
 @media (prefers-reduced-motion: reduce) {
   .sidebar .footer [data-tip]::after, .sidebar .favorite-name { transition: none; }
   .sidebar-slot, .sidebar-slot > .sidebar, .sidebar .folder-body, .shell:has(.sidebar-slot) .stage { transition: none !important; }
-  .sidebar .hover-card, .sidebar .toast, .sidebar .equalizer .bar { animation: none; }
+  .sidebar .hover-card, .sidebar .equalizer .bar { animation: none; }
   .sidebar .equalizer .bar { transform: scaleY(0.7); }
   .shell.floating-shell.in .sidebar, .shell.floating-shell.out .sidebar { animation: none; }
 }

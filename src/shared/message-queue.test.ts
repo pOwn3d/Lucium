@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dismissMessage, MESSAGE_LINE_MAX, MESSAGE_STACK_MAX, messageDurationMs, oneLine, pushMessage, type Message } from './message-queue'
+import { dismissMessage, MESSAGE_LINE_MAX, MESSAGE_STACK_MAX, messageDurationMs, oneLine, pushMessage, toastMessage, type Message } from './message-queue'
 
 const say = (id: number, text = `message ${id}`, more: Partial<Message> = {}): Message => ({ id, text, ...more })
 
@@ -45,5 +45,31 @@ describe('the time of a message', () => {
   it('is five seconds, eight with an action', () => {
     expect(messageDurationMs(say(1))).toBe(5000)
     expect(messageDurationMs(say(1, 'x', { action: 'Annuler' }))).toBe(8000)
+  })
+})
+
+describe('the message of a notice of the shell', () => {
+  it('says its words, joined to their second line, and carries both buttons and the progress', () => {
+    const message = toastMessage({ id: 4, message: 'Actualisation', detail: '3 sur 9', action: 'Arrêter', secondAction: 'Voir', durationMs: 8000, progress: { done: 3, total: 9 } })
+    expect(message).toEqual({ id: 4, text: 'Actualisation · 3 sur 9', action: 'Arrêter', second: 'Voir', progress: { done: 3, total: 9 } })
+  })
+
+  it('keeps the second action as the cross when the notice says so, and nothing it does not have', () => {
+    expect(toastMessage({ id: 5, message: 'Rendu sans carte graphique', action: 'Relancer', secondAction: 'Ne plus me le dire', secondAsCross: true, durationMs: 30000 })).toEqual({
+      id: 5,
+      text: 'Rendu sans carte graphique',
+      action: 'Relancer',
+      second: 'Ne plus me le dire',
+      secondAsCross: true
+    })
+    expect(toastMessage({ id: 6, message: 'Copié', durationMs: 5000 })).toEqual({ id: 6, text: 'Copié' })
+  })
+
+  it('is cut to one line by the stack, and keeps the whole sentence for the screen reader', () => {
+    const long = 'a'.repeat(MESSAGE_LINE_MAX + 20)
+    const [shown] = pushMessage([], toastMessage({ id: 7, message: long, durationMs: 5000 }))
+    expect(shown!.text).toHaveLength(MESSAGE_LINE_MAX)
+    expect(shown!.full).toBe(long)
+    expect(pushMessage([], say(8, 'Copié'))[0]!.full).toBeUndefined()
   })
 })
