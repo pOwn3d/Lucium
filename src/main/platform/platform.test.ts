@@ -24,7 +24,13 @@ describe('window frame', () => {
   })
 
   it('leaves the system title bar alone elsewhere, unless the buttons are asked for over the page', () => {
-    for (const id of ['win32', 'linux'] as const) expect(createPlatform(id).windowFrame(LIGHTS)).toEqual({})
+    expect(createPlatform('win32').windowFrame(LIGHTS)).toEqual({})
+    expect(createPlatform('linux').windowFrame(LIGHTS)).toEqual({ autoHideMenuBar: false })
+  })
+
+  it('keeps the menus in a bar of the window on Linux, shown for good (design handoff § 14, MENUS.md § 4)', () => {
+    expect(createPlatform('linux').windowFrame(LIGHTS).autoHideMenuBar).toBe(false)
+    expect(createPlatform('linux').windowFrame(LIGHTS, { color: '#17171c', symbolColor: '#fff', height: 40 }).autoHideMenuBar).toBe(false)
   })
 
   it('lays the three buttons of Windows over the page when they are asked for, in the colours and the height given', () => {
@@ -33,7 +39,7 @@ describe('window frame', () => {
   })
 
   it('keeps the system title bar on Linux even when the buttons are asked for: nobody has seen them there (the side of the buttons follows the desktop)', () => {
-    expect(createPlatform('linux').windowFrame(LIGHTS, { color: '#17171c', symbolColor: '#fff', height: 40 })).toEqual({})
+    expect(createPlatform('linux').windowFrame(LIGHTS, { color: '#17171c', symbolColor: '#fff', height: 40 })).toEqual({ autoHideMenuBar: false })
   })
 })
 

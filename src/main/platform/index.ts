@@ -26,6 +26,8 @@ export interface WindowFrame {
   titleBarStyle?: 'hidden'
   trafficLightPosition?: Point
   titleBarOverlay?: { color: string; symbolColor: string; height: number }
+  /** Linux: the menu bar stays in the window, always shown (design handoff § 14, MENUS.md § 4); Alt does not hide it. */
+  autoHideMenuBar?: false
 }
 
 export type { ControlsOverlay }
@@ -97,6 +99,7 @@ export interface Platform {
   /**
    * The options of a window whose title bar the page draws: macOS keeps the system's three buttons at `trafficLight`; Windows lays them over the right end
    * of the window, in the colours of `overlay`, when it is given (`facts.controlsOverlay`); anywhere else, and without `overlay`, the system's own title bar stays.
+   * Linux (no menu bar of the system, no buttons over the page) keeps the menus of the application in a bar of the window, shown for good.
    */
   windowFrame(trafficLight: Point, overlay?: ControlsOverlay): WindowFrame
   /** Gives the buttons laid over a window (see `windowFrame`) new colours or a new height. False when this system has none (nothing was called). */
@@ -161,7 +164,8 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
     facts,
     windowFrame: (trafficLight, overlay) => {
       if (facts.trafficLights) return { titleBarStyle: 'hidden', trafficLightPosition: trafficLight }
-      return overlay && facts.controlsOverlay ? { titleBarStyle: 'hidden', titleBarOverlay: overlay } : {}
+      if (facts.controlsOverlay) return overlay ? { titleBarStyle: 'hidden', titleBarOverlay: overlay } : {}
+      return facts.globalMenuBar ? {} : { autoHideMenuBar: false }
     },
     syncControlsOverlay: (win, overlay) => {
       if (!facts.controlsOverlay) return false
