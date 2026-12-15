@@ -88,11 +88,11 @@ function tab(id: number, url: string, leaves?: 'once-read' | 'as-it-runs', docum
  * An engine with the extension loaded in the profile `default`, where it declares `permissions`. With `inWork`, the profile `work` holds
  * another version of it, loaded after, which declares those instead (and those hosts).
  */
-function engineWith(permissions: string[], inWork?: { permissions: string[]; hosts?: string[] }) {
+function engineWith(permissions: string[], inWork?: { permissions: string[]; hosts?: string[] }, declares: Record<string, unknown> = {}) {
   const session = {}
   const workSession = {}
   const net = new ExtensionNet({ readRuleset: async () => [], saved: () => undefined, save: () => undefined, siteOf: () => null, changed: () => undefined, send: () => undefined, warn: () => undefined, ruleGivenUp: () => undefined })
-  const manifest = { manifest_version: 3, permissions, host_permissions: [] }
+  const manifest = { manifest_version: 3, permissions, host_permissions: [], ...declares }
   net.add(EXT, folder, manifest)
   const grants = new ActiveTabGrants()
   const handled: unknown[] = []
@@ -279,6 +279,21 @@ describe('the calls of the shims about the request rules', () => {
     expect(await call('declarativeNetRequest', 'getMatchedRules', [{}])).toEqual({ rulesMatchedInfo: [{ rule: { ruleId: 1, rulesetId: '_session' }, tabId: 3, timeStamp: 9 }] })
     const without = engineWith(['declarativeNetRequest'])
     await expect(without.call('declarativeNetRequest', 'getMatchedRules', [{}])).rejects.toThrow('no permission to use chrome.declarativeNetRequest.getMatchedRules')
+  })
+
+  it('answer setExtensionActionOptions to an extension that holds the permission of the rules and declares an action, and to no other', async () => {
+    const { net, call } = engineWith(['declarativeNetRequest'], undefined, { action: { default_title: 'x' } })
+    const set = vi.spyOn(net, 'setActionOptions')
+    await call('declarativeNetRequest', 'setExtensionActionOptions', [{ displayActionCountAsBadgeText: true }])
+    expect(set).toHaveBeenCalledWith(EXT, { displayActionCountAsBadgeText: true })
+    await expect(call('declarativeNetRequest', 'setExtensionActionOptions', [{ displayActionCountAsBadgeText: 'yes' }])).rejects.toThrow('Invalid value for argument 1')
+    const noAction = engineWith(['declarativeNetRequest'])
+    await expect(noAction.call('declarativeNetRequest', 'setExtensionActionOptions', [{ displayActionCountAsBadgeText: true }])).rejects.toThrow('no permission to use chrome.declarativeNetRequest.setExtensionActionOptions')
+    const noRules = engineWith(['storage'], undefined, { action: {} })
+    await expect(noRules.call('declarativeNetRequest', 'setExtensionActionOptions', [{ displayActionCountAsBadgeText: true }])).rejects.toThrow('no permission to use chrome.declarativeNetRequest.setExtensionActionOptions')
+    // The feedback permission is for what matched, not for the count.
+    const feedback = engineWith(['declarativeNetRequestWithHostAccess'], undefined, { browser_action: {} })
+    await feedback.call('declarativeNetRequest', 'setExtensionActionOptions', [{}])
   })
 
   it('are refused to an extension that does not hold the permission', async () => {

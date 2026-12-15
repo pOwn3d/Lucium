@@ -44,7 +44,7 @@ import { SIGN_IN_PRELOAD_EXCLUDES, isSignInRequest, signInRequestHeaders } from 
 import { engineClientHints, type HintSource } from './engine-client-hints'
 import { documentOfRequest, siteOf } from '@shared/party'
 import { cookiesBlockedFor, withoutCookieHeader, withoutSetCookie } from '@shared/third-party-cookies'
-import { netResourceType } from '@shared/net-rules'
+import { netResourceType, redirectedAnswer } from '@shared/net-rules'
 import { isStorePage } from '@shared/web-store'
 import { authChallenge, ExtensionNet, listenerLogins, NET_LIMITS, ruleGivenUpNote, sessionNets, type FrameDocument, type HookRequest, type WebRequestEvent } from './extension-net'
 import { answerLocalFile, LOCAL_FILE_PATTERN, localPageRead, REFUSED_READ, sharedWithLocalPage } from './local-file-guard'
@@ -600,6 +600,12 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       send: (extensionId, event, eventDetails, wake, contexts, ask) => this.sendRequestEvent(profileId, extensionId, event, eventDetails, wake, contexts, ask),
       warn: (message) => console.warn(`[net-rules] ${message}`),
       loginListener: (extensionId) => this.proxyPilots.listening(profileId, extensionId),
+      // The count of actions as the text of the button (setExtensionActionOptions): written where the button reads its text, for the tab it was counted on.
+      badge: (extensionId, tabId, text) => {
+        const handler = this.profiles.get(profileId)?.router.handlers.get('browserAction.setBadgeText')
+        if (!handler) throw new Error('the profile has no handler for the badge of the buttons')
+        void handler.callback({ extension: { id: extensionId } }, { tabId, text })
+      },
       // The Extensions page shows the line under the extension: without it a rule that stopped covering a request does so without a word.
       ruleGivenUp: (extensionId, ruleId, why, _addressLength, limit) => this.extensionTools.note(profileId, extensionId, ruleGivenUpNote(ruleId, why, limit))
     })
@@ -693,6 +699,12 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       const request = this.hookRequest(details)
       const extras = { statusCode: details.statusCode, statusLine: details.statusLine, responseHeaders: headers }
       const ruled = net.headers(request, headers, 'response')
+      // The rules that wait for the headers of the answer (a condition on them) can stop it or send it elsewhere; the listeners still hear it, but are not asked.
+      const waited = net.afterHeaders(request, headers)
+      if (waited.action === 'block' || waited.action === 'redirect') {
+        net.heard('onHeadersReceived', request, extras)
+        return waited.action === 'block' ? { headers: ruled, cancel: true } : redirectedAnswer(ruled, waited.url)
+      }
       const asked = net.blockResponseHeaders(request, extras, ruled)
       // The login of a proxy is asked where the browser asks for it (`ExtensionNet.proxyLogin`): the 407 of a tunnel does not come through here.
       const challenged = authChallenge(details.statusCode, headers, details.url)?.isProxy === false

@@ -350,7 +350,7 @@ export function hostPatternsOf(manifest: { manifest_version?: unknown; permissio
 }
 
 /** What the shims ask the main process about the request rules of an extension. */
-const NET_RULE_METHODS: ReadonlySet<string> = new Set(['mirror', 'getEnabledRulesets', 'updateEnabledRulesets', 'updateStaticRules', 'getDisabledRuleIds', 'getAvailableStaticRuleCount', 'getMatchedRules'])
+const NET_RULE_METHODS: ReadonlySet<string> = new Set(['mirror', 'getEnabledRulesets', 'updateEnabledRulesets', 'updateStaticRules', 'getDisabledRuleIds', 'getAvailableStaticRuleCount', 'getMatchedRules', 'setExtensionActionOptions'])
 
 /**
  * Whether an extension may call a `chrome.*` API that Lucium provides itself. The extension platform only defines an API for an extension that
@@ -424,6 +424,8 @@ export function shimAllowed(manifest: { manifest_version?: unknown; permissions?
     case 'declarativeNetRequest':
       // What matched is the business of an extension that asked for the feedback permission, as on the platform: the rules it applied say what a page asked for.
       if (method === 'getMatchedRules' && !permissions.has('declarativeNetRequestFeedback')) return false
+      // The count is shown on the button of the extension: one that declares none has nothing to show it on.
+      if (method === 'setExtensionActionOptions' && manifest?.action === undefined && manifest?.browser_action === undefined) return false
       return (permissions.has('declarativeNetRequest') || permissions.has('declarativeNetRequestWithHostAccess')) && NET_RULE_METHODS.has(method)
     case 'webRequest':
       // `answer`: what the blocking listeners of a context answer about a request it was asked about (engine/extension-net.ts).

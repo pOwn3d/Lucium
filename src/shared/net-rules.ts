@@ -4,9 +4,12 @@
 // extension registers are read by the application and applied in its own hooks (main/engine/extension-net.ts), after its own protections.
 // This file is the pure part: what a rule says, which requests it covers, and what the rules of one extension make of a request.
 //
-// What is not read here, and so never applied: a condition on the headers of the answer (`responseHeaders`, `excludedResponseHeaders`), a
-// regular expression the JavaScript engine does not take (the rules are written for RE2), and one it would take very long to run on an address
-// chosen for it (shared/regex-guard.ts). Such a rule is left out and counted.
+// A condition on the headers of the answer (`responseHeaders`, `excludedResponseHeaders`) can only be judged once the answer is there: such a rule
+// covers no request before it leaves, and covers the request once its answer's headers are known (`NetRequest.answer`, `answerMatches`).
+//
+// What is not read here, and so never applied: a regular expression the JavaScript engine does not take (the rules are written for RE2), one it
+// would take very long to run on an address chosen for it (shared/regex-guard.ts), and a condition on the answer that cannot be judged (see
+// `readNetRule`). Such a rule is left out and counted.
 //
 // The time a rule takes on one address is bounded, because a page chooses the addresses it asks for and the rules are judged in the main
 // process: a `urlFilter` is compared by `matchFilter`, in a number of steps proportional to the two lengths, and a `regexFilter` is run only on
@@ -49,6 +52,8 @@ export interface NetRequest {
   initiator: string | null
   /** The tab the request belongs to, -1 for none. */
   tabId: number
+  /** The headers of the answer, once they are known: only then does a rule with a condition on them cover the request. */
+  answer?: Record<string, string | string[]>
 }
 
 export type RuleKind = 'block' | 'allow' | 'allowAllRequests' | 'upgradeScheme' | 'redirect' | 'modifyHeaders'
@@ -86,11 +91,27 @@ export interface UrlFilter {
   parts?: string[]
 }
 
+/** One condition of `HeaderInfo`: a header, and what its value must (`values`) or must not (`excludedValues`) look like. Globs (`*`, `?`), in lower case. */
+export interface HeaderCondition {
+  /** In lower case. */
+  header: string
+  values?: Glob[]
+  excludedValues?: Glob[]
+}
+
+/** The conditions of a rule on the headers of the answer: any of `include` must hold (when there are some), and none of `exclude`. */
+export interface AnswerCondition {
+  include?: HeaderCondition[]
+  exclude?: HeaderCondition[]
+}
+
 /** A rule that was read and found sound. */
 export interface NetRule {
   id: number
   priority: number
   kind: RuleKind
+  /** Present when the rule has a condition on the headers of the answer: it is then judged once they are known, and never before. */
+  answer?: AnswerCondition
   redirect?: Redirect
   requestHeaders?: HeaderOp[]
   responseHeaders?: HeaderOp[]
@@ -136,6 +157,115 @@ const domains = (value: unknown): string[] | undefined => strings(value)?.map((d
 const numbers = (value: unknown): ReadonlySet<number> | undefined => (Array.isArray(value) ? new Set(value.filter((item): item is number => Number.isInteger(item))) : undefined)
 
 const DEFAULT_TYPES: ReadonlySet<string> = new Set(NET_RESOURCE_TYPES.filter((type) => type !== 'main_frame'))
+
+/** A header value pattern: a literal character, or a wildcard (`*` any run of characters, `?` zero or one character). */
+export type Glob = ReadonlyArray<string | { wild: 'many' | 'one' }>
+
+/** The most a condition on the answer may hold: past it the rule is left out, as the cost of judging it on every answer is not bounded by the size of an answer alone. */
+const ANSWER_LIMITS = { conditions: 32, values: 32, glob: 256, valueText: 4096, steps: 2_000_000 } as const
+
+/** Reads a pattern, case folded, with `\*`, `\?` and `\\` as literal characters. Null when it is longer than what is judged. */
+function readGlob(text: string): Glob | null {
+  const glob: Array<string | { wild: 'many' | 'one' }> = []
+  for (let at = 0; at < text.length; at++) {
+    const char = text[at] as string
+    if (char === '\\' && at + 1 < text.length) glob.push((text[++at] as string).toLowerCase())
+    else if (char === '*') glob.push({ wild: 'many' })
+    else if (char === '?') glob.push({ wild: 'one' })
+    else glob.push(char.toLowerCase())
+  }
+  return glob.length <= ANSWER_LIMITS.glob ? glob : null
+}
+
+/**
+ * Whether a header value fits a pattern, ignoring case. One pass over the value with the set of places in the pattern it can be at: the time is the
+ * length of the value times the length of the pattern, whatever the wildcards, and `budget` (steps left, shared by one rule on one answer) keeps even that
+ * bounded: past it the value does not fit.
+ */
+export function globMatches(glob: Glob, value: string, budget: { left: number }): boolean {
+  const text = value.toLowerCase()
+  if (text.length > ANSWER_LIMITS.valueText) return false
+  const size = glob.length
+  const skippable = (at: number): boolean => {
+    const token = glob[at]
+    return typeof token === 'object' && token !== undefined
+  }
+  const close = (states: Uint8Array): void => {
+    for (let at = 0; at < size; at++) if (states[at] === 1 && skippable(at)) states[at + 1] = 1
+  }
+  let now = new Uint8Array(size + 1)
+  now[0] = 1
+  close(now)
+  for (let place = 0; place < text.length; place++) {
+    const char = text[place] as string
+    budget.left -= size + 1
+    if (budget.left < 0) return false
+    const next = new Uint8Array(size + 1)
+    for (let at = 0; at < size; at++) {
+      if (now[at] !== 1) continue
+      const token = glob[at] as string | { wild: 'many' | 'one' }
+      if (typeof token === 'string') {
+        if (token === char) next[at + 1] = 1
+      } else if (token.wild === 'many') next[at] = 1
+      else next[at + 1] = 1
+    }
+    close(next)
+    now = next
+  }
+  return now[size] === 1
+}
+
+function readGlobs(value: unknown): Glob[] | undefined | null {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || value.length === 0 || value.length > ANSWER_LIMITS.values) return null
+  const globs: Glob[] = []
+  for (const item of value) {
+    const glob = typeof item === 'string' ? readGlob(item) : null
+    if (glob === null) return null
+    globs.push(glob)
+  }
+  return globs
+}
+
+/** The conditions of one of the two lists (`responseHeaders`, `excludedResponseHeaders`): the list, undefined when absent, null when the platform's shape is not met here. */
+function readHeaderConditions(value: unknown): HeaderCondition[] | undefined | null {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || value.length === 0 || value.length > ANSWER_LIMITS.conditions) return null
+  const list: HeaderCondition[] = []
+  for (const item of value) {
+    if (!isRecord(item) || typeof item['header'] !== 'string' || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,256}$/.test(item['header'])) return null
+    const values = readGlobs(item['values'])
+    const excludedValues = readGlobs(item['excludedValues'])
+    if (values === null || excludedValues === null) return null
+    list.push({ header: item['header'].toLowerCase(), ...(values ? { values } : {}), ...(excludedValues ? { excludedValues } : {}) })
+  }
+  return list
+}
+
+/** Whether one header condition holds on the headers of an answer: a line of that header that fits `values` (when given) and none of `excludedValues`. */
+function conditionHolds(condition: HeaderCondition, headers: Record<string, string | string[]>, budget: { left: number }): boolean {
+  for (const [name, value] of Object.entries(headers)) {
+    if (name.toLowerCase() !== condition.header) continue
+    for (const line of Array.isArray(value) ? value : [value]) {
+      if (condition.values && !condition.values.some((glob) => globMatches(glob, line, budget))) continue
+      if (condition.excludedValues?.some((glob) => globMatches(glob, line, budget))) continue
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * Whether the headers of an answer meet the conditions of a rule: any condition of `responseHeaders` holds (when the rule lists some) and no condition of
+ * `excludedResponseHeaders` does (it takes precedence). The steps are bounded for the rule on this answer: a rule that runs out does not cover it.
+ */
+export function answerMatches(answer: AnswerCondition, headers: Record<string, string | string[]>): boolean {
+  const budget = { left: ANSWER_LIMITS.steps }
+  if (answer.exclude?.some((condition) => conditionHolds(condition, headers, budget))) return false
+  const included = answer.include === undefined || answer.include.some((condition) => conditionHolds(condition, headers, budget))
+  // A comparison that ran out of steps said "no" to whatever came after it: the rule then covers nothing, whichever way the lists read.
+  return included && budget.left >= 0
+}
 
 function headerOps(value: unknown): HeaderOp[] | undefined | null {
   if (value === undefined) return undefined
@@ -210,9 +340,19 @@ export function readNetRule(raw: unknown): NetRule | RuleRefusal {
   if (kind !== 'block' && kind !== 'allow' && kind !== 'allowAllRequests' && kind !== 'upgradeScheme' && kind !== 'redirect' && kind !== 'modifyHeaders') return 'malformed'
   const priority = raw['priority'] === undefined ? 1 : raw['priority']
   if (!Number.isInteger(priority) || (priority as number) < 1) return 'malformed'
-  if (condition['responseHeaders'] !== undefined || condition['excludedResponseHeaders'] !== undefined) return 'unsupported'
 
   const rule: NetRule = { id: raw['id'] as number, priority: priority as number, kind, caseSensitive: condition['isUrlFilterCaseSensitive'] === true, types: DEFAULT_TYPES }
+
+  // A condition on the headers of the answer: judged once they are known. The rule can then only stop the answer (block), let it through (allow), send it
+  // elsewhere (redirect) or change its headers (modifyHeaders); what must be decided before the request leaves (upgradeScheme) or for a whole document
+  // (allowAllRequests) cannot wait for it, and such a rule is left out, and counted. So is one with more conditions than a bounded time can judge.
+  const include = readHeaderConditions(condition['responseHeaders'])
+  const exclude = readHeaderConditions(condition['excludedResponseHeaders'])
+  if (include !== undefined || exclude !== undefined) {
+    if (include === null || exclude === null) return 'unsupported'
+    if (kind === 'allowAllRequests' || kind === 'upgradeScheme') return 'unsupported'
+    rule.answer = { ...(include ? { include } : {}), ...(exclude ? { exclude } : {}) }
+  }
 
   const urlFilter = condition['urlFilter']
   const regexFilter = condition['regexFilter']
@@ -456,6 +596,8 @@ export type RuleGivenUpListener = (rule: NetRule, why: RuleGivenUp, addressLengt
 
 /** Whether a rule covers a request. `givenUp` hears of a rule its budget kept from the request, the first time. */
 export function ruleCovers(rule: NetRule, request: PreparedRequest, givenUp?: RuleGivenUpListener): boolean {
+  // A condition on the answer holds for no request until its headers are known, and then only if they meet it.
+  if (rule.answer !== undefined && (request.answer === undefined || !answerMatches(rule.answer, request.answer))) return false
   if (!rule.types.has(request.type)) return false
   if (rule.tabIds && !rule.tabIds.has(request.tabId)) return false
   if (rule.excludedTabIds?.has(request.tabId)) return false
@@ -543,7 +685,8 @@ export class RuleIndex {
     this.all = new Set(rules)
     this.frameRules = rules.filter((rule) => rule.kind === 'allowAllRequests')
     this.requestHeaders = rules.some((rule) => rule.requestHeaders !== undefined)
-    this.responseHeaders = rules.some((rule) => rule.responseHeaders !== undefined)
+    // A rule with a condition on the answer needs its headers whatever it does with them.
+    this.responseHeaders = rules.some((rule) => rule.responseHeaders !== undefined || rule.answer !== undefined)
     const file = (map: Map<string, NetRule[]>, key: string, rule: NetRule): void => {
       const list = map.get(key)
       if (list) list.push(rule)
@@ -732,6 +875,15 @@ export function applyHeaderChanges<T extends HeaderBag>(headers: T, changes: rea
     }
   }
   return (next ?? headers) as T
+}
+
+/**
+ * The answer a redirect rule makes of one that has come already (the rule waited for its headers): a 302 to the target, the way a listener's redirect from
+ * `onHeadersReceived` is made. The server's own `Location` is replaced.
+ */
+export function redirectedAnswer(headers: Record<string, string[]>, target: string): { headers: Record<string, string[]>; statusLine: string } {
+  const kept = Object.fromEntries(Object.entries(headers).filter(([name]) => name.toLowerCase() !== 'location'))
+  return { headers: { ...kept, Location: [target] }, statusLine: 'HTTP/1.1 302 Found' }
 }
 
 /** How the outcomes of several extensions combine: a block wins, then a redirect (the extension loaded last first), and an allow changes nothing. */

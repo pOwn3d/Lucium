@@ -1095,7 +1095,7 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     for (const name of ['updateSessionRules', 'updateDynamicRules']) {
       netRules[name] = promised((options: unknown) => natively(name, options).then(() => copyRules()).then(() => undefined))
     }
-    for (const name of ['getEnabledRulesets', 'updateEnabledRulesets', 'updateStaticRules', 'getDisabledRuleIds', 'getAvailableStaticRuleCount', 'getMatchedRules']) netRules[name] = method('declarativeNetRequest', name)
+    for (const name of ['getEnabledRulesets', 'updateEnabledRulesets', 'updateStaticRules', 'getDisabledRuleIds', 'getAvailableStaticRuleCount', 'getMatchedRules', 'setExtensionActionOptions']) netRules[name] = method('declarativeNetRequest', name)
     // The dynamic rules outlive the browser: the worker hands them over when it starts (a page of the extension would only repeat it).
     if (typeof document === 'undefined') void copyRules()
   }
