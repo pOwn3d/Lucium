@@ -44,8 +44,8 @@ export const TOOLBAR_HEIGHT = 33
 /** Height of the strip above the side panel (extension name and close button), drawn by the sidebar UI. */
 export const SIDE_PANEL_HEADER_HEIGHT = 40
 
-/** Height of the Glance header drawn by the overlay above the previewed page: 40 px with the page's icon and title, its address and the named actions. */
-export const PEEK_HEADER_HEIGHT = 40
+/** Height of the Glance header drawn by the overlay above the previewed page: 36 px (spec 18.6) with the page's icon and title, its address and the named actions. */
+export const PEEK_HEADER_HEIGHT = 36
 
 /**
  * Find-in-page panel: 300 x 32, 17 px under the top of the page card and 10 px from its right

@@ -115,7 +115,9 @@ function LittleArc() {
   if (state ? state.bar : barFromQuery) return <LittleBar id={id} />
 
   return (
-    <div className={['la', appearance === 'light' && 'light', full && 'themed'].filter(Boolean).join(' ')} style={vars as CSSProperties}>
+    // The tokens read the scheme of the element: the header follows the appearance of the space, which the main button (the accent) is drawn with.
+    // The component sets it, as for the cards drawn over a page: a stylesheet forces no scheme (stylesheets.test.ts, decision R6b).
+    <div className={['la', appearance === 'light' && 'light', full && 'themed'].filter(Boolean).join(' ')} style={{ ...vars, colorScheme: appearance === 'light' ? 'light' : 'dark' } as CSSProperties}>
       <header className="la-header" style={{ height: LITTLE_HEADER_HEIGHT }}>
         <div className="la-field" title={state?.url}>
           <AppIcon name={host} icon={state?.faviconUrl} />

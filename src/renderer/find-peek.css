@@ -18,11 +18,11 @@
 .pk-card.light { --pk-head: var(--surface-2); --pk-text: var(--text); --pk-text-2: var(--text-2); --pk-text-3: var(--text-3); --pk-line: var(--line); --pk-line-strong: var(--line-strong); --pk-tile: var(--tile); --pk-tile-hover: var(--tile-hover); --pk-shadow: 0 10px 30px var(--fixed-0a0e1e-18), 0 1px 2px var(--fixed-0a0e1e-12); color-scheme: light; }
 .pk-card { --pk-accent: var(--accent, var(--fixed-4d7af6)); --pk-on-accent: var(--fixed-ffffff); --pk-hue: 220; }
 /* The card is only a frame here (shadow, edge and header): the previewed page is a native view above it, inside the edge. */
-.pk-card { container-type: inline-size; position: absolute; box-sizing: border-box; border: 2px solid var(--pk-accent); border-radius: 8px; background: var(--pk-head); color: var(--pk-text); box-shadow: var(--pk-shadow); font: 400 13px/1.35 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.pk-card { container-type: inline-size; position: absolute; box-sizing: border-box; border: 2px solid var(--pk-accent); border-radius: 12px; background: var(--pk-head); color: var(--pk-text); box-shadow: var(--pk-shadow); font: 400 13px/1.35 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 @media (prefers-contrast: more) { .pk-card { border-color: var(--pk-text); } }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] .pk-card { border-color: var(--pk-text); }
-.pk-head { position: relative; display: flex; align-items: center; gap: 6px; box-sizing: border-box; padding: 0 6px; border-bottom: 1px solid var(--pk-line); border-radius: 6px 6px 0 0; background: var(--pk-head); }
+.pk-head { position: relative; display: flex; align-items: center; gap: 6px; box-sizing: border-box; padding: 0 6px; border-bottom: 1px solid var(--pk-line); border-radius: 10px 10px 0 0; background: var(--pk-head); }
 .pk-nav { display: flex; gap: 2px; flex: none; }
 .pk-nav-btn, .pk-copy { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--pk-text-2); }
 .pk-nav-btn:disabled { opacity: 0.45; cursor: default; }

@@ -466,12 +466,13 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   check('split view: two bars side by side in one row, with room for the divider between them', bars.length === 2 && Math.abs(bars[0]!.y - bars[1]!.y) <= 0.5 && leftOf(bars[0], bars[1], SPLIT_GAP), JSON.stringify(bars))
   const visibleRings = () => evaluate<Rect[]>(`[...document.querySelectorAll('.pane-ring')].filter((el) => el.style.visibility === 'visible').map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })`)
   const rings = await visibleRings()
-  const ringStyle = await styleOf('.pane-ring', ['border-top-color'])
-  check('split view: one ring, wrapping the focused pane\'s bar and page and no other bar, in the focus colour (--focus)', rings.length === 1 && bars.filter((b) => inside(b, rings[0])).length === 1 && ringStyle?.['border-top-color'] === (await pageToken('--focus', 'color')), JSON.stringify({ rings, ringStyle }))
-  // The handle in the gap between two panes is visible at rest, not a thin grip too small to see.
-  const gripStyle = await styleOf('.divider', ['background-color'], 0, '::after')
+  const ringStyle = await styleOf('.pane-ring', ['border-top-color', 'border-top-width'])
+  check('split view: one ring, wrapping the focused pane\'s bar and page and no other bar, 1.5 px of --line-strong (no accent, spec 18.5)', rings.length === 1 && bars.filter((b) => inside(b, rings[0])).length === 1 && ringStyle?.['border-top-color'] === (await pageToken('--line-strong', 'color')) && ringStyle?.['border-top-width'] === '1.5px', JSON.stringify({ rings, ringStyle }))
+  // The divider between two panes is a 1 px line of --line; its 4 x 24 handle shows under the pointer and with the keyboard only (spec 18.5).
+  const lineStyle = await styleOf('.divider', ['background-color', 'width'], 0, '::before')
+  const gripStyle = await styleOf('.divider', ['background-color', 'opacity', 'width', 'height'], 0, '::after')
   const gripBox = await rectOf('.divider')
-  check('split view: the handle between the panes is visible at rest (not transparent, not the old #37393c)', !!gripStyle && !!gripBox && gripStyle['background-color'] !== 'rgb(55, 57, 60)' && gripStyle['background-color'] !== 'rgba(0, 0, 0, 0)', JSON.stringify({ gripStyle, gripBox }))
+  check('split view: the divider is a 1 px line of --line and its 4 x 24 handle of --line-strong is hidden at rest', !!lineStyle && !!gripStyle && !!gripBox && lineStyle['background-color'] === (await pageToken('--line', 'background-color')) && lineStyle.width === '1px' && gripStyle['background-color'] === (await pageToken('--line-strong', 'background-color')) && gripStyle.opacity === '0' && gripStyle.width === '4px' && gripStyle.height === '24px', JSON.stringify({ lineStyle, gripStyle, gripBox }))
   const barBox = await rectOf('.split-bar')
   const barButtons = await evaluate<string[]>(`[...document.querySelectorAll('.split-bar button')].map((b) => b.textContent.trim())`)
   check('split view: the layout bar is inside the window, with 30 / 70, 50 / 50, 70 / 30 and Échanger (no "Défilement synchronisé" while the setting is off)', inside(barBox, { x: 0, y: 0, width: contentWidth, height: contentHeight }) && barButtons.join('|') === '30 / 70|50 / 50|70 / 30|Échanger', JSON.stringify({ barBox, barButtons }))

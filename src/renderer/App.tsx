@@ -162,7 +162,10 @@ export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVi
           />
         )
       })}
-      {/* The ring is the focused card's own edge: the bar and the page, 2 px in (the shell insets that page by the same 2 px). */}
+      {/* Each card has its own edge (1 px); the focused one's ring is drawn over it, 1.5 px: the bar and the page, 2 px in (the shell insets that page by the same 2 px). */}
+      {panes.map((pane, i) => (
+        <div key={`edge-${split.tabIds[i]}`} className="pane-edge" style={{ left: pane.x, top: pane.y - TOOLBAR_BAR_HEIGHT, width: pane.width, height: pane.height + TOOLBAR_BAR_HEIGHT }} />
+      ))}
       {panes.map((pane, i) => (
         <div key={`ring-${split.tabIds[i]}`} className="pane-ring" style={{ left: pane.x, top: pane.y - TOOLBAR_BAR_HEIGHT, width: pane.width, height: pane.height + TOOLBAR_BAR_HEIGHT, visibility: split.tabIds[i] === activeId ? 'visible' : 'hidden' }} />
       ))}

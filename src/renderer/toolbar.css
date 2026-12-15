@@ -117,8 +117,11 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 /* The line under a strip is its own inset shadow; the one of the window's bar is not drawn (the filler behind the page's rounded top corners stays). */
 .page-toolbar.pane::after { display: none; }
 
-/* The focused pane's ring: 2 px of the accent of the space on the card's own edge, bar included (the page inside is inset by the same 2 px). */
-.pane-ring { position: absolute; pointer-events: none; box-sizing: border-box; border: var(--focus-width) solid var(--focus); border-radius: 8px; }
+/* The contour of a pane (spec 18.5), on the card's own edge, bar included: 1 px of --line for each pane, and over it 1.5 px of --line-strong for the active one
+   (the page inside is inset by 2 px). No accent: it is kept for the main action and the keyboard focus. */
+.pane-edge, .pane-ring { position: absolute; pointer-events: none; box-sizing: border-box; border-radius: 8px; }
+.pane-edge { border: 1px solid var(--line); }
+.pane-ring { border: 1.5px solid var(--line-strong); }
 
 /* The mark of a page that is not at 100 %: text only, no icon, no fill until the pointer is on it. It exists only while the page is zoomed. */
 .tb-zoom { height: 20px; padding: 0 6px; border-radius: 6px; flex: none; margin-left: auto; font-size: var(--t-etiquette); line-height: 20px; font-weight: var(--g-fort); font-variant-numeric: tabular-nums; color: var(--texte-2); }

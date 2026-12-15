@@ -19,7 +19,7 @@ export const PEEK_VERTICAL_INSET = 2
 
 /** The edge of the card, in the colour of the space, and the corner radius of the card and of the page inside the edge. */
 export const PEEK_BORDER = 2
-export const PEEK_RADIUS = 8
+export const PEEK_RADIUS = 12
 export const PEEK_PAGE_RADIUS = PEEK_RADIUS - PEEK_BORDER
 
 /** The Glance card (header included) over a page card. */

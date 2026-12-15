@@ -20,13 +20,12 @@
 }
 .sb-btn.num { font-variant-numeric: tabular-nums; }
 .sb-btn:hover:not([aria-pressed='true']) { background: var(--hover); color: var(--text); }
-.sb-btn[aria-pressed='true'] { background: var(--accent, var(--fixed-2f39ff)); color: var(--on-accent, var(--fixed-ffffff)); }
-.sb-btn:focus-visible { outline: 2px solid var(--accent, var(--fixed-2f39ff)); outline-offset: 1px; }
+/* The chosen share is neutral, not the accent (spec 18.5: the accent is for the main action and the focus). It is told by more than a colour: a stronger wash, the ink of the text and a ring. */
+.sb-btn[aria-pressed='true'] { background: var(--active); color: var(--text-on-space); box-shadow: inset 0 0 0 1px var(--text-on-tile-2); }
+.sb-btn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .sb-sep { width: 1px; height: 16px; margin: 0 3px; background: var(--active); flex: none; }
 @media (prefers-contrast: more) {
   .split-bar { border-color: var(--text); }
-  .sb-btn:focus-visible { outline-width: 3px; }
 }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] .split-bar { border-color: var(--text); }
-:root[data-contrast='more'] .sb-btn:focus-visible { outline-width: 3px; }

@@ -129,16 +129,18 @@ button:disabled { opacity: 0.35; cursor: default; }
 
 /* ---- Split view, Glance, Tweaks ---- */
 .split-layer { position: absolute; inset: 0; }
-.divider { position: absolute; border-radius: 4px; touch-action: none; }
+.divider { position: absolute; touch-action: none; }
 .divider.horizontal { cursor: col-resize; }
 .divider.vertical { cursor: row-resize; }
-/* The handle of a divider, visible at rest (in place of a 2 x 24 px mark that nobody saw): 4 x 48 px, centred; swapped when the panes are
-   stacked. It takes the accent of the space under the pointer, while it is dragged and when it has the keyboard, and grows 16 px. A divider of a grid
-   sets --grip-x or --grip-y: in 2 x 2 the handles stay off the crossing. */
-.divider::after { content: ''; position: absolute; left: var(--grip-x, 50%); top: var(--grip-y, 50%); width: 4px; height: 48px; margin: -24px 0 0 -2px; border-radius: 2px; background: color-mix(in srgb, var(--text-on-space) 34%, transparent); transition: background 0.12s, height 0.12s, margin 0.12s; }
-.divider.vertical::after { width: 48px; height: 4px; margin: -2px 0 0 -24px; transition-property: background, width, margin; }
-.divider:hover::after, .divider:focus-visible::after { background: var(--accent); height: 64px; margin-top: -32px; }
-.divider.vertical:hover::after, .divider.vertical:focus-visible::after { height: 4px; margin-top: -2px; width: 64px; margin-left: -32px; }
+/* The line of a divider (spec 18.5): 1 px of --line, centred in the gap between two panes, which is the grip the pointer catches. */
+.divider::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--line); pointer-events: none; }
+.divider.vertical::before { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 1px; margin: -0.5px 0 0; }
+/* The handle: 4 x 24 px, radius 2, --line-strong, drawn under the pointer and when the divider has the keyboard; swapped when the panes are stacked.
+   A divider of a grid sets --grip-x or --grip-y: in 2 x 2 the handles stay off the crossing. No accent here: it is kept for the main action and the focus. */
+.divider::after { content: ''; position: absolute; left: var(--grip-x, 50%); top: var(--grip-y, 50%); width: 4px; height: 24px; margin: -12px 0 0 -2px; border-radius: 2px; background: var(--line-strong); opacity: 0; transition: opacity 0.12s; pointer-events: none; }
+.divider.vertical::after { width: 24px; height: 4px; margin: -2px 0 0 -12px; }
+.divider:hover::after, .divider:focus-visible::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .divider::after { transition: none; } }
 .divider:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 0; }
 /* Linked scrolling: a 20 px badge on the handle. */
 .divider-sync { position: absolute; left: var(--grip-x, 50%); top: var(--grip-y, 50%); width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); pointer-events: none; z-index: 1; }
