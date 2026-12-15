@@ -671,7 +671,7 @@ async function main(): Promise<void> {
           windowGone: () => win.isDestroyed() || overlay.webContents.isDestroyed(),
           whenLayerLoaded: whenOverlayLoaded
         },
-        () => void showLaunchSheet({ newProfile: loadedState.fresh, settings: () => store.get().settings, update: (patch) => browser.dispatch({ type: 'settings/update', patch }), open: (request) => browser.openOverlay(request), recovery: { abnormal: lastRun.abnormal, offerable: () => offerableTabCount(shownState(store.get(), lock.view())), appLocked: () => lock.isAppLocked() } }, app.getVersion())
+        () => void showLaunchSheet({ newProfile: loadedState.fresh, settings: () => store.get().settings, update: (patch) => browser.dispatch({ type: 'settings/update', patch }), open: (request) => browser.openOverlay(request), shown: (request) => browser.currentPanel() === request.panel, recovery: { abnormal: lastRun.abnormal, offerable: () => offerableTabCount(shownState(store.get(), lock.view())), appLocked: () => lock.isAppLocked() } }, app.getVersion())
       )
     }
   })

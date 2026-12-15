@@ -121,6 +121,56 @@ describe('an update', () => {
   })
 })
 
+// A sheet the layer did not take (a panel refused by the shell, a window locked or holding a page's dialog at that moment) is a sheet nobody saw: noting it as
+// seen would lose it for good, since the next launch of a profile that now has a state file is no first launch.
+describe('a sheet the layer did not take', () => {
+  function refused(patch: Partial<ReturnType<typeof defaultSettings>>, newProfile: boolean, version = '0.2.0') {
+    let settings = { ...defaultSettings(), ...patch }
+    const asked: OverlayRequest[] = []
+    const update = vi.fn((next: Partial<typeof settings>) => void (settings = { ...settings, ...next }))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const result = showLaunchSheet({ newProfile, settings: () => settings, update, open: (request) => void asked.push(request), shown: () => false }, version)
+    return { result, asked, update, warn, settings: () => settings }
+  }
+  afterEach(() => vi.restoreAllMocks())
+
+  it('leaves the first-launch guide to be shown: nothing is noted, and the refusal is logged with the sheet it was about', () => {
+    const run = refused({}, true)
+    expect(run.asked).toEqual([{ panel: 'firstlaunch' }])
+    expect(run.result).toBeNull()
+    expect(run.update).not.toHaveBeenCalled()
+    expect(run.settings()).toMatchObject({ firstLaunchDone: false, welcomeDone: false, lastSeenVersion: '' })
+    expect(run.warn).toHaveBeenCalledTimes(1)
+    expect(run.warn.mock.calls[0]?.[0]).toContain('firstlaunch')
+  })
+
+  it('leaves the welcome of a new profile whose guide is noted as shown, and the news of an update, to be shown', () => {
+    const welcome = refused({ firstLaunchDone: true }, true)
+    expect(welcome.result).toBeNull()
+    expect(welcome.settings()).toMatchObject({ welcomeDone: false, lastSeenVersion: '' })
+
+    const news = refused({ lastSeenVersion: '0.1.0' }, false)
+    expect(news.asked.map((request) => request.panel)).toEqual(['whatsnew'])
+    expect(news.result).toBeNull()
+    expect(news.settings().lastSeenVersion).toBe('0.1.0')
+  })
+
+  it('is no reason to note the version when there was nothing to show (the news that are only recorded)', () => {
+    const run = refused({ welcomeDone: false, firstLaunchDone: true, lastSeenVersion: '' }, false)
+    expect(run.asked).toEqual([])
+    expect(run.settings().lastSeenVersion).toBe('0.2.0')
+  })
+
+  it('notes the sheet as seen once the layer shows it', () => {
+    let settings = { ...defaultSettings() }
+    const update = vi.fn((next: Partial<typeof settings>) => void (settings = { ...settings, ...next }))
+    const shown: OverlayRequest[] = []
+    const result = showLaunchSheet({ newProfile: true, settings: () => settings, update, open: (request) => void shown.push(request), shown: (request) => shown.includes(request) }, '0.2.0')
+    expect(result).toBe('firstlaunch')
+    expect(settings).toMatchObject({ firstLaunchDone: true, welcomeDone: true, lastSeenVersion: '0.2.0' })
+  })
+})
+
 describe('the timer of the launch sheet', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())

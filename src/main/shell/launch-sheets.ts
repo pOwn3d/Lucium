@@ -29,6 +29,11 @@ export interface LaunchHost {
   update(patch: Partial<Pick<Settings, 'welcomeDone' | 'lastSeenVersion' | 'firstLaunchDone'>>): void
   open(request: OverlayRequest): void
   /**
+   * Whether the layer took the request just made (its panel is the one on screen): the shell refuses a panel while the application is locked or a page's
+   * dialog waits for its answer, and a request it refused is a sheet nobody saw. Absent in the tests of the sheets above: the request is then taken.
+   */
+  shown?(request: OverlayRequest): boolean
+  /**
    * What the sign of a clean exit said at this launch (clean-exit.ts), for « Reprendre où vous en étiez ? »: the sheet opens when the last run ended abnormally and
    * no other sheet opens first. Absent in the engine test and in the tests of the sheets above, which have none.
    */
@@ -44,7 +49,9 @@ export interface LaunchHost {
  * Opens the sheet this launch calls for, if any, and notes in the state that it was seen.
  *
  * The first-launch guide (FirstLaunchSheet) opens by itself on a new profile, once (decision of 3 November 2026): `firstLaunchDone` is written
- * at once, with the welcome and the version as seen, so that neither the welcome nor the news follows it at the next launch. There is no setting for it: a
+ * as soon as the layer has taken the request, with the welcome and the version as seen, so that neither the welcome nor the news follows it at the
+ * next launch. A sheet the layer did not take is noted as seen by nothing: a flag written for a sheet nobody saw would lose it for good (the next
+ * launch of that profile is no first launch). There is no setting for it: a
  * new profile has only the defaults, so a switch could never be turned off before the one launch it would decide. The welcome sheet stays for a new
  * profile whose guide is already noted as shown. An existing profile sees neither by itself (Aide › Premier lancement opens the guide), whatever its file says: a file written
  * before the flags existed has `welcomeDone` false (the default) and no `lastSeenVersion`, and it is still a profile that was used (decision of 3 November 2026).
@@ -59,27 +66,38 @@ export function showLaunchSheet(host: LaunchHost, version: string): 'welcome' | 
   return 'restore'
 }
 
+/** Asks the layer for a sheet; false, with a line that names it, when the layer did not take it. */
+function openSheet(host: LaunchHost, request: OverlayRequest): boolean {
+  host.open(request)
+  if (host.shown === undefined || host.shown(request)) return true
+  console.warn(`[launch] the sheet "${request.panel}" was not taken by the layer of the panels: it is not noted as seen`)
+  return false
+}
+
 function chooseLaunchSheet(host: LaunchHost, version: string): 'welcome' | 'firstlaunch' | 'whatsnew' | null {
   const settings = host.settings()
   const fresh = settings.lastSeenVersion === ''
 
   if (host.newProfile && !settings.firstLaunchDone) {
+    if (!openSheet(host, { panel: 'firstlaunch' })) return null
     host.update({ firstLaunchDone: true, welcomeDone: true, lastSeenVersion: version })
-    host.open({ panel: 'firstlaunch' })
     return 'firstlaunch'
   }
 
   if (host.newProfile && !settings.welcomeDone && fresh) {
     // The first launch ever: the version is noted without news, there is nothing it changed.
+    if (!openSheet(host, { panel: 'welcome' })) return null
     host.update({ welcomeDone: true, lastSeenVersion: version })
-    host.open({ panel: 'welcome' })
     return 'welcome'
   }
   const decision = whatsNewDecision({ enabled: settings.whatsNewSheet, last: settings.lastSeenVersion, current: version })
   if (decision === 'none') return null
+  if (decision === 'record') {
+    host.update({ lastSeenVersion: version })
+    return null
+  }
+  if (!openSheet(host, whatsNewRequest(version, true))) return null
   host.update({ lastSeenVersion: version })
-  if (decision === 'record') return null
-  host.open(whatsNewRequest(version, true))
   return 'whatsnew'
 }
 
