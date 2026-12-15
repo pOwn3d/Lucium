@@ -94,7 +94,6 @@
   --ok: light-dark(#166e3c, #4fc47f);
   --warn: light-dark(#8a5000, #f0b24a);
   --danger: light-dark(#c93a2f, #ff6b5e);
-  --sur-danger: light-dark(#FFFFFF, #2A0E0B); /* the text of a button filled with --danger (design handoff, --sur-danger) */
   --info: light-dark(#2868d3, #6ea2ff); /* #2a6fdb was 4.4:1 on a window background */
   /* text on a tint of the same colour at 16 %: >= 5.7:1 measured */
   --ok-ink: light-dark(#14633a, #8fe0ad);
