@@ -5,7 +5,7 @@
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BAR_WIDTH, barBox, barLayout } from '@shared/command-bar'
+import { BAR_WIDTH, barBoxFor, barLayout } from '@shared/command-bar'
 import { setLanguage } from '@shared/i18n'
 import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, type CommandBarShape, type CommandBarSize, type Settings } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
@@ -19,6 +19,7 @@ import { SettingsView } from './SettingsWindow'
 import { CommandBarSettings } from './SearchSettings'
 import { dropDown } from './render.test-support'
 import { Select } from './ui/Select'
+import { Segmented } from './ui/controls'
 import { TabSearch } from './TabSearch'
 import commandBarCss from './command-bar.css?raw'
 
@@ -69,7 +70,7 @@ function barElements(patch: Partial<Settings> = {}, props: { initial?: string } 
 }
 
 beforeAll(() => {
-  vi.stubGlobal('window', { lucium: {}, matchMedia: () => ({ matches: false }) })
+  vi.stubGlobal('window', { innerWidth: 2400, lucium: {}, matchMedia: () => ({ matches: false }) })
   vi.stubGlobal('requestAnimationFrame', () => 0)
 })
 afterAll(() => vi.unstubAllGlobals())
@@ -168,37 +169,39 @@ describe('the size and the shape of the card', () => {
   // `@` narrows the bar to the open tabs: with none that answers, there are no lines to choose from and the card holds the field alone.
   const ALONE = '@zzzzzz'
 
-  it('is, by default, 640 px wide whether the preview is there or not, with a list of 380 px and a preview column of 250 px', () => {
+  // The window of these tests is 2400 px wide: « Auto » is 46 % of it, 1104 px, and the preview column is 40 % of that card (SPEC § 19.8).
+  it('is, by default, « Auto »: 46 % of the window, the same width whether the preview is there or not, a list of 380 px and a preview column of 40 % of the card', () => {
     const markup = bar()
-    expect(cardVariables(markup)).toMatchObject({ '--cb-width': '640px', '--cb-list': '380px', '--cb-preview': '250px' })
-    expect(cardVariables(bar({}, { initial: 'https://exemple.org/page' }))).toMatchObject({ '--cb-width': '640px' })
+    expect(cardVariables(markup)).toMatchObject({ '--cb-width': '1104px', '--cb-list': '380px', '--cb-preview': '442px' })
+    expect(cardVariables(bar({}, { initial: 'https://exemple.org/page' }))).toMatchObject({ '--cb-width': '1104px' })
     expect(barLayout(1, false)).toEqual({ width: BAR_WIDTH.results, preview: true })
   })
 
-  it('is, by default, 640 px wide for the field alone', () => {
+  it('is, by default, the card of « Auto » for the field alone', () => {
     const markup = bar({}, { initial: ALONE })
     expect(markup).not.toContain('cb-wide')
     expect(markup).toContain('role="combobox"')
     expect(markup).toContain('aria-expanded="false"')
-    expect(cardVariables(markup)).toMatchObject({ '--cb-width': '640px', '--cb-list': '380px', '--cb-preview': '250px' })
+    expect(cardVariables(markup)).toMatchObject({ '--cb-width': '1104px', '--cb-list': '380px', '--cb-preview': '442px' })
     expect(barLayout(0, false)).toEqual({ width: BAR_WIDTH.field, preview: false })
   })
 
   it.each(COMMAND_BAR_SIZES.flatMap((size) => COMMAND_BAR_SHAPES.map((shape) => [size, shape] as const)))('reads %s and %s from the settings, and sets what barBox says, with lines and for the field alone', (size: CommandBarSize, shape: CommandBarShape) => {
-    const box = barBox(size, shape, false)
+    const box = barBoxFor(size, shape, 0, 2400)
     const withLines = bar({ commandBarSize: size, commandBarShape: shape }, { initial: 'https://exemple.org/page' })
     expect(withLines).toContain('cb-wide')
     // The width is that of the size and the shape, with the preview column or without it.
-    expect(cardVariables(withLines)).toMatchObject({ '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px`, '--cb-preview': `${box.previewWidth}px` })
+    expect(cardVariables(withLines)).toMatchObject({ '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px`, '--cb-preview': `${box.previewWidth}px`, '--cb-scale': String(box.scale) })
     const alone = bar({ commandBarSize: size, commandBarShape: shape }, { initial: ALONE })
     expect(alone).not.toContain('cb-wide')
     expect(cardVariables(alone)).toMatchObject({ '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px` })
   })
 
-  it('makes the card larger for XL than for S, as drawn', () => {
+  it('makes the text and the rows larger for XL than for S, and leaves the width to « Auto » (SPEC § 19.8)', () => {
     const small = cardVariables(bar({ commandBarSize: 's' }))!
     const large = cardVariables(bar({ commandBarSize: 'xl' }))!
-    for (const key of ['--cb-width', '--cb-list', '--cb-preview']) expect(parseInt(large[key]!, 10), key).toBeGreaterThan(parseInt(small[key]!, 10))
+    expect(Number(large['--cb-scale'])).toBeGreaterThan(Number(small['--cb-scale']))
+    expect(large['--cb-width']).toBe(small['--cb-width'])
   })
 
   it('gives back the default card for a setting that is not one of the words', () => {
@@ -209,7 +212,7 @@ describe('the size and the shape of the card', () => {
   it('keeps the split view as it was, with the size applied to its card', () => {
     const markup = bar({ commandBarSize: 'l' }, { mode: 'split' })
     expect(markup).toContain('cb-split')
-    expect(parseInt(cardVariables(markup)!['--cb-width']!, 10)).toBeGreaterThan(640)
+    expect(parseInt(cardVariables(markup)!['--cb-width']!, 10)).toBeGreaterThan(560)
   })
 
   describe('as a share of the window', () => {
@@ -222,19 +225,33 @@ describe('the size and the shape of the card', () => {
     it('takes over from the size: the card is that share of the window wide, and its text and rows are scaled by the size, with a variable the style sheet zooms them with', () => {
       windowStub().innerWidth = 2240
       const markup = bar({ commandBarSize: 's', commandBarWidthPercent: 50 }, { initial: ALONE })
-      expect(cardVariables(markup)).toMatchObject({ '--cb-width': '1120px', '--cb-list': '380px', '--cb-preview': '250px', '--cb-scale': '0.875' })
+      expect(cardVariables(markup)).toMatchObject({ '--cb-width': '1120px', '--cb-list': '380px', '--cb-preview': '512px', '--cb-scale': '0.875' })
       expect(markup).toContain('cb-scaled')
       windowStub().innerWidth = 800
       expect(cardVariables(bar({ commandBarSize: 's', commandBarWidthPercent: 50 }, { initial: ALONE }))).toMatchObject({ '--cb-scale': '0.875' })
     })
 
-    it('draws the card of the size, with no scale, while no share is chosen (a profile that never chose, or a damaged value)', () => {
+    it('draws « Auto » (46 % of the window, 1030 px of 2240) while no share is chosen (a profile that never chose, or a damaged value), the size zooming the text only', () => {
       windowStub().innerWidth = 2240
       for (const none of [0, 33, 'x' as never]) {
         const markup = bar({ commandBarSize: 'l', commandBarWidthPercent: none }, { initial: ALONE })
-        expect(cardVariables(markup)).toMatchObject({ '--cb-width': '760px', '--cb-scale': '1' })
-        expect(markup).not.toContain('cb-scaled')
+        expect(cardVariables(markup)).toMatchObject({ '--cb-width': '1030px', '--cb-scale': '1.1875' })
       }
+    })
+
+    it('never makes the card wider than 1200 px, « Auto » or a share chosen, and no narrower than 560 px in « Auto »', () => {
+      windowStub().innerWidth = 6720
+      expect(cardVariables(bar({}, { initial: ALONE }))).toMatchObject({ '--cb-width': '1200px' })
+      expect(cardVariables(bar({ commandBarWidthPercent: 90 }, { initial: ALONE }))).toMatchObject({ '--cb-width': '1200px' })
+      windowStub().innerWidth = 1000
+      expect(cardVariables(bar({}, { initial: ALONE }))).toMatchObject({ '--cb-width': '560px' })
+    })
+
+    it('draws the preview column only from a card of 900 px (a window of about 1960 px in « Auto »), and never less than that', () => {
+      windowStub().innerWidth = 1900
+      expect(bar({}, { initial: 'https://exemple.org/page' })).not.toContain('class="cb-preview"')
+      windowStub().innerWidth = 2000
+      expect(bar({}, { initial: 'https://exemple.org/page' })).toContain('class="cb-preview"')
     })
 
     it('applies to the bar of a split view too, and leaves the Mini-fenêtre alone', () => {
@@ -372,26 +389,32 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     expect(set).toContain('Rétablir')
   })
 
-  it('has a group of its own, with a menu of the five sizes and a menu of the three shapes', () => {
+  // The sizes are a segmented selector of letters (SPEC § 19.8): the group named `label`, its segments as « value:accessible name:letter », the chosen one starred.
+  const segments = (markup: string, label: string): string[] => {
+    const group = new RegExp(`role="radiogroup" aria-label="${label}"[^>]*>(.*?)</div>`).exec(markup)?.[1] ?? ''
+    return [...group.matchAll(/<button[^>]*aria-checked="(true|false)"[^>]*aria-label="([^"]*)"[^>]*>([^<]*)</g)].map((m) => `${m[3]}:${m[2]}${m[1] === 'true' ? '*' : ''}`)
+  }
+
+  it('has a group of its own, with the five sizes as letters and a menu of the three shapes', () => {
     const markup = draw()
     expect(markup).toContain('<span class="pref-title">Apparence de la barre de commandes</span>')
     expect(markup).toContain('data-setting="commandBarSize"')
     expect(markup).toContain('data-setting="commandBarShape"')
-    expect(options(menu(markup, 'Taille de la barre de commandes')).map((o) => o.replace('*', ''))).toEqual(['s:Petite (S)', 'm:Moyenne (M)', 'l:Grande (L)', 'xl:Très grande (XL)', 'xxl:Immense (XXL)'])
+    expect(segments(markup, 'Taille de la barre de commandes').map((o) => o.replace('*', ''))).toEqual(['S:Petite (S)', 'M:Moyenne (M)', 'L:Grande (L)', 'XL:Très grande (XL)', 'XXL:Immense (XXL)'])
     expect(options(menu(markup, 'Forme de la barre de commandes')).map((o) => o.replace('*', ''))).toEqual(['balanced:Équilibrée', 'wide:Large', 'tall:Haute'])
   })
 
   it('lists the options in the order of the model, so that a size added there is added here', () => {
     const markup = draw()
-    expect(options(menu(markup, 'Taille de la barre de commandes')).map((o) => o.split(':')[0])).toEqual([...COMMAND_BAR_SIZES])
+    expect(segments(markup, 'Taille de la barre de commandes').map((o) => o.split(':')[0])).toEqual(COMMAND_BAR_SIZES.map((size) => size.toUpperCase()))
     expect(options(menu(markup, 'Forme de la barre de commandes')).map((o) => o.split(':')[0])).toEqual([...COMMAND_BAR_SHAPES])
   })
 
   it('shows M and balanced for a new profile, and the choice that was made otherwise', () => {
     const fresh = draw()
-    expect(options(menu(fresh, 'Taille de la barre de commandes')).filter((o) => o.endsWith('*'))).toEqual(['m:Moyenne (M)*'])
+    expect(segments(fresh, 'Taille de la barre de commandes').filter((o) => o.endsWith('*'))).toEqual(['M:Moyenne (M)*'])
     expect(options(menu(fresh, 'Forme de la barre de commandes')).filter((o) => o.endsWith('*'))).toEqual(['balanced:Équilibrée*'])
-    for (const size of COMMAND_BAR_SIZES) expect(options(menu(draw({ commandBarSize: size }), 'Taille de la barre de commandes')).filter((o) => o.endsWith('*')).map((o) => o.split(':')[0])).toEqual([size])
+    for (const size of COMMAND_BAR_SIZES) expect(segments(draw({ commandBarSize: size }), 'Taille de la barre de commandes').filter((o) => o.endsWith('*')).map((o) => o.split(':')[0])).toEqual([size.toUpperCase()])
     for (const shape of COMMAND_BAR_SHAPES) expect(options(menu(draw({ commandBarShape: shape }), 'Forme de la barre de commandes')).filter((o) => o.endsWith('*')).map((o) => o.split(':')[0])).toEqual([shape])
   })
 
@@ -405,7 +428,7 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     setLanguage('en')
     const markup = draw()
     expect(markup).toContain('<span class="pref-title">Appearance of the command bar</span>')
-    expect(options(menu(markup, 'Size of the command bar')).map((o) => o.replace('*', ''))).toEqual(['s:Small (S)', 'm:Medium (M)', 'l:Large (L)', 'xl:Extra large (XL)', 'xxl:Huge (XXL)'])
+    expect(segments(markup, 'Size of the command bar').map((o) => o.replace('*', ''))).toEqual(['S:Small (S)', 'M:Medium (M)', 'L:Large (L)', 'XL:Extra large (XL)', 'XXL:Huge (XXL)'])
     expect(options(menu(markup, 'Shape of the command bar')).map((o) => o.replace('*', ''))).toEqual(['balanced:Balanced', 'wide:Wide', 'tall:Tall'])
   })
 
@@ -418,7 +441,7 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     }
     renderToStaticMarkup(createElement(Probe))
     const choose = (label: string, value: string): void => {
-      const field = elementsOf(tree).find((element) => element.type === Select && element.props['label'] === label)
+      const field = elementsOf(tree).find((element) => (element.type === Select || element.type === Segmented) && element.props['label'] === label)
       expect(field, label).toBeDefined()
       ;(field!.props['onChange'] as (value: string) => void)(value)
     }

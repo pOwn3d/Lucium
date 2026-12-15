@@ -1,12 +1,24 @@
 // The menus of the buttons of the toolbar (context-menus.ts): the pages behind back and forward (kind `nav`) and the actions of « Plus d'actions » (kind `toolbar`).
 // The extensions have a popover of their own (renderer/ExtensionsPopover.tsx), not a menu.
 
-import type { MenuItemConstructorOptions } from 'electron'
+import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget } from '@shared/ipc'
 import { activeTab } from '@shared/sidebar'
 import { t } from '@shared/i18n'
+import { effectiveAccelerator } from '@shared/keybindings'
+import { NOTES_LIST_REQUEST } from '@shared/notes'
+import { annotateToolbarFlag } from '@shared/page-annotate'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'
+import { siteActions, type SiteActionId } from '@shared/site-actions'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
+import { captureActivePage } from './capture'
+import { notifyAnnotateRequest } from './page-annotate'
+import { sharePage } from './page-commands'
+import { hasShareMenu } from './share-menu'
+
+/** An entry with the icon of the family the drawn menu puts before its label (page-menu.ts `MENU_GLYPHS`); the system's menu ignores it. */
+type Item = MenuItemConstructorOptions & { glyph?: string }
 
 /** The most pages the menu of back or forward lists (MENUS.md § 2.7). */
 export const NAV_MENU_MAX = 15
@@ -23,14 +35,59 @@ export function navMenuItems(target: Extract<MenuTarget, { kind: 'nav' }>, brows
     }))
 }
 
-// The button « Plus d'actions » (…) of the toolbar: the QR code of the page. The capture is not here (the chief does not want it on the bar): it stays a shortcut, an entry of the File menu and a command of the bar.
-// The entries come from the main process's own state (the tab on screen), never from the request.
-export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, browser: Browser, store: StateStore): MenuItemConstructorOptions[] {
+// The button « Plus d'actions » (…) of the toolbar: the actions of the page, as a list (SPEC § 19.9; the shield keeps the security of the site and its permissions only).
+// The entries come from the main process's own state (the tab on screen), never from the request. The page it acts on is the tab on screen.
+export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, browser: Browser, store: StateStore, win?: BrowserWindow): Item[] {
   if (target.id !== 'more') return []
   const state = store.get()
   const tab = activeTab(state)
-  const page = tab !== undefined && /^https?:/i.test(tab.url) ? tab.url : null
-  const items: MenuItemConstructorOptions[] = []
-  if (state.settings.qrCode) items.push({ label: t('menu.code-qr-de-cette-page'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'qr', text: page }) })
-  return items
+  if (tab === undefined) return []
+  const platform = platformOf(process.platform)
+  const acc = (id: string): string | undefined => effectiveAccelerator(id, state.settings.keyBindings, platform)
+  const report = (what: string) => (error: unknown) => console.error(`[menu] ${what} failed:`, error instanceof Error ? error.message : String(error))
+  // An address that is not a URL has no site to retouch.
+  const host = URL.canParse(tab.url) ? new URL(tab.url).hostname : ''
+  const entries = siteActions({
+    url: tab.url,
+    host,
+    privateTab: tab.private === true,
+    privateWindow: browser.isPrivate(),
+    settings: state.settings,
+    shareSheet: PLATFORM_FACTS[platform].shareSheet && hasShareMenu(),
+    annotateEnabled: annotateToolbarFlag(process.env).annotateEnabled === true
+  })
+  const page = /^https?:/i.test(tab.url) ? tab.url : null
+  const item = (id: SiteActionId): Item => {
+    switch (id) {
+      case 'find':
+        return { label: t('cmd.rechercher-dans-la-page'), glyph: 'search', accelerator: acc('find'), click: () => browser.openOverlay({ panel: 'find' }) }
+      case 'translate':
+        return { label: t('translate.translate'), glyph: 'translate', click: () => browser.openOverlay({ panel: 'translate' }) }
+      case 'capture':
+        return {
+          label: t('toolbar.capturer'),
+          glyph: 'capture',
+          submenu: [
+            { label: t('cmd.capturer-une-zone'), accelerator: acc('captureRegion'), click: () => browser.openOverlay({ panel: 'capture' }) },
+            { label: t('menu.capturer-la-partie-visible'), accelerator: acc('captureVisible'), click: () => void captureActivePage(browser, false).catch(report('capture')) },
+            { label: t('menu.capturer-la-page-entiere'), accelerator: acc('captureFull'), click: () => void captureActivePage(browser, true).catch(report('full-page capture')) }
+          ]
+        }
+      case 'annotate':
+        return { label: t('toolbar.annoter-la-page-titre'), glyph: 'annotate', click: () => notifyAnnotateRequest(browser.annotationSource()) }
+      case 'json':
+        return { label: t('json-panel.titre'), glyph: 'json', accelerator: acc('jsonFormatter'), click: () => browser.openOverlay({ panel: 'json' }) }
+      case 'tweak':
+        return { label: t('toolbar.retoucher-ce-site'), glyph: 'brush', click: () => browser.openOverlay({ panel: 'boost', host }) }
+      case 'share':
+        return { label: t('toolbar.partager'), glyph: 'share', accelerator: acc('share'), click: () => win !== undefined && sharePage(store, win) }
+      case 'notes':
+        return { label: t('toolbar.toutes-les-notes'), glyph: 'document', click: () => browser.openOverlay(NOTES_LIST_REQUEST) }
+      case 'split':
+        return { label: t('toolbar.ajouter-une-vue-scindee'), glyph: 'split', click: () => browser.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' }) }
+      case 'qr':
+        return { label: t('menu.code-qr-de-cette-page'), glyph: 'qr', enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'qr', text: page }) }
+    }
+  }
+  return entries.map((entry): Item => (entry === 'separator' ? { type: 'separator' } : item(entry)))
 }

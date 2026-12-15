@@ -320,7 +320,7 @@ describe('the command bar', () => {
   it('offers to set the automatic reload of the tab on screen when typed, and opens its panel', () => {
     const found = actionsFor(opened, 'actualiser')
     expect(found.map((c) => c.action)).toEqual(['auto-reload'])
-    expect(found[0]!.detail).toBe('Action')
+    expect(found[0]!.detail).toBe('')
     expect(actionToDispatch('auto-reload', opened)).toBeNull()
     expect(actionsFor(opened, 'automatiquement').map((c) => c.action)).toEqual(['auto-reload'])
   })

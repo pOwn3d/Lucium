@@ -44,7 +44,7 @@ describe('« Aperçu en direct »', () => {
 
   it('hands the size of the command bar, the border, the opacity and the scale of the interface to the drawing', () => {
     const style = (patch: Partial<ReturnType<typeof defaultSettings>>) => thumb(draw(inPass('page', patch))).style
-    expect([style({}).getPropertyValue('--pv-bar-width'), style({}).getPropertyValue('--pv-bar-height')]).toEqual(['50%', '55%'])
+    expect([style({}).getPropertyValue('--pv-bar-width'), style({}).getPropertyValue('--pv-bar-height')]).toEqual(['46%', '55%'])
     mounted!.unmount()
     expect(style({ commandBarWidthPercent: 80 }).getPropertyValue('--pv-bar-width')).toBe('80%')
     mounted!.unmount()

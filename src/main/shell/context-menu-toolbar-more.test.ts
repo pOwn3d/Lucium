@@ -38,19 +38,41 @@ beforeEach(() => {
   setLanguage('fr')
 })
 
-describe('the menu « Plus d’actions » of the toolbar', () => {
-  it('holds the QR code of the page, and never the capture nor the actions that moved into the site panel', () => {
-    const state = stateWith([tab()], { qrCode: true })
-    expect(menu({ kind: 'toolbar', id: 'more' }, state).labels).toEqual(['Code QR de cette page'])
-    // The request no longer carries a « folded » flag: a forged one changes nothing.
-    expect(menu({ kind: 'toolbar', id: 'more', folded: true } as never, state).labels).toEqual(['Code QR de cette page'])
+describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => {
+  it('lists the actions of a web page in a list: search, capture, annotate, rule, Tweak, share, rule, notes, split view', () => {
+    const state = stateWith([tab()])
+    const { labels } = menu({ kind: 'toolbar', id: 'more' }, state)
+    expect(labels.filter((label) => label !== '—')).toEqual(expect.arrayContaining(['Rechercher dans la page', 'Capturer', 'Retoucher ce site', 'Toutes les notes', 'Ajouter une vue scindée']))
+    expect(labels.indexOf('Rechercher dans la page')).toBeLessThan(labels.indexOf('Capturer'))
+    expect(labels.indexOf('Retoucher ce site')).toBeGreaterThan(labels.indexOf('—'))
+    expect(labels.at(-1)).toBe('Ajouter une vue scindée')
   })
 
-  it('leaves the QR code out while its function is off, and so has nothing to show', () => {
-    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels).toEqual([])
+  it('gives each action the icon of its own, and the capture three ways', () => {
+    const { items } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()]))
+    const byLabel = Object.fromEntries(items.map((item) => [item.label, (item as { glyph?: string }).glyph]))
+    expect(byLabel['Rechercher dans la page']).toBe('search')
+    expect(byLabel['Capturer']).toBe('capture')
+    expect(byLabel['Retoucher ce site']).toBe('brush')
+    expect(byLabel['Ajouter une vue scindée']).toBe('split')
+    expect((items.find((item) => item.label === 'Capturer')!.submenu as { label: string }[]).map((entry) => entry.label)).toEqual(['Capturer une zone', 'Capturer la partie visible', 'Capturer la page entière'])
   })
 
-  it('has no entry for an id it does not know, whatever the interface asks', () => {
+  it('opens the panel of an action on the tab on screen', () => {
+    const { items, opened } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()]))
+    ;(items.find((item) => item.label === 'Rechercher dans la page')!.click as () => void)()
+    ;(items.find((item) => item.label === 'Ajouter une vue scindée')!.click as () => void)()
+    expect(opened).toEqual([{ panel: 'find' }, { panel: 'commandbar', mode: 'split', initial: '' }])
+  })
+
+  it('adds the QR code last while its function is on, and leaves it out otherwise; the request cannot add an entry', () => {
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()], { qrCode: true })).labels.at(-1)).toBe('Code QR de cette page')
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels).not.toContain('Code QR de cette page')
+    expect(menu({ kind: 'toolbar', id: 'more', folded: true } as never, stateWith([tab()])).labels).toEqual(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels)
+  })
+
+  it('has nothing to act on without a tab, and no entry for an id it does not know', () => {
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([])).items).toEqual([])
     expect(menu({ kind: 'toolbar', id: 'other' as 'more' }, stateWith([tab()])).items).toEqual([])
   })
 })

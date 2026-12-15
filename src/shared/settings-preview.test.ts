@@ -20,7 +20,8 @@ const LOOK: PreviewLook = {
   commandBarShape: 'balanced',
   commandBarWidthPercent: 0
 }
-const BAR_M = { width: 50, height: 55 }
+// « Auto »: 46 % of the window (SPEC § 19.8).
+const BAR_M = { width: 46, height: 55 }
 
 beforeEach(() => setLanguage('fr'))
 
@@ -52,13 +53,14 @@ describe('the window of the preview', () => {
 })
 
 describe('the visual settings of the Appearance and Search pages reach the window', () => {
-  it('draws the card of the command bar larger or smaller with its size and its shape', () => {
+  it('draws the card of the command bar taller or shorter with its size and its shape, and as wide as « Auto » says', () => {
     const bar = (patch: Partial<PreviewLook>) => previewModel({ ...LOOK, ...patch }).bar
-    expect(bar({ commandBarSize: 's' }).width).toBeLessThan(BAR_M.width)
-    expect(bar({ commandBarSize: 'xl' }).width).toBeGreaterThan(BAR_M.width)
+    // The size zooms the text and the rows, not the width.
+    expect(bar({ commandBarSize: 's' }).height).toBeLessThan(BAR_M.height)
+    expect(bar({ commandBarSize: 'xl' }).width).toBe(BAR_M.width)
     expect(bar({ commandBarSize: 'xl' }).height).toBeGreaterThan(BAR_M.height)
-    // A wide card is wider and shorter, a tall one narrower and taller.
-    expect(bar({ commandBarShape: 'wide' }).width).toBeGreaterThan(BAR_M.width)
+    // A wide card is shorter, a tall one taller; the width is the one asked for.
+    expect(bar({ commandBarShape: 'wide' }).width).toBe(BAR_M.width)
     expect(bar({ commandBarShape: 'wide' }).height).toBeLessThan(BAR_M.height)
     expect(bar({ commandBarShape: 'tall' }).height).toBeGreaterThan(BAR_M.height)
   })

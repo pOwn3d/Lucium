@@ -128,7 +128,7 @@ describe('the keys drawn by the interface away from macOS', () => {
   it('name the key of a line of the command bar with Ctrl, and the key that opens a line in a new tab', () => {
     show(snapshotOf('linux'))
     const markup = draw(createElement(CommandBar, { mode: 'current', initial: 'rechercher dans la page' }))
-    expect(markup).toContain('Action · Ctrl+F')
+    expect(markup).toContain('<span class="row-keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>F</kbd></span>')
     expect(markup).toContain('<kbd>Ctrl+Entrée</kbd>')
   })
 

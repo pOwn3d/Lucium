@@ -60,14 +60,8 @@ describe('the headers of the sections of the site panel', () => {
 })
 
 describe('the lines of the site panel whose name is written', () => {
-  it('a tile, the row that opens the data of the site, the switch of a Tweak and « Oublier » have no tooltip, and keep their name', () => {
+  it('the row that opens the data of the site, the switch of a Tweak and « Oublier » have no tooltip, and keep their name', () => {
     const buttons = buttonsOf(panel())
-    const tiles = withClass(buttons, 'scc-tile').filter((tile) => !(attribute(tile, 'class') ?? '').includes('small'))
-    expect(tiles.length).toBeGreaterThanOrEqual(1)
-    for (const tile of tiles) {
-      expect(attribute(tile, 'title'), tile.text).toBeNull()
-      expect(attribute(tile, 'aria-label'), 'the name of the tile is what it shows').toBe(tile.text)
-    }
     const erase = buttons.find((button) => button.text.startsWith(t('site-panel.effacer-les-donnees')))
     expect(erase, 'the row « Effacer les données… »').toBeDefined()
     expect(attribute(erase!, 'title')).toBeNull()

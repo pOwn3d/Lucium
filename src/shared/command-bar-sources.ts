@@ -19,7 +19,7 @@ import { t, tp } from './i18n'
 import { cleanNoteText, defaultNoteLink, notesContext } from './notes'
 import { isReadableWebPage, siteReadableOf, type ReadableMode } from './readable-mode'
 import type { Candidate, CommandAction } from './command-bar-types'
-import { actionDetail } from './command-bar-shortcuts'
+import { actionKeys } from './command-bar-shortcuts'
 import type { PlatformId } from './platform'
 import { canOpenInPrivate } from './private-window'
 import { fold, matchScore, byScore, nameScore } from './command-bar-match'
@@ -42,7 +42,10 @@ export const MAX_BANG_HINTS = 5
 export const newFolderName = (): string => t('cmd.nouveau-dossier')
 export const SPACE_EMOJIS = ['🚀', '🎨', '📚', '🛠️', '🌱', '🎧', '💡', '🧪']
 
-export function actionCandidates(state: SidebarState, platform: PlatformId | undefined): Candidate[] {
+/** The commands that have no object in a private window, which keeps no space, no Today to empty and no theme of its own (SPEC § 20.6): hidden there, not greyed. */
+export const NO_OBJECT_IN_PRIVATE: ReadonlySet<CommandAction> = new Set<CommandAction>(['new-space', 'clear-today', 'edit-space', 'edit-theme'])
+
+export function actionCandidates(state: SidebarState, platform: PlatformId | undefined, privateWindow = false): Candidate[] {
   const tab = activeTab(state)
   const list: Candidate[] = []
   if (tab) {
@@ -50,7 +53,7 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
       kind: 'action',
       id: 'action:pin-toggle',
       label: tab.pinned ? t('cmd.desepingler-l-onglet') : t('cmd.epingler-l-onglet'),
-      detail: t('cmd.action'),
+      detail: '',
       action: 'pin-toggle'
     })
   }
@@ -59,25 +62,25 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
       kind: 'action',
       id: 'action:toggle-sidebar',
       label: state.settings.sidebarVisible ? t('cmd.masquer-la-barre-laterale') : t('cmd.afficher-la-barre-laterale'),
-      detail: t('cmd.action'),
+      detail: '',
       action: 'toggle-sidebar'
     },
-    { kind: 'action', id: 'action:clear-today', label: t('cmd.vider-les-onglets-du-jour'), detail: t('cmd.action'), action: 'clear-today' },
-    { kind: 'action', id: 'action:new-space', label: t('cmd.nouvel-espace'), detail: t('cmd.action'), action: 'new-space' },
-    { kind: 'action', id: 'action:edit-space', label: t('cmd.modifier-l-espace-nom-icone-couleur-profil'), detail: t('cmd.action'), action: 'edit-space' },
-    { kind: 'action', id: 'action:edit-theme', label: t('cmd.modifier-le-theme-de-l-espace'), detail: t('cmd.action'), action: 'edit-theme' },
-    { kind: 'action', id: 'action:find', label: t('cmd.rechercher-dans-la-page'), detail: actionDetail('find', state, platform), action: 'find' },
-    { kind: 'action', id: 'action:phone-preview', label: t('cmd.apercu-mobile'), detail: t('cmd.action'), action: 'phone-preview' },
-    { kind: 'action', id: 'action:downloads', label: t('cmd.afficher-les-telechargements'), detail: t('cmd.action'), action: 'downloads' },
-    { kind: 'action', id: 'action:capture', label: t('cmd.capturer-la-partie-visible'), detail: actionDetail('capture', state, platform), action: 'capture' },
-    { kind: 'action', id: 'action:capture-region', label: t('cmd.capturer-une-zone'), detail: actionDetail('capture-region', state, platform), action: 'capture-region' },
-    { kind: 'action', id: 'action:capture-full', label: t('cmd.capturer-la-page-entiere'), detail: actionDetail('capture-full', state, platform), action: 'capture-full' },
-    { kind: 'action', id: 'action:archive', label: t('cmd.ouvrir-l-archive'), detail: actionDetail('archive', state, platform), action: 'archive' },
-    { kind: 'action', id: 'action:site-info', label: t('cmd.infos-et-reglages-du-site'), detail: actionDetail('site-info', state, platform), action: 'site-info' },
+    { kind: 'action', id: 'action:clear-today', label: t('cmd.vider-les-onglets-du-jour'), detail: '', action: 'clear-today' },
+    { kind: 'action', id: 'action:new-space', label: t('cmd.nouvel-espace'), detail: '', action: 'new-space' },
+    { kind: 'action', id: 'action:edit-space', label: t('cmd.modifier-l-espace-nom-icone-couleur-profil'), detail: '', action: 'edit-space' },
+    { kind: 'action', id: 'action:edit-theme', label: t('cmd.modifier-le-theme-de-l-espace'), detail: '', action: 'edit-theme' },
+    { kind: 'action', id: 'action:find', label: t('cmd.rechercher-dans-la-page'), detail: '', ...actionKeys('find', state, platform), action: 'find' },
+    { kind: 'action', id: 'action:phone-preview', label: t('cmd.apercu-mobile'), detail: '', action: 'phone-preview' },
+    { kind: 'action', id: 'action:downloads', label: t('cmd.afficher-les-telechargements'), detail: '', action: 'downloads' },
+    { kind: 'action', id: 'action:capture', label: t('cmd.capturer-la-partie-visible'), detail: '', ...actionKeys('capture', state, platform), action: 'capture' },
+    { kind: 'action', id: 'action:capture-region', label: t('cmd.capturer-une-zone'), detail: '', ...actionKeys('capture-region', state, platform), action: 'capture-region' },
+    { kind: 'action', id: 'action:capture-full', label: t('cmd.capturer-la-page-entiere'), detail: '', ...actionKeys('capture-full', state, platform), action: 'capture-full' },
+    { kind: 'action', id: 'action:archive', label: t('cmd.ouvrir-l-archive'), detail: '', ...actionKeys('archive', state, platform), action: 'archive' },
+    { kind: 'action', id: 'action:site-info', label: t('cmd.infos-et-reglages-du-site'), detail: '', ...actionKeys('site-info', state, platform), action: 'site-info' },
     ...copyAddressActions(state, platform),
-    { kind: 'action', id: 'action:settings', label: t('cmd.reglages'), detail: actionDetail('settings', state, platform), action: 'settings' }
+    { kind: 'action', id: 'action:settings', label: t('cmd.reglages'), detail: '', ...actionKeys('settings', state, platform), action: 'settings' }
   )
-  return list
+  return privateWindow ? list.filter((c) => c.kind !== 'action' || !NO_OBJECT_IN_PRIVATE.has(c.action)) : list
 }
 
 /**
@@ -87,10 +90,10 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
 export function autoReloadActions(state: SidebarState): Candidate[] {
   const tab = activeTab(state)
   if (!tab || !isAutoReloadable(tab.url)) return []
-  const detail = tab.autoReload ? t('cmd.auto-reload-active', { every: autoReloadLabel(tab.autoReload.seconds) }) : t('cmd.action')
+  const detail = tab.autoReload ? t('cmd.auto-reload-active', { every: autoReloadLabel(tab.autoReload.seconds) }) : ''
   return [
     { kind: 'action', id: 'action:auto-reload', label: t('cmd.recharger-l-onglet-automatiquement'), detail, action: 'auto-reload' },
-    ...(tab.autoReload ? ([{ kind: 'action', id: 'action:auto-reload-off', label: t('cmd.arreter-de-recharger-l-onglet'), detail: t('cmd.action'), action: 'auto-reload-off' }] satisfies Candidate[]) : [])
+    ...(tab.autoReload ? ([{ kind: 'action', id: 'action:auto-reload-off', label: t('cmd.arreter-de-recharger-l-onglet'), detail: '', action: 'auto-reload-off' }] satisfies Candidate[]) : [])
   ]
 }
 
@@ -105,11 +108,11 @@ export function readableActions(state: SidebarState, inPrivateWindow: boolean): 
   const tab = activeTab(state)
   if (inPrivateWindow || !tab || tab.private === true || !isReadableWebPage(tab.url)) return []
   return [
-    { kind: 'action', id: 'action:readable-dark', label: t('cmd.contraste-de-la-page-sombre-pour-ce-site'), detail: t('cmd.action'), action: 'readable-dark' },
-    { kind: 'action', id: 'action:readable-light', label: t('cmd.contraste-de-la-page-clair-pour-ce-site'), detail: t('cmd.action'), action: 'readable-light' },
-    { kind: 'action', id: 'action:readable-original', label: t('cmd.contraste-de-la-page-original-pour-ce-site'), detail: t('cmd.action'), action: 'readable-original' },
+    { kind: 'action', id: 'action:readable-dark', label: t('cmd.contraste-de-la-page-sombre-pour-ce-site'), detail: '', action: 'readable-dark' },
+    { kind: 'action', id: 'action:readable-light', label: t('cmd.contraste-de-la-page-clair-pour-ce-site'), detail: '', action: 'readable-light' },
+    { kind: 'action', id: 'action:readable-original', label: t('cmd.contraste-de-la-page-original-pour-ce-site'), detail: '', action: 'readable-original' },
     ...(siteReadableOf(state.settings.siteReadableMode, tab.url) !== null
-      ? ([{ kind: 'action', id: 'action:readable-default', label: t('cmd.contraste-de-la-page-comme-les-autres-sites'), detail: t('cmd.action'), action: 'readable-default' }] satisfies Candidate[])
+      ? ([{ kind: 'action', id: 'action:readable-default', label: t('cmd.contraste-de-la-page-comme-les-autres-sites'), detail: '', action: 'readable-default' }] satisfies Candidate[])
       : [])
   ]
 }
@@ -122,7 +125,7 @@ export function copyAddressActions(state: SidebarState, platform: PlatformId | u
   const tab = activeTab(state)
   const url = tab?.url.trim() ?? ''
   if (url === '' || url === 'about:blank') return []
-  return [{ kind: 'action', id: 'action:copy-address', label: t('cmd.copier-l-adresse'), detail: actionDetail('copy-address', state, platform), action: 'copy-address', url }]
+  return [{ kind: 'action', id: 'action:copy-address', label: t('cmd.copier-l-adresse'), detail: '', ...actionKeys('copy-address', state, platform), action: 'copy-address', url }]
 }
 
 /** "Enregistrer la page en Markdown" (whole page, one click) and "Exporter la page en Markdown" (the picker): offered when typed, and only with a web page on screen (the one kind the export reads). */
@@ -130,8 +133,8 @@ export function markdownActions(state: SidebarState): Candidate[] {
   const tab = activeTab(state)
   if (!tab || !/^https?:\/\//i.test(tab.url)) return []
   return [
-    { kind: 'action', id: 'action:save-markdown', label: t('cmd.enregistrer-la-page-en-markdown'), detail: t('cmd.action'), action: 'save-markdown' },
-    { kind: 'action', id: 'action:export-markdown', label: t('cmd.exporter-la-page-en-markdown'), detail: t('cmd.action'), action: 'export-markdown' }
+    { kind: 'action', id: 'action:save-markdown', label: t('cmd.enregistrer-la-page-en-markdown'), detail: '', action: 'save-markdown' },
+    { kind: 'action', id: 'action:export-markdown', label: t('cmd.exporter-la-page-en-markdown'), detail: '', action: 'export-markdown' }
   ]
 }
 
@@ -143,11 +146,11 @@ export function layoutActions(state: SidebarState): Candidate[] {
   const tab = activeTab(state)
   const tree = state.settings.tabTree && tab !== undefined
   return [
-    ...(state.settings.compactMode ? ([{ kind: 'action', id: 'action:toggle-compact', label: compactLabel(isCompact(state.settings)), detail: t('cmd.action'), action: 'toggle-compact' }] satisfies Candidate[]) : []),
+    ...(state.settings.compactMode ? ([{ kind: 'action', id: 'action:toggle-compact', label: compactLabel(isCompact(state.settings)), detail: '', action: 'toggle-compact' }] satisfies Candidate[]) : []),
     ...(tree && state.tabs.some((t) => t.parentId === tab.id)
-      ? ([{ kind: 'action', id: 'action:toggle-tab-branch', label: tab.treeCollapsed ? t('ctx.deplier-les-onglets-enfants') : t('ctx.replier-les-onglets-enfants'), detail: t('cmd.action'), action: 'toggle-tab-branch' }] satisfies Candidate[])
+      ? ([{ kind: 'action', id: 'action:toggle-tab-branch', label: tab.treeCollapsed ? t('ctx.deplier-les-onglets-enfants') : t('ctx.replier-les-onglets-enfants'), detail: '', action: 'toggle-tab-branch' }] satisfies Candidate[])
       : []),
-    ...(tree && tab.parentId !== undefined ? ([{ kind: 'action', id: 'action:detach-tab', label: t('menu.sortir-l-onglet-de-son-parent'), detail: t('cmd.action'), action: 'detach-tab' }] satisfies Candidate[]) : [])
+    ...(tree && tab.parentId !== undefined ? ([{ kind: 'action', id: 'action:detach-tab', label: t('menu.sortir-l-onglet-de-son-parent'), detail: '', action: 'detach-tab' }] satisfies Candidate[]) : [])
   ]
 }
 
@@ -158,11 +161,11 @@ export function layoutActions(state: SidebarState): Candidate[] {
 export function windowSidebarActions(state: SidebarState, own: WindowSidebar | undefined): Candidate[] {
   const placement = sidebarPlacement(state.settings, own)
   return [
-    { kind: 'action', id: 'action:toggle-dock', label: placement.docked ? t('cmd.deplier-la-barre-laterale') : t('cmd.replier-la-barre-laterale-icones-seules'), detail: t('cmd.action'), action: 'toggle-dock' },
+    { kind: 'action', id: 'action:toggle-dock', label: placement.docked ? t('cmd.deplier-la-barre-laterale') : t('cmd.replier-la-barre-laterale-icones-seules'), detail: '', action: 'toggle-dock' },
     placement.right
-      ? { kind: 'action', id: 'action:sidebar-left', label: t('cmd.barre-laterale-a-gauche-dans-cette-fenetre'), detail: t('cmd.action'), action: 'sidebar-left' }
-      : { kind: 'action', id: 'action:sidebar-right', label: t('cmd.barre-laterale-a-droite-dans-cette-fenetre'), detail: t('cmd.action'), action: 'sidebar-right' },
-    ...(placement.own !== null ? ([{ kind: 'action', id: 'action:sidebar-follow', label: t('cmd.barre-laterale-comme-les-nouvelles-fenetres'), detail: t('cmd.action'), action: 'sidebar-follow' }] satisfies Candidate[]) : [])
+      ? { kind: 'action', id: 'action:sidebar-left', label: t('cmd.barre-laterale-a-gauche-dans-cette-fenetre'), detail: '', action: 'sidebar-left' }
+      : { kind: 'action', id: 'action:sidebar-right', label: t('cmd.barre-laterale-a-droite-dans-cette-fenetre'), detail: '', action: 'sidebar-right' },
+    ...(placement.own !== null ? ([{ kind: 'action', id: 'action:sidebar-follow', label: t('cmd.barre-laterale-comme-les-nouvelles-fenetres'), detail: '', action: 'sidebar-follow' }] satisfies Candidate[]) : [])
   ]
 }
 
@@ -185,45 +188,45 @@ export function windowSidebarChangeOf(action: CommandAction): WindowSidebarChang
 /** Commands that only show up when what is typed asks for them: listing them on an empty bar would bury the rest. */
 export function searchOnlyActions(state: Pick<SidebarState, 'settings'>, platform: PlatformId | undefined): Candidate[] {
   return [
-    { kind: 'action', id: 'action:new-folder', label: newFolderName(), detail: t('cmd.action'), action: 'new-folder' },
-    { kind: 'action', id: 'action:edit-shortcuts', label: t('cmd.modifier-les-raccourcis-clavier'), detail: t('cmd.action'), action: 'edit-shortcuts' },
-    { kind: 'action', id: 'action:clear-site-data', label: t('cmd.effacer-les-donnees-du-site'), detail: actionDetail('clear-site-data', state, platform), action: 'clear-site-data' },
-    { kind: 'action', id: 'action:clear-site-now', label: t('cmd.effacer-les-donnees-du-site-maintenant'), detail: actionDetail('clear-site-now', state, platform), action: 'clear-site-now' },
-    { kind: 'action', id: 'action:clear-everything', label: t('cmd.tout-effacer'), detail: actionDetail('clear-everything', state, platform), action: 'clear-everything' },
-    { kind: 'action', id: 'action:new-identity', label: t('cmd.nouvelle-identite'), detail: actionDetail('new-identity', state, platform), action: 'new-identity' },
-    { kind: 'action', id: 'action:reload-all', label: t('cmd.actualiser-tous-les-onglets'), detail: t('cmd.action'), action: 'reload-all' },
-    { kind: 'action', id: 'action:recent-notices', label: t('cmd.notifications-recentes'), detail: t('cmd.action'), action: 'recent-notices' }
+    { kind: 'action', id: 'action:new-folder', label: newFolderName(), detail: '', action: 'new-folder' },
+    { kind: 'action', id: 'action:edit-shortcuts', label: t('cmd.modifier-les-raccourcis-clavier'), detail: '', action: 'edit-shortcuts' },
+    { kind: 'action', id: 'action:clear-site-data', label: t('cmd.effacer-les-donnees-du-site'), detail: '', ...actionKeys('clear-site-data', state, platform), action: 'clear-site-data' },
+    { kind: 'action', id: 'action:clear-site-now', label: t('cmd.effacer-les-donnees-du-site-maintenant'), detail: '', ...actionKeys('clear-site-now', state, platform), action: 'clear-site-now' },
+    { kind: 'action', id: 'action:clear-everything', label: t('cmd.tout-effacer'), detail: '', ...actionKeys('clear-everything', state, platform), action: 'clear-everything' },
+    { kind: 'action', id: 'action:new-identity', label: t('cmd.nouvelle-identite'), detail: '', ...actionKeys('new-identity', state, platform), action: 'new-identity' },
+    { kind: 'action', id: 'action:reload-all', label: t('cmd.actualiser-tous-les-onglets'), detail: '', action: 'reload-all' },
+    { kind: 'action', id: 'action:recent-notices', label: t('cmd.notifications-recentes'), detail: '', action: 'recent-notices' }
   ]
 }
 
 /** « Découvrir Lucium »: offered when typed, except in a private window, which does not open the panel (its entry of the Aide menu is greyed out for the same reason). */
 export function discoverActions(inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow && !canOpenInPrivate('discover')) return []
-  return [{ kind: 'action', id: 'action:discover', label: t('discover.titre'), detail: t('cmd.action'), action: 'discover' }]
+  return [{ kind: 'action', id: 'action:discover', label: t('discover.titre'), detail: '', action: 'discover' }]
 }
 
 /** « Bibliothèque de fichiers »: offered when typed, except in a private window, which does not open the panel. */
 export function fileLibraryActions(inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow) return []
-  return [{ kind: 'action', id: 'action:file-library', label: t('file-library.titre'), detail: t('cmd.action'), action: 'file-library' }]
+  return [{ kind: 'action', id: 'action:file-library', label: t('file-library.titre'), detail: '', action: 'file-library' }]
 }
 
 /** "Rechercher un onglet…": offered when typed, while the function is on; choosing it puts the bar in "Onglets" mode (the shortcut is ⇧⌘A). */
 export function tabSearchActions(state: SidebarState): Candidate[] {
   if (!state.settings.tabSearch) return []
-  return [{ kind: 'action', id: 'action:search-tabs', label: t('cmd.rechercher-un-onglet'), detail: t('cmd.action'), action: 'search-tabs' }]
+  return [{ kind: 'action', id: 'action:search-tabs', label: t('cmd.rechercher-un-onglet'), detail: '', action: 'search-tabs' }]
 }
 
 /** "Vue d’ensemble des onglets": offered when typed, while the function is on (the shortcut is ⇧⌘O); a private window has the panel too, without pictures. */
 export function tabGridActions(state: SidebarState): Candidate[] {
   if (!state.settings.tabGrid) return []
-  return [{ kind: 'action', id: 'action:tab-grid', label: t('menu.vue-d-ensemble-des-onglets'), detail: t('cmd.action'), action: 'tab-grid' }]
+  return [{ kind: 'action', id: 'action:tab-grid', label: t('menu.vue-d-ensemble-des-onglets'), detail: '', action: 'tab-grid' }]
 }
 
 /** "Ouvrir le Chrome Web Store": offered when typed, while installing from it is allowed. Extensions do not run in a private window. */
 export function webStoreActions(state: SidebarState, inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow || !state.settings.webStoreInstall) return []
-  return [{ kind: 'action', id: 'action:web-store', label: t('cmd.ouvrir-le-chrome-web-store'), detail: t('cmd.action'), action: 'web-store' }]
+  return [{ kind: 'action', id: 'action:web-store', label: t('cmd.ouvrir-le-chrome-web-store'), detail: '', action: 'web-store' }]
 }
 
 /**
@@ -233,8 +236,8 @@ export function webStoreActions(state: SidebarState, inPrivateWindow: boolean): 
 export function privacyActions(state: SidebarState, inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow) return []
   return [
-    ...(state.settings.privateTabs ? ([{ kind: 'action', id: 'action:new-private-tab', label: t('cmd.nouvel-onglet-prive'), detail: t('cmd.action'), action: 'new-private-tab' }] satisfies Candidate[]) : []),
-    ...(state.settings.cookieManager ? ([{ kind: 'action', id: 'action:cookie-manager', label: t('cmd.cookies-par-site'), detail: t('cmd.action'), action: 'cookie-manager' }] satisfies Candidate[]) : [])
+    ...(state.settings.privateTabs ? ([{ kind: 'action', id: 'action:new-private-tab', label: t('cmd.nouvel-onglet-prive'), detail: '', action: 'new-private-tab' }] satisfies Candidate[]) : []),
+    ...(state.settings.cookieManager ? ([{ kind: 'action', id: 'action:cookie-manager', label: t('cmd.cookies-par-site'), detail: '', action: 'cookie-manager' }] satisfies Candidate[]) : [])
   ]
 }
 
@@ -264,8 +267,8 @@ export function containerActions(state: SidebarState, inPrivateWindow: boolean):
 export function passwordActions(state: SidebarState, inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow || !state.settings.passwordManager) return []
   return [
-    { kind: 'action', id: 'action:passwords', label: t('passwords-panel.mots-de-passe'), detail: t('cmd.action'), action: 'passwords' },
-    { kind: 'action', id: 'action:fill-password', label: t('menu.remplir-l-identifiant-et-le-mot-de-passe'), detail: t('cmd.action'), action: 'fill-password' }
+    { kind: 'action', id: 'action:passwords', label: t('passwords-panel.mots-de-passe'), detail: '', action: 'passwords' },
+    { kind: 'action', id: 'action:fill-password', label: t('menu.remplir-l-identifiant-et-le-mot-de-passe'), detail: '', action: 'fill-password' }
   ]
 }
 
@@ -277,8 +280,8 @@ export function readLaterActions(state: SidebarState, inPrivateWindow: boolean):
   if (inPrivateWindow) return []
   const tab = activeTab(state)
   return [
-    ...(tab && isReadLaterUrl(tab.url) ? ([{ kind: 'action', id: 'action:read-later', label: t('cmd.lire-plus-tard'), detail: t('cmd.action'), action: 'read-later' }] satisfies Candidate[]) : []),
-    { kind: 'action', id: 'action:read-later-list', label: t('cmd.ouvrir-la-liste-de-lecture'), detail: t('cmd.action'), action: 'read-later-list' }
+    ...(tab && isReadLaterUrl(tab.url) ? ([{ kind: 'action', id: 'action:read-later', label: t('cmd.lire-plus-tard'), detail: '', action: 'read-later' }] satisfies Candidate[]) : []),
+    { kind: 'action', id: 'action:read-later-list', label: t('cmd.ouvrir-la-liste-de-lecture'), detail: '', action: 'read-later-list' }
   ]
 }
 
@@ -289,10 +292,10 @@ export function readLaterActions(state: SidebarState, inPrivateWindow: boolean):
 export function shareActions(inPrivateWindow: boolean, enabled: boolean): Candidate[] {
   if (inPrivateWindow || !enabled) return []
   return [
-    { kind: 'action', id: 'action:import-boost', label: t('cmd.importer-une-retouche'), detail: t('cmd.action'), action: 'import-boost' },
-    { kind: 'action', id: 'action:paste-boost', label: t('cmd.coller-une-retouche-copiee'), detail: t('cmd.action'), action: 'paste-boost' },
-    { kind: 'action', id: 'action:import-theme', label: t('cmd.importer-un-theme-depuis-un-fichier'), detail: t('cmd.action'), action: 'import-theme' },
-    { kind: 'action', id: 'action:export-theme', label: t('cmd.exporter-le-theme-de-l-espace-dans-un'), detail: t('cmd.action'), action: 'export-theme' }
+    { kind: 'action', id: 'action:import-boost', label: t('cmd.importer-une-retouche'), detail: '', action: 'import-boost' },
+    { kind: 'action', id: 'action:paste-boost', label: t('cmd.coller-une-retouche-copiee'), detail: '', action: 'paste-boost' },
+    { kind: 'action', id: 'action:import-theme', label: t('cmd.importer-un-theme-depuis-un-fichier'), detail: '', action: 'import-theme' },
+    { kind: 'action', id: 'action:export-theme', label: t('cmd.exporter-le-theme-de-l-espace-dans-un'), detail: '', action: 'export-theme' }
   ]
 }
 
@@ -305,7 +308,7 @@ export function libraryActions(state: SidebarState, inPrivateWindow: boolean): C
   const { bookmarkManager, liveFolders, webAppWindows } = state.settings
   const tab = activeTab(state)
   const web = tab !== undefined && isBookmarkUrl(tab.url)
-  const action = (id: CommandAction, label: string): Candidate => ({ kind: 'action', id: `action:${id}`, label, detail: t('cmd.action'), action: id })
+  const action = (id: CommandAction, label: string): Candidate => ({ kind: 'action', id: `action:${id}`, label, detail: '', action: id })
   return [
     ...(bookmarkManager && web ? [action('bookmark-add', t('menu.ajouter-aux-signets'))] : []),
     ...(bookmarkManager ? [action('bookmarks-list', t('command-bar.ouvrir-les-signets'))] : []),
@@ -318,8 +321,8 @@ export function libraryActions(state: SidebarState, inPrivateWindow: boolean): C
 export function notesActions(state: SidebarState, inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow || !state.settings.notes) return []
   return [
-    { kind: 'action', id: 'action:new-note', label: t('command-bar.nouvelle-note'), detail: t('cmd.action'), action: 'new-note' },
-    { kind: 'action', id: 'action:notes', label: t('command-bar.ouvrir-les-notes'), detail: t('cmd.action'), action: 'notes' }
+    { kind: 'action', id: 'action:new-note', label: t('command-bar.nouvelle-note'), detail: '', action: 'new-note' },
+    { kind: 'action', id: 'action:notes', label: t('command-bar.ouvrir-les-notes'), detail: '', action: 'notes' }
   ]
 }
 
@@ -458,8 +461,8 @@ export function moveCandidates(q: string, state: SidebarState): Candidate[] {
 export function sessionActions(inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow) return []
   return [
-    { kind: 'action', id: 'action:save-session', label: t('cmd.enregistrer-la-session'), detail: t('cmd.action'), action: 'save-session' },
-    { kind: 'action', id: 'action:sessions', label: t('cmd.afficher-les-sessions'), detail: t('cmd.action'), action: 'sessions' }
+    { kind: 'action', id: 'action:save-session', label: t('cmd.enregistrer-la-session'), detail: '', action: 'save-session' },
+    { kind: 'action', id: 'action:sessions', label: t('cmd.afficher-les-sessions'), detail: '', action: 'sessions' }
   ]
 }
 
@@ -490,13 +493,13 @@ export function sessionCandidates(q: string, state: SidebarState, inPrivateWindo
 /** "Mettre l’espace de côté": offered when typed, for a space that can be (not the only one, not past the limit). A private window has a single space and keeps nothing. */
 export function asideActions(state: SidebarState, inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow || asideRefusal(state, state.activeSpaceId) !== null) return []
-  return [{ kind: 'action', id: 'action:aside-space', label: t('cmd.mettre-l-espace-de-cote'), detail: t('cmd.action'), action: 'aside-space' }]
+  return [{ kind: 'action', id: 'action:aside-space', label: t('cmd.mettre-l-espace-de-cote'), detail: '', action: 'aside-space' }]
 }
 
 /** "Verrouiller maintenant": offered when typed, while the lock is on (Réglages › Vie privée et sécurité › Verrouillage). A private window has no lock of its own. */
 export function lockActions(state: SidebarState, inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow || !state.settings.lockEnabled) return []
-  return [{ kind: 'action', id: 'action:lock-now', label: t('cmd.verrouiller-maintenant'), detail: t('cmd.action'), action: 'lock-now' }]
+  return [{ kind: 'action', id: 'action:lock-now', label: t('cmd.verrouiller-maintenant'), detail: '', action: 'lock-now' }]
 }
 
 const MAX_WEB_PANELS = 5
@@ -518,8 +521,8 @@ export function webPanelCandidates(q: string, state: SidebarState, inPrivateWind
     .map(({ panel, label }): Candidate => ({ kind: 'webpanel', id: `webpanel:${panel.id}`, label, detail: t('cmd.web-panel-host', { host: hostOf(panel.url) }), panelId: panel.id }))
   const tab = activeTab(state)
   const actions: Candidate[] = []
-  if (tab && webPanelRefusal(space.webPanels, tab.url) === null) actions.push({ kind: 'action', id: 'action:web-panel-add', label: t('cmd.ajouter-la-page-en-volet-web'), detail: t('cmd.action'), action: 'web-panel-add' })
-  actions.push({ kind: 'action', id: 'action:web-panel-close', label: t('cmd.fermer-le-volet-web'), detail: t('cmd.action'), action: 'web-panel-close' })
+  if (tab && webPanelRefusal(space.webPanels, tab.url) === null) actions.push({ kind: 'action', id: 'action:web-panel-add', label: t('cmd.ajouter-la-page-en-volet-web'), detail: '', action: 'web-panel-add' })
+  actions.push({ kind: 'action', id: 'action:web-panel-close', label: t('cmd.fermer-le-volet-web'), detail: '', action: 'web-panel-close' })
   return [...opens, ...actions.filter((c) => nameScore(c.label, q) > 0)]
 }
 
@@ -559,7 +562,7 @@ export function extensionCandidates(q: string, extensions: readonly ExtensionInf
  */
 export function windowCandidates(q: string, windows: readonly NamedWindow[] | undefined): Candidate[] {
   if (windows === undefined) return []
-  const actions: Candidate[] = [{ kind: 'action', id: 'action:name-window', label: t('cmd.nommer-la-fenetre'), detail: t('cmd.action'), action: 'name-window' }]
+  const actions: Candidate[] = [{ kind: 'action', id: 'action:name-window', label: t('cmd.nommer-la-fenetre'), detail: '', action: 'name-window' }]
   const named = windows
     .map((w) => ({ w, score: Math.max(nameScore(w.name, q), nameScore(t('cmd.go-to-window', { name: w.name }), q)) }))
     .filter((m) => m.score > 0)

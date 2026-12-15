@@ -141,7 +141,8 @@ export interface SegmentedProps<T extends string> {
   /** The name of the group, for screen readers. */
   label: string
   /** 2 to 5: beyond that, a drop-down menu. */
-  options: readonly { value: T; label: string }[]
+  /** `name`: what a screen reader says when the visible label is only a letter (« Petite » for « S »). */
+  options: readonly { value: T; label: string; name?: string }[]
   value: T
   onChange: (value: T) => void
 }
@@ -160,7 +161,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
   return (
     <div ref={rail} className="lu lu-segmented" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
       {options.map((option, index) => (
-        <button key={option.value} type="button" role="radio" aria-checked={option.value === value} tabIndex={index === chosen ? 0 : -1} onClick={() => onChange(option.value)}>
+        <button key={option.value} type="button" role="radio" aria-checked={option.value === value} tabIndex={index === chosen ? 0 : -1} aria-label={option.name} title={option.name} onClick={() => onChange(option.value)}>
           {option.label}
         </button>
       ))}

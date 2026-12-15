@@ -14,7 +14,7 @@ const copyLine = (state: SidebarState, query = 'copier l’adresse') =>
 describe('« Copier l’adresse » in the command bar', () => {
   it('is found by its name and carries the address of the active tab and the shortcut of the copy', () => {
     const line = copyLine(withTab('https://exemple.org/page'))
-    expect(line).toMatchObject({ kind: 'action', url: 'https://exemple.org/page', detail: 'Action · ⇧⌘C' })
+    expect(line).toMatchObject({ kind: 'action', url: 'https://exemple.org/page', detail: '', keys: '⇧⌘C' })
   })
 
   it('is absent for a blank tab', () => {

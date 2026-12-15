@@ -27,7 +27,7 @@ const offered = (list: Candidate[], action = 'notes') => list.filter((c) => c.ki
 describe('the command bar and the quick notes', () => {
   it('offers "Ouvrir les notes" when typed, while the function is on, with its shortcut', () => {
     const found = offered(rankCandidates('notes', state()))
-    expect(found).toEqual([{ kind: 'action', id: 'action:notes', label: 'Ouvrir les notes', detail: 'Action', action: 'notes' }])
+    expect(found).toEqual([{ kind: 'action', id: 'action:notes', label: 'Ouvrir les notes', detail: '', action: 'notes' }])
     expect(actionShortcut('notes', state(), 'darwin')).toBe('⇧⌘E')
     // It opens a panel: nothing is dispatched to the sidebar.
     expect(actionToDispatch('notes', state())).toBeNull()
@@ -41,7 +41,7 @@ describe('the command bar and the quick notes', () => {
 
 describe('the command bar and a new note', () => {
   it('offers "Nouvelle note" when typed, while the function is on, with its shortcut, and dispatches nothing (the main process opens the panel)', () => {
-    expect(offered(rankCandidates('nouvelle note', state()), 'new-note')).toEqual([{ kind: 'action', id: 'action:new-note', label: 'Nouvelle note', detail: 'Action', action: 'new-note' }])
+    expect(offered(rankCandidates('nouvelle note', state()), 'new-note')).toEqual([{ kind: 'action', id: 'action:new-note', label: 'Nouvelle note', detail: '', action: 'new-note' }])
     expect(actionShortcut('new-note', state(), 'darwin')).toBe('⌥⌘E')
     expect(actionShortcut('new-note', state({ keyBindings: { newNote: '' } }), 'darwin')).toBeNull()
     expect(actionToDispatch('new-note', state())).toBeNull()

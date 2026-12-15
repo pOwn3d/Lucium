@@ -949,7 +949,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
               ) : (
                 rowsOf(shownToday)
               )}
-              {today.length === 0 && (
+              {today.length === 0 && !snapshot.private && (
                 <div className="today-empty">
                   <b>{t('sidebar.aucun-onglet-du-jour')}</b>
                   <span>{t('sidebar.les-onglets-archives-restent-dans-l-archive')}{archiveKeys ? ` (${hint(archiveKeys)})` : ''}</span>

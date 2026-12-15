@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { gotoTabCommand } from '@shared/little-picker'
-import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, completedRow, footReminders, groupCandidates, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, noLocalMatch, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type CommandAction, type FootReminder } from '@shared/command-bar'
+import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, keyParts, completedRow, footReminders, groupCandidates, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, noLocalMatch, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type FootReminder } from '@shared/command-bar'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import type { OmniboxAnswer } from '@shared/omnibox'
 import type { CommandBarMode } from '@shared/ipc'
@@ -20,7 +20,9 @@ import { api, useSnapshot } from './api'
 import { BarNotice, barNoticeText } from './BarClipboard'
 import { copyFromBar, noticeClock, type BarClipNotice } from './bar-clipboard'
 import { useHeldSelection } from './command-bar-held'
-import { ICONS, glyph } from './command-icons'
+import { ACTION_ICON_NAMES } from '@shared/command-action-icons'
+import { Icon } from './ui/Icon'
+import { ICONS } from './command-icons'
 import { CommandPreview } from './CommandPreview'
 import { t, tp } from '@shared/i18n'
 import './command-bar.css'
@@ -35,14 +37,6 @@ const SUGGEST_DEBOUNCE_MS = 140
 /** The recent pages listed in "Historique" while nothing is typed. */
 const HISTORY_RECENT = 8
 const BOOKMARKS_SHOWN = 12
-
-/** Commands that have a picture of their own rather than the bolt. */
-const ACTION_ICONS: Partial<Record<CommandAction, ReactNode>> = {
-  // A folder.
-  'new-folder': glyph('M2.500 5.500a1 1 0 0 1 1-1h4l1.700 2h7.300a1 1 0 0 1 1 1V15a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V5.500Z'),
-  // A keyboard.
-  'edit-shortcuts': glyph('M3.500 5.500h13a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1ZM5.500 8.500h.01M8.500 8.500h.01M11.500 8.500h.01M14.500 8.500h.01M6.500 11.500h7')
-}
 
 /**
  * The favicon of a line. A site whose icon cannot be loaded (a local address that does not answer, a damaged file) is not drawn as a broken image, in the
@@ -68,7 +62,8 @@ function lead(c: Candidate): ReactNode {
   if ((c.kind === 'tab' || c.kind === 'readlater' || c.kind === 'bookmark') && c.faviconUrl) return <ResultFavicon src={c.faviconUrl} fallback={ICONS[c.kind]} />
   if (c.kind === 'space' || c.kind === 'move' || c.kind === 'workview') return <span className="space-tile" aria-hidden="true">{c.emoji}</span>
   if (c.kind === 'open' && c.search) return ICONS.suggestion
-  if (c.kind === 'action') return ACTION_ICONS[c.action] ?? ICONS.action
+  // Every command has the icon of its own (SPEC § 19.8), not the bolt of them all.
+  if (c.kind === 'action') return <Icon name={ACTION_ICON_NAMES[c.action]} />
   return ICONS[c.kind]
 }
 
@@ -721,11 +716,11 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
 
   const current = candidates[selected]
   // The column of the preview is drawn only for a calculation or a page (`hasPreview`); the mini window fills its own window and has none.
-  const layout = barLayout(candidates.length, !!little, hasPreview(current))
-  // The size and the shape the user chose (Settings › Recherche): the width, the height of the list and the preview column, which the style sheet reads.
-  // The card keeps the width of its size (560, 640 or 760 px at the balanced shape) whether the column is there or not: it does not jump while the arrows go from a search to a page.
-  // A share of the window chosen in the settings takes over from the size; the bar then follows the width of its window.
-  const box = barBoxFor(snapshot.state.settings.commandBarSize, snapshot.state.settings.commandBarShape, snapshot.state.settings.commandBarWidthPercent, windowWidth)
+  const barLook = barLayout(candidates.length, !!little, hasPreview(current))
+  // The width, the height of the list and the preview column, which the style sheet reads; the size chosen in the settings zooms the text and the rows.
+  // « Auto » is 46 % of the page area, and the column is drawn only when the card is 900 px or more (SPEC § 19.8): the width does not depend on the column, so the card does not jump.
+  const box = barBoxFor(snapshot.state.settings.commandBarSize, snapshot.state.settings.commandBarShape, snapshot.state.settings.commandBarWidthPercent, windowWidth - (page?.left ?? 0) - (page?.right ?? 0))
+  const layout = { ...barLook, preview: barLook.preview && box.preview }
   const plainPreview = !little && layout.preview && current ? candidatePreview(current, { state: snapshot.state, runtime: snapshot.runtime, history, now: Date.now(), mode, picked, platform }) : null
   const preview = plainPreview && current && canPrivate ? privatePreview(plainPreview, current, snapshot.state, privateOn, platform) : plainPreview
   const currentAddress = current ? rowAddress(current, snapshot.state) : null
@@ -884,6 +879,14 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                     <span className="kind">{lead(c)}</span>
                     <span className="label">{c.label}</span>
                     {c.detail && <span className="detail">— {c.detail}</span>}
+                    {/* The shortcut of a command, in keys at the right of its line (SPEC § 19.8), never in the text. */}
+                    {c.kind === 'action' && c.keys && (
+                      <span className="row-keys" aria-hidden="true">
+                        {keyParts(c.keys).map((key, k) => (
+                          <kbd key={k}>{key}</kbd>
+                        ))}
+                      </span>
+                    )}
                     {/* The space of a tab that is not in the one on screen: its name in the tertiary text, no emoji (design handoff § 7). */}
                     {where && <span className="where">{where}</span>}
                     {/* The mini window keeps the word of what Enter does on every tab row; the main bar says it on the highlighted row only (the hint and the key below). */}

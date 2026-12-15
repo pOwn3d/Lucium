@@ -1,4 +1,5 @@
 import type { LittleOrigin } from '@shared/little'
+import { bringToFront } from './front-window'
 import { BrowserWindow, ipcMain, screen, type WebContentsView } from 'electron'
 import type { OnDemandView } from './on-demand-view'
 import type { SettingsAnchor, SettingsPane } from '@shared/ipc'
@@ -318,9 +319,11 @@ export class WindowManager {
   }
 
   /** The overlay is a page of its own: it can only show the panel once it has loaded and mounted. */
-  private openCommandBarWhenReady(win: BrowserWindow, overlay: WebContentsView, browser: Browser): void {
+  private openCommandBarWhenReady(win: BrowserWindow, overlay: WebContentsView, browser: Browser, foreground = false): void {
     overlay.webContents.once('did-finish-load', () =>
       setTimeout(() => {
+        // `foreground`: a private window is brought to the front with the focus (SPEC § 20.6); behind the main window it was a defect.
+        if (foreground && !bringToFront(win)) return
         if (!win.isDestroyed()) browser.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })
       }, 250)
     )
@@ -397,7 +400,7 @@ export class WindowManager {
       void erasing.finally(() => this.pending.delete(erasing))
     })
     if (guest) this.keepGuestTitle(win)
-    if (options.commandBar) this.openCommandBarWhenReady(win, overlay, browser)
+    if (options.commandBar) this.openCommandBarWhenReady(win, overlay, browser, true)
     return this.records.get(id)!
   }
 

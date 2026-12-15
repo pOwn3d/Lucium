@@ -491,7 +491,7 @@ function useDescription(hint: string | undefined, info: string | undefined): { h
   return { hintId, infoId, describedBy: [infoId, hintId].filter(Boolean).join(' ') || undefined }
 }
 
-export function Row({ label, hint, info, more, icon, children, className, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: ReactNode; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; children?: ReactNode; className?: string } & RowMarks) {
+export function Row({ label, hint, info, more, icon, children, className, resetBeside, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: ReactNode; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; children?: ReactNode; className?: string; /** « Rétablir » beside the label, in a place kept for it, instead of before the control (SPEC § 8.2, § 19.8): nothing moves when it appears. */ resetBeside?: boolean } & RowMarks) {
   const { hintId, infoId, describedBy } = useDescription(hint, info)
   const nameId = `${useId()}-name`
   const hasMore = paragraphsOf(more).length > 0
@@ -509,6 +509,7 @@ export function Row({ label, hint, info, more, icon, children, className, settin
           {hasMore && <LearnMore more={more} name={nameId} title={typeof label === 'string' ? label : undefined} />}
           {info && <InfoTip text={info} id={infoId} />}
           <ChangedMark keys={keys} scope={scope} />
+          {resetBeside && <span className="pref-reset-slot">{reset}</span>}
           {hint && (
             <div className="pref-hint" id={hintId}>
               {hint}
@@ -516,9 +517,9 @@ export function Row({ label, hint, info, more, icon, children, className, settin
           )}
           <OpenIn settingKey={settingKey ?? searchKey} />
         </div>
-        {(children || changed) && (
+        {(children || (changed && !resetBeside)) && (
           <div className="pref-control">
-            {reset}
+            {!resetBeside && reset}
             {describedControls(children, describedBy)}
           </div>
         )}

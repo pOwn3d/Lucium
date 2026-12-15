@@ -118,7 +118,8 @@ body:is(.overlay, .little) .palette .cb-private {
   background: var(--tile); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold);
 }
 body:is(.overlay, .little) .palette .cb-private:hover { background: var(--tile-hover); color: var(--text); }
-body:is(.overlay, .little) .palette .cb-private[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+/* On, the button is the inverse of the window (SPEC § 19.8): the accent is for the main action, the link, the chosen line and the focus. */
+body:is(.overlay, .little) .palette .cb-private[aria-pressed='true'] { background: var(--inverse); color: var(--texte-inverse); }
 /* Over a private tab the button only states a fact: no hover, no pointer. */
 body:is(.overlay, .little) .palette .cb-private[aria-disabled='true'] { cursor: default; }
 /* The row has one button more: it is tightened so that the genres keep one line on the wide card. Only where the button is. */
@@ -163,6 +164,9 @@ body:is(.overlay, .little) .palette:not(.cb-little) .results .label { flex: 0 1 
 body:is(.overlay, .little) .palette:not(.cb-little) .results .detail { flex: 1 1 0; min-width: 0; font-weight: var(--w-regular); color: var(--text-3); }
 body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .detail { color: var(--text-2); }
 /* The name of the space of a tab that is not in the one on screen: the tertiary text, no emoji. */
+/* The keys of a command at the right of its line (SPEC § 19.8); the highlighted line's own hint comes after them. */
+body:is(.overlay, .little) .palette:not(.cb-little) .results .row-keys { display: inline-flex; flex: none; gap: 3px; margin-left: auto; }
+body:is(.overlay, .little) .palette:not(.cb-little) .results .row-keys + .hint { margin-left: var(--e-2); }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .where { flex: none; font-size: var(--t-aide); color: var(--texte-3); }
 /* On the tint of the chosen row the tertiary text can fall under 4.5:1: the place takes the secondary text, as the detail does. */
 body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .where { color: var(--texte-2); }

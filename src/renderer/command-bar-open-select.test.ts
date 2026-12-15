@@ -15,7 +15,7 @@ vi.mock('./api', () => ({ api: () => ({}), useSnapshot: () => holder.snapshot })
 import { CommandBar, focusBarField } from './CommandBar'
 import { iconSource } from '@shared/site-icon'
 
-beforeAll(() => vi.stubGlobal('window', { lucium: {}, matchMedia: () => ({ matches: false }) }))
+beforeAll(() => vi.stubGlobal('window', { innerWidth: 2400, lucium: {}, matchMedia: () => ({ matches: false }) }))
 afterAll(() => vi.unstubAllGlobals())
 beforeEach(() => setLanguage('fr'))
 afterEach(() => setLanguage('fr'))

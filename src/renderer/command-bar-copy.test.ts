@@ -19,7 +19,7 @@ import { CommandBar } from './CommandBar'
 import { CommandPreview } from './CommandPreview'
 
 beforeAll(() => {
-  vi.stubGlobal('window', { lucium: {}, matchMedia: () => ({ matches: false }) })
+  vi.stubGlobal('window', { innerWidth: 2400, lucium: {}, matchMedia: () => ({ matches: false }) })
   vi.stubGlobal('requestAnimationFrame', () => 0)
 })
 afterAll(() => vi.unstubAllGlobals())

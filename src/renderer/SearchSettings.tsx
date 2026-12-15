@@ -15,6 +15,7 @@ import { OmniboxKeywordSettings } from './KeyExtSettings'
 import { LivePreview } from './LivePreview'
 import { Check, Group, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
 import { Select } from './ui/Select'
+import { Segmented } from './ui/controls'
 import { t, tp } from '@shared/i18n'
 
 interface PaneProps {
@@ -22,8 +23,8 @@ interface PaneProps {
   update: (patch: Partial<Settings>) => void
 }
 
-/** Where the slider of the width stands while no share is chosen (the size is in charge then: the label says so). */
-const BAR_WIDTH_PERCENT_START = 50
+/** Where the slider of the width stands while no share is chosen (« Auto » is 46 %, the nearest step is 45). */
+const BAR_WIDTH_PERCENT_START = 45
 
 /**
  * « Rétablir les recherches par défaut », under the list of the searches of a site: after a question, the default searches that are not in the list come
@@ -161,16 +162,16 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
       {/* The card of the bar, at the size and in the shape one wants: the bar reads them when it opens (shared/command-bar.ts, `barBox`) and never goes beyond the window. */}
       <Group title={t('search-settings.apparence-de-la-barre-de-commandes')}>
         <Row settingKey="commandBarSize" label={t('search-settings.taille')} hint={t('search-settings.agrandit-ou-reduit-la-barre-de-commandes')} more={t('search-settings.hint-taille')}>
-          <Select<CommandBarSize>
-            className="pop"
+          {/* The letters alone are drawn; a screen reader says « Petite », « Moyenne »… (SPEC § 19.8). */}
+          <Segmented<CommandBarSize>
             label={t('search-settings.taille-de-la-barre-de-commandes')}
             value={settings.commandBarSize}
-            options={COMMAND_BAR_SIZES.map((size) => ({ value: size, label: BAR_SIZE_NAME[size]() }))}
+            options={COMMAND_BAR_SIZES.map((size) => ({ value: size, label: size.toUpperCase(), name: BAR_SIZE_NAME[size]() }))}
             onChange={(commandBarSize) => update({ commandBarSize })}
           />
         </Row>
-        {/* A share of the window: when it is set it takes over from the size above (« Rétablir » puts the size back in charge); the text and the rows follow the width. */}
-        <Row settingKey="commandBarWidthPercent" label={t('search-settings.largeur-en-pourcentage')} hint={t('search-settings.hint-largeur-pourcentage')} more={t('search-settings.more-largeur-pourcentage')}>
+        {/* « Auto » (46 % of the page area) or a share of it; « Rétablir » has its own place beside the label, the value its own 56 px cell, so that nothing moves. */}
+        <Row resetBeside settingKey="commandBarWidthPercent" label={t('search-settings.largeur-en-pourcentage')} hint={t('search-settings.hint-largeur-pourcentage')} more={t('search-settings.more-largeur-pourcentage')}>
           <input
             type="range"
             className="ui-scale-slider"
@@ -181,7 +182,7 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
             value={settings.commandBarWidthPercent || BAR_WIDTH_PERCENT_START}
             onChange={(e) => update({ commandBarWidthPercent: Number(e.target.value) })}
           />
-          <span className="ui-scale-value" aria-live="polite">
+          <span className="ui-scale-value bar-width-value" aria-live="polite">
             {settings.commandBarWidthPercent === 0 ? t('search-settings.largeur-selon-la-taille') : t('resources.pourcent', { n: settings.commandBarWidthPercent })}
           </span>
         </Row>

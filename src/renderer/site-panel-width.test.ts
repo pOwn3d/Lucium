@@ -27,10 +27,6 @@ const BUTTON_CHROME = 12 + 8 + 8 + 16
 const cardWidth = Number(/width:\s*(\d+)px/.exec(rule(panelCss, 'body.overlay .scc'))![1])
 /** The card has 9 px of padding on each side; the rows of the list scroll area take the rest. */
 const rowWidth = cardWidth - 18
-const BADGE = 33
-const GAPS = 7 * 2
-/** What the name of a permission and the line under it keep when the choice takes its width: a name such as « Partage d’écran » wraps in less. */
-const TEXT_MIN = 110
 
 const widest = (keys: string[], language: string): { key: string; width: number } =>
   keys
@@ -42,18 +38,28 @@ describe('the width of the panel of the site', () => {
     expect(rule(panelCss, 'body.overlay .scc')).toMatch(/max-width:\s*calc\(100vw - \d+px\)/)
   })
 
+  it('is 360 px wide (SPEC § 19.9): security, permissions and cookies only', () => {
+    expect(cardWidth).toBe(360)
+  })
+
+  // At 360 px the longest answer (« Igual que en todas partes ») no longer fits beside the name of a permission: the row wraps, the answer goes under the name and
+  // is shown whole, rather than cutting the name or the answer.
   for (const language of ['fr', 'en', 'es']) {
-    it(`leaves the choice of a permission its full answer and the name its room, in ${language}`, () => {
+    it(`gives the choice of a permission its full answer on a line of its own when it does not fit beside the name, in ${language}`, () => {
       const choice = widest(['site-panel.comme-partout', 'site-panel.demander', 'site-panel.autoriser', 'site-panel.bloquer'], language)
-      expect(rowWidth - BADGE - GAPS - choice.width, `${choice.key}: ${Math.round(choice.width)} px in a row of ${rowWidth} px`).toBeGreaterThanOrEqual(TEXT_MIN)
+      expect(rowWidth - choice.width, `${choice.key}: ${Math.round(choice.width)} px in a row of ${rowWidth} px`).toBeGreaterThanOrEqual(0)
     })
 
-    it(`leaves the blocking mode its answer beside its label, in ${language}`, () => {
+    it(`gives the blocking mode its answer whole, in ${language}`, () => {
       const answer = widest(['shields.mode-general', 'blocking-settings.standard', 'blocking-settings.strict'], language)
-      const labelWidth = (CATALOGUES[language]!['shields.mode-pour-ce-site'] ?? '').length * 12 * 0.6
-      expect(rowWidth - 4 - 8 - labelWidth - answer.width, `${answer.key}: ${Math.round(answer.width)} px`).toBeGreaterThanOrEqual(0)
+      expect(rowWidth - 4 - answer.width, `${answer.key}: ${Math.round(answer.width)} px`).toBeGreaterThanOrEqual(0)
     })
   }
+
+  it('lets the row of a permission and the row of the blocking mode wrap', () => {
+    expect(rule(panelCss, 'body.overlay .scc-perm')).toMatch(/flex-wrap:\s*wrap/)
+    expect(rule(shieldsCss, '.shields-mode')).toMatch(/flex-wrap:\s*wrap/)
+  })
 
   it('does not cap the choice of a permission nor let it shrink under its text', () => {
     const choice = rule(panelCss, 'body.overlay .scc-perm-choice')

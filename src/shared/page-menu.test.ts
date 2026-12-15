@@ -64,7 +64,7 @@ describe('the title and the icon of an entry of Lucium', () => {
   it('keeps the name of an icon of the family it knows, and drops any other', () => {
     const { entries } = drawn([{ label: 'Réglages', glyph: 'settings', run: vi.fn() }, { label: 'Autre', glyph: '../../etc/passwd', run: vi.fn() }, { label: 'Épingler', glyph: 'pin', submenu: [{ label: 'Alpha', run: vi.fn() }] }])
     expect(entries.map((entry) => entry.icon)).toEqual(['settings', undefined, 'pin'])
-    expect(MENU_GLYPHS).toEqual(['pin', 'settings'])
+    expect(MENU_GLYPHS).toEqual(['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr'])
   })
 })
 

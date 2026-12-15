@@ -67,3 +67,49 @@ describe('the empty window', () => {
     setLanguage('fr')
   })
 })
+
+describe('the empty window of a private window (SPEC § 20.6)', () => {
+  function drawPrivate() {
+    const opened: OverlayRequest[] = []
+    const root = document.createElement('div')
+    root.innerHTML = renderToStaticMarkup(createElement(EmptyWindow, { spaceName: 'Travail', newTabKeys: '⌘T', privateWindow: true, open: (request) => opened.push(request) }))
+    return { root, opened }
+  }
+
+  it('is titled « Navigation privée », says what is not kept, and offers a new private tab with its shortcut, nothing else', () => {
+    setLanguage('fr')
+    const { root } = drawPrivate()
+    expect(root.querySelector('h3')?.textContent).toBe('Navigation privée')
+    expect(root.querySelector('p')?.textContent).toBe('L’historique n’est pas enregistré et les cookies sont effacés à la fermeture.')
+    const buttons = [...root.querySelectorAll('button')]
+    expect(buttons.map((button) => button.getAttribute('data-action'))).toEqual(['new-tab'])
+    expect(buttons[0]!.textContent).toBe('Nouvel onglet privé⌘T')
+    for (const gone of ['Importer', 'Découvrir', 'Régler le reste']) expect(root.textContent).not.toContain(gone)
+  })
+
+  it('opens the command bar for a new tab, which is private in this window', () => {
+    const { root, opened } = drawPrivate()
+    const element = EmptyWindow({ spaceName: 'Travail', newTabKeys: null, privateWindow: true, open: (request) => opened.push(request) })
+    const found: Array<() => void> = []
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) return node.forEach(walk)
+      if (!node || typeof node !== 'object' || !('props' in node)) return
+      const props = (node as { props: Record<string, unknown> }).props
+      if (typeof props['onClick'] === 'function') found.push(props['onClick'] as () => void)
+      for (const value of Object.values(props)) walk(value)
+    }
+    walk(element)
+    found.forEach((handler) => handler())
+    expect(opened).toEqual([{ panel: 'commandbar', mode: 'new', initial: '' }])
+    expect(root).toBeDefined()
+  })
+
+  it('is in the three catalogues and the normal window keeps its own', () => {
+    setLanguage('en')
+    expect(drawPrivate().root.textContent).toContain('New private tab')
+    setLanguage('es')
+    expect(drawPrivate().root.textContent).toContain('Nueva pestaña privada')
+    setLanguage('fr')
+    expect(draw().root.textContent).toContain('Importer')
+  })
+})

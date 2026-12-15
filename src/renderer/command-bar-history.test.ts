@@ -32,6 +32,8 @@ function snapshot(patch: (state: ReturnType<typeof createInitialState>) => Retur
 async function bar(shown: UiSnapshot = snapshot(), little = false): Promise<HTMLElement> {
   const own: Partial<LuciumApi> = { getSnapshot: async () => shown, searchHistory: searchHistory as never, forgetHistory: forgetHistory as never, putBackHistory: putBackHistory as never, suggest: async () => [] }
   ;(window as unknown as { lucium: unknown }).lucium = new Proxy(own, { get: (target, name: string) => (target as Record<string, unknown>)[name] ?? (name.startsWith('on') ? () => () => undefined : () => Promise.resolve(undefined)) })
+  // The preview column (which lists the keys of the line) is drawn from a card of 900 px, so the window is wide (SPEC § 19.8).
+  Object.defineProperty(window, 'innerWidth', { value: 2400, configurable: true })
   mounted = mount(createElement(CommandBar, { mode: 'current', initial: '', ...(little ? { little: { id: 'w1' } } : {}) }))
   await settle()
   return mounted.container

@@ -117,6 +117,10 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* « Rétablir », on a row that is not at its default and on it only: a quiet link before the control */
 .pref-reset { flex: none; min-height: 22px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: var(--accent-text); font-size: var(--t-s); cursor: pointer; }
 .pref-reset:hover { text-decoration: underline; }
+/* « Rétablir » beside the label: its place is kept while it is hidden, so the label and the control never move (SPEC § 8.2). */
+.pref-reset-slot { display: inline-flex; align-items: center; min-width: 64px; min-height: 22px; margin-left: var(--e-2); vertical-align: middle; }
+/* The value of the width slider: a cell of 56 px at the right of the slider, « Auto » or « 70 % ». */
+.ui-scale-value.bar-width-value { flex: none; width: 56px; min-width: 56px; }
 .pref-reset:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .pref-check > .pref-reset { margin-left: auto; }
 /* « Réglages modifiés »: under the categories, with the count of what moved */

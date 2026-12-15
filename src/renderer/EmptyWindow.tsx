@@ -18,7 +18,28 @@ export const EMPTY_WINDOW_REQUESTS = {
   guide: GUIDED_SETUP_REQUEST
 } as const satisfies Record<string, OverlayRequest>
 
-export function EmptyWindow({ spaceName, newTabKeys, open }: { spaceName: string; newTabKeys: string | null; open: (request: OverlayRequest) => void }) {
+export function EmptyWindow({ spaceName, newTabKeys, open, privateWindow = false }: { spaceName: string; newTabKeys: string | null; open: (request: OverlayRequest) => void; privateWindow?: boolean }) {
+  // A private window has an empty state of its own (SPEC § 20.6): what private browsing is, and a new private tab. No import, no tour, no questions: none of them is for here.
+  if (privateWindow) {
+    return (
+      <div className="empty empty-window empty-window-private">
+        <EmptyState
+          icon="mask"
+          title={t('private-window.navigation-privee')}
+          action={
+            <div className="empty-window-actions">
+              <Button icon="plus" dataAction="new-tab" onClick={() => open(EMPTY_WINDOW_REQUESTS.newTab)}>
+                {t('empty-window.nouvel-onglet-prive')}
+                {newTabKeys && <span className="empty-window-keys">{newTabKeys}</span>}
+              </Button>
+            </div>
+          }
+        >
+          {t('empty-window.prive-phrase')}
+        </EmptyState>
+      </div>
+    )
+  }
   return (
     <div className="empty empty-window">
       <EmptyState

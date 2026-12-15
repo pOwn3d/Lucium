@@ -1,10 +1,12 @@
-// The page actions that the site panel (the shield) offers as tiles: the ones the toolbar used to carry as buttons (Retoucher, Partager, Annoter, notes,
-// split view) and the tools of the page. Pure: the panel draws what is listed here, and a test pins which action is offered when.
+// The page actions of the menu « Plus d'actions » (SPEC § 19.9): the ones the toolbar used to carry as buttons (Retoucher, Partager, Annoter, notes, split view)
+// and the tools of the page. The shield keeps security and permissions only. Pure: the menu draws what is listed here, and a test pins which action is offered when.
 
 import type { Settings } from './model'
 import { showsNotesListButton } from './notes'
 
-export type SiteActionId = 'find' | 'capture' | 'translate' | 'json' | 'tweak' | 'share' | 'annotate' | 'notes' | 'split' | 'qr'
+export type SiteActionId = 'find' | 'translate' | 'capture' | 'annotate' | 'json' | 'tweak' | 'share' | 'notes' | 'split' | 'qr'
+/** A filet between two groups of the menu. */
+export type SiteActionEntry = SiteActionId | 'separator'
 
 export interface SiteActionFacts {
   url: string
@@ -19,17 +21,27 @@ export interface SiteActionFacts {
   annotateEnabled: boolean
 }
 
-/** The actions to draw, in order. An action that cannot work for this page is left out, not greyed: a tile that does nothing is noise. */
-export function siteActions(f: SiteActionFacts): SiteActionId[] {
+/** A page that is a JSON document by its address (« …/data.json »): the formatter is offered there only (SPEC § 19.9). */
+export const isJsonAddress = (url: string): boolean => URL.canParse(url) && /\.json$/i.test(new URL(url).pathname)
+
+/**
+ * The entries of the menu « Plus d'actions », in the order of SPEC § 19.9: search, translate, capture, annotate, JSON, a rule, Tweak, share, a rule, notes, split view
+ * (and the QR code of the page at the end). An action that cannot work for this page is left out, not greyed: an entry that does nothing is noise, and a rule
+ * is drawn only between two groups that both have something.
+ */
+export function siteActions(f: SiteActionFacts): SiteActionEntry[] {
   const web = /^https?:/i.test(f.url)
-  const ids: SiteActionId[] = ['find', 'capture']
-  if (f.settings.translateLocal) ids.push('translate')
-  if (f.settings.jsonFormatter) ids.push('json')
-  if (f.host !== '' && !f.privateTab && !f.privateWindow) ids.push('tweak')
-  if (f.shareSheet && web) ids.push('share')
-  if (f.annotateEnabled) ids.push('annotate')
-  if (showsNotesListButton(f.settings, f.privateWindow)) ids.push('notes')
-  ids.push('split')
-  if (f.settings.qrCode && web) ids.push('qr')
-  return ids
+  const first: SiteActionId[] = ['find']
+  if (f.settings.translateLocal) first.push('translate')
+  first.push('capture')
+  if (f.annotateEnabled) first.push('annotate')
+  if (f.settings.jsonFormatter && isJsonAddress(f.url)) first.push('json')
+  const second: SiteActionId[] = []
+  if (f.host !== '' && !f.privateTab && !f.privateWindow) second.push('tweak')
+  if (f.shareSheet && web) second.push('share')
+  const third: SiteActionId[] = []
+  if (showsNotesListButton(f.settings, f.privateWindow)) third.push('notes')
+  third.push('split')
+  if (f.settings.qrCode && web) third.push('qr')
+  return [first, second, third].filter((group) => group.length > 0).flatMap((group, index): SiteActionEntry[] => (index === 0 ? group : ['separator', ...group]))
 }

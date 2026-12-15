@@ -54,7 +54,7 @@ export function menuItems(target: MenuTarget, browser: Browser, store: StateStor
 
   if (target.kind === 'nav') return navMenuItems(target, browser)
 
-  if (target.kind === 'toolbar') return moreMenuItems(target, browser, store)
+  if (target.kind === 'toolbar') return moreMenuItems(target, browser, store, win)
 
   if (target.kind === 'download') return downloadMenuItems(target, browser, store)
 

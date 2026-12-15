@@ -27,9 +27,9 @@ export { type CommandAction, type Candidate } from './command-bar-types'
 export { foldedText, foldedQuery, matchScore, scoreFolded } from './command-bar-match'
 export { windowSidebarActions, windowSidebarChangeOf, jotCandidate, bookmarkCandidates } from './command-bar-sources'
 export { actionToDispatch, candidateDispatches } from './command-bar-actions'
-export { candidateHint, actionShortcut, actionDetail } from './command-bar-shortcuts'
+export { candidateHint, actionShortcut, actionKeys, keyParts } from './command-bar-shortcuts'
 export { type CandidateGroup, candidateGroup, groupCandidates, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, BAR_FILTERS, nextBarFilter, splitScope, inScope } from './command-bar-groups'
-export { BAR_WIDTH, PREVIEW_WIDTH, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox, cleanBarWidthPercent, barBoxFor } from './command-bar-box'
+export { BAR_WIDTH, PREVIEW_WIDTH, BAR_AUTO_PERCENT, BAR_WIDTH_MIN, BAR_WIDTH_MAX, PREVIEW_MIN_BOX, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox, cleanBarWidthPercent, barBoxFor } from './command-bar-box'
 export { BAR_PASTE_MAX, type PasteResult, pasteIntoBar, textToCopy } from './command-bar-clipboard'
 export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview, hasPreview } from './command-bar-preview'
 export { footReminders, rowSpaceName, noLocalMatch, type FootReminder, type FootContext } from './command-bar-rows'
@@ -185,7 +185,7 @@ export function rankCandidates(
     )
       .slice(0, MAX_TABS + 2)
       .map((t) => tabCandidate(t, state))
-    return [...recent, ...actionCandidates(state, options.platform)]
+    return [...recent, ...actionCandidates(state, options.platform, options.private === true)]
   }
 
   const result: Candidate[] = []
@@ -310,7 +310,7 @@ export function rankCandidates(
       .slice(0, MAX_HISTORY)
       .map(({ h }): Candidate => ({ kind: 'history', id: `history:${h.url}`, label: h.title || h.url, detail: t('cmd.historique-host', { host: hostOf(h.url) }), url: h.url }))
   )
-  result.push(...actionCandidates(state, options.platform).filter((c) => matchScore(c.label, q) > 0))
+  result.push(...actionCandidates(state, options.platform, options.private === true).filter((c) => matchScore(c.label, q) > 0))
   result.push(...searchOnlyActions(state, options.platform).filter((c) => nameScore(c.label, q) > 0))
   result.push(...discoverActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
   result.push(...fileLibraryActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))

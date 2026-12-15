@@ -357,7 +357,7 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
         {controls && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (
-          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} moreActions={state.settings.qrCode} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
+          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
         )}
         {activeSplit && (
           <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} runtime={runtime} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} menu={menuInBar} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} keys={keys} suffixes={suffixes} badges={state.settings.tabStateBadges} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
@@ -390,7 +390,7 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
           <LocalSiteStrip key={`${current.id} ${current.url}`} tabId={current.id} url={current.url} />
         )}
         {/* The key that opens a tab, as it is set now; none for a command left without a shortcut. */}
-        {!current && !spaceLocked && <EmptyWindow spaceName={space.name} newTabKeys={newTabKeys ? formatAccelerator(newTabKeys, platform) : null} open={(request) => act.openOverlay(request)} />}
+        {!current && !spaceLocked && <EmptyWindow privateWindow={snapshot.private === true} spaceName={space.name} newTabKeys={newTabKeys ? formatAccelerator(newTabKeys, platform) : null} open={(request) => act.openOverlay(request)} />}
       </main>
     </div>
   )
