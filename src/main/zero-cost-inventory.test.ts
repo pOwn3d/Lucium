@@ -398,6 +398,21 @@ describe('the wiring that keeps a function out of the sessions while it is off',
     expect(electronWorld.ipcOn.has(MEDIA_BRIDGE.pip)).toBe(true)
   })
 
+  it('hears the track actions of a site from the main frame of a page only', async () => {
+    const constructed = (await constructEngine()) as unknown as { pageByContents: Map<number, string>; pages: Map<string, unknown> }
+    const reportTrackActions = vi.fn()
+    constructed.pageByContents.set(7, 'tab')
+    constructed.pages.set('tab', { reportTrackActions })
+    const main = { id: 'main' }
+    const actions = electronWorld.ipcOn.get(MEDIA_BRIDGE.actions) as (event: unknown, raw: unknown) => void
+    expect(actions).toBeTypeOf('function')
+    // A frame of another site inside the page reaches no page.
+    actions({ senderFrame: { id: 'child' }, sender: { id: 7, mainFrame: main } }, { play: true })
+    expect(reportTrackActions).not.toHaveBeenCalled()
+    actions({ senderFrame: main, sender: { id: 7, mainFrame: main } }, { play: true })
+    expect(reportTrackActions).toHaveBeenCalledWith({ play: true })
+  })
+
   it('loads the Web Store library for a profile only when something installed from the store is to be updated', () => {
     const run = method(read('engine/web-store.ts'), 'private async runUpdates(): Promise<UpdateReport> {')
     const nothing = run.indexOf('installed.length === 0')

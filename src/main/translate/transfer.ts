@@ -68,6 +68,15 @@ async function sizeOf(path: string): Promise<number> {
   }
 }
 
+/** Cancelling a body or a reader nobody wants any more can only fail when it is already closed; the outcome of the transfer stands, so the error is only logged. */
+function logCancel(file: TransferFile, why: string, error: unknown): void {
+  console.warn(`[translate] could not cancel the body of ${file.url} (${why}):`, error instanceof Error ? error.message : String(error))
+}
+
+async function dropBody(body: ReadableStream<Uint8Array> | null | undefined, file: TransferFile, why: string): Promise<void> {
+  await body?.cancel().catch((error: unknown) => logCancel(file, why, error))
+}
+
 /**
  * Brings the partial file of `file` to its full size: nothing to do when it is there whole, the missing bytes when a part is there, else all of it.
  * Answers 'ok', or why not ('size', 'range', 'http 404'); a failure of the network or a stop throws, and leaves what arrived for the next time.
@@ -87,20 +96,19 @@ async function fetchPart(file: TransferFile, part: string, deps: TransferDeps): 
     // The server goes on from where the file stopped, and says so in Content-Range; anything else starts it again.
     const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(response.headers.get('content-range') ?? '')
     if (!range || Number(range[1]) !== have || Number(range[3]) !== expected.size) {
-      // Cancelling a body that is not wanted can only fail when it is already closed: nothing is left to do then, so the error is dropped (here and below).
-      await response.body?.cancel().catch(() => undefined)
+      await dropBody(response.body, file, 'range')
       await rm(part, { force: true })
       return 'range'
     }
     append = true
   } else if (response.status !== 200 || !response.body) {
-    await response.body?.cancel().catch(() => undefined)
+    await dropBody(response.body, file, `http ${response.status}`)
     return `http ${response.status}`
   }
   const remaining = expected.size - (append ? have : 0)
   const declared = Number(response.headers.get('content-length'))
   if (Number.isFinite(declared) && declared > remaining) {
-    await response.body!.cancel().catch(() => undefined)
+    await dropBody(response.body, file, 'size')
     if (!append) await rm(part, { force: true })
     return 'size'
   }
@@ -124,7 +132,7 @@ async function fetchPart(file: TransferFile, part: string, deps: TransferDeps): 
       deps.spend?.(value.length)
     }
   } finally {
-    await reader.cancel().catch(() => undefined)
+    await reader.cancel().catch((error: unknown) => logCancel(file, 'end of read', error))
     await handle.close()
   }
   if (tooBig) {
