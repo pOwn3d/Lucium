@@ -62,7 +62,7 @@ describe('the tooltips of the toolbar', () => {
     expect(tips.get('Page suivante')).toEqual(['⌘', ']'])
     expect(tips.get('Actualiser la page')).toEqual(['⌘', 'R'])
     expect(tips.get('Copier l’adresse')).toEqual(['⇧', '⌘', 'C'])
-    expect(tips.get('Infos et réglages du site')).toEqual(['⇧', '⌘', 'I'])
+    expect(tips.get('Infos et protection du site')).toEqual(['⇧', '⌘', 'I'])
     expect(tips.get('Ajouter une vue scindée')).toEqual(['⌃', '⇧', '='])
   })
 
@@ -73,7 +73,7 @@ describe('the tooltips of the toolbar', () => {
     expect(tips.get('Copier l’adresse')).toBeUndefined()
     expect(tips.has('Copier l’adresse')).toBe(true)
     expect(tips.get('Afficher la barre latérale')).toEqual(['⇧', '⌘', 'L'])
-    expect(tips.get('Infos et réglages du site')).toEqual(['⌥', '⌘', 'Y'])
+    expect(tips.get('Infos et protection du site')).toEqual(['⌥', '⌘', 'Y'])
     expect(tips.get('Ajouter une vue scindée')).toEqual(['⌃', '⌥', 'V'])
     // A command that was not touched keeps its own.
     expect(tips.get('Page suivante')).toEqual(['⌘', ']'])

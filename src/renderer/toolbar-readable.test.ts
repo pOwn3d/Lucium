@@ -106,11 +106,11 @@ describe('the button in the toolbar of a window', () => {
     expect(at('Annoter')).toBeGreaterThan(-1)
     expect(at('Toutes les notes')).toBeGreaterThan(at('Annoter'))
     expect(at(frenchSpaces('Contraste de la page : Original'))).toBeGreaterThan(at('Toutes les notes'))
-    expect(at('Contraste de la page : Original')).toBeLessThan(at('Infos et réglages du site'))
+    expect(at(frenchSpaces('Contraste de la page : Original'))).toBeLessThan(at('Infos et protection du site'))
     // Nothing between it and the site control center: they are neighbours. And it is not inside the box of the extension icons, so that the width
     // ExtensionActions measures (`rightGroup` less its own box) counts it among the fixed buttons.
-    expect(markup.slice(markup.indexOf('</button>', at(frenchSpaces('Contraste de la page : Original'))), at('Infos et réglages du site'))).toMatch(/^<\/button><button class="tb-button tb-control" $/)
-    expect(markup.slice(markup.indexOf('class="tb-actions"'), at('Contraste de la page : Original'))).toContain('</browser-action-list></div>')
+    expect(markup.slice(markup.indexOf('</button>', at(frenchSpaces('Contraste de la page : Original'))), at('Infos et protection du site'))).toMatch(/^<\/button><button class="tb-button tb-control" $/)
+    expect(markup.slice(markup.indexOf('class="tb-actions"'), at(frenchSpaces('Contraste de la page : Original')))).toContain('</browser-action-list></div>')
   })
 
   it('shows the mode of the site on screen in its icon and its name: its own choice over the default', () => {
