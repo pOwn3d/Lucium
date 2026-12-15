@@ -85,7 +85,8 @@ const BAR_SIZE_NAME: Record<CommandBarSize, () => string> = {
   s: () => t('search-settings.petite-s'),
   m: () => t('search-settings.moyenne-m'),
   l: () => t('search-settings.grande-l'),
-  xl: () => t('search-settings.tres-grande-xl')
+  xl: () => t('search-settings.tres-grande-xl'),
+  xxl: () => t('search-settings.immense-xxl')
 }
 const BAR_SHAPE_NAME: Record<CommandBarShape, () => string> = {
   balanced: () => t('search-settings.equilibree'),

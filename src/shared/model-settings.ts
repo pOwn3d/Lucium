@@ -808,8 +808,8 @@ export const WINDOW_BORDER_MAX = 20
 export const WINDOW_BORDER_DEFAULT = 10
 
 /** The sizes of the command bar's card, from the smallest (`m` is the size the card always had) and the shapes it can take at a size (see `barBox`, shared/command-bar.ts). */
-export type CommandBarSize = 's' | 'm' | 'l' | 'xl'
-export const COMMAND_BAR_SIZES: readonly CommandBarSize[] = ['s', 'm', 'l', 'xl']
+export type CommandBarSize = 's' | 'm' | 'l' | 'xl' | 'xxl'
+export const COMMAND_BAR_SIZES: readonly CommandBarSize[] = ['s', 'm', 'l', 'xl', 'xxl']
 export type CommandBarShape = 'balanced' | 'wide' | 'tall'
 export const COMMAND_BAR_SHAPES: readonly CommandBarShape[] = ['balanced', 'wide', 'tall']
 /** What a profile that never chose gets, and what a damaged value gives back: the card the bar always had. */

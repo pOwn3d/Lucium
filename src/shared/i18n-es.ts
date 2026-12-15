@@ -3940,6 +3940,7 @@ export const es: Record<MessageKey, string> = {
   'search-settings.taille': 'Tamaño',
   'search-settings.taille-de-la-barre-de-commandes': 'Tamaño de la barra de comandos',
   'search-settings.tres-grande-xl': 'Muy grande (XL)',
+  'search-settings.immense-xxl': 'Enorme (XXL)',
   'selection.archiver-count-onglets.one': 'Archivar {count} pestaña',
   'selection.archiver-count-onglets.other': 'Archivar {count} pestañas',
   'selection.copier-les-liens-en-markdown': 'Copiar enlaces como Markdown',

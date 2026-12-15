@@ -3944,6 +3944,7 @@ export const fr = {
   'search-settings.taille': 'Taille',
   'search-settings.taille-de-la-barre-de-commandes': 'Taille de la barre de commandes',
   'search-settings.tres-grande-xl': 'Très grande (XL)',
+  'search-settings.immense-xxl': 'Immense (XXL)',
   'selection.archiver-count-onglets.one': 'Archiver {count} onglet',
   'selection.archiver-count-onglets.other': 'Archiver {count} onglets',
   'selection.copier-les-liens-en-markdown': 'Copier les liens en Markdown',

@@ -1576,7 +1576,7 @@ describe('every setting, given a value that does not fit', () => {
       expect([out.commandBarSize, out.commandBarShape]).toEqual([size, shape])
     }
     // A word of the other menu, a wrong case, a number, a list, nothing: the default.
-    for (const bad of ['wide', 'XL', 'xxl', '', 1, null, [], {}, undefined]) {
+    for (const bad of ['wide', 'XL', 'xxxl', 'XXL', '', 1, null, [], {}, undefined]) {
       const out = norm({ ...clone(base), settings: { ...defaults, commandBarSize: bad } }).settings
       expect(out.commandBarSize, JSON.stringify(bad)).toBe('m')
     }

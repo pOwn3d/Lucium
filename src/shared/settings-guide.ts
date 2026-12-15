@@ -502,7 +502,7 @@ export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
   commandBarSize: {
     label: 'search-settings.taille-de-la-barre-de-commandes',
     keys: ['commandBarSize'],
-    show: choice({ s: () => t('search-settings.petite-s'), m: () => t('search-settings.moyenne-m'), l: () => t('search-settings.grande-l'), xl: () => t('search-settings.tres-grande-xl') })
+    show: choice({ s: () => t('search-settings.petite-s'), m: () => t('search-settings.moyenne-m'), l: () => t('search-settings.grande-l'), xl: () => t('search-settings.tres-grande-xl'), xxl: () => t('search-settings.immense-xxl') })
   },
   externalLinksInLittleArc: flag('settings.les-liens-d-autres-apps-s-ouvrent-dans', 'externalLinksInLittleArc'),
   littleArcNewTabLinks: flag('little-arc-settings.liens-nouvel-onglet-en-mini-fenetre', 'littleArcNewTabLinks'),

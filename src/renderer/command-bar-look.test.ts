@@ -318,12 +318,12 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
   const menu = (markup: string, label: string) => dropDown(markup, label)?.options ?? []
   const options = (list: ReturnType<typeof menu>) => list.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)
 
-  it('has a group of its own, with a menu of the four sizes and a menu of the three shapes', () => {
+  it('has a group of its own, with a menu of the five sizes and a menu of the three shapes', () => {
     const markup = draw()
     expect(markup).toContain('<span class="pref-title">Apparence de la barre de commandes</span>')
     expect(markup).toContain('data-setting="commandBarSize"')
     expect(markup).toContain('data-setting="commandBarShape"')
-    expect(options(menu(markup, 'Taille de la barre de commandes')).map((o) => o.replace('*', ''))).toEqual(['s:Petite (S)', 'm:Moyenne (M)', 'l:Grande (L)', 'xl:Très grande (XL)'])
+    expect(options(menu(markup, 'Taille de la barre de commandes')).map((o) => o.replace('*', ''))).toEqual(['s:Petite (S)', 'm:Moyenne (M)', 'l:Grande (L)', 'xl:Très grande (XL)', 'xxl:Immense (XXL)'])
     expect(options(menu(markup, 'Forme de la barre de commandes')).map((o) => o.replace('*', ''))).toEqual(['balanced:Équilibrée', 'wide:Large', 'tall:Haute'])
   })
 
@@ -351,7 +351,7 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     setLanguage('en')
     const markup = draw()
     expect(markup).toContain('<span class="pref-title">Appearance of the command bar</span>')
-    expect(options(menu(markup, 'Size of the command bar')).map((o) => o.replace('*', ''))).toEqual(['s:Small (S)', 'm:Medium (M)', 'l:Large (L)', 'xl:Extra large (XL)'])
+    expect(options(menu(markup, 'Size of the command bar')).map((o) => o.replace('*', ''))).toEqual(['s:Small (S)', 'm:Medium (M)', 'l:Large (L)', 'xl:Extra large (XL)', 'xxl:Huge (XXL)'])
     expect(options(menu(markup, 'Shape of the command bar')).map((o) => o.replace('*', ''))).toEqual(['balanced:Balanced', 'wide:Wide', 'tall:Tall'])
   })
 

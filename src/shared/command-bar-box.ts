@@ -21,8 +21,9 @@ export function barLayout(rows: number, little: boolean, previewed = true): { wi
 export const BAR_LIST_HEIGHT = 380
 
 /** How much each size scales the card: `m` is the card as it always was, so nothing moves for someone who never chose. */
+// XXL (about 1.25 times XL) is for ultra-wide screens; the style sheet still keeps the card inside the window.
 // S, M and L give the widths 560, 640 and 760 px of the design handoff (§ 7) for the card alone: 0.875, 1 and 19/16 of 640.
-const SIZE_FACTOR: Readonly<Record<CommandBarSize, number>> = { s: 0.875, m: 1, l: 1.1875, xl: 1.45 }
+const SIZE_FACTOR: Readonly<Record<CommandBarSize, number>> = { s: 0.875, m: 1, l: 1.1875, xl: 1.45, xxl: 1.8 }
 /** How much each shape stretches the width of the card (and of its preview column) and the height of its list, on top of the size. */
 const SHAPE_FACTOR: Readonly<Record<CommandBarShape, { width: number; height: number }>> = {
   balanced: { width: 1, height: 1 },
@@ -30,7 +31,7 @@ const SHAPE_FACTOR: Readonly<Record<CommandBarShape, { width: number; height: nu
   tall: { width: 0.95, height: 1.35 }
 }
 
-/** The size a saved or received value stands for: one of the four words, or `m` (a damaged setting gives back the card it always had). */
+/** The size a saved or received value stands for: one of the five words, or `m` (a damaged setting gives back the card it always had). */
 export const cleanBarSize = (value: unknown): CommandBarSize => COMMAND_BAR_SIZES.find((size) => size === value) ?? COMMAND_BAR_SIZE_DEFAULT
 /** The shape a saved or received value stands for: one of the three words, or `balanced`. */
 export const cleanBarShape = (value: unknown): CommandBarShape => COMMAND_BAR_SHAPES.find((shape) => shape === value) ?? COMMAND_BAR_SHAPE_DEFAULT

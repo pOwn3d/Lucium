@@ -3940,6 +3940,7 @@ export const en: Record<MessageKey, string> = {
   'search-settings.taille': 'Size',
   'search-settings.taille-de-la-barre-de-commandes': 'Size of the command bar',
   'search-settings.tres-grande-xl': 'Extra large (XL)',
+  'search-settings.immense-xxl': 'Huge (XXL)',
   'selection.archiver-count-onglets.one': 'Archive {count} tab',
   'selection.archiver-count-onglets.other': 'Archive {count} tabs',
   'selection.copier-les-liens-en-markdown': 'Copy Links as Markdown',

@@ -1,4 +1,4 @@
-// The size and the shape of the command bar's card, from S to XL, wider or taller:
+// The size and the shape of the command bar's card, from S to XXL, wider or taller:
 // `barBox` turns the two settings into the three numbers the style sheet reads. The default (M, balanced) must be the card the bar always had.
 
 import { describe, expect, it } from 'vitest'
@@ -7,16 +7,25 @@ import { GUEST_INHERITED, createGuestState } from './guest-window'
 import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, defaultSettings, type CommandBarShape, type CommandBarSize } from './model'
 import { createInitialState } from './sidebar'
 
-/** The numbers of the 12 combinations, written out: [width of the field alone, width with lines, height of the list, preview column]. */
+/** The numbers of the 15 combinations, written out: [width of the field alone, width with lines, height of the list, preview column]. */
 const TABLE: Record<CommandBarShape, Record<CommandBarSize, [number, number, number, number]>> = {
-  balanced: { s: [560, 630, 333, 219], m: [640, 720, 380, 250], l: [760, 855, 451, 297], xl: [928, 1044, 551, 363] },
-  wide: { s: [672, 756, 266, 263], m: [768, 864, 304, 300], l: [912, 1026, 361, 356], xl: [1114, 1253, 441, 435] },
-  tall: { s: [532, 599, 449, 208], m: [608, 684, 513, 238], l: [722, 812, 609, 282], xl: [882, 992, 744, 344] }
+  balanced: { s: [560, 630, 333, 219], m: [640, 720, 380, 250], l: [760, 855, 451, 297], xl: [928, 1044, 551, 363], xxl: [1152, 1296, 684, 450] },
+  wide: { s: [672, 756, 266, 263], m: [768, 864, 304, 300], l: [912, 1026, 361, 356], xl: [1114, 1253, 441, 435], xxl: [1382, 1555, 547, 540] },
+  tall: { s: [532, 599, 449, 208], m: [608, 684, 513, 238], l: [722, 812, 609, 282], xl: [882, 992, 744, 344], xxl: [1094, 1231, 923, 428] }
 }
 
 describe('the width of the card by size (design handoff § 7)', () => {
   it('is 560, 640 and 760 px for S, M and L in the balanced shape, for the card alone', () => {
     expect(['s', 'm', 'l'].map((size) => barBox(size as CommandBarSize, 'balanced', false).width)).toEqual([560, 640, 760])
+  })
+})
+
+describe('the XXL size for ultra-wide screens', () => {
+  it('is about 1.25 times XL, and a saved "xxl" keeps its meaning while the older words are unchanged', () => {
+    expect(COMMAND_BAR_SIZES).toEqual(['s', 'm', 'l', 'xl', 'xxl'])
+    expect(cleanBarSize('xxl')).toBe('xxl')
+    expect(barBox('xxl', 'balanced', true).width / barBox('xl', 'balanced', true).width).toBeCloseTo(1.25, 1)
+    expect(barBox('xl', 'balanced', false).width).toBe(928)
   })
 })
 
@@ -106,7 +115,7 @@ describe('barBox', () => {
 
   it('gives back the default card for a size or a shape it does not know (a damaged setting)', () => {
     const card = { width: 720, list: 380, previewWidth: 250 }
-    for (const bad of ['xxl', 'XL', 'wide', '', 1, null, undefined, [], {}]) expect(barBox(bad as never, 'balanced', true), JSON.stringify(bad)).toEqual(card)
+    for (const bad of ['xxxl', 'XXL', 'XL', 'wide', '', 1, null, undefined, [], {}]) expect(barBox(bad as never, 'balanced', true), JSON.stringify(bad)).toEqual(card)
     for (const bad of ['round', 'Wide', 'xl', '', 1, null, undefined, [], {}]) expect(barBox('m', bad as never, true), JSON.stringify(bad)).toEqual(card)
   })
 })
