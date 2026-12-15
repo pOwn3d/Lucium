@@ -1,4 +1,4 @@
-// The small editors and the permission prompt as bubbles hung from the element that opened them, and the history in two columns:
+// The small editors and the permission prompt as bubbles hung from the element that opened them, and the history under its filter:
 // rendered to markup, with the interface's snapshot replaced by a small one (no window). What is measured is what a person finds on screen.
 
 import { readFileSync } from 'node:fs'
@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { HistoryEntry, PermissionRequest } from '@shared/model'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
-import { historyColumns } from '@shared/history-days'
+import { historyList } from '@shared/history-days'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
 import { setLanguage } from '@shared/i18n'
 
@@ -175,42 +175,44 @@ describe('the permission popover', () => {
   })
 })
 
-describe('the history in two columns', () => {
+describe('the history under its filter', () => {
   const at = (day: number, hour: number): number => new Date(2026, 9, day, hour, 30).getTime()
   const page = (url: string, title: string, time: number): HistoryEntry => ({ url, title, visitCount: 1, lastVisitAt: time })
   const found = [page('https://a.example.org/', 'Tableau de bord', at(28, 15)), page('https://b.example.org/', 'Notes', at(28, 9)), page('https://c.example.org/', 'Météo', at(27, 18))]
-  const view = (hidden: string[] = [], query = '', chosen: string | null = null): string =>
-    html(createElement(HistoryView, { columns: historyColumns(found, new Set(hidden), chosen, query !== '', at(28, 16)), query, onPick: () => undefined, onOpen: () => undefined, onForget: () => undefined }))
+  const noop = (): void => undefined
+  const view = (hidden: string[] = [], query = '', chosen: 'today' | 'all' | null = null): string =>
+    html(createElement(HistoryView, { list: historyList(found, new Set(hidden), chosen, query !== '', at(28, 16)), query, onOpen: noop, onForget: noop }))
 
-  it('lists the days with their count on the left and the pages of the newest day on the right, with their time', () => {
+  it('lists the pages of today, with their time, and no column of days (SPEC § 9: the filter « Aujourd’hui · Tout » replaces it)', () => {
     const markup = view()
-    expect(markup).toMatch(/<nav class="hist-days"[^>]*><button type="button" aria-current="true">Aujourd’hui <span>2<\/span><\/button><button type="button" aria-current="false">Hier <span>1<\/span><\/button><button type="button" aria-current="false">Tout <span>3<\/span><\/button><\/nav>/)
     expect(markup).toContain('Tableau de bord')
     expect(markup).toContain('15:30')
     expect(markup).not.toContain('Météo')
+    expect(markup).not.toContain('hist-days')
+    expect(markup).not.toContain('hist-cols')
   })
 
-  it('shows every page, with its date, while a search is under way; and names each page\'s "Oublier"', () => {
-    const markup = view([], 'a')
-    expect(markup).toContain('Météo')
-    expect(markup).toContain('27 oct. 18:30')
-    // Each « Oublier » says which page it forgets (row-button-names.test.ts): the visible word, then the title of the page.
-    expect(markup).toMatch(/<button type="button" class="tk-btn quiet small" aria-label="Oublier[^"]*Météo">Oublier<\/button>/)
+  it('shows every page, with its date, under « Tout » and while a search is under way; and names each page\'s "Oublier"', () => {
+    for (const markup of [view([], '', 'all'), view([], 'a')]) {
+      expect(markup).toContain('Météo')
+      expect(markup).toContain('27 oct. 18:30')
+      // Each « Oublier » says which page it forgets (row-button-names.test.ts): the visible word, then the title of the page.
+      expect(markup).toMatch(/<button type="button" class="tk-btn quiet small" aria-label="Oublier[^"]*Météo">Oublier<\/button>/)
+    }
   })
 
-  it('does not draw a page or a day that is waiting to be forgotten, and says so when nothing is left', () => {
+  it('does not draw a page that is waiting to be forgotten, and says so when nothing is left', () => {
     expect(view(['https://b.example.org/'])).not.toContain('Notes')
-    expect(view(['day:2026-10-28'])).not.toContain('Tableau de bord')
-    const none = html(createElement(HistoryView, { columns: historyColumns([], new Set(), null, false, at(28, 16)), query: '', onPick: () => undefined, onOpen: () => undefined, onForget: () => undefined }))
+    const none = html(createElement(HistoryView, { list: historyList([], new Set(), null, false, at(28, 16)), query: '', onOpen: noop, onForget: noop }))
     // The empty state of the redesign (handoff § 4.13): a title and one sentence, not a bare line.
     expect(none).toContain('<b>Aucune page visitée</b><p>Les pages que vous ouvrez s’afficheront ici.</p>')
-    expect(html(createElement(HistoryView, { columns: historyColumns([], new Set(), null, true, at(28, 16)), query: 'zzz', onPick: () => undefined, onOpen: () => undefined, onForget: () => undefined }))).toContain('Aucun résultat.')
+    expect(html(createElement(HistoryView, { list: historyList([], new Set(), null, true, at(28, 16)), query: 'zzz', onOpen: noop, onForget: noop }))).toContain('Aucun résultat.')
   })
 
-  it('draws a skeleton and no day until the search has answered', () => {
+  it('draws a skeleton and no list until the search has answered', () => {
     const markup = html(createElement(HistoryPanel))
     expect(markup).toContain('aria-busy="true"')
     expect(markup).toContain('Chargement…')
-    expect(markup).not.toContain('hist-days')
+    expect(markup).not.toContain('hist-pages')
   })
 })

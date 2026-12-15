@@ -70,7 +70,7 @@ describe('« Effacer une période… »', () => {
 
   it('takes the pages of the span out of the list at once, and leaves the older ones', async () => {
     const { container, pick } = await panel([page('alpha', NOW), page('gamma', NOW - 10 * 86_400_000)])
-    await click(container.querySelector('.hist-days button')!)
+    await click(container.querySelector<HTMLElement>('.lp-filters [role="radio"]:last-child')!)
     expect(rows(container).join(' ')).toContain('alpha')
     await pick('week')
     expect(rows(container).join(' ')).not.toContain('alpha')

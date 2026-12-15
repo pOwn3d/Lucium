@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { MenuButton } from './ui/MenuButton'
 import { historyOwnerLine } from '@shared/history-scope'
 import { HISTORY_RANGES, HISTORY_RANGE_TEXTS, isHistoryRange } from '@shared/history-range'
-import { ALL_DAYS, DAY_UNDO, RANGE_UNDO, dayBounds, historyColumns, visitTime, type HistoryColumns } from '@shared/history-days'
+import { RANGE_UNDO, historyList, visitTime, type HistoryFilter, type HistoryList as HistoryRows } from '@shared/history-days'
 import type { HistoryEntry } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import type { PlusAnchor } from '@shared/plus-menu'
@@ -24,7 +24,7 @@ import './space-manage.css'
 import { actionName } from './action-name'
 
 // ---------- History (Archive › Afficher l'historique) ----------
-// A list panel in two columns: the days on the left, the pages of the chosen day on the right. ↑↓ go through the days or the pages,
+// A list panel under the filter « Aujourd'hui · Tout » (SPEC § 9): the pages of today or every page found. ↑↓ go through the pages,
 // ↩ opens the page (in a new tab, and the panel closes), ⌘↩ opens it in a new tab behind and keeps the panel, ⌫ forgets it with eight seconds to take it back.
 
 const HISTORY_ROWS = 500
@@ -50,51 +50,38 @@ export function latestHistorySearch(search: (query: string) => Promise<HistoryEn
 }
 
 interface HistoryViewProps {
-  columns: HistoryColumns
+  list: HistoryRows
   query: string
-  onPick: (day: string) => void
   onOpen: (entry: HistoryEntry) => void
   onForget: (entry: HistoryEntry, index: number) => void
 }
 
-/** The days column and the pages column, as the panel draws them from what the search found. */
-export function HistoryView({ columns, query, onPick, onOpen, onForget }: HistoryViewProps) {
-  const { alive, days, day, rows } = columns
+/** The pages of the filter shown, as the panel draws them from what the search found. */
+export function HistoryView({ list, query, onOpen, onForget }: HistoryViewProps) {
+  const { alive, filter, rows } = list
   if (alive.length === 0) {
     return query ? <ListEmpty icon={<UiIcon name="search" size={20} />} title={t('manage-panels.aucun-resultat')} /> : <ListEmpty icon={<UiIcon name="history" size={20} />} title={t('empty.history.title')} hint={t('empty.history.text')} />
   }
   return (
-    <div className="hist-cols">
-      <nav className="hist-days" aria-label={t('history-days.jour')}>
-        {days.map((entry) => (
-          <button key={entry.key} type="button" aria-current={entry.key === day} onClick={() => onPick(entry.key)}>
-            {entry.label} <span>{entry.count}</span>
-          </button>
+    <div className="hist-pages">
+      <ListGroup>
+        {rows.map((entry, index) => (
+          <ListRow
+            key={entry.url}
+            icon={(hostOf(entry.url)[0] ?? '·').toUpperCase()}
+            title={entry.title || entry.url}
+            subtitle={hostOf(entry.url)}
+            hint={entry.url}
+            meta={visitTime(entry.lastVisitAt, filter === 'all')}
+            onOpen={() => onOpen(entry)}
+            actions={
+              <button type="button" className="tk-btn quiet small" aria-label={actionName(t('manage-panels.oublier'), entry.title || entry.url)} onClick={() => onForget(entry, index)}>
+                {t('manage-panels.oublier')}
+              </button>
+            }
+          />
         ))}
-        <button type="button" aria-current={day === ALL_DAYS} onClick={() => onPick(ALL_DAYS)}>
-          {t('history-days.tout')} <span>{alive.length}</span>
-        </button>
-      </nav>
-      <div className="hist-pages">
-        <ListGroup>
-          {rows.map((entry, index) => (
-            <ListRow
-              key={entry.url}
-              icon={(hostOf(entry.url)[0] ?? '·').toUpperCase()}
-              title={entry.title || entry.url}
-              subtitle={hostOf(entry.url)}
-              hint={entry.url}
-              meta={visitTime(entry.lastVisitAt, day === ALL_DAYS)}
-              onOpen={() => onOpen(entry)}
-              actions={
-                <button type="button" className="tk-btn quiet small" aria-label={actionName(t('manage-panels.oublier'), entry.title || entry.url)} onClick={() => onForget(entry, index)}>
-                  {t('manage-panels.oublier')}
-                </button>
-              }
-            />
-          ))}
-        </ListGroup>
-      </div>
+      </ListGroup>
     </div>
   )
 }
@@ -113,7 +100,7 @@ export function HistoryPanel() {
 function HistoryList({ profileId }: { profileId: string }) {
   const [query, setQuery] = useState('')
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null)
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<HistoryFilter | null>(null)
   const [rangeFailed, setRangeFailed] = useState(false)
   const refocus = useRef<number | null>(null)
   const act = api()
@@ -137,8 +124,8 @@ function HistoryList({ profileId }: { profileId: string }) {
     refocus.current = null
   })
 
-  const columns = historyColumns(entries ?? [], undo.hidden, chosen, query !== '', Date.now())
-  const { alive, days, day, rows } = columns
+  const list = historyList(entries ?? [], undo.hidden, chosen, query !== '', Date.now())
+  const { alive, filter, rows } = list
 
   const open = (url: string, behind = false) => {
     void act.dispatch({ type: 'tab/open', url, ...(behind ? { background: true } : {}) })
@@ -153,25 +140,6 @@ function HistoryList({ profileId }: { profileId: string }) {
       void act.forgetHistory(entry.url, profileId).then(() => setEntries((current) => current && current.filter((other) => other.url !== entry.url)), (error: unknown) => console.warn('[history] the page could not be forgotten:', error))
     )
   }
-  // Every page of the day goes at once, and comes back together within the six seconds. The panel loads the newest pages only (`HISTORY_ROWS`),
-  // so the day is forgotten by the main process, over the whole history of the profile: the rows on screen may be a part of it. During a
-  // search the day shows the pages found, and only those go.
-  const forgetDay = () => {
-    const urls = new Set(rows.map((entry) => entry.url))
-    const bounds = query === '' ? dayBounds(day) : null
-    undo.remove(DAY_UNDO + day, t('history-days.jour-oublie', { day: days.find((candidate) => candidate.key === day)?.label ?? '' }), () => {
-      const forgotten = bounds ? act.forgetHistoryDay(bounds.from, bounds.to, profileId) : Promise.all([...urls].map((url) => act.forgetHistory(url, profileId)))
-      void forgotten.then(
-        () => (bounds ? reload() : setEntries((current) => current && current.filter((other) => !urls.has(other.url)))),
-        (error: unknown) => {
-          console.warn('[history] the day could not be forgotten:', error)
-          // Some of its pages may be gone, the others not: the list is read again.
-          reload()
-        }
-      )
-    })
-  }
-
   // « Effacer une période… »: every page of the span goes at once (the main process works the span out and forgets it over the whole history of the
   // profile, searched or not), and comes back together within the six seconds. A failure says so and the list is read again.
   const forgetRange = (range: string) => {
@@ -186,19 +154,9 @@ function HistoryList({ profileId }: { profileId: string }) {
     })
   }
 
-  // The keys of a page: ⌘↩ opens it behind, ⌫ forgets it. The days column goes through the days with ↑↓ (the panel's own arrows would leave it for the pages).
+  // The keys of a page: ⌘↩ opens it behind, ⌫ forgets it.
   const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement
-    const nav = target.closest('.hist-days')
-    if (nav && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-      event.preventDefault()
-      event.stopPropagation()
-      const buttons = Array.from(nav.querySelectorAll<HTMLButtonElement>('button'))
-      const next = buttons[(buttons.indexOf(target as HTMLButtonElement) + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]
-      next?.focus()
-      next?.click()
-      return
-    }
     const item = target.closest('li.lp-row')
     if (!item || !target.classList.contains('lp-main')) return
     const index = Array.from(item.parentElement?.children ?? []).indexOf(item)
@@ -231,15 +189,18 @@ function HistoryList({ profileId }: { profileId: string }) {
         onSubmit: (behind) => rows[0] && open(rows[0].url, behind)
       }}
       state={entries === null ? 'loading' : 'ready'}
+      // One filter at a time (SPEC § 9): a segmented selector, which the arrows move and choose. A search lists every page, so « Tout » is the one shown.
+      filtersRole="radiogroup"
+      filtersLabel={t('history-days.jour')}
+      filters={(['today', 'all'] as const).map((id) => (
+        <button key={id} type="button" role="radio" className="tk-chip" aria-checked={filter === id} tabIndex={filter === id ? 0 : -1} onClick={() => setChosen(id)}>
+          {t(id === 'today' ? 'history-days.aujourd-hui' : 'history-days.tout')}
+        </button>
+      ))}
       footStart={
-        <>
-          <button type="button" className="tk-btn quiet danger" disabled={day === ALL_DAYS || rows.length === 0} onClick={forgetDay}>
-            {t('history-days.oublier-ce-jour')}
-          </button>
-          <MenuButton variant="text-danger" above entries={HISTORY_RANGES.map((range) => ({ id: range, label: t(HISTORY_RANGE_TEXTS[range].label) }))} onChoose={forgetRange}>
-            {t('history-days.effacer-une-periode')}
-          </MenuButton>
-        </>
+        <MenuButton variant="text-danger" above entries={HISTORY_RANGES.map((range) => ({ id: range, label: t(HISTORY_RANGE_TEXTS[range].label) }))} onChoose={forgetRange}>
+          {t('history-days.effacer-une-periode')}
+        </MenuButton>
       }
       onDone={() => act.closeOverlay()}
       undo={undo.panel}
@@ -250,7 +211,7 @@ function HistoryList({ profileId }: { profileId: string }) {
         {rangeFailed && <p className="tk-status" role="alert">{t('history-days.periode-echec')}</p>}
         {/* The list is cut at its limit (always far more than one page): said, so that an old day does not pass for complete. */}
         {query === '' && entries !== null && entries.length >= HISTORY_ROWS && <p className="tk-status">{t('history-days.liste-coupee', { count: HISTORY_ROWS })}</p>}
-        <HistoryView columns={columns} query={query} onPick={setChosen} onOpen={(entry) => open(entry.url)} onForget={forgetPage} />
+        <HistoryView list={list} query={query} onOpen={(entry) => open(entry.url)} onForget={forgetPage} />
       </div>
       <PageContentResults enabled={snapshot?.state.settings.pageContentIndex === true} query={query} profileId={profileId} onOpen={(url) => open(url)} />
       </>

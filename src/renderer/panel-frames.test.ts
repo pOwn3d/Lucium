@@ -95,8 +95,7 @@ interface Cell {
 }
 
 const TABLE: Record<string, Cell> = {
-  // Historique: § 9 says the filters « Aujourd'hui · Tout »; the panel draws a column of days (with « Tout ») instead. Pinned as it is, to be decided.
-  Historique: { anchor: 'icon="history"', source: managePanelsSource, icon: 'history', width: 560, has: ['count', 'search'], lacks: ['filters', 'primary'], footStart: ['history-days.effacer-une-periode'] },
+  Historique: { anchor: 'icon="history"', source: managePanelsSource, icon: 'history', width: 560, has: ['count', 'search', 'filters'], lacks: ['primary'], footStart: ['history-days.effacer-une-periode'] },
   Archive: { anchor: "title={t('menu.archive')}", source: archiveSource, icon: 'archive', width: 560, has: ['count', 'search', 'filters'], lacks: ['primary'], footStart: ['panels.vider-l-archive', 'text-danger'] },
   'Lire plus tard': { anchor: "title={t('menu.lire-plus-tard')}", source: readLaterSource, icon: 'book', width: 560, has: ['count', 'tools'], lacks: ['filters'], footStart: ['read-later.tout-effacer', 'text-danger'] },
   Signets: { anchor: 'icon="bookmark"', source: bookmarksSource, icon: 'bookmark', width: 720, has: ['count', 'search', 'action', 'filters'], footStart: ['import', 'export'] },
