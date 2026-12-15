@@ -47,6 +47,7 @@ export function WhatsNewView({ sheet, onClose, onNever, onDiscover }: { sheet: S
   return (
     <SheetFrame
       width={720}
+      name="whats-new"
       icon="update"
       title={t('whats-new.nouveautes-d-lucium-version', { version: sheet.version })}
       {...(sheet.date ? { count: day(sheet.date) } : {})}

@@ -60,6 +60,7 @@ export function ShortcutHelp() {
   return (
     <Sheet
       width={720}
+      name="shortcuts"
       icon="keyboard"
       title={t('shortcut-help.raccourcis-clavier')}
       tools={<SearchField label={t('shortcut-help.rechercher-un-raccourci-2')} value={query} onChange={setQuery} autoFocus />}

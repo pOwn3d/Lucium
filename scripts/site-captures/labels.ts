@@ -20,15 +20,18 @@ export const COMMAND_GROUP: Localized<string> = { fr: 'Actions', en: 'Actions' }
  */
 export const sameText = (shown: string, wanted: string): boolean => shown.replace(/[\u00a0\u202f]/g, ' ') === wanted.replace(/[\u00a0\u202f]/g, ' ')
 
+/** The sheet of the news is found by the name its Sheet gives (`data-sheet`, ui/surfaces.tsx), not by the class every sheet shares. */
+export const NEWS_SHEET_ROOT = '[data-sheet="whats-new"]'
+
 /**
  * The sheet of the news (src/renderer/WhatsNewSheet.tsx, on the sheet of src/renderer/ui/surfaces.tsx): the segments of the headings, the list of points of the
  * one shown, the title of a point, and the part that scrolls (the body of the sheet).
  */
 export const NEWS_SHEET = {
-  tabs: '.lu-sheet [role="radio"]',
-  list: '.lu-sheet .news-points',
+  tabs: `${NEWS_SHEET_ROOT} [role="radio"]`,
+  list: `${NEWS_SHEET_ROOT} .news-points`,
   title: 'b',
-  scroller: '.lu-sheet .lu-sheet-body'
+  scroller: `${NEWS_SHEET_ROOT} .lu-sheet-body`
 } as const
 
 /** The item of the menu Affichage that opens the reader mode (`menu.mode-lecture`), in both languages: the menu is in the language of the run. */
