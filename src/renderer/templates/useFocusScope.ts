@@ -8,7 +8,7 @@ const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([typ
 
 /** The parts of `root` that Tab reaches, in the order of the document. */
 export function focusableIn(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((element) => !element.hidden && element.getAttribute('aria-hidden') !== 'true')
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((element) => !element.hidden && element.getAttribute('aria-hidden') !== 'true' && element.getAttribute('tabindex') !== '-1')
 }
 
 /**

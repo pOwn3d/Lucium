@@ -194,7 +194,7 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
         )}
 
         {confirming ? (
-          <div className="cookies-confirm" role="alertdialog" aria-label={t('cookie-manager.confirmer-le-nettoyage')}>
+          <div className="cookies-confirm" role="group" aria-label={t('cookie-manager.confirmer-le-nettoyage')}>
             <Banner gravity="danger">{keep.length === 0 ? t('cookie-manager.retirer-les-cookies-de-tous-les-sites-sauf-aucun') : tp('cookie-manager.retirer-les-cookies-de-tous-les-sites-sauf-gardes', keep.length)}</Banner>
             {keep.length > 0 && (
               <ul className="cookies-chips">

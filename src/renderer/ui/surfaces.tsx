@@ -144,8 +144,9 @@ export interface DialogProps {
   title: string
   /** Above the title, when the title is the text of a dialog a web page wrote (§ 4.8): "{site} asks:". */
   from?: string
-  cancelLabel?: string
-  confirmLabel: string
+  /** A text, or a text with the key that answers it (a `<kbd>` after the words). */
+  cancelLabel?: ReactNode
+  confirmLabel: ReactNode
   onCancel: () => void
   onConfirm: () => void
   children?: ReactNode

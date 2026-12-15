@@ -49,7 +49,7 @@ describe('the picker of what to share', () => {
 
   it('draws no key in the sheet (design handoff § 14): the keyboard still works, its keys are not written', () => {
     const markup = view()
-    expect(markup).toMatch(/<button type="button" class="sp-btn sp-primary"[^>]*>Partager<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" data-action="share">Partager<\/button>/)
     expect(markup).not.toContain('<kbd')
     expect(markup).not.toMatch(/[↑↓←→↵⌘]|Esc\b/)
   })

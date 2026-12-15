@@ -92,6 +92,6 @@ describe('the language of the layer of panels', () => {
     await settle()
     act(() => show({ panel: 'leave', request: { id: 'q1', site: 'a.example' } } as unknown as OverlayRequest))
     expect(buttons(container).sort()).toEqual(['Leave⌘↩', 'Stay↩'])
-    expect(container.querySelector('#leave-text')?.textContent).toMatch(/^This site asks you to confirm/)
+    expect(container.querySelector('.lu-dialog-text')?.textContent).toMatch(/^This site asks you to confirm/)
   })
 })

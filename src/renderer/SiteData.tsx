@@ -24,7 +24,8 @@ import type { UiSnapshot } from '@shared/ipc'
 import { t, tp } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipc-error'
 import { api, useSnapshot } from './api'
-import { useFocusScope } from './templates/useFocusScope'
+import { Button, IconButton } from './ui/controls'
+import { Dialog, Sheet } from './ui/surfaces'
 import { SHEET_ICONS, StrokeGlyph } from './stroke-glyph'
 import './site-data.css'
 import { NBSP } from '@shared/french-typography'
@@ -211,17 +212,17 @@ function SiteDataSheet({ snapshot, initial }: { snapshot: UiSnapshot; initial: S
   }
 
   return (
-    <div className="card sitedata sd-sheet" role="dialog" aria-label={t('cmd.effacer-les-donnees-du-site')}>
-      <header className="sd-header">
-        <span className="sd-logo">
-          <StrokeGlyph parts={SHEET_ICONS.trash} size={14} stroke={2.25} />
-        </span>
-        <h2>{t('cmd.effacer-les-donnees-du-site')}</h2>
-        <button type="button" className="sd-icon-button" aria-label={t('site-data.reglages-de-l-effacement')} title={t('site-data.reglages-de-l-effacement')} onClick={() => act.openOverlay(SITE_DATA_SETTINGS_REQUEST)}>
-          <StrokeGlyph parts={SHEET_ICONS.sliders} />
-        </button>
-      </header>
-
+    <>
+      <Sheet
+        width={400}
+        name="site-data"
+        icon="trash"
+        title={t('cmd.effacer-les-donnees-du-site')}
+        tools={<IconButton icon="sliders" label={t('site-data.reglages-de-l-effacement')} onClick={() => act.openOverlay(SITE_DATA_SETTINGS_REQUEST)} />}
+        actions={<Button onClick={() => act.closeOverlay()}>{t('extpage.fermer')}</Button>}
+        onCancel={() => act.closeOverlay()}
+      >
+        <div className="sd-sheet">
       {results ? (
         <Results results={results} reload={reload} onBack={back} />
       ) : (
@@ -410,8 +411,10 @@ function SiteDataSheet({ snapshot, initial }: { snapshot: UiSnapshot; initial: S
         </div>
       )}
 
+        </div>
+      </Sheet>
       {confirming && !results && <Confirm hosts={hosts} typeCount={chosen.length} onCancel={() => setConfirming(false)} onConfirm={() => void clear()} />}
-    </div>
+    </>
   )
 }
 
@@ -495,44 +498,16 @@ function Results({ results, reload, onBack }: { results: SiteDataSiteResult[]; r
 
 /** « Effacer les données ? »: over the sheet, the sites named, « Annuler » first (a Return typed at once keeps things as they are). Escape cancels. */
 function Confirm({ hosts, typeCount, onCancel, onConfirm }: { hosts: string[]; typeCount: number; onCancel: () => void; onConfirm: () => void }) {
-  // It says it is modal: Tab goes round its two buttons and does not reach the sheet under it.
-  const root = useRef<HTMLDivElement>(null)
-  useFocusScope(root, { trap: true, initial: '.sd-no' })
   return (
-    <div
-      ref={root}
-      className="sd-modal"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return
-        // The sheet stays: only the question goes.
-        e.stopPropagation()
-        onCancel()
-      }}
-    >
-      <div className="sd-dialog" role="alertdialog" aria-modal="true" aria-labelledby="sd-confirm-title" aria-describedby="sd-confirm-text">
-        <span className="sd-dialog-icon">
-          <StrokeGlyph parts={SHEET_ICONS.warning} size={18} />
-        </span>
-        <div className="sd-dialog-copy">
-          <h3 id="sd-confirm-title">{t('site-data.effacer-les-donnees-question')}</h3>
-          <p id="sd-confirm-text">{tp('site-data.suppression-definitive-types', typeCount)}</p>
-        </div>
-        <ul className="sd-dialog-domains">
-          {hosts.map((host) => (
-            <li key={host} className="sd-chip" title={host}>
-              {host}
-            </li>
-          ))}
-        </ul>
-        <div className="sd-dialog-actions">
-          <button type="button" className="sd-no" autoFocus onClick={onCancel}>
-            {t('confirm-box.annuler')}
-          </button>
-          <button type="button" className="sd-yes" onClick={onConfirm}>
-            {t('app.effacer')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialog name="site-data-confirm" gravity="danger" title={t('site-data.effacer-les-donnees-question')} cancelLabel={t('confirm-box.annuler')} confirmLabel={t('app.effacer')} onCancel={onCancel} onConfirm={onConfirm}>
+      <p>{tp('site-data.suppression-definitive-types', typeCount)}</p>
+      <ul className="lu-dialog-items">
+        {hosts.map((host) => (
+          <li key={host} title={host}>
+            {host}
+          </li>
+        ))}
+      </ul>
+    </Dialog>
   )
 }

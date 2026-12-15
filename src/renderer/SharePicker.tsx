@@ -9,6 +9,8 @@ import { commandHeld } from '@shared/keybindings'
 import { t } from '@shared/i18n'
 import { api } from './api'
 import { usePlatform } from './use-platform'
+import { Button } from './ui/controls'
+import { Sheet } from './ui/surfaces'
 import './share-picker.css'
 
 /** How many cards sit on one row of the grid, read from the layout: the arrows up and down move by that many. */
@@ -60,7 +62,7 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
   const [selectedId, setSelectedId] = useState<string | null>(request.initialId)
   const [pictures, setPictures] = useState<Record<string, string> | null>(null)
   const [audio, setAudio] = useState(true)
-  const root = useRef<HTMLElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
 
   // The pictures, once, after the list is on screen. A failure leaves every card without a picture, and says so in the log.
@@ -106,16 +108,6 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     const target = e.target as HTMLElement
     const inSearch = target === search.current
-    if (e.key === 'Tab') {
-      // The focus stays in the sheet.
-      const stops = [...(root.current?.querySelectorAll<HTMLElement>('input, button:not([disabled])') ?? [])].filter((el) => el.getAttribute('role') !== 'option' || el.tabIndex === 0)
-      if (stops.length === 0) return
-      const index = stops.indexOf(target)
-      const next = e.shiftKey ? (index <= 0 ? stops.length - 1 : index - 1) : index === stops.length - 1 ? 0 : index + 1
-      e.preventDefault()
-      stops[next]?.focus()
-      return
-    }
     if ((e.key === 'f' || e.key === 'F') && commandHeld(e.nativeEvent, platform)) {
       e.preventDefault()
       search.current?.focus()
@@ -151,8 +143,35 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
   )
 
   return (
-    <section ref={root} className="share-pick" role="dialog" aria-modal="true" aria-labelledby="sp-title" aria-describedby="sp-sub" aria-busy={pictures === null} onKeyDown={onKeyDown}>
-      <h3 id="sp-title">{t('share-picker.titre', { site: request.site })}</h3>
+    <Sheet
+      width={720}
+      name="share-picker"
+      busy={pictures === null}
+      icon="screen-share"
+      title={t('share-picker.titre', { site: request.site })}
+      footStart={
+        audioBox ? (
+          <label className="sp-chk">
+            <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} />
+            {t('share-picker.partager-le-son')}
+          </label>
+        ) : undefined
+      }
+      actions={
+        <>
+          <Button dataAction="cancel" onClick={() => act.closeOverlay()}>
+            {t('menu.annuler')}
+          </Button>
+          {/* No key drawn in the sheet (design handoff § 4.1 and § 14): the keyboard works as before, its keys are not written. */}
+          <Button type="submit" variant="primary" dataAction="share" disabled={selected === null}>
+            {t('share-picker.partager')}
+          </Button>
+        </>
+      }
+      onCancel={() => act.closeOverlay()}
+      onSubmit={() => share()}
+    >
+    <div ref={root} className="share-pick" onKeyDown={onKeyDown}>
       <p className="sp-help" id="sp-sub">
         {t('share-picker.sous-titre')}
       </p>
@@ -207,22 +226,7 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
         </p>
       )}
       <p className="sp-keys">{t('share-picker.fenetres-privees')}</p>
-      <div className="sp-foot">
-        {audioBox && (
-          <label className="sp-chk">
-            <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} />
-            {t('share-picker.partager-le-son')}
-          </label>
-        )}
-        <span className="sp-spacer" />
-        <button type="button" className="sp-btn" onClick={() => act.closeOverlay()}>
-          {t('menu.annuler')}
-        </button>
-        {/* No key drawn in the sheet (design handoff § 4.1 and § 14): the keyboard works as before, its keys are not written. */}
-        <button type="button" className="sp-btn sp-primary" disabled={selected === null} onClick={() => share()}>
-          {t('share-picker.partager')}
-        </button>
-      </div>
-    </section>
+    </div>
+    </Sheet>
   )
 }

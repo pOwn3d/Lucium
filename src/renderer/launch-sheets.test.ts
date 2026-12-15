@@ -118,8 +118,8 @@ describe('"Quitter ce site ?"', () => {
     expect(markup).toContain('role="alertdialog"')
     expect(markup).toContain('exemple.fr')
     expect(markup).toContain(frenchSpaces('Quitter ce site ?'))
-    expect(markup).toMatch(/class="button primary"[^>]*>Rester<kbd>↩<\/kbd>/)
-    expect(markup).toMatch(/class="button"[^>]*>Quitter<kbd>⌘↩<\/kbd>/)
+    expect(markup).toMatch(/class="lu lu-btn primary"[^>]*data-action="confirm"[^>]*>Rester<kbd>↩<\/kbd>/)
+    expect(markup).toMatch(/class="lu lu-btn secondary"[^>]*data-action="cancel"[^>]*>Quitter<kbd>⌘↩<\/kbd>/)
     expect(markup).not.toContain('ne seront peut-être pas')
   })
 
@@ -127,14 +127,14 @@ describe('"Quitter ce site ?"', () => {
   it('says "Leave", not "Quit", in English', () => {
     setLanguage('en')
     const markup = renderToStaticMarkup(createElement(LeaveSheet, { request: { id: 'leave-1', site: 'example.com' } }))
-    expect(markup).toMatch(/class="button"[^>]*>Leave<kbd>/)
+    expect(markup).toMatch(/data-action="cancel"[^>]*>Leave<kbd>/)
   })
 
   it('offers « Quitter » with Ctrl+Entrée where there is no Command key', () => {
     system.platform = 'linux'
     try {
       const markup = renderToStaticMarkup(createElement(LeaveSheet, { request: { id: 'leave-1', site: 'exemple.fr' } }))
-      expect(markup).toMatch(/class="button"[^>]*>Quitter<kbd>Ctrl\+Entrée<\/kbd>/)
+      expect(markup).toMatch(/data-action="cancel"[^>]*>Quitter<kbd>Ctrl\+Entrée<\/kbd>/)
       expect(markup).not.toContain('⌘')
     } finally {
       system.platform = 'darwin'

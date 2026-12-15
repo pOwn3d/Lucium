@@ -9,7 +9,7 @@ import { PassphrasePrompt } from '../PassphrasePrompt'
 import { QrPanel } from '../QrPanel'
 import { ArchiveGlyph, Invite, ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, activeSpaceHue, hueProps, type ListPanelProps } from '.'
 import { TemplatesDemo, errorPageDemo } from './TemplatesDemo'
-import { partHasFocus } from './useFocusScope'
+import { focusableIn, partHasFocus } from './useFocusScope'
 import { ERROR_TONES } from '@shared/error-page-template'
 import { defaultTheme, themeFromHue } from '@shared/theme'
 import primitivesCss from './primitives.css?raw'
@@ -375,6 +375,15 @@ describe('the demonstration page', () => {
       expect(page).toContain(`class="ep-icon ${tone}"`)
       expect(page).toContain('<meta name="color-scheme" content="light dark">')
     }
+  })
+})
+
+describe('the stops of Tab in a panel (focusableIn)', () => {
+  const part = (attributes: Record<string, string>) => ({ hidden: false, getAttribute: (name: string) => attributes[name] ?? null }) as unknown as HTMLElement
+  it('leaves out a part of a roving list (tabindex -1): the arrows reach it, Tab does not', () => {
+    const stops = [part({ tabindex: '0' }), part({ tabindex: '-1' }), part({})]
+    const root = { querySelectorAll: () => stops } as unknown as HTMLElement
+    expect(focusableIn(root)).toEqual([stops[0], stops[2]])
   })
 })
 
