@@ -4932,6 +4932,7 @@ export const en: Record<MessageKey, string> = {
   'space-customize.retablir': 'Revert',
   'space-customize.supprimer': 'Delete…',
   'space-customize.supprimer-l-espace-name': 'Delete the Space “{name}”?',
+  'space-customize.termine-echap': 'Esc to close',
   'space-emoji.activites-et-loisirs': 'Activities & Hobbies',
   'space-emoji.animaux-et-nature': 'Animals & Nature',
   'space-emoji.drapeaux': 'Flags',

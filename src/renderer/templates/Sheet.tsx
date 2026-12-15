@@ -45,7 +45,7 @@ export interface SheetProps {
   /** `null`: no "Annuler" (a sheet that only shows something, and has a main action "Fermer"). */
   cancelLabel?: string | null
   /** The main action: the submit button of the form. */
-  primary?: { label: string; disabled?: boolean; busy?: boolean; danger?: boolean }
+  primary?: { label: string; disabled?: boolean; busy?: boolean; danger?: boolean; title?: string }
   /** What the form does when it is submitted (the main button, or Return in a field). */
   onSubmit?: () => void
   /** The destructive action, on the left of the foot. */
@@ -66,7 +66,7 @@ export function Sheet({ title, context, glyph, hue, className, anchor, side, ali
     <>
       {cancelLabel !== null && <Button onClick={onCancel}>{cancelLabel ?? t('templates.annuler')}</Button>}
       {primary && (
-        <Button type="submit" variant={primary.danger ? 'danger' : 'primary'} disabled={primary.disabled} busy={primary.busy}>
+        <Button type="submit" variant={primary.danger ? 'danger' : 'primary'} disabled={primary.disabled} busy={primary.busy} title={primary.title}>
           {primary.label}
         </Button>
       )}

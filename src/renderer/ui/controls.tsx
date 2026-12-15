@@ -25,6 +25,8 @@ export interface ButtonProps {
   dataAction?: string
   /** The full name of the action when the visible text leaves out what it acts on ("Supprimer" on a row says which row to a screen reader). */
   ariaLabel?: string
+  /** A tooltip, for what the label leaves unsaid (the key that does the same). */
+  title?: string
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
@@ -34,9 +36,9 @@ const guard = (off: boolean, onClick?: (event: MouseEvent<HTMLButtonElement>) =>
   else onClick?.(event)
 }
 
-export function Button({ children, variant = 'secondary', large, type = 'button', icon, busy, disabled, autoFocus, dataAction, ariaLabel, onClick }: ButtonProps) {
+export function Button({ children, variant = 'secondary', large, type = 'button', icon, busy, disabled, autoFocus, dataAction, ariaLabel, title, onClick }: ButtonProps) {
   return (
-    <button type={type} className={`lu lu-btn ${variant}${large ? ' large' : ''}`} aria-label={ariaLabel} aria-disabled={disabled || undefined} aria-busy={busy || undefined} data-autofocus={autoFocus || undefined} data-action={dataAction} onClick={guard(Boolean(disabled || busy), onClick)}>
+    <button type={type} title={title} className={`lu lu-btn ${variant}${large ? ' large' : ''}`} aria-label={ariaLabel} aria-disabled={disabled || undefined} aria-busy={busy || undefined} data-autofocus={autoFocus || undefined} data-action={dataAction} onClick={guard(Boolean(disabled || busy), onClick)}>
       {busy ? <span className="lu-spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
       {children}
     </button>

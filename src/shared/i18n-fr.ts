@@ -4942,6 +4942,7 @@ export const fr = {
   'space-customize.retablir': 'Rétablir',
   'space-customize.supprimer': 'Supprimer…',
   'space-customize.supprimer-l-espace-name': 'Supprimer l’espace « {name} » ?',
+  'space-customize.termine-echap': 'Échap pour fermer',
   'space-emoji.activites-et-loisirs': 'Activités et loisirs',
   'space-emoji.animaux-et-nature': 'Animaux et nature',
   'space-emoji.drapeaux': 'Drapeaux',
