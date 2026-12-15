@@ -338,12 +338,15 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
       const privTab = await openTab(priv.browser, priv.store, `${base}/share`)
       withStub(privTab.wc.session)
       const privAsker = priv.browser as unknown as typeof asker
+      // A click sent to a window that is not on screen yet is lost: the window is shown, and the page waited on until it says it is visible (two frames drawn).
+      priv.win.showInactive()
+      await waitFor(async () => (await privTab.wc.executeJavaScript(`new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(document.visibilityState))))`)) === 'visible')
       const privNoClick = await scripted(priv.browser, privTab.wc)
       check('share: in a private window too, a script with no click is refused', privNoClick === 'NotAllowedError' && privAsker.overlayRequest?.panel !== 'permission', privNoClick)
       await reset(privTab.wc)
       await click(privTab.wc)
       const privAsked = await waitFor(() => privAsker.overlayRequest?.panel === 'permission')
-      check('share: ...and a click asks in the private window (not in the main one)', privAsked && !askedPanel())
+      check('share: ...and a click asks in the private window (not in the main one)', privAsked && !askedPanel(), JSON.stringify({ privAsked, main: askedPanel(), panel: privAsker.overlayRequest?.panel ?? null, result: await resultOf(privTab.wc), shown: priv.win.isVisible() }))
       answer(priv.browser, false, true)
       const privResult = await settled(privTab.wc)
       check('share: ...whose answer stays in the private window\'s own memory', privResult === 'NotAllowedError' && priv.store.get().sitePermissions[origin]?.['display-capture'] === 'deny' && remembered() === undefined, `${privResult} / ${JSON.stringify(priv.store.get().sitePermissions)}`)

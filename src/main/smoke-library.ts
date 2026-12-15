@@ -18,7 +18,7 @@ import type { SmokeContext } from './smoke'
 import { runningGates } from './shell/feature-gate'
 import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, sleep, waiterOf, primaryModifier } from './smoke-kit'
+import { findMenuEntry, noteCheck, sleep, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -172,7 +172,7 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
       const page = await openTab('/page/off')
       await waitFor(() => menuItem('Page', 'Ajouter aux signets') !== undefined)
       check('off: the Page and Tools entries are hidden (and the Tabs entry), with their shortcuts dead', ([['Page', 'Ajouter aux signets'], ['Outils', 'Signets…'], ['Page', 'Ouvrir comme application']] as const).every(([menu, l]) => menuItem(menu, l)?.visible === false && menuItem(menu, l)?.enabled === false) && menuItem('Onglets', 'Nouveau dossier en direct…')?.visible === false)
-      check('off: the menu of a tab has no entry for them', !tabMenu(page.id).some((i) => ['Ajouter aux signets', 'Ouvrir comme application'].includes(String(i.label))))
+      check('off: the menu of a tab has no entry for them', ['Ajouter aux signets', 'Ouvrir comme application'].every((label) => findMenuEntry(tabMenu(page.id), label) === undefined))
       browser.dispatch({ type: 'bookmark/add', tabId: page.id })
       browser.dispatch({ type: 'livefolder/create', source: { kind: 'feed', url: `${base}/feed.xml` } })
       check('off: the actions of the library change nothing', state().bookmarks.length === 0 && state().folders.every((f) => !f.live))
@@ -196,7 +196,7 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
       const page = await openTab('/page/signet')
       await waitFor(() => menuItem('Page', 'Ajouter aux signets')?.visible === true)
       check('bookmarks: the Page and Tools entries are there, the shortcut of Arc (⌘D, pin) is untouched', menuItem('Page', 'Ajouter aux signets')?.visible === true && menuItem('Outils', 'Signets…')?.visible === true && menuItem('Onglets', 'Épingler l’onglet')?.accelerator === 'CmdOrCtrl+D')
-      check('bookmarks: the menu of a tab offers it', tabMenu(page.id).some((i) => i.label === 'Ajouter aux signets'))
+      check('bookmarks: the menu of a tab offers it', findMenuEntry(tabMenu(page.id), 'Ajouter aux signets') !== undefined)
       ;(menuItem('Page', 'Ajouter aux signets')?.click as () => void)()
       check('bookmarks: the page is kept, the tab stays open, a notice says so', (await waitFor(() => state().bookmarks.length === 1)) && state().tabs.some((t) => t.id === page.id) && (await waitFor(() => toast() === 'Ajouté aux signets')), toast())
       ;(menuItem('Page', 'Ajouter aux signets')?.click as () => void)()
@@ -322,7 +322,7 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
       // The sheet, with real clicks.
       check('live folders: the sheet opens', await openPanel({ panel: 'livefolder' }, '[data-field="source"]'))
       await setField(ui, '[data-field="source"]', 'pas une adresse')
-      check('live folders: a source that is not one cannot be created', await waitFor(async () => (await evaluate<boolean>(ui, `document.querySelector('[data-action="submit"]')?.disabled === true`))))
+      check('live folders: a source that is not one cannot be created', await waitFor(async () => (await evaluate<boolean>(ui, `document.querySelector('[data-action="submit"]')?.getAttribute('aria-disabled') === 'true'`))))
       await setField(ui, '[data-field="source"]', `${base}/feed.xml`)
       await setField(ui, '[data-field="name"]', 'Mon flux')
       await clickIn(ui, '[data-action="submit"]')
@@ -396,7 +396,7 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
       const tab = await openTab('/whoami')
       browser.dispatch({ type: 'tab/select', id: tab.id })
       await waitFor(() => state().tabs.find((t) => t.id === tab.id)?.title === 'Mon application')
-      check('applications: the menu of the tab offers it', tabMenu(tab.id).some((i) => i.label === 'Ouvrir comme application'))
+      check('applications: the menu of the tab offers it', findMenuEntry(tabMenu(tab.id), 'Ouvrir comme application') !== undefined)
       const windowsBefore = BrowserWindow.getAllWindows().length
       const asked = hitsOn('/whoami').length
       ;(menuItem('Page', 'Ouvrir comme application')?.click as () => void)()

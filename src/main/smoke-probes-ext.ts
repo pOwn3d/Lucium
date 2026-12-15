@@ -489,7 +489,8 @@ async function driveProbes(ctx: SmokeContext, check: CheckFn, net: { id: string 
           shownOnce && sheet?.mode === 'optional' && sheet.review?.name === OPTIONAL_PROBE && JSON.stringify(sheet.review.permissions?.map((p) => p.id)) === JSON.stringify([OPTIONAL_PROBE_PERMISSION]) && JSON.stringify(sheet.review.sites?.patterns) === JSON.stringify([OPTIONAL_PROBE_ORIGIN]),
           JSON.stringify(sheet ?? browser.currentPanel())
         )
-        if (shownOnce) await clickSheet('Annuler')
+        // The refusal of a sheet that asks for a permission reads « Refuser » (§ 14); the name of the check is the one of the reference.
+        if (shownOnce) await clickSheet('Refuser')
         const refused = await refusing
         const afterNo = await stateNow()
         check('optional permissions: "Annuler" grants nothing', refused.ok === true && refused.value === false && afterNo.containsPermission?.value === false && afterNo.tabUrl === 'hidden' && grantedNow() === '0', JSON.stringify({ refused, afterNo }))

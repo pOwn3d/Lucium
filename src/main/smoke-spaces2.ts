@@ -222,9 +222,13 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const back = await rectOf(chrome, 'button[aria-label="Précédent"]')
     check('defaults: the toolbar starts at the sidebar\'s edge and its first button is 5 px in (nothing is kept for the traffic lights)', !!back && near(back.x, 323 + 5 + menuRoom, 0.6), show(back))
     if (darwin) check('defaults: the traffic lights are at Arc\'s place and shown with the sidebar', browser.trafficLights().visible && browser.trafficLights().position.x === TRAFFIC_LIGHTS.x && browser.trafficLights().position.y === TRAFFIC_LIGHTS.y)
+    // The header of a space is hidden until it is asked for (space menu › Plus): it is shown for this space, whose icon the checks of section 3 read there.
+    const hiddenHeader = (await rectOf(chrome, '.sidebar .space-header')) === null
+    browser.dispatch({ type: 'space/header', id: space, visible: true })
+    await waitFor(async () => (await rectOf(chrome, '.space-header-emoji')) !== null, 4000)
     const header = await rectOf(chrome, '.space-header-emoji')
-    const footerButton = await rectOf(chrome, '.sidebar .space.current')
-    check('defaults: the space header emoji is a 26 x 26 box holding text (no picture), the footer button 34 x 32', !!header && near(header.width, 26, 0.6) && near(header.height, 26, 0.6) && !!footerButton && near(footerButton.width, 34, 0.6) && near(footerButton.height, 32, 0.6) && (await evaluate<number>(chrome, `document.querySelectorAll('.sidebar img.space-image').length`)) === 0, `${show(header)} | ${show(footerButton)}`)
+    const footerTile = await rectOf(chrome, '.sidebar .space-button .space-tile')
+    check('defaults: the space header is hidden; shown, its emoji is a 26 x 26 box holding text (no picture), and the footer tile is 24 x 24', hiddenHeader && !!header && near(header.width, 26, 0.6) && near(header.height, 26, 0.6) && !!footerTile && near(footerTile.width, 24, 0.6) && near(footerTile.height, 24, 0.6) && (await evaluate<number>(chrome, `document.querySelectorAll('.sidebar img.space-image').length`)) === 0, `hidden ${hiddenHeader} | ${show(header)} | ${show(footerTile)}`)
     check('defaults: the dock has no header and no web panel is open', (await rectOf(chrome, '.side-panel-header')) === null && browser.snapshot().webPanel === undefined)
 
     const spaceMenus = await recordMenus(() => showMenu({ kind: 'space', id: space }, browser, store, win))
@@ -288,7 +292,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     // A row is a label, or a div with a label inside and a nested label: both are `.pref-check`,
     // and the text of a row is that of its .pref-label (a line of « Fonctions en option » is one of the second kind).
     const rowScript = (label: string) => `[...document.querySelectorAll('.settings-content .pref-check')].find((r) => (r.querySelector('.pref-label')?.textContent ?? '').trim().startsWith(${JSON.stringify(label)}))`
-    const switchRect = (label: string) => evaluate<Rect | null>(sw, `(() => { const row = ${rowScript(label)}; const el = row?.querySelector('input[role=switch]'); if (!el) return null; el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height } })()`)
+    const switchRect = (label: string) => evaluate<Rect | null>(sw, `(() => { const row = ${rowScript(label)}; const el = row?.querySelector('input[role=switch]'); if (!el) return null; const fold = el.closest('details'); if (fold && !fold.open) fold.open = true; el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height } })()`)
     for (const [label, key, pane] of SWITCHES) {
       check(`settings: the page ${pane} is shown`, await showPage(pane))
       const rect = await switchRect(label)
@@ -390,11 +394,11 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     // The sidebar shows it in place of the emoji, in the same boxes.
     await waitFor(async () => (await evaluate<number>(chrome, `document.querySelectorAll('.sidebar img.space-image').length`)) >= 2, 4000)
     const headerImage = await rectOf(chrome, '.space-header-emoji img.space-image')
-    const footerImage = await rectOf(chrome, '.sidebar .space.current img.space-image')
+    const footerImage = await rectOf(chrome, '.sidebar .space-button img.space-image')
     const headerBox = await rectOf(chrome, '.space-header-emoji')
-    const footerBox = await rectOf(chrome, '.sidebar .space.current')
+    const footerBox = await rectOf(chrome, '.sidebar .space-button .space-tile')
     check('picture: the header shows it inside the emoji\'s own 26 x 26 box, as a circle', !!headerImage && !!headerBox && headerImage.width <= 26 && headerImage.height <= 26 && near(headerBox.width, 26, 0.6) && near(headerBox.height, 26, 0.6) && (await evaluate<string>(chrome, `getComputedStyle(document.querySelector('.space-header-emoji img')).borderRadius`)) === '50%', `${show(headerImage)} in ${show(headerBox)}`)
-    check('picture: the footer shows it in the 34 x 32 button of the emoji, unchanged', !!footerImage && !!footerBox && footerImage.width <= 24 && footerImage.height <= 24 && near(footerBox.width, 34, 0.6) && near(footerBox.height, 32, 0.6), `${show(footerImage)} in ${show(footerBox)}`)
+    check('picture: the footer shows it in the 24 x 24 tile of the emoji, unchanged', !!footerImage && !!footerBox && footerImage.width <= 24 && footerImage.height <= 24 && near(footerBox.width, 24, 0.6) && near(footerBox.height, 24, 0.6), `${show(footerImage)} in ${show(footerBox)}`)
     check('picture: the header row keeps its 36 px', near((await rectOf(chrome, '.space-header'))?.height, 36, 0.6))
     const natural = await evaluate<number>(chrome, `document.querySelector('.space-header-emoji img').naturalWidth`)
     check('picture: the interface loaded the 128 px copy', natural === SPACE_IMAGE_SIZE, String(natural))
@@ -557,13 +561,14 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     if (darwin) check('mirror: the traffic lights stay at the window\'s left edge, shown', browser.trafficLights().visible && browser.trafficLights().position.x === TRAFFIC_LIGHTS.x && browser.trafficLights().position.y === TRAFFIC_LIGHTS.y)
     const icon = await evaluate<string>(chrome, `getComputedStyle(document.querySelector('.sidebar .sidebar-toggle svg')).transform`)
     check('mirror: the sidebar glyph is flipped to point to the right', icon === 'matrix(-1, 0, 0, 1, 0, 0)', icon)
-    // The footer is not mirrored: its buttons keep their order from left to right (the archive first, then « Lire plus tard », the downloads, the spaces, then +):
-    // the mirror moves the sidebar, not its contents.
-    const footer = await evaluate<{ a: Rect; order: Array<Rect | null>; firstIsArchive: boolean } | null>(chrome, `(() => { const box = (selector) => { const el = document.querySelector(selector); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }; const a = box('aside.sidebar'); if (!a) return null; return { a, order: ['.footer-archive', '.footer-downloads', '.footer .spaces', '.footer-plus'].map((s) => box('aside.sidebar ' + s)), firstIsArchive: !!document.querySelector('aside.sidebar footer.footer > button')?.classList.contains('footer-archive') } })()`)
+    // The footer is not mirrored: the name of the space and its dots on the first row, the tools on the second, in the same order from left to right (the
+    // archive first, then the downloads, « + » at the right end). The mirror moves the sidebar, not its contents.
+    const footer = await evaluate<{ a: Rect; name: Rect | null; spaces: Rect | null; order: Array<Rect | null>; firstIsArchive: boolean } | null>(chrome, `(() => { const box = (selector) => { const el = document.querySelector(selector); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }; const a = box('aside.sidebar'); if (!a) return null; return { a, name: box('aside.sidebar .footer .space-button'), spaces: box('aside.sidebar .footer .spaces') ?? box('aside.sidebar .footer .space-counter'), order: ['.footer-archive', '.footer-downloads', '.footer-plus'].map((s) => box('aside.sidebar ' + s)), firstIsArchive: !!document.querySelector('aside.sidebar .footer-tools > :first-child')?.classList.contains('footer-archive') } })()`)
     const footerOrder = footer?.order ?? []
-    const footerInOrder = !!footer && footerOrder.length === 4 && footerOrder.every((r) => r !== null) && footerOrder.every((r, i) => i === 0 || r!.x >= footerOrder[i - 1]!.x + footerOrder[i - 1]!.width - 0.5)
-    const [archiveBox, , , plusBox] = footerOrder
-    check('mirror: the footer\'s order is the same (the archive first at the left of the sidebar, then the downloads and the spaces, + at its right end)', footerInOrder && footer!.firstIsArchive && archiveBox!.x > footer!.a.x && archiveBox!.x < footer!.a.x + 60 && plusBox!.x + plusBox!.width <= footer!.a.x + footer!.a.width && plusBox!.x + plusBox!.width > footer!.a.x + footer!.a.width - 60, JSON.stringify(footer))
+    const footerInOrder = !!footer && footerOrder.length === 3 && footerOrder.every((r) => r !== null) && footerOrder.every((r, i) => i === 0 || r!.x >= footerOrder[i - 1]!.x + footerOrder[i - 1]!.width - 0.5)
+    const [archiveBox, , plusBox] = footerOrder
+    const firstRow = !!footer?.name && !!footer.spaces && footer.name.x + footer.name.width <= footer.spaces.x + 0.5 && !!archiveBox && footer.name.y + footer.name.height <= archiveBox.y + 0.5
+    check('mirror: the footer\'s order is the same (the name of the space and its dots, then under them the archive first at the left, the downloads, « + » at the right end)', footerInOrder && firstRow && footer!.firstIsArchive && archiveBox!.x > footer!.a.x && archiveBox!.x < footer!.a.x + 60 && plusBox!.x + plusBox!.width <= footer!.a.x + footer!.a.width && plusBox!.x + plusBox!.width > footer!.a.x + footer!.a.width - 60, JSON.stringify(footer))
 
     // A real drag of the sidebar's edge (its left edge now) resizes it.
     const handle = await rectOf(chrome, '.sidebar .resize-handle')

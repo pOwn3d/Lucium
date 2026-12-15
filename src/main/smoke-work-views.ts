@@ -10,7 +10,7 @@ import { app, type MenuItemConstructorOptions, type WebContents } from 'electron
 import type { SidebarState, SplitView } from '@shared/model'
 import { menuItems } from './shell/context-menus'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, requestOf, sleep, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 type Item = MenuItemConstructorOptions
@@ -162,7 +162,7 @@ export async function smokeWorkViews(ctx: SmokeContext, check: Check): Promise<v
     await evaluate(ui, `Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))`)
     const row = await rect(ui, '.plus-row[data-entry="workview"]')
     if (row) await click(ui, row)
-    check('+: it opens the whole sheet of a new view', await waitFor(() => JSON.stringify(browser.currentOverlay()) === JSON.stringify({ panel: 'workview', full: true })), JSON.stringify(browser.currentOverlay()))
+    check('+: it opens the whole sheet of a new view', await waitFor(() => requestOf(browser.currentOverlay()) === JSON.stringify({ panel: 'workview', full: true })), JSON.stringify(browser.currentOverlay()))
     check('+: the sheet has a field for each of the two sites to come', (await evaluate<number>(ui, `document.querySelectorAll('.work-view-sheet .wv-site input').length`)) === 2)
     browser.closeOverlay()
     await waitFor(() => browser.currentPanel() === null)

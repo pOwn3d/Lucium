@@ -4,7 +4,7 @@
 // Called from the engine smoke test: `await smokeThemes(ctx, check)`; `LUCIUM_SMOKE_ONLY=themes` runs only this file (see index.ts).
 // The system clipboard is saved first and put back at the end.
 
-import { app, clipboard, Menu, screen, type WebContents } from 'electron'
+import { app, clipboard, Menu, screen, type WebContents, type WebContentsView } from 'electron'
 import { join } from 'node:path'
 import { cleanTheme, hexToRgb, resolveAppearance, spaceGround, type SpaceTheme } from '@shared/theme'
 import { encodeThemeCode } from '@shared/theme-code'
@@ -12,7 +12,7 @@ import { READY_THEMES } from '@shared/theme-presets'
 import type { SmokeContext } from './smoke'
 import { menuItems, showMenu } from './shell/context-menus'
 import { loadState } from './store'
-import { chooseInDropDown, noteCheck, sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, findMenuEntry, noteCheck, sleep, submenuLabels, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -25,6 +25,8 @@ interface Box {
 
 
 const waitFor = waiterOf(4000, 50)
+/** The line that answers the code fields: the panel's other status line, the contrast warning (§ 15.2), is the one with a button. */
+const CODE_STATUS = '.theme-pop > p[role="status"]:not(:has(button))'
 
 const code = (theme: SpaceTheme) => encodeThemeCode(theme)
 const HOSTILE = 'luc1_bd93f9;}body{display:none}_custom_155_85_grain_10_light_vivid_dark'
@@ -93,7 +95,8 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   const themeOf = (id: string) => state().spaces.find((s) => s.id === id)!.theme
   const toast = () => browser.snapshot().toast
   const menuOf = (id: string, clipboardText?: string) => menuItems({ kind: 'space', id }, browser, store, win, { clipboardText })
-  const entry = (id: string, label: string, clipboardText?: string) => menuOf(id, clipboardText).find((item) => item.label === label)
+  // The theme entries live in « Plus » (MENUS.md § 1.8): an entry is looked for at the top of the menu, then in its submenus.
+  const entry = (id: string, label: string, clipboardText?: string) => findMenuEntry(menuOf(id, clipboardText), label)
   const press = (id: string, label: string, clipboardText?: string) => (entry(id, label, clipboardText)?.click as (() => void) | undefined)?.()
   const clipboardNow = () => clipboard.readText()
   const setClipboard = async (text: string) => {
@@ -114,8 +117,9 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   // Every native menu that opens is recorded (with its entries' state) instead of shown.
   const nativeMenus: Array<Array<{ label: string; enabled: boolean }>> = []
   const realPopup = Menu.prototype.popup
+  const rows = (menu: Menu): Array<{ label: string; enabled: boolean }> => menu.items.flatMap((item) => [{ label: item.label, enabled: item.enabled }, ...(item.submenu ? rows(item.submenu) : [])])
   Menu.prototype.popup = function (this: Menu) {
-    nativeMenus.push(this.items.map((item) => ({ label: item.label, enabled: item.enabled })))
+    nativeMenus.push(rows(this))
     return this
   } as never
 
@@ -137,8 +141,9 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   const labels = menuOf(a)
     .filter((item) => item.type !== 'header' && item.type !== 'separator')
     .map((item) => item.label ?? '')
-  check('the space menu starts with "Personnaliser l’espace…" and the profile, and gains the theme entries in a block after them', labels.slice(0, 2).join('|') === 'Personnaliser l’espace…|Définir le profil' && labels.indexOf('Copier le thème') === 2 && labels[3] === 'Coller le thème' && labels[4] === 'Appliquer ce thème à tous les espaces', labels.join(' | '))
-  check('and keeps its last ones (Gérer les espaces…, then the block that erases: Vider les onglets du jour, Supprimer l’espace…)', labels.at(-1) === 'Supprimer l’espace…' && labels.at(-3) === 'Gérer les espaces…', labels.join(' | '))
+  const plus = submenuLabels(menuOf(a), 'Plus')
+  check('the space menu starts with "Personnaliser l’espace…" and "Modifier le thème…", and gains the theme entries in a block of « Plus »', labels.slice(0, 2).join('|') === 'Personnaliser l’espace…|Modifier le thème…' && plus.slice(0, 3).join('|') === 'Copier le thème|Coller le thème|Appliquer ce thème à tous les espaces', `${labels.join(' | ')} / Plus: ${plus.join(' | ')}`)
+  check('and keeps its last ones (Gérer les espaces…, Vider les onglets du jour, then « Plus », which ends on the block that erases: Supprimer l’espace…)', labels.at(-1) === 'Plus' && labels.at(-2) === 'Vider les onglets du jour' && labels.at(-3) === 'Gérer les espaces…' && plus.at(-1) === 'Supprimer l’espace…' && plus.at(-2) === '——', `${labels.join(' | ')} / Plus: ${plus.join(' | ')}`)
   check('"Coller le thème" is greyed when no clipboard text was given', entry(a, 'Coller le thème')?.enabled === false)
   check('"Appliquer ce thème à tous les espaces" is on with several spaces', entry(a, 'Appliquer ce thème à tous les espaces')?.enabled === true)
 
@@ -205,8 +210,16 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   // The window paints the flat colour of the space (§ 18.3): the first colour of A’s theme, whatever its angle and its second colour.
   const flatOfA = spaceGround(aTheme, resolveAppearance(aTheme, false))
   check('…the sidebar shows it (the flat colour of the window is the one of A’s theme)', await waitFor(async () => (await evaluate<string>(chrome, `document.querySelector('[style*="--espace"]')?.style.getPropertyValue('--espace') ?? ''`)).toLowerCase() === flatOfA), flatOfA)
-  check('the toast’s Annuler button is on screen', (await rect(chrome, '.toast-action')) !== null)
-  check('a real click on Annuler puts back every space’s previous theme', (await click(chrome, '.toast-action')) && (await waitFor(() => before.every((p) => sameTheme(themeOf(p.id), p.theme)))), state().spaces.map((s) => code(s.theme)).join(' '))
+  // The notice is drawn by the view of the messages (§ 4.9), made when it is first asked for.
+  const messagesView = () => (browser as unknown as { messagesView: { current(): WebContentsView | null } | null }).messagesView?.current() ?? null
+  const undoShown = await waitFor(async () => {
+    const view = messagesView()
+    return !!view && win.contentView.children.includes(view) && (await rect(view.webContents, '.lu-message-action')) !== null
+  })
+  check('the toast’s Annuler button is on screen', undoShown)
+  // The notice comes in with an animation: the button is measured once it has ended.
+  if (undoShown) await evaluate(messagesView()!.webContents, `Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))`)
+  check('a real click on Annuler puts back every space’s previous theme', undoShown && (await click(messagesView()!.webContents, '.lu-message-action')) && (await waitFor(() => before.every((p) => sameTheme(themeOf(p.id), p.theme)))), state().spaces.map((s) => code(s.theme)).join(' '))
 
   // ================= the theme editor =================
   // The menu has no entry for the theme editor any more ("Personnaliser l’espace…" opens the panel of the space, whose link opens the editor): it is opened as the Espaces menu does.
@@ -293,20 +306,20 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   await click(ui, '.theme-advanced input[aria-label="Coller un code de thème"]')
   await pressEnter()
   check('a code typed in the paste field and Enter apply the whole theme', await waitFor(() => sameTheme(themeOf(b), aTheme)), JSON.stringify(themeOf(b)))
-  check('…the field is emptied and the editor says "Thème collé"', (await evaluate<string>(ui, `document.querySelector('.theme-advanced input[aria-label="Coller un code de thème"]').value`)) === '' && (await textOf(ui, '.theme-pop > p[role="status"]')) === 'Thème collé', await textOf(ui, '.theme-pop > p[role="status"]'))
+  check('…the field is emptied and the editor says "Thème collé"', (await evaluate<string>(ui, `document.querySelector('.theme-advanced input[aria-label="Coller un code de thème"]').value`)) === '' && (await textOf(ui, CODE_STATUS)) === 'Thème collé', await textOf(ui, CODE_STATUS))
 
   // A hostile text is refused with a sentence.
   const beforeEditorHostile = code(themeOf(b))
   await setValue(ui, '.theme-advanced input[aria-label="Coller un code de thème"]', HOSTILE)
   await click(ui, '.theme-advanced input[aria-label="Coller un code de thème"]')
   await pressEnter()
-  const hostileMessage = await textOf(ui, '.theme-pop > p[role="status"]')
+  const hostileMessage = await textOf(ui, CODE_STATUS)
   check('a hostile code in the paste field is refused with a readable sentence, and the theme does not change', hostileMessage.includes('incomplet ou abîmé') && code(themeOf(b)) === beforeEditorHostile, hostileMessage)
-  check('…the refused text stays in the field so it can be fixed, and the message is a warning', (await evaluate<string>(ui, `document.querySelector('.theme-advanced input[aria-label="Coller un code de thème"]').value`)) === HOSTILE && (await evaluate<boolean>(ui, `document.querySelector('.theme-pop > p[role="status"]').classList.contains('warning')`)))
+  check('…the refused text stays in the field so it can be fixed, and the message is a warning', (await evaluate<string>(ui, `document.querySelector('.theme-advanced input[aria-label="Coller un code de thème"]').value`)) === HOSTILE && (await evaluate<boolean>(ui, `document.querySelector(CODE_STATUS).classList.contains('warning')`)))
   await setValue(ui, '.theme-advanced input[aria-label="Coller un code de thème"]', 'bonjour tout le monde')
   await click(ui, '.theme-advanced input[aria-label="Coller un code de thème"]')
   await pressEnter()
-  check('a sentence is refused too ("ni un code de thème ni une couleur")', (await textOf(ui, '.theme-pop > p[role="status"]')).includes('ni un code de thème ni une couleur') && code(themeOf(b)) === beforeEditorHostile)
+  check('a sentence is refused too ("ni un code de thème ni une couleur")', (await textOf(ui, CODE_STATUS)).includes('ni un code de thème ni une couleur') && code(themeOf(b)) === beforeEditorHostile)
   await setValue(ui, '.theme-advanced input[aria-label="Coller un code de thème"]', '')
 
   // The "Coller" button reads the clipboard.
@@ -316,8 +329,8 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   const beforeRefusedClipboard = code(themeOf(b))
   await clickLabelled(ui, '.theme-advanced .code-row .tk-btn', 'Coller')
   // The witness: the shell's answer to the paste, the sentence it shows in place of the one of the colour pasted before; the theme is decided by then.
-  await waitFor(async () => (await textOf(ui, '.theme-pop > p[role="status"]')).includes('ni un code de thème ni une couleur'))
-  check('…and a clipboard that is not a theme is refused with a sentence', (await textOf(ui, '.theme-pop > p[role="status"]')).includes('ni un code de thème ni une couleur') && code(themeOf(b)) === beforeRefusedClipboard)
+  await waitFor(async () => (await textOf(ui, CODE_STATUS)).includes('ni un code de thème ni une couleur'))
+  check('…and a clipboard that is not a theme is refused with a sentence', (await textOf(ui, CODE_STATUS)).includes('ni un code de thème ni une couleur') && code(themeOf(b)) === beforeRefusedClipboard)
 
   // The colour field accepts a code without its "#".
   const field = '.theme-advanced label input.tk-field'

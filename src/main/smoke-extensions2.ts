@@ -224,7 +224,7 @@ export async function smokeExtensions2(ctx: SmokeContext, check: Check): Promise
     browser.dispatch({ type: 'settings/update', patch: { extensionDataApis: false } })
     const off = await rpc.call(allowed.id, 'history.search', { text: '' })
     const offTree = await rpc.call(allowed.id, 'bookmarks.getTree')
-    check('extensions2 H: with the setting off the extension that has the permission is refused too, with the reason', !off.ok && /switched off/.test(off.error ?? '') && !offTree.ok && /switched off/.test(offTree.error ?? ''), JSON.stringify({ off, offTree }))
+    check('extensions2 H: with the setting off the extension that has the permission is refused too, with the reason', !off.ok && /désactivé dans Lucium/.test(off.error ?? '') && !offTree.ok && /désactivé dans Lucium/.test(offTree.error ?? ''), JSON.stringify({ off, offTree }))
     browser.dispatch({ type: 'settings/update', patch: { extensionDataApis: true } })
     check('extensions2 H: ...and works again when it is turned back on', (await rpc.call(allowed.id, 'history.search', { text: 'zqxe2' })).ok)
     browser.dispatch({ type: 'tab/unpin', id: pinned.id })
