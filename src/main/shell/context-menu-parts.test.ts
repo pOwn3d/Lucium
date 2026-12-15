@@ -94,9 +94,11 @@ describe('the other parts', () => {
   })
   it('are bound to the interface by the right click of each one, and the foot by one handler', () => {
     const sidebar = read('../../renderer/Sidebar.tsx')
-    expect(sidebar).toContain(`<div className="today-head" ref={headRef} onContextMenu={(event) => showPartMenu(event, 'today')}>`)
+    // The Menu key and Shift+F10 open the same menus (onKeyDown), so each part is bound twice: the right click and the key.
+    expect(sidebar).toMatch(/className="today-head"\s+ref=\{headRef\}\s+onContextMenu=\{\(event\) => showPartMenu\(event, 'today'\)\}\s+onKeyDown=\{\(event\) => opensMenu\(event\) && showPartMenu\(event, 'today'\)\}/)
     expect(sidebar).toContain(`onContextMenu={(event) => showPartMenu(event, 'newtab')}`)
-    expect(sidebar).toContain(`<div className="footer-tools" onContextMenu={(event) => showFootMenu(event)}>`)
+    expect(sidebar).toContain(`onKeyDown={(event) => opensMenu(event) && showPartMenu(event, 'newtab')}`)
+    expect(sidebar).toContain(`<div className="footer-tools" onContextMenu={(event) => showFootMenu(event)} onKeyDown={(event) => opensMenu(event) && showFootMenu(event)}>`)
     for (const button of ['footer-archive', 'footer-history', 'footer-library', 'footer-downloads', 'footer-new-space']) expect(sidebar).toContain(button)
   })
 })
