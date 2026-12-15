@@ -7,6 +7,7 @@ import { NO_DROP, canDrop, draggedIds, planDrop, showsFolderBottomZone, type Dra
 import { folderLinkCount, sideOfFolder } from '@shared/folders'
 import { NO_SELECTION, clickSelection, pruneSelection, selectedInOrder, tabStop, type Selection } from '@shared/selection'
 import { stepSpace, visibleTabOrder } from '@shared/sidebar'
+import { opensMenu } from '@shared/menu-key'
 import { splitRows, type DrawnList } from '@shared/split-place'
 import { SWIPE_IDLE, swipeStep } from '@shared/space-swipe'
 import { tabStep } from '@shared/tab-step'
@@ -704,6 +705,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         // window's edge and slides in under a pointer resting there, which would have left it and hidden the copy over and over.
         onDragOver={foreign ? touchForeign : undefined}
         // A right click on the sidebar itself (not on a tab, folder, button or field) opens the menu of the current space, after « Barre de cette fenêtre ».
+        // No key: nothing here takes the focus for « the sidebar itself ». The same menu is the one of the space button and of the space header, which have it.
         onContextMenu={(e) => {
           if ((e.target as HTMLElement).closest('button, input, textarea, browser-action-list')) return
           e.preventDefault()
@@ -813,6 +815,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   e.stopPropagation()
                   act.showMenu({ kind: 'favorite', id: f.id, anchor: rectOf(e.currentTarget) })
                 }}
+                onKeyDown={(e) => {
+                  if (!opensMenu(e)) return
+                  e.preventDefault()
+                  act.showMenu({ kind: 'favorite', id: f.id, anchor: rectOf(e.currentTarget) })
+                }}
               >
                 <Favicon tab={{ faviconUrl: f.faviconUrl, url: f.url, title: f.title }} />
                 <span className="favorite-name" aria-hidden="true">
@@ -857,6 +864,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   onContextMenu={(e) => {
                     e.preventDefault()
                     e.stopPropagation()
+                    act.showMenu({ kind: 'space', id: space.id })
+                  }}
+                  onKeyDown={(e) => {
+                    if (!opensMenu(e)) return
+                    e.preventDefault()
                     act.showMenu({ kind: 'space', id: space.id })
                   }}
                 >
@@ -1007,6 +1019,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   e.stopPropagation()
                   act.showMenu({ kind: 'space', id: space.id })
                 }}
+                onKeyDown={(e) => {
+                  if (!opensMenu(e)) return
+                  e.preventDefault()
+                  act.showMenu({ kind: 'space', id: space.id })
+                }}
               >
                 <span className="space-tile">
                   <span className="space-mark">
@@ -1063,6 +1080,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                     onContextMenu={(e) => {
                       e.preventDefault()
                       e.stopPropagation()
+                      act.showMenu({ kind: 'space', id: s.id })
+                    }}
+                    onKeyDown={(e) => {
+                      if (!opensMenu(e)) return
+                      e.preventDefault()
                       act.showMenu({ kind: 'space', id: s.id })
                     }}
                   >

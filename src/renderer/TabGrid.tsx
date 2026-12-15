@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { t, tp } from '@shared/i18n'
 import { isLeaveKey } from '@shared/panel-keys'
+import { opensMenu } from '@shared/menu-key'
 import { iconSource } from '@shared/site-icon'
 import { hostOf } from '@shared/url'
 import { NO_FILTERS, choiceActions, searchTabs, type TabSearchRow } from '@shared/tab-search'
@@ -100,6 +101,11 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && e.target === e.currentTarget) {
       e.preventDefault()
       close(row, index)
+    } else if (opensMenu(e)) {
+      // The menu of the card, as a right click on it (anchored on the card, whose sheets hang from it).
+      e.preventDefault()
+      const card = e.currentTarget.closest('li')
+      if (card) showMenu(row, card)
     }
   }
   const showMenu = (row: TabSearchRow, element: Element): void => {

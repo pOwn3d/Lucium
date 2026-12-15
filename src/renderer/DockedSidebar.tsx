@@ -4,12 +4,13 @@
 // sidebar. The bubble of a tile says its name, its unread count and its shortcut. At the foot, « Nouvel onglet » and « Déplier ». Every tile is a button
 // with a name: the keyboard goes through them, the focus shows.
 
-import type { MouseEvent } from 'react'
+import type { KeyboardEvent, MouseEvent } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Space } from '@shared/model'
 import { dockColumn, type DockTile } from '@shared/docked-sidebar'
 import { acceleratorKeys, effectiveAccelerator } from '@shared/keybindings'
 import { platformOf } from '@shared/platform'
+import { opensMenu } from '@shared/menu-key'
 import { TOOLTIP_TEXT_MAX } from '@shared/tooltip'
 import { t, tp } from '@shared/i18n'
 import { api } from './api'
@@ -33,7 +34,7 @@ export function tileLabel(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot
 /** The bubble takes a short label only (shared/tooltip.ts): a long name is cut, the button keeps it whole. */
 const bubbleText = (label: string): string => (label.length > TOOLTIP_TEXT_MAX ? `${label.slice(0, TOOLTIP_TEXT_MAX - 1)}…` : label)
 
-function Tile({ tile, keys, side, onOpen, onMenu }: { tile: DockTile; keys: string[]; side: 'left' | undefined; onOpen: () => void; onMenu: (event: MouseEvent<HTMLButtonElement>) => void }) {
+function Tile({ tile, keys, side, onOpen, onMenu }: { tile: DockTile; keys: string[]; side: 'left' | undefined; onOpen: () => void; onMenu: (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => void }) {
   const label = tileLabel(tile)
   return (
     <button
@@ -44,6 +45,9 @@ function Tile({ tile, keys, side, onOpen, onMenu }: { tile: DockTile; keys: stri
       {...tipProps(bubbleText(label), keys.length > 0 ? keys : undefined, undefined, side)}
       onClick={onOpen}
       onContextMenu={onMenu}
+      onKeyDown={(event) => {
+        if (opensMenu(event)) onMenu(event)
+      }}
     >
       <TabMark tab={tile} />
       {tile.unread !== undefined && (
@@ -66,7 +70,7 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
   const side = right ? 'left' : undefined
   const open = (tile: DockTile) => void act.dispatch(tile.kind === 'favorite' ? { type: 'favorite/open', id: tile.id, spaceId: space.id } : { type: 'tab/select', id: tile.id })
   // A right click on a tile is the menu of that favourite or tab, as on the full sidebar; its sheets (Renommer…) hang from the tile.
-  const menuOf = (tile: DockTile) => (event: MouseEvent<HTMLButtonElement>) => {
+  const menuOf = (tile: DockTile) => (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => {
     event.preventDefault()
     event.stopPropagation()
     act.showMenu(tile.kind === 'favorite' ? { kind: 'favorite', id: tile.id, anchor: rectOf(event.currentTarget) } : { kind: 'tab', id: tile.id, anchor: rectOf(event.currentTarget) })
@@ -77,6 +81,7 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
       className={`sidebar docked-sidebar ${right ? 'at-right' : 'at-left'}`}
       aria-label={t('docked.colonne', { name: space.name })}
       // A right click on the column itself is the one on the full sidebar: « Barre de cette fenêtre » (« Déplier la barre »), then the menu of the space.
+      // No key: the column takes no focus of its own; the menu of the space is the one of the space button, which has it.
       onContextMenu={(e) => {
         if ((e.target as HTMLElement).closest('button')) return
         e.preventDefault()
@@ -102,6 +107,11 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
             onContextMenu={(event) => {
               event.preventDefault()
               event.stopPropagation()
+              act.showMenu({ kind: 'space', id: space.id })
+            }}
+            onKeyDown={(event) => {
+              if (!opensMenu(event)) return
+              event.preventDefault()
               act.showMenu({ kind: 'space', id: space.id })
             }}
           >

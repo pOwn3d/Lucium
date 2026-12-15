@@ -12,6 +12,7 @@ import { rowsContextKey, sameSplitRow, sameTabRow } from '@shared/row-equality'
 import { isDeveloperUrl } from '@shared/developer-mode'
 import { tabStateClasses, tabStateLabel, tabStates } from '@shared/tab-state'
 import { splitCloseActions, tabCloseAction } from '@shared/tab-close'
+import { opensMenu } from '@shared/menu-key'
 import { api } from './api'
 import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
@@ -48,7 +49,7 @@ export interface SidebarUi {
   /** Setting `tabStateBadges`: the rows say what their page is doing (loading, asleep, frozen, sound, failed). Off: the rows are the default ones, nothing is computed for the badges. */
   badges: boolean
   clickRow(tab: TabItem, event: Pick<MouseEvent, 'metaKey' | 'ctrlKey' | 'shiftKey'>): void
-  menuRow(tab: TabItem, event: MouseEvent): void
+  menuRow(tab: TabItem, event: Pick<MouseEvent, 'preventDefault' | 'stopPropagation' | 'currentTarget'>): void
   /** `together`: the tabs of the split view the row is, which go with it. */
   dragStartRow(tab: TabItem, event: DragEvent<HTMLElement>, together?: readonly string[]): void
   dragStartFolder(folder: Folder, event: DragEvent<HTMLElement>): void
@@ -279,6 +280,9 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
       e.preventDefault()
       ui.hoverEnd()
       setEditing(true)
+    } else if (opensMenu(e)) {
+      // The menu key, as a right click on the row (the same menu, the same group when the row is selected).
+      ui.menuRow(tab, e)
     }
   }
   const icon = (
@@ -559,6 +563,12 @@ function SplitRowView({ tabs, anchor, activeId, runtime, view }: { tabs: TabItem
               ui.hoverEnd()
               act.showMenu({ kind: 'tab', id: tab.id, anchor: rectOf(e.currentTarget) })
             }}
+            onKeyDown={(e) => {
+              if (!opensMenu(e)) return
+              e.preventDefault()
+              ui.hoverEnd()
+              act.showMenu({ kind: 'tab', id: tab.id, anchor: rectOf(e.currentTarget) })
+            }}
           >
             <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} asleep={runtime.tabs[tab.id]?.awake === false && tab.id !== activeId} />
             <span className="tab-title">{tabName(tab)}</span>
@@ -693,8 +703,13 @@ export function FolderBlock({ folder, first, side, count, failure, children }: {
           aria-expanded={!folder.collapsed}
           onClick={() => void act.dispatch({ type: 'folder/toggle', id: folder.id })}
           onDoubleClick={() => setEditing(true)}
-          // F2 renames it too, from the keyboard (the double-click and the menu are the pointer's and the menu's).
+          // F2 renames it too, from the keyboard (the double-click and the menu are the pointer's and the menu's); the Menu key and Shift+F10 open the menu.
           onKeyDown={(e) => {
+            if (opensMenu(e)) {
+              e.preventDefault()
+              act.showMenu({ kind: 'folder', id: folder.id })
+              return
+            }
             if (e.key !== 'F2') return
             e.preventDefault()
             setEditing(true)

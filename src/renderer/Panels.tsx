@@ -6,6 +6,7 @@ import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent 
 import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findHasNoMatch, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
 import { activeTab } from '@shared/sidebar'
+import { opensMenu } from '@shared/menu-key'
 import { spaceGlyph } from '@shared/space-icon'
 import { resolveAppearance, themeHue } from '@shared/theme'
 import { hostnameOf } from '@shared/url'
@@ -252,6 +253,12 @@ export function DownloadsPanel() {
               key={d.id}
               className={`dlpop-row ${d.state}${d.resumable ? ' resumable' : ''}${d.paused ? ' paused' : ''}`}
               onContextMenu={(e) => {
+                e.preventDefault()
+                act.showMenu({ kind: 'download', id: d.id })
+              }}
+              // The row takes no focus itself: the key is the one of a button of the row (reveal, open, cancel), which reaches here.
+              onKeyDown={(e) => {
+                if (!opensMenu(e)) return
                 e.preventDefault()
                 act.showMenu({ kind: 'download', id: d.id })
               }}

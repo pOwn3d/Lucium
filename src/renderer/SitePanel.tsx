@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
 import { activeTab } from '@shared/sidebar'
+import { opensMenu } from '@shared/menu-key'
 import type { Boost, PermissionDecision, Settings } from '@shared/model'
 import type { ExtensionInfo } from '@shared/ipc'
 import type { ExtensionsRequest } from '@shared/extension-page'
@@ -89,9 +90,6 @@ const EXTENSION_GLYPHS = {
   folder: 'M2 15V5a1.500 1.500 0 0 1 1.500-1.500h3.300a1.500 1.500 0 0 1 1.100.500L9.400 5.500h7.100A1.500 1.500 0 0 1 18 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 2 15ZM8.300 8.800 6 11l2.300 2.200M11.700 8.800 14 11l-2.300 2.200',
   off: 'M10 16.500a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM5.400 14.600l9.200-9.200'
 } as const
-
-/** The keys that open the menu of the tile that has the focus, as a right click does: the Menu key, and Shift+F10. */
-const opensMenu = (event: Pick<KeyboardEvent, 'key' | 'shiftKey'>): boolean => event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)
 
 /**
  * The extensions of the profile of the tab, each a tile, then « + » and, while the Chrome Web Store is on, the folder that loads an unpacked

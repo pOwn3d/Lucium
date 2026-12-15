@@ -5,6 +5,7 @@ import { getKeyPlatform, t, tp } from '@shared/i18n'
 import type { NudgeDirection } from '@shared/annotate-bar'
 import { AUTO_CLEAR_SECONDS, type AutoClear } from '@shared/annotate-auto-clear'
 import { macKeysFor } from '@shared/key-words'
+import { opensMenu } from '@shared/menu-key'
 import { formatAcceleratorFor, type PlatformId } from '@shared/platform'
 import { LASER_STYLES, PAGE_CLEAR_ALL_PRESS, PAGE_CLEAR_PRESS, PAGE_SHORTCUT, type BarDrag, type LaserStyle, type PageAnnotateState, type PageMode } from '@shared/page-annotate'
 
@@ -115,7 +116,7 @@ const ARROWS: Readonly<Record<string, NudgeDirection>> = { ArrowLeft: 'left', Ar
  */
 export function gripKeyAction(event: { key: string; shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean }): GripKeyAction | null {
   if (event.metaKey || event.ctrlKey || event.altKey) return null
-  if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey) || event.key === 'Enter' || event.key === ' ') return { kind: 'menu' }
+  if (opensMenu(event) || event.key === 'Enter' || event.key === ' ') return { kind: 'menu' }
   const direction = Object.hasOwn(ARROWS, event.key) ? ARROWS[event.key] : undefined
   return direction ? { kind: 'nudge', direction, large: event.shiftKey } : null
 }
