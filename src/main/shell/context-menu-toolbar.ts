@@ -35,7 +35,7 @@ export function navMenuItems(target: Extract<MenuTarget, { kind: 'nav' }>, brows
     }))
 }
 
-// The button « Plus d'actions » (…) of the toolbar: the actions of the page, as a list (SPEC § 19.9; the shield keeps the security of the site and its permissions only).
+// The button « Plus d'actions » (…) of the toolbar: the actions of the page, as a list (SPEC § 19.9); the site panel (the shield) shows the same ones as tiles.
 // The entries come from the main process's own state (the tab on screen), never from the request. The page it acts on is the tab on screen.
 export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, browser: Browser, store: StateStore, win?: BrowserWindow): Item[] {
   if (target.id !== 'more') return []

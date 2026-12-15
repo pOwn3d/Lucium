@@ -24,7 +24,27 @@ import { Shields } from './Shields'
 import { SitePermissionRows } from './SitePermissions'
 import './site-panel.css'
 import { settingsPath } from '@shared/settings-path'
-import { platformOf } from '@shared/platform'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'
+import { NOTES_LIST_REQUEST } from '@shared/notes'
+import { siteActions, type SiteActionId } from '@shared/site-actions'
+
+/**
+ * The page actions at the top of the panel, as tiles: the same actions, in the same order, as the menu « Plus d'actions » (shared/site-actions.ts decides which are
+ * drawn for this page; the rules of the menu are left out). Each has the icon of the family that the menu gives it. The translate and JSON tools also follow their
+ * own setting (Réglages › Outils web, Traduction): the main process refuses their panels when the function is off, whoever asks.
+ */
+const SITE_TILES: Record<SiteActionId, { title: () => string; icon: string }> = {
+  find: { title: () => t('cmd.rechercher-dans-la-page'), icon: 'search' },
+  translate: { title: () => t('translate.translate'), icon: 'translate' },
+  capture: { title: () => t('menu.capturer'), icon: 'capture' },
+  annotate: { title: () => t('toolbar.annoter-la-page-titre'), icon: 'annotate' },
+  json: { title: () => t('json-panel.titre'), icon: 'json' },
+  tweak: { title: () => t('toolbar.retoucher-ce-site'), icon: 'brush' },
+  share: { title: () => t('toolbar.partager'), icon: 'share' },
+  notes: { title: () => t('toolbar.toutes-les-notes'), icon: 'document' },
+  split: { title: () => t('toolbar.ajouter-une-vue-scindee'), icon: 'split' },
+  qr: { title: () => t('menu.code-qr-de-cette-page'), icon: 'qr' }
+}
 
 /** Icons (names of the family) of the setting rows, drawn in the disc. */
 const ROW_GLYPHS = {
@@ -210,9 +230,33 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     boosts: boosts.length,
     boostsOn: boosts.filter((b) => b.enabled).length
   }
+  const tiles = siteActions({ url: tab.url, host, privateTab: tab.private === true, privateWindow: snapshot.private === true, settings: state.settings, shareSheet: PLATFORM_FACTS[platformOf(snapshot.platform)].shareSheet, annotateEnabled: snapshot.annotateEnabled === true }).filter((entry): entry is SiteActionId => entry !== 'separator')
+  const run = (id: SiteActionId) => {
+    // The panels replace this one when they open; the share menu and the annotation act on the page itself, so the panel is put away first.
+    if (id === 'find') act.openOverlay({ panel: 'find' })
+    else if (id === 'capture') act.openOverlay({ panel: 'capture' })
+    else if (id === 'translate') act.openOverlay({ panel: 'translate' })
+    else if (id === 'json') act.openOverlay({ panel: 'json' })
+    else if (id === 'tweak') act.openOverlay({ panel: 'boost', host })
+    else if (id === 'share') (act.closeOverlay(), act.shareSite())
+    else if (id === 'annotate') (act.closeOverlay(), act.annotatePage())
+    else if (id === 'notes') act.openOverlay(NOTES_LIST_REQUEST)
+    else if (id === 'split') act.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })
+    else if (id === 'qr') act.openOverlay({ panel: 'qr', text: tab.url })
+  }
+
   return (
     <div className={`scc ${closing ? 'closing' : ''}`} style={style} role="dialog" aria-label={t('site-panel.infos-et-reglages-du-site')}>
       {arrow}
+      <div className="scc-tiles">
+        {tiles.map((id) => (
+          <button key={id} className="scc-tile" aria-label={SITE_TILES[id].title()} onClick={() => run(id)}>
+            <Icon name={SITE_TILES[id].icon} />
+            <span>{SITE_TILES[id].title()}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="scc-scroll">
         {blocking.shown && (
           <SiteSection id="blocking" open={sections.blocking} summary={sectionSummary('blocking', facts)} onToggle={() => toggle('blocking')}>

@@ -18,6 +18,8 @@ vi.mock('./api', () => ({
   api: () => ({
     openOverlay: (request: unknown) => holder.asked.push({ call: 'openOverlay', request }),
     closeOverlay: () => holder.asked.push({ call: 'closeOverlay' }),
+    shareSite: () => holder.asked.push({ call: 'shareSite' }),
+    annotatePage: () => holder.asked.push({ call: 'annotatePage' }),
     dispatch: (action: unknown) => holder.asked.push({ call: 'dispatch', request: action })
   }),
   useSnapshot: () => holder.snapshot
@@ -73,16 +75,89 @@ afterEach(() => {
   setLanguage('fr')
 })
 
-// The page actions are in the menu « Plus d'actions » (main/shell/context-menu-toolbar-more.test.ts); the shield holds security, permissions and cookies only (SPEC § 19.9).
+const tileLabels = (markup: string): string[] => [...markup.matchAll(/<button class="scc-tile" aria-label="([^"]*)"/g)].map((m) => m[1]!)
+const tileClick = (label: string, settings: Partial<SidebarState['settings']> = {}, open: Parameters<typeof snapshotWith>[1] = {}): void =>
+  click({ notes: true, notesListButton: true, ...settings }, (props) => props['className'] === 'scc-tile' && props['aria-label'] === label, open)
+
+// The tiles at the top of the panel are the actions of the menu « Plus d'actions » (src/shared/site-actions.ts), both at once (card 1793, decision of the project lead).
 describe('the actions of the site panel', () => {
-  it('has no tile of page actions any more: they left for the menu « Plus d’actions », which keeps the shield for security and permissions', () => {
-    const markup = page({ notes: true, notesListButton: true, translateLocal: true, jsonFormatter: true, qrCode: true })
-    expect(markup).not.toContain('scc-tiles')
-    for (const label of ['Rechercher dans la page', 'Capturer…', 'Retoucher ce site', 'Annoter la page', 'Toutes les notes', 'Ajouter une vue scindée', 'Formateur JSON']) expect(markup, label).not.toContain(`aria-label="${label}"`)
+  it('hold every page action: search, capture, Retoucher, Partager, Annoter, notes and split view', () => {
+    const labels = tileLabels(page({ notes: true, notesListButton: true }))
+    for (const label of ['Rechercher dans la page', 'Capturer…', 'Retoucher ce site', 'Partager', 'Annoter la page', 'Toutes les notes', 'Ajouter une vue scindée']) expect(labels, label).toContain(label)
   })
 
-  it('has no rule left in the style sheet for the grid of tiles', () => {
-    expect(readFileSync(join(__dirname, 'site-panel.css'), 'utf8')).not.toMatch(/\.scc-tiles/)
+  it('draw them in the order of the menu « Plus d’actions », without its rules, and before the sections', () => {
+    const markup = page({ notes: true, notesListButton: true, translateLocal: true, qrCode: true })
+    expect(tileLabels(markup)).toEqual(['Rechercher dans la page', 'Traduire', 'Capturer…', 'Annoter la page', 'Retoucher ce site', 'Partager', 'Toutes les notes', 'Ajouter une vue scindée', 'Code QR de cette page'])
+    expect(markup.indexOf('class="scc-tiles"')).toBeGreaterThan(-1)
+    expect(markup.indexOf('class="scc-tiles"')).toBeLessThan(markup.indexOf('class="scc-scroll"'))
+  })
+
+  it('add Traduire and the QR code each by its own switch, and the JSON formatter on the address of a JSON file only (as in the menu)', () => {
+    const off = tileLabels(page({ translateLocal: false, jsonFormatter: true, qrCode: false }))
+    for (const label of ['Traduire', 'Formateur JSON', 'Code QR de cette page']) expect(off, label).not.toContain(label)
+    expect(tileLabels(page({ translateLocal: true, jsonFormatter: true, qrCode: true }))).toEqual(expect.arrayContaining(['Traduire', 'Code QR de cette page']))
+    expect(tileLabels(page({ jsonFormatter: true }, { url: 'https://exemple.fr/data.json' }))).toContain('Formateur JSON')
+    expect(tileLabels(page({ jsonFormatter: false }, { url: 'https://exemple.fr/data.json' }))).not.toContain('Formateur JSON')
+  })
+
+  it('leave the Tweak and the notes out of a private window', () => {
+    const labels = tileLabels(page({ notes: true, notesListButton: true }, { window: true }))
+    expect(labels).not.toContain('Retoucher ce site')
+    expect(labels).not.toContain('Toutes les notes')
+    expect(labels).toContain('Partager')
+  })
+
+  it('are buttons whose accessible name is what they show, with no tooltip, each with an icon that is hidden from screen readers', () => {
+    const markup = page({ notes: true, notesListButton: true, translateLocal: true, qrCode: true })
+    const tiles = [...markup.matchAll(/<button class="scc-tile"[^>]*>.*?<\/button>/g)].map((m) => m[0])
+    expect(tiles.length).toBe(9)
+    for (const tile of tiles) {
+      const name = /aria-label="([^"]*)"/.exec(tile)![1]!
+      expect(tile, name).not.toMatch(/\stitle=/)
+      expect(tile, name).toContain(`<span>${name}</span>`)
+      expect(tile, name).toContain('aria-hidden="true"')
+    }
+  })
+
+  it('ask what the toolbar buttons asked', () => {
+    tileClick('Rechercher dans la page')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'find' } }])
+    tileClick('Traduire', { translateLocal: true })
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'translate' } }])
+    tileClick('Capturer…')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'capture' } }])
+    tileClick('Retoucher ce site')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'boost', host: 'exemple.fr' } }])
+    tileClick('Partager')
+    expect(holder.asked).toEqual([{ call: 'closeOverlay' }, { call: 'shareSite' }])
+    tileClick('Annoter la page')
+    expect(holder.asked).toEqual([{ call: 'closeOverlay' }, { call: 'annotatePage' }])
+    tileClick('Toutes les notes')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'notes', scope: 'all' } }])
+    tileClick('Ajouter une vue scindée')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'commandbar', mode: 'split', initial: '' } }])
+    tileClick('Code QR de cette page', { qrCode: true })
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'qr', text: 'https://exemple.fr/a' } }])
+  })
+
+  it('leave no hole in the grid: a lone last tile takes the whole row', () => {
+    const css = readFileSync(join(__dirname, 'site-panel.css'), 'utf8')
+    expect(css).toMatch(/\.scc-tiles \.scc-tile:last-child:nth-child\(odd\)\s*\{\s*grid-column:\s*1 \/ -1/)
+  })
+})
+
+describe('the height of the tiles', () => {
+  const css = readFileSync(join(__dirname, 'site-panel.css'), 'utf8')
+  const grid = (sheet: string): string => /body\.overlay \.scc-tiles \{([^}]*)\}/.exec(sheet)?.[1] ?? ''
+
+  it('is the same on every row, and a tile is high enough for a two-line label', () => {
+    expect(grid(css)).toMatch(/grid-auto-rows:\s*1fr/)
+    expect(css).toMatch(/\.scc-tiles \.scc-tile \{[^}]*align-items:\s*center[^}]*min-height:\s*44px/)
+  })
+
+  it('measures what it says: a grid with rows of their own height is refused', () => {
+    expect(grid(css.replace(/grid-auto-rows:\s*1fr;\s*/, ''))).not.toMatch(/grid-auto-rows:\s*1fr/)
   })
 })
 

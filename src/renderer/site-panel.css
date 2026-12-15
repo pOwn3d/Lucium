@@ -1,8 +1,8 @@
 /*
  * The site control center: a card with 20 px corners, 33 px discs for the
  * settings and a bump pointing at the toolbar button; it grows out of that button in 0.22 s (2 % past its size) and folds back in 0.15 s. The card
- * is 360 px wide (SPEC § 19.9): security, permissions and cookies of the site in foldable sections whose titles say what is inside (the page actions are in the menu
- * « Plus d'actions »); the part under the header scrolls when the sections are open and the window is short.
+ * is 420 px wide, not 236, 340 nor 360 (no label is cut any more, in French, English and Spanish): the labelled page actions in a grid (the menu « Plus d'actions » holds the
+ * same ones), then the settings in foldable sections whose titles say what is inside; the part under the actions scrolls when the sections are open and the window is short.
  *
  * styles.css still holds the older rules and is loaded after this file: every selector starts with `body.overlay`.
  */
@@ -20,7 +20,7 @@ body.overlay .scc {
   flex-direction: column;
   max-height: calc(100vh - 61px);
   /* Wide enough for the longest answer of the lists (« Igual que en todas partes ») beside the name of a permission; never wider than the window. */
-  width: 360px;
+  width: 420px;
   max-width: calc(100vw - 26px);
   padding: 9px 9px 10px;
   border: 0;
@@ -56,6 +56,15 @@ body.overlay .scc.closing > * { animation: none; }
 
 body.overlay .scc .scc-arrow { position: absolute; top: -9px; right: 38px; width: 30px; height: 9px; color: var(--scc-fill); animation: none; }
 
+/* Every row is as high as the highest: a label that takes two lines ("Rechercher dans la page") no longer makes its row taller than the others. */
+body.overlay .scc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--sp-2); }
+/* A label is never cut: it takes two lines when it does not fit beside its icon, and the tile is high enough for two lines. */
+body.overlay .scc-tiles .scc-tile { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-2); width: auto; height: auto; min-height: 44px; padding: 5px 10px; font-size: var(--t-m); font-weight: var(--w-semibold); line-height: 1.2; text-align: left; }
+/* An odd count leaves one tile alone on the last row: it takes the whole row instead of leaving a hole beside it. */
+body.overlay .scc-tiles .scc-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+body.overlay .scc-tiles .scc-tile .lu-icon { flex: none; }
+body.overlay .scc-tiles .scc-tile span { min-width: 0; overflow-wrap: anywhere; }
+body.overlay .scc-tiles .scc-tile:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 body.overlay .scc-tile {
   flex: none; width: 48px; height: 32px; border-radius: 9px; display: grid; place-items: center;
   background: var(--scc-tile); box-shadow: inset 0 0 0 1px var(--line), 0 1px 1px var(--line); color: var(--text);

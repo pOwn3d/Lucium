@@ -27,6 +27,14 @@ const BUTTON_CHROME = 12 + 8 + 8 + 16
 const cardWidth = Number(/width:\s*(\d+)px/.exec(rule(panelCss, 'body.overlay .scc'))![1])
 /** The card has 9 px of padding on each side; the rows of the list scroll area take the rest. */
 const rowWidth = cardWidth - 18
+const BADGE = 33
+const GAPS = 7 * 2
+/** What the name of a permission and the line under it keep when the choice takes its width: a name such as « Partage d’écran » wraps in less. */
+const TEXT_MIN = 110
+/** A tile of the grid of page actions: two columns with an 8 px gap, 10 px of padding on each side, a 16 px icon and a gap of 8 px before the label. */
+const TILE_LABEL = (rowWidth - 8) / 2 - 20 - 16 - 8
+/** A label may take two lines in its tile (never three, never cut): the grid is as high as its highest row, 44 px. */
+const TILE_LINES = 2
 
 const widest = (keys: string[], language: string): { key: string; width: number } =>
   keys
@@ -38,21 +46,31 @@ describe('the width of the panel of the site', () => {
     expect(rule(panelCss, 'body.overlay .scc')).toMatch(/max-width:\s*calc\(100vw - \d+px\)/)
   })
 
-  it('is 360 px wide (SPEC § 19.9): security, permissions and cookies only', () => {
-    expect(cardWidth).toBe(360)
+  // The card went from 420 to 360 px (SPEC § 19.9) when the grid of page actions left, and is 420 again now that the grid is back at the top (card 1793, decision of
+  // the project lead). Measured in Chromium with the real panel: no label takes more than two lines at either width, but at 360 px three tiles wrap in French and four
+  // in Spanish, at 420 px one in French and one in Spanish and none in English; 420 px is also the width the answers of the lists were sized for.
+  it('is 420 px wide: the grid of page actions needs it, and the answers of the lists keep their room', () => {
+    expect(cardWidth).toBe(420)
   })
 
-  // At 360 px the longest answer (« Igual que en todas partes ») no longer fits beside the name of a permission: the row wraps, the answer goes under the name and
-  // is shown whole, rather than cutting the name or the answer.
   for (const language of ['fr', 'en', 'es']) {
-    it(`gives the choice of a permission its full answer on a line of its own when it does not fit beside the name, in ${language}`, () => {
-      const choice = widest(['site-panel.comme-partout', 'site-panel.demander', 'site-panel.autoriser', 'site-panel.bloquer'], language)
-      expect(rowWidth - choice.width, `${choice.key}: ${Math.round(choice.width)} px in a row of ${rowWidth} px`).toBeGreaterThanOrEqual(0)
+    it(`leaves the label of a tile of page actions its two lines, in ${language}`, () => {
+      const keys = ['cmd.rechercher-dans-la-page', 'menu.capturer', 'translate.translate', 'json-panel.titre', 'toolbar.retoucher-ce-site', 'toolbar.partager', 'toolbar.annoter-la-page-titre', 'toolbar.toutes-les-notes', 'toolbar.ajouter-une-vue-scindee', 'menu.code-qr-de-cette-page']
+      for (const key of keys) {
+        const lines = Math.ceil(((CATALOGUES[language]![key] ?? '').length * (14 * 0.6)) / TILE_LABEL)
+        expect(lines, `${key}: ${(CATALOGUES[language]![key] ?? '').length} characters in ${Math.round(TILE_LABEL)} px`).toBeLessThanOrEqual(TILE_LINES)
+      }
     })
 
-    it(`gives the blocking mode its answer whole, in ${language}`, () => {
+    it(`leaves the choice of a permission its full answer and the name its room, in ${language}`, () => {
+      const choice = widest(['site-panel.comme-partout', 'site-panel.demander', 'site-panel.autoriser', 'site-panel.bloquer'], language)
+      expect(rowWidth - BADGE - GAPS - choice.width, `${choice.key}: ${Math.round(choice.width)} px in a row of ${rowWidth} px`).toBeGreaterThanOrEqual(TEXT_MIN)
+    })
+
+    it(`leaves the blocking mode its answer beside its label, in ${language}`, () => {
       const answer = widest(['shields.mode-general', 'blocking-settings.standard', 'blocking-settings.strict'], language)
-      expect(rowWidth - 4 - answer.width, `${answer.key}: ${Math.round(answer.width)} px`).toBeGreaterThanOrEqual(0)
+      const labelWidth = (CATALOGUES[language]!['shields.mode-pour-ce-site'] ?? '').length * 12 * 0.6
+      expect(rowWidth - 4 - 8 - labelWidth - answer.width, `${answer.key}: ${Math.round(answer.width)} px`).toBeGreaterThanOrEqual(0)
     })
   }
 

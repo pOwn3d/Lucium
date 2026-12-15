@@ -12,8 +12,9 @@ import { join } from 'node:path'
 import { getWindowManager } from './shell/windows'
 import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, shell, webContents as allWebContents, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { clickThePageGets, noteCheck, sleep, waiterOf, primaryModifier } from './smoke-kit'
+import { clickThePageGets, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
+import { siteActions, type SiteActionId } from '@shared/site-actions'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -283,9 +284,12 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await sleep(900)
   const scc = (await rectOf(ui, '.scc'))!
   check('site panel: the card is inside the window, at its right', scc.x >= 0 && scc.y >= 0 && scc.x + scc.width <= W && scc.x > W / 2, JSON.stringify(scc))
-  // The page actions are in the menu « Plus d'actions » (SPEC § 19.9): the shield has no tile of them, only security, permissions and cookies.
-  const tileCount = await evaluate<number>(ui, `document.querySelectorAll('.scc-tiles').length`)
-  check('site panel: no tile of page actions (they are in « Plus d\'actions »)', tileCount === 0, String(tileCount))
+  // The page actions as `siteActions` lists them for this page (the same pure function the panel and the menu « Plus d'actions » draw from), in that order, without the rules of the menu.
+  const tileTitles = await evaluate<string[]>(ui, `[...document.querySelectorAll('.scc-tiles .scc-tile')].map((el) => el.getAttribute('aria-label'))`)
+  const tabNow = state().tabs.find((tab) => tab.id === white)!
+  const tileLabels: Record<SiteActionId, string> = { find: 'Rechercher dans la page', capture: 'Capturer…', translate: 'Traduire', json: 'Formateur JSON', tweak: 'Retoucher ce site', share: 'Partager', annotate: 'Annoter la page', notes: 'Toutes les notes', split: 'Ajouter une vue scindée', qr: 'Code QR de cette page' }
+  const wantedTiles = siteActions({ url: tabNow.url, host: new URL(tabNow.url).hostname, privateTab: tabNow.private === true, privateWindow: browser.snapshot().private === true, settings: state().settings, shareSheet: FACTS.shareSheet, annotateEnabled: browser.snapshot().annotateEnabled === true }).filter((entry): entry is SiteActionId => entry !== 'separator').map((id) => tileLabels[id])
+  check('site panel: the tiles are the page actions of `siteActions` for this page, in its order', JSON.stringify(tileTitles) === JSON.stringify(wantedTiles), JSON.stringify({ tileTitles, wantedTiles }))
   // The panel is made of sections that fold, in the order of the panel: the blocker first, the extensions last; those of the permissions and of the Tweaks only
   // when the site has some. The panel remembers which are open.
   const sectionOrder = ['Blocage', 'Autorisations', 'Cookies et données', 'Affichage', 'Retouches', 'Extensions']

@@ -1,5 +1,6 @@
 // The page actions of the menu « Plus d'actions » (SPEC § 19.9): the ones the toolbar used to carry as buttons (Retoucher, Partager, Annoter, notes, split view)
-// and the tools of the page. The shield keeps security and permissions only. Pure: the menu draws what is listed here, and a test pins which action is offered when.
+// and the tools of the page. The tiles at the top of the site panel (the shield) draw the same list without its rules (card 1793: both places, one list).
+// Pure: the menu and the panel draw what is listed here, and a test pins which action is offered when.
 
 import type { Settings } from './model'
 import { showsNotesListButton } from './notes'

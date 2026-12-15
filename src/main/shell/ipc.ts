@@ -77,6 +77,8 @@ import { registerExtensionsIpc } from './extensions-ipc'
 import { ExtensionsService } from './extensions-service'
 import { extensionsEnv } from './extensions-env'
 import { moveTabsToSpace, showMenu } from './context-menus'
+import { notifyAnnotateRequest } from './page-annotate'
+import { sharePage } from './page-commands'
 import { FeatureGates } from './feature-gate'
 import { noteFailure } from './failure-notice'
 import { Thumbnails, gateThumbnails } from './thumbnails'
@@ -565,7 +567,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     }
   })
 
-  // The toolbar's button of this window: the page annotation starts or ends here (shell/page-annotate.ts decides which window may).
+  // The tile of the site panel: the page annotation starts or ends here (shell/page-annotate.ts decides which window may). No argument: nothing to validate.
+  on<[]>(Channel.annotatePage, () => notifyAnnotateRequest(browser.annotationSource()))
 
   on<[]>(Channel.captureFullPage, () => void captureFromLayer(browser, true))
 
@@ -652,6 +655,9 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (isId(id)) browser.answerLeave(id, leave === true)
   })
   on<[]>(Channel.whatsNewDismiss, () => browser.dismissWhatsNew())
+
+  // The tile « Partager » of the site panel: the same system menu as Page › Share…; the page is the one on screen, read here, never from the request.
+  on<[]>(Channel.shareSite, () => sharePage(store, win))
 
   on<[]>(Channel.openDevTools, () => browser.devTools('tools'))
   on<[unknown, unknown]>(Channel.localSiteAction, (tabId, action) => runLocalSiteAction(browser, tabId, action))
