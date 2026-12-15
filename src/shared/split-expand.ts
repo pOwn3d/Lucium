@@ -1,8 +1,9 @@
 // View › Expand Current Split. The name of the command is all there is to go on, so the reading is: the focused pane takes as much of the
 // split view as the others' minimum width allows, and choosing it again gives every pane the same share back.
 
-import type { SplitGrid } from './model'
-import { SPLIT_MIN_RATIO, equalRatios, gridCover } from './split'
+import type { SplitGrid, SplitView } from './model'
+import type { Action } from './sidebar'
+import { SPLIT_MIN_RATIO, equalRatios, gridCover, isGridCount } from './split'
 
 /** The shares when pane `index` is expanded: the others keep the minimum, the focused one takes the rest. */
 export function expandedRatios(count: number, index: number): number[] {
@@ -32,4 +33,18 @@ export function toggledGrid(grid: SplitGrid, count: number, index: number): Spli
   const row = grown(r0, r1, grid.row)
   const already = Math.abs(grid.column - column) < 1e-6 && Math.abs(grid.row - row) < 1e-6
   return already ? { ...grid, column: 0.5, row: 0.5 } : { ...grid, column, row }
+}
+
+/**
+ * View › Expand Current Split and the button « Agrandir ce volet » of a pane's bar (SPEC § 18.5): the action that expands the pane of `tabId`, or gives
+ * every pane its equal share back when it already is. A grid grows the pane's column and row; a row or a column, its share. Null for a tab not in `split`.
+ */
+export function expandPaneAction(split: Pick<SplitView, 'id' | 'tabIds' | 'ratios' | 'grid'>, tabId: string): Action | null {
+  const index = split.tabIds.indexOf(tabId)
+  if (index < 0) return null
+  if (split.grid && isGridCount(split.tabIds.length)) {
+    const { column, row } = toggledGrid(split.grid, split.tabIds.length, index)
+    return { type: 'split/grid', id: split.id, column, row }
+  }
+  return { type: 'split/ratios', id: split.id, ratios: toggledRatios(split.ratios, index) }
 }

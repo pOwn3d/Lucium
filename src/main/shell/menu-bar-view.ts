@@ -5,8 +5,7 @@ import type { MenuItemConstructorOptions } from 'electron'
 import { activeTab, splitFor, splitIsFull } from '@shared/sidebar'
 import { compactLabel, isCompact } from '@shared/compact'
 import { developerModeLabel } from '@shared/developer-mode'
-import { toggledGrid, toggledRatios } from '@shared/split-expand'
-import { isGridCount } from '@shared/split'
+import { expandPaneAction } from '@shared/split-expand'
 import { hostnameOf } from '@shared/url'
 import type { Settings } from '@shared/model'
 import { sidebarPlacement } from '@shared/window-sidebar'
@@ -112,13 +111,8 @@ export function viewMenu({ browser, store, actions, options, state, acc, kept, o
         enabled: inSplit,
         click: withTab((tab) => {
           const current = splitFor(state(), tab.id)
-          if (!current) return
-          const index = current.tabIds.indexOf(tab.id)
-          // A grid grows the pane's column and row; a row or a column, its share.
-          if (current.grid && isGridCount(current.tabIds.length)) {
-            const { column, row } = toggledGrid(current.grid, current.tabIds.length, index)
-            browser.dispatch({ type: 'split/grid', id: current.id, column, row })
-          } else browser.dispatch({ type: 'split/ratios', id: current.id, ratios: toggledRatios(current.ratios, index) })
+          const action = current ? expandPaneAction(current, tab.id) : null
+          if (action) browser.dispatch(action)
         })
       },
       ...webToolsViewItems(toolsMenu),
