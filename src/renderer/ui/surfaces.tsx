@@ -1,7 +1,7 @@
 // Surfaces of the new interface (design handoff § 4.6 to 4.9 and 4.11 to 4.13): sheet, popover, dialog, banner, list row, empty state.
 // The tooltip (§ 4.10) is the one of the application (../tooltip.ts), which IconButton uses. Texts come in as properties.
 
-import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { isLeaveKey } from '@shared/panel-keys'
 import type { BubbleAlign, BubbleSide } from '@shared/anchored-bubble'
 import type { PlusAnchor } from '@shared/plus-menu'
@@ -48,11 +48,18 @@ export interface SheetProps {
   /** The right of the foot: "Cancel" then the main action, or "Close" alone. */
   actions: ReactNode
   onCancel: () => void
+  /** Escape, when it is to do less than the cancel button. Default: `onCancel`. */
+  onEscape?: () => void
   onSubmit?: () => void
+  /** A glyph of the templates drawn in place of `icon`, for the editors that still bring their own. */
+  glyph?: ReactNode
+  /** A class and a style of the window itself, for the sheet that hands its own (a hue, a width of its own). */
+  className?: string
+  style?: CSSProperties
   children?: ReactNode
 }
 
-export function Sheet({ width = 560, name, busy, icon, gravity, title, count, tools, filters, footStart, actions, onCancel, onSubmit, children }: SheetProps) {
+export function Sheet({ width = 560, name, busy, icon, gravity, title, count, tools, filters, footStart, actions, onCancel, onEscape, onSubmit, glyph, className, style, children }: SheetProps) {
   const root = useRef<HTMLFormElement>(null)
   const titleId = useId()
   useFocusScope(root, { trap: true, initial: SHEET_FOCUS })
@@ -62,9 +69,13 @@ export function Sheet({ width = 560, name, busy, icon, gravity, title, count, to
   }
   return (
     <div className="lu lu-scrim">
-      <form ref={root} className="lu lu-sheet" data-width={width} data-sheet={name} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined} onSubmit={submit} onKeyDown={leaveOnEscape(onCancel)} noValidate>
+      <form ref={root} className={className ? `lu lu-sheet ${className}` : 'lu lu-sheet'} style={style} data-width={width} data-sheet={name} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined} onSubmit={submit} onKeyDown={leaveOnEscape(onEscape ?? onCancel)} noValidate>
         <header className="lu-sheet-head">
-          {gravity ? (
+          {glyph ? (
+            <span className="tk-glyph" aria-hidden="true">
+              {glyph}
+            </span>
+          ) : gravity ? (
             <span className={`lu-gravity ${gravity}`}>
               <Icon name={icon} />
             </span>
@@ -102,10 +113,14 @@ export interface PopoverProps {
   /** Only for a request: "Refuse" and "Allow". */
   foot?: ReactNode
   onClose: () => void
+  /** A glyph of the templates drawn in place of `icon`, and a class of the popover itself. */
+  glyph?: ReactNode
+  className?: string
+  style?: CSSProperties
   children?: ReactNode
 }
 
-export function Popover({ anchor, side, align, wide, narrow, icon, title, link, foot, onClose, children }: PopoverProps) {
+export function Popover({ anchor, side, align, wide, narrow, icon, title, link, foot, onClose, glyph, className, style, children }: PopoverProps) {
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   useFocusScope(root)
@@ -118,9 +133,15 @@ export function Popover({ anchor, side, align, wide, narrow, icon, title, link, 
   }, [onClose])
   return (
     <AnchoredBubble anchor={anchor} side={side} align={align}>
-      <div ref={root} className={`lu lu-popover${wide ? ' wide' : ''}${narrow ? ' narrow' : ''}${icon ? ' with-icon' : ''}`} role="dialog" aria-labelledby={titleId} onKeyDown={leaveOnEscape(onClose)}>
+      <div ref={root} className={`lu lu-popover${wide ? ' wide' : ''}${narrow ? ' narrow' : ''}${icon || glyph ? ' with-icon' : ''}${className ? ` ${className}` : ''}`} style={style} role="dialog" aria-labelledby={titleId} onKeyDown={leaveOnEscape(onClose)}>
         <header className="lu-popover-head">
-          {icon && <Icon name={icon} />}
+          {glyph ? (
+            <span className="tk-glyph" aria-hidden="true">
+              {glyph}
+            </span>
+          ) : (
+            icon && <Icon name={icon} />
+          )}
           <h2 id={titleId}>{title}</h2>
           {link}
         </header>

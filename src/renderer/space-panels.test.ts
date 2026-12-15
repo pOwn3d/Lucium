@@ -82,7 +82,7 @@ describe('"Nouvel espace"', () => {
 
   it('has "Créer l’espace" off with no name, and says why in the foot', () => {
     const markup = sheet()
-    expect(markup).toMatch(/<button type="submit" class="tk-btn primary"[^>]*disabled=""[^>]*>Créer l’espace<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true"[^>]*>Créer l’espace<\/button>/)
     expect(markup).toContain('Donnez un nom pour créer')
     expect(markup).not.toContain('⌘↩</kbd> créer')
   })
@@ -153,7 +153,7 @@ describe('"Personnaliser l’espace"', () => {
   it('does not offer "Rétablir" before anything has changed, and has one "Terminé", the one primary button', () => {
     const markup = panel(f.work)
     expect(markup).not.toContain('Rétablir')
-    expect((markup.match(/class="tk-btn primary"/g) ?? []).length).toBe(1)
+    expect((markup.match(/class="lu lu-btn primary/g) ?? []).length).toBe(1)
     expect(markup).toContain('>Terminé</button>')
   })
 
@@ -162,7 +162,7 @@ describe('"Personnaliser l’espace"', () => {
     const later = run(f.state, { type: 'space/update', id: f.work, patch: { name: 'Pro', theme: { appearance: 'dark' } } })
     const markup = render(later, createElement(SpaceCustomize, { spaceId: f.work, openedAs: opened }))
     expect(markup).toContain('>Rétablir</button>')
-    expect((markup.match(/class="tk-btn primary"/g) ?? []).length).toBe(1)
+    expect((markup.match(/class="lu lu-btn primary/g) ?? []).length).toBe(1)
     // …and says so again in English.
     setLanguage('en')
     expect(render(later, createElement(SpaceCustomize, { spaceId: f.work, openedAs: opened }))).toContain('>Revert</button>')

@@ -193,8 +193,8 @@ describe('Sheet', () => {
 
   it('is a modal form named by its title, with what is edited in grey beside it', () => {
     const markup = sheet({ context: 'agenda.local' })
-    expect(markup).toMatch(/<form class="sh tk-panel"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="([^"]+)"/)
-    expect(markup).toContain('<span class="sh-ctx" title="agenda.local">agenda.local</span>')
+    expect(markup).toMatch(/<form class="lu lu-sheet sh"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="([^"]+)"/)
+    expect(markup).toContain('<span class="lu-counter">agenda.local</span>')
   })
 
   it('orders the foot as the design says: the destructive action, "Annuler", then the main action as the submit button', () => {
@@ -202,15 +202,15 @@ describe('Sheet', () => {
     const foot = markup.slice(markup.indexOf('<footer'))
     expect(foot.indexOf('Retirer')).toBeLessThan(foot.indexOf('Annuler'))
     expect(foot.indexOf('Annuler')).toBeLessThan(foot.indexOf('Enregistrer'))
-    expect(foot).toContain('<button type="submit" class="tk-btn primary">Enregistrer</button>')
-    expect(foot).toContain('<button type="button" class="tk-btn">Annuler</button>')
+    expect(foot).toContain('<button type="submit" class="lu lu-btn primary">Enregistrer</button>')
+    expect(foot).toContain('<button type="button" class="lu lu-btn secondary">Annuler</button>')
   })
 
   it('has no "Annuler" when it only shows something, and greys the main action while it cannot be used', () => {
     expect(sheet({ cancelLabel: null, primary: { label: 'Fermer' } })).not.toContain('Annuler')
-    expect(sheet({ primary: { label: 'Enregistrer', disabled: true } })).toContain('class="tk-btn primary" disabled=""')
+    expect(sheet({ primary: { label: 'Enregistrer', disabled: true } })).toContain('class="lu lu-btn primary" aria-disabled="true"')
     expect(sheet({ primary: { label: 'Enregistrer', busy: true } })).toContain('aria-busy="true"')
-    expect(sheet({ primary: { label: 'Supprimer', danger: true } })).toContain('tk-btn primary danger')
+    expect(sheet({ primary: { label: 'Supprimer', danger: true } })).toContain('lu-btn danger')
   })
 
   it('ties a field to its label, and says the error before the person submits, read with the field', () => {
@@ -298,7 +298,7 @@ describe('the panels moved onto the templates', () => {
   it('QrPanel is a small editor with its own class, "Fermer" as the only action, and the code drawn from the encoder', () => {
     vi.stubGlobal('window', { lucium: {} })
     const markup = html(createElement(QrPanel, { text: 'https://exemple.org/' }))
-    expect(markup).toMatch(/<form class="sh tk-panel qr-panel"[^>]*role="dialog"/)
+    expect(markup).toMatch(/<form class="lu lu-sheet sh qr-panel"[^>]*role="dialog"/)
     expect(markup).toContain('<h2')
     expect(markup).toContain('Code QR')
     expect(markup).toMatch(/<svg class="qr-code"[^>]*role="img"[^>]*><rect[^>]*><\/rect><path d="M/)
@@ -355,7 +355,7 @@ describe('the demonstration page', () => {
   const demo = html(createElement(TemplatesDemo, { scheme: 'dark', hue: 140 }))
 
   it('shows each family: the list, the editor, the invites and the five tones of error page', () => {
-    for (const marker of ['class="lp tk-panel', 'class="sh tk-panel', 'class="iv tk-panel']) expect(demo, marker).toContain(marker)
+    for (const marker of ['class="lp tk-panel', 'class="lu lu-sheet sh', 'class="iv tk-panel']) expect(demo, marker).toContain(marker)
     expect(demo.match(/<iframe/g)).toHaveLength(ERROR_TONES.length)
   })
 

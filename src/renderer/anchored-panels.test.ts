@@ -35,8 +35,8 @@ describe('AnchoredBubble', () => {
 
   it('is what a sheet becomes when it is given the element, and is not there without one (the centred sheet)', () => {
     const sheet = (props: object): string => html(createElement(Sheet, { title: 'Modifier', onCancel: () => undefined, ...props }))
-    expect(sheet({ anchor: row, side: 'bottom' })).toMatch(/^<div class="ab ab-bottom"[^>]*><form class="sh tk-panel/)
-    expect(sheet({})).toMatch(/^<form class="sh tk-panel/)
+    expect(sheet({ anchor: row, side: 'bottom' })).toMatch(/^<div class="ab ab-bottom"[^>]*><div class="lu lu-popover[^"]* sh"/)
+    expect(sheet({})).toMatch(/^<div class="lu lu-scrim"><form class="lu lu-sheet sh"/)
   })
 })
 
@@ -47,11 +47,11 @@ describe('the small editors', () => {
   it('the tab editor is a sheet with "Enregistrer" as its main action, the name focused, and a bubble beside the row when it has one', () => {
     const markup = html(createElement(TabEditor, { tabId, anchor: row }))
     expect(markup).toMatch(/^<div class="ab ab-right"/)
-    expect(markup).toMatch(/class="sh tk-panel[^"]* tab-editor"/)
-    expect(markup).toMatch(/<button type="submit" class="tk-btn primary">Enregistrer<\/button>/)
+    expect(markup).toMatch(/class="lu lu-popover[^"]* sh[^"]* tab-editor"/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary">Enregistrer<\/button>/)
     expect(markup).toMatch(/<input class="tk-field"[^>]*data-autofocus=""/)
     expect(markup).toContain('role="radiogroup"')
-    expect(html(createElement(TabEditor, { tabId }))).toMatch(/^<form class="sh tk-panel[^"]* tab-editor"/)
+    expect(html(createElement(TabEditor, { tabId }))).toMatch(/^<div class="lu lu-scrim"><form class="lu lu-sheet sh[^"]* tab-editor"/)
   })
 
   it('opened on the icon, the focus starts on the icon and not on the name', () => {
@@ -64,7 +64,7 @@ describe('the small editors', () => {
     expect(html(createElement(FavoriteEditor, { favoriteId, anchor: row }))).toMatch(/^<div class="ab ab-bottom".*Renommer le favori/)
     expect(html(createElement(WindowName, { anchor: row }))).toMatch(/^<div class="ab ab-bottom".*Nommer la fenêtre/)
     expect(html(createElement(AutoReloadPanel, { tabId, anchor: row }))).toMatch(/^<div class="ab ab-right".*Actualiser automatiquement/)
-    expect(html(createElement(WindowName, {}))).toMatch(/^<form class="sh tk-panel/)
+    expect(html(createElement(WindowName, {}))).toMatch(/^<div class="lu lu-scrim"><form class="lu lu-sheet sh[^"]*"/)
   })
 
   it('the automatic reload keeps its "Désactiver" on the left, greyed out while nothing is on', () => {

@@ -2,7 +2,7 @@
  * "Personnaliser l'espace" (SpaceCustomize.tsx): the small editor of the templates, 520 px wide. Icon and name at the top; three sections
  * that say where the space stands; archive and delete at the bottom, far from "Terminé". Tokens only.
  */
-.sh.sc-edit { width: min(520px, calc(100% - 2 * var(--sp-4))); }
+.lu-sheet.sh.sc-edit, .lu-popover.sh.sc-edit { width: min(520px, calc(100% - 2 * var(--sp-4))); }
 .sc-edit .sc-desc { margin: 0; font-size: var(--t-s); color: var(--text-3); }
 .sc-edit .sc-foot { display: flex; align-items: center; gap: var(--sp-2); }
 .sc-edit .sc-hint { font-size: var(--t-xs); color: var(--text-3); }

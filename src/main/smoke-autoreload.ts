@@ -294,7 +294,7 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     // The overlay's page is replaced while a panel opens: a question put at that moment has no answer yet (null), it is asked again.
     const ask = <T>(js: string): Promise<T | null> => (oc.executeJavaScript(js) as Promise<T>).catch(() => null)
     const panelText = (selector: string) => ask<string | null>(`document.querySelector(${JSON.stringify(selector)})?.textContent ?? null`)
-    const primaryDisabled = () => ask<boolean | null>(`document.querySelector('.auto-reload .tk-btn.primary')?.disabled ?? null`)
+    const primaryDisabled = () => ask<boolean | null>(`(a => a === null ? null : a.getAttribute('aria-disabled') === 'true')(document.querySelector('.auto-reload .lu-btn.primary'))`)
     const fieldValue = () => ask<string | null>(`document.querySelector('.auto-reload input')?.value ?? null`)
     // The unit of the interval is the one drop-down of the panel.
     const unitMenu = '.auto-reload [role="combobox"]'
@@ -319,14 +319,14 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     check('autoreload: Enter does not apply it either', tabs().find((t) => t.id === sel)?.autoReload?.seconds === 60)
     await replaceField('90')
     check('autoreload: a valid interval takes the error away', (await panelText('.auto-reload [role=alert]')) === null && (await primaryDisabled()) === false)
-    check('autoreload: the button applies it', (await clickOn(oc, '.auto-reload .tk-btn.primary')) && (await waitFor(() => tabs().find((t) => t.id === sel)?.autoReload?.seconds === 90)) && browser.currentPanel() === null)
+    check('autoreload: the button applies it', (await clickOn(oc, '.auto-reload .lu-btn.primary')) && (await waitFor(() => tabs().find((t) => t.id === sel)?.autoReload?.seconds === 90)) && browser.currentPanel() === null)
     check('autoreload: 90 s is not one of the module\'s: the menu checks Personnalisé…, with the interval', (() => { const checked = submenuOf(sel).find((i) => i.checked === true); return checked?.label === frenchSpaces('Personnalisé… (1 min 30 s)') })())
     // As soon as a reload is scheduled the tooltip carries the time left, then the interval (see the check of the 30 s above).
     check('autoreload: the mark says so', await waitFor(async () => anySpace(/^Actualisation dans .+ \(toutes les 1 min 30 s\)\nArrêter l’actualisation automatique$/).test((await mark(sel))?.title ?? '')))
     check('autoreload: reopened, the panel shows the interval in the unit that fits (90 seconds)', (await openPanel(sel)) && (await fieldValue()) === '90' && (await ask(dropDownValueOf(unitMenu))) === 'seconds', `${await fieldValue()}`)
     check('autoreload: Désactiver in the panel turns the setting off and closes it', (await clickOn(oc, '.auto-reload .tk-btn.danger')) && (await waitFor(() => tabs().find((t) => t.id === sel)?.autoReload === undefined)) && browser.currentPanel() === null)
     check('autoreload: a tab without the setting starts the panel at 30 seconds, and Désactiver is greyed out', (await openPanel(sel)) && (await fieldValue()) === '30' && (await ask(`document.querySelector('.auto-reload .tk-btn.danger').disabled`)) === true)
-    check('autoreload: Annuler closes the panel and changes nothing', (await clickOn(oc, '.auto-reload .tk-btn', 'Annuler')) && browser.currentPanel() === null && tabs().find((t) => t.id === sel)?.autoReload === undefined)
+    check('autoreload: Annuler closes the panel and changes nothing', (await clickOn(oc, '.auto-reload .lu-btn', 'Annuler')) && browser.currentPanel() === null && tabs().find((t) => t.id === sel)?.autoReload === undefined)
 
     // ---- what the interface may ask: only the panel of a tab that exists ----
     const fromTopFrame = { sender: win.webContents, senderFrame: win.webContents.mainFrame }

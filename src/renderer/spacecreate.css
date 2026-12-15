@@ -2,8 +2,8 @@
  * The new space sheet (SpaceCreate.tsx): it is the small editor of the templates (Sheet), 480 px wide, with a preview that wears the theme being
  * chosen, an icon row, named colours and the profile. Tokens only; the preview's own colours come from the theme (inline, see SidebarThumb.thumbStyle).
  */
-.sh.spacecreate { width: min(480px, calc(100% - 2 * var(--sp-4))); }
-.sh.spacecreate-icons { width: min(520px, calc(100% - 2 * var(--sp-4))); }
+.lu-sheet.sh.spacecreate, .lu-popover.sh.spacecreate { width: min(480px, calc(100% - 2 * var(--sp-4))); }
+.lu-sheet.sh.spacecreate-icons, .lu-popover.sh.spacecreate-icons { width: min(520px, calc(100% - 2 * var(--sp-4))); }
 .spacecreate .sc-desc { margin: 0; font-size: var(--t-s); color: var(--text-3); }
 .spacecreate .sc-hint { display: flex; align-items: center; gap: 6px; font-size: var(--t-xs); color: var(--text-3); }
 .spacecreate .sc-hint .tk-kbd { margin-left: 2px; }

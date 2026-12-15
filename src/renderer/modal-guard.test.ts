@@ -23,8 +23,7 @@ const LEGACY = [
   'littlearc.tsx',
   'settings-parts.tsx',
   'templates/Invite.tsx',
-  'templates/ListPanel.tsx',
-  'templates/Sheet.tsx'
+  'templates/ListPanel.tsx'
 ]
 
 /** The files outside the shared components that mark a dialog of their own. */
@@ -51,6 +50,13 @@ describe('the modals of the interface', () => {
 
   it('leave the list of the legacy ones when they move onto the shared components', () => {
     expect(LEGACY.filter((file) => !handDrawn().includes(file))).toEqual([])
+  })
+
+  it('keep the small editors of the templates on the shared Sheet (centred) and Popover (hung from an element)', () => {
+    const source = sources['./templates/Sheet.tsx']!
+    expect(source).toContain("from '../ui/surfaces'")
+    expect(source).toMatch(/<SharedSheet\b/)
+    expect(source).toMatch(/<Popover\b/)
   })
 
   it('keep the confirmation of the settings on the shared Dialog (ArcDialog is a thin name for it)', () => {

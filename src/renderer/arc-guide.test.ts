@@ -147,7 +147,7 @@ describe('the buttons', () => {
     const { form } = guide()
     holder.asked = []
     ;(form().props['onSubmit'] as (event: { preventDefault(): void }) => void)({ preventDefault: () => undefined })
-    ;(form().props['onKeyDown'] as (event: unknown) => void)({ nativeEvent: { key: 'Escape', defaultPrevented: false }, stopPropagation: () => undefined })
+    ;(form().props['onKeyDown'] as (event: unknown) => void)({ nativeEvent: { key: 'Escape', defaultPrevented: false }, stopPropagation: () => undefined, preventDefault: () => undefined })
     expect(holder.asked).toEqual([['closeOverlay', []], ['closeOverlay', []]])
   })
 })

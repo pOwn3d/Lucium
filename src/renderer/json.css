@@ -1,5 +1,5 @@
 /* The panel of File › Formateur JSON… (JsonPanel.tsx) is in the template of the small editors (templates/Sheet.tsx), widened to hold two zones. */
-.json-panel.sh { width: min(760px, calc(100% - 2 * var(--sp-4))); }
+.lu-sheet.json-panel.sh, .lu-popover.json-panel.sh { width: min(760px, calc(100% - 2 * var(--sp-4))); }
 .json-panel .sh-ctx { max-width: none; }
 .jp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .jp-bar .jp-spacer { flex: 1; }

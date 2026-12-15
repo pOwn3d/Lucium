@@ -136,7 +136,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     await openPanel({ panel: 'spacecreate' }, nameField)
     check('the sheet opens as a modal overlay panel', browser.currentOverlay()?.panel === 'spacecreate')
     check('it puts the cursor in the name field', await evaluate<boolean>(ui, `document.activeElement === document.querySelector(${JSON.stringify(nameField)})`))
-    const createDisabled = () => evaluate<boolean>(ui, `document.querySelector('.spacecreate .tk-btn.primary')?.disabled ?? true`)
+    const createDisabled = () => evaluate<boolean>(ui, `(document.querySelector('.spacecreate .lu-btn.primary')?.getAttribute('aria-disabled') ?? 'true') === 'true'`)
     check('“Créer l’espace” is off while the name is empty, and the foot says why', (await createDisabled()) && (await textOf(ui, '.spacecreate .sc-hint')) === 'Donnez un nom pour créer')
 
     await typeKeys(ui, 'atelier')
@@ -159,7 +159,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     await typeKeys(ui, 'clients')
     check('a free name clears the message and turns “Créer l’espace” on', (await textOf(ui, '.spacecreate [role=alert]')) === '' && !(await createDisabled()))
 
-    await clickOn(ui, '.spacecreate .tk-btn.primary', 'Créer l’espace')
+    await clickOn(ui, '.spacecreate .lu-btn.primary', 'Créer l’espace')
     check('“Créer l’espace” creates one space and closes the sheet', (await waitFor(() => store.get().spaces.length === spacesBefore + 1)) && (await waitFor(() => browser.currentOverlay() === null)), `${spacesBefore} -> ${store.get().spaces.length}`)
     const made = store.get().spaces.at(-1)
     check('the space has the name, the icon and the profile of the sheet, and is the active one', made?.name === 'atelier' && made.emoji === '🎨' && made.profileId === 'clients' && store.get().activeSpaceId === made.id, JSON.stringify(made && { n: made.name, e: made.emoji, p: made.profileId }))
@@ -178,7 +178,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     await typeKeys(ui, 'perso2')
     await clickOn(ui, '.spacecreate .sc-link', 'Personnaliser')
     check('“Personnaliser…” is armed with a note', (await evaluate<string>(ui, `document.querySelector('.spacecreate .sc-link[aria-pressed=true]')?.textContent ?? ''`)).includes('Personnaliser') && (await evaluate<string>(ui, `[...document.querySelectorAll('.spacecreate .sc-help')].map((el) => el.textContent).join(' ')`)).includes('éditeur de thème'))
-    await clickOn(ui, '.spacecreate .tk-btn.primary', 'Créer l’espace')
+    await clickOn(ui, '.spacecreate .lu-btn.primary', 'Créer l’espace')
     const second = () => store.get().spaces.at(-1)
     check('creating then opens the theme editor of the new space', (await waitFor(() => browser.currentOverlay()?.panel === 'theme')) && (browser.currentOverlay() as { spaceId?: string } | null)?.spaceId === second()?.id && second()?.name === 'perso2', `${JSON.stringify(browser.currentOverlay())} last space: ${second()?.id} ${second()?.name}`)
     browser.closeOverlay()
