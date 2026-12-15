@@ -8,6 +8,285 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.21] - 2026-12-16
+
+A redrawn interface: menus, sheets, popovers and panels drawn by Lucium itself, a Settings window with a live preview, a calmer sidebar, and a site panel that gives its page actions back as tiles. Also new: a command bar that can take up to 90 % of the window, Tweak files made by someone else that you read whole before they come in (one site each, switched off), a speaker on the sound button of a tab that plays, the certificate of a page whose certificate was refused, an .rpm package for Fedora, and a file to carry your data from one Mac to another.
+
+Intel Macs (x64) are still a beta, never tried on an Intel Mac; Netflix and Touch ID are not checked there.
+
+Windows and Linux stay an unsigned beta, with no stable automatic update: download the new version by hand. What this version adds has not been tried on a real Windows or Linux machine. If you come from 1.1.16, what the 1.1.17 to 1.1.20 sections below say about your system is new to you too.
+
+Windows and Linux do not have Touch ID or the macOS keychain (the vault, contact details included, opens with its passphrase only), the system translation, the Shortcuts app and AppleScript, two of the import sources of the Mac (the browser that comes with macOS is one), the Dock icon or the glass effect, or the system share menu, and protected video (Netflix) is not expected to play there.
+
+### Added
+
+- **Copy Address in the command bar**: type it to copy the address of the tab on screen; the bar stays open and says the copy was made.
+- **“Open Here” in the command bar**: the row of a tab open in another space has a button that opens a copy in the current space, without moving the tab or changing space or window.
+- **Command bar width as a share of the window**: Settings › Appearance of the command bar › Width as % of the window (20 to 90 %), for ultra-wide screens. The text and the lines grow with it, and the bar never goes beyond the window. “Restore” gives the size the lead back.
+- **Larger command bar for ultra-wide screens**: Settings › Appearance of the command bar › Size offers a new “Huge (XXL)” size, about a quarter wider than XL; the bar still never goes beyond the window.
+- **Tweak files in the settings**: drop a `.lucium-boost` file on the new zone to read the whole Tweak (author, before / after, CSS, sites) before it comes in, switched off.
+- **Sensitive sites warned**: a Tweak aimed at a bank, mail, health or password site says so before it is imported.
+- **Imported Tweaks in the list**: they say who made them, unverified, and can be deleted from their menu.
+- **Community Tweaks, the model**: Lucium reads a Tweak file made by someone else (CSS and settings only: no JavaScript, no address, one site, 200 KB at most), shows it whole, and installs it switched off. Two screens use it: the Tweak files zone of the settings and the double-click on a file.
+- **A Tweak file opens with a double-click**: a `.lucium-boost` file opened with Lucium (Finder, Explorer, “Open with”, or on the command line) shows the import sheet of the settings, with the whole Tweak and its switch off. Opening a file never switches it on.
+- **Download progress on the icon**: while files download, the Lucium icon in the Dock or the taskbar shows their overall progress. Downloads from private windows and tabs never appear there.
+- **Forms for extensions**: `chrome.webRequest` hands a submitted form (urlencoded and multipart) to the extensions that ask for it, as `formData`.
+- **Rules on the headers of a response**: the request rules of `declarativeNetRequest` can depend on the headers of the response (`responseHeaders`, `excludedResponseHeaders`).
+- **Count on the extension button**: `setExtensionActionOptions` shows the count of what the rules did on a tab as the badge of the extension button.
+- **Restart without extensions** now has its card in Discover Lucium.
+- **Address of a hovered link**: while the pointer is on a link, its address shows in a bubble at the bottom left of the page (bottom right when the pointer is there), and goes as soon as the pointer leaves it.
+- **Profile of a Space on iPhone and iPad**: you can now change it from the Space’s form. Its tabs reload with the cookies of the new profile.
+- **An .rpm package for Fedora (x64)**: installed with `dnf`, it updates like the .deb (Lucium tells you, with the command, and never installs it). Tried in Fedora containers, not on a real Fedora desktop.
+- **Between two Macs, with a file**: “Help › Export for Another Mac…” writes a file sealed with a passphrase you choose, and “Help › Merge from File…” merges it on the other Mac after a summary and a copy of your data. What only this Mac has is kept; nothing goes over the network. On macOS only.
+- **Quit and Keep Windows**: a new entry in the Lucium menu (⌥⌘Q) quits and brings the windows back at the next launch, whatever the setting.
+- **Right-click on the sidebar**: the header « Today », the « New Tab » row and the buttons at the foot now have a menu.
+- **Settings from a right-click**: « Change the Archiving Delay… » and « Download Settings… » open the Settings on their line, lit for a moment.
+- **Certificate of the site**: a « Certificate » button on the connection line of the site panel. For now it covers a page whose certificate was refused (to whom it was issued and by whom, its dates and fingerprints, and why it was refused) and an http page (the sheet says it has none).
+- **Icon in the list of spaces**: the menu to switch space now shows the icon of each space (emoji, coloured letters or picture) before its name; the colour dot follows the name.
+- **Split view proportions**: double-click the divider between two panes, or press Return, to open a picker: 50/50, 60/40, 70/30, 1/3 and “Swap sides”.
+- **Proportions bubble**: while you drag the divider, a bubble shows the proportions, for example “62 / 38”.
+- **Generic time zone and language**: a new option of the strict fingerprint protection mode, off by default. Protected sites read UTC time and US English, asked of the engine for the page, its frames and its dedicated workers, without rewriting any function in the page.
+- **Contrast in the theme editor**: when the color of the space is too faint to read as text on its own tint, the editor says « This text lacks contrast. » and « Fix » moves it to the nearest color that reads.
+- **Messages component**: the interface kit now has the message of the handoff (one line of 60 characters, three stacked at most, 5 s or 8 s with an action, bottom left of the page area), ready for the screens that still show their notice in the sidebar.
+- **Windows on ARM**: a native ARM64 installer is prepared beside the x64 one; like it, it is not signed.
+
+### Changed
+
+- **Annotation palette of the window share**: it is now a popover without a title bar. Drag it by its header; close it with its button or with Escape (this still ends the share, and the keyboard goes back to the window you were in). It stays above the other windows and leaves the taskbar, the Window menu and Mission Control.
+- **Annotation palette of the window share**: it now looks like a Lucium popover, 280 px wide, in the colours of the theme. Its controls are at least 26 px high and its texts at least 12 px. The tools fit on two rows.
+- **Command bar width**: « Auto » is 46 % of the page area, between 560 and 1200 px, and a percentage chosen in the settings stops at 1200 px too. The preview column needs a bar of at least 900 px and takes 40 % of it.
+- **Command bar settings**: the sizes S to XXL are a row of letters that scale the text, the width slider keeps its value in a fixed cell with « Restore » beside the label, and the « Private » button, when on, is the inverse of the window instead of the accent.
+- **Commands of the command bar**: each command has an icon of its own, the « — Action » suffix is gone, and the shortcut is drawn as keys at the right of the line.
+- **Page actions**: search, translate, capture, annotate, the Tweak, share, the notes and the split view are in the « More actions » menu, as a list.
+- **Private window**: it comes to the front with the focus and shows its own empty state, « Private browsing », with a new private tab. Its sidebar no longer says « No tab today ».
+- **Private command bar**: it leaves out the commands that have no object there: new space, empty Today, edit the space and its theme.
+- **Compact mode**: the address moves up to the head of the floating sidebar, in a 28 px field under Back and Reload, with the padlock and the favourite star; the tab on screen keeps its title.
+- **Confirmation boxes**: the questions of the settings and of the Tweak editor (delete, clear, restore) now use the same dialog as the rest of the interface: same ground, layer, buttons, focus and Escape.
+- **Way back from « Try it » in Discover Lucium**: when « Try it » closes the panel to let you try a function, a message offers « Back to the list » for thirty seconds, and the panel opens again with one click or the keyboard.
+- **Drop-down menus drawn by Lucium**: the menus of the Settings, the panels, the sheets and “Share a window” are Lucium's own, follow the theme and work fully from the keyboard (arrows, Home and End, first letter, Return, Escape). The values do not change.
+- **Right-click menu in a page**: Lucium now draws it itself, with twelve entries at most (the rest under “More”), then the entries of the extensions; on macOS, “System Menu…” comes last and opens the macOS menu (AutoFill, Services, Writing Tools).
+- **Menus of the sidebar and of the toolbar**: Lucium now draws them itself, like the menu of a page: twelve entries at most, the rest under “More” (which opens no submenu of its own), “Archive Tab” and “Close Tab” always on the first level.
+- **Long menus**: a menu taller than the window scrolls with an arrow at the top and at the bottom, and it closes when a shortcut changes the tab.
+- **Back and Forward menu**: it lists 15 pages at most, and none when there is no page to go to.
+- **Extensions in the menu of a page**: the entry of an extension shows the extension’s icon.
+- **One spelling for email**: English texts now write “email” everywhere.
+- **Empty window**: a window with no tab shows the name of its space, « Nothing open yet. », « New tab » with its shortcut, « Import from a browser » and « Discover Lucium ».
+- **First launch**: the box « Then set up the rest in a few questions » becomes the link « Set up the rest in a few questions… » of the empty window.
+- **Spanish**: the texts of the empty window were written without a Spanish proofreader.
+- **Extensions panel**: the rows are 36 px high, the pinned extensions come first and the others follow in alphabetical order, and the list scrolls once there are more than eight. With no extension installed, the panel says "No extension", offers a button that opens the Chrome Web Store in a tab, and keeps "Manage extensions…" at the bottom.
+- **Extensions button**: one panel under the button replaces the menu and its submenu. Each extension has its own row (its icon and name): a click opens its popup, and the pin on the right adds it to the toolbar or takes it off. "Manage extensions…" is at the bottom, after a rule. A turned-off extension is dimmed.
+- **First launch**: the guide is a sheet of 440 px with « Step 1 of 3 » and three segments, the browsers as cards, the appearance as a segmented selector, the colours named under their chips, and two switches for the protection (the blocker and the cookie banners).
+- **Buttons of the first launch**: « Later » is on the left of the foot, « Back » and « Start » on the right. The welcome of Help › First Launch uses the same sheet.
+- **Passphrase of the lock and export of a Space**: the passphrase of the lock is a sheet of 420 px with its strength gauge and its two rules read as you type, and a warning that the lock encrypts no file; exporting a Space is one sheet (encrypted or not, the passphrase twice) in place of a system question then a panel.
+- **Sites that no longer respond**: the message reads « 3 sites no longer respond » with one « Show » button; a live folder that failed shows a `!` badge and the word « Error » (the cause in its bubble), and its menu offers « Try again » first.
+- **Translate this page**: a sheet of 300 px with the two menus and « Cancel » / « Translate »; when the system lacks the language pair, a warning says so and « Open System Settings » becomes the main button, the other engine (Bergamot) and the models being folded below.
+- **Dragging a tab onto the page**: the side or the corner aimed at takes the accent and says what the drop does (« Split right », « Make a grid »); the veil stops moving when animations are reduced.
+- **Welcome window**: the three steps are calmer. Step 1 cards show a browser's name only, and the chosen one gets a thin accent outline and a round check. The window opens on its title with no focus ring on "Next", "Later" is a secondary button, and the list no longer scrolls inside the window.
+- **Floating surfaces follow the window**: the command bar, sheets, popovers, menus and the site panel now take the appearance of the window they open over (its space's when the space forces light or dark, else the application's). Only Settings follows the application alone.
+- **Customise the Space**: the drawn “Esc close” key cap is gone from the foot; Esc is named in the tooltip of “Done”.
+- **Glance**: the main button is now called “Open in Tab”.
+- **Shield panel**: the row of extensions is gone from it; they stay in the popover of the puzzle button.
+- **Tweak popover**: it is 480 px wide in every view, the Style view included, so it no longer jumps when you switch.
+- **Settings help**: a help of 90 characters or less stays in its line with no « i »; a longer one keeps its first sentence in the line and the rest behind the « i ».
+- **Colours of the redesign, added beside the old ones**: the new colour roles and space colours are in the shared tokens; only the focus ring, the outline of a control and the help text change.
+- **History: “Today · All” instead of the days column**: the History panel lists one set of pages under a “Today” / “All” choice (it opens on “All” when nothing was visited today), and its foot keeps “Clear a period…” only.
+- **Very long texts**: a history search of more than 500 characters no longer suggests anything, and the address bar ignores a text of more than 65,536 characters.
+- **One icon family**: the command bar and the small marks of the sidebar (close, chevrons, plus, archive, freeze, shield, download, check, warning, reload) now use the same line icons as the rest of the interface, with the same stroke in light and dark.
+- **One icon family**: most of the remaining icons (Settings, sheets, panels, toolbar, find bar, mini window) now use the same line icons as the rest of the interface, with the same stroke in light and dark.
+- **Markdown export errors**: the raw message from the system or the page is now introduced by “Detail:”.
+- **Menu bar in twelve menus**: « Page » and « Tools » are new, « Archive » is now « History », and « File » keeps only new tabs and windows, sessions and closing. The rarer entries of « View » and « Tabs » go into submenus. No action is lost, no shortcut changes.
+- **The size suggestion of the panels** now appears with the other messages, at the bottom left, and no longer in a place of its own.
+- **Lucium and Help menus**: « Share Lucium » and « Privacy Policy » move to Help.
+- **Help texts follow the new menus**: the help lines, the guide and the documents now name the entries by their place in the twelve menus (« Page › Capture », « Tools › Passwords… », « History › Show History »…).
+- **Right-click menus of the sidebar**: the menus of a tab, a pinned tab, a favorite, a folder and a space follow the same five groups (open, copy and share, organize, customize, archive and close), with twelve entries at most and the rest in « Plus ».
+- **Delete a folder**: « Delete Folder… » now asks whether to keep the tabs or delete them with the folder.
+- **Notices at the bottom left of the page**: the notice that appeared at the foot of the sidebar (undo, error, progress) now draws in the message component, at the bottom left of the page area, over the page. It stays while the pointer rests on it, and its action and close button work as before.
+- **Mini window**: the top bar is slimmer (32 px) and its buttons are 24 px. The main button is now “Open in Window”; its tooltip still names the space it opens in.
+- **Windows and dialog boxes**: “Leave this site?”, the pairing request of an iPhone, “Clear site data”, “Cookies by site” and “Share with…” now have the same ground, veil, buttons, focus and Escape key as the other windows.
+- **Windows of the same make**: « Recent notifications », « Import from another browser » and the live folder window now use the shared sheet: same ground, buttons, focus and Escape as the other windows.
+- **Small editors of the same make**: the editors for a tab, a favourite, a space, the window name, the reload of a page, the QR code and the like now use the shared sheet, and those hung from an element use the shared bubble: same ground, buttons, focus and Escape as the other windows.
+- **Update available**: « Lucium {version} is available » is now a sheet of Lucium (the version in use, the size of the download, three points of the news at most) with « All changes », « Later » and « Download and install ». The system box stays when another panel is open.
+- **Data from a more recent version**: told in a sheet that warns, with a note about the full copy made before any change and « Show the copy in Finder » (File Explorer, folder). The path of the file is no longer written in the text. A dialog stays when the sheet cannot be shown.
+- **Permissions of an extension**: a sheet of 460 px, a « Sensitive » or « Wide access » tag on the rows that need one, the profile it applies to, and « Deny » / « Allow » for a permission asked later.
+- **Side panel**: its header is 36 px, follows the theme, and shows the first letter of the extension in a tile before its name, with the same close button as the rest of the interface.
+- **Graphics notice (Linux)**: « Don’t show again » is the cross of the message, next to « Relaunch Lucium », instead of a second text button.
+- **One-off screens, new look**: « Report a Problem », « What's new » and the shortcuts help now use the sheet of the new interface. « Report a Problem » has « Copy » and « Save… » at the left of the foot, and « Open the Community Page » as the main action; the news shows its headings as a segmented selector.
+- **Discover Lucium and the downloads popover**: « Discover Lucium » is narrower, with its icon and a « Close » button in the foot. The downloads popover has the radius and the header of the other popovers, with the icons of the family and an empty state.
+- **Edit a tab**: only the name and the icon remain; the address is changed in the address bar. « Name the window », « QR code », « Translate » and « Live folder » keep their own entry elsewhere. The grid shows 24 emoji, then « All emoji… » and « Choose an image… ».
+- **Archive and Sessions panels**: Archive has “Empty archive…” at the foot, with a confirmation first; Sessions has an info button in its header and “Automatic copies…” at the foot, which takes you to the copies.
+- **Panels**: History, Archive, Notes, Sessions, Bookmarks, Spaces and the library share one sheet frame (icon, title, plain counter, search, a foot with one “Close” button), Read later and Cookies are sheets with an empty state, and the group titles are no longer in capitals.
+- **Error pages**: one template for every error page, with an icon tile, a main button, a secondary button and the technical details folded away.
+- **Find in page**: a floating bar with a counter, and “No results” read aloud when nothing matches.
+- **Local sites strip and sites that do not answer**: drawn with the tokens of the new interface.
+- **Lock screen and shared screen picker**: drawn with the tokens of the new interface.
+- **Sheets and lists**: they are dimmed by the same veil and centred on the page area, or on the window when that area is under 560 px.
+- **Close button**: « Close » is a secondary button in every panel.
+- **Empty states**: « No downloads », « Nothing to read later », « No files »; an action with nothing to act on, like « Clear all… », is left out.
+- **Search fields**: they say « Search » alone and are at least 220 px wide.
+- **Tweaks editor**: a 360 px popover, controls of 26 px or more, text of 12 px or more, and « Export… » only when there is something to export.
+- **Size suggestion**: « Do the panels look too small? » never appears during the first session.
+- **Light appearance**: the command bar, the site control center and the downloads window are now light in the light appearance, still tinted by the page behind them.
+- **Empty states**: the icon tile is neutral, not the accent colour.
+- **Passwords window**: “Passwords…” now uses the same window as the others (ground, veil, buttons, focus, Escape key). Its forms no longer sit inside one another; Enter still creates, unlocks or saves.
+- **Notices about your files**: each message is translated as whole sentences, with no assembled pieces; the text shown does not change.
+- **Counts in messages**: messages and buttons that count tabs, links or pages now show the number even for a single one (“1 tab archived”).
+- **Proxy banner**: the banner of the proxy an extension holds your profile to now hides by itself after a few seconds and does not come back until the next launch, even if the extension changes its proxy. « Stop » works while it is shown; the proxy itself is unchanged.
+- **One verb for reload**: in French, pages, tabs and the interface now say « Actualiser » everywhere.
+- **Sensitive sites list**: two wrong domains of the list are corrected (the training account and the Orange mail), and a subdomain such as `login.paypal.com` now counts as its listed site, while look-alike names do not.
+- **Settings window**: it opens at 920 × 760, resizes down to 720 × 520, remembers its size and place, and keeps its column at 720 px beside the navigation.
+- **Optional features**: the cost tags sit beside each name, the sentence about the cost is said once, and the « i » shows only for a long help.
+- **Choices and focus**: a chosen button is drawn as a relief, never as a ring, and a field shows its keyboard ring instead of its outline.
+- **Settings pages**: « Restore defaults » hides when nothing changed, Tweaks has a neutral glyph, and the guide of « Start here » is one sentence.
+- **Settings, redrawn page by page**: the long help of a row or of a group now sits behind a small « i » at the right of its name and opens in a popover, instead of a « Learn more » link repeated on every line.
+- **Changed settings**: a setting that is not at its default carries the tag “Changed” (« Changed ») in words, next to “Restore”; the sidebar loses its dots and is 200 px wide, and « Changed settings » shows its count as plain text.
+- **Profile and search in Settings**: the mark « profile “…” » under each row is replaced by one line at the head of the page, « For profile “…” ». The counts after the titles of the groups are gone, and the words found by a search are painted in the soft accent.
+- **Size of the interface**: a slider of 220 px with its notches at 100, 110, 125 and 150 %.
+- **Settings: the live preview replaces “See the effect”**: the rows of Appearance, Tabs and windows and Getting started no longer have a “See the effect” button; the “Live preview” card at the top of these pages shows the change as you make it.
+- **“Optional features” in Settings**: each theme is a section that folds, with how many of its features are on; only the first is open at first, and what you open or close is kept.
+- **Filtering the optional features**: a “Filter features” field and cost tags (No cost, Memory, Network, Disk, Timer, Process, Events) keep the lines that answer them and open the sections that have one. A line says its cost with tags, and the page says once that a feature that is off costs nothing.
+- **“Live preview” in Settings**: Home, Appearance and Tabs and windows start with a small window drawn from your settings (side of the sidebar, light or dark theme, hidden bars, compact mode) that changes as you change them. A screen reader is told what it shows.
+- **Settings**: the « Search » page, where the size, the shape and the width in % of the command bar are set, now shows the card « Live preview » at its top, with the bar drawn as you set it.
+- **Share with a site**: the sheet no longer writes the keys of the keyboard under its buttons. The arrows, Return, Escape and typing to search work as before.
+- **Tab on screen**: every tab on screen, pinned or of Today, now stands out from the sidebar in relief (its own ground, a thin ring and a small shadow) instead of a wash of color.
+- **Folders in the sidebar**: an open folder is one tinted block, and every folder, open or closed, shows how many links it holds (those in the folders inside it included). A screen reader says “3 links” after the name. The keyboard ring of a folder row is Lucium’s own.
+- **Pinned tab on screen**: it is raised (surface, ring and soft shadow, semi-bold title) instead of washed. The tabs of Today are unchanged.
+- **Favourites**: a favourite is lit under the pointer with the same wash as a row. The name bubble and the keyboard ring are unchanged.
+- **Media player**: it follows the light and the dark theme instead of the fixed navy, with the ring of the keyboard on its buttons and its slider. A screen reader reaches it as “Player: title, site”.
+- **“Today” in the sidebar**: the title is written in the ordinary case (12 px, semi-bold) instead of spaced capitals, and what a folder holds is indented to line up under its name.
+- **Foot of the sidebar**: two rows. Above, the name of the space (a click opens the list of the spaces, a right click its menu) and a dot per space, or a counter « 1 / 10 » beyond six spaces. Below, Archive, History, Library, Read later, Downloads and « New space ».
+- **Downloads icon**: the ring is gone. The icon of the downloads fills a line under its arrow while a file comes (a small segment slides along it when the size is not known, and stands still with less motion), turns green at the end and red on a failure, and its name says how many come and how far.
+- **Media player**: a row of 40 px with the thumbnail of the site, the title and the site, then previous, play or pause and next. The speed, the picture in picture, the volume and the cross stay, one row below, on the pointer or the keyboard.
+- **Media player in a small window**: the row folds into a button of the foot that opens the same controls in a popover.
+- **Bar in icons only**: 52 px wide, with the tile of the space, the tools and the media player's button stacked at its foot.
+- **Header of Today**: it stays on one line, and “Archive all” becomes an icon only when its words no longer fit; private tabs are no longer counted there (they have their own section).
+- **Foot of the sidebar**: the tools are in the order Archive, History, Read later, Library, Downloads, and Downloads comes last.
+- **Menus**: no line is lit when a menu opens under the pointer, they are 200 to 320 px wide without cutting a label, and “Close Tab” is no longer red.
+- **Folders**: a new folder opens its name for typing, and an empty folder shows no « 0 ».
+- **Window without a tab**: the page area takes the colour of the window, not the colour of the space.
+- **Sidebar measures**: the sidebar is 280 px wide by default (a width you chose is kept), its lines are 32 px high (28 in compact mode) with an icon of 16 px and a text of 13 px, the favourites are tiles of 36 px, and a thin line separates what is pinned from Today.
+- **Sleeping tabs**: the title keeps its normal colour; the icon is faded and wears a small moon, and the bubble says “Asleep: reloads when opened”.
+- **Buttons of a row**: always in the same order (floating video, sound, close); only the sound button shows at rest, the others come with the pointer, the keyboard focus and the tab on screen.
+- **Today**: its header reads “Today” and the number of tabs, those kept in the folders of Today included, with “including 2 in folders” in the bubble; under 240 px “Archive all” is an icon button.
+- **Mute button of a tab that plays sound**: the three grey bars are replaced by a speaker with sound waves, and by a crossed speaker once the tab is muted. The two states differ by their shape and their tile, and the bubble now reads « Mute this tab » / « Unmute this tab ».
+- **Site panel**: the foot now shows only the state of the connection (the « Site settings… » link and the « Clear? » button are gone, both functions stay in the sections above and in Settings), and the panel is wider so that no answer of a list is cut.
+- **Quick actions of the site panel**: the shield shows its page actions again as tiles at the top, above « Blocking »: search, capture, the Tweak, share, the split view and the others. The panel is 420 px wide again.
+- **Site panel in the colour of the space**: the shield panel (« Info and protection of the site ») now takes the colour of the space it is opened from: its card, its tiles and the discs of the settings that are on follow that colour, in light and dark.
+- **Requests from a site, new look**: when a site asks for your location, camera, microphone, notifications, to open another application or for a sign-in, the question is a popover under the address, titled « {site} wants… » with an icon for what it asks.
+- **Answering a site**: « Deny » comes first and has the focus, « Allow » still waits half a second before it counts, and Escape or a click outside refuses. The page stays usable beside it, including while a sign-in is asked.
+- **Boxes of a page** (`alert`, `confirm`, `prompt`): the dialog of the interface, with « {site} asks: » above the text of the page. It now reads the same for the three boxes (it used to say « {site} says: » for `alert` and `confirm`).
+- **A page that does not respond**: its notice shows the address like the other error pages, and the technical details are folded at the end.
+- **Colour of a space**: a space with a custom colour now gets the same four tones as the ten named colours (tint of the bar, icon of an inactive space, solid colour of the active one and what is drawn on it), worked out by the same calculation. The saved colour does not change.
+- **Flat space colour**: the window and the preview of a theme paint one colour, the first colour of the space softened, instead of a gradient; a space saved with a gradient keeps its colours and is shown with the first one. The contrast of the sidebar text is measured on that colour.
+- **One door to the space**: the space button in the foot opens one popover, with the spaces and the actions of the current one. The header above the tabs is hidden by default.
+- **Dragging a tab onto the page**: the zone that shows where the tab will go appears only after 150 ms on the page; a tab that only crosses the page no longer opens a box on its way. With “Reduce motion”, the zone takes its place without moving.
+- **Split view, new look**: the divider between two panes is a thin line, and its handle only shows under the pointer or with the keyboard. The active pane has a quiet contour instead of the accent. In the layout bar, the chosen share is no longer drawn in the accent.
+- **Mini window**: « Open in » is now the main button, in the accent of the space, and the buttons of the address field are 24 px.
+- **Glance**: the bar is 36 px tall and the corners are rounder.
+- **Split view, the bar of each pane**: the bar above each pane is lighter (28 px). It shows the site's icon and domain, then three buttons: « Expand this pane », « More actions » and « Close this pane ». The buttons stay visible in the active pane and show under the pointer in the other one. Clicking the domain still lets you edit the address.
+- No feature was removed: Back, Forward and the pages behind them, Reload, Edit Address, Annotate, All Notes, Page translation, Page contrast, Site info and settings, the extensions and Actual Size are in « More actions », with the options of the split view.
+- **Split view in the light appearance**: the strip over each pane is now light, like the rest of the window.
+- **Theme editor**: the window is one flat colour, so the gradient settings are gone (second and third colours, harmony, direction, strength). Themes you saved keep their data and still export the same.
+- **Imported themes**: a theme pasted or imported from a file whose colour is hard to read now says once that it was adjusted to stay readable.
+- **The twenty ready themes**: each one now gives its background and its accent to the roles of the redrawn interface, and the backgrounds stay those of the palette.
+- **Contrast of the themes**: every text, focus ring and outline a theme draws is held to the contrast of the design (4.5:1 for a text, 3:1 for a focus ring or an outline): a colour that did not read is moved, the least that is needed.
+- **Address field**: the address is now a field aligned to the left, with a padlock for a page that came over https and a warning for one that did not, the zoom and the copy button at its end, and “Private browsing” with a mask before the address of a private page.
+- **Command bar**: a row of filters (All, Tabs, Bookmarks, History, Actions) that ⇥ walks through, a foot of three reminders at most, and the preview only for a calculation or a page.
+- **Spaces and empty searches in the command bar**: the name of a space shows only on a tab of another space, and a sentence comes under a search that no tab, bookmark or page of the history answers.
+- **Toolbar**: the row of page buttons between the address and « Extensions » is gone (Tweak, Share, Annotate, All Notes, Translate, page contrast, split view). Each action is now a tile at the top of the shield's panel (« Info and settings for the site »); the shortcuts and the menu entries are unchanged.
+- **Pinned extensions in the toolbar**: their icons now stand after a rule, just before « Extensions », and an extension with no icon shows its first letter on a tile in the accent colour instead of a grey square.
+- **Toolbar**: buttons are 28 px with the icons of the new family. “Reload” becomes “Stop loading” while the page loads.
+- **Window opacity**: the sidebar opacity now goes from 85 % to 100 % (it went down to 40 %). Below 85 % the text contrast depended too much on the desktop behind the window. A saved lower value is brought back to 85 %; the window stays opaque unless a material is chosen.
+- **One site per imported Tweak**: a Tweak file that targets every site (`*`), a wildcard (`*.example.com`) or several sites is now refused with a clear sentence, and the import sheet names the one site the Tweak changes.
+- **Global shortcuts on Wayland**: on Linux under Wayland, the settings of the mini window and annotation shortcuts, the annotation bar and the window-share controls now say that the shortcut may have no effect. Not tried on a real Wayland desktop.
+- **Plainer English labels**: “Appearance asked of websites” is now “Appearance websites see”, “Enable Tweaks” is now “Turn on Tweaks”, and a disabled extension shows “(off)” in the problem report.
+- **Space name in the list of windows**: the Window menu, “Move to Window” and the window titles the system lists now read “Space — title”, except for private, guest and locked windows.
+- **Interface font on Windows and Linux**: the screens not yet moved to the new interface also take Segoe UI Variable on Windows, and Cantarell or Noto Sans on Linux, like the others.
+- **Menu button on Windows**: the « ≡ » button now starts the sidebar while the sidebar is on screen; it moves to the toolbar when the sidebar is hidden or folded into its column of icons.
+
+### Removed
+
+- **Memory gauge**: the grey ring after Downloads and its panel are gone, with their setting in Settings; a saved file that still holds the setting loads without it.
+- **Buttons of the command bar**: « Notifications », “Copy”, “Paste” and “Shortcuts” are gone from the bar; “Recent Notifications” is still an action you can type, and the field copies and pastes with the keys of the system.
+
+### Fixed
+
+- **Red buttons on hover**: the text of a quiet destructive button now reaches 4.5:1 when the pointer is over it, in the light scheme as in the dark one.
+- **Menus of the rows by keyboard**: the Menu key and Shift+F10 now open the menu of a tab, a split-view tab, a folder, a favourite, a space, a tab of the grid and a download, as a right click does.
+- **Fields and switches you can see**: the outline of a field and the track of a switch that is off now reach 3:1 against what is around them, in the light and the dark scheme (Settings, panels, translation, site data, Tweaks).
+- **Automatic reload on a tab**: the countdown digits are no longer dimmed, and the button is named with the time left, not only with its action.
+- **Live folders by keyboard**: when no tab is on screen, Tab now reaches the first item of a live folder.
+- **Colour lightness by keyboard**: the theme editor has a Lightness slider next to Saturation, over the same range as the colour pad.
+- **Larger interface**: above 125 %, the 16 px icons are drawn at 20 px.
+- **Tab whose call is in the mini window**: the wording is the design's, and the two buttons keep their look on hover.
+- **Capture of a whole page**: a page that scrolls inside a block is now captured from the top of that block, with what only loads once it is in view.
+- **Command bar centred on the page**: the bar now sits in the middle of the page area, not of the whole window, whether the sidebar is open, closed or at the right.
+- **Command bar**: the « Private » button is drawn with its glasses again on a narrow card; it was an empty grey square. It is still named « Private » for a screen reader.
+- **Command bar over a private tab**: when you click the address of a private tab, the “Private” button of the bar now shows as on, so you can tell the tab is private. It used to open unchecked.
+- **Command bar text size**: with the width set as a share of the window, the text and the lines now follow the “Size” setting (S to XXL) instead of growing with the width of the window.
+- **Discover Lucium fits the window**: the panel no longer goes past the bottom edge, its « Try it » and « Adjust » buttons have the same size, and the steps of the path line up with their boxes.
+- **Downloads with several windows**: the box that asks where to save a file, or whether to keep one that can run, now opens on the window of the page that started the download.
+- **Extension sign-in and password manager**: `chrome.identity.getAuthToken` and the other account calls now answer with a clear error (Lucium has no browser account) instead of a crash, and an extension that tries to turn off the password manager is told plainly that it cannot.
+- **Extension keywords**: with the setting on, what you type after the keyword of an extension is no longer sent to the search engine for suggestions.
+- **Extension proxy warning**: it now says that the private tabs, private windows and containers are those of the profile, and that the address kept is your IP address.
+- **Mute from a favorite**: “Mute” in the menu of a favorite tile now works while the favorite has a page open, and turns into “Unmute” once it is muted.
+- **File library in a narrow window**: file names are shown in full, the size sits under them and the note at the foot of the list is short.
+- **Find in page**: the blue rectangle that still showed around the search field inside the rounded pill is gone. A general keyboard-focus rule was drawing it on the field itself; now only the pill shows the focus, and forced-colours mode keeps its outline.
+- **First-launch guide**: the guide, the welcome or the news of an update could sometimes never open at launch.
+- **High contrast**: the active favorite, the current split view line, the current profile, the selected card and the focus rings stay visible.
+- **Counts and errors in your language**: the engine log and the visible tabs now say “1 line” and “1 tab” instead of “1 lines”, and the refusal of an extension that asks for the history while that switch is off is written in the language of the interface.
+- **Tooltips of icon buttons**: outside the Settings and the bars, the tooltip of an icon button now says what a screen reader reads, followed at most by its shortcut: the note to delete, the tab to archive or close, the Space to move, the colour of a theme and its code.
+- **Tooltips of the toolbar and the mini window**: Back, Forward, Reload, Annotate the page, Page Contrast, Page translation, the Spaces dots, the copy of the address and the folding of the Spaces list now show the name a screen reader says, and the shortcut after it.
+- **Intel Mac package**: the application for Intel Macs no longer carries a component meant for Apple silicon.
+- **Synchronisation on iPhone and iPad**: when it changes the profile of a Space, its open tabs reload with the cookies of the new profile, no longer with those of the old one.
+- **Leaving a site**: in English, the button that leaves a page asking for confirmation now says “Leave” instead of “Quit”.
+- **Local Network request on a Mac**: macOS now shows the sentence in French, English or Spanish, following the language of the Mac, instead of French only.
+- **Mini window**: three texts that called it a “small window” now use its name.
+- **Mobile preview on a zoomed page**: the note and the button that leave the preview stay beside the phone instead of going under it.
+- **The right words on Windows and Linux**: on Windows, the menu of a download now says “Move to Recycle Bin”. On Windows and Linux, the synchronization message no longer speaks of a keychain.
+- **Mobile preview in a split view**: each pane in preview now shows its note and the button that leaves the preview, when there is room beside the phone.
+- **Popups**: the help line of « Sites that no longer answer » keeps its margin, the confirmation and the rename of a tweak in the site panel are drawn, and the two buttons of the share palette wrap instead of overflowing its 280 px.
+- **Extension keywords over a private tab**: what is typed after a keyword is no longer sent to the extension with ↩ while a private tab is on screen, and the command bar no longer offers that line there.
+- **Private browsing**: an address from a private window or tab no longer opens in a normal mini window.
+- **Proxy banner**: the line "Proxy: … Stop" above the space button is centred in its row and aligned on the margins of the foot of the sidebar, with "Stop" and the fold button keeping a target of 24 px.
+- **Accessibility of the new interface**: with « Increase contrast » the lines and the faintest text of the new components take the stronger values and the focus ring gets thicker; with « Reduce motion » menus, sheets and messages fade in without moving.
+- **High contrast**: menus, sheets, dialogues, switches and the chosen states keep an edge or a mark.
+- **Glass window**: switching on « Reduce transparency » or « Increase contrast » in Lucium's own accessibility settings makes the window opaque, whatever material and opacity are chosen.
+- **Large interface sizes**: the header and foot of sheets, dialogues and popovers wrap instead of being cut.
+- **Screen readers**: the button that stops an extension from capturing a tab's sound now has the same name and tooltip, and says who is capturing in its description.
+- **Search fields in panels**: the second blue rectangle around the text in the rounded search field (Read later, Cookies, Shortcuts, Features) is gone. Only the rounded field now shows the focus, and its outline stays in forced-colours mode.
+- **Easier to see fields in Settings**: the text fields of Settings now have the white fill of the other fields, where their outline stands out better in light mode.
+- **Live preview of the Settings**: the window in the card now follows the size of the interface, the border, the opacity and the hairline of the window, and the command bar card (its size, shape and width in percent), not only the sidebar, the toolbar and the theme.
+- **Sheets opened from Settings**: the « Lock phrase » sheet and the confirmation boxes are now drawn above the page: the rows of Settings no longer show through them, and the page behind is dimmed.
+- **Settings window size**: on a large screen the Settings window is no longer enlarged by « Automatic » in « Window and panel size »; it stays at 100% unless you choose a size for the screen.
+- **Sheets and dialogs centred on the page**: confirmations, sheets and questions now sit in the middle of the page area, not of the whole window, whether the sidebar is open, closed or at the right.
+- **Shield panel and Settings**: the tiles of the panel are all the same height (« Find in Page » no longer makes its row taller), and the width slider of the command bar reads « Auto » so the row no longer shifts when « Reset » appears.
+- **Sidebar over a picture or a video**: the picture shows sharp, as before the redesign. No automatic veil, no blur and no dark fade over it any more; a veil you set yourself in the Fond panel is kept. The buttons of a video lost their blur too.
+- **High contrast in the sidebar**: under the pointer, the name of a favourite and the number of links of a folder now read at 4.5:1 on every space colour, Sand and Pink in the dark appearance included.
+- **Menus of the sidebar from the keyboard**: the menu of « Today », of « New Tab » and of the buttons at the foot of the sidebar now opens with the Menu key and Shift+F10, as the right click does.
+- **Open folder in the sidebar**: an open folder no longer sits in a grey panel; its tabs are back on the ground of the sidebar, indented 16 px, as before.
+- **Site information on a small screen**: the panel no longer goes past the bottom of the window; its list scrolls and its foot stays in view.
+- **“Space” in English**: the Spaces of Lucium now take a capital everywhere in the interface.
+- **Split view bar**: the command bar opened for the second pane of a split view is now centred like the other bars, instead of sitting against the right edge of the window.
+- **Split view and mini window, contrast**: the text of the chosen share stays readable, the focus ring of the mini window takes the accent of the space, “Open in window” deepens on hover.
+- **Split view with a pinned tab or a tab of another space**: picking one in the right-pane list now opens a copy of its page in the current space, beside the page on screen, and leaves the original where it is. A page that cannot be split now says so.
+- **Submenus of the menus**: « Split view with… », « Move to the space », « Move to the window » and the others now open beside their line, at the left when the right has no room, instead of under the menu.
+- **Toolbar, the address field**: the field now fills the row between the buttons on the left and the ones on the right, with a margin on each side; it can no longer cover a button.
+- **Toolbar colour**: the address bar keeps the colour of your Lucium theme and no longer turns white or black with the page you visit (its declared theme colour). The same colour holds in the light, dark and forced schemes, and the text stays readable.
+- **Shortcuts in the toolbar tooltips on Windows and Linux**: the tooltips now say the shortcut of their command, in words after the text (“Reload this page (Ctrl+R)”), as they do on macOS with keys. Nothing changes on macOS.
+- **Translucent window**: the window is drawn opaque when macOS has « Reduce transparency » or « Increase contrast » on, whatever the setting of the application.
+- **Notifications on Windows**: Lucium now tells Windows which application it is, with the identifier of its installed shortcuts, so that its notifications are attached to it.
+
+### Security
+
+- **Locked spaces**: the tabs of a locked space no longer give the blocked addresses or their count.
+- **Remote desktop files and Python archives**: `.rdp`, `.pyz` and `.pyzw` downloads are now treated as files that can run, so they are never opened by a remembered application or without being saved first.
+- **Space backgrounds**: an image is accepted only when its content matches its type. A file renamed with the wrong extension (a PNG named `.jpg`, for example) is now refused.
+- **Downloads on Windows**: the engine already marked a downloaded file as coming from the Internet; Lucium now replaces that mark with one that holds no full address (at most the name of the site, none for a private window), and puts it on while the file is still downloading.
+
+### Known limitations
+
+- **Generic time zone and language**: a service worker with no page of its site reads your real values; when the page that held them goes, its process reads them again for a short moment; an extension that debugs the page takes them from its frames. Measured on macOS only.
+
 ## [1.1.20] - 2026-12-12
 
 Copy an address from the command bar, drag a download or a capture out of Lucium, and keep the full address and four tools under the sites you develop. Extensions list their suggestions in the command bar, and the import now brings the spaces of a Gecko-based browser too. Also new: copy, paste and right click given back to a site, a site muted for good, an offline copy in “Read later”, a mobile preview, a file library, and a page opened in another browser.
