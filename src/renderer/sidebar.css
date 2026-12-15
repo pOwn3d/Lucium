@@ -151,11 +151,11 @@
 }
 .sidebar .tab:hover { background: var(--tile-hover); }
 .sidebar .tab.active { background: var(--row-active); }
-/* A pinned tab on screen is raised, not washed: the surface of the theme, a ring and a soft shadow, the title in semi-bold. The tabs of Today keep the wash above.
-   Its inks are those of that surface (the roles of the space are measured on the background of the space, not on this one). */
-.sidebar .tab.pinned.active:not(.private-tab) {
+/* Every tab on screen, pinned or of Today, is raised, not washed (spec § 5.2): the relief ground, a 1 px ring and the small shadow, the title in semi-bold.
+   Its inks are those of that ground (the roles of the space are measured on the background of the space, not on this one). */
+.sidebar .tab.active:not(.private-tab) {
   --sb-text: var(--text); --text-on-space: var(--text); --sb-dim: var(--text-2); --sb-glyph: var(--text-2);
-  background: var(--surface); box-shadow: inset 0 0 0 1px var(--text-on-space-2), var(--shadow-s); font-weight: var(--w-semibold);
+  background: var(--surface-relief); box-shadow: inset 0 0 0 1px var(--text-on-space-2), var(--ombre-petite); font-weight: var(--w-semibold);
 }
 /* A tab that is asleep (spec § 5.2): its icon is at 55 % and wears a moon (`.tab-moon`), its title keeps the colour of any title: the moon and its bubble
    say it sleeps, a faded title read as a disabled row. The title is the ink measured for the awake ones (sleep-contrast.test.ts), at rest and under the pointer. */

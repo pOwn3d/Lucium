@@ -150,20 +150,27 @@ describe('the sheet of the sidebar', () => {
     expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-title:focus-visible'), 'outline-offset')).toBe('-2px')
   })
 
-  it('raises a pinned tab on screen: the surface, a ring of the secondary text, the soft shadow, semi-bold; the wash of the tabs of Today stays', () => {
-    const relief = ruleOf(sidebarCss, '.sidebar .tab.pinned.active:not(.private-tab)')
-    expect(valueOf(relief, 'background')).toBe('var(--surface)')
-    expect(valueOf(relief, 'box-shadow')).toBe('inset 0 0 0 1px var(--text-on-space-2), var(--shadow-s)')
+  it('raises every tab on screen, pinned or not: the relief ground, a ring of the secondary text, the small shadow, semi-bold', () => {
+    const relief = ruleOf(sidebarCss, '.sidebar .tab.active:not(.private-tab)')
+    expect(valueOf(relief, 'background')).toBe('var(--surface-relief)')
+    expect(valueOf(relief, 'box-shadow')).toBe('inset 0 0 0 1px var(--text-on-space-2), var(--ombre-petite)')
     expect(valueOf(relief, 'font-weight')).toBe('var(--w-semibold)')
-    expect(valueOf(ruleOf(sidebarCss, '.sidebar .tab.active'), 'background')).toBe('var(--row-active)')
+    expect(sidebarCss).not.toContain('.sidebar .tab.pinned.active')
   })
 
-  it('writes a raised tab in the inks of its surface, which read at 4.5:1 on it in both appearances (the roles of the space are measured on the space)', () => {
-    const relief = ruleOf(sidebarCss, '.sidebar .tab.pinned.active:not(.private-tab)')
+  it('gives the relief ground the surface in light and #3A3A60 in dark', () => {
+    for (const [scheme, expected] of [['light', '#ffffff'], ['dark', '#3a3a60']] as const) {
+      const values = tokenValues(tokensCss, { scheme, hue: 250 })
+      expect(colorOf(values, 'var(--surface-relief)', scheme)).toEqual(colorOf(values, expected, scheme))
+    }
+  })
+
+  it('writes a raised tab in the inks of its ground, which read at 4.5:1 on it in both appearances (the roles of the space are measured on the space)', () => {
+    const relief = ruleOf(sidebarCss, '.sidebar .tab.active:not(.private-tab)')
     expect([valueOf(relief, '--sb-text'), valueOf(relief, '--sb-dim'), valueOf(relief, '--sb-glyph')]).toEqual(['var(--text)', 'var(--text-2)', 'var(--text-2)'])
     for (const scheme of ['light', 'dark'] as const) {
       const values = tokenValues(tokensCss, { scheme, hue: 250 })
-      const ground = colorOf(values, 'var(--surface)', scheme)
+      const ground = colorOf(values, 'var(--surface-relief)', scheme)
       for (const ink of ['var(--text)', 'var(--text-2)']) expect(contrastRatio(colorOf(values, ink, scheme), ground), `${ink} ${scheme}`).toBeGreaterThanOrEqual(AA_TEXT)
     }
   })

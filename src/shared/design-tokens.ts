@@ -350,6 +350,8 @@ export const TOKEN_PAIRS: readonly TokenPair[] = [
   text('text', 'tile', 'row at rest', 'surface'),
   text('text', 'tile-hover', 'row on hover', 'surface'),
   text('text', 'tile-active', 'pressed or selected tile', 'surface'),
+  text('text', 'surface-relief', 'title of the tab on screen'),
+  text('text-2', 'surface-relief', 'icon and secondary text of the tab on screen'),
   text('text-2', 'surface', 'secondary text'),
   text('text-2', 'surface-2', 'secondary text on a window background'),
   text('text-2', 'surface-3', 'secondary text on a hovered button'),

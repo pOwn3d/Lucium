@@ -53,6 +53,8 @@
 
   /* ---- surfaces, lines and tiles ---- */
   --surface: light-dark(#ffffff, #1e2027);
+  /* The ground of the tab on screen (spec § 5.2, "relief"): the surface in light, a lifted indigo in dark. */
+  --surface-relief: light-dark(var(--surface), #3a3a60);
   --overlay: light-dark(rgb(255 255 255 / 0.92), rgb(30 32 39 / 0.94));
   --line: light-dark(rgb(20 24 40 / 0.1), rgb(255 255 255 / 0.1));
   --line-strong: light-dark(rgb(20 24 40 / 0.18), rgb(255 255 255 / 0.2));
