@@ -62,8 +62,8 @@ describe('the frame over the video', () => {
   it('draws a frame the width of the part a wide video shows, at the position of the space', () => {
     const frame = slider(afterMetadata({ x: 100, y: 50 }, MOVED).elements)!
     const style = frame.props['style'] as { width: string; height: string; left: string; top: string }
-    // 323 x 720 over 16:9: a quarter of the width, all of the height; at 100 the frame is against the right edge.
-    expect(parseFloat(style.width)).toBeCloseTo(25.2, 0)
+    // 280 x 720 (the default width of the sidebar) over 16:9: 280 / 1280 of the width, all of the height; at 100 the frame is against the right edge.
+    expect(parseFloat(style.width)).toBeCloseTo(21.875, 2)
     expect(style.height).toBe('100%')
     expect(parseFloat(style.left)).toBeCloseTo(100 - parseFloat(style.width), 3)
     expect(frame.props['aria-valuetext']).toBe(t('space-media.cadrage-valeur', { x: 100, y: 50 }))
@@ -86,7 +86,7 @@ describe('the frame over the video', () => {
 
   it('draws no frame for a video that has the shape of the sidebar: there is no part to choose', () => {
     expect(elementsOf(createElement(BackgroundFraming, { src: 'blob:fond', position: undefined, onChange: () => undefined })).length).toBeGreaterThan(0)
-    const { elements } = afterMetadata(undefined, { videoWidth: 323, videoHeight: 720 })
+    const { elements } = afterMetadata(undefined, { videoWidth: 280, videoHeight: 720 })
     expect(elements.some((el) => el.type === 'video' || el.props['role'] === 'slider')).toBe(false)
   })
 })
