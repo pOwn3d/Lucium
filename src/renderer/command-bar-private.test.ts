@@ -118,8 +118,42 @@ describe.each(PLATFORMS)('⇧⌘↩ on %s', (platform) => {
   })
 })
 
+/** A state whose tab on screen is private (what the address of that tab opens the bar over). */
+function overPrivateTab(): Partial<SidebarState> {
+  let n = 0
+  const ctx = { now: 1, newId: () => `p${++n}` }
+  const state = reduce(createInitialState(ctx), { type: 'tab/open', url: 'https://secret.test/', private: true }, ctx)
+  return { spaces: state.spaces, activeSpaceId: state.activeSpaceId, activeTabBySpace: state.activeTabBySpace, tabs: state.tabs }
+}
+
+describe('the bar opened from the address of a private tab', () => {
+  it('shows « Privé » pressed and says why, as the tab is private whatever was asked', async () => {
+    const c = await bar({ mode: 'current', initial: 'secret.test', more: overPrivateTab() })
+    const button = privateButton(c)!
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    expect(button.title).toBe(t('cmd.prive-onglet'))
+  })
+
+  it('leaves the bar as it was: the button does nothing, ↩ still goes to the tab on screen and the ordinary lines stay', async () => {
+    const c = await bar({ mode: 'current', initial: 'secret.test', more: overPrivateTab() })
+    await click(privateButton(c)!)
+    expect(privateButton(c)?.getAttribute('aria-pressed')).toBe('true')
+    expect(c.querySelector('.cb-strip-private')).toBeNull()
+    expect(said(c)).toBe('')
+    await key(c, 'Enter')
+    expect(submitUrl).toHaveBeenCalledWith('https://secret.test', 'current')
+  })
+
+  it('does not press the button over an ordinary tab, nor for a new tab opened over a private one', async () => {
+    expect(privateButton(await bar({ mode: 'current', initial: 'docs.test' }))?.getAttribute('aria-pressed')).toBe('false')
+    mounted?.unmount()
+    expect(privateButton(await bar({ mode: 'new', more: overPrivateTab() }))?.getAttribute('aria-pressed')).toBe('false')
+  })
+})
+
 describe('the mode « Privé »', () => {
-  const on = async (c: Element): Promise<void> => click(privateButton(c)!)
+  const on =async (c: Element): Promise<void> => click(privateButton(c)!)
 
   it('says it is on: strip, pressed button, name of the field, announcement; the focus is in the field', async () => {
     const c = await bar()

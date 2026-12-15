@@ -129,6 +129,8 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
   // Where private tabs are allowed, in a normal window. Not in a Mini-fenêtre (no such row) nor in the bar of a split view.
   const canPrivate = !little && mode !== 'split' && snapshot !== null && privateEntryButtons(snapshot.state.settings, snapshot.private === true).tab
   const privateOn = canPrivate && privateWanted
+  // The address of a private tab opened the bar: the button says the tab is private (the state is read from the tab, not from a switch of the bar).
+  const overPrivateTab = canPrivate && mode === 'current' && snapshot !== null && activeTab(snapshot.state)?.private === true
 
   useEffect(() => {
     setQuery(initial)
@@ -807,7 +809,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
               </button>
             ))}
           </div>
-          {canPrivate && <PrivateModeButton on={privateOn} onToggle={() => setPrivateMode(!privateOn)} keys={privatePress(platform)} />}
+          {canPrivate && <PrivateModeButton on={privateOn} onToggle={() => setPrivateMode(!privateOn)} keys={privatePress(platform)} tab={overPrivateTab} />}
           {/* What the bar says of what it just did: shown for a problem, said for the rest. */}
           <BarNotice notice={clip} />
         </div>

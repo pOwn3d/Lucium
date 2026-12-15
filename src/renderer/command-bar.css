@@ -109,6 +109,8 @@ body:is(.overlay, .little) .palette .cb-private {
 }
 body:is(.overlay, .little) .palette .cb-private:hover { background: var(--tile-hover); color: var(--text); }
 body:is(.overlay, .little) .palette .cb-private[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+/* Over a private tab the button only states a fact: no hover, no pointer. */
+body:is(.overlay, .little) .palette .cb-private[aria-disabled='true'] { cursor: default; }
 /* The row has one button more: it is tightened so that the genres keep one line on the wide card. Only where the button is. */
 body:is(.overlay, .little) .palette .cb-chips.has-private { column-gap: 6px; container-type: inline-size; }
 body:is(.overlay, .little) .palette .cb-chips.has-private .cb-genres { gap: 4px; }

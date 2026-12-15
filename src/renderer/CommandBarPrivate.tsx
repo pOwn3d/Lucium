@@ -3,10 +3,21 @@
 import { t } from '@shared/i18n'
 import { PrivateGlyph } from './sidebar-icons'
 
-/** `keys`: the keys that open the highlighted line in a private tab, as this system writes them. The foot says three reminders at most, so they are said here. */
-export function PrivateModeButton({ on, onToggle, keys }: { on: boolean; onToggle: () => void; keys?: string }) {
+/**
+ * `keys`: the keys that open the highlighted line in a private tab, as this system writes them. The foot says three reminders at most, so they are said here.
+ * `tab`: the bar is over the address of a private tab. The button then only says so (pressed, and nothing to switch: a page typed there stays in that private tab).
+ */
+export function PrivateModeButton({ on, onToggle, keys, tab = false }: { on: boolean; onToggle: () => void; keys?: string; tab?: boolean }) {
   return (
-    <button type="button" className="cb-private" aria-pressed={on} title={keys ? `${t('cmd.prive-aide')} (${keys})` : t('cmd.prive-aide')} onMouseDown={(e) => e.preventDefault()} onClick={onToggle}>
+    <button
+      type="button"
+      className="cb-private"
+      aria-pressed={tab || on}
+      aria-disabled={tab || undefined}
+      title={tab ? t('cmd.prive-onglet') : keys ? `${t('cmd.prive-aide')} (${keys})` : t('cmd.prive-aide')}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={tab ? undefined : onToggle}
+    >
       <PrivateGlyph size={14} />
       <span>{t('cmd.prive')}</span>
     </button>

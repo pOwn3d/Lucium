@@ -959,6 +959,7 @@ export const es: Record<MessageKey, string> = {
   'cmd.pied-parcourir': 'explorar',
   'cmd.prive': 'Privado',
   'cmd.prive-aide': 'Abrir en una pestaña privada lo que escribas',
+  'cmd.prive-onglet': 'Esta pestaña es privada: la página se abre aquí, en privado.',
   'cmd.prive-active': 'Modo privado activado: la página se abrirá en una pestaña privada.',
   'cmd.prive-desactive': 'Modo privado desactivado.',
   'cmd.prive-champ': 'Dirección o búsqueda, modo privado',

@@ -963,6 +963,7 @@ export const fr = {
   'cmd.pied-parcourir': 'parcourir',
   'cmd.prive': 'Privé',
   'cmd.prive-aide': 'Ouvrir dans un onglet privé ce que vous tapez',
+  'cmd.prive-onglet': 'Cet onglet est privé : la page s’ouvre ici, en privé.',
   'cmd.prive-active': 'Mode privé activé : la page s’ouvrira dans un onglet privé.',
   'cmd.prive-desactive': 'Mode privé désactivé.',
   'cmd.prive-champ': 'Adresse ou recherche, mode privé',

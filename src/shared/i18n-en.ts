@@ -959,6 +959,7 @@ export const en: Record<MessageKey, string> = {
   'cmd.pied-parcourir': 'browse',
   'cmd.prive': 'Private',
   'cmd.prive-aide': 'Open what you type in a private tab',
+  'cmd.prive-onglet': 'This tab is private: the page opens here, in private.',
   'cmd.prive-active': 'Private mode on: the page will open in a private tab.',
   'cmd.prive-desactive': 'Private mode off.',
   'cmd.prive-champ': 'Address or search, private mode',
