@@ -128,6 +128,11 @@
 /* The header, the foot and the foot of a dialogue or a popover may wrap: at a large size of the interface (150 %) the window is few CSS pixels wide, and a long
    title or three buttons must go to a second line rather than be cut (handoff § 16). The minimum heights keep the usual look. */
 .lu-sheet-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); min-height: 52px; padding: var(--e-2) var(--e-4); color: var(--texte-2); }
+/* The glyphs the interface draws as bare <svg> (the header glyph of a sheet or a bubble, the icons of an editor body) are lines, not fills: the rule that
+   .tk-panel gave them no longer reaches the shared surfaces. The QR code is a filled picture and keeps its own fill. */
+:is(.lu-sheet, .lu-popover) .tk-glyph svg, :is(.lu-sheet, .lu-popover).sh svg:not(:where(.qr-code)) { fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+/* What a sheet header says is being edited stays on one line: a long domain is cut with an ellipsis. */
+.lu-sheet-head .lu-counter { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lu-sheet-head h2 { font-size: var(--t-dialogue); font-weight: var(--g-fort); color: var(--texte); }
 .lu-sheet-tools { display: flex; align-items: center; gap: var(--e-2); margin-left: auto; }
 .lu-sheet-filters { margin: 10px var(--e-4); }

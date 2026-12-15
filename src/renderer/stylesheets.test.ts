@@ -306,6 +306,18 @@ describe('the sheets of the new interface (ui/)', () => {
     }
   })
 
+  it('draw the bare glyphs of the shared sheets and bubbles as lines, but leave the QR code filled (carte 1751)', () => {
+    const sheet = uiSheets['./ui/ui.css']!
+    const rule = [...code(sheet).matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((r) => /\.tk-glyph svg/.test(r[1]!) && /\.sh svg/.test(r[1]!))
+    expect(rule, 'a stroke rule for the glyphs of .lu-sheet and .lu-popover').toBeDefined()
+    expect(rule![1]).toMatch(/\.lu-sheet/)
+    expect(rule![1]).toMatch(/\.lu-popover/)
+    expect(rule![1]).toMatch(/:not\(:where\(\.qr-code\)\)/)
+    expect(rule![2]).toMatch(/fill:\s*none/)
+    expect(rule![2]).toMatch(/stroke:\s*currentColor/)
+    expect(rule![2]).toMatch(/stroke-width:\s*var\(--icon-stroke\)/)
+  })
+
   it('speak the new names only: an old one would keep a colour of the old interface', () => {
     const old = /var\(--(?:text|muted|hover|active|line|line-strong|tile|tile-hover|tile-active|overlay|scrim|surface-3|on-accent|accent-soft|accent-text|ok|warn|shadow|shadow-s|dur|font|hue)\b/
     for (const [name, sheet] of drawing) expect(old.exec(code(sheet))?.[0], name).toBeUndefined()

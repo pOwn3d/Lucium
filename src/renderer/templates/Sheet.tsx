@@ -10,7 +10,7 @@
 // With an `anchor` (the element that opened it, in window coordinates) the sheet is a bubble hung from that element (AnchoredBubble.tsx);
 // without one it is the centred sheet.
 //
-// What it does for every editor: Escape and "Annuler" leave it, Return in a field submits it, Tab stays inside it, the focus goes to the first field
+// What it does for every editor: Escape and "Annuler" leave it, Return in a field submits it, the focus goes to the first field
 // (or to `data-autofocus`) when it opens and back to what had it when it leaves. It is a form: the main button is its submit button.
 
 import { useId, type FormEvent, type ReactNode } from 'react'
