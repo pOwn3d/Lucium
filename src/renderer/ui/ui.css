@@ -75,7 +75,7 @@
 .lu-menu { position: relative; min-width: 220px; max-width: 320px; max-height: 100vh; overflow-y: auto; padding: 5px; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
 .lu-menu.nested { margin-top: var(--e-1); }
 .lu-menu-row { display: flex; align-items: center; gap: var(--e-2); height: var(--ligne-menu); padding: 0 10px; border-radius: var(--r-petit); cursor: default; white-space: nowrap; }
-.lu .lu-menu-row:focus { outline: 0; background: var(--accent); color: var(--sur-accent); }
+.lu .lu-menu-row:focus, .lu .lu-menu-row.active { outline: 0; background: var(--accent); color: var(--sur-accent); }
 .lu-menu-row.danger { color: var(--danger); }
 .lu .lu-menu-row.danger:focus { background: var(--danger); color: var(--sur-danger); }
 .lu-menu-mark { display: inline-flex; flex: none; width: var(--icone); }
@@ -84,6 +84,23 @@
 .lu-menu-shortcut { font-size: var(--t-aide); color: var(--texte-3); }
 .lu-menu-row:focus .lu-menu-shortcut { color: inherit; }
 .lu-menu-sep { height: 1px; margin: var(--e-1) var(--e-2); background: var(--ligne); }
+
+/* 8.3 Drop-down (Select.tsx): a button of 28 px that shows the value, and under it (above it when the room is short) the list drawn as the menu of 4.5. */
+.lu-select { position: relative; display: inline-flex; min-width: 0; max-width: 100%; vertical-align: middle; }
+.lu-select-btn { display: inline-flex; align-items: center; gap: var(--e-2); min-width: 0; max-width: 340px; height: 28px; padding: 0 var(--e-2) 0 var(--e-3); border: 0; border-radius: var(--r-moyen); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); color: var(--texte); font-weight: 500; text-align: left; white-space: nowrap; cursor: pointer; transition: background-color var(--duree-courte) var(--courbe); }
+.lu-select-btn:hover { background-image: linear-gradient(var(--survol), var(--survol)); }
+.lu-select-btn:active { background-image: linear-gradient(var(--presse), var(--presse)); }
+.lu-select-btn > .lu-icon:last-child { color: var(--texte-2); }
+.lu-select-btn[aria-disabled='true'] { opacity: 0.45; cursor: default; background-image: none; }
+.lu-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lu-select-list { position: absolute; z-index: 20; top: calc(100% + var(--e-1)); left: 0; width: max-content; min-width: max(220px, 100%); }
+.lu-select-list.above { top: auto; bottom: calc(100% + var(--e-1)); }
+.lu-select-list.end { left: auto; right: 0; }
+.lu-select-list .lu-menu-row { cursor: pointer; }
+/* A button that opens a menu of actions (MenuButton.tsx): the menu of 4.5 under it, or above it in the foot of a sheet. */
+.lu-menu-button { position: relative; display: inline-flex; }
+.lu-menu-button > .lu-menu { position: absolute; z-index: 20; top: calc(100% + var(--e-1)); left: 0; }
+.lu-menu-button.above > .lu-menu { top: auto; bottom: calc(100% + var(--e-1)); }
 @keyframes lu-appear { from { opacity: 0; transform: translateY(-4px); } }
 
 /* 4.6 Sheet, 4.8 Dialogue */
