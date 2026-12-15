@@ -13,6 +13,7 @@ import type { SidebarState } from '@shared/model'
 import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
 import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchFollowUp, firstLaunchRequest, runFirstLaunchImport } from './first-launch'
 import { Button, Segmented, Switch } from './ui/controls'
+import { Select } from './ui/Select'
 import { Sheet } from './ui/surfaces'
 
 const hooks = vi.hoisted(() => ({ active: false, slots: [] as unknown[], cursor: 0 }))
@@ -218,6 +219,23 @@ describe('the sheet', () => {
     // The answer of the import is shown, and the sheet stays open until « Terminé ».
     expect(markupOf()).toContain(DONE.message)
     expect(calls.closed).toBe(0)
+  })
+
+  it('imports the profile chosen in the drop-down of the browser, named by its visible label', async () => {
+    draw()
+    await settle()
+    radioOf('Google Chrome')()
+    const menu = draw().find((element) => element.type === Select)!
+    expect(menu.props['labelledBy']).toBe('first-launch-profile-label')
+    expect(menu.props['value']).toBe('Default')
+    expect((menu.props['options'] as Array<{ value: string; label: string }>).map((option) => [option.value, option.label])).toEqual([['Default', 'Personne 1'], ['Profile 1', 'Travail']])
+    ;(menu.props['onChange'] as (value: string) => void)('Profile 1')
+    expect(draw().find((element) => element.type === Select)!.props['value']).toBe('Profile 1')
+    button(t('first-launch.suivant'))()
+    button(t('first-launch.suivant'))()
+    await button(t('first-launch.importer-et-commencer'))()
+    await settle()
+    expect(calls.previews).toEqual([{ source: 'chrome', profile: 'Profile 1', categories: ['bookmarks', 'history'] }])
   })
 
   it('without a browser chosen, records the choices and closes, importing nothing', async () => {

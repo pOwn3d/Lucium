@@ -3,7 +3,7 @@
 
 import { act, createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mount, type Mounted } from './dom.test-support'
+import { choose, dropDownIn, mount, type Mounted } from './dom.test-support'
 import { WhatsNewView } from './WhatsNewSheet'
 
 vi.mock('./api', () => ({ api: () => ({}), useSnapshot: () => null }))
@@ -53,15 +53,12 @@ describe('the headings of the sheet of the news', () => {
     expect(shown()).toEqual(['One'])
   })
 
-  it('are a drop-down beyond five, which shows the changes of the heading it is set on', () => {
+  it('are a drop-down beyond five, which shows the changes of the heading it is set on', async () => {
     const many = ['added', 'changed', 'deprecated', 'removed', 'fixed', 'security'].map((kind, index) => ({ kind: kind as 'added', name: kind, points: [{ title: `Point ${index}`, text: '' }] }))
     mounted = mount(createElement(WhatsNewView, { sheet: { ...sheet, sections: many }, onClose: noop, onNever: noop }))
-    const select = mounted.container.querySelector<HTMLSelectElement>('select.news-select')!
-    expect(select.options).toHaveLength(6)
-    act(() => {
-      select.value = '3'
-      select.dispatchEvent(new window.Event('change', { bubbles: true }))
-    })
+    const headings = dropDownIn(mounted.container, 'Rubriques')
+    expect(document.getElementById(headings.getAttribute('aria-controls')!)!.querySelectorAll('[role="option"]')).toHaveLength(6)
+    await choose(mounted.container, 'Rubriques', 3)
     expect([...mounted.container.querySelectorAll('.news-points b')].map((one) => one.textContent)).toEqual(['Point 3'])
   })
 })

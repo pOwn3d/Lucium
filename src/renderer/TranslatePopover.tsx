@@ -5,6 +5,7 @@
 // so the popover follows a translation that ends while it is open.
 
 import { useId, useRef, useState } from 'react'
+import { MenuButton } from './ui/MenuButton'
 import { getLanguage, t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { PlusAnchor } from '@shared/plus-menu'
@@ -115,21 +116,9 @@ export function TranslatePopover({ anchor }: { anchor: PlusAnchor }) {
           </label>
         )}
         {model.offer && (
-          <select
-            className="tk-field tp-other"
-            aria-label={t('translate.quick-other-label')}
-            value=""
-            onChange={(e) => {
-              if (e.target.value !== '') void ask({ action: 'quick', to: e.target.value })
-            }}
-          >
-            <option value="">{t('translate.quick-other')}</option>
-            {model.others.map((code) => (
-              <option key={code} value={code}>
-                {languageName(code)}
-              </option>
-            ))}
-          </select>
+          <MenuButton className="tp-other" label={t('translate.quick-other-label')} entries={model.others.map((code) => ({ id: code, label: languageName(code) }))} onChoose={(code) => void ask({ action: 'quick', to: code })}>
+            {t('translate.quick-other')}
+          </MenuButton>
         )}
         <button type="button" className="tk-btn quiet tp-more" onClick={() => api().openOverlay({ panel: 'translate' })}>
           {t('translate.quick-more')}

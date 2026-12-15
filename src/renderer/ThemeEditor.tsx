@@ -23,6 +23,7 @@ import { useFirstKnown } from './first-known'
 import { SidebarThumb } from './SidebarThumb'
 import { SpaceMark } from './SpaceMark'
 import { SpaceMediaPanel } from './SpaceMediaPanel'
+import { Select } from './ui/Select'
 import './templates/primitives.css'
 import './theme-editor.css'
 import { useSystemDark } from './system-dark'
@@ -469,16 +470,11 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
           {t('theme-editor.intensite')}
           <input type="range" min={0} max={100} value={Math.round(theme.intensity * 100)} aria-label={t('theme-editor.intensite')} onChange={(event) => change({ intensity: Number(event.target.value) / 100 })} />
         </label>
-        <label>
+        {/* A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list. */}
+        <div className="tp-field">
           {t('theme-panel.texture')}
-          <select className="tk-field" value={theme.overlay} aria-label={t('theme-panel.texture')} onChange={(event) => change(overlayPatch(theme, event.target.value as Overlay))}>
-            {OVERLAYS.map((overlay) => (
-              <option key={overlay} value={overlay}>
-                {OVERLAY_LABELS[overlay]}
-              </option>
-            ))}
-          </select>
-        </label>
+          <Select<Overlay> label={t('theme-panel.texture')} value={theme.overlay} onChange={(overlay) => change(overlayPatch(theme, overlay))} options={OVERLAYS.map((overlay) => ({ value: overlay, label: OVERLAY_LABELS[overlay] }))} />
+        </div>
       </div>
 
       <details className="theme-advanced">

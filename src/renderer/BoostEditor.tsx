@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
+import { MenuButton } from './ui/MenuButton'
 import {
   BOOST_FONTS,
   boostIsModified,
@@ -910,22 +911,18 @@ export function CodeView({ view, draft, savedJs, previewNote, onView, onEdit, on
           </svg>
         </button>
         {view === 'css' && (
-          <select
+          <MenuButton
             className="bx-presets"
-            aria-label={t('boost-editor.prereglages')}
-            value=""
-            onChange={(e) => {
-              const preset = SAMPLE_PRESETS.find((p) => p.label === e.target.value)
+            label={t('boost-editor.prereglages')}
+            above
+            entries={SAMPLE_PRESETS.map((p) => ({ id: p.label, label: p.label }))}
+            onChoose={(id) => {
+              const preset = SAMPLE_PRESETS.find((p) => p.label === id)
               if (preset) onEdit((d) => ({ css: d.css.trim() ? `${d.css}\n${preset.css}` : preset.css }), 'preset')
             }}
           >
-            <option value="">{t('boost-editor.prereglages-2')}</option>
-            {SAMPLE_PRESETS.map((p) => (
-              <option key={p.label} value={p.label}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+            {t('boost-editor.prereglages-2')}
+          </MenuButton>
         )}
       </footer>
     </>

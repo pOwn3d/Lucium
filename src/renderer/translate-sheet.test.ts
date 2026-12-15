@@ -63,8 +63,12 @@ describe('the sheet « Traduire cette page »', () => {
     const container = await panel(VIEW)
     expect(container.querySelector('[role="dialog"][aria-modal="true"][data-width="300"]')).not.toBeNull()
     expect(container.querySelector('h2')?.textContent).toBe(t('translate.title'))
-    expect(container.querySelector<HTMLSelectElement>('#translate-from')!.value).toBe('fr')
-    expect(container.querySelector<HTMLSelectElement>('#translate-to')!.value).toBe('en')
+    // The two menus are drop-downs (ui/Select.tsx): each button keeps the id its label points to, and is named by that label.
+    for (const [id, language] of [['translate-from', 'fr'], ['translate-to', 'en']] as const) {
+      const menu = container.querySelector<HTMLButtonElement>(`[role="combobox"]#${id}`)!
+      expect(menu.getAttribute('data-value')).toBe(language)
+      expect(container.querySelector(`#${menu.getAttribute('aria-labelledby')}`)?.getAttribute('for')).toBe(id)
+    }
     expect(container.textContent).toContain(t('translate.detected', { language: 'français' }))
     expect(button(container, t('translate.translate')).className).toContain('primary')
     expect(button(container, t('confirm-box.annuler')).className).not.toContain('primary')
@@ -78,6 +82,16 @@ describe('the sheet « Traduire cette page »', () => {
     expect(asked).toContainEqual({ action: 'run', from: 'fr', to: 'en' })
     await click(button(container, t('confirm-box.annuler')))
     expect(closed).toBe(1)
+  })
+
+  it('translates into the language chosen in the drop-down of the target', async () => {
+    const container = await panel(VIEW)
+    const menu = container.querySelector<HTMLButtonElement>('#translate-to')!
+    await click(menu)
+    await click(container.ownerDocument.getElementById(menu.getAttribute('aria-controls')!)!.querySelector<HTMLElement>('[role="option"][data-value="de"]')!)
+    expect(menu.getAttribute('data-value')).toBe('de')
+    await click(button(container, t('translate.translate')))
+    expect(asked).toContainEqual({ action: 'run', from: 'fr', to: 'de' })
   })
 
   it('says why and offers the settings of the system as the main button when the system lacks the pair, « Traduire » staying a secondary one', async () => {

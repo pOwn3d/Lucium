@@ -3,6 +3,7 @@ import { canRunImport, canUndoImport, categoryLabel, defaultCategories, isImport
 import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
 import { api } from './api'
 import { holdOverlay } from './overlay-hold'
+import { Select } from './ui/Select'
 import './import-sheet.css'
 
 /**
@@ -124,16 +125,11 @@ export function ImportSheet() {
       {source && (
         <div className="import-options">
           {source.profiles.length > 1 && (
-            <label className="import-profile">
-              <span>{t('import-sheet.profil')}</span>
-              <select className="field" value={profile} disabled={busy} onChange={(e) => changeProfile(e.target.value)}>
-                {source.profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            // A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list.
+            <div className="import-profile">
+              <span id="import-profile-label">{t('import-sheet.profil')}</span>
+              <Select labelledBy="import-profile-label" value={profile ?? source.profiles[0]?.id ?? ''} disabled={busy} onChange={changeProfile} options={source.profiles.map((p) => ({ value: p.id, label: p.name }))} />
+            </div>
           )}
           {source.categories.map((category) => (
             <label key={category} className="import-category">

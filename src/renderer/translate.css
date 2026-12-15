@@ -1,7 +1,8 @@
 /* The panel "Traduire cette page" (TranslatePanel.tsx): the sheet of ui/surfaces.tsx at 300 px (§ 13); this draws its body. Tokens only. */
 .tr-field { display: flex; flex-direction: column; gap: var(--e-1); }
 .tr-field label { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
-.tr-select { width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); font: inherit; }
+/* The language drop-downs fill the column, as the native fields did. */
+.tr-field .lu-select-btn { width: 100%; }
 .tr-message { min-height: 1.2em; }
 .tr-message:empty { display: none; }
 /* The other engine and the models, folded: the summary is a line of the sheet, the content keeps the small type of the help. */
@@ -35,7 +36,7 @@
 }
 .translate-pop input[type='checkbox'][role='switch']:checked { background: var(--accent); }
 .translate-pop input[type='checkbox'][role='switch']:checked::after { background: var(--on-accent); transform: translateX(13px); }
-.translate-pop .tp-other { width: 100%; }
+.translate-pop .tp-other, .translate-pop .tp-other > .lu-btn { width: 100%; }
 .translate-pop .tp-more { justify-self: start; padding: 0 var(--sp-2); }
 @media (prefers-reduced-motion: reduce) {
   .translate-pop input[type='checkbox'][role='switch'], .translate-pop input[type='checkbox'][role='switch']::after { transition: none; }

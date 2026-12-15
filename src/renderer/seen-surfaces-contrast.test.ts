@@ -123,7 +123,6 @@ const CARD_PARTS: readonly CardPart[] = [
   { name: 'bin of a Tweak under the pointer or the focus', css: sitePanelCss, selector: scc('.scc-boost-action.scc-delete:hover'), min: AA_CONTROL, grounds: ['card', '--tile'] },
   { name: 'glyph of a setting that is off', css: sitePanelCss, selector: scc('.scc-badge'), min: AA_CONTROL, grounds: ['--tile-active'] },
   { name: 'link that forgets a permission', css: sitePanelCss, selector: scc('.scc-perm-forget'), min: AA_TEXT, grounds: ['card'] },
-  { name: 'choice of a permission', css: sitePanelCss, selector: scc('.scc-perm-choice'), min: AA_TEXT, grounds: ['--tile'] },
   { name: 'connection', css: sitePanelCss, selector: scc('.scc-secure'), min: AA_TEXT, grounds: ['--tile'] },
   { name: 'status of a download', css: popoversCss, selector: '.dlpop .dlpop-status', min: AA_TEXT, grounds: ['card', '--tile'] },
   { name: 'no download', css: popoversCss, selector: '.dlpop .dlpop-empty', min: AA_TEXT, grounds: ['card'] },
@@ -165,6 +164,33 @@ describe('the site control center and the downloads popover, over any page', () 
 
   it('read the same in the light appearance, on the light card', () => {
     expect(cardFailures(CARD_PARTS, (page) => popoverSurface(page, 'light').fill, 'light').slice(0, 8)).toEqual([])
+  })
+
+  // The choice of a permission is the drop-down of ui/Select.tsx: the sheet draws no ink or ground of its own for it, and the ink of the shared one
+  // is measured on its own ground, in both appearances, at every hue and contrast.
+  const dropDownFailures = (css: string): string[] => {
+    const lines: string[] = []
+    for (const scheme of ['light', 'dark'] as const) {
+      for (const contrast of CONTRASTS) {
+        for (const hue of HUES) {
+          const values = tokensAt(`${tokensCss}\n${uiTokensCss}`, scheme, hue, contrast)
+          const ratio = contrastRatio(colorOf(values, declared(css, '.lu-select-btn', 'color'), scheme), colorOf(values, declared(css, '.lu-select-btn', 'background'), scheme))
+          if (ratio < AA_TEXT) lines.push(`drop-down, ${scheme} hue ${hue}${label(contrast)}: ${ratio.toFixed(2)}:1`)
+        }
+      }
+    }
+    return lines
+  }
+
+  it('draws the choice of a permission with the shared drop-down, whose text reads at 4.5:1 on its own ground', () => {
+    expect(sitePanelCss).not.toMatch(/\.scc-perm-choice\s*\{[^}]*\b(color|background)\s*:/)
+    expect(dropDownFailures(uiCss).slice(0, 8)).toEqual([])
+  })
+
+  it('measures what it says: the text of the drop-down in the ink of a border is seen', () => {
+    const faint = uiCss.replace(/(\.lu-select-btn \{[^}]*\bcolor:\s*)var\(--texte\)/, '$1var(--ligne)')
+    expect(faint).not.toBe(uiCss)
+    expect(dropDownFailures(faint).length).toBeGreaterThan(0)
   })
 
   it.each(['light', 'dark'] as const)('read the main text at 4.5:1 on the buttons of the top row (%s)', (scheme) => {

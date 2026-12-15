@@ -3,6 +3,7 @@ import { GITHUB_WHATS, LIVE_FOLDERS_MAX, LIVE_INTERVAL_MS, isLiveFolder, parseLi
 import type { UiSnapshot } from '@shared/ipc'
 import { NAME_MAX } from '@shared/state-clean'
 import { api, useSnapshot } from './api'
+import { Select } from './ui/Select'
 import './bookmarks.css'
 import { t } from '@shared/i18n'
 
@@ -65,16 +66,11 @@ function LiveFolderForm({ snapshot, folderId }: { snapshot: UiSnapshot; folderId
         />
       </label>
       {source?.kind === 'github' && (
-        <label className="inline-select">
-          {t('live-folder-sheet.suivre')}
-          <select className="field" data-field="what" value={what} onChange={(e) => setWhat(e.target.value as GithubWhat)}>
-            {GITHUB_WHATS.map((w) => (
-              <option key={w.what} value={w.what}>
-                {w.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        // A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list.
+        <div className="inline-select">
+          <span id="livefolder-what-label">{t('live-folder-sheet.suivre')}</span>
+          <Select<GithubWhat> labelledBy="livefolder-what-label" dataField="what" value={what} onChange={setWhat} options={GITHUB_WHATS.map((w) => ({ value: w.what, label: w.label }))} />
+        </div>
       )}
       <label>
         {t('live-folder-sheet.nom-du-dossier-facultatif')}

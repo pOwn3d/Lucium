@@ -13,6 +13,7 @@ import { api, useSnapshot } from './api'
 import './translate.css'
 import { settingsPath } from '@shared/settings-path'
 import { Button } from './ui/controls'
+import { Select } from './ui/Select'
 import { Banner, Sheet } from './ui/surfaces'
 
 export { languageName }
@@ -182,26 +183,18 @@ export function TranslatePanel() {
         {view?.page && (
           <>
             <div className="tr-field">
-              <label htmlFor="translate-from">{t('translate.page-language')}</label>
-              <select id="translate-from" className="tr-select" value={source} onChange={(e) => setFrom(e.target.value)} disabled={busy}>
-                {!source && <option value="" />}
-                {known.map((code) => (
-                  <option key={code} value={code}>
-                    {languageName(code)}
-                  </option>
-                ))}
-              </select>
+              <label htmlFor="translate-from" id="translate-from-label">
+                {t('translate.page-language')}
+              </label>
+              {/* No language yet: the value is empty and no row is chosen, rather than a blank row in the list. */}
+              <Select id="translate-from" labelledBy="translate-from-label" value={source} onChange={setFrom} disabled={busy} options={known.map((code) => ({ value: code, label: languageName(code) }))} />
               <p className="lu-help">{detected ? t('translate.detected', { language: languageName(detected) }) : t('translate.not-detected')}</p>
             </div>
             <div className="tr-field">
-              <label htmlFor="translate-to">{t('translate.target')}</label>
-              <select id="translate-to" className="tr-select" value={target} onChange={(e) => setTo(e.target.value)} disabled={busy}>
-                {known.map((code) => (
-                  <option key={code} value={code}>
-                    {languageName(code)}
-                  </option>
-                ))}
-              </select>
+              <label htmlFor="translate-to" id="translate-to-label">
+                {t('translate.target')}
+              </label>
+              <Select id="translate-to" labelledBy="translate-to-label" value={target} onChange={setTo} disabled={busy} options={known.map((code) => ({ value: code, label: languageName(code) }))} />
               {note && <p className="lu-help">{note}</p>}
             </div>
             {view.using.length > 0 && <p className="lu-help">{t('translate.engine-used', { engines: view.using.map((engine) => engineName(engine, view)).join(' → ') })}</p>}

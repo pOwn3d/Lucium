@@ -19,6 +19,7 @@ import { CategoryContent } from './SettingsCategories'
 import { FoldPassContext } from './settings-context'
 import { WelcomeView } from './WelcomeSheet'
 import { WhatsNewView } from './WhatsNewSheet'
+import { dropDown } from './render.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 
 afterEach(() => setLanguage('fr'))
@@ -89,7 +90,7 @@ describe('the news of an update', () => {
     const many = ['added', 'changed', 'deprecated', 'removed', 'fixed', 'security'] as const
     const markup = view(sheet({ sections: many.map((kind) => ({ kind, name: kind, points: points(1) })) }))
     expect(markup).not.toContain('role="radio"')
-    expect(markup.match(/<option /g)).toHaveLength(6)
+    expect(dropDown(markup, 'Rubriques')?.options).toHaveLength(6)
   })
 
   it('names the tabs in the language of the interface, whatever the language of the notes, and keeps a heading it does not know', () => {

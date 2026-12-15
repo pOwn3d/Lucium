@@ -5,6 +5,7 @@ import type { PlusAnchor } from '@shared/plus-menu'
 import { t } from '@shared/i18n'
 import { api, useSnapshot } from './api'
 import { ReloadGlyph, Sheet, SheetField, useSpaceHue } from './templates'
+import { Select } from './ui/Select'
 import './auto-reload.css'
 
 /** Waits for the first snapshot: the field starts from the tab's own interval. */
@@ -62,13 +63,13 @@ function AutoReloadSheet({ tab, anchor }: { tab: TabItem; anchor?: PlusAnchor })
         {(field) => (
           <span className="auto-reload-fields">
             <input className="tk-field" {...field} data-autofocus spellCheck={false} inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} />
-            <select className="tk-field" aria-label={t('auto-reload-panel.unite')} value={unit} onChange={(e) => setUnit(e.target.value as IntervalUnit)}>
-              {INTERVAL_UNITS.map((u) => (
-                <option key={u.unit} value={u.unit}>
-                  {u.label}
-                </option>
-              ))}
-            </select>
+            <Select<IntervalUnit>
+              className="auto-reload-unit"
+              label={t('auto-reload-panel.unite')}
+              value={unit}
+              onChange={setUnit}
+              options={INTERVAL_UNITS.map((u) => ({ value: u.unit, label: u.label }))}
+            />
           </span>
         )}
       </SheetField>

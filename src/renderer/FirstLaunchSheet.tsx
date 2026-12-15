@@ -6,6 +6,7 @@ import { api, useSnapshot } from './api'
 import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchFollowUp, firstLaunchRequest, runFirstLaunchImport, type FirstLaunchChoices, type FirstLaunchColor } from './first-launch'
 import { t } from '@shared/i18n'
 import { Button, Segmented, Switch } from './ui/controls'
+import { Select } from './ui/Select'
 import { Sheet } from './ui/surfaces'
 import './first-launch.css'
 
@@ -279,16 +280,13 @@ export function FirstLaunchSheet() {
             {source && (
               <div className="fl-what">
                 {source.profiles.length > 1 && (
-                  <label className="fl-field">
-                    <span className="fl-label">{t('import-sheet.profil')}</span>
-                    <select className="fl-select" value={choices.profile} onChange={(e) => change({ profile: e.target.value })}>
-                      {source.profiles.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  // A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list.
+                  <div className="fl-field">
+                    <span className="fl-label" id="first-launch-profile-label">
+                      {t('import-sheet.profil')}
+                    </span>
+                    <Select labelledBy="first-launch-profile-label" value={choices.profile ?? source.profiles[0]?.id ?? ''} onChange={(profile) => change({ profile })} options={source.profiles.map((p) => ({ value: p.id, label: p.name }))} />
+                  </div>
                 )}
                 {source.categories.map((category) => (
                   <label key={category} className="lu lu-check">

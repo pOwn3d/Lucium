@@ -196,7 +196,6 @@ body.little { background: linear-gradient(155deg, hsl(250 42% 22%), hsl(290 46% 
 .chips { display: flex; gap: 6px; margin: 10px 0 2px; }
 .chip { padding: 4px 10px; border-radius: 999px; background: var(--hover); font-size: 12px; }
 .chip.current { background: var(--active); outline: 1px solid var(--line-strong); }
-.card label.inline-select { display: flex; align-items: center; gap: 10px; justify-content: space-between; color: var(--text); font-size: 13px; }
 .field.wide { width: 240px; }
 
 .capture-surface { position: fixed; inset: 0; cursor: crosshair; outline: none; background: var(--scrim); }

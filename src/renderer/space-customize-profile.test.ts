@@ -2,13 +2,13 @@
 // « Personnaliser l'espace », its section of the profile, mounted in a document. Another profile for a space reloads every tab of the space with
 // another set of cookies: what was being typed in those pages is lost, and the sites are signed out. A choice in the menu used to do it at once.
 
-import { act, createElement } from 'react'
+import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t, tp } from '@shared/i18n'
 import type { LuciumApi, UiSnapshot } from '@shared/ipc'
 import { createInitialState, type Action } from '@shared/sidebar'
 import { SpaceCustomize } from './SpaceCustomize'
-import { button, click, mount, settle, type, type Mounted } from './dom.test-support'
+import { button, choose, click, dropDownIn, mount, settle, type, type Mounted } from './dom.test-support'
 
 let mounted: Mounted | null = null
 let dispatch: ReturnType<typeof vi.fn<(action: Action) => Promise<void>>>
@@ -36,12 +36,9 @@ async function panel(tabs: number): Promise<HTMLElement> {
   return mounted.container
 }
 
-const menu = (container: Element): HTMLSelectElement => container.querySelector<HTMLSelectElement>(`select[aria-label="${t('space-create.profil')}"]`)!
-const choose = (select: HTMLSelectElement, value: string): void =>
-  act(() => {
-    select.value = value
-    select.dispatchEvent(new Event('change', { bubbles: true }))
-  })
+/** The profile menu is the drop-down of ui/Select.tsx: its button is named « Profil » and holds the value chosen. */
+const menu = (container: Element): HTMLButtonElement => dropDownIn(container, t('space-create.profil'))
+const chooseProfile = (container: Element, value: string): Promise<void> => choose(container, t('space-create.profil'), value)
 const profileChanges = (): Action[] => dispatch.mock.calls.map(([action]) => action).filter((action) => action.type === 'space/update' && 'profileId' in action.patch)
 
 beforeEach(() => {
@@ -58,7 +55,7 @@ afterEach(() => {
 describe('another profile chosen for a space that has tabs', () => {
   it('changes nothing at once: the panel asks, saying how many tabs are loaded again', async () => {
     const container = await panel(3)
-    choose(menu(container), 'work')
+    await chooseProfile(container, 'work')
     expect(profileChanges()).toEqual([])
     const question = container.querySelector('.sc-confirm')!
     expect(question.querySelector('b')?.textContent).toBe(t('space-customize.changer-le-profil-de-name', { name: container.querySelector<HTMLInputElement>('input')?.value ?? '' }))
@@ -67,16 +64,16 @@ describe('another profile chosen for a space that has tabs', () => {
 
   it('is given up with « Annuler »: the menu goes back to the profile of the space, and nothing is sent', async () => {
     const container = await panel(3)
-    choose(menu(container), 'work')
+    await chooseProfile(container, 'work')
     await click(button(container.querySelector('.sc-confirm')!, t('templates.annuler')))
     expect(container.querySelector('.sc-confirm')).toBeNull()
-    expect(menu(container).value).toBe('default')
+    expect(menu(container).getAttribute('data-value')).toBe('default')
     expect(profileChanges()).toEqual([])
   })
 
   it('is done with « Changer de profil »', async () => {
     const container = await panel(3)
-    choose(menu(container), 'work')
+    await chooseProfile(container, 'work')
     await click(button(container, t('space-customize.changer-de-profil')))
     expect(profileChanges()).toEqual([{ type: 'space/update', id: spaceId, patch: { profileId: 'work' } }])
     expect(container.querySelector('.sc-confirm')).toBeNull()
@@ -84,8 +81,8 @@ describe('another profile chosen for a space that has tabs', () => {
 
   it('asks nothing when the profile of the space is chosen again', async () => {
     const container = await panel(3)
-    choose(menu(container), 'work')
-    choose(menu(container), 'default')
+    await chooseProfile(container, 'work')
+    await chooseProfile(container, 'default')
     expect(container.querySelector('.sc-confirm')).toBeNull()
     expect(profileChanges()).toEqual([])
   })
@@ -94,7 +91,7 @@ describe('another profile chosen for a space that has tabs', () => {
 describe('another profile chosen for a space with no tab', () => {
   it('is applied at once: nothing is loaded again, there is nothing to ask', async () => {
     const container = await panel(0)
-    choose(menu(container), 'work')
+    await chooseProfile(container, 'work')
     expect(profileChanges()).toEqual([{ type: 'space/update', id: spaceId, patch: { profileId: 'work' } }])
     expect(container.querySelector('.sc-confirm')).toBeNull()
   })
@@ -104,7 +101,7 @@ describe('a new profile for the space', () => {
   it('says that it could not be created when its request fails, keeps the name typed and writes the error', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const container = await panel(0)
-    choose(menu(container), '__new__')
+    await chooseProfile(container, '__new__')
     const name = container.querySelector<HTMLInputElement>('.new-profile')!
     type(name, 'Projet')
     dispatch.mockRejectedValueOnce(new Error('the store is closed'))

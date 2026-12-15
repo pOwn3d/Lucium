@@ -157,8 +157,8 @@ body.overlay .scc-section-body > .scc-setting:last-child, body.overlay .scc-sect
 /* One line for each permission of the site: the disc, its name and what it was answered, and the choice in place. */
 body.overlay .scc-perm { display: flex; align-items: center; gap: 7px; min-height: 33px; margin: 0 0 10px; }
 body.overlay .scc-perm .scc-setting-text { flex: 1; }
-body.overlay .scc-perm-choice { flex: none; min-height: var(--target); max-width: 112px; padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; font-size: var(--t-s); font-weight: var(--w-semibold); }
-body.overlay .scc-perm-choice:focus-visible, body.overlay .scc-perm-forget:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+body.overlay .scc-perm-choice { flex: none; max-width: 112px; }
+body.overlay .scc-perm-forget:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 body.overlay .scc-perm-forget { padding: 0; border: 0; background: transparent; color: var(--accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
 body.overlay .scc-section-body > .scc-perm:last-child { margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {

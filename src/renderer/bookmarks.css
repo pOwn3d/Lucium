@@ -29,8 +29,8 @@
 .card.livefolder { width: min(520px, calc(100% - 48px)); }
 .livefolder label { display: block; margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .livefolder label .field { margin-top: 3px; }
-.livefolder label.inline-select { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.livefolder label.inline-select .field { width: auto; margin: 0; }
+/* "Suivre": the drop-down sits at the end of its row. It is a div, not a label (a click in the list would reach a label and press the button again). */
+.livefolder .inline-select { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 0; color: var(--text); font-size: 13px; }
 .livefolder .livefolder-problem { margin: 8px 0 0; color: var(--danger); }
 .livefolder .livefolder-note { margin: 12px 0 0; line-height: 1.45; }
 .livefolder .row.end { justify-content: flex-end; margin-top: 14px; position: static; padding: 0; background: none; }

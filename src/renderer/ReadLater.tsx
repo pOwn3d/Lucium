@@ -7,6 +7,7 @@ import { useNoticeHold } from './notice-hold'
 import { useUndoQueue } from './templates/useUndoQueue'
 import { Button, IconButton, SearchField } from './ui/controls'
 import { Icon } from './ui/Icon'
+import { Select } from './ui/Select'
 import { Sheet, EmptyState, ListRow } from './ui/surfaces'
 import './read-later.css'
 
@@ -152,20 +153,14 @@ export function ReadLater() {
   const rowActions = (item: ReadLaterItem, group: readonly ReadLaterItem[]) => (
     <span className="readlater-actions">
       {useFolders && folders.length > 0 && (
-        <select
+        <Select
           className="readlater-folder-select"
-          data-action="classify"
-          aria-label={t('read-later.dossier-de-title', { title: item.title })}
+          dataField="classify"
+          label={t('read-later.dossier-de-title', { title: item.title })}
           value={item.folderId ?? ''}
-          onChange={(e) => move(item.id, e.target.value === '' ? null : e.target.value)}
-        >
-          <option value="">{t('read-later.sans-dossier')}</option>
-          {folders.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.name}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => move(item.id, value === '' ? null : value)}
+          options={[{ value: '', label: t('read-later.sans-dossier') }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
+        />
       )}
       {useFolders && !filtering && stepButton(item, group, 'up')}
       {useFolders && !filtering && stepButton(item, group, 'down')}

@@ -173,6 +173,19 @@ describe('« Lire plus tard » with its folders', () => {
     ])
   })
 
+  it('files a page from the drop-down of its row: « Sans dossier » then the folders, the folder of the page chosen, and a choice moves the page', async () => {
+    const container = panel(filed)
+    await choose(container, 'a')
+    const menu = container.querySelector<HTMLButtonElement>('[data-id="a"] [role="combobox"]')!
+    expect(menu.getAttribute('aria-label')).toBe('Dossier de Page a')
+    expect(menu.getAttribute('data-value')).toBe('f1')
+    const list = document.getElementById(menu.getAttribute('aria-controls')!)!
+    expect([...list.querySelectorAll('[role="option"] .lu-menu-label')].map((node) => node.textContent)).toEqual(['Sans dossier', 'À lire'])
+    await click(menu)
+    await click(list.querySelector('[role="option"][data-value=""]')!)
+    expect(holder.dispatched).toEqual([{ type: 'readlater/move', id: 'a', folderId: null }])
+  })
+
   it('has no such buttons without the folders, where the list has one order: the newest first', () => {
     const container = panel((state) => ({ ...state, readLater: [item('a'), item('b')] }))
     expect(container.querySelector('[data-action="move-up"]')).toBeNull()

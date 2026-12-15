@@ -24,6 +24,7 @@ import { SpaceMediaPanel } from './SpaceMediaPanel'
 import { measureBackgroundFile } from './background-probe'
 import { SpaceMark } from './SpaceMark'
 import { Sheet } from './templates'
+import { Select } from './ui/Select'
 import './space-customize.css'
 import { useTransient } from './transient'
 
@@ -371,19 +372,12 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
         </Details>
 
         <Details title={t('space-create.profil')} status={`${profileLabel(state.settings, space.profileId)} · ${tp('space-customize.onglets', tabCount)}`} open={open.profile} onToggle={toggle('profile')}>
-          <select
-            className="tk-field"
-            aria-label={t('space-create.profil')}
+          <Select
+            label={t('space-create.profil')}
             value={profileValue}
-            onChange={(event) => chooseProfile(event.target.value)}
-          >
-            {profiles.map((id) => (
-              <option key={id} value={id}>
-                {profileLabel(state.settings, id)}
-              </option>
-            ))}
-            <option value={NEW_PROFILE}>{t('ctx.nouveau-profil')}</option>
-          </select>
+            onChange={chooseProfile}
+            options={[...profiles.map((id) => ({ value: id, label: profileLabel(state.settings, id) })), { value: NEW_PROFILE, label: t('ctx.nouveau-profil') }]}
+          />
           {profileValue === NEW_PROFILE && (
             <>
               <div className="sc-inline">

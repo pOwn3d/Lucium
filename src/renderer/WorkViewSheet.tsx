@@ -14,6 +14,7 @@ import { t, tp } from '@shared/i18n'
 import { api, useSnapshot } from './api'
 import { radioGroupKeys } from './radio-keys'
 import { Sheet, SheetField, useSpaceHue } from './templates'
+import { Select } from './ui/Select'
 import './work-views.css'
 
 /** The icons offered for a view: one line of a day's work each, eight to a row. */
@@ -287,17 +288,22 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
           <div className="sh-field" role="radiogroup" aria-label={t('work-view.ou-l-ouvrir')}>
             <span>{t('work-view.ou-l-ouvrir')}</span>
             {(['shown', 'space', 'new-space', 'window'] as const).map((place) => (
-              <label key={place} className="wv-choice">
-                <input type="radio" name="wv-place" checked={current.place === place} disabled={place === 'space' && spacesOfProfile.length === 0} onChange={() => change({ ...current, place })} />
-                {t(PLACE_LABELS[place])}
+              // The drop-down sits beside its label, not in it: a click on a row of the list would bubble to the label and reach the radio.
+              <div key={place} className="wv-choice">
+                <label className="wv-choice-pick">
+                  <input type="radio" name="wv-place" checked={current.place === place} disabled={place === 'space' && spacesOfProfile.length === 0} onChange={() => change({ ...current, place })} />
+                  {t(PLACE_LABELS[place])}
+                </label>
                 {place === 'space' && (
-                  <select className="tk-field" aria-label={t('work-view.toujours-dans-l-espace')} value={current.spaceId} disabled={current.place !== 'space'} onChange={(e) => change({ ...current, spaceId: e.target.value })}>
-                    {spacesOfProfile.map((space) => (
-                      <option key={space.id} value={space.id}>{`${space.emoji} ${space.name}`}</option>
-                    ))}
-                  </select>
+                  <Select
+                    label={t('work-view.toujours-dans-l-espace')}
+                    value={current.spaceId}
+                    disabled={current.place !== 'space'}
+                    onChange={(spaceId) => change({ ...current, spaceId })}
+                    options={spacesOfProfile.map((space) => ({ value: space.id, label: `${space.emoji} ${space.name}` }))}
+                  />
                 )}
-              </label>
+              </div>
             ))}
             <p className="wv-note">{t('work-view.aide-ou-l-ouvrir')}</p>
           </div>

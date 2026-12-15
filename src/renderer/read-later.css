@@ -12,7 +12,7 @@
 .readlater .readlater-row { border-radius: 0; }
 .readlater .readlater-row.dragging { opacity: 0.45; }
 .readlater .readlater-row.drop-before { box-shadow: 0 -2px 0 0 var(--accent); }
-.readlater .readlater-folder-select { flex: none; max-width: 110px; height: 26px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); font-size: var(--t-aide); padding: 0 6px; }
+.readlater .readlater-folder-select { flex: none; max-width: 110px; }
 .readlater .readlater-foot-start { display: inline-flex; align-items: center; gap: var(--e-2); }
 .readlater .readlater-reading-note { margin: 0 var(--e-4) var(--e-2); font-size: var(--t-aide); color: var(--texte-3); }
 /* The offline copy of a page, read inside the sheet: the document brings its own colours. */

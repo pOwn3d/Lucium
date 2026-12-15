@@ -9,6 +9,7 @@ import { api } from './api'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import { formatLocale, t, type MessageKey } from '@shared/i18n'
 import { Button, Segmented } from './ui/controls'
+import { Select } from './ui/Select'
 import { Sheet as SheetFrame } from './ui/surfaces'
 import './whats-new.css'
 
@@ -55,13 +56,7 @@ export function WhatsNewView({ sheet, onClose, onNever, onDiscover }: { sheet: S
         (sheet.sections.length <= MOST_SEGMENTS ? (
           <Segmented label={t('whats-new.rubriques')} options={options} value={String(selected)} onChange={(value) => setSelected(Number(value))} />
         ) : (
-          <select className="news-select" aria-label={t('whats-new.rubriques')} value={String(selected)} onChange={(event) => setSelected(Number(event.target.value))}>
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <Select<number> label={t('whats-new.rubriques')} value={selected} onChange={setSelected} options={sheet.sections.map((one, index) => ({ value: index, label: label(one) }))} />
         ))
       }
       footStart={

@@ -32,5 +32,6 @@
 .work-view-sheet .wv-share { width: 64px; }
 .work-view-sheet .wv-share-label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--t-s); }
 .work-view-sheet .wv-note { margin: 0; color: var(--text-2); font-size: var(--t-xs); }
-.work-view-sheet .wv-choice { display: flex; align-items: center; gap: 8px; font-size: var(--t-s); }
+.work-view-sheet :is(.wv-choice, .wv-choice-pick) { display: flex; align-items: center; gap: 8px; font-size: var(--t-s); }
+.work-view-sheet .wv-choice .lu-select { flex: 1; }
 .work-view-sheet .sh-error { margin: 0; }

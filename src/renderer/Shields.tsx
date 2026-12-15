@@ -8,6 +8,7 @@ import { blockedLabel } from '@shared/filter-lists'
 import type { BlockMode } from '@shared/model'
 import { bypassExceptionsWith, bypassRowOf } from '@shared/redirect-bypass'
 import { api, useSnapshot } from './api'
+import { Select } from './ui/Select'
 import './shields.css'
 
 const COUNT_REFRESH_MS = 1000
@@ -113,14 +114,20 @@ export function Shields({ url, tabId }: { url: string; tabId: string }) {
       )}
       {/* The mode only judges the requests of a site that is blocked: it is offered only then. */}
       {blocking && active && (
-        <label className="shields-mode">
-          <span>{t('shields.mode-pour-ce-site')}</span>
-          <select className="field pop" value={siteMode ?? 'general'} onChange={(e) => changeMode(e.target.value)}>
-            <option value="general">{t('shields.mode-general')}</option>
-            <option value="standard">{t('blocking-settings.standard')}</option>
-            <option value="strict">{t('blocking-settings.strict')}</option>
-          </select>
-        </label>
+        // A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list.
+        <div className="shields-mode">
+          <span id="shields-mode-label">{t('shields.mode-pour-ce-site')}</span>
+          <Select<string>
+            labelledBy="shields-mode-label"
+            value={siteMode ?? 'general'}
+            onChange={changeMode}
+            options={[
+              { value: 'general', label: t('shields.mode-general') },
+              { value: 'standard', label: t('blocking-settings.standard') },
+              { value: 'strict', label: t('blocking-settings.strict') }
+            ]}
+          />
+        </div>
       )}
       {changed && on && (
         <div className="shields-note" role="status">

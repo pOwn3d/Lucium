@@ -5,6 +5,7 @@
 import type { PermissionDecision } from '@shared/model'
 import { decisionOfChoice, permissionName, type SitePermissionRow } from '@shared/permissions'
 import { t } from '@shared/i18n'
+import { Select } from './ui/Select'
 
 const GLYPH = { viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 /** The disc of the row: a check for an answer that lets the site, a cross for one that does not, a camera while the question is still to be asked. */
@@ -40,11 +41,17 @@ export function SitePermissionRows({ rows, onDecide }: { rows: readonly SitePerm
                 )}
               </span>
             </span>
-            <select className="scc-perm-choice" aria-label={t('site-panel.reponse-pour-ce-site-name', { name })} value={choiceOf(row.own)} onChange={(e) => onDecide(row.permission, decisionOfChoice(e.target.value))}>
-              <option value="ask">{row.everywhere !== undefined ? t('site-panel.comme-partout') : t('site-panel.demander')}</option>
-              <option value="allow">{t('site-panel.autoriser')}</option>
-              <option value="deny">{t('site-panel.bloquer')}</option>
-            </select>
+            <Select<'allow' | 'deny' | 'ask'>
+              className="scc-perm-choice"
+              label={t('site-panel.reponse-pour-ce-site-name', { name })}
+              value={choiceOf(row.own)}
+              onChange={(choice) => onDecide(row.permission, decisionOfChoice(choice))}
+              options={[
+                { value: 'ask', label: row.everywhere !== undefined ? t('site-panel.comme-partout') : t('site-panel.demander') },
+                { value: 'allow', label: t('site-panel.autoriser') },
+                { value: 'deny', label: t('site-panel.bloquer') }
+              ]}
+            />
           </div>
         )
       })}

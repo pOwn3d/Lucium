@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { MenuButton } from './ui/MenuButton'
 import { historyOwnerLine } from '@shared/history-scope'
 import { HISTORY_RANGES, HISTORY_RANGE_TEXTS, isHistoryRange } from '@shared/history-range'
 import { ALL_DAYS, DAY_UNDO, RANGE_UNDO, dayBounds, historyColumns, visitTime, type HistoryColumns } from '@shared/history-days'
@@ -235,14 +236,9 @@ function HistoryList({ profileId }: { profileId: string }) {
           <button type="button" className="tk-btn quiet danger" disabled={day === ALL_DAYS || rows.length === 0} onClick={forgetDay}>
             {t('history-days.oublier-ce-jour')}
           </button>
-          <select className="tk-btn quiet danger" aria-label={t('history-days.effacer-une-periode')} value="" onChange={(event) => forgetRange(event.target.value)}>
-            <option value="">{t('history-days.effacer-une-periode')}</option>
-            {HISTORY_RANGES.map((range) => (
-              <option key={range} value={range}>
-                {t(HISTORY_RANGE_TEXTS[range].label)}
-              </option>
-            ))}
-          </select>
+          <MenuButton variant="text-danger" above entries={HISTORY_RANGES.map((range) => ({ id: range, label: t(HISTORY_RANGE_TEXTS[range].label) }))} onChoose={forgetRange}>
+            {t('history-days.effacer-une-periode')}
+          </MenuButton>
         </>
       }
       onDone={() => act.closeOverlay()}

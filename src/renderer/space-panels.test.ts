@@ -24,6 +24,7 @@ import { SpaceCustomize, sectionToggle, type Section } from './SpaceCustomize'
 import { SpaceMark } from './SpaceMark'
 import { ThemeEditor } from './ThemeEditor'
 import { frenchSpaces } from '@shared/french-typography'
+import { dropDown } from './render.test-support'
 
 let n = 0
 const ctx = { now: 1, newId: () => `id${++n}` }
@@ -279,7 +280,10 @@ describe('the theme panel', () => {
     const markup = panel()
     for (const color of NAMED_COLORS) expect(markup).toContain(`aria-label="${color.name()}"`)
     for (const text of ['Teinte', 'Intensité', 'Texture', 'Couleur de départ']) expect(markup, text).toContain(text)
-    for (const label of ['Aucune', 'Grain', 'Fine', 'Grossière']) expect(markup, label).toContain(`>${label}</option>`)
+    // The texture is the drop-down of ui/Select.tsx: its four rows are in the markup (the list is hidden while closed), the theme's own one chosen.
+    const texture = dropDown(markup, 'Texture')
+    expect(texture?.options.map((option) => option.label)).toEqual(['Aucune', 'Grain', 'Fine', 'Grossière'])
+    expect(texture?.options.filter((option) => option.selected)).toHaveLength(1)
   })
 
   it('has one primary button, "Terminé", and says what Escape does', () => {

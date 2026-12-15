@@ -34,7 +34,14 @@ function sheet(folderId?: string): { container: HTMLElement; arrive: () => Promi
   return { container: mounted.container, arrive: () => settle(() => answer(snapshot())) }
 }
 
-const field = (container: Element, name: string): HTMLInputElement | HTMLSelectElement | null => container.querySelector(`[data-field="${name}"]`)
+const field = (container: Element, name: string): HTMLInputElement | null => container.querySelector(`[data-field="${name}"]`)
+/** What is followed is a drop-down (ui/Select.tsx): its button carries the field name and the chosen value. */
+const what = (container: Element): HTMLButtonElement => container.querySelector<HTMLButtonElement>('[role="combobox"][data-field="what"]')!
+/** Chooses an option of "Suivre" as the pointer does: the button opens the list, then the row is clicked. */
+async function follow(container: Element, value: string): Promise<void> {
+  await click(what(container))
+  await click(container.ownerDocument.getElementById(what(container).getAttribute('aria-controls')!)!.querySelector<HTMLElement>(`[role="option"][data-value="${value}"]`)!)
+}
 
 afterEach(() => {
   mounted?.unmount()
@@ -47,7 +54,9 @@ describe('the sheet of a live folder opened on a folder', () => {
     expect(container.querySelector('[role="dialog"]')).toBeNull()
     await arrive()
     expect(field(container, 'source')!.value).toBe('owner/name')
-    expect(field(container, 'what')!.value).toBe('pulls')
+    expect(what(container).getAttribute('data-value')).toBe('pulls')
+    // The drop-down is named by its visible label.
+    expect(container.querySelector(`#${what(container).getAttribute('aria-labelledby')}`)!.textContent).toBe(t('live-folder-sheet.suivre'))
     expect(field(container, 'name')!.value).toBe('Mes revues')
     // Nothing has to be typed again: the folder can be saved as it is, or after one change.
     expect(button(container, t('templates.enregistrer')).disabled).toBe(false)
@@ -59,6 +68,15 @@ describe('the sheet of a live folder opened on a folder', () => {
     type(field(container, 'name') as HTMLInputElement, 'Revues')
     await click(button(container, t('templates.enregistrer')))
     expect(dispatch).toHaveBeenCalledWith({ type: 'livefolder/edit', id: 'live', source: { kind: 'github', repo: 'owner/name', what: 'pulls' }, name: 'Revues' })
+  })
+
+  it('sends what the drop-down was set on, with the source the folder had', async () => {
+    const { container, arrive } = sheet('live')
+    await arrive()
+    await follow(container, 'issues')
+    expect(what(container).getAttribute('data-value')).toBe('issues')
+    await click(button(container, t('templates.enregistrer')))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'livefolder/edit', id: 'live', source: { kind: 'github', repo: 'owner/name', what: 'issues' }, name: 'Mes revues' })
   })
 
   it('opens empty for a new folder', async () => {

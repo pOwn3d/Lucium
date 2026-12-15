@@ -18,8 +18,9 @@
 .import .import-text span { color: var(--muted); font-size: 12px; }
 .import .import-options { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: var(--hover); }
 .import .import-profile { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.import .import-profile span { flex: none; width: 56px; color: var(--muted); }
-.import .import-profile .field { flex: 1; min-width: 0; }
+.import .import-profile > span { flex: none; width: 56px; color: var(--muted); }
+.import .import-profile .lu-select { flex: 1; min-width: 0; }
+.import .import-profile .lu-select-btn { width: 100%; }
 .import .import-category { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
 .import .import-category input { margin: 0; accent-color: var(--accent); }
 .import .import-report { margin: 0 0 6px; font-size: 12px; font-weight: 600; user-select: text; overflow-wrap: anywhere; }

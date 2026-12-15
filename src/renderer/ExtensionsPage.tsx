@@ -43,6 +43,7 @@ import { captureOffLine, captureSwitch } from '@shared/tab-capture'
 import { userScriptsSwitch } from '@shared/extension-user-scripts'
 import { api, useSnapshot } from './api'
 import { SearchGlyph } from './templates/glyphs'
+import { Select } from './ui/Select'
 import { getLanguage, t, tp } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipc-error'
 import { followJournal, journalAtEnd } from './journal-scroll'
@@ -894,13 +895,12 @@ export function ExtensionsPage() {
       {noticeBar}
       {profiles.length > 1 && profile !== undefined && (
         <div className="xp-bar">
-          <select className="xp-profile" aria-label={t('extpage.profil')} value={profile} onChange={(e) => setChosen(e.target.value)}>
-            {profiles.map((id) => (
-              <option key={id} value={id}>
-                {profileLabel(settings, id)} · {tp('extpage.count-extensions', infos.filter((e) => e.profileId === id).length)}
-              </option>
-            ))}
-          </select>
+          <Select
+            label={t('extpage.profil')}
+            value={profile}
+            onChange={setChosen}
+            options={profiles.map((id) => ({ value: id, label: `${profileLabel(settings, id)} · ${tp('extpage.count-extensions', infos.filter((e) => e.profileId === id).length)}` }))}
+          />
           <p className="xp-note">{t('extpage.les-extensions-sont-propres-a-chaque-profil', { profile: profileLabel(settings, profile) })}</p>
         </div>
       )}

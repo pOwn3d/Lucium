@@ -13,4 +13,5 @@
 
 .auto-reload .auto-reload-fields { display: flex; gap: 8px; }
 .auto-reload .auto-reload-fields input.tk-field { flex: 1; min-width: 0; }
-.auto-reload .auto-reload-fields select.tk-field { flex: none; width: 120px; }
+.auto-reload .auto-reload-fields .auto-reload-unit { flex: none; width: 120px; }
+.auto-reload .auto-reload-fields .auto-reload-unit .lu-select-btn { width: 100%; }
