@@ -162,7 +162,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   const second0 = manager.extraWindows().length
   const blank = manager.openWindow({ commandBar: false })
   check('a second window opens over the same tabs, with none selected, and the main window keeps its tab', manager.extraWindows().length === second0 + 1 && blank.kind === 'window' && blank.store.get().tabs.length === store.get().tabs.length && activeTab(blank.store.get()) === undefined && activeTab(store.get())?.id === tabTwo.id)
-  await waitFor(() => exec<boolean>(blank.win, '!!window.lucium && !!document.querySelector(".space-header-name")').catch(() => false))
+  await waitFor(() => exec<boolean>(blank.win, '!!window.lucium && !!document.querySelector(".footer .space-button-name")').catch(() => false))
   const blankSnapshot = await snapshotOf(blank.win)
   check('its UI shows the shared tabs through its own snapshot (private flag off, same space)', blankSnapshot.private !== true && blankSnapshot.state.tabs.length === store.get().tabs.length && blankSnapshot.state.activeSpaceId === store.get().activeSpaceId)
   await exec(blank.win, `window.lucium.dispatch({ type: 'tab/select', id: ${JSON.stringify(tabOne.id)} })`)
@@ -274,7 +274,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   )
   check('it follows a setting changed in the main window', opened.store.get().settings.peekWithShift === store.get().settings.peekWithShift)
   check('the private window has one space and no tabs, the main window is untouched', opened.store.get().spaces.length === 1 && opened.store.get().tabs.length === 0 && store.get().tabs.length === mainTabsBefore)
-  await waitFor(() => exec<boolean>(priv, '!!window.lucium && !!document.querySelector(".space-header-name")').catch(() => false))
+  await waitFor(() => exec<boolean>(priv, '!!window.lucium && !!document.querySelector(".footer .space-button-name")').catch(() => false))
   const privSnapshot = await snapshotOf(priv)
   const mainSnapshot = await snapshotOf(mainWin)
   check('IPC answers each window with its own state: the private UI gets the private snapshot', privSnapshot.private === true && privSnapshot.state.spaces.length === 1 && privSnapshot.state.spaces[0]!.name === privateSpaceName(), privSnapshot.state.spaces.map((s) => s.name).join(','))
@@ -283,9 +283,9 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   const look = await exec<{ header: string; dark: boolean; background: string; switcher: string; actionList: boolean; privateClass: boolean }>(
     priv,
     `({
-      header: document.querySelector('.space-header-name')?.textContent ?? '',
+      header: document.querySelector('.footer .space-button-name')?.textContent ?? '',
       dark: !!document.querySelector('.shell.dark'),
-      background: getComputedStyle(document.querySelector('.shell')).backgroundImage,
+      background: getComputedStyle(document.querySelector('.shell')).backgroundColor,
       switcher: document.querySelector('.footer .spaces') ? getComputedStyle(document.querySelector('.footer .spaces')).display : 'none',
       actionList: !!customElements.get('browser-action-list'),
       privateClass: document.documentElement.classList.contains('private')

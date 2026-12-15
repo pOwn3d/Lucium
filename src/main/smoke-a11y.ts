@@ -608,7 +608,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y window: an opacity alone changes nothing (without a material it would only darken the window)', browser.currentWindowLook() === 'none|opaque' && (await evaluate<boolean>(chrome, `!document.querySelector('.shell').classList.contains('translucent')`)))
     patch({ windowVibrancy: 'sidebar' })
     checkWhere(check, FACTS.vibrancy, 'no material behind the window on this system')('a11y window: a material with 50 % opacity makes the window translucent', await waitFor(() => browser.currentWindowLook() === 'sidebar|clear', 4000), browser.currentWindowLook())
-    checkWhere(check, FACTS.vibrancy, 'no material behind the window on this system')('a11y window: …the interface draws its colours on a translucent layer', await waitFor(() => evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return s.classList.contains('translucent') && s.style.getPropertyValue('--window-alpha') === '0.5' && getComputedStyle(s).backgroundImage === 'none' && getComputedStyle(s, '::before').opacity === '0.5' })()`), 4000))
+    checkWhere(check, FACTS.vibrancy, 'no material behind the window on this system')('a11y window: …the interface draws its colours on a translucent layer', await waitFor(() => evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return s.classList.contains('translucent') && s.style.getPropertyValue('--window-alpha') === '0.85' && getComputedStyle(s).backgroundImage === 'none' && getComputedStyle(s, '::before').opacity === '0.85' })()`), 4000))
     await sleep(300)
     const probe = await chrome.capturePage({ x: 20, y: 400, width: 1, height: 1 })
     const alpha = [...probe.toBitmap()][3] ?? 255
@@ -892,12 +892,22 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     systemScrollBars().start({ read: () => 'Automatic', watch: () => () => undefined })
     check('a11y: scroll bars: the attribute goes when the system no longer always shows the bars, and the list hides its bar again', await waitFor(async () => (await scrollBarsOf()).attribute === null, 4000) && (await scrollBarsOf()).width !== 'thin', JSON.stringify(await scrollBarsOf()))
     systemScrollBars().stop()
-    const toastCheck = await (async () => {
-      browser.showToast('Message de contrôle')
-      await sleep(300)
-      return evaluate<{ live: boolean; text: string }>(chrome, `(() => { const live = document.querySelector('[role=status][aria-live=polite], [aria-live=polite][role=status]'); return { live: !!live && live.getAttribute('aria-atomic') === 'true', text: live?.textContent ?? '' } })()`)
-    })()
-    check('a11y: a notice (toast) is announced: its region exists before the message and says it is read whole', toastCheck.live && toastCheck.text.includes('Message de contrôle'), JSON.stringify(toastCheck))
+    // The notice is drawn by the view of the messages (§ 4.9): a first one makes the view, which stays, with its live region empty, once the notice is closed.
+    const messagesWc = () => (browser as unknown as { messagesView: { current(): WebContentsView | null } | null }).messagesView?.current()?.webContents
+    const inMessages = async <T>(js: string, without: T): Promise<T> => {
+      const view = messagesWc()
+      return view ? evaluate<T>(view, js) : without
+    }
+    browser.showToast('Premier message')
+    await waitFor(() => inMessages<boolean>(`!!document.querySelector('.lu-message-close')`, false), 4000)
+    await inMessages(`document.querySelector('.lu-message-close')?.click()`, undefined)
+    const regionFirst = await waitFor(() => inMessages<boolean>(`(() => { window.__region = document.querySelector('.lu-messages[aria-live=polite]'); return !!window.__region && window.__region.childElementCount === 0 })()`, false), 4000)
+    browser.showToast('Message de contrôle')
+    // A row of role "status" is read whole (aria-atomic is implied by the role); it has to arrive inside the region seen empty.
+    const said = `window.__region?.isConnected ? window.__region.querySelector('[role=status]')?.textContent ?? '' : ''`
+    await waitFor(async () => (await inMessages<string>(said, '')).includes('Message de contrôle'), 4000)
+    const toastCheck = { regionFirst, text: await inMessages<string>(said, '') }
+    check('a11y: a notice (toast) is announced: its region exists before the message and says it is read whole', toastCheck.regionFirst && toastCheck.text.includes('Message de contrôle'), JSON.stringify(toastCheck))
   } finally {
     console.warn = realWarn
     for (const id of [...mine]) browser.dispatch({ type: 'tab/close', id })

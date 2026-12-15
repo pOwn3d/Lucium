@@ -4,7 +4,7 @@
 // sections that have one, and every line says its cost with tags.
 
 import { act, createElement } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { costTagsOf, FEATURES_FOLD_KEY } from '@shared/features-sections'
 import { featureById, isFeatureShownOn } from '@shared/features'
 import { setLanguage, t, tp } from '@shared/i18n'
@@ -54,6 +54,9 @@ afterEach(() => {
   mounted?.unmount()
   mounted = null
 })
+
+// Each of these walks the whole tree or mounts the whole window: past the default 5 s on a loaded macOS runner.
+vi.setConfig({ testTimeout: 30_000 })
 
 describe('the sections of « Fonctions en option »', () => {
   it('leave only the first one open at first, each saying how many of its features are on', async () => {

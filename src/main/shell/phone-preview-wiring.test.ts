@@ -58,7 +58,7 @@ function twoTabs() {
     sidePanel: null,
     webPanel: null,
     floating: { want: () => undefined, current: () => undefined },
-    win: { getContentBounds: () => ({ x: 0, y: 0, width: 1600, height: 1000 }), contentView: { children: [] } },
+    win: { isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 1600, height: 1000 }), contentView: { children: [] } },
     stackOnTop: () => undefined,
     visible: new Set<string>(),
     usedAt: new Map<string, number>(),

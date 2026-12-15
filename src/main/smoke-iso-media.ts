@@ -194,19 +194,18 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   check('media: it sits above the footer, without overlapping it', !!folded && !!footer && folded.y + folded.h <= footer.y + 1, `${fmt(folded)} / footer ${fmt(footer)}`)
   check('media: the list of tabs is pushed up, not covered: it is shorter and ends above the player', !!list && !!listBefore && !!folded && list.y + list.h <= folded.y && list.h < listBefore.h, `${fmt(listBefore)} -> ${fmt(list)}`)
   const header = await style(`${bar(musicTab)} .mp-header`, ['height', 'opacity'])
-  check('media: folded it shows no title, no progress: the controls alone', header?.height === '0px' && header.opacity === '0', JSON.stringify(header))
+  check('media: folded, the second row is shut: the row of the bar alone', header?.height === '0px' && header.opacity === '0', JSON.stringify(header))
 
   const boxes = {
     site: await button(musicTab, 'mp-site'),
     previous: await button(musicTab, 'mp-previous'),
     toggle: await button(musicTab, 'mp-toggle'),
-    next: await button(musicTab, 'mp-next'),
-    volume: await button(musicTab, 'mp-volume-button')
+    next: await button(musicTab, 'mp-next')
   }
   const row = Object.values(boxes)
     .filter((box): box is Box => box !== null)
     .sort((a, b) => a.x - b.x)
-  check('media: the five buttons are visible, inside the bar, and do not overlap', row.length === 5 && row.every((box, i) => inside(box, folded) && (i === 0 || box.x >= row[i - 1]!.x + row[i - 1]!.w - 0.5)), JSON.stringify(boxes))
+  check('media: the four buttons of the row are visible, inside the bar, and do not overlap', row.length === 4 && row.every((box, i) => inside(box, folded) && (i === 0 || box.x >= row[i - 1]!.x + row[i - 1]!.w - 0.5)), JSON.stringify(boxes))
   const siteIcon = await rect(`${bar(musicTab)} .mp-site .favicon`)
   check('media: the site icon is visible and inside its button', inside(siteIcon, boxes.site), `${fmt(siteIcon)} in ${fmt(boxes.site)}`)
 
@@ -222,8 +221,8 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   const toggleOpen = await button(musicTab, 'mp-toggle')
   // What is under the pointer, said when the bar did not unfold (something laid over the player takes its pointer).
   const underPointer = await evaluate<string>(`(() => { const el = document.elementFromPoint(${centre(boxes.toggle!).x}, ${centre(boxes.toggle!).y - 4}); return el ? el.tagName.toLowerCase() + '.' + [...el.classList].join('.') + ' in ' + (el.closest('[class]')?.parentElement?.className ?? '') : 'nothing' })()`)
-  check('media: the pointer unfolds a title row above the controls', !!open && !!folded && open.h > folded.h, `${fmt(folded)} -> ${fmt(open)}; under the pointer: ${underPointer}`)
-  check('media: the bar grew upward, its controls stayed where they were', !!open && !!folded && !!toggleOpen && open.y < folded.y && near(open.y + open.h, folded.y + folded.h, 1) && near(toggleOpen.y, boxes.toggle!.y, 1), `${fmt(open)} / ${fmt(toggleOpen)}`)
+  check('media: the pointer unfolds a row of buttons under the controls', !!open && !!folded && open.h > folded.h, `${fmt(folded)} -> ${fmt(open)}; under the pointer: ${underPointer}`)
+  check('media: the bar grew upward, its row of controls going up by what unfolded under it', !!open && !!folded && !!toggleOpen && open.y < folded.y && near(open.y + open.h, folded.y + folded.h, 1) && near(boxes.toggle!.y - toggleOpen.y, open.h - folded.h, 1), `${fmt(open)} / ${fmt(toggleOpen)}`)
   const listOpen = await rect('.scroll')
   check('media: the list of tabs gives that room up: it still ends above the player', !!listOpen && !!open && listOpen.y + listOpen.h <= open.y, `${fmt(listOpen)} / ${fmt(open)}`)
   const titleText = await evaluate<string>(`document.querySelector('${bar(musicTab)} .mp-title').textContent`)
@@ -231,6 +230,8 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   const pip = await button(musicTab, 'mp-pip')
   const close = await button(musicTab, 'mp-close')
   check('media: the picture-in-picture and close buttons are visible inside the bar, side by side', inside(pip, open) && inside(close, open) && pip!.x + pip!.w <= close!.x + 0.5, `${fmt(pip)} ${fmt(close)}`)
+  const volume = await button(musicTab, 'mp-volume-button')
+  check('media: the volume button is inside the unfolded bar, between the picture in picture and the cross', inside(volume, open) && pip!.x + pip!.w <= volume!.x + 0.5 && volume!.x + volume!.w <= close!.x + 0.5, `${fmt(pip)} ${fmt(volume)} ${fmt(close)}`)
 
   // ======== the playback speed: a press goes one step up, held against the page, given back at 1 ========
   const speed = await button(musicTab, 'mp-rate')
@@ -252,6 +253,9 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   await park()
   browser.showTooltip(null)
   await sleep(250)
+  // The bar is unfolded first: its row of controls goes up as it does, and the button is aimed where it then is.
+  await hoverOn((await button(musicTab, 'mp-toggle'))!)
+  await waitFor(async () => (await rect(`${bar(musicTab)} .mp-header`))?.h === 32)
   const nextBox = (await button(musicTab, 'mp-next'))!
   const restAt = Date.now()
   mouse('mouseMove', centre(nextBox).x, centre(nextBox).y)
@@ -433,10 +437,18 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   check('media: the other page plays again', await (async () => { pageOf(musicTab).setMuted(true); await inPage(musicTab, 'start()', true); return waitFor(() => runtime().tabs[musicTab]?.audible === true, 6000) })())
   await hoverOn((await button(musicTab, 'mp-toggle'))!)
   await sleep(300)
-  await clickOn((await button(musicTab, 'mp-volume-button'))!, 400)
-  mouse('mouseMove', levelX(0.3), y)
-  mouse('mouseDown', levelX(0.3), y)
-  mouse('mouseUp', levelX(0.3), y)
+  // The speaker opens and closes the slider: it is pressed only when the row is closed, and aimed once the row has its full height. The slider inside a
+  // closed row has a box of its own, so its size alone says nothing.
+  const rowOpen = () => evaluate<boolean>(`(() => { const p = document.querySelector('${bar(musicTab)}'); return !!p && p.classList.contains('volume') && p.querySelector('.mp-volume-row').getBoundingClientRect().height >= 32 })()`)
+  if (!(await evaluate<boolean>(`document.querySelector('${bar(musicTab)}').classList.contains('volume')`))) await clickOn((await button(musicTab, 'mp-volume-button'))!, 400)
+  const reopened = await waitFor(rowOpen)
+  // The slider is aimed where it is now: a press at a place it has left would land on the button that goes back to the tab.
+  const slider = await rect(`${bar(musicTab)} .mp-slider`)
+  check('media: the speaker opens the slider again', reopened && !!slider && slider.h > 0, fmt(slider))
+  const at = { x: slider && thumb ? slider.x + thumb.w / 2 + (slider.w - thumb.w) * 0.3 : 0, y: slider ? slider.y + slider.h / 2 : 0 }
+  mouse('mouseMove', at.x, at.y)
+  mouse('mouseDown', at.x, at.y)
+  mouse('mouseUp', at.x, at.y)
   check('media: the level of the tab is down before going back', await waitFor(async () => near((await nativeVolumes(musicTab))[0], 0.3, 0.05)), JSON.stringify(await nativeVolumes(musicTab)))
   const site = (await button(musicTab, 'mp-site'))!
   const siteLabel = await evaluate<string>(`document.querySelector('${bar(musicTab)} .mp-site').getAttribute('aria-label')`)

@@ -20,6 +20,10 @@ import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { anySpace } from './smoke-kit'
 
+/** The buttons of the import sheet sit in the foot of the sheet, outside its content. */
+const SHEET_BUTTON = '[data-sheet="import"] .lu-btn'
+const SHEET_PRIMARY = `${SHEET_BUTTON}.primary`
+
 type Check = (name: string, ok: boolean, detail?: string) => void
 
 
@@ -151,11 +155,11 @@ export async function smokeImport(ctx: SmokeContext, check: Check): Promise<void
   /** "Importer" shows a preview of what would come in; "Confirmer l’import" brings it in. A failure, or an import with nothing new, has no preview and is the report. */
   const confirmPreview = async () => {
     if (await waitFor(async () => /^Prêt à importer/.test(await reportText()) || (await reportText()) !== '', 15_000)) {
-      if (/^Prêt à importer/.test(await reportText())) await click('.button.primary', 'Confirmer l’import')
+      if (/^Prêt à importer/.test(await reportText())) await click(SHEET_PRIMARY, 'Confirmer l’import')
     }
   }
   const importNow = async () => {
-    await click('.button.primary', 'Importer')
+    await click(SHEET_PRIMARY, 'Importer')
     await confirmPreview()
   }
   const categoryBoxes = () => evaluate<boolean[]>(ui, `[...document.querySelectorAll('.import-category')].map((l) => l.querySelector('input').checked)`)
@@ -178,9 +182,9 @@ export async function smokeImport(ctx: SmokeContext, check: Check): Promise<void
     check('import: Arc offers the sidebar and the history, both ticked, and no Tweaks (Arc keeps none on the Mac)', /Espaces, onglets, dossiers, favoris et vues scindées/.test(labels) && /Historique/.test(labels) && !/Retouches/.test(labels) && JSON.stringify(await categoryBoxes()) === '[true,true]', `${labels} ${JSON.stringify(await categoryBoxes())}`)
 
     // ======================= the first import =======================
-    check('import: "Importer" starts it', await click('.button.primary', 'Importer'))
+    check('import: "Importer" starts it', await click(SHEET_PRIMARY, 'Importer'))
     check('import: it first shows what would come in, and has written nothing yet (no space, no page of history)', (await reportDone(anySpace(/^Prêt à importer depuis Arc : 1 espace, 5 onglets, 1 dossier, 1 favori, 1 vue scindée, 3 pages d’historique\./))) && mine().length === 0 && history.search('smoke-import-hist').length === 0, await reportText())
-    const previewButtons = await sheetText('.import .button')
+    const previewButtons = await sheetText(SHEET_BUTTON)
     check('import: …and offers to confirm, to go back, or to give up', ['Confirmer l’import', 'Retour', 'Annuler'].every((label) => previewButtons.includes(label)), previewButtons)
     await confirmPreview()
     check('import: the report counts spaces, tabs, folders, favourites, split views and pages of history', await reportDone(anySpace(/Importé depuis Arc : 1 espace, 5 onglets, 1 dossier, 1 favori, 1 vue scindée, 3 pages d’historique\./)), await reportText())
@@ -209,7 +213,7 @@ export async function smokeImport(ctx: SmokeContext, check: Check): Promise<void
     const clickedArc = await click('.import-row', 'Arc')
     const gotCategories = await waitFor(async () => (await count('.import-category')) === 2, 4000)
     await importNow()
-    check('import: a second run says there is nothing new', await reportDone(/Rien de nouveau depuis Arc/), `reopened=${reopened} rows=${rowsSeen} clickedArc=${clickedArc} categories=${gotCategories} chosen=${await sheetText('.import-row.chosen')} :: ${await reportText()} :: ${await sheetText('.import')} :: ${await evaluate<string>(ui, `[...document.querySelectorAll('.import .button')].map((b) => b.textContent + (b.disabled ? '(off)' : '')).join('|')`)}`)
+    check('import: a second run says there is nothing new', await reportDone(/Rien de nouveau depuis Arc/), `reopened=${reopened} rows=${rowsSeen} clickedArc=${clickedArc} categories=${gotCategories} chosen=${await sheetText('.import-row.chosen')} :: ${await reportText()} :: ${await sheetText('.import')} :: ${await evaluate<string>(ui, `[...document.querySelectorAll('${SHEET_BUTTON}')].map((b) => b.textContent + (b.getAttribute('aria-disabled') === 'true' ? '(off)' : '')).join('|')`)}`)
     check('import: …and counts what was already there', anySpace(/éléments déjà importés auparavant : laissés tels quels, sans doublon/).test(await sheetText('.import-details li')), await sheetText('.import-details li'))
     check('import: …and changes nothing at all (no space, tab, folder, split view or favourite twice; the history unchanged)', brought() === afterFirst && mine().length === 1)
 

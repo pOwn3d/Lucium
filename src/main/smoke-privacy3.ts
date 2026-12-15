@@ -328,11 +328,14 @@ export async function smokePrivacy3(ctx: SmokeContext, check: Check): Promise<vo
 
     // The panel, with real input.
     browser.openOverlay({ panel: 'cookies' })
-    const rows = () => ui.executeJavaScript(`[...document.querySelectorAll('.cookies-site')].map((e) => e.querySelector('.cookies-host')?.textContent)`) as Promise<string[]>
+    const rows = () => ui.executeJavaScript(`[...document.querySelectorAll('.cookies-site')].map((e) => e.querySelector('.lu-row-title')?.textContent)`) as Promise<string[]>
     const shown = await waitFor(async () => (await rows()).includes('localhost') && (await rows()).includes('127.0.0.1'))
     const panelText = String(await ui.executeJavaScript(`document.querySelector('.cookies')?.innerText ?? ''`))
     check('privacy3 cookies: the panel lists the sites, and shows no cookie content', shown && !panelText.includes('SECRETVALUE') && panelText.includes('3 cookies'), panelText.slice(0, 200))
-    await ui.executeJavaScript(`document.querySelector('input[aria-label="Garder toujours localhost"]').click()`)
+    // The row that is chosen alone draws its actions: choose it before its box is looked for.
+    await ui.executeJavaScript(`[...document.querySelectorAll('.cookies-site .lu-row-main')].find((b) => b.querySelector('.lu-row-title')?.textContent === 'localhost')?.click()`)
+    await waitFor(async () => (await ui.executeJavaScript(`!!document.querySelector('input[aria-label="Garder toujours localhost"]')`)) === true)
+    await ui.executeJavaScript(`document.querySelector('input[aria-label="Garder toujours localhost"]')?.click()`)
     check('privacy3 cookies: ticking “Garder” puts the site in the list to keep', await waitFor(() => state().settings.cookieKeepHosts.includes('localhost')), JSON.stringify(state().settings.cookieKeepHosts))
 
     const cleaned = await browser.cleanCookies()

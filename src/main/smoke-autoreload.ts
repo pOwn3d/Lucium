@@ -16,7 +16,7 @@ import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
 import { chooseInDropDown, dropDownValueOf, noteCheck, recorderOf, sleep, slowPageReloadedOnTime, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
-import { anySpace } from './smoke-kit'
+import { anySpace, inPlus } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -133,7 +133,7 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
   const hitsOfTab = (id: string) => attempts(hitsOf(names.get(id) ?? ''))
   const menu = (id: string) => menuItems({ kind: 'tab', id }, browser, store, win)
   const submenuOf = (id: string): MenuItemConstructorOptions[] => {
-    const entry = menu(id).find((i) => i.label === 'Actualiser automatiquement')
+    const entry = inPlus(menu(id)).find((i) => i.label === 'Actualiser automatiquement')
     return Array.isArray(entry?.submenu) ? (entry.submenu as MenuItemConstructorOptions[]) : []
   }
   const chooseFromMenu = (id: string, label: string) => (submenuOf(id).find((i) => i.label === label)?.click as (() => void) | undefined)?.()
@@ -178,11 +178,11 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     const labels = items.filter((i) => i.type !== 'separator').map((i) => i.label)
     check('autoreload: the tab menu has "Recharger automatiquement" with Désactivé, the module\'s intervals and Personnalisé…', JSON.stringify(labels) === JSON.stringify(['Désactivé', frenchSpaces('5 s'), frenchSpaces('10 s'), frenchSpaces('30 s'), frenchSpaces('1 min'), frenchSpaces('2 min'), frenchSpaces('5 min'), frenchSpaces('10 min'), 'Personnalisé…']), JSON.stringify(labels))
     check('autoreload: with nothing set, Désactivé is the one checked', items.filter((i) => i.checked === true).map((i) => i.label).join() === 'Désactivé')
-    const reloadable = menu(sel).find((i) => i.label === 'Actualiser automatiquement')
+    const reloadable = inPlus(menu(sel)).find((i) => i.label === 'Actualiser automatiquement')
     browser.dispatch({ type: 'tab/open', url: 'about:blank' })
     const blank = tabs().at(-1)!
     mine.add(blank.id)
-    const blankEntry = menu(blank.id).find((i) => i.label === 'Actualiser automatiquement')
+    const blankEntry = inPlus(menu(blank.id)).find((i) => i.label === 'Actualiser automatiquement')
     browser.dispatch({ type: 'tab/close', id: blank.id })
     check('autoreload: the entry is greyed out for a page that cannot be reloaded (a blank tab)', reloadable?.enabled !== false && blankEntry?.enabled === false)
     select(sel)

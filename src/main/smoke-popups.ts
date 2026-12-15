@@ -455,7 +455,7 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
       // An error page, as in a tab.
       login.wc.loadURL(`http://127.0.0.1:${closedPort}/`).catch(() => undefined)
       const errorText = async () => (await evaluate<string>(login.wc, `document.body ? document.body.innerText : ''`).catch(() => '')) ?? ''
-      check('a popup whose page does not load shows the error page of a tab, with its words', await waitFor(async () => (await errorText()).includes('Ce site ne répond pas'), 10_000), (await errorText()).slice(0, 160))
+      check('a popup whose page does not load shows the error page of a tab, with its words', await waitFor(async () => (await errorText()).includes('Ce site refuse la connexion'), 10_000), (await errorText()).slice(0, 160))
 
       // A certificate nobody vouches for: the popup is refused it, with the page of a tab (the user's exceptions are the tabs' to make).
       const material = selfSignedCertificate()

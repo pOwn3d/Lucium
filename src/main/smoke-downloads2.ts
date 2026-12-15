@@ -737,6 +737,12 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       })()`)
     const rowSel = (n: number) => `.readlater-row[data-id="${idOf(n)}"]`
     await openList()
+    // Only the chosen row draws its actions: one is chosen before « no folder control » is read, or the count would be 0 whatever the panel offers.
+    const chooseRow = async (n: number) => {
+      await evaluate(ui, `(() => { const main = document.querySelector(${JSON.stringify(`${rowSel(n)} .lu-row-main`)}); main?.focus(); main?.click() })()`)
+      return waitFor(async () => (await countOf(ui, `${rowSel(n)} [data-action="remove"]`)) === 1, 3000)
+    }
+    check('folders: the chosen row of the list draws its actions (what the folder checks read)', await chooseRow(1))
     check('folders: off, the list is flat as before: three rows, no folder control, rows not draggable, no folder menu', (await countOf(ui, '.readlater-row')) === baseline + 3 && (await countOf(ui, '[data-action="new-folder"]')) === 0 && (await countOf(ui, '.readlater-row[draggable="true"]')) === 0 && (await countOf(ui, '.readlater-folder-select')) === 0)
     browser.dispatch({ type: 'readlater-folder/create', name: 'Refusé' })
     check('folders: off, a request for a folder (from anywhere) changes nothing', state().readLaterFolders.length === 0)
@@ -751,9 +757,11 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
 
     check('folders: dragging a page onto the header of a folder puts it in the folder', (await dnd(rowSel(1), '.readlater-folder-head')) && (await waitFor(() => state().readLater.find((i) => i.id === idOf(1))?.folderId === folderId, 3000)), JSON.stringify(state().readLater.map((i) => [i.url.slice(-6), i.folderId])))
     check('folders: ...the row is now inside the folder’s own list', await waitFor(async () => (await countOf(ui, `.readlater-folder[data-folder="${folderId}"] .readlater-row`)) === 1, 3000))
-    check('folders: the pages still counted are all there (nothing lost)', state().readLater.length === baseline + 3 && (await textOf(ui, '.readlater-count')) === String(baseline + 3))
+    check('folders: the pages still counted are all there (nothing lost)', state().readLater.length === baseline + 3 && (await textOf(ui, '.lu-sheet-head .lu-counter')) === String(baseline + 3))
     // The folder menu of a row is a drop-down (the button of role combobox inside .readlater-folder-select): chosen by a click on its option.
     const folderMenu = `${rowSel(2)} .readlater-folder-select [role="combobox"]`
+    // The keyboard reaches the menu as a person does: the row is chosen by its focus, then its actions are drawn.
+    await chooseRow(2)
     const moved = (await evaluate<string>(ui, chooseInDropDown(folderMenu, folderId))) === 'ok'
     check('folders: the menu of a row (the keyboard way) puts a page in a folder too', moved && (await waitFor(() => state().readLater.find((i) => i.id === idOf(2))?.folderId === folderId, 3000)))
     // The panel draws a moment after the state changes: what follows drops on rows as they are drawn, so wait for the drawing, not only the state.
@@ -798,10 +806,11 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     await waitFor(async () => (await countOf(settingsWc, '[role="switch"][aria-label="Pause et reprise des téléchargements"]')) === 1, 8000)
     const featureLabels = ['Pause et reprise des téléchargements', 'Ouvrir sans l’enregistrer', 'Enregistrer en PDF avec l’adresse']
     const sectionOf = (labels: readonly string[]) =>
-      evaluate<Record<string, string>>(settingsWc, `Object.fromEntries(${JSON.stringify(labels)}.map((label) => { const section = document.querySelector('[role="switch"][aria-label="' + label + '"]')?.closest('.pref-section'); return [label, section?.querySelector('h3 .pref-title')?.textContent ?? 'absent'] }))`)
+      evaluate<Record<string, string>>(settingsWc, `Object.fromEntries(${JSON.stringify(labels)}.map((label) => { const control = document.querySelector('[role="switch"][aria-label="' + label + '"]'); const section = control?.closest('details.feature-fold') ?? control?.closest('.pref-section'); return [label, section?.querySelector('h3 .pref-title')?.textContent ?? 'absent'] }))`)
     const inFeatures = await sectionOf(featureLabels)
     check('settings: « Fonctions en option » has the pause, « Ouvrir sans l’enregistrer » and the PDF with its address, once each, in « Fichiers »', featureLabels.every((label) => inFeatures[label] === 'Fichiers'), JSON.stringify(inFeatures))
-    await evaluate(settingsWc, `document.querySelector('[role="switch"][aria-label="Pause et reprise des téléchargements"]').scrollIntoView({ block: 'center' })`)
+    // « Fichiers » is a theme that folds, closed at first (only the first one is open): it is opened by its head, then the switch is scrolled to.
+    await evaluate(settingsWc, `(() => { const control = document.querySelector('[role="switch"][aria-label="Pause et reprise des téléchargements"]'); const fold = control.closest('details.feature-fold'); if (fold && !fold.open) fold.querySelector('summary').click(); control.scrollIntoView({ block: 'center' }) })()`)
     // Not a wait for something that must not happen: it lets the scroll be drawn before the real click below, whose effect is waited for.
     await sleep(200)
     check('settings: a real click on a switch changes the setting', (await clickOn(settingsWc, '[role="switch"][aria-label="Pause et reprise des téléchargements"]')) && (await waitFor(() => settingsNow().downloadPause === true, 3000)))

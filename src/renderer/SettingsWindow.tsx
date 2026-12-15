@@ -39,7 +39,8 @@ const parseHash = (): { pane: SettingsPage; anchor: string } => {
 }
 
 /** The pages that hold rows set for the profile of the space on screen: they say so once, at their head (SPEC § 8.3). */
-const PROFILE_PANES: ReadonlySet<SettingsPage> = new Set(Object.values(PER_PROFILE_KEYS))
+// `home` mirrors rows of the profile, and the download folder of `files` is kept per profile without being a setting key.
+const PROFILE_PANES: ReadonlySet<SettingsPage> = new Set<SettingsPage>([...Object.values(PER_PROFILE_KEYS), 'home', 'files'])
 
 /** The page shown when the address names none: « Pour commencer » (an empty address is the window opened with no place). */
 const HOME: SettingsPage = 'home'

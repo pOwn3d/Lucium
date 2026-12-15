@@ -275,6 +275,8 @@ Windows and Linux do not have Touch ID or the macOS keychain (the vault, contact
 - **Shortcuts in the toolbar tooltips on Windows and Linux**: the tooltips now say the shortcut of their command, in words after the text (“Reload this page (Ctrl+R)”), as they do on macOS with keys. Nothing changes on macOS.
 - **Translucent window**: the window is drawn opaque when macOS has « Reduce transparency » or « Increase contrast » on, whatever the setting of the application.
 - **Notifications on Windows**: Lucium now tells Windows which application it is, with the identifier of its installed shortcuts, so that its notifications are attached to it.
+- **Settings, “Start here” and Downloads**: both pages say again which profile their settings are for.
+- **Media player after closing another one**: the player that slides under the pointer now unfolds at the first move, so its volume button can be reached.
 
 ### Security
 

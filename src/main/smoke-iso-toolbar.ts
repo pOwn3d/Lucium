@@ -13,7 +13,7 @@ import { menuItems } from './shell/context-menus'
 import { FLOATING_INSET, PANE_BAR_HEIGHT, TRAFFIC_LIGHTS } from '@shared/ipc'
 import { SPLIT_GAP, SPLIT_RING } from '@shared/split'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf, checkWhere, FACTS, onMac } from './smoke-kit'
+import { noteCheck, sleep, waiterOf, checkWhere, FACTS, onMac, findMenuEntry, requestOf, submenuLabels } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -34,10 +34,10 @@ const inside = (inner: Rect | null | undefined, outer: Rect | null | undefined, 
   !!inner && !!outer && inner.x >= outer.x - slack && inner.y >= outer.y - slack && inner.x + inner.width <= outer.x + outer.width + slack && inner.y + inner.height <= outer.y + outer.height + slack
 /** Whether `a` ends before `b` begins on the horizontal axis (no overlap, `a` on the left). */
 const leftOf = (a: Rect | null | undefined, b: Rect | null | undefined, gap = 0) => !!a && !!b && a.x + a.width + gap <= b.x + 1
-/** The brightness of a CSS colour like `rgb(r, g, b)` or `rgba(r, g, b, a)`, 0 (black) to 255 (white). */
+/** The brightness of a CSS colour like `rgb(r, g, b)`, `rgba(r, g, b, a)` or `color(srgb r g b / a)` (channels from 0 to 1, what a `color-mix` computes to), 0 (black) to 255 (white). */
 const brightness = (css: string | undefined) => {
   const [r = 0, g = 0, b = 0] = (css?.match(/[\d.]+/g) ?? []).map(Number)
-  return (r + g + b) / 3
+  return ((r + g + b) / 3) * (css?.startsWith('color(srgb') ? 255 : 1)
 }
 
 export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<void> {
@@ -130,8 +130,9 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const fullUrlOn = (on: boolean) => browser.dispatch({ type: 'settings/update', patch: { fullUrlInToolbar: on } })
   const labelsOf = (items: MenuItemConstructorOptions[]) => items.map((i) => (i.type === 'separator' ? '——' : (i.label ?? '?')))
   const menuOf = (target: Parameters<typeof menuItems>[0]) => menuItems(target, browser, store, win, { headers: true })
-  const press = (items: MenuItemConstructorOptions[] | undefined, label: string) => (items?.find((i) => i.label === label)?.click as (() => void) | undefined)?.()
-  const itemOf = (items: MenuItemConstructorOptions[], label: string) => items.find((i) => i.label === label)
+  // An entry is looked for wherever the menu puts it: on its first level or in « Plus » (MENUS.md § 1).
+  const press = (items: MenuItemConstructorOptions[] | undefined, label: string) => (findMenuEntry(items ?? [], label)?.click as (() => void) | undefined)?.()
+  const itemOf = (items: MenuItemConstructorOptions[], label: string) => findMenuEntry(items, label)
 
   async function smokeMenus(): Promise<void> {
     const previousSpace = store.get().activeSpaceId
@@ -145,37 +146,39 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     const alone = menuOf({ kind: 'tab', id: only.id })
     // « Partager » is the share sheet of macOS: elsewhere the menus do not have it.
     const sharing = FACTS.shareSheet ? ['Partager'] : []
-    const opening = ['Ouvrir', 'Ajouter une vue scindée', 'Dupliquer', 'Copier le lien', ...sharing, 'Ouvrir dans un autre navigateur…', 'Personnaliser']
-    // The entries are all there, set in blocks: the blocks come in one order, the archiving and closing one last, and "Archive Tabs Below" is greyed out.
-    check('tab menu, one tab: the blocks Ouvrir, Personnaliser, Organiser, Veille, Archiver et fermer; "Archive Tabs Below" greyed out', JSON.stringify(alone.filter((i) => i.type === 'header').map((i) => i.label)) === JSON.stringify(['Ouvrir', 'Personnaliser', 'Organiser', 'Veille', 'Archiver et fermer']) && JSON.stringify(labelsOf(alone).slice(0, opening.length)) === JSON.stringify(opening) && JSON.stringify(labelsOf(alone).slice(labelsOf(alone).indexOf('Archiver l’onglet'), labelsOf(alone).indexOf('Archiver l’onglet') + 2)) === JSON.stringify(['Archiver l’onglet', 'Archiver les onglets en dessous']) && itemOf(alone, 'Archiver les onglets en dessous')?.enabled === false, labelsOf(alone).join(' | '))
+    const firstLevel = ['Ouvrir', 'Ajouter une vue scindée', 'Dupliquer', 'Copier et partager', 'Copier le lien', ...sharing, 'Organiser', 'Épingler', 'Ajouter aux favoris', 'Déplacer vers l’espace', 'Personnaliser', 'Renommer…', 'Archiver et fermer', 'Archiver l’onglet', 'Fermer l’onglet', 'Fermer les autres onglets du jour', 'Plus']
+    // Five blocks (MENUS.md § 1.1), twelve entries on the first level; the sleep, the archive of the rows around and the rest are in « Plus ».
+    check('tab menu, one tab: the blocks Ouvrir, Copier et partager, Organiser, Personnaliser, Archiver et fermer; "Archive Tabs Below" greyed out', JSON.stringify(alone.filter((i) => i.type === 'header').map((i) => i.label)) === JSON.stringify(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer']) && JSON.stringify(labelsOf(alone)) === JSON.stringify(firstLevel) && submenuLabels(alone, 'Plus').includes('Ouvrir dans un autre navigateur…') && itemOf(alone, 'Archiver les onglets en dessous')?.enabled === false, `${labelsOf(alone).join(' | ')} // ${submenuLabels(alone, 'Plus').join(' | ')}`)
     check('… with no "Archive Other Tabs" and no "Archive Tabs Above" while there is nothing to archive', !itemOf(alone, 'Archiver les autres onglets') && !itemOf(alone, 'Archiver les onglets au-dessus'))
     // A page that is loaded and silent: Mute is greyed out; once the tab is muted, the entry offers to give the sound back.
     browser.dispatch({ type: 'tab/open', url: `${base}/live`, spaceId })
     await waitFor(() => activeTabState().url.endsWith('/live') && activeTabState().title === 'page /live')
     await sleep(500)
     const live = activeTabState()
-    check('tab menu: "Couper le son" is greyed out for a loaded page that makes no sound', itemOf(menuOf({ kind: 'tab', id: live.id }), 'Couper le son')?.enabled === false)
+    check('tab menu: "Couper le son" is left out for a loaded page that makes no sound', !itemOf(menuOf({ kind: 'tab', id: live.id }), 'Couper le son'))
     browser.toggleMute(live.id)
     await sleep(300)
     const mutedEntry = itemOf(menuOf({ kind: 'tab', id: live.id }), 'Réactiver le son')
-    check('… and it is on again, as "Réactiver le son", for a muted tab', mutedEntry?.enabled === true)
+    check('… and it is on again, as "Réactiver le son", for a muted tab', mutedEntry !== undefined && mutedEntry.enabled !== false)
     browser.toggleMute(live.id)
     await sleep(200)
     const share = itemOf(alone, 'Partager')
     checkWhere(check, FACTS.shareSheet, 'this system has no share sheet')('tab menu: "Partager" is the system\'s share submenu for the page\'s address', share?.role === 'shareMenu' && JSON.stringify(share.sharingItem?.urls) === JSON.stringify([only.url]), JSON.stringify(share))
-    check('tab menu: "Couper le son" is greyed out for a page that makes no sound', itemOf(alone, 'Couper le son')?.enabled === false)
+    check('tab menu: "Couper le son" is left out for a page that makes no sound', !itemOf(alone, 'Couper le son'))
     for (const n of ['m2', 'm3']) browser.dispatch({ type: 'tab/open', url: `${base}/${n}`, spaceId, background: true })
     const all = spaceTabs()
     const [first, middle, last] = [all[0], all[1], all.at(-1)]
     const firstMenu = menuOf({ kind: 'tab', id: first!.id })
     const middleMenu = menuOf({ kind: 'tab', id: middle!.id })
     const lastMenu = menuOf({ kind: 'tab', id: last!.id })
-    check('tab menu, several tabs: the archive group is "tab, others, below, above" with only what applies (first: no "above"; last: "below" greyed out)', JSON.stringify(labelsOf(firstMenu).slice(labelsOf(firstMenu).indexOf('Archiver l’onglet'), labelsOf(firstMenu).indexOf('Archiver l’onglet') + 3)) === JSON.stringify(['Archiver l’onglet', 'Archiver les autres onglets', 'Archiver les onglets en dessous']) && !itemOf(firstMenu, 'Archiver les onglets au-dessus') && JSON.stringify(labelsOf(middleMenu).slice(labelsOf(middleMenu).indexOf('Archiver l’onglet'), labelsOf(middleMenu).indexOf('Archiver l’onglet') + 4)) === JSON.stringify(['Archiver l’onglet', 'Archiver les autres onglets', 'Archiver les onglets en dessous', 'Archiver les onglets au-dessus']) && itemOf(lastMenu, 'Archiver les onglets en dessous')?.enabled === false && itemOf(lastMenu, 'Archiver les onglets au-dessus')?.enabled !== false, `${labelsOf(firstMenu).join(' | ')} // ${labelsOf(lastMenu).join(' | ')}`)
+    const archiveGroup = (menu: MenuItemConstructorOptions[]): string => JSON.stringify(submenuLabels(menu, 'Plus').filter((label) => label.startsWith('Archiver les')))
+    const others = ['Archiver les autres onglets', 'Archiver les onglets en dessous']
+    check('tab menu, several tabs: the archive group is "tab, others, below, above" with only what applies (first: no "above"; last: "below" greyed out)', [firstMenu, middleMenu].every((menu) => labelsOf(menu).includes('Archiver l’onglet')) && archiveGroup(firstMenu) === JSON.stringify(others) && archiveGroup(middleMenu) === JSON.stringify([...others, 'Archiver les onglets au-dessus']) && itemOf(lastMenu, 'Archiver les onglets en dessous')?.enabled === false && itemOf(lastMenu, 'Archiver les onglets au-dessus')?.enabled !== false, `${submenuLabels(firstMenu, 'Plus').join(' | ')} // ${submenuLabels(lastMenu, 'Plus').join(' | ')}`)
 
     // The space menu gets "Manage Spaces…" in front of the deletion.
     const spaceMenu = menuOf({ kind: 'space', id: spaceId })
     const spaceLabels = labelsOf(spaceMenu)
-    check('space menu, in blocks: Personnaliser (Personnaliser l’espace…, profile), Thème, Organiser (… Manage Spaces…), Supprimer (Clear Today, Delete)', spaceLabels.filter((l) => l !== '——').slice(0, 3).join('|') === 'Personnaliser|Personnaliser l’espace…|Définir le profil' && spaceLabels.slice(-3).join('|') === 'Supprimer|Vider les onglets du jour|Supprimer l’espace…' && spaceLabels.includes('Gérer les espaces…'), spaceLabels.join(' | '))
+    check('space menu, in blocks: Personnaliser (Personnaliser l’espace…, theme), Organiser (… Manage Spaces…), Archiver et fermer (Clear Today), the deletion at the end of « Plus »', JSON.stringify(spaceLabels) === JSON.stringify(['Personnaliser', 'Personnaliser l’espace…', 'Modifier le thème…', 'Organiser', 'Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…', 'Archiver et fermer', 'Vider les onglets du jour', 'Plus']) && submenuLabels(spaceMenu, 'Plus').at(-1) === 'Supprimer l’espace…', `${spaceLabels.join(' | ')} // ${submenuLabels(spaceMenu, 'Plus').join(' | ')}`)
     press(spaceMenu, 'Gérer les espaces…')
     check('… and "Gérer les espaces…" opens the spaces panel', (browser.currentOverlay() as { panel?: string } | null)?.panel === 'spaces')
     browser.closeOverlay()
@@ -185,9 +188,8 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     const folder = store.get().folders.find((f) => f.spaceId === spaceId && f.name === 'Docs')!
     for (const t of [first!, middle!]) browser.dispatch({ type: 'tab/move', id: t.id, toIndex: 0, pinned: true, folderId: folder.id })
     const folderMenu = menuOf({ kind: 'folder', id: folder.id })
-    // The menu is in titled blocks now (Créer et copier, Personnaliser, Organiser, Supprimer), and has the entries of the folder that is never woken and put at the bottom of the list.
-    // « Personnaliser » holds « Changer l’icône… » (the emoji of the folder, PR #12) before « Renommer… »; the name of the check below is the one of the reference of the engine, kept.
-    check('folder menu, in blocks: create and copy (sub-folder, turn into space, copy links, Markdown links), customise (rename), organise (duplicate, bottom of the list, never woken, archive), delete', JSON.stringify(labelsOf(folderMenu)) === JSON.stringify(['Créer et copier', 'Nouveau sous-dossier', frenchSpaces('Transformer « Docs » en espace'), 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Personnaliser', 'Changer l’icône…', 'Renommer…', 'Organiser', 'Dupliquer', 'Mettre au début d’Aujourd’hui', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement', 'Archiver le dossier', 'Supprimer', 'Supprimer le dossier (garder les onglets)']), labelsOf(folderMenu).join(' | '))
+    // Titled blocks (MENUS.md § 1.5), the less frequent entries in « Plus »; the name of the check below is the one of the reference of the engine, kept.
+    check('folder menu, in blocks: create and copy (sub-folder, turn into space, copy links, Markdown links), customise (rename), organise (duplicate, bottom of the list, never woken, archive), delete', JSON.stringify(labelsOf(folderMenu)) === JSON.stringify(['Ouvrir', 'Nouveau sous-dossier', 'Copier et partager', 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Organiser', 'Mettre au début d’Aujourd’hui', frenchSpaces('Transformer « Docs » en espace'), 'Personnaliser', 'Renommer…', 'Changer l’icône…', 'Archiver et fermer', 'Archiver le dossier', 'Supprimer le dossier…', 'Plus']) && JSON.stringify(submenuLabels(folderMenu, 'Plus')) === JSON.stringify(['Dupliquer', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement']), `${labelsOf(folderMenu).join(' | ')} // ${submenuLabels(folderMenu, 'Plus').join(' | ')}`)
     await clipboard.writeText('')
     press(folderMenu, 'Copier tous les liens')
     check('"Copier tous les liens" puts the folder\'s addresses on the clipboard, one per line', await waitFor(async () => (await clipboard.readText()).split('\n').length === 2 && (await clipboard.readText()).includes('/m1')), await clipboard.readText())
@@ -206,18 +208,18 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     browser.dispatch({ type: 'space/select', id: spaceId })
     browser.dispatch({ type: 'tab/select', id: last!.id })
     const favMenu = menuOf({ kind: 'favorite', id: favorite.id })
-    check('favourite menu, in blocks: open (beside, mini window), copy and share, customise (rename, mute greyed out, edit the pinned page ▸), organise (move up, down, to ▸, remove), remove from the favourites', JSON.stringify(labelsOf(favMenu)) === JSON.stringify(['Ouvrir', 'Ouvrir en vue scindée', 'Ouvrir dans une mini-fenêtre', 'Copier le lien', ...sharing, 'Personnaliser', 'Renommer…', 'Modifier la page épinglée', 'Couper le son', 'Organiser', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Déplacer vers', 'Retirer', 'Retirer des favoris']) && itemOf(favMenu, 'Couper le son')?.enabled === false, labelsOf(favMenu).join(' | '))
-    const pinnedPage = (itemOf(favMenu, 'Modifier la page épinglée')?.submenu ?? []) as MenuItemConstructorOptions[]
-    check('favourite menu: "Edit the pinned page" offers going back to the pinned address and replacing it with the current page', JSON.stringify(labelsOf(pinnedPage)) === JSON.stringify(['Revenir à l’adresse épinglée', 'Remplacer l’adresse épinglée par la page actuelle']), labelsOf(pinnedPage).join(' | '))
-    press(pinnedPage, 'Remplacer l’adresse épinglée par la page actuelle')
+    // No page of the favourite is playing: the sound is left out, and moving the tile up or down is left to the drag (MENUS.md § 1.7).
+    check('favourite menu, in blocks: open (beside, mini window), copy and share, organise (to a space), customise (rename, the pinned address), remove from the favourites', JSON.stringify(labelsOf(favMenu)) === JSON.stringify(['Ouvrir', 'Ouvrir en vue scindée', 'Ouvrir dans une mini-fenêtre', 'Copier et partager', 'Copier le lien', ...sharing, 'Organiser', 'Déplacer vers l’espace', 'Personnaliser', 'Renommer…', 'Revenir à l’adresse épinglée', 'Remplacer l’adresse épinglée par la page actuelle', 'Retirer', 'Retirer des favoris']), labelsOf(favMenu).join(' | '))
+    check('favourite menu: "Edit the pinned page" offers going back to the pinned address and replacing it with the current page', !!itemOf(favMenu, 'Revenir à l’adresse épinglée') && !!itemOf(favMenu, 'Remplacer l’adresse épinglée par la page actuelle'), labelsOf(favMenu).join(' | '))
+    press(favMenu, 'Remplacer l’adresse épinglée par la page actuelle')
     check('… "Remplacer l’adresse épinglée par la page actuelle" gives the favourite the address of the page on screen', store.get().favorites.find((f) => f.id === favorite.id)?.url === last!.url, JSON.stringify(store.get().favorites.map((f) => f.url)))
     press(favMenu, 'Renommer…')
-    check('… "Renommer…" opens the favourite\'s name editor', JSON.stringify(browser.currentOverlay()) === JSON.stringify({ panel: 'favorite', favoriteId: favorite.id }), JSON.stringify(browser.currentOverlay()))
+    check('… "Renommer…" opens the favourite\'s name editor', requestOf(browser.currentOverlay()) === JSON.stringify({ panel: 'favorite', favoriteId: favorite.id }), JSON.stringify(browser.currentOverlay()))
     browser.closeOverlay()
     const splitsBefore = store.get().splits.length
     press(menuOf({ kind: 'favorite', id: favorite.id }), 'Ouvrir en vue scindée')
     check('… "Ouvrir en vue scindée" opens it beside the page on screen', store.get().splits.length === splitsBefore + 1)
-    const moveTo = (itemOf(menuOf({ kind: 'favorite', id: favorite.id }), 'Déplacer vers')?.submenu ?? []) as MenuItemConstructorOptions[]
+    const moveTo = (itemOf(menuOf({ kind: 'favorite', id: favorite.id }), 'Déplacer vers l’espace')?.submenu ?? []) as MenuItemConstructorOptions[]
     const otherSpace = store.get().spaces.find((sp) => sp.id !== spaceId)!
     press(moveTo, `${otherSpace.emoji} ${otherSpace.name}`)
     check('… "Déplacer vers" a space makes the tile a pinned tab of it', !store.get().favorites.some((f) => f.id === favorite.id) && store.get().tabs.some((t) => t.spaceId === otherSpace.id && t.pinned && t.url === last!.url), JSON.stringify(store.get().favorites))
@@ -277,11 +279,11 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const forward = await rectByLabel('Suivant')
   const reload = await rectByLabel('Actualiser')
   check('toolbar: back, forward and reload are in the bar, in this order, without overlapping', inside(back, bar) && inside(forward, bar) && inside(reload, bar) && leftOf(back, forward) && leftOf(forward, reload), `${fmt(back)} | ${fmt(forward)} | ${fmt(reload)}`)
-  const control = await rectByLabel('Infos et réglages du site')
+  const control = await rectByLabel('Infos et protection du site')
   check('toolbar: the control centre is in the bar (the page actions are tiles of its panel, not buttons of the bar)', inside(control, bar), fmt(control))
   const link = await rectByLabel('Copier l’adresse')
   const urlText = await rectOf('.tb-host')
-  check('toolbar: the link glyph comes right before the address text, both inside the bar', inside(link, bar) && inside(urlText, bar) && leftOf(link, urlText), `${fmt(link)} | ${fmt(urlText)}`)
+  check('toolbar: the link glyph ends the address field, after the address text, both inside the bar', inside(link, bar) && inside(urlText, bar) && leftOf(urlText, link), `${fmt(urlText)} | ${fmt(link)}`)
   const disabled = await styleOf('.page-toolbar [aria-label="Précédent"]', ['color'])
   const enabled = await styleOf('.page-toolbar [aria-label="Actualiser"]', ['color'])
   check('toolbar: a button that cannot act is drawn in the muted glyph colour (--tb-icon-off), an active one in the normal glyph colour (--tb-icon)', disabled?.['color'] === (await barToken('--tb-icon-off', 'color')) && enabled?.['color'] === (await barToken('--tb-icon', 'color')), JSON.stringify({ disabled, enabled, off: await barToken('--tb-icon-off', 'color'), on: await barToken('--tb-icon', 'color') }))
@@ -313,7 +315,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     bar: await rectOf('.page-toolbar'),
     link: await rectByLabel('Copier l’adresse'),
     text: await rectOf('.tb-url'),
-    split: await rectByLabel('Ajouter une vue scindée'),
+    control: await rectByLabel('Infos et protection du site'),
     left: await rectOf('.tb-left'),
     right: await rectOf('.tb-right'),
     icons: await rectOf('.page-toolbar browser-action-list')
@@ -326,11 +328,11 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   await evaluate(`document.querySelectorAll('.page-toolbar browser-action-list').forEach((el) => { el.style.display = 'none' })`)
   await sleep(500)
   const narrow = await narrowView()
-  const { bar: narrowBar, link: narrowLink, text: narrowText, split: narrowRight } = narrow
+  const { bar: narrowBar, link: narrowLink, text: narrowText, control: narrowRight } = narrow
   check('900 px wide: the sidebar keeps its width, the bar (the card) gives way and stays inside the window', !!narrowBar && !!bar && Math.abs(narrowBar.x - bar.x) <= 0.5 && narrowBar.width < bar.width && narrowBar.x + narrowBar.width <= 900 + 0.5, JSON.stringify({ narrowBar, wide: bar }))
   check('900 px wide: the address starts after the buttons on the left and ends before the buttons on the right', leftOf(narrow.left, narrowLink) && leftOf(narrowText, narrow.right), JSON.stringify(narrow))
   check('900 px wide: the text is cut with an ellipsis instead of running under a button', (await evaluate<boolean>(`(() => { const el = document.querySelector('.tb-rest'); return !!el && el.scrollWidth > el.clientWidth })()`)))
-  check('900 px wide: the split button stays inside the bar', inside(narrowRight, narrowBar), JSON.stringify({ narrowRight, narrowBar }))
+  check('900 px wide: the buttons at the right of the address stay inside the bar', inside(narrowRight, narrowBar), JSON.stringify({ narrowRight, narrowBar }))
   await evaluate(`document.querySelectorAll('.page-toolbar browser-action-list').forEach((el) => { el.style.display = '' })`)
   win.setSize(1680, 888)
   fullUrlOn(false)
@@ -464,7 +466,9 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const visibleRings = () => evaluate<Rect[]>(`[...document.querySelectorAll('.pane-ring')].filter((el) => el.style.visibility === 'visible').map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })`)
   const rings = await visibleRings()
   const ringStyle = await styleOf('.pane-ring', ['border-top-color', 'border-top-width'])
-  check('split view: one ring, wrapping the focused pane\'s bar and page and no other bar, 1.5 px of --line-strong (no accent, spec 18.5)', rings.length === 1 && bars.filter((b) => inside(b, rings[0])).length === 1 && ringStyle?.['border-top-color'] === (await pageToken('--line-strong', 'color')) && ringStyle?.['border-top-width'] === '1.5px', JSON.stringify({ rings, ringStyle }))
+  // Chromium draws a border in whole pixels of the screen: 1.5 px is 1 px at scale 1, 1.5 px on a Retina screen.
+  const ringWidth = await evaluate<string>(`Math.max(1, Math.floor(1.5 * devicePixelRatio)) / devicePixelRatio + 'px'`)
+  check('split view: one ring, wrapping the focused pane\'s bar and page and no other bar, 1.5 px of --line-strong (no accent, spec 18.5)', rings.length === 1 && bars.filter((b) => inside(b, rings[0])).length === 1 && ringStyle?.['border-top-color'] === (await pageToken('--line-strong', 'color')) && ringStyle?.['border-top-width'] === ringWidth, JSON.stringify({ rings, ringStyle, ringWidth }))
   // The divider between two panes is a 1 px line of --line; its 4 x 24 handle shows under the pointer and with the keyboard only (spec 18.5).
   const lineStyle = await styleOf('.divider', ['background-color', 'width'], 0, '::before')
   const gripStyle = await styleOf('.divider', ['background-color', 'opacity', 'width', 'height'], 0, '::after')
@@ -529,7 +533,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   check('tooltip: the "Actualiser" button and the window of the capsule are there, for the checks of its text and its place', !!tip && !!reloadAgain)
   if (tip && reloadAgain) {
     const tipText = await tip.webContents.executeJavaScript(`document.getElementById('text').textContent + '|' + [...document.querySelectorAll('.key')].map((k) => k.textContent).join('')`)
-    check('tooltip: it names the action and shows the shortcut as keycaps', tipText === onMac('Actualiser la page|⌘R', 'Actualiser la page|CtrlR'), String(tipText))
+    check('tooltip: it names the action and shows the shortcut as keycaps', tipText === onMac('Actualiser|⌘R', 'Actualiser|CtrlR'), String(tipText))
     const content = win.getContentBounds()
     const tipBounds = tip.getBounds()
     const capsuleBox = await tip.webContents.executeJavaScript(`(() => { const r = document.getElementById('tip').getBoundingClientRect(); return { x: r.x, y: r.y } })()`)

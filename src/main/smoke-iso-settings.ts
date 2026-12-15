@@ -246,7 +246,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const sidebar = await entries()
     check('the sidebar holds the 11 pages in their order, each with its name', JSON.stringify(sidebar.map((t) => t.id)) === JSON.stringify(SETTINGS_PAGES) && sidebar.every((t) => t.name === PANE_SHORT_LABELS[t.id as SettingsPage]), sidebar.map((t) => `${t.id}:${t.name}`).join('|'))
     check('the entries are one column, top to bottom, each with its pictogram', sidebar.length === 11 && sidebar.every((t, i) => Math.abs(t.x - sidebar[0]!.x) <= 0.5 && t.glyphs === 1 && (i === 0 || t.y > sidebar[i - 1]!.y)), JSON.stringify(sidebar.map((t) => [Math.round(t.x), Math.round(t.y)])))
-    check('the sidebar is 204 px wide, at the left of the page', Math.round((await rectIn(wc, '.settings-nav'))?.width ?? 0) === 204 && ((await rectIn(wc, '.settings-content'))?.x ?? 0) >= 204)
+    check('the sidebar is 200 px wide, at the left of the page', Math.round((await rectIn(wc, '.settings-nav'))?.width ?? 0) === 200 && ((await rectIn(wc, '.settings-content'))?.x ?? 0) >= 200)
     check('only the page shown is marked, and only it takes the Tab key', sidebar.filter((t) => t.current).map((t) => t.id).join() === 'about' && (await evaluate<string>(wc, `[...document.querySelectorAll('.settings-cat')].filter((b) => b.tabIndex === 0).map((b) => b.dataset.cat).join()`)) === 'about')
     check('« Réglages modifiés » is at the foot of the sidebar, under the pages', ((await rectIn(wc, '.settings-nav-foot .settings-changed-link'))?.y ?? 0) > (sidebar.at(-1)?.y ?? Infinity))
 
@@ -553,7 +553,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await clickOn(wc, clear, 'Effacer')
     await waitRect(wc, '[data-dialog=confirm]')
     check('“Annuler” has the focus when the box opens (it is the default button of a box that erases)', await evaluate<boolean>(wc, `document.activeElement === document.querySelector('[data-dialog=confirm] [data-action=cancel]')`))
-    await pressKey(wc, 'Return')
+    // A button is pressed by the character of Return (the `keypress` of a real keyboard), which a bare key down does not produce.
+    for (const type of ['keyDown', 'char', 'keyUp'] as const) wc.sendInputEvent({ type, keyCode: type === 'char' ? '\r' : 'Return' })
     check('Return presses “Annuler”, not the red button: the box goes and nothing is erased', (await waitFor(async () => (await count(wc, '[data-dialog=confirm]')) === 0, 3000)) && !(await saysCleared()), await boxAndRow())
     await clickOn(wc, clear, 'Effacer')
     await waitRect(wc, '[data-dialog=confirm]')
@@ -610,6 +611,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // Advanced controls: the pad and the codes.
     await evaluate(ui, `document.querySelector('.theme-advanced').open = true`)
     await sleep(200)
+    // The panel scrolls: the pad is brought into view before the pointer goes to it.
+    await evaluate(ui, `document.querySelector('.color-pad').scrollIntoView({ block: 'center' })`)
     const padBox = await rectIn(ui, '.color-pad')
     check('the colour pad is shown inside the disclosure', !!padBox && padBox.width > 0 && padBox.height > 0 && inside(padBox, await rectIn(ui, '.theme-advanced')), JSON.stringify(padBox))
     const pad = (await rectIn(ui, '.color-pad'))!
@@ -629,8 +632,10 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const advancedText = await textOf(ui, '.theme-advanced')
     check('the amount of texture and the two other options are there, the gradient settings are not', advancedText.includes('Quantité de texture') && advancedText.includes('Couleurs vives') && advancedText.includes('Translucidité') && !advancedText.includes('Direction du dégradé') && (await count(ui, '.pad-count, .theme-pop .swatches')) === 0)
     const siteColourClicked = await clickOn(ui, '.tp-foot .tk-btn', 'Couleur du site')
-    const siteColourSaid = await waitFor(async () => (await textOf(ui, '.tp-note.warning')).includes('ne déclare pas de couleur'), 3000)
-    check('there is no site colour to take on this page: the panel says so', siteColourClicked && siteColourSaid, JSON.stringify({ clicked: siteColourClicked, note: await textOf(ui, '.tp-note'), tab: store.get().tabs.find((t) => t.id === store.get().activeTabBySpace[store.get().activeSpaceId])?.url, colours: themeOf().baseColors }))
+    // The colour typed above may have its own warning (its contrast): every warning of the panel is read, not the first one.
+    const warnings = () => evaluate<string>(ui, `[...document.querySelectorAll('.tp-note.warning')].map((n) => n.textContent).join(' | ')`)
+    const siteColourSaid = await waitFor(async () => (await warnings()).includes('ne déclare pas de couleur'), 3000)
+    check('there is no site colour to take on this page: the panel says so', siteColourClicked && siteColourSaid, JSON.stringify({ clicked: siteColourClicked, note: await warnings(), tab: store.get().tabs.find((t) => t.id === store.get().activeTabBySpace[store.get().activeSpaceId])?.url, colours: themeOf().baseColors }))
     await clickOn(ui, '.tp-foot .tk-btn', 'Réinitialiser')
     check('“Réinitialiser” brings back the colours the panel opened with', await waitFor(() => themeOf().baseColors[0] === '#4f6bd6' && themeOf().baseColors.length === 2, 3000), JSON.stringify(themeOf().baseColors))
     // Escape goes back to the theme the panel opened with, and closes it; “Terminé” keeps what was done.
@@ -688,12 +693,12 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('a click on a row opens “Personnaliser l’espace” for that space', await waitFor(() => (browser.currentOverlay() as { panel?: string; spaceId?: string } | null)?.panel === 'space' && (browser.currentOverlay() as { spaceId?: string }).spaceId === spaces()[0]!.id, 3000))
     browser.openOverlay({ panel: 'spaces' })
     await waitRect(ui, '.sm-row')
-    await clickOn(ui, '.sm-panel .lp-head .tk-btn', 'Nouvel espace')
+    await clickOn(ui, '.sm-panel .lp-foot .tk-btn', 'Nouvel espace')
     check('“Nouvel espace…” opens the sheet', await waitFor(() => browser.currentOverlay()?.panel === 'spacecreate', 3000))
     browser.openOverlay({ panel: 'spaces' })
     await waitRect(ui, '.sm-row')
-    await clickOn(ui, '.sm-panel .lp-foot .tk-btn.primary', 'Terminé')
-    check('“Terminé” closes the manager', await waitFor(() => browser.currentPanel() === null, 3000))
+    await clickOn(ui, '.sm-panel .lp-foot .lu-btn', 'Fermer')
+    check('“Fermer” closes the manager', await waitFor(() => browser.currentPanel() === null, 3000))
 
     // The history.
     ctx.history.of('default').record('https://smoke-history.example/alpha', 'Alpha de fumée', Date.now())

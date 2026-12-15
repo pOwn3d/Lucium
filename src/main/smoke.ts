@@ -31,7 +31,7 @@ import { smokeIsoMedia } from './smoke-iso-media'
 import { menuItems } from './shell/context-menus'
 import type { LittleArc } from './shell/little'
 import type { StateStore } from './store'
-import { checkExtensionFolder, readSkips, recorderOf, reportFact, requireProbes, skippedBecause, sleep, waiterOf } from './smoke-kit'
+import { checkExtensionFolder, findMenuEntry, readSkips, recorderOf, reportFact, requestOf, requireProbes, skippedBecause, sleep, submenuLabels, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { SETTINGS_CATEGORIES } from '@shared/settings-catalog'
 
@@ -597,8 +597,10 @@ export async function runEngineSmoke(
   check('and the complementary colour follows it', Math.abs(hueOf(spaceTheme().baseColors[1]) - 270) <= 8, JSON.stringify(spaceTheme().baseColors))
   check('the page palette follows the theme live', await waitFor(() => /^theme:#[0-9a-f]{6}$/.test(paletteOf()) && paletteOf() !== paletteBefore), `${paletteBefore} -> ${paletteOf()}`)
 
-  await ui.executeJavaScript(`[...document.querySelectorAll('.segmented button')].find((b) => b.textContent === 'Triade')?.click()`)
-  check('choosing the triad harmony gives three colours', await waitFor(() => spaceTheme().harmony === 'triadic' && spaceTheme().baseColors.length === 3, 3000), JSON.stringify(spaceTheme()))
+  // The window is one flat colour (§ 18.3): the pad holds one dot and no harmony is offered; the harmony a saved theme carries stays in its data.
+  const dots = Number(await ui.executeJavaScript(`document.querySelectorAll('.color-pad .pad-dot').length`))
+  const harmonyChoices = Number(await ui.executeJavaScript(`[...document.querySelectorAll('.theme-pop button')].filter((b) => b.textContent === 'Triade').length`))
+  check('the pad edits the one colour of the window, and offers no harmony', dots === 1 && harmonyChoices === 0 && spaceTheme().harmony === 'complementary' && spaceTheme().baseColors.length === 2, JSON.stringify({ dots, harmonyChoices, theme: spaceTheme() }))
   ui.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' })
   ui.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' })
   check('Escape closes the theme editor', await waitFor(() => browser.currentPanel() === null, 3000), String(browser.currentPanel()))
@@ -695,15 +697,16 @@ export async function runEngineSmoke(
   choose('Onglets', 'Onglet suivant')
   check('and "Onglet suivant" comes back', openTab()?.id === activeBefore)
 
-  // The tab menu: its entries, set in blocks (Ouvrir, Personnaliser, Organiser, Veille, Archiver et fermer). The titles are asked as section headers whatever the system.
+  // The tab menu: its entries, set in blocks (Ouvrir, Copier et partager, Organiser, Personnaliser, Archiver et fermer), the rest in « Plus » (MENUS.md § 1.1). The titles are asked as section headers whatever the system.
   const menuTab = openTab()!
   const tabMenu = menuItems({ kind: 'tab', id: menuTab.id }, browser, store, win, { headers: true })
   const tabLabels = tabMenu.map((item) => item.label ?? '——')
-  check('the tab menu is in blocks, and the one that closes comes last', JSON.stringify(tabMenu.filter((item) => item.type === 'header').map((item) => item.label)) === JSON.stringify(['Ouvrir', 'Personnaliser', 'Organiser', 'Veille', 'Archiver et fermer']) && tabLabels.at(-1) === 'Fermer les autres onglets du jour', tabLabels.join(' | '))
-  check('its "Personnaliser" block holds icon, rename and mute', JSON.stringify(tabLabels.slice(tabLabels.indexOf('Personnaliser') + 1, tabLabels.indexOf('Personnaliser') + 4)) === JSON.stringify(['Changer l’icône…', 'Renommer…', 'Couper le son']), tabLabels.join(' | '))
-  const tabEntry = (label: string) => tabMenu.find((item) => item.label === label)
+  check('the tab menu is in blocks, and the one that closes comes last', JSON.stringify(tabMenu.filter((item) => item.type === 'header').map((item) => item.label)) === JSON.stringify(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer']) && JSON.stringify(tabLabels.slice(-2)) === JSON.stringify(['Fermer les autres onglets du jour', 'Plus']), tabLabels.join(' | '))
+  // « Couper le son » is hidden while the page is silent (MENUS.md, rule 3), and the icon is chosen from « Plus ».
+  const tabEntry = (label: string) => findMenuEntry(tabMenu, label)
+  check('its "Personnaliser" block holds rename alone for a silent page, the icon is in « Plus »', JSON.stringify(tabLabels.slice(tabLabels.indexOf('Personnaliser') + 1, tabLabels.indexOf('Archiver et fermer'))) === JSON.stringify(['Renommer…']) && submenuLabels(tabMenu, 'Plus').includes('Changer l’icône…') && !tabEntry('Couper le son'), `${tabLabels.join(' | ')} // ${submenuLabels(tabMenu, 'Plus').join(' | ')}`)
   ;(tabEntry('Renommer…')?.click as () => void)()
-  check('"Renommer…" opens the tab editor on its name', JSON.stringify(browser.currentOverlay()) === JSON.stringify({ panel: 'tab', tabId: menuTab.id, focus: 'name' }), JSON.stringify(browser.currentOverlay()))
+  check('"Renommer…" opens the tab editor on its name', requestOf(browser.currentOverlay()) === JSON.stringify({ panel: 'tab', tabId: menuTab.id, focus: 'name' }), JSON.stringify(browser.currentOverlay()))
   browser.dispatch({ type: 'tab/rename', id: menuTab.id, title: 'Mon onglet de test' })
   check('a renamed tab keeps its name when the page changes its title', await waitFor(() => store.get().tabs.find((t) => t.id === menuTab.id)?.customTitle === 'Mon onglet de test'))
   browser.closeOverlay()
@@ -714,8 +717,8 @@ export async function runEngineSmoke(
   // The menu offers "Archive Tabs Above" only when there is a tab above: the first Today tab has no such entry, the others do.
   check('"Archiver les onglets au-dessus" is offered for every Today tab but the first', (() => {
     const today = store.get().tabs.filter((t) => t.spaceId === menuTab.spaceId && !t.pinned)
-    const entry = (id: string) => menuItems({ kind: 'tab', id }, browser, store, win).find((i) => i.label === 'Archiver les onglets au-dessus')
-    return today.length > 0 && !entry(today[0]!.id) && today.slice(1).every((t) => entry(t.id)?.enabled !== false)
+    const entry = (id: string) => findMenuEntry(menuItems({ kind: 'tab', id }, browser, store, win), 'Archiver les onglets au-dessus')
+    return today.length > 1 && !entry(today[0]!.id) && today.slice(1).every((t) => { const found = entry(t.id); return !!found && found.enabled !== false })
   })())
 
   // Toasts: archiving says so and offers to undo; a stale click on an old toast does nothing.
@@ -723,7 +726,7 @@ export async function runEngineSmoke(
   const toastTab = must(store.get().tabs.at(-1), 'the tab opened for the toast')
   browser.dispatch({ type: 'tab/archive', id: toastTab.id })
   const shownToast = browser.snapshot().toast
-  check('archiving a tab shows a toast with an undo button', shownToast?.message === '1 onglet archivé' && shownToast.action === 'Annuler', JSON.stringify(shownToast))
+  check('archiving a tab shows a toast with an undo button', shownToast?.message === 'Onglet archivé' && shownToast.action === 'Annuler', JSON.stringify(shownToast))
   const toast = must(shownToast, 'the toast of the archived tab')
   browser.runToastAction(toast.id + 99)
   check('a click on a toast that is not the current one does nothing', !store.get().tabs.some((t) => t.url === toastTab.url) && browser.snapshot().toast?.id === toast.id)
@@ -738,7 +741,8 @@ export async function runEngineSmoke(
   await waitFor(() => openTab()?.title === 'smoke /two')
   const backMenu = menuItems({ kind: 'nav', id: 'back' }, browser, store, win)
   check('the back menu lists the previous page of the tab', backMenu.length === 1 && String(backMenu[0]?.label).includes('smoke /one'), backMenu.map((i) => i.label).join(' | '))
-  check('and there is nothing to go forward to', menuItems({ kind: 'nav', id: 'forward' }, browser, store, win)[0]?.enabled === false)
+  // Without a page that way there is no menu at all, not a greyed line (MENUS.md § 2.7).
+  check('and there is nothing to go forward to', menuItems({ kind: 'nav', id: 'forward' }, browser, store, win).length === 0)
   ;(backMenu[0]?.click as () => void)()
   check('choosing a page of the list goes back to it', await waitFor(() => openTab()?.title === 'smoke /one', 4000), openTab()?.title)
 
@@ -895,29 +899,33 @@ export async function runEngineSmoke(
   // The space menu: every entry does what it says, and a right click on the sidebar itself opens it.
   const spaceMenu = menuItems({ kind: 'space', id: spaceId }, browser, store, win, { headers: true })
   const labels = spaceMenu.filter((item) => item.type !== 'header').map((item) => item.label ?? '')
-  check('the space menu offers one "Personnaliser l’espace…" (icon, colour, name, profile), then the profile, and no "Renommer l’espace…"', JSON.stringify(labels.slice(0, 2)) === JSON.stringify(['Personnaliser l’espace…', 'Définir le profil']) && !labels.includes('Renommer l’espace…') && !labels.includes('Changer l’icône de l’espace…') && !labels.includes('Modifier la couleur du thème…'), labels.join(' | '))
+  check('the space menu offers one "Personnaliser l’espace…" (icon, colour, name, profile), then the theme, and no "Renommer l’espace…"', JSON.stringify(labels.slice(0, 2)) === JSON.stringify(['Personnaliser l’espace…', 'Modifier le thème…']) && !labels.includes('Définir le profil') && !labels.includes('Renommer l’espace…') && !labels.includes('Changer l’icône de l’espace…') && !labels.includes('Modifier la couleur du thème…'), labels.join(' | '))
   const entry = (label: string) => spaceMenu.find((item) => item.label === label)
   const press = (label: string) => (entry(label)?.click as (() => void) | undefined)?.()
   press('Personnaliser l’espace…')
-  check('"Personnaliser l’espace…" opens the panel of the space', JSON.stringify(browser.currentOverlay()) === JSON.stringify({ panel: 'space', spaceId }), JSON.stringify(browser.currentOverlay()))
+  check('"Personnaliser l’espace…" opens the panel of the space', requestOf(browser.currentOverlay()) === JSON.stringify({ panel: 'space', spaceId }), JSON.stringify(browser.currentOverlay()))
+  // The profile is chosen in that sheet, no longer from a submenu of the menu (MENUS.md § 1.8).
+  const profileList = `(() => { const button = document.querySelector('.sc-edit [role="combobox"][aria-label="Profil"]'); if (!button) return null; const options = [...(document.getElementById(button.getAttribute('aria-controls') ?? '')?.querySelectorAll('[role="option"]') ?? [])]; return { value: button.dataset.value, options: options.map((o) => o.textContent) } })()`
+  let profiles: { value?: string; options: string[] } | null = null
+  await waitFor(async () => !!(profiles = (await ui.executeJavaScript(profileList)) as typeof profiles), 3000)
+  const shownProfiles = profiles as { value?: string; options: string[] } | null
+  check('the space sheet shows the space\'s profile and offers a new one', shownProfiles?.value === store.get().spaces.find((sp) => sp.id === spaceId)?.profileId && shownProfiles?.options.at(-1) === 'Nouveau profil…', JSON.stringify(shownProfiles))
   browser.closeOverlay()
-  const profileMenu = (entry('Définir le profil')?.submenu ?? []) as Electron.MenuItemConstructorOptions[]
-  check('the profile submenu ticks the space\'s profile and offers a new one', profileMenu.some((item) => item.type === 'radio' && item.checked === true) && profileMenu.at(-1)?.label === 'Nouveau profil…', profileMenu.map((item) => `${item.label}${item.checked ? '*' : ''}`).join(' | '))
   const foldersBefore = store.get().folders.length
   press('Nouveau dossier')
   check('"Nouveau dossier" creates a folder in the space', store.get().folders.length === foldersBefore + 1 && store.get().folders.some((f) => f.spaceId === spaceId && f.name === 'Nouveau dossier'))
   const madeFolder = store.get().folders.find((f) => f.name === 'Nouveau dossier')!
   const folderMenu = menuItems({ kind: 'folder', id: madeFolder.id }, browser, store, win, { headers: true })
-  check('the folder menu copies links, duplicates and deletes, in blocks', JSON.stringify(folderMenu.map((i) => i.label ?? '——')) === JSON.stringify(['Créer et copier', 'Nouveau sous-dossier', frenchSpaces('Transformer « Nouveau dossier » en espace'), 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Personnaliser', 'Changer l’icône…', 'Renommer…', 'Organiser', 'Dupliquer', 'Mettre au début d’Aujourd’hui', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement', 'Archiver le dossier', 'Supprimer', 'Supprimer le dossier (garder les onglets)']), folderMenu.map((i) => i.label ?? '——').join(' | '))
+  check('the folder menu copies links, duplicates and deletes, in blocks', JSON.stringify(folderMenu.map((i) => i.label ?? '——')) === JSON.stringify(['Ouvrir', 'Nouveau sous-dossier', 'Copier et partager', 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Organiser', 'Mettre au début d’Aujourd’hui', frenchSpaces('Transformer « Nouveau dossier » en espace'), 'Personnaliser', 'Renommer…', 'Changer l’icône…', 'Archiver et fermer', 'Archiver le dossier', 'Supprimer le dossier…', 'Plus']) && JSON.stringify(submenuLabels(folderMenu, 'Plus')) === JSON.stringify(['Dupliquer', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement']), `${folderMenu.map((i) => i.label ?? '——').join(' | ')} // ${submenuLabels(folderMenu, 'Plus').join(' | ')}`)
   check('"Copier tous les liens" (plain and Markdown) is greyed out for an empty folder', folderMenu.find((i) => i.label === 'Copier tous les liens')?.enabled === false && folderMenu.find((i) => i.label === 'Copier tous les liens en Markdown')?.enabled === false)
-  ;(folderMenu.find((i) => i.label === 'Dupliquer')?.click as () => void)()
+  ;(findMenuEntry(folderMenu, 'Dupliquer')?.click as () => void)()
   check('"Dupliquer" makes a copy of the folder', store.get().folders.some((f) => f.name === 'Nouveau dossier (copie)'))
   for (const f of store.get().folders.filter((f) => f.name.startsWith('Nouveau dossier'))) browser.dispatch({ type: 'folder/delete', id: f.id })
   // The header is hidden by default (§ 20.2): the menu offers to show it, then to hide it again.
   const spaceNow = store.get().spaces.find((sp) => sp.id === spaceId)!
-  ;(menuItems({ kind: 'space', id: spaceId }, browser, store, win).find((i) => i.label === 'Afficher l’en-tête de l’espace')?.click as () => void)()
+  ;(findMenuEntry(menuItems({ kind: 'space', id: spaceId }, browser, store, win), 'Afficher l’en-tête de l’espace')?.click as () => void)()
   check('"Afficher l’en-tête de l’espace" shows the space header, hidden by default', store.get().spaces.find((sp) => sp.id === spaceId)?.hideHeader === false && spaceNow.hideHeader !== false)
-  ;(menuItems({ kind: 'space', id: spaceId }, browser, store, win).find((i) => i.label === 'Masquer l’en-tête de l’espace')?.click as () => void)()
+  ;(findMenuEntry(menuItems({ kind: 'space', id: spaceId }, browser, store, win), 'Masquer l’en-tête de l’espace')?.click as () => void)()
   check('"Masquer l’en-tête de l’espace" hides it again', store.get().spaces.find((sp) => sp.id === spaceId)?.hideHeader === true)
 
   // A real right click in the sidebar UI (the native menu itself is not opened: its template is recorded).

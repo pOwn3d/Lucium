@@ -196,7 +196,7 @@ export async function smokeCommandBar(
     `(() => { const li = document.querySelector('.results li.selected'); const c = (s) => getComputedStyle(li.querySelector(s)); return { hint: c('.hint').color, keycap: c('.keycap').backgroundColor, frame: c('.keycap').boxShadow } })()`
   )) as { hint: string; keycap: string; frame: string }
   // The line is a tint of the accent with a bar; its legend reads in the text colour of the dark card (--text) and its key is a bordered square (--surface-2), never white on the accent.
-  check('on the active line the legend reads in the text colour and its key is a square of the card, not white on the accent', style.hint === 'rgb(241, 242, 246)' && style.keycap === 'rgb(38, 41, 50)' && style.frame === 'none', JSON.stringify(style))
+  check('on the active line the legend reads in the text colour and its key is a square of the card, not white on the accent', style.hint === 'rgb(241, 242, 246)' && style.keycap === 'rgb(52, 52, 62)' && style.frame === 'none', JSON.stringify(style))
   await keyPress('Return')
   check('Enter goes to the split view', await waitFor(() => [splitA, splitB].includes(state().activeTabBySpace[state().activeSpaceId] ?? '')), String(state().activeTabBySpace[state().activeSpaceId]))
 

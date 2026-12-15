@@ -408,7 +408,7 @@ export async function smokeKeyExt(ctx: SmokeContext, check: Check): Promise<void
       }
       const rows = () =>
         ui.executeJavaScript(
-          `[...document.querySelectorAll('.results li[role="option"]')].map((li) => ({ label: li.querySelector('.label')?.textContent ?? '', detail: li.querySelector('.detail')?.textContent ?? '', hint: li.querySelector('.hint')?.textContent ?? '', search: !!li.querySelector('.result-icon path[d^="M9 15.5"]') }))`
+          `[...document.querySelectorAll('.results li[role="option"]')].map((li) => ({ label: li.querySelector('.label')?.textContent ?? '', detail: li.querySelector('.detail')?.textContent ?? '', hint: li.querySelector('.hint')?.textContent ?? '', search: !!li.querySelector('.result-icon circle + path[d="m10.25 10.25 3 3"]:last-child') }))`
         ) as Promise<Array<{ label: string; detail: string; hint: string; search: boolean }>>
 
       await openBar('kxp bonjour')

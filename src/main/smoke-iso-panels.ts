@@ -15,6 +15,7 @@ import type { SmokeContext } from './smoke'
 import { clickThePageGets, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { siteActions, type SiteActionId } from '@shared/site-actions'
+import { ZAP_PANEL } from '@shared/boost'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -290,13 +291,13 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   const tileLabels: Record<SiteActionId, string> = { find: 'Rechercher dans la page', capture: 'Capturer…', translate: 'Traduire', json: 'Formateur JSON', tweak: 'Retoucher ce site', share: 'Partager', annotate: 'Annoter la page', notes: 'Toutes les notes', split: 'Ajouter une vue scindée', qr: 'Code QR de cette page' }
   const wantedTiles = siteActions({ url: tabNow.url, host: new URL(tabNow.url).hostname, privateTab: tabNow.private === true, privateWindow: browser.snapshot().private === true, settings: state().settings, shareSheet: FACTS.shareSheet, annotateEnabled: browser.snapshot().annotateEnabled === true }).filter((entry): entry is SiteActionId => entry !== 'separator').map((id) => tileLabels[id])
   check('site panel: the tiles are the page actions of `siteActions` for this page, in its order', JSON.stringify(tileTitles) === JSON.stringify(wantedTiles), JSON.stringify({ tileTitles, wantedTiles }))
-  // The panel is made of sections that fold, in the order of the panel: the blocker first, the extensions last; those of the permissions and of the Tweaks only
-  // when the site has some. The panel remembers which are open.
-  const sectionOrder = ['Blocage', 'Autorisations', 'Cookies et données', 'Affichage', 'Retouches', 'Extensions']
+  // The panel is made of sections that fold, in the order of the panel: the blocker first; those of the permissions and of the Tweaks only when the site has some.
+  // The extensions have no section here (they are in the popover of their own button). The panel remembers which are open.
+  const sectionOrder = ['Blocage', 'Autorisations', 'Cookies et données', 'Affichage', 'Retouches']
   const titles = await evaluate<string[]>(ui, `[...document.querySelectorAll('.scc-section-title')].map((el) => el.textContent)`)
   check(
-    'site panel: the sections are "Blocage" first and "Extensions" last, "Cookies et données" then "Affichage" between them, in the order of the panel',
-    titles[0] === 'Blocage' && titles.at(-1) === 'Extensions' && ['Cookies et données', 'Affichage'].every((title) => titles.includes(title)) && titles.every((title, i) => sectionOrder.includes(title) && (i === 0 || sectionOrder.indexOf(title) > sectionOrder.indexOf(titles[i - 1]!))),
+    'site panel: the sections are "Blocage" first, then "Cookies et données" and "Affichage", in the order of the panel, with none for the extensions',
+    titles[0] === 'Blocage' && ['Cookies et données', 'Affichage'].every((title) => titles.includes(title)) && titles.every((title, i) => sectionOrder.includes(title) && (i === 0 || sectionOrder.indexOf(title) > sectionOrder.indexOf(titles[i - 1]!))),
     JSON.stringify(titles)
   )
   const sectionHead = (title: string) =>
@@ -570,7 +571,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
       await clipboard.writeText('rien')
       key(pageWc, 'c', [primaryModifier(), 'shift'])
       check('little: ⇧⌘C copies the address of the window\'s page', await waitFor(async () => (await clipboard.readText()) === `${base}/little-b`, 3000), await clipboard.readText())
-      check('little: ...and the header shows its tick for a moment', await waitFor(async () => (await evaluate<boolean>(barWc, `!!document.querySelector('.la-copy svg path[d^="m3 8.500"]')`)) === true, 3000))
+      check('little: ...and the header shows its tick for a moment', await waitFor(async () => (await evaluate<boolean>(barWc, `!!document.querySelector('.la-copy svg path[d="m3.5 8.5 3 3 6-7"]')`)) === true, 3000))
       const mainTabs = state().tabs.length
       key(pageWc, 'o', [primaryModifier()])
       check('little: ⌘O opens the page as a tab of the main window and puts the mini window away', await waitFor(() => state().tabs.length === mainTabs + 1 && state().tabs.at(-1)?.url === `${base}/little-b` && little.states().every((st) => st.id !== barId), 6000), JSON.stringify({ tabs: state().tabs.length, was: mainTabs, last: state().tabs.at(-1)?.url }))
@@ -636,7 +637,10 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   }
   check('little tray: no tray while the page has downloaded nothing', !!trayWin && trayView() === undefined && (little.states().find((st) => st.id === trayId)?.downloads.length ?? 1) === 0)
   // The page of this window by its own address: the pages of the windows before it (/little-a, /little-b) may still be live, one of them as a tab of the main window.
-  const trayPage = allWebContents.getAllWebContents().find((w) => w.getURL() === `${base}/little-dl`)
+  // The window states its address before the page has committed it (little.ts, `startPage`): the page is waited for, not looked for once.
+  const trayPageOf = () => allWebContents.getAllWebContents().find((w) => w.getURL() === `${base}/little-dl`)
+  await waitFor(() => trayPageOf() !== undefined, 8000)
+  const trayPage = trayPageOf()
   const openedPaths: string[] = []
   const revealed: string[] = []
   const realReveal = shell.showItemInFolder
@@ -746,7 +750,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   check('zap: the editor stays but its layer shrinks to the panel, so the page can be clicked', await waitFor(() => (browser.currentOverlay() as { zap?: boolean } | null)?.zap === true, 4000))
   await sleep(600)
   const layer = overlayView.getBounds()
-  check('zap: the layer is the panel and the margin of its shadow, nothing of the page around it', layer.width < 520 && layer.height < H && layer.x > W / 2, JSON.stringify(layer))
+  check('zap: the layer is the panel and the margin of its shadow, nothing of the page around it', near(layer.width, ZAP_PANEL.width + 2 * ZAP_PANEL.shadow) && layer.height < H && layer.x > W / 2, JSON.stringify(layer))
   const zapPanel = (await rectOf(ui, '.bx'))!
   check('zap: the panel keeps its size and its place on the window, and its Eraser button is pressed', near(zapPanel.width, bxCard.width) && near(layer.x + zapPanel.x + zapPanel.width, bxCard.x + bxCard.width) && (await evaluate<boolean>(ui, `document.querySelector('.bx-zap').getAttribute('aria-pressed') === 'true'`)), JSON.stringify({ zapPanel, layer, bxCard }))
   const zapWc = allWebContents.getAllWebContents().find((w) => w.getURL() === `${base}/zapmode`)!
@@ -890,7 +894,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await typeText(ui, 'page')
   const findCount = await evaluate<string>(ui, `document.querySelector('.fb-count')?.textContent ?? ''`)
   const findButtons = await evaluate<number>(ui, `document.querySelectorAll('.fb-btn').length`)
-  check('find: typing searches at once: the counter reads 1/n and the panel has its arrows and its cross', /^1\/[1-9]\d*$/.test(findCount) && findButtons === 3, JSON.stringify({ findCount, findButtons }))
+  check('find: typing searches at once: the counter reads 1/n and the panel has its arrows and its cross', /^1 sur [1-9]\d*$/.test(findCount) && findButtons === 3, JSON.stringify({ findCount, findButtons }))
   await press(ui, 'Escape')
   check('find: Escape closes it', await waitFor(() => browser.currentPanel() === null, 3000))
   const peekTab = browser.snapshot()

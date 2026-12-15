@@ -169,7 +169,7 @@ async function smokeErrorPages(ctx: SmokeContext, check: Check): Promise<void> {
     const refused = await open(refusedUrl)
     check('a refused connection shows a page of ours, not a blank one', await showsError(refused.wc), (await bodyText(refused.wc)).slice(0, 200))
     const text = await bodyText(refused.wc)
-    check('...titled "Ce site ne répond pas", with the reason in French and the technical name', text.includes('Ce site ne répond pas') && text.includes(`127.0.0.1:${port} a refusé la connexion`) && (await evaluate<string>(refused.wc, `document.querySelector('details .code')?.textContent ?? ''`)) === 'ERR_CONNECTION_REFUSED', text.slice(0, 300))
+    check('...titled "Ce site refuse la connexion", with the reason in French and the technical name', text.includes('Ce site refuse la connexion') && text.includes(`127.0.0.1:${port} a refusé la connexion`) && (await evaluate<string>(refused.wc, `document.querySelector('details .code')?.textContent ?? ''`)) === 'ERR_CONNECTION_REFUSED', text.slice(0, 300))
     check('...the address of the tab stays the one that was asked for', tabUrl(refused.id) === refusedUrl && refused.wc.getURL() === refusedUrl, `${tabUrl(refused.id)} | ${refused.wc.getURL()}`)
     check('...and the tab is named after the site, as for a page that loaded', tabTitle(refused.id) === `127.0.0.1:${port}`, String(tabTitle(refused.id)))
     check('...the page follows the system appearance (light and dark)', await evaluate<boolean>(refused.wc, `getComputedStyle(document.documentElement).colorScheme.includes('light') && !!document.querySelector('meta[name="color-scheme"]')`))

@@ -13,7 +13,7 @@ import { Menu, screen, type WebContents } from 'electron'
 import { FLOATING_INSET } from '@shared/ipc'
 import { PLUS_MENU, plusGroups, plusMenuHeight } from '@shared/plus-menu'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf, onMac, SYSTEM } from './smoke-kit'
+import { noteCheck, requestOf, sleep, waiterOf, onMac, SYSTEM } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -196,14 +196,14 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
   await sleep(200)
   await openPlus()
   await click(ui, centre((await rowRect('split'))!).x, centre((await rowRect('split'))!).y)
-  check('a click on "Nouvelle vue scindée" opens the command bar for a page beside this one', JSON.stringify(browser.currentOverlay()) === JSON.stringify({ panel: 'commandbar', mode: 'split', initial: '' }), JSON.stringify(browser.currentOverlay()))
+  check('a click on "Nouvelle vue scindée" opens the command bar for a page beside this one', requestOf(browser.currentOverlay()) === JSON.stringify({ panel: 'commandbar', mode: 'split', initial: '' }), JSON.stringify(browser.currentOverlay()))
   browser.closeOverlay()
   await sleep(200)
 
   // ---- 5. the keyboard and the way out ----
   await openPlus()
   await key('Return')
-  check('Return takes the preselected row: the command bar for a page beside this one', JSON.stringify(browser.currentOverlay()) === JSON.stringify({ panel: 'commandbar', mode: 'split', initial: '' }), JSON.stringify(browser.currentOverlay()))
+  check('Return takes the preselected row: the command bar for a page beside this one', requestOf(browser.currentOverlay()) === JSON.stringify({ panel: 'commandbar', mode: 'split', initial: '' }), JSON.stringify(browser.currentOverlay()))
   browser.closeOverlay()
   await sleep(200)
   await openPlus()

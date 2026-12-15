@@ -350,13 +350,18 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     // ======================= Edit › Undo =======================
     // The text of a field first: type into a field of the page, and Undo takes it back.
     await pageEval(`(() => { const ta = document.getElementById('ta'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return true })()`)
-    browser.pageFor(editId)?.focus()
+    // Text goes to the focused contents: on a machine whose window has no focus of the system, one call does not always give it to the page.
+    const editPage = (browser.pageFor(editId) as unknown as { webContents: Electron.WebContents } | undefined)?.webContents
+    await waitFor(() => {
+      browser.pageFor(editId)?.focus()
+      return webContents.getFocusedWebContents() === editPage
+    })
     await sleep(200)
     const typing = webContents.getFocusedWebContents()
     const before = await field('ta')
     void typing?.insertText(' XYZ')
     await waitFor(async () => (await field('ta')) !== before)
-    check('(a field of the page has the focus and takes text)', typing !== null && (await field('ta')) === `${before} XYZ`, String(await field('ta')))
+    check('(a field of the page has the focus and takes text)', typing !== null && (await field('ta')) === `${before} XYZ`, `${String(await field('ta'))} / focus: ${typing?.getURL() ?? 'none'} / page: ${editPage?.getURL() ?? 'none'}`)
     choose('Édition', 'Annuler')
     check('Undo takes back what was typed in a text field, and archives nothing back', await waitFor(async () => (await field('ta')) === before), await field('ta'))
     closeTabs((url) => url.includes('/iso-edit'))
@@ -556,9 +561,9 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     check('the sheet lists the browsers found, with what each can give', await openPanel({ panel: 'import' }, '.import-row') && (await count('.import-row')) >= 2)
     await click('.import-row', 'Google Chrome')
     check('choosing Chrome shows what can be imported (bookmarks, history)', await waitFor(async () => (await count('.import-category')) === 2), String(await run(`[...document.querySelectorAll('.import-category')].map((e) => e.textContent).join(' | ')`)))
-    await click('.button.primary', 'Importer')
+    await click('[data-sheet="import"] .lu-btn.primary', 'Importer')
     check('"Importer" first shows what would come in, and brings nothing before it is confirmed', (await waitFor(async () => /Prêt à importer depuis Google Chrome/.test(String(await run(`document.querySelector('.import-report')?.textContent ?? ''`))), 15_000)) && state().spaces.length === spacesBefore)
-    await click('.button.primary', 'Confirmer l’import')
+    await click('[data-sheet="import"] .lu-btn.primary', 'Confirmer l’import')
     check('"Confirmer l’import" brings the bookmarks in as a new space and says how many', await waitFor(async () => /Importé depuis Google Chrome/.test(String(await run(`document.querySelector('.import-report')?.textContent ?? ''`))), 15_000))
     const chromeSpace = state().spaces.find((s) => s.name === 'Chrome')
     check('the new space holds the bookmarks as pinned tabs, folders nested as they were', state().spaces.length === spacesBefore + 1 && state().tabs.filter((t) => t.spaceId === chromeSpace?.id && t.pinned).length === 2 && state().folders.some((f) => f.name === 'Sous-dossier iso' && state().folders.find((p) => p.id === f.parentId)?.name === 'Dossier iso'))
@@ -574,9 +579,9 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     const sheet = await openPanel({ panel: 'import' }, '.import-row')
     const picked = sheet && (await click('.import-row', 'Safari'))
     await sleep(200)
-    const pressed = picked && (await click('.button.primary', 'Importer'))
+    const pressed = picked && (await click('[data-sheet="import"] .lu-btn.primary', 'Importer'))
     check('the sheet explains full disk access when macOS refuses Safari’s files', pressed && (await waitFor(async () => onMac(/Accès complet au disque/, /Le système refuse l’accès à ce dossier/).test(await reportText()), 10_000)), `${sheet} ${picked} ${pressed} → ${await reportText()}`)
-    check('…and offers the System Settings pane and the file chooser', String(await run(`[...document.querySelectorAll('.import .button')].map((b) => b.textContent).join('|')`)).includes('Ouvrir Réglages Système'))
+    check('…and offers the System Settings pane and the file chooser', String(await run(`[...document.querySelectorAll('[data-sheet="import"] .lu-btn')].map((b) => b.textContent).join('|')`)).includes('Ouvrir Réglages Système'))
     chmodSync(denied, 0o644)
     chmodSync(join(home, 'Library/Safari/Bookmarks.plist'), 0o644)
     browser.closeOverlay()

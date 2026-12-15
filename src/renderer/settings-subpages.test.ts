@@ -59,6 +59,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// Each of these walks the whole tree or mounts the whole window: past the default 5 s on a loaded macOS runner.
+vi.setConfig({ testTimeout: 30_000 })
+
 describe('the row that opens a subpage', () => {
   it('is a button that says the name of the subpage and its state, and opens it at its address', async () => {
     const window = await open('#protection')

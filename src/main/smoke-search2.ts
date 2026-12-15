@@ -142,7 +142,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
   const rows = () =>
     evaluate<Row[]>(
       ui,
-      `[...document.querySelectorAll('.results li[role="option"]')].map((li) => ({ label: li.querySelector('.label')?.textContent ?? '', detail: li.querySelector('.detail')?.textContent ?? '', hint: li.querySelector('.hint')?.textContent ?? '', selected: li.classList.contains('selected'), search: !!li.querySelector('.result-icon path[d^="M9 15.5"]') }))`
+      `[...document.querySelectorAll('.results li[role="option"]')].map((li) => ({ label: li.querySelector('.label')?.textContent ?? '', detail: li.querySelector('.detail')?.textContent ?? '', hint: li.querySelector('.hint')?.textContent ?? '', selected: li.classList.contains('selected'), search: !!li.querySelector('.result-icon circle + path[d="m10.25 10.25 3 3"]:last-child') }))`
     )
   const labels = async () => (await rows()).map((r) => r.label)
   const pill = () => evaluate<string>(ui, `document.querySelector('.scope-pill')?.firstChild?.textContent?.trim() ?? ''`)
@@ -591,7 +591,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     check('find: the counter shows it as an error and nothing stays painted', (await evaluate<string>(ui, `document.querySelector('.fb-count').className`)).includes('fb-error') && (await highlights(findWc)) === 0)
     await clearField()
     await typeText('\\d+')
-    check('find: and a valid one works again at once', await waitFor(async () => /^1\/\d+$/.test(await counter()), 6000), await counter())
+    check('find: and a valid one works again at once', await waitFor(async () => /^1 sur \d+$/.test(await counter()), 6000), await counter())
 
     // too long: refused without running
     browser.findInPage('a'.repeat(501), { regex: true })
@@ -600,7 +600,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     // Escape cleans the page
     await clearField()
     await typeText('\\d+')
-    await waitFor(async () => /^1\/\d+$/.test(await counter()), 6000)
+    await waitFor(async () => /^1 sur \d+$/.test(await counter()), 6000)
     check('find: the page holds highlights while the bar is open', (await highlights(findWc)) === 2, String(await highlights(findWc)))
     await key('Escape')
     check('find: Escape closes the bar and takes the highlights off the page', (await waitFor(() => browser.currentPanel() === null)) && (await waitFor(async () => (await highlights(findWc)) === 0)), String(await highlights(findWc)))
@@ -635,7 +635,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     const press2 = await centre('[data-find-toggle="regex"]')
     if (press2 && (await evaluate<string>(ui, `document.querySelector('[data-find-toggle="regex"]').getAttribute('aria-pressed')`)) !== 'true') await click(ui, press2.x, press2.y)
     await typeText('ipsum')
-    check('find: past the limit the count stops and says so ("1/2000+")', await waitFor(async () => (await counter()) === `1/${REGEX_MATCH_MAX}+`, 20_000), await counter())
+    check('find: past the limit the count stops and says so ("1/2000+")', await waitFor(async () => (await counter()) === `1 sur ${REGEX_MATCH_MAX}+`, 20_000), await counter())
     await key('Escape')
     await waitFor(() => browser.currentPanel() === null)
   } finally {

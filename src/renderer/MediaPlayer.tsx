@@ -181,6 +181,11 @@ export function MediaPlayer({ tab, info, open = false }: { tab: TabItem; info: T
     grace.current = null
   }
   useEffect(() => cancelGrace, [])
+  const enter = () => {
+    cancelGrace()
+    setFoldMs(MEDIA_PLAYER.unfoldMs)
+    setInside(true)
+  }
 
   const closeSlider = () => {
     // The row folds in a little longer than the title row does.
@@ -208,10 +213,10 @@ export function MediaPlayer({ tab, info, open = false }: { tab: TabItem; info: T
         // A focus that goes from one button of the bar to another stays in the bar.
         if (!event.currentTarget.contains(event.relatedTarget)) setKeyboard(false)
       }}
-      onPointerEnter={() => {
-        cancelGrace()
-        setFoldMs(MEDIA_PLAYER.unfoldMs)
-        setInside(true)
+      onPointerEnter={enter}
+      // A bar that slides under a still pointer (the player below it was closed) gets no enter from React: its first move says the pointer is there.
+      onPointerMove={() => {
+        if (!inside) enter()
       }}
       onPointerLeave={() => {
         hideTooltip()

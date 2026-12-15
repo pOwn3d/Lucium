@@ -21,7 +21,7 @@ import { menuItems } from './shell/context-menus'
 import { QUIT_CLEAR_MARKER, markQuitClear, replayQuitClear } from './shell/quit-clear'
 import { getWindowManager } from './shell/windows'
 import { clickOn, evaluate, waitFor } from './smoke-sitedata'
-import { noteCheck, openSiteSections, recorderOf, sleep } from './smoke-kit'
+import { findMenuEntry, noteCheck, openSiteSections, recorderOf, sleep } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -199,8 +199,12 @@ export async function smokePrivacy2(ctx: SmokeContext, check: Check): Promise<vo
   const openSettings = async (anchor: 'filterlists' | 'clearonclose'): Promise<WebContents | undefined> => {
     browser.openOverlay({ panel: 'settings', pane: 'protection', anchor })
     await waitFor(() => settingsContents() !== undefined, 8000)
-    await sleep(800)
-    return settingsContents()
+    // The window has its name from its options, loses it to the <title> of the page while it loads, and takes it back with the first snapshot: the
+    // contents are held from the start and waited on, never looked up by name a second time.
+    const contents = settingsContents()
+    if (contents) await waitFor(() => evaluate<boolean>(contents, `!!document.querySelector('[data-subpage="${anchor}"]')`).catch(() => false), 15_000)
+    await sleep(300)
+    return contents
   }
   const closeSettings = async (): Promise<void> => {
     for (const w of BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Réglages')) w.close()
@@ -449,7 +453,7 @@ export async function smokePrivacy2(ctx: SmokeContext, check: Check): Promise<vo
       await sleep(300)
     }
     // « Retirer » asks first: the rules of a pasted list are kept nowhere else. The question is the standard box, whose red button removes.
-    const question = (): Promise<string | null> => (sw ? evaluate<string | null>(sw, `document.querySelector('[role="alertdialog"]')?.getAttribute('aria-label') ?? null`) : Promise.resolve(null))
+    const question = (): Promise<string | null> => (sw ? evaluate<string | null>(sw, `document.getElementById(document.querySelector('[role="alertdialog"]')?.getAttribute('aria-labelledby') ?? '')?.textContent ?? null`) : Promise.resolve(null))
     const askedTitle = frenchSpaces('Retirer la liste « Ma liste de test » ?')
     const askRemoval = async (): Promise<boolean> => sw !== undefined && (await clickOn(sw, 'button[aria-label="Retirer Ma liste de test"]')) && (await waitFor(async () => (await question()) === askedTitle, 4000))
     const asked = await askRemoval()
@@ -600,7 +604,8 @@ export async function smokePrivacy2(ctx: SmokeContext, check: Check): Promise<vo
     // The checks above closed every tab this suite had opened, this one with them.
     if (!store.get().tabs.some((t) => t.id === b1)) b1 = await seedTab(B)
     const labelOf = 'Effacer les données du site à la fermeture'
-    const itemOf = (items: MenuItemConstructorOptions[]) => items.find((item) => item.label === labelOf)
+    // Looked for in the submenus too (« Plus ›»), so that the two « no such entry » checks below see it wherever it would be.
+    const itemOf = (items: MenuItemConstructorOptions[]) => findMenuEntry(items, labelOf)
     const entry = itemOf(menuItems({ kind: 'tab', id: b1 }, browser, store, win))
     check('close: the menu of a tab has the entry, unchecked', entry !== undefined && entry.type === 'checkbox' && entry.checked === false)
     ;(entry?.click as (() => void) | undefined)?.()

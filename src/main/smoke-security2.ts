@@ -708,7 +708,7 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       // The heading of a group holds its name (`.pref-title`) and the count of its rows (`.pref-count`): the name is read alone.
       await waitFor(async () => (await evaluate<boolean>(sw2, `document.querySelector('.pref-section#lock .pref-title')?.textContent === 'Verrouillage'`)) === true)
       // The note says one line; the rest of it (what is not encrypted, how to recover the phrase) waits behind « En savoir plus », in the same section.
-      const lockNote = await evaluate<string>(sw2, `[...document.querySelectorAll('.pref-section#lock .pref-note')].map((note) => note.textContent).join(' ')`)
+      const lockNote = await evaluate<string>(sw2, `[...document.querySelectorAll('.pref-section#lock .pref-note, .pref-section#lock > h3 .pref-more-text p')].map((note) => note.textContent).join(' ')`)
       check('lock: Settings says it is a lock of the interface, that it does not encrypt cookies, profiles or files, and how to recover a forgotten phrase', /verrou de l’interface/.test(lockNote) && /ne chiffre ni vos cookies, ni vos profils/.test(lockNote) && /supprimez ce fichier/.test(lockNote), lockNote.slice(0, 120))
       // The group is in Vie privée et sécurité, with the password manager right after it (the part "Verrouillage et mots de passe" of the category).
       const place = await evaluate<{ category: string | null; heading: string; next: string }>(

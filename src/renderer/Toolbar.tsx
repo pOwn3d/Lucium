@@ -231,15 +231,16 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
             <UiIcon name="shield" />
           </button>
+          {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
+          <BarEnd moreActions={moreActions}>
+            <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
+          </BarEnd>
+          {/* With the sidebar at the right, its button stands on that side: it ends the bar. */}
           {!sidebarVisible && sidebarRight && (
             <button className="tb-button show-sidebar" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
               <SidebarIcon />
             </button>
           )}
-          {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
-          <BarEnd moreActions={moreActions}>
-            <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
-          </BarEnd>
         </>
         {/* The room for the buttons of the system over the end of the bar: empty, as wide as what of them lies over this bar (the stylesheet knows it). It is in the group so that the address, which fills the row between the groups, keeps clear of it too. */}
         {underControls && <span className="tb-controls-room" aria-hidden="true" />}

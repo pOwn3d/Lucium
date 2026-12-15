@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { BINARY, INTERNAL_PATHS, OUTSIDE_GPL, UNTRACKED_INTERNAL_PATHS, internalMarks, internalPaths, noticeProblems, realHomes, staleInternalPaths } from './public-export'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
@@ -33,6 +33,9 @@ function publicFiles(): string[] {
   const ignored = exportIgnored(tracked)
   return tracked.filter((path) => !ignored.has(path))
 }
+
+// Each of these walks the whole tree or mounts the whole window: past the default 5 s on a loaded macOS runner.
+vi.setConfig({ testTimeout: 30_000 })
 
 describe('the tree exported to the public repository', () => {
   const exported = publicFiles()

@@ -13,7 +13,7 @@ const E2E = fileURLToPath(new URL('../../tests/e2e/', import.meta.url))
 
 /** In each suite: the checks that conclude right after a fixed wait, and all its fixed waits. As counted on 11 November 2026, lowered on 12 November. */
 const KNOWN: Readonly<Record<string, readonly [concluding: number, all: number]>> = {
-  'smoke-a11y.ts': [0, 23],
+  'smoke-a11y.ts': [0, 22],
   'smoke-about.ts': [0, 5],
   'smoke-autoreload.ts': [2, 11],
   'smoke-blocker.ts': [1, 3],
@@ -67,7 +67,7 @@ const KNOWN: Readonly<Record<string, readonly [concluding: number, all: number]>
   'smoke-sessionsplus.ts': [0, 10],
   'smoke-settings.ts': [0, 7],
   'smoke-share.ts': [2, 7],
-  'smoke-sidebar.ts': [1, 21],
+  'smoke-sidebar.ts': [1, 20],
   'smoke-sitedata.ts': [0, 7],
   'smoke-sleep.ts': [0, 10],
   'smoke-spaces2.ts': [2, 56],

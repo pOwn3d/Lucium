@@ -128,3 +128,13 @@ describe('the snapshot the view of the notice is sent', () => {
     expect(shown.sent).toEqual(['window'])
   })
 })
+
+describe('a notice that ends after its window was closed', () => {
+  it('lays nothing out: asking a destroyed window for its bounds throws in the main process', () => {
+    const gone = () => {
+      throw new TypeError('Object has been destroyed')
+    }
+    const fake = fakeBrowser({ win: { isDestroyed: () => true, getContentBounds: gone } })
+    expect(() => shell['layout']!.call(fake.self)).not.toThrow()
+  })
+})
