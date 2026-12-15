@@ -1,21 +1,16 @@
 import { memo, useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { toolbarTint } from '@shared/theme'
-import { connectionIcon, toolbarAddress, toolbarFolds } from '@shared/toolbar'
+import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
-import { addressLabel, hostnameOf, saysNotSecure } from '@shared/url'
+import { addressLabel, saysNotSecure } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
 import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
-import { PLATFORM_FACTS, platformOf } from '@shared/platform'
-import { NOTES_LIST_REQUEST } from '@shared/notes'
-import { READABLE_LABELS, READABLE_NEXT, type ReadableMode } from '@shared/readable-mode'
-import { translateSentence, type TranslateOffer } from '@shared/translate-quick'
 import { api, useSnapshot } from './api'
 import { AppMenuButton } from './AppMenuButton'
 import { ExtensionActions } from './ExtensionActions'
 import { HostText } from './HostText'
 import { hideTooltip, tipProps } from './tooltip'
-import { rectOf } from './anchor'
 import { t } from '@shared/i18n'
 import { Icon as UiIcon } from './ui/Icon'
 import './toolbar.css'
@@ -70,146 +65,6 @@ export const ReloadSpaceIcon = () => (
   </Icon>
 )
 
-// "Annoter la page": a pencil with its tip, the band by its eraser and the stroke it is drawing, inside the grid like the other icons.
-const PencilIcon = () => (
-  <Icon>
-    <path className="tb-tint-pen" d="M3.5 15.75L4.77 12.22L11.84 5.15A1.6 1.6 0 0 1 14.1 7.41L7.03 14.48Z" />
-    <path d="M4.77 12.22L7.03 14.48M10.71 6.28L12.97 8.54" />
-    <path d="M10 16c1-1 2-1 3 0s2 1 3 0" />
-  </Icon>
-)
-
-// "Toutes les notes": two sheets one behind the other, the one in front with two lines of text and its sheet tinted as the note's, the other showing its edge above and at the right.
-export const NotesListIcon = () => (
-  <Icon>
-    <path d="M6 5.250V4.500A1.750 1.750 0 0 1 7.750 2.750H15A1.750 1.750 0 0 1 16.750 4.500V13A1.750 1.750 0 0 1 15 14.750h-.750" />
-    <path className="tb-tint-note" d="M5 5.250h7.500A1.750 1.750 0 0 1 14.250 7v8.500A1.750 1.750 0 0 1 12.500 17.250H5A1.750 1.750 0 0 1 3.250 15.500V7A1.750 1.750 0 0 1 5 5.250Z" />
-    <path d="M6 9.250h5.500M6 12.250h3.500" />
-  </Icon>
-)
-
-/**
- * The button « Toutes les notes », the only button of the notes in the toolbar (a new note is made from the panel it opens, from File › Nouvelle note and
- * with ⌥⌘E): it asks for the panel on « Toutes » (NOTES_LIST_REQUEST: File › Notes and ⇧⌘E ask
- * without a scope, and get the page's notes when it has some). `keys`: the shortcut of File › Notes as it is set now (Réglages › Raccourcis), for the tooltip. No hook: a test calls it as a function.
- */
-export function NotesListButton({ keys, suffix = '' }: { keys: readonly string[]; suffix?: string }) {
-  return (
-    <button className="tb-button tb-note tb-note-all" aria-label={t('toolbar.toutes-les-notes')} {...tipProps(`${t('toolbar.toutes-les-notes')}${suffix}`, keys.length > 0 ? [...keys] : undefined)} onClick={() => api().openOverlay(NOTES_LIST_REQUEST)}>
-      <NotesListIcon />
-    </button>
-  )
-}
-
-/**
- * The icon of a readable mode, on the 20 px grid: Original is a painter's palette with four dots of paint (the site's own colours), Dark a
- * crescent moon, Light a sun with its eight rays. Each is one simple shape that tells the others apart at 20 px.
- */
-export function ReadableIcon({ mode }: { mode: ReadableMode }) {
-  switch (mode) {
-    case 'dark':
-      return (
-        <Icon>
-          <path className="tb-readable-tint" d="M17.5 10.66A7.5 7.5 0 1 1 9.34 2.5a5.83 5.83 0 0 0 8.16 8.16z" />
-        </Icon>
-      )
-    case 'light':
-      return (
-        <Icon>
-          <circle className="tb-readable-tint" cx="10" cy="10" r="3.2" />
-          <path d="M10 2.4v2M10 15.6v2M2.4 10h2M15.6 10h2M4.63 4.63l1.41 1.41M13.96 13.96l1.41 1.41M15.37 4.63l-1.41 1.41M6.04 13.96l-1.41 1.41" />
-        </Icon>
-      )
-    case 'original':
-      return (
-        <Icon>
-          <path d="M10 2.75a7.25 7.25 0 0 0 0 14.5c0.9 0 1.5-0.6 1.5-1.4 0-0.4-0.15-0.7-0.4-1-0.25-0.3-0.4-0.6-0.4-1 0-0.8 0.6-1.4 1.4-1.4h1.6a3.55 3.55 0 0 0 3.55-3.55C17.25 5.75 14 2.75 10 2.75z" />
-          <circle className="tb-paint-1" cx="6.4" cy="9.6" r="1.1" fill="currentColor" />
-          <circle className="tb-paint-2" cx="7.9" cy="6.4" r="1.1" fill="currentColor" />
-          <circle className="tb-paint-3" cx="11.4" cy="5.6" r="1.1" fill="currentColor" />
-          <circle className="tb-paint-4" cx="14.2" cy="7.7" r="1.1" fill="currentColor" />
-        </Icon>
-      )
-  }
-}
-
-/**
- * The button « Contraste de la page », before the site control center. Its icon is the mode the page's site has (its own choice, else the default; see
- * `readableButtonMode`). A click moves the page to the next mode: Original, Dark, Light, then Original again (`toggleReadable`, decided in the main
- * process by `readableToggle`). A right click, the Menu key or Shift+F10 open the native menu of every mode (context-menus.ts, kind
- * `readable`). Its name is the current mode; what a click does is its tooltip and its description. No hook: a test calls it as a function.
- */
-export function ReadableButton({ mode, tabId }: { mode: ReadableMode; tabId: string }) {
-  const label = t('toolbar.contraste-de-la-page-name', { name: READABLE_LABELS[mode].name })
-  // What a click does: the next mode of the cycle (READABLE_NEXT), said as an action.
-  const action = { dark: t('toolbar.passer-en-sombre'), light: t('toolbar.passer-en-clair'), original: t('toolbar.revenir-a-l-original') }[READABLE_NEXT[mode]]
-  const openMenu = () => api().showMenu({ kind: 'readable', id: tabId })
-  return (
-    <button
-      className="tb-button tb-readable"
-      data-mode={mode}
-      aria-label={label}
-      aria-description={t('toolbar.contraste-de-la-page-description', { action })}
-      {...tipProps(label)}
-      onClick={() => api().toggleReadable(tabId)}
-      onContextMenu={(event) => {
-        event.preventDefault()
-        openMenu()
-      }}
-      // The key that opens a context menu from the keyboard: Chromium does not do it on every system, so it is asked for here (once: the key is handled).
-      onKeyDown={(event) => {
-        if (event.key !== 'ContextMenu' && !(event.key === 'F10' && event.shiftKey)) return
-        event.preventDefault()
-        openMenu()
-      }}
-    >
-      <ReadableIcon mode={mode} />
-    </button>
-  )
-}
-
-/**
- * « Traduction de la page »: the 文 and the A of a translation, the A on a small card of colour (a fill: the strokes keep the ink of the bar, like the other
- * glyphs). The card is fuller once the page is translated, and breathes while it is being translated.
- */
-export const TranslateIcon = () => (
-  <Icon>
-    <rect className="tb-tint-lang" x="10" y="8" width="8.5" height="10" rx="2" stroke="none" />
-    <path d="M3 5h8M7 3v2M5 5c0 3 2 5 5 6M9 5c0 2-2 5-5 6M11 17l3.5-8L18 17M12.2 14.5h4.6" />
-  </Icon>
-)
-
-/**
- * The button « Traduction de la page », shown for a page in another language than the target (offered), a page being translated (busy) and a translated one
- * (pressed). A click opens its popover, hung from it (TranslatePopover.tsx): translate or show the original, « Toujours traduire… », « Ne jamais traduire ce
- * site », another language, the full panel. Its name says what it is; its state, the sentence of the popover. No hook: a test calls it as a function.
- */
-export function TranslateButton({ offer }: { offer: TranslateOffer }) {
-  const sentence = translateSentence(offer)
-  return (
-    <button
-      className="tb-button tb-translate"
-      data-state={offer.state}
-      aria-label={t('translate.button-name')}
-      aria-description={sentence}
-      aria-haspopup="dialog"
-      aria-busy={offer.state === 'working' ? true : undefined}
-      {...tipProps(t('translate.button-name'))}
-      onClick={(event) => api().openOverlay({ panel: 'translatepop', anchor: rectOf(event.currentTarget) })}
-    >
-      <TranslateIcon />
-    </button>
-  )
-}
-
-const SplitIcon = () => (
-  <Icon>
-    <rect className="tb-tint-pane" x="3.75" y="3.75" width="6.25" height="12.5" rx="1.75" stroke="none" />
-    <rect x="3" y="3" width="14" height="14" rx="2.500" />
-    <path d="M10 3v14" />
-  </Icon>
-)
-
 interface ToolbarProps {
   space: Space
   current: TabItem | undefined
@@ -220,35 +75,16 @@ interface ToolbarProps {
   draggable: boolean
   /** "125 %" while the page of this strip is zoomed (and the setting is on): a mark that puts the page back to 100 % when clicked. */
   zoomMark?: string | null
-  /** Opens the command bar on the current address (clicking the address) or on a new split pane. */
-  canSplit: boolean
   /** The sidebar is at the right of the window: its button (when it is hidden) ends the bar instead of starting it. */
   sidebarRight?: boolean
   /** Room kept empty at the start of the bar for the traffic lights, which stay at the window's left edge when the sidebar is at the right. */
   leading?: number
   /** Setting `tabStateBadges`: a thin line at the foot of the bar while the page loads. Off, the bar draws nothing for it. */
   badges?: boolean
-  /** The page annotation is on (by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only): the button « Annoter » is shown. */
-  annotate?: boolean
-  /**
-   * The button « Toutes les notes » (see `showsNotesListButton`: the notes and this button on, not a private window), with
-   * the keys of the shortcut of File › Notes for the tooltip (empty without one). Absent: no button.
-   */
-  notesList?: readonly string[]
   /** The keys the tooltips show, as the shortcuts are set now (Réglages › Raccourcis). Absent: tooltips without keys. */
   keys?: ToolbarKeys | undefined
   /** The shortcuts the tooltips say in words after their text, where the capsules cannot draw them (away from macOS, see `toolbarSuffixes`). Absent: none. */
   suffixes?: ToolbarSuffixes | undefined
-  /**
-   * The button « Contraste de la page »: the mode the page on screen has (see `readableButtonMode`: a web page that is not a PDF, the setting on, not a private tab or
-   * window). Absent: no button. In a split view only the focused pane's strip draws it; the page it is for is the one that has the focus.
-   */
-  readable?: ReadableMode
-  /**
-   * The button « Traduction de la page »: what is offered for the page on screen (shared/translate-quick.ts `translateOffer`: a web page in another language
-   * than the target, or translated). Absent: no button. In a split view only the focused pane's strip draws it.
-   */
-  translate?: TranslateOffer
   /** The button ☰ starts the bar: the window has no menu bar (Windows), so the menu of the application is opened from here. */
   menu?: boolean
   /** The buttons of the system lie over the end of this bar (the window's top right): its last group leaves them room (the stylesheet reads their width from the system). */
@@ -268,7 +104,7 @@ const armsLongPress = (e: { button: number; ctrlKey: boolean }): boolean => e.bu
  * The bar above the page (the toolbar): navigation on the left, the address in the middle, extensions and page
  * controls on the right. Its height is TOOLBAR_BAR_HEIGHT; the page view sits right below it.
  */
-function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, canSplit, zoomMark = null, sidebarRight = false, leading = 0, badges = false, annotate = false, notesList, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, readable, translate, menu = false, underControls = false }: ToolbarProps) {
+function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, badges = false, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false }: ToolbarProps) {
   const act = api()
   // A tooltip with the keys of its command as they are set now; a command the user left without a shortcut shows its text alone.
   // Where the keys do not fit the capsules (away from macOS) the shortcut follows the text in words: « Actualiser (Ctrl+R) ». The label read aloud stays the name alone.
@@ -430,21 +266,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         <>
           {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
           {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
-          {annotate && (
-            <button className="tb-button" aria-label={t('toolbar.annoter-la-page-titre')} {...tip(t('toolbar.annoter-la-page-titre'), 'annotate')} onClick={() => api().annotatePage()}>
-              <PencilIcon />
-            </button>
-          )}
-          {notesList && <NotesListButton keys={notesList} suffix={suffixes.notes} />}
-          {translate && <TranslateButton offer={translate} />}
-          {readable && current && <ReadableButton mode={readable} tabId={current.id} />}
           <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
             <UiIcon name="shield" />
-          </button>
-          {/* « Retoucher ce site » and « Partager » (they go into « Plus d'actions » in a narrow window). */}
-          <SiteActions current={current} tip={tip} />
-          <button className="tb-button" aria-label={t('toolbar.ajouter-une-vue-scindee')} {...tip(t('toolbar.ajouter-une-vue-scindee'), 'addSplit')} disabled={!canSplit} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })}>
-            <SplitIcon />
           </button>
           {!sidebarVisible && sidebarRight && (
             <button className="tb-button show-sidebar" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
@@ -489,31 +312,6 @@ function ZoomMark({ mark, keys, suffix }: { mark: string; keys: readonly string[
   )
 }
 
-/**
- * « Retoucher ce site » and « Partager » (design handoff § 6.1), after « Infos et protection du site ». The two leave the bar in a window narrower than
- * `TOOLBAR_FOLD_WIDTH` (the stylesheet hides `.tb-fold`) and are then entries of « Plus d'actions ». « Retoucher » does what the tile of the site panel does;
- * « Partager » is drawn only where the system has a share menu, as the tile is.
- */
-function SiteActions({ current, tip }: { current: TabItem | undefined; tip: (text: string, command: keyof ToolbarKeys) => ReturnType<typeof tipProps> }) {
-  const snapshot = useSnapshot()
-  const host = current ? hostnameOf(current.url) : ''
-  // A Tweak is kept in the profile: not for a private tab or a private window (View › Retoucher ce site… is off there too).
-  const tweakable = host !== '' && current?.private !== true && snapshot?.private !== true
-  const shareable = current !== undefined && /^https?:/i.test(current.url)
-  return (
-    <>
-      <button className="tb-button tb-fold tb-tweak" aria-label={t('toolbar.retoucher-ce-site')} {...tip(t('toolbar.retoucher-ce-site'), 'boost')} disabled={!tweakable} onClick={() => api().openOverlay({ panel: 'boost', host })}>
-        <UiIcon name="brush" />
-      </button>
-      {PLATFORM_FACTS[platformOf(snapshot?.platform)].shareSheet && (
-        <button className="tb-button tb-fold tb-share" aria-label={t('toolbar.partager')} {...tip(t('toolbar.partager'), 'share')} disabled={!shareable} onClick={() => api().shareSite()}>
-          <UiIcon name="share" />
-        </button>
-      )}
-    </>
-  )
-}
-
 /** The end of the bar (design handoff § 6.1): a rule, the pinned extension icons (`children`), « Extensions » (the pinning of the icons and the page of the extensions) and « Plus d'actions ». */
 function BarEnd({ children }: { children?: ReactNode }) {
   const snapshot = useSnapshot()
@@ -528,7 +326,7 @@ function BarEnd({ children }: { children?: ReactNode }) {
           <UiIcon name="puzzle" />
         </button>
       )}
-      <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={() => act.showMenu({ kind: 'toolbar', id: 'more', folded: toolbarFolds(window.innerWidth) })}>
+      <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={() => act.showMenu({ kind: 'toolbar', id: 'more' })}>
         <UiIcon name="more" />
       </button>
     </>

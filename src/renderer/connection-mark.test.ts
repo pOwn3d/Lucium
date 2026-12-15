@@ -87,7 +87,7 @@ describe('the mark of the connection', () => {
     })
 
     it('says « Non sécurisé » in words in the toolbar, and only then', () => {
-      const bar = (state: RuntimeState): string => renderToStaticMarkup(createElement(Toolbar, { space: { profileId: 'default' } as never, current: tab, runtime: state, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: false }))
+      const bar = (state: RuntimeState): string => renderToStaticMarkup(createElement(Toolbar, { space: { profileId: 'default' } as never, current: tab, runtime: state, sidebarVisible: true, fullUrl: false, draggable: false }))
       expect(bar(untrusted)).toContain(`<span class="tb-insecure" title="${t('toolbar.certificat-non-valide-accepte').replace(/"/g, '&quot;')}">${t('toolbar.non-securise')}</span>`)
       expect(bar(runtime)).not.toContain('tb-insecure')
     })

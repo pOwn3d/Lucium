@@ -19,7 +19,7 @@ afterEach(() => vi.unstubAllGlobals())
 const tab: TabItem = { id: 'a', spaceId: 's', url: 'https://notes.local/reunion', title: 'Notes', pinned: false, createdAt: 1, lastActiveAt: 2 }
 const runtime: RuntimeState = { tabs: { a: { loading: false, audible: false, muted: false, awake: true } }, canGoBack: false, canGoForward: false }
 const bar = (current: TabItem): string =>
-  renderToStaticMarkup(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current, runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true }))
+  renderToStaticMarkup(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current, runtime, sidebarVisible: true, fullUrl: false, draggable: false }))
 
 /** The classes of the label « Navigation privée » of the bar. */
 const chipClasses = (markup: string): string[] => (/<span class="(tb-chip[^"]*)">/.exec(markup)?.[1] ?? '').split(/\s+/).filter(Boolean)

@@ -1,21 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { TOOLBAR_FOLD_WIDTH, connectionIcon, hostParts, pickThemeColor, toolbarAddress, toolbarFolds, toolbarIsLight } from './toolbar'
-
-describe('toolbarFolds (design handoff § 6.3: « Retoucher » and « Partager » go into « … » under 900 px)', () => {
-  it('folds a window narrower than 900 px, and only that one', () => {
-    expect(toolbarFolds(899)).toBe(true)
-    expect(toolbarFolds(600)).toBe(true)
-    expect(toolbarFolds(900)).toBe(false)
-    expect(toolbarFolds(1440)).toBe(false)
-  })
-
-  it('has the figure of the media query of the stylesheet, which hides the two buttons', () => {
-    const css = readFileSync(fileURLToPath(new URL('../renderer/toolbar.css', import.meta.url)), 'utf8')
-    expect(css).toContain(`@media (width < ${TOOLBAR_FOLD_WIDTH}px) {\n  .tb-button.tb-fold { display: none; }`)
-  })
-})
+import { connectionIcon, hostParts, pickThemeColor, toolbarAddress, toolbarIsLight } from './toolbar'
 
 describe('connectionIcon (the mark at the start of the field of the address, design handoff § 6.2)', () => {
   it('is the padlock for a page that came over https, in any case of the scheme', () => {

@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
   holder.menus = []
   holder.navs = []
-  mounted = mount(createElement(Toolbar, { space, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: false }))
+  mounted = mount(createElement(Toolbar, { space, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false }))
 })
 
 afterEach(() => {

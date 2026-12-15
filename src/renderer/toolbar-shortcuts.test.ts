@@ -64,7 +64,6 @@ describe('the tooltips of the toolbar', () => {
     expect(tips.get('Actualiser')).toEqual(['⌘', 'R'])
     expect(tips.get('Copier l’adresse')).toEqual(['⇧', '⌘', 'C'])
     expect(tips.get('Infos et protection du site')).toEqual(['⇧', '⌘', 'I'])
-    expect(tips.get('Ajouter une vue scindée')).toEqual(['⌃', '⇧', '='])
   })
 
   it('follow a shortcut changed in the Settings, and show none for a command left without one', () => {
@@ -75,20 +74,18 @@ describe('the tooltips of the toolbar', () => {
     expect(tips.has('Copier l’adresse')).toBe(true)
     expect(tips.get('Afficher la barre latérale')).toEqual(['⇧', '⌘', 'L'])
     expect(tips.get('Infos et protection du site')).toEqual(['⌥', '⌘', 'Y'])
-    expect(tips.get('Ajouter une vue scindée')).toEqual(['⌃', '⌥', 'V'])
     // A command that was not touched keeps its own.
     expect(tips.get('Suivant')).toEqual(['⌘', ']'])
   })
 
-  it('say the fixed shortcut of « Annoter », which is not one of the Settings', () => {
-    expect([...tipsOfWindow()].find(([, keys]) => keys?.join('') === '⌥⌘M')).toBeDefined()
+  it('keep the fixed shortcut of « Annoter » (which is not one of the Settings) for the menus, though the bar has no button for it', () => {
     expect(toolbarKeys({ annotate: 'CmdOrCtrl+K' }, 'darwin').annotate).toEqual(['⌥', '⌘', 'M'])
   })
 
   it('follow the shortcuts in the bar of a pane of a split view and on the mark of the zoom', () => {
     const keys = toolbarKeys({ closeSplitPane: 'Ctrl+Alt+W', zoomReset: 'CmdOrCtrl+Alt+0' }, 'darwin')
     renderToStaticMarkup(createElement(PaneBar, { tab: tab('a'), runtime, focused: true, style: {}, keys, onSelect: () => undefined, onClose: () => undefined, onExpand: () => undefined }))
-    renderToStaticMarkup(createElement(Toolbar, { space, current: tab('a'), runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: false, zoomMark: '125 %', keys }))
+    renderToStaticMarkup(createElement(Toolbar, { space, current: tab('a'), runtime, sidebarVisible: true, fullUrl: false, draggable: false, zoomMark: '125 %', keys }))
     const tips = new Map(holder.tips)
     expect(tips.get('Fermer ce volet')).toEqual(['⌃', '⌥', 'W'])
     expect([...tips].find(([text]) => text.includes('125 %'))?.[1]).toEqual(['⌥', '⌘', '0'])
@@ -137,24 +134,24 @@ describe('the buttons of the bar (design handoff § 6.1)', () => {
     expect(new Map(loading.tips).get('Arrêter le chargement')).toBeUndefined()
   })
 
-  it('draw « Retoucher ce site », « Extensions » and « Plus d’actions », and « Partager » only where the system has a share menu', () => {
-    const mac = windowOf({}, 'darwin').markup
-    for (const text of ['Retoucher ce site', 'Partager', 'Extensions', 'Plus d’actions']) expect(label(mac, text), text).toBe(true)
-    const linux = windowOf({}, 'linux').markup
-    for (const text of ['Retoucher ce site', 'Extensions', 'Plus d’actions']) expect(label(linux, text), text).toBe(true)
-    expect(label(linux, 'Partager')).toBe(false)
+  it('keep the page actions out of the bar (they are tiles of the site panel) and draw « Extensions », « Plus d’actions » and the shield', () => {
+    for (const platform of ['darwin', 'linux']) {
+      const markup = windowOf({ notes: true, notesListButton: true, translateLocal: true }, platform).markup
+      for (const text of ['Retoucher ce site', 'Partager', 'Annoter la page', 'Toutes les notes', 'Traduction de la page', 'Ajouter une vue scindée']) expect(label(markup, text), `${platform}: ${text}`).toBe(false)
+      for (const text of ['Extensions', 'Plus d’actions', 'Infos et protection du site']) expect(label(markup, text), `${platform}: ${text}`).toBe(true)
+    }
   })
 
-  it('mark the two buttons that a narrow window folds into « Plus d’actions », and no other', () => {
+  it('draws no button that a narrow window folds into « Plus d’actions »: nothing is folded any more', () => {
     const markup = windowOf({}, 'darwin').markup
-    expect(markup.match(/class="tb-button tb-fold [^"]*"/g)).toHaveLength(2)
+    expect(markup).not.toContain('tb-fold')
     expect(markup).toMatch(/class="tb-button tb-more"/)
   })
 })
 
 describe('the bar and a change of shortcut', () => {
   it('is drawn again when the keys of a tooltip change, and not when they are the same', () => {
-    const inputs: ToolbarInputs = { space: { profileId: 'default' }, current: undefined, runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true }
+    const inputs: ToolbarInputs = { space: { profileId: 'default' }, current: undefined, runtime, sidebarVisible: true, fullUrl: false, draggable: false }
     expect(sameToolbar({ ...inputs, keys: toolbarKeys({}, 'darwin') }, { ...inputs, keys: toolbarKeys({}, 'darwin') })).toBe(true)
     expect(sameToolbar({ ...inputs, keys: toolbarKeys({}, 'darwin') }, { ...inputs, keys: toolbarKeys({ back: 'CmdOrCtrl+Alt+Left' }, 'darwin') })).toBe(false)
   })

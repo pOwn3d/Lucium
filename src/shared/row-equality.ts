@@ -53,24 +53,15 @@ export interface ToolbarInputs {
   sidebarVisible: boolean
   fullUrl: boolean
   draggable: boolean
-  canSplit: boolean
   zoomMark?: string | null
   sidebarRight?: boolean
   leading?: number
   /** Setting `tabStateBadges`: the bar draws its line of loading only with it. */
   badges?: boolean
-  /** The button « Annoter » (the page annotation is shared by a page of this window): the bar must render when it changes. */
-  annotate?: boolean
-  /** The button « Toutes les notes » and the keys of its tooltip: the bar must render when the switch or the shortcut changes. */
-  notesList?: readonly string[]
   /** The keys the tooltips show (the shortcuts as they are set now): the bar must render when a shortcut changes. */
   keys?: Readonly<Record<string, readonly string[]>> | undefined
   /** The shortcuts the tooltips say in words where the capsules cannot draw them (away from macOS, see `toolbarSuffixes`): the bar must render when one changes. */
   suffixes?: Readonly<Record<string, string>> | undefined
-  /** The button « Contraste de la page » and the mode its icon shows: the bar must render when the button comes or goes, or the page's mode changes. */
-  readable?: string
-  /** The button « Traduction de la page » and its state: the bar must render when it comes or goes, or the translation moves on (also a change of the target). */
-  translate?: { state: string; from: string; to: string } | undefined
   /** The button ☰ (the menu of the application, on a window with no menu bar) and the room left at the bar's end for the buttons of the system: the bar must render when either changes. */
   menu?: boolean
   underControls?: boolean
@@ -82,19 +73,14 @@ export function sameToolbar(a: ToolbarInputs, b: ToolbarInputs): boolean {
     a.sidebarVisible === b.sidebarVisible &&
     a.fullUrl === b.fullUrl &&
     a.draggable === b.draggable &&
-    a.canSplit === b.canSplit &&
     a.zoomMark === b.zoomMark &&
     a.sidebarRight === b.sidebarRight &&
     a.leading === b.leading &&
     (a.menu === true) === (b.menu === true) &&
     (a.underControls === true) === (b.underControls === true) &&
     a.badges === b.badges &&
-    (a.annotate === true) === (b.annotate === true) &&
-    a.notesList?.join(' ') === b.notesList?.join(' ') &&
     sameData(a.keys, b.keys) &&
     sameData(a.suffixes, b.suffixes) &&
-    a.readable === b.readable &&
-    sameData(a.translate, b.translate) &&
     a.runtime.canGoBack === b.runtime.canGoBack &&
     a.runtime.canGoForward === b.runtime.canGoForward &&
     a.runtime.backCloses === b.runtime.backCloses &&

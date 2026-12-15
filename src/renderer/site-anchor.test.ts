@@ -51,7 +51,7 @@ describe('the way the anchor reaches the popover', () => {
   function toolbar(): Element[] {
     let elements: Element[] = []
     const Probe = (): null => {
-      elements = expanded(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true }))
+      elements = expanded(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false }))
       return null
     }
     renderToStaticMarkup(createElement(Probe))

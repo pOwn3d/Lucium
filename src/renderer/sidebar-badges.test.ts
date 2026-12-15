@@ -293,7 +293,7 @@ describe('the unread badge of a row', () => {
 
 describe('the bar above the page', () => {
   const bar = (badges: boolean, info: TabRuntime): string =>
-    html(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime: runtimeOf(info), sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true, badges }))
+    html(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime: runtimeOf(info), sidebarVisible: true, fullUrl: false, draggable: false, badges }))
 
   it('draws a line of loading under it while the page loads, with the marks on', () => {
     expect(bar(true, { ...awake, loading: true })).toContain('<div class="tb-progress" role="progressbar" aria-label="Chargement"></div>')

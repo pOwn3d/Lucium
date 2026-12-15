@@ -396,7 +396,6 @@ describe('the door of a window while a space is locked', () => {
    */
   const requests: ReadonlyArray<readonly [string, unknown[]]> = [
     [Channel.showMenu, [{ kind: 'nav', id: 'back' }]],
-    [Channel.toggleReadable, ['tab-1']],
     [Channel.togglePhonePreview, ['tab-1']],
     [Channel.moveTabsToSpace, [['tab-1'], 'other-space']],
     [Channel.tabMute, ['tab-1']],

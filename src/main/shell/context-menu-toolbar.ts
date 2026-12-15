@@ -1,17 +1,15 @@
 // The menus of the buttons of the toolbar (context-menus.ts): the pages behind back and forward (kind `nav`), the extensions the « button holds
 // (kind `extensions`), and the modes of « Contraste de la page » (kind `readable`).
 
-import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
+import type { MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget } from '@shared/ipc'
 import { takesReadableMode } from '@shared/readable-mode'
 import { activeTab } from '@shared/sidebar'
-import { hostnameOf } from '@shared/url'
 import { t } from '@shared/i18n'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { setReadableSite } from './page-commands'
 import { readableSiteItems } from './readable-menu'
-import { hasShareMenu, popupShareMenu } from './share-menu'
 
 /** The most pages the menu of back or forward lists (MENUS.md § 2.7). */
 export const NAV_MENU_MAX = 15
@@ -48,23 +46,14 @@ export function extensionsMenuItems(target: Extract<MenuTarget, { kind: 'extensi
   ]
 }
 
-// The button « Plus d'actions » (…) of the toolbar. In a narrow window (`folded`, decided by the interface from the window's width) it holds the two buttons that left the
-// bar, « Retoucher ce site » and « Partager »; with them or without, the capture and the QR code of the page, the same actions as the tiles of the site panel.
-// The entries come from the main process's own state (the tab on screen), never from the request: it only says whether the bar is folded.
-export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, browser: Browser, store: StateStore, win: BrowserWindow): MenuItemConstructorOptions[] {
+// The button « Plus d'actions » (…) of the toolbar: the capture and the QR code of the page, the same actions as the tiles of the site panel.
+// The entries come from the main process's own state (the tab on screen), never from the request.
+export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, browser: Browser, store: StateStore): MenuItemConstructorOptions[] {
   if (target.id !== 'more') return []
   const state = store.get()
   const tab = activeTab(state)
   const page = tab !== undefined && /^https?:/i.test(tab.url) ? tab.url : null
-  const host = tab ? hostnameOf(tab.url) : ''
-  const items: MenuItemConstructorOptions[] = []
-  if (target.folded === true) {
-    // The same conditions as View › Retoucher ce site…: a page with a host, and not a private tab or window (a Tweak is kept in the profile).
-    items.push({ label: t('menu.retoucher-ce-site'), enabled: tab !== undefined && tab.private !== true && !browser.isPrivate() && host !== '', click: () => host !== '' && browser.openOverlay({ panel: 'boost', host }) })
-    if (hasShareMenu()) items.push({ label: t('menu.partager'), enabled: page !== null, click: () => page !== null && popupShareMenu({ urls: [page] }, { window: win }) })
-    items.push({ type: 'separator' })
-  }
-  items.push({ label: t('menu.capturer'), enabled: tab !== undefined, click: () => browser.openOverlay({ panel: 'capture' }) })
+  const items: MenuItemConstructorOptions[] = [{ label: t('menu.capturer'), enabled: tab !== undefined, click: () => browser.openOverlay({ panel: 'capture' }) }]
   if (state.settings.qrCode) items.push({ label: t('menu.code-qr-de-cette-page'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'qr', text: page }) })
   return items
 }

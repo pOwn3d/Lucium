@@ -55,15 +55,8 @@ html.private .shell {
 .tb-button:hover:not(:disabled) { background: var(--tb-hover); }
 /* A disabled glyph is a dimmer glyph (25 %), not a faded button: the global disabled opacity does not apply here. */
 .tb-button:disabled, .tb-link:disabled { opacity: 1; color: var(--tb-icon-off); }
-/* « Retoucher ce site » and « Partager » leave the bar in a window narrower than 900 px (TOOLBAR_FOLD_WIDTH in shared/toolbar.ts): they are entries of « Plus d'actions » then. */
-@media (width < 900px) {
-  .tb-button.tb-fold { display: none; }
-}
 /* The rule between the page's buttons and the extensions at the end of the bar. */
 .tb-rule { flex: none; width: 1px; height: 16px; margin: 0 var(--e-1); background: var(--tb-icon-off); }
-/* « Nouvelle note » and « Toutes les notes » (both `.tb-note`) look like their neighbours (32 x 24) and take a press over 32 x 28: two px more above and below, the smallest target of the tokens. */
-.tb-note { position: relative; }
-.tb-note::after { content: ''; position: absolute; inset: -2px 0; }
 /* In a split pane the close button follows the others without the usual gap (x = 1602 then 1634). */
 .tb-close { margin-left: -4px; }
 
@@ -125,35 +118,3 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 @media (prefers-reduced-motion: reduce) {
   .tb-progress::before { width: 50%; animation: none; }
 }
-
-/* The button « Contraste de la page »: the only coloured glyph of the bar. Its outline stays in the ink of the bar, like its neighbours, so that it keeps their
-   contrast on a light, dark or coloured bar; the colour is inside it: four dots of paint for Original, a bluish moon for Dark, an amber sun for Light.
-   The fills are set here, over the attributes of the SVG (which keep the glyph whole without this file). */
-.tb-readable[data-mode='dark'] .tb-readable-tint { fill: var(--fixed-6577e8); fill-opacity: 0.9; }
-.tb-readable[data-mode='light'] .tb-readable-tint { fill: var(--fixed-eba21a); fill-opacity: 0.9; }
-.tb-readable [class^='tb-paint-'] { stroke: none; }
-.tb-readable .tb-paint-1 { fill: var(--fixed-e5484d); }
-.tb-readable .tb-paint-2 { fill: var(--fixed-f5a524); }
-.tb-readable .tb-paint-3 { fill: var(--fixed-30a46c); }
-.tb-readable .tb-paint-4 { fill: var(--fixed-3e7bfa); }
-
-/* The button « Traduction de la page » while its page is being translated: the card of its A breathes (its fill, below). Still, half full, for less motion. */
-.tb-translate[data-state='working'] .tb-tint-lang { animation: tb-translate-busy 1.2s ease-in-out infinite alternate; }
-@keyframes tb-translate-busy { from { fill-opacity: 0.15; } to { fill-opacity: 0.6; } }
-@media (prefers-reduced-motion: reduce) {
-  .tb-translate[data-state='working'] .tb-tint-lang { animation: none; }
-}
-
-/* The other glyphs of the bar in colour, like « Contraste de la page »: every stroke keeps the ink of the bar (and its contrast on any bar, a coloured stroke
-   falls under 3:1 on a strongly coloured space), the colour is in the fills: the body of the pencil, the sheet of the note, the left pane of the split
-   view (the control centre is the shield of the new family now, in the ink of the bar). Only in the toolbar: the same glyphs elsewhere stay monochrome. The SVG's own
-   attributes keep each glyph whole without this file. */
-.tb-button .tb-tint-pen { fill: var(--fixed-f5a524); fill-opacity: 0.9; }
-.tb-button .tb-tint-note { fill: var(--fixed-ffe082); fill-opacity: 0.85; }
-.tb-button .tb-tint-pane { fill: var(--fixed-3e7bfa); fill-opacity: 0.35; stroke: none; }
-/* The card of the A of « Traduction de la page »: light while the translation is only offered, fuller once the page is translated (with the bar's hover
-   behind the button: it is on). */
-.tb-button .tb-tint-lang { fill: var(--fixed-3e7bfa); fill-opacity: 0.3; stroke: none; }
-.tb-button.tb-translate[data-state='translated'] { background: var(--tb-hover); }
-.tb-button.tb-translate[data-state='translated'] .tb-tint-lang { fill-opacity: 0.6; }
-.tb-button:disabled [class^='tb-tint-'] { fill-opacity: 0.35; }

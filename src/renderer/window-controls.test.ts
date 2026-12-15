@@ -201,7 +201,7 @@ describe('the header of the panel docked beside the page, at the left of a mirro
 
 describe('the bar drawn again', () => {
   it('when the button ☰ or the room for the buttons comes or goes', () => {
-    const inputs: ToolbarInputs = { space: { profileId: 'default' }, current: undefined, runtime, sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true }
+    const inputs: ToolbarInputs = { space: { profileId: 'default' }, current: undefined, runtime, sidebarVisible: true, fullUrl: false, draggable: false }
     expect(sameToolbar({ ...inputs, menu: true, underControls: true }, { ...inputs, menu: true, underControls: true })).toBe(true)
     expect(sameToolbar({ ...inputs, menu: true }, inputs)).toBe(false)
     expect(sameToolbar({ ...inputs, underControls: true }, inputs)).toBe(false)

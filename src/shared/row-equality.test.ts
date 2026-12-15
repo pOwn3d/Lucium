@@ -78,7 +78,7 @@ describe('the row of a split view', () => {
 })
 
 describe('the toolbar', () => {
-  const base = (): ToolbarInputs => ({ space: { profileId: 'default' }, current: tab('a'), runtime: runtime({ a: { ...awake, canGoBack: true }, b: awake }), sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true, zoomMark: null, sidebarRight: false, leading: 0 })
+  const base = (): ToolbarInputs => ({ space: { profileId: 'default' }, current: tab('a'), runtime: runtime({ a: { ...awake, canGoBack: true }, b: awake }), sidebarVisible: true, fullUrl: false, draggable: false, zoomMark: null, sidebarRight: false, leading: 0 })
 
   it('is not drawn again for a copy, nor when another tab loads or plays', () => {
     const before = base()
@@ -89,9 +89,6 @@ describe('the toolbar', () => {
   it.each([
     ['the address of the page', (r: ToolbarInputs) => ({ ...r, current: tab('a', { url: 'https://a.example/next' }) })],
     ['the page it shows', (r: ToolbarInputs) => ({ ...r, current: tab('b') })],
-    // Guard: the button « Annoter » appears when a page of the window shares it: the bar must render again. Without the field in the comparison,
-    // the bar kept the old picture and the button never showed.
-    ['the page annotation sharing this window', (r: ToolbarInputs) => ({ ...r, annotate: true })],
     ['no page', (r: ToolbarInputs) => ({ ...r, current: undefined })],
     ['what the page can do (back)', (r: ToolbarInputs) => ({ ...r, runtime: { ...r.runtime, canGoBack: true } })],
     ['what the page can do (forward)', (r: ToolbarInputs) => ({ ...r, runtime: { ...r.runtime, canGoForward: true } })],

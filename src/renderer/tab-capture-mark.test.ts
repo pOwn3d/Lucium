@@ -35,7 +35,7 @@ function row(info: TabRuntime, calls: { stopTabCapture: ReturnType<typeof vi.fn>
 
 function bar(info: TabRuntime, calls: { stopTabCapture: ReturnType<typeof vi.fn>; tooltip?: ReturnType<typeof vi.fn> } = { stopTabCapture: vi.fn() }) {
   installBridge({ stopTabCapture: calls.stopTabCapture, ...(calls.tooltip ? { tooltip: calls.tooltip } : {}) })
-  mounted = mount(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime: runtimeOf(info), sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true }))
+  mounted = mount(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime: runtimeOf(info), sidebarVisible: true, fullUrl: false, draggable: false }))
   return { container: mounted.container, stop: calls.stopTabCapture, mark: mounted.container.querySelector<HTMLButtonElement>('.tb-capture') }
 }
 

@@ -10,7 +10,7 @@ import mediaPlayerCss from './media-player.css?raw'
 import toolbarCss from './toolbar.css?raw'
 
 /** The rules that may animate for ever, each while something is under way. */
-const UNDER_WAY = new Set(['.sidebar .spinner svg', '.sidebar .dlc-segment.unknown', '.tb-progress::before', '.sidebar .sidebar-reload-all.busy svg', ".tb-translate[data-state='working'] .tb-tint-lang"])
+const UNDER_WAY = new Set(['.sidebar .spinner svg', '.sidebar .dlc-segment.unknown', '.tb-progress::before', '.sidebar .sidebar-reload-all.busy svg'])
 
 /** The selectors of the rules (the innermost ones, inside a media query too) that animate without end. */
 function endless(css: string): string[] {

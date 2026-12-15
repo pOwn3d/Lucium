@@ -6,7 +6,7 @@ import { app, BrowserWindow, webContents as allWebContents, type Session } from 
 import { currentPlatform } from '../platform'
 import { hasShareMenu, popupShareMenu } from './share-menu'
 import { developerModeLabel, isDeveloperUrl } from '@shared/developer-mode'
-import { readableToggle, takesReadableMode, type ReadableMode } from '@shared/readable-mode'
+import type { ReadableMode } from '@shared/readable-mode'
 import { JUMP_TO_SELECTION_SCRIPT, SELECTION_TEXT_SCRIPT, formatScript, transformScript, type CaseTransform, type FormatCommand } from '@shared/text-format'
 import { activeTab } from '@shared/sidebar'
 import { spellCheckChoiceOf, spellCheckEnabled, type SpellCheckChoice } from '@shared/spell-check'
@@ -73,18 +73,6 @@ export function setReadableSite(browser: Browser, store: StateStore, mode: Reada
   if (!tab || tab.private === true || !host || !isWebPage(tab.url)) return
   browser.dispatch({ type: 'readable/site', site: host, mode, tabId: tab.id })
   browser.showToast(mode === null ? t('page-commands.contraste-de-la-page-comme-les-autres-sites-pour-host', { host }) : READABLE_NOTICES[mode](host))
-}
-
-/**
- * A click on the toolbar's button « Contraste de la page » (the tab it is on): the page moves to the next mode, Original, then Dark, then Light, then Original
- * again (`readableToggle` decides what is written; `setReadableSite` writes it and says so). Nothing for a page that takes no mode, a PDF, a private tab or
- * a private window, as the menu of the button.
- */
-export function toggleReadableSite(browser: Browser, store: StateStore, tabId: string): void {
-  const tab = store.get().tabs.find((t) => t.id === tabId)
-  if (!tab || tab.private === true || browser.isPrivate() || !takesReadableMode(tab.url) || browser.showsPdf(tabId)) return
-  const next = readableToggle(store.get().settings, tab.url, browser.isSystemDark())
-  if (next) setReadableSite(browser, store, next.mode, tab)
 }
 
 /** Edit › Find › Use Selection to Find: the selected text becomes the search. */

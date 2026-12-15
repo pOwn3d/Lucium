@@ -51,7 +51,7 @@ const sidebarElements = (settings: Partial<SidebarState['settings']>) => {
 
 describe('the window dragged by the toolbar (window-drag)', () => {
   const tab: TabItem = { id: 't', spaceId: 's', url: 'https://exemple.fr/', title: 'Page', pinned: false, createdAt: 1, lastActiveAt: 2 }
-  const bar = (draggable: boolean): string => renderToStaticMarkup(createElement(Toolbar, { space: { profileId: 'default' } as never, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable, canSplit: false }))
+  const bar = (draggable: boolean): string => renderToStaticMarkup(createElement(Toolbar, { space: { profileId: 'default' } as never, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable }))
 
   it('marks the toolbar as a drag region only while the setting is on', () => {
     expect(bar(true)).toMatch(/class="page-toolbar [^"]*\bdraggable\b/)

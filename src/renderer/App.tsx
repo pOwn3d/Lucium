@@ -11,11 +11,7 @@ import { drawnLook, isTranslucent, pageMargin, windowLookVars } from '@shared/wi
 import { zoomMark } from '@shared/site-zoom'
 import { resolveAppearance, themeVars } from '@shared/theme'
 import { readyThemeRoleVars, spaceColorVars } from '@shared/theme-roles'
-import { acceleratorKeys, effectiveAccelerator, formatAccelerator, toolbarKeys, toolbarSuffixes, type ToolbarKeys, type ToolbarSuffixes } from '@shared/keybindings'
-import { showsNotesListButton } from '@shared/notes'
-import { readableButtonMode } from '@shared/readable-mode'
-import { targetLanguage } from '@shared/translate-local'
-import { translateOffer } from '@shared/translate-quick'
+import { effectiveAccelerator, formatAccelerator, toolbarKeys, toolbarSuffixes, type ToolbarKeys, type ToolbarSuffixes } from '@shared/keybindings'
 import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { Toolbar } from './Toolbar'
@@ -342,17 +338,11 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
   const platform = platformOf(snapshot.platform)
   // Windows: the button ☰ starts the sidebar when the full sidebar is on screen, else the toolbar (spec § 14).
   const menuInBar = controls && !sidebarHoldsMenu({ sidebarVisible, docked, showToolbar })
-  // The button « Toutes les notes », with the keys of File › Notes as they are set now; none in a private window.
-  const notesList = showsNotesListButton(state.settings, snapshot.private === true) ? acceleratorKeys(effectiveAccelerator('notes', state.settings.keyBindings, platform), platform) : undefined
   const newTabKeys = effectiveAccelerator('newTab', state.settings.keyBindings, platform)
   // The keys the tooltips of the toolbar show: the shortcuts as they are set now.
   const keys = toolbarKeys(state.settings.keyBindings, platform)
   // Away from macOS the keys are words that do not fit a capsule: the tooltips say them after their text.
   const suffixes = toolbarSuffixes(state.settings.keyBindings, platform)
-  // The button « Contraste de la page »: the mode the page on screen has, none where it does not apply (a split view's focused pane is the page on screen).
-  const readable = readableButtonMode(state.settings, current, snapshot.private === true, systemDark) ?? undefined
-  // The button « Traduction de la page »: a web page in another language than the target, or translated (a private window translates too: it writes nothing).
-  const translate = translateOffer(state.settings.translateLocal, current?.url, current ? runtime.tabs[current.id] : undefined, targetLanguage(state.settings, getLanguage())) ?? undefined
 
   return (
     <div className={`shell ${appearance}${look} ${right ? 'sidebar-right' : ''}`} style={controls ? ({ ...style, '--card-gap-right': `${cardGap}px` } as CSSProperties) : style}>
@@ -367,7 +357,7 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
         {controls && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (
-          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} canSplit={!!current} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} suffixes={suffixes} readable={readable} translate={translate} />
+          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
         )}
         {activeSplit && (
           <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} runtime={runtime} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} menu={menuInBar} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} keys={keys} suffixes={suffixes} badges={state.settings.tabStateBadges} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />

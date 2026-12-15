@@ -77,7 +77,6 @@ import { registerExtensionsIpc } from './extensions-ipc'
 import { ExtensionsService } from './extensions-service'
 import { extensionsEnv } from './extensions-env'
 import { moveTabsToSpace, showMenu } from './context-menus'
-import { toggleReadableSite } from './page-commands'
 import { notifyAnnotateRequest } from './page-annotate'
 import { FeatureGates } from './feature-gate'
 import { noteFailure } from './failure-notice'
@@ -403,12 +402,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     browser.popupAppMenu(anchor)
   })
 
-  // The button « Contraste de la page » of the toolbar: a click on it. The tab is the interface's word, so a tab a lock hides is left alone, as for a menu.
   on<[unknown]>(Channel.togglePhonePreview, (id) => {
     if (shownTab(id)) browser.togglePhonePreview(id)
-  })
-  on<[unknown]>(Channel.toggleReadable, (id) => {
-    if (shownTab(id)) toggleReadableSite(browser, store, id)
   })
 
   on<[string, DownloadCommand]>(Channel.downloadAction, (id, command) => {

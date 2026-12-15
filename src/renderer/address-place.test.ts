@@ -23,7 +23,7 @@ const FORGED = 'accounts.example.com'
 const LONG = 'https://accounts.example.com.session-check.evil.example/login'
 
 const tabOn = (url: string, title = 'Page'): TabItem => ({ id: 't', spaceId: 's', url, title, pinned: false, createdAt: 1, lastActiveAt: 2 })
-const bar = (tab: TabItem, fullUrl = false, zoomMark?: string): string => renderToStaticMarkup(createElement(Toolbar, { space: { profileId: 'default' } as never, current: tab, runtime, sidebarVisible: true, fullUrl, draggable: false, canSplit: false, ...(zoomMark ? { zoomMark } : {}) }))
+const bar = (tab: TabItem, fullUrl = false, zoomMark?: string): string => renderToStaticMarkup(createElement(Toolbar, { space: { profileId: 'default' } as never, current: tab, runtime, sidebarVisible: true, fullUrl, draggable: false, ...(zoomMark ? { zoomMark } : {}) }))
 /** The button of the address in the toolbar: its name and what it draws. */
 const addressOf = (markup: string): string => /<button class="tb-url"[\s\S]*?<\/button>/.exec(markup)?.[0] ?? ''
 

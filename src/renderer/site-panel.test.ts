@@ -33,7 +33,7 @@ function snapshotWith(settings: Partial<SidebarState['settings']>, open: { url?:
   let state = createInitialState(ctx)
   state = reduce(state, { type: 'tab/open', url: open.url ?? 'https://exemple.fr/a', spaceId: state.spaces[0]!.id, ...(open.private ? { private: true } : {}) }, ctx)
   state = reduce(state, { type: 'settings/update', patch: settings }, ctx)
-  holder.snapshot = { state, extensions: [], runtime: { tabs: {} }, private: open.window === true }
+  holder.snapshot = { state, extensions: [], runtime: { tabs: {} }, platform: 'darwin', annotateEnabled: true, private: open.window === true }
 }
 
 function page(settings: Partial<SidebarState['settings']> = {}, open: Parameters<typeof snapshotWith>[1] = {}): string {
@@ -74,27 +74,46 @@ afterEach(() => {
   setLanguage('fr')
 })
 
+const tileLabels = (markup: string): string[] => [...markup.matchAll(/<button class="scc-tile" aria-label="([^"]*)"/g)].map((m) => m[1]!)
+const tileClick = (label: string, settings: Partial<SidebarState['settings']> = {}, open: Parameters<typeof snapshotWith>[1] = {}): void =>
+  click({ notes: true, notesListButton: true, ...settings }, (props) => props['className'] === 'scc-tile' && props['aria-label'] === label, open)
+
 describe('the actions of the site panel', () => {
-  it('hold no duplicate of the toolbar or of its « Plus » menu: no Partager, Retoucher ce site, Capturer… nor Code QR', () => {
-    for (const markup of [page({ translateLocal: true, qrCode: true, jsonFormatter: true }), page({ translateLocal: false }), page({ qrCode: true })]) {
-      for (const gone of ['>Partager<', '>Retoucher ce site<', '>Capturer…<', '>Code QR<']) expect(markup, gone).not.toContain(gone)
-    }
+  it('hold every page action that left the toolbar: Retoucher, Partager, Annoter, notes, vue scindée, and the capture', () => {
+    const labels = tileLabels(page({ notes: true, notesListButton: true }))
+    for (const label of ['Rechercher dans la page', 'Capturer…', 'Retoucher ce site', 'Partager', 'Annoter la page', 'Toutes les notes', 'Ajouter une vue scindée']) expect(labels, label).toContain(label)
   })
 
-  it('are Rechercher dans la page, plus Traduire and Formateur JSON each by its own switch', () => {
-    expect(page({ translateLocal: false, jsonFormatter: false }).match(/class="scc-tile"/g)).toHaveLength(1)
-    expect(page({ translateLocal: true, jsonFormatter: false })).toContain('>Traduire<')
-    expect(page({ translateLocal: true, jsonFormatter: false }).match(/class="scc-tile"/g)).toHaveLength(2)
-    expect(page({ translateLocal: false })).not.toContain('>Traduire<')
-    expect(page({ translateLocal: true, jsonFormatter: true }).match(/class="scc-tile"/g)).toHaveLength(3)
+  it('add Traduire, Formateur JSON and the QR code each by its own switch', () => {
+    expect(tileLabels(page({ translateLocal: false, jsonFormatter: false, qrCode: false }))).not.toEqual(expect.arrayContaining(['Traduire']))
+    const on = tileLabels(page({ translateLocal: true, jsonFormatter: true, qrCode: true }))
+    for (const label of ['Traduire', 'Formateur JSON', 'Code QR de cette page']) expect(on, label).toContain(label)
+    const off = tileLabels(page({ translateLocal: false, jsonFormatter: false, qrCode: false }))
+    for (const label of ['Traduire', 'Formateur JSON', 'Code QR de cette page']) expect(off, label).not.toContain(label)
   })
 
-  it('open the page search and the translation panel', () => {
-    const on = { translateLocal: true }
-    click(on, (props) => props['className'] === 'scc-tile' && props['aria-label'] === 'Rechercher dans la page')
+  it('leave the Tweak and the notes out of a private window', () => {
+    const labels = tileLabels(page({ notes: true, notesListButton: true }, { window: true }))
+    expect(labels).not.toContain('Retoucher ce site')
+    expect(labels).not.toContain('Toutes les notes')
+    expect(labels).toContain('Partager')
+  })
+
+  it('ask what the toolbar buttons asked', () => {
+    tileClick('Rechercher dans la page')
     expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'find' } }])
-    click(on, (props) => props['className'] === 'scc-tile' && props['aria-label'] === 'Traduire')
+    tileClick('Traduire', { translateLocal: true })
     expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'translate' } }])
+    tileClick('Capturer…')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'capture' } }])
+    tileClick('Retoucher ce site')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'boost', host: 'exemple.fr' } }])
+    tileClick('Partager')
+    expect(holder.asked).toEqual([{ call: 'closeOverlay' }, { call: 'shareSite' }])
+    tileClick('Toutes les notes')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'notes', scope: 'all' } }])
+    tileClick('Ajouter une vue scindée')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'commandbar', mode: 'split', initial: '' } }])
   })
 
   it('leave no hole in the grid: a lone last tile takes the whole row', () => {
@@ -104,14 +123,8 @@ describe('the actions of the site panel', () => {
 })
 
 describe('the JSON formatter action of the site panel', () => {
-  it('is there only while the function is on', () => {
-    expect(page({ jsonFormatter: false })).not.toContain('>Formateur JSON<')
-    expect(page({ jsonFormatter: true })).toContain('>Formateur JSON<')
-    expect(page({ jsonFormatter: true, translateLocal: false }).match(/class="scc-tile"/g)).toHaveLength(2)
-  })
-
   it('opens the same panel as File › Formateur JSON…', () => {
-    click({ jsonFormatter: true }, (props) => props['className'] === 'scc-tile' && props['aria-label'] === 'Formateur JSON')
+    tileClick('Formateur JSON', { jsonFormatter: true })
     expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'json' } }])
   })
 })

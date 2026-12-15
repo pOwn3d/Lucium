@@ -20,7 +20,7 @@ describe('the menus of the rows have a key', () => {
 
   it('finds the surfaces that have a context menu', () => {
     expect(files.map(([name]) => name).sort()).toContain('./SidebarRows.tsx')
-    expect(files.length).toBeGreaterThanOrEqual(9)
+    expect(files.length).toBeGreaterThanOrEqual(8)
   })
 
   it.each(files.filter(([name]) => name !== './Toolbar.tsx'))('%s: every context menu has its key', (name, source) => {

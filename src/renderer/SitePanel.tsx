@@ -27,20 +27,29 @@ import { Shields } from './Shields'
 import { SitePermissionRows } from './SitePermissions'
 import './site-panel.css'
 import { settingsPath } from '@shared/settings-path'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'
+import { NOTES_LIST_REQUEST } from '@shared/notes'
+import { siteActions, type SiteActionId } from '@shared/site-actions'
 
 const GLYPH = { viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 /**
- * The quick actions of the panel: only the ones that have no button of their own elsewhere. Share and « Retoucher ce site » are buttons of the toolbar,
- * and the capture and the QR code are in its « Plus d'actions » menu (context-menu-toolbar.ts `moreMenuItems`), so a tile for them here would be a duplicate.
+ * The page actions of the panel, as tiles: the buttons the toolbar no longer carries (Tweak, Share, Annotate, notes, split view) and the tools of the page.
+ * Which ones are drawn is `siteActions` (shared/site-actions.ts); the translate and JSON tools also follow their own setting (Réglages › Outils web, Traduction):
+ * the main process refuses their panels when the function is off, whoever asks.
  */
-const SCC_TILES: Array<{ id: string; title: string; path: string }> = [
-  { id: 'find', get title() { return t('cmd.rechercher-dans-la-page') }, path: 'M4 7V5a1 1 0 0 1 1-1h2M13 4h2a1 1 0 0 1 1 1v2M16 13v2a1 1 0 0 1-1 1h-2M7 16H5a1 1 0 0 1-1-1v-2M7 8.500h6M7 11.500h4' }
-]
-
-/** The actions of the web tools, shown beside the one above only while their function is on (Réglages › Outils web, Traduction): the main process refuses their panels when the function is off, whoever asks. */
-const TRANSLATE_TILE = { id: 'translate', get title() { return t('translate.translate') }, path: 'M3 5h8M7 3v2M5 5c0 3 2 5 5 6M9 5c0 2-2 5-5 6M11 17l3.500-8L18 17M12.200 14.500h4.600' }
-const JSON_TILE = { id: 'json', get title() { return t('json-panel.titre') }, path: 'M7.500 3.500C6 3.500 5.500 4.200 5.500 5.500V8c0 1-.700 1.700-2 2 1.300.300 2 1 2 2v2.500c0 1.300.500 2 2 2M12.500 3.500c1.500 0 2 .700 2 2V8c0 1 .700 1.700 2 2-1.300.300-2 1-2 2v2.500c0 1.300-.500 2-2 2' }
+const SITE_TILES: Record<SiteActionId, { title: () => string; path: string }> = {
+  find: { title: () => t('cmd.rechercher-dans-la-page'), path: 'M4 7V5a1 1 0 0 1 1-1h2M13 4h2a1 1 0 0 1 1 1v2M16 13v2a1 1 0 0 1-1 1h-2M7 16H5a1 1 0 0 1-1-1v-2M7 8.500h6M7 11.500h4' },
+  capture: { title: () => t('menu.capturer'), path: 'M3.500 7.500V6A1.500 1.500 0 0 1 5 4.500h1.500l1-1.500h5l1 1.500H15A1.500 1.500 0 0 1 16.500 6v8A1.500 1.500 0 0 1 15 15.500H5A1.500 1.500 0 0 1 3.500 14zM10 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z' },
+  translate: { title: () => t('translate.translate'), path: 'M3 5h8M7 3v2M5 5c0 3 2 5 5 6M9 5c0 2-2 5-5 6M11 17l3.500-8L18 17M12.200 14.500h4.600' },
+  json: { title: () => t('json-panel.titre'), path: 'M7.500 3.500C6 3.500 5.500 4.200 5.500 5.500V8c0 1-.700 1.700-2 2 1.300.300 2 1 2 2v2.500c0 1.300.500 2 2 2M12.500 3.500c1.500 0 2 .700 2 2V8c0 1 .700 1.700 2 2-1.300.300-2 1-2 2v2.500c0 1.300-.500 2-2 2' },
+  tweak: { title: () => t('toolbar.retoucher-ce-site'), path: 'M4 16l.5-3.180 9.360-9.360a1.900 1.900 0 0 1 2.680 2.680L7.180 15.500zM12.160 5.160l2.680 2.680' },
+  share: { title: () => t('toolbar.partager'), path: 'M10 3.500v9M6.500 7 10 3.500 13.500 7M4 12v2.500A1.500 1.500 0 0 0 5.500 16h9a1.500 1.500 0 0 0 1.500-1.500V12' },
+  annotate: { title: () => t('toolbar.annoter-la-page-titre'), path: 'M3.500 15.750 4.770 12.220 11.840 5.150a1.600 1.600 0 0 1 2.260 2.260L7.030 14.480zM10 16c1-1 2-1 3 0s2 1 3 0' },
+  notes: { title: () => t('toolbar.toutes-les-notes'), path: 'M6 5.250V4.500A1.750 1.750 0 0 1 7.750 2.750H15A1.750 1.750 0 0 1 16.750 4.500V13A1.750 1.750 0 0 1 15 14.750h-.750M5 5.250h7.500A1.750 1.750 0 0 1 14.250 7v8.500A1.750 1.750 0 0 1 12.500 17.250H5A1.750 1.750 0 0 1 3.250 15.500V7A1.750 1.750 0 0 1 5 5.250zM6 9.250h5.500M6 12.250h3.500' },
+  split: { title: () => t('toolbar.ajouter-une-vue-scindee'), path: 'M5.500 3.500h9A2 2 0 0 1 16.500 5.500v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM10 3.500v13' },
+  qr: { title: () => t('menu.code-qr-de-cette-page'), path: 'M3.500 3.500h5v5h-5zM11.500 3.500h5v5h-5zM3.500 11.500h5v5h-5zM11.500 11.500h2M16.500 11.500v1M11.500 14.500v2M14.500 14.500h2M14.500 16.500h2' }
+}
 
 /** Glyphs of the setting rows, drawn in the disc: a hammer, a gear, an eraser, a bell, a moon, a speaker and two sheets. */
 const ROW_GLYPHS = {
@@ -510,23 +519,31 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     boostsOn: boosts.filter((b) => b.enabled).length,
     extensions: profileExtensions.length
   }
-  const tiles = [...SCC_TILES, ...(state.settings.translateLocal ? [TRANSLATE_TILE] : []), ...(state.settings.jsonFormatter ? [JSON_TILE] : [])]
-  const run = (id: string) => {
+  const tiles = siteActions({ url: tab.url, host, privateTab: tab.private === true, privateWindow: snapshot.private === true, settings: state.settings, shareSheet: PLATFORM_FACTS[platformOf(snapshot.platform)].shareSheet, annotateEnabled: snapshot.annotateEnabled === true })
+  const run = (id: SiteActionId) => {
+    // The panels replace this one when they open; the share menu and the annotation act on the page itself, so the panel is put away first.
     if (id === 'find') act.openOverlay({ panel: 'find' })
+    else if (id === 'capture') act.openOverlay({ panel: 'capture' })
     else if (id === 'translate') act.openOverlay({ panel: 'translate' })
     else if (id === 'json') act.openOverlay({ panel: 'json' })
+    else if (id === 'tweak') act.openOverlay({ panel: 'boost', host })
+    else if (id === 'share') (act.closeOverlay(), act.shareSite())
+    else if (id === 'annotate') (act.closeOverlay(), act.annotatePage())
+    else if (id === 'notes') act.openOverlay(NOTES_LIST_REQUEST)
+    else if (id === 'split') act.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })
+    else if (id === 'qr') act.openOverlay({ panel: 'qr', text: tab.url })
   }
 
   return (
     <div className={`scc ${closing ? 'closing' : ''}`} style={style} role="dialog" aria-label={t('site-panel.infos-et-reglages-du-site')}>
       {arrow}
       <div className="scc-tiles">
-        {tiles.map((tile) => (
-          <button key={tile.id} className="scc-tile" aria-label={tile.title} onClick={() => run(tile.id)}>
+        {tiles.map((id) => (
+          <button key={id} className="scc-tile" aria-label={SITE_TILES[id].title()} onClick={() => run(id)}>
             <svg {...GLYPH} width="20" height="20">
-              <path d={tile.path} />
+              <path d={SITE_TILES[id].path} />
             </svg>
-            <span>{tile.title}</span>
+            <span>{SITE_TILES[id].title()}</span>
           </button>
         ))}
       </div>
@@ -823,4 +840,3 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
 
 import { t } from '@shared/i18n'
 import { shortcutSuffix } from '@shared/keybindings'
-import { platformOf } from '@shared/platform'
