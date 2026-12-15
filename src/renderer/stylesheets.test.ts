@@ -42,7 +42,6 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'json-view.css': {},
   'auto-reload.css': {},
   'translate.css': {},
-  'auth-panel.css': {},
   'prompt-panel.css': {},
   'tab-cycle.css': {},
   'import-sheet.css': {},

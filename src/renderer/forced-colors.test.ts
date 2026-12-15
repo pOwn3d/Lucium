@@ -54,7 +54,6 @@ const SURFACES: Record<string, { selector: string; does: RegExp }> = {
   'the edge of a popover of the new interface': { selector: ':root .lu-popover {', does: EDGE },
   'the edge of a sheet of the new interface': { selector: ':root .lu-sheet {', does: EDGE },
   'the edge of a dialogue of the new interface': { selector: ':root .lu-dialog {', does: EDGE },
-  'the edge of a message of the new interface': { selector: ':root .lu-message {', does: EDGE },
   'the edge of a banner of the new interface': { selector: ':root .lu-banner {', does: EDGE },
   'the edge of a filled button': { selector: ':root .lu-btn.primary {', does: /outline:\s*1px solid ButtonText/ },
   'the edge of a button of danger': { selector: ':root .lu-btn.danger {', does: /outline:\s*1px solid ButtonText/ },
@@ -107,7 +106,7 @@ describe('forced-colors.css', () => {
   it('gives an edge to every component of ui/ui.css that is drawn by the shadow --ombre', () => {
     const uiRules = [...uiSheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((r) => ({ selector: r[1]!.trim().replace(/\s+/g, ' '), body: r[2]! }))
     const lifted = uiRules.filter((r) => /box-shadow:\s*var\(--ombre\)/.test(r.body)).flatMap((r) => r.selector.split(/\s*,\s*/))
-    expect(lifted.length).toBeGreaterThanOrEqual(5)
+    expect(lifted.length).toBeGreaterThanOrEqual(4)
     const edged = rules.filter((r) => EDGE.test(r.body)).flatMap((r) => r.selector.split(/\s*,\s*/))
     expect(lifted.filter((selector) => !edged.includes(`:root ${selector}`))).toEqual([])
   })

@@ -1,15 +1,13 @@
-// Surfaces of the new interface (design handoff § 4.6 to 4.9 and 4.11 to 4.13): sheet, popover, dialog, messages, banner, list row, empty state.
+// Surfaces of the new interface (design handoff § 4.6 to 4.9 and 4.11 to 4.13): sheet, popover, dialog, banner, list row, empty state.
 // The tooltip (§ 4.10) is the one of the application (../tooltip.ts), which IconButton uses. Texts come in as properties.
 
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { isLeaveKey } from '@shared/panel-keys'
 import type { BubbleAlign, BubbleSide } from '@shared/anchored-bubble'
 import type { PlusAnchor } from '@shared/plus-menu'
-import { ToastClock, toastDurationMs } from '@shared/toast'
-import { pushMessage } from '@shared/ui-logic'
 import { AnchoredBubble } from '../templates/AnchoredBubble'
 import { useFocusScope } from '../templates/useFocusScope'
-import { Button, IconButton } from './controls'
+import { Button } from './controls'
 import { Icon } from './Icon'
 import './ui.css'
 
@@ -182,70 +180,6 @@ export function Dialog({ gravity, name, title, from, cancelLabel, confirmLabel, 
           </Button>
         </footer>
       </div>
-    </div>
-  )
-}
-
-export interface MessageData {
-  id: string
-  /** One line, 60 characters at most. */
-  text: string
-  failure?: boolean
-  action?: { label: string; run: () => void }
-}
-
-/** One message: it leaves after its time, which stops while the pointer or the focus is on it. */
-export function Message({ message, closeLabel, onClose }: { message: MessageData; closeLabel: string; onClose: (id: string) => void }) {
-  const clock = useRef(new ToastClock())
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const holds = useRef({ pointer: false, focus: false })
-  const close = useRef(onClose)
-  close.current = onClose
-  const { id, action } = message
-  const hasAction = Boolean(action)
-  useEffect(() => {
-    const ms = toastDurationMs(hasAction)
-    clock.current.start(ms, Date.now())
-    timer.current = setTimeout(() => close.current(id), ms)
-    return () => clearTimeout(timer.current)
-  }, [id, hasAction])
-  const hold = (what: 'pointer' | 'focus', on: boolean): void => {
-    holds.current[what] = on
-    if (holds.current.pointer || holds.current.focus) {
-      if (clock.current.hold(Date.now())) clearTimeout(timer.current)
-      return
-    }
-    const left = clock.current.release(Date.now())
-    if (left !== null) timer.current = setTimeout(() => close.current(id), left)
-  }
-  return (
-    <div
-      className="lu lu-message"
-      role={message.failure ? 'alert' : 'status'}
-      onPointerEnter={() => hold('pointer', true)}
-      onPointerLeave={() => hold('pointer', false)}
-      onFocus={() => hold('focus', true)}
-      onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && hold('focus', false)}
-    >
-      {message.failure && <Icon name="warning" />}
-      <span className="lu-message-text">{message.text}</span>
-      {action && (
-        <button type="button" className="lu-message-action" onClick={action.run}>
-          {action.label}
-        </button>
-      )}
-      <IconButton icon="close" label={closeLabel} onClick={() => onClose(id)} />
-    </div>
-  )
-}
-
-/** The stack at the bottom left of the page area, never over the sidebar: the host places it, it shows three at most. */
-export function Messages({ messages, closeLabel, onClose }: { messages: readonly MessageData[]; closeLabel: string; onClose: (id: string) => void }) {
-  return (
-    <div className="lu lu-messages">
-      {messages.reduce<MessageData[]>(pushMessage, []).map((message) => (
-        <Message key={message.id} message={message} closeLabel={closeLabel} onClose={onClose} />
-      ))}
     </div>
   )
 }

@@ -166,14 +166,6 @@
 .lu-popover-help { margin: 0; color: var(--texte-2); line-height: 1.45; overflow-wrap: anywhere; }
 .lu-popover-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); padding: var(--e-3); border-top: 1px solid var(--ligne); }
 
-/* 4.9 Messages: the inverted surface; what is inside takes the inverted text. */
-.lu-messages { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); }
-.lu-message { display: flex; align-items: center; gap: var(--e-3); height: 40px; padding: 0 var(--e-2) 0 var(--e-3); border-radius: 10px; background: var(--inverse); color: var(--texte-inverse); box-shadow: var(--ombre); white-space: nowrap; animation: lu-appear var(--duree) var(--courbe); }
-.lu-message-text { overflow: hidden; text-overflow: ellipsis; }
-.lu-message-action { border: 0; background: transparent; color: inherit; font-weight: var(--g-fort); text-decoration: underline; cursor: pointer; }
-.lu .lu-message :focus-visible { outline-color: currentColor; }
-.lu-message .lu-icon-btn, .lu-message .lu-icon-btn:hover { color: var(--texte-inverse); }
-
 /* 4.11 Banner */
 .lu-gravity { display: inline-flex; flex: none; }
 .lu-gravity.info { color: var(--info); }
@@ -217,6 +209,6 @@
    `animation` shorthand of each surface above would reset a name set before it. */
 @keyframes lu-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .lu-menu, .lu-popover, .lu-message, .lu-sheet, .lu-dialog { animation-name: lu-fade; }
+  .lu-menu, .lu-popover, .lu-sheet, .lu-dialog { animation-name: lu-fade; }
 }
-:root[data-motion='reduce'] :is(.lu-menu, .lu-popover, .lu-message, .lu-sheet, .lu-dialog) { animation-name: lu-fade; }
+:root[data-motion='reduce'] :is(.lu-menu, .lu-popover, .lu-sheet, .lu-dialog) { animation-name: lu-fade; }

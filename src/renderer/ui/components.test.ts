@@ -6,7 +6,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Button, Field, IconButton, SearchField, Segmented, Switch } from './controls'
 import { Menu, SUBMENU_DELAY_MS, type MenuEntry } from './Menu'
-import { Dialog, ListRow, Message, Messages, Popover, Sheet, type SheetProps } from './surfaces'
+import { Dialog, ListRow, Popover, Sheet, type SheetProps } from './surfaces'
 
 vi.mock('../api', () => ({ api: () => ({ tooltip: () => undefined }) }))
 
@@ -263,28 +263,6 @@ describe('the popover of a request', () => {
     act(() => one('.lu-popover').focus())
     press('Escape')
     expect(onClose).toHaveBeenCalledTimes(2)
-  })
-})
-
-describe('a message', () => {
-  it('leaves after its time, which waits while the focus is on it', () => {
-    vi.useFakeTimers()
-    const onClose = vi.fn()
-    mount(createElement(Message, { message: { id: 'm', text: 'Up to date' }, closeLabel: 'Close', onClose }))
-    act(() => one('button').focus())
-    act(() => void vi.advanceTimersByTime(60_000))
-    expect(onClose).not.toHaveBeenCalled()
-    act(() => one('button').blur())
-    act(() => void vi.advanceTimersByTime(5000))
-    expect(onClose).toHaveBeenCalledWith('m')
-  })
-})
-
-describe('the stack of messages', () => {
-  it('shows the three newest, whatever it is handed', () => {
-    const messages = ['a', 'b', 'c', 'd'].map((id) => ({ id, text: id }))
-    mount(createElement(Messages, { messages, closeLabel: 'Close', onClose: vi.fn() }))
-    expect([...host.querySelectorAll('.lu-message-text')].map((line) => line.textContent)).toEqual(['b', 'c', 'd'])
   })
 })
 

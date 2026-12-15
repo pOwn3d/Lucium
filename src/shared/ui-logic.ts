@@ -112,14 +112,6 @@ export function selectKeyOutcome({ open, active, chosen, reachable, labels, key,
   return byLetter < 0 ? NO_KEY : { ...NO_KEY, action: 'move', index: byLetter, prevent: true }
 }
 
-/** Messages stacked at most (§ 4.9): the oldest leaves first. */
-export const MESSAGES_MAX = 3
-
-/** The messages on screen once `message` is added: the newest last, one per id. */
-export function pushMessage<T extends { id: string }>(shown: readonly T[], message: T): T[] {
-  return [...shown.filter((entry) => entry.id !== message.id), message].slice(-MESSAGES_MAX)
-}
-
 /** The shortest passphrase (§ 4.2). */
 export const PASSPHRASE_MIN = 12
 

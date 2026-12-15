@@ -194,8 +194,16 @@
         flex: 1;
         max-width: none;
       }
+      /* « Changer de fenêtre » and « Arrêter le partage » do not both fit in 280 px: the row wraps and a button takes the whole line before it overflows. */
+      .ws-row-actions {
+        flex-wrap: wrap;
+      }
       .ws-row-actions > .ws-button {
+        flex: 1 1 auto;
         min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        text-align: center;
       }
       .ws-button,
       .ws-icon-button {

@@ -2,8 +2,8 @@
  * « Sites qui ne répondent plus » (design handoff § 13): the sheet of ui/surfaces.tsx (560 px) with a row for each tab whose site no longer answers.
  * Tokens only; the sheet gives the header, the foot and the scrolling of the body, this draws the rows. Only the chosen row shows its actions.
  */
-.dt-help { margin: 0 var(--e-4) var(--e-2); font-size: var(--t-aide); color: var(--texte-2); }
-.dt-running { color: var(--texte-3); }
+.lu .dt-help { margin: 0 var(--e-4) var(--e-2); font-size: var(--t-aide); color: var(--texte-2); }
+.lu .dt-running { color: var(--texte-3); }
 .dt-rows { list-style: none; margin: 0; padding: 0; }
 .dt-row { min-height: 56px; padding-top: var(--e-1); padding-bottom: var(--e-1); }
 .dt-row.off .dt-text, .dt-row.off .dt-icon { opacity: 0.55; }

@@ -122,6 +122,13 @@ body.overlay .scc-setting:hover { background: transparent; }
 body.overlay .scc-boost-row { display: flex; align-items: center; gap: var(--sp-1); }
 body.overlay .scc-boost-row .scc-setting { margin: 0; flex: 1; min-width: 0; }
 body.overlay .scc-boost-actions { display: flex; flex: none; align-items: center; gap: 2px; }
+/* The confirmation and the rename that replace a boost row (SitePanel.tsx): the small buttons and the field take the size and the look of the row. */
+body.overlay .scc-boost-confirm > span { flex: 1; min-width: 0; padding-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); color: var(--text); }
+body.overlay .scc-mini { flex: none; min-height: var(--target); padding: 0 var(--sp-3); border-radius: var(--r-s); background: var(--tile-active); color: var(--text); font-size: var(--t-s); font-weight: var(--w-semibold); }
+body.overlay .scc-mini.danger { background: var(--danger); color: var(--on-accent); }
+body.overlay .scc-mini:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+body.overlay .scc-rename-field { flex: 1; min-width: 0; height: 100%; padding: 0 var(--sp-3); border: 0; border-radius: inherit; background: var(--tile); color: var(--text); font: inherit; font-size: var(--t-m); box-shadow: inset 0 0 0 1px var(--line-strong); }
+body.overlay .scc-rename-field:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 body.overlay .scc-boost-action { width: var(--target); height: var(--target); border-radius: var(--r-s); display: grid; place-items: center; color: var(--text-2); }
 body.overlay .scc-boost-action:hover { background: var(--tile); color: var(--text); }
 body.overlay .scc-boost-action:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; color: var(--text); }

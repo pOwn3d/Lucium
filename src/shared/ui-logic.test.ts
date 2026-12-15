@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MESSAGES_MAX, menuEntryByLetter, nextMenuEntry, nextSegment, passphraseState, pushMessage, selectKeyOutcome, type SelectKeyInput } from './ui-logic'
+import { menuEntryByLetter, nextMenuEntry, nextSegment, passphraseState, selectKeyOutcome, type SelectKeyInput } from './ui-logic'
 
 describe('the arrows of a segmented selector', () => {
   it('go round the ends and leave other keys alone', () => {
@@ -35,16 +35,6 @@ describe('a letter typed in a menu', () => {
 
   it('answers -1 for a letter no entry starts with, a key that is no letter, and a space', () => {
     expect([menuEntryByLetter(0, labels, reachable, 'z'), menuEntryByLetter(0, labels, reachable, 'Tab'), menuEntryByLetter(0, labels, reachable, ' ')]).toEqual([-1, -1, -1])
-  })
-})
-
-describe('the stack of messages', () => {
-  it('keeps the newest three, the newest last, one per id', () => {
-    let shown: { id: string }[] = []
-    for (const id of ['a', 'b', 'c', 'd']) shown = pushMessage(shown, { id })
-    expect(shown.map((entry) => entry.id)).toEqual(['b', 'c', 'd'])
-    expect(pushMessage(shown, { id: 'b' }).map((entry) => entry.id)).toEqual(['c', 'd', 'b'])
-    expect(MESSAGES_MAX).toBe(3)
   })
 })
 
