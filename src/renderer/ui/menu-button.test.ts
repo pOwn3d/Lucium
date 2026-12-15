@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The button that opens a menu of actions, mounted: it says it has a menu, opens it with a click or ↓, does the action of the entry chosen, and gives
-// the focus back to itself when Escape closes the menu.
+// the focus back to itself when Escape closes the menu, and closes when the focus leaves it and its menu.
 
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -55,6 +55,21 @@ describe('MenuButton', () => {
     press('Escape')
     expect(menu()).toBeNull()
     expect(document.activeElement).toBe(button)
+    expect(onChoose).not.toHaveBeenCalled()
+  })
+
+  it('stays open while the focus moves between the button and its menu, and closes when the focus goes elsewhere', () => {
+    const { button, onChoose } = mount()
+    const elsewhere = host.appendChild(document.createElement('button'))
+    act(() => button.focus())
+    press('ArrowDown')
+    expect(document.activeElement?.getAttribute('data-entry')).toBe('hour')
+    act(() => button.focus())
+    expect(menu()).not.toBeNull()
+    act(() => menu()!.querySelector<HTMLElement>('[data-entry="hour"]')!.focus())
+    act(() => elsewhere.focus())
+    expect(menu()).toBeNull()
+    expect(button.getAttribute('aria-expanded')).toBe('false')
     expect(onChoose).not.toHaveBeenCalled()
   })
 
