@@ -91,7 +91,7 @@ const goesSomewhere = (c: Candidate) => c.kind === 'tab' || c.kind === 'space' |
  * The command bar. In a mini window (`little`: that window's id) it is the whole window, in its first state: results are
  * pages and searches only, a choice is sent to the window (which grows to hold the page) and Escape closes the window.
  */
-export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; initial: string; little?: { id: string } }) {
+export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMode; initial: string; little?: { id: string }; page?: { left: number; right: number } }) {
   const scheme = useCardScheme()
   const snapshot = useSnapshot()
   const [query, setQuery] = useState(initial)
@@ -738,7 +738,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
       role="dialog"
       aria-label={t('cmd.barre-de-commandes')}
       // The card is opaque on the surface of the tokens (design handoff § 7), read in the scheme of the window. A mini window has the colours of its own window.
-      style={little ? undefined : ({ colorScheme: scheme, '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px`, '--cb-preview': `${box.previewWidth}px`, '--cb-scale': box.scale } as React.CSSProperties)}
+      style={little ? undefined : ({ colorScheme: scheme, '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px`, '--cb-preview': `${box.previewWidth}px`, '--cb-scale': box.scale, '--cb-page-l': `${page?.left ?? 0}px`, '--cb-page-r': `${page?.right ?? 0}px` } as React.CSSProperties)}
     >
       {/* The mini window says where the page it opens will go: "Mini-fenêtre · 💼 Travail" (the space the main window is on, which ⌘O opens it in). */}
       {little && targetSpace && (

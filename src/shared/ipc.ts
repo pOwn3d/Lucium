@@ -165,7 +165,8 @@ export type CommandBarMode = (typeof COMMAND_BAR_MODES)[number]
 
 /** What the single overlay surface should display. Modal panels cover the window, small ones do not. */
 export type OverlayRequest =
-  | { panel: 'commandbar'; mode: CommandBarMode; initial: string }
+  /** `page`: what the page card leaves of the window at each side, in CSS pixels, set by the main process so that the card is centred on the page (`pageInsets`). */
+  | { panel: 'commandbar'; mode: CommandBarMode; initial: string; page?: { left: number; right: number } }
   /** The sheet of the shortcuts by context (⌘/, setting `shortcutHelp`). */
   | { panel: 'shortcuts' }
   | { panel: 'find' }

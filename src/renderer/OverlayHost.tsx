@@ -203,7 +203,7 @@ export function OverlayHost() {
     switch (request.panel) {
       case 'commandbar':
         // ⌘⇧A: the same card, over the open tabs of every space.
-        return request.mode === 'tabs' ? <TabSearch key={version} /> : <CommandBar key={version} mode={request.mode} initial={request.initial} />
+        return request.mode === 'tabs' ? <TabSearch key={version} /> : <CommandBar key={version} mode={request.mode} initial={request.initial} page={request.page} />
       case 'shortcuts':
         return <ShortcutHelp key={version} />
       case 'find':

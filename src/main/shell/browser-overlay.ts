@@ -154,6 +154,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     const wasPlus = this.overlayRequest?.panel === 'plus'
     // Seen once, from wherever it was opened: it then no longer opens by itself after an import (shared/arc-guide.ts).
     if (request.panel === 'arcguide' && !this.store.get().settings.arcGuideSeen) this.dispatch({ type: 'settings/update', patch: { arcGuideSeen: true } })
+    // The command bar is centred on the page area, not on the window: the sidebar (open, closed or at the right) is not part of the page.
+    if (request.panel === 'commandbar' && request.mode !== 'little') request = { ...request, page: this.pageInsetsCss() }
     this.overlayRequest = request
     if (request.panel === 'permission') this.permissionShown = { id: request.request.id, at: Date.now() }
     // A yes that also hands over the proxy waits like the yes to a permission: it must have been seen.

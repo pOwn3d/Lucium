@@ -83,6 +83,15 @@ export function frameLayout(input: FrameInput): Frame {
   return { stage, panel, panelHeader: header }
 }
 
+/**
+ * What the page card leaves of the window at each side (CSS pixels), so that a card centred in the page area (the command bar) is centred on the page and
+ * not on the window: the sidebar's column (or the docked panel) at one side, the margin at the other. Never negative, whole pixels.
+ */
+export function pageInsets(window: { width: number }, stage: { x: number; width: number }): { left: number; right: number } {
+  const left = Math.max(0, Math.round(stage.x))
+  return { left, right: Math.max(0, Math.round(window.width - stage.x - stage.width)) }
+}
+
 /** The floating sidebar's view: the panel (inset FLOATING_INSET from the edges) and the transparent margin its shadow needs, at the sidebar's side. */
 export function floatingBox(o: { width: number; height: number; sidebarWidth: number; sidebarRight: boolean }): Box {
   const width = o.sidebarWidth + FLOATING_INSET + FLOAT_SHADOW

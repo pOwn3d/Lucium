@@ -7,7 +7,7 @@ import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
 import { phoneBounds } from '@shared/phone-preview'
-import { DOCK_WIDTH, floatingBox, frameLayout, stageTop, trafficLightsAt, type Frame } from '@shared/frame-layout'
+import { DOCK_WIDTH, floatingBox, frameLayout, pageInsets, stageTop, trafficLightsAt, type Frame } from '@shared/frame-layout'
 import { fullscreenAfterSync } from '@shared/html-fullscreen'
 import { resolveAppearance } from '@shared/theme'
 import { findPanelFor } from '@shared/regex-find'
@@ -315,6 +315,11 @@ export abstract class BrowserLayout extends BrowserPages {
   /** The zoom of the interface surfaces: 1 at 100 %, the reference size. */
   protected k(): number {
     return uiFactor(this.store.get().settings.uiScale)
+  }
+
+  /** What the page card leaves of the window at each side, in CSS pixels of the interface (the command bar is centred between them). */
+  protected pageInsetsCss(): { left: number; right: number } {
+    return pageInsets({ width: this.toCss(this.win.getContentBounds()).width }, this.toCss(this.stageRect()))
   }
 
   /** A rectangle of points on the screen, in the CSS pixels of the zoomed interface. */

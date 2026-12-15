@@ -303,8 +303,7 @@ describe('the style sheet of the command bar', () => {
 
   it('never lets the card beyond the window, whatever size is chosen', () => {
     const card = rule(/^body:is\(\.overlay, \.little\) \.palette:not\(\.cb-little\)$/)
-    expect(card).toContain('left: max(8px, calc(50% - var(--cb-width) / 2))')
-    expect(card).toContain('width: min(var(--cb-width), calc(100% - 16px))')
+    expect(card).toContain('width: min(var(--cb-width), calc(100% - var(--cb-page-l) - var(--cb-page-r) - 16px))')
     expect(card).toContain('max-height: calc(100% - var(--cb-top) - 16px)')
     // The list keeps the room under the card as its limit, at every size.
     expect(rule(/\.palette:not\(\.cb-little\) \.results$/)).toContain('calc(100vh - var(--cb-top) - 210px)')
@@ -313,7 +312,10 @@ describe('the style sheet of the command bar', () => {
   it('centres the card of a split view like any other card, never pushed to an edge by a rule of its own', () => {
     // The corner-at-the-middle rule put a wide card (large size, wide shape) flush against the right edge of the window.
     expect(commandBarCss).not.toMatch(/\.palette\.cb-split[^{]*\{[^}]*\bleft:/)
-    expect(rule(/^body:is\(\.overlay, \.little\) \.palette:not\(\.cb-little\)$/)).toContain('left: max(8px, calc(50% - var(--cb-width) / 2))')
+    const card = rule(/^body:is\(\.overlay, \.little\) \.palette:not\(\.cb-little\)$/)
+    expect(card).toContain('left: var(--cb-page-l)')
+    expect(card).toContain('right: var(--cb-page-r)')
+    expect(card).toContain('margin: 0 auto')
   })
 
   it('leaves the Mini-fenêtre alone: none of its rules reads a variable of the size', () => {

@@ -22,15 +22,19 @@ body:is(.overlay, .little) .palette:not(.cb-little) {
   --cb-list: 380px;
   --cb-preview: 250px;
   --cb-scale: 1;
+  --cb-page-l: 0px;
+  --cb-page-r: 0px;
   --cb-top: clamp(24px, 14vh, 140px);
   position: absolute;
-  left: max(8px, calc(50% - var(--cb-width) / 2));
+  /* Centred on the page area (what the sidebar leaves), not on the window: left and right are the insets the main process measured, the auto margins centre the card between them. */
+  left: var(--cb-page-l);
+  right: var(--cb-page-r);
   top: var(--cb-top);
   display: flex;
   flex-direction: column;
-  width: min(var(--cb-width), calc(100% - 16px));
+  width: min(var(--cb-width), calc(100% - var(--cb-page-l) - var(--cb-page-r) - 16px));
   max-height: calc(100% - var(--cb-top) - 16px);
-  margin: 0;
+  margin: 0 auto;
   overflow: hidden;
   /* Opaque, on the surface of the tokens, with the shadow of a menu and a radius of 14 px (design handoff § 7). The glass of the Onglets mode (TabSearch) still sets --cb-fill and --cb-edge. */
   border: 1px solid var(--cb-edge, var(--ligne));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FLOATING_INSET, PAGE_MARGIN, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
-import { DOCK_WIDTH, FLOAT_SHADOW, LIGHTS_CLEARANCE, cardLeftUnderLights, cardRightGap, floatingBox, frameLayout, lightsRoom, paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
+import { DOCK_WIDTH, FLOAT_SHADOW, LIGHTS_CLEARANCE, cardLeftUnderLights, cardRightGap, floatingBox, frameLayout, lightsRoom, pageInsets, paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
 
 /** The formulas the shell used before the layout was shared (browser.ts, `stageRect` and `layout`): the left layout must keep giving exactly these. */
 function arcStage(width: number, height: number, sidebarInset: number, panelWidth: number | null, top: number) {
@@ -246,5 +246,19 @@ describe('the room for the traffic lights on a system that has none', () => {
     expect(lightsRoom({ sidebarRight: true, x: 8 })).toBe(LIGHTS_CLEARANCE - 8)
     expect(lightsRoom({ sidebarRight: true, x: 8, lights: true })).toBe(LIGHTS_CLEARANCE - 8)
     expect(toolbarLeading({ sidebarRight: true, docked: false, outer: PAGE_MARGIN, lights: true })).toBe(LIGHTS_CLEARANCE - PAGE_MARGIN)
+  })
+})
+
+describe('pageInsets', () => {
+  it('measures what the card leaves at each side, for a sidebar open at the left, closed, and at the right', () => {
+    const open = frameLayout({ width: 1200, height: 800, sideInset: 260, sidebarRight: false, panelWidth: null, top: 50 })
+    expect(pageInsets({ width: 1200 }, open.stage)).toEqual({ left: 260, right: PAGE_MARGIN })
+    const closed = frameLayout({ width: 1200, height: 800, sideInset: PAGE_MARGIN, sidebarRight: false, panelWidth: null, top: 50 })
+    expect(pageInsets({ width: 1200 }, closed.stage)).toEqual({ left: PAGE_MARGIN, right: PAGE_MARGIN })
+    const right = frameLayout({ width: 1200, height: 800, sideInset: 260, sidebarRight: true, panelWidth: null, top: 50 })
+    expect(pageInsets({ width: 1200 }, right.stage)).toEqual({ left: PAGE_MARGIN, right: 260 })
+  })
+  it('never goes negative', () => {
+    expect(pageInsets({ width: 100 }, { x: -5, width: 200 })).toEqual({ left: 0, right: 0 })
   })
 })
