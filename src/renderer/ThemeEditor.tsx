@@ -1,12 +1,12 @@
 // The theme panel of a space, with a live preview: a list of named themes (dark, light, the themes of the user's other spaces) with a drawing
 // of the sidebar that takes the theme under the pointer or the focus before it is clicked, then the colour to start from, the hue, the strength and the texture;
-// everything else (the colour pad, the harmony, the codes) stays under "Contrôles de couleur avancés". The sidebar behind the panel is the live preview of what is
+// everything else (the colour pad, the codes) stays under "Contrôles de couleur avancés". The sidebar behind the panel is the live preview of what is
 // chosen: the changes reach the main process at most once per frame. "Terminé" keeps them, Escape and "Réinitialiser" go back to the theme the panel opened with.
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { t } from '@shared/i18n'
 import { radioGroupKeys } from './radio-keys'
-import { HARMONIES, LIGHTNESS_RANGE, MAX_THEME_COLORS, OVERLAYS, cleanTheme, colorAtPadPoint, hexToHsl, hslToHex, padPointOf, resolveAppearance, themeHue, withColorAt, withColorCount, withHarmony, type Appearance, type Harmony, type Overlay, type SpaceTheme } from '@shared/theme'
+import { LIGHTNESS_RANGE, OVERLAYS, cleanTheme, colorAtPadPoint, hexToHsl, hslToHex, padPointOf, resolveAppearance, themeHue, withColorAt, type Appearance, type Overlay, type SpaceTheme } from '@shared/theme'
 import { encodeThemeCode, parseThemeCode } from '@shared/theme-code'
 import { spaceTextContrast } from '@shared/theme-roles'
 import { NAMED_COLORS } from '@shared/theme-colors'
@@ -28,13 +28,6 @@ import './templates/primitives.css'
 import './theme-editor.css'
 import { useSystemDark } from './system-dark'
 
-const HARMONY_LABELS: Record<Harmony, string> = {
-  get complementary() { return t('theme-editor.complementaire') },
-  get analogous() { return t('theme-panel.analogue') },
-  get triadic() { return t('theme-panel.triade') },
-  get monochrome() { return t('theme-panel.monochrome') },
-  get custom() { return t('theme-panel.libre') }
-}
 const OVERLAY_LABELS: Record<Overlay, string> = {
   get none() { return t('appearance-settings.aucune') },
   get grain() { return t('theme-panel.grain') },
@@ -149,7 +142,7 @@ function PadGrid() {
  * The colour pad: one dot per base colour, the first one big. With a derived harmony only the first moves; the others follow it.
  * Dragging changes a colour's hue (along) and lightness (up and down) and keeps its saturation.
  */
-function ColorPad({ theme, selected, onSelect, onMove, children }: { theme: SpaceTheme; selected: number; onSelect: (index: number) => void; onMove: (index: number, hex: string) => void; children?: ReactNode }) {
+function ColorPad({ theme, onMove }: { theme: SpaceTheme; onMove: (index: number, hex: string) => void }) {
   const pad = useRef<HTMLDivElement>(null)
   const free = theme.harmony === 'custom'
 
@@ -175,7 +168,6 @@ function ColorPad({ theme, selected, onSelect, onMove, children }: { theme: Spac
           }
           index = theme.baseColors.map((_, i) => i).sort((a, b) => distance(a) - distance(b))[0]!
         }
-        onSelect(index)
         const saturation = Math.max(0.35, hexToHsl(theme.baseColors[index]!).s)
         const move = (e: { clientX: number; clientY: number }) => {
           const p = at(e)
@@ -192,12 +184,11 @@ function ColorPad({ theme, selected, onSelect, onMove, children }: { theme: Spac
         return (
           <span
             key={index}
-            className={`pad-dot ${index === 0 ? 'primary' : ''} ${index === selected ? 'selected' : ''} ${movable ? '' : 'derived'}`}
+            className={`pad-dot ${index === 0 ? 'primary' : ''} ${movable ? '' : 'derived'}`}
             style={{ left: p.x * PAD_SIZE, top: p.y * PAD_SIZE, background: color }}
           />
         )
       })}
-      {children}
     </div>
   )
 }
@@ -214,7 +205,6 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
   // Taken once: a space that had no background when the panel opened goes back to none, whatever was added since.
   const originalBackground = useFirstKnown(space !== undefined, space?.background)
   if (saved && !original.current) original.current = saved
-  const [selected, setSelected] = useState(0)
   const [hexInput, setHexInput] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [hovered, setHovered] = useState<ThemeChoice | null>(null)
@@ -259,7 +249,8 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
   const choices = flatChoices(groups)
   const current = currentChoice(groups, theme)
   const shown = previewedTheme(hovered, theme)
-  const index = Math.min(selected, theme.baseColors.length - 1)
+  // The window is one flat colour (§ 18.3): only the first colour of a theme is edited.
+  const index = 0
   const color = theme.baseColors[index]!
   const hsl = hexToHsl(color)
   const free = theme.harmony === 'custom'
@@ -294,7 +285,6 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
     setCodeNotice({ text: reply.message, ok: reply.ok })
     if (!reply.ok) return
     setPasted('')
-    setSelected(0)
   }
   const applyToAll = async () => {
     // The draft is sent along: the last move of a slider may not have reached the saved theme yet.
@@ -322,12 +312,10 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
     setNotice('')
     const patch = withColorAt(theme, 0, hex)
     if (patch) change(patch)
-    setSelected(0)
   }
 
   const choose = (choice: ThemeChoice) => {
     change(choice.theme)
-    setSelected(0)
     setRover(choice.id)
   }
   const rovingId = rover && choices.some((choice) => choice.id === rover) ? rover : (current?.id ?? choices[0]?.id)
@@ -466,10 +454,6 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
             }}
           />
         </label>
-        <label>
-          {t('theme-editor.intensite')}
-          <input type="range" min={0} max={100} value={Math.round(theme.intensity * 100)} aria-label={t('theme-editor.intensite')} onChange={(event) => change({ intensity: Number(event.target.value) / 100 })} />
-        </label>
         {/* A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list. */}
         <div className="tp-field">
           {t('theme-panel.texture')}
@@ -479,23 +463,8 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
 
       <details className="theme-advanced">
         <summary>{t('theme-editor.controles-de-couleur-avances')}</summary>
-        <ColorPad theme={theme} selected={index} onSelect={setSelected} onMove={moveColor}>
-          <div className="pad-count">
-            <button type="button" title={t('theme-editor.retirer-une-couleur')} aria-label={t('theme-editor.retirer-une-couleur')} disabled={theme.baseColors.length <= 1} onClick={() => change(withColorCount(theme, theme.baseColors.length - 1))}>
-              −
-            </button>
-            <button type="button" title={t('theme-editor.ajouter-une-couleur')} aria-label={t('theme-editor.ajouter-une-couleur')} disabled={theme.baseColors.length >= MAX_THEME_COLORS} onClick={() => change(withColorCount(theme, theme.baseColors.length + 1))}>
-              +
-            </button>
-          </div>
-        </ColorPad>
-        <div className="tp-label">{t('theme-editor.harmonie')}</div>
-        <Segmented value={theme.harmony} options={HARMONIES} labels={HARMONY_LABELS} label={t('theme-editor.harmonie')} onChange={(harmony) => change(withHarmony(theme, harmony))} />
-        <div className="swatches">
-          {theme.baseColors.map((c, i) => (
-            <button key={i} type="button" className={`swatch ${i === index ? 'current' : ''}`} style={{ background: c }} title={t('theme-panel.couleur-n-hex', { n: i + 1, hex: c })} aria-label={t('theme-panel.couleur-n-hex', { n: i + 1, hex: c })} aria-pressed={i === index} onClick={() => setSelected(i)} />
-          ))}
-        </div>
+        {/* The window is one flat colour (§ 18.3): only the first colour is edited. The other colours and the gradient settings of a saved theme stay in its data, read and written back unchanged. */}
+        <ColorPad theme={{ ...theme, baseColors: [theme.baseColors[0]!] }} onMove={moveColor} />
         <label>
           {t('theme-panel.code-couleur')}
           <span className="code-row">
@@ -534,10 +503,6 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
             value={Math.round(hsl.l * 100)}
             onChange={(e) => moveColor(index, hslToHex({ ...hsl, l: Number(e.target.value) / 100 }))}
           />
-        </label>
-        <label>
-          {t('theme-panel.direction-du-degrade', { value: Math.round(theme.angle) })}
-          <input className="hue-slider zoom-slider" type="range" min={0} max={360} value={Math.round(theme.angle)} onChange={(e) => change({ angle: Number(e.target.value) })} />
         </label>
         <label>
           {t('theme-panel.quantite-de-texture', { value: Math.round(theme.noise * 100) })}

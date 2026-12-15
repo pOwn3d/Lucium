@@ -607,26 +607,14 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
       check(`the “${label}” button makes the theme ${mode}`, await waitFor(() => themeOf().appearance === mode, 3000), themeOf().appearance)
     }
 
-    // A named colour, the hue and the strength.
+    // A named colour (the strength and the gradient settings are gone with the flat window, § 18.3).
     await clickOn(ui, '.tp-swatch[aria-label="Corail"]')
     check('a click on a named colour gives it to the theme', await waitFor(() => themeOf().baseColors[0] === '#e05d5d', 3000), themeOf().baseColors[0])
-    await setValue(ui, '.tp-sliders label:nth-child(2) input', '30')
-    check('the strength slider sets the intensity', await waitFor(() => Math.abs(themeOf().intensity - 0.3) < 0.01, 3000), String(themeOf().intensity))
-
-    // Advanced controls: the pad, + and −, the codes.
+    // Advanced controls: the pad and the codes.
     await evaluate(ui, `document.querySelector('.theme-advanced').open = true`)
     await sleep(200)
     const padBox = await rectIn(ui, '.color-pad')
     check('the colour pad is shown inside the disclosure', !!padBox && padBox.width > 0 && padBox.height > 0 && inside(padBox, await rectIn(ui, '.theme-advanced')), JSON.stringify(padBox))
-    const minus = '.pad-count button[aria-label="Retirer une couleur"]'
-    const plus = '.pad-count button[aria-label="Ajouter une couleur"]'
-    await clickOn(ui, plus)
-    check('+ adds a third colour, and is off at three', (await waitFor(() => themeOf().baseColors.length === 3, 3000)) && (await evaluate<boolean>(ui, `document.querySelector('${plus}').disabled`)))
-    await clickOn(ui, minus)
-    await clickOn(ui, minus)
-    check('− removes them down to one', await waitFor(() => themeOf().baseColors.length === 1, 3000) && (await evaluate<boolean>(ui, `document.querySelector('${minus}').disabled`)))
-    await clickOn(ui, plus)
-    await waitFor(() => themeOf().baseColors.length === 2, 3000)
     const pad = (await rectIn(ui, '.color-pad'))!
     const before = themeOf().baseColors[0]
     mouse(ui, 'mouseMove', pad.x + pad.width * 0.3, pad.y + pad.height * 0.5)
@@ -641,9 +629,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await evaluate(ui, `document.querySelector('.theme-advanced label input.tk-field').select()`)
     await typeKeys(ui, '#336699')
     check('a colour code typed in the field is the first colour', await waitFor(() => themeOf().baseColors[0] === '#336699', 3000), themeOf().baseColors[0])
-    await clickOn(ui, '.segmented button', 'Monochrome')
-    check('a harmony button changes the harmony', await waitFor(() => themeOf().harmony === 'monochrome', 3000))
-    check('the gradient’s direction, the amount of texture and the two other options are there', (await textOf(ui, '.theme-advanced')).includes('Direction du dégradé') && (await textOf(ui, '.theme-advanced')).includes('Quantité de texture') && (await textOf(ui, '.theme-advanced')).includes('Couleurs vives') && (await textOf(ui, '.theme-advanced')).includes('Translucidité'))
+    const advancedText = await textOf(ui, '.theme-advanced')
+    check('the amount of texture and the two other options are there, the gradient settings are not', advancedText.includes('Quantité de texture') && advancedText.includes('Couleurs vives') && advancedText.includes('Translucidité') && !advancedText.includes('Direction du dégradé') && (await count(ui, '.pad-count, .theme-pop .swatches')) === 0)
     const siteColourClicked = await clickOn(ui, '.tp-foot .tk-btn', 'Couleur du site')
     const siteColourSaid = await waitFor(async () => (await textOf(ui, '.tp-note.warning')).includes('ne déclare pas de couleur'), 3000)
     check('there is no site colour to take on this page: the panel says so', siteColourClicked && siteColourSaid, JSON.stringify({ clicked: siteColourClicked, note: await textOf(ui, '.tp-note'), tab: store.get().tabs.find((t) => t.id === store.get().activeTabBySpace[store.get().activeSpaceId])?.url, colours: themeOf().baseColors }))

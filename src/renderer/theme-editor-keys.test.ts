@@ -3,7 +3,8 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { LIGHTNESS_RANGE, colorAtPadPoint, hexToHsl, hslToHex, padPointOf } from '@shared/theme'
+import { LIGHTNESS_RANGE, cleanTheme, colorAtPadPoint, hexToHsl, hslToHex, padPointOf, withColorAt } from '@shared/theme'
+import { encodeThemeCode, parseThemeCode } from '@shared/theme-code'
 
 const source = readFileSync(new URL('./ThemeEditor.tsx', import.meta.url), 'utf8')
 
@@ -31,5 +32,29 @@ describe('the lightness slider of the theme editor', () => {
     expect(slider).toContain('max={LIGHTNESS_RANGE.max}')
     expect(slider).toContain('disabled={!canEditSelected}')
     expect(slider).toMatch(/moveColor\(index, hslToHex\(\{ \.\.\.hsl, l: Number\(e\.target\.value\) \/ 100 \}\)\)/)
+  })
+})
+
+// The window is one flat colour (§ 18.3): the gradient settings no longer do anything, so the editor does not offer them. A theme saved before still carries them.
+describe('the gradient settings of the theme editor', () => {
+  it('offers no strength, direction, harmony or colour-count control, and no pad button to add a colour', () => {
+    expect(source).not.toMatch(/intensity|\.angle|withColorCount|withHarmony|HARMONIES|MAX_THEME_COLORS|pad-count/)
+  })
+
+  const OLD = cleanTheme({ baseColors: ['#336699', '#aa5500', '#00aa55'], harmony: 'custom', angle: 200, intensity: 0.8, overlay: 'fine', noise: 0.3, appearance: 'dark' })
+
+  it('still reads and exports a theme saved with a gradient, to the same code', () => {
+    expect(OLD).toMatchObject({ baseColors: ['#336699', '#aa5500', '#00aa55'], harmony: 'custom', angle: 200, intensity: 0.8 })
+    const code = encodeThemeCode(OLD)
+    const back = parseThemeCode(code)
+    expect(back.ok && back.kind === 'theme' ? back.theme : null).toEqual(OLD)
+    expect(encodeThemeCode(OLD)).toBe(code)
+  })
+
+  it('keeps the gradient data of a theme when the first colour is edited', () => {
+    const patch = withColorAt(OLD, 0, '#ff0000')
+    const next = cleanTheme({ ...OLD, ...patch })
+    expect(next).toMatchObject({ angle: 200, intensity: 0.8, harmony: 'custom' })
+    expect(next.baseColors).toEqual(['#ff0000', '#aa5500', '#00aa55'])
   })
 })
