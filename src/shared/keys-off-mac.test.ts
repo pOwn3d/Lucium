@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { CATALOGUES, setLanguage } from './i18n'
-import { COMMANDS, acceleratorKeys, commandHeld, formatAccelerator, labelWithShortcut, shortcutSuffix, toolbarKeys } from './keybindings'
+import { COMMANDS, acceleratorKeys, commandHeld, formatAccelerator, labelWithShortcut, shortcutSuffix, toolbarKeys, toolbarSuffixes } from './keybindings'
 import { ariaKeyShortcut, commandPress, modifierCaps } from './platform'
 import { isPeekOpenKey } from './peek'
 import { PLUS_GROUPS, plusShortcut } from './plus-menu'
@@ -74,6 +74,30 @@ describe('the shortcuts the functions of the keybindings draw', () => {
     // On macOS ⌘D is « Épingler », on the other systems the pin keeps Ctrl+D too, but the dock of the sidebar and others have their own (shared/platform.ts).
     expect(shortcutSuffix('blankWindow', undefined, 'darwin')).toBe(' (⌃⌘N)')
     expect(shortcutSuffix('blankWindow', undefined, 'linux')).toBe('')
+  })
+})
+
+describe('the tooltips of the toolbar: the shortcut in words where a capsule cannot hold it', () => {
+  it('are empty on macOS, where the capsules draw the keys', () => {
+    expect(Object.values(toolbarSuffixes(undefined, 'darwin')).filter((suffix) => suffix !== '')).toEqual([])
+  })
+
+  it('follow the text away from macOS, as « Actualiser la page (Ctrl+R) »', () => {
+    for (const platform of ['linux', 'win32'] as const) {
+      expect(toolbarSuffixes(undefined, platform).reload, platform).toBe(' (Ctrl+R)')
+      expect(toolbarSuffixes(undefined, platform).annotate, platform).toMatch(/^ \(Ctrl\+/)
+      // What the capsules cannot draw is what the tooltip says in words: never both.
+      const capsules = toolbarKeys(undefined, platform) as Record<string, readonly string[]>
+      for (const [id, suffix] of Object.entries(toolbarSuffixes(undefined, platform))) if (suffix !== '') expect(capsules[id] ?? [], `${platform} ${id}`).toEqual([])
+      expect(Object.values(toolbarSuffixes(undefined, platform)).filter((suffix) => MAC_SYMBOLS.test(suffix))).toEqual([])
+    }
+  })
+
+  it('follow a shortcut changed in the Settings, and are empty for a command left without one or one a capsule holds', () => {
+    expect(toolbarSuffixes({ reload: 'CmdOrCtrl+Alt+R' }, 'linux').reload).toBe(' (Ctrl+Alt+R)')
+    expect(toolbarSuffixes({ reload: '' }, 'linux').reload).toBe('')
+    expect(toolbarSuffixes({ reload: 'F5' }, 'linux').reload).toBe('')
+    expect(toolbarKeys({ reload: 'F5' }, 'linux').reload).toEqual(['F5'])
   })
 })
 

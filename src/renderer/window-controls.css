@@ -26,7 +26,7 @@
 :root[data-controls='overlay'] .tb-address { container-type: inline-size; overflow: hidden; }
 @container (max-width: 120px) { :root[data-controls='overlay'] .tb-address-inner { display: none; } }
 
-/* The button ☰ of the bar and of the sidebar's first row. The bar's own `.tb-button` is 32 x 24; in the sidebar it is the size of the buttons next to it (32 x 32, 7 px below the top). */
+/* The button ☰ of the bar and of the sidebar's first row. The bar's own `.tb-button` is 28 x 28; in the sidebar it is the size of the buttons next to it (32 x 32, 7 px below the top). */
 .app-menu-button { flex: none; }
 .sidebar .sidebar-menu { width: 32px; height: 32px; margin-top: 7px; color: var(--sb-glyph); }
 .sidebar .sidebar-menu:hover:not(:disabled) { color: var(--text-on-space); }

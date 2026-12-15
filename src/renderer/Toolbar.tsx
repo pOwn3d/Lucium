@@ -2,15 +2,16 @@ import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type Keyb
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { siteRequest } from '@shared/site-request'
 import { toolbarTint } from '@shared/theme'
-import { connectionIcon, toolbarAddress } from '@shared/toolbar'
+import { connectionIcon, toolbarAddress, toolbarFolds } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
-import { addressLabel, saysNotSecure } from '@shared/url'
+import { addressLabel, hostnameOf, saysNotSecure } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
-import type { ToolbarKeys } from '@shared/keybindings'
+import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { NOTES_LIST_REQUEST } from '@shared/notes'
 import { READABLE_LABELS, READABLE_NEXT, type ReadableMode } from '@shared/readable-mode'
 import { translateSentence, type TranslateOffer } from '@shared/translate-quick'
-import { api } from './api'
+import { api, useSnapshot } from './api'
 import { AppMenuButton } from './AppMenuButton'
 import { ExtensionActions } from './ExtensionActions'
 import { HostText } from './HostText'
@@ -93,9 +94,9 @@ export const NotesListIcon = () => (
  * with ⌥⌘E): it asks for the panel on « Toutes » (NOTES_LIST_REQUEST: File › Notes and ⇧⌘E ask
  * without a scope, and get the page's notes when it has some). `keys`: the shortcut of File › Notes as it is set now (Réglages › Raccourcis), for the tooltip. No hook: a test calls it as a function.
  */
-export function NotesListButton({ keys }: { keys: readonly string[] }) {
+export function NotesListButton({ keys, suffix = '' }: { keys: readonly string[]; suffix?: string }) {
   return (
-    <button className="tb-button tb-note tb-note-all" aria-label={t('toolbar.toutes-les-notes')} {...tipProps(t('toolbar.toutes-les-notes'), keys.length > 0 ? [...keys] : undefined)} onClick={() => api().openOverlay(NOTES_LIST_REQUEST)}>
+    <button className="tb-button tb-note tb-note-all" aria-label={t('toolbar.toutes-les-notes')} {...tipProps(`${t('toolbar.toutes-les-notes')}${suffix}`, keys.length > 0 ? [...keys] : undefined)} onClick={() => api().openOverlay(NOTES_LIST_REQUEST)}>
       <NotesListIcon />
     </button>
   )
@@ -239,6 +240,8 @@ interface ToolbarProps {
   notesList?: readonly string[]
   /** The keys the tooltips show, as the shortcuts are set now (Réglages › Raccourcis). Absent: tooltips without keys. */
   keys?: ToolbarKeys | undefined
+  /** The shortcuts the tooltips say in words after their text, where the capsules cannot draw them (away from macOS, see `toolbarSuffixes`). Absent: none. */
+  suffixes?: ToolbarSuffixes | undefined
   /**
    * The button « Contraste de la page »: the mode the page on screen has (see `readableButtonMode`: a web page that is not a PDF, the setting on, not a private tab or
    * window). Absent: no button. In a split view only the focused pane's strip draws it; the page it is for is the one that has the focus.
@@ -256,7 +259,8 @@ interface ToolbarProps {
 }
 
 /** A bar that is not told the shortcuts in force draws its tooltips without keys: no system is assumed, so no glyph of another one is shown. */
-const DEFAULT_KEYS: ToolbarKeys = { toggleSidebar: [], back: [], forward: [], reload: [], copyUrl: [], siteInfo: [], closeSplitPane: [], addSplit: [], zoomReset: [], annotate: [] }
+const DEFAULT_KEYS: ToolbarKeys = { toggleSidebar: [], back: [], forward: [], reload: [], copyUrl: [], siteInfo: [], closeSplitPane: [], addSplit: [], zoomReset: [], boost: [], share: [], annotate: [] }
+const DEFAULT_SUFFIXES: ToolbarSuffixes = { toggleSidebar: '', back: '', forward: '', reload: '', copyUrl: '', siteInfo: '', closeSplitPane: '', addSplit: '', zoomReset: '', boost: '', share: '', notes: '', annotate: '' }
 
 /** How long a press on back or forward lasts before the page history opens (the button then does not navigate). */
 const LONG_PRESS_MS = 500
@@ -267,10 +271,11 @@ const armsLongPress = (e: { button: number; ctrlKey: boolean }): boolean => e.bu
  * The bar above the page (the toolbar): navigation on the left, the address in the middle, extensions and page
  * controls on the right. Its height is TOOLBAR_BAR_HEIGHT; the page view sits right below it.
  */
-function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, canSplit, zoomMark = null, pane, sidebarRight = false, leading = 0, badges = false, annotate = false, notesList, keys = DEFAULT_KEYS, readable, translate, menu = false, underControls = false }: ToolbarProps) {
+function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, canSplit, zoomMark = null, pane, sidebarRight = false, leading = 0, badges = false, annotate = false, notesList, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, readable, translate, menu = false, underControls = false }: ToolbarProps) {
   const act = api()
   // A tooltip with the keys of its command as they are set now; a command the user left without a shortcut shows its text alone.
-  const tip = (text: string, command: keyof ToolbarKeys) => tipProps(text, keys[command].length > 0 ? [...keys[command]] : undefined)
+  // Where the keys do not fit the capsules (away from macOS) the shortcut follows the text in words: « Actualiser la page (Ctrl+R) ». The label read aloud stays the name alone.
+  const tip = (text: string, command: keyof ToolbarKeys) => tipProps(`${text}${suffixes[command]}`, keys[command].length > 0 ? [...keys[command]] : undefined)
   const [copied, showCopied] = useTransient(false, COPIED_MS)
   const rootRef = useRef<HTMLDivElement>(null)
   const leftRef = useRef<HTMLDivElement>(null)
@@ -329,9 +334,9 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   })
   // A press still armed when the toolbar goes would open a menu for a button that is no longer there.
   useEffect(() => disarm, [])
-  const go = (command: 'back' | 'forward' | 'reload') => () => {
+  const go = (command: 'back' | 'forward' | 'reload' | 'stop') => () => {
     // The press that opened the history menu is not a click on the button.
-    if (longPressed.current && command !== 'reload') {
+    if (longPressed.current && (command === 'back' || command === 'forward')) {
       longPressed.current = false
       return
     }
@@ -343,6 +348,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   // Back on the first page of a tab opened from a link closes the tab: the button stays enabled.
   const canGoBack = pane ? tabInfo?.canGoBack === true || tabInfo?.backCloses === true : runtime.canGoBack || runtime.backCloses === true
   const canGoForward = pane ? tabInfo?.canGoForward === true : runtime.canGoForward
+  const loading = tabInfo?.loading === true
   const address = current ? toolbarAddress(current.url, fullUrl) : { host: '', rest: '' }
   // What stands where the host is read is taken from the address alone, never from the title, which the page writes (`addressLabel`).
   const addressName = current ? address.host || addressLabel(current.url) : ''
@@ -369,24 +375,25 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         {menu && <AppMenuButton className="tb-button" />}
         {!sidebarVisible && !pane && !sidebarRight && (
           <button className="tb-button" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
-            <SidebarIcon />
+            <UiIcon name="sidebar" />
           </button>
         )}
         <button className="tb-button" aria-label={t('toolbar.precedent')} {...tip(t('toolbar.page-precedente'), 'back')} disabled={!canGoBack} onClick={go('back')} {...history('back')}>
-          <Icon>
-            <path d="M16 10H4.500M9 5l-4.500 5L9 15" />
-          </Icon>
+          <UiIcon name="back" />
         </button>
         <button className="tb-button" aria-label={t('toolbar.suivant')} {...tip(t('toolbar.page-suivante'), 'forward')} disabled={!canGoForward} onClick={go('forward')} {...history('forward')}>
-          <Icon>
-            <path d="M4 10h11.500M11 5l4.500 5L11 15" />
-          </Icon>
+          <UiIcon name="forward" />
         </button>
-        <button className="tb-button" aria-label={t('toolbar.actualiser')} {...tip(t('toolbar.actualiser-la-page'), 'reload')} onClick={go('reload')}>
-          <Icon>
-            <path d="M16 10a6 6 0 1 1-1.900-4.400M16 3.500v3.600h-3.600" />
-          </Icon>
-        </button>
+        {/* « Actualiser » becomes « Arrêter » (the `close` icon) while the page loads; the main process answers `stop` as the menu View › Arrêter le chargement does. */}
+        {loading ? (
+          <button className="tb-button tb-stop" aria-label={t('toolbar.arreter-le-chargement')} {...tipProps(t('toolbar.arreter-le-chargement'))} onClick={go('stop')}>
+            <UiIcon name="close" />
+          </button>
+        ) : (
+          <button className="tb-button" aria-label={t('toolbar.actualiser')} {...tip(t('toolbar.actualiser-la-page'), 'reload')} onClick={go('reload')}>
+            <UiIcon name="reload" />
+          </button>
+        )}
       </div>
 
       <div className="tb-address">
@@ -420,7 +427,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             </span>
           )}
           {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the link glyph: « Copier l'adresse ». Both stay at the right of the field. */}
-          {zoomMark && (!pane || pane.focused) && <ZoomMark mark={zoomMark} keys={keys.zoomReset} />}
+          {zoomMark && (!pane || pane.focused) && <ZoomMark mark={zoomMark} keys={keys.zoomReset} suffix={suffixes.zoomReset} />}
           <button className="tb-link" aria-label={t('toolbar.copier-l-adresse')} disabled={!current} {...tip(t('toolbar.copier-l-adresse'), 'copyUrl')} onClick={copy}>
             {copied ? (
               <Icon size={16}>
@@ -449,14 +456,14 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
               </button>
             )}
             {/* The list of the notes is the same whichever pane has the focus: one button for the window, in the focused strip. */}
-            {pane.focused && notesList && <NotesListButton keys={notesList} />}
+            {pane.focused && notesList && <NotesListButton keys={notesList} suffix={suffixes.notes} />}
             {/* The translation is the focused page's: the button belongs to the focused pane's strip. */}
             {pane.focused && translate && <TranslateButton offer={translate} />}
             {/* The mode is the focused page's, as the control center's is: the button belongs to the focused pane's strip, before it. */}
             {pane.focused && readable && current && <ReadableButton mode={readable} tabId={current.id} />}
             {pane.focused && (
               <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay(siteRequest(rootRef.current))}>
-                <ControlIcon />
+                <UiIcon name="shield" />
               </button>
             )}
             {pane.focused && (
@@ -480,12 +487,14 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
                 <PencilIcon />
               </button>
             )}
-            {notesList && <NotesListButton keys={notesList} />}
+            {notesList && <NotesListButton keys={notesList} suffix={suffixes.notes} />}
             {translate && <TranslateButton offer={translate} />}
             {readable && current && <ReadableButton mode={readable} tabId={current.id} />}
             <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
-              <ControlIcon />
+              <UiIcon name="shield" />
             </button>
+            {/* « Retoucher ce site » and « Partager » (they go into « Plus d'actions » in a narrow window). */}
+            <SiteActions current={current} tip={tip} />
             <button className="tb-button" aria-label={t('toolbar.ajouter-une-vue-scindee')} {...tip(t('toolbar.ajouter-une-vue-scindee'), 'addSplit')} disabled={!canSplit} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })}>
               <SplitIcon />
             </button>
@@ -494,6 +503,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
                 <SidebarIcon />
               </button>
             )}
+            <BarEnd />
           </>
         )}
         {/* The room for the buttons of the system over the end of the bar: empty, as wide as what of them lies over this bar (the stylesheet knows it). It is in the group so that the address, which is centred, keeps clear of it too. */}
@@ -521,19 +531,55 @@ function CaptureMark({ by, tabId }: { by: string; tabId: string }) {
 }
 
 /** The page is not at 100 %: its zoom, small and quiet, in the right group; a click is « Taille réelle » (the zoom of the site is forgotten), whose keys the tooltip shows. */
-function ZoomMark({ mark, keys }: { mark: string; keys: readonly string[] }) {
+function ZoomMark({ mark, keys, suffix }: { mark: string; keys: readonly string[]; suffix: string }) {
   return (
-    <button className="tb-zoom" aria-label={t('toolbar.zoom-aria', { mark })} {...tipProps(t('toolbar.zoom-tip', { mark }), keys.length > 0 ? [...keys] : undefined)} onClick={() => api().resetZoom()}>
+    <button className="tb-zoom" aria-label={t('toolbar.zoom-aria', { mark })} {...tipProps(`${t('toolbar.zoom-tip', { mark })}${suffix}`, keys.length > 0 ? [...keys] : undefined)} onClick={() => api().resetZoom()}>
       {mark}
     </button>
   )
 }
 
-const ControlIcon = () => (
-  <Icon>
-    <rect x="2.500" y="2.500" width="15" height="15" rx="4" />
-    <path d="M6 7h8M6 13h8" />
-    <circle className="tb-knob-1" cx="8.500" cy="7" r="1.300" fill="currentColor" />
-    <circle className="tb-knob-2" cx="11.500" cy="13" r="1.300" fill="currentColor" />
-  </Icon>
-)
+/**
+ * « Retoucher ce site » and « Partager » (design handoff § 6.1), after « Infos et protection du site ». The two leave the bar in a window narrower than
+ * `TOOLBAR_FOLD_WIDTH` (the stylesheet hides `.tb-fold`) and are then entries of « Plus d'actions ». « Retoucher » does what the tile of the site panel does;
+ * « Partager » is drawn only where the system has a share menu, as the tile is.
+ */
+function SiteActions({ current, tip }: { current: TabItem | undefined; tip: (text: string, command: keyof ToolbarKeys) => ReturnType<typeof tipProps> }) {
+  const snapshot = useSnapshot()
+  const host = current ? hostnameOf(current.url) : ''
+  // A Tweak is kept in the profile: not for a private tab or a private window (View › Retoucher ce site… is off there too).
+  const tweakable = host !== '' && current?.private !== true && snapshot?.private !== true
+  const shareable = current !== undefined && /^https?:/i.test(current.url)
+  return (
+    <>
+      <button className="tb-button tb-fold tb-tweak" aria-label={t('toolbar.retoucher-ce-site')} {...tip(t('toolbar.retoucher-ce-site'), 'boost')} disabled={!tweakable} onClick={() => api().openOverlay({ panel: 'boost', host })}>
+        <UiIcon name="brush" />
+      </button>
+      {PLATFORM_FACTS[platformOf(snapshot?.platform)].shareSheet && (
+        <button className="tb-button tb-fold tb-share" aria-label={t('toolbar.partager')} {...tip(t('toolbar.partager'), 'share')} disabled={!shareable} onClick={() => api().shareSite()}>
+          <UiIcon name="share" />
+        </button>
+      )}
+    </>
+  )
+}
+
+/** The end of the bar (design handoff § 6.1): a rule, « Extensions » (the pinning of the icons and the page of the extensions) and « Plus d'actions ». */
+function BarEnd() {
+  const snapshot = useSnapshot()
+  const act = api()
+  return (
+    <>
+      <span className="tb-rule" aria-hidden="true" />
+      {/* A private window has no extensions: nothing to pin or to manage there. The menu is the one of the « button, with no icon that did not fit. */}
+      {snapshot?.private !== true && (
+        <button className="tb-button tb-extensions" aria-label={t('toolbar.extensions')} aria-haspopup="menu" {...tipProps(t('toolbar.extensions'))} onClick={() => act.showMenu({ kind: 'extensions', id: 'overflow', hidden: [] })}>
+          <UiIcon name="puzzle" />
+        </button>
+      )}
+      <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={() => act.showMenu({ kind: 'toolbar', id: 'more', folded: toolbarFolds(window.innerWidth) })}>
+        <UiIcon name="more" />
+      </button>
+    </>
+  )
+}

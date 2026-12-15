@@ -49,8 +49,9 @@ describe('the default bar', () => {
     expect(rule('.shell.light')).toContain('--toolbar-bg: var(--surface-2)')
   })
 
-  it("is the private window's theme colour #4147d3 in faint diagonal stripes there", () => {
-    expect(rule('html.private .shell')).toContain('--toolbar-bg: #4147d3')
+  it('is #24203F (--fixed-24203f of the palette, design handoff § 6.3) in faint diagonal stripes in a private window', () => {
+    expect(rule('html.private .shell')).toContain('--toolbar-bg: var(--fixed-24203f)')
+    expect(readFileSync(fileURLToPath(new URL('./palette.css', import.meta.url)), 'utf8')).toMatch(/--fixed-24203f:\s*#24203f;/)
     expect(rule('html.private .shell')).toMatch(/--toolbar-texture: repeating-linear-gradient\(135deg/)
   })
 

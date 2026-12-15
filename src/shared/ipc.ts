@@ -349,6 +349,8 @@ export type MenuTarget =
   | { kind: 'extensions'; id: 'overflow'; hidden: string[] }
   /** A right click on the button « Contraste de la page » of the toolbar: every mode a site can have, for the tab `id` the button is on (the same entries as View › Appearance › Contraste de la page pour ce site). A click only switches dark or light and back (`toggleReadable`). */
   | { kind: 'readable'; id: string }
+  /** The button « Plus d'actions » (…) of the toolbar. `folded`: the window is narrow (`toolbarFolds`), so « Retoucher ce site » and « Partager » are in this menu and not on the bar. */
+  | { kind: 'toolbar'; id: 'more'; folded?: boolean }
 
 /** `pause` and `resume` need the setting `downloadPause`; `open-with` the setting `openWithMemory`. */
 export type DownloadCommand = 'open' | 'reveal' | 'cancel' | 'clear' | 'pause' | 'resume' | 'open-with'

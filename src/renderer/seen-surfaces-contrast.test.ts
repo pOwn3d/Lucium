@@ -383,8 +383,8 @@ describe('what is written on the background of a space, whatever colour the spac
 
 // ---------- the address of a private window ----------
 
-describe('the toolbar of a private window, on its own blue', () => {
-  /** The inks of the bar under their minimum, for a toolbar sheet: on the blue and on its darker stripe. */
+describe('the toolbar of a private window, on its own ground (#24203F)', () => {
+  /** The inks of the bar under their minimum, for a toolbar sheet: on the ground and on its darker stripe. */
   function barFailures(css: string): string[] {
     const lines: string[] = []
     const scheme: Scheme = 'dark'
@@ -394,7 +394,7 @@ describe('the toolbar of a private window, on its own blue', () => {
       const ink = (name: string): Rgba => colorOf(base, declaredOrNone(css, 'html.private .shell', name) ?? `var(${name})`, scheme)
       const bar = colorOf(base, declared(css, 'html.private .shell', '--toolbar-bg'), scheme)
       const stripe = compositeOver(parseColor(/rgb\([^)]*\)/.exec(declared(css, 'html.private .shell', '--toolbar-texture'))![0])!, bar)
-      for (const [ground, under] of [['the blue', bar], ['its stripe', stripe]] as const) {
+      for (const [ground, under] of [['the ground', bar], ['its stripe', stripe]] as const) {
         for (const [name, min] of [['--tb-text', AA_TEXT], ['--tb-rest', AA_TEXT], ['--tb-icon', AA_CONTROL]] as const) {
           const ratio = contrastRatio(ink(name), under)
           if (ratio < min) lines.push(`${name} on ${ground}${label(contrast)}: ${ratio.toFixed(2)}:1, needs ${min}`)
@@ -412,12 +412,16 @@ describe('the toolbar of a private window, on its own blue', () => {
     expect(barFailures(toolbarCss)).toEqual([])
   })
 
-  it('measures what it says: with the opacities of the grey bar, the host and the rest of the address fail', () => {
-    const grey = toolbarCss.replace(/\n\s*--tb-text: color-mix\(in srgb, var\(--text-on-space\) 90%, transparent\);\n\s*--tb-rest: color-mix\(in srgb, var\(--text-on-space\) 82%, transparent\);/, '')
+  it('measures what it says: with faint opacities the host and the rest of the address fail', () => {
+    // The ground of the private window (#24203F) is dark enough for the opacities of the grey bar, so the check is made with fainter ones.
+    const grey = toolbarCss.replace(
+      /\n\s*--tb-text: color-mix\(in srgb, var\(--text-on-space\) 90%, transparent\);\n\s*--tb-rest: color-mix\(in srgb, var\(--text-on-space\) 82%, transparent\);/,
+      '\n  --tb-text: color-mix(in srgb, var(--text-on-space) 30%, transparent);\n  --tb-rest: color-mix(in srgb, var(--text-on-space) 25%, transparent);'
+    )
     expect(grey).not.toBe(toolbarCss)
     const lines = barFailures(grey)
-    expect(lines.some((line) => line.startsWith('--tb-text on the blue'))).toBe(true)
-    expect(lines.some((line) => line.startsWith('--tb-rest on the blue'))).toBe(true)
+    expect(lines.some((line) => line.startsWith('--tb-text on the ground'))).toBe(true)
+    expect(lines.some((line) => line.startsWith('--tb-rest on the ground'))).toBe(true)
     expect(lines.some((line) => line.startsWith('--tb-icon'))).toBe(false)
   })
 })

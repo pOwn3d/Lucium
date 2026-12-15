@@ -47,6 +47,12 @@ export function connectionIcon(url: string, insecure: boolean): 'lock' | 'warnin
   return /^https:/i.test(url) ? 'lock' : null
 }
 
+/** Below this window width (in px) « Retoucher ce site » and « Partager » leave the bar for « Plus d'actions » (design handoff § 6.3). The stylesheet's media query has the same figure. */
+export const TOOLBAR_FOLD_WIDTH = 900
+
+/** Whether a window of this width folds the two buttons into the menu « Plus d'actions ». */
+export const toolbarFolds = (windowWidth: number): boolean => windowWidth < TOOLBAR_FOLD_WIDTH
+
 /** One `<meta name="theme-color">` of a page: its colour, and whether its `media` condition holds right now (always, when it has none). */
 export interface ThemeColorMeta {
   content: string

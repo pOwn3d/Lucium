@@ -6,7 +6,7 @@ import { template, type MenuContext } from './context-menu-kit'
 import { tabMenuItems } from './context-menu-tab'
 import { favoriteMenuItems } from './context-menu-favorite'
 import { workViewMenuItems } from './context-menu-work-view'
-import { extensionsMenuItems, navMenuItems, readableMenuItems } from './context-menu-toolbar'
+import { extensionsMenuItems, moreMenuItems, navMenuItems, readableMenuItems } from './context-menu-toolbar'
 import { downloadMenuItems } from './context-menu-download'
 import { splitMenuItems } from './context-menu-split'
 import { spaceMenuItems, windowSidebarBlock } from './context-menu-space'
@@ -57,6 +57,8 @@ export function menuItems(target: MenuTarget, browser: Browser, store: StateStor
   if (target.kind === 'extensions') return extensionsMenuItems(target, browser, store)
 
   if (target.kind === 'readable') return readableMenuItems(target, browser, store)
+
+  if (target.kind === 'toolbar') return moreMenuItems(target, browser, store, win)
 
   if (target.kind === 'download') return downloadMenuItems(target, browser, store)
 

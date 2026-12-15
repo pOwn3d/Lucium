@@ -11,8 +11,8 @@ const tsx = read('./Toolbar.tsx')
 const rules = css.slice(css.indexOf('/* The other glyphs of the bar in colour'))
 
 describe('the coloured glyphs of the toolbar', () => {
-  it('mark the parts that take a colour: the pencil, the sheet of the note, the knobs of the control centre, the left pane of the split view, the card of the A of the translation', () => {
-    for (const part of ['tb-tint-pen', 'tb-tint-note', 'tb-knob-1', 'tb-knob-2', 'tb-tint-pane', 'tb-tint-lang']) expect(tsx, part).toContain(`className="${part}"`)
+  it('mark the parts that take a colour: the pencil, the sheet of the note, the left pane of the split view, the card of the A of the translation', () => {
+    for (const part of ['tb-tint-pen', 'tb-tint-note', 'tb-tint-pane', 'tb-tint-lang']) expect(tsx, part).toContain(`className="${part}"`)
   })
 
   it('colour fills only, from palette tokens: no stroke of another colour than the ink, no colour written in the rule', () => {

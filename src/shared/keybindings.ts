@@ -610,7 +610,7 @@ export function commandHeld(e: { metaKey: boolean; ctrlKey: boolean }, platform:
 }
 
 /** The commands whose shortcut a tooltip of the toolbar shows. */
-export const TOOLBAR_COMMANDS = ['toggleSidebar', 'back', 'forward', 'reload', 'copyUrl', 'siteInfo', 'closeSplitPane', 'addSplit', 'zoomReset'] as const
+export const TOOLBAR_COMMANDS = ['toggleSidebar', 'back', 'forward', 'reload', 'copyUrl', 'siteInfo', 'closeSplitPane', 'addSplit', 'zoomReset', 'boost', 'share'] as const
 
 /**
  * The keys of each tooltip of the toolbar, one capsule each (see `acceleratorKeys`), empty for a command without a shortcut. `annotate` is
@@ -631,7 +631,37 @@ export function toolbarKeys(bindings: KeyBindings | undefined, platform: Platfor
     closeSplitPane: keys('closeSplitPane'),
     addSplit: keys('addSplit'),
     zoomReset: keys('zoomReset'),
+    boost: keys('boost'),
+    share: keys('share'),
     annotate: acceleratorKeys(PAGE_TOGGLE_SHORTCUT, platform)
+  }
+}
+
+/**
+ * What a tooltip of the toolbar says of a shortcut that its capsules cannot draw. Away from macOS the keys are words (« Ctrl », « Maj »), longer than the
+ * three characters of a capsule, so `toolbarKeys` has none there and the tooltip lost its shortcut: the words follow the text instead (« Actualiser la page
+ * (Ctrl+R) », see `shortcutSuffix`). Empty on macOS, where the capsules draw it, and for a command left without a shortcut.
+ */
+export type ToolbarSuffixes = Readonly<Record<keyof ToolbarKeys | 'notes', string>>
+
+export function toolbarSuffixes(bindings: KeyBindings | undefined, platform: PlatformId): ToolbarSuffixes {
+  // A shortcut that fits the capsules (« F5 ») is drawn by them: the text does not say it twice.
+  const suffix = (id: string): string => (platform === 'darwin' || acceleratorKeys(effectiveAccelerator(id, bindings, platform), platform).length > 0 ? '' : shortcutSuffix(id, bindings, platform))
+  return {
+    toggleSidebar: suffix('toggleSidebar'),
+    back: suffix('back'),
+    forward: suffix('forward'),
+    reload: suffix('reload'),
+    copyUrl: suffix('copyUrl'),
+    siteInfo: suffix('siteInfo'),
+    closeSplitPane: suffix('closeSplitPane'),
+    addSplit: suffix('addSplit'),
+    zoomReset: suffix('zoomReset'),
+    boost: suffix('boost'),
+    share: suffix('share'),
+    notes: suffix('notes'),
+    // The fixed shortcut of « Annoter » is not a command of the Settings: there is no binding to read.
+    annotate: platform === 'darwin' || acceleratorKeys(PAGE_TOGGLE_SHORTCUT, platform).length > 0 ? '' : ` (${formatAccelerator(PAGE_TOGGLE_SHORTCUT, platform)})`
   }
 }
 

@@ -10,7 +10,7 @@ import { drawnLook, isTranslucent, pageMargin, windowLookVars } from '@shared/wi
 import { zoomMark } from '@shared/site-zoom'
 import { resolveAppearance, themeVars } from '@shared/theme'
 import { readyThemeRoleVars } from '@shared/theme-roles'
-import { acceleratorKeys, effectiveAccelerator, formatAccelerator, toolbarKeys, type ToolbarKeys } from '@shared/keybindings'
+import { acceleratorKeys, effectiveAccelerator, formatAccelerator, toolbarKeys, toolbarSuffixes, type ToolbarKeys, type ToolbarSuffixes } from '@shared/keybindings'
 import { showsNotesListButton } from '@shared/notes'
 import { readableButtonMode, type ReadableMode } from '@shared/readable-mode'
 import { targetLanguage } from '@shared/translate-local'
@@ -96,7 +96,7 @@ function GridDividers({ split, grid, room, linked }: { split: SplitView; grid: S
  * Drag handles in the gaps between the panes of a split view, and under the panes the layout bar of a split view of two. The panes
  * themselves are native views above this layer; the strip of the bar is the part of the stage they leave free.
  */
-export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVisible, fullUrl, draggable, stageLeft, lights = true, controls = false, zoom, scrollSync, synced, annotate, notesList, keys, readable, translate, uiScale = 100, spaceLocked = false }: { split: SplitView; tabs: TabItem[]; activeId: string | undefined; space: Space; runtime: RuntimeState; sidebarVisible: boolean; fullUrl: boolean; draggable: boolean; stageLeft: number | null; lights?: boolean; controls?: boolean; zoom: Pick<Settings, 'showZoomIndicator' | 'siteZoom'>; scrollSync: boolean; synced: boolean; annotate: boolean; notesList?: readonly string[]; keys?: ToolbarKeys | undefined; readable?: ReadableMode; translate?: TranslateOffer; uiScale?: number; spaceLocked?: boolean }) {
+export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVisible, fullUrl, draggable, stageLeft, lights = true, controls = false, zoom, scrollSync, synced, annotate, notesList, keys, suffixes, readable, translate, uiScale = 100, spaceLocked = false }: { split: SplitView; tabs: TabItem[]; activeId: string | undefined; space: Space; runtime: RuntimeState; sidebarVisible: boolean; fullUrl: boolean; draggable: boolean; stageLeft: number | null; lights?: boolean; controls?: boolean; zoom: Pick<Settings, 'showZoomIndicator' | 'siteZoom'>; scrollSync: boolean; synced: boolean; annotate: boolean; notesList?: readonly string[]; keys?: ToolbarKeys | undefined; suffixes?: ToolbarSuffixes | undefined; readable?: ReadableMode; translate?: TranslateOffer; uiScale?: number; spaceLocked?: boolean }) {
   const act = api()
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -147,7 +147,7 @@ export function SplitDividers({ split, tabs, activeId, space, runtime, sidebarVi
             // The panes' strips carry the button « Annoter » too (the focused one): the flag must reach them, or a split view has none.
             annotate={annotate}
             // And the button « Nouvelle note », for the page that has the focus.
-            notesList={notesList} keys={keys}
+            notesList={notesList} keys={keys} suffixes={suffixes}
             // And the button « Contraste de la page »: the mode of the page that has the focus (the strip of the focused pane draws it).
             readable={readable}
             // And the button « Traduction de la page », for the page that has the focus.
@@ -323,6 +323,8 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
   const newTabKeys = effectiveAccelerator('newTab', state.settings.keyBindings, platform)
   // The keys the tooltips of the toolbar show: the shortcuts as they are set now.
   const keys = toolbarKeys(state.settings.keyBindings, platform)
+  // Away from macOS the keys are words that do not fit a capsule: the tooltips say them after their text.
+  const suffixes = toolbarSuffixes(state.settings.keyBindings, platform)
   // The button « Contraste de la page »: the mode the page on screen has, none where it does not apply (a split view's focused pane is the page on screen).
   const readable = readableButtonMode(state.settings, current, snapshot.private === true, systemDark) ?? undefined
   // The button « Traduction de la page »: a web page in another language than the target, or translated (a private window translates too: it writes nothing).
@@ -341,10 +343,10 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
         {controls && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (
-          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} canSplit={!!current} sidebarRight={right} leading={leading} menu={controls} underControls={controls} badges={state.settings.tabStateBadges} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} readable={readable} translate={translate} />
+          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} canSplit={!!current} sidebarRight={right} leading={leading} menu={controls} underControls={controls} badges={state.settings.tabStateBadges} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} suffixes={suffixes} readable={readable} translate={translate} />
         )}
         {activeSplit && (
-          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} space={space} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} zoom={state.settings} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} readable={readable} translate={translate} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
+          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} space={space} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} zoom={state.settings} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} annotate={snapshot.annotateEnabled === true} notesList={notesList} keys={keys} suffixes={suffixes} readable={readable} translate={translate} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
         )}
         {spaceLocked && <LockScreen snapshot={snapshot} kind="space" space={space} systemDark={systemDark} />}
         {/* The page of the tab is in Lucium's floating window: its place says so, and brings the video back or the window to the front. */}

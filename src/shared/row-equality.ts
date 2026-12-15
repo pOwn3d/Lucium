@@ -66,6 +66,8 @@ export interface ToolbarInputs {
   notesList?: readonly string[]
   /** The keys the tooltips show (the shortcuts as they are set now): the bar must render when a shortcut changes. */
   keys?: Readonly<Record<string, readonly string[]>> | undefined
+  /** The shortcuts the tooltips say in words where the capsules cannot draw them (away from macOS, see `toolbarSuffixes`): the bar must render when one changes. */
+  suffixes?: Readonly<Record<string, string>> | undefined
   /** The button « Contraste de la page » and the mode its icon shows: the bar must render when the button comes or goes, or the page's mode changes. */
   readable?: string
   /** The button « Traduction de la page » and its state: the bar must render when it comes or goes, or the translation moves on (also a change of the target). */
@@ -91,6 +93,7 @@ export function sameToolbar(a: ToolbarInputs, b: ToolbarInputs): boolean {
     (a.annotate === true) === (b.annotate === true) &&
     a.notesList?.join(' ') === b.notesList?.join(' ') &&
     sameData(a.keys, b.keys) &&
+    sameData(a.suffixes, b.suffixes) &&
     a.readable === b.readable &&
     sameData(a.translate, b.translate) &&
     a.runtime.canGoBack === b.runtime.canGoBack &&

@@ -171,7 +171,8 @@ describe('the button in the toolbar of a window', () => {
     expect(button).toContain('stroke-linecap="round"')
     expect(button).toContain('aria-hidden="true"')
     const css = (await import('./toolbar.css?raw')).default
-    expect(css).toMatch(/\.tb-button \{ width: 32px; height: 24px;/)
+    // The buttons of the bar are 28 px square with a radius of 7 (design handoff § 6.1).
+    expect(css).toMatch(/\.tb-button \{ width: 28px; height: 28px; border-radius: 7px;/)
   })
 })
 
