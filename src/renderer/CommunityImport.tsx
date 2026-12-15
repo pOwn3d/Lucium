@@ -3,7 +3,7 @@
 // judges it with the community profile (no script, nothing to load, one site), and answers what the sheet draws (shared/boost-community.ts).
 // Nothing here goes to the network: a file of the disk, read by the shell.
 
-import { useMemo, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { communitySampleDocument, foldTargets, type CommunityRead } from '@shared/boost-community'
 import { isCommunityFilePath } from '@shared/boost-share'
@@ -41,6 +41,21 @@ export async function readDropped(bridge: ReadBridge, file: File): Promise<{ tak
   }
 }
 
+/**
+ * The file the system opened with Lucium (a double-click, « Ouvrir avec »), if one waits: the shell kept its path, reads it with the same limits and answers with
+ * what the sheet shows, or with the sentence of the banner. `null` when nothing waits. It is the same sheet as for a dropped file, with its switch off.
+ */
+export async function readOpened(bridge: Pick<LuciumApi, 'boostShare'>): Promise<{ taken: Taken } | { refusal: string } | null> {
+  try {
+    const reply = await bridge.boostShare({ kind: 'take-opened-file' })
+    if (reply.openedPath === undefined) return null
+    return reply.ok && reply.community ? { taken: { path: reply.openedPath, community: reply.community } } : { refusal: reply.message || failed() }
+  } catch (error) {
+    console.error('[boost] reading the opened community file failed:', error)
+    return { refusal: failed() }
+  }
+}
+
 /** Second step, once the person said « Importer »: null when the Tweak came in, else the sentence of the banner. The shell reads the file again and checks the digest. */
 export async function importTaken(bridge: Pick<LuciumApi, 'boostShare'>, taken: Taken, activate: boolean): Promise<string | null> {
   try {
@@ -71,6 +86,23 @@ export function CommunityDropZone({ disabled }: { disabled: boolean }) {
     if (!file || disabled) return
     void readDropped(api(), file).then((result) => ('taken' in result ? setTaken(result.taken) : setRefusal(result.refusal)))
   }
+
+  // A Tweak file opened from the system: asked for when the zone appears (the window just opened on this page), and each time the window is brought forward
+  // (it was already open). The shell hands the path over once.
+  useEffect(() => {
+    if (disabled) return
+    const ask = (): void => {
+      void readOpened(api()).then((result) => {
+        if (result === null) return
+        setRefusal(null)
+        if ('taken' in result) setTaken(result.taken)
+        else setRefusal(result.refusal)
+      })
+    }
+    ask()
+    window.addEventListener('focus', ask)
+    return () => window.removeEventListener('focus', ask)
+  }, [disabled])
 
   const importIt = (activate: boolean): void => {
     if (!taken || busy) return

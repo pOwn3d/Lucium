@@ -19,6 +19,7 @@ import {
   importBoostFromFile,
   importCommunityBoostFromPath,
   readCommunityBoostFromPath,
+  takeOpenedCommunityFile,
   importThemeFromFile,
   runBoostShareRequest,
   runThemeFileRequest,
@@ -950,6 +951,47 @@ describe('importing a file of the community', () => {
   const COMMUNITY = { name: 'Colonne calme', host: 'example.com', css: 'body { max-width: 40em }', zoom: 1.2, about: ABOUT }
   const fileOf = (over: Record<string, unknown> = {}): string => JSON.stringify({ format: 1, kind: 'boost', boost: { ...COMMUNITY, ...over } })
   const digestOf = (text: string): string => createHash('sha256').update(text).digest('hex')
+
+  // The file the system opens with Lucium (double-click, « Ouvrir avec »): same reading as a dropped one, no switch turned on by the opening.
+  describe('a file the system opened with Lucium', () => {
+    const waiting = (text: string, path: string | null = DROPPED) => {
+      const w = environment({ files: { [DROPPED]: text } })
+      return { ...w, env: { ...w.env, takeOpenedFile: () => path } }
+    }
+
+    it('is read like a dropped file and answered with its path, off, with nothing installed', async () => {
+      const text = fileOf()
+      const w = waiting(text)
+      const reply = await takeOpenedCommunityFile(w.env)
+      expect(reply).toMatchObject({ ok: true, openedPath: DROPPED })
+      expect(reply.community?.digest).toBe(digestOf(text))
+      expect(reply.community?.preview.startsEnabled).toBe(false)
+      expect(w.log.dispatched).toEqual([])
+      expect(w.log.reads).toEqual([{ path: DROPPED, max: 200 * 1024 }])
+    })
+
+    it('answers nothing when no file waits', async () => {
+      expect(await takeOpenedCommunityFile(waiting(fileOf(), null).env)).toEqual({ ok: false, message: '', cancelled: true })
+      expect(await takeOpenedCommunityFile(environment().env)).toEqual({ ok: false, message: '', cancelled: true })
+    })
+
+    it('is refused with the same rules as a dropped one (a script), and the path still comes back for the banner', async () => {
+      const reply = await takeOpenedCommunityFile(waiting(fileOf({ js: 'alert(1)' })).env)
+      expect(reply).toMatchObject({ ok: false, message: MOTIF, openedPath: DROPPED })
+      expect(reply.community).toBeUndefined()
+    })
+
+    it('judges the path again in the shell: a path that is not a Tweak file is refused whatever the slot holds', async () => {
+      const w = waiting(fileOf(), '/etc/passwd')
+      const reply = await takeOpenedCommunityFile(w.env)
+      expect(reply.ok).toBe(false)
+      expect(w.log.reads).toEqual([])
+    })
+
+    it('is requested by the interface with the one word `take-opened-file`, and nothing else', async () => {
+      expect((await runBoostShareRequest(waiting(fileOf()).env, { kind: 'take-opened-file' })).openedPath).toBe(DROPPED)
+    })
+  })
 
   it('reads the file for the sheet, whole, and installs nothing: no dialog, no change of the state', async () => {
     const text = fileOf()

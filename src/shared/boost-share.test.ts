@@ -22,6 +22,8 @@ import {
   importBundlePreview,
   importPreview,
   invisibleWarnings,
+  communityFileFromArgv,
+  isOpenedCommunityPath,
   parseBoostFile,
   parseBoostFiles,
   parseBoostLink,
@@ -1078,5 +1080,45 @@ describe('the community profile', () => {
     expect(shareRefusalMessage({ ok: false, reason: 'css-too-large', detail: '20001', max: COMMUNITY_CSS_MAX })).toContain('20000')
     expect(shareRefusalMessage({ ok: false, reason: 'css-too-large', detail: '100001' })).toContain('100000')
     expect(shareRefusalMessage({ ok: false, reason: 'invalid-field', field: 'about.license', detail: 'unknown' })).toContain('licence')
+  })
+})
+
+describe('the Tweak file the system opens with Lucium', () => {
+  it('is taken from the command line as an absolute path, or as the file address of a desktop entry', () => {
+    expect(communityFileFromArgv(['/opt/Lucium/lucium', '--no-sandbox', '/home/a/calme.lucium-boost'])).toBe('/home/a/calme.lucium-boost')
+    expect(communityFileFromArgv(['C:\\Lucium\\Lucium.exe', '--', 'C:\\Users\\a\\Calme.LUCIUM-BOOST'])).toBe('C:\\Users\\a\\Calme.LUCIUM-BOOST')
+    expect(communityFileFromArgv(['lucium', 'file:///home/a/ma%20retouche.lucium-boost'])).toBe('/home/a/ma retouche.lucium-boost')
+    expect(communityFileFromArgv(['lucium', 'file:///C:/Users/a/calme.lucium-boost'])).toBe('C:/Users/a/calme.lucium-boost')
+  })
+
+  it.each([
+    ['a web address', ['lucium', 'https://example.org/a.lucium-boost']],
+    ['a page of the disk', ['lucium', '/home/a/page.html']],
+    ['another extension', ['lucium', '/home/a/calme.lucium-boost.json']],
+    ['a relative path', ['lucium', 'calme.lucium-boost']],
+    ['a switch', ['lucium', '--lucium-boost']],
+    ['a file address of another computer', ['lucium', 'file://nas/share/calme.lucium-boost']],
+    ['a network share, as a path', ['lucium', '\\\\nas\\share\\calme.lucium-boost']],
+    ['a network share, with two slashes', ['lucium', '//nas/share/calme.lucium-boost']],
+    ['an address that cannot be decoded', ['lucium', 'file:///home/a/%E0%A4%A.lucium-boost']],
+    ['no argument', []]
+  ])('finds none in %s', (_what, argv) => {
+    expect(communityFileFromArgv(argv)).toBeNull()
+  })
+
+  it('takes the first Tweak file, and skips what is not one', () => {
+    expect(communityFileFromArgv(['lucium', 'file:///home/a/%E0%A4%A.lucium-boost', '/home/a/b.lucium-boost', '/home/a/c.lucium-boost'])).toBe('/home/a/b.lucium-boost')
+  })
+
+  it('is offered only from a local path (the drop of a person accepts a share, the system does not)', () => {
+    expect(isOpenedCommunityPath('/Users/a/x.lucium-boost')).toBe(true)
+    expect(isOpenedCommunityPath('\\\\nas\\s\\x.lucium-boost')).toBe(false)
+    expect(isOpenedCommunityPath('//nas/s/x.lucium-boost')).toBe(false)
+    expect(isOpenedCommunityPath(5)).toBe(false)
+  })
+
+  it('is asked for by the interface with the word `take-opened-file`, and nothing more', () => {
+    expect(parseBoostShareRequest({ kind: 'take-opened-file' })).toEqual({ kind: 'take-opened-file' })
+    expect(parseBoostShareRequest({ kind: 'take-opened-file', path: '/etc/passwd' })).toBeNull()
   })
 })

@@ -175,7 +175,7 @@ jobs:
           # What the desktop entry offers Lucium for (electron-builder.yml, linux.mimeTypes), read in the entry the package installs.
           dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/share/applications/lucium.desktop > "$RUNNER_TEMP/lucium.desktop"
           cat "$RUNNER_TEMP/lucium.desktop"
-          for type in x-scheme-handler/http x-scheme-handler/https x-scheme-handler/lucium text/html application/xhtml+xml application/pdf image/png image/jpeg image/gif image/webp image/svg+xml; do
+          for type in x-scheme-handler/http x-scheme-handler/https x-scheme-handler/lucium text/html application/xhtml+xml application/pdf image/png image/jpeg image/gif image/webp image/svg+xml application/x-lucium-boost; do
             grep -E '^MimeType=' "$RUNNER_TEMP/lucium.desktop" | grep -qF "$type;" || { echo "::error::the desktop entry lacks $type"; exit 1; }
           done
           grep -qE '^Exec=.* %U$' "$RUNNER_TEMP/lucium.desktop" || { echo "::error::the desktop entry passes no file or address"; exit 1; }

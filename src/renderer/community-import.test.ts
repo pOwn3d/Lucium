@@ -14,7 +14,7 @@ import css from './community-import.css?raw'
 
 vi.mock('./api', () => ({ api: () => ({ dispatch: () => Promise.resolve() }) }))
 
-import { CommunityDropZone, CommunityImportSheet, ImportedMenu, importTaken, importedLine, readDropped } from './CommunityImport'
+import { CommunityDropZone, CommunityImportSheet, ImportedMenu, importTaken, importedLine, readDropped, readOpened } from './CommunityImport'
 
 setLanguage('fr')
 afterEach(() => vi.restoreAllMocks())
@@ -114,6 +114,31 @@ describe('a file that is dropped', () => {
     expect(await importTaken(bridge(GOOD, { ok: false, message: 'Le fichier a changé' }), taken, false)).toBe('Le fichier a changé')
     vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(await importTaken(bridge(GOOD, new Error('closed')), taken, false)).toBe(t('boost-share-settings.le-partage-a-echoue'))
+  })
+})
+
+describe('a file the system opened', () => {
+  const GOOD = '/Users/me/Downloads/calme.lucium-boost'
+
+  it('asks the shell with one word, and opens the sheet on what it read, with the path it kept', async () => {
+    const b = bridge(GOOD, { ok: true, message: '', community: READ(), openedPath: GOOD })
+    expect(await readOpened(b)).toEqual({ taken: { path: GOOD, community: READ() } })
+    expect(b.asked).toEqual([{ kind: 'take-opened-file' }])
+  })
+
+  it('does nothing when no file waits', async () => {
+    expect(await readOpened(bridge(GOOD, { ok: false, message: '', cancelled: true }))).toBeNull()
+  })
+
+  it('says the reason of a refused file in the banner, whole', async () => {
+    const reason = frenchSpaces('Ce fichier contient du JavaScript ou une adresse externe : il ne peut pas être importé.')
+    expect(await readOpened(bridge(GOOD, { ok: false, message: reason, openedPath: GOOD }))).toEqual({ refusal: reason })
+  })
+
+  it('says the sharing failed, and writes why, when the request itself fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await readOpened(bridge(GOOD, new Error('closed')))).toEqual({ refusal: t('boost-share-settings.le-partage-a-echoue') })
+    expect(error).toHaveBeenCalledWith('[boost] reading the opened community file failed:', expect.any(Error))
   })
 })
 

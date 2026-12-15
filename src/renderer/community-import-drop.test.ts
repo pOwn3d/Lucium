@@ -23,6 +23,9 @@ async function mount() {
   lockDocumentDrops(document, () => bridge as never)
   const root = createRoot(host)
   await act(async () => root.render(createElement(CommunityDropZone, { disabled: false })))
+  // The zone asks once for a file the system opened, as it appears; what the test checks is what a drop asks.
+  expect(bridge.boostShare).toHaveBeenCalledWith({ kind: 'take-opened-file' })
+  bridge.boostShare.mockClear()
   return host.querySelector('.ci-drop') as HTMLElement
 }
 

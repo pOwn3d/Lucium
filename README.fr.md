@@ -120,7 +120,7 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 
 **Les pages**
 
-- Les **Retouches** : votre CSS et votre JavaScript pour un site, et des éléments masqués avec la Gomme. Une Retouche ou un thème se partage par fichier ou par lien, sans serveur ; un script reçu est rangé désactivé tant que vous ne l'avez pas lu et activé.
+- Les **Retouches** : votre CSS et votre JavaScript pour un site, et des éléments masqués avec la Gomme. Une Retouche ou un thème se partage par fichier ou par lien, sans serveur ; un script reçu est rangé désactivé tant que vous ne l'avez pas lu et activé. Un fichier de Retouche reçu d'une autre personne (CSS et réglages seulement) s'ouvre par un double-clic dans une feuille qui le montre en entier, et arrive désactivé.
 - Un **mode lecture**, une **visionneuse PDF** intégrée, un zoom mémorisé par site, et la fonction **Contraste de la page**, qui assombrit ou éclaircit un site en gardant ses teintes.
 - **Ouvrir dans un autre navigateur** (menu Page, ou clic droit sur un onglet) : envoie l’adresse d’une page à un autre navigateur installé sur l’ordinateur, pour un site qui refuse Lucium. Depuis un onglet privé, une confirmation est demandée.
 - La **traduction d'une page sur votre Mac** : par la traduction de macOS (macOS 26 et plus récent) ou par des modèles téléchargés à la demande. Aucun service de traduction en ligne n'intervient ([docs/traduction-locale.md](docs/traduction-locale.md)).

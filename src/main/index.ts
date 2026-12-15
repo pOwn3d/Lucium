@@ -102,6 +102,7 @@ import { settingsPath } from '@shared/settings-path'
 import { selectionOf } from '@shared/window-selection'
 import { TRAFFIC_LIGHTS } from '@shared/ipc'
 import { localFileUrl } from '@shared/local-documents'
+import { openedCommunityFile } from './shell/community-open'
 
 // The built application starts with none of the switches that hand the profile to the command line (the engine test, the DevTools protocol, the
 // ones that weaken TLS or the keychain: runtime.ts): the launch says which one and ends here, before the instance lock and before anything is read.
@@ -173,6 +174,8 @@ app.on('open-url', (event, url) => {
 // the way of the links, as a `file:` address. Like 'open-url', this has to be heard before the application is ready.
 app.on('open-file', (event, path) => {
   event.preventDefault()
+  // A Tweak file opens the import sheet of the settings (never a tab, and nothing is switched on): shell/community-open.ts.
+  if (openedCommunityFile.offer(path)) return
   const url = localFileUrl(path)
   if (url === null) return console.warn(`[links] ignored a file Lucium does not open: ${path.split('/').pop() ?? ''}`)
   if (openExternalUrl) openExternalUrl(url)

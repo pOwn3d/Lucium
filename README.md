@@ -120,7 +120,7 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 
 **Pages**
 
-- **Tweaks**: your own CSS and JavaScript for a site, and elements hidden with the Eraser. A Tweak or a theme can be shared as a file or a link, with no server; a script that comes in is stored switched off until you have read and enabled it.
+- **Tweaks**: your own CSS and JavaScript for a site, and elements hidden with the Eraser. A Tweak or a theme can be shared as a file or a link, with no server; a script that comes in is stored switched off until you have read and enabled it. A Tweak file received from someone else (CSS and settings only) opens with a double-click in a sheet that shows it whole, and comes in switched off.
 - **Reader mode**, a built-in **PDF viewer**, a zoom level remembered per site, and **Page Contrast**, which darkens or lightens a site while keeping its hues.
 - **Open in Another Browser** (Page menu, or right-click a tab): sends the address of a page to another browser installed on the computer, for a site that refuses Lucium. A private tab is asked about first.
 - **Translation of a page on your Mac**: by the translation of macOS (macOS 26 and later) or by models downloaded on request. No online translation service is involved ([docs/traduction-locale.md](docs/traduction-locale.md), in French).

@@ -54,6 +54,8 @@ export interface ShareEnvironment {
   chooseSaveFile(title: string, defaultName: string, extension: string): Promise<string | null>
   readFile(path: string, maxBytes: number): Promise<BoundedRead>
   writeFile(path: string, text: string): Promise<void>
+  /** The path of the Tweak file the system opened with Lucium, once (shell/community-open.ts); none when no file waits. */
+  takeOpenedFile?(): string | null
   /** The sheet that shows a Tweak before it is installed. */
   confirmImport(preview: ImportPreview): Promise<ImportChoice>
   /**
@@ -207,6 +209,16 @@ export function readCommunityBoostFromPath(env: ShareEnvironment, path: string):
     if ('refusal' in file) return fail(file.refusal)
     return { ok: true, message: '', community: { preview: file.preview, digest: file.digest } }
   })
+}
+
+/**
+ * The file the system opened with Lucium (shell/community-open.ts keeps its path): read exactly as a dropped one is, and answered with its path, so that the sheet
+ * can ask for the import. Nothing waits: no reply to give, no sentence. The file is never switched on by being opened: only the sheet's switch does that.
+ */
+export async function takeOpenedCommunityFile(env: ShareEnvironment): Promise<ShareReply> {
+  const path = env.takeOpenedFile?.() ?? null
+  if (path === null) return { ok: false, message: '', cancelled: true }
+  return { ...(await readCommunityBoostFromPath(env, path)), openedPath: path }
 }
 
 /**
@@ -372,6 +384,8 @@ export function runBoostShareRequest(env: ShareEnvironment, request: BoostShareR
       return importBoostFromClipboard(env)
     case 'read-community-file':
       return readCommunityBoostFromPath(env, request.path)
+    case 'take-opened-file':
+      return takeOpenedCommunityFile(env)
     case 'import-community-file':
       return importCommunityBoostFromPath(env, request.path, request.digest, request.activate)
     case 'export-file':

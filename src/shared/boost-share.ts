@@ -722,6 +722,37 @@ export function isCommunityFilePath(path: unknown): path is string {
 }
 
 /**
+ * Whether a path the system hands over (the Finder, a double-click, a command line) is one of a Tweak file to offer: `isCommunityFilePath`, and not on a network
+ * share (`\\\\server\\share` or `//server/share`): a file one did not choose in this window is not read from another computer.
+ */
+export function isOpenedCommunityPath(path: unknown): path is string {
+  return isCommunityFilePath(path) && !path.startsWith('\\\\') && !path.startsWith('//')
+}
+
+/**
+ * The first Tweak file of a command line (the first launch, or the second one handed to the running Lucium), as a path: an absolute path, or the
+ * `file:` address a desktop entry with `%U` may give. `null` when there is none. A web address, a switch or any other file is not one.
+ */
+export function communityFileFromArgv(argv: readonly string[]): string | null {
+  for (const arg of argv) {
+    if (isOpenedCommunityPath(arg)) return arg
+    if (!/^file:\/\//i.test(arg) || !URL.canParse(arg)) continue
+    const { host, pathname } = new URL(arg)
+    if (host !== '') continue
+    let path: string
+    try {
+      path = decodeURIComponent(pathname)
+    } catch {
+      // An address that cannot be decoded is not a path: the next argument may be one.
+      continue
+    }
+    const candidate = /^\/[A-Za-z]:\//.test(path) ? path.slice(1) : path
+    if (isOpenedCommunityPath(candidate)) return candidate
+  }
+  return null
+}
+
+/**
  * The buttons that share a Tweak. `import-file` and `import-link` bring one in (a file chosen in a dialog, or the clipboard), `export-file`
  * and `copy-link` send one out, `export-all` sends all the Tweaks out in one file (`import-file` reads that file too). The two `community` kinds bring in a
  * file of the community that the person dropped, in two steps: `read-community-file` returns what the file holds (the path only: the shell reads it, within its limits,
@@ -733,6 +764,8 @@ export type BoostShareRequest =
   | { kind: 'import-link' }
   | { kind: 'read-community-file'; path: string }
   | { kind: 'import-community-file'; path: string; digest: string; activate: boolean }
+  /** The file the system opened with Lucium (a double-click, « Ouvrir avec »), if one waits: the shell keeps its path and answers as `read-community-file` does, with the path. */
+  | { kind: 'take-opened-file' }
   | { kind: 'export-file'; boostId: string }
   | { kind: 'copy-link'; boostId: string }
   | { kind: 'export-all' }
@@ -747,13 +780,15 @@ export interface ShareReply {
   shown?: boolean
   /** The answer to `read-community-file`: what the file holds, to be shown in the import sheet. Nothing is installed yet. */
   community?: CommunityRead
+  /** The path of the file the system opened with Lucium, in the answer to `take-opened-file` (the interface sends it back to import it, as for a dropped file). */
+  openedPath?: string
 }
 
-/** Reads a request from the interface; anything that is not exactly one of the seven is refused. */
+/** Reads a request from the interface; anything that is not exactly one of the eight is refused. */
 export function parseBoostShareRequest(raw: unknown): BoostShareRequest | null {
   if (!isRecord(raw)) return null
   const keys = Object.keys(raw)
-  if (raw['kind'] === 'import-file' || raw['kind'] === 'import-link' || raw['kind'] === 'export-all') return keys.length === 1 ? { kind: raw['kind'] } : null
+  if (raw['kind'] === 'import-file' || raw['kind'] === 'import-link' || raw['kind'] === 'export-all' || raw['kind'] === 'take-opened-file') return keys.length === 1 ? { kind: raw['kind'] } : null
   // A file dropped in the settings or opened by a double click: the path comes from the interface, so it is checked here and again by the shell.
   if (raw['kind'] === 'read-community-file') return keys.length === 2 && isCommunityFilePath(raw['path']) ? { kind: 'read-community-file', path: raw['path'] } : null
   if (raw['kind'] === 'import-community-file') {

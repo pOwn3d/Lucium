@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY_URL } from '@shared/about'
+import { isOpenedCommunityPath } from '@shared/boost-share'
 import { localFileUrl } from '@shared/local-documents'
 import { WINDOWS_DEFAULT_APPS_URL, WINDOWS_URL_PROGID } from '@shared/default-browser'
 import { posix } from '../windows.test-support'
@@ -437,7 +438,7 @@ describe('the desktop entry of the Linux packages', () => {
 
   it('declares the web, the commands by address and the files macOS declares', () => {
     expect(types.toSorted()).toEqual([
-      'application/pdf', 'application/xhtml+xml', 'image/gif', 'image/jpeg', 'image/png', 'image/svg+xml', 'image/webp', 'text/html',
+      'application/pdf', 'application/x-lucium-boost', 'application/xhtml+xml', 'image/gif', 'image/jpeg', 'image/png', 'image/svg+xml', 'image/webp', 'text/html',
       'x-scheme-handler/http', 'x-scheme-handler/https', 'x-scheme-handler/lucium'
     ])
   })
@@ -501,7 +502,9 @@ describe('build/installer.nsh', () => {
   const FILES: Readonly<Record<string, readonly string[]>> = {
     LuciumHTML: ['htm', 'html', 'xhtml', 'xht'],
     LuciumPDF: ['pdf'],
-    LuciumImage: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
+    LuciumImage: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'],
+    // The Tweak files: opened by the import sheet of the settings, not by a tab (see the test of their own below).
+    LuciumTweak: ['lucium-boost']
   }
 
   it('offers Lucium for the HTML, PDF and picture files a tab shows, with the path after "--"', () => {
@@ -512,7 +515,8 @@ describe('build/installer.nsh', () => {
         expect(install, extension).toContain(`"Software\\Classes\\.${extension}\\OpenWithProgids" "${progId}" ""`)
         expect(install, extension).toContain(`Capabilities\\FileAssociations" ".${extension}" "${progId}"`)
         // What Explorer would hand over is a path Lucium opens.
-        expect(localFileUrl(`C:\\Users\\jane\\a.${extension}`), extension).not.toBeNull()
+        if (progId !== 'LuciumTweak') expect(localFileUrl(`C:\\Users\\jane\\a.${extension}`), extension).not.toBeNull()
+        else expect(isOpenedCommunityPath(`C:\\Users\\jane\\a.${extension}`), extension).toBe(true)
       }
     }
     expect(install.match(/\\OpenWithProgids"/g)).toHaveLength(Object.values(FILES).flat().length)
@@ -590,5 +594,17 @@ describe('the address of the repository', () => {
       }
     }
     expect(found).toBeGreaterThanOrEqual(10)
+  })
+})
+
+// The Tweak file (`.lucium-boost`) on Linux: the .deb and the .rpm install the definition of its type, which the desktop entry names.
+describe('the Tweak file type of the Linux packages', () => {
+  const xml = read('build/linux/lucium-boost.xml')
+  const config = code(read('electron-builder.yml'))
+
+  it('is defined by a mime file that both packages install under /usr/share/mime/packages', () => {
+    expect(xml).toContain('<mime-type type="application/x-lucium-boost">')
+    expect(xml).toContain('<glob pattern="*.lucium-boost"/>')
+    expect(config.match(/- build\/linux\/lucium-boost\.xml=\/usr\/share\/mime\/packages\/lucium-boost\.xml/g)).toHaveLength(2)
   })
 })

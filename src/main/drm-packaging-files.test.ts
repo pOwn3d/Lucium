@@ -438,14 +438,23 @@ describe('the document types of the application (electron-builder.yml)', () => {
     }))
 
   it('declares the web pages, the PDF documents and the pictures a tab shows', () => {
-    expect(types.map((type) => type.name)).toEqual(['HTML document', 'PDF document', 'Image'])
+    expect(types.map((type) => type.name)).toEqual(['HTML document', 'PDF document', 'Image', 'Lucium Tweak'])
     expect(types.find((type) => type.name === 'PDF document')?.contentTypes).toEqual(['com.adobe.pdf'])
     expect(types.find((type) => type.name === 'Image')?.contentTypes).toEqual(['public.png', 'public.jpeg', 'com.compuserve.gif', 'org.webmproject.webp', 'public.svg-image'])
     for (const type of types) expect(type.role, type.name).toBe('Viewer')
   })
 
   it('never makes Lucium the default application for a PDF or a picture: only the web pages, which a browser is for, are not at the Alternate rank', () => {
-    for (const type of types.filter((one) => one.name !== 'HTML document')) expect(type.rank, type.name).toBe('Alternate')
+    for (const type of types.filter((one) => one.name !== 'HTML document' && one.name !== 'Lucium Tweak')) expect(type.rank, type.name).toBe('Alternate')
+  })
+
+  // The file of a Tweak shared by someone (main/shell/community-open.ts): Lucium defines its type and owns it, so that a double-click opens the import sheet.
+  it('owns the type of the Tweak file, which it exports, by its extension', () => {
+    const tweak = types.find((type) => type.name === 'Lucium Tweak')
+    expect(tweak?.rank).toBe('Owner')
+    expect(tweak?.contentTypes).toEqual(['app.lucium.boost'])
+    expect(config).toMatch(/CFBundleTypeExtensions: \[lucium-boost\]/)
+    expect(config).toMatch(/UTExportedTypeDeclarations:\n {6}- UTTypeIdentifier: app\.lucium\.boost\n(?: {8}.*\n)*? {10}public\.filename-extension: \[lucium-boost\]/)
   })
 })
 

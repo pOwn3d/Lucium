@@ -10,6 +10,7 @@ import { isWideHost } from './boost-host'
 import { readBoundedText } from './bounded-file'
 import { BOOST_EXTENSION, THEME_EXTENSION, type ExportChoice, type ImportChoice, type ShareEnvironment } from './boost-share'
 import { t, tp } from '@shared/i18n'
+import { openedCommunityFile } from './community-open'
 
 /**
  * The share buttons' view of a window: its state and toasts, the system clipboard and dialogs (as sheets of the window, so that a Tweak is
@@ -29,6 +30,7 @@ export function shareEnvironment(browser: Browser, store: StateStore, win: Brows
     lockedSpaces: () => getLockService()?.lockedSpaces() ?? [],
     newId: () => randomUUID(),
     isWideHost,
+    takeOpenedFile: () => openedCommunityFile.take(),
     async chooseOpenFile(title) {
       const picked = await dialog.showOpenDialog(win, { title, defaultPath: app.getPath('downloads'), properties: ['openFile'], filters: [...json(t('share-environment.retouche-ou-theme-lucium'), [BOOST_EXTENSION, THEME_EXTENSION, 'json']), { name: t('feature.tous-les-fichiers'), extensions: ['*'] }] })
       return picked.canceled ? null : (picked.filePaths[0] ?? null)

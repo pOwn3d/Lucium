@@ -167,3 +167,37 @@ describe('the first launch, with --private-window', () => {
     expect(first(['electron', '.'], true, false)).toMatchObject({ done: false, opened: [] })
   })
 })
+
+// A Tweak file handed over by a second launch (a double-click on Windows, « Ouvrir avec » on Linux) opens the import sheet, not a new window and not a tab.
+describe('a second launch with a Tweak file', () => {
+  const run = (argv: string[], over: Partial<Parameters<typeof handleSecondLaunch>[1]> = {}) => {
+    const calls: string[] = []
+    handleSecondLaunch(argv, {
+      openLink: (url) => void calls.push(`link ${url}`),
+      openCommunityFile: (path) => void calls.push(`file ${path}`),
+      isAppLocked: () => false,
+      newWindow: () => void calls.push('window'),
+      focusMain: () => void calls.push('focus'),
+      windowSwitchesAllowed: () => false,
+      openLaunchWindow: () => {},
+      ...over
+    })
+    return calls
+  }
+
+  it('hands the file to the import sheet and opens no window of its own', () => {
+    expect(run(['Lucium.exe', '--', 'C:\\Users\\a\\calme.lucium-boost'])).toEqual(['file C:\\Users\\a\\calme.lucium-boost', 'focus'])
+  })
+
+  it('opens no tab for it: the file is not a page', () => {
+    expect(run(['lucium', '/home/a/calme.lucium-boost']).some((call) => call.startsWith('link'))).toBe(false)
+  })
+
+  it('still opens a window when the launch holds neither an address nor a Tweak file', () => {
+    expect(run(['lucium'])).toEqual(['window'])
+  })
+
+  it('hands nothing over for a file that is not a Tweak file', () => {
+    expect(run(['lucium', '/home/a/calme.exe'])).toEqual(['window'])
+  })
+})
