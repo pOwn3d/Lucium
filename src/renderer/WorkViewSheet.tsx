@@ -228,13 +228,13 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
                     value={site.text}
                     onChange={(e) => change(withSites(current, current.sites.map((each, i) => (i === at ? { ...each, text: e.target.value } : each))))}
                   />
-                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.monter-le-site', { n: at + 1 })} disabled={at === 0} onClick={() => move(at, -1)}>
+                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.monter-le-site', { n: at + 1 })} title={t('work-view.monter-le-site', { n: at + 1 })} disabled={at === 0} onClick={() => move(at, -1)}>
                     ↑
                   </button>
-                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.descendre-le-site', { n: at + 1 })} disabled={at === count - 1} onClick={() => move(at, 1)}>
+                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.descendre-le-site', { n: at + 1 })} title={t('work-view.descendre-le-site', { n: at + 1 })} disabled={at === count - 1} onClick={() => move(at, 1)}>
                     ↓
                   </button>
-                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.retirer-le-site', { n: at + 1 })} disabled={count <= WORK_VIEW_PANES_MIN} onClick={() => change(withSites(current, current.sites.filter((_, i) => i !== at)))}>
+                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.retirer-le-site', { n: at + 1 })} title={t('work-view.retirer-le-site', { n: at + 1 })} disabled={count <= WORK_VIEW_PANES_MIN} onClick={() => change(withSites(current, current.sites.filter((_, i) => i !== at)))}>
                     ✕
                   </button>
                 </li>

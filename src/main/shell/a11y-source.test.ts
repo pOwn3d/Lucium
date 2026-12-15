@@ -307,6 +307,37 @@ describe('the name and the tooltip of an icon button', () => {
     return problems
   }
 
+  /**
+   * The icon buttons of a source that have a name and no tooltip (SPEC § 16: « un `aria-label` et une info-bulle identiques »). A tooltip is a `title`, a `data-tip`
+   * (the capsule of the foot of the sidebar), the capsule of the shell given by a spread (`{...tipProps(…)}`, `{...tip(…)}`), or the name that a tile of the sidebar
+   * draws itself on the pointer and the focus (`favorite-name`). A switch carries its label beside it, and a button whose props are spread is judged by the engine test.
+   */
+  function withoutTooltip(file: string, source: string): string[] {
+    const problems: string[] = []
+    for (const tag of tagsOf(withoutComments(source), ['button'])) {
+      if (hasLabelInside(tag.children) || !hasAttribute(tag, 'aria-label') || /role=["']switch["']/.test(tag.attributes)) continue
+      const spreadsOther = [...tag.attributes.matchAll(/\{\s*\.\.\.(\w+)/g)].some((found) => !['tipProps', 'tip'].includes(found[1]!))
+      if (spreadsOther || hasAttribute(tag, 'title', 'data-tip') || /\{\s*\.\.\.(?:tipProps|tip)\(/.test(tag.attributes) || /className="favorite-name"/.test(tag.children)) continue
+      problems.push(`${file}:${tag.line} has an aria-label and no tooltip`)
+    }
+    return problems
+  }
+
+  it('gives every icon button a tooltip as well as a name', () => {
+    expect(sources().flatMap(([name, source]) => withoutTooltip(name, source))).toEqual([])
+  })
+
+  it('refuses an icon button with a name and no tooltip, and accepts each way of drawing one', () => {
+    expect(withoutTooltip('A.tsx', `<button aria-label={t('a.b')} onClick={go}>✕</button>`)).toEqual(['A.tsx:1 has an aria-label and no tooltip'])
+    expect(withoutTooltip('B.tsx', `<button aria-label={t('a.b')} title={t('a.b')}>✕</button>`)).toEqual([])
+    expect(withoutTooltip('C.tsx', `<button aria-label={t('a.b')} data-tip={t('a.b')}><i /></button>`)).toEqual([])
+    expect(withoutTooltip('D.tsx', `<button aria-label={t('a.b')} {...tipProps(t('a.b'))}><i /></button>`)).toEqual([])
+    expect(withoutTooltip('E.tsx', `<button aria-label={t('a.b')}><i /><span className="favorite-name" aria-hidden="true">{name}</span></button>`)).toEqual([])
+    expect(withoutTooltip('F.tsx', `<button role="switch" aria-label={label} aria-checked={on} />`)).toEqual([])
+    expect(withoutTooltip('G.tsx', `<button aria-label={t('a.b')}>Texte</button>`)).toEqual([])
+    expect(withoutTooltip('H.tsx', `<button aria-label={t('a.b')} {...props}><i /></button>`)).toEqual([])
+  })
+
   it('builds the tooltip of every icon button on its name, whatever the name is made of', () => {
     expect(sources().flatMap(([name, source]) => writtenApart(name, source))).toEqual([])
   })

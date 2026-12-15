@@ -60,7 +60,7 @@ describe('the list', () => {
     expect(markup.match(/<article/g)).toHaveLength(3)
     expect(markup).toContain('class="xp-grid"')
     expect(markup).toContain('placeholder="Rechercher dans les extensions"')
-    expect(markup).toMatch(/aria-label="Menu principal" aria-expanded="false"/)
+    expect(markup).toMatch(/aria-label="Menu principal" title="Menu principal" aria-expanded="false"/)
     expect(markup).toMatch(/<nav[^>]*hidden=""[^>]*>.*Mes extensions.*Raccourcis clavier.*Chrome Web Store.*Réglages des extensions…/)
     for (const name of ['Sonde API', 'Lecteur de flux', 'Dictionnaire']) expect(markup).toContain(frenchSpaces(`aria-label="Activer « ${name} »"`))
     expect(markup.match(/>Détails</g)).toHaveLength(3)

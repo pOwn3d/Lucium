@@ -151,7 +151,7 @@ function MainMenu({ view, webStore }: { view: ExtensionsTarget['view']; webStore
         }
       }}
     >
-      <button ref={button} className="tk-btn quiet xp-icon" aria-label={t('extpage.menu-principal')} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <button ref={button} className="tk-btn quiet xp-icon" aria-label={t('extpage.menu-principal')} title={t('extpage.menu-principal')} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <MenuGlyph />
       </button>
       <nav ref={nav} id={id} className="xp-pop" hidden={!open} aria-label={t('extpage.menu-principal')}>

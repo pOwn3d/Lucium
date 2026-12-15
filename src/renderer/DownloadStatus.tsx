@@ -136,7 +136,7 @@ export function DownloadBubble({ view, canResume, onOpen, onReveal, onResume, on
           <b>{view.title}</b>
           <small>{view.detail}</small>
         </span>
-        <button type="button" className="dl-x" aria-label={`${t('templates.fermer')} (${t('download-status.echap')})`} onClick={onClose}>
+        <button type="button" className="dl-x" aria-label={`${t('templates.fermer')} (${t('download-status.echap')})`} title={`${t('templates.fermer')} (${t('download-status.echap')})`} onClick={onClose}>
           <CloseGlyph />
         </button>
       </div>

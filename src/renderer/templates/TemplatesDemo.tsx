@@ -73,7 +73,7 @@ export function DemoList({ hue }: { hue?: number }) {
                 meta={item.when}
                 onOpen={noop}
                 actions={
-                  <button type="button" className="tk-btn quiet icon" aria-label={`Oublier ${item.title}`} onClick={() => undo.remove(item.id, 'Page oubliée', noop)}>
+                  <button type="button" className="tk-btn quiet icon" aria-label={`Oublier ${item.title}`} title={`Oublier ${item.title}`} onClick={() => undo.remove(item.id, 'Page oubliée', noop)}>
                     <TrashGlyph />
                   </button>
                 }

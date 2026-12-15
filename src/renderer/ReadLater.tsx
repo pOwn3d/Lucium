@@ -231,6 +231,7 @@ export function ReadLater() {
             data-action="fold"
             aria-expanded={!folded}
             aria-label={folded ? t('read-later.deplier-name', { name: folder.name }) : t('read-later.replier-name', { name: folder.name })}
+            title={folded ? t('read-later.deplier-name', { name: folder.name }) : t('read-later.replier-name', { name: folder.name })}
             onClick={() => void act.dispatch({ type: 'readlater-folder/collapse', id: folder.id, collapsed: !folded })}
           >
             <Icon name={folded ? 'chevron-right' : 'chevron'} />

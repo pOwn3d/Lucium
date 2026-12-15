@@ -759,7 +759,7 @@ export function CommandBar({ mode, initial, little }: { mode: CommandBarMode; in
         {scope && (
           <span className="scope-pill" title={t('cmd.retour-arriere-pour-retirer-la-recherche')}>
             {scope.name}
-            <button aria-label={t('cmd.retirer-la-recherche-dans-ce-site')} onClick={() => setScope(null)}>
+            <button aria-label={t('cmd.retirer-la-recherche-dans-ce-site')} title={t('cmd.retirer-la-recherche-dans-ce-site')} onClick={() => setScope(null)}>
               ✕
             </button>
           </span>

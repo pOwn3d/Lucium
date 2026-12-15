@@ -196,7 +196,7 @@ function SpaceSheet({ state }: { state: SidebarState }) {
         </div>
         <div className="sc-emoji" role="group" aria-labelledby="sc-icon-label">
           {draft.icon.kind === 'letter' && (
-            <button type="button" aria-pressed="true" aria-label={cleanIconLetter(draft.icon.letter) ?? ''} onClick={() => setView('icon')}>
+            <button type="button" aria-pressed="true" aria-label={cleanIconLetter(draft.icon.letter) ?? ''} title={cleanIconLetter(draft.icon.letter) ?? ''} onClick={() => setView('icon')}>
               <SpaceMark space={iconMark} className="header" />
             </button>
           )}
