@@ -5385,6 +5385,8 @@ export const es: Record<MessageKey, string> = {
   'theme-colors.vert': 'Verde',
   'theme-editor.ajouter-une-couleur': 'Añadir un color',
   'theme-editor.cette-page-ne-declare-pas-de-couleur': 'Esta página no declara ningún color.',
+  'theme-editor.ce-texte-manque-de-contraste': 'Este texto no tiene suficiente contraste.',
+  'theme-editor.corriger-le-contraste': 'Corregir',
   'theme-editor.l-action-n-a-pas-abouti': 'La acción no se completó. Inténtalo de nuevo.',
   'theme-editor.code-du-theme': 'Código del tema',
   'theme-editor.coller-un-code-de-theme': 'Pegar un código de tema',

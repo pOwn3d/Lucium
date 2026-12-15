@@ -6,8 +6,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { t } from '@shared/i18n'
 import { radioGroupKeys } from './radio-keys'
-import { HARMONIES, LIGHTNESS_RANGE, MAX_THEME_COLORS, OVERLAYS, cleanTheme, colorAtPadPoint, hexToHsl, hslToHex, padPointOf, themeHue, withColorAt, withColorCount, withHarmony, type Appearance, type Harmony, type Overlay, type SpaceTheme } from '@shared/theme'
+import { HARMONIES, LIGHTNESS_RANGE, MAX_THEME_COLORS, OVERLAYS, cleanTheme, colorAtPadPoint, hexToHsl, hslToHex, padPointOf, resolveAppearance, themeHue, withColorAt, withColorCount, withHarmony, type Appearance, type Harmony, type Overlay, type SpaceTheme } from '@shared/theme'
 import { encodeThemeCode, parseThemeCode } from '@shared/theme-code'
+import { spaceTextContrast } from '@shared/theme-roles'
 import { NAMED_COLORS } from '@shared/theme-colors'
 import { hueOfTheme, huePatch, noisePatch, overlayPatch } from '@shared/theme-controls'
 import { currentChoice, flatChoices, previewedTheme, themeGroups, type ThemeChoice } from '@shared/theme-list'
@@ -268,6 +269,8 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
   const canEditSelected = free || index === 0
   const themeCode = encodeThemeCode(theme)
   const primary = theme.baseColors[0]?.toLowerCase()
+  // The colour of the space (the first one) is drawn as text and icons on its own tint: § 15.2 says so under the colour and offers the nearest that reads.
+  const textContrast = spaceTextContrast(theme.baseColors[0]!, resolveAppearance(theme, systemDark))
 
   // A request the main process did not answer (it threw, or the channel failed): said in the line of the panel, with the cause in the console.
   // Without this the button would do nothing and say nothing.
@@ -437,6 +440,14 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
           <button key={named.id} type="button" className="tp-swatch" style={{ '--c': named.hex } as CSSProperties} title={named.name()} aria-label={named.name()} aria-pressed={primary === named.hex} onClick={() => moveColor(0, named.hex)} />
         ))}
       </div>
+      {!textContrast.ok && (
+        <p className="tp-note warning" role="status">
+          {t('theme-editor.ce-texte-manque-de-contraste')}{' '}
+          <button type="button" className="tk-btn" onClick={() => moveColor(0, textContrast.fixed)}>
+            {t('theme-editor.corriger-le-contraste')}
+          </button>
+        </p>
+      )}
 
       <div className="tp-sliders">
         <label>

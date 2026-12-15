@@ -303,3 +303,22 @@ export function spaceColorVars(theme: SpaceTheme, appearance: Scheme): Record<st
 
 /** The roles a window reads for a theme: the repaired ones of a ready theme, else the default ones of the stylesheet (what `:root` gives it). */
 export const rolesOfTheme = (theme: SpaceTheme, appearance: Scheme): ThemeRoles => (readyThemeOf(theme) ? themeRoles(theme, appearance).roles : DEFAULT_ROLES[appearance])
+
+// ---------- the colour of a space as text (§ 15.2) ----------
+
+/**
+ * Whether the colour of a space reads as text on its own tint (the ground `espace` it is drawn on), and the nearest colour that does: the walk of
+ * `adjustSpace` (same hue and saturation, lightness a hundredth at a time, darker on the light scheme, lighter on the dark one), at 4.5:1. The tint
+ * follows the colour, so it is worked out again at each step. A colour that passes comes back as it is; the saved format of a theme is not touched.
+ */
+export function spaceTextContrast(color: string, scheme: Scheme): { ok: boolean; ratio: number; fixed: string } {
+  const ratioOf = (candidate: string): number => contrastRatio(candidate, mix(SPACE_BASE[scheme], candidate, SPACE_TINT[scheme]))
+  const ratio = ratioOf(color)
+  if (ratio >= AA_TEXT) return { ok: true, ratio, fixed: color }
+  const { h, s, l: start } = hexToHsl(color)
+  let fixed = color
+  for (let i = 1; i <= STEPS && ratioOf(fixed) < AA_TEXT; i++) {
+    fixed = hslToHex({ h, s, l: clamp(start + (scheme === 'light' ? -STEP : STEP) * i, 0, 1) })
+  }
+  return { ok: false, ratio, fixed }
+}

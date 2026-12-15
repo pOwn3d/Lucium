@@ -5395,6 +5395,8 @@ export const fr = {
   'theme-colors.vert': 'Vert',
   'theme-editor.ajouter-une-couleur': 'Ajouter une couleur',
   'theme-editor.cette-page-ne-declare-pas-de-couleur': 'Cette page ne déclare pas de couleur.',
+  'theme-editor.ce-texte-manque-de-contraste': 'Ce texte manque de contraste.',
+  'theme-editor.corriger-le-contraste': 'Corriger',
   'theme-editor.l-action-n-a-pas-abouti': 'L’action n’a pas abouti. Réessayez.',
   'theme-editor.code-du-theme': 'Code du thème',
   'theme-editor.coller-un-code-de-theme': 'Coller un code de thème',

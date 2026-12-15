@@ -9,7 +9,7 @@ import { contrastRatio } from './contrast'
 import { tokenValues, type Scheme } from './design-tokens'
 import { defaultTheme, hexToHsl, hexToRgb, luminance } from './theme'
 import { READY_THEMES } from './theme-presets'
-import { DEFAULT_ROLES, ROLE_NAMES, ROLE_PAIRS, SHARED_NAMES, SPACE_TOKEN_NAMES, adjustUntil, deriveRoles, fixRoles, readyThemeRoleVars, rolesOfTheme, roleFailures, roleVars, spaceColorVars, spaceTokens, themeRoles, type RoleName } from './theme-roles'
+import { DEFAULT_ROLES, ROLE_NAMES, ROLE_PAIRS, SHARED_NAMES, SPACE_TOKEN_NAMES, adjustUntil, deriveRoles, fixRoles, readyThemeRoleVars, rolesOfTheme, roleFailures, roleVars, spaceColorVars, spaceTextContrast, spaceTokens, themeRoles, type RoleName } from './theme-roles'
 
 const SCHEMES: readonly Scheme[] = ['light', 'dark']
 const values = (scheme: Scheme, scopes: string[] = ['.lu']) => tokenValues([tokensCss, uiTokensCss], { scheme, hue: 250, scopes })
@@ -209,5 +209,22 @@ describe('roleVars', () => {
     expect(Object.keys(vars).sort()).toEqual(ROLE_NAMES.map((name) => (SHARED_NAMES.includes(name) ? `--theme-${name}` : `--${name}`)).sort())
     expect(vars['--theme-accent']).toBe(DEFAULT_ROLES.light.accent)
     expect(vars['--texte']).toBe(DEFAULT_ROLES.light.texte)
+  })
+})
+
+describe('spaceTextContrast', () => {
+  it('leaves a colour that reads as it is', () => {
+    expect(spaceTextContrast('#1b1a24', 'light')).toMatchObject({ ok: true, fixed: '#1b1a24' })
+    expect(spaceTextContrast('#f2f2f6', 'dark')).toMatchObject({ ok: true, fixed: '#f2f2f6' })
+  })
+
+  it.each([['light', '#f2e46b'], ['dark', '#2a3b8f']] as const)('brings a colour too weak in the %s scheme to 4.5:1', (scheme, color) => {
+    const weak = spaceTextContrast(color, scheme)
+    expect(weak.ok).toBe(false)
+    expect(weak.ratio).toBeLessThan(4.5)
+    const fixed = spaceTextContrast(weak.fixed, scheme)
+    expect(fixed.ok).toBe(true)
+    expect(fixed.ratio).toBeGreaterThanOrEqual(4.5)
+    expect(fixed.fixed).toBe(weak.fixed)
   })
 })
