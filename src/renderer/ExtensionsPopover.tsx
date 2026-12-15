@@ -111,7 +111,6 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
       ) : (
         <ul className="xm-list" aria-label={t('toolbar.extensions')} onKeyDown={onListKey}>
           {rows.map((row, index) => {
-            const pinLabel = row.pinned ? t('extmenu.unpin') : t('extmenu.pin')
             const roving = index === current ? 0 : -1
             return (
               <li key={row.id} className={row.enabled ? 'xm-row' : 'xm-row off'} data-row={index} data-extension={row.id} data-pinned={row.pinned ? 'true' : 'false'}>
@@ -124,7 +123,7 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
                   tabIndex={roving}
                   aria-disabled={row.enabled ? undefined : true}
                   aria-label={row.enabled ? row.name : t('extmenu.off-named', { name: row.name })}
-                  title={row.enabled ? row.name : t('extmenu.off-named', { name: row.name })}
+                  title={row.enabled ? undefined : t('extmenu.off-named', { name: row.name })}
                   onFocus={() => setStop(index)}
                   onClick={() => open(row)}
                 >
@@ -141,7 +140,7 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
                     tabIndex={roving}
                     aria-pressed={row.pinned}
                     aria-label={t('extmenu.pin-named', { name: row.name })}
-                    title={pinLabel}
+                    title={t('extmenu.pin-named', { name: row.name })}
                     onFocus={() => setStop(index)}
                     onClick={() => pin(row)}
                   >

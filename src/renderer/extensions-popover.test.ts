@@ -88,12 +88,12 @@ describe('the rows', () => {
 })
 
 describe('the pin', () => {
-  it('is pressed for a pinned icon, with the tooltip « Désépingler », and not pressed for an unpinned one, with « Épingler »', async () => {
+  it('is pressed for a pinned icon, and not pressed for an unpinned one, both with the tooltip of their name', async () => {
     const { container } = await popover([ALPHA, BETA], { unpinnedExtensions: [B] })
     expect(pin(container, A).getAttribute('aria-pressed')).toBe('true')
-    expect(pin(container, A).title).toBe(t('extmenu.unpin'))
+    expect(pin(container, A).title).toBe(t('extmenu.pin-named', { name: 'Alpha' }))
     expect(pin(container, B).getAttribute('aria-pressed')).toBe('false')
-    expect(pin(container, B).title).toBe(t('extmenu.pin'))
+    expect(pin(container, B).title).toBe(t('extmenu.pin-named', { name: 'Beta' }))
     // The name of the button says what it pins; its state is aria-pressed, not a second wording.
     expect(pin(container, B).getAttribute('aria-label')).toBe(t('extmenu.pin-named', { name: 'Beta' }))
   })
