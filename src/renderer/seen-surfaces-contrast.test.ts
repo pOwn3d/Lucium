@@ -400,7 +400,7 @@ describe('what is written on the background of a space, whatever colour the spac
   })
 
   it('gives the mini window the inks of the space only when it draws the gradient of one', () => {
-    expect(littleCss).toMatch(/\.la \{[^}]*--la-host: var\(--fixed-9a98a4\)/)
+    expect(littleCss).toMatch(/\.la \{[^}]*--la-host: var\(--fixed-a8a6b2\)/)
     expect(declared(outsideMedia(littleCss), '.la.themed', '--la-host')).toBe('var(--text-on-tile-2)')
     // With « Increase contrast » the address and the glyphs are the text of the space itself.
     expect(declared(littleCss, '.la.themed', '--la-host')).toBe('var(--text-on-space)')
