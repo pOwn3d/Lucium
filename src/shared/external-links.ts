@@ -50,20 +50,43 @@ export function externalLinkOf(url: unknown): string | null {
   if (!(EXTERNAL_SCHEMES as readonly string[]).includes(parsed.protocol)) return null
   // `mailto:` and `tel:` have no host: something that has one (`mailto://host/…`) is not what those links look like.
   if (parsed.host !== '' || parsed.username !== '') return null
+  if (parsed.protocol === 'mailto:') parsed.search = withoutAttachments(parsed.search)
   return parsed.href
+}
+
+/** The header fields of a `mailto:` some mail clients read as a file of this Mac to attach (`attach`, `attachment`): a link of a page names none. */
+const MAILTO_FILE_FIELDS: ReadonlySet<string> = new Set(['attach', 'attachment'])
+
+/** The query of a `mailto:` link without the fields that attach a file, however their name is spelled (case, percent-encoding); the rest is kept as it is. */
+function withoutAttachments(search: string): string {
+  const kept = search
+    .slice(1)
+    .split('&')
+    .filter((field) => {
+      if (field === '') return false
+      const name = field.split('=')[0] ?? ''
+      let decoded = name
+      try {
+        decoded = decodeURIComponent(name)
+      } catch {
+        // A name with a malformed escape is not one a client reads as a field name: kept as written, and judged as written.
+      }
+      return !MAILTO_FILE_FIELDS.has(decoded.trim().toLowerCase())
+    })
+  return kept.length > 0 ? `?${kept.join('&')}` : ''
 }
 
 /**
  * The schemes a page never hands to another application, question or not. What the browser itself reads or refuses (the web, a file, a
  * script, the pages of the browser and of its extensions, Lucium's own links); what Chromium refuses to pass on for what the application
  * behind it does with an address (`afp`, `disk`, `hcp`, `ms-help`, `nntp`, `shell`, `vbscript`…); and what mounts a volume, opens a remote
- * session or installs something on a Mac (`smb`, `nfs`, `cifs`, `ssh`, `telnet`, `vnc`, `itms-services`). The panes of System Settings and
+ * session or installs something on a Mac (`smb`, `nfs`, `cifs`, `ssh`, `telnet`, `vnc`, `itms-services`, and `ms-appinstaller`, the MSIX installer of Windows that Microsoft turned off by default in 2023 after it was used to spread malware). The panes of System Settings and
  * the other `x-apple…` schemes are refused by their prefix.
  */
 const NEVER_APP_SCHEMES: ReadonlySet<string> = new Set([
   ...['http:', 'https:', 'ws:', 'wss:', 'ftp:', 'file:', 'filesystem:', 'blob:', 'data:', 'javascript:', 'about:', 'view-source:'],
   ...['chrome:', 'chrome-extension:', 'chrome-untrusted:', 'chrome-search:', 'chrome-error:', 'devtools:', 'lucium:', 'lucium-error:', 'lucium-stand-in:', 'lucium-ui:'],
-  ...['afp:', 'disk:', 'disks:', 'hcp:', 'ie.http:', 'mk:', 'ms-help:', 'ms-msdt:', 'search-ms:', 'nntp:', 'popup:', 'res:', 'shell:', 'vbscript:', 'vnd.ms.radio:'],
+  ...['afp:', 'disk:', 'disks:', 'hcp:', 'ie.http:', 'mk:', 'ms-help:', 'ms-msdt:', 'ms-appinstaller:', 'search-ms:', 'nntp:', 'popup:', 'res:', 'shell:', 'vbscript:', 'vnd.ms.radio:'],
   ...['smb:', 'nfs:', 'cifs:', 'ssh:', 'sftp:', 'telnet:', 'vnc:', 'itms-services:', 'x-man-page:']
 ])
 
