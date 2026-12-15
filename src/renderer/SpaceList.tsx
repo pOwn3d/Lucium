@@ -5,9 +5,12 @@ import type { PlusAnchor } from '@shared/plus-menu'
 import { stepSpaceMenu } from '@shared/space-menu'
 import { spaceListPlacement } from '@shared/space-bar'
 import { themeHue } from '@shared/theme'
+import { spaceIconKind } from '@shared/space-icon'
 import { t } from '@shared/i18n'
 import { api, useSnapshot } from './api'
 import { Icon } from './ui/Icon'
+import { SpaceMark } from './SpaceMark'
+import './space-image.css'
 import './space-menu.css'
 
 /** The narrowest the card is drawn (a longer name widens it). It keeps the look of the menu of a space (space-menu.css). */
@@ -15,7 +18,7 @@ const LIST_WIDTH = 236
 
 /**
  * The list of the spaces (SPEC § 5.5), hung from the name of the space in the foot of the sidebar, from its counter or from its tile in the icons-only bar:
- * a dot of the colour of each space, its name, its shortcut, a check on the one on screen; then « Nouvel espace… » and « Gérer les espaces… ». It opens
+ * the icon of each space (emoji, letters or picture) and its name, then a dot of its colour (a space with no icon keeps the dot alone, before its name), its shortcut, a check on the one on screen; then « Nouvel espace… » and « Gérer les espaces… ». It opens
  * above its button, towards the page. The arrows, Home and End move between the rows, Return takes one, Escape closes it (the host closes it on a click outside).
  */
 export function SpaceList({ anchor }: { anchor: PlusAnchor }) {
@@ -70,11 +73,15 @@ export function SpaceList({ anchor }: { anchor: PlusAnchor }) {
       {spaces.map((space, n) => {
         const shortcut = n < 9 ? effectiveAccelerator(`space${n + 1}`, state.settings.keyBindings, platform) : undefined
         const active = space.id === state.activeSpaceId
+        const hasIcon = space.emoji.trim() !== '' || spaceIconKind(space) !== 'emoji'
+        const dot = <span className="sl-dot tk-hue" style={{ '--hue': String(themeHue(space.theme)) } as CSSProperties} aria-hidden="true" />
         return (
           <button key={space.id} ref={bind(n)} type="button" role="menuitemradio" aria-checked={active} className="sm-row" data-space={space.id} onClick={() => run(() => void act.dispatch({ type: 'space/select', id: space.id }))}>
-            {/* The colour of the space: `tk-hue` gives `--accent` from the hue of its theme. */}
-            <span className="sl-dot tk-hue" style={{ '--hue': String(themeHue(space.theme)) } as CSSProperties} aria-hidden="true" />
+            {/* The icon of the space, 16 px at the left; the dot after the name carries its colour (`tk-hue` gives `--accent` from the hue of its theme). */}
+            {hasIcon && <span className="sl-icon" aria-hidden="true"><SpaceMark space={space} className="list" /></span>}
+            {!hasIcon && dot}
             <span className="sm-label">{space.name}</span>
+            {hasIcon && dot}
             {shortcut && <kbd className="sm-key">{formatAccelerator(shortcut, platform)}</kbd>}
             <span className="sl-check" aria-hidden="true">{active && <Icon name="check" />}</span>
           </button>

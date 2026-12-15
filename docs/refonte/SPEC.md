@@ -124,7 +124,7 @@ Pour une couleur personnalisée (« Personnaliser… »), le même calcul tourne
 - **Pleine seulement pour un état actif** : `star-filled` (favori ajouté), `theme-auto`. Partout ailleurs, au trait.
 - Couleur : `--texte-2` au repos, `--texte` au survol, `--accent` pour l'état « en cours » d'une action, couleur d'intention pour un état (succès, échec).
 - Tailles : 16 px partout, 20 px dans les en-têtes d'état vide et de dialogue, 24 px sur l'écran de verrouillage. Jamais de mise à l'échelle non entière d'un trait : à 20 et 24 px, garder `stroke-width="1.5"`.
-- **Emojis** : seulement là où l'utilisateur les choisit (icône d'espace, d'onglet, de dossier, de vue de travail). Jamais dans un menu, un libellé, une étiquette du système. Dans un menu, un espace se désigne par une pastille de 8 px de sa couleur suivie de son nom.
+- **Emojis** : seulement là où l'utilisateur les choisit (icône d'espace, d'onglet, de dossier, de vue de travail). Jamais dans un menu, un libellé, une étiquette du système. Dans un menu, un espace se désigne par une pastille de 8 px de sa couleur suivie de son nom ; la liste des espaces y ajoute l'icône que la personne a choisie (16 px, avant le nom, pastille après le nom).
 
 ### Correspondance par zone (les 188 icônes actuelles)
 | Zone actuelle | Remplacées par |
@@ -300,7 +300,7 @@ Rayon 10, rembourrage 10 px 12 px, texte 13 px `--texte`. Les trois niveaux sont
 
 ### 5.5 Barre du bas
 Rangée 1, l'espace :
-- Bouton du nom de l'espace : flexible, 32 px, rayon 8, fond `--espace-plein` à 24 %, tuile 24 px `--espace-plein` avec l'icône de l'espace en `--sur-espace-plein`, nom 13/600, `chevron`. Ouvre la liste des espaces (popover-menu : pastille, nom, raccourci ⌃n, coche sur l'actif, puis « Nouvel espace… », « Gérer les espaces… »).
+- Bouton du nom de l'espace : flexible, 32 px, rayon 8, fond `--espace-plein` à 24 %, tuile 24 px `--espace-plein` avec l'icône de l'espace en `--sur-espace-plein`, nom 13/600, `chevron`. Ouvre la liste des espaces (popover-menu : icône 16 px de l'espace, nom, pastille de sa couleur, raccourci ⌃n, coche sur l'actif, puis « Nouvel espace… », « Gérer les espaces… »).
 - À droite : un point par espace (8 px, couleur `--espace-glyphe` de chaque espace), cible 14 × 28 px ; le point actif est une capsule de 18 × 8 en `--espace-plein`. Au-delà de **6 espaces**, les points sont remplacés par un compteur « 1 / 10 » qui ouvre la même liste.
 - Balayage à deux doigts, ⌃1…9 et ⌥⌘←/→ inchangés.
 

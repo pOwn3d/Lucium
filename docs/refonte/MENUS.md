@@ -14,7 +14,7 @@ Ce fichier remplace la liste « Toutes les actions et tous les menus » du docum
    4. Personnaliser (renommer, icône, son)
    5. Archiver et fermer (toujours en dernier, avant « Plus »)
 3. **Une entrée qui ne s'applique pas est masquée, pas grisée.** Exceptions grisées : « Coller » et « Annuler » dans un champ, car l'utilisateur les cherche à leur place.
-4. **Pas d'emoji.** Un espace est désigné par son nom, précédé d'une pastille de sa couleur (8 px).
+4. **Pas d'emoji.** Un espace est désigné par son nom, précédé d'une pastille de sa couleur (8 px). Exception : la liste des espaces (changement d'espace) montre l'icône choisie de l'espace (16 px) avant le nom, la pastille suivant le nom ; un espace sans icône garde la pastille seule avant le nom.
 5. **Les raccourcis** sont affichés à droite, en `--texte-3`, 12 px. Sous Windows et Linux : `Ctrl`, `Maj`, `Alt` en toutes lettres.
 6. **Les entrées destructrices** (Supprimer, Effacer) sont en `--danger`, en fin de leur groupe, et ouvrent un dialogue de niveau « destruction » quand l'action ne peut pas être annulée. Quand elle peut l'être, pas de dialogue : un message avec « Annuler ».
 7. **Les menus dessinés par Lucium sont opaques** (`--surface`, ombre `--ombre`, rayon `--r-grand`) et servent aussi pour la page, les liens, les images et les champs, sur les trois systèmes.
@@ -362,7 +362,7 @@ Apparence › · ── · Masquer la barre latérale ⌘S · Barre latérale �
 « Activer le mode plein écran » apparaissait deux fois : une seule entrée reste.
 
 ### Espaces
-Nouvel espace… · Personnaliser l'espace… · Modifier le thème… · Changer de profil › · ── · Espace suivant ⌥⌘→ · Espace précédent ⌥⌘← · (liste des espaces avec pastille de couleur, ⌃1 à ⌃9) · Gérer les espaces… · ── · Volets web › · Mettre l'espace de côté… · Rouvrir un espace mis de côté › · Exporter cet espace… · Importer un espace… · ── · Verrouiller maintenant
+Nouvel espace… · Personnaliser l'espace… · Modifier le thème… · Changer de profil › · ── · Espace suivant ⌥⌘→ · Espace précédent ⌥⌘← · (liste des espaces : icône 16 px de chaque espace, nom, pastille de couleur 8 px, ⌃1 à ⌃9 ; sans icône, la pastille seule avant le nom) · Gérer les espaces… · ── · Volets web › · Mettre l'espace de côté… · Rouvrir un espace mis de côté › · Exporter cet espace… · Importer un espace… · ── · Verrouiller maintenant
 
 ### Onglets
 Nouvel onglet… ⌘T · Rechercher un onglet… ⇧⌘A · Vue d'ensemble des onglets ⇧⌘O · ── · Épingler l'onglet ⌘D · Dupliquer l'onglet · Couper le son de l'onglet · Révéler l'onglet dans la barre latérale · ── · Nouveau dossier… · Nouveau dossier en direct… · Ranger les onglets… · ── · Onglet suivant ⌥⌘↓ · Onglet précédent ⌥⌘↑ · Déplacer l'onglet › (vers le haut ⌥⇧⌘↑, vers le bas ⌥⇧⌘↓, vers l'espace suivant, vers l'espace précédent, sortir de son parent) · Aller à un élément › (1 à 9 : ⌘1 à ⌘9) · ── · Vider les onglets du jour ⇧⌘K · Réinitialiser les onglets épinglés de cet espace…

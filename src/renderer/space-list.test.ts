@@ -50,6 +50,27 @@ describe('the list of the spaces', () => {
     for (const key of ['⌃1', '⌃2', '⌃3']) expect(markup, key).toContain(`<kbd class="sm-key">${key}</kbd>`)
   })
 
+  it('shows the icon of each space (emoji, letters or picture) 16 px before its name, and keeps the colour dot', () => {
+    const markup = list()
+    expect(markup.match(/class="sl-icon"/g)).toHaveLength(3)
+    for (const space of state.spaces) expect(markup, space.name).toContain(`<span class="sl-icon" aria-hidden="true">${space.emoji}</span><span class="sm-label">${space.name}</span>`)
+    // The dot follows the name and still carries the colour.
+    expect(markup.match(/<\/span><span class="sl-dot tk-hue"/g)).toHaveLength(3)
+    expect(spaceMenuCss).toMatch(/\.sl-icon \{[^}]*width: 16px; height: 16px/)
+  })
+
+  it('draws the coloured letters of a space in its row, and keeps the dot alone for a space with no icon', () => {
+    const lettered = { ...state, spaces: [{ ...state.spaces[0]!, iconKind: 'letter' as const, iconLetter: 'AB', iconColor: '#2255aa' }, { ...state.spaces[1]!, emoji: '' }, state.spaces[2]!] }
+    ;(globalThis as Record<string, unknown>)['spaceListSnapshot'] = { ...snapshot, state: lettered }
+    const markup = list()
+    ;(globalThis as Record<string, unknown>)['spaceListSnapshot'] = snapshot
+    expect(markup).toContain('class="space-letter list"')
+    expect(markup.match(/class="sl-icon"/g)).toHaveLength(2)
+    // The space with no emoji has its dot before its name.
+    expect(markup).toMatch(/<span class="sl-dot tk-hue"[^>]*><\/span><span class="sm-label">Travail/)
+    expect(markup.match(/class="sl-dot tk-hue"/g)).toHaveLength(3)
+  })
+
   it('ends with « Nouvel espace… » and « Gérer les espaces… », after a separator', () => {
     const markup = list()
     const separator = markup.indexOf('role="separator"')
