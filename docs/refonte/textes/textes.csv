@@ -124,7 +124,7 @@ commandbar.footer.open,Pied,ouvrir,open,14,Précédé de la touche ↵.
 commandbar.footer.newTab,Pied,nouvel onglet,new tab,16,Précédé de ⌘↵.
 commandbar.footer.nextFilter,Pied,filtre suivant,next filter,16,Précédé de ⇥.
 commandbar.footer.copy,Pied,copier,copy,10,
-settings.preview.title,"Réglages, carte d'aperçu",Aperçu en direct,Live preview,20,Remplace les boutons « Voir l'effet ».
+settings.preview.title,"Réglages, carte d'aperçu",Aperçu en direct,Live preview,20,Seul aperçu des réglages visuels : le bouton par ligne a été supprimé (SPEC § 8.3).
 settings.changed.nav,"Réglages, navigation",Réglages modifiés,Changed settings,22,
 settings.profileNote,"Réglages, en tête des pages liées à un profil",Pour le profil « {profil} »,For the “{profile}” profile,40,Remplace la mention répétée sur chaque ligne.
 settings.features.cost.free,Étiquette de coût,Sans coût,No cost,12,

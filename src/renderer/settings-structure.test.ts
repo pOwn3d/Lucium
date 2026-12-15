@@ -24,12 +24,10 @@ import { defaultSettings, type Settings } from '@shared/model'
 import { adsBlockingPatch } from '@shared/privacy-dashboard'
 import { createInitialState } from '@shared/sidebar'
 import { CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES, FEATURE_THEMES, FLOW_ANCHORS, HOME_MIRROR_KEYS, NO_CONTROL_KEYS, PER_PROFILE_KEYS, SETTINGS_CATEGORIES, SETTINGS_KEYS, categoryOfKey } from '@shared/settings-catalog'
-import { ILLUSTRATIONS } from '@shared/settings-illustrations'
 import { PAGE_KEYS, placementOf } from '@shared/settings-placement'
 import { SUBPAGES } from '@shared/settings-subpages'
 import { CategoryContent } from './SettingsCategories'
 import { FoldPassContext, PaneContext, SettingsStateContext, type FoldPass } from './settings-context'
-import illustrationsCss from './settings-illustrations.css?raw'
 import { frenchSpaces } from '@shared/french-typography'
 import { dropDown } from './render.test-support'
 
@@ -677,7 +675,6 @@ describe('the animated cards', () => {
 
   // SPEC § 8.3: « Voir l'effet » is removed from every row; only the card « Aperçu en direct » of three pages shows the effect.
   it('draws no "Voir l’effet" button on any row of any page', () => {
-    expect(ILLUSTRATIONS).toHaveLength(22)
     for (const pane of SETTINGS_CATEGORIES.map((category) => category.id) as SettingsPage[]) {
       for (const pass of [undefined, 'page', 'more'] as const) {
         const html = cardsOf(pane, pass)
@@ -698,11 +695,6 @@ describe('the animated cards', () => {
       expect(source, path).not.toContain('voir-l-effet')
     }
     for (const catalogue of ['i18n-fr', 'i18n-en', 'i18n-es']) expect(read(`../shared/${catalogue}.ts`), catalogue).not.toContain('settings-illustrations.voir-l-effet')
-  })
-
-  it('animates each scene in the sheet, by the id of its setting', () => {
-    const sheet = illustrationsCss.replace(/\/\*[\s\S]*?\*\//g, '')
-    for (const illustration of ILLUSTRATIONS) expect(sheet, illustration.key).toMatch(new RegExp(`\\[data-illu='${illustration.key}'\\][^{]*\\{[^}]*animation(-name)?:`))
   })
 })
 

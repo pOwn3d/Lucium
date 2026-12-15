@@ -116,11 +116,11 @@ describe('the texts of the interface', () => {
     'settings.annoter-depuis-toute-application', 'settings.annoter-depuis-toute-application-aide', 'settings.touches-d-une-lettre-pour-annoter-aide', 'littlearc.ouvrir-dans-la-fenetre-principale-o', 'littlearc.ouvrir-dans-name-o', 'littlearc.ouvrir-dans-un-onglet-o',
     'guide.quitter', 'guide.quitter-sujet', 'features.demande-une-confirmation-avant-q',
     // A click held with a modifier, not a shortcut.
-    'features.un-clic-sur-un-lien-avec-enfoncees-ouvre-une', 'arc-guide.coup-d-oeil-texte', 'features.coup-d-oeil-avec-maj-clic-sur-un-lien', 'settings-illustrations.peek', 'settings.coup-d-oeil-avec-maj-clic-sur-un-lien', 'little-arc-settings.le-delai-avant-l-archivage-d-une-fenetre', 'little-arc-settings.maintenez-et-en-cliquant-sur-un-lien', 'little-arc-settings.ouvrir-un-lien-dans-une-mini-fenetre-avec-clic',
+    'features.un-clic-sur-un-lien-avec-enfoncees-ouvre-une', 'arc-guide.coup-d-oeil-texte', 'features.coup-d-oeil-avec-maj-clic-sur-un-lien', 'settings.coup-d-oeil-avec-maj-clic-sur-un-lien', 'little-arc-settings.le-delai-avant-l-archivage-d-une-fenetre', 'little-arc-settings.maintenez-et-en-cliquant-sur-un-lien', 'little-arc-settings.ouvrir-un-lien-dans-une-mini-fenetre-avec-clic',
     'settings.ouvrir-en-arriere-plan-les-liens-ouverts', 'little-arc-settings.liens-nouvel-onglet-en-mini-fenetre-aide', 'features.liens-nouvel-onglet-en-mini-fenetre', 'key-ext-settings.keys-les-touches-sont-laissees-a-la-page',
     // Sentences of the Settings and of the list of the functions that explain a function by its default key.
     'features.la-barre-de-commandes-en-mode-onglets-sur-tous-les', 'features.les-liens-copies-c-menus-perdent-utm-fbclid-et', 'features.panneau-de-vignettes-tenu-tant-que-est-enfonce', 'features.tab-dans-l-ordre-d-utilisation-recente',
-    'features.une-feuille-qui-liste-les-raccourcis-par-contexte', 'search-settings.info-regex', 'settings-illustrations.tab-cycle', 'settings.agrandit-la-barre-laterale-la-barre-d', 'settings.garde-avec-l-archive-jusqu-a-20-adresses',
+    'features.une-feuille-qui-liste-les-raccourcis-par-contexte', 'search-settings.info-regex', 'settings.agrandit-la-barre-laterale-la-barre-d', 'settings.garde-avec-l-archive-jusqu-a-20-adresses',
     'settings.sur-la-premiere-page-d-un-onglet-ouvert', 'settings-shortcuts.ctrl-tab-ordre-recent', 'settings-shortcuts.ctrl-tab-ordre-recent-aide', 'settings-shortcuts.raccourcis-du-systeme-repris',
     'site-privacy-settings.desactive-par-defaut-quand-le-dernier', 'spaces-settings.la-fenetre-est-inversee-barre-laterale',
     // The one line of help of a row whose whole text above names the same key: a fixed key (⌥⌘M from any application, ⌥⌘-click), a modifier held

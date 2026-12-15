@@ -162,9 +162,6 @@ describe('the catalogues', () => {
     expect(said('en', 'engine-status.journal-count-lignes-non-incluses', 1)).toBe('Log: 1 line (not included)')
     expect(said('en', 'engine-status.journal-copie-count-lignes', 1)).toContain('Log copied (1 line).')
     expect(said('fr', 'engine-status.journal-copie-count-lignes', 2)).toContain('Journal copié (2 lignes).')
-    expect(said('fr', 'settings-illustrations.scene-visible', 1)).toBe('Visibles : 1 onglet')
-    expect(said('en', 'settings-illustrations.scene-visible', 1)).toBe('Visible: 1 tab')
-    expect(said('en', 'settings-illustrations.scene-visible', 3)).toBe('Visible: 3 tabs')
   })
 
   it('give one French text one English wording, whatever the key: only the case of the surface, an article or the final « … » may differ', () => {

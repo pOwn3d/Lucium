@@ -4,10 +4,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { CATALOGUES, setLanguage } from './i18n'
 import { COMMANDS, acceleratorKeys, commandHeld, formatAccelerator, labelWithShortcut, shortcutSuffix, toolbarKeys, toolbarSuffixes } from './keybindings'
-import { ariaKeyShortcut, commandPress, modifierCaps } from './platform'
+import { ariaKeyShortcut, commandPress } from './platform'
 import { isPeekOpenKey } from './peek'
 import { PLUS_GROUPS, plusShortcut } from './plus-menu'
-import { illustrationOf, illustrationTip } from './settings-illustrations'
 import { shortcutSheet } from './shortcut-help'
 import { assignShortcut, otherUseNotes, recordingStep } from './shortcut-view'
 import { SPACE_MENU_ENTRIES, spaceMenuShortcut } from './space-menu'
@@ -150,13 +149,6 @@ describe('the menus and the sheets that print a shortcut', () => {
     expect(row).toMatchObject({ keys: ['Ctrl+Alt+R'], custom: true, was: 'Ctrl+R' })
   })
 
-  it('draw the tip of a setting with the keys of the system, and no tip when the system is not known', () => {
-    const archive = illustrationOf('autoArchiveHours')!
-    expect(illustrationTip(archive, {}, 'linux')).toContain('Ctrl+')
-    expect(illustrationTip(archive, {}, 'linux')).not.toMatch(MAC_SYMBOLS)
-    expect(illustrationTip(archive, {}, undefined)).toBeNull()
-    expect(illustrationTip(illustrationOf('sleepAfterMinutes')!, {}, undefined)).toBe('Un clic sur l’onglet l’actualise.')
-  })
 })
 
 describe('a shortcut recorded for a command, away from macOS', () => {
@@ -232,13 +224,9 @@ describe('the sentences that speak of « ce Mac »', () => {
   })
 })
 
-describe('ariaKeyShortcut and modifierCaps', () => {
-  it('name the main modifier as the system does: Meta and symbols on macOS, Control and words elsewhere', () => {
+describe('ariaKeyShortcut', () => {
+  it('name the main modifier as the system does: Meta on macOS, Control elsewhere', () => {
     expect(ariaKeyShortcut('Z', 'darwin')).toBe('Meta+Z')
     expect(ariaKeyShortcut('Z', 'linux')).toBe('Control+Z')
-    expect(modifierCaps('darwin')).toEqual({ ctrl: '⌃', alt: '⌥', cmd: '⌘', tab: '⇥', mac: true })
-    expect(modifierCaps('win32')).toMatchObject({ ctrl: 'Ctrl', alt: 'Alt', cmd: 'Ctrl', tab: 'Tab', mac: false })
-    // No system told: no symbol of macOS either.
-    expect(modifierCaps(null).cmd).toBe('Ctrl')
   })
 })

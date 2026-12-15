@@ -9,7 +9,6 @@ import { frenchSpaces } from '@shared/french-typography'
 import type { UiSnapshot } from '@shared/ipc'
 import type { SidebarState } from '@shared/model'
 import { createInitialState, reduce } from '@shared/sidebar'
-import { ILLUSTRATIONS } from '@shared/settings-illustrations'
 import { swatchName } from '@shared/space-customize'
 import { TEXT_COLORS, VEIL_COLORS } from '@shared/space-media'
 
@@ -21,7 +20,6 @@ import { NamedText } from './EngineStatus'
 import { LockScreen } from './LockScreen'
 import { RevealButton } from './PasswordsPanel'
 import { ReadLater } from './ReadLater'
-import { SettingIllustration } from './SettingIllustration'
 import { SpaceCustomize } from './SpaceCustomize'
 import { SpaceMediaPanel } from './SpaceMediaPanel'
 
@@ -74,25 +72,12 @@ describe('the wait of the lock screen', () => {
 })
 
 describe('a button whose text says what a click does', () => {
-  it('carries no pressed state beside it (« Masquer, enfoncé »): the password being typed, the scene of a setting, the video of a background', () => {
+  it('carries no pressed state beside it (« Masquer, enfoncé »): the password being typed, the video of a background', () => {
     for (const shown of [true, false]) {
       const button = RevealButton({ shown, onToggle: () => undefined })
       expect(button.props.children).toBe(shown ? 'Masquer' : 'Afficher')
       expect('aria-pressed' in button.props).toBe(false)
     }
-    const scene = html(createElement(SettingIllustration, { illustration: ILLUSTRATIONS[0]!, name: 'Réglage' }))
-    // The opening tag, whole: no aria-pressed in it. The pause it shows is the one of media-glyphs.tsx.
-    expect(scene).toContain('<button type="button" class="play" aria-label="Mettre l’animation en pause"><svg viewBox="0 0 9 12"')
-  })
-})
-
-describe('the animated card of a setting', () => {
-  it('hides its drawing from a screen reader, words included; the name of the figure, the caption and the pause button stay', () => {
-    const scene = html(createElement(SettingIllustration, { illustration: ILLUSTRATIONS[0]!, name: 'Réglage' }))
-    expect(scene).toContain('<div class="scene" aria-hidden="true">')
-    const said = scene.slice(scene.indexOf('</div><figcaption>'))
-    expect(said).toMatch(/^<\/div><figcaption>[^<]+<\/figcaption><button type="button" class="play"/)
-    expect(scene).toMatch(/<figure class="illu" data-illu="[^"]+" aria-label="[^"]*Réglage[^"]*">/)
   })
 })
 

@@ -9,7 +9,7 @@ import { parseAst } from 'vite'
 
 /** The files of `src/renderer` that draw the Settings window and its panes: `*Settings.tsx`, the window itself and its shared parts. */
 export const isPaneFile = (name: string): boolean =>
-  /Settings\.tsx$/.test(name) || ['SettingsWindow.tsx', 'SettingsCategories.tsx', 'SettingIllustration.tsx', 'settings-parts.tsx', 'SettingsShortcuts.tsx', 'SettingsProfiles.tsx'].includes(name)
+  /Settings\.tsx$/.test(name) || ['SettingsWindow.tsx', 'SettingsCategories.tsx', 'settings-parts.tsx', 'SettingsShortcuts.tsx', 'SettingsProfiles.tsx'].includes(name)
 
 /**
  * The files of the panes not converted yet, so not checked by the test: none since the Profiles pane and the Shortcuts one were. A file leaves this list when the census finds nothing in it.

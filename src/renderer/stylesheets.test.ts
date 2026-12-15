@@ -78,7 +78,6 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'icon-picker.css': {},
   'sidebar-thumb.css': {},
   'theme-editor.css': {},
-  'settings-illustrations.css': {},
   // « Régler en quelques questions » (GuideSettings.tsx): the card, the questions and the list of what changes.
   'settings-guide.css': {},
   // The presets of the Settings (PresetSettings.tsx): the buttons or the menu, the line of the option, the notice of a choice.
