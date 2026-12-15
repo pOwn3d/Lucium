@@ -40,6 +40,12 @@ describe('the contour of a field', () => {
     expect(border, selector).not.toMatch(/--s-line|--line\b/)
   })
 
+  // § 4.2: a field is filled with --surface, where --ligne-forte reads 3.35 : 1 in light. The field of the Settings was on --surface-2 (#EFEEF4), where the
+  // same contour is 2.91 : 1, under the 3 : 1 of WCAG 1.4.11.
+  it('fills the field of the Settings with --surface, where its contour reads 3:1, not with --surface-2', () => {
+    expect(value(body(settings, '.settings-window input.field'), 'background')).toBe('var(--surface)')
+  })
+
   it('has no field of these sheets left with the decorative line (a new one of the family would be caught here)', () => {
     for (const [name, sheet] of [['primitives.css', primitives], ['styles.css', styles]] as const) {
       const fieldRules = [...code(sheet).matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((rule) => /(^|,)\s*\.(tk-)?field\s*$/.test(rule[1]!.trim()))

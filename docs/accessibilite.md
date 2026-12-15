@@ -106,12 +106,12 @@ Rapports de contraste recalculés (formule WCAG 2.2 sur les valeurs hexadécimal
 | Paire | Clair | Sombre | Seuil |
 |---|---|---|---|
 | `--ligne-forte` / `--surface` (le fond d'un champ, la piste d'un interrupteur sur sa carte) | 3,35 | 3,40 | 3 |
-| `--ligne-forte` / `--surface-2` (le fond d'un champ des Réglages, `input.field`) | 2,90 | 3,47 | 3 |
+| `--ligne-forte` / `--surface-2` (l'ancien fond d'un champ des Réglages, `input.field`, avant le 15 décembre) | 2,90 | 3,47 | 3 |
 | Pouce blanc d'un interrupteur éteint des Réglages / `--ligne-forte` | 3,35 | 4,18 | 3 |
 | Ancienne piste (`--tile-active` sur `--surface`) | 1,4 | 1,9 | 3 |
 | Ancien contour (`--line-strong` sur `--surface`) | 1,5 | 1,9 | 3 |
 
-  Le contour d'un champ des Réglages (fond `--surface-2`) est à 2,90 : 1 contre son propre fond en clair, et à 3,35 : 1 contre la carte qui l'entoure : le contour se distingue au moins d'un côté, ce que la norme demande, mais **pas des deux** ; mettre le fond de ces champs en `--surface` règle la question et n'a pas été fait ici (changement de rendu des Réglages à voir à l'écran).
+  Le champ des Réglages (`input.field`) avait le fond `--surface-2`, où son contour n'était qu'à 2,90 : 1 en clair. Son fond est maintenant `--surface`, comme le veut la SPEC § 4.2 : le contour y est à 3,35 : 1 en clair et 3,40 : 1 en sombre (`field-contours.test.ts` refuse le retour à `--surface-2`). Le rendu dans la fenêtre des Réglages reste à voir à l'écran.
 
 ## Fenêtre des Réglages au clavier
 
