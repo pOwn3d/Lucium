@@ -3393,6 +3393,7 @@ export const fr = {
   'peek.arreter-le-chargement': 'Arrêter le chargement',
   'peek.fermer': 'Fermer',
   'peek.touche-echap': 'Échap',
+  'peek.ouvrir-en-onglet': 'Ouvrir en onglet',
   'peek.vue-scindee': 'Vue scindée',
   'peek.vue-scindee-pleine-la-page-est-ouverte-dans-un-onglet': 'Cette vue scindée a déjà quatre volets, le maximum : la page est ouverte dans un onglet.',
   'permissions.acceder-a-vos-appareils-midi': 'accéder à vos appareils MIDI',

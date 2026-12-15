@@ -543,7 +543,7 @@ function PeekIcon({ path, size = 14 }: { path: string; size?: number }) {
 /**
  * Glance: the page under the card is dimmed (44 % black, sidebar left alone) and the card has a 40 px header, in the colours of the
  * window's appearance and with an edge of the colour of the space: back, forward and reload (stop while it loads), the page's icon, title and
- * address, then the actions written out: "Ouvrir dans un onglet ⌘↩", "Vue scindée", "Fermer Échap". The previewed page itself is a native view
+ * address, then the actions written out: "Ouvrir en onglet ⌘↩", "Vue scindée", "Fermer Échap". The previewed page itself is a native view
  * placed right below the header, inside the edge, over this layer.
  */
 export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
@@ -629,7 +629,7 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
             </button>
           </div>
           <button className="pk-btn primary" onClick={() => act.peekAction('open-in-tab')}>
-            {t('littlearc.ouvrir-dans-un-onglet')}
+            {t('peek.ouvrir-en-onglet')}
             <kbd>{commandPress('↩', platform)}</kbd>
           </button>
           <button className="pk-btn split" title={t('ctx.ouvrir-en-vue-scindee')} aria-label={t('ctx.ouvrir-en-vue-scindee')} onClick={() => act.peekAction('open-in-split')}>

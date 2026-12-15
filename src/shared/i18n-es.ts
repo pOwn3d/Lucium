@@ -3389,6 +3389,7 @@ export const es: Record<MessageKey, string> = {
   'peek.arreter-le-chargement': 'Detener la carga',
   'peek.fermer': 'Cerrar',
   'peek.touche-echap': 'Esc',
+  'peek.ouvrir-en-onglet': 'Abrir en pestaña',
   'peek.vue-scindee': 'Vista dividida',
   'peek.vue-scindee-pleine-la-page-est-ouverte-dans-un-onglet': 'Esta vista dividida ya tiene cuatro paneles, el máximo que admite: la página se abre en una pestaña.',
   'permissions.acceder-a-vos-appareils-midi': 'acceder a tus dispositivos MIDI',

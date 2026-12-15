@@ -161,7 +161,7 @@ export async function smokePages(
   check('peek: the header is 36 px tall under a 2 px edge in the colour of the space, and the corners are 12 px (spec 18.6)', (await rectOf('.pk-head'))?.height === 36 && edge === '2px' && (await styleOf('.pk-card', 'borderRadius')) === '12px', JSON.stringify({ head: await rectOf('.pk-head'), edge }))
   const scrim = await rectOf('.pk-scrim')
   check('peek: the scrim covers the page card only (the sidebar is not dimmed) in the veil of the sheets (--voile)',!!scrim && !!request?.stage && scrim.x === request.stage.x && scrim.y === request.stage.y && scrim.width === request.stage.width && scrim.height === request.stage.height && ['rgba(20, 18, 40, 0.32)', 'rgba(0, 0, 0, 0.5)'].includes((await styleOf('.pk-scrim', 'backgroundColor')) ?? ''), JSON.stringify(scrim))
-  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === `${onMac('Ouvrir dans un onglet⌘↩', 'Ouvrir dans un ongletCtrl+Entrée')}|Ouvrir en vue scindée|Fermer l’aperçu (Échap)`)
+  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === `${onMac('Ouvrir en onglet⌘↩', 'Ouvrir en ongletCtrl+Entrée')}|Ouvrir en vue scindée|Fermer l’aperçu (Échap)`)
   // The site and the path are two parts (the site is never the part that is cut), and a page over plain http is said to be so: the scheme is not shown.
   const peekSite = `${await textOf('.pk-addr .pk-site')}${await textOf('.pk-addr .pk-rest')}`
   check('peek: the page\'s title leads and the address shows without scheme, the site then its path', peekSite === `127.0.0.1:${new URL(base).port}/pg-peek/a/b` && (await exists('.pk-ttl')), String(await textOf('.pk-addr')))
@@ -173,7 +173,7 @@ export async function smokePages(
 
   await openPeek()
   await click('.pk-btn.primary')
-  check('peek: "Ouvrir dans un onglet" opens the page in a tab and closes the preview', (await waitPanel(null)) && state().tabs.length === tabsBefore + 1 && state().tabs.at(-1)?.url === peekUrl, `${state().tabs.length} ${state().tabs.at(-1)?.url}`)
+  check('peek: "Ouvrir en onglet" opens the page in a tab and closes the preview', (await waitPanel(null)) && state().tabs.length === tabsBefore + 1 && state().tabs.at(-1)?.url === peekUrl, `${state().tabs.length} ${state().tabs.at(-1)?.url}`)
 
   const current = state().tabs.find((t) => t.id === activeTabId())!
   await openPeek()

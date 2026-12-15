@@ -87,7 +87,7 @@ export abstract class BrowserPanels extends BrowserTranslate {
         found: () => {},
         searchSelection: () => {},
         escape: () => this.closeOverlay(),
-        // ⌘↩ in the previewed page does what the header's "Ouvrir dans un onglet" says: the key is the page's, until the preview has it.
+        // ⌘↩ in the previewed page does what the header's "Ouvrir en onglet" says: the key is the page's, until the preview has it.
         shortcut: (input) => {
           if (this.peek?.page !== page || !isPeekOpenKey(input, platformOf(process.platform))) return false
           this.peekAction('open-in-tab')

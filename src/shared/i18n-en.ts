@@ -3389,6 +3389,7 @@ export const en: Record<MessageKey, string> = {
   'peek.arreter-le-chargement': 'Stop loading',
   'peek.fermer': 'Close',
   'peek.touche-echap': 'Esc',
+  'peek.ouvrir-en-onglet': 'Open in Tab',
   'peek.vue-scindee': 'Split view',
   'peek.vue-scindee-pleine-la-page-est-ouverte-dans-un-onglet': 'This split view already has four panes, the most it can hold: the page is opened in a tab.',
   'permissions.acceder-a-vos-appareils-midi': 'access your MIDI devices',

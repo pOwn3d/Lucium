@@ -118,4 +118,10 @@ describe('Glance (spec 18.6)', () => {
     expect(rule(peek, '.pk-card')).toMatch(/border-radius: 12px/)
     expect(rule(peek, '.pk-head')).toMatch(/border-radius: 10px 10px 0 0/)
   })
+
+  it('makes « Ouvrir en onglet » its main button, beside « Fermer »', () => {
+    const panels = readFileSync(new URL('./Panels.tsx', import.meta.url), 'utf8')
+    expect(panels).toMatch(/<button className="pk-btn primary" onClick=\{\(\) => act\.peekAction\('open-in-tab'\)\}>\s*\{t\('peek\.ouvrir-en-onglet'\)\}/)
+    expect(panels).toContain("{t('peek.fermer')}")
+  })
 })

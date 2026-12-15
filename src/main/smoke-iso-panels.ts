@@ -896,7 +896,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await waitFor(async () => (await rectOf(ui, '.pk-card')) !== null, 6000)
   await sleep(500)
   const pk = (await rectOf(ui, '.pk-card'))!
-  // The actions are written out in the header of the card, at its right: « Ouvrir dans un onglet ⌘↩ » (the accent), « Vue scindée », « Fermer Échap ».
+  // The actions are written out in the header of the card, at its right: « Ouvrir en onglet ⌘↩ » (the accent), « Vue scindée », « Fermer Échap ».
   const pkButtons = await evaluate<Array<Rect & { kind: string; label: string }>>(ui, `[...document.querySelectorAll('.pk-card .pk-head .pk-btn')].map((el) => { const r = el.getBoundingClientRect(); return { kind: ['primary', 'split', 'quiet'].find((k) => el.classList.contains(k)) ?? '', label: el.textContent, x: r.x, y: r.y, width: r.width, height: r.height } })`)
   const pkHead = (await rectOf(ui, '.pk-card .pk-head'))
   const pkTitle = (await rectOf(ui, '.pk-card .pk-id'))
@@ -905,14 +905,14 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
     'peek: the card is inside the page card; its header holds the three actions written out (open in a tab, split view, close), in that order, at the right of the title',
     pk.x >= chromeStage.x && pk.x + pk.width <= chromeStage.x + chromeStage.width && pk.y >= chromeStage.y && pk.y + pk.height <= chromeStage.y + chromeStage.height &&
       !!pkHead && !!pkTitle && pkButtons.map((b) => b.kind).join(',') === 'primary,split,quiet' && pkButtons.every(inside) &&
-      pkButtons[0]!.label.startsWith('Ouvrir dans un onglet') && pkButtons[1]!.label === 'Vue scindée' && pkButtons[2]!.label.startsWith('Fermer') &&
+      pkButtons[0]!.label.startsWith('Ouvrir en onglet') && pkButtons[1]!.label === 'Vue scindée' && pkButtons[2]!.label.startsWith('Fermer') &&
       pkButtons.every((b, i) => b.x >= pkTitle.x + pkTitle.width - 0.5 && b.y >= pkHead.y && b.y + b.height <= pkHead.y + pkHead.height + 0.5 && b.x + b.width <= pk.x + pk.width && (i === 0 || b.x >= pkButtons[i - 1]!.x + pkButtons[i - 1]!.width)),
     JSON.stringify({ pk, pkHead, pkTitle, pkButtons, chromeStage })
   )
   const tabsBeforePeek = state().tabs.length
   const openInTab = pkButtons.find((b) => b.kind === 'primary')
   if (openInTab) await click(ui, openInTab.x + openInTab.width / 2, openInTab.y + openInTab.height / 2)
-  check('peek: « Ouvrir dans un onglet » opens the page as a tab and puts the preview away', !!openInTab && (await waitFor(() => browser.currentPanel() === null, 4000)) && (await waitFor(() => state().tabs.length === tabsBeforePeek + 1 && state().tabs.at(-1)?.url === `${base}/peeked`, 4000)), JSON.stringify({ tabs: state().tabs.length, was: tabsBeforePeek }))
+  check('peek: « Ouvrir en onglet » opens the page as a tab and puts the preview away', !!openInTab && (await waitFor(() => browser.currentPanel() === null, 4000)) && (await waitFor(() => state().tabs.length === tabsBeforePeek + 1 && state().tabs.at(-1)?.url === `${base}/peeked`, 4000)), JSON.stringify({ tabs: state().tabs.length, was: tabsBeforePeek }))
   cleanup.push(state().tabs.at(-1)!.id)
   browser.openPeek(`${base}/peeked-again`)
   await waitFor(async () => (await rectOf(ui, '.pk-card')) !== null, 6000)
