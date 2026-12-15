@@ -14,7 +14,6 @@ import { elementsOf } from './render.test-support'
 const holder = vi.hoisted(() => ({ snapshot: null as unknown }))
 vi.mock('./api', () => ({ api: () => new Proxy({}, { get: () => () => undefined }), useSnapshot: () => holder.snapshot }))
 
-import { FooterResources } from './ResourcePanel'
 import { Sidebar } from './Sidebar'
 import { SidebarUiContext, type SidebarUi } from './SidebarRows'
 import { Toolbar } from './Toolbar'
@@ -65,11 +64,5 @@ describe('the names of the favorites (favorite-names)', () => {
   it('puts the name under the icons only while the setting is on', () => {
     expect(String(rowOfFavorites({ favoriteNames: true })?.props['className'])).toMatch(/\bnamed\b/)
     expect(String(rowOfFavorites({ favoriteNames: false })?.props['className'])).not.toMatch(/\bnamed\b/)
-  })
-})
-
-describe('the gauge of resources (retired)', () => {
-  it('has no ring in the footer of the sidebar any more (card 1790, designer answer 3)', () => {
-    expect(sidebarElements({}).some((element) => element.type === FooterResources)).toBe(false)
   })
 })

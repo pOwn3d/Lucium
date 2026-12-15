@@ -1,35 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setLanguage } from './i18n'
 import {
-  heldReport,
-  othersGpuLine,
-  othersHint,
-  type ResourceReport,
   GAUGE_WARN_PERCENT,
   RESOURCE_TABS_MAX,
   RESOURCE_TABS_MORE_MAX,
-  hasMoreTabs,
   cpuOf,
   formatMemory,
   formatPercent,
-  gaugeTip,
   heaviestTabs,
-  isHot,
   memoryGauge,
   memoryOf,
-  meterShare,
-  MEASURED_GAIN_MIN_MB,
-  measuredGain,
-  releaseFigures,
-  releaseNotice,
-  releaseSitesWarning,
-  undoNotice,
   parseResourceAction,
   releasePreviews,
   resourceReport,
   viewOf,
   sameGauge,
-  type ReleaseOutcome,
   type ResourceTab
 } from './resources'
 import { frenchSpaces } from './french-typography'
@@ -81,14 +66,6 @@ describe('the ring at the foot of the sidebar', () => {
     expect(memoryGauge(4 * GB, 0, 1).percent).toBe(0)
   })
 
-  it('gives its figures in the tooltip, and what macOS says under pressure', () => {
-    expect(gaugeTip(memoryGauge(8.3 * GB, 16 * GB, 1))).toBe(frenchSpaces('Mémoire du navigateur : 8,3 Go sur 16 Go (52 %)'))
-    expect(gaugeTip(memoryGauge(8.3 * GB, 16 * GB, 2))).toBe(frenchSpaces('Mémoire du navigateur : 8,3 Go sur 16 Go (52 %) · macOS signale que la mémoire manque'))
-    // Before its first reading, its name only.
-    expect(gaugeTip(undefined)).toBe('Ressources du navigateur')
-    setLanguage('en')
-    expect(gaugeTip(memoryGauge(8.3 * GB, 16 * GB, 1))).toBe('Browser memory: 8.3 GB of 16 GB (52%)')
-  })
 })
 
 describe('the figures of the panel', () => {
@@ -110,15 +87,6 @@ describe('the figures of the panel', () => {
     const tabs = [tab('a', 100), tab('b', 584, 1), tab('c', 574, 9), tab('d', 278), tab('e', 584, 7.4), tab('f', 205), tab('g', 172)]
     expect(heaviestTabs(tabs).map((t) => t.tabId)).toEqual(['e', 'b', 'c', 'd', 'f'])
     expect(resourceReport([], tabs, [], memoryGauge(0, GB, null)).tabs).toHaveLength(RESOURCE_TABS_MAX)
-  })
-
-  it('draws the meter of a row against the heaviest tab of the list, hot for a tab that holds a lot or keeps a core busy', () => {
-    const tabs = [tab('a', 600), tab('b', 300)]
-    expect(meterShare(tabs[1]!, tabs)).toBe(0.5)
-    expect(meterShare(tab('z', 0), [tab('z', 0)])).toBe(0)
-    expect(isHot(tab('big', 1200))).toBe(true)
-    expect(isHot(tab('busy', 80, 45))).toBe(true)
-    expect(isHot(tab('calm', 600, 4))).toBe(false)
   })
 
   it('writes the sizes and the shares with the decimal mark of the language', () => {
@@ -155,47 +123,6 @@ describe('the actions the sidebar asks for', () => {
   })
 })
 
-// The figures come every 2 s, sorted by weight. Under the pointer the rows keep their places: ☾ and ✕ act on the tab a person aimed at.
-describe('heldReport', () => {
-  const NO_OTHERS = { count: 0, memoryMb: 0, cpu: 0, gpuMemoryMb: 0, gpuCpu: 0 }
-  const report = (tabs: ResourceTab[], memoryMb = 1000, byCpu: ResourceTab[] = tabs): ResourceReport => ({ memoryMb, cpu: 10, gauge: memoryGauge(4 * 1024, 16 * 1024, 1), tabs, others: NO_OTHERS, byCpu: { tabs: byCpu, others: NO_OTHERS }, more: { tabs, others: NO_OTHERS }, byCpuMore: { tabs: byCpu, others: NO_OTHERS }, levels: [] })
-  const ids = (shown: ResourceReport): string[] => shown.tabs.map((entry) => entry.tabId)
-
-  it('keeps every row where it is when two tabs swap ranks, and gives each its new figures', () => {
-    const shown = report([tab('a', 900), tab('b', 500), tab('c', 100)])
-    const held = heldReport(shown, report([tab('b', 950), tab('a', 800), tab('c', 120)], 2000))
-    expect(ids(held)).toEqual(['a', 'b', 'c'])
-    expect(held.tabs.map((entry) => entry.memoryMb)).toEqual([800, 950, 120])
-    expect(held.memoryMb).toBe(2000)
-  })
-
-  it('keeps a row that slipped out of the list with its last figures, and adds a tab that enters at the end', () => {
-    const held = heldReport(report([tab('a', 900), tab('b', 500), tab('c', 100)]), report([tab('d', 990), tab('a', 800), tab('c', 120)]))
-    expect(ids(held)).toEqual(['a', 'b', 'c', 'd'])
-    expect(held.tabs[1]).toEqual(tab('b', 500))
-  })
-
-  it('lets go of the row a person just put to sleep or closed here, at once and for as long as the pointer stays', () => {
-    const shown = report([tab('a', 900), tab('b', 500), tab('c', 100)])
-    expect(ids(heldReport(shown, report([tab('a', 900), tab('c', 100)]), new Set(['b'])))).toEqual(['a', 'c'])
-    // The figures measured just before the tab went may still name it.
-    expect(ids(heldReport(shown, report([tab('a', 900), tab('b', 500), tab('c', 100)]), new Set(['b'])))).toEqual(['a', 'c'])
-  })
-
-  it('is the figures as they come before anything was shown', () => {
-    const next = report([tab('b', 950), tab('a', 800)])
-    expect(heldReport(null, next)).toBe(next)
-  })
-
-  it('holds the ranking by processor in its places too, and lets go of a row acted on in both', () => {
-    const shown = report([tab('a', 900), tab('b', 500)], 1000, [tab('b', 500, 40), tab('a', 900, 5)])
-    const held = heldReport(shown, report([tab('a', 900), tab('b', 500)], 1000, [tab('a', 900, 60), tab('b', 500, 10)]))
-    expect(held.byCpu.tabs.map((entry) => [entry.tabId, entry.cpu])).toEqual([['b', 10], ['a', 60]])
-    const acted = heldReport(shown, report([tab('a', 900)], 1000, [tab('a', 900, 5)]), new Set(['b']))
-    expect([ids(acted), acted.byCpu.tabs.map((entry) => entry.tabId)]).toEqual([['a'], ['a']])
-  })
-})
-
 describe('the preview of « Libérer maintenant »', () => {
   const plan = (ids: string[], siteTabs = 0) => ({ ids, siteTabs })
   const raw = [
@@ -222,71 +149,6 @@ describe('the preview of « Libérer maintenant »', () => {
     expect(releasePreviews({ low: plan([]), medium: plan([]), high: plan([]) }, [], []).map((p) => [p.level, p.count])).toEqual([['low', 0], ['medium', 0], ['high', 0]])
   })
 
-  it(`calls a difference of totals a gain only from ${MEASURED_GAIN_MIN_MB} MB`, () => {
-    expect(measuredGain(5000, 3000)).toBe(2000)
-    expect(measuredGain(5000, 5000 - MEASURED_GAIN_MIN_MB)).toBe(MEASURED_GAIN_MIN_MB)
-    expect(measuredGain(5000, 4980)).toBeNull()
-    expect(measuredGain(5000, 5400)).toBeNull()
-    expect(measuredGain(Number.NaN, 100)).toBeNull()
-  })
-})
-
-describe('the words after « Libérer maintenant »', () => {
-  const outcome = (slept: number, refused: Partial<ReleaseOutcome['refused']> = {}, extra: Partial<ReleaseOutcome> = {}): ReleaseOutcome => ({ level: 'medium', slept, refused: { unsent: 0, confirm: 0, other: 0, slow: 0, ...refused }, ...extra })
-
-  it('says all that went, with what was measured once it is known', () => {
-    expect(releaseNotice(outcome(1), null)).toBe('1 onglet mis en veille')
-    expect(releaseNotice(outcome(14), null)).toBe('14 onglets mis en veille')
-    expect(releaseNotice(outcome(14), 2048)).toBe(frenchSpaces('14 onglets mis en veille, ≈ 2 Go libérés (mesuré).'))
-    expect(releaseNotice(outcome(1), 300)).toBe(frenchSpaces('1 onglet mis en veille, ≈ 300 Mo libérés (mesuré).'))
-  })
-
-  it('says how many and why the others stayed awake, by reason', () => {
-    expect(releaseNotice(outcome(11, { unsent: 2, confirm: 1 }), null)).toBe(frenchSpaces('11 sur 14 mis en veille : 2 ont du texte non envoyé, 1 demande une confirmation.'))
-    expect(releaseNotice(outcome(0, { other: 3 }), 900)).toBe(frenchSpaces('0 sur 3 mis en veille : 3 sont protégés ou n’ont pas répondu.'))
-    expect(releaseNotice(outcome(5, { unsent: 1, other: 1 }), null)).toBe(frenchSpaces('5 sur 7 mis en veille : 1 a du texte non envoyé, 1 est protégé ou n’a pas répondu.'))
-  })
-
-  it('counts the tabs that took too long to answer among the ones left awake, and says so in both languages', () => {
-    expect(releaseNotice(outcome(30, { slow: 2, other: 1 }), null)).toBe(frenchSpaces('30 sur 33 mis en veille : 2 ont mis trop de temps à répondre, 1 est protégé ou n’a pas répondu.'))
-    expect(releaseNotice(outcome(41, { slow: 1 }), null)).toBe(frenchSpaces('41 sur 42 mis en veille : 1 a mis trop de temps à répondre.'))
-    setLanguage('en')
-    expect(releaseNotice(outcome(41, { slow: 1 }), null)).toBe('41 of 42 put to sleep: 1 took too long to answer.')
-  })
-
-  it('says when there was nothing to put to sleep, and when another run was going on', () => {
-    expect(releaseNotice(outcome(0), null)).toBe(frenchSpaces('Aucun onglet à mettre en veille : ceux qui restent sont affichés ou protégés.'))
-    expect(releaseNotice(outcome(0, {}, { busy: true }), null)).toBe('Une mise en veille est déjà en cours.')
-  })
-
-  it('names no title and no address: the reasons are counts', () => {
-    expect(releaseNotice(outcome(2, { unsent: 1 }), null)).not.toMatch(/https?:|\.com/)
-  })
-
-  it('is said in English too', () => {
-    setLanguage('en')
-    expect(releaseNotice(outcome(11, { unsent: 2, confirm: 1 }), null)).toBe('11 of 14 put to sleep: 2 have unsent text, 1 asks for confirmation.')
-    expect(releaseNotice(outcome(3), 1500)).toBe('3 tabs put to sleep, ≈ 1.5 GB freed (measured).')
-    expect(undoNotice(1)).toBe('1 tab is loading again in the background.')
-  })
-
-  it('says what « Annuler » is doing', () => {
-    expect(undoNotice(3)).toBe('3 onglets s’actualisent en arrière-plan.')
-    expect(undoNotice(1)).toBe('1 onglet s’actualise en arrière-plan.')
-    expect(undoNotice(0)).toBe(frenchSpaces('Aucun onglet à actualiser : ils ont été rouverts entre-temps.'))
-  })
-
-  it('writes the figures of a strength: the tabs and the memory, the tabs alone when no process would go, none when empty', () => {
-    expect(releaseFigures({ count: 12, memoryMb: 2150 })).toBe(frenchSpaces('12 onglets · ≈ 2,1 Go'))
-    expect(releaseFigures({ count: 1, memoryMb: 600 })).toBe(frenchSpaces('1 onglet · ≈ 600 Mo'))
-    expect(releaseFigures({ count: 4, memoryMb: 0 })).toBe('4 onglets')
-    expect(releaseFigures({ count: 0, memoryMb: 0 })).toBe('Aucun onglet')
-  })
-
-  it('warns about the kept sites only when the strongest strength takes some', () => {
-    expect(releaseSitesWarning({ siteTabs: 0 })).toBeNull()
-    expect(releaseSitesWarning({ siteTabs: 20 })).toBe(frenchSpaces('Dont 20 onglets de sites gardés éveillés : plus de notifications jusqu’à leur réveil.'))
-  })
 })
 
 describe('what the rows leave out (« Autres processus »)', () => {
@@ -323,12 +185,6 @@ describe('what the rows leave out (« Autres processus »)', () => {
     expect(report.others.memoryMb).toBe(report.memoryMb - 600)
   })
 
-  it('names the graphic process on its own, and says nothing of it when it is not among the others', () => {
-    setLanguage('fr')
-    expect(othersGpuLine(resourceReport(raw, tabs, [], gauge, pids).others)).toBe(frenchSpaces('Dont processeur graphique : 1,2 Go · 30 %'))
-    expect(othersGpuLine({ gpuMemoryMb: 0, gpuCpu: 0 })).toBeNull()
-    expect(othersHint({ count: 3 })).toContain('3 processus')
-  })
 })
 
 describe('the ranking by processor', () => {
@@ -356,11 +212,6 @@ describe('the ranking by processor', () => {
     expect(report.byCpu.others).toMatchObject({ count: 1, memoryMb: 300, cpu: 12, gpuMemoryMb: 300 })
   })
 
-  it('draws the meter against the heaviest processor in this ranking', () => {
-    const rows = [tab('a', 100, 40), tab('b', 900, 10)]
-    expect(meterShare(rows[1]!, rows, 'cpu')).toBe(0.25)
-    expect(meterShare(rows[1]!, rows)).toBe(1)
-  })
 })
 
 describe('« Voir plus »: the longer list of the panel', () => {
@@ -391,19 +242,4 @@ describe('« Voir plus »: the longer list of the panel', () => {
     expect(Math.round(listed + viewOf(report, 'memory', true).others.memoryMb)).toBe(report.memoryMb)
   })
 
-  it('offers « Voir plus » only when the longer list holds rows the short one does not', () => {
-    expect(hasMoreTabs(report)).toBe(true)
-    const few = resourceReport(raw, many.slice(0, RESOURCE_TABS_MAX), [], memoryGauge(9000, 32 * GB, 1), pids)
-    expect(hasMoreTabs(few)).toBe(false)
-  })
-
-  it('keeps the rows of the longer list in their places under the pointer, as the short one', () => {
-    const swapped = resourceReport(raw, [tab('t0', 100, 1), tab('t1', 5000, 1), ...many.slice(2)], [], memoryGauge(9000, 32 * GB, 1), pids)
-    expect(swapped.more.tabs[0]!.tabId).toBe('t1')
-    const held = heldReport(report, swapped)
-    // `t0` slipped under the others (its figures are kept) and `t10` enters at the end.
-    expect(held.more.tabs.map((row) => row.tabId)).toEqual([...report.more.tabs.map((row) => row.tabId), 't10'])
-    expect(held.more.tabs[0]!.memoryMb).toBe(1000)
-    expect(held.more.tabs[1]!.memoryMb).toBe(5000)
-  })
 })
