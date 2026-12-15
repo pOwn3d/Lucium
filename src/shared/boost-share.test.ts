@@ -11,6 +11,7 @@ import {
   ABOUT_DESCRIPTION_MAX,
   ABOUT_LICENSES,
   COMMUNITY_CSS_MAX,
+  COMMUNITY_PATH_MAX,
   SHARE_FILE_MAX_BYTES,
   boostFileText,
   boostLink,
@@ -651,7 +652,7 @@ describe('checking a Tweak that does not come from a file', () => {
 })
 
 describe('what the interface may ask', () => {
-  it('accepts the five requests and nothing else', () => {
+  it('accepts the requests that read no path and nothing else', () => {
     expect(parseBoostShareRequest({ kind: 'import-file' })).toEqual({ kind: 'import-file' })
     expect(parseBoostShareRequest({ kind: 'import-link' })).toEqual({ kind: 'import-link' })
     expect(parseBoostShareRequest({ kind: 'export-file', boostId: 'abc-123_X' })).toEqual({ kind: 'export-file', boostId: 'abc-123_X' })
@@ -679,6 +680,32 @@ describe('what the interface may ask', () => {
     { kind: 'export-all', boostId: 'a' },
     { kind: 'export-all', path: '/tmp/x' }
   ])('refuses %j', (raw) => {
+    expect(parseBoostShareRequest(raw)).toBeNull()
+  })
+
+  it('accepts a dropped community file by its absolute path only, with the Tweak extension', () => {
+    for (const path of ['/Users/a/Downloads/dark.lucium-boost', '/tmp/UPPER.LUCIUM-BOOST', 'C:\\Users\\a\\dark.lucium-boost', 'C:/Users/a/dark.lucium-boost', '\\\\nas\\share\\dark.lucium-boost']) {
+      expect(parseBoostShareRequest({ kind: 'import-community-file', path }), path).toEqual({ kind: 'import-community-file', path })
+    }
+  })
+
+  it.each([
+    [{ kind: 'import-community-file' }, 'no path'],
+    [{ kind: 'import-community-file', path: 5 }, 'not a text'],
+    [{ kind: 'import-community-file', path: '' }, 'empty'],
+    [{ kind: 'import-community-file', path: 'dark.lucium-boost' }, 'relative'],
+    [{ kind: 'import-community-file', path: '../dark.lucium-boost' }, 'relative, going up'],
+    [{ kind: 'import-community-file', path: '~/dark.lucium-boost' }, 'home, not expanded here'],
+    [{ kind: 'import-community-file', path: '/etc/passwd' }, 'not a Tweak file'],
+    [{ kind: 'import-community-file', path: '/tmp/dark.json' }, 'other extension'],
+    [{ kind: 'import-community-file', path: '/tmp/dark.lucium-boost.html' }, 'extension is not last'],
+    [{ kind: 'import-community-file', path: '/tmp/dark\u0000.txt.lucium-boost' }, 'NUL byte'],
+    [{ kind: 'import-community-file', path: '/tmp/dark\n.lucium-boost' }, 'line break'],
+    [{ kind: 'import-community-file', path: `/${'a'.repeat(COMMUNITY_PATH_MAX)}.lucium-boost` }, 'too long'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', text: '{}' }, 'a text to read'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', profile: 'own' }, 'a profile chosen by the interface'],
+    [{ kind: 'import-community-file', path: ['/tmp/a.lucium-boost'] }, 'a list']
+  ])('refuses the dropped file %j (%s)', (raw, _why) => {
     expect(parseBoostShareRequest(raw)).toBeNull()
   })
 })
@@ -909,7 +936,8 @@ describe('the community profile', () => {
   })
 
   it('applies the rules of a stylesheet that loads something, as for any file', () => {
-    expect(reasonOf(read(community({ css: '@import "https://example.com/x.css"' })))).toBe('css-forbidden')
+    expect(reasonOf(read(community({ css: '@import "https://example.com/x.css"' })))).toBe('external-in-community-file')
+    expect(reasonOf(parseBoostFile(fileWith({ css: '@import "https://example.com/x.css"' })))).toBe('css-forbidden')
   })
 
   it('refuses a file of several Tweaks, and reads one that holds a single Tweak', () => {
@@ -1028,7 +1056,7 @@ describe('the community profile', () => {
   })
 
   it('says each new refusal in a full sentence, and the limit that was passed', () => {
-    for (const reason of ['js-in-community-file', 'about-missing', 'bundle-in-community-file'] as const) {
+    for (const reason of ['js-in-community-file', 'external-in-community-file', 'about-missing', 'bundle-in-community-file'] as const) {
       const sentence = shareRefusalMessage({ ok: false, reason })
       expect(sentence.length, reason).toBeGreaterThan(20)
       expect(sentence.endsWith('.'), reason).toBe(true)

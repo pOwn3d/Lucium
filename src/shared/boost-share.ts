@@ -37,6 +37,8 @@ export const BOOST_JS_MAX = 100_000
 export const BOOST_NAME_MAX = 60
 /** The most a file read with the community profile may hold of stylesheet: a gallery file is read whole by a person before it is turned on. */
 export const COMMUNITY_CSS_MAX = 20_000
+/** The most a community file may weigh, in bytes: a gallery file is a stylesheet and a few settings, read whole by a person. */
+export const COMMUNITY_FILE_MAX_BYTES = 200 * 1024
 export const ABOUT_DESCRIPTION_MAX = 200
 export const ABOUT_AUTHOR_MAX = 60
 /** The licences a shared Tweak may declare (SPDX identifiers). One list to change; anything else is refused. */
@@ -100,6 +102,8 @@ export type ShareRefusalReason =
   | 'css-forbidden'
   /** The community profile: a script in the file (a gallery Tweak is stylesheet and settings only). */
   | 'js-in-community-file'
+  /** The community profile: a stylesheet that loads an address (`url()`, `@import`, a remote `@font-face`…) or runs code (`expression`, `behavior`, `binding`). Same sentence as a script: one reason for the person. */
+  | 'external-in-community-file'
   /** The community profile: no `about` block. */
   | 'about-missing'
   /** The community profile: a file of several Tweaks (one file, one site). */
@@ -229,7 +233,11 @@ export function checkSharedBoost(input: unknown, profile: ShareProfile = 'own'):
   if (css.length > BOOST_CSS_MAX) return refuse('css-too-large', { field: 'css', detail: String(css.length) })
   if (community && css.length > COMMUNITY_CSS_MAX) return refuse('css-too-large', { field: 'css', detail: String(css.length), max: COMMUNITY_CSS_MAX })
   const scan = scanBoostCss(css)
-  if (!scan.ok) return scan.rule === 'hidden-character' ? refuse('hidden-characters', { field: 'css', line: scan.line }) : refuse('css-forbidden', { field: 'css', rule: scan.rule, line: scan.line })
+  if (!scan.ok) {
+    if (scan.rule === 'hidden-character') return refuse('hidden-characters', { field: 'css', line: scan.line })
+    // A file of the community says it in one sentence, the one of a script: "JavaScript or an external address", not a rule of the stylesheet.
+    return refuse(community ? 'external-in-community-file' : 'css-forbidden', { field: 'css', rule: scan.rule, line: scan.line })
+  }
 
   const js = input['js'] === undefined ? '' : input['js']
   if (typeof js !== 'string') return refuse('invalid-field', { field: 'js', detail: 'text' })
@@ -299,6 +307,8 @@ function entryNameOf(entry: unknown): { entryName?: string } {
 /** Reads the text of a share file: JSON of the right format and kind, whatever its size, shape and content. */
 export function parseShareText(input: unknown, maxBytes = SHARE_FILE_MAX_BYTES, profile: ShareProfile = 'own'): ShareParse {
   if (typeof input !== 'string') return refuse('not-json')
+  // A file of the community is small, whatever the caller allows a file of one's own.
+  if (profile !== 'own') maxBytes = Math.min(maxBytes, COMMUNITY_FILE_MAX_BYTES)
   // The length in characters is a floor of the length in bytes: a text already too long is not encoded to be measured.
   if (input.length > maxBytes || utf8Length(input) > maxBytes) return refuse('too-large', { detail: String(input.length), max: maxBytes })
   // An editor may have saved the file with a byte-order mark.
@@ -666,7 +676,8 @@ function refusalSentence(refusal: ShareRefusal): string {
     case 'js-too-large':
       return t('boostshare.le-javascript-est-trop-long-length-caracteres', { length: refusal.detail ?? '?', max: BOOST_JS_MAX })
     case 'js-in-community-file':
-      return t('boostshare.un-fichier-de-la-communaute-ne-peut-pas-contenir-de-javascript')
+    case 'external-in-community-file':
+      return t('boostshare.communaute-javascript-ou-adresse-externe')
     case 'about-missing':
       return t('boostshare.un-fichier-de-la-communaute-doit-dire-qui-l-a-fait-description-auteur-licence')
     case 'bundle-in-community-file':
@@ -684,11 +695,34 @@ function refusalSentence(refusal: ShareRefusal): string {
 
 // ---------- what the interface asks of the shell ----------
 
+/** The extension a file of Tweaks is written with, without its dot. A file dropped or opened is taken only with this one. */
+export const BOOST_FILE_EXTENSION = 'lucium-boost'
+
+/** The longest path taken from a request of the interface (the longest a system accepts is about this much). */
+export const COMMUNITY_PATH_MAX = 4096
+
+/**
+ * Whether a text is the absolute path of a file of Tweaks: absolute (a POSIX path, a drive letter or a network share), without a control
+ * character, of a bounded length, and ending with `.lucium-boost`. It says nothing of whether the file exists or is a regular file (the shell
+ * checks that when it reads it); it only keeps a path that is not one, or that is not a Tweak file, from reaching a read.
+ */
+export function isCommunityFilePath(path: unknown): path is string {
+  if (typeof path !== 'string' || path.length === 0 || path.length > COMMUNITY_PATH_MAX) return false
+  // A control character (a NUL above all) has no place in a path.
+  for (let at = 0; at < path.length; at++) {
+    const code = path.charCodeAt(at)
+    if (code < 0x20 || code === 0x7f) return false
+  }
+  if (!/^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(path)) return false
+  return path.toLowerCase().endsWith(`.${BOOST_FILE_EXTENSION}`)
+}
+
 /**
  * The buttons that share a Tweak. `import-file` and `import-link` bring one in (a file chosen in a dialog, or the clipboard), `export-file`
- * and `copy-link` send one out, `export-all` sends all the Tweaks out in one file (`import-file` reads that file too). The interface never sends the text to read: the shell reads the file or the clipboard itself.
+ * and `copy-link` send one out, `export-all` sends all the Tweaks out in one file (`import-file` reads that file too). `import-community-file` brings in a
+ * file of the community that the person dropped (the path only: the shell reads it, within its limits, with the community profile). The interface never sends the text to read: the shell reads the file or the clipboard itself.
  */
-export type BoostShareRequest = { kind: 'import-file' } | { kind: 'import-link' } | { kind: 'export-file'; boostId: string } | { kind: 'copy-link'; boostId: string } | { kind: 'export-all' }
+export type BoostShareRequest = { kind: 'import-file' } | { kind: 'import-link' } | { kind: 'import-community-file'; path: string } | { kind: 'export-file'; boostId: string } | { kind: 'copy-link'; boostId: string } | { kind: 'export-all' }
 
 /** What the shell answers: the sentence to show, whether it worked, and the Tweak that was installed (the editor then opens it). A person who closed a dialog is not an error: `cancelled`, no sentence. */
 export interface ShareReply {
@@ -700,11 +734,13 @@ export interface ShareReply {
   shown?: boolean
 }
 
-/** Reads a request from the interface; anything that is not exactly one of the five is refused. */
+/** Reads a request from the interface; anything that is not exactly one of the six is refused. */
 export function parseBoostShareRequest(raw: unknown): BoostShareRequest | null {
   if (!isRecord(raw)) return null
   const keys = Object.keys(raw)
   if (raw['kind'] === 'import-file' || raw['kind'] === 'import-link' || raw['kind'] === 'export-all') return keys.length === 1 ? { kind: raw['kind'] } : null
+  // A file dropped in the settings or opened by a double click: the path comes from the interface, so it is checked here and again by the shell.
+  if (raw['kind'] === 'import-community-file') return keys.length === 2 && isCommunityFilePath(raw['path']) ? { kind: 'import-community-file', path: raw['path'] } : null
   if (raw['kind'] === 'export-file' || raw['kind'] === 'copy-link') {
     const id = raw['boostId']
     if (keys.length !== 2 || typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null
