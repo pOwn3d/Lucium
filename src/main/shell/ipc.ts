@@ -103,7 +103,7 @@ const QR_TEXT_MAX = 4096
 const TAB_IDS_MAX = 1000
 const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop'])
 const DOWNLOAD_COMMANDS = new Set<DownloadCommand>(['open', 'reveal', 'cancel', 'clear', 'pause', 'resume', 'open-with'])
-const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'extensions', 'readable', 'toolbar'])
+const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'extensions', 'toolbar'])
 
 /** Panels the renderer may open. `permission` is main-only: a page must never be able to forge a prompt. */
 export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): request is OverlayRequest {

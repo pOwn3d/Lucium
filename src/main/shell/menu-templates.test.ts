@@ -305,15 +305,13 @@ describe('the context menus of the sidebar, as built', () => {
     expect(contextMenu({ kind: 'tab', id: plain.a }, plain.state)).toMatchSnapshot()
   })
 
-  it('of a favourite, of the history of back and forward, of the hidden extensions, of the readable button', () => {
+  it('of a favourite, of the history of back and forward, of the hidden extensions', () => {
     const f = fixture()
     expect(contextMenu({ kind: 'favorite', id: f.favorite }, f.state)).toMatchSnapshot()
     expect(contextMenu({ kind: 'favorite', id: f.favorite }, f.state, undefined, { isPrivate: () => true })).toMatchSnapshot()
     expect(contextMenu({ kind: 'nav', id: 'back' }, f.state)).toMatchSnapshot()
     expect(contextMenu({ kind: 'nav', id: 'forward' }, f.state)).toMatchSnapshot()
     expect(contextMenu({ kind: 'extensions', id: 'overflow', hidden: ['ext-a', 'unknown'] }, f.state)).toMatchSnapshot()
-    expect(contextMenu({ kind: 'readable', id: f.a }, f.state)).toMatchSnapshot()
-    expect(contextMenu({ kind: 'readable', id: f.a }, f.state, undefined, { isPrivate: () => true })).toMatchSnapshot()
   })
 
   it('of each kind of download', () => {

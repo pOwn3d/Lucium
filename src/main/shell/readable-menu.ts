@@ -1,5 +1,5 @@
 // The entries that set the readable mode of a site, for the two menus that offer them: View › Appearance › Contraste de la page pour ce site, and the menu of the
-// toolbar's button « Contraste de la page ». One place for the labels, the ticks and what a click does, so that the two cannot drift apart.
+// split pane's « Plus d'actions » button (context-menu-split.ts). One place for the labels, the ticks and what a click does, so that the two cannot drift apart.
 
 import type { MenuItemConstructorOptions } from 'electron'
 import type { Settings } from '@shared/model'

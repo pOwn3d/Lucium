@@ -1,15 +1,12 @@
 // The menus of the buttons of the toolbar (context-menus.ts): the pages behind back and forward (kind `nav`), the extensions the « button holds
-// (kind `extensions`), and the modes of « Contraste de la page » (kind `readable`).
+// (kind `extensions`), and the actions of « Plus d'actions » (kind `toolbar`).
 
 import type { MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget } from '@shared/ipc'
-import { takesReadableMode } from '@shared/readable-mode'
 import { activeTab } from '@shared/sidebar'
 import { t } from '@shared/i18n'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
-import { setReadableSite } from './page-commands'
-import { readableSiteItems } from './readable-menu'
 
 /** The most pages the menu of back or forward lists (MENUS.md § 2.7). */
 export const NAV_MENU_MAX = 15
@@ -56,13 +53,4 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
   const items: MenuItemConstructorOptions[] = [{ label: t('menu.capturer'), enabled: tab !== undefined, click: () => browser.openOverlay({ panel: 'capture' }) }]
   if (state.settings.qrCode) items.push({ label: t('menu.code-qr-de-cette-page'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'qr', text: page }) })
   return items
-}
-
-// The button « Contraste de la page » of the toolbar: the entries of View › Appearance › Contraste de la page pour ce site, for the tab the button is on. Nothing for a page
-// that takes no mode, a private tab or a private window: an empty menu is not shown (the button is not drawn there, so this only answers a forged request).
-export function readableMenuItems(target: Extract<MenuTarget, { kind: 'readable' }>, browser: Browser, store: StateStore): MenuItemConstructorOptions[] {
-  const state = store.get()
-  const tab = state.tabs.find((t) => t.id === target.id)
-  if (!tab || tab.private === true || browser.isPrivate() || !takesReadableMode(tab.url)) return []
-  return readableSiteItems('toolbar', { settings: state.settings, url: tab.url, systemDark: browser.isSystemDark() }, (mode) => setReadableSite(browser, store, mode, tab))
 }

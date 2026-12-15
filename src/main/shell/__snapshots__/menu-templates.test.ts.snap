@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 1`] = `
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 1`] = `
 "- label="Ouvrir" type="header"
 - enabled=true label="Ouvrir en vue scindée" icon=split(template) click
 - label="Ouvrir dans une mini-fenêtre" icon=mini(template) click
@@ -22,7 +22,7 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 - label="Retirer des favoris" icon=red:star click"
 `;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 2`] = `
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 2`] = `
 "- label="Ouvrir" type="header"
 - enabled=true label="Ouvrir en vue scindée" icon=split(template) click
 - label="Ouvrir dans une mini-fenêtre" icon=mini(template) click
@@ -44,14 +44,14 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 - label="Retirer des favoris" icon=red:star click"
 `;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 3`] = `
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 3`] = `
 "- label="Premier" sublabel="one.example.org/" click
 - label="https://two.example.org/path" sublabel=undefined click"
 `;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 4`] = `""`;
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 4`] = `""`;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 5`] = `
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 5`] = `
 "- label="Alpha" click
 - type="separator"
 - enabled=true label="Épingler à la barre d’outils"
@@ -59,14 +59,6 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
   - checked=true label="Beta" type="checkbox" click
 - label="Gérer les extensions…" click"
 `;
-
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 6`] = `
-"- checked=true label="Original" type="radio" click
-- checked=false label="Sombre" type="radio" click
-- checked=false label="Clair" type="radio" click"
-`;
-
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 7`] = `""`;
 
 exports[`the context menus of the sidebar, as built > of a folder and of a live folder 1`] = `
 "- label="Créer et copier" type="header"

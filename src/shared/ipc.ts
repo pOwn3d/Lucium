@@ -363,8 +363,6 @@ export type MenuTarget =
   | { kind: 'nav'; id: 'back' | 'forward' }
   /** The « button of the toolbar: `hidden` are the extensions it holds (the ones that did not fit, and the ones unpinned). */
   | { kind: 'extensions'; id: 'overflow'; hidden: string[] }
-  /** A right click on the button « Contraste de la page » of the toolbar: every mode a site can have, for the tab `id` the button is on (the same entries as View › Appearance › Contraste de la page pour ce site). A click only switches dark or light and back (`toggleReadable`). */
-  | { kind: 'readable'; id: string }
   /** The button « Plus d'actions » (…) of the toolbar: the capture and the QR code of the page. */
   | { kind: 'toolbar'; id: 'more' }
 
