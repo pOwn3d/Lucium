@@ -112,12 +112,10 @@ describe('the favourites', () => {
 })
 
 describe('the sheet of the sidebar', () => {
-  it('tints an open folder as one block (the spec: corners of 10 px), its row and what it holds, and not a closed one', () => {
-    const block = ruleOf(sidebarCss, '.sidebar .folder:has(> .folder-title.open)')
-    expect(valueOf(block, 'background')).toBe('var(--tile)')
-    expect(valueOf(block, 'border-radius')).toBe('10px')
-    expect(valueOf(block, 'padding')).toBe('0 4px 2px')
-    expect(sidebarCss).not.toMatch(/\.sidebar \.folder:has\(> \.folder-title:not\(\.open\)\)/)
+  it('paints no block around an open folder: its row and what it holds sit on the ground of the sidebar, as before the redesign (card 1729)', () => {
+    expect(sidebarCss).not.toMatch(/\.sidebar \.folder:has\(> \.folder-title(\.open|:not\(\.open\))\)/)
+    expect(sidebarCss).not.toMatch(/\.sidebar \.folder(?![-\w])[^{]*\{[^}]*(background|border-radius|padding)\s*:/)
+    expect(sidebarCss).not.toMatch(/\.folder-title\.open \.folder-count/)
   })
 
   it('writes the number of links small, dimmed, with digits of one width, at the end of the row, and never a chevron or a guide line', () => {
@@ -135,8 +133,8 @@ describe('the sheet of the sidebar', () => {
     expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-count-words'), 'position')).toBe('absolute')
   })
 
-  it('puts what a folder holds 26 px deeper, under the name of the folder (spec § 5.1)', () => {
-    expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-body'), 'margin-left')).toBe('26px')
+  it('puts what a folder holds 16 px deeper, as before the redesign (no tinted block to line the icons up in)', () => {
+    expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-body'), 'margin-left')).toBe('16px')
   })
 
   it('writes the title of the Today group in the ordinary case, 12 px semi-bold: no more spaced capitals (spec § 2 and § 5.1)', () => {

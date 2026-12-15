@@ -294,16 +294,14 @@
 .sidebar .new-tab:hover { background: var(--tile-hover); color: var(--text-on-space); }
 .sidebar .new-tab-key { margin-left: auto; font: var(--w-regular) var(--t-s) / 1 var(--font); letter-spacing: 0.04em; color: var(--sb-dim); }
 
-/* ---- folders: the state is the icon (no chevron); what is inside is 26 px deeper (the spec, § 5.1: the icons of the rows line up under the name of the folder: 18 px of icon and 8 of gap); the body slides in about 0.2 s, without fading ---- */
+/* ---- folders: the state is the icon (no chevron); what is inside is 16 px deeper, as before the redesign (no tinted block around it); the body slides in about 0.2 s, without fading ---- */
 .sidebar .folder-title { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: var(--ligne-barre); margin: 1px 0; padding: 0 4px 0 8px; border-radius: var(--r-moyen); text-align: left; color: var(--sb-text); font-size: var(--t-texte); font-weight: var(--w-regular); line-height: 18px; }
 .sidebar .folder-title:hover { background: var(--tile-hover); }
 /* The ring of the keyboard is the token's, inside the row (the scroll area would cut one outside it), not the one of Chromium. */
 .sidebar .folder-title:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
-/* An open folder is one tinted block: its row and what it holds. The secondary ink of what is inside is the one measured on a tile. */
-.sidebar .folder:has(> .folder-title.open) { --sb-dim: var(--sb-dim-tile); background: var(--tile); border-radius: 10px; padding: 0 4px 2px; }
+/* An open folder is no block: its row and what it holds sit on the ground of the sidebar, as they did before the redesign (the chief found the grey panel ugly, card 1729). */
 /* The number of links, at the end of the row, open or closed. Its words for a screen reader are in the row (`.folder-count-words`), out of sight. */
 .sidebar .folder-count { flex: none; margin-left: auto; font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--sb-dim); }
-.sidebar .folder-title.open .folder-count { color: var(--sb-dim-tile); }
 .sidebar .folder-title:hover .folder-count { color: var(--sb-dim-hover); }
 .sidebar .folder-count-words { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .sidebar .folder-icon { position: relative; flex: none; width: var(--icone); height: var(--icone); display: grid; place-items: center; overflow: visible; }
@@ -318,7 +316,7 @@
 .sidebar .folder-asleep { flex: none; display: inline-flex; color: var(--sb-dim); opacity: 0.8; }
 .sidebar .folder-name { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar .folder-input { flex: 1; min-width: 0; height: 24px; margin: 0 -4px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--tile-hover); color: var(--text-on-space); font: inherit; outline: 0; user-select: text; }
-.sidebar .folder-body { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); margin-left: 26px; transition: grid-template-rows 0.2s cubic-bezier(0.3, 0.3, 0.5, 1); }
+.sidebar .folder-body { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); margin-left: 16px; transition: grid-template-rows 0.2s cubic-bezier(0.3, 0.3, 0.5, 1); }
 .sidebar .folder-body.expanded { grid-template-rows: 1fr; }
 /* minmax(0, 1fr) above: an `auto` grid column takes the min-content width of a nowrap title, widens the list and shifts it sideways when a folder opens. */
 .sidebar .folder-body-inner { min-height: 0; min-width: 0; overflow: hidden; }

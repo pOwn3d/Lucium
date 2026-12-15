@@ -269,7 +269,7 @@ Rayon 10, rembourrage 10 px 12 px, texte 13 px `--texte`. Les trois niveaux sont
 | Rembourrage | 10 px en haut, 8 px sur les côtés |
 | Tuiles de favoris | 4 par rangée, 36 px de haut, écart 6 px, rayon 8, fond `--surface-2` |
 | Ligne d'onglet | 32 px (28 en mode compact), rayon 8, rembourrage 0 4 px 0 8 px, icône du site 16 px, écart 8 px, texte 13 px |
-| Dossier ouvert | bloc teinté (`--survol`), rayon 10, enfants décalés de 26 px |
+| Dossier ouvert | aucun bloc : la ligne et son contenu sur le fond de la barre (retour d'avant la refonte, carte 1729), enfants décalés de 16 px |
 | Séparateur épinglés / Aujourd'hui | 1 px `--ligne`, marge 10 px 4px 6px |
 | En-tête « Aujourd'hui » | 28 px : titre 12/600, compteur 12/400 `--texte-2`, lien « Tout archiver » 12 px à droite |
 | Barre du bas | filet en haut, rembourrage 6 px 8 px, deux rangées de 32 px, écart 4 px (76 px en tout) |

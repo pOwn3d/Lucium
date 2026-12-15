@@ -299,7 +299,6 @@ const spaceParts = (s: SpaceSheets): readonly SpacePart[] => [
   { name: 'name of a favourite on its tile', ink: () => color(s.sidebar, '.sidebar .favorites.named .favorite-name'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .favorite', 'background') },
   { name: 'name of a favourite under the pointer', ink: () => color(s.sidebar, '.sidebar .favorites.named .favorite:not(.active):hover .favorite-name'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .favorite:not(.active):hover', 'background') },
   { name: 'number of links of a closed folder', ink: () => color(s.sidebar, '.sidebar .folder-count'), min: AA_TEXT },
-  { name: 'number of links of an open folder, on its tinted block', ink: () => color(s.sidebar, '.sidebar .folder-title.open .folder-count'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .folder:has(> .folder-title.open)', 'background') },
   { name: 'number of links of a folder under the pointer', ink: () => color(s.sidebar, '.sidebar .folder-title:hover .folder-count'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .folder-title:hover', 'background') },
   { name: 'note of a private window', ink: () => color(s.sidebar, '.sidebar .private-note'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .private-note', 'background') },
   { name: 'text of the empty page', ink: () => color(s.styles, '.empty'), min: AA_TEXT },
