@@ -6,6 +6,9 @@ import type { ExtensionInfo } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { pilotShownName, routeOf } from '@shared/extension-proxy'
 import { t } from '@shared/i18n'
+import { proxyMarkIsDue, rememberProxyMark } from '@shared/proxy-mark-session'
+import { messageDurationMs } from '@shared/message-queue'
+import { useEffect, useState } from 'react'
 import { ChevronDownGlyph, ShieldGlyph } from './sidebar-icons'
 
 interface Of {
@@ -25,9 +28,28 @@ function proxyOf({ settings, profileId, extensions }: Of) {
   return { id: pilot.id, folded: own?.proxyMarkFolded === true, words: t(key, { name: pilotShownName(pilot.name, extension?.shortName) }), full: `${t(key, { name: pilot.name })} (${route.server})` }
 }
 
+// What this launch has already shown (not persisted: the next launch says it once more).
+const shownThisLaunch = new Set<string>()
+// Long enough for a message with an action, which « Stop » is.
+const SHOWN_MS = messageDurationMs({ action: t('sidebar.arreter-le-proxy') })
+
 export function ProxyPilotMark({ onStop, onFold, ...of }: Of & { onStop: (extensionId: string) => void; onFold: () => void }) {
   const proxy = proxyOf(of)
-  if (!proxy || proxy.folded) return null
+  const extensionId = proxy && !proxy.folded ? proxy.id : null
+  const key = extensionId ? `${of.profileId}\u0000${extensionId}` : null
+  // Read at render: once the effect has remembered the banner, `showing` keeps it up until the clock ends.
+  const due = extensionId ? proxyMarkIsDue(shownThisLaunch, of.profileId, extensionId) : false
+  const [showing, setShowing] = useState<string | null>(null)
+  const { profileId } = of
+  useEffect(() => {
+    if (!key || !extensionId || !due) return
+    rememberProxyMark(shownThisLaunch, profileId, extensionId)
+    setShowing(key)
+    const timer = setTimeout(() => setShowing((now) => (now === key ? null : now)), SHOWN_MS)
+    return () => clearTimeout(timer)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- only the identity of the banner starts (and must not restart) the clock
+  }, [key])
+  if (!proxy || proxy.folded || !(due || showing === key)) return null
   return (
     <div className="sb-proxy" role="status">
       <span className="sb-proxy-words" title={proxy.full}>
