@@ -97,9 +97,9 @@ describe('what the window around the rows says by system', () => {
     const view = (platform: string): string => {
       const settings = { ...state.settings, raiseAllWindows: false }
       const snapshot = { state: { ...state, settings }, extensions: [], downloads: [], platform } as unknown as UiSnapshot
-      return renderToStaticMarkup(createElement(SettingsView, { snapshot, initialQuery: '', initialOpen: null }))
+      return renderToStaticMarkup(createElement(SettingsView, { snapshot, initialQuery: '' }))
     }
-    const untouched = (platform: string): string => renderToStaticMarkup(createElement(SettingsView, { snapshot: { state, extensions: [], downloads: [], platform } as unknown as UiSnapshot, initialQuery: '', initialOpen: null }))
+    const untouched = (platform: string): string => renderToStaticMarkup(createElement(SettingsView, { snapshot: { state, extensions: [], downloads: [], platform } as unknown as UiSnapshot, initialQuery: '' }))
     expect(view('darwin')).not.toBe(untouched('darwin'))
     expect(view('win32')).toBe(untouched('win32'))
   })

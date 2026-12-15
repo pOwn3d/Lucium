@@ -114,7 +114,6 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-learn-body p { margin: 0; }
 .pref-learn-body p + p { margin-top: 8px; }
 .pref-check-split .pref-label { cursor: default; }
-.pref-label-fill { display: block; } /* the label of a row with « Voir l’effet »: the whole column flips the switch. Only it: elsewhere the dot and the « i » follow the label on its line */
 /* « Rétablir », on a row that is not at its default and on it only: a quiet link before the control */
 .pref-reset { flex: none; min-height: 22px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: var(--accent-text); font-size: var(--t-s); cursor: pointer; }
 .pref-reset:hover { text-decoration: underline; }

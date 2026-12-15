@@ -4021,8 +4021,6 @@ export const es: Record<MessageKey, string> = {
   'settings-illustrations.tab-cycle': 'Con ⌃ pulsada: cada pulsación de Tab recorre las pestañas según su uso más reciente, no según el orden de la lista.',
   'settings-illustrations.tab-tree': 'Un enlace abierto en una pestaña nueva se coloca bajo su pestaña de origen, con sangría, en lugar de añadirse al final.',
   'settings-illustrations.tidy-downloads': '«Informe_final%20v2.PDF» pasa a ser «Informe final v2.pdf»: espacios decodificados, guiones bajos eliminados y extensión en minúsculas.',
-  'settings-illustrations.voir-l-effet': 'Ver el efecto',
-  'settings-illustrations.voir-l-effet-de-name': 'Ver el efecto de «{name}»',
   'settings-illustrations.appearance': 'Con Automática, la barra lateral, los Ajustes y los sitios web siguen la apariencia del Mac: cuando se oscurece, todo se oscurece. Clara u Oscura la fija, haga lo que haga el Mac. Un espacio cuyo tema es Claro u Oscuro conserva el suyo en la barra lateral.',
   'settings-illustrations.appearance.hors-mac': 'Con Automática, la barra lateral, los Ajustes y los sitios web siguen la apariencia del sistema: cuando se oscurece, todo se oscurece. Clara u Oscura la fija, haga lo que haga el sistema. Un espacio cuyo tema es Claro u Oscuro conserva el suyo en la barra lateral.',
   'settings-illustrations.ui-scale': 'Las filas, los iconos y el texto de la barra lateral, de la barra de herramientas y de los paneles se agrandan; las páginas conservan su tamaño (su zoom se ajusta por sitio).',

@@ -11,6 +11,8 @@
 //     subpages (shared/settings-subpages.ts): every row is in one of them, once, and a subpage is said on its page by the row that opens it.
 // A row marks itself with `data-setting` (settings-parts.tsx); `Group` does for the lists it holds.
 
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -22,11 +24,11 @@ import { defaultSettings, type Settings } from '@shared/model'
 import { adsBlockingPatch } from '@shared/privacy-dashboard'
 import { createInitialState } from '@shared/sidebar'
 import { CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES, FEATURE_THEMES, FLOW_ANCHORS, HOME_MIRROR_KEYS, NO_CONTROL_KEYS, PER_PROFILE_KEYS, SETTINGS_CATEGORIES, SETTINGS_KEYS, categoryOfKey } from '@shared/settings-catalog'
-import { ILLUSTRATIONS, PREVIEW_PAGES, illustrationOfRow } from '@shared/settings-illustrations'
+import { ILLUSTRATIONS } from '@shared/settings-illustrations'
 import { PAGE_KEYS, placementOf } from '@shared/settings-placement'
 import { SUBPAGES } from '@shared/settings-subpages'
 import { CategoryContent } from './SettingsCategories'
-import { FoldPassContext, IllustrationContext, PaneContext, SettingsStateContext, type FoldPass } from './settings-context'
+import { FoldPassContext, PaneContext, SettingsStateContext, type FoldPass } from './settings-context'
 import illustrationsCss from './settings-illustrations.css?raw'
 import { frenchSpaces } from '@shared/french-typography'
 import { dropDown } from './render.test-support'
@@ -668,88 +670,39 @@ describe('the optional features', () => {
 })
 
 describe('the animated cards', () => {
-  const cardsOf = (pane: SettingsPage, open: string | null, pass?: FoldPass): string => {
-    const content = createElement(IllustrationContext.Provider, { value: { open: open as never, toggle: noop } }, createElement(PaneContext.Provider, { value: pane }, createElement(CategoryContent, { pane, snapshot: snapshotWith(), update: noop, goTo: noop })))
+  const cardsOf = (pane: SettingsPage, pass?: FoldPass): string => {
+    const content = createElement(PaneContext.Provider, { value: pane }, createElement(CategoryContent, { pane, snapshot: snapshotWith(), update: noop, goTo: noop }))
     return renderToStaticMarkup(pass === undefined ? content : createElement(FoldPassContext.Provider, { value: pass }, content))
   }
 
-
-  // The scenes whose row draws a button: the rows of Apparence, Onglets et fenêtres and Pour commencer have the live preview instead (SPEC § 8.3).
-  const SHOWN = ILLUSTRATIONS.filter((illustration) => !PREVIEW_PAGES.includes(categoryOfKey(illustration.key)!))
-  const WITHOUT = ILLUSTRATIONS.filter((illustration) => PREVIEW_PAGES.includes(categoryOfKey(illustration.key)!))
-
-  it('keeps no "Voir l’effet" button on the pages that open on the live preview, and keeps every scene on the others', () => {
+  // SPEC § 8.3: « Voir l'effet » is removed from every row; only the card « Aperçu en direct » of three pages shows the effect.
+  it('draws no "Voir l’effet" button on any row of any page', () => {
     expect(ILLUSTRATIONS).toHaveLength(22)
-    // The 6 of Apparence and the 4 of Onglets, named in the review of card 1649.
-    expect(WITHOUT.map((illustration) => illustration.key).sort()).toEqual(['autoArchiveHours', 'compactMode', 'dragToSplit', 'hoverCards', 'interfaceAppearance', 'readableMode', 'restoreWindows', 'sidebarRight', 'sleepAfterMinutes', 'uiScale'])
-    expect(SHOWN).toHaveLength(12)
-    for (const pane of PREVIEW_PAGES) {
+    for (const pane of SETTINGS_CATEGORIES.map((category) => category.id) as SettingsPage[]) {
       for (const pass of [undefined, 'page', 'more'] as const) {
-        const html = cardsOf(pane, null, pass)
+        const html = cardsOf(pane, pass)
         expect(html, `${pane} ${String(pass)}`).not.toContain('Voir l’effet')
-        expect(html, `${pane} ${String(pass)}`).not.toContain('pref-illus-button')
+        expect(html, `${pane} ${String(pass)}`).not.toContain('pref-illus')
+        expect(html, `${pane} ${String(pass)}`).not.toContain('data-illu')
       }
     }
-    for (const illustration of WITHOUT) {
-      expect(illustrationOfRow(illustration.key), illustration.key).toBeUndefined()
-      // Even opened, a row of these pages draws no card.
-      expect(cardsOf(categoryOfKey(illustration.key)!, illustration.key), illustration.key).not.toContain('data-illu')
-    }
   })
 
-  it('gives every other illustrated setting a "Voir l’effet" button on its row, in the category that draws it', () => {
-    for (const illustration of SHOWN) {
-      const pane = categoryOfKey(illustration.key)!
-      // From the row's marker to the next row's: its label, its control, its button.
-      const row = cardsOf(pane, null).split(`data-setting="${illustration.key}"`)[1]?.split('data-setting=')[0]
-      expect(row, illustration.key).toBeDefined()
-      expect(row, illustration.key).toContain('Voir l’effet')
+  // The rows are drawn without a provider in these tests, so a button that came back behind a context would pass the test above: the sources are read too.
+  it('keeps no code that draws the button, and no text for it, in the window or the catalogues', () => {
+    const read = (path: string): string => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
+    for (const path of ['./settings-parts.tsx', './SettingsWindow.tsx', './settings-context.ts']) {
+      const source = read(path)
+      expect(source, path).not.toContain('pref-illus-button')
+      expect(source, path).not.toContain('IllustrationContext')
+      expect(source, path).not.toContain('voir-l-effet')
     }
-  })
-
-  it('shows no card until a row is open', () => {
-    for (const pane of SETTINGS_PAGES) expect(cardsOf(pane, null), pane).not.toContain('class="illu')
-  })
-
-  it('opens the card of the one row that is open, under its row, with its scene and its caption', () => {
-    for (const illustration of SHOWN) {
-      const pane = categoryOfKey(illustration.key)!
-      const html = cardsOf(pane, illustration.key)
-      const figures = [...html.matchAll(/<figure class="illu[^"]*" data-illu="([^"]+)"/g)].map((match) => match[1])
-      expect(figures, illustration.key).toEqual([illustration.key])
-      expect(html.indexOf('data-illu')).toBeGreaterThan(html.indexOf(`data-setting="${illustration.key}"`))
-      expect(html, illustration.key).toContain('<div class="scene" aria-hidden="true">')
-      expect(html, illustration.key).toContain('<figcaption>')
-      expect(html, illustration.key).toContain('aria-expanded="true"')
-    }
-  })
-
-  it('draws a scene for each card (the markup the sheet animates)', () => {
-    for (const illustration of SHOWN) {
-      const html = cardsOf(categoryOfKey(illustration.key)!, illustration.key)
-      const scene = html.split('<div class="scene" aria-hidden="true">')[1]!.split('<span class="phase"')[0]!
-      expect(scene.length, illustration.key).toBeGreaterThan(40)
-    }
+    for (const catalogue of ['i18n-fr', 'i18n-en', 'i18n-es']) expect(read(`../shared/${catalogue}.ts`), catalogue).not.toContain('settings-illustrations.voir-l-effet')
   })
 
   it('animates each scene in the sheet, by the id of its setting', () => {
     const sheet = illustrationsCss.replace(/\/\*[\s\S]*?\*\//g, '')
     for (const illustration of ILLUSTRATIONS) expect(sheet, illustration.key).toMatch(new RegExp(`\\[data-illu='${illustration.key}'\\][^{]*\\{[^}]*animation(-name)?:`))
-  })
-
-  it('opens, at the top of their page, on the button of the settings of the list that have one; the others wait in « Plus de réglages », their button with them', () => {
-    // The list itself is pinned in shared/settings-illustrations.test.ts; here, what the window draws must agree with the place of each row.
-    const listed = ILLUSTRATIONS.slice(0, 16).filter((illustration) => SHOWN.includes(illustration))
-    const atTop: string[] = []
-    for (const illustration of listed) {
-      const pane = categoryOfKey(illustration.key)!
-      const top = cardsOf(pane, null, 'page').split(`data-setting="${illustration.key}"`)[1]?.split('data-setting=')[0]
-      const fold = cardsOf(pane, null, 'more').split(`data-setting="${illustration.key}"`)[1]?.split('data-setting=')[0]
-      expect(top ?? fold, illustration.key).toContain('Voir l’effet')
-      if (top !== undefined) atTop.push(illustration.key)
-    }
-    const expected = listed.filter((illustration) => placementOf(illustration.key) === 'page').map((illustration) => illustration.key)
-    expect(atTop).toEqual(expected)
   })
 })
 

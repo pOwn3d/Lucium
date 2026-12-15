@@ -285,7 +285,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     // One switch remains: the picture of a space is no longer a setting (the icon picker of « Personnaliser l'espace » offers it, see section 3), and
     // the side of the sidebar is a menu of its two sides (checked below).
     const SWITCHES: Array<[string, keyof Settings, string]> = [['Volets web', 'webPanels', 'features']]
-    // A row is a label, or a div with a label inside and a button "Voir l'effet" beside the switch when the setting has an illustration: both are `.pref-check`,
+    // A row is a label, or a div with a label inside and a nested label: both are `.pref-check`,
     // and the text of a row is that of its .pref-label (a line of « Fonctions en option » is one of the second kind).
     const rowScript = (label: string) => `[...document.querySelectorAll('.settings-content .pref-check')].find((r) => (r.querySelector('.pref-label')?.textContent ?? '').trim().startsWith(${JSON.stringify(label)}))`
     const switchRect = (label: string) => evaluate<Rect | null>(sw, `(() => { const row = ${rowScript(label)}; const el = row?.querySelector('input[role=switch]'); if (!el) return null; el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height } })()`)

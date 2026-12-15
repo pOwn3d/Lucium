@@ -18,7 +18,7 @@ import { platformOf } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { CategoryContent, type CategoryProps } from './SettingsCategories'
 import { CategoryGlyph } from './settings-icons'
-import { FeatureFilterContext, PlatformContext, FoldPassContext, IllustrationContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, type FeatureFilter, type JumpTarget } from './settings-context'
+import { FeatureFilterContext, PlatformContext, FoldPassContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, type FeatureFilter, type JumpTarget } from './settings-context'
 import { useActionNotice } from './notice-hold'
 import { subpageAt, subpageById, subpageOfKey } from '@shared/settings-subpages'
 import { CHEVRON_LEFT, ProfileNote } from './settings-parts'
@@ -114,7 +114,7 @@ export function focusAfterUndo(row: HTMLElement | null, content: HTMLElement | n
 }
 
 /**
- * The window, once the first snapshot has come. `initialQuery`, `initialOpen`, `initialGuide`, `initialGuideRecord` and `initialView`: the search, the card,
+ * The window, once the first snapshot has come. `initialQuery`, `initialGuide`, `initialGuideRecord` and `initialView`: the search,
  * the questions, the answers applied last and the view (« Réglages modifiés ») it opens on (a test or a capture draws them without typing or clicking).
  */
 export function SettingsWindow() {
@@ -127,10 +127,9 @@ export function SettingsWindow() {
 /** What the content shows: a page (a category), or « Réglages modifiés », every setting not at its default. */
 export type SettingsViewName = 'page' | 'modified'
 
-export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, initialGuide = null, initialGuideRecord = null, initialView = 'page' }: {
+export function SettingsView({ snapshot, initialQuery = '', initialGuide = null, initialGuideRecord = null, initialView = 'page' }: {
   snapshot: UiSnapshot
   initialQuery?: string
-  initialOpen?: SettingKey | null
   initialGuide?: GuideScope | null
   initialGuideRecord?: GuideRecord | null
   initialView?: SettingsViewName
@@ -143,7 +142,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
   // Counts the arrivals at an address: a link to the place the window is already at (the hash does not change) takes it there again.
   const [visit, setVisit] = useState(0)
   const [query, setQuery] = useState(initialQuery)
-  const [open, setOpen] = useState<SettingKey | null>(initialOpen)
   const [notice, setNotice] = useState<Notice | null>(null)
   const undoButton = useRef<HTMLButtonElement>(null)
   // The questions open in the pane (a category, or all of them), and what the answers applied last changed, until the window closes or others are applied.
@@ -183,7 +181,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
       setLocation(next)
       setVisit((count) => count + 1)
       setQuery('')
-      setOpen(null)
       setView('page')
       setGuide(isGuideAddress(next) ? 'all' : null)
       if (isGuideAddress(next)) forgetGuideAddress()
@@ -256,12 +253,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
         return
       }
       if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.dialog-backdrop')) return
-      const button = document.querySelector<HTMLElement>('.pref-illus-button[aria-expanded="true"]')
-      if (button) {
-        setOpen(null)
-        button.focus()
-        return
-      }
       // « Réglages modifiés » goes back to the page it was opened over, the focus to that page in the sidebar.
       if (document.querySelector('.settings-changed-link[aria-current="page"]')) {
         e.preventDefault()
@@ -311,8 +302,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
     setSuggestions((previous) => (previous.join('\n') === offered.join('\n') ? previous : offered))
   })
 
-  const toggle = useCallback((key: SettingKey) => setOpen((current) => (current === key ? null : key)), [])
-  const illustration = useMemo(() => ({ open, toggle }), [open, toggle])
 
   const { settings } = snapshot.state
   // The profile of the space on screen: the rows each profile keeps on its own show its values (settings-catalog.ts, `modifiedKeys`).
@@ -350,7 +339,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
   const goTo = (target: string) => {
     if (location.hash === `#${target}`) {
       setQuery('')
-      setOpen(null)
       setGuide(null)
     } else location.hash = target
   }
@@ -362,7 +350,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
     const where: JumpTarget = lives === undefined ? target : { ...target, sub: lives }
     const hash = lives === undefined ? target.pane : `${target.pane}/${lives}`
     setPending(where)
-    setOpen(null)
     setGuide(null)
     setView('page')
     resetFeatureView()
@@ -415,7 +402,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
   }
   const showChanged = () => {
     setQuery('')
-    setOpen(null)
     setGuide(null)
     setView('modified')
     content.current?.scrollTo?.({ top: 0 })
@@ -424,7 +410,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
   // The questions: started from the card of a category or from a search, they take the place of the rows; closed, the focus goes back to the card.
   const startGuide = (scope: GuideScope) => {
     setQuery('')
-    setOpen(null)
     setGuide(scope)
     content.current?.scrollTo?.({ top: 0 })
   }
@@ -453,7 +438,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
     if (location.hash === `#${id}` || (location.hash === '' && id === HOME)) {
       // Already there: the click still leaves the search and the questions, and starts the category again from its top, unfiltered.
       setQuery('')
-      setOpen(null)
       setGuide(null)
       resetFeatureView()
       content.current?.scrollTo({ top: 0 })
@@ -485,7 +469,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
     e.preventDefault()
     e.nativeEvent.stopPropagation()
     setQuery('')
-    setOpen(null)
   }
 
   const category = SETTINGS_CATEGORIES.find((c) => c.id === pane)!
@@ -506,7 +489,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
       <PlatformContext.Provider value={platformOf(snapshot.platform)}>
       <SubpageContext.Provider value={subpageNavigation}>
       <ResetContext.Provider value={resetOne}>
-      <IllustrationContext.Provider value={illustration}>
           <SearchingContext.Provider value={searchState}>
           <FeatureFilterContext.Provider value={featureFilterHeld}>
             <div className={`settings-shell ${searching || changedView ? 'settings-searching' : ''} ${changedView ? 'settings-changed-view' : ''}`.replace(/\s+/g, ' ').trim()}>
@@ -526,7 +508,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
                     value={query}
                     onChange={(e) => {
                       setQuery(e.target.value)
-                      setOpen(null)
                       setView('page')
                     }}
                     onKeyDown={onSearchKeys}
@@ -655,7 +636,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
             </div>
           </FeatureFilterContext.Provider>
           </SearchingContext.Provider>
-      </IllustrationContext.Provider>
       </ResetContext.Provider>
       </SubpageContext.Provider>
       </PlatformContext.Provider>

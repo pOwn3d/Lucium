@@ -9,8 +9,7 @@
 import { effectiveAccelerator, formatAccelerator, type KeyBindings } from './keybindings'
 import { t, type MessageKey } from './i18n'
 import type { PlatformId } from './platform'
-import { categoryOfKey, type SettingKey } from './settings-catalog'
-import type { SettingsPage } from './ipc'
+import type { SettingKey } from './settings-catalog'
 
 export interface Illustration {
   /** The setting it shows, and the id of its scene (`data-illu`). */
@@ -47,23 +46,6 @@ export const ILLUSTRATIONS: readonly Illustration[] = [
   { key: 'tidyDownloads', caption: 'settings-illustrations.tidy-downloads' },
   { key: 'mouseGestures', caption: 'settings-illustrations.gestures' }
 ]
-
-/**
- * The pages that open on the card « Aperçu en direct » (SPEC § 8.3, § 18.9): the card replaces the « Voir l'effet » button there, so no row of these pages
- * draws one. The rows of the other pages keep their scene until the card reaches them.
- */
-export const PREVIEW_PAGES: readonly SettingsPage[] = ['home', 'appearance', 'tabs']
-
-/**
- * The scene a row draws a « Voir l'effet » button for: none on a page that carries the live preview. `page` is the page the row is drawn on (« Pour
- * commencer » draws rows of other pages again); without it, the page the setting lives on.
- */
-export const illustrationOfRow = (key: string | undefined, page?: string | null): Illustration | undefined => {
-  const illustration = illustrationOf(key)
-  if (!illustration) return undefined
-  const drawnOn = page ?? categoryOfKey(illustration.key)
-  return drawnOn !== null && (PREVIEW_PAGES as readonly string[]).includes(drawnOn) ? undefined : illustration
-}
 
 /** The scene of a setting, or undefined when it has none. */
 export const illustrationOf = (key: string | undefined): Illustration | undefined => (key === undefined ? undefined : ILLUSTRATIONS.find((illustration) => illustration.key === key))

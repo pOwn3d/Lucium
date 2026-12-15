@@ -311,7 +311,7 @@ describe('the style sheet of the command bar', () => {
 describe('Settings › Barre de commandes › Apparence de la barre de commandes', () => {
   const draw = (patch: Partial<Settings> = {}): string => {
     vi.stubGlobal('location', { hash: '#navigation' })
-    return renderToStaticMarkup(createElement(SettingsView, { snapshot: snapshotWith(patch), initialQuery: '', initialOpen: null }))
+    return renderToStaticMarkup(createElement(SettingsView, { snapshot: snapshotWith(patch), initialQuery: '' }))
   }
   // The options of the drop-down (ui/Select.tsx) named `label`, as « value:label », the chosen one marked with a star.
   const menu = (markup: string, label: string) => dropDown(markup, label)?.options ?? []

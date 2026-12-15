@@ -4025,8 +4025,6 @@ export const fr = {
   'settings-illustrations.tab-cycle': '⌃ enfoncé : chaque appui sur Tab avance dans les onglets par ordre d’utilisation récente, pas dans l’ordre de la liste.',
   'settings-illustrations.tab-tree': 'Un lien ouvert dans un nouvel onglet se range sous son onglet d’origine, en retrait, au lieu de s’ajouter en bas.',
   'settings-illustrations.tidy-downloads': '« Rapport_final%20v2.PDF » devient « Rapport final v2.pdf » : espaces décodés, tirets bas enlevés, extension en minuscules.',
-  'settings-illustrations.voir-l-effet': 'Voir l’effet',
-  'settings-illustrations.voir-l-effet-de-name': 'Voir l’effet de « {name} »',
   'settings-illustrations.appearance': 'En Automatique, la barre latérale, les Réglages et les sites suivent l’apparence du Mac : quand il passe en sombre, tout passe en sombre. Clair ou Sombre la fixe, quoi que fasse le Mac. Un espace dont le thème est réglé sur Clair ou Sombre garde le sien dans la barre latérale.',
   'settings-illustrations.appearance.hors-mac': 'En Automatique, la barre latérale, les Réglages et les sites suivent l’apparence du système : quand il passe en sombre, tout passe en sombre. Clair ou Sombre la fixe, quoi que fasse le système. Un espace dont le thème est réglé sur Clair ou Sombre garde le sien dans la barre latérale.',
   'settings-illustrations.ui-scale': 'Les rangées, les icônes et le texte de la barre latérale, de la barre d’outils et des panneaux grandissent ; les pages gardent leur taille (leur zoom se règle par site).',

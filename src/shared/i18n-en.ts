@@ -4021,8 +4021,6 @@ export const en: Record<MessageKey, string> = {
   'settings-illustrations.tab-cycle': 'With ⌃ held: each press of Tab moves through the tabs by most recent use, not in the order of the list.',
   'settings-illustrations.tab-tree': 'A link opened in a new tab goes under its original tab, indented, instead of being added at the bottom.',
   'settings-illustrations.tidy-downloads': '“Final_report%20v2.PDF” becomes “Final report v2.pdf”: spaces decoded, underscores removed, extension in lower case.',
-  'settings-illustrations.voir-l-effet': 'See the effect',
-  'settings-illustrations.voir-l-effet-de-name': 'See the effect of “{name}”',
   'settings-illustrations.appearance': 'With Automatic, the sidebar, the Settings and the websites follow the appearance of the Mac: when it turns dark, everything turns dark. Light or Dark holds it, whatever the Mac does. A Space whose theme is set to Light or Dark keeps its own in the sidebar.',
   'settings-illustrations.appearance.hors-mac': 'With Automatic, the sidebar, the Settings and the websites follow the appearance of the system: when it turns dark, everything turns dark. Light or Dark holds it, whatever the system does. A Space whose theme is set to Light or Dark keeps its own in the sidebar.',
   'settings-illustrations.ui-scale': 'The rows, icons and text of the sidebar, the toolbar and the panels grow; the pages keep their size (their zoom is set per site).',

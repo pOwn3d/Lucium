@@ -1,14 +1,12 @@
 // Building blocks of the Settings window: the cards, the rows, the switch and the pictograms (drawn here, one stroke weight throughout).
 //
-// A row that stands for a setting says which (`settingKey`): the window then marks it when it is not at its default, offers the animated card of the few
-// settings that have one (shared/settings-illustrations.ts), gives it its place (shared/settings-placement.ts: at the top of its page or in « Plus de
+// A row that stands for a setting says which (`settingKey`): the window then marks it when it is not at its default, gives it its place (shared/settings-placement.ts: at the top of its page or in « Plus de
 // réglages »), and the test of the structure finds it by its `data-setting`. What a feature costs is said in « Fonctions en option » only, in a sentence
 // (`FeatureCheck`): the rows of the preferences carry no mark of it. A list or an editor is a subpage (`Subpage`, shared/settings-subpages.ts), which its
 // page says by the row that opens it (`SubpageEntry`).
 
 import { Children, cloneElement, Fragment, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { FEATURES, type Feature } from '@shared/features'
-import { illustrationOfRow } from '@shared/settings-illustrations'
 import type { SettingsSubpage, UiSnapshot } from '@shared/ipc'
 import { isModified, settingsPaneLabel, type SettingKey } from '@shared/settings-catalog'
 import { placementOf, type RowPlacement } from '@shared/settings-placement'
@@ -17,8 +15,7 @@ import { foldText } from '@shared/settings-search'
 import type { SearchId } from '@shared/settings-synonyms'
 import { t } from '@shared/i18n'
 import type { PlusAnchor } from '@shared/plus-menu'
-import { FoldPassContext, GroupContext, IllustrationContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, subpageOfPass } from './settings-context'
-import { SettingIllustration } from './SettingIllustration'
+import { FoldPassContext, GroupContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, subpageOfPass } from './settings-context'
 import { Tag } from './ui/controls'
 import { Icon } from './ui/Icon'
 import { Select } from './ui/Select'
@@ -64,29 +61,6 @@ function ResetButton({ keys, label, scope }: { keys: readonly SettingKey[]; labe
       {t('settings.retablir')}
     </button>
   )
-}
-
-/** The "Voir l'effet" button of a setting that has a card, and the card under its row. Null for any other setting, for a page that has the live preview instead, or outside the window. */
-function useIllustration(settingKey: string | undefined, label: string) {
-  const state = useContext(IllustrationContext)
-  const page = useContext(PaneContext)
-  const illustration = illustrationOfRow(settingKey, page)
-  const panel = useId()
-  if (!state || !illustration) return null
-  const open = state.open === illustration.key
-  return {
-    open,
-    button: (
-      <button type="button" className="pref-illus-button" aria-expanded={open} aria-controls={panel} aria-label={t('settings-illustrations.voir-l-effet-de-name', { name: label })} onClick={() => state.toggle(illustration.key)}>
-        {t('settings-illustrations.voir-l-effet')}
-      </button>
-    ),
-    card: open ? (
-      <div className="pref-illus" id={panel}>
-        <SettingIllustration illustration={illustration} name={label} />
-      </div>
-    ) : null
-  }
 }
 
 // ---------- the top of a page, and « Plus de réglages » ----------
@@ -518,8 +492,6 @@ function useDescription(hint: string | undefined, info: string | undefined): { h
 }
 
 export function Row({ label, hint, info, more, icon, children, className, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: ReactNode; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; children?: ReactNode; className?: string } & RowMarks) {
-  // The card of a row is named by its label when that is a text (a row whose label is a node has no card).
-  const illustration = useIllustration(settingKey, typeof label === 'string' ? label : '')
   const { hintId, infoId, describedBy } = useDescription(hint, info)
   const nameId = `${useId()}-name`
   const hasMore = paragraphsOf(more).length > 0
@@ -544,22 +516,19 @@ export function Row({ label, hint, info, more, icon, children, className, settin
           )}
           <OpenIn settingKey={settingKey ?? searchKey} />
         </div>
-        {(children || illustration || changed) && (
+        {(children || changed) && (
           <div className="pref-control">
             {reset}
-            {illustration?.button}
             {describedControls(children, describedBy)}
           </div>
         )}
       </div>
-      {illustration?.card}
     </>
   )
 }
 
 export function Check({ label, hint, info, more, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void } & RowMarks) {
   const id = useId()
-  const illustration = useIllustration(settingKey, label)
   const { hintId, infoId, describedBy } = useDescription(hint, info)
   const keys = changeKeysOf(settingKey, changeKeys)
   const text = (
@@ -579,7 +548,7 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
   const reset = <ResetButton keys={keys} label={label} scope={scope} />
   const mirrors = useContext(MirrorsContext)
   if (mirror && !mirrors) return null
-  const input = <input id={illustration || paragraphsOf(more).length > 0 ? id : undefined} type="checkbox" role="switch" aria-label={label} aria-describedby={describedBy} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+  const input = <input id={paragraphsOf(more).length > 0 ? id : undefined} type="checkbox" role="switch" aria-label={label} aria-describedby={describedBy} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
   // A row with a text behind « En savoir plus » is laid out as a line of « Fonctions en option »: the name alone is the label of the switch, so that the
   // button and the text it unfolds never flip it.
   if (paragraphsOf(more).length > 0)
@@ -603,31 +572,9 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
           </div>
           <div className="pref-control">
             {reset}
-            {illustration?.button}
             {input}
           </div>
         </div>
-        {illustration?.card}
-      </>
-    )
-  // A row with a card keeps its button out of the label (a button inside one would take the click meant for the switch): the text is a label of its own.
-  if (illustration)
-    return (
-      <>
-        <div className="pref-row pref-check pref-check-split" {...attributes}>
-          {icon}
-          {/* « Ouvrir dans … » is under the text, in its column: as an item of the row it took the width and left the text one word a line. */}
-          <div className="pref-label">
-            <label className="pref-label-fill" htmlFor={id}>{text}</label>
-            {open}
-          </div>
-          <div className="pref-control">
-            {reset}
-            {illustration.button}
-            {input}
-          </div>
-        </div>
-        {illustration.card}
       </>
     )
   // The button of a result sits inside the label: a browser leaves a click on an interactive descendant to it, so the switch does not flip (OpenIn prevents the default too).
@@ -652,7 +599,6 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
  */
 export function FeatureCheck({ label, hint, costs, more, checked, disabled, onChange, settingKey }: { label: string; hint: string; costs: readonly string[]; more?: readonly string[]; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; settingKey: SettingKey }) {
   const id = useId()
-  const illustration = useIllustration(settingKey, label)
   const keys = [settingKey]
   const [nameId, hintId, costId] = ['name', 'hint', 'cost'].map((part) => `${id}-${part}`)
   return (
@@ -679,11 +625,9 @@ export function FeatureCheck({ label, hint, costs, more, checked, disabled, onCh
         </div>
         <div className="pref-control">
           <ResetButton keys={keys} label={label} />
-          {illustration?.button}
           <input id={id} type="checkbox" role="switch" aria-label={label} aria-describedby={`${hintId} ${costId}`} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
         </div>
       </div>
-      {illustration?.card}
     </>
   )
 }

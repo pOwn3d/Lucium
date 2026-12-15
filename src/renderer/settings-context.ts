@@ -1,4 +1,4 @@
-// What the rows of the Settings window read from the window around them (the settings, the card that is open, the part of the page, the search) instead of being
+// What the rows of the Settings window read from the window around them (the settings, the part of the page, the search) instead of being
 // handed it through every pane.
 
 import { createContext } from 'react'
@@ -19,13 +19,6 @@ export const PlatformContext = createContext<PlatformId | null>(null)
  * writes) and offers to undo it. Absent in a pane drawn alone (a test): no row offers it then.
  */
 export const ResetContext = createContext<((keys: readonly SettingKey[], label?: string) => void) | null>(null)
-
-/** Which card is open (one at a time), and how a row opens or closes its own. */
-export interface IllustrationState {
-  open: SettingKey | null
-  toggle: (key: SettingKey) => void
-}
-export const IllustrationContext = createContext<IllustrationState | null>(null)
 
 /**
  * Which part of a page is being drawn. A page is drawn twice: once for its top (`page`: a group draws the rows placed there, shared/settings-placement.ts),

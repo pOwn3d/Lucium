@@ -5,7 +5,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { FEATURES } from '@shared/features'
 import { setLanguage } from '@shared/i18n'
 import { SETTINGS_PAGES, type UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -24,10 +23,10 @@ const snapshotWith = (patch: Partial<Settings> = {}): UiSnapshot => {
   return { state: { ...state, settings: { ...state.settings, ...patch } }, extensions: [], downloads: [] } as unknown as UiSnapshot
 }
 
-/** The window drawn at an address (`#protection/permissions`), with a search or a card already open. */
-function draw(hash: string, patch: Partial<Settings> = {}, options: { query?: string; open?: string } = {}): string {
+/** The window drawn at an address (`#protection/permissions`), with a search already made. */
+function draw(hash: string, patch: Partial<Settings> = {}, options: { query?: string } = {}): string {
   vi.stubGlobal('location', { hash })
-  return renderToStaticMarkup(createElement(SettingsView, { snapshot: snapshotWith(patch), initialQuery: options.query ?? '', initialOpen: (options.open as never) ?? null }))
+  return renderToStaticMarkup(createElement(SettingsView, { snapshot: snapshotWith(patch), initialQuery: options.query ?? '' }))
 }
 
 beforeAll(() => {
@@ -248,12 +247,6 @@ describe('the category shown', () => {
     expect(keyboard).toMatch(/<main[^>]*lang="en"/)
     expect(keyboard).toContain('<div id="shortcuts" class="shortcuts-area">')
     expect(draw('#profiles')).not.toMatch(/Comment voulez-vous|Comme le défaut|Nettoyer/)
-  })
-
-  it('opens the card of the row it is told to, under it (one at a time)', () => {
-    const markup = draw('#features', {}, { open: 'tabTree' })
-    expect([...markup.matchAll(/data-illu="([^"]+)"/g)].map((match) => match[1])).toEqual(['tabTree'])
-    expect(markup).toContain(frenchSpaces(`aria-label="Effet de « ${FEATURES.find((f) => f.id === 'tab-tree')!.label} »"`))
   })
 })
 
